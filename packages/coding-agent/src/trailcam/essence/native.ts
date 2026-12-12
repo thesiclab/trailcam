@@ -38,7 +38,36 @@ const turnOff = "Turn Essence off";
 const gotIt = "Got it";
 const interviewNow = "Start the interview (about 10 minutes)";
 const interview = "Identity interview";
-const reminderLimit = 2;
+const reminderHours = 2;
+/** Dan's words, shown after "Got it" skips the interview. */
+export const skipText =
+	"Your agent may discover your Essence on its own. If you do not want Essence, uninstall the feature.";
+export const reminderText =
+	"Your Essence portrait has no Identity yet. /essence interview takes about 10 minutes. /essence reminders off stops these reminders.";
+interface ReminderState {
+	version: 2;
+	lastShown: number;
+	hoursOfUse: number;
+	off: boolean;
+}
+const interviewFile = (profile: EssenceProfile) => path.join(path.dirname(profile.file), "essence-interview.json");
+/** Version 1 files and missing files start a fresh count; an unreadable file is left alone. */
+function readReminder(file: string): ReminderState | undefined {
+	try {
+		const saved = JSON.parse(fs.readFileSync(file, "utf8"));
+		if (
+			saved?.version === 2 &&
+			Number.isFinite(saved.lastShown) &&
+			Number.isFinite(saved.hoursOfUse) &&
+			typeof saved.off === "boolean"
+		)
+			return saved;
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ENOENT") return;
+	}
+	return { version: 2, lastShown: 0, hoursOfUse: 0, off: false };
+}
+const saveReminder = (file: string, state: ReminderState) => writeFileAtomically(file, `${JSON.stringify(state)}\n`);
 /** Sent as the person's own visible message, so the interview is an ordinary conversation. */
 export const interviewPrompt =
 	"Let's do my Essence identity interview. Ask me about 20 short questions, one at a time, and wait for each answer. Cover who I am, what I do, how I like to work and be spoken to, what I care about, and what you should never do. Keep my words. When we are done, draft my portrait's Identity section: who you, my agent, are to me, in the first person (\"I am...\"), plain and under about 500 words. Show me the draft, change it until I am happy, then save it with essence_identity.";
@@ -162,6 +191,7 @@ export function nativeEssenceExtension(
 	client = new EssenceClient(),
 	owners = new LearningOwners(),
 	home = launchHome,
+	now: () => number = Date.now,
 ): ExtensionFactory {
 	return pi => {
 		let runtime: LearningRuntime | undefined;
@@ -170,6 +200,8 @@ export function nativeEssenceExtension(
 		const memory = new MemoryRuntime(() => new EssenceProfile(home, getActiveProfile(), cwd), client, owners);
 		// Essence turns itself on with the first chat model; startup without one waits for the first prompt.
 		let awaitingModel = false;
+		// Set while this session counts hours of use toward the interview reminder.
+		let reminding: { file: string; bound: Exclude<Consent, { mode: "off" }>; since: number } | undefined;
 		// Registered before memory so the first prompt after /login already carries the new memory.
 		pi.on("before_agent_start", async (_event, ctx) => {
 			// A startup check still running decides whether this prompt is the first with a model.
@@ -225,6 +257,7 @@ export function nativeEssenceExtension(
 				]);
 				if (choice === turnOff) await turnEssenceOff(ctx, profile, bound);
 				else if (choice === interviewNow) startInterview(ctx);
+				else if (choice === gotIt && interviewable) ctx.ui.notify(skipText, "info");
 			}).catch(error =>
 				ctx.ui.notify(`Essence: ${clean(error instanceof Error ? error.message : "Unavailable.")}`, "warning"),
 			);
@@ -235,22 +268,46 @@ export function nativeEssenceExtension(
 				ctx.ui.notify(`Essence: ${clean(error instanceof Error ? error.message : "Unavailable.")}`, "warning"),
 			);
 		}
-		/** An empty Identity gets a short reminder on the next two session starts, then never again. */
-		async function remind(ctx: ExtensionContext, profile: EssenceProfile, bound: Exclude<Consent, { mode: "off" }>) {
-			const file = path.join(path.dirname(profile.file), "essence-interview.json");
-			let shown = 0;
+		/** Every 2 hours of use, an empty Identity gets a short reminder, until the interview is done or reminders are off. */
+		async function remind(ctx: ExtensionContext) {
+			const counting = reminding;
+			if (!counting) return;
+			const at = now();
+			const used = (at - counting.since) / 3_600_000;
+			counting.since = at;
 			try {
-				const saved = JSON.parse(fs.readFileSync(file, "utf8"));
-				if (Number.isSafeInteger(saved?.reminders)) shown = saved.reminders;
-			} catch (error) {
-				if ((error as NodeJS.ErrnoException).code !== "ENOENT") return;
+				const state = readReminder(counting.file);
+				if (!state || state.off) return;
+				const hoursOfUse = state.hoursOfUse + used;
+				if (hoursOfUse < reminderHours) return await saveReminder(counting.file, { ...state, hoursOfUse });
+				if (!(await memory.store(counting.bound, false).identityEmpty())) {
+					if (reminding === counting) reminding = undefined;
+					return;
+				}
+				await saveReminder(counting.file, { version: 2, lastShown: at, hoursOfUse: 0, off: false });
+				ctx.ui.notify(reminderText, "info");
+			} catch {
+				// A reminder is never worth interrupting the session.
 			}
-			if (shown >= reminderLimit || !(await memory.store(bound, false).identityEmpty())) return;
-			await writeFileAtomically(file, `${JSON.stringify({ version: 1, reminders: shown + 1 })}\n`);
-			ctx.ui.notify("Your Essence portrait has no Identity yet. /essence interview takes about 10 minutes.", "info");
+		}
+		async function setReminders(ctx: ExtensionContext, off: boolean) {
+			try {
+				const file = interviewFile(new EssenceProfile(home, getActiveProfile(), cwd));
+				const state = readReminder(file) ?? { version: 2, lastShown: 0, hoursOfUse: 0, off };
+				await saveReminder(file, { ...state, off });
+				ctx.ui.notify(
+					off
+						? "Essence reminders are off. /essence interview still works; /essence reminders on turns them back on."
+						: "Essence reminders are on.",
+					"info",
+				);
+			} catch (error) {
+				ctx.ui.notify(`Essence: ${clean(error instanceof Error ? error.message : "Unavailable.")}`, "warning");
+			}
 		}
 		async function turnEssenceOff(ctx: ExtensionContext, profile: EssenceProfile, saved: Consent) {
 			await profile.save(saved, { mode: "off" });
+			reminding = undefined;
 			runtime?.stop();
 			checks?.activate();
 			ctx.ui.notify("Essence is off. Your files are kept; /essence turns it back on.", "info");
@@ -314,7 +371,12 @@ export function nativeEssenceExtension(
 					}
 					awaitingModel = false;
 					const bound = await setUp(ctx, profile, saved, engine, learning, rules);
-					if (activation === lifecycle) announce(ctx, profile, bound, engine.capabilities.browse === 1);
+					if (activation === lifecycle) {
+						const interviewable = engine.capabilities.browse === 1;
+						announce(ctx, profile, bound, interviewable);
+						if (interviewable && bound.mode !== "off")
+							reminding = { file: interviewFile(profile), bound, since: now() };
+					}
 					return;
 				}
 				const bound = saved;
@@ -349,7 +411,8 @@ export function nativeEssenceExtension(
 				rules.activate(writable ? bound : undefined, engine);
 				if (startup) {
 					await learning.start(ctx, saved, engine);
-					if (writable && engine.capabilities.browse === 1) await remind(ctx, profile, bound);
+					if (writable && engine.capabilities.browse === 1)
+						reminding = { file: interviewFile(profile), bound, since: now() };
 					return;
 				}
 				const interviewable = writable && engine.capabilities.browse === 1;
@@ -455,8 +518,9 @@ export function nativeEssenceExtension(
 		pi.on("session_compact", (_event, ctx) => {
 			runtime?.compacted(ctx);
 		});
-		pi.on("agent_end", event => {
+		pi.on("agent_end", async (event, ctx) => {
 			runtime?.schedule();
+			await remind(ctx);
 			if (!event.willContinue) return checks?.finish("failed");
 		});
 		onNewCheckInput(pi, () => checks);
@@ -475,6 +539,7 @@ export function nativeEssenceExtension(
 		});
 		pi.on("session_shutdown", async (_event, ctx) => {
 			lifecycle++;
+			reminding = undefined;
 			runtime?.capture(ctx, "SessionEnd");
 			runtime?.stop(true);
 			checks?.activate();
@@ -489,15 +554,21 @@ export function nativeEssenceExtension(
 		pi.on("session_switch", async (_event, ctx) => {
 			lifecycle++;
 			dialog = undefined;
+			reminding = undefined;
 			runtime?.stop();
 			checks?.activate();
 			await checks?.interrupt();
 			void open(ctx, true);
 		});
 		pi.registerCommand("essence", {
-			description: "Essence settings, browse, sketch, context or interview",
+			description: "Essence settings, browse, sketch, context, interview or reminders on|off",
 			icon: "trailcam",
-			handler: (args, ctx) => open(ctx, false, args.trim()),
+			handler: (args, ctx) => {
+				const words = args.trim();
+				if (words === "reminders off" || words === "reminders on")
+					return setReminders(ctx, words === "reminders off");
+				return open(ctx, false, words);
+			},
 		});
 	};
 }
