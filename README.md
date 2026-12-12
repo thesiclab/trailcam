@@ -26,6 +26,15 @@ OMP_NATIVE_CARGO_PROFILE=ci bun run build:native
 
 Run `./trailcam` to start a session. To work in another project, invoke the checkout’s `trailcam` launcher by its full path from that project. Use `/login` for a supported provider, or configure a [local model or other provider](docs/providers.md).
 
+## Features
+
+- **The look:** every session opens full screen, with framed messages on the left and tool details on the right; thinking stays folded until Ctrl+T. [Default look](docs/trailcam/home.md#default-look).
+- **Approvals and background work:** routine tool calls run without prompts, and bigger jobs go to background agents on your own model. Your settings win. [Approvals and background work](docs/trailcam/home.md#approvals-and-background-work).
+- **The bridge:** talk to the running session from Open WebUI on your phone or tablet. Off until you run `/bridge on`. [Set up the bridge](docs/trailcam/bridge.md).
+- **Inbox folders:** let the agent read files and screenshots that another program (for example a Telegram bot) drops in a folder. Off until you run `/inbox add`. [Inbox folders](docs/trailcam/inbox.md).
+- **Kiosk feed:** publish the session's background work to a folder a status screen reads. Off until you run `/kiosk on`. [Kiosk feed](docs/trailcam/kiosk.md).
+- **Item 17:** credentials and approvals behind a gate, with a window you open and a key you touch. [Item 17](docs/trailcam/item17.md).
+
 ## What’s on main
 
 - **Your settings and sessions:** Trailcam defaults to `~/.trailcam`. You can start fresh or [import an existing Oh My Pi home](docs/trailcam/home.md).
