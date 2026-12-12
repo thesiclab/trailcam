@@ -52,7 +52,6 @@ test("Trailcam defaults yield to explicit settings without persisting them", asy
 test("a clean Trailcam session gets the split-screen look, yolo approvals and eager delegation on the main model", async () => {
 	using tmp = TempDir.createSync("trailcam-defaults-");
 	const settings = await Settings.loadReadOnly({ agentDir: tmp.path(), cwd: tmp.path() });
-	expect(settings.workshopProfile).toBe(false);
 	expect(cfgTuiScreen.get(settings)).toBe("fullscreen");
 	expect(cfgDisplaySplitToolDetails.get(settings)).toBe(true);
 	expect(cfgDisplayMessageFrames.get(settings)).toBe(true);
@@ -74,9 +73,9 @@ test("inline and single-pane preferences do not remove independently selected me
 });
 
 test.skipIf(process.platform === "win32")(
-	"the workshop flag changes only the selected chat's system prompt",
+	"a clean chat gets the reply footer and background-build instructions; --workshop is a no-op",
 	async () => {
-		using tmp = TempDir.createSync("trailcam-workshop-cli-");
+		using tmp = TempDir.createSync("trailcam-defaults-cli-");
 		const home = tmp.join("home");
 		const dir = tmp.join("home", ".trailcam", "agent");
 		const requests: { model: string; messages: { role: string; content: unknown }[] }[] = [];
@@ -114,7 +113,8 @@ test.skipIf(process.platform === "win32")(
 			path.join(dir, "config.yml"),
 			"modelRoles:\n  default: loopback/local-chat\nstartup:\n  checkUpdate: false\n",
 		);
-		for (const workshop of [true, false]) {
+		const prompts: string[] = [];
+		for (const workshop of [false, true]) {
 			requests.length = 0;
 			const proc = Bun.spawn(
 				[
@@ -147,10 +147,12 @@ test.skipIf(process.platform === "win32")(
 			expect(request?.model).toBe("local-chat");
 			const system = JSON.stringify(request!.messages.filter(m => m.role === "developer" || m.role === "system"));
 			expect(system).toContain("Keep the explicit preference.");
-			expect(system.includes("Still waiting on you")).toBe(workshop);
-			expect(system.includes("Nothing.")).toBe(workshop);
-			expect(system.includes("do not poll or wait in the foreground")).toBe(workshop);
+			expect(system).toContain("Still waiting on you");
+			expect(system).toContain("Nothing.");
+			expect(system).toContain("do not poll or wait in the foreground");
+			prompts.push(system);
 		}
+		expect(prompts[1]).toBe(prompts[0]);
 	},
 	30000,
 );

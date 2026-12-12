@@ -22,7 +22,7 @@ See [network defaults](network.md) for updates and opted-in features.
 
 ## Default look
 
-Every Trailcam session opens fullscreen with a split screen: chat on the left and tool details on the right, with framed messages and concise activity. It keeps your selected colors and terminal background. The details pane stays out of the way until a visible tool call arrives. On narrow screens, use F6 to switch between chat and details. Set `display.splitToolDetails: false` for a single pane or `display.messageFrames: false` for unframed messages. An explicit `tui.screen: inline` disables the implicit split. Saved settings, `--config` overlays and CLI overrides win; Trailcam does not write these defaults to disk.
+Every Trailcam session opens fullscreen with a compact Trailcam masthead and a split screen: chat on the left and tool details on the right, with framed messages and concise activity. It keeps your selected colors and terminal background. The details pane stays out of the way until a visible tool call arrives. On narrow screens, use F6 to switch between chat and details. Set `display.splitToolDetails: false` for a single pane or `display.messageFrames: false` for unframed messages. An explicit `tui.screen: inline` disables the implicit split. Saved settings, `--config` overlays and CLI overrides win; Trailcam does not write these defaults to disk.
 
 Thinking summaries stay hidden both while a reply streams and after it finishes. Press Ctrl+T to show them, or set `hideThinkingBlock: false` in your config. This changes only the display, not how much the model reasons.
 
@@ -30,21 +30,17 @@ Thinking summaries stay hidden both while a reply streams and after it finishes.
 
 Routine tool prompts default to `yolo`. This does not pass `--auto-approve`, grant trust to project files, change explicit tool policies or answer external approval gates. Set `tools.approvalMode` or pass `--approval-mode always-ask` to keep routine prompts on.
 
-For substantial work the assistant prefers the native background `task` agent (`task.eager: preferred`), leaving chat available. Background agents run on your main model unless you choose a task model in `/agents` (`modelRoles.task`). Set `task.eager: default` to stop preferring delegation.
+For substantial work the assistant prefers the native background `task` agent (`task.eager: preferred`), leaving chat available: it starts the background agent and returns the conversation to you. Background agents run on your main model unless you choose a task model in `/agents` (`modelRoles.task`). Set `task.eager: default` to stop preferring delegation.
 
-## Workshop profile
+## Replies
 
-Run `trailcam --workshop` for a workshop session. Omit the flag to return to your usual settings. It does not create a second credential store. `--profile <name>` still selects an isolated settings and auth directory; it can be combined with `--workshop`.
+Completed replies end with **Still waiting on you** and only the decisions or actions you owe, or `Nothing.` Replies report results and blockers rather than each tool call. RPC and ACP hosts do not get these reply instructions.
 
-The workshop adds a compact Trailcam masthead to the [default look](#default-look).
-
-The workshop also tells the assistant to hand substantial builds to a background agent and return the conversation to you.
-
-Completed replies end with **Still waiting on you** and only the decisions or actions you owe, or `Nothing.` Replies report results and blockers rather than each tool call.
+`--workshop` is deprecated and has no effect; everything it selected is now the default.
 
 ### Credential indicator
 
-The workshop terminal shows a read-only indicator on the right below the input. A fresh, verified report shows `🫈 Credentials locked` or `🫈 Sas Mode` with the time left. Without a trusted report it shows `Status unavailable`. This works with any theme. The indicator cannot grant access.
+When an administrator has installed a status reader (below), the terminal shows a read-only indicator on the right below the input. A fresh, verified report shows `🫈 Credentials locked` or `🫈 Sas Mode` with the time left. Without a trusted report it shows `Status unavailable`. This works with any theme. The indicator cannot grant access. Without a status reader there is no indicator.
 
 On Linux, administrators can provide a status reader at `/run/trailcam-credential-status/status.sock`. Every parent directory must be root-owned, not a symlink and not group- or world-writable. The socket must be owned by root, have mode `0660`, and belong to the client's non-root primary group. Trailcam does not install a reader or accept a socket path or command from project settings.
 

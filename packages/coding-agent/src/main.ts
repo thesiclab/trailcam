@@ -42,9 +42,8 @@ import { KeybindingsManager } from "./config/keybindings/keybindings";
 import { formatKeyHint } from "./ui/keys/hints";
 import type { SessionPickerOptions } from "./modes/view-model/apps/session-picker";
 import { isTrailcamEntry } from "./trailcam/environment";
-import { workshopTaskEnabled } from "./trailcam/workshop-launch";
-import workshopPrompt from "./prompts/system/workshop.md" with { type: "text" };
-import { cfgTaskEager } from "./task/settings";
+import defaultsPrompt from "./prompts/system/trailcam-defaults.md" with { type: "text" };
+import { cfgTaskDisabledAgents, cfgTaskEager } from "./task/settings";
 import { applyStartupCwd } from "./cli/startup-cwd";
 import { findConfigFile } from "./config";
 import { cfgNoJudge, cfgNoSpotlight, cfgOffline } from "./config/auxiliary-model-policy";
@@ -1545,7 +1544,6 @@ export async function buildSessionOptions(
 			parsed.systemPrompt !== undefined ||
 			parsed.systemPromptTemplate !== undefined ||
 			parsed.appendSystemPrompt !== undefined ||
-			parsed.workshop === true ||
 			parsed.tools !== undefined ||
 			parsed.noTools === true;
 		if (!forkCacheShapeChanged && header?.providerPromptCacheKey) {
@@ -1692,9 +1690,13 @@ export async function buildSessionOptions(
 	applyStartupScopedModels(options, parsed, scopedModels, activeSettings, restoringSession);
 
 	applyResolvedSystemPromptInputs(options, resolvedSystemPrompt, resolvedAppendPrompt);
-	if (activeSettings.workshopProfile) {
-		const preference = prompt.render(workshopPrompt, {
-			delegate: workshopTaskEnabled(parsed, activeSettings) && cfgTaskEager.get(activeSettings) !== "default",
+	// Protocol hosts (RPC/ACP) draw their own conversation; chat and print sessions get Trailcam's reply defaults.
+	if (!isRpcMode(parsed.mode) && parsed.mode !== "acp") {
+		const taskEnabled =
+			(parsed.tools ? parsed.tools.includes("task") : !parsed.noTools) &&
+			!cfgTaskDisabledAgents.get(activeSettings).includes("task");
+		const preference = prompt.render(defaultsPrompt, {
+			delegate: taskEnabled && cfgTaskEager.get(activeSettings) !== "default",
 		});
 		options.appendSystemPrompt = resolvedAppendPrompt ? `${preference}\n\n${resolvedAppendPrompt}` : preference;
 	}
@@ -1828,9 +1830,6 @@ export async function runRootCommand(
 		let cwd = getProjectDir();
 		// Classified before opening storage so database connections pick the right busy timeout.
 		const isProtocolMode = isRpcMode(mode) || mode === "acp";
-		if (parsedArgs.workshop && isProtocolMode) {
-			exitWithError("--workshop is a chat profile; it does not change RPC or ACP approvals.");
-		}
 		// Protocol modes own stdin; reading it as a prompt would consume JSON-RPC frames.
 		const pipedInput = isProtocolMode ? undefined : await logger.time("readPipedInput", readPipedInput);
 		// Without a terminal on stdin the TUI cannot run: such a launch is always headless.
@@ -1865,7 +1864,6 @@ export async function runRootCommand(
 				(await logger.time("settings:init", Settings.init, {
 					cwd,
 					configFiles: parsedArgs.config,
-					workshopProfile: parsedArgs.workshop,
 				}));
 			authStorage = await logger.time(
 				"discoverAuthStorage",

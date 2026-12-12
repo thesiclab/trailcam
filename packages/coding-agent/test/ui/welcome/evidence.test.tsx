@@ -92,7 +92,7 @@ describe("EVIDENCE welcome card", () => {
 	});
 });
 
-describe("workshop header", () => {
+describe("one-line header", () => {
 	test("is the stamp row alone, with the version and the launch time", () => {
 		const rows = plain(paint(<card role="omp.welcome.stamp" term={look()} />, 80));
 		expect(rows).toHaveLength(1);

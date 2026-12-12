@@ -1717,7 +1717,6 @@ export class InteractiveMode implements InteractiveModeContext {
 			frame ??
 			new AppFrame({
 				version,
-				workshop: this.settings.workshopProfile,
 				shape: cfgComposerShape.get(settings),
 				quiet: cfgStartupQuiet.get(settings),
 				intro: true,
@@ -2179,9 +2178,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		};
 		const host = this.shell.host;
 		if (!host) return;
-		if (this.settings.workshopProfile && !host.native) {
-			this.#eventBusUnsubscribers.push(this.#frame.startCredentialBadge());
-		}
+		if (!host.native) this.#eventBusUnsubscribers.push(this.#frame.startCredentialBadge());
 		host.driver.images.setBudget(cfgTuiMaxInlineImages.get(this.settings));
 		const updateFigureCell = (): void => {
 			const caps = host.driver.capabilities;
