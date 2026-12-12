@@ -668,6 +668,7 @@ export const BUILTIN_SESSION_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> = [
 	},
 	{
 		name: "import",
+		icon: "trailcam",
 		description: "Review, synchronize or undo a Claude Code import",
 		allowArgs: true,
 		handleTui: thenClear(async (ctx, command) => {
