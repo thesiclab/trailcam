@@ -1,6 +1,6 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
+import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 import { lookup } from "@oh-my-pi/pi-coding-agent/config/registry";
 import { getCustomThemesDir } from "@oh-my-pi/pi-utils/dirs";
 import { isEexist } from "@oh-my-pi/pi-utils/fs-error";
@@ -30,16 +30,4 @@ export default async function trailcam(pi: ExtensionAPI): Promise<void> {
 		const setting = lookup(id);
 		if (setting && !setting.isConfigured(settings)) setting.override(settings, value);
 	}
-
-	if (settings.workshopProfile) return; // The workshop frame draws its own masthead.
-	const showBanner = (_event: unknown, ctx: ExtensionContext) => {
-		if (!ctx.hasUI || ctx.mode !== "tui" || lookup("startup.quiet")?.get(settings)) return;
-		ctx.ui.setWidget("trailcam-banner", (_ui, theme) => ({
-			render: () => [
-				theme.bold(theme.fg("accent", "Trailcam CLI")) + theme.fg("text", " · built on Oh My Pi (MIT)"),
-			],
-		}));
-	};
-	pi.on("session_start", showBanner);
-	pi.on("session_switch", showBanner);
 }

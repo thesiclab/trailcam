@@ -77,7 +77,7 @@ import { RequestLine, RequestNote, requestDiagnostics, requestFacts, requestNote
 import type { RequestTrace } from "../../../session/request-trace";
 import { cardExpansion } from "../expansion";
 import { turnHoldEntries } from "./turn-actions";
-import { workshopFooterMark } from "./workshop-footer";
+import { replyFooterMark } from "./reply-footer";
 import type { FleetView } from "../../fleet/types";
 
 /** Wrapped rows an error keeps while collapsed. */
@@ -93,8 +93,6 @@ export interface ToolResultMedia {
 export interface AssistantMessageModel {
 	/** The reply as last updated (undefined while nothing arrived). */
 	readonly message: Reactive<AssistantMessage | undefined>;
-	/** Highlight the operator-action heading in workshop replies. */
-	readonly workshop?: boolean;
 	/** The displayed session's secret identities; archived/remote replies can mask anonymously. */
 	readonly obfuscator?: () => SecretObfuscator | undefined;
 	/** Session-bound lookup for `$$IMG1$$`/`$$VID1$$`/`$$ATT1$$`/`$$MDL1$$` references and hovercards. */
@@ -443,17 +441,15 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 				let count = 0;
 				const slot = (): string => (count++ === 0 ? `t${i}` : `t${i}.${count - 1}`);
 				const setText = (raw: string, part: Extract<Part, { kind: "text" }>): void => {
-					if (model.workshop) {
-						const mark = workshopFooterMark(raw, native ? part.native : part.source, part.stream);
-						if (mark && native) {
-							part.marks = [...(part.marks ?? []), { ...mark, s: "mdHeading" }].sort(
-								(a, b) => (a.from ?? 0) - (b.from ?? 0),
-							);
-						} else if (mark) {
-							part.termChips = [...(part.termChips ?? []), { ...mark, color: "mdHeading" }].sort(
-								(a, b) => a.from - b.from,
-							);
-						}
+					const mark = replyFooterMark(raw, native ? part.native : part.source, part.stream);
+					if (mark && native) {
+						part.marks = [...(part.marks ?? []), { ...mark, s: "mdHeading" }].sort(
+							(a, b) => (a.from ?? 0) - (b.from ?? 0),
+						);
+					} else if (mark) {
+						part.termChips = [...(part.termChips ?? []), { ...mark, color: "mdHeading" }].sort(
+							(a, b) => a.from - b.from,
+						);
 					}
 					out.set(slot(), part);
 				};

@@ -3,7 +3,7 @@ import { lexMarkdown, type Tokens } from "@oh-my-pi/pi-tui/text/markdown/lexer";
 const LINE = /^Still waiting on you$/gm;
 
 /** Last exact heading in top-level plain prose. Return offsets into the display text, not the saved message. */
-export function workshopFooterMark(text: string, shown: string, streaming: boolean) {
+export function replyFooterMark(text: string, shown: string, streaming: boolean) {
 	if (text.search(LINE) < 0) return undefined;
 	// The display strips outer whitespace and can project links/atoms. Keep its offsets, but do not
 	// mistake stripped indentation for prose, or the current end of a stream for a finished line.

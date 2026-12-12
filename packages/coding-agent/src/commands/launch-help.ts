@@ -18,7 +18,7 @@ export const launchHelp = {
 	flags: {
 		workshop: Flags.boolean({
 			description:
-				"Use the workshop profile: masthead, background-build instructions, and a reply footer for outstanding operator actions (this run only)",
+				"Deprecated; has no effect (its masthead, background-build instructions and reply footer are the default)",
 		}),
 		model: Flags.string({
 			description: 'Model to use (fuzzy match: "opus", "gpt-5.2"; exact with a provider: "openai/gpt-5.2")',

@@ -11,7 +11,7 @@ test.skipIf(process.platform === "win32").each([
 	[120, 30],
 	[52, 18],
 ])(
-	"workshop keeps the composer steady through the first input and tool at %ix%i",
+	"a clean session keeps the composer steady through the first input and tool at %ix%i",
 	async (columns, rows) => {
 		using tmp = TempDir.createSync("trailcam-startup-");
 		const home = tmp.path();
@@ -98,27 +98,24 @@ test.skipIf(process.platform === "win32").each([
 				changed = Promise.withResolvers<void>();
 			},
 		});
-		const proc = Bun.spawn(
-			[launcher, "--workshop", "--offline", "--no-session", "--no-lsp", "--no-title", "--tools", "read"],
-			{
-				cwd: home,
-				terminal,
-				timeout: 12_000,
-				env: {
-					HOME: home,
-					PATH: process.env.PATH,
-					TERM: "xterm-256color",
-					COLORTERM: "truecolor",
-					PI_TUI_NATIVE: "0",
-					OMP_TUI_NATIVE: "0",
-					BUN_CONFIG_NO_INSTALL: "1",
-					AWS_EC2_METADATA_DISABLED: "true",
-					HTTP_PROXY: "http://127.0.0.1:9",
-					HTTPS_PROXY: "http://127.0.0.1:9",
-					NO_PROXY: "127.0.0.1,localhost",
-				},
+		const proc = Bun.spawn([launcher, "--offline", "--no-session", "--no-lsp", "--no-title", "--tools", "read"], {
+			cwd: home,
+			terminal,
+			timeout: 12_000,
+			env: {
+				HOME: home,
+				PATH: process.env.PATH,
+				TERM: "xterm-256color",
+				COLORTERM: "truecolor",
+				PI_TUI_NATIVE: "0",
+				OMP_TUI_NATIVE: "0",
+				BUN_CONFIG_NO_INSTALL: "1",
+				AWS_EC2_METADATA_DISABLED: "true",
+				HTTP_PROXY: "http://127.0.0.1:9",
+				HTTPS_PROXY: "http://127.0.0.1:9",
+				NO_PROXY: "127.0.0.1,localhost",
 			},
-		);
+		});
 		async function until(predicate: () => boolean) {
 			while (!predicate()) {
 				if (proc.exitCode !== null || proc.signalCode)

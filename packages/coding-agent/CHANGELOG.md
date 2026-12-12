@@ -11,7 +11,6 @@
 - `/essence` shows a profile’s local store and lets you connect or disconnect it. First-run setup requires a compatible companion and an interactive choice; learning starts off ([#96](https://github.com/thesiclab/trailcam/issues/96)).
 - `/essence` can learn from new session ranges with separate model consent, local payload preview, pause, and cancellation ([#97](https://github.com/thesiclab/trailcam/issues/97)).
 - Skipping the Essence interview says your agent may discover your Essence on its own. While Identity is empty, a reminder comes after every 2 hours of use until the interview is done; `/essence reminders off` stops it ([#174](https://github.com/thesiclab/trailcam/issues/174)).
-- `trailcam --workshop` selects fullscreen chat, concise activity, routine yolo approvals, background task workers, and a reply footer for outstanding operator actions ([#30](https://github.com/thesiclab/trailcam/issues/30)).
 - `/bridge on [host:port]` serves the running session to Open WebUI or any OpenAI-compatible client: one model on `/v1/models`, streaming `/v1/chat/completions`, bearer token. Each message is queued as a follow-up into the same session, shows as `[bridge] …` in the terminal, and its reply streams back. Off by default; `/bridge off`, `/bridge token`, `/bridge name <name>` ([#181](https://github.com/thesiclab/trailcam/issues/181)).
 - `/inbox add <folder> [owner]` lets the agent list and read the newest files other programs drop into a folder, such as screenshots from a Telegram bot; images come back as images. Off by default; symlinks are never followed, and with `owner` only that user's files are read ([#187](https://github.com/thesiclab/trailcam/issues/187)).
 - Review and undo learned changes in `/essence`, and control which native checks may request a correction ([#99](https://github.com/thesiclab/trailcam/issues/99)).
@@ -23,11 +22,12 @@
 
 - Every Trailcam session now opens with the split-screen look that was workshop-only: fullscreen, tool details on the right, framed messages, concise activity and thinking folded (Ctrl+T shows it). Your own settings still win ([#186](https://github.com/thesiclab/trailcam/issues/186)).
 - Every Trailcam session now defaults to `yolo` routine approvals and prefers background delegation (`task.eager: preferred`). Background agents run on your main model unless you set a task model; the workshop's fixed `openai-codex/gpt-6.2-astra` worker is gone. Your own settings still win ([#191](https://github.com/thesiclab/trailcam/issues/191)).
+- Every Trailcam session now gets what was left of the workshop profile: the compact Trailcam masthead, instructions to hand substantial builds to a background agent, and replies that end with "Still waiting on you" and only your actions, or `Nothing.` `--workshop` is deprecated and has no effect ([#194](https://github.com/thesiclab/trailcam/issues/194)).
 - Trailcam now installs and updates as `@thesiclab/trailcam`. The `trailcam` command stays the same ([#117](https://github.com/thesiclab/trailcam/issues/117)).
 
 - `trailcam update` installs the latest Trailcam release from npm; `trailcam update --check` checks without installing ([#16](https://github.com/thesiclab/trailcam/issues/16)).
-- Workshop sessions hide thinking summaries by default. Press Ctrl+T to show them or set `hideThinkingBlock: false` ([#52](https://github.com/thesiclab/trailcam/issues/52)).
-- Workshop replies highlight the standalone “Still waiting on you” heading without changing the action below it or the copied text ([#48](https://github.com/thesiclab/trailcam/issues/48)).
+- Thinking summaries are hidden by default. Press Ctrl+T to show them or set `hideThinkingBlock: false` ([#52](https://github.com/thesiclab/trailcam/issues/52)).
+- Replies highlight the standalone “Still waiting on you” heading without changing the action below it or the copied text ([#48](https://github.com/thesiclab/trailcam/issues/48)).
 - Typing `/` lists Trailcam's own commands first, alphabetically, each with 🫈; `/import` now shows 🫈 too ([#179](https://github.com/thesiclab/trailcam/issues/179)).
 
 ### Fixed

@@ -32,7 +32,11 @@ import type { Keybinding } from "../../config/keybindings/app-keybindings";
 import { getKeybindings } from "../../config/keybindings/keybindings";
 import { configuredProviderIcon, PROVIDER_ICON_SIDE, ternLogo } from "../../config/provider-icons";
 import chalk from "@oh-my-pi/pi-utils/chalk";
-import { formatCredentialBadge, watchCredentialBadge } from "../../ui/status/credential-badge";
+import {
+	credentialStatusInstalled,
+	formatCredentialBadge,
+	watchCredentialBadge,
+} from "../../ui/status/credential-badge";
 import { Composer, ComposerChips } from "../../ui/composer";
 import {
 	DeferredCommand,
@@ -62,8 +66,8 @@ import {
 	TrayModel,
 } from "../../ui/dock";
 import { WorkShelf } from "../../ui/dock/work-shelf";
-import { actionKey, activeKeyStyle, formatTooltipKey } from "../../ui/keys/hints";
-import { holdSettle, type Shell, Shell as ShellClass, type TranscriptBlock, ViewList } from "../../ui/shell";
+import { formatTooltipKey } from "../../ui/keys/hints";
+import { type Shell, Shell as ShellClass, type TranscriptBlock, ViewList } from "../../ui/shell";
 import {
 	type ComposerBarAction,
 	type ComposerBarRoutes,
@@ -74,8 +78,7 @@ import type { StatusContext } from "../../ui/status/facts";
 import { type ActivityFooter, createStatusLine, shapePlacement } from "../../ui/status/status-line";
 import { paintActivityFooter } from "../../ui/styles/dock/status";
 import { composerShape, type StatusAttachment } from "../../ui/styles/composer/shapes";
-import { welcomeTip } from "../../ui/welcome/tips";
-import { Welcome, WelcomeModel } from "../../ui/welcome/welcome";
+import { WelcomeModel } from "../../ui/welcome/welcome";
 import type { DockModels, StatusLineView } from "../types";
 
 /** Fullscreen transcript scroll actions and the scroll each asks for. */
@@ -105,7 +108,6 @@ const TRANSCRIPT_SELECTION_KEYS: readonly (readonly [Keybinding, SelectionMotion
 /** How the frame starts. */
 export interface AppFrameOptions {
 	readonly version: string;
-	readonly workshop?: boolean;
 	/** Composer shape id (`composer.shape`). */
 	readonly shape: string;
 	/** `startup.quiet`: no welcome card. */
@@ -187,14 +189,17 @@ export class AppFrame {
 	readonly splitDetails = signal(false);
 	readonly workShelf: WorkShelf;
 	readonly pinnedError = signal<string | undefined>(undefined);
-	/** Undefined outside the workshop; even an unavailable source has a visible badge. */
+	/** Undefined until a status reader reports; even an unavailable source then has a visible badge. */
 	readonly #credentialBadge = signal<string | undefined>(undefined);
 	readonly #fixedActivity = computed(
 		() => !this.shell.native() && (this.splitDetails() || this.#credentialBadge() !== undefined),
 	);
 
+	/** Watch the credential status reader; a no-op where none is installed. */
 	startCredentialBadge(): () => void {
-		const watch = this.#terminal?.watchCredentials ?? watchCredentialBadge;
+		const watch =
+			this.#terminal?.watchCredentials ?? (credentialStatusInstalled() ? watchCredentialBadge : undefined);
+		if (!watch) return () => {};
 		return watch(badge => this.#credentialBadge.set(formatCredentialBadge(badge, chalk.level > 0)));
 	}
 	readonly copyOnSelect: Signal<boolean> = signal(true);
@@ -203,10 +208,7 @@ export class AppFrame {
 	readonly exitTranscript: Signal<boolean> = signal(true);
 	readonly fullscreenMouse: Signal<boolean> = signal(true);
 	readonly #shape: Signal<string>;
-	readonly #workshop: boolean;
 	readonly #quiet: Signal<boolean>;
-	/** Tip rolls, latched when the frame is built so the tip stays put for the session. */
-	readonly #rolls: { readonly nag: number; readonly tip: number };
 
 	readonly #terminal: AppFrameOptions["terminal"];
 	/** The symbol preset follows the shell's renderer (from the first {@link start} on, for the frame's life). */
@@ -214,8 +216,6 @@ export class AppFrame {
 
 	constructor(options: AppFrameOptions) {
 		this.#terminal = options.terminal;
-		this.#workshop = options.workshop === true;
-		this.#rolls = { nag: Math.random(), tip: Math.random() };
 		this.#shape = signal(options.shape);
 		this.#quiet = signal(options.quiet === true);
 		this.composer = new Composer({
@@ -601,68 +601,38 @@ export class AppFrame {
 		// The card sits between blank rows, apart from the screen's top and from what follows.
 		this.welcomeBlock = this.shell.transcript.append(
 			() => {
-				if (this.#workshop) {
-					const mark = currentTheme().json.symbols?.overrides?.["icon.omp"];
-					return (
-						<col>
-							<spacer size="sm" />
-							{/* A terminal paints the photo's stamp row alone; a native surface keeps the text line. */}
-							<card
-								role="omp.welcome.stamp"
-								term={() => ({
-									version: this.welcome.version(),
-									update: this.welcome.update(),
-									sighting: this.welcome.sighting,
-									mark,
-								})}
-							>
-								<text
-									spans={[
-										{ t: mark ? `  ${mark}  Trailcam` : "  Trailcam", s: "accent strong" },
-										{ t: "  The SiC Lab", s: "muted" },
-									]}
-								/>
-							</card>
-						</col>
-					);
-				}
-				// The intro repaints the card on the terminal clock: it settles once the intro is over.
-				holdSettle(this.welcome.live);
+				const mark = currentTheme().json.symbols?.overrides?.["icon.omp"];
 				return (
-					<col role="omp.welcome.block">
+					<col>
 						<spacer size="sm" />
-						<Welcome
-							version={this.welcome.version}
-							update={this.welcome.update}
-							tip={() => {
-								return welcomeTip({
-									nagRoll: this.#rolls.nag,
-									tipRoll: this.#rolls.tip,
-									preset: currentTheme().symbols.preset,
-									tern: this.shell.native(),
-								});
-							}}
-							keys={() => ({
-								...activeKeyStyle(),
-								action: (action: string) => actionKey(action as Keybinding) || undefined,
+						{/* A terminal paints the photo's stamp row alone; a native surface keeps the text line. */}
+						<card
+							role="omp.welcome.stamp"
+							term={() => ({
+								version: this.welcome.version(),
+								update: this.welcome.update(),
+								sighting: this.welcome.sighting,
+								mark,
 							})}
-							introStart={this.welcome.introStart}
-							sighting={() => this.welcome.sighting}
-						/>
-						<spacer size="sm" />
+						>
+							<text
+								spans={[
+									{ t: mark ? `  ${mark}  Trailcam` : "  Trailcam", s: "accent strong" },
+									{ t: "  The SiC Lab", s: "muted" },
+								]}
+							/>
+						</card>
 					</col>
 				);
 			},
 			{ spacedBelow: true, head: true, inline: true },
 		);
-		// Final once its intro is over: it may retire into scrollback once the transcript outgrows the screen.
 		this.shell.transcript.settle(this.welcomeBlock);
 	}
 
-	/** Play the welcome intro: the logo's gradient sweep in a terminal; Tern animates its own mark. */
+	/** The masthead has no intro: settle the welcome model at once. */
 	playWelcomeIntro(): void {
-		if (this.#workshop || this.shell.native()) this.welcome.skipIntro();
-		else this.welcome.playIntro();
+		this.welcome.skipIntro();
 	}
 
 	/** `startup.quiet` resolved: the welcome card goes, or comes back when it was never shown. */
