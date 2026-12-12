@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import platform
 import pwd
+import re
 import shutil
 import stat
 import subprocess
@@ -197,8 +198,81 @@ def elevate(mode, revision, digest, paths):
         return proc.wait()
 
 
+# Doors (the framework's docs/doors.md): the installed root-owned tool runs door add|remove|doctor and seal, which
+# build every door the same way (mint -> gate -> agentgateway). A door file is read here, as the user, and streamed to
+# root on stdin; the key is read by root at a hidden prompt on the terminal, never here.
+DOOR_STAGE = '''
+import os, stat, subprocess, sys
+from pathlib import Path
+os.umask(0o077)
+os.chdir('/')
+args = sys.argv[1:]
+if os.geteuid() != 0:
+    sys.exit('invalid door identity')
+base = Path('/usr/local/lib/trailcam-fw')
+entry = base / 'tools/item17-native'
+for path in (*reversed(entry.parents), entry):
+    st = path.lstat()
+    if st.st_uid != 0 or st.st_mode & 0o022 or not (stat.S_ISREG(st.st_mode) if path == entry else stat.S_ISDIR(st.st_mode)):
+        sys.exit('untrusted installed native entry; is Item 17 installed? (trailcam item17 install)')
+env = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'HOME': '/root', 'LC_ALL': 'C'}
+with open('/dev/tty', 'r+b', buffering=0) as tty:
+    if args[:3] == ['door', 'add', '-']:
+        data = sys.stdin.buffer.read(65537)
+        if len(data) > 65536:
+            sys.exit('door file over 64 KiB')
+        run = subprocess.run([str(entry), *args], cwd=base, input=data, stdout=tty, stderr=tty, env=env, umask=0o022)
+    else:
+        run = subprocess.run([str(entry), *args], cwd=base, stdin=tty, stdout=tty, stderr=tty, env=env, umask=0o022)
+sys.exit(run.returncode)
+'''
+
+DOOR_USAGE = ('usage: trailcam door add FILE | door remove NAME | door doctor\n'
+              '       trailcam seal NAME --for HOST --test /READ/PATH [--header NAME]')
+NAME = re.compile(r'^[a-z][a-z0-9-]{0,30}$')
+
+
+def door_args(args):
+    """The root tool's arguments for `trailcam door ...` / `trailcam seal ...`, and the door file's bytes for add."""
+    if args[:2] == ['door', 'add'] and len(args) == 3:
+        with open_artifact(args[2]) as src:
+            data = src.read(65537)
+        if len(data) > 65536:
+            raise ValueError('door file over 64 KiB')
+        return ['door', 'add', '-'], data
+    if args[:2] == ['door', 'remove'] and len(args) == 3 and NAME.fullmatch(args[2]):
+        return args, None
+    if args == ['door', 'doctor']:
+        return args, None
+    if args[:1] == ['seal'] and len(args) in (6, 8) and NAME.fullmatch(args[1]) and args[2] == '--for' \
+            and args[4] == '--test' and (len(args) == 6 or args[6] == '--header') \
+            and all(re.fullmatch(r'[A-Za-z0-9._:/?=&%-]{1,256}', a) for a in args[3:]):
+        return args, None
+    raise ValueError(DOOR_USAGE)
+
+
+def door(args):
+    root_args, data = door_args(list(args))
+    if os.geteuid() == 0:
+        raise ValueError('run as your own user, not as root')
+    with open('/dev/tty', 'rb', buffering=0) as tty:
+        if not os.isatty(tty.fileno()):
+            raise ValueError('a controlling terminal is required')
+    cmd = ['/usr/bin/sudo', '--', '/usr/bin/python3', '-ISB', '-c', DOOR_STAGE, *root_args]
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE if data is not None else None, cwd='/') as proc:
+        if data is not None:
+            try:
+                with proc.stdin as stream:
+                    stream.write(data)
+            except BrokenPipeError:
+                pass  # Return the real sudo / tool failure below.
+        return proc.wait()
+
+
 if __name__ == '__main__':
     try:
+        if sys.argv[1:2] in (['door'], ['seal']):
+            sys.exit(door(sys.argv[1:]))
         sys.exit(launch(*sys.argv[1:]))
     except (OSError, ValueError, http.client.HTTPException) as exc:
         sys.exit(f'Item 17: {ascii(str(exc))}')

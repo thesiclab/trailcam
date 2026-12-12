@@ -1,4 +1,4 @@
-import { runItem17Command } from "./trailcam/item17-command";
+import { runDoorCommand, runItem17Command } from "./trailcam/item17-command";
 import { enableTrailcam } from "./trailcam/policy";
 import { runTrustCommand } from "./trailcam/trust-command";
 
@@ -18,6 +18,8 @@ if (Bun.isMainThread && process.argv[2] === "trust") {
 	});
 } else if (Bun.isMainThread && process.argv[2] === "item17") {
 	process.exitCode = runItem17Command(process.argv.slice(3));
+} else if (Bun.isMainThread && (process.argv[2] === "door" || process.argv[2] === "seal")) {
+	process.exitCode = runDoorCommand(process.argv.slice(2));
 } else {
 	enableTrailcam();
 	// Keep the host entry synchronous for worker inbox setup, and do not load
