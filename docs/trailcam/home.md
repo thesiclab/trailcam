@@ -20,13 +20,17 @@ Excluded: sockets and other special files; cache, log and lock directories; `.lo
 
 See [network defaults](network.md) for updates and opted-in features.
 
+## Default look
+
+Every Trailcam session opens fullscreen with a split screen: chat on the left and tool details on the right, with framed messages and concise activity. It keeps your selected colors and terminal background. The details pane stays out of the way until a visible tool call arrives. On narrow screens, use F6 to switch between chat and details. Set `display.splitToolDetails: false` for a single pane or `display.messageFrames: false` for unframed messages. An explicit `tui.screen: inline` disables the implicit split. Saved settings, `--config` overlays and CLI overrides win; Trailcam does not write these defaults to disk.
+
+Thinking summaries stay hidden both while a reply streams and after it finishes. Press Ctrl+T to show them, or set `hideThinkingBlock: false` in your config. This changes only the display, not how much the model reasons.
+
 ## Workshop profile
 
 Run `trailcam --workshop` for a workshop session. Omit the flag to return to your usual settings. It does not create a second credential store. `--profile <name>` still selects an isolated settings and auth directory; it can be combined with `--workshop`.
 
-The workshop opens fullscreen with a compact Trailcam masthead, framed messages and concise activity. It keeps your selected colors and terminal background. The details pane stays out of the way until a visible tool call arrives. On narrow screens, use F6 to switch between chat and details. Set `display.splitToolDetails: false` for a single pane or `display.messageFrames: false` for unframed messages. An explicit `tui.screen: inline` disables the implicit split. Saved settings, `--config` overlays and CLI overrides win; the profile does not write these defaults to disk.
-
-Thinking summaries stay hidden both while a reply streams and after it finishes. Press Ctrl+T to show them, or set `hideThinkingBlock: false` in your config. This changes only the display, not how much the model reasons.
+The workshop adds a compact Trailcam masthead to the [default look](#default-look).
 
 Selecting the profile requests `yolo` for routine tool prompts. Trailcam shows the effective approval mode at startup. The preset does not pass `--auto-approve`, grant trust to project files, change explicit tool policies or answer external approval gates. For example, `trailcam --workshop --approval-mode always-ask` keeps routine prompts on.
 

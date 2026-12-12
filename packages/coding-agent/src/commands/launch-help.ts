@@ -18,7 +18,7 @@ export const launchHelp = {
 	flags: {
 		workshop: Flags.boolean({
 			description:
-				"Use the workshop profile: fullscreen, concise activity, routine yolo approvals, and background builds (this run only)",
+				"Use the workshop profile: masthead, routine yolo approvals, and background builds (this run only)",
 		}),
 		model: Flags.string({
 			description: 'Model to use (fuzzy match: "opus", "gpt-5.2"; exact with a provider: "openai/gpt-5.2")',
