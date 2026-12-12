@@ -30,7 +30,26 @@ A fresh pipe starts with no upstreams, service credentials or jobs. The receive-
 
 Start with one job, one operation and one destination. Follow the framework's [Telegram notifier guide](https://github.com/thesiclab/item17/blob/main/docs/trailcam-native.md#first-service-telegram-notifier) with the installed root-owned tool in `/usr/local/lib/trailcam-fw`. Keep the bot token in your vault (for example Proton Pass) and enter it at the hidden sealing prompt; the job never receives it. The offline TEST exercises the grant without messaging a real chat.
 
-To remove the native pipe, run `trailcam item17 uninstall` from a terminal. It uses the installed root-owned removal tool; neither a network connection nor the download cache is required. Reverse any class enrollment and remove its seals using their recorded undos first. Removing the CLI package alone does not uninstall system services. Removing the pipe does not revoke a bot token upstream, remove Trailcam or reset the system sealing key.
+## Doors
+
+A door lets your agent use one HTTP service without holding its key. Make doors only with these commands:
+
+```sh
+trailcam door add open-webui.json      # the door file: service, upstream, auth header, tier rows, TEST call
+trailcam seal NAME --for api.example.com --test /v1/me [--header X-Api-Key]   # a generic door
+trailcam door doctor                   # any door missing a step
+trailcam door remove NAME
+```
+
+Each one asks for sudo and runs the installed root-owned tool. `door add` and `seal` show the plan, ask y/N, read the key at a hidden prompt, write the undo, and then run three steps in order:
+
+1. mint: seal the key.
+2. gate: add the tier rows.
+3. agentgateway: generate and load the route, and run a TEST as your agent. Another user must be refused.
+
+They stop at the first failure and take back what they did. `seal` protects keys; `secrets add` only hides them from transcripts. A door needs the approval service's tier list. See the framework's [doors guide](https://github.com/thesiclab/item17/blob/main/docs/doors.md).
+
+To remove the native pipe, run `trailcam item17 uninstall` from a terminal. It uses the installed root-owned removal tool; neither a network connection nor the download cache is required. Reverse any class enrollment, remove each door (`trailcam door remove NAME`) and remove seals using their recorded undos first. Removing the CLI package alone does not uninstall system services. Removing the pipe does not revoke a bot token upstream, remove Trailcam or reset the system sealing key.
 
 ## Release order for maintainers
 

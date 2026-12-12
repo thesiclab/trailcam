@@ -130,5 +130,39 @@ class NativeLauncher(unittest.TestCase):
             prepare.assert_not_called()
 
 
+class DoorCommands(unittest.TestCase):
+    def test_door_file_is_read_as_the_user_and_streamed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp, 'open-webui.json')
+            f.write_bytes(b'{"door": "open-webui"}')
+            self.assertEqual(launcher.door_args(['door', 'add', str(f)]), (['door', 'add', '-'], b'{"door": "open-webui"}'))
+            fifo = Path(tmp, 'fifo')
+            os.mkfifo(fifo)
+            with self.assertRaisesRegex(ValueError, 'regular'):
+                launcher.door_args(['door', 'add', str(fifo)])
+            f.write_bytes(b'x' * 65537)
+            with self.assertRaisesRegex(ValueError, '64 KiB'):
+                launcher.door_args(['door', 'add', str(f)])
+
+    def test_only_the_door_commands_reach_root(self):
+        ok = [['door', 'remove', 'open-webui'], ['door', 'doctor'],
+              ['seal', 'api', '--for', 'api.example.com', '--test', '/v1/me'],
+              ['seal', 'api', '--for', 'api.example.com', '--test', '/v1/me', '--header', 'X-Api-Key']]
+        for args in ok:
+            self.assertEqual(launcher.door_args(args), (args, None))
+        for args in (['door', 'remove', '../x'], ['door', 'install'], ['seal', 'api', '--for', 'h', '--test', '/x y'],
+                     ['seal', 'api', '--for', 'h', '--test', '/x', '--simulate', 'y'], ['door', 'doctor', '--root']):
+            with self.assertRaisesRegex(ValueError, 'usage'):
+                launcher.door_args(args)
+
+    def test_door_refuses_root_and_runs_the_installed_tool_through_sudo(self):
+        with patch.object(os, 'geteuid', return_value=0), patch.object(launcher.subprocess, 'Popen') as sudo:
+            with self.assertRaisesRegex(ValueError, 'your own user'):
+                launcher.door(['door', 'doctor'])
+            sudo.assert_not_called()
+        compile(launcher.DOOR_STAGE, 'door-stage', 'exec')
+        self.assertIn("'/usr/local/lib/trailcam-fw'", launcher.DOOR_STAGE)
+
+
 if __name__ == '__main__':
     unittest.main()
