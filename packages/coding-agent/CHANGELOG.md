@@ -20,6 +20,7 @@
 ### Changed
 
 - Every Trailcam session now opens with the split-screen look that was workshop-only: fullscreen, tool details on the right, framed messages, concise activity and thinking folded (Ctrl+T shows it). Your own settings still win ([#186](https://github.com/thesiclab/trailcam/issues/186)).
+- Every Trailcam session now defaults to `yolo` routine approvals and prefers background delegation (`task.eager: preferred`). Background agents run on your main model unless you set a task model; the workshop's fixed `openai-codex/gpt-6.2-astra` worker is gone. Your own settings still win ([#191](https://github.com/thesiclab/trailcam/issues/191)).
 - Trailcam now installs and updates as `@thesiclab/trailcam`. The `trailcam` command stays the same ([#117](https://github.com/thesiclab/trailcam/issues/117)).
 
 - `trailcam update` installs the latest Trailcam release from npm; `trailcam update --check` checks without installing ([#16](https://github.com/thesiclab/trailcam/issues/16)).

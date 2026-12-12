@@ -42,7 +42,7 @@ import { KeybindingsManager } from "./config/keybindings/keybindings";
 import { formatKeyHint } from "./ui/keys/hints";
 import type { SessionPickerOptions } from "./modes/view-model/apps/session-picker";
 import { isTrailcamEntry } from "./trailcam/environment";
-import { workshopTaskEnabled, workshopWorkerWarning } from "./trailcam/workshop-launch";
+import { workshopTaskEnabled } from "./trailcam/workshop-launch";
 import workshopPrompt from "./prompts/system/workshop.md" with { type: "text" };
 import { cfgTaskEager } from "./task/settings";
 import { applyStartupCwd } from "./cli/startup-cwd";
@@ -2449,15 +2449,6 @@ export async function runRootCommand(
 			hydrateDeferredModelCaches,
 			startDeferredInteractiveWork,
 		} = createdSession;
-		if (settingsInstance.workshopProfile) {
-			startupNotice(
-				`Workshop profile · routine tool approvals: ${cfgToolsApprovalMode.get(settingsInstance)}. Explicit policies and external approval gates still apply.`,
-			);
-			if (workshopTaskEnabled(parsedArgs, settingsInstance)) {
-				const warning = workshopWorkerWarning(settingsInstance, modelRegistry);
-				if (warning) startupWarning(warning);
-			}
-		}
 		// Long-lived hosts join the agent mesh; an RPC client (e.g. a web UI) stands in for the user.
 		if (isInteractive || isRpcMode(mode)) {
 			session.addDisposer(bindAgentMesh(sessionOptions.cwd ?? getProjectDir(), settingsInstance, session));

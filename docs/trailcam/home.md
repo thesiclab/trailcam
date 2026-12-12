@@ -26,15 +26,19 @@ Every Trailcam session opens fullscreen with a split screen: chat on the left an
 
 Thinking summaries stay hidden both while a reply streams and after it finishes. Press Ctrl+T to show them, or set `hideThinkingBlock: false` in your config. This changes only the display, not how much the model reasons.
 
+## Approvals and background work
+
+Routine tool prompts default to `yolo`. This does not pass `--auto-approve`, grant trust to project files, change explicit tool policies or answer external approval gates. Set `tools.approvalMode` or pass `--approval-mode always-ask` to keep routine prompts on.
+
+For substantial work the assistant prefers the native background `task` agent (`task.eager: preferred`), leaving chat available. Background agents run on your main model unless you choose a task model in `/agents` (`modelRoles.task`). Set `task.eager: default` to stop preferring delegation.
+
 ## Workshop profile
 
 Run `trailcam --workshop` for a workshop session. Omit the flag to return to your usual settings. It does not create a second credential store. `--profile <name>` still selects an isolated settings and auth directory; it can be combined with `--workshop`.
 
 The workshop adds a compact Trailcam masthead to the [default look](#default-look).
 
-Selecting the profile requests `yolo` for routine tool prompts. Trailcam shows the effective approval mode at startup. The preset does not pass `--auto-approve`, grant trust to project files, change explicit tool policies or answer external approval gates. For example, `trailcam --workshop --approval-mode always-ask` keeps routine prompts on.
-
-For substantial work the assistant uses the native background `task` agent, leaving chat available. Its default worker is `openai-codex/gpt-6.2-astra`. Your main chat model and explicit worker choices stay unchanged. If Astra is unavailable, Trailcam reports it; use `/login` to configure the provider or `/agents` to choose a different worker. The profile never provisions credentials.
+The workshop also tells the assistant to hand substantial builds to a background agent and return the conversation to you.
 
 Completed replies end with **Still waiting on you** and only the decisions or actions you owe, or `Nothing.` Replies report results and blockers rather than each tool call.
 

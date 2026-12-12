@@ -12,28 +12,21 @@ import {
 import { cfgHideThinkingBlock } from "../../src/session/settings";
 import { resolveApproval, resolveApprovalFromContext } from "../../src/tools/approval";
 import { cfgTaskEager } from "../../src/task/settings";
-import { trailcamValue, WORKSHOP_WORKER } from "../../src/trailcam/workshop";
+import { trailcamValue } from "../../src/trailcam/defaults";
 
 const launcher = path.resolve(import.meta.dir, "../../../../trailcam");
 
-test("workshop preferences yield to explicit settings without persisting or granting a model", async () => {
-	using tmp = TempDir.createSync("trailcam-workshop-");
+test("Trailcam defaults yield to explicit settings without persisting them", async () => {
+	using tmp = TempDir.createSync("trailcam-defaults-");
 	const config = tmp.join("config.yml");
 	const content = "tools:\n  approval:\n    bash: deny\n    write: prompt\nmodelRoles:\n  default: local/chat\n";
 	await Bun.write(config, content);
-	const options = { agentDir: tmp.path(), cwd: tmp.path() };
-	const ordinary = await Settings.loadReadOnly(options);
-	const workshop = await Settings.loadIsolated({ ...options, workshopProfile: true });
-	const worker = (settings: Settings) =>
-		resolveAgentModelSelection({ settings, agentModel: "@task", activeModelPattern: "local/chat" }).patterns;
-	expect(worker(workshop)).toEqual([WORKSHOP_WORKER]);
-	expect(worker(ordinary)).not.toEqual([WORKSHOP_WORKER]);
-	expect(workshop.grantAuthority().getModelRole("task")).toBeUndefined();
-	expect(workshop.getModelRole("default")).toBe("local/chat");
-	expect(cfgTuiScreen.get(workshop)).toBe("fullscreen");
-	expect(cfgDisplayToolActivity.get(workshop)).toBe("concise");
-	expect(cfgHideThinkingBlock.get(workshop)).toBe(true);
-	const approval = resolveApprovalFromContext({ settings: workshop });
+	const settings = await Settings.loadIsolated({ agentDir: tmp.path(), cwd: tmp.path() });
+	const worker = (s: Settings) => resolveAgentModelSelection({ settings: s, agentModel: "@task" }).patterns;
+	expect(worker(settings)).toEqual(["local/chat"]);
+	expect(settings.grantAuthority().getModelRole("task")).toBeUndefined();
+	const approval = resolveApprovalFromContext({ settings });
+	expect(approval.approvalMode).toBe("yolo");
 	for (const [name, policy] of [
 		["bash", "deny"],
 		["write", "prompt"],
@@ -43,19 +36,20 @@ test("workshop preferences yield to explicit settings without persisting or gran
 	}
 	await Bun.write(
 		config,
-		`${content}tui:\n  screen: inline\ndisplay:\n  toolActivity: detailed\nhideThinkingBlock: false\n`,
+		`${content}tui:\n  screen: inline\ndisplay:\n  toolActivity: detailed\nhideThinkingBlock: false\ntask:\n  eager: default\n`,
 	);
-	await workshop.reloadFromDisk();
-	expect(cfgTuiScreen.get(workshop)).toBe("inline");
-	expect(cfgDisplayToolActivity.get(workshop)).toBe("detailed");
-	expect(cfgHideThinkingBlock.get(workshop)).toBe(false);
-	const override = workshop.overlay({ "tools.approvalMode": "always-ask", modelRoles: { task: "local/worker" } });
+	await settings.reloadFromDisk();
+	expect(cfgTuiScreen.get(settings)).toBe("inline");
+	expect(cfgDisplayToolActivity.get(settings)).toBe("detailed");
+	expect(cfgHideThinkingBlock.get(settings)).toBe(false);
+	expect(cfgTaskEager.get(settings)).toBe("default");
+	const override = settings.overlay({ "tools.approvalMode": "always-ask", modelRoles: { task: "local/worker" } });
 	expect(worker(override)).toEqual(["local/worker"]);
 	expect(resolveApprovalFromContext({ settings: override }).approvalMode).toBe("always-ask");
-	expect(await Bun.file(config).text()).not.toContain(WORKSHOP_WORKER);
+	expect(await Bun.file(config).text()).not.toContain("preferred");
 });
 
-test("every Trailcam session defaults to the split-screen look; only the workshop changes delegation", async () => {
+test("a clean Trailcam session gets the split-screen look, yolo approvals and eager delegation on the main model", async () => {
 	using tmp = TempDir.createSync("trailcam-defaults-");
 	const settings = await Settings.loadReadOnly({ agentDir: tmp.path(), cwd: tmp.path() });
 	expect(settings.workshopProfile).toBe(false);
@@ -64,19 +58,23 @@ test("every Trailcam session defaults to the split-screen look; only the worksho
 	expect(cfgDisplayMessageFrames.get(settings)).toBe(true);
 	expect(cfgHideThinkingBlock.get(settings)).toBe(true);
 	expect(cfgDisplayToolActivity.get(settings)).toBe("concise");
-	expect(cfgTaskEager.get(settings)).not.toBe("preferred");
+	expect(resolveApprovalFromContext({ settings }).approvalMode).toBe("yolo");
+	expect(cfgTaskEager.get(settings)).toBe("preferred");
 	expect(settings.getModelRole("task")).toBeUndefined();
+	expect(
+		resolveAgentModelSelection({ settings, agentModel: "@task", activeModelPattern: "local/main" }).patterns,
+	).toEqual(["local/main"]);
 });
 
 test("inline and single-pane preferences do not remove independently selected message frames", () => {
-	expect(trailcamValue("display.splitToolDetails", undefined, { tui: { screen: "inline" } }, false)).toBe(false);
-	expect(trailcamValue("display.splitToolDetails", false, { tui: { screen: "fullscreen" } }, false)).toBe(false);
-	expect(trailcamValue("display.messageFrames", undefined, { tui: { screen: "inline" } }, false)).toBe(true);
-	expect(trailcamValue("display.messageFrames", false, {}, false)).toBe(false);
+	expect(trailcamValue("display.splitToolDetails", undefined, { tui: { screen: "inline" } })).toBe(false);
+	expect(trailcamValue("display.splitToolDetails", false, { tui: { screen: "fullscreen" } })).toBe(false);
+	expect(trailcamValue("display.messageFrames", undefined, { tui: { screen: "inline" } })).toBe(true);
+	expect(trailcamValue("display.messageFrames", false, {})).toBe(false);
 });
 
 test.skipIf(process.platform === "win32")(
-	"the launch flag changes only the selected chat's provider input and reports a missing worker",
+	"the workshop flag changes only the selected chat's system prompt",
 	async () => {
 		using tmp = TempDir.createSync("trailcam-workshop-cli-");
 		const home = tmp.join("home");
@@ -121,7 +119,7 @@ test.skipIf(process.platform === "win32")(
 			const proc = Bun.spawn(
 				[
 					launcher,
-					...(workshop ? ["--workshop", "--approval-mode", "always-ask"] : []),
+					...(workshop ? ["--workshop"] : []),
 					"-p",
 					"--offline",
 					"--no-session",
@@ -152,8 +150,6 @@ test.skipIf(process.platform === "win32")(
 			expect(system.includes("Still waiting on you")).toBe(workshop);
 			expect(system.includes("Nothing.")).toBe(workshop);
 			expect(system.includes("do not poll or wait in the foreground")).toBe(workshop);
-			expect(stderr.includes("routine tool approvals: always-ask")).toBe(workshop);
-			expect(stderr.includes(`Workshop worker ${WORKSHOP_WORKER} is unavailable`)).toBe(workshop);
 		}
 	},
 	30000,
