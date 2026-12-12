@@ -19,6 +19,7 @@
 
 ### Changed
 
+- Every Trailcam session now opens with the split-screen look that was workshop-only: fullscreen, tool details on the right, framed messages, concise activity and thinking folded (Ctrl+T shows it). Your own settings still win ([#186](https://github.com/thesiclab/trailcam/issues/186)).
 - Trailcam now installs and updates as `@thesiclab/trailcam`. The `trailcam` command stays the same ([#117](https://github.com/thesiclab/trailcam/issues/117)).
 
 - `trailcam update` installs the latest Trailcam release from npm; `trailcam update --check` checks without installing ([#16](https://github.com/thesiclab/trailcam/issues/16)).

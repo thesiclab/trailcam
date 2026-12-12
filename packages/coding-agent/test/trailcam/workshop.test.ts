@@ -3,10 +3,16 @@ import { expect, test } from "bun:test";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import { Settings } from "../../src/config/settings";
 import { resolveAgentModelSelection } from "../../src/config/model-resolver";
-import { cfgDisplayToolActivity, cfgTuiScreen } from "../../src/modes/settings";
+import {
+	cfgDisplayMessageFrames,
+	cfgDisplaySplitToolDetails,
+	cfgDisplayToolActivity,
+	cfgTuiScreen,
+} from "../../src/modes/settings";
 import { cfgHideThinkingBlock } from "../../src/session/settings";
 import { resolveApproval, resolveApprovalFromContext } from "../../src/tools/approval";
-import { workshopValue, WORKSHOP_WORKER } from "../../src/trailcam/workshop";
+import { cfgTaskEager } from "../../src/task/settings";
+import { trailcamValue, WORKSHOP_WORKER } from "../../src/trailcam/workshop";
 
 const launcher = path.resolve(import.meta.dir, "../../../../trailcam");
 
@@ -27,7 +33,6 @@ test("workshop preferences yield to explicit settings without persisting or gran
 	expect(cfgTuiScreen.get(workshop)).toBe("fullscreen");
 	expect(cfgDisplayToolActivity.get(workshop)).toBe("concise");
 	expect(cfgHideThinkingBlock.get(workshop)).toBe(true);
-	expect(cfgHideThinkingBlock.get(ordinary)).toBe(false);
 	const approval = resolveApprovalFromContext({ settings: workshop });
 	for (const [name, policy] of [
 		["bash", "deny"],
@@ -50,11 +55,24 @@ test("workshop preferences yield to explicit settings without persisting or gran
 	expect(await Bun.file(config).text()).not.toContain(WORKSHOP_WORKER);
 });
 
+test("every Trailcam session defaults to the split-screen look; only the workshop changes delegation", async () => {
+	using tmp = TempDir.createSync("trailcam-defaults-");
+	const settings = await Settings.loadReadOnly({ agentDir: tmp.path(), cwd: tmp.path() });
+	expect(settings.workshopProfile).toBe(false);
+	expect(cfgTuiScreen.get(settings)).toBe("fullscreen");
+	expect(cfgDisplaySplitToolDetails.get(settings)).toBe(true);
+	expect(cfgDisplayMessageFrames.get(settings)).toBe(true);
+	expect(cfgHideThinkingBlock.get(settings)).toBe(true);
+	expect(cfgDisplayToolActivity.get(settings)).toBe("concise");
+	expect(cfgTaskEager.get(settings)).not.toBe("preferred");
+	expect(settings.getModelRole("task")).toBeUndefined();
+});
+
 test("inline and single-pane preferences do not remove independently selected message frames", () => {
-	expect(workshopValue("display.splitToolDetails", undefined, { tui: { screen: "inline" } })).toBe(false);
-	expect(workshopValue("display.splitToolDetails", false, { tui: { screen: "fullscreen" } })).toBe(false);
-	expect(workshopValue("display.messageFrames", undefined, { tui: { screen: "inline" } })).toBe(true);
-	expect(workshopValue("display.messageFrames", false, {})).toBe(false);
+	expect(trailcamValue("display.splitToolDetails", undefined, { tui: { screen: "inline" } }, false)).toBe(false);
+	expect(trailcamValue("display.splitToolDetails", false, { tui: { screen: "fullscreen" } }, false)).toBe(false);
+	expect(trailcamValue("display.messageFrames", undefined, { tui: { screen: "inline" } }, false)).toBe(true);
+	expect(trailcamValue("display.messageFrames", false, {}, false)).toBe(false);
 });
 
 test.skipIf(process.platform === "win32")(
