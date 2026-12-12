@@ -1,0 +1,22 @@
+{
+ "v": 1,
+ "sas": {
+  "adds": [
+   "root commands: item17-sas-root -- 'command', in the foreground",
+   "vault values: pp-get --exec NAME <reason> <item> [field] -- <command>, in the foreground"
+  ],
+  "allows": [
+   "starting agents (Agent, Task), and everything that works with Sas Mode off"
+  ],
+  "blocks": [
+   {
+    "what": "scheduled tasks (CronCreate)",
+    "why": "a scheduled task would outlive the hour"
+   },
+   {
+    "what": "root commands or vault reads in background Bash",
+    "why": "a background job would keep Sas Mode's power after the hour"
+   }
+  ]
+ }
+}
