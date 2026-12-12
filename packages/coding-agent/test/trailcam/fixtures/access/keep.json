@@ -1,0 +1,40 @@
+{
+ "v": 1,
+ "items": [
+  {
+   "item": "udm-route",
+   "fields": [
+    "username",
+    "password"
+   ],
+   "deliver": "pipe",
+   "row": "pp-get-read",
+   "needed_by": "Session: UDM route checks by hand",
+   "vault": "proton:Mabus",
+   "decided": "operator"
+  },
+  {
+   "item": "udm-read",
+   "fields": [
+    "username",
+    "password"
+   ],
+   "deliver": "pipe",
+   "row": "pp-get-read",
+   "needed_by": "Session: UDM read-only checks by hand",
+   "vault": "proton:Mabus",
+   "decided": "operator"
+  },
+  {
+   "item": "open-webui-mabus",
+   "fields": [
+    "api_key"
+   ],
+   "deliver": "door-only",
+   "row": "pp-get-read",
+   "needed_by": "Open WebUI door: agentgateway holds a sealed copy",
+   "vault": "proton:Mabus",
+   "decided": "operator"
+  }
+ ]
+}

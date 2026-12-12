@@ -1,0 +1,9 @@
+{
+ "service": "UniFi router (UDM) through the router pipe",
+ "call": "mabus-router VERB < args.json",
+ "rows": [
+  "router-reads",
+  "router-vpn-route",
+  "router-admin-raw"
+ ]
+}

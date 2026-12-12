@@ -1,0 +1,10 @@
+{
+ "service": "Open WebUI admin API on zaphod",
+ "call": "mabus-owui GET /api/models",
+ "rows": [
+  "open-webui-write"
+ ],
+ "limits": [
+  "reads that can return a key or secret config need the window too"
+ ]
+}
