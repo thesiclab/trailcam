@@ -4,6 +4,7 @@
 
 ### Added
 
+- `/kiosk on <directory>` publishes the session's background workers and shell jobs to a directory a wall screen or dashboard reads: one JSON file per session with ticket ids, kinds, times and states, no free text. `/kiosk tickets <PREFIX...>` limits it to ticketed work. Off by default; `/kiosk off` stops it ([#185](https://github.com/thesiclab/trailcam/issues/185)).
 - On Linux x64 with systemd, `trailcam item17 install` can install a separate, initially empty credential pipe. Normal installs and first launch leave it off.
 - An opt-in Item 17 extension shows pending touch requests in the active Trailcam session and connects MCP through the site's gate ([#12](https://github.com/thesiclab/trailcam/issues/12)).
 - `trailcam --version` reports the Trailcam release and upstream build; interactive startup can show an opt-out daily npm update notice ([#16](https://github.com/thesiclab/trailcam/issues/16)).
