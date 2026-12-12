@@ -67,3 +67,31 @@ test("usage breaks skill match ties at the start of the prompt and after /queue"
 	const midPrompt = await provider.getSuggestions([draft], 0, draft.length);
 	expect(midPrompt?.items.map(item => item.value)).toEqual([frequent, unused]);
 });
+
+test("Trailcam's 🫈 commands open the bare slash menu alphabetically and lead their score tier", () => {
+	const ours = (name: string) => ({ name, icon: "🫈", iconName: "trailcam" });
+	const provider = new CombinedAutocompleteProvider(
+		[
+			{ name: "agents" },
+			ours("window"),
+			{ name: "settings" },
+			ours("sas"),
+			{ name: "skill:sketch" },
+			ours("approvals"),
+		],
+		process.cwd(),
+		{ commandUsage: name => (name === "settings" ? 9 : 0) },
+	);
+	const items = (query: string) => provider.trySyncSlashCompletion(query)?.items;
+	expect(items("/")?.slice(0, 3)).toEqual([
+		{ value: "approvals", label: "approvals", icon: "🫈", iconName: "trailcam" },
+		{ value: "sas", label: "sas", icon: "🫈", iconName: "trailcam" },
+		{ value: "window", label: "window", icon: "🫈", iconName: "trailcam" },
+	]);
+	expect(
+		items("/s")
+			?.map(item => item.value)
+			.slice(0, 3),
+	).toEqual(["sas", "settings", "skill:"]);
+	expect(items("/settings")?.[0]?.value).toBe("settings");
+});
