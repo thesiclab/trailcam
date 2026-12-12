@@ -400,7 +400,18 @@ function buildSlashCommandCompletions(
 		};
 		rank(group, group.name, lowerPrefix ? scoreCommandTextMatch(lowerPrefix, group.name) : 950);
 	}
-	return ranked.sort((a, b) => b.score - a.score || b.usage - a.usage).map(match => match.item);
+	// Trailcam's own commands (🫈) lead, alphabetically: ahead of everything on a bare `/`, else
+	// within their score tier. The rest keep score, then usage order.
+	const ours = (match: (typeof ranked)[number]): number => Number(match.item.iconName === "trailcam");
+	return ranked
+		.sort((a, b) => {
+			const lead = ours(b) - ours(a);
+			if (lead && !lowerPrefix) return lead;
+			if (a.score !== b.score) return b.score - a.score;
+			if (lead) return lead;
+			return ours(a) ? a.item.label.localeCompare(b.item.label) : b.usage - a.usage;
+		})
+		.map(match => match.item);
 }
 
 /** Exact/leading-prefix tier for ordinary command names and aliases. */
