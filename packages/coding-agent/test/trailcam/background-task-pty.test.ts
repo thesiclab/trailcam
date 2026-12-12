@@ -3,7 +3,6 @@ import { expect, test } from "bun:test";
 import { TempDir } from "@oh-my-pi/pi-utils";
 
 const launcher = path.resolve(import.meta.dir, "../../../../trailcam");
-const worker = "gpt-6.2-astra";
 
 function reply(model: string, delta: object, finish: string) {
 	const chunk = {
@@ -17,10 +16,10 @@ function reply(model: string, delta: object, finish: string) {
 	});
 }
 
-test.skipIf(process.platform === "win32").each([true, false])(
-	"native background builds deliver results or blockers while chat stays available (worker configured: %s)",
-	async configured => {
-		using tmp = TempDir.createSync("trailcam-workshop-pty-");
+test.skipIf(process.platform === "win32")(
+	"background builds run on the main model and deliver results while chat stays available",
+	async () => {
+		using tmp = TempDir.createSync("trailcam-background-task-pty-");
 		const home = tmp.join("home");
 		const dir = path.join(home, ".trailcam", "agent");
 		const release = Promise.withResolvers<void>();
@@ -29,16 +28,12 @@ test.skipIf(process.platform === "win32").each([true, false])(
 		const replied = Promise.withResolvers<void>();
 		const delivered = Promise.withResolvers<void>();
 		const calls: string[] = [];
+		const workerModels: string[] = [];
 		let dispatched = false;
 		let terminalOutput = "";
 		const decoder = new TextDecoder();
-		const provider = configured ? "openai-codex" : "loopback";
-		const models = (configured ? ["workshop-chat", worker] : ["workshop-chat"]).map(id => ({
-			id,
-			name: id,
-			contextWindow: 65536,
-			maxTokens: 2048,
-		}));
+		const provider = "loopback";
+		const models = [{ id: "main-chat", name: "main-chat", contextWindow: 65536, maxTokens: 2048 }];
 		using server = Bun.serve({
 			hostname: "127.0.0.1",
 			port: 0,
@@ -53,10 +48,13 @@ test.skipIf(process.platform === "win32").each([true, false])(
 				calls.push(
 					`${body.model} (${taskEnabled ? "task" : "no task"}; ${JSON.stringify(body.messages.filter(m => m.role === "tool").at(-1)?.content)?.slice(0, 350) ?? "no result"})`,
 				);
-				if (body.model === worker) {
+				if (
+					body.messages.some(m => m.role === "user" && JSON.stringify(m.content).includes("Check this sample."))
+				) {
+					workerModels.push(body.model);
 					started.resolve();
 					await release.promise;
-					return reply(worker, { content: "Build complete." }, "stop");
+					return reply(body.model, { content: "Build complete." }, "stop");
 				}
 				if (
 					!dispatched &&
@@ -88,15 +86,6 @@ test.skipIf(process.platform === "win32").each([true, false])(
 						"tool_calls",
 					);
 				}
-				if (
-					!configured &&
-					taskEnabled &&
-					body.messages.some(m =>
-						JSON.stringify(m.content).includes(`Workshop worker openai-codex/${worker} is unavailable`),
-					)
-				) {
-					return reply(body.model, { content: "Worker blocker delivered." }, "stop");
-				}
 				if (taskEnabled && body.messages.some(m => JSON.stringify(m.content).includes("Build complete."))) {
 					return reply(body.model, { content: "Worker result delivered." }, "stop");
 				}
@@ -117,7 +106,7 @@ test.skipIf(process.platform === "win32").each([true, false])(
 		await Bun.write(
 			path.join(dir, "config.yml"),
 			JSON.stringify({
-				modelRoles: { default: `${provider}/workshop-chat` },
+				modelRoles: { default: `${provider}/main-chat` },
 				startup: { checkUpdate: false, setupWizard: false },
 				task: { batch: false, steps: false },
 				retry: { enabled: false },
@@ -131,12 +120,11 @@ test.skipIf(process.platform === "win32").each([true, false])(
 				const text = Bun.stripANSI(terminalOutput);
 				if (text.includes("Build dispatched.")) acknowledged.resolve();
 				if (text.includes("Foreground reply received.")) replied.resolve();
-				if (text.includes(configured ? "Worker result delivered." : "Worker blocker delivered."))
-					delivered.resolve();
+				if (text.includes("Worker result delivered.")) delivered.resolve();
 			},
 		});
 		const proc = Bun.spawn(
-			[launcher, "--workshop", "--offline", "--no-title", "--no-extensions", "--no-lsp", "Build the sample."],
+			[launcher, "--offline", "--no-title", "--no-extensions", "--no-lsp", "Build the sample."],
 			{
 				cwd: tmp.path(),
 				env: {
@@ -159,13 +147,12 @@ test.skipIf(process.platform === "win32").each([true, false])(
 			);
 		});
 		try {
-			if (configured) {
-				await Promise.race([Promise.all([started.promise, acknowledged.promise]), exited]);
-				terminal.write("Second question\r");
-				await Promise.race([replied.promise, exited]);
-				release.resolve();
-			}
+			await Promise.race([Promise.all([started.promise, acknowledged.promise]), exited]);
+			terminal.write("Second question\r");
+			await Promise.race([replied.promise, exited]);
+			release.resolve();
 			await Promise.race([delivered.promise, exited]);
+			expect([...new Set(workerModels)]).toEqual(["main-chat"]);
 			expect(terminalOutput).toContain("\x1b[?1049h");
 		} finally {
 			release.resolve();

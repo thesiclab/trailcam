@@ -41,7 +41,7 @@ import type { ModelRole } from "../config/model-roles";
 import { loadCapability } from "../discovery";
 import { AgentStorage, type AgentStorageApi } from "../session/agent-storage";
 import { type CompactionMethod, DEFAULT_COMPACTION_METHOD_ORDER } from "../session/compaction";
-import { trailcamValue } from "../trailcam/workshop";
+import { trailcamValue } from "../trailcam/defaults";
 import { activeScopes, combinedSettings, type Level, type Scope } from "../trailcam/claude-import/store";
 import { productCliEntry } from "../extensibility/executable-policy";
 import { writeFileAtomically } from "../utils/atomic-file";
@@ -1291,7 +1291,7 @@ export class Settings {
 	rawValue(setting: AnySetting): unknown {
 		const merged = this.#mergedView();
 		const value = configuredValue(merged, setting, this.#cwd);
-		return trailcamValue(setting.id, value, merged, this.workshopProfile);
+		return trailcamValue(setting.id, value, merged);
 	}
 
 	/**
