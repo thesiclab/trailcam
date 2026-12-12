@@ -2,7 +2,7 @@ import launcher from "./item17-launch.py" with { type: "text" };
 import release from "./item17-release.json";
 
 const usage =
-	"Usage: trailcam item17 prepare|install|uninstall\n  prepare    Verify release files without sudo.\n  install    Review and install the empty system credential pipe.\n  uninstall  Review and remove this native installation.\n";
+	"Usage: trailcam item17 prepare|install|uninstall [--operator USER]\n  prepare    Verify release files without sudo.\n  install    Review and install the empty system credential pipe.\n  uninstall  Review and remove this native installation.\n  --operator The user the pipe serves (setup passes agent); default: you.\n";
 
 const doorUsage =
 	"Usage: trailcam door add FILE | door remove NAME | door doctor\n       trailcam seal NAME --for HOST --test /READ/PATH [--header NAME]\n  door add     Build a door from its file: mint (seal the key) -> gate (tier rows) -> agentgateway (route, TEST).\n  door remove  Take a door away in reverse: route, tier rows, sealed key.\n  door doctor  Report any door missing a step.\n  seal         Seal a key for HOST as a generic door (reads free, writes need the window).\nseal protects keys; secrets add only hides them from transcripts.\n";
@@ -51,7 +51,8 @@ export function runItem17Command(args: string[]): number {
 		process.stdout.write(usage);
 		return 0;
 	}
-	if (args.length !== 1 || !action || !["prepare", "install", "uninstall"].includes(action)) {
+	const operator = args.length === 3 && action !== "prepare" && args[1] === "--operator";
+	if ((args.length !== 1 && !operator) || !action || !["prepare", "install", "uninstall"].includes(action)) {
 		process.stderr.write(usage);
 		return 2;
 	}
@@ -59,5 +60,5 @@ export function runItem17Command(args: string[]): number {
 		process.stderr.write("Item 17 requires Linux x64 with systemd. Your Trailcam installation is unchanged.\n");
 		return 1;
 	}
-	return runLauncher([action]);
+	return runLauncher(args);
 }
