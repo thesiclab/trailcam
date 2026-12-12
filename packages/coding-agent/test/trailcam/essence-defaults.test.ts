@@ -7,7 +7,12 @@ import { getPrivateChatReference } from "../../src/session/private-chat-referenc
 import { EssenceClient } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
 import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
-import { essenceOnNotice, interviewPrompt, nativeEssenceExtension } from "../../src/trailcam/essence/native";
+import {
+	essenceOnNotice,
+	interviewPrompt,
+	nativeEssenceExtension,
+	reminderText,
+} from "../../src/trailcam/essence/native";
 
 const model = {
 	provider: "openai-codex",
@@ -26,7 +31,15 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(temp, { recursive: true, force: true }));
 
-function harness(options: { companion?: boolean; answer?: string; hooks?: [string, string][]; browse?: boolean } = {}) {
+function harness(
+	options: {
+		companion?: boolean;
+		answer?: string;
+		hooks?: [string, string][];
+		browse?: boolean;
+		identity?: string;
+	} = {},
+) {
 	const ops: string[] = [];
 	const client = new EssenceClient(async req => {
 		ops.push(req.op);
@@ -46,7 +59,12 @@ function harness(options: { companion?: boolean; answer?: string; hooks?: [strin
 		} else if (req.op === "store.inspect")
 			result = { ...store, documents: { portrait: 1, landscapes: 0, months: 0 } };
 		else if (req.op === "browse.read")
-			result = { id: "portrait", text: portrait, baseHash: "a".repeat(64), nextCursor: null };
+			result = {
+				id: "portrait",
+				text: portrait.replace("<!-- Who the agent is. -->", options.identity ?? "<!-- Who the agent is. -->"),
+				baseHash: "a".repeat(64),
+				nextCursor: null,
+			};
 		else if (req.op === "context.select")
 			result = { items: [{ id: "portrait", text: "who I am", omitted: false }], omittedIds: [] };
 		else throw new Error(`unexpected ${req.op}`);
@@ -55,9 +73,12 @@ function harness(options: { companion?: boolean; answer?: string; hooks?: [strin
 	const owners = new LearningOwners();
 	for (const [event, label] of options.hooks ?? []) owners.declare(event, label, label);
 	const listeners = new Map<string, Function[]>();
+	let command: Function | undefined;
 	const pi = {
 		on: (name: string, f: Function) => listeners.set(name, [...(listeners.get(name) ?? []), f]),
-		registerCommand() {},
+		registerCommand(_name: string, options: { handler: Function }) {
+			command = options.handler;
+		},
 		sendUserMessage: async (text: string) => {
 			sent.push(text);
 		},
@@ -65,7 +86,8 @@ function harness(options: { companion?: boolean; answer?: string; hooks?: [strin
 		getActiveTools: () => [],
 		async setActiveTools() {},
 	} as unknown as ExtensionAPI;
-	nativeEssenceExtension(cwd, true, true, client, owners, home)(pi);
+	let clock = 0;
+	nativeEssenceExtension(cwd, true, true, client, owners, home, () => clock)(pi);
 	const notices: string[] = [];
 	const dialogs: string[] = [];
 	const shown = Promise.withResolvers<void>();
@@ -104,7 +126,26 @@ function harness(options: { companion?: boolean; answer?: string; hooks?: [strin
 		await fire("session_start");
 		await fire("before_agent_start", { reason: "prompt", prompt: "hello", systemPrompt: [] });
 	};
-	return { ctx, fire, start, ops, notices, dialogs, sent, profile, shown: shown.promise, off: off.promise };
+	/** One turn that ends after `hours` of use on the fake clock. */
+	const use = async (hours: number) => {
+		clock += hours * 3_600_000;
+		await fire("agent_end", { willContinue: false });
+	};
+	const essence = (args: string) => command!(args, ctx);
+	return {
+		ctx,
+		fire,
+		start,
+		use,
+		essence,
+		ops,
+		notices,
+		dialogs,
+		sent,
+		profile,
+		shown: shown.promise,
+		off: off.promise,
+	};
 }
 
 test("the first chat model turns everything on and says so once", async () => {
@@ -167,17 +208,57 @@ test("automatic owners replace only hooks that name Essence", () => {
 	expect(owners.auto(["SessionStart"])).toEqual({ [start]: "replace" });
 });
 
-test("the notice offers the identity interview, and an empty Identity is reminded twice", async () => {
+test("the notice offers the identity interview", async () => {
 	const h = harness({ browse: true, answer: "Start the interview (about 10 minutes)" });
 	h.ctx.model = model;
 	await h.fire("session_start");
 	await h.shown;
 	await h.start();
 	expect(h.sent).toEqual([interviewPrompt]);
-	// The setup session itself is not reminded; the next two are, then never again.
-	expect(h.notices.filter(n => n.includes("no Identity yet"))).toHaveLength(1);
+});
+
+test("skipping shows Dan's text, then an empty Identity is reminded every 2 hours of use", async () => {
+	const h = harness({ browse: true });
+	h.ctx.model = model;
+	await h.fire("session_start");
+	await h.shown;
 	await h.start();
+	expect(h.notices).toContain(
+		"Your agent may discover your Essence on its own. If you do not want Essence, uninstall the feature.",
+	);
+	const reminders = () => h.notices.filter(n => n === reminderText).length;
+	await h.use(1.5);
+	expect(reminders()).toBe(0);
+	await h.use(0.5);
+	expect(reminders()).toBe(1);
+	expect(reminderText).toContain("/essence interview");
+	await h.use(1);
+	expect(reminders()).toBe(1);
+	// Hours of use carry over to the next session.
 	await h.start();
-	await h.start();
-	expect(h.notices.filter(n => n.includes("no Identity yet"))).toHaveLength(2);
+	await h.use(1);
+	expect(reminders()).toBe(2);
+});
+
+test("/essence reminders off stops the reminder, and on brings it back", async () => {
+	const h = harness({ browse: true });
+	h.ctx.model = model;
+	await h.fire("session_start");
+	await h.shown;
+	await h.essence("reminders off");
+	await h.use(5);
+	expect(h.notices.filter(n => n === reminderText)).toHaveLength(0);
+	await h.essence("reminders on");
+	await h.use(2);
+	expect(h.notices.filter(n => n === reminderText)).toHaveLength(1);
+});
+
+test("a finished interview is never reminded", async () => {
+	const h = harness({ browse: true, identity: "I am Alex's agent." });
+	h.ctx.model = model;
+	await h.fire("session_start");
+	await h.shown;
+	await h.use(2);
+	await h.use(2);
+	expect(h.notices.filter(n => n === reminderText)).toHaveLength(0);
 });
