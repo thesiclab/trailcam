@@ -16,6 +16,8 @@ Manual import copies missing entries into the active home, even after a first ru
 
 Excluded: sockets and other special files; cache, log and lock directories; `.log` files and rotations, lock/PID files and SQLite shared-memory sidecars; model cache and transcript index databases; the OMP install ID and QA queue; and session `.jsonl`, `.jsonl.gz` and `.jsonl.zst` files larger than 16 MiB on disk. Internal symlinks are copied from their targets; dangling, cyclic and external links are skipped. An import interrupted partway through can be rerun to fill missing files. State already moved outside `~/.omp` (for example, into OMP XDG directories) is not imported.
 
+OMP's look is left out of the imported `config.yml` so Trailcam's own look applies: `symbolPreset`, `tui.screen`, `display.splitToolDetails`, `display.messageFrames`, `display.toolActivity` and `hideThinkingBlock`. The import names the ones it left out; set them again in `/settings` if you want them.
+
 `--link` leaves the homes independent and copies config, credentials, and state. It only symlinks ordinary asset files in commands, extensions, prompts, skills and themes. Changes in OMP are visible through those links. Editing a linked asset **through** its Trailcam path edits the OMP target; replace the link with a copy before editing if you want independent versions. Use the default copy mode if you do not want shared files.
 
 See [network defaults](network.md) for updates and opted-in features.
