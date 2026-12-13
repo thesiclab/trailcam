@@ -29,6 +29,7 @@
 
 ### Fixed
 
+- The access map reads door files as `trailcam door add` writes them: each door's tier rows, the command to call it (`doorTool` in `site.json`, or the door's own `client`), which job classes call it, and what its install probe answered ([#213](https://github.com/thesiclab/trailcam/issues/213)).
 - Essence learning stops when the authorized route or local work changes; retry checks for a recorded proposal without resending a possibly delivered request.
 - External editor drafts use private files, and host-only prompts are not shared with collaboration guests ([#110](https://github.com/thesiclab/trailcam/issues/110)).
 - The upstream OMP updater looks for OMP launchers and release assets, not Trailcam’s.

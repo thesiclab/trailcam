@@ -1,5 +1,1 @@
-{
- "at": 1797100000,
- "account": "mabusthesic@proton.me",
- "access": "admin"
-}
+{"at": 1797100000, "path": "/api/v1/auths/", "status": 200, "access": "admin", "account": "mabusthesic@proton.me"}

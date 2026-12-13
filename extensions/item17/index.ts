@@ -25,7 +25,7 @@ interface Site {
   guard: string[];
 }
 
-const ACCESS_SOURCES = ["file", "tiers", "window", "lockup", "doors", "keep", "keys"] as const;
+const ACCESS_SOURCES = ["file", "tiers", "window", "lockup", "doors", "keep", "keys", "doorTool"] as const;
 const absolute = (v: unknown) => typeof v === "string" && path.isAbsolute(v) && !v.includes("\0");
 
 const shortcutRe = /^(?:(?:alt|ctrl|shift)\+){1,3}[a-z0-9]$/;

@@ -57,6 +57,17 @@
    "history": []
   },
   {
+   "id": "open-webui-read",
+   "area": "other-machines",
+   "action": "Read Open WebUI (admin API)",
+   "tier": "free",
+   "fixed": false,
+   "what": "Reads as the admin account.",
+   "set_by": "fixture",
+   "count_14d": null,
+   "history": []
+  },
+  {
    "id": "open-webui-write",
    "area": "other-machines",
    "action": "Change Open WebUI on zaphod (admin API)",

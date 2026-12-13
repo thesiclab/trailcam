@@ -1,9 +1,13 @@
 {
- "service": "Cloudflare API (MCP server cloudflare)",
- "call": "mcp__cloudflare__execute (code that calls cloudflare.request); reads: mcp__cloudflare__search",
- "rows": [
-  "cf-reads",
-  "cf-execute",
-  "wrangler-deploy"
- ]
+ "v": 1,
+ "door": "cloudflare",
+ "service": "Cloudflare API, Workers deploys",
+ "account": "Dan's Cloudflare token",
+ "routes": ["cloudflare-api"],
+ "creds": ["mabus-agw/cloudflare-token"],
+ "rows": ["cf-reads", "cf-execute", "wrangler-deploy"],
+ "users": ["session", "job-site-deploy"],
+ "client": "mabus-cf",
+ "test": {"method": "GET", "path": "/client/v4/accounts"},
+ "probe": {"path": "/client/v4/accounts", "access": "read and write"}
 }

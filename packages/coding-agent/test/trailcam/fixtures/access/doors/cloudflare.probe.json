@@ -1,9 +1,1 @@
-{
- "at": 1797100000,
- "access": "read and write",
- "reaches": [
-  "burnt",
-  "EarnOS",
-  "The SiC Lab"
- ]
-}
+{"at": 1797100000, "path": "/client/v4/accounts", "status": 200, "access": "read and write"}

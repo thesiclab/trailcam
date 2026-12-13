@@ -1,5 +1,1 @@
-{
- "at": 1797100000,
- "account": "udm-route",
- "access": "admin"
-}
+{"at": 1797100000, "path": "/proxy/network/api/self", "status": 200, "access": "admin", "account": "udm-route"}
