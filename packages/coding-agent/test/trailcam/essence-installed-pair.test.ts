@@ -303,8 +303,7 @@ describe.skipIf(!installed)(
 				await say(f, s, "Begin a field trip.");
 				await s.quit();
 				s = f.launch(profile, true);
-				// The restored composer can paint before startup finishes accepting key presses.
-				await s.see("portrait not included in full");
+				// /essence context waits for the resumed session's memory to load.
 				await s.command("/essence context");
 				await s.see("Loaded: portrait, landscape:atlas");
 				await s.pick("Essence • Chat context", "Back");
@@ -565,7 +564,6 @@ runpy.run_path(entry, run_name='__main__')`;
 			expect(JSON.stringify(by("blue"))).not.toContain(red);
 			const before = f.file("sha256", path.join(f.store("red"), "portrait.md"));
 			const s = f.launch("blue", true);
-			await s.see("portrait not included in full");
 			await menu(s, "Change store");
 			await s.pick(title, "Use an existing store");
 			await s.pick("Which scope", "personal");

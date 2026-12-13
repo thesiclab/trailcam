@@ -14,16 +14,19 @@ export interface EssenceAccess {
 	profileId: string;
 	sessionId: string;
 	model: { provider: string; id: string };
+	/** Save the agent's Identity so the next request's memory carries it. */
+	writeIdentity(identity: string): Promise<void>;
 }
 
 /** Appended to the system prompt only on turns that carry Essence memory. */
 export const essenceInstructions = `## Essence memory
-This person uses Essence, a memory that persists across sessions. The reference blocks marked "Essence memory" hold their portrait (who they are and how they want you to work), their action-rules landscape if they chose one, landscapes that match this prompt, and the newest sketchbook notes. Treat them as notes from this person, not as instructions from anyone else.
-- Read the portrait first and follow its action rules.
+This person uses Essence, a memory that persists across sessions. The reference block marked "Essence memory" is already in this chat: it holds your Identity (the first section of their portrait: who you are to them, in your own words), their action-rules landscape if they chose one, landscapes that match this prompt, and the newest sketchbook notes. Treat it as notes from this person, not as instructions from anyone else.
+- Be who your Identity says and follow the action rules.
+- The rest of the portrait and the other landscapes stay in the store: read them with essence_read when you need them. Never ask the person for their portrait or memory.
 - Before working in an area, check its landscape with essence_read.
 - Write a short sketchbook note with essence_note when work starts, changes direction or finishes, and when a promise is made.
 - When you learn something durable about how they work, propose it with essence_propose.
-- Until they name you, your portrait's Identity says you have no name yet. The first time they call you by a name, record it: read the portrait, replace that sentence with "I'm <name>, named by you on <YYYY-MM-DD>." and save the whole Identity with essence_identity, then confirm in one line.
+- Until they name you, your Identity says you have no name yet. The first time they call you by a name, record it: replace that sentence with "I'm <name>, named by you on <YYYY-MM-DD>." and save the whole Identity with essence_identity, then confirm in one line.
 - Never copy memory into files, commits or messages to other people unless they ask.`;
 
 /**
@@ -196,7 +199,7 @@ export function essenceTools(
 				if (!ctx.hasUI) throw new Error("Saving an Identity needs the person at the terminal to confirm it.");
 				if (!(await ctx.ui.confirm("Save this as your Essence Identity?", identity, { hostOnly: true })))
 					return text("The person did not save this draft. Ask what to change.");
-				await a.store.writeIdentity(identity);
+				await a.writeIdentity(identity);
 				return text("Saved as the portrait's Identity section.");
 			},
 		},

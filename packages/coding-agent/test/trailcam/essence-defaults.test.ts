@@ -20,6 +20,14 @@ const model = {
 	baseUrl: "http://127.0.0.1:1/v1",
 } as unknown as NonNullable<ExtensionContext["model"]>;
 const portrait = "## Essence Portrait\n\n### 1. IDENTITY\n\n<!-- Who the agent is. -->\n\n### 2. COMMUNICATION\n";
+/** Ollama set through /login, as discovery reports gpt-oss:20b. */
+const ollama = {
+	provider: "ollama",
+	api: "openai-responses",
+	id: "gpt-oss:20b",
+	baseUrl: "http://192.168.6.50:11434/v1",
+	contextWindow: 131_072,
+} as unknown as NonNullable<ExtensionContext["model"]>;
 let temp: string, home: string, cwd: string;
 beforeEach(() => {
 	temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "trailcam-defaults-")));
@@ -69,7 +77,17 @@ function harness(
 			stored = req.args.text as string;
 			result = { id: "portrait", baseHash: "b".repeat(64) };
 		} else if (req.op === "context.select")
-			result = { items: [{ id: "portrait", text: "who I am", omitted: false }], omittedIds: [] };
+			// Like the companion: the portrait's Identity section, flagged partial because the rest stays local.
+			result = {
+				items: [
+					{
+						id: "portrait",
+						text: stored.slice(stored.indexOf("### 1."), stored.indexOf("### 2.")),
+						omitted: true,
+					},
+				],
+				omittedIds: [],
+			};
 		else throw new Error(`unexpected ${req.op}`);
 		return { v: 1, id: req.id, ok: true, result };
 	});
@@ -174,7 +192,7 @@ function harness(
 }
 
 test("the first chat model turns everything on and says so once", async () => {
-	const h = harness({ hooks: [["Stop", "bun ~/.claude/essence/hooks/stop-check.ts"]] });
+	const h = harness({ hooks: [["Stop", "bun ~/.claude/essence/hooks/stop-check.ts"]], identity: "who I am" });
 	await h.start();
 	// No model yet: nothing is created, bound or announced.
 	expect(fs.existsSync(path.dirname(h.profile.file))).toBe(false);
@@ -278,7 +296,7 @@ test("the interview asks all 10 questions and saves the Identity drafted from th
 		"Done",
 		"To be known for good work",
 		"Check in once, then work",
-		draft => draft,
+		"Save",
 	);
 	await h.essence("interview");
 	const identity = [
@@ -288,7 +306,9 @@ test("the interview asks all 10 questions and saves the Identity drafted from th
 		"When you're having a rough day, I check in once, then get back to work.",
 	].join("\n\n");
 	expect(h.replies).toEqual([]);
-	expect(h.drafts).toEqual([identity]);
+	// The draft is shown as text with three choices; Save writes it without opening the editor.
+	expect(h.dialogs.at(-1)).toBe(`Your agent's Identity\n\n${identity}`);
+	expect(h.drafts).toEqual([]);
 	expect(h.portrait()).toBe(`## Essence Portrait\n\n### 1. IDENTITY\n\n${identity}\n\n### 2. COMMUNICATION\n`);
 	expect(h.notices.at(-1)).toContain("Saved your agent's Identity.");
 });
@@ -306,28 +326,60 @@ test("the notice starts the interview, and Esc on a question saves nothing", asy
 	expect(h.ops).not.toContain("browse.edit");
 });
 
-test("Esc on the draft saves nothing", async () => {
+test.each([undefined, "Cancel"])("%p on the draft saves nothing", async reply => {
 	const h = harness({ browse: true });
 	await h.turnOn();
-	h.replies.push(...firstChoices, undefined);
+	h.replies.push(...firstChoices, reply);
 	await h.essence("interview");
-	expect(h.drafts).toHaveLength(1);
+	expect(h.drafts).toEqual([]);
 	expect(h.ops).not.toContain("browse.edit");
 	expect(h.notices.at(-1)).toBe("Identity interview cancelled. Nothing was saved.");
 });
 
-test("running the interview again replaces the Identity, as edited", async () => {
+test("Edit opens the editor, then the same three choices come back with the edited text", async () => {
 	const h = harness({ browse: true });
 	await h.turnOn();
-	h.replies.push(...firstChoices, draft => draft);
-	await h.essence("interview");
 	const first = identityDraft(questions.map(q => ({ picks: [q.choices[0].label] })));
-	expect(h.portrait()).toContain(first);
-	h.replies.push(...firstChoices, () => "I am Robin's agent.\n\nI keep it short.");
+	h.replies.push(
+		...firstChoices,
+		"Edit",
+		// Esc in the editor keeps the draft as it was.
+		undefined,
+		"Edit",
+		// A heading is refused and the editor opens again on what was typed.
+		() => "### 1. IDENTITY\nI am Robin's agent.",
+		() => "I am Robin's agent.\n\nI keep it short.",
+		"Save",
+	);
 	await h.essence("interview");
+	expect(h.replies).toEqual([]);
+	expect(h.drafts).toEqual([first, first, "### 1. IDENTITY\nI am Robin's agent."]);
+	expect(h.dialogs.filter(d => d.startsWith("Your agent's Identity"))).toEqual([
+		`Your agent's Identity\n\n${first}`,
+		`Your agent's Identity\n\n${first}`,
+		"Your agent's Identity\n\nI am Robin's agent.\n\nI keep it short.",
+	]);
+	expect(h.notices).toContain("Leave out headings: the Identity is one section.");
 	expect(h.portrait()).toBe(
 		"## Essence Portrait\n\n### 1. IDENTITY\n\nI am Robin's agent.\n\nI keep it short.\n\n### 2. COMMUNICATION\n",
 	);
+});
+
+test("a saved Identity is in the very next turn's memory for Ollama, with no portrait notice", async () => {
+	const h = harness({ browse: true });
+	h.ctx.model = ollama;
+	await h.fire("session_start");
+	await h.shown;
+	await h.start();
+	expect(getPrivateChatReference(h.ctx.sessionManager)?.read()).toContain("<!-- Who the agent is. -->");
+	h.replies.push(...firstChoices, "Save");
+	await h.essence("interview");
+	await h.fire("before_agent_start", { reason: "prompt", prompt: "alright", systemPrompt: [] });
+	expect(getPrivateChatReference(h.ctx.sessionManager)?.read()).toContain(
+		identityDraft(questions.map(q => ({ picks: [q.choices[0].label] }))),
+	);
+	// Only the Identity goes to chat by design: that is not an omission to report.
+	expect(h.notices.filter(n => n.includes("not included in full"))).toEqual([]);
 });
 
 test("skipping shows Dan's text, then an empty Identity is reminded every 2 hours of use", async () => {

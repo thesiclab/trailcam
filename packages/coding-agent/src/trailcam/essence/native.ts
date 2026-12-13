@@ -273,7 +273,7 @@ export function nativeEssenceExtension(
 					}
 				if (choice === turnOff) await turnEssenceOff(ctx, profile, bound);
 				else if (choice === interviewNow && bound.mode !== "off")
-					await identityInterview(ctx.ui, identity => memory.store(bound, true).writeIdentity(identity));
+					await identityInterview(ctx.ui, identity => memory.writeIdentity(bound, identity));
 				else if (choice === gotIt && interviewable) ctx.ui.notify(skipText, "info");
 			}).catch(error =>
 				ctx.ui.notify(`Essence: ${clean(error instanceof Error ? error.message : "Unavailable.")}`, "warning"),
@@ -483,7 +483,7 @@ export function nativeEssenceExtension(
 				}
 				if (action === interview || action === "interview") {
 					if (!interviewable) throw new Error("This store cannot take an Identity. Use a writable store.");
-					await identityInterview(ctx.ui, identity => memory.store(bound, true).writeIdentity(identity));
+					await identityInterview(ctx.ui, identity => memory.writeIdentity(bound, identity));
 					return;
 				}
 				if (action && readable && (await memory.menu(action, ctx, bound, engine, writable))) return;
