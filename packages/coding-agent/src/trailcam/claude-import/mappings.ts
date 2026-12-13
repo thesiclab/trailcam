@@ -182,8 +182,9 @@ export function mapSettings(
 								typeof h.command !== "string" ||
 								!h.command.trim() ||
 								Object.keys(h).some(
-									k => !["type", "command", "timeout", "shell", "statusMessage"].includes(k),
+									k => !["type", "command", "timeout", "shell", "statusMessage", "onFailure"].includes(k),
 								) ||
+								(h.onFailure !== undefined && h.onFailure !== "continue" && h.onFailure !== "block") ||
 								(h.shell && h.shell !== "bash") ||
 								(h.timeout !== undefined && (typeof h.timeout !== "number" || h.timeout <= 0))
 							) {
@@ -197,7 +198,7 @@ export function mapSettings(
 								hash: hookToken(pattern, h),
 							});
 							note(
-								`${label} → ${events[event]}, matcher ${JSON.stringify(pattern || "*")}; requires separate trust for ${file}`,
+								`${label} → ${events[event]}, matcher ${JSON.stringify(pattern || "*")}${h.onFailure === "block" ? "; fails closed" : ""}; requires separate trust for ${file}`,
 							);
 							if (h.statusMessage !== undefined) note(`SKIP ${label}.statusMessage: no hook progress display`);
 						}
