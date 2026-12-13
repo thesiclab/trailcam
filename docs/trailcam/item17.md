@@ -69,6 +69,16 @@ The extension protects its own `site.json`, `~/.trailcam/agent/access.md` and an
 
 Use the GitHub door; the extension blocks `gh auth login`, `refresh`, `setup-git`, `token` and `status --show-token`. Plain `gh auth status` is allowed. In `site.json`, optional `githubToken` names a classic token's vault `item` (not the secret) and lists the door files to `protect` by absolute path. Shell commands that refer to the item or change a protected file are blocked; quoted prose and here-document bodies may mention the item.
 
+## YubiKey connector
+
+When the agent runs on the approval host over SSH, the desk YubiKey can stay plugged into the computer in front of you. On that computer (Linux with systemd, `fido2-tools` and `openssl`), as your own user:
+
+```sh
+trailcam item17 connector setup https://approve.example.org laptop [PAGE_IPV4]
+```
+
+It takes the connector from the pinned, verified Item 17 release, writes `~/.config/trailcam-connector/` (its settings and its own signing key, 0600), installs `trailcam-connector.service` as a systemd user service and starts it. No sudo. It prints an enrolment line and a fingerprint: on the approval host, as root, compare the fingerprint and run `python3 -I /usr/local/lib/trailcam-fw/adapt/approve_connector.py --enrol <the line>`. This computer's address must be in `[approve] operator_devices`. Then `trailcam item17 connector check` makes one signed poll. Your touch on the key approves; the connector only carries it. `trailcam item17 connector remove` is the undo. It needs a pinned Item 17 release that has the connector (item17 #165 or later).
+
 ## Release order for maintainers
 
 Publish the reviewed **public** framework commit as an uncompressed release asset `item17-native.tar` using `git archive --format=tar --prefix=framework/ --output=item17-native.tar HEAD` on the clean release checkout. The GitHub release tag is `native-` followed by the full commit ID. Set the revision and SHA-256 of this exact asset in `packages/coding-agent/src/trailcam/item17-release.json`. The v1.7.0 Linux x64 gateway pin must match the framework's `VENDOR.md`. Publish and verify the framework asset first, then the matching Trailcam package, then the installer site. The default installer does not need either asset.

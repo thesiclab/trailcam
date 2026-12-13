@@ -2,7 +2,7 @@ import launcher from "./item17-launch.py" with { type: "text" };
 import release from "./item17-release.json";
 
 const usage =
-	"Usage: trailcam item17 prepare|install|uninstall [--operator USER]\n  prepare    Verify release files without sudo.\n  install    Review and install the empty system credential pipe.\n  uninstall  Review and remove this native installation.\n  --operator The user the pipe serves (setup passes agent); default: you.\n";
+	"Usage: trailcam item17 prepare|install|uninstall [--operator USER] | connector\n  prepare    Verify release files without sudo.\n  install    Review and install the empty system credential pipe.\n  uninstall  Review and remove this native installation.\n  --operator The user the pipe serves (setup passes agent); default: you.\n  connector setup https://RP_ID NAME [ADDRESS] | connector check | connector remove\n             The YubiKey connector on the computer your desk key is plugged into (no sudo).\n";
 
 const doorUsage =
 	"Usage: trailcam door add FILE | door remove NAME | door doctor\n       trailcam seal NAME --for HOST --test /READ/PATH [--header NAME]\n  door add     Build a door from its file: mint (seal the key) -> gate (tier rows) -> agentgateway (route, TEST).\n  door remove  Take a door away in reverse: route, tier rows, sealed key.\n  door doctor  Report any door missing a step.\n  seal         Seal a key for HOST as a generic door (reads free, writes need the window).\nseal protects keys; secrets add only hides them from transcripts.\n";
@@ -50,6 +50,13 @@ export function runItem17Command(args: string[]): number {
 	if (args.length === 1 && (action === "--help" || action === "-h")) {
 		process.stdout.write(usage);
 		return 0;
+	}
+	if (action === "connector") {
+		if (process.platform !== "linux") {
+			process.stderr.write("The YubiKey connector requires Linux with systemd.\n");
+			return 1;
+		}
+		return runLauncher(args);
 	}
 	const operator = args.length === 3 && action !== "prepare" && args[1] === "--operator";
 	if ((args.length !== 1 && !operator) || !action || !["prepare", "install", "uninstall"].includes(action)) {

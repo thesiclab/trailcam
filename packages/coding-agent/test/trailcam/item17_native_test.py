@@ -3,6 +3,7 @@ import contextlib
 import hashlib
 import importlib.util
 import io
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -188,6 +189,70 @@ class DoorCommands(unittest.TestCase):
             sudo.assert_not_called()
         compile(launcher.DOOR_STAGE, 'door-stage', 'exec')
         self.assertIn("'/usr/local/lib/trailcam-fw'", launcher.DOOR_STAGE)
+
+
+class Connector(unittest.TestCase):
+    """trailcam item17 connector: the pinned release's connector as a user service; no sudo."""
+
+    def setUp(self):
+        import tarfile
+        self.home = self.enterContext(tempfile.TemporaryDirectory())
+        self.paths = launcher.connector_paths(self.home)
+        self.ran = []
+        archive = io.BytesIO()
+        with tarfile.open(fileobj=archive, mode='w') as tar:
+            data = b'#!/usr/bin/python3 -I\nprint("connector")\n'
+            info = tarfile.TarInfo(launcher.CONNECTOR_MEMBER)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+        cached = Path(self.home, 'release.tar')
+        cached.write_bytes(archive.getvalue())
+        mocks = self.enterContext(contextlib.ExitStack())
+        mocks.enter_context(patch.object(os, 'geteuid', return_value=1001))
+        mocks.enter_context(patch.object(launcher.pwd, 'getpwuid', return_value=types.SimpleNamespace(pw_dir=self.home)))
+        mocks.enter_context(patch.object(launcher, 'RELEASE', {'revision': 'r' * 40, 'sha256': 'x'}, create=True))
+        mocks.enter_context(patch.object(launcher, 'prepare', return_value=cached))
+        mocks.enter_context(patch.object(launcher.os, 'access', return_value=True))
+        self.confirm = mocks.enter_context(patch.object(launcher, 'confirm', return_value=True))
+        self.status = 0
+        mocks.enter_context(patch.object(launcher.subprocess, 'run', side_effect=self.run_cmd))
+        mocks.enter_context(contextlib.redirect_stdout(io.StringIO()))
+
+    def run_cmd(self, argv, **_kw):
+        self.ran.append(argv)
+        return types.SimpleNamespace(returncode=self.status if 'is-active' in argv else 0)
+
+    def test_setup_installs_the_release_connector_as_a_user_service_and_remove_undoes_it(self):
+        self.assertEqual(launcher.connector(['setup', 'https://approve.example.org', 'laptop', '100.64.0.1']), 0)
+        self.assertEqual(self.paths['script'].read_bytes(), b'#!/usr/bin/python3 -I\nprint("connector")\n')
+        self.assertEqual(json.loads((self.paths['config'] / 'config.json').read_text()),
+                         {'v': 1, 'origin': 'https://approve.example.org', 'name': 'laptop', 'address': '100.64.0.1'})
+        self.assertIn('%h/.local/lib/trailcam-connector/trailcam_connector.py', self.paths['unit'].read_text())
+        self.assertIn(['/usr/bin/python3', '-I', str(self.paths['script']), '--keygen'], self.ran)
+        self.assertIn(['/usr/bin/systemctl', '--user', 'enable', '--now', 'trailcam-connector.service'], self.ran)
+        self.assertFalse(any('sudo' in a for argv in self.ran for a in argv))
+        with self.assertRaisesRegex(ValueError, 'already set up'):
+            launcher.connector(['setup', 'https://approve.example.org', 'laptop'])
+        self.assertEqual(launcher.connector(['remove']), 0)
+        self.assertFalse(any(os.path.lexists(p) for p in self.paths.values()))
+
+    def test_a_failed_test_takes_everything_back(self):
+        self.status = 3
+        with self.assertRaisesRegex(ValueError, 'not running'):
+            launcher.connector(['setup', 'https://approve.example.org', 'laptop'])
+        self.assertFalse(any(os.path.lexists(p) for p in self.paths.values()))
+
+    def test_bad_arguments_root_and_a_no_answer_change_nothing(self):
+        for args in (['setup', 'http://approve.example.org', 'laptop'], ['setup', 'https://approve.example.org', 'Laptop'],
+                     ['setup', 'https://approve.example.org', 'laptop', 'not-an-ip'], ['enable']):
+            with self.subTest(args=args), self.assertRaisesRegex(ValueError, 'usage'):
+                launcher.connector(args)
+        self.confirm.return_value = False
+        self.assertEqual(launcher.connector(['setup', 'https://approve.example.org', 'laptop']), 1)
+        with patch.object(os, 'geteuid', return_value=0), self.assertRaisesRegex(ValueError, 'not as root'):
+            launcher.connector(['remove'])
+        self.assertFalse(any(os.path.lexists(p) for p in self.paths.values()))
+        self.assertEqual(self.ran, [])
 
 
 if __name__ == '__main__':
