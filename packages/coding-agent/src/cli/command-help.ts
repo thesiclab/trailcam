@@ -234,7 +234,8 @@ export const ttsrHelp = {
 } satisfies CommandMetadata;
 
 export const updateHelp = {
-	description: "Install the latest, a release candidate (--rc) or the nightly (--nightly) with the manager that owns this copy, or update installed plugins",
+	description:
+		"Install the latest, a release candidate (--rc) or the nightly (--nightly) with the manager that owns this copy, or update installed plugins",
 } satisfies CommandMetadata;
 
 export const doctorHelp = {

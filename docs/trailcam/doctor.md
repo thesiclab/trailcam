@@ -5,6 +5,7 @@ Run `trailcam doctor` in a terminal or `/doctor` in a Trailcam session. Each che
 Doctor is read-only. It never changes settings, approves files, installs software, or starts a service.
 
 - **Version:** Compares your release with the npm `latest` tag, including prerelease versions.
+- **Installs:** Checks that only one `trailcam` is on `PATH`. With more than one, it names the copy your shell runs and gives the command that removes each other copy.
 - **Default model:** Checks the provider for the default model. For Ollama, it checks the configured server address. For other providers, it checks for local authentication without refreshing credentials or sending a model request.
 - **Essence:** Checks whether the installed companion is safe to run and whether Essence is on for this profile. It does not start the companion.
 - **Extension trust:** Looks for new or changed extension, hook, custom tool, and MCP sources. It checks approvals without loading their code.
