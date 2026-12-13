@@ -865,18 +865,18 @@ export const cfgTuiMotion = register({
 		group: "Display",
 		label: "Motion",
 		description:
-			"One switch over spinners, shimmer, decorative blink/fade, and the setup and startup splash. Streaming text is unaffected (see Max Frames Per Second). A spinner interval you set still wins",
+			"One switch over spinners, shimmer, decorative blink/fade, and the setup outro. Streaming text is unaffected (see Max Frames Per Second). A spinner interval you set still wins",
 		options: [
 			{ value: "full", label: "Full", description: "Every animation at its own setting (default)" },
 			{
 				value: "reduced",
 				label: "Reduced",
-				description: "Spinners at 250 ms, no shimmer, no blink/fade, no setup splash or outro",
+				description: "Spinners at 250 ms, no shimmer, no blink/fade, no setup outro",
 			},
 			{
 				value: "none",
 				label: "None",
-				description: "Static spinners and title, no shimmer, no blink/fade, no setup splash or outro",
+				description: "Static spinners and title, no shimmer, no blink/fade, no setup outro",
 			},
 		],
 	},
@@ -1652,19 +1652,6 @@ export const cfgStartupModelScopeNotice = register({
 		label: "Model Scope Notice",
 		description:
 			"On startup, list the models Ctrl+P cycles through when --models or enabledModels scopes them. Quiet Startup still suppresses it.",
-	},
-});
-
-export const cfgStartupShowSplash = register({
-	id: "startup.showSplash",
-	type: "boolean",
-	default: false,
-	ui: {
-		tab: "interaction",
-		group: "Startup & Updates",
-		label: "Show Startup Splash",
-		description:
-			"Show the full animated setup splash on normal interactive startup without rerunning setup. Quiet Startup and reduced or no Motion still suppress it.",
 	},
 });
 

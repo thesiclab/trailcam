@@ -2,5 +2,4 @@
 import "./scenes";
 import "./sign-in";
 import "./model";
-import "./splash";
 import "./wizard";

@@ -280,7 +280,7 @@ describe("implicit auto-resume model restoration", () => {
 					modelRoles: { default: "warning-fixture/fresh" },
 					retry: { enabled: false, modelFallback: false },
 					compaction: { enabled: false },
-					startup: { showSplash: false, setupWizard: false, changelogMode: "hidden", checkUpdate: false },
+					startup: { setupWizard: false, changelogMode: "hidden", checkUpdate: false },
 					marketplace: { autoUpdate: "off" },
 					telemetry: { otlpExportEnabled: false },
 				}),

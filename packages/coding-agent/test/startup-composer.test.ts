@@ -40,7 +40,6 @@ import {
 	cfgStartupCheckUpdate,
 	cfgStartupQuiet,
 	cfgStartupSetupWizard,
-	cfgStartupShowSplash,
 	cfgTuiImeSafeCursor,
 	cfgTuiResizeScrollback,
 	cfgTuiScreen,
@@ -111,8 +110,7 @@ describe("outer startup collaboration gate", () => {
 		});
 		setProjectDir(testSession.tempDir);
 		const activeSettings = withUpstreamLook(await Settings.init({ inMemory: true, cwd: testSession.tempDir }));
-		for (const flag of [cfgStartupCheckUpdate, cfgStartupSetupWizard, cfgStartupShowSplash])
-			flag.override(activeSettings, false);
+		for (const flag of [cfgStartupCheckUpdate, cfgStartupSetupWizard]) flag.override(activeSettings, false);
 		cfgStartupChangelogMode.override(activeSettings, "hidden");
 		cfgMarketplaceAutoUpdate.override(activeSettings, "off");
 		installInMemoryRelay();

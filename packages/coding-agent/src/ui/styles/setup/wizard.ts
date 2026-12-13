@@ -5,7 +5,6 @@
  *   title and subtitle, the body (indented four cells, at least 20 wide,
  *   cut with an ellipsis where the screen is narrower), and the key hints on
  *   the last row. Too few rows for a body: the head alone, cut to the screen.
- *   Right after the splash the frame dissolves in over it, top to bottom.
  * - the outro (`omp.setup.outro`): the logo, "Setup saved", and a bar
  *   filling over the outro's length, on a starfield.
  * - done: blank rows.
@@ -13,10 +12,10 @@
 import type { UiNode } from "@oh-my-pi/pi-tui";
 import { type Block, defineRolePainter, type Hit, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
 import { defineRoleWidget } from "@oh-my-pi/pi-tui/term/widgets";
-import { truncate } from "@oh-my-pi/pi-tui/text/width";
+import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+import { truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
 import { brandTheme } from "../../welcome/palette";
 import { LOGO, paintArt } from "../../welcome/logo";
-import { centered, splashRows, starRow } from "./splash";
 
 /** Terminal facts of the wizard root. */
 export type WizardTerm = { readonly rows: number };
@@ -29,12 +28,46 @@ export type SceneFrameTerm = {
 	readonly step: string;
 	/** Key hints on the last row. */
 	readonly footer: string;
-	/** The splash dissolving into the frame: from when, for how long, and when the splash started. */
-	readonly dissolve: { readonly from: number; readonly ms: number; readonly splashStart: number };
 };
 
 /** Terminal facts of the outro: when it began and how long it lasts. */
 export type OutroTerm = { readonly at: number; readonly ms: number };
+
+const STAR_GLYPHS = ["✦", "✧", "·"] as const;
+/** Share of cells holding a star. */
+const STAR_DENSITY = 0.022;
+
+/** A stable pseudo-random value in [0, 1) for a cell and channel. */
+function cellNoise(x: number, y: number, channel: number): number {
+	let h = (x * 374_761_393 + y * 668_265_263 + channel * 2_147_483_647) | 0;
+	h = Math.imul(h ^ (h >>> 13), 1_274_126_177);
+	h ^= h >>> 16;
+	return (h >>> 0) / 4_294_967_296;
+}
+
+/** A row of the outro's starfield at time `t` (ms), `width` cells, dimmed: stars twinkle at their own pace. */
+function starRow(theme: Theme, y: number, width: number, t: number, seed: number): string {
+	let out = "";
+	for (let x = 0; x < width; x++) {
+		if (cellNoise(x, y, seed) >= STAR_DENSITY) {
+			out += " ";
+			continue;
+		}
+		const period = 900 + cellNoise(x, y, seed + 1) * 1800;
+		const phase = cellNoise(x, y, seed + 2) * period;
+		out +=
+			(t + phase) % period > period * 0.7
+				? " "
+				: STAR_GLYPHS[Math.floor(cellNoise(x, y, seed + 3) * STAR_GLYPHS.length)]!;
+	}
+	return theme.fg("dim", out);
+}
+
+/** `text` centered in `width` cells (cut to fit). */
+function centered(text: string, width: number): string {
+	const shown = truncate(text, width);
+	return `${" ".repeat(Math.max(0, Math.floor((width - visibleWidth(shown)) / 2)))}${shown}`;
+}
 
 /** Narrowest a scene body is laid out. */
 const MIN_BODY_WIDTH = 20;
@@ -84,14 +117,6 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 	while (rows.length < height - 1) rows.push("");
 	rows.push(centered(cx.theme.fg("dim", term.footer), cx.width));
 	const frameHits = hits.map(hit => ({ ...hit, row: hit.row + head.length }));
-	// Dissolve: rows of the frame replace the splash from the top while it plays.
-	const { from, ms, splashStart } = term.dissolve;
-	const elapsed = cx.reduceMotion ? ms : cx.now() - from;
-	if (elapsed >= 0 && elapsed < ms) {
-		const splash = splashRows(cx.theme, cx.width, height, cx.now() - splashStart);
-		const shown = Math.floor((elapsed / ms) * height);
-		return { rows: rows.map((row, y) => (y < shown ? row : splash[y]!)), hits: frameHits };
-	}
 	return { rows, hits: [{ row: 0, col: 0, width: cx.width, height, node }, ...frameHits] };
 }
 

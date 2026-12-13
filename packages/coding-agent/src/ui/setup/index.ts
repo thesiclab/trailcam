@@ -6,5 +6,4 @@ export * from "./types";
 export * from "./scenes/theme";
 export * from "./scenes/sign-in";
 export * from "./scenes/model";
-export * from "./splash";
 export * from "./wizard";

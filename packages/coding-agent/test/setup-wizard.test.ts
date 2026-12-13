@@ -217,7 +217,6 @@ describe("setup wizard frame", () => {
 				SetupWizard({
 					host,
 					scenes: [scene],
-					version: "0.0.0",
 					now: () => 0,
 					rows: () => 24,
 					animate: false,
@@ -229,7 +228,6 @@ describe("setup wizard frame", () => {
 			{ columns: 80, rows: 24 },
 		);
 		if (!model) throw new Error("Setup wizard did not hand out its model");
-		model.skipSplash();
 		term.render();
 		return { model, term };
 	}

@@ -394,35 +394,12 @@ const PICKERS: Deviation[] = [
 
 // ── setup and forms ────────────────────────────────────────────────────────
 
-const ANIMATED = "animated frame (starfield/nebula/dissolve/outro backdrop): own animation, not the old one";
 const NARROW_DROPDOWN =
 	"dropdown window/arrows at 20 columns: the option window is sized from the rows left under the field, which differ there";
 const SHORT_SCROLL =
 	"a card shorter than its content (narrow widths, short terminals): its scroll offset and scrollbar thumb sit a row off where the old view kept its own scroll memory";
 
 const SETUP: Deviation[] = [
-	...(
-		[
-			["all-scenes-walkthrough", [...range(0, 6), 15, 16, 17]],
-			["custom-scenes-mouse-and-resize", [...range(0, 6), 22, 23]],
-			["native-skip-then-ctrl-c", [0, 1, 4, 5]],
-			["outro-without-default-model", [0, 1, 4, 5]],
-		] as const
-	).map(([name, stages]): Deviation => ({
-		screen: "setup/wizard",
-		case: name,
-		stages,
-		kind: "rows",
-		category: "design change",
-		reason: ANIMATED,
-	})),
-	...["animation", "enter-skips", "native-skip"].map((name): Deviation => ({
-		screen: "setup/startup-splash",
-		case: name,
-		kind: "rows",
-		category: "design change",
-		reason: ANIMATED,
-	})),
 	{
 		screen: "forms/html-form",
 		case: "rich-content",
