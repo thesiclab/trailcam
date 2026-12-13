@@ -38,6 +38,8 @@ function harness(
 		hooks?: [string, string][];
 		browse?: boolean;
 		identity?: string;
+		/** The notice is never answered, like a session that froze or quit on it. */
+		unanswered?: boolean;
 	} = {},
 ) {
 	const ops: string[] = [];
@@ -93,6 +95,7 @@ function harness(
 	const shown = Promise.withResolvers<void>();
 	const sent: string[] = [];
 	const off = Promise.withResolvers<void>();
+	const skipped = Promise.withResolvers<void>();
 	const ctx = {
 		hasUI: true,
 		mode: "tui",
@@ -102,11 +105,12 @@ function harness(
 			notify: (message: string) => {
 				notices.push(message);
 				if (message.startsWith("Essence is off")) off.resolve();
+				if (message.startsWith("Your agent may discover")) skipped.resolve();
 			},
 			select: async (title: string) => {
 				dialogs.push(title);
 				shown.resolve();
-				return options.answer ?? "Got it";
+				return options.unanswered ? new Promise(() => {}) : (options.answer ?? "Got it");
 			},
 		},
 		sessionManager: {
@@ -145,6 +149,8 @@ function harness(
 		profile,
 		shown: shown.promise,
 		off: off.promise,
+		/** "Got it" was answered and its follow-up shown. */
+		skipped: skipped.promise,
 	};
 }
 
@@ -171,6 +177,25 @@ test("the first chat model turns everything on and says so once", async () => {
 	// Later sessions are quiet.
 	await h.start();
 	expect(h.dialogs).toHaveLength(1);
+});
+
+test("a notice left unanswered shows on the next launch, and an answered one never again", async () => {
+	// The first launch turns Essence on and quits on the notice; the consent outlives a reinstall.
+	const first = harness({ browse: true, unanswered: true });
+	first.ctx.model = model;
+	await first.fire("session_start");
+	await first.shown;
+	expect(first.profile.read()?.mode).toBe("fresh");
+	const next = harness({ browse: true });
+	next.ctx.model = model;
+	await next.start();
+	expect(next.dialogs).toEqual([essenceOnNotice(false)]);
+	// "Got it" is answered: its follow-up comes after the answer is saved.
+	await next.skipped;
+	const later = harness({ browse: true });
+	later.ctx.model = model;
+	await later.start();
+	expect(later.dialogs).toEqual([]);
 });
 
 test("the notice's off switch turns Essence off and keeps the files", async () => {

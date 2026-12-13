@@ -202,6 +202,8 @@ export function nativeEssenceExtension(
 		let awaitingModel = false;
 		// Set while this session counts hours of use toward the interview reminder.
 		let reminding: { file: string; bound: Exclude<Consent, { mode: "off" }>; since: number } | undefined;
+		// Set once this process has shown the notice, so a second session in it does not show it again.
+		let announced = false;
 		// Registered before memory so the first prompt after /login already carries the new memory.
 		pi.on("before_agent_start", async (_event, ctx) => {
 			// A startup check still running decides whether this prompt is the first with a model.
@@ -247,14 +249,30 @@ export function nativeEssenceExtension(
 			await learning.start(ctx, next, engine);
 			return next;
 		}
-		/** Shown once, without holding the prompt that triggered setup. */
+		/**
+		 * Shown without holding the prompt that triggered setup. An answer creates the profile's interview file,
+		 * so the notice shows once: a session that ends before the answer shows it again on the next start.
+		 */
 		function announce(ctx: ExtensionContext, profile: EssenceProfile, bound: Consent, interviewable: boolean) {
+			announced = true;
+			const activation = lifecycle;
 			void withPrivateDialog(async () => {
 				const choice = await ctx.ui.select(essenceOnNotice(bound.mode === "fresh" && !!bound.learning), [
 					...(interviewable ? [interviewNow] : []),
 					gotIt,
 					turnOff,
 				]);
+				// Exclusive create: an existing file (reminders already counted or turned off) is kept as it is.
+				if (activation === lifecycle)
+					try {
+						fs.writeFileSync(
+							interviewFile(profile),
+							`${JSON.stringify({ version: 2, lastShown: 0, hoursOfUse: 0, off: false } satisfies ReminderState)}\n`,
+							{ flag: "wx", mode: 0o600 },
+						);
+					} catch (error) {
+						if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+					}
 				if (choice === turnOff) await turnEssenceOff(ctx, profile, bound);
 				else if (choice === interviewNow) startInterview(ctx);
 				else if (choice === gotIt && interviewable) ctx.ui.notify(skipText, "info");
@@ -411,8 +429,11 @@ export function nativeEssenceExtension(
 				rules.activate(writable ? bound : undefined, engine);
 				if (startup) {
 					await learning.start(ctx, saved, engine);
-					if (writable && engine.capabilities.browse === 1)
-						reminding = { file: interviewFile(profile), bound, since: now() };
+					const interviewable = writable && engine.capabilities.browse === 1;
+					if (interviewable) reminding = { file: interviewFile(profile), bound, since: now() };
+					// Essence is on from an earlier session that ended before the notice was answered.
+					if (writable && !announced && !fs.existsSync(interviewFile(profile)))
+						announce(ctx, profile, bound, interviewable);
 					return;
 				}
 				const interviewable = writable && engine.capabilities.browse === 1;
