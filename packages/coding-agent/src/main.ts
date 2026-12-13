@@ -42,6 +42,7 @@ import { KeybindingsManager } from "./config/keybindings/keybindings";
 import { formatKeyHint } from "./ui/keys/hints";
 import type { SessionPickerOptions } from "./modes/view-model/apps/session-picker";
 import { isTrailcamEntry } from "./trailcam/environment";
+import { item17SweepReminder } from "./trailcam/item17-command";
 import { workshopTaskEnabled, workshopWorkerWarning } from "./trailcam/workshop-launch";
 import workshopPrompt from "./prompts/system/workshop.md" with { type: "text" };
 import { cfgTaskEager } from "./task/settings";
@@ -2664,6 +2665,8 @@ export async function runRootCommand(
 			);
 			const pythonEvalWarning = await pythonEvalWarningPromise;
 			if (pythonEvalWarning) notifs.push({ kind: "warn", message: pythonEvalWarning });
+			const sweepReminder = isTrailcamEntry ? item17SweepReminder() : undefined;
+			if (sweepReminder) notifs.push({ kind: "warn", message: sweepReminder });
 
 			if ($env.PI_TIMING) {
 				logger.printTimings("interactive handoff, before TUI");

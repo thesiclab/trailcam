@@ -199,7 +199,7 @@ def elevate(mode, revision, digest, paths):
 
 
 # Doors (the framework's docs/doors.md): the installed root-owned tool runs door add|remove|doctor and seal, which
-# build every door the same way (mint -> gate -> agentgateway). A door file is read here, as the user, and streamed to
+# build every door the same way (mint -> gate -> agentgateway), and the secret sweep (docs/key-sweep.md). A door file is read here, as the user, and streamed to
 # root on stdin; the key is read by root at a hidden prompt on the terminal, never here.
 DOOR_STAGE = '''
 import os, stat, subprocess, sys
@@ -242,7 +242,7 @@ def door_args(args):
         return ['door', 'add', '-'], data
     if args[:2] == ['door', 'remove'] and len(args) == 3 and NAME.fullmatch(args[2]):
         return args, None
-    if args == ['door', 'doctor']:
+    if args in (['door', 'doctor'], ['sweep']):
         return args, None
     if args[:1] == ['seal'] and len(args) in (6, 8) and NAME.fullmatch(args[1]) and args[2] == '--for' \
             and args[4] == '--test' and (len(args) == 6 or args[6] == '--header') \
@@ -271,7 +271,7 @@ def door(args):
 
 if __name__ == '__main__':
     try:
-        if sys.argv[1:2] in (['door'], ['seal']):
+        if sys.argv[1:2] in (['door'], ['seal'], ['sweep']):
             sys.exit(door(sys.argv[1:]))
         sys.exit(launch(*sys.argv[1:]))
     except (OSError, ValueError, http.client.HTTPException) as exc:

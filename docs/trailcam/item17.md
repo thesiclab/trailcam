@@ -28,6 +28,18 @@ A fresh pipe starts with no upstreams, service credentials or jobs. The receive-
 
 On a laptop configured to run Trailcam as `agent`, use `TRAILCAM_AS_ME=1 trailcam` to open the TUI as yourself instead.
 
+## Secret sweep
+
+When the install has passed, it asks to run the secret sweep. It looks for keys in every file your user can read, and in git history, as your user, read-only and with no network. It never shows a key: only where it is, its kind and a fingerprint. Then it goes group by group (served or shared folders, old copies, session transcripts and logs, tool logins in your home, git history, other files) with one question each and a recommended action: move the key into a door, delete the files, redact in place, allowlist with a reason, or skip for now. It ends with a summary and what is left.
+
+Answer `later` to run it another time:
+
+```sh
+trailcam item17 sweep
+```
+
+Until it has run once, every Trailcam start reminds you. Run it again whenever you like; the weekly key sweep uses the same allowlist. Details: the framework's [key-sweep.md](https://github.com/thesiclab/item17/blob/dev/docs/key-sweep.md#the-sweep-with-you-at-install).
+
 ## First service and removal
 
 Start with one job, one operation and one destination. Follow the framework's [Telegram notifier guide](https://github.com/thesiclab/item17/blob/main/docs/trailcam-native.md#first-service-telegram-notifier) with the installed root-owned tool in `/usr/local/lib/trailcam-fw`. Keep the bot token in your vault (for example Proton Pass) and enter it at the hidden sealing prompt; the job never receives it. The offline TEST exercises the grant without messaging a real chat.

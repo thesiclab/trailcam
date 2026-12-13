@@ -4,6 +4,7 @@
 
 ### Added
 
+- `trailcam item17 sweep`: Item 17's secret sweep finds the keys your agent can read and asks, group by group, what to do with them (door, delete, redact, allowlist, skip), never showing a value. `trailcam item17 install` ends with it, now or later; until it has run once, every start reminds you.
 - `trailcam door add FILE`, `door remove NAME`, `door doctor` and `trailcam seal NAME --for HOST --test /PATH [--header NAME]` run Item 17's door pipeline through sudo. Every door is built the same way: mint (seal the key), then gate (tier rows), then agentgateway (route and TEST) ([#197](https://github.com/thesiclab/trailcam/issues/197)).
 - On Linux x64 with systemd, `trailcam item17 install` can install a separate, initially empty credential pipe. Normal installs and first launch leave it off.
 - An opt-in Item 17 extension shows pending touch requests in the active Trailcam session and connects MCP through the site's gate ([#12](https://github.com/thesiclab/trailcam/issues/12)).

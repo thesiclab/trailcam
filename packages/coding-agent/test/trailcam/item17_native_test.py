@@ -145,13 +145,14 @@ class DoorCommands(unittest.TestCase):
                 launcher.door_args(['door', 'add', str(f)])
 
     def test_only_the_door_commands_reach_root(self):
-        ok = [['door', 'remove', 'open-webui'], ['door', 'doctor'],
+        ok = [['door', 'remove', 'open-webui'], ['door', 'doctor'], ['sweep'],
               ['seal', 'api', '--for', 'api.example.com', '--test', '/v1/me'],
               ['seal', 'api', '--for', 'api.example.com', '--test', '/v1/me', '--header', 'X-Api-Key']]
         for args in ok:
             self.assertEqual(launcher.door_args(args), (args, None))
         for args in (['door', 'remove', '../x'], ['door', 'install'], ['seal', 'api', '--for', 'h', '--test', '/x y'],
-                     ['seal', 'api', '--for', 'h', '--test', '/x', '--simulate', 'y'], ['door', 'doctor', '--root']):
+                     ['seal', 'api', '--for', 'h', '--test', '/x', '--simulate', 'y'], ['door', 'doctor', '--root'],
+                     ['sweep', '--config', '/tmp/x.toml']):
             with self.assertRaisesRegex(ValueError, 'usage'):
                 launcher.door_args(args)
 

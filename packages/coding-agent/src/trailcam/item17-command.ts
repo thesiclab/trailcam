@@ -1,8 +1,9 @@
+import * as fs from "node:fs";
 import launcher from "./item17-launch.py" with { type: "text" };
 import release from "./item17-release.json";
 
 const usage =
-	"Usage: trailcam item17 prepare|install|uninstall\n  prepare    Verify release files without sudo.\n  install    Review and install the empty system credential pipe.\n  uninstall  Review and remove this native installation.\n";
+	"Usage: trailcam item17 prepare|install|sweep|uninstall\n  prepare    Verify release files without sudo.\n  install    Review and install the empty system credential pipe, then the secret sweep (now or later).\n  sweep      Find the keys your agent can read and decide, group by group: door, delete, redact, allowlist, skip.\n  uninstall  Review and remove this native installation.\n";
 
 const doorUsage =
 	"Usage: trailcam door add FILE | door remove NAME | door doctor\n       trailcam seal NAME --for HOST --test /READ/PATH [--header NAME]\n  door add     Build a door from its file: mint (seal the key) -> gate (tier rows) -> agentgateway (route, TEST).\n  door remove  Take a door away in reverse: route, tier rows, sealed key.\n  door doctor  Report any door missing a step.\n  seal         Seal a key for HOST as a generic door (reads free, writes need the window).\nseal protects keys; secrets add only hides them from transcripts.\n";
@@ -51,7 +52,7 @@ export function runItem17Command(args: string[]): number {
 		process.stdout.write(usage);
 		return 0;
 	}
-	if (args.length !== 1 || !action || !["prepare", "install", "uninstall"].includes(action)) {
+	if (args.length !== 1 || !action || !["prepare", "install", "sweep", "uninstall"].includes(action)) {
 		process.stderr.write(usage);
 		return 2;
 	}
@@ -60,4 +61,11 @@ export function runItem17Command(args: string[]): number {
 		return 1;
 	}
 	return runLauncher([action]);
+}
+
+/** Until the installed Item 17's secret sweep has run once, every interactive start says so. */
+export function item17SweepReminder(etc = "/etc/trailcam"): string | undefined {
+	if (fs.existsSync(`${etc}/site.toml`) && !fs.existsSync(`${etc}/key-sweep.swept`)) {
+		return "Item 17's secret sweep has not run yet: it finds the keys your agent can read. Run: trailcam item17 sweep";
+	}
 }
