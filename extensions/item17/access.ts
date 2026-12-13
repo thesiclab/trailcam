@@ -198,7 +198,8 @@ function readDoors(dir: string | undefined, tool: string | undefined): Door[] | 
         status: int(p.status) ?? opt(p.status),
         account: opt(p.account),
         access: opt(p.access),
-        at: int(p.at),
+        // Unix seconds, or (a site's own installer) an ISO time.
+        at: int(p.at) ?? (str(p.at) && Number.isFinite(Date.parse(p.at)) ? Math.floor(Date.parse(p.at) / 1000) : undefined),
         note: opt(p.note),
       },
     });
@@ -308,7 +309,9 @@ function things(f: Facts): Thing[] {
     else if (s === "ok" || (typeof s === "number" && s >= 200 && s < 300))
       lines.push(`Access: ${p.access ?? "unknown kind"}${actsAs} (${probe}).`);
     else if (s === "failed" || typeof s === "number")
-      lines.push(`Access: unknown${actsAs}: ${probe} ${s === "failed" ? "failed" : `answered ${s}`}.`);
+      lines.push(
+        `Access: unknown${actsAs}: ${probe} ${s === "failed" ? `failed${p.note ? ` (${p.note})` : ""}` : `answered ${s}`}.`,
+      );
     else lines.push(`Access: ${p.access ?? "unknown kind"}${actsAs}, as declared, not probed${p.note ? ` (${p.note})` : ""}.`);
     const via = d.routes.length ? ` (gateway route ${d.routes.join(", ")})` : "";
     if (!d.session) lines.push(`Use: the session cannot call it; only ${d.others.join(", ") || "nobody"} can${via}.`);

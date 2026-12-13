@@ -58,7 +58,9 @@ test("out of Sas Mode with the window closed: the map answers deploy, router and
 	expect(s.line("`router-reads`")).toContain("Free, works now");
 	expect(s.line("`router-admin-raw`")).toContain("needs the approval window (closed)");
 	expect(s.read()).toContain("- Use: `mabus-udm GET /proxy/network/api/s/default/stat/health` (a read;");
-	expect(s.read()).toContain("- Access: admin, acts as udm-route (the probe of `/proxy/network/api/self` at install,");
+	expect(s.read()).toContain(
+		"- Access: admin, acts as udm-route (the probe of `GET /proxy/network/api/s/default/stat/health` at install, 2026-12-12).",
+	);
 	// Can you start an agent? Yes, now and in Sas Mode; scheduled tasks are what Sas Mode blocks.
 	expect(s.line("`spawn-agent`")).toContain("Free, works now");
 	expect(s.read()).toContain("- Still works in Sas Mode: starting agents (Agent, Task)");
