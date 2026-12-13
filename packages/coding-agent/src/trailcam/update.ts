@@ -120,17 +120,18 @@ export async function runTrailcamUpdate(options: UpdateOptions): Promise<number>
 	const { env = process.env, home, write = text => process.stdout.write(text), spawn = inherit } = options;
 	const installs = findTrailcamInstalls(env, home);
 	const running = classifyInstall(options.entry, undefined, env, home);
-	const first = installs[0];
 	// One copy is one manager's global install; a copy no manager owns is its file.
-	const same = running.manager
-		? first?.manager === running.manager && first.root === running.root
-		: first?.target === running.target;
-	if (first && !same) {
+	const isRunning = (install: TrailcamInstall) =>
+		running.manager
+			? install.manager === running.manager && install.root === running.root
+			: install.target === running.target;
+	const first = installs[0];
+	if (first && !isRunning(first)) {
 		const command = removeCommand(running);
 		write(
-			`Not updating: this Trailcam (${running.target}) is not the one your shell runs.\n` +
+			`Not updating: this Trailcam, ${describeInstall(installs.find(isRunning) ?? running)}, is not the one your shell runs.\n` +
 				`trailcam runs ${describeInstall(first)}, so updating this copy would not change what you run.\n` +
-				`Run trailcam update from a new terminal to update that one${command ? `, and remove this copy with: ${command}` : ""}.\n`,
+				`Run plain trailcam update to update that one.${command ? ` Remove this copy with:\n  ${command}` : ""}\n`,
 		);
 		return 1;
 	}
