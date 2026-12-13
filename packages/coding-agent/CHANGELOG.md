@@ -4,6 +4,7 @@
 
 ### Added
 
+- `/notify` sends a short title and one line to an ntfy topic, a Telegram bot or any command when a long turn ends, a prompt waits for you, a background agent finishes, the session stops on an error (rate limit, auth, billing, overloaded, server error), or settings or skills change on disk. Commands get the event name in `TRAILCAM_NOTIFY_EVENT`. Off by default; `/notify test` sends one ([#255](https://github.com/thesiclab/trailcam/issues/255)).
 - Trailcam knows its own products: every chat carries a short **About Trailcam** block (about 600 tokens) on Trailcam, Item 17, Essence and The SiC Lab, and `trailcam://` serves the README, `docs/trailcam/` and the Item 17 extension guide, built into the package from the repo's docs. Product questions are answered from these, not from files found on disk ([#278](https://github.com/thesiclab/trailcam/issues/278)).
 - Tool calls containing recognizable credentials are blocked without displaying the full secret ([#262](https://github.com/thesiclab/trailcam/issues/262)).
 - Tool calls that change lint, formatter, type-checker, or commit-hook configs are blocked by default; `guards.configProtection` turns off this protection ([#262](https://github.com/thesiclab/trailcam/issues/262)).
