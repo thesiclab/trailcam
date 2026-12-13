@@ -34,6 +34,7 @@ import {
 } from "../utils/idle-iterator";
 import { wrapLeakedThinkingStream } from "../utils/leaked-thinking-stream";
 import { OpenAIHttpError, postOpenAIStream } from "../utils/openai-http";
+import { privateChatFetch } from "../utils/private-chat-fetch";
 import { notifyProviderResponse } from "../utils/provider-response";
 import { getProxyForUrl } from "../utils/proxy";
 import { toolNamesByWire } from "../utils/tool-names";
@@ -774,7 +775,8 @@ const streamOpenAIResponsesOnce = (
 		const firstEventTimeoutAbortError = new AIError.StreamTimeoutError(OPENAI_RESPONSES_FIRST_EVENT_TIMEOUT_MESSAGE);
 		const { requestAbortController, requestSignal } = abortTracker;
 		const onSseEvent = options?.onSseEvent;
-		const rawSseObserver = openAIRawSseObserver(onSseEvent, model);
+		// Raw frames could echo the private reference: no wire capture on a private chat request.
+		const rawSseObserver = options?.privateChat ? undefined : openAIRawSseObserver(onSseEvent, model);
 
 		try {
 			// Keep request routing on `sessionId` while allowing callers to pin a
@@ -804,9 +806,10 @@ const streamOpenAIResponsesOnce = (
 			const resolvedBaseUrl = (baseUrl ?? "https://api.openai.com/v1").replace(/\/+$/, "");
 			const requestUrl = `${resolvedBaseUrl}/responses`;
 			let transportSessions = providerSessionState?.transports;
-			attemptContext.mode ??= resolveResponsesWebSocketPreference(model, options?.preferWebsockets)
-				? "websocket"
-				: "sse";
+			attemptContext.mode ??=
+				!options?.privateChat && resolveResponsesWebSocketPreference(model, options?.preferWebsockets)
+					? "websocket"
+					: "sse";
 			const idleTimeoutMs =
 				options?.streamIdleTimeoutMs ?? getOpenAIStreamIdleTimeoutMs(model.compat.streamIdleTimeoutMs);
 			const firstEventTimeoutMs =
@@ -1010,14 +1013,21 @@ const streamOpenAIResponsesOnce = (
 						body: requestParams,
 						signal: requestSignal,
 						onRetry: retry => notifyProviderRetry(options, model, retry),
-						fetch: wrapFetchForCopilotFallback(
-							options?.requestCompression === false
-								? (options.fetch ?? fetch)
-								: wrapFetchForRequestCompression(options?.fetch ?? fetch, model),
-							model.provider === "github-copilot",
-							resolveCopilotRequestIdentity(options?.headers),
-							copilotCacheKey,
-							copilotCacheSnapshot,
+						fetch: privateChatFetch(
+							wrapFetchForCopilotFallback(
+								options?.requestCompression === false
+									? (options.fetch ?? fetch)
+									: wrapFetchForRequestCompression(options?.fetch ?? fetch, model),
+								model.provider === "github-copilot",
+								resolveCopilotRequestIdentity(options?.headers),
+								copilotCacheKey,
+								copilotCacheSnapshot,
+							),
+							options?.privateChat,
+							model,
+							baseUrl ?? resolvedBaseUrl,
+							requestUrl,
+							options?.fetch,
 						),
 						shouldRetryResponse: (response, bodyText) =>
 							!AIError.isRequestBodyReadTimeout(response.status, bodyText) ||

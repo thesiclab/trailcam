@@ -30,6 +30,10 @@ export function privateChatBaseUrl(model: Model): string | undefined {
 		return resolveDirectAnthropicBaseUrl(model);
 	if (model.provider === "openai-codex" && model.api === "openai-codex-responses")
 		return model.baseUrl || CODEX_BASE_URL;
+	// The ollama provider's address is the user's own: OLLAMA_HOST / OLLAMA_BASE_URL, the models.yml
+	// `ollama` provider (written by /login), or the local default.
+	if (model.provider === "ollama" && (model.api === "openai-responses" || model.api === "openai-completions"))
+		return model.baseUrl || undefined;
 	return undefined;
 }
 
