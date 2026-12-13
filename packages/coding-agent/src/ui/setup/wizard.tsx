@@ -1,17 +1,16 @@
 /** @jsxImportSource @oh-my-pi/pi-tui */
 /**
- * The setup wizard: the splash, then each scene under the brand, step strip,
- * title and key hints, then a short outro before handing off to the app.
+ * The setup wizard: each scene under the brand, step strip, title and key
+ * hints, then a short outro before handing off to the app. It opens on the
+ * first scene.
  *
- * Keys: Enter/Space/Escape end the splash and the outro; in a scene keys go
- * to the scene (Escape skips it); Ctrl+C leaves setup for the outro from
- * anywhere. Natively: `skip` (splash), `exit` (scenes), `continue` (outro).
- * The terminal dissolves the splash into the first scene and animates the
- * outro (`../styles/setup/wizard.ts`).
+ * Keys: in a scene keys go to the scene (Escape skips it); Enter/Space/Escape
+ * end the outro; Ctrl+C leaves setup for the outro from anywhere. Natively:
+ * `exit` (scenes), `continue` (outro). The terminal animates the outro
+ * (`../styles/setup/wizard.ts`).
  */
 import {
 	type Accessor,
-	batch,
 	computed,
 	effect,
 	For,
@@ -33,7 +32,6 @@ import { modelScene } from "./scenes/model";
 import { signInScene } from "./scenes/sign-in";
 import { themeScene } from "./scenes/theme";
 import { updatesScene } from "./scenes/updates";
-import { isSkipKey, SPLASH_MS, SplashView } from "./splash";
 import type { SceneResult, SceneView, SetupHost, SetupScene } from "./types";
 import { WORDMARK } from "../welcome/logo";
 import { actionKeyId } from "../keys/hints";
@@ -50,8 +48,6 @@ export const ALL_SCENES: readonly SetupScene[] = [
 	updatesScene,
 ];
 
-/** How long the splash takes to dissolve into the first scene (terminal). */
-export const DISSOLVE_MS = 420;
 /** How long the outro plays before setup hands off. */
 export const OUTRO_MS = 1200;
 
@@ -61,7 +57,6 @@ const HEAD_ROWS = 11;
 const FOOT_ROWS = 2;
 
 type Phase =
-	| { readonly kind: "splash" }
 	| { readonly kind: "scene"; readonly index: number }
 	| { readonly kind: "outro"; readonly at: number }
 	| { readonly kind: "done" };
@@ -69,15 +64,11 @@ type Phase =
 export interface SetupWizardProps {
 	readonly host: SetupHost;
 	readonly scenes: readonly SetupScene[];
-	readonly version: string;
 	/** Clock (ms): phases and animations read it. */
 	readonly now: Accessor<number>;
 	/** Terminal rows (the wizard fills the screen). */
 	readonly rows: Accessor<number>;
-	/**
-	 * Play the splash, its dissolve into the first scene and the outro (default true). False
-	 * (`tui.motion` reduced or none) opens on the first scene and ends right after the last.
-	 */
+	/** Play the outro (default true). False (`tui.motion` reduced or none) ends right after the last scene. */
 	readonly animate?: boolean;
 	/** Move keyboard focus (the shell's): the wizard keeps it on the current scene's target. */
 	focus?(node: UiNode): void;
@@ -87,9 +78,6 @@ export interface SetupWizardProps {
 
 /** The wizard's state machine. */
 export class SetupWizardModel {
-	readonly start: number;
-	/** When the splash ended (a key, the native `skip`, or the time-out); undefined while it plays. */
-	readonly splashEnd = signal<number | undefined>(undefined);
 	readonly index = signal(0);
 	/** When the outro began; undefined before it. */
 	readonly outroAt = signal<number | undefined>(undefined);
@@ -99,9 +87,7 @@ export class SetupWizardModel {
 
 	constructor(props: SetupWizardProps) {
 		this.#props = props;
-		this.start = untrack(props.now);
 		this.animate = props.animate ?? true;
-		if (!this.animate) this.splashEnd.set(this.start);
 	}
 
 	get scenes(): readonly SetupScene[] {
@@ -114,19 +100,8 @@ export class SetupWizardModel {
 		const outro = this.outroAt();
 		if (outro !== undefined)
 			return this.#props.now() - outro >= OUTRO_MS ? { kind: "done" } : { kind: "outro", at: outro };
-		const end = this.splashEnd();
-		if (end === undefined && this.#props.now() - this.start < SPLASH_MS) return { kind: "splash" };
 		return { kind: "scene", index: this.index() };
 	});
-
-	/** When the dissolve into the first scene started. */
-	dissolveFrom(): number {
-		return this.splashEnd() ?? this.start + SPLASH_MS;
-	}
-
-	skipSplash(): void {
-		if (untrack(this.phase).kind === "splash") this.splashEnd.set(untrack(this.#props.now));
-	}
 
 	/** A scene ended: the next one, or the outro after the last. */
 	advance(_result: SceneResult): void {
@@ -141,10 +116,7 @@ export class SetupWizardModel {
 	 */
 	exit(): void {
 		if (!this.animate) return this.finish();
-		batch(() => {
-			if (untrack(this.splashEnd) === undefined) this.splashEnd.set(untrack(this.#props.now));
-			this.outroAt.set(untrack(this.#props.now));
-		});
+		this.outroAt.set(untrack(this.#props.now));
 	}
 
 	finish(): void {
@@ -187,9 +159,8 @@ export function SetupWizard(props: SetupWizardProps & { readonly ref?: (model: S
 			model.exit();
 			return true;
 		}
-		if (phase.kind === "scene" || !isSkipKey(key)) return false;
-		if (phase.kind === "splash") model.skipSplash();
-		else model.finish();
+		if (phase.kind === "scene" || (key.id !== "enter" && key.id !== "space" && key.id !== "escape")) return false;
+		model.finish();
 		return true;
 	};
 	const kind = computed(() => model.phase().kind);
@@ -213,8 +184,7 @@ export function SetupWizard(props: SetupWizardProps & { readonly ref?: (model: S
 			onKey={onKey}
 			onAction={act => {
 				const phase = untrack(model.phase).kind;
-				if (act === "skip") model.skipSplash();
-				else if (act === "exit" && phase === "scene") model.exit();
+				if (act === "exit" && phase === "scene") model.exit();
 				else if (act === "continue" && phase === "outro") model.finish();
 				else if (act === "wheel-up") model.wheel(-1);
 				else if (act === "wheel-down") model.wheel(1);
@@ -222,15 +192,6 @@ export function SetupWizard(props: SetupWizardProps & { readonly ref?: (model: S
 		>
 			{() => {
 				switch (kind()) {
-					case "splash":
-						return (
-							<SplashView
-								nodeKey="splash"
-								version={props.version}
-								start={model.start}
-								onSkip={() => model.skipSplash()}
-							/>
-						);
 					case "scene":
 						return <SceneFrame model={model} body={body} footer={footer} />;
 					case "outro":
@@ -272,7 +233,6 @@ function SceneFrame(props: {
 			subtitle: current.subtitle || undefined,
 			step: `Setup step ${model.index() + 1} of ${model.scenes.length}`,
 			footer: props.footer(),
-			dissolve: { from: model.dissolveFrom(), ms: model.animate ? DISSOLVE_MS : 0, splashStart: model.start },
 		};
 	};
 	return (

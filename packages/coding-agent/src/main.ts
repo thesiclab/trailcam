@@ -138,7 +138,6 @@ import {
 import { ForkSourceNotFoundError, SessionManager, SessionMoveRefusedError } from "./session/session-manager";
 import { sessionDirForCwd } from "./session/session-paths";
 import { forkIfMovedAway } from "./session/session-transfer";
-import { shouldShowStartupSplash } from "./startup-splash";
 import { startParentWatchdog } from "./subprocess/parent-watchdog";
 import {
 	discoverSystemPromptOverride,
@@ -179,14 +178,12 @@ import {
 	cfgComposerShape,
 	cfgImagesNoAutoResize,
 	cfgMarketplaceAutoUpdate,
-	cfgMotionResolved,
 	cfgSetupVersion,
 	cfgStartupChangelogMode,
 	cfgStartupCheckUpdate,
 	cfgStartupModelScopeNotice,
 	cfgStartupQuiet,
 	cfgStartupSetupWizard,
-	cfgStartupShowSplash,
 	cfgSymbolPreset,
 	cfgThemeDark,
 	cfgThemeLight,
@@ -675,7 +672,6 @@ async function runInteractiveMode(
 	mcpManager: MCPManager | undefined,
 	resuming: boolean,
 	forceSetupWizard: boolean,
-	showStartupSplash: boolean,
 	eventBus?: EventBus,
 	subagentEventBus?: EventBus,
 	initialMessage?: string,
@@ -713,13 +709,10 @@ async function runInteractiveMode(
 	}
 
 	try {
-		// Cold-launch gate: the setup wizard barrel is heavy, so load it only when setup is stale,
-		// forced, or the startup splash needs its renderer.
+		// Cold-launch gate: the setup wizard barrel is heavy, so load it only when setup is stale or forced.
 		const storedSetupVersion = cfgSetupVersion.get(settings);
 		const setupWizard: typeof SetupWizardModule | undefined =
-			forceSetupWizard || storedSetupVersion < CURRENT_SETUP_VERSION || showStartupSplash
-				? await import("./modes/setup")
-				: undefined;
+			forceSetupWizard || storedSetupVersion < CURRENT_SETUP_VERSION ? await import("./modes/setup") : undefined;
 		const setupOptions = {
 			resuming,
 			isTTY: process.stdin.isTTY && process.stdout.isTTY,
@@ -739,7 +732,6 @@ async function runInteractiveMode(
 		) {
 			await setupWizard.markSetupWizardComplete(settings);
 		}
-		const playStartupSplash = showStartupSplash && setupScenes.length === 0;
 		const offersStartupWorktree = !resuming && joinLink === undefined;
 		const foreignConfigTools = await pendingForeignConfigMigration([
 			settings.getGlobalSettings(),
@@ -765,7 +757,7 @@ async function runInteractiveMode(
 
 		await logger.time("InteractiveMode.init", () =>
 			mode.init({
-				suppressWelcomeIntro: resuming || setupScenes.length > 0 || playStartupSplash,
+				suppressWelcomeIntro: resuming || setupScenes.length > 0,
 				clearInitialTerminalHistory: true,
 				autoStartCollab: joinLink === undefined,
 				deferStartupSubmissions: true,
@@ -780,7 +772,6 @@ async function runInteractiveMode(
 			}),
 		);
 
-		if (setupWizard && playStartupSplash) await setupWizard.runStartupSplash(mode);
 		if (setupWizard && setupScenes.length > 0) await setupWizard.runSetupWizard(mode, setupScenes);
 
 		await logger.time("InteractiveMode.renderInitialMessages", () =>
@@ -2365,17 +2356,6 @@ export async function runRootCommand(
 			stdinContent: pipedInput,
 		});
 
-		const showStartupSplash = shouldShowStartupSplash({
-			configured: cfgStartupShowSplash.get(settingsInstance),
-			motion: cfgMotionResolved.get(settingsInstance).effects,
-			isInteractive,
-			resuming,
-			quiet: cfgStartupQuiet.get(settingsInstance),
-			timing: Boolean($env.PI_TIMING),
-			stdinIsTTY: process.stdin.isTTY,
-			stdoutIsTTY: process.stdout.isTTY,
-		});
-
 		// Read the changelog marker before the post-paint changelog step advances it: the first-launch eval
 		// warning judges it as this launch found it. Abort the interpreter probe on exit so Ctrl-C cannot orphan it.
 		let lastChangelogVersion: string | undefined;
@@ -2669,7 +2649,6 @@ export async function runRootCommand(
 					// An auto-resume that failed to restore its model started fresh.
 					Boolean(parsedArgs.continue || parsedArgs.resume || parsedArgs.fork || foreignSource),
 					deps.forceSetupWizard === true,
-					showStartupSplash,
 					eventBus,
 					subagentEventBus,
 					initialMessage,

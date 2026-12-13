@@ -57,7 +57,7 @@ beforeEach(async () => {
 	});
 	term = createModeTerminal({ columns: 120, rows: 40 });
 	mode = new InteractiveMode(session, "test", () => {}, undefined, undefined, new EventBus(), term.frame);
-	// No splash or outro: the scenes open at once.
+	// No outro: setup ends right after the last scene.
 	cfgTuiMotion.set(mode.settings, "none");
 });
 afterEach(async () => {

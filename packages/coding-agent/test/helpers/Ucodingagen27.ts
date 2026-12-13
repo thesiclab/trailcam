@@ -9,7 +9,6 @@ import {
 	cfgStartupChangelogMode,
 	cfgStartupCheckUpdate,
 	cfgStartupSetupWizard,
-	cfgStartupShowSplash,
 } from "@oh-my-pi/pi-coding-agent/modes/settings";
 import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
@@ -193,6 +192,5 @@ export function disableStartupChrome(settings: Settings): void {
 	cfgStartupCheckUpdate.override(settings, false);
 	cfgStartupChangelogMode.override(settings, "hidden");
 	cfgStartupSetupWizard.override(settings, false);
-	cfgStartupShowSplash.override(settings, false);
 	cfgMarketplaceAutoUpdate.override(settings, "off");
 }
