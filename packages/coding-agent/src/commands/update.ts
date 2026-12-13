@@ -1,9 +1,10 @@
 import type * as SqliteLocks from "@oh-my-pi/pi-natives/sqlite-locks";
-import { Command, Flags } from "@oh-my-pi/pi-utils/cli";
+import { Args, Command, Flags } from "@oh-my-pi/pi-utils/cli";
 import { $which } from "@oh-my-pi/pi-utils/which";
 import { updateHelp as commandHelp } from "../cli/command-help";
 import type * as PluginCli from "../cli/plugin-cli";
-import { fetchTrailcamVersion, trailcamInstallArgs, trailcamUpdateMessage } from "../trailcam/update-notice";
+import { runTrailcamUpdate } from "../trailcam/update";
+import { fetchTrailcamVersion, trailcamUpdateMessage } from "../trailcam/update-notice";
 import type * as ThemeService from "../ui/theme/service";
 
 export default class Update extends Command {
@@ -12,12 +13,29 @@ export default class Update extends Command {
 		force: Flags.boolean({ char: "f", description: "Force update", default: false }),
 		check: Flags.boolean({ char: "c", description: "Check for updates without installing", default: false }),
 		plugins: Flags.boolean({ char: "l", description: "Update installed plugins", default: false }),
+		rc: Flags.boolean({
+			description: "Install the newest release candidate, or the one named after it",
+			default: false,
+		}),
+		nightly: Flags.boolean({ description: "Install the nightly build", default: false }),
+		version: Flags.string({ description: "Install this Trailcam version" }),
+	};
+	static args = {
+		release: Args.string({ description: "With --rc: the release candidate, for example 1.3.5-rc.1" }),
 	};
 
-	static examples = ["trailcam update", "trailcam update --check", "trailcam update --plugins --check"];
+	static examples = [
+		"trailcam update",
+		"trailcam update --rc",
+		"trailcam update --rc 1.3.5-rc.1",
+		"trailcam update --nightly",
+		"trailcam update --version 1.3.4",
+		"trailcam update --check",
+		"trailcam update --plugins --check",
+	];
 
 	async run(): Promise<void> {
-		const { flags } = await this.parse(Update);
+		const { flags, args } = await this.parse(Update);
 		if (flags.plugins) {
 			const { installSqliteLockShim }: typeof SqliteLocks = require("@oh-my-pi/pi-natives/sqlite-locks");
 			installSqliteLockShim();
@@ -37,15 +55,16 @@ export default class Update extends Command {
 				process.stdout.write(`${trailcamUpdateMessage(latest) ?? "No newer Trailcam release."}\n`);
 				return;
 			}
-
-			const args = trailcamInstallArgs({
+			process.exitCode = await runTrailcamUpdate({
+				force: flags.force,
+				rc: flags.rc,
+				rcVersion: args.release,
+				nightly: flags.nightly,
+				version: flags.version,
 				entry: Bun.main,
 				bun: process.execPath,
 				npm: $which("npm") ?? undefined,
-				force: flags.force,
 			});
-			const child = Bun.spawn(args, { stdin: "inherit", stdout: "inherit", stderr: "inherit" });
-			process.exitCode = await child.exited;
 		} catch (error) {
 			process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
 			process.exitCode = 1;

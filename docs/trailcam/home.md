@@ -22,6 +22,20 @@ OMP's look is left out of the imported `config.yml` so Trailcam's own look appli
 
 See [network defaults](network.md) for updates and opted-in features.
 
+## Update
+
+```sh
+trailcam update                      # the latest stable release
+trailcam update --version 1.3.4      # one stable release
+trailcam update --rc                 # the newest release candidate
+trailcam update --rc 1.3.5-rc.1      # one release candidate
+trailcam update --nightly            # the nightly build
+```
+
+`trailcam update` installs with the package manager that owns the running copy: Bun for a Bun global install, npm for an npm global install (into that copy's npm prefix, with `--allow-remote=all` for release candidates and the nightly, which npm 12 needs for a tarball URL). It prints the command before it runs it, then the new `trailcam --version`. `--rc` without a version picks the newest `vX.Y.Z-rc.N` prerelease on GitHub and does nothing when that is not newer than the running version (`--force` installs it anyway).
+
+Only one Trailcam should be installed. When more than one `trailcam` is on `PATH`, Trailcam says which one your shell runs, where the others are and the command that removes each (`bun remove -g @thesiclab/trailcam` or `npm rm -g --prefix <prefix> @thesiclab/trailcam`): at each terminal launch and in `trailcam update`. `trailcam update` refuses to update a copy that is not the first on `PATH`, because the shell would keep running the other one.
+
 ## Uninstall
 
 ```sh
@@ -29,9 +43,9 @@ trailcam uninstall        # show the plan and ask y/N (default N)
 trailcam uninstall --yes  # no question, for scripts
 ```
 
-It lists what it found: the Trailcam home (`~/.trailcam`, or your `PI_CONFIG_DIR` home), the Essence store `~/.trailcam-essence`, and any `trailcam` folder in your XDG data, config, cache and state directories. It also shows the command that removes `@thesiclab/trailcam` and `@thesiclab/essence` with the package manager that installed them (npm global or Bun global). It leaves Bun, `~/.omp`, `~/.claude`, your project folders and your shell profile alone.
+It lists what it found: the Trailcam home (`~/.trailcam`, or your `PI_CONFIG_DIR` home), the Essence store `~/.trailcam-essence`, and any `trailcam` folder in your XDG data, config, cache and state directories. It also shows the commands that remove `@thesiclab/trailcam` and `@thesiclab/essence` from every copy it finds: the running copy, each `trailcam` on `PATH`, and Bun's global folder, with the manager that installed each (npm global or Bun global). A `trailcam` on `PATH` that neither manager installed is listed for you to remove by hand. It leaves Bun, `~/.omp`, `~/.claude`, your project folders and your shell profile alone.
 
-After a yes, each folder is renamed to `<folder>.old-<YYYYmmdd-HHMM>`, not deleted, and the package is removed last. Trailcam then prints the moved folders, one `rm -rf` line to delete them when you are sure, and how to undo: move them back and reinstall. It does not run as root, and it stops without changing anything if one of those folders is a symlink to a place outside your home.
+After a yes, each folder is renamed to `<folder>.old-<YYYYmmdd-HHMM>`, not deleted, and the packages are removed last. Trailcam then prints the moved folders, one `rm -rf` line to delete them when you are sure, and how to undo: move them back and reinstall. It does not run as root, and it stops without changing anything if one of those folders is a symlink to a place outside your home.
 
 ## Default look
 

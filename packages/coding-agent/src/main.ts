@@ -156,6 +156,7 @@ import { bridge } from "./trailcam/bridge";
 import { inbox } from "./trailcam/inbox";
 import { kiosk } from "./trailcam/kiosk";
 import { activateEssence } from "./trailcam/essence/setup";
+import { duplicateInstallReport, findTrailcamInstalls } from "./trailcam/installs";
 import { startTrailcamUpdateChecks } from "./trailcam/update-notice";
 import { formatTrailcamVersion, TRAILCAM_VERSION } from "./trailcam/version";
 import type { LspStartupServerInfo } from "./tools";
@@ -785,6 +786,11 @@ async function runInteractiveMode(
 				if (!session.isDisposed) mode.showStatus(notice, { toast: false, collapse: false });
 			},
 		});
+		if (checkUpdates) {
+			// Two copies on PATH: updates can land on the one the shell does not run.
+			const duplicates = duplicateInstallReport(findTrailcamInstalls());
+			if (duplicates) mode.showWarning(duplicates);
+		}
 
 		const advisorConfigWarnings = session.getAdvisorConfigWarnings();
 		if (advisorConfigWarnings.length > 0) {
