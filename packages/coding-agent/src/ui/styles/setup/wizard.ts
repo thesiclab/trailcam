@@ -14,6 +14,7 @@ import type { UiNode } from "@oh-my-pi/pi-tui";
 import { type Block, defineRolePainter, type Hit, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
 import { defineRoleWidget } from "@oh-my-pi/pi-tui/term/widgets";
 import { truncate } from "@oh-my-pi/pi-tui/text/width";
+import { brandTheme } from "../../welcome/palette";
 import { LOGO, paintArt } from "../../welcome/logo";
 import { centered, splashRows, starRow } from "./splash";
 
@@ -130,12 +131,12 @@ function paintOutro(node: UiNode, cx: PaintContext): Block {
 
 defineRolePainter("col", "omp.setup.outro", paintOutro);
 
-/** The wizard root: its phase's frame at the screen's size. */
+/** The wizard root: its phase's frame at the screen's size, the accent in the start screen's green. */
 defineRolePainter("col", "omp.setup", (node, cx): Block => {
 	const term = termOf<WizardTerm>(node);
 	const height = term?.rows ?? cx.height ?? 30;
 	const child = node.children()[0];
-	const block = child ? cx.paint(child, cx.width, height) : { rows: [] };
+	const block = child ? cx.themed(brandTheme).paint(child, cx.width, height) : { rows: [] };
 	const rows = block.rows.slice(0, height);
 	while (rows.length < height) rows.push("");
 	return { rows, ...(block.hits ? { hits: block.hits } : {}) };
