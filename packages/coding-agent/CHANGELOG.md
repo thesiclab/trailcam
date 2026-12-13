@@ -34,6 +34,7 @@
 
 ### Fixed
 
+- Essence memory now reaches Ollama at the address you entered yourself (`OLLAMA_HOST`, `OLLAMA_BASE_URL` or the `models.yml` `ollama` provider from `/login`), including plain http on your LAN, instead of "Trailcam cannot verify where its requests go". Other unverified providers still get none ([#227](https://github.com/thesiclab/trailcam/issues/227)).
 - The "Essence is on." notice on first run takes keys again: it opened under the setup wizard, and when setup closed the keys went to the hidden prompt, so arrows, Enter, Esc and Ctrl+C did nothing ([#208](https://github.com/thesiclab/trailcam/issues/208)).
 - The "Essence is on." notice shows on the next launch when the session that turned Essence on ended before it was answered, as when 1.3.1 froze on it. Essence's settings live in `~/.trailcam-essence`, so reinstalling Trailcam or moving `~/.trailcam` kept Essence on without ever showing the notice. Once answered, it does not show again ([#219](https://github.com/thesiclab/trailcam/issues/219)).
 - Every launch shows the full start screen again (the trail-camera photo, TRAILCAM wordmark and startup tip) until the conversation has content, then shrinks to the stamp-row masthead. In the split screen the tool details pane shows from launch on wide terminals, with "Tool calls show here" until the first call ([#207](https://github.com/thesiclab/trailcam/issues/207)).

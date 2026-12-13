@@ -211,3 +211,59 @@ it("completes an automatic model fallback without sending the private reference"
 	});
 	expect(notices.some(message => message.startsWith("Private memory omitted:"))).toBe(true);
 });
+
+it.each([
+	["ollama", "openai-completions", true],
+	["ollama", "openai-responses", true],
+	["my-lan", "openai-completions", false],
+] as const)("%s over %s at a user-entered LAN address gets the reference: %p", async (provider, api, sent) => {
+	const secret = "ollama-private-reference";
+	const bodies: string[] = [];
+	using server = Bun.serve({
+		hostname: "127.0.0.1",
+		port: 0,
+		async fetch(request) {
+			bodies.push(await request.text());
+			if (api === "openai-responses") return sseResponse(createCompletedCodexSse("ok"));
+			const chunk = (delta: object, finish_reason: string | null) =>
+				`data: ${JSON.stringify({ id: "c", object: "chat.completion.chunk", choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
+			return sseResponse(`${chunk({ content: "ok" }, null)}${chunk({}, "stop")}data: [DONE]\n\n`);
+		},
+	});
+	// models.yml `ollama` provider as /login writes it (OLLAMA_HOST / OLLAMA_BASE_URL make the same provider).
+	const baseUrl = `${server.url.origin}/v1`;
+	await using kit = new LeanSessionKit("private-ollama-", { keys: [provider] });
+	kit.modelRegistry.registerProvider(provider, {
+		api,
+		baseUrl,
+		apiKey: "none",
+		models: [
+			{
+				id: "gpt-oss:20b",
+				name: "gpt-oss:20b",
+				reasoning: false,
+				input: ["text"],
+				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+				contextWindow: 32000,
+				maxTokens: 4096,
+			},
+		],
+	});
+	const model = kit.modelRegistry.find(provider, "gpt-oss:20b")!;
+	expect(privateChatBaseUrl(model)).toBe(sent ? baseUrl : undefined);
+	const session = await kit.start({
+		model,
+		getApiKey: async () => "none",
+		settings: Settings.isolated({ "retry.enabled": false }),
+		cacheWarming: "off",
+	});
+	setPrivateChatReference(session.sessionManager, {
+		model: `${provider}/${model.id}`,
+		endpoint: new Bun.CryptoHasher("sha256").update(baseUrl).digest("hex"),
+		read: () => secret,
+	});
+	await session.prompt("hello");
+	await session.waitForIdle();
+	expect(bodies.length).toBeGreaterThan(0);
+	expect(bodies.some(body => body.includes(secret))).toBe(sent);
+});

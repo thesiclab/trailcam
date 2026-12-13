@@ -2,7 +2,7 @@ import type { FetchImpl, Model, StreamOptions } from "../types";
 import { getProxyForUrl } from "./proxy";
 import { privateChatBody, usesDefaultTransport } from "./transport-fetch";
 
-/** Installed only on the main Messages/Responses HTTP call, above signing and compression. */
+/** Installed only on the main Messages/Responses/Chat Completions HTTP call, above signing and compression. */
 export function privateChatFetch(
 	base: FetchImpl,
 	grant: StreamOptions["privateChat"],
@@ -24,12 +24,14 @@ export function privateChatFetch(
 			if (init?.method === "POST" && typeof init.body === "string") {
 				const destination = new URL(url);
 				const host = new Headers(init.headers).get("host");
-				const loopback =
+				// Plain http only to loopback, or to the ollama address the user entered themselves.
+				const trustedHttp =
+					model.provider === "ollama" ||
 					destination.hostname === "localhost" ||
 					destination.hostname === "[::1]" ||
 					/^127(?:\.\d{1,3}){3}$/.test(destination.hostname);
 				if (
-					(destination.protocol !== "https:" && !(destination.protocol === "http:" && loopback)) ||
+					(destination.protocol !== "https:" && !(destination.protocol === "http:" && trustedHttp)) ||
 					(host !== null && host.toLowerCase() !== destination.host)
 				) {
 					grant.omit("the transport authority cannot be verified");
@@ -44,7 +46,8 @@ export function privateChatFetch(
 					return base(input, init);
 				}
 				const body = JSON.parse(init.body);
-				const field = model.api === "anthropic-messages" ? "messages" : "input";
+				const field =
+					model.api === "anthropic-messages" || model.api === "openai-completions" ? "messages" : "input";
 				if (
 					body.model !== (model.requestModelId ?? model.id) ||
 					!Array.isArray(body[field]) ||
@@ -56,7 +59,11 @@ export function privateChatFetch(
 				} else {
 					const text = grant.read(model.provider, model.id, baseUrl, body.model);
 					if (text) {
-						body[field].unshift({ role: "user", content: text });
+						// After any leading system/developer prompt, as the first user turn.
+						const at = body[field].findIndex(
+							(item: { role?: unknown }) => item?.role !== "system" && item?.role !== "developer",
+						);
+						body[field].splice(at < 0 ? body[field].length : at, 0, { role: "user", content: text });
 						const bound: RequestInit & { [privateChatBody]: true } = {
 							...init,
 							redirect: "manual",
