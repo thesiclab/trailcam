@@ -19,8 +19,8 @@ Trailcam does not check for OMP releases, upload Auto QA reports, or query the S
 
 The `omp.sh` documentation, schema IDs, and provider attribution headers are not automatic requests to `omp.sh`. There is no Trailcam telemetry endpoint.
 
-## Daily CLI update notice
+## CLI update notice
 
-Interactive terminal startup may send an unauthenticated `GET https://registry.npmjs.org/@thesiclab%2Ftrailcam/latest` once per 24 hours. It sends no installed version or account information, rejects redirects, and times out after 1.5 seconds. The startup check never installs anything, and network failures are silent. A newer version received after startup can be shown at the next interactive launch without another request.
+Each interactive terminal launch sends an unauthenticated `GET https://registry.npmjs.org/@thesiclab%2Ftrailcam/latest` in the background, without delaying startup, and the running session sends it again every 30 minutes. It sends no installed version or account information, rejects redirects, and times out after 1.5 seconds. When a newer version comes back, the session shows `Trailcam <version> is out: run trailcam update` right away, once per new version. The check never installs anything, and network failures are silent.
 
-The check records attempts and any pending notice in `~/.trailcam/update-check.json`, shared across profiles. Turn off **Settings → Interaction → Startup & Updates → Check for Updates**, set `startup.checkUpdate: false` in `config.yml`, or set `TRAILCAM_NO_UPDATE_CHECK=1`. The check also skips non-terminal, print and protocol runs, and runs with `CI` set. This setting does not disable explicit commands or other network features.
+Turn off **Settings → Interaction → Startup & Updates → Check for Updates** (a running session stops checking too), set `startup.checkUpdate: false` in `config.yml`, or set `TRAILCAM_NO_UPDATE_CHECK=1`. The check also skips non-terminal, print and protocol runs, and runs with `CI` set. This setting does not disable explicit commands or other network features.

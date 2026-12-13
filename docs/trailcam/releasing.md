@@ -40,7 +40,7 @@ Only publishing a GitHub release starts the npm publish. Merges, upstream sync, 
 2. After Dan approves, publish the GitHub release tagged `vX.Y.Z` at the merged commit. Do not mark it as a prerelease.
 3. Check **Publish Trailcam to npm**. It checks the tag, verifies Bun’s release checksum, builds and runs the upstream smoke check, then publishes the same `dist/trailcam-X.Y.Z.tgz` produced by [the local packer](packaging.md), with npm OIDC and provenance.
 
-Install with `npm install --global @thesiclab/trailcam` and keep Bun on `PATH`. `trailcam --version` reports both versions; `trailcam update` updates the global installation with the manager that installed it (Bun or npm). The daily [startup notice](network.md#daily-cli-update-notice) never installs anything.
+Install with `npm install --global @thesiclab/trailcam` and keep Bun on `PATH`. `trailcam --version` reports both versions; `trailcam update` updates the global installation with the manager that installed it (Bun or npm). The [update notice](network.md#cli-update-notice) never installs anything.
 
 ## Nightly prereleases (`nightly`)
 

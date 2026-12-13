@@ -18,7 +18,6 @@ import {
 	VERSION,
 } from "@oh-my-pi/pi-utils/dirs";
 import { $env, getLaunchShellEnv, isBunTestRuntime, setInteractiveHost } from "@oh-my-pi/pi-utils/env";
-import { tryAcquireFileLock } from "@oh-my-pi/pi-utils/file-lock";
 import * as logger from "@oh-my-pi/pi-utils/logger";
 import * as postmortem from "@oh-my-pi/pi-utils/postmortem";
 import { fuzzyFilter } from "./utils/fuzzy";
@@ -157,10 +156,9 @@ import { bridge } from "./trailcam/bridge";
 import { inbox } from "./trailcam/inbox";
 import { kiosk } from "./trailcam/kiosk";
 import { activateEssence } from "./trailcam/essence/setup";
-import { checkTrailcamUpdate } from "./trailcam/update-notice";
+import { startTrailcamUpdateChecks } from "./trailcam/update-notice";
 import { formatTrailcamVersion, TRAILCAM_VERSION } from "./trailcam/version";
 import type { LspStartupServerInfo } from "./tools";
-import { writeFileAtomically } from "./utils/atomic-file";
 import { getChangelogPath, readLastChangelogVersion, resolveStartupChangelogForDisplay } from "./utils/changelog";
 import { EventBus } from "./utils/event-bus";
 import { resolveFirstLaunchPythonEvalWarning } from "./eval/startup-warning";
@@ -669,7 +667,8 @@ async function runInteractiveMode(
 	session: AgentSession,
 	version: string,
 	notifs: (InteractiveModeNotify | null)[],
-	finishUpdateCheck: () => Promise<string | undefined>,
+	/** A terminal launch of the `trailcam` command: check for updates now and every 30 minutes. */
+	checkUpdates: boolean,
 	initialMessages: string[],
 	setExtensionUIContext: (uiContext: ExtensionUIContext, hasUI: boolean) => void,
 	lspServers: LspStartupServerInfo[] | undefined,
@@ -787,8 +786,12 @@ async function runInteractiveMode(
 		await logger.time("InteractiveMode.renderInitialMessages", () =>
 			mode.renderInitialMessages({ preserveExistingChat: true }),
 		);
-		void finishUpdateCheck().then(notice => {
-			if (notice && !session.isDisposed) mode.showStatus(notice, { toast: false, collapse: false });
+		startTrailcamUpdateChecks({
+			interactive: checkUpdates,
+			enabled: () => cfgStartupCheckUpdate.get(settings),
+			notify: notice => {
+				if (!session.isDisposed) mode.showStatus(notice, { toast: false, collapse: false });
+			},
 		});
 
 		const advisorConfigWarnings = session.getAdvisorConfigWarnings();
@@ -2636,18 +2639,6 @@ export async function runRootCommand(
 				input: rpcInput,
 			});
 		} else if (isInteractive) {
-			let startupComplete = false;
-			const updateNotice = checkTrailcamUpdate({
-				interactive: isTrailcamEntry && process.stdin.isTTY === true && process.stdout.isTTY === true,
-				enabled: cfgStartupCheckUpdate.get(settingsInstance),
-				startupComplete: () => startupComplete,
-				tryLock: tryAcquireFileLock,
-				writeState: writeFileAtomically,
-			});
-			const finishUpdateCheck = () => {
-				startupComplete = true;
-				return updateNotice;
-			};
 			// Routed through the TUI: the startup capture owns the terminal, and the first paint would wipe stdout.
 			notifs.push(
 				buildModelScopeNotification(
@@ -2670,7 +2661,7 @@ export async function runRootCommand(
 					session,
 					TRAILCAM_VERSION,
 					notifs,
-					finishUpdateCheck,
+					isTrailcamEntry && process.stdin.isTTY === true && process.stdout.isTTY === true,
 					initialArgs.messages,
 					setToolUIContext,
 					lspServers,
