@@ -1,16 +1,23 @@
 import { isIP } from "node:net";
+import * as os from "node:os";
 import * as path from "node:path";
 import type {
   ExtensionAPI,
   ExtensionContext,
   KeyId,
 } from "@oh-my-pi/pi-coding-agent";
+import agentInstructions from "./agent-instructions.md" with { type: "text" };
 import { operatorApi } from "./api";
 import { agentDoor, cancelRequests } from "./cancel";
 import { runGuard } from "./guard";
 import { approvalsText, monitor, type OperatorMonitor } from "./indicator";
-import { sampleSas, watchSas } from "./sas";
+import { sampleSas, sasReading, watchSas } from "./sas";
+import {
+  absolutePath, installedMatcher, installedReason, localToolReason, recommendsScheduler, scheduleNote,
+  scheduleReason, schedulerTool, type TokenInspector, validInstalledPath,
+} from "./schedule";
 import { showTiers } from "./tiers";
+import { tokenGuard, validGitHubToken } from "./token";
 
 interface Site {
   windowShortcut?: KeyId;
@@ -21,9 +28,12 @@ interface Site {
   signers?: string;
   sasStatus?: string;
   guard: string[];
+  installed: (target: string) => boolean;
+  inspectToken: TokenInspector;
 }
 
 const shortcutRe = /^(?:(?:alt|ctrl|shift)\+){1,3}[a-z0-9]$/;
+const defaultSiteFile = path.join(import.meta.dir, "site.json");
 
 function argv(value: unknown): value is string[] {
   return (
@@ -34,9 +44,9 @@ function argv(value: unknown): value is string[] {
   );
 }
 
-async function loadSite(): Promise<Site | undefined> {
+async function loadSite(siteFile: string, home: string): Promise<Site | undefined> {
   try {
-    const s = await Bun.file(path.join(import.meta.dir, "site.json")).json();
+    const s = await Bun.file(siteFile).json();
     const url = new URL(s.approvalOrigin);
     if (
       url.protocol !== "https:" ||
@@ -47,16 +57,19 @@ async function loadSite(): Promise<Site | undefined> {
         (typeof s.windowShortcut !== "string" || !shortcutRe.test(s.windowShortcut))) ||
       (s.cancelShortcut !== undefined &&
         (typeof s.cancelShortcut !== "string" || !shortcutRe.test(s.cancelShortcut))) ||
-      (s.agentDoor !== undefined &&
-        (typeof s.agentDoor !== "string" || !path.isAbsolute(s.agentDoor) || s.agentDoor.includes("\0"))) ||
-      (s.signers !== undefined &&
-        (typeof s.signers !== "string" || !path.isAbsolute(s.signers) || s.signers.includes("\0"))) ||
-      (s.sasStatus !== undefined &&
-        (typeof s.sasStatus !== "string" || !path.isAbsolute(s.sasStatus) || s.sasStatus.includes("\0"))) ||
+      (s.agentDoor !== undefined && !absolutePath(s.agentDoor)) ||
+      (s.signers !== undefined && !absolutePath(s.signers)) ||
+      (s.sasStatus !== undefined && !absolutePath(s.sasStatus)) ||
+      (s.installed !== undefined && (!Array.isArray(s.installed) || !s.installed.every(validInstalledPath))) ||
+      (s.githubToken !== undefined && !validGitHubToken(s.githubToken)) ||
       !argv(s.guard)
     )
       return;
-    return s;
+    return {
+      ...s,
+      installed: installedMatcher(s.installed ?? [], [siteFile, path.join(home, ".trailcam/agent/access.md")]),
+      inspectToken: tokenGuard(s.githubToken),
+    };
   } catch {
     return;
   }
@@ -124,8 +137,12 @@ export function guardTargets(
   return { paths: [...new Set([...targets, ...members])] };
 }
 
-export default async function item17(pi: ExtensionAPI) {
-  const config = await loadSite();
+export default async function item17(
+  pi: ExtensionAPI,
+  { siteFile = defaultSiteFile, sample = sampleSas }: { siteFile?: string; sample?: typeof sampleSas } = {},
+) {
+  const home = os.homedir();
+  const config = await loadSite(siteFile, home);
   const shortcut = config?.windowShortcut ?? "ctrl+alt+w";
   const cancelShortcut = config?.cancelShortcut ?? "ctrl+alt+x";
   // The same chord twice would let the later binding silently replace the window shortcut.
@@ -160,7 +177,7 @@ export default async function item17(pi: ExtensionAPI) {
         if (ctx.isIdle()) pi.sendMessage(message);
         else pi.sendMessage(message, { deliverAs: "aside" });
       },
-      () => sampleSas(socket),
+      () => sample(socket),
     );
   }
   /** The review pop-up's request (else a named or the oldest one), or every request shown; never blocks the turn. */
@@ -314,6 +331,19 @@ export default async function item17(pi: ExtensionAPI) {
     cancelDialog?.abort();
   });
   pi.on("session_shutdown", stop);
+  if (config) {
+    pi.on("before_agent_start", (event) => ({ systemPrompt: [...event.systemPrompt, agentInstructions.trimEnd()] }));
+    const warned = new WeakSet<object>();
+    pi.on("agent_end", (event, ctx) => {
+      if (ctx.agent.kind !== "main" || event.willContinue) return;
+      const reply = event.messages.findLast((message) => message.role === "assistant" || message.role === "user");
+      if (reply?.role !== "assistant" || reply.stopReason === "toolUse" || warned.has(reply)) return;
+      const text = reply.content.map((part) => part.type === "text" ? part.text : "").join("\n");
+      if (!recommendsScheduler(text)) return;
+      warned.add(reply);
+      pi.sendMessage({ customType: "item17-schedule", content: scheduleNote, display: true, attribution: "agent" });
+    });
+  }
   pi.on("tool_call", async (event, ctx) => {
     if (!config) return { block: true, reason: badConfig };
     let name = names.get(event.toolName) ?? event.toolName;
@@ -322,10 +352,19 @@ export default async function item17(pi: ExtensionAPI) {
       if (tool?.mcpServerName && tool.mcpToolName)
         name = `mcp__${tool.mcpServerName}__${tool.mcpToolName}`;
     }
+    const block = (reason: string) => ({ block: true as const, reason });
+    if (schedulerTool(event.toolName) || (name !== event.toolName && schedulerTool(name))) return block(scheduleReason);
+    const input = event.input as Record<string, unknown>;
+    const approvalTargets = name === "Write" || name === "Edit" || name === "Read" ? event.getApprovalTargets?.() : undefined;
+    const reason = localToolReason({
+      name, input, approvalTargets, cwd: ctx.cwd, home, installed: config.installed, inspectToken: config.inspectToken,
+    });
+    if (reason && (reason !== installedReason || !config.sasStatus || !sasReading(await sample(config.sasStatus))?.on))
+      return block(reason);
     const plan = guardTargets(
       name,
-      event.input as Record<string, unknown>,
-      event.getApprovalTargets,
+      input,
+      () => approvalTargets,
     );
     if ("block" in plan) return { block: true, reason: plan.block };
     const paths = plan.paths;

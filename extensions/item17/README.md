@@ -49,6 +49,20 @@ Registry tool calls (including subagent calls in an extension-enabled session) p
 
 Tool-call hooks inspect the proposed input, not changes made later by another trusted extension. Do not combine this operator profile with tool-input rewriters. Do not give the harness direct upstream credentials or rely on tool hooks to sandbox arbitrary programs: the gate checks identity and executes authorized requests.
 
+## Unattended jobs and long-running processes
+
+With a valid `site.json`, Item 17 tells the main agent and subagents to use `newjob` with the `agent-job` kind for unattended work. Each job runs under its own identity, with sealed credentials and the gateway. The extension blocks local cron, `at`/`batch`, systemd timers, scheduler tool calls and detached repeat loops. It also blocks starting or enabling user systemd services, detached `tmux`/`screen` sessions, daemon launchers and file watchers. Short foreground commands and read-only status checks still work. The extension does not inspect remote schedulers configured through API calls.
+
+If the main agent recommends a recurring or unattended scheduler without mentioning Item 17, `newjob` or `agent-job`, Trailcam adds a visible note after its reply. The note does not start another turn.
+
+## Installed files and live config
+
+Set optional `installed` to absolute file paths or patterns such as `/etc/example/**` (the directory and its descendants) or `/srv/pub/*-mode` (`*` matches within the last path component). The extension always protects its own `site.json` and `~/.trailcam/agent/access.md`. Use an installer to change these files; reading is allowed. Only a valid ON reading from `sasStatus` lifts this installed-file block. Sas Mode does not lift scheduler or GitHub door restrictions.
+
+## GitHub tokens
+
+Use the GitHub door instead of `gh auth login`, `refresh`, `setup-git`, `token` or `status --show-token`. Plain `gh auth status` still works. Optional `githubToken` has an `item` (the vault item's name, not its secret) and `protect` (absolute paths to GitHub door files). The extension blocks shell commands that refer to the item, except quoted prose and here-document bodies, and shell writes to the protected paths.
+
 ## Offline check
 
 From the checkout run `bun test packages/coding-agent/test/trailcam/item17*.test.ts`. The PTY test starts the real Trailcam TUI in an empty home and exercises the request cards, window, Sas Mode and tier commands against loopback fixtures. The wire test checks HTTPS identity, request shape, redirects, and response bounds. No framework service, production endpoint, model, or hardware key is needed.
