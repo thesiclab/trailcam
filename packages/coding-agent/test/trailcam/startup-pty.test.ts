@@ -128,17 +128,21 @@ test.skipIf(process.platform === "win32").each([
 			return -1;
 		};
 		try {
-			await until(() => lineOf("TRAILCAM") >= 0 && lineOf("❯") >= 0);
+			// A clean launch shows the full start screen (the camera HUD's REC) and, when wide, the empty details pane.
+			await until(() => lineOf("REC") >= 0 && lineOf("TRAILCAM") >= 0 && lineOf("❯") >= 0);
 			const idle = lineOf("❯");
-			if (custom) expect(vt.line(lineOf("TRAILCAM"))).toContain("Bootprint");
 			expect(vt.isMainScreen).toBe(false);
-			expect(lineOf("Tool details")).toBe(-1);
+			expect(lineOf("Tool details") >= 0).toBe(columns >= 96);
+			expect(lineOf("Tool calls show here") >= 0).toBe(columns >= 96);
 			expect(vt.cell(columns - 2, Math.floor(rows / 2))?.bg).toBeNull();
 			terminal.write("first draft");
 			await until(() => lineOf("first draft") >= 0);
 			expect(lineOf("first draft")).toBe(idle);
 			terminal.write("\r");
 			await Promise.race([started.promise, proc.exited]);
+			// The first message collapses the start screen to the stamp-row masthead.
+			await until(() => lineOf("REC") < 0 && lineOf("TRAILCAM") >= 0);
+			if (custom) expect(vt.line(lineOf("TRAILCAM"))).toContain("Bootprint");
 			terminal.write("next draft");
 			await until(() => lineOf("next draft") >= 0);
 			expect(lineOf("next draft")).toBe(idle);
