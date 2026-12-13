@@ -11,6 +11,7 @@
  */
 import { bgSgr, type ColorDepth, fgSgr } from "@oh-my-pi/pi-tui/theme/color";
 import { type Theme, themeCacheId } from "@oh-my-pi/pi-tui/theme/contract";
+import { ResolvedTheme } from "@oh-my-pi/pi-tui/theme/theme";
 
 /** Depth the art paints at: the theme's, or `none` when NO_COLOR is set. */
 export type InkDepth = ColorDepth | "none";
@@ -199,6 +200,33 @@ export function welcomeInk(theme: Theme, env: Readonly<Record<string, string | u
 		inks.set(key, ink);
 	}
 	return ink;
+}
+
+const branded = new WeakMap<Theme, Theme>();
+const unbrandedOf = new WeakMap<Theme, Theme>();
+
+/**
+ * `theme` with its accent in the start screen's green, Sassy's `core` (moss on the night shot,
+ * forest on the daylight shot): the setup screens' look. The same object for the same theme;
+ * a branded theme stays as it is.
+ */
+export function brandTheme(theme: Theme): Theme {
+	if (unbrandedOf.has(theme) || !(theme instanceof ResolvedTheme)) return theme;
+	let out = branded.get(theme);
+	if (out === undefined) {
+		const core = (theme.dark ? NIGHT : DAY).core;
+		out = theme.withColors({
+			accent: theme.depth === "truecolor" ? core.hex : theme.depth === "256" ? core.x256 : core.ansi16,
+		});
+		branded.set(theme, out);
+		unbrandedOf.set(out, theme);
+	}
+	return out;
+}
+
+/** The theme {@link brandTheme} made `theme` from, else `theme`: previews of the user's look draw in it. */
+export function unbranded(theme: Theme): Theme {
+	return unbrandedOf.get(theme) ?? theme;
 }
 
 /** Share of the intro the flash takes to fire; the rest settles from the overshoot. */

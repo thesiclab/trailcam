@@ -4,7 +4,7 @@
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<meta name="color-scheme" content="dark light" />
-		<title>omp · authentication</title>
+		<title>Trailcam · sign-in</title>
 		<style>
 			:root {
 				--bg: #000;
@@ -15,8 +15,8 @@
 				--line-1: rgb(255 255 255 / 0.07);
 				--line-2: rgb(255 255 255 / 0.12);
 				--top-lit: rgb(255 255 255 / 0.22);
-				--accent-a: #22d3ee;
-				--accent-b: #f472b6;
+				--accent-a: #a9cfab;
+				--accent-b: #80b48e;
 				--accent-gradient: linear-gradient(135deg, var(--accent-a), var(--accent-b));
 				--ok: #4ade80;
 				--ok-soft: rgb(74 222 128 / 0.12);
@@ -24,8 +24,8 @@
 				--bad-soft: rgb(248 113 113 / 0.12);
 				--pending: #a1a1aa;
 				--pending-soft: rgb(161 161 170 / 0.12);
-				--glow-a: rgb(34 211 238 / 0.1);
-				--glow-b: rgb(244 114 182 / 0.08);
+				--glow-a: rgb(169 207 171 / 0.1);
+				--glow-b: rgb(128 180 142 / 0.08);
 				--shadow: 0 30px 60px -20px rgb(0 0 0 / 0.8);
 				--btn-bg: #f4f4f5;
 				--btn-fg: #000;
@@ -46,16 +46,16 @@
 					--line-1: rgb(0 0 0 / 0.08);
 					--line-2: rgb(0 0 0 / 0.12);
 					--top-lit: rgb(0 0 0 / 0.04);
-					--accent-a: #0891b2;
-					--accent-b: #db2777;
+					--accent-a: #245735;
+					--accent-b: #3e6b4c;
 					--ok: #16a34a;
 					--ok-soft: rgb(22 163 74 / 0.1);
 					--bad: #dc2626;
 					--bad-soft: rgb(220 38 38 / 0.1);
 					--pending: #71717a;
 					--pending-soft: rgb(113 113 122 / 0.1);
-					--glow-a: rgb(8 145 178 / 0.08);
-					--glow-b: rgb(219 39 119 / 0.06);
+					--glow-a: rgb(36 87 53 / 0.08);
+					--glow-b: rgb(62 107 76 / 0.06);
 					--shadow: 0 20px 50px -24px rgb(0 0 0 / 0.18);
 					--btn-bg: #111113;
 					--btn-fg: #fff;
@@ -126,9 +126,10 @@
 				gap: 0.6rem;
 				margin-bottom: 1.75rem;
 			}
-			.omp-mark {
+			.trailcam-mark {
 				flex: none;
 				display: block;
+				fill: var(--accent-a);
 			}
 			.wordmark {
 				font-size: 13px;
@@ -277,17 +278,17 @@
 		<span aria-hidden="true" class="glow"></span>
 		<div id="app" class="container">
 			<div class="brand">
-				<svg class="omp-mark" viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
-					<defs>
-						<linearGradient id="omp-mark-grad" x1="0" y1="0" x2="1" y2="1">
-							<stop offset="0" stop-color="oklch(0.7 0.24 340)" />
-							<stop offset=".5" stop-color="oklch(0.62 0.21 295)" />
-							<stop offset="1" stop-color="oklch(0.81 0.14 200)" />
-						</linearGradient>
-					</defs>
-					<path fill="url(#omp-mark-grad)" d="M10 14h44v9H43v33h-9V23h-9v22h-9V23H10z" />
+				<!-- The Trailcam mark: the braille pair ⡴⠋ the status line shows, dot for dot. -->
+				<svg class="trailcam-mark" viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
+					<circle cx="40" cy="8" r="6" />
+					<circle cx="56" cy="8" r="6" />
+					<circle cx="24" cy="24" r="6" />
+					<circle cx="40" cy="24" r="6" />
+					<circle cx="8" cy="40" r="6" />
+					<circle cx="24" cy="40" r="6" />
+					<circle cx="8" cy="56" r="6" />
 				</svg>
-				<span class="wordmark">omp</span>
+				<span class="wordmark">Trailcam</span>
 				<span class="wordmark-sub">oauth</span>
 			</div>
 

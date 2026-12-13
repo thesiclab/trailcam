@@ -18,6 +18,9 @@ import { jsx, signal } from "@oh-my-pi/pi-tui";
 import * as terminalSession from "@oh-my-pi/pi-tui/driver/session";
 import type { SceneResult, SetupHost } from "../src/ui/setup/types";
 import { SetupWizard, type SetupWizardModel } from "../src/ui/setup/wizard";
+import { LOGO } from "../src/ui/welcome/logo";
+import { welcomeInk } from "../src/ui/welcome/palette";
+import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import type { SetupSceneSelectionOptions } from "../src/modes/view-model/setup/wizard";
 import { type LayerTerminal, mountLayer } from "./helpers/layer-terminal";
 
@@ -200,7 +203,7 @@ describe("setup wizard persistence", () => {
 	});
 });
 
-describe("setup wizard mouse wheel", () => {
+describe("setup wizard frame", () => {
 	function mountWizard(scene: SetupScene): {
 		model: SetupWizardModel;
 		term: LayerTerminal;
@@ -217,6 +220,7 @@ describe("setup wizard mouse wheel", () => {
 					version: "0.0.0",
 					now: () => 0,
 					rows: () => 24,
+					animate: false,
 					onDone: () => {},
 					ref: m => {
 						model = m;
@@ -250,6 +254,19 @@ describe("setup wizard mouse wheel", () => {
 			model.wheel(1);
 			expect(wheel).toEqual(handlesWheel ? [-1, 1] : []);
 			expect(keys).toEqual(handlesWheel ? [] : ["up", "down"]);
+		} finally {
+			term.dispose();
+		}
+	});
+
+	it("draws the logo and the highlighted choice in the start screen's green, never the theme's accent", () => {
+		const { term } = mountWizard(ALL_SCENES.find(scene => scene.id === "glyph-mode")!);
+		try {
+			const rows = term.render();
+			const green = welcomeInk(currentTheme(), {}).fg("core");
+			// The logo rows, then the highlighted choice.
+			expect(rows.filter(row => row.includes(green)).length).toBeGreaterThan(LOGO.length);
+			for (const row of rows) expect(row).not.toContain(currentTheme().fgSgr("accent"));
 		} finally {
 			term.dispose();
 		}

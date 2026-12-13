@@ -5,6 +5,7 @@
 import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
 import { APP_NAME } from "@oh-my-pi/pi-utils/dirs";
 import { LETTERING, LETTERING_WIDTH } from "./evidence";
+import { brandTheme } from "./palette";
 
 /** The block-grid logo: the start screen's TRAILCAM lettering. */
 export const LOGO: readonly string[] = LETTERING;
@@ -15,7 +16,8 @@ export const LOGO_WIDTH = LETTERING_WIDTH;
 /** The wordmark: the CLI name, as the native lockups label the logo. */
 export const WORDMARK: readonly string[] = [APP_NAME];
 
-/** `art` painted in the theme's strong accent. */
+/** `art` painted strong in the start screen's green ({@link brandTheme}). */
 export function paintArt(art: readonly string[], theme: Theme): string[] {
-	return art.map(row => theme.style("strong", theme.fg("accent", row)));
+	const brand = brandTheme(theme);
+	return art.map(row => brand.style("strong", brand.fg("accent", row)));
 }

@@ -10,6 +10,7 @@ import { padTo, spaces, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/te
 import type { TspInputProps, TspText, TspTextProps } from "@oh-my-pi/pi-wire";
 import { selectRows } from "../forms/field";
 import { composerShapePreviewRows } from "../overlays/composer-shape-preview";
+import { unbranded } from "../../welcome/palette";
 
 /** Terminal facts of a scene body. */
 export type SceneTerm = { readonly maxLines?: number };
@@ -63,7 +64,7 @@ defineRolePainter("col", "omp.setup.composer", (node, cx): Block => {
 	const introRows = intro ? sceneChildRows(intro, cx) : [];
 	const listRows = list ? sceneChildRows(list, cx) : [];
 	const shape = preview ? ((preview.props() as { term?: PreviewTerm }).term ?? {}).shape : undefined;
-	const shapeRows = shape === undefined ? [] : composerShapePreviewRows(cx.theme, shape, cx.width);
+	const shapeRows = shape === undefined ? [] : composerShapePreviewRows(unbranded(cx.theme), shape, cx.width);
 	// Blank chrome rows are not drawn, but the budget counts them.
 	const previewRows =
 		shape === undefined ? [] : [cx.theme.fg("muted", "Preview:"), ...shapeRows.filter(row => row !== "")];
@@ -173,7 +174,10 @@ defineRolePainter("col", "omp.setup.theme", (node, cx): Block => {
 	const introRows: string[] = [];
 	for (const line of intro?.children() ?? []) introRows.push(...sceneChildRows(line, cx));
 	const previewWidth = Math.min(cx.width, THEME_PREVIEW_MAX_WIDTH);
-	const previewRows = preview ? themePreviewRows(preview, { ...cx, width: previewWidth }) : [];
+	// The preview shows the user's look, not the setup's green accent.
+	const previewRows = preview
+		? themePreviewRows(preview, { ...cx, width: previewWidth, theme: unbranded(cx.theme) })
+		: [];
 	const tailRows = (room: number | undefined): string[] => {
 		const tail: string[] = [];
 		for (const child of rest) {
