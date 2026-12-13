@@ -22,6 +22,7 @@ function setup(temp: TempDir) {
 		lockup: path.join(dir, "lockup.json"),
 		doors: path.join(fixtures, "doors"),
 		keep: path.join(fixtures, "keep.json"),
+		doorTool: "/usr/local/lib/trailcam-fw/tools/item17-door",
 	};
 	const state: { sas: Sas } = { sas: { on: false } };
 	const notices: string[] = [];
@@ -57,7 +58,9 @@ test("out of Sas Mode with the window closed: the map answers deploy, router and
 	expect(s.line("`router-reads`")).toContain("Free, works now");
 	expect(s.line("`router-admin-raw`")).toContain("needs the approval window (closed)");
 	expect(s.read()).toContain("- Use: `mabus-udm GET /proxy/network/api/s/default/stat/health` (a read;");
-	expect(s.read()).toContain("- Access: admin, acts as udm-route (the probe of `/proxy/network/api/self` at install,");
+	expect(s.read()).toContain(
+		"- Access: admin, acts as udm-route (the probe of `GET /proxy/network/api/s/default/stat/health` at install, 2026-12-12).",
+	);
 	// Can you start an agent? Yes, now and in Sas Mode; scheduled tasks are what Sas Mode blocks.
 	expect(s.line("`spawn-agent`")).toContain("Free, works now");
 	expect(s.read()).toContain("- Still works in Sas Mode: starting agents (Agent, Task)");
@@ -66,9 +69,15 @@ test("out of Sas Mode with the window closed: the map answers deploy, router and
 	);
 
 	// Today's door facts, from the probes recorded at install and the door files.
+	// An MCP door has no command: the session reaches it through its MCP tools; its access is as declared.
 	const cf = s.read().split("[door:cloudflare]")[1].split("\n## ")[0];
-	expect(cf).toContain("- Access: read and write, acts as Dan's Cloudflare token (the probe of `/client/v4/accounts`");
-	expect(cf).toContain("- Job classes that call it: job-site-deploy.");
+	expect(cf).toContain(
+		"- Access: read and write, acts as Dan's Cloudflare token, as declared, not probed (checked by the session on 2026-12-12).",
+	);
+	expect(cf).toContain(
+		"- Use: no command of its own: the session reaches it through its MCP tools (gateway route cloudflare).",
+	);
+	expect(cf).toContain("- Also called by: jobs.");
 	// A framework door file has no client: it is called through the shared door tool; its rows are objects.
 	const ow = s.read().split("[door:open-webui]")[1].split("\n## ")[0];
 	expect(ow).toContain("- Access: admin, acts as mabusthesic@proton.me");
@@ -77,12 +86,9 @@ test("out of Sas Mode with the window closed: the map answers deploy, router and
 	expect(ow).toContain(
 		"- `open-webui-write` Change Open WebUI on zaphod (admin API): Window, needs the approval window",
 	);
-	// A door only a job class calls: the session is told it cannot, and why there is no probe answer.
+	// A door the session may not call: the map says who can.
 	const mail = s.read().split("[door:mailroom]")[1].split("\n## ")[0];
-	expect(mail).toContain(
-		"- Access: read, acts as the mailroom Google service account, not probed: only the job class",
-	);
-	expect(mail).toContain("- Use: the session cannot call it; only the job classes below do.");
+	expect(mail).toContain("- Use: the session cannot call it; only jobs can (gateway route google-api).");
 	// The UniFi write login is two values; the Open WebUI key is door-only.
 	const udm = s.read().split("## Vault item udm-route [vault:udm-route]")[1];
 	expect(udm).toContain("- Fields: username, password (2 values).");

@@ -12,7 +12,7 @@ export interface AccessSite {
   doors?: string;
   keep?: string;
   keys?: string;
-  /** The door client a door file without its own `client` is called through (`<doorTool> <door> METHOD /path`). */
+  /** The shared door client (`<doorTool> <door> METHOD /path`) for a door file without its own `client`. */
   doorTool?: string;
 }
 
@@ -24,11 +24,11 @@ export interface Row {
   tier: Tier;
   fixed: boolean;
 }
-/** What the read-only probe at door install found: the read it ran, its answer, and when it answered 2xx, the
- * kind of access the door file declares and the account the key acts as. */
+/** What the read-only probe at door install found: the read it ran, its answer (an HTTP status, or "ok", "failed"
+ * or "declared" from a site's own installer), the kind of access and the account the key acts as. */
 export interface Probe {
   path?: string;
-  status?: number;
+  status?: number | string;
   account?: string;
   access?: string;
   at?: number;
@@ -37,10 +37,15 @@ export interface Probe {
 export interface Door {
   name: string;
   service: string;
-  /** The session's read call, or nothing when only job classes may call the door. */
-  call?: string;
-  /** Who may call it besides the session (job classes), from the door file's `users`. */
-  jobs: string[];
+  /** Whether the session may call it (`users` has "session", or the file has no `users`). */
+  session: boolean;
+  /** The session's command for it: the door's `client`, or `<doorTool> <door>`. */
+  command?: string;
+  /** The door's test read through `command`, when the file names one. */
+  read?: string;
+  /** Who else calls it, from `users` (crew, jobs, service, or job class names). */
+  others: string[];
+  routes: string[];
   /** Who the key acts as, as the door file declares it (the probe's answer wins when it has one). */
   account?: string;
   rows: string[];
@@ -94,7 +99,6 @@ export interface Map {
 }
 
 const FILE_MAX = 1 << 20;
-const DOOR_TOOL = "/usr/local/lib/trailcam-fw/tools/item17-door";
 const TIERS: readonly string[] = ["free", "window", "touch"];
 const POLL_MS = 2000;
 const LEARNED_MAX = 10;
@@ -155,8 +159,9 @@ export function readWindow(windowFile: string | undefined, lockupFile: string | 
   return { open: true, until: notAfter * 1000 };
 }
 
-/** The door files `door add` installed (`<door>.json`, framework docs/doors.md v1) and each one's probe answer. */
-function readDoors(dir: string | undefined, tool: string): Door[] | undefined {
+/** The door files `door add` installed (`<door>.json`: framework docs/doors.md v1, or a site's own door files with
+ * `users`, `routes` and `client`) and each one's probe answer. */
+function readDoors(dir: string | undefined, tool: string | undefined): Door[] | undefined {
   if (!dir) return;
   let names: string[];
   try {
@@ -170,24 +175,31 @@ function readDoors(dir: string | undefined, tool: string): Door[] | undefined {
     if (d?.v !== 1) continue;
     const name = opt(d.door) ?? path.basename(f, ".json");
     const p = readJson(path.join(dir, `${name}.probe.json`));
-    // `users` (a site's own doors): "session" and job class names; without it the session is the caller.
+    // `users` (a site's own doors): "session" and who else calls it; without it the session is the caller.
     const users = Array.isArray(d.users) ? strs(d.users) : ["session"];
-    const read = opt(obj(d.test)?.path) ?? "/";
+    // The shared door tool calls doors the framework built (they name an `upstream`); a site's own door names its
+    // `client`, or has none (an MCP server's door: the session reaches it through its MCP tools).
+    const command = opt(d.client) ?? (tool && str(d.upstream) ? `${tool} ${name}` : undefined);
+    const test = obj(d.test);
     doors.push({
       name,
       service: opt(d.service) ?? name,
-      call: users.includes("session") ? `${opt(d.client) ?? `${tool} ${name}`} GET ${read}` : undefined,
-      jobs: users.filter(u => u !== "session"),
+      session: users.includes("session"),
+      command,
+      read: command && str(test?.path) ? `${command} ${opt(test.method) ?? "GET"} ${test.path}` : undefined,
+      others: users.filter(u => u !== "session"),
+      routes: strs(d.routes),
       account: opt(d.account),
       // A row is its id in the tier list, or (framework door files) an object carrying it.
       rows: (Array.isArray(d.rows) ? d.rows : []).flatMap(r => (str(r) ? [r] : str(obj(r)?.id) ? [obj(r)?.id as string] : [])),
       limits: strs(d.limits),
       probe: p && {
         path: opt(p.path),
-        status: int(p.status),
+        status: int(p.status) ?? opt(p.status),
         account: opt(p.account),
         access: opt(p.access),
-        at: int(p.at),
+        // Unix seconds, or (a site's own installer) an ISO time.
+        at: int(p.at) ?? (str(p.at) && Number.isFinite(Date.parse(p.at)) ? Math.floor(Date.parse(p.at) / 1000) : undefined),
         note: opt(p.note),
       },
     });
@@ -239,7 +251,7 @@ export function readFacts(site: AccessSite, sas: Sas | undefined, rules: HookRul
   const missing: string[] = [];
   const rows = readRows(readJson(site.tiers));
   if (site.tiers && !rows) missing.push(`the tier list (${site.tiers})`);
-  const doors = readDoors(site.doors, site.doorTool ?? DOOR_TOOL);
+  const doors = readDoors(site.doors, site.doorTool);
   if (site.doors && !doors) missing.push(`the doors (${site.doors})`);
   const keep = readKeep(readJson(site.keep));
   if (site.keep && !keep) missing.push(`the vault keep list (${site.keep})`);
@@ -292,14 +304,21 @@ function things(f: Facts): Thing[] {
     const probe = `the probe${p?.path ? ` of ${code(p.path)}` : ""}${p?.at ? ` at install, ${day(p.at * 1000)}` : " at install"}`;
     const account = p?.account ?? d.account;
     const actsAs = account ? `, acts as ${account}` : "";
+    const s = p?.status;
     if (!p) lines.push(`Access: unknown${actsAs}: no probe was recorded at install.`);
-    else if (p.status !== undefined && p.status >= 200 && p.status < 300)
+    else if (s === "ok" || (typeof s === "number" && s >= 200 && s < 300))
       lines.push(`Access: ${p.access ?? "unknown kind"}${actsAs} (${probe}).`);
-    else if (p.status !== undefined) lines.push(`Access: unknown${actsAs}: ${probe} answered ${p.status}.`);
-    else lines.push(`Access: ${p.access ?? "unknown kind"}${actsAs}, not probed${p.note ? `: ${p.note}` : ""}.`);
-    if (d.call) lines.push(`Use: ${code(d.call)} (a read; other methods and paths the same way).`);
-    else lines.push("Use: the session cannot call it; only the job classes below do.");
-    if (d.jobs.length) lines.push(`Job classes that call it: ${d.jobs.join(", ")}.`);
+    else if (s === "failed" || typeof s === "number")
+      lines.push(
+        `Access: unknown${actsAs}: ${probe} ${s === "failed" ? `failed${p.note ? ` (${p.note})` : ""}` : `answered ${s}`}.`,
+      );
+    else lines.push(`Access: ${p.access ?? "unknown kind"}${actsAs}, as declared, not probed${p.note ? ` (${p.note})` : ""}.`);
+    const via = d.routes.length ? ` (gateway route ${d.routes.join(", ")})` : "";
+    if (!d.session) lines.push(`Use: the session cannot call it; only ${d.others.join(", ") || "nobody"} can${via}.`);
+    else if (d.read) lines.push(`Use: ${code(d.read)} (a read; other methods and paths the same way).`);
+    else if (d.command) lines.push(`Use: ${code(d.command)} with its own commands.`);
+    else lines.push(`Use: no command of its own: the session reaches it through its MCP tools${via}.`);
+    if (d.session && d.others.length) lines.push(`Also called by: ${d.others.join(", ")}.`);
     for (const id of d.rows) {
       owned.add(id);
       lines.push(rowLine(f, id));
@@ -446,8 +465,8 @@ export function doorOf(f: Facts, toolName: string, input: unknown): Door | undef
   const text = `${toolName}\n${JSON.stringify(input ?? {})}`;
   return f.doors.find(d => {
     if (toolName.startsWith(`mcp__${d.name}__`)) return true;
-    if (!d.call) return false;
-    const [client, ...rest] = d.call.slice(0, d.call.lastIndexOf(" GET ")).split(" ");
+    if (!d.session || !d.command) return false;
+    const [client, ...rest] = d.command.split(" ");
     const words = [path.basename(client), ...rest].map(w => RegExp.escape(w)).join("\\s+");
     return new RegExp(`(^|[\\s"'/;|&(])${words}(?=$|[\\s"';|&)])`).test(text);
   });
