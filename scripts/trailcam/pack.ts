@@ -38,7 +38,7 @@ async function pack(args: readonly string[]): Promise<void> {
 		} else {
 			await $`bun run gen:export-viewer`.cwd(agent);
 		}
-		await $`bun run gen:bundle --trailcam`.cwd(agent);
+		await $`bun run gen:bundle --trailcam`.cwd(agent).env({ ...process.env, TRAILCAM_PACK_VERSION: version });
 	}
 	await recordOrCheckBundle(dist, "check");
 
@@ -68,6 +68,7 @@ async function pack(args: readonly string[]): Promise<void> {
 		files: [
 			"dist/",
 			"extensions/item17/",
+			"src/trailcam/setup/",
 			"NOTICE.md",
 			"CLI-LICENSE",
 			"NATIVES-LICENSE",
@@ -105,16 +106,29 @@ async function pack(args: readonly string[]): Promise<void> {
 		for (const file of [
 			"package.json",
 			"index.ts",
+			"access.ts",
 			"api.ts",
 			"tiers.ts",
 			"indicator.ts",
 			"cancel.ts",
 			"guard.ts",
+			"sas.ts",
 			"mcp.json",
 			"site.example.json",
 			"README.md",
 		]) {
 			await fs.copyFile(path.join(root, extension, file), path.join(stage, extension, file));
+		}
+		const setup = "src/trailcam/setup";
+		await fs.mkdir(path.join(stage, setup, "libexec"), { recursive: true });
+		for (const file of [
+			"agent_program.py",
+			"users_workspace.py",
+			"libexec/agent-session",
+			"libexec/update",
+			"libexec/program_files.py",
+		]) {
+			await fs.copyFile(path.join(agent, setup, file), path.join(stage, setup, file));
 		}
 		await fs.copyFile(path.join(root, "docs/trailcam/packaging.md"), path.join(stage, "README.md"));
 		await Bun.write(path.join(stage, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);

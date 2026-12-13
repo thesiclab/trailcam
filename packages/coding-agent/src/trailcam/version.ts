@@ -1,7 +1,10 @@
 import trailcam from "../../../../trailcam.version.json" with { type: "json" };
 
+declare const TRAILCAM_BUNDLE_VERSION: string | undefined;
+
 export const TRAILCAM_PACKAGE = "@thesiclab/trailcam";
-export const TRAILCAM_VERSION = trailcam.version;
+export const TRAILCAM_VERSION =
+	typeof TRAILCAM_BUNDLE_VERSION === "undefined" ? trailcam.version : TRAILCAM_BUNDLE_VERSION;
 
 const SEMVER =
 	/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;

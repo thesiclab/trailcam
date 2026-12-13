@@ -17,6 +17,7 @@
 - Press F1, or `?` on an empty prompt, to show all keyboard shortcuts. Both keys belong to `app.hotkeys.show` and can be rebound; typing `?` on an empty prompt no longer starts the `? <question>` `/btw` shortcut ([#145](https://github.com/thesiclab/trailcam/issues/145)).
 - Item 17 requests show as one-line cards at the top right: `<request> — touch YubiKey`, then approved, refused or expired. `/sas on` turns Sas Mode on with one touch, `/sas off` turns it off, and `/window` requests the approval window. The review pop-up, approval links and the `openPage` setting are gone; add `signers` to `site.json`. `/hotkeys` lists extension shortcuts ([#155](https://github.com/thesiclab/trailcam/issues/155)).
 - The Item 17 extension keeps an access map, `access.md`, generated from the live tier list, approval window, session hook rules, doors, vault keep list and Sas Mode. The agent gets a short notice at session start, after compaction and on every change; a failed door call or the `access_note` tool adds a learned line; refusals point at their line. Set `access` in `site.json` ([#193](https://github.com/thesiclab/trailcam/issues/193)).
+- On laptops configured to run Trailcam as `agent`, interactive launches use the agent’s workspace and `trailcam update` updates both copies ([#256](https://github.com/thesiclab/trailcam/issues/256)).
 
 ### Changed
 

@@ -1,0 +1,45 @@
+#!/usr/bin/python3 -I
+"""Install a pinned Trailcam release for the agent."""
+import argparse
+import os
+from pathlib import Path
+import pwd
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from program_files import CONFIG, HOME, INSTALL_ENV, PROGRAM_SHIM, atomic_file, bun_add, json_bytes, read_config, version_arg
+
+
+def main(argv=None, *, config_path=CONFIG, uid=None, run=subprocess.run):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('version')
+    args = parser.parse_args(argv)
+    try:
+        uid = os.geteuid() if uid is None else uid
+        if uid != pwd.getpwnam('trailcam').pw_uid:
+            raise ValueError('update must run as trailcam')
+        version = version_arg(args.version)
+        config = read_config(config_path)
+        program = config['program']
+        site = Path(config['extension']) / 'site.json'
+        site_data = json_bytes(config['site'])
+        options = {'check': True, 'cwd': HOME, 'env': INSTALL_ENV, 'umask': 0o022}
+        run(bun_add(version), **options)
+        with atomic_file(site, 0o644) as stream:
+            stream.write(site_data)
+        with atomic_file(program, 0o755) as stream:
+            stream.write(PROGRAM_SHIM)
+        result = run([program, '--version'], **options, stdout=subprocess.PIPE, text=True)
+        reported = result.stdout.strip()
+        if reported != f'trailcam {version}':
+            raise ValueError(f'expected Trailcam {version}, but the installed program reported {reported!r}')
+        print(reported)
+    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
+        print(f'update: {exc}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
