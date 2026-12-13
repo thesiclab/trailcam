@@ -16,11 +16,7 @@ import { TempDir } from "@oh-my-pi/pi-utils";
 import { initTheme } from "../../src/ui/theme/service";
 import { createModeTerminal, type ModeTerminal } from "../helpers/mode-terminal";
 
-const choices = [
-	"Start the interview: tell me who your agent should be (about 10 minutes)",
-	"Got it",
-	"Turn Essence off",
-];
+const choices = ["Start the interview: tell me who your agent should be (10 questions)", "Got it", "Turn Essence off"];
 
 function scene(id: string): SetupScene {
 	return {

@@ -7,12 +7,11 @@ import { getPrivateChatReference } from "../../src/session/private-chat-referenc
 import { EssenceClient } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
 import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
-import {
-	essenceOnNotice,
-	interviewPrompt,
-	nativeEssenceExtension,
-	reminderText,
-} from "../../src/trailcam/essence/native";
+import { identityDraft, noName, questions } from "../../src/trailcam/essence/interview";
+import { essenceOnNotice, nativeEssenceExtension, reminderText } from "../../src/trailcam/essence/native";
+
+/** One scripted answer for a select, input or editor; a function gets the editor's prefill. */
+type Reply = string | undefined | ((prefill: string) => string | undefined);
 
 const model = {
 	provider: "openai-codex",
@@ -42,6 +41,10 @@ function harness(
 		unanswered?: boolean;
 	} = {},
 ) {
+	// Taken in order by every select, input and editor; when empty, selects answer `answer`.
+	const replies: Reply[] = [];
+	const drafts: string[] = [];
+	let stored = portrait.replace("<!-- Who the agent is. -->", options.identity ?? "<!-- Who the agent is. -->");
 	const ops: string[] = [];
 	const client = new EssenceClient(async req => {
 		ops.push(req.op);
@@ -61,13 +64,11 @@ function harness(
 		} else if (req.op === "store.inspect")
 			result = { ...store, documents: { portrait: 1, landscapes: 0, months: 0 } };
 		else if (req.op === "browse.read")
-			result = {
-				id: "portrait",
-				text: portrait.replace("<!-- Who the agent is. -->", options.identity ?? "<!-- Who the agent is. -->"),
-				baseHash: "a".repeat(64),
-				nextCursor: null,
-			};
-		else if (req.op === "context.select")
+			result = { id: "portrait", text: stored, baseHash: "a".repeat(64), nextCursor: null };
+		else if (req.op === "browse.edit") {
+			stored = req.args.text as string;
+			result = { id: "portrait", baseHash: "b".repeat(64) };
+		} else if (req.op === "context.select")
 			result = { items: [{ id: "portrait", text: "who I am", omitted: false }], omittedIds: [] };
 		else throw new Error(`unexpected ${req.op}`);
 		return { v: 1, id: req.id, ok: true, result };
@@ -81,9 +82,6 @@ function harness(
 		registerCommand(_name: string, options: { handler: Function }) {
 			command = options.handler;
 		},
-		sendUserMessage: async (text: string) => {
-			sent.push(text);
-		},
 		registerTool() {},
 		getActiveTools: () => [],
 		async setActiveTools() {},
@@ -93,9 +91,9 @@ function harness(
 	const notices: string[] = [];
 	const dialogs: string[] = [];
 	const shown = Promise.withResolvers<void>();
-	const sent: string[] = [];
 	const off = Promise.withResolvers<void>();
 	const skipped = Promise.withResolvers<void>();
+	const cancelled = Promise.withResolvers<void>();
 	const ctx = {
 		hasUI: true,
 		mode: "tui",
@@ -106,11 +104,19 @@ function harness(
 				notices.push(message);
 				if (message.startsWith("Essence is off")) off.resolve();
 				if (message.startsWith("Your agent may discover")) skipped.resolve();
+				if (message.startsWith("Identity interview cancelled")) cancelled.resolve();
 			},
 			select: async (title: string) => {
 				dialogs.push(title);
 				shown.resolve();
+				if (replies.length) return replies.shift();
 				return options.unanswered ? new Promise(() => {}) : (options.answer ?? "Got it");
+			},
+			input: async () => replies.shift(),
+			editor: async (_title: string, prefill: string) => {
+				drafts.push(prefill);
+				const reply = replies.shift();
+				return typeof reply === "function" ? reply(prefill) : reply;
 			},
 		},
 		sessionManager: {
@@ -136,21 +142,34 @@ function harness(
 		await fire("agent_end", { willContinue: false });
 	};
 	const essence = (args: string) => command!(args, ctx);
+	/** A first chat model turns Essence on and the notice is answered. */
+	const turnOn = async () => {
+		ctx.model = model;
+		await fire("session_start");
+		await shown.promise;
+		await start();
+	};
 	return {
 		ctx,
 		fire,
 		start,
+		turnOn,
 		use,
 		essence,
 		ops,
 		notices,
 		dialogs,
-		sent,
 		profile,
+		replies,
+		drafts,
+		/** The portrait as the store now holds it. */
+		portrait: () => stored,
 		shown: shown.promise,
 		off: off.promise,
 		/** "Got it" was answered and its follow-up shown. */
 		skipped: skipped.promise,
+		/** An interview was cancelled and said so. */
+		cancelled: cancelled.promise,
 	};
 }
 
@@ -233,16 +252,82 @@ test("automatic owners replace only hooks that name Essence", () => {
 	expect(owners.auto(["SessionStart"])).toEqual({ [start]: "replace" });
 });
 
-test("the notice offers the identity interview", async () => {
-	const h = harness({
-		browse: true,
-		answer: "Start the interview: tell me who your agent should be (about 10 minutes)",
-	});
+const other = "Other: type my own answer";
+/** Each question's first choice, in the order the screens ask them. */
+const firstChoices = questions.flatMap(q => (q.multi ? [q.choices[0].label, "Done"] : [q.choices[0].label]));
+
+test("the interview asks all 10 questions and saves the Identity drafted from the answers", async () => {
+	const h = harness({ browse: true });
+	await h.turnOn();
+	h.replies.push(
+		"A counterpart",
+		other,
+		"like a mate, no corporate speak",
+		"Say why once, then do it your way",
+		// A blank Other answer asks the same question again.
+		other,
+		"",
+		"Say so and suggest how to find out",
+		"Short: what, why, the fix",
+		"Do the obvious next steps",
+		"Getting it right",
+		"A yes-man",
+		"A loose cannon",
+		other,
+		"a bot",
+		"Done",
+		"To be known for good work",
+		"Check in once, then work",
+		draft => draft,
+	);
+	await h.essence("interview");
+	const identity = [
+		`${noName} I am your counterpart. How I talk to you: "like a mate, no corporate speak".`,
+		"When you ask me to do something I think is a mistake, I say why once, then do it your way. When I don't know something, I say so and suggest how to find out. When I get something wrong, I say it short: what I got wrong, why, and the fix. I do the obvious next steps on my own.",
+		'What I hold hardest is getting it right. I must never become a yes-man, a loose cannon or "a bot". I want to be known for good work.',
+		"When you're having a rough day, I check in once, then get back to work.",
+	].join("\n\n");
+	expect(h.replies).toEqual([]);
+	expect(h.drafts).toEqual([identity]);
+	expect(h.portrait()).toBe(`## Essence Portrait\n\n### 1. IDENTITY\n\n${identity}\n\n### 2. COMMUNICATION\n`);
+	expect(h.notices.at(-1)).toContain("Saved your agent's Identity.");
+});
+
+test("the notice starts the interview, and Esc on a question saves nothing", async () => {
+	const h = harness({ browse: true });
+	h.replies.push("Start the interview: tell me who your agent should be (10 questions)", "A tool", undefined);
 	h.ctx.model = model;
 	await h.fire("session_start");
-	await h.shown;
-	await h.start();
-	expect(h.sent).toEqual([interviewPrompt]);
+	await h.cancelled;
+	expect(h.dialogs.slice(1)).toEqual([
+		"Identity interview · 1 of 10\nWhat am I to you?",
+		"Identity interview · 2 of 10\nHow should I talk to you?",
+	]);
+	expect(h.ops).not.toContain("browse.edit");
+});
+
+test("Esc on the draft saves nothing", async () => {
+	const h = harness({ browse: true });
+	await h.turnOn();
+	h.replies.push(...firstChoices, undefined);
+	await h.essence("interview");
+	expect(h.drafts).toHaveLength(1);
+	expect(h.ops).not.toContain("browse.edit");
+	expect(h.notices.at(-1)).toBe("Identity interview cancelled. Nothing was saved.");
+});
+
+test("running the interview again replaces the Identity, as edited", async () => {
+	const h = harness({ browse: true });
+	await h.turnOn();
+	h.replies.push(...firstChoices, draft => draft);
+	await h.essence("interview");
+	const first = identityDraft(questions.map(q => ({ picks: [q.choices[0].label] })));
+	expect(h.portrait()).toContain(first);
+	h.replies.push(...firstChoices, () => "I am Robin's agent.\n\nI keep it short.");
+	await h.essence("interview");
+	expect(h.portrait()).toBe(
+		"## Essence Portrait\n\n### 1. IDENTITY\n\nI am Robin's agent.\n\nI keep it short.\n\n### 2. COMMUNICATION\n",
+	);
 });
 
 test("skipping shows Dan's text, then an empty Identity is reminded every 2 hours of use", async () => {

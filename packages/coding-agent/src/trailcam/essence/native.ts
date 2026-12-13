@@ -13,6 +13,7 @@ import { checkStatus, NativeChecks, onNewCheckInput } from "./checks";
 import { recoverOwnedChange, reviewChanges } from "./review";
 import { learningSession } from "./learning-journal";
 import { type Consent, EssenceProfile, storeIdentity } from "./consent";
+import { identityInterview } from "./interview";
 
 type SetupUI = Pick<ExtensionUIContext, "select" | "input" | "confirm">;
 
@@ -36,14 +37,14 @@ const cancel = "Cancel";
 const turnOn = "Turn Essence on";
 const turnOff = "Turn Essence off";
 const gotIt = "Got it";
-const interviewNow = "Start the interview: tell me who your agent should be (about 10 minutes)";
+const interviewNow = "Start the interview: tell me who your agent should be (10 questions)";
 const interview = "Identity interview: who your agent should be";
 const reminderHours = 2;
 /** Dan's words, shown after "Got it" skips the interview. */
 export const skipText =
 	"Your agent may discover your Essence on its own. If you do not want Essence, uninstall the feature.";
 export const reminderText =
-	"Your agent has no Identity yet. /essence interview takes about 10 minutes: tell it who it should be. /essence reminders off stops these reminders.";
+	"Your agent has no Identity yet. /essence interview asks 10 questions: tell it who it should be. /essence reminders off stops these reminders.";
 interface ReminderState {
 	version: 2;
 	lastShown: number;
@@ -68,9 +69,6 @@ function readReminder(file: string): ReminderState | undefined {
 	return { version: 2, lastShown: 0, hoursOfUse: 0, off: false };
 }
 const saveReminder = (file: string, state: ReminderState) => writeFileAtomically(file, `${JSON.stringify(state)}\n`);
-/** Sent as the person's own visible message, so the interview is an ordinary conversation. It is about the agent, not the person. */
-export const interviewPrompt =
-	"Let's do your Essence identity interview. It is about you, my agent, not about me: I tell you who you should be. Ask me about 20 short questions in plain words, one at a time, and wait for each answer. Every question asks me about you, for example: what should I call you; what are you to me (a tool, a colleague, a counterpart, a friend); how should you talk to me; when and how should you push back; what should you hold hardest; how should you act when you don't know something, or when you get something wrong; what should you want; and what must you never become. Keep my words. When we are done, draft your Identity section of my Essence portrait in your own first person (\"I am...\"): who you are, what you are to me, how you act, what you hold hardest, what you never become and what you want. Keep it plain and under about 500 words. Show me the draft, change it until I am happy, then save it with essence_identity.";
 const clean = (text: string) => text.replace(/[\p{Cc}\p{Cf}]/gu, "?");
 function details(profile: EssenceProfile, store: string, scope: string, chat: string, learning?: string) {
 	return [
@@ -274,15 +272,10 @@ export function nativeEssenceExtension(
 						if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
 					}
 				if (choice === turnOff) await turnEssenceOff(ctx, profile, bound);
-				else if (choice === interviewNow) startInterview(ctx);
+				else if (choice === interviewNow && bound.mode !== "off")
+					await identityInterview(ctx.ui, identity => memory.store(bound, true).writeIdentity(identity));
 				else if (choice === gotIt && interviewable) ctx.ui.notify(skipText, "info");
 			}).catch(error =>
-				ctx.ui.notify(`Essence: ${clean(error instanceof Error ? error.message : "Unavailable.")}`, "warning"),
-			);
-		}
-		/** Not awaited: the interview's own prompt waits for this dialog flow to finish. */
-		function startInterview(ctx: ExtensionContext) {
-			pi.sendUserMessage(interviewPrompt).catch(error =>
 				ctx.ui.notify(`Essence: ${clean(error instanceof Error ? error.message : "Unavailable.")}`, "warning"),
 			);
 		}
@@ -490,7 +483,7 @@ export function nativeEssenceExtension(
 				}
 				if (action === interview || action === "interview") {
 					if (!interviewable) throw new Error("This store cannot take an Identity. Use a writable store.");
-					startInterview(ctx);
+					await identityInterview(ctx.ui, identity => memory.store(bound, true).writeIdentity(identity));
 					return;
 				}
 				if (action && readable && (await memory.menu(action, ctx, bound, engine, writable))) return;
