@@ -6,7 +6,8 @@ import { wrap } from "@oh-my-pi/pi-tui/text/width";
 import type { RichTextTermChip } from "../../../atoms";
 import { fillRow, termOf } from "./fill";
 import { fileLink } from "../tools/file-common";
-import { bubbleMarkdown } from "./user";
+import { bubbleMarkdown, glowKeywords } from "./user";
+import type { GlowingKeyword } from "../../composer/magic-keywords";
 
 interface SkillTerm {
 	label: string;
@@ -19,6 +20,8 @@ interface SkillTerm {
 	prompt: string;
 	promptChips?: readonly RichTextTermChip[];
 	expanded: boolean;
+	/** Magic keywords that glow in the draft. */
+	keywords?: readonly GlowingKeyword[];
 }
 
 const BG = "userMessageBg";
@@ -36,6 +39,7 @@ function paintSkill(node: UiNode, cx: PaintContext): Block {
 		1,
 	);
 	const header = term.lines ? `${pill}  ${theme.fg("muted", term.lines)}` : pill;
+<<<<<<< 50c303d09b829985c3301abb142d8da4c1f4c04a
 	const rows: string[] = [];
 	let copyRows: (CopyRow | undefined)[] | undefined;
 	const markdown = (text: string, chips: readonly RichTextTermChip[] | undefined, rail?: string): void => {
@@ -71,6 +75,31 @@ function paintSkill(node: UiNode, cx: PaintContext): Block {
 		line();
 	}
 	return { rows, copyRows };
+=======
+	const content: string[] = [...wrap(header, inner)];
+	const paintProse = term.draft ? glowKeywords(cx, term.draft, term.keywords ?? [], term.chips ?? []) : undefined;
+	if (term.leading && term.draft)
+		content.push(
+			"",
+			...bubbleMarkdown(theme, term.draft, inner, { chips: term.chips, paintProse, hyperlinks: cx.hyperlinks }),
+		);
+	if (term.expanded && term.prompt) {
+		const rows = bubbleMarkdown(theme, term.prompt, inner, { chips: term.promptChips, hyperlinks: cx.hyperlinks });
+		content.push("", theme.fg("muted", "prompt"), "", ...rows);
+	}
+	const rail = theme.bg(BG, theme.fg("customMessageLabel", theme.symbols.symbol("skill.rail")));
+	const callout = ["", ...content, ""].map(row => rail + fillRow(theme, BG, row === "" ? "" : ` ${row}`, boxWidth));
+	if (term.leading) return { rows: callout };
+	const bubble = term.draft
+		? bubbleMarkdown(theme, term.draft, width, {
+				chips: term.chips,
+				paintProse,
+				padding: 1,
+				hyperlinks: cx.hyperlinks,
+			}).map(row => fillRow(theme, BG, row, width))
+		: [];
+	return { rows: term.expanded ? [...bubble, ...callout] : bubble };
+>>>>>>> f8e5b80af1229795be26731e0904864a0090f3de
 }
 
 defineRolePainter("card", "omp.skill", paintSkill);
