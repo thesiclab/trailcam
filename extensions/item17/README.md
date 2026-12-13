@@ -32,8 +32,8 @@ Set optional `access` in `site.json` and the extension keeps `access.md` for the
 `access.file` (required) is where `access.md` goes, in the agent's Trailcam folder. Every other path is optional and absolute; a missing source is left out and named in the file:
 
 - `tiers`: the tier list (`tiers.json`). `window` and `lockup`: the approval window and the last lock up, as the gate reads them.
-- `doors`: the folder `trailcam door add` installs door files into (the framework's [doors guide](https://github.com/thesiclab/item17/blob/main/docs/doors.md)): `<door>.json` gives the service, its tier rows and optional `limits` (what does not work, one line each); `<door>.probe.json` is the read-only probe run at install (`path`, `status`, `at`, and on a 2xx answer `access` and `account`). The map tells the agent to call a door with `<doorTool> <door> GET <test path>`, or with the door file's own `client` command when it names one. A door file whose `users` leave out `session` is listed as callable only by those job classes.
-- `doorTool`: the door client, default `/usr/local/lib/trailcam-fw/tools/item17-door`.
+- `doors`: the folder `trailcam door add` installs door files into (the framework's [doors guide](https://github.com/thesiclab/item17/blob/main/docs/doors.md)): `<door>.json` gives the service, its tier rows and optional `limits` (what does not work, one line each); `<door>.probe.json` is the read-only probe run at install (`path`, `status` as an HTTP status or `ok`/`failed`/`declared`, `at`, `access`, `account`, `note`). The map tells the agent to call a door with its `client` command (with the door's `test` read when it has one), or a framework-built door with `<doorTool> <door> GET <test path>`. A door with neither is reached through the session's MCP tools. A door whose `users` leave out `session` is listed with who can call it instead.
+- `doorTool`: the framework's door client, e.g. `/usr/local/lib/trailcam-fw/tools/item17-door`.
 - `keep`: the vault keep list (`items` with `item`, `fields`, `deliver`, `row`, `needed_by`).
 - `keys`: a file with `{"count": N}`, the keys exposed in this session.
 

@@ -6,6 +6,6 @@
  "routes": ["google-api"],
  "creds": ["mabus-agw/google-api"],
  "rows": [],
- "users": ["job-mailroom"],
- "probe": {"path": "/gmail/v1/users/me/profile", "access": "read"}
+ "users": ["jobs"],
+ "probe": {"access": "read"}
 }

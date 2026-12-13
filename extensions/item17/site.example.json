@@ -11,6 +11,7 @@
 		"window": "/var/lib/item17-approve/gate/window.json",
 		"lockup": "/var/lib/item17-approve/gate/lockup.json",
 		"doors": "/etc/item17/doors",
+		"doorTool": "/usr/local/lib/trailcam-fw/tools/item17-door",
 		"keep": "/etc/item17/vault-door/keep.json"
 	},
 	"guard": ["/usr/bin/python3", "-ISB", "/usr/local/lib/mabus-fw/hooks/session_gate.py"]
