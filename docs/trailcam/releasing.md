@@ -56,7 +56,7 @@ trailcam update --rc            # the newest release candidate
 trailcam update --rc 1.3.5-rc.1 # a given one
 ```
 
-Trailcam 1.3.5-rc.1 and older have no `--rc`. There, install the tarball with Bun, which the Trailcam installer uses:
+Trailcam 1.3.5 and older have no `--rc`. There, install the tarball with Bun, which the Trailcam installer uses:
 
 ```sh
 bun add -g https://github.com/thesiclab/trailcam/releases/download/v1.3.5-rc.1/trailcam-1.3.5-rc.1.tgz
@@ -87,7 +87,7 @@ Install or update the nightly (Bun must be on `PATH`):
 trailcam update --nightly
 ```
 
-Trailcam 1.3.5-rc.1 and older have no `--nightly`. There, install the tarball with Bun, which the Trailcam installer uses:
+Trailcam 1.3.5 and older have no `--nightly`. There, install the tarball with Bun, which the Trailcam installer uses:
 
 ```sh
 bun add -g https://github.com/thesiclab/trailcam/releases/download/nightly/trailcam-nightly.tgz
