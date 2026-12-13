@@ -241,6 +241,10 @@ Situation report. Focus on $ARGUMENTS if given, else the whole session.
 
 This routing applies to Enter, Ctrl+Enter, and focused subagent views; a focused view answers about the agent being viewed. An extension command, TypeScript custom command, or `/skill:` command of the same name still takes precedence. If the template fails to render, the error is shown and the typed command goes back into the editor. Other modes (RPC, ACP, print) have no `/btw` surface, so they expand a side command as an ordinary prompt.
 
+### Trailcam group (`trailcam: true`)
+
+Typing `/` lists Trailcam's own commands first under a `🫈 Trailcam` header, with a line under the group. A file command with `trailcam: true` frontmatter joins that group and shows 🫈.
+
 ## 7) Unknown `/...` behavior
 
 Unknown slash input is **not rejected** by core slash logic.

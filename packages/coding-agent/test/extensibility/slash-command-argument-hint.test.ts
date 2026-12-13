@@ -18,3 +18,13 @@ test("parses argument-hint and side frontmatter; a quoted side flag stays a main
 	expect(byName("sitrep")).toMatchObject({ side: true, argumentHint: undefined });
 	expect(byName("quoted")?.side).toBeUndefined();
 });
+
+test("trailcam: true frontmatter puts a command file in the Trailcam group", async () => {
+	const cwd = await writeCommands({
+		".agent/commands/flagged.md": command("trailcam: true"),
+		".agent/commands/plain.md": command('trailcam: "true"'),
+	});
+	const commands = await loadSlashCommands({ cwd });
+	expect(commands.find(entry => entry.name === "flagged")?.trailcam).toBe(true);
+	expect(commands.find(entry => entry.name === "plain")?.trailcam).toBeUndefined();
+});
