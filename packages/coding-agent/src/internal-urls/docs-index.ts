@@ -13,6 +13,9 @@
  * written by `gen:bundle`) — so `@oh-my-pi/pi-coding-agent/*` SDK consumers
  * resolve docs and never probe the consumer's `node_modules/docs` — and then to
  * the repo `docs/` directory on disk for a monorepo checkout.
+ *
+ * `createDocsCorpus` is the same loader for any embedded corpus; Trailcam's
+ * `trailcam://` product docs use it too (see `trailcam/knowledge.ts`).
  */
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
@@ -70,6 +73,11 @@ export function decodeDocsIndex(embed: string): DocsIndex | null {
 	};
 }
 
+/** Index over bodies already in memory (a source-checkout read). */
+export function indexFromBodies(filenames: readonly string[], bodies: Readonly<Record<string, string>>): DocsIndex {
+	return { filenames, getBody: relativePath => Promise.resolve(bodies[relativePath]) };
+}
+
 /**
  * Dev tree / source checkout: build the index from the repo `docs/` directory.
  * Returns `null` when that directory is absent — for an npm-installed package,
@@ -92,18 +100,92 @@ function readDocsFromDisk(): DocsIndex | null {
 		throw err;
 	}
 	filenames.sort();
-	return { filenames, getBody: relativePath => Promise.resolve(bodies[relativePath]) };
+	return indexFromBodies(filenames, bodies);
+}
+
+/** Where one embedded Markdown corpus comes from (`omp://` harness docs, `trailcam://` product docs). */
+export interface DocsCorpusSource {
+	/** URL scheme serving the corpus, for messages. */
+	readonly scheme: string;
+	/** Build-time embed (`process.env.<NAME>` inlined by the bundler); empty when running from source. */
+	readonly embed: string;
+	/** File `gen:bundle` writes under the package `dist/` for SDK consumers. */
+	readonly shippedFile: string;
+	/** Source-checkout fallback; `null` when the source tree is absent (an installed package). */
+	readDisk(): { index: DocsIndex; root: string | null } | null;
+}
+
+/** A lazily resolved corpus: embed, then the shipped dist file, then the source tree, then empty. */
+export interface DocsCorpus {
+	/** Sorted documentation file names. */
+	filenames(): readonly string[];
+	/** Directory the corpus was read from when it came from disk and maps 1:1 to files; otherwise `null`. */
+	diskRoot(): string | null;
+	/** Resolve a doc body, or `undefined` when not found. */
+	getBody(relativePath: string): Promise<string | undefined>;
+}
+
+export function createDocsCorpus(source: DocsCorpusSource): DocsCorpus {
+	let index: DocsIndex | undefined;
+	let root: string | null = null;
+	const get = (): DocsIndex => {
+		if (index !== undefined) return index;
+		// Populated embed in compiled binaries / npm bundle entrypoint. A non-empty
+		// payload with no newline is a broken build (truncated/corrupt embed).
+		if (source.embed.length > 0) {
+			const decoded = decodeDocsIndex(source.embed);
+			if (decoded === null) {
+				throw new Error(
+					`Malformed embedded ${source.scheme}:// docs index: non-empty payload without a newline separator. ` +
+						"Rebuild the binary or bundle.",
+				);
+			}
+			index = decoded;
+			return index;
+		}
+		// No build-time embed → running from TypeScript source. Prefer the shipped
+		// embed file: it exists only in the packaged npm tarball (or a dev tree that
+		// ran `gen:bundle`), so it authoritatively identifies an installed package and
+		// avoids probing the consumer's `node_modules/docs`, where a stray `docs`
+		// dir/package could shadow the real corpus. Fall back to the source tree for a
+		// genuine monorepo checkout, then degrade to an empty index so a missing corpus
+		// never propagates ENOENT to callers.
+		const shipped = readShippedEmbed(source);
+		if (shipped !== null) {
+			index = shipped;
+			return index;
+		}
+		const fromDisk = source.readDisk();
+		if (fromDisk !== null) {
+			index = fromDisk.index;
+			root = fromDisk.root;
+			return index;
+		}
+		logger.warn(
+			`${source.scheme}:// docs corpus unavailable: no build-time embed, shipped dist embed or source tree found`,
+		);
+		index = indexFromBodies([], {});
+		return index;
+	};
+	return {
+		filenames: () => get().filenames,
+		diskRoot: () => {
+			get();
+			return root;
+		},
+		getBody: relativePath => get().getBody(relativePath),
+	};
 }
 
 /**
- * Prepacked npm package: the docs embed is written to `dist/docs-index.generated.txt`
- * during `gen:bundle` (compiled binaries inline it via `PI_DOCS_EMBED` instead).
+ * Prepacked npm package: the embed is written to `dist/<shippedFile>` during
+ * `gen:bundle` (compiled binaries inline it via the build-time define instead).
  * SDK consumers importing `@oh-my-pi/pi-coding-agent/*` load TypeScript source, where
  * the build-time placeholder is empty, so this shipped file is their only reachable
  * corpus. Returns `null` when the file is absent (dev tree before a bundle build).
  */
-function readShippedEmbed(): DocsIndex | null {
-	const embedPath = path.resolve(import.meta.dir, "../../dist/docs-index.generated.txt");
+function readShippedEmbed(source: DocsCorpusSource): DocsIndex | null {
+	const embedPath = path.resolve(import.meta.dir, "../../dist", source.shippedFile);
 	let raw: string;
 	try {
 		raw = readFileSync(embedPath, "utf8");
@@ -120,56 +202,19 @@ function readShippedEmbed(): DocsIndex | null {
 	return decoded;
 }
 
-/** Empty index for when no docs corpus is reachable — degrades `omp://` instead of throwing ENOENT at callers. */
-function emptyIndex(): DocsIndex {
-	logger.warn(
-		"omp:// docs corpus unavailable: no build-time embed, on-disk docs/ directory, or shipped dist embed found",
-	);
-	return { filenames: [], getBody: () => Promise.resolve(undefined) };
-}
-
-let index: DocsIndex | undefined;
-/** Filesystem root backing the corpus when it was read from disk; `null` for embed/shipped/empty. */
-let diskRoot: string | null | undefined;
-function getIndex(): DocsIndex {
-	if (index !== undefined) return index;
-	// Populated embed in compiled binaries / npm bundle entrypoint. A non-empty
-	// payload with no newline is a broken build (truncated/corrupt embed).
-	if (docsEmbed.length > 0) {
-		const decoded = decodeDocsIndex(docsEmbed);
-		if (decoded === null) {
-			throw new Error(
-				"Malformed embedded docs index: non-empty payload without a newline separator. " +
-					"Rebuild the binary or bundle.",
-			);
-		}
-		index = decoded;
-		diskRoot = null;
-		return index;
-	}
-	// No build-time embed → running from TypeScript source. Prefer the shipped
-	// embed file (`dist/docs-index.generated.txt`): it exists only in the packaged
-	// npm tarball (or a dev tree that ran `gen:bundle`), so it authoritatively
-	// identifies an installed package and avoids probing the consumer's
-	// `node_modules/docs`, which `readDocsFromDisk()` would otherwise resolve to
-	// and where a stray `docs` dir/package could shadow the real corpus. Fall back
-	// to the on-disk `docs/` corpus for a genuine monorepo checkout, then degrade
-	// to an empty index so a missing corpus never propagates ENOENT to callers.
-	const shipped = readShippedEmbed();
-	if (shipped !== null) {
-		index = shipped;
-		diskRoot = null;
-		return index;
-	}
-	const fromDisk = readDocsFromDisk();
-	index = fromDisk ?? emptyIndex();
-	diskRoot = fromDisk !== null ? DOCS_DIR : null;
-	return index;
-}
+const ompDocs = createDocsCorpus({
+	scheme: "omp",
+	embed: docsEmbed,
+	shippedFile: "docs-index.generated.txt",
+	readDisk: () => {
+		const index = readDocsFromDisk();
+		return index === null ? null : { index, root: DOCS_DIR };
+	},
+});
 
 /** Sorted list of available documentation file names (relative to `docs/`). */
 export function getDocFilenames(): readonly string[] {
-	return getIndex().filenames;
+	return ompDocs.filenames();
 }
 
 /**
@@ -181,11 +226,10 @@ export function getDocFilenames(): readonly string[] {
  * `node_modules/docs`) on installs where the corpus is embedded.
  */
 export function getDocsDiskRoot(): string | null {
-	getIndex();
-	return diskRoot ?? null;
+	return ompDocs.diskRoot();
 }
 
 /** Resolve a documentation file's content, or `undefined` when not found. */
 export function getEmbeddedDoc(relativePath: string): Promise<string | undefined> {
-	return getIndex().getBody(relativePath);
+	return ompDocs.getBody(relativePath);
 }

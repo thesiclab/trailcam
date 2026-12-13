@@ -31,5 +31,6 @@ export * from "./security-protocol";
 export * from "./session-protocol";
 export * from "./skill-protocol";
 export * from "./ssh-protocol";
+export * from "./trailcam-protocol";
 export type * from "./types";
 export * from "./vault-protocol";

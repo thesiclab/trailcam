@@ -41,6 +41,7 @@ import { KeybindingsManager } from "./config/keybindings/keybindings";
 import { formatKeyHint } from "./ui/keys/hints";
 import type { SessionPickerOptions } from "./modes/view-model/apps/session-picker";
 import { isTrailcamEntry } from "./trailcam/environment";
+import aboutPrompt from "./prompts/system/trailcam-about.md" with { type: "text" };
 import defaultsPrompt from "./prompts/system/trailcam-defaults.md" with { type: "text" };
 import { cfgTaskDisabledAgents, cfgTaskEager } from "./task/settings";
 import { applyStartupCwd } from "./cli/startup-cwd";
@@ -1684,14 +1685,15 @@ export async function buildSessionOptions(
 	applyStartupScopedModels(options, parsed, scopedModels, activeSettings, restoringSession);
 
 	applyResolvedSystemPromptInputs(options, resolvedSystemPrompt, resolvedAppendPrompt);
-	// Protocol hosts (RPC/ACP) draw their own conversation; chat and print sessions get Trailcam's reply defaults.
+	// Protocol hosts (RPC/ACP) draw their own conversation; chat and print sessions get Trailcam's product
+	// knowledge and reply defaults.
 	if (!isRpcMode(parsed.mode) && parsed.mode !== "acp") {
 		const taskEnabled =
 			(parsed.tools ? parsed.tools.includes("task") : !parsed.noTools) &&
 			!cfgTaskDisabledAgents.get(activeSettings).includes("task");
-		const preference = prompt.render(defaultsPrompt, {
+		const preference = `${aboutPrompt.trim()}\n\n${prompt.render(defaultsPrompt, {
 			delegate: taskEnabled && cfgTaskEager.get(activeSettings) !== "default",
-		});
+		})}`;
 		options.appendSystemPrompt = resolvedAppendPrompt ? `${preference}\n\n${resolvedAppendPrompt}` : preference;
 	}
 	if (resolvedSystemPromptTemplate !== undefined) options.systemPromptTemplate = resolvedSystemPromptTemplate;
