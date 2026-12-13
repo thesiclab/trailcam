@@ -662,3 +662,66 @@ describe("push-to-talk mic glyph", () => {
 		expect(cursor()).toBeDefined();
 	});
 });
+
+describe("the slash menu's Trailcam group", () => {
+	const ours = (value: string): AutocompleteItem => ({ value, label: value, icon: "🫈", iconName: "trailcam" });
+	const all: AutocompleteItem[] = [ours("approvals"), ours("sas"), { value: "settings" }, { value: "agents" }];
+	const typed = async (text: string) => {
+		const made = make({
+			autocomplete: {
+				getSuggestions: (lines, _line, col) => {
+					const prefix = lines[0]!.slice(0, col);
+					const items = all.filter(item => item.value.startsWith(prefix.slice(1)));
+					return prefix.startsWith("/") && items.length ? { items, prefix } : null;
+				},
+				applyCompletion: (lines, line, col) => ({ lines, cursorLine: line, cursorCol: col }),
+			},
+		});
+		made.type(text);
+		await settle();
+		return made;
+	};
+	const popup = (composer: Composer) => composer.node.children().find(node => node.kind === "overlay")!;
+	const painted = (composer: Composer) =>
+		paintNode(staticEnvironment(loadThemeSync("dark")), popup(composer), 80).rows.map(row =>
+			Bun.stripANSI(row).trimEnd(),
+		);
+	const cursorRow = (composer: Composer) => {
+		const marker = loadThemeSync("dark").symbols.symbol("nav.cursor");
+		return painted(composer).find(row => row.startsWith(marker));
+	};
+
+	test("a header leads our commands and a divider closes them; neither can be selected", async () => {
+		const { composer, type } = await typed("/");
+		const rows = painted(composer);
+		expect(rows[0]).toBe("  🫈 Trailcam");
+		expect(rows[1]).toContain("approvals");
+		expect(rows[2]).toContain("sas");
+		expect(rows[3]).toMatch(/^ {2}─+$/);
+		expect(rows[4]).toContain("settings");
+		expect(cursorRow(composer)).toContain("approvals");
+		type("\x1b[A");
+		// Up from the first of ours wraps to the last command, never onto the header.
+		expect(cursorRow(composer)).toContain("agents");
+		type("\x1b[B", "\x1b[B");
+		expect(cursorRow(composer)).toContain("sas");
+		type("\x1b[B");
+		// Down from the last of ours steps over the divider.
+		expect(cursorRow(composer)).toContain("settings");
+	});
+
+	test("filtering keeps the header over the commands of ours that match and drops it when none do", async () => {
+		const { composer, type } = await typed("/s");
+		expect(painted(composer)).toEqual([
+			"  🫈 Trailcam",
+			expect.stringContaining("sas"),
+			expect.stringMatching(/^ {2}─+$/),
+			expect.stringContaining("settings"),
+		]);
+		type("e");
+		await settle();
+		const rows = painted(composer);
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toContain("settings");
+	});
+});

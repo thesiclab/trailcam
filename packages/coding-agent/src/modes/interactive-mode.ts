@@ -2851,12 +2851,13 @@ export class InteractiveMode implements InteractiveModeContext {
 		const fileCommands = this.session.slashCommands;
 		this.fileSlashCommands = new Set(fileCommands.map(cmd => cmd.name));
 		const promptIcon = slashIconFields("prompt");
+		const trailcamIcon = slashIconFields("trailcam");
 		const fileSlashCommands: SlashCommand[] = fileCommands.map(cmd => {
 			const argumentHint = cmd.argumentHint ? replaceTabs(cmd.argumentHint).replace(/[\r\n]+/g, " ") : undefined;
 			return {
 				name: cmd.name,
 				description: cmd.description,
-				...promptIcon,
+				...(cmd.trailcam ? trailcamIcon : promptIcon),
 				argumentHint,
 				getInlineHint: argumentHint ? buildStaticInlineHint(argumentHint) : undefined,
 			};
