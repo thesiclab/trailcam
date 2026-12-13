@@ -126,7 +126,7 @@ export class ToolDetails {
 	}
 
 	key(key: KeyEvent, columns: number): boolean {
-		if (key.kind === "release" || !this.#entries().length) return false;
+		if (key.kind === "release" || (!this.#entries().length && key.id !== "f6")) return false;
 		switch (key.id) {
 			case "f6": {
 				const state = columns < 96 ? this.#openNarrow : this.#hideWide;
@@ -174,11 +174,11 @@ export class ToolDetails {
 		}
 	};
 
+	/** The pane, from launch: before the first visible call it holds its header and an empty-state line. */
 	pane(columns: number): FullscreenSidePane | undefined {
 		if (!this.#entries().length) {
 			this.#top = undefined;
 			this.#reading = false;
-			return undefined;
 		}
 		const narrow = columns < 96;
 		if (narrow ? !this.#openNarrow() : this.#hideWide()) return undefined;
@@ -199,6 +199,8 @@ export class ToolDetails {
 			this.#maxOffset = Math.max(0, body.length - room);
 			const start = Math.min(this.#maxOffset, this.#offset());
 			rows.push(...body.slice(start, start + room));
+		} else if (!entries.length) {
+			if (room) rows.push("Tool calls show here");
 		} else if (room) {
 			const stream = this.#stream();
 			const body = (i: number) => paint(stream[i]!.detail, width).rows;
@@ -236,9 +238,11 @@ export class ToolDetails {
 		rows[0] = truncate(
 			pin
 				? `Pinned: ${pin.name} · F9 Follow live`
-				: this.#reading
-					? "Tool details · F9 Follow live"
-					: "Tool details · Following live",
+				: !entries.length
+					? "Tool details"
+					: this.#reading
+						? "Tool details · F9 Follow live"
+						: "Tool details · Following live",
 			width,
 		);
 		dropCutImages(rows, 1);

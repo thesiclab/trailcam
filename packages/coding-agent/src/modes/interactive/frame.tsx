@@ -66,8 +66,8 @@ import {
 	TrayModel,
 } from "../../ui/dock";
 import { WorkShelf } from "../../ui/dock/work-shelf";
-import { formatTooltipKey } from "../../ui/keys/hints";
-import { type Shell, Shell as ShellClass, type TranscriptBlock, ViewList } from "../../ui/shell";
+import { actionKey, activeKeyStyle, formatTooltipKey } from "../../ui/keys/hints";
+import { holdSettle, type Shell, Shell as ShellClass, type TranscriptBlock, ViewList } from "../../ui/shell";
 import {
 	type ComposerBarAction,
 	type ComposerBarRoutes,
@@ -78,7 +78,8 @@ import type { StatusContext } from "../../ui/status/facts";
 import { type ActivityFooter, createStatusLine, shapePlacement } from "../../ui/status/status-line";
 import { paintActivityFooter } from "../../ui/styles/dock/status";
 import { composerShape, type StatusAttachment } from "../../ui/styles/composer/shapes";
-import { WelcomeModel } from "../../ui/welcome/welcome";
+import { welcomeTip } from "../../ui/welcome/tips";
+import { Welcome, WelcomeModel } from "../../ui/welcome/welcome";
 import type { DockModels, StatusLineView } from "../types";
 
 /** Fullscreen transcript scroll actions and the scroll each asks for. */
@@ -209,6 +210,10 @@ export class AppFrame {
 	readonly fullscreenMouse: Signal<boolean> = signal(true);
 	readonly #shape: Signal<string>;
 	readonly #quiet: Signal<boolean>;
+	/** The full start screen shows until the conversation has content; then the stamp-row masthead. */
+	readonly #startScreen = signal(true);
+	/** Tip rolls, latched when the frame is built so the tip stays put for the session. */
+	readonly #rolls = { nag: Math.random(), tip: Math.random() };
 
 	readonly #terminal: AppFrameOptions["terminal"];
 	/** The symbol preset follows the shell's renderer (from the first {@link start} on, for the frame's life). */
@@ -595,44 +600,85 @@ export class AppFrame {
 		return renderBlock(preview(shape.statusAttachment), width, { env: staticEnvironment(currentTheme()) }).rows[0];
 	}
 
-	/** The welcome card at the top of the transcript (no-op when shown or quiet). */
+	/**
+	 * The welcome card at the top of the transcript (no-op when shown or quiet): the full start
+	 * screen while the conversation is empty, the stamp-row masthead once it has content.
+	 */
 	showWelcome(): void {
 		if (this.welcomeBlock || this.#quiet()) return;
 		// The card sits between blank rows, apart from the screen's top and from what follows.
 		this.welcomeBlock = this.shell.transcript.append(
 			() => {
+				// The start screen (and its intro) repaint until the conversation has content: the block settles as the masthead.
+				holdSettle(() => this.#startScreen() || this.welcome.live());
 				const mark = currentTheme().json.symbols?.overrides?.["icon.omp"];
 				return (
 					<col>
 						<spacer size="sm" />
-						{/* A terminal paints the photo's stamp row alone; a native surface keeps the text line. */}
-						<card
-							role="omp.welcome.stamp"
-							term={() => ({
-								version: this.welcome.version(),
-								update: this.welcome.update(),
-								sighting: this.welcome.sighting,
-								mark,
-							})}
-						>
-							<text
-								spans={[
-									{ t: mark ? `  ${mark}  Trailcam` : "  Trailcam", s: "accent strong" },
-									{ t: "  The SiC Lab", s: "muted" },
-								]}
-							/>
-						</card>
+						{() =>
+							this.#startScreen() ? (
+								<Welcome
+									version={this.welcome.version}
+									update={this.welcome.update}
+									tip={() =>
+										welcomeTip({
+											nagRoll: this.#rolls.nag,
+											tipRoll: this.#rolls.tip,
+											preset: currentTheme().symbols.preset,
+											tern: this.shell.native(),
+										})
+									}
+									keys={() => ({
+										...activeKeyStyle(),
+										action: (action: string) => actionKey(action as Keybinding) || undefined,
+									})}
+									introStart={this.welcome.introStart}
+									sighting={() => this.welcome.sighting}
+								/>
+							) : (
+								// A terminal paints the photo's stamp row alone; a native surface keeps the text line.
+								<card
+									role="omp.welcome.stamp"
+									term={() => ({
+										version: this.welcome.version(),
+										update: this.welcome.update(),
+										sighting: this.welcome.sighting,
+										mark,
+									})}
+								>
+									<text
+										spans={[
+											{ t: mark ? `  ${mark}  Trailcam` : "  Trailcam", s: "accent strong" },
+											{ t: "  The SiC Lab", s: "muted" },
+										]}
+									/>
+								</card>
+							)
+						}
+						{() => (this.#startScreen() ? <spacer size="sm" /> : undefined)}
 					</col>
 				);
 			},
 			{ spacedBelow: true, head: true, inline: true },
 		);
+		// Final once the conversation has content and the intro is over: it may then retire into scrollback.
 		this.shell.transcript.settle(this.welcomeBlock);
 	}
 
-	/** The masthead has no intro: settle the welcome model at once. */
+	/** The conversation has content: the start screen collapses to the stamp-row masthead. */
+	endStartScreen(): void {
+		this.#startScreen.set(false);
+	}
+
+	/** An emptied conversation (`/new`, a context reset) opens on the full start screen again. */
+	resetStartScreen(): void {
+		this.#startScreen.set(true);
+	}
+
+	/** Play the welcome intro: the logo's gradient sweep in a terminal; Tern animates its own mark. */
 	playWelcomeIntro(): void {
-		this.welcome.skipIntro();
+		if (this.shell.native()) this.welcome.skipIntro();
+		else this.welcome.playIntro();
 	}
 
 	/** `startup.quiet` resolved: the welcome card goes, or comes back when it was never shown. */

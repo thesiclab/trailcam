@@ -56,6 +56,11 @@ describe("EVIDENCE welcome card", () => {
 		expect(rows[SCENE_ROWS]).toContain("2026-12-10 22:14:07");
 	});
 
+	test("keeps the wordmark in an 80-column fullscreen, one column short for the scrollbar", () => {
+		const rows = plain(card(look(), 79));
+		expect(rows[2]).toContain("▀▀█▀▀ █▀▀▀▄");
+	});
+
 	test("moves a tip that would crowd the photo under the stamp, hanging under its first word", () => {
 		const rows = plain(card(look({ tip: LONG_TIP }), 80));
 		expect(rows[SCENE_ROWS]).toContain("TRAILCAM");

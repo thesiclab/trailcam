@@ -7193,6 +7193,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#frame.welcomeBlock = undefined;
 		this.#headerBlocks = [];
 		this.shell.transcript.clear();
+		this.#frame.resetStartScreen();
 		this.#frame.showWelcome();
 		this.#syncHeaderExtras();
 		this.#commandController.clearCommandReport();
@@ -7352,10 +7353,12 @@ export class InteractiveMode implements InteractiveModeContext {
 		message: AgentMessage,
 		options?: { imageLinks?: readonly (string | undefined)[]; live?: boolean },
 	): TranscriptBlock[] {
+		this.#frame.endStartScreen();
 		return this.#uiHelpers.addMessageToChat(message, options);
 	}
 
 	renderSessionContext(sessionContext: SessionContext, options?: RenderSessionContextOptions): void {
+		if (sessionContext.messages.length) this.#frame.endStartScreen();
 		for (const message of sessionContext.messages) this.noteDisplayableThinkingContent(message);
 		this.#uiHelpers.renderSessionContext(sessionContext, options);
 	}
@@ -7366,6 +7369,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		options: RenderSessionContextOptions,
 		renderChunk?: () => void,
 	): Promise<void> {
+		if (sessionContext.messages.length) this.#frame.endStartScreen();
 		for (const message of sessionContext.messages) this.noteDisplayableThinkingContent(message);
 		await this.#uiHelpers.renderSessionContextIncrementally(sessionContext, options, renderChunk);
 	}
