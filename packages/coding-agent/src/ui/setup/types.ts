@@ -38,6 +38,8 @@ export interface SetupHost {
 	readonly autoUpdate: boolean;
 	readonly disabledProviders: readonly string[];
 	readonly authStorage: AuthStorage;
+	/** The models.yml the session reads (the Ollama address is saved there). */
+	readonly modelsConfigPath: string;
 	/** Agent directory (custom themes live under it). */
 	readonly agentDir?: string;
 

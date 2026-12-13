@@ -7,6 +7,7 @@
  * "Continue" once a sign-in succeeded.
  */
 import { PASTE_CODE_LOGIN_PROVIDERS } from "@oh-my-pi/pi-ai";
+import { LoginCancelledError } from "@oh-my-pi/pi-ai/error";
 import { getOAuthProviders } from "@oh-my-pi/pi-ai/oauth";
 import { batch, computed, type JSXNode, signal, untrack } from "@oh-my-pi/pi-tui";
 import type { TspText } from "@oh-my-pi/pi-wire";
@@ -19,6 +20,12 @@ import { findNode } from "../../node-tree";
 import "../../styles/setup";
 import type { SignInLine, SignInTerm } from "../../styles/setup/sign-in";
 import type { SetupScene } from "../types";
+import {
+	connectOllamaAddress,
+	OLLAMA_PROVIDER_ID,
+	type OllamaAddressLine,
+	ollamaAddressLines,
+} from "../../../config/ollama-address";
 import { keyLabel } from "./choice";
 import { actionKeyId } from "../../keys/hints";
 import { formatKey } from "@oh-my-pi/pi-tui/theme/keys";
@@ -37,20 +44,23 @@ function doneKeyLabel(): string {
 	return glyph === name ? name : `${glyph} (${name})`;
 }
 
-/** How the last sign-in ended (`provider` is the display name). */
+/** How the last sign-in ended (`provider` is the display name; `lines`, when set, replace the credentials line). */
 type Outcome =
-	| { readonly kind: "success"; readonly provider: string }
+	| { readonly kind: "success"; readonly provider: string; readonly lines?: readonly OllamaAddressLine[] }
 	| { readonly kind: "error"; readonly provider: string; readonly message: string };
 
 /** The last outcome as lines under the list (terminal). */
 function outcomeLines(outcome: Outcome | undefined): SignInLine[] {
 	if (!outcome) return [];
 	if (outcome.kind === "success") {
+		const success = currentTheme().symbols.symbol("status.success");
+		if (outcome.lines) {
+			return outcome.lines.map(({ tone, text }) =>
+				tone === "success" ? { text: `${success} ${text}`, color: "success" } : { text, color: "dim" },
+			);
+		}
 		return [
-			{
-				text: `${currentTheme().symbols.symbol("status.success")} Signed in to ${outcome.provider}`,
-				color: "success",
-			},
+			{ text: `${success} Signed in to ${outcome.provider}`, color: "success" },
 			{ text: `Credentials saved to ${getAgentDbPath()}`, color: "dim" },
 		];
 	}
@@ -129,28 +139,40 @@ export const signInScene: SetupScene = {
 				dialog.set(state);
 			});
 			try {
-				await host.authStorage.oauth.login(providerId, {
-					signal: AbortSignal.any([state.signal, lifetime.signal]),
-					onAuth: info => state.showAuth(info.url, info.instructions, info.launchUrl),
-					onPrompt: prompt => state.showPrompt(prompt),
-					onProgress: message => state.showProgress(message),
-					onManualCodeInput: PASTE_CODE_LOGIN_PROVIDERS.has(providerId)
-						? signal =>
-								state.showManualInput(
-									`Paste the address from your browser (or the code it shows), then press ${keyLabel(actionKeyId("tui.input.submit", "enter"))}:`,
-									signal,
-								)
-						: undefined,
-				});
+				const signal = AbortSignal.any([state.signal, lifetime.signal]);
+				let lines: readonly OllamaAddressLine[] | undefined;
+				if (providerId === OLLAMA_PROVIDER_ID) {
+					const ollama = await connectOllamaAddress(host.modelsConfigPath, {
+						onPrompt: prompt => state.showPrompt(prompt),
+						onProgress: message => state.showProgress(message),
+						signal,
+					});
+					lines = ollamaAddressLines(ollama);
+				} else {
+					await host.authStorage.oauth.login(providerId, {
+						signal,
+						onAuth: info => state.showAuth(info.url, info.instructions, info.launchUrl),
+						onPrompt: prompt => state.showPrompt(prompt),
+						onProgress: message => state.showProgress(message),
+						onManualCodeInput: PASTE_CODE_LOGIN_PROVIDERS.has(providerId)
+							? signal =>
+									state.showManualInput(
+										`Paste the address from your browser (or the code it shows), then press ${keyLabel(actionKeyId("tui.input.submit", "enter"))}:`,
+										signal,
+									)
+							: undefined,
+					});
+				}
 				await host.refreshProvider?.(providerId);
 				if (lifetime.signal.aborted) return;
 				batch(() => {
 					authRevision.set(untrack(authRevision) + 1);
 					signedIn.set(true);
-					outcome.set({ kind: "success", provider: connectedProviderName(providerId, name) });
+					outcome.set({ kind: "success", provider: connectedProviderName(providerId, name), lines });
 				});
 			} catch (error) {
-				if (lifetime.signal.aborted || state.signal.aborted) return;
+				// Escape, or an answer that declines (an empty Ollama address): back to the list, no outcome.
+				if (lifetime.signal.aborted || state.signal.aborted || error instanceof LoginCancelledError) return;
 				outcome.set({
 					kind: "error",
 					provider: name,

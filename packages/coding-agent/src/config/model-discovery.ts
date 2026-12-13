@@ -151,7 +151,8 @@ export function discoveryProbeTimeoutMs(baseUrl: string, loopbackMs: number, cus
 const DEFAULT_OLLAMA_BASE_URL = "http://127.0.0.1:11434";
 const OLLAMA_HOST_DEFAULT_PORT = "11434";
 
-function normalizeOllamaHostEnv(value: string | undefined): string | undefined {
+/** `host`, `host:port`, `:port` or a URL as an Ollama `scheme://host:port` (port 11434 for bare http), else undefined. */
+export function normalizeOllamaHostEnv(value: string | undefined): string | undefined {
 	const trimmed = value?.trim();
 	if (!trimmed) return undefined;
 	const candidate = trimmed.includes("://")
