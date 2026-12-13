@@ -1,0 +1,14 @@
+# npm 12 refuses tarball URLs unless remote installs are allowed: trailcam update --rc passes the flag.
+name=npm12-rc
+image=ubuntu-24.04
+tpm=no
+shell=bash
+umask=022
+ollama=none
+packages=nodejs,npm,unzip,xz-utils
+
+# npm 12 needs Node 22+; Ubuntu 24.04 ships 18. node and npm 12 go first on PATH (~/.npm-global/bin).
+step node24 | run | set -e; curl -fsSL https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt -o /tmp/sums; f=$(grep -o 'node-v[0-9.]*-linux-x64.tar.xz' /tmp/sums | head -1); curl -fsSL "https://nodejs.org/dist/latest-v24.x/$f" -o "/tmp/$f"; (cd /tmp && grep " $f\$" sums | sha256sum -c -); mkdir -p ~/node ~/.npm-global/bin; tar -xJf "/tmp/$f" -C ~/node --strip-components=1; ln -sf ~/node/bin/node ~/.npm-global/bin/node; ~/node/bin/npm install -g npm@12; hash -r; npm --version | expect_exit=0 expect_out=(?m)^12\.
+step install | run | set -e; curl -fsSL https://bun.sh/install | bash; npm install -g "$TRAILCAM_SPEC"; trailcam --version | expect_exit=0
+step update-rc | run | trailcam update --rc | expect_exit=0 expect_out=(?s)Updating the npm copy at .* to release candidate .*npm install --global --prefix \S+ https://github\.com/thesiclab/trailcam/releases/download/\S+ --allow-remote=all.*trailcam --version:\s+trailcam \d+\.\d+\.\d+-rc\.\d+
+step update-stable | run | trailcam update; trailcam --version | expect_exit=0 expect_out=(?m)^trailcam \d+\.\d+\.\d+$

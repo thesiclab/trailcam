@@ -1,0 +1,14 @@
+# trailcam uninstall lists the Bun copy and the npm copy, removes both, and leaves no trailcam behind.
+name=uninstall-every-copy
+image=ubuntu-24.04
+tpm=no
+shell=bash
+umask=022
+ollama=none
+packages=nodejs,npm,unzip
+
+step install-both | run | set -e; curl -fsSL https://bun.sh/install | bash; bun add -g "$HOME/trailcam-build.tgz"; npm install -g "$TRAILCAM_SPEC"; test "$(which -a trailcam | wc -l)" = 2 | expect_exit=0
+step uninstall | tmux | timeout --foreground 120s trailcam uninstall; printf '\nUNINSTALL_EXIT=%s\n' "$?" > "$HOME/.vm-test-uninstall" | wait_for=(?s)then remove all 2 copies:.*bun remove --global.*Uninstall Trailcam\? \[y/N\] timeout=60
+step confirm-uninstall | keys | y Enter
+step uninstall-exit | run | for i in $(seq 180); do [ -s "$HOME/.vm-test-uninstall" ] && break; sleep 1; done; grep -qx UNINSTALL_EXIT=0 "$HOME/.vm-test-uninstall" | expect_exit=0
+step nothing-left | run | set -e; hash -r; ! command -v trailcam; test ! -e ~/.npm-global/lib/node_modules/@thesiclab/trailcam; test ! -e ~/.bun/install/global/node_modules/@thesiclab/trailcam; test ! -e ~/.trailcam | expect_exit=0

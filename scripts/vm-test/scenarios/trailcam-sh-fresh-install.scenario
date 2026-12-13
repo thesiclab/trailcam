@@ -1,0 +1,12 @@
+# A fresh machine installs with trailcam.sh (Bun, the default) and ends with one working copy.
+name=trailcam-sh-fresh-install
+image=ubuntu-24.04
+tpm=no
+shell=bash
+umask=022
+ollama=none
+packages=nodejs,npm,unzip
+
+step install | run | set -e; curl -fsSL https://raw.githubusercontent.com/thesiclab/trailcam.sh/main/public/install | bash -s -- --yes | expect_exit=0 expect_out=(?s)Running trailcam --version.*trailcam \d+\.\d+\.\d+
+step one-copy | run | set -e; which -a trailcam; test "$(which -a trailcam | wc -l)" = 1; readlink -f "$(command -v trailcam)" | grep -q /.bun/install/global/ | expect_exit=0
+step version | run | trailcam --version | expect_exit=0 expect_out=^trailcam \d+\.\d+\.\d+

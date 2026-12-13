@@ -1,5 +1,4 @@
-# This checkout does not yet register top-level uninstall. Do not substitute a
-# package-manager cleanup: the scenario should expose missing CLI support.
+# trailcam uninstall itself must remove the command; no package-manager cleanup here.
 name=install-uninstall
 image=ubuntu-24.04
 tpm=no
