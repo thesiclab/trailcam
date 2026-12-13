@@ -1,0 +1,20 @@
+# Keyless Ollama is discovered automatically; select its model, not Ollama Cloud.
+name=fresh-ubuntu-first-run
+image=ubuntu-24.04
+tpm=no
+shell=bash
+umask=022
+ollama=fake-local
+packages=nodejs,npm,unzip
+
+step install | run | set -e; command -v bun >/dev/null || curl -fsSL https://bun.sh/install | bash; npm install -g "$TRAILCAM_SPEC"; trailcam --version | expect_exit=0
+step first-run | tmux | TRAILCAM_NO_ESSENCE=1 trailcam | wait_for=(?i)sign in.*provider timeout=120
+step leave-first-run-setup | keys | C-c
+step quit-first-run | keys | / q u i t Enter
+step setup | tmux | TRAILCAM_NO_ESSENCE=1 trailcam setup | wait_for=(?i)sign in.*provider timeout=120
+step skip-account-sign-in | keys | Escape
+step find-ollama-model | keys | -l trailcam-fixture
+step pick-ollama-model | keys | Enter
+step leave-setup | keys | C-c
+step quit-setup | keys | / q u i t Enter
+step verify-ollama-model | run | trailcam config list --scope global --json | expect_exit=0 expect_out="default"\s*:\s*"ollama/trailcam-fixture
