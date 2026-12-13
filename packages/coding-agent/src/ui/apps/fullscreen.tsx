@@ -77,7 +77,12 @@ export async function presentFullscreen<T>(
 					{app.view()}
 				</overlay>
 			),
-		{ focus: root => (focus ? focus(root) : (root.children()[0] ?? root)), mouse: app.mouse ?? "off" },
+		{
+			focus: root => (focus ? focus(root) : (root.children()[0] ?? root)),
+			mouse: app.mouse ?? "off",
+			// A dialog opening under the app (Essence's first-run notice under setup) gets the keys when the app closes.
+			blockUnderlyingFocus: true,
+		},
 	);
 	try {
 		return await app.done;
