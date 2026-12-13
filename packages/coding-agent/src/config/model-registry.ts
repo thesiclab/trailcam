@@ -134,6 +134,7 @@ import {
 	LLAMA_CPP_DEFAULT_BASE_URLS,
 	normalizeBareDiscoveryBaseUrl,
 	normalizeLiteLLMDiscoveryBaseUrl,
+	normalizeOpenAIModelsListBaseUrl,
 } from "./model-discovery";
 import {
 	AUTHORITATIVE_RUNTIME_CATALOG_PROVIDERS,
@@ -3110,7 +3111,10 @@ export class ModelRegistry {
 							: providerConfig.discovery?.type === "openai-models-list" &&
 								  providerConfig.discovery.injectV1 === false
 								? normalizeBareDiscoveryBaseUrl(providerConfig.baseUrl)
-								: providerConfig.baseUrl,
+								: // Ollama's address is its server root (/api/tags); chat goes to its OpenAI-compatible /v1.
+									providerConfig.discovery?.type === "ollama" && providerConfig.baseUrl
+									? normalizeOpenAIModelsListBaseUrl(providerConfig.baseUrl)
+									: providerConfig.baseUrl,
 					headers: providerConfig.headers,
 					apiKey: providerConfig.apiKey,
 					authHeader: providerConfig.authHeader,

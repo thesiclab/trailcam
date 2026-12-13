@@ -34,6 +34,7 @@
 
 ### Fixed
 
+- Chat with Ollama set from `/login` now works: every turn answered `404 page not found`, because the saved address was used without `/v1` and requests went to `<address>/responses`. An `ollama` provider in `models.yml` with `discovery: { type: ollama }` now sends chat to `<address>/v1`, so addresses saved by 1.3.3 work without editing ([#233](https://github.com/thesiclab/trailcam/issues/233)).
 - Essence memory now reaches Ollama at the address you entered yourself (`OLLAMA_HOST`, `OLLAMA_BASE_URL` or the `models.yml` `ollama` provider from `/login`), including plain http on your LAN, instead of "Trailcam cannot verify where its requests go". Other unverified providers still get none ([#227](https://github.com/thesiclab/trailcam/issues/227)).
 - The "Essence is on." notice on first run takes keys again: it opened under the setup wizard, and when setup closed the keys went to the hidden prompt, so arrows, Enter, Esc and Ctrl+C did nothing ([#208](https://github.com/thesiclab/trailcam/issues/208)).
 - The "Essence is on." notice shows on the next launch when the session that turned Essence on ended before it was answered, as when 1.3.1 froze on it. Essence's settings live in `~/.trailcam-essence`, so reinstalling Trailcam or moving `~/.trailcam` kept Essence on without ever showing the notice. Once answered, it does not show again ([#219](https://github.com/thesiclab/trailcam/issues/219)).

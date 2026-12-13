@@ -83,8 +83,8 @@ describe("Ollama (address) login", () => {
 				.filter(model => model.provider === "ollama")
 				.map(model => [model.id, model.baseUrl]);
 			expect(listed).toEqual([
-				["qwen3:8b", ollama.baseUrl],
-				["llama3.2:3b", ollama.baseUrl],
+				["qwen3:8b", `${ollama.baseUrl}/v1`],
+				["llama3.2:3b", `${ollama.baseUrl}/v1`],
 			]);
 		} finally {
 			authStorage.close();
