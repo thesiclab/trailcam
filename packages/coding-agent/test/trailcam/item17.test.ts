@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
+import * as path from "node:path";
 import { runGuard } from "../../../../extensions/item17/guard";
-import { guardTargets, parkedNote } from "../../../../extensions/item17/index";
-import type { ExtensionCornerCard } from "../../src/extensibility/extensions/types";
+import item17, { guardTargets, parkedNote } from "../../../../extensions/item17/index";
 import {
 	approvalsText,
 	asking,
@@ -10,6 +12,7 @@ import {
 	type Queue,
 	reading,
 } from "../../../../extensions/item17/indicator";
+import type { ExtensionAPI, ExtensionContext, ExtensionCornerCard } from "../../src/extensibility/extensions/types";
 
 const origin = "https://approval.example.org";
 const windowReview = {
@@ -222,4 +225,161 @@ test("the guard lets a Write message an agent:// URL but still refuses other URL
 	expect(guardTargets("Write", { path: "local://agent://x" }, () => ["/w/x"])).toEqual({
 		block: "Item 17 cannot check which files a URL-addressed write changes; write the file by path.",
 	});
+});
+
+const jobReason =
+	"This would run outside the Item 17 safety net. Unattended work is an Item 17 job: create it with newjob (agent-job kind).";
+const installerReason = "This is an installed Item 17 file or live config. Changes go through an installer, not hand edits.";
+const tokenReason = "The classic GitHub token is used only through its door command; never read it into a shell.";
+const doorFileReason = "This file belongs to the GitHub door and is not changed from a shell command.";
+
+async function item17Hooks(config?: Record<string, unknown>, sample?: (socket: string) => Promise<string>) {
+	const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "item17-hooks-"));
+	const siteFile = path.join(cwd, "site.json");
+	const listeners = new Map<string, (event: object, ctx: ExtensionContext) => unknown>();
+	const sent: unknown[][] = [];
+	const pi = {
+		on: (name: string, handler: (event: object, ctx: ExtensionContext) => unknown) => listeners.set(name, handler),
+		registerCommand() {},
+		registerShortcut() {},
+		getAllTools: () => [{ name: "mcp__test__alias", mcpServerName: "test", mcpToolName: "create_schedule" }],
+		sendMessage: (...args: unknown[]) => sent.push(args),
+	} as unknown as ExtensionAPI;
+	const ctx = { cwd, agent: { kind: "main" }, sessionManager: { getSessionId: () => "test-session" } };
+	try {
+		if (config) await Bun.write(siteFile, JSON.stringify({ approvalOrigin: origin, guard: ["/bin/sh", "-c", "cat >/dev/null"], ...config }));
+		await item17(pi, { siteFile, sample });
+	} catch (err) {
+		await fs.rm(cwd, { recursive: true, force: true });
+		throw err;
+	}
+	const fire = async (name: string, event: object, kind = "main") =>
+		listeners.get(name)?.(event, { ...ctx, agent: { kind } } as unknown as ExtensionContext);
+	const tool = (toolName: string, input: object, targets?: string[], kind?: string) =>
+		fire("tool_call", { toolName, input, toolCallId: "test-call", getApprovalTargets: () => targets }, kind);
+	return {
+		fire, tool, sent, siteFile,
+		bash: (command: string) => tool("bash", { command }),
+		async [Symbol.asyncDispose]() { await fs.rm(cwd, { recursive: true, force: true }); },
+	};
+}
+
+test("Item 17 blocks local schedulers and detached processes without blocking prose or foreground commands", async () => {
+	await using hooks = await item17Hooks({});
+	const blocked = { block: true, reason: jobReason };
+	for (const command of [
+		"crontab -e", "crontab jobs.txt", "echo '* * * * * x' | crontab -", "at now + 1 hour", "batch",
+		"systemd-run --user --on-calendar=daily x", "systemd-run --on-unit-inactive 5m x",
+		"systemctl --user enable --now x.timer", "systemctl enable x.timer", "systemctl --user start x.service",
+		"systemctl --user reenable x.service", "cat > ~/.config/systemd/user/x.service",
+		'cat >"$HOME/.config/systemd/user/x.service"', "tee /etc/cron.d/x", "cp x.timer /etc/systemd/system/",
+		"mv x /var/spool/cron/x", "install x /etc/cron.hourly/x", "ln -s x /etc/systemd/system/x.timer",
+		"nohup bash -c 'while true; do x; sleep 60; done' &", "while :; do sleep 5; done &",
+		"(for ((;;)); do x; sleep 5; done) &", "for ((;;)) do sleep 5; done &",
+		"nohup watch -n 1 cmd", "watch -n1 cmd &",
+		"tmux new -d -s x cmd", "tmux new-session -d", "screen -dm cmd", "screen -d -m cmd", "disown",
+		"setsid cmd", "daemonize cmd", "start-stop-daemon --start --exec cmd", "watchexec -- make", "entr cmd",
+		"inotifywait -m dir", "inotifywait --monitor dir", "echo allowed; /usr/bin/crontab -e",
+		"cat <<'END'\ncrontab -l\nEND\nat now",
+	]) expect(await hooks.bash(command), command).toEqual(blocked);
+	for (const command of [
+		"crontab -l", "crontab -u example -l", "systemctl --user status x.timer", 'echo "use crontab -e"',
+		"grep at file", "sleep 5", "nohup cmd", "watch -n 1 cmd", "cat < /etc/crontab", "cp /etc/crontab /tmp/copy",
+		"tmux list-sessions", "tmux new echo -d", "screen -d existing-session", "inotifywait dir",
+		"cat <<-'END'\n\tcrontab -e\n\tEND", "sleep 5; echo done &", "while true; do echo 'sleep'; done &",
+		"kubectl create cronjob x --schedule='0 0 * * *' --image=example", "gh workflow run example.yml",
+	]) expect(await hooks.bash(command), command).toBeUndefined();
+	expect(await hooks.tool("write", { path: "~/.config/systemd/user/x.timer" })).toEqual(blocked);
+	expect(await hooks.tool("edit", { path: "elsewhere" }, ["/etc/cron.d/x"], "subagent")).toEqual(blocked);
+	for (const name of ["mcp__test__create_schedule", "mcp__test__alias", "cron_create"])
+		expect(await hooks.tool(name, {})).toEqual(blocked);
+	expect(await hooks.tool("mcp__schedule__get_status", {})).toBeUndefined();
+});
+
+test("Item 17 protects installed paths and live config until a valid Sas Mode reading, without exempting schedulers", async () => {
+	let wire = "";
+	const config = { installed: ["/etc/site/**", "/srv/pub/*-mode"] };
+	await using noSocket = await item17Hooks(config);
+	await using hooks = await item17Hooks({ ...config, sasStatus: "/run/example.sock" }, async () => wire);
+	const blocked = { block: true, reason: installerReason };
+	const write = { path: "/etc/site/a/b.conf" };
+	expect(await noSocket.tool("write", write)).toEqual(blocked);
+	expect(await hooks.tool("write", write)).toEqual(blocked);
+	expect(await hooks.tool("edit", { path: "elsewhere" }, ["/etc/site"])).toEqual(blocked);
+	expect(await hooks.tool("write", { path: "~/.trailcam/agent/access.md" })).toEqual(blocked);
+	const file = JSON.stringify(hooks.siteFile);
+	for (const command of [
+		"echo on >/srv/pub/x-mode", `sed -i s/a/b/ ${file}`, `perl -pi -e 's/a/b/' ${file}`,
+		`tee ${file}`, `cp x ${file}`, `mv ${file} /tmp/item17-old`, `install x ${file}`, `ln -sf x ${file}`,
+		`rsync x ${file}`, `rm ${file}`, `truncate -s 0 ${file}`, `chmod 600 ${file}`, `chown root ${file}`,
+		`dd if=/dev/zero of=${file}`, `cat >${file} <<'END'\nexample\nEND`, "cd /etc/site && rm a",
+	]) expect(await hooks.bash(command), command).toEqual(blocked);
+	for (const command of ["cat /etc/site/a", `sed s/a/b/ ${file}`, `cp ${file} /tmp/site-copy`, "echo on > /srv/pub/sub/x-mode"])
+		expect(await hooks.bash(command), command).toBeUndefined();
+	wire = JSON.stringify({ mode: "active", seconds_left: 20, valid_for_ms: 0 });
+	expect(await hooks.tool("write", write)).toEqual(blocked);
+	wire = JSON.stringify({ mode: "active", seconds_left: 20, valid_for_ms: 1000 });
+	expect(await hooks.tool("write", write, [write.path])).toBeUndefined();
+	expect(await hooks.bash("crontab -e")).toEqual({ block: true, reason: jobReason });
+});
+
+test("GitHub authentication and configured classic token access go through the door", async () => {
+	await using defaultSite = await item17Hooks({});
+	for (const [command, sub] of [
+		["gh auth token", "token"], ["gh auth login", "login"], ["gh auth refresh", "refresh"],
+		["gh auth setup-git", "setup-git"], ["gh auth status --hostname example.test --show-token", "status"],
+	]) {
+		expect(await defaultSite.bash(command), command).toEqual({
+			block: true, reason: `gh auth ${sub} is blocked: it would store or print a GitHub token. Use the GitHub door.`,
+		});
+	}
+	expect(await defaultSite.bash("gh auth status")).toBeUndefined();
+	await using configured = await item17Hooks({ githubToken: { item: "item-name", protect: ["/etc/example-door"] } });
+	for (const command of ['vault read "ITEM-NAME"', "cat < /tmp/item-name", "cat <<< 'item-name'", "echo item-name"])
+		expect(await configured.bash(command), command).toEqual({ block: true, reason: tokenReason });
+	for (const command of [
+		'echo "item-name"', "printf '%s' 'item-name'", "grep 'item-name' file", "rg 'item-name' file",
+		'git commit -m "Mention item-name"', "cat <<'END'\nvault read item-name\nEND", "cat /etc/example-door",
+	]) expect(await configured.bash(command), command).toBeUndefined();
+	for (const command of ["tee /etc/example-door", "dd of=/etc/example-door", "cp new /etc/example-door"])
+		expect(await configured.bash(command), command).toEqual({ block: true, reason: doorFileReason });
+});
+
+test("only the final main-agent reply gets one scheduler warning, including mentions in code blocks", async () => {
+	await using hooks = await item17Hooks({});
+	const reply = (text: string) => ({ role: "assistant", stopReason: "stop", content: [{ type: "text", text }] });
+	const end = (text: string) => ({ messages: [reply(text)] });
+	const cron = end("Add a cron entry that runs it every night");
+	await hooks.fire("agent_end", cron, "subagent");
+	await hooks.fire("agent_end", { ...cron, willContinue: true });
+	await hooks.fire("agent_end", end("Add a cron entry that runs it every night, or use newjob."));
+	expect(hooks.sent).toEqual([]);
+	await hooks.fire("agent_end", cron);
+	await hooks.fire("agent_end", cron);
+	await hooks.fire("agent_end", end("Run it daily with:\n```sh\nsystemd-run --on-calendar=daily x\n```"));
+	const note = [{
+		customType: "item17-schedule", content: "Implementing this job may be outside of the Item 17 safety net.",
+		display: true, attribution: "agent",
+	}];
+	expect(hooks.sent).toEqual([note, note]);
+});
+
+test("only a valid site instructs the main agent and subagents to use Item 17 jobs", async () => {
+	const event = { systemPrompt: ["existing instruction"] };
+	const line = "Unattended work is an Item 17 job: create it with newjob (agent-job kind); never cron, systemd timers, at or background loops.";
+	await using enabled = await item17Hooks({});
+	await using missing = await item17Hooks();
+	for (const kind of ["main", "subagent"]) {
+		expect(await enabled.fire("before_agent_start", event, kind)).toEqual({ systemPrompt: [...event.systemPrompt, line] });
+		expect(await missing.fire("before_agent_start", event, kind)).toBeUndefined();
+	}
+	for (const invalid of [
+		{ installed: ["not-absolute"] }, { installed: ["/etc/*/file"] }, { installed: ["/etc/bad\0path"] },
+		{ githubToken: { item: "", protect: [] } }, { githubToken: { item: "bad\0item", protect: [] } },
+		{ githubToken: { item: "item", protect: ["relative"] } },
+	]) {
+		await using site = await item17Hooks(invalid);
+		expect(await site.fire("before_agent_start", event)).toBeUndefined();
+		expect(await site.bash("gh auth status")).toMatchObject({ block: true });
+	}
 });

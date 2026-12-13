@@ -5,5 +5,10 @@
 	"agentDoor": "/run/mabus-upgrade/agent.sock",
 	"signers": "/srv/pub/mabus-approve/signers.json",
 	"sasStatus": "/run/trailcam-credential-status/status.sock",
+	"installed": ["/opt/example-item17/**", "/srv/pub/*-mode"],
+	"githubToken": {
+		"item": "Example GitHub door vault item",
+		"protect": ["/opt/example-item17/github-door.conf"]
+	},
 	"guard": ["/usr/bin/python3", "-ISB", "/usr/local/lib/mabus-fw/hooks/session_gate.py"]
 }
