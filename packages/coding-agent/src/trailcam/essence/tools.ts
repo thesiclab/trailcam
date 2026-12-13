@@ -181,7 +181,7 @@ export function essenceTools(
 			name: "essence_identity",
 			label: "Essence identity",
 			description:
-				"Save the Identity section of this person's Essence portrait at the end of an identity interview (/essence interview). Pass the whole section body you drafted together, in the first person, without headings. The person sees the exact text and must confirm it; nothing is saved otherwise.",
+				"Save the agent's Identity section of this person's Essence portrait at the end of an identity interview (/essence interview), where the person told you who you, their agent, should be. Pass the whole section body you drafted together, in your own first person (\"I am...\"), without headings. The person sees the exact text and must confirm it; nothing is saved otherwise.",
 			parameters: identitySchema,
 			defaultInactive: true,
 			loadMode: "essential",

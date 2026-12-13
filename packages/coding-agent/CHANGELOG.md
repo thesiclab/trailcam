@@ -21,6 +21,7 @@
 
 ### Changed
 
+- The Essence identity interview is about your agent, not about you: every question asks who your agent should be (what to call it, what it is to you, how it talks to you, when it pushes back, what it must never become), and the Identity is drafted in the agent's own first person. The notice, `/essence` menu and reminder say so ([#225](https://github.com/thesiclab/trailcam/issues/225)).
 - Every Trailcam session now opens with the split-screen look that was workshop-only: fullscreen, tool details on the right, framed messages, concise activity and thinking folded (Ctrl+T shows it). Your own settings still win ([#186](https://github.com/thesiclab/trailcam/issues/186)).
 - Every Trailcam session now defaults to `yolo` routine approvals and prefers background delegation (`task.eager: preferred`). Background agents run on your main model unless you set a task model; the workshop's fixed `openai-codex/gpt-6.2-astra` worker is gone. Your own settings still win ([#191](https://github.com/thesiclab/trailcam/issues/191)).
 - Every Trailcam session now gets what was left of the workshop profile: the compact Trailcam masthead, instructions to hand substantial builds to a background agent, and replies that end with "Still waiting on you" and only your actions, or `Nothing.` `--workshop` is deprecated and has no effect ([#194](https://github.com/thesiclab/trailcam/issues/194)).

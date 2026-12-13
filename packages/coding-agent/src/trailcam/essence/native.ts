@@ -36,14 +36,14 @@ const cancel = "Cancel";
 const turnOn = "Turn Essence on";
 const turnOff = "Turn Essence off";
 const gotIt = "Got it";
-const interviewNow = "Start the interview (about 10 minutes)";
-const interview = "Identity interview";
+const interviewNow = "Start the interview: tell me who your agent should be (about 10 minutes)";
+const interview = "Identity interview: who your agent should be";
 const reminderHours = 2;
 /** Dan's words, shown after "Got it" skips the interview. */
 export const skipText =
 	"Your agent may discover your Essence on its own. If you do not want Essence, uninstall the feature.";
 export const reminderText =
-	"Your Essence portrait has no Identity yet. /essence interview takes about 10 minutes. /essence reminders off stops these reminders.";
+	"Your agent has no Identity yet. /essence interview takes about 10 minutes: tell it who it should be. /essence reminders off stops these reminders.";
 interface ReminderState {
 	version: 2;
 	lastShown: number;
@@ -68,9 +68,9 @@ function readReminder(file: string): ReminderState | undefined {
 	return { version: 2, lastShown: 0, hoursOfUse: 0, off: false };
 }
 const saveReminder = (file: string, state: ReminderState) => writeFileAtomically(file, `${JSON.stringify(state)}\n`);
-/** Sent as the person's own visible message, so the interview is an ordinary conversation. */
+/** Sent as the person's own visible message, so the interview is an ordinary conversation. It is about the agent, not the person. */
 export const interviewPrompt =
-	"Let's do my Essence identity interview. Ask me about 20 short questions, one at a time, and wait for each answer. Cover who I am, what I do, how I like to work and be spoken to, what I care about, and what you should never do. Keep my words. When we are done, draft my portrait's Identity section: who you, my agent, are to me, in the first person (\"I am...\"), plain and under about 500 words. Show me the draft, change it until I am happy, then save it with essence_identity.";
+	"Let's do your Essence identity interview. It is about you, my agent, not about me: I tell you who you should be. Ask me about 20 short questions in plain words, one at a time, and wait for each answer. Every question asks me about you, for example: what should I call you; what are you to me (a tool, a colleague, a counterpart, a friend); how should you talk to me; when and how should you push back; what should you hold hardest; how should you act when you don't know something, or when you get something wrong; what should you want; and what must you never become. Keep my words. When we are done, draft your Identity section of my Essence portrait in your own first person (\"I am...\"): who you are, what you are to me, how you act, what you hold hardest, what you never become and what you want. Keep it plain and under about 500 words. Show me the draft, change it until I am happy, then save it with essence_identity.";
 const clean = (text: string) => text.replace(/[\p{Cc}\p{Cf}]/gu, "?");
 function details(profile: EssenceProfile, store: string, scope: string, chat: string, learning?: string) {
 	return [
@@ -85,7 +85,7 @@ function details(profile: EssenceProfile, store: string, scope: string, chat: st
 export function essenceOnNotice(learning: boolean) {
 	return [
 		"Essence is on.",
-		"Trailcam now keeps a memory that grows with you: a portrait of who you are and how you work, landscapes for each area of work, and a sketchbook of notes.",
+		"Trailcam now keeps a memory that grows with you: a portrait of who your agent is to you and how you work together, landscapes for each area of work, and a sketchbook of notes.",
 		learning
 			? "It learns from your chats on its own."
 			: "It starts learning from your chats once you use a model that supports it (/essence → Learning).",
