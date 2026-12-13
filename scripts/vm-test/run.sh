@@ -3,18 +3,19 @@ set -euo pipefail
 
 here=$(cd -- "$(dirname -- "$0")" && pwd)
 helper=(python3 -B "$here/scenario.py")
-usage='Usage: run.sh --scenario FILE [--trailcam PATH.tgz|URL|npm:VERSION] [--out DIR] [--keep] [--dry-run]'
+usage='Usage: run.sh --scenario FILE [--trailcam PATH.tgz|URL|npm:VERSION] [--file PATH]... [--out DIR] [--keep] [--dry-run]'
 fail() { printf 'vm-test: %s\n' "$*" >&2; exit 1; }
 
-scenario='' source=npm:latest out='' keep=no dry=no
+scenario='' source=npm:latest out='' keep=no dry=no files=()
 while (( $# )); do
     case $1 in
-        --scenario|--trailcam|--out)
+        --scenario|--trailcam|--out|--file)
             [[ -n ${2:-} && $2 != --* ]] || fail "$1 needs a value"
             case $1 in
                 --scenario) scenario=$2 ;;
                 --trailcam) source=$2 ;;
                 --out) out=$2 ;;
+                --file) [[ -f $2 ]] || fail "--file: no such file: $2"; files+=("$2") ;;
             esac
             shift ;;
         --keep) keep=yes ;;
@@ -59,6 +60,7 @@ if [[ $dry = yes ]]; then
     qemu_plan
     "${helper[@]}" plan "$scenario" "$source" "$source_kind" "$source_value" "$cache" \
         "$image_url" "$sums_url" "$algorithm" "$out" "$work"
+    for f in "${files[@]}"; do printf 'copy %s to the guest as ~/%s\n' "$f" "${f##*/}"; done
     print_command qemu-img create -f qcow2 -b "$base" -F qcow2 "$work/disk.qcow2"
     print_command qemu-img resize "$work/disk.qcow2" 20G
     print_command ssh-keygen -t ed25519 -N "''" -f "$work/id_ed25519"
@@ -202,6 +204,7 @@ case $source_kind in
     npm) spec=$source_value ;;
 esac
 if [[ $ollama = fake-local ]]; then copy "$work/fake-ollama.py" .vm-test-fake-ollama.py; fi
+for f in "${files[@]}"; do copy "$f" "${f##*/}"; done
 # Config is generated from validated tokens; all guest actions go through the
 # same user and PATH, without changing the host's shell or npm configuration.
 remote "bash -s -- '$guest_shell' '$guest_umask' '$ollama' '$ollama_url' '$upgrade' '$spec' '$preinstall'" <<'GUEST'

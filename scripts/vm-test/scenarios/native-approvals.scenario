@@ -1,0 +1,30 @@
+# Item 17 native approvals, installed from a local framework archive (no Trailcam needed):
+#   git -C ITEM17 archive --format=tar --prefix=framework/ --output=/tmp/item17-native.tar dev
+#   scripts/vm-test/run.sh --scenario scripts/vm-test/scenarios/native-approvals.scenario \
+#       --file /tmp/item17-native.tar --file scripts/vm-test/item17-soft-key.py
+# item17-soft-key.py stands in for the YubiKey and the phone (TEST VM ONLY; see its header).
+name=native-approvals
+image=ubuntu-24.04
+tpm=no
+shell=bash
+umask=022
+ollama=none
+packages=python3-cryptography,python3-jwt,nftables,openssl
+
+step stage | run | set -e; test -s ~/item17-native.tar; curl -fLsS -o /tmp/agw https://github.com/agentgateway/agentgateway/releases/download/v1.7.0/agentgateway-linux-amd64; echo '1b2fc01a2de29ca113bbb6258b5cae7b1eb3c724071c09d687a449132f2f42f8  /tmp/agw' | sha256sum -c -; sudo install -d -m 0700 /root/stage; sudo tar --no-same-owner -xf ~/item17-native.tar -C /root/stage; sudo install -m 0700 /tmp/agw /root/stage/agentgateway; sudo chmod -R go-w /root/stage; sudo test -x /root/stage/framework/tools/item17-native | expect_exit=0
+step install | tmux | sudo bash -c 'cd /root/stage/framework && exec ./tools/item17-native install --operator tester --gateway /root/stage/agentgateway' | wait_for=(?i)go ahead\? timeout=180
+step confirm-install | keys | y Enter
+step installed | run | set -e; sudo test -s /usr/local/lib/trailcam-native-install/current; systemctl is-active trailcam-mint.service trailcam-agw.service trailcam-gate.service | expect_exit=0
+step soft-keys | run | set -e; sudo useradd --system --no-create-home --shell /usr/sbin/nologin w0door; sudo sed -i 's/^rp_id = ""/rp_id = "approve.w0.test"\ncert_tool = ""\ndoor_users = ["w0door"]/' /etc/trailcam/site.toml; sudo python3 -I ~/item17-soft-key.py enrol --i-know-this-is-a-test-vm | expect_exit=0 expect_out=TEST VM: enrolled
+step approval-service | run | set -e; sudo systemctl enable --now trailcam-approve.service; for i in $(seq 20); do test -S /run/trailcam-approve/approve.sock && break; sleep 0.5; done; systemctl is-active trailcam-approve.service; ls -l /run/trailcam-approve/approve.sock | expect_exit=0 expect_out=approve\.sock
+step cert | run | set -e; t=/etc/trailcam/approve/tls; sudo install -d -m 0700 $t; sudo openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 7 -subj /CN=approve.w0.test -addext subjectAltName=DNS:approve.w0.test -keyout $t/key.pem -out $t/cert.pem 2>/dev/null; sudo chmod 0600 $t/key.pem $t/cert.pem; sudo install -m 0644 $t/cert.pem /tmp/w0-ca.pem | expect_exit=0
+step page-setup | tmux | sudo bash -c 'cd /usr/local/lib/trailcam-fw && exec ./tools/item17-native approve-page setup --operator tester --listen 10.0.2.15 --device phone=10.0.2.2' | wait_for=(?i)go ahead\? timeout=60
+step confirm-page-setup | keys | y Enter
+step page-healthz | run | set -e; systemctl is-active trailcam-approve-web.socket; curl -fsS --resolve approve.w0.test:443:10.0.2.15 --cacert /tmp/w0-ca.pem https://approve.w0.test/healthz | expect_exit=0 expect_out=(?m)^ok$
+step page-wrong-host | run | curl -sS -o /dev/null -w '%{http_code}\n' --resolve other.w0.test:443:10.0.2.15 --cacert /tmp/w0-ca.pem -k https://other.w0.test/healthz | expect_exit=0 expect_out=421
+step page-cancel-not-a-device | run | W0_CA=/tmp/w0-ca.pem python3 -I ~/item17-soft-key.py page POST /api/cancel/all 10.0.2.15 '{"requests":["q20300101000000-00000000"]}' | expect_exit=0 expect_out=^403
+step park | run | set -e; sudo -u w0door python3 -I /usr/local/libexec/item17-soft-key.py park github-issue $(printf 'a%.0s' $(seq 64)) | tee /tmp/w0-park.json; grep -q '"verdict": "park"' /tmp/w0-park.json | expect_exit=0
+step signed-deny | run | set -e; rid=$(python3 -c 'import json; print(json.load(open("/tmp/w0-park.json"))["request"])'); W0_CA=/tmp/w0-ca.pem python3 -I ~/item17-soft-key.py deny "$rid" 10.0.2.15 | expect_exit=0 expect_out="state":"refused"
+step denied-call-stays-refused | run | sudo -u w0door python3 -I /usr/local/libexec/item17-soft-key.py park github-issue $(printf 'a%.0s' $(seq 64)) | expect_exit=0 expect_out=(?i)refused
+step desk-touch | run | set -e; sudo systemctl enable --now trailcam-approve-touch.service; sudo -u w0door python3 -I /usr/local/libexec/item17-soft-key.py park github-issue $(printf 'b%.0s' $(seq 64)) > /tmp/w0-touch.json; rid=$(python3 -c 'import json; print(json.load(open("/tmp/w0-touch.json"))["request"])'); for i in $(seq 40); do s=$(sudo -u w0door python3 -I /usr/local/libexec/item17-soft-key.py status "$rid"); case $s in *granted*) break ;; esac; sleep 1; done; echo "$s" | expect_exit=0 expect_out=granted
+step circle-green | run | for i in $(seq 15); do grep -q '"state":"green"' /srv/pub/trailcam-approve/indicator.json && break; sleep 1; done; cat /srv/pub/trailcam-approve/indicator.json | expect_exit=0 expect_out="state":"green"
