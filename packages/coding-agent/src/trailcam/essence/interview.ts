@@ -152,6 +152,9 @@ export interface Answer {
 export const noName = "I have no name yet. When you call me by a name, I will write it here.";
 const otherRow = "Other: type my own answer";
 const doneRow = "Done";
+export const saveRow = "Save";
+export const editRow = "Edit";
+export const cancelRow = "Cancel";
 
 function sentence(question: Question, answer: Answer) {
 	const said = answer.picks.map(label => question.choices.find(c => c.label === label)!.says);
@@ -222,8 +225,8 @@ async function ask(ui: InterviewUI, n: number, question: Question): Promise<Answ
 }
 
 /**
- * Run the fixed interview on Trailcam's own screens, show the drafted Identity to edit, then save it with
- * `save`. Esc on any screen cancels and saves nothing. Returns whether an Identity was saved.
+ * Run the fixed interview on Trailcam's own screens, show the drafted Identity with Save, Edit and Cancel, then
+ * save it with `save`. Esc on any screen cancels and saves nothing. Returns whether an Identity was saved.
  */
 export async function identityInterview(ui: InterviewUI, save: (identity: string) => Promise<void>) {
 	const answers: Answer[] = [];
@@ -234,13 +237,21 @@ export async function identityInterview(ui: InterviewUI, save: (identity: string
 	}
 	let draft = identityDraft(answers);
 	for (;;) {
-		const edited = (
-			await ui.editor("Your agent's Identity: change anything you like, then save. Esc cancels.", draft)
-		)?.trim();
-		if (!edited) return cancelled(ui);
-		draft = edited;
-		if (!/^ {0,3}#{1,6}\s/m.test(draft)) break;
-		ui.notify("Leave out headings: the Identity is one section.", "warning");
+		const choice = await ui.select(`Your agent's Identity\n\n${draft}`, [saveRow, editRow, cancelRow]);
+		if (choice === saveRow) break;
+		if (choice !== editRow) return cancelled(ui);
+		// Esc or an empty text in the editor keeps the draft as it was.
+		let text = draft;
+		for (;;) {
+			const edited = (await ui.editor("Your agent's Identity: change anything you like.", text))?.trim();
+			if (!edited) break;
+			if (!/^ {0,3}#{1,6}\s/m.test(edited)) {
+				draft = edited;
+				break;
+			}
+			ui.notify("Leave out headings: the Identity is one section.", "warning");
+			text = edited;
+		}
 	}
 	await save(draft);
 	ui.notify("Saved your agent's Identity. /essence interview runs the interview again.", "info");
