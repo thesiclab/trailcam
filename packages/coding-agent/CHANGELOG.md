@@ -4,6 +4,7 @@
 
 ### Added
 
+- Release candidates: a manual workflow publishes any commit as the GitHub prerelease `vX.Y.Z-rc.N`, installed with `npm i -g https://github.com/thesiclab/trailcam/releases/download/vX.Y.Z-rc.N/trailcam-X.Y.Z-rc.N.tgz`; `trailcam --version` reports the rc ([#246](https://github.com/thesiclab/trailcam/issues/246)).
 - `trailcam uninstall` shows what Trailcam put on the machine, asks y/N, moves the Trailcam home, the Essence store and Trailcam's XDG folders aside to `<folder>.old-<time>`, then removes the npm or Bun global package. It prints the `rm -rf` line and how to undo; `--yes` skips the question ([#223](https://github.com/thesiclab/trailcam/issues/223)).
 - `/login` → **Ollama (address)** connects Ollama on this or another machine: type the address and an optional key for a proxy, and Trailcam checks `<address>/api/tags`, saves the address as the `ollama` provider in `models.yml` and lists the models, which show in the model picker at once and on later launches. Nothing is saved when Ollama does not answer; an empty address cancels. First-run setup and `trailcam login ollama` offer the same choice ([#215](https://github.com/thesiclab/trailcam/issues/215)).
 - `/kiosk on <directory>` publishes the session's background workers and shell jobs to a directory a wall screen or dashboard reads: one JSON file per session with ticket ids, kinds, times and states, no free text. `/kiosk tickets <PREFIX...>` limits it to ticketed work. Off by default; `/kiosk off` stops it ([#185](https://github.com/thesiclab/trailcam/issues/185)).
@@ -22,6 +23,7 @@
 
 ### Changed
 
+- The nightly is a GitHub prerelease instead of the npm `nightly` tag: each night `main` merged with the newest Oh My Pi release, published only when the merge is clean and CI and the release build pass, installed with `npm i -g https://github.com/thesiclab/trailcam/releases/download/nightly/trailcam-nightly.tgz`. A conflict opens the PR `upstream: Oh My Pi vX.Y.Z` instead ([#246](https://github.com/thesiclab/trailcam/issues/246)).
 - Trailcam checks for a new release at every interactive launch, in the background, and every 30 minutes while the session runs, instead of once a day. A new release shows in the current session right away, once per version, with the command to update: `trailcam update`. It still never installs anything; the same switches turn it off ([#237](https://github.com/thesiclab/trailcam/issues/237)).
 - First launch and `/setup` open straight on setup step 1. Oh My Pi's starfield splash ("press ⏎ to skip") is gone, and with it the `startup.showSplash` setting ([#236](https://github.com/thesiclab/trailcam/issues/236)).
 - First-run setup draws its logo, highlighted choice and accents in the start screen's green instead of the theme's accent, on dark and light terminals; the theme step's preview still shows each theme's own colors. The browser page shown after signing in to a provider or an MCP server shows the Trailcam mark and name instead of Oh My Pi's ([#229](https://github.com/thesiclab/trailcam/issues/229)).

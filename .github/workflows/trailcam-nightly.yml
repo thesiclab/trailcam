@@ -1,0 +1,95 @@
+name: Trailcam nightly
+
+# Merges the newest Oh My Pi release into a copy of main every night. A clean merge that passes CI and the
+# release build replaces the `nightly` GitHub prerelease; a conflict opens the `upstream: Oh My Pi <tag>` PR.
+# Never publishes to npm.
+"on":
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: trailcam-nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  merge:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      commit: ${{ steps.merge.outputs.commit }}
+      version: ${{ steps.merge.outputs.version }}
+      upstream: ${{ steps.merge.outputs.upstream }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/trailcam/nightly-merge.sh
+
+  ci:
+    needs: merge
+    if: needs.merge.outputs.commit != ''
+    uses: ./.github/workflows/trailcam-ci.yml
+    with:
+      ref: ${{ needs.merge.outputs.commit }}
+
+  build:
+    needs: merge
+    if: needs.merge.outputs.commit != ''
+    uses: ./.github/workflows/trailcam-build.yml
+    with:
+      ref: ${{ needs.merge.outputs.commit }}
+      version: ${{ needs.merge.outputs.version }}
+
+  publish:
+    needs: [merge, ci, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: trailcam-package
+          path: ${{ runner.temp }}/trailcam-package
+      - name: Replace the nightly GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.merge.outputs.commit }}
+          VERSION: ${{ needs.merge.outputs.version }}
+          UPSTREAM: ${{ needs.merge.outputs.upstream }}
+        run: |
+          asset="$RUNNER_TEMP/trailcam-nightly.tgz"
+          cp -- "$RUNNER_TEMP/trailcam-package/trailcam-$VERSION.tgz" "$asset"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/nightly/trailcam-nightly.tgz"
+          # shellcheck disable=SC2016 # Markdown backticks.
+          notes=$(printf 'Trailcam %s: main plus Oh My Pi %s, commit %s. Not on npm.\n\n> [!WARNING]\n> Nightlies merge new Oh My Pi releases automatically. No person reviews that upstream code before it ships; CI and the release build prove it builds and starts, not that it is safe or correct.\n\nInstall (Bun must be on PATH):\n\n```sh\nnpm i -g %s\n```\n\nBack to the npm release: `npm i -g @thesiclab/trailcam@latest`\n' \
+            "$VERSION" "$UPSTREAM" "$COMMIT" "$url")
+          # `nightly` is a plain tag that moves every night; the v* tag rulesets do not cover it.
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" --silent 2>/dev/null; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" -f sha="$COMMIT" -F force=true --silent
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/nightly -f sha="$COMMIT" --silent
+          fi
+          if gh release view nightly --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload nightly "$asset" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit nightly --repo "$GITHUB_REPOSITORY" --prerelease --title "Trailcam nightly $VERSION" --notes "$notes"
+          else
+            gh release create nightly "$asset" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false \
+              --title "Trailcam nightly $VERSION" --notes "$notes"
+          fi
+          # shellcheck disable=SC2016 # Markdown backticks.
+          printf 'Published Trailcam %s: https://github.com/%s/releases/tag/nightly\n\nInstall: `npm i -g %s`\n' \
+            "$VERSION" "$GITHUB_REPOSITORY" "$url" >> "$GITHUB_STEP_SUMMARY"

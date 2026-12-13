@@ -1,6 +1,6 @@
 # Release Trailcam
 
-Only publishing a GitHub release starts the npm publish. Merges, upstream sync, tags, and drafts alone do not. The `@thesiclab/trailcam` npm package takes its release version from `trailcam.version.json`, independently of upstream package versions.
+Only publishing a stable (non-prerelease) GitHub release starts the npm publish. Merges, release candidates, nightlies, tags, and drafts do not. npm only carries `latest`; release candidates and nightlies are GitHub prereleases. The `@thesiclab/trailcam` npm package takes its release version from `trailcam.version.json`, independently of upstream package versions.
 
 ## One-time publishing setup (Dan)
 
@@ -42,10 +42,40 @@ Only publishing a GitHub release starts the npm publish. Merges, upstream sync, 
 
 Install with `npm install --global @thesiclab/trailcam` and keep Bun on `PATH`. `trailcam --version` reports both versions; `trailcam update` updates the global installation with the manager that installed it (Bun or npm). The [update notice](network.md#cli-update-notice) never installs anything.
 
-## Nightly prereleases (`nightly`)
+All three channels build through the same reusable workflow, [`trailcam-build.yml`](../../.github/workflows/trailcam-build.yml): it writes the version into `trailcam.version.json` (the CLI bundles that file, so `trailcam --version` reports it), then runs the verified Bun build and smoke check, the packer, and the Essence release gate.
 
-Publish a GitHub **prerelease** tagged `vX.Y.Z-nightly.YYYYMMDD`, using the checked-in `X.Y.Z` and the UTC date (for example, `v1.0.0-nightly.20261210`). Do not bump `trailcam.version.json`. The workflow rejects a nightly tag without the prerelease flag, or a stable tag with it.
+## Release candidates (GitHub prereleases)
 
-Nightlies use the same verified Bun build, smoke check, license gate, and npm provenance as stable releases. Only the packed npm version and the npm dist-tag differ. To pack a nightly locally, set `TRAILCAM_PACK_VERSION` to the full version without the leading `v` when running the [packer](packaging.md).
+1. Run [**Trailcam release candidate**](https://github.com/thesiclab/trailcam/actions/workflows/trailcam-rc.yml) with a version `X.Y.Z-rc.N` (for example `1.3.5-rc.1`) and the branch, tag or commit to build (default `main`). Do not bump `trailcam.version.json` for it.
+2. The workflow refuses a malformed version or one that already has a release, builds the commit like a stable release, and publishes the GitHub prerelease `vX.Y.Z-rc.N` with the asset `trailcam-X.Y.Z-rc.N.tgz`. It never touches npm, and the npm workflow refuses any prerelease.
 
-Install or update the nightly with `npm install -g @thesiclab/trailcam@nightly`. To switch back, run `npm install -g @thesiclab/trailcam@latest`. Publishing a nightly does not move `latest`.
+Install a release candidate (Bun must be on `PATH`):
+
+```sh
+npm i -g https://github.com/thesiclab/trailcam/releases/download/v1.3.5-rc.1/trailcam-1.3.5-rc.1.tgz
+```
+
+The [update notice](network.md#cli-update-notice) compares the running version with npm `latest` by semver: `1.3.5-rc.1` stays quiet while `latest` is `1.3.4`, and shows the notice once `1.3.5` is out. Switch back with `npm i -g @thesiclab/trailcam@latest`.
+
+The workflow creates the tag with the workflow's own token. The `release-tag-creators` tag ruleset must exclude `refs/tags/v*-rc.*` for that; `release-tags-immutable` still keeps every `v*` tag, release candidates included, from being moved or deleted, so a release candidate number is never reused.
+
+## Nightly (GitHub prerelease)
+
+[**Trailcam nightly**](https://github.com/thesiclab/trailcam/actions/workflows/trailcam-nightly.yml) runs every night at 03:23 UTC (or by hand from `main`). [`nightly-merge.sh`](../../scripts/trailcam/nightly-merge.sh) merges the newest stable Oh My Pi release `vX.Y.Z` into a copy of `main`:
+
+- **Clean merge:** the merged commit goes to the `nightly-build` branch. Trailcam CI (the same workflow as pull requests) and the release build run on it; when both pass, the plain tag `nightly` moves to that commit and the `nightly` GitHub prerelease gets the new `trailcam-nightly.tgz`, replacing the old one. Nothing runs when the last nightly already has the same tree. The version is the next patch with the UTC date, for example `1.3.5-nightly.20261214` while `main` is at `1.3.4`, so the update notice stays quiet until `1.3.5` is on npm.
+- **Conflict:** nothing is published. The run pushes `main` plus the merge with conflict markers to `upstream/vX.Y.Z` (unless that branch already exists, so a resolution in progress is never overwritten), opens or updates the draft PR `upstream: Oh My Pi vX.Y.Z` with the conflicted paths, and fails with the same summary. Resolve the markers on that branch, get CI green, and squash-merge it. Opening the PR needs **Allow GitHub Actions to create and approve pull requests** in the [repository's Actions settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#preventing-github-actions-from-creating-or-approving-pull-requests); without it the run summary carries a link to open it by hand.
+
+Install or update the nightly (Bun must be on `PATH`):
+
+```sh
+npm i -g https://github.com/thesiclab/trailcam/releases/download/nightly/trailcam-nightly.tgz
+```
+
+Switch back with `npm i -g @thesiclab/trailcam@latest`. Nobody reviews the upstream code in a nightly before it ships; CI and the release build show that it builds and starts, not that it is safe or correct.
+
+Notes for the merge:
+
+- `.trailcam/upstream.json` on `main` records the upstream release merged last and is the merge base for the next one, because squash merges leave no merge in `main`'s history. Keep it in the squash of an `upstream:` PR.
+- Trailcam's `.github/workflows` always replace upstream's in the merged tree. The merged tree must keep `LICENSE`, `NOTICE.md` and the upstream component notices ([`check-tree.sh`](../../scripts/trailcam/check-tree.sh)). When a release changes the native notice, carry applicable changes into `packages/natives/TRAILCAM-THIRD-PARTY-NOTICES.txt`.
+- `DRY_RUN=1 bash scripts/trailcam/nightly-merge.sh` uses the cached `refs/remotes/origin/main` and `refs/upstream-tags/*`, pushes nothing and opens no PR.

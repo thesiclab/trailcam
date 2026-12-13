@@ -47,13 +47,16 @@ See the [fork documentation](docs/trailcam/) for Trailcam-specific behavior and 
 
 ## Release channels
 
-- **`latest`** (`npm install --global @thesiclab/trailcam`): releases a maintainer cuts and publishes by hand.
-- **`nightly`** (`npm install --global @thesiclab/trailcam@nightly`): built automatically each night from `main` when it changed and CI passed.
+- **`latest`** (`npm install --global @thesiclab/trailcam`): releases a maintainer cuts and publishes to npm by hand.
+- **Release candidates** (GitHub prereleases, not on npm): a build of the next release to try before it ships, for example `npm install --global https://github.com/thesiclab/trailcam/releases/download/v1.3.5-rc.1/trailcam-1.3.5-rc.1.tgz`. See [releases](https://github.com/thesiclab/trailcam/releases).
+- **Nightly** (GitHub prerelease, not on npm): built automatically each night from `main` merged with the newest Oh My Pi release, when the merge is clean and CI and the release build pass: `npm install --global https://github.com/thesiclab/trailcam/releases/download/nightly/trailcam-nightly.tgz`.
+
+Switch back to `latest` with `npm install --global @thesiclab/trailcam@latest`. See [releasing](docs/trailcam/releasing.md).
 
 Already on the unscoped `trailcam` package? Switch once the scoped package has a `latest` release. This only removes the old package if that check succeeds: `npm view @thesiclab/trailcam@latest version --registry=https://registry.npmjs.org && npm uninstall -g trailcam && npm i -g @thesiclab/trailcam` (Bun: run the same `npm view` check first, then `bun remove -g trailcam && bun add -g @thesiclab/trailcam`). Your command, settings and sessions stay the same.
 
 > [!WARNING]
-> Nightly builds merge new [Oh My Pi](https://github.com/can1357/oh-my-pi) releases automatically. No person reviews that upstream code before it ships. The only gates are an automated provenance check on the sync and CI's build and smoke test, which prove it builds and starts, not that it is safe or correct. Use `latest` unless you want upstream changes the day they land.
+> Nightly builds merge new [Oh My Pi](https://github.com/can1357/oh-my-pi) releases automatically. No person reviews that upstream code before it ships. The only gates are a license and notice check on the merge and CI's build and smoke test, which prove it builds and starts, not that it is safe or correct. Use `latest` unless you want upstream changes the day they land.
 
 ## In the workshop
 

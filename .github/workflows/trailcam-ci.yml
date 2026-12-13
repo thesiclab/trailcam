@@ -4,6 +4,12 @@ name: Trailcam CI
   pull_request:
   push:
     branches: [main]
+  # The nightly runs this CI on its merged commit before publishing.
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -14,6 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - name: Install verified Bun 1.4.5
         working-directory: ${{ runner.temp }}
