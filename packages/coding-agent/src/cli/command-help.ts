@@ -237,6 +237,10 @@ export const updateHelp = {
 	description: "Check for or install Trailcam updates from npm, or update installed plugins",
 } satisfies CommandMetadata;
 
+export const uninstallHelp = {
+	description: "Move Trailcam's folders aside and remove the Trailcam package, after a y/N",
+} satisfies CommandMetadata;
+
 export const usageHelp = {
 	description: "Show provider usage limits for every authenticated account",
 } satisfies CommandMetadata;

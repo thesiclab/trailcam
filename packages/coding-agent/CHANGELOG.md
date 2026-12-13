@@ -4,6 +4,7 @@
 
 ### Added
 
+- `trailcam uninstall` shows what Trailcam put on the machine, asks y/N, moves the Trailcam home, the Essence store and Trailcam's XDG folders aside to `<folder>.old-<time>`, then removes the npm or Bun global package. It prints the `rm -rf` line and how to undo; `--yes` skips the question ([#223](https://github.com/thesiclab/trailcam/issues/223)).
 - `/login` → **Ollama (address)** connects Ollama on this or another machine: type the address and an optional key for a proxy, and Trailcam checks `<address>/api/tags`, saves the address as the `ollama` provider in `models.yml` and lists the models, which show in the model picker at once and on later launches. Nothing is saved when Ollama does not answer; an empty address cancels. First-run setup and `trailcam login ollama` offer the same choice ([#215](https://github.com/thesiclab/trailcam/issues/215)).
 - `/kiosk on <directory>` publishes the session's background workers and shell jobs to a directory a wall screen or dashboard reads: one JSON file per session with ticket ids, kinds, times and states, no free text. `/kiosk tickets <PREFIX...>` limits it to ticketed work. Off by default; `/kiosk off` stops it ([#185](https://github.com/thesiclab/trailcam/issues/185)).
 - On Linux x64 with systemd, `trailcam item17 install` can install a separate, initially empty credential pipe. Normal installs and first launch leave it off.
