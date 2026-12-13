@@ -70,6 +70,7 @@ import { productCliEntry } from "./extensibility/executable-policy";
 import { listenForPerfWindows } from "./perf/thread-listener";
 import { prepareAcpTerminalAuthArgs } from "./modes/acp/terminal-auth";
 import { stopPendingStartupComposer } from "./modes/startup-frame";
+import { launchAgentIfConfigured } from "./trailcam/agent-launcher";
 import { initializeTrailcamHome } from "./trailcam/import-omp";
 import { formatTrailcamVersion, TRAILCAM_VERSION } from "./trailcam/version";
 import { startParentWatchdog } from "./subprocess/parent-watchdog";
@@ -625,6 +626,13 @@ export async function runCli(argv: string[]): Promise<void> {
 		return;
 	}
 	const route = resolved.argv[0];
+	if (isTrailcamEntry && isProcessEntry && Bun.isMainThread) {
+		const status = await launchAgentIfConfigured(resolved.argv);
+		if (status !== undefined) {
+			process.exitCode = status;
+			return;
+		}
+	}
 	// Import and update own their bootstrap; only plugin updates need the full CLI setup.
 	const localMaintenance = route === "import" || route === "import-omp" || route === "update";
 	const interactiveRoute = route === "launch" || route === "join" || route === "setup";

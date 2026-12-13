@@ -44,12 +44,13 @@ interface InstallOptions {
 	bun: string;
 	npm: string | undefined;
 	force: boolean;
+	version?: string;
 	env?: NodeJS.ProcessEnv;
 	home?: string;
 }
 
 /**
- * The command that installs Trailcam's `latest` with the manager that owns the running copy.
+ * The command that installs a Trailcam release with the manager that owns the running copy.
  * Installing a Bun copy with npm leaves the Bun copy first on PATH, on the old version.
  */
 export function trailcamInstallArgs({
@@ -57,17 +58,18 @@ export function trailcamInstallArgs({
 	bun,
 	npm,
 	force,
+	version = "latest",
 	env = process.env,
 	home = os.homedir(),
 }: InstallOptions): string[] {
-	const latest = `${TRAILCAM_PACKAGE}@latest`;
+	const target = `${TRAILCAM_PACKAGE}@${version}`;
 	const registry = `--registry=${TRAILCAM_REGISTRY}`;
 	const bunGlobal =
 		env.BUN_INSTALL_GLOBAL_DIR || path.join(env.BUN_INSTALL || path.join(home, ".bun"), "install", "global");
 	const relative = path.relative(realpath(path.join(bunGlobal, "node_modules")), realpath(entry));
 	if (relative && !relative.startsWith("..") && !path.isAbsolute(relative)) {
 		// `--registry` overrides bunfig and .npmrc; `--no-cache` skips a stale `latest` manifest.
-		return [bun, "add", "--global", "--no-cache", registry, latest, ...(force ? ["--force"] : [])];
+		return [bun, "add", "--global", "--no-cache", registry, target, ...(force ? ["--force"] : [])];
 	}
 	if (!npm) throw new Error("npm not found in PATH; install npm to update Trailcam.");
 	// npm prefers a configured `@scope:registry` over `--registry`, so pin both to the registry `--check` reads.
@@ -76,7 +78,7 @@ export function trailcamInstallArgs({
 		npm,
 		"install",
 		"--global",
-		latest,
+		target,
 		registry,
 		`--${scope}:registry=${TRAILCAM_REGISTRY}`,
 		...(force ? ["--force"] : []),

@@ -3,6 +3,7 @@ import { Command, Flags } from "@oh-my-pi/pi-utils/cli";
 import { $which } from "@oh-my-pi/pi-utils/which";
 import { updateHelp as commandHelp } from "../cli/command-help";
 import type * as PluginCli from "../cli/plugin-cli";
+import { hasAgentProgram, updateAgentProgram } from "../trailcam/agent-launcher";
 import { fetchTrailcamVersion, trailcamInstallArgs, trailcamUpdateMessage } from "../trailcam/update-notice";
 import type * as ThemeService from "../ui/theme/service";
 
@@ -38,14 +39,18 @@ export default class Update extends Command {
 				return;
 			}
 
+			// Select one exact release before changing either copy; the latest tag can move between installs.
+			const version = (await hasAgentProgram()) ? await fetchTrailcamVersion() : undefined;
 			const args = trailcamInstallArgs({
 				entry: Bun.main,
 				bun: process.execPath,
 				npm: $which("npm") ?? undefined,
 				force: flags.force,
+				version,
 			});
 			const child = Bun.spawn(args, { stdin: "inherit", stdout: "inherit", stderr: "inherit" });
 			process.exitCode = await child.exited;
+			if (process.exitCode === 0 && version !== undefined) await updateAgentProgram(version);
 		} catch (error) {
 			process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
 			process.exitCode = 1;

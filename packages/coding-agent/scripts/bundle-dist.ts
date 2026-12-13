@@ -126,6 +126,9 @@ async function buildBundle(outDir: string, trailcam: boolean): Promise<void> {
 			define: {
 				"process.env.PI_BUNDLED": JSON.stringify("true"),
 				"process.env.PI_DOCS_EMBED": JSON.stringify(docsPayload.payload),
+				...(trailcam && process.env.TRAILCAM_PACK_VERSION
+					? { TRAILCAM_BUNDLE_VERSION: JSON.stringify(process.env.TRAILCAM_PACK_VERSION) }
+					: {}),
 			},
 			minify: {
 				whitespace: true,

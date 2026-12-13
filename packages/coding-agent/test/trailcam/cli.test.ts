@@ -139,6 +139,35 @@ test("update --check queries Trailcam metadata without invoking npm", async () =
 	expect(result).toEqual({ status: 0, stdout: "Trailcam 9999.0.0 is out: run trailcam update\n", stderr: "" });
 });
 
+test.skipIf(process.platform === "win32")(
+	"a configured update installs the same pinned release in both accounts and reports the helper's failure",
+	async () => {
+		const version = "9999.0.0";
+		const preload = await registryPreload(version);
+		const npm = path.join(home, "npm");
+		await Bun.write(npm, "#!/bin/sh\nprintf '%s\\n' \"$*\"\n");
+		await fs.chmod(npm, 0o755);
+		await Bun.write(
+			preload,
+			`${await Bun.file(preload).text()}
+const file = Bun.file;
+Bun.file = (name, options) => name === "/etc/trailcam/agent.json" ? { exists: async () => true } : file(name, options);
+const spawn = Bun.spawn;
+Bun.spawn = (args, options) => args[0] === "/usr/bin/sudo"
+  ? spawn(["/bin/sh", "-c", 'printf "%s\\\\n" "$*"; exit 27', "sudo", ...args.slice(1)], options)
+  : spawn(args, options);
+`,
+		);
+		const result = await run(["update"], { PATH: home }, ["--preload", preload]);
+		expect(result.status).toBe(1);
+		expect(result.stdout.split("\n").slice(0, 2)).toEqual([
+			`install --global @thesiclab/trailcam@${version} --registry=https://registry.npmjs.org --@thesiclab:registry=https://registry.npmjs.org`,
+			`-u trailcam /usr/local/libexec/trailcam/update ${version}`,
+		]);
+		expect(result.stderr).toBe("Your agent's Trailcam was not updated: exit status 27\n");
+	},
+);
+
 test("update -l runs the plugin upgrade, not the Trailcam release check or installer", async () => {
 	const preload = await registryPreload();
 	const result = await run(["update", "-l"], { PATH: home }, ["--preload", preload]);
