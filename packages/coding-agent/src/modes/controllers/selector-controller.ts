@@ -2509,7 +2509,9 @@ export class SelectorController {
 				const pickKey = actionKey("app.model.select", this.ctx.keybindings) || formatKeyHint("alt+m");
 				this.ctx.present(() =>
 					outcomeLinesView([
-						...ollamaAddressLines(ollama).map(({ tone, text }) => [tone, text] as const),
+						...ollamaAddressLines(ollama).map(
+							({ tone, text }) => [tone, tone === "success" ? successText(text) : text] as const,
+						),
 						["dim", `Pick a model with ${pickKey}`],
 					]),
 				);
