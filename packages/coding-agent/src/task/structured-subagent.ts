@@ -100,6 +100,7 @@ import {
 	PerCallModelError,
 	type PerCallModelGrants,
 } from "./model-approval";
+import { applyTrailcamSubagentModel, matchesTrailcamSubagentModel } from "../trailcam/guards";
 
 /** A selected schema paired with its source and enforcement mode. */
 export interface StructuredSubagentSchemaResolution {
@@ -381,6 +382,7 @@ export function invalidModelSelectorReason(
 	gate: { settings: Settings; invocationKind: "task" | "eval" },
 ): string | undefined {
 	if (normalizeModelSelector(model) === undefined) return undefined;
+	if (gate.invocationKind === "task" && matchesTrailcamSubagentModel(gate.settings, model)) return undefined;
 	const disabled = perCallModelDisabledReason(gate.settings, gate.invocationKind);
 	if (disabled) return disabled;
 	if (
@@ -499,6 +501,7 @@ export async function resolveEffectiveSubagentPolicy(
 	await request.session.settings.reloadFromDisk({
 		includeParents: request.perCallModel !== undefined,
 	});
+	request = applyTrailcamSubagentModel(request);
 	const spawnPolicy = resolveSpawnPolicy(request.session.getSessionSpawns());
 	const agentName = request.agent?.trim() || spawnPolicy.defaultAgent;
 	const planMode = request.session.getPlanModeState?.()?.enabled === true;

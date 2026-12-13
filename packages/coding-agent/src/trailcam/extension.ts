@@ -4,9 +4,11 @@ import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 import { lookup } from "@oh-my-pi/pi-coding-agent/config/registry";
 import { getCustomThemesDir } from "@oh-my-pi/pi-utils/dirs";
 import { isEexist } from "@oh-my-pi/pi-utils/fs-error";
+import { guards } from "./guards";
 import { trailcamThemes } from "./themes";
 
 export default async function trailcam(pi: ExtensionAPI): Promise<void> {
+	guards(pi);
 	const directory = getCustomThemesDir();
 	await fs.mkdir(directory, { recursive: true });
 	await Promise.all(
