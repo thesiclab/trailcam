@@ -75,6 +75,7 @@
 - `trailcam update` updates a Bun global install with Bun instead of npm, so the copy on `PATH` moves to the latest release ([#165](https://github.com/thesiclab/trailcam/issues/165)).
 - Longstep keeps its input border the same color when the mode, reasoning level, session name or focus changes ([#57](https://github.com/thesiclab/trailcam/issues/57)).
 - With Item 17 on, the agent can message its subagents again: the guard allows `write` to `agent://` URLs and still refuses other URL-addressed writes ([#159](https://github.com/thesiclab/trailcam/issues/159)).
+- With Item 17 on, the agent can cancel its own session's jobs, agents and services: the guard allows an empty `write` to `proc://<id>/kill` and still refuses every other URL-addressed write ([#287](https://github.com/thesiclab/trailcam/issues/287)).
 
 ## [19.4.11] - 2026-12-10
 

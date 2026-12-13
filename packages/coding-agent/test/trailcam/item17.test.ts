@@ -227,6 +227,19 @@ test("the guard lets a Write message an agent:// URL but still refuses other URL
 	});
 });
 
+test("the guard lets an empty Write to proc://<id>/kill cancel a job but refuses every other proc:// write", () => {
+	const block = { block: "Item 17 cannot check which files a URL-addressed write changes; write the file by path." };
+	expect(guardTargets("Write", { path: "proc://bash-12/kill", content: "" }, () => [])).toEqual({ paths: [] });
+	expect(guardTargets("Write", { path: "proc://Worker.Sub/kill", content: "" }, () => [])).toEqual({ paths: [] });
+	expect(guardTargets("Write", { path: "proc://bash-12/kill", content: "x" }, () => [])).toEqual(block);
+	expect(guardTargets("Write", { path: "proc://bash-12/kill" }, () => [])).toEqual(block);
+	expect(guardTargets("Edit", { path: "proc://bash-12/kill" }, () => [])).toEqual(block);
+	expect(guardTargets("Write", { path: "proc://bash-12", content: "" }, () => [])).toEqual(block);
+	expect(guardTargets("Write", { path: "proc://bash-12/streams", content: "" }, () => [])).toEqual(block);
+	expect(guardTargets("Write", { path: "proc://a/b/kill", content: "" }, () => [])).toEqual(block);
+	expect(guardTargets("Write", { path: "local://proc://x/kill", content: "" }, () => [])).toEqual(block);
+});
+
 const jobReason =
 	"This would run outside the Item 17 safety net. Unattended work is an Item 17 job: create it with newjob (agent-job kind).";
 const installerReason = "This is an installed Item 17 file or live config. Changes go through an installer, not hand edits.";
