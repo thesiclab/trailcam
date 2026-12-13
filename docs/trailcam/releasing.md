@@ -52,8 +52,10 @@ All three channels build through the same reusable workflow, [`trailcam-build.ym
 Install a release candidate (Bun must be on `PATH`):
 
 ```sh
-npm i -g https://github.com/thesiclab/trailcam/releases/download/v1.3.5-rc.1/trailcam-1.3.5-rc.1.tgz
+npm i -g --allow-remote=all https://github.com/thesiclab/trailcam/releases/download/v1.3.5-rc.1/trailcam-1.3.5-rc.1.tgz
 ```
+
+npm 12 refuses installs from a URL by default; `--allow-remote=all` allows it for this command only.
 
 The [update notice](network.md#cli-update-notice) compares the running version with npm `latest` by semver: `1.3.5-rc.1` stays quiet while `latest` is `1.3.4`, and shows the notice once `1.3.5` is out. Switch back with `npm i -g @thesiclab/trailcam@latest`.
 
@@ -69,8 +71,10 @@ The workflow creates the tag with the workflow's own token. The `release-tag-cre
 Install or update the nightly (Bun must be on `PATH`):
 
 ```sh
-npm i -g https://github.com/thesiclab/trailcam/releases/download/nightly/trailcam-nightly.tgz
+npm i -g --allow-remote=all https://github.com/thesiclab/trailcam/releases/download/nightly/trailcam-nightly.tgz
 ```
+
+npm 12 refuses installs from a URL by default; `--allow-remote=all` allows it for this command only.
 
 Switch back with `npm i -g @thesiclab/trailcam@latest`. Nobody reviews the upstream code in a nightly before it ships; CI and the release build show that it builds and starts, not that it is safe or correct.
 

@@ -73,9 +73,9 @@ jobs:
           test -f "$tarball"
           url="https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/trailcam-$VERSION.tgz"
           # shellcheck disable=SC2016 # Markdown backticks.
-          notes=$(printf 'Release candidate built from %s. Not on npm.\n\nInstall (Bun must be on PATH):\n\n```sh\nnpm i -g %s\n```\n\nBack to the npm release: `npm i -g @thesiclab/trailcam@latest`\n' "$COMMIT" "$url")
+          notes=$(printf 'Release candidate built from %s. Not on npm.\n\nInstall (Bun must be on PATH):\n\n```sh\nnpm i -g --allow-remote=all %s\n```\n\nnpm 12 refuses installs from a URL by default; `--allow-remote=all` allows it for this command only.\n\nBack to the npm release: `npm i -g @thesiclab/trailcam@latest`\n' "$COMMIT" "$url")
           gh release create "v$VERSION" "$tarball" --repo "$GITHUB_REPOSITORY" --target "$COMMIT" \
             --prerelease --latest=false --title "Trailcam $VERSION" --notes "$notes"
           # shellcheck disable=SC2016 # Markdown backticks.
-          printf 'Published https://github.com/%s/releases/tag/v%s\n\nInstall: `npm i -g %s`\n' \
+          printf 'Published https://github.com/%s/releases/tag/v%s\n\nInstall: `npm i -g --allow-remote=all %s`\n' \
             "$GITHUB_REPOSITORY" "$VERSION" "$url" >> "$GITHUB_STEP_SUMMARY"

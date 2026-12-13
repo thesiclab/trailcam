@@ -75,7 +75,7 @@ jobs:
           cp -- "$RUNNER_TEMP/trailcam-package/trailcam-$VERSION.tgz" "$asset"
           url="https://github.com/$GITHUB_REPOSITORY/releases/download/nightly/trailcam-nightly.tgz"
           # shellcheck disable=SC2016 # Markdown backticks.
-          notes=$(printf 'Trailcam %s: main plus Oh My Pi %s, commit %s. Not on npm.\n\n> [!WARNING]\n> Nightlies merge new Oh My Pi releases automatically. No person reviews that upstream code before it ships; CI and the release build prove it builds and starts, not that it is safe or correct.\n\nInstall (Bun must be on PATH):\n\n```sh\nnpm i -g %s\n```\n\nBack to the npm release: `npm i -g @thesiclab/trailcam@latest`\n' \
+          notes=$(printf 'Trailcam %s: main plus Oh My Pi %s, commit %s. Not on npm.\n\n> [!WARNING]\n> Nightlies merge new Oh My Pi releases automatically. No person reviews that upstream code before it ships; CI and the release build prove it builds and starts, not that it is safe or correct.\n\nInstall (Bun must be on PATH):\n\n```sh\nnpm i -g --allow-remote=all %s\n```\n\nnpm 12 refuses installs from a URL by default; `--allow-remote=all` allows it for this command only.\n\nBack to the npm release: `npm i -g @thesiclab/trailcam@latest`\n' \
             "$VERSION" "$UPSTREAM" "$COMMIT" "$url")
           # `nightly` is a plain tag that moves every night; the v* tag rulesets do not cover it.
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" --silent 2>/dev/null; then
@@ -91,5 +91,5 @@ jobs:
               --title "Trailcam nightly $VERSION" --notes "$notes"
           fi
           # shellcheck disable=SC2016 # Markdown backticks.
-          printf 'Published Trailcam %s: https://github.com/%s/releases/tag/nightly\n\nInstall: `npm i -g %s`\n' \
+          printf 'Published Trailcam %s: https://github.com/%s/releases/tag/nightly\n\nInstall: `npm i -g --allow-remote=all %s`\n' \
             "$VERSION" "$GITHUB_REPOSITORY" "$url" >> "$GITHUB_STEP_SUMMARY"
