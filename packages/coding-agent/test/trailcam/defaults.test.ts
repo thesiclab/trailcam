@@ -147,6 +147,7 @@ test.skipIf(process.platform === "win32")(
 			expect(request?.model).toBe("local-chat");
 			const system = JSON.stringify(request!.messages.filter(m => m.role === "developer" || m.role === "system"));
 			expect(system).toContain("Keep the explicit preference.");
+			expect(system).toContain("## About Trailcam");
 			expect(system).toContain("Still waiting on you");
 			expect(system).toContain("Nothing.");
 			expect(system).toContain("do not poll or wait in the foreground");

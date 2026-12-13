@@ -36,6 +36,7 @@ import { SecurityProtocolHandler } from "./security-protocol";
 import { SessionProtocolHandler } from "./session-protocol";
 import { SkillProtocolHandler } from "./skill-protocol";
 import { SshProtocolHandler } from "./ssh-protocol";
+import { TrailcamProtocolHandler } from "./trailcam-protocol";
 import type {
 	InternalResource,
 	InternalUrl,
@@ -126,6 +127,7 @@ export class InternalUrlRouter {
 		this.register(new GitProtocolHandler());
 		this.register(resourceFallback);
 		this.register(new OmpProtocolHandler());
+		this.register(new TrailcamProtocolHandler());
 		this.register(new HelpProtocolHandler());
 		this.register(new AttachmentProtocolHandler());
 		this.register(new ConflictProtocolHandler());

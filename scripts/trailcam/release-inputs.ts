@@ -11,7 +11,7 @@ export type ReleaseExclusion = {
 const policyFile = path.join(import.meta.dir, "license-decisions.toml");
 const receipt = ".trailcam-license-receipt";
 export const bundleFiles =
-	/^(?:cli\.js|docs-index\.generated\.txt|CHANGELOG-[^/]+\.md|[^/]+\.node|[^/]+\.json-[^/]+\.zst)$/;
+	/^(?:cli\.js|docs-index\.generated\.txt|trailcam-docs\.generated\.txt|CHANGELOG-[^/]+\.md|[^/]+\.node|[^/]+\.json-[^/]+\.zst)$/;
 
 /** Reject code in the output, not build-time dependencies loaded by the bundler. */
 export async function checkBundleInputs(

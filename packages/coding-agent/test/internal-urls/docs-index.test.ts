@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { gzipSync } from "node:zlib";
 import { decodeDocsIndex } from "@oh-my-pi/pi-coding-agent/internal-urls/docs-index";
-import { buildDocsIndexPayload } from "../../scripts/generate-docs-index";
+import { buildDocsIndexPayload, buildTrailcamDocsPayload } from "../../scripts/generate-docs-index";
 
 function embed(files: readonly string[], bodies: readonly string[]): string {
 	return `${JSON.stringify(files)}\n${Buffer.from(gzipSync(Buffer.from(JSON.stringify(bodies)))).toString("base64")}`;
@@ -50,5 +50,19 @@ describe("shipped docs embed (generator↔runtime contract)", () => {
 		const first = payload.files[0];
 		expect(first).toBeDefined();
 		expect(await index?.getBody(first)).toBe(payload.bodies[0]);
+	});
+});
+
+describe("shipped trailcam:// embed", () => {
+	it("carries the product docs the system prompt points to and round-trips through the runtime decoder", async () => {
+		const payload = await buildTrailcamDocsPayload();
+		for (const name of ["readme.md", "item17.md", "item17-extension.md", "essence.md", "sic-lab.md"]) {
+			expect(payload.files).toContain(name);
+		}
+		expect(payload.files).not.toContain("licenses.md");
+		const index = decodeDocsIndex(payload.payload);
+		expect(index?.filenames).toEqual([...payload.files]);
+		const readme = payload.files.indexOf("readme.md");
+		expect(await index?.getBody("readme.md")).toBe(payload.bodies[readme]);
 	});
 });
