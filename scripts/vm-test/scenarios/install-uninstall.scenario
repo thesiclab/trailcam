@@ -1,0 +1,15 @@
+# This checkout does not yet register top-level uninstall. Do not substitute a
+# package-manager cleanup: the scenario should expose missing CLI support.
+name=install-uninstall
+image=ubuntu-24.04
+tpm=no
+shell=bash
+umask=022
+ollama=none
+packages=nodejs,npm,unzip
+
+step install | run | set -e; command -v bun >/dev/null || curl -fsSL https://bun.sh/install | bash; npm install -g "$TRAILCAM_SPEC"; command -v trailcam | expect_exit=0
+step uninstall | tmux | timeout --foreground 60s trailcam uninstall; printf '\nUNINSTALL_EXIT=%s\n' "$?" > "$HOME/.vm-test-uninstall" | wait_for=(?i)(confirm|continue|go ahead|\[y/n\]) timeout=30
+step confirm-uninstall | keys | y Enter
+step uninstall-exit | run | grep -qx UNINSTALL_EXIT=0 "$HOME/.vm-test-uninstall" | expect_exit=0
+step check | run | ! command -v trailcam | expect_exit=0
