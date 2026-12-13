@@ -1,5 +1,6 @@
+import { setTimeout as wait } from "node:timers/promises";
 import type { ExtensionCornerCard, ExtensionUIContext } from "@oh-my-pi/pi-coding-agent";
-import { isRecord, type Operation, operatorApi, requestIdPattern } from "./api";
+import { isRecord, operatorApi, requestIdPattern } from "./api";
 
 interface Review {
   id: string;
@@ -80,15 +81,15 @@ export function asking(data: unknown, time = now()): Asking | undefined {
   return { what: a.what, request: a.request, text: a.text };
 }
 
-function windowText(q: Queue) {
-  return q.window_until && q.window_until > now()
-    ? `Window open until ${new Date(q.window_until * 1000).toLocaleTimeString()}.`
+function windowText(until: number | null) {
+  return until && until > now()
+    ? `Window open until ${new Date(until * 1000).toLocaleTimeString()}.`
     : "Window closed.";
 }
 export function approvalsText(q: Queue | undefined) {
   if (!q || now() - q.at > 60) return unavailable;
   return [
-    `Item 17: ${q.reviews.length ? `${q.reviews.length} waiting` : "nothing waits for approval"}. ${windowText(q)}`,
+    `Item 17: ${q.reviews.length ? `${q.reviews.length} waiting` : "nothing waits for approval"}. ${windowText(q.window_until)}`,
     ...q.reviews.map((r) => `${r.who} · ${r.tier} · ${r.operation}`),
   ].join("\n");
 }
@@ -99,7 +100,7 @@ export interface Outcome {
   tone: Tone;
 }
 
-/** The approved / refused / expired word for a request's state from /api/status, else none (still waiting). */
+/** The approved / refused / expired word for a request's status, else none (still waiting). */
 export function outcome(data: unknown, id: string): Outcome | undefined {
   if (!isRecord(data) || data.ok !== true || data.request !== id) return;
   if (data.state === "refused") return { word: "refused", tone: "error" };
@@ -116,7 +117,6 @@ type UI = Pick<ExtensionUIContext, "setCornerCards" | "notify" | "setStatus">;
 export class OperatorQueue {
   current?: Queue;
   #asking?: Asking;
-  #sasPending = false;
   #seen = new Map<string, Review>();
   #results: { card: ExtensionCornerCard; until: number }[] = [];
   #status?: string;
@@ -133,7 +133,7 @@ export class OperatorQueue {
   update(q?: Queue, key?: Asking) {
     this.current = q;
     this.#asking = key;
-    const nextStatus = q ? `Item 17: ${q.reviews.length} waiting · ${windowText(q)}` : unavailable;
+    const nextStatus = q ? `Item 17: ${q.reviews.length} waiting · ${windowText(q.window_until)}` : unavailable;
     if (nextStatus !== this.#status) this.ui.setStatus("item17", (this.#status = nextStatus));
     if (q) {
       for (const r of q.reviews) this.#seen.set(r.id, r);
@@ -158,10 +158,6 @@ export class OperatorQueue {
     this.#results.unshift({ card: { text: textLine, tone }, until: Date.now() + RESULT_MS });
     this.draw();
   }
-  set sasPending(on: boolean) {
-    this.#sasPending = on;
-    this.draw();
-  }
   draw() {
     if (this.#stopped) return;
     const time = Date.now();
@@ -169,7 +165,6 @@ export class OperatorQueue {
     const cards: ExtensionCornerCard[] = [];
     const key = this.#asking;
     if (key) cards.push({ text: `${key.text} — touch YubiKey`, tone: "warning" });
-    else if (this.#sasPending) cards.push({ text: "Sas Mode on — touch YubiKey", tone: "warning" });
     cards.push(...this.#results.map((r) => r.card));
     for (const r of this.current?.reviews ?? [])
       if (r.id !== key?.request) cards.push({ text: `${r.operation} — waiting`, tone: "info" });
@@ -194,13 +189,13 @@ export interface OperatorMonitor {
 }
 
 export function monitor(
-  origin: string,
+  socketPath: string,
   ui: UI,
-  api: (origin: string, operation: Operation, signal: AbortSignal) => Promise<unknown> = operatorApi,
   signers?: string,
 ): OperatorMonitor {
   const life = new AbortController();
-  const queue = new OperatorQueue(ui, (id) => api(origin, { status: id }, life.signal));
+  const status = (id: string) => operatorApi(socketPath, { status: id }, life.signal);
+  const queue = new OperatorQueue(ui, status);
   let timer: NodeJS.Timeout | undefined;
   let starting = false;
   let sasBusy = false;
@@ -208,7 +203,7 @@ export function monitor(
     let q: Queue | undefined;
     let key: Asking | undefined;
     try {
-      q = reading(await api(origin, "reviews", life.signal));
+      q = reading(await operatorApi(socketPath, "reviews", life.signal));
     } catch {
       /* unavailable, never a decision */
     }
@@ -229,21 +224,19 @@ export function monitor(
     async requestWindow() {
       if (starting || life.signal.aborted) return;
       if (queue.current?.window_until && queue.current.window_until > now() && now() - queue.current.at <= 60) {
-        ui.notify(windowText(queue.current), "info");
+        ui.notify(windowText(queue.current.window_until), "info");
         return;
       }
       starting = true;
       try {
-        const reply = await api(origin, "window/begin", life.signal);
+        const reply = await operatorApi(socketPath, "window/begin", life.signal);
         if (life.signal.aborted) return;
-        if (
-          !isRecord(reply) ||
-          reply.v !== 1 ||
-          reply.ok !== true ||
-          typeof reply.request !== "string" ||
-          !requestIdPattern.test(reply.request)
-        )
+        if (!isRecord(reply) || reply.v !== 1 || reply.ok !== true) throw new Error();
+        if (typeof reply.window_until === "number" && Number.isSafeInteger(reply.window_until) && reply.window_until > now()) {
+          ui.notify(windowText(reply.window_until), "info");
+        } else if (typeof reply.request !== "string" || !requestIdPattern.test(reply.request)) {
           throw new Error();
+        }
       } catch {
         if (!life.signal.aborted) ui.notify("Item 17: window request not confirmed.", "warning");
       } finally {
@@ -251,32 +244,54 @@ export function monitor(
       }
     },
     async sas(on) {
-      if (sasBusy || life.signal.aborted) return;
+      if (life.signal.aborted) return;
+      if (!on) {
+        const reply = await operatorApi(socketPath, "sas/off", life.signal).catch(() => undefined);
+        if (life.signal.aborted) return;
+        if (isRecord(reply) && reply.v === 1 && reply.ok === true) queue.result("Sas Mode off", "success");
+        else queue.result("Sas Mode off — failed", "error");
+        return;
+      }
+      if (sasBusy) return;
       sasBusy = true;
       try {
-        if (!on) {
-          const reply = await api(origin, "sas/off", life.signal).catch(() => undefined);
-          if (life.signal.aborted) return;
-          if (isRecord(reply) && reply.ok === true) queue.result("Sas Mode off", "success");
-          else queue.result("Sas Mode off — failed", "error");
-          return;
+        const reply = await operatorApi(socketPath, "sas/begin", life.signal);
+        if (life.signal.aborted) return;
+        if (isRecord(reply) && reply.ok === false) {
+          if (reply.reason === "sas_on") return queue.result("Sas Mode is already on", "info");
+          return queue.result("Sas Mode on — refused", "error");
         }
-        const keys = await api(origin, "sas/keys", life.signal).catch(() => undefined);
-        const desk =
-          isRecord(keys) && keys.ok === true && Array.isArray(keys.credentials)
-            ? keys.credentials.find(
-                (c): c is { id: string } =>
-                  isRecord(c) && typeof c.id === "string" && (c.policy === "desk-touch" || c.policy === "desk-touch-uv"),
-              )
-            : undefined;
-        if (life.signal.aborted) return;
-        if (!desk) return queue.result("Sas Mode on — no YubiKey set up", "error");
-        queue.sasPending = true;
-        const reply = await api(origin, { sasDesk: desk.id }, life.signal).catch(() => undefined);
-        queue.sasPending = false;
-        if (life.signal.aborted) return;
-        if (isRecord(reply) && reply.ok === true) queue.result("Sas Mode on", "success");
-        else queue.result("Sas Mode on — refused", "error");
+        if (
+          !isRecord(reply) ||
+          reply.v !== 1 ||
+          reply.ok !== true ||
+          typeof reply.request !== "string" ||
+          !requestIdPattern.test(reply.request) ||
+          (reply.card !== "full" && reply.card !== "short") ||
+          typeof reply.text !== "string" ||
+          !reply.text.trim()
+        ) throw new Error("Invalid Sas Mode request");
+
+        // The first card can span several lines; corner cards are single-line and truncate.
+        ui.notify(reply.text.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ch => ch === "\n" ? ch : " "), "info");
+        while (!life.signal.aborted) {
+          const state = await status(reply.request);
+          if (life.signal.aborted) return;
+          if (
+            !isRecord(state) ||
+            state.v !== 1 ||
+            state.ok !== true ||
+            state.request !== reply.request ||
+            typeof state.state !== "string"
+          )
+            throw new Error("Invalid Sas Mode status");
+          if (state.state === "ok") return queue.result("Sas Mode on", "success");
+          if (state.state === "refused" || state.state === "expired")
+            return queue.result("Sas Mode on — refused", "error");
+          await wait(1000, undefined, { signal: life.signal, ref: false });
+        }
+      } catch {
+        if (!life.signal.aborted) ui.notify(unavailable, "warning");
       } finally {
         sasBusy = false;
       }

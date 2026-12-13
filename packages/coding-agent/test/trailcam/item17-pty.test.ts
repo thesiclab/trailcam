@@ -4,6 +4,7 @@ import * as path from "node:path";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import type { Tier, TierChange } from "../../../../extensions/item17/api";
 import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
+import { approvalService } from "./item17-service";
 
 const root = path.resolve(import.meta.dir, "../../../..");
 const launcher = path.join(root, "trailcam");
@@ -41,35 +42,9 @@ for (const shortcut of ["ctrl+alt+w", "ctrl+o"] as const)
 			const ask = (asking: { what: string; request: string | null; text: string } | null) =>
 				Bun.write(signers, JSON.stringify({ v: 1, at: Math.floor(Date.now() / 1000), yubikey: "pc", asking }));
 			const granted = new Set<string>();
-			const sasCalls: string[] = [];
-			const sasTouched = Promise.withResolvers<void>();
-			const cert = path.join(home, "server.pem"),
-				key = path.join(home, "server.key");
-			const made = Bun.spawnSync([
-				"openssl",
-				"req",
-				"-config",
-				"/dev/null",
-				"-x509",
-				"-newkey",
-				"ec",
-				"-pkeyopt",
-				"ec_paramgen_curve:P-256",
-				"-nodes",
-				"-subj",
-				"/CN=approval.fixture.invalid",
-				"-addext",
-				"subjectAltName=DNS:approval.fixture.invalid",
-				"-days",
-				"1",
-				"-keyout",
-				key,
-				"-out",
-				cert,
-			]);
-			if (made.exitCode !== 0) throw new Error("Could not create offline fixture certificate");
-			let transportProbe = false;
-			const probePaths: string[] = [];
+			const sasId = "q20261210150300-01234570";
+			const sasCard = "Authorize Sas Mode for this terminal\nRead the restrictions before approving.";
+			let sasOn = false;
 			const tierPosts: TierChange[] = [];
 			const tierGets: number[] = [];
 			const mutable = {
@@ -84,101 +59,68 @@ for (const shortcut of ["ctrl+alt+w", "ctrl+o"] as const)
 			let duplicate = false;
 			let failBegin = false;
 			let applyTightening = false;
-			using service = Bun.serve({
-				hostname: "127.0.0.1",
-				port: 0,
-				tls: { cert: Bun.file(cert), key: Bun.file(key) },
-				async fetch(req): Promise<Response> {
-					const route = new URL(req.url).pathname;
-					if (transportProbe) {
-						probePaths.push(route);
-						return route === "/api/reviews"
-							? Response.redirect(`${origin}/redirected`, 307)
-							: Response.json({ ok: true });
-					}
-					if (req.headers.get("host") !== new URL(origin).host) return new Response(null, { status: 403 });
-					if (route === "/api/tiers" && req.method === "GET" && (await req.text()) === "") {
-						tierGets.push(tierPosts.length);
-						return Response.json({
-							v: 1,
-							rows: [fixed, mutable, ...(duplicate ? [mutable] : [])],
-							...(editable ? { tier_edit: 1 } : {}),
-						});
-					}
-					if (route === "/api/tier/begin" && req.method === "POST" && req.headers.get("origin") === origin) {
-						const change = (await req.json()) as TierChange;
-						tierPosts.push(change);
-						if (failBegin || !editable || change.row !== mutable.id || change.from !== mutable.tier) {
-							return new Response(null, { status: 409 });
-						}
-						if (change.to === "touch") {
-							if (applyTightening) mutable.tier = change.to;
-							return Response.json({ v: 1, ok: true, line: "fixture says tightened" });
-						}
-						return Response.json({
-							v: 1,
-							ok: true,
-							request: policyId,
-							link: "https://wrong.fixture.invalid/not-the-request",
-						});
-					}
-					const status = /^\/api\/status\/(q[0-9]{14}-[0-9a-f]{8})$/.exec(route);
-					if (status && req.method === "GET")
-						return Response.json({
-							v: 1,
-							ok: true,
-							request: status[1],
-							state: granted.has(status[1]) ? "granted" : "parked",
-						});
-					if (route.startsWith("/api/sas/") && req.method === "POST" && req.headers.get("origin") === origin) {
-						const body = await req.text();
-						sasCalls.push(`${route} ${body}`);
-						if (route === "/api/sas/keys")
-							return Response.json({
-								v: 1,
-								ok: true,
-								credentials: [{ id: "desk-credential-00001", label: "desk", policy: "desk-touch" }],
-							});
-						if (route === "/api/sas/desk") {
-							await ask({ what: "sas_on", request: null, text: "Sas Mode on" });
-							await sasTouched.promise;
-							await ask(null);
-						}
-						return Response.json({ v: 1, ok: true });
-					}
-					if (
-						!["/api/reviews", "/api/window/begin"].includes(route) ||
-						req.method !== "POST" ||
-						req.headers.get("origin") !== origin
-					)
-						return new Response(null, { status: 403 });
-					if (route === "/api/window/begin") {
-						windowRequested = true;
-						return Response.json({ v: 1, ok: true, request: windowId });
-					}
-					return Response.json({
+			const origin = "https://approval.fixture.invalid";
+			await using service = await approvalService(({ op, body }) => {
+				if (op === "tiers") {
+					tierGets.push(tierPosts.length);
+					return {
 						v: 1,
 						ok: true,
-						at: Math.floor(Date.now() / 1000),
-						window_until: windowOpen ? Math.floor(Date.now() / 1000) + 3600 : null,
-						reviews: [
-							...(pending
-								? [{ id: rid, who: "job:sample", operation: "Review sample change", tier: "touch" }]
-								: []),
-							...(windowRequested && !windowOpen
-								? [{ id: windowId, tier: "touch", who: "approval service", operation: "Open fixture window" }]
-								: []),
-						],
-					});
-				},
+						rows: [fixed, mutable, ...(duplicate ? [mutable] : [])],
+						...(editable ? { tier_edit: 1 } : {}),
+					};
+				}
+				if (op === "tier/begin") {
+					const change = body as unknown as TierChange;
+					tierPosts.push(change);
+					if (failBegin || !editable || change.row !== mutable.id || change.from !== mutable.tier)
+						return { v: 1, ok: false, reason: "tier_moved" };
+					if (change.to === "touch") {
+						if (applyTightening) mutable.tier = change.to;
+						return { v: 1, ok: true, line: "fixture says tightened" };
+					}
+					return { v: 1, ok: true, request: policyId, link: "https://wrong.fixture.invalid/not-the-request" };
+				}
+				if (op === "status") {
+					const request = body.request as string;
+					return {
+						v: 1,
+						ok: true,
+						request,
+						state: request === sasId ? (sasOn ? "ok" : "posted") : granted.has(request) ? "granted" : "posted",
+					};
+				}
+				if (op === "sas/begin") return { v: 1, ok: true, request: sasId, card: "full", text: sasCard };
+				if (op === "sas/off") {
+					sasOn = false;
+					return { v: 1, ok: true };
+				}
+				if (op === "window/begin") {
+					windowRequested = true;
+					return { v: 1, ok: true, request: windowId };
+				}
+				if (op !== "reviews") return { v: 1, ok: false, reason: "bad_shape" };
+				return {
+					v: 1,
+					ok: true,
+					at: Math.floor(Date.now() / 1000),
+					window_until: windowOpen ? Math.floor(Date.now() / 1000) + 3600 : null,
+					reviews: [
+						...(pending
+							? [{ id: rid, who: "job:sample", operation: "Review sample change", tier: "touch" }]
+							: []),
+						...(windowRequested && !windowOpen
+							? [{ id: windowId, tier: "touch", who: "approval service", operation: "Open fixture window" }]
+							: []),
+					],
+				};
 			});
-			const origin = `https://approval.fixture.invalid:${service.port}`;
 			await Bun.write(client, stdio);
 			await Bun.write(
 				path.join(app, "site.json"),
 				JSON.stringify({
-					approvalOrigin: origin,
-					approvalAddress: "127.0.0.1",
+					approvalSocket: service.socketPath,
+					...(shortcut === "ctrl+alt+w" ? { approvalOrigin: origin } : {}),
 					windowShortcut: shortcut,
 					signers,
 					guard: [process.execPath, "-e", "await Bun.stdin.text()"],
@@ -243,8 +185,6 @@ for (const shortcut of ["ctrl+alt+w", "ctrl+o"] as const)
 			const env = {
 				HOME: home,
 				PATH: process.env.PATH,
-				NODE_EXTRA_CA_CERTS: cert,
-				NO_PROXY: "127.0.0.1,localhost",
 				TERM: "xterm-256color",
 				COLORTERM: "truecolor",
 				OMP_TUI_NATIVE: "0",
@@ -255,25 +195,6 @@ for (const shortcut of ["ctrl+alt+w", "ctrl+o"] as const)
 				HTTPS_PROXY: "http://127.0.0.1:9",
 				AWS_EC2_METADATA_DISABLED: "true",
 			};
-			if (shortcut !== "ctrl+o") {
-				transportProbe = true;
-				const probe = Bun.spawn(
-					[
-						process.execPath,
-						"-e",
-						`
-        import { operatorApi } from ${JSON.stringify(path.join(root, "extensions/item17/api.ts"))};
-        for (const name of ["wrong.fixture.invalid", "approval.fixture.invalid"]) {
-          try { await operatorApi("https://" + name + ":${service.port}", "reviews", new AbortController().signal, "127.0.0.1"); process.exit(1); }
-          catch { /* both must fail closed */ }
-        }`,
-					],
-					{ env, cwd: project, stderr: "pipe" },
-				);
-				expect(await probe.exited).toBe(0);
-				expect(probePaths).toEqual(["/api/reviews"]); // no HTTP on a name mismatch, no redirect hop
-				transportProbe = false;
-			}
 			// Trust through the public command, not by manufacturing trust-store entries.
 			const trust = Bun.spawn([launcher, "trust", app], {
 				cwd: project,
@@ -381,17 +302,18 @@ for (const shortcut of ["ctrl+alt+w", "ctrl+o"] as const)
 					await waitFor("0 waiting");
 					tty.write("/sas on");
 					tty.write(enter);
-					await waitFor("Sas Mode on — touch YubiKey");
-					sasTouched.resolve();
-					await until(() => has("Sas Mode on") && !has("Sas Mode on — touch YubiKey"));
+					for (const line of sasCard.split("\n")) await waitFor(line);
+					expect(has("Sas Mode on")).toBe(false);
+					sasOn = true;
+					await waitFor("Sas Mode on");
 					tty.write("/sas off");
 					tty.write(enter);
 					await waitFor("Sas Mode off");
-					expect(sasCalls).toEqual([
-						"/api/sas/keys {}",
-						'/api/sas/desk {"credential_id":"desk-credential-00001"}',
-						"/api/sas/off {}",
+					expect(service.requests.filter(r => r.op.startsWith("sas/"))).toEqual([
+						{ v: 1, op: "sas/begin", body: {} },
+						{ v: 1, op: "sas/off", body: {} },
 					]);
+					expect(service.requests).toContainEqual({ v: 1, op: "status", body: { request: sasId } });
 					await browse();
 					expect(vt.text()).toContain("Browse only");
 					expect(vt.text()).toContain("8h window");

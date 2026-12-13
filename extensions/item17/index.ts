@@ -1,4 +1,3 @@
-import { isIP } from "node:net";
 import * as path from "node:path";
 import type {
   ExtensionAPI,
@@ -6,7 +5,7 @@ import type {
   KeyId,
 } from "@oh-my-pi/pi-coding-agent";
 import { type AccessMap, type AccessSite, accessMap, askRules } from "./access";
-import { operatorApi } from "./api";
+import { isAbsolutePath } from "./api";
 import { agentDoor, cancelRequests } from "./cancel";
 import { runGuard } from "./guard";
 import { approvalsText, monitor, type OperatorMonitor } from "./indicator";
@@ -16,8 +15,8 @@ import { showTiers } from "./tiers";
 interface Site {
   windowShortcut?: KeyId;
   cancelShortcut?: KeyId;
-  approvalAddress?: string;
-  approvalOrigin: string;
+  approvalSocket: string;
+  approvalOrigin?: string;
   agentDoor?: string;
   signers?: string;
   sasStatus?: string;
@@ -26,7 +25,6 @@ interface Site {
 }
 
 const ACCESS_SOURCES = ["file", "tiers", "window", "lockup", "doors", "keep", "keys", "doorTool"] as const;
-const absolute = (v: unknown) => typeof v === "string" && path.isAbsolute(v) && !v.includes("\0");
 
 const shortcutRe = /^(?:(?:alt|ctrl|shift)\+){1,3}[a-z0-9]$/;
 
@@ -39,30 +37,25 @@ function argv(value: unknown): value is string[] {
   );
 }
 
-async function loadSite(): Promise<Site | undefined> {
+export async function loadSite(sitePath = path.join(import.meta.dir, "site.json")): Promise<Site | undefined> {
   try {
-    const s = await Bun.file(path.join(import.meta.dir, "site.json")).json();
-    const url = new URL(s.approvalOrigin);
+    const s = await Bun.file(sitePath).json();
+    const url = s.approvalOrigin === undefined ? undefined : new URL(s.approvalOrigin);
     if (
-      url.protocol !== "https:" ||
-      url.origin !== s.approvalOrigin ||
-      (s.approvalAddress !== undefined &&
-        (typeof s.approvalAddress !== "string" || !isIP(s.approvalAddress))) ||
+      !isAbsolutePath(s.approvalSocket) ||
+      (url !== undefined && (url.protocol !== "https:" || url.origin !== s.approvalOrigin)) ||
       (s.windowShortcut !== undefined &&
         (typeof s.windowShortcut !== "string" || !shortcutRe.test(s.windowShortcut))) ||
       (s.cancelShortcut !== undefined &&
         (typeof s.cancelShortcut !== "string" || !shortcutRe.test(s.cancelShortcut))) ||
-      (s.agentDoor !== undefined &&
-        (typeof s.agentDoor !== "string" || !path.isAbsolute(s.agentDoor) || s.agentDoor.includes("\0"))) ||
-      (s.signers !== undefined &&
-        (typeof s.signers !== "string" || !path.isAbsolute(s.signers) || s.signers.includes("\0"))) ||
-      (s.sasStatus !== undefined &&
-        (typeof s.sasStatus !== "string" || !path.isAbsolute(s.sasStatus) || s.sasStatus.includes("\0"))) ||
+      (s.agentDoor !== undefined && !isAbsolutePath(s.agentDoor)) ||
+      (s.signers !== undefined && !isAbsolutePath(s.signers)) ||
+      (s.sasStatus !== undefined && !isAbsolutePath(s.sasStatus)) ||
       (s.access !== undefined &&
         (!s.access ||
           typeof s.access !== "object" ||
-          !absolute(s.access.file) ||
-          !ACCESS_SOURCES.every((k) => s.access[k] === undefined || absolute(s.access[k])))) ||
+          !isAbsolutePath(s.access.file) ||
+          !ACCESS_SOURCES.every((k) => s.access[k] === undefined || isAbsolutePath(s.access[k])))) ||
       !argv(s.guard)
     )
       return;
@@ -238,13 +231,7 @@ export default async function item17(pi: ExtensionAPI) {
         `Item 17: windowShortcut and cancelShortcut are both ${shortcut}; the cancel shortcut is off. Use /approvals cancel.`,
         "warning",
       );
-    operator = monitor(
-      config.approvalOrigin,
-      ctx.ui,
-      (origin, operation, signal) =>
-        operatorApi(origin, operation, signal, config.approvalAddress),
-      config.signers,
-    );
+    operator = monitor(config.approvalSocket, ctx.ui, config.signers);
   }
   pi.registerShortcut(shortcut, {
     description: "Request an Item 17 approval window",
@@ -267,13 +254,13 @@ export default async function item17(pi: ExtensionAPI) {
     },
   });
   pi.registerCommand("sas", {
-    description: "Sas Mode: /sas on (touch the YubiKey) or /sas off (no touch)",
+    description: "Sas Mode: /sas on (approve with your YubiKey or phone) or /sas off (no touch)",
     icon: "trailcam",
     handler: async (args, ctx) => {
       if (!isOperator(ctx)) return;
       const arg = args.trim();
       if (arg !== "on" && arg !== "off") return ctx.ui.notify("Usage: /sas on | /sas off", "info");
-      return operator?.sas(arg === "on");
+      void operator?.sas(arg === "on");
     },
   });
   pi.registerCommand("approvals", {
@@ -297,10 +284,10 @@ export default async function item17(pi: ExtensionAPI) {
           await showTiers(
             ctx.ui.selectLocal,
             (...notice) => operatorUi?.notify(...notice),
-            config.approvalOrigin,
+            config.approvalSocket,
             dialog.signal,
             tierHistory,
-            config.approvalAddress,
+            config.approvalOrigin,
           );
         } finally {
           if (tierDialog === dialog) tierDialog = undefined;
@@ -343,7 +330,7 @@ export default async function item17(pi: ExtensionAPI) {
     const notes: string[] = [];
     // Only a failed MCP call can be a gate refusal; command and file output never is.
     const queue = operator?.queue.current;
-    if (event.toolName.startsWith("mcp__") && config && queue && Date.now() / 1000 - queue.at <= 60) {
+    if (event.toolName.startsWith("mcp__") && config?.approvalOrigin && queue && Date.now() / 1000 - queue.at <= 60) {
       const note = parkedNote(text, config.approvalOrigin, queue.reviews);
       if (note) notes.push(note);
     }

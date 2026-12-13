@@ -1,5 +1,5 @@
-import type { IncomingMessage } from "node:http";
-import { request as httpsRequest } from "node:https";
+import { createConnection } from "node:net";
+import * as path from "node:path";
 
 export type Tier = "free" | "window" | "touch";
 export interface TierChange {
@@ -15,101 +15,76 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/**
- * What the terminal may ask the approval service: read state, begin a request, turn Sas Mode on with the desk
- * YubiKey (the service asks the key and checks the touch) or off. It never finishes a ceremony itself.
- */
-export type Operation =
-  | "reviews"
-  | "window/begin"
-  | "tiers"
-  | "sas/keys"
-  | "sas/off"
-  | { status: string }
-  | { sasDesk: string }
-  | TierChange;
+export function isAbsolutePath(value: unknown): value is string {
+  return typeof value === "string" && path.isAbsolute(value) && !value.includes("\0");
+}
+
+const emptyBodyOps = ["reviews", "window/begin", "tiers", "sas/begin", "sas/off", "sas/status"] as const;
+
+/** The terminal can read state, begin requests, and turn Sas Mode off, but never signs a request itself. */
+export type Operation = (typeof emptyBodyOps)[number] | { status: string } | TierChange;
+
+/** Send one line and read only the first reply line, bounded in both time and bytes. */
+export async function socketJsonLine(
+  socketPath: string,
+  line: string,
+  maxBytes: number,
+  signal: AbortSignal,
+): Promise<unknown> {
+  if (!isAbsolutePath(socketPath)) throw new Error("Invalid socket path");
+  const deadline = AbortSignal.any([signal, AbortSignal.timeout(5000)]);
+  deadline.throwIfAborted();
+  const answer = Promise.withResolvers<Buffer>();
+  const socket = createConnection({ path: socketPath });
+  const abort = () => answer.reject(deadline.reason);
+  deadline.addEventListener("abort", abort, { once: true });
+  const chunks: Buffer[] = [];
+  let size = 0;
+  socket.once("connect", () => socket.write(`${line}\n`));
+  socket.on("data", (chunk: Buffer) => {
+    const end = chunk.indexOf(0x0a);
+    size += end < 0 ? chunk.length : end;
+    if (size > maxBytes) {
+      answer.reject(new Error("Oversize socket reply"));
+    } else if (end < 0) {
+      chunks.push(chunk);
+    } else {
+      const last = chunk.subarray(0, end);
+      if (chunks.length) chunks.push(last);
+      answer.resolve(chunks.length ? Buffer.concat(chunks, size) : last);
+    }
+  });
+  socket.on("error", answer.reject);
+  socket.once("close", () => answer.reject(new Error("Socket closed without a complete reply")));
+  try {
+    const bytes = await answer.promise;
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } finally {
+    deadline.removeEventListener("abort", abort);
+    socket.destroy();
+  }
+}
 
 export async function operatorApi(
-  origin: string,
+  socketPath: string,
   operation: Operation,
   signal: AbortSignal,
-  address?: string,
 ): Promise<unknown> {
-  const url = new URL(origin);
-  if (url.protocol !== "https:" || url.origin !== origin)
-    throw new Error("Invalid approval origin");
-  let route: string;
-  let body: string | undefined = "{}";
-  let wait = 5000;
+  let op: string;
+  let body: Record<string, unknown>;
   if (typeof operation === "string") {
-    if (!["reviews", "window/begin", "tiers", "sas/keys", "sas/off"].includes(operation))
-      throw new Error("Unsupported approval operation");
-    route = operation;
-    if (operation === "tiers") body = undefined;
+    if (!emptyBodyOps.includes(operation)) throw new Error("Unsupported approval operation");
+    op = operation;
+    body = {};
   } else if ("status" in operation) {
     if (!requestIdPattern.test(operation.status)) throw new Error("Unsupported approval operation");
-    route = `status/${operation.status}`;
-    body = undefined;
-  } else if ("sasDesk" in operation) {
-    if (!/^[A-Za-z0-9_-]{16,1023}$/.test(operation.sasDesk)) throw new Error("Unsupported approval operation");
-    route = "sas/desk";
-    body = JSON.stringify({ credential_id: operation.sasDesk });
-    wait = 60000; // the service waits up to 30 s for the touch
+    op = "status";
+    body = { request: operation.status };
   } else {
-    route = "tier/begin";
-    body = JSON.stringify({ v: 2, row: operation.row, from: operation.from, to: operation.to });
+    op = "tier/begin";
+    body = { v: 2, row: operation.row, from: operation.from, to: operation.to };
   }
-  const get = body === undefined;
-  const received = Promise.withResolvers<IncomingMessage>();
-  const deadline = AbortSignal.any([signal, AbortSignal.timeout(wait)]);
-  deadline.throwIfAborted();
-  const hostname = url.hostname.replace(/^\[|\]$/g, "");
-  const req = httpsRequest(
-    url,
-    {
-      hostname: address ?? hostname,
-      servername: address ? hostname : undefined,
-      rejectUnauthorized: true,
-      path: `/api/${route}`,
-      method: get ? "GET" : "POST",
-      headers: {
-        Host: url.host,
-        ...(body === undefined
-          ? {}
-          : {
-              Origin: origin,
-              "Content-Type": "application/json",
-              "Content-Length": Buffer.byteLength(body),
-            }),
-      },
-      signal: deadline,
-    },
-    received.resolve,
-  );
-  req.on("error", received.reject);
-  req.end(body);
-  let res: IncomingMessage | undefined;
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  const maxBytes = 512 * 1024;
-  let size = 0;
-  let json = "";
-  try {
-    res = await received.promise;
-    // The HTTPS client does not follow redirects. Only a complete 200 response is usable.
-    if (res.statusCode !== 200) throw new Error("Approval service unavailable");
-    if (Number(res.headers["content-length"]) > maxBytes)
-      throw new Error("Oversize approval response");
-    for await (const chunk of res) {
-      size += chunk.byteLength;
-      if (size > maxBytes) throw new Error("Oversize approval response");
-      json += decoder.decode(chunk, { stream: true });
-    }
-    deadline.throwIfAborted();
-    return JSON.parse(json + decoder.decode());
-  } catch (error) {
-    deadline.throwIfAborted();
-    throw error;
-  } finally {
-    res?.destroy();
-  }
+  const line = JSON.stringify({ v: 1, op, body });
+  if (Buffer.byteLength(line) + 1 > 64 * 1024) throw new Error("Oversize approval request");
+  return socketJsonLine(socketPath, line, 512 * 1024, signal);
 }

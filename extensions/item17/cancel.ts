@@ -1,8 +1,7 @@
 import * as fs from "node:fs";
-import { connect } from "node:net";
 import * as path from "node:path";
 import type { ExtensionUIContext } from "@oh-my-pi/pi-coding-agent";
-import { isRecord } from "./api";
+import { isRecord, socketJsonLine } from "./api";
 import type { Queue } from "./indicator";
 
 type Select = NonNullable<ExtensionUIContext["selectLocal"]>;
@@ -44,34 +43,7 @@ export async function agentDoor(
 ): Promise<unknown> {
   if (!verb.test(line)) throw new Error("Unsupported door verb");
   trust(door);
-  const deadline = AbortSignal.any([signal, AbortSignal.timeout(5000)]);
-  deadline.throwIfAborted();
-  const answer = Promise.withResolvers<Buffer>();
-  const sock = connect({ path: door });
-  const abort = () => sock.destroy(new Error("Door call aborted"));
-  deadline.addEventListener("abort", abort, { once: true });
-  const chunks: Buffer[] = [];
-  let size = 0;
-  sock.on("connect", () => sock.write(`${line}\n`));
-  sock.on("data", (chunk: Buffer) => {
-    const end = chunk.indexOf(0x0a);
-    const part = end >= 0 ? chunk.subarray(0, end) : chunk;
-    size += part.byteLength;
-    if (size > maxAnswer) {
-      sock.destroy(new Error("Oversize door answer"));
-      return;
-    }
-    chunks.push(part);
-    if (end >= 0) answer.resolve(Buffer.concat(chunks));
-  });
-  sock.on("error", answer.reject);
-  sock.on("close", () => answer.reject(new Error("Door closed without an answer")));
-  try {
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await answer.promise));
-  } finally {
-    deadline.removeEventListener("abort", abort);
-    sock.destroy();
-  }
+  return socketJsonLine(door, line, maxAnswer, signal);
 }
 
 type Outcome = "cancelled" | "already" | "refused";
@@ -102,7 +74,7 @@ export async function cancelRequests(
   select: Select,
   notify: Notify,
   door: Door | undefined,
-  origin: string,
+  origin: string | undefined,
   queue: Queue | undefined,
   pick: { id?: string; named?: boolean; all?: boolean },
   signal: AbortSignal,
@@ -122,7 +94,7 @@ export async function cancelRequests(
     return;
   }
   if (!door) {
-    notify(`Item 17: cancel from an enrolled device on the approval page: ${origin}/`, "info");
+    notify(`Item 17: cancel from an enrolled device on the approval page${origin ? `: ${origin}/` : "."}`, "info");
     return;
   }
   const one = pick.all ? undefined : (named ?? reviews.find((r) => r.id === pick.id) ?? reviews[0]);
