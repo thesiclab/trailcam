@@ -21,6 +21,7 @@
 
 ### Changed
 
+- Trailcam checks for a new release at every interactive launch, in the background, and every 30 minutes while the session runs, instead of once a day. A new release shows in the current session right away, once per version, with the command to update: `trailcam update`. It still never installs anything; the same switches turn it off ([#237](https://github.com/thesiclab/trailcam/issues/237)).
 - First-run setup draws its logo, highlighted choice and accents in the start screen's green instead of the theme's accent, on dark and light terminals; the theme step's preview still shows each theme's own colors. The browser page shown after signing in to a provider or an MCP server shows the Trailcam mark and name instead of Oh My Pi's ([#229](https://github.com/thesiclab/trailcam/issues/229)).
 - The Essence identity interview is about your agent, not about you: every question asks who your agent should be (what to call it, what it is to you, how it talks to you, when it pushes back, what it must never become), and the Identity is drafted in the agent's own first person. The notice, `/essence` menu and reminder say so ([#225](https://github.com/thesiclab/trailcam/issues/225)).
 - Every Trailcam session now opens with the split-screen look that was workshop-only: fullscreen, tool details on the right, framed messages, concise activity and thinking folded (Ctrl+T shows it). Your own settings still win ([#186](https://github.com/thesiclab/trailcam/issues/186)).

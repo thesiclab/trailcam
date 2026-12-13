@@ -1688,7 +1688,7 @@ export const cfgStartupCheckUpdate = register({
 		tab: "interaction",
 		group: "Startup & Updates",
 		label: "Check for Updates",
-		description: "Check daily for Trailcam updates on interactive startup",
+		description: "Check for Trailcam updates at interactive startup and every 30 minutes while the session runs",
 	},
 });
 
