@@ -270,6 +270,18 @@ These implicit engines are **skipped** when:
 
 For installing and running these engines, see [Local models](./local-models.md).
 
+### Ollama on another machine
+
+To use Ollama running on another computer, run `/login` and choose **Ollama (address)**. First-run setup and `omp login ollama` offer the same choice.
+
+1. Type the address, for example `192.168.1.20`, `192.168.1.20:11434` or `http://192.168.1.20:11434`. Without a port, `11434` is used. The prompt suggests the saved address, or `http://127.0.0.1:11434` when none is saved; the suggestion is not filled in, and an empty answer cancels.
+2. Type an API key only if a proxy in front of Ollama needs one. Leave it empty otherwise.
+3. omp asks `<address>/api/tags` for the model list. When Ollama answers, omp saves the address and lists the models. The models show in the model picker (`Alt+M` or `/model`) at once and on every later launch.
+
+If Ollama does not answer, you see the error and nothing is saved. Run it again to change the address.
+
+omp saves the address as the `ollama` provider in your `models.yml` (`baseUrl`, `auth: none`, `discovery: { type: ollama }`). A key is saved there as an `Authorization: Bearer` header. Leaving the key empty on a later run removes the header. Because the provider is now configured, `OLLAMA_BASE_URL` and `OLLAMA_HOST` no longer apply.
+
 ## Disabling model providers
 
 Use the `disabledProviders` setting to remove a provider's models from selection:

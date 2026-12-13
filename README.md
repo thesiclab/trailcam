@@ -34,6 +34,7 @@ Run `./trailcam` to start a session. To work in another project, invoke the chec
 - **Inbox folders:** let the agent read files and screenshots that another program (for example a Telegram bot) drops in a folder. Off until you run `/inbox add`. [Inbox folders](docs/trailcam/inbox.md).
 - **Kiosk feed:** publish the session's background work to a folder a status screen reads. Off until you run `/kiosk on`. [Kiosk feed](docs/trailcam/kiosk.md).
 - **Item 17:** credentials and approvals behind a gate, with a window you open and a key you touch. [Item 17](docs/trailcam/item17.md).
+- **Ollama on another machine:** run `/login`, choose **Ollama (address)** and type the address; its models show in the model picker. [Ollama on another machine](docs/providers.md#ollama-on-another-machine).
 
 ## What’s on main
 

@@ -34,6 +34,7 @@ import { resolveAdvisorRoleSelection, resolveModelOverride, resolveModelRoleValu
 import { modelsAreEqual, routedModelsAreEqual } from "@oh-my-pi/pi-catalog/models";
 import { formatModelSelectorValue } from "../../config/model-selector";
 import { getRoleInfo } from "../../config/model-roles";
+import { connectOllamaAddress, OLLAMA_PROVIDER_ID, ollamaAddressLines } from "../../config/ollama-address";
 import type { ModelSpeed } from "../../config/service-tier";
 import { configuredProviderIconValue, saveProviderIcon } from "../../config/provider-icons";
 import { settings } from "../../config/settings";
@@ -2496,6 +2497,24 @@ export class SelectorController {
 		);
 		const handle = this.ctx.showEditorAreaDialog(() => LoginDialog({ state: dialog }));
 		try {
+			if (providerId === OLLAMA_PROVIDER_ID) {
+				const ollama = await connectOllamaAddress(this.ctx.session.modelRegistry.modelsConfigPath(), {
+					onPrompt: prompt => dialog.showPrompt(prompt),
+					onProgress: message => dialog.showProgress(message),
+					signal: dialog.signal,
+				});
+				await this.ctx.session.refreshAfterLogin(providerId);
+				this.ctx.statusLine.refresh();
+				this.ctx.updateEditorBorderColor();
+				const pickKey = actionKey("app.model.select", this.ctx.keybindings) || formatKeyHint("alt+m");
+				this.ctx.present(() =>
+					outcomeLinesView([
+						...ollamaAddressLines(ollama).map(({ tone, text }) => [tone, text] as const),
+						["dim", `Pick a model with ${pickKey}`],
+					]),
+				);
+				return true;
+			}
 			const identity = await this.ctx.session.modelRegistry.authStorage.oauth.login(providerId, {
 				signal: dialog.signal,
 				onBrowserSession: captureBrowserSession,

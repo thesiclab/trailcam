@@ -16,7 +16,14 @@ import { ModelRegistry } from "../config/model-registry";
 import { Settings } from "../config/settings";
 import { discoverAuthStorage, loadCliExtensionProviders } from "../sdk";
 import { credentialStoreLabel } from "../session/auth-broker-config";
-import { formatLoginIdentity, loginFollowUps, pickOAuthProvider, runTerminalOAuthLogin } from "./oauth-terminal";
+import { connectOllamaAddress, OLLAMA_PROVIDER_ID, ollamaAddressLines } from "../config/ollama-address";
+import {
+	formatLoginIdentity,
+	loginFollowUps,
+	pickOAuthProvider,
+	promptLine,
+	runTerminalOAuthLogin,
+} from "./oauth-terminal";
 
 /**
  * Log in to `provider`, or to one picked interactively when omitted.
@@ -45,6 +52,18 @@ export async function runLoginCommand(provider: string | undefined): Promise<voi
 		const info = providers.find(p => p.id === providerId);
 		if (!info) {
 			throw new Error(`Unknown OAuth provider '${providerId}'. Run \`${APP_NAME} login\` to pick one.`);
+		}
+
+		if (info.id === OLLAMA_PROVIDER_ID) {
+			const ollama = await connectOllamaAddress(modelRegistry.modelsConfigPath(), {
+				onPrompt: p => promptLine(rl, `${p.message}${p.placeholder ? ` (${p.placeholder})` : ""}: `),
+				onProgress: message => process.stdout.write(`${message}\n`),
+			});
+			await modelRegistry.refreshProvider(info.id, "online");
+			for (const { tone, text } of ollamaAddressLines(ollama)) {
+				process.stdout.write(`${tone === "success" ? chalk.green(text) : chalk.dim(text)}\n`);
+			}
+			return;
 		}
 
 		const identity = await runTerminalOAuthLogin(rl, authStorage, info.id, { openBrowser: true });

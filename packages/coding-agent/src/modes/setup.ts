@@ -98,6 +98,9 @@ export function createSetupHost(ctx: InteractiveModeContext): SetupHost {
 		get authStorage() {
 			return ctx.session.modelRegistry.authStorage;
 		},
+		get modelsConfigPath() {
+			return ctx.session.modelRegistry.modelsConfigPath();
+		},
 		agentDir: getAgentDir(),
 		previewSymbolPreset: preset => void setSymbolPreset(preset ?? (cfgSymbolPreset.get(ctx.settings) as GlyphPreset)),
 		saveSymbolPreset: preset => {
