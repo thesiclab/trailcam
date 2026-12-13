@@ -27,7 +27,7 @@ function display(value: string): string {
 
 function table(data: unknown): TierTable {
   const invalid = "Invalid approval tier table";
-  if (!isRecord(data) || data.v !== 1 || !Array.isArray(data.rows))
+  if (!isRecord(data) || data.v !== 1 || data.ok !== true || !Array.isArray(data.rows))
     throw new Error(invalid);
   const rows: TierRow[] = [];
   const ids = new Set<string>();
@@ -55,13 +55,13 @@ function table(data: unknown): TierTable {
 export async function showTiers(
   select: NonNullable<ExtensionUIContext["selectLocal"]>,
   notify: ExtensionUIContext["notify"],
-  origin: string,
+  socketPath: string,
   signal: AbortSignal,
   history: { last?: string },
-  address?: string,
+  origin?: string,
 ): Promise<void> {
   const read = async (lifetime = signal) =>
-    table(await operatorApi(origin, "tiers", lifetime, address));
+    table(await operatorApi(socketPath, "tiers", lifetime));
   let submitting = false;
   try {
     let snapshot = await read();
@@ -148,10 +148,9 @@ export async function showTiers(
       // Keep receipt handling bounded, but independent of the dismissed selector.
       const receipt = AbortSignal.timeout(10000);
       const reply = await operatorApi(
-        origin,
+        socketPath,
         { v: 2, row: row.id, from: row.tier, to },
         receipt,
-        address,
       );
       if (!isRecord(reply) || reply.v !== 1 || reply.ok !== true)
         throw new Error("Invalid tier response");
@@ -183,10 +182,10 @@ export async function showTiers(
           "line" in reply
         )
           throw new Error("Invalid pending tier response");
-        const url = `${origin}/r/${reply.request}`;
-        history.last = `${row.id}: requested ${row.tier} → ${to}; pending approval. ${url}`;
+        const url = origin ? `${origin}/r/${reply.request}` : undefined;
+        history.last = `${row.id}: requested ${row.tier} → ${to}; pending approval.${url ? ` ${url}` : ""}`;
         const message = `Item 17 · Loosening requested\n${row.id} remains ${row.tier} pending approval.\nRequest ${reply.request}\n` +
-          `Complete on the trusted page with your phone, YubiKey, or existing master recovery:\n${url}`;
+          `Complete on the trusted page with your phone, YubiKey, or existing master recovery.${url ? `\n${url}` : ""}`;
         if (!signal.aborted) await select(message, ["Close"], { signal });
         if (signal.aborted) notify(message, "info");
         return;

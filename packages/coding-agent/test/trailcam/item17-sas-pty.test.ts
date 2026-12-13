@@ -3,6 +3,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
+import { approvalService } from "./item17-service";
 
 const root = path.resolve(import.meta.dir, "../../../..");
 const launcher = path.join(root, "trailcam");
@@ -19,6 +20,13 @@ test.skipIf(process.platform !== "linux")(
 		await fs.mkdir(project);
 		await fs.mkdir(path.dirname(agentDir), { mode: 0o700 });
 		await fs.cp(path.join(root, "extensions/item17"), app, { recursive: true });
+		await using service = await approvalService(() => ({
+			v: 1,
+			ok: true,
+			at: Math.floor(Date.now() / 1000),
+			window_until: null,
+			reviews: [],
+		}));
 		// Stand-in for the credential status socket: one JSON reply per connection.
 		const sasStatus = path.join(home, "status.sock");
 		let reply = JSON.stringify({ mode: "locked", seconds_left: null, valid_for_ms: 4999 });
@@ -39,7 +47,7 @@ test.skipIf(process.platform !== "linux")(
 		await Bun.write(
 			path.join(app, "site.json"),
 			JSON.stringify({
-				approvalOrigin: "https://approval.fixture.invalid",
+				approvalSocket: service.socketPath,
 				sasStatus,
 				guard: [process.execPath, "-e", "await Bun.stdin.text()"],
 			}),
@@ -96,7 +104,7 @@ test.skipIf(process.platform !== "linux")(
 			}
 		}
 		try {
-			await until(() => has("approval state unavailable"));
+			await until(() => has("0 waiting"));
 			// Off at the start is the normal state: the conversation hears nothing.
 			const seen = served;
 			await until(() => served >= seen + 2);

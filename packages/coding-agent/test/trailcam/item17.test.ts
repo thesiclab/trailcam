@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
+import * as path from "node:path";
 import { runGuard } from "../../../../extensions/item17/guard";
-import { guardTargets, parkedNote } from "../../../../extensions/item17/index";
-import type { ExtensionCornerCard } from "../../src/extensibility/extensions/types";
+import { guardTargets, loadSite, parkedNote } from "../../../../extensions/item17/index";
 import {
 	approvalsText,
 	asking,
@@ -10,6 +12,8 @@ import {
 	type Queue,
 	reading,
 } from "../../../../extensions/item17/indicator";
+import type { ExtensionCornerCard } from "../../src/extensibility/extensions/types";
+import { approvalService } from "./item17-service";
 
 const origin = "https://approval.example.org";
 const windowReview = {
@@ -117,42 +121,71 @@ test("cards: the key's request asks for a touch, others wait, and a request that
 	expect(drawn.at(-1)).toBeUndefined();
 });
 
-test("/sas on asks the service to use the desk YubiKey and shows the result; /sas off needs no touch", async () => {
-	const calls: unknown[] = [];
+test("site.json requires an absolute approval socket and accepts only HTTPS origins for links", async () => {
+	const dir = await fs.mkdtemp(path.join(os.tmpdir(), "item17-site-"));
+	const site = path.join(dir, "site.json");
+	const config = { guard: [process.execPath], approvalSocket: path.join(dir, "approve.sock") };
+	try {
+		for (const invalid of [
+			{ ...config, approvalSocket: undefined },
+			{ ...config, approvalSocket: "approve.sock" },
+			{ ...config, approvalSocket: `${config.approvalSocket}\0` },
+			{ ...config, approvalOrigin: "http://approval.example.org" },
+		]) {
+			await Bun.write(site, JSON.stringify(invalid));
+			expect(await loadSite(site)).toBeUndefined();
+		}
+		await Bun.write(site, JSON.stringify(config));
+		expect((await loadSite(site))?.approvalSocket).toBe(config.approvalSocket);
+	} finally {
+		await fs.rm(dir, { recursive: true, force: true });
+	}
+});
+
+test.skipIf(process.platform === "win32")("Sas Mode reports only a confirmed request outcome", async () => {
 	const drawn: (readonly ExtensionCornerCard[] | undefined)[] = [];
-	const touched = Promise.withResolvers<unknown>();
-	const m = monitor(
-		origin,
-		{ setStatus() {}, notify() {}, setCornerCards: (_key, cards) => drawn.push(cards) },
-		async (_origin, op) => {
-			calls.push(op);
-			if (op === "reviews") return { ...snapshot(), ok: true, v: 1 };
-			if (op === "sas/keys")
-				return {
-					v: 1,
-					ok: true,
-					credentials: [
-						{ id: "phone-credential-0001", label: "phone", policy: "web-fingerprint-only" },
-						{ id: "desk-credential-00001", label: "desk", policy: "desk-touch" },
-					],
-				};
-			if (op === "sas/off") return { v: 1, ok: true };
-			return touched.promise;
-		},
-	);
-	const texts = () => drawn.at(-1)?.map(c => c.text);
+	const notices: string[] = [];
+	const pending = Promise.withResolvers<void>();
+	const card = "Authorize Sas Mode\nRead the restrictions before approving.";
+	let state = "posted";
+	await using service = await approvalService(({ op, body }) => {
+		if (op === "reviews") return { ...snapshot(), v: 1, ok: true };
+		if (op === "status") {
+			if (state === "posted") pending.resolve();
+			return { v: 1, ok: true, request: body.request, state };
+		}
+		if (op === "sas/off") return { v: 1, ok: true };
+		if (state === "posted") return { v: 1, ok: true, request: touch.id, card: "full", text: card };
+		return state === "active"
+			? { ok: false, reason: "sas_on" }
+			: { v: 1, ok: true, request: touch.id, card: "short", text: "Sas Mode request" };
+	});
+	const m = monitor(service.socketPath, {
+		setStatus() {},
+		notify: message => notices.push(message),
+		setCornerCards: (_key, cards) => drawn.push(cards),
+	});
 	try {
 		const on = m.sas(true);
-		await Bun.sleep(0);
-		await Bun.sleep(0);
-		expect(texts()).toEqual(["Sas Mode on — touch YubiKey"]);
-		await m.sas(true); // one at a time
-		touched.resolve({ v: 1, ok: true });
+		await pending.promise;
+		expect(notices).toEqual([card]);
+		expect(drawn.at(-1)?.map(c => c.text) ?? []).not.toContain("Sas Mode on");
+		state = "ok";
 		await on;
-		expect(texts()).toEqual(["Sas Mode on"]);
+		expect(drawn.at(-1)?.[0]?.text).toBe("Sas Mode on");
 		await m.sas(false);
-		expect(texts()).toEqual(["Sas Mode off", "Sas Mode on"]);
-		expect(calls.filter(c => c !== "reviews")).toEqual(["sas/keys", { sasDesk: "desk-credential-00001" }, "sas/off"]);
+		expect(drawn.at(-1)?.[0]?.text).toBe("Sas Mode off");
+		for (const end of ["refused", "expired", "active"]) {
+			state = end;
+			await m.sas(true);
+			expect(drawn.at(-1)?.[0]?.text).toBe(end === "active" ? "Sas Mode is already on" : "Sas Mode on — refused");
+		}
+		expect(service.requests.filter(r => r.op === "status").map(r => r.body)).toEqual([
+			{ request: touch.id },
+			{ request: touch.id },
+			{ request: touch.id },
+			{ request: touch.id },
+		]);
 	} finally {
 		m.stop();
 	}
@@ -172,29 +205,55 @@ test("MCP output cannot override a trusted tier, invent ownership, or select a c
 	expect(parkedNote(actual.replace(touch.id, `${touch.id}/../`), origin, [touch])).toBeUndefined();
 });
 
-test("the window shortcut requests a ceremony once, not a grant; the open window needs no second request", async () => {
-	const calls: string[] = [];
-	const started = Promise.withResolvers<unknown>();
-	const m = monitor(origin, { setStatus() {}, notify() {}, setCornerCards() {} }, async (_origin, route) => {
-		calls.push(typeof route === "string" ? route : "tier/begin");
-		return route === "reviews" ? { ...snapshot(), ok: true, v: 1 } : started.promise;
-	});
-	try {
-		const first = m.requestWindow();
-		await m.requestWindow();
-		started.resolve({ v: 1, ok: true, request: touch.id });
-		await first;
-		expect(m.queue.current?.window_until).toBeNull();
-		m.queue.update({
-			...snapshot(),
-			window_until: Math.floor(Date.now() / 1000) + 3600,
+test.skipIf(process.platform === "win32")(
+	"the window shortcut requests once, not a grant; an open window needs no new request",
+	async () => {
+		const listening = Promise.withResolvers<void>();
+		const seen = Promise.withResolvers<void>();
+		const windowUntil = Math.floor(Date.now() / 1000) + 3600;
+		let closeRequest: (() => void) | undefined;
+		let windowOpen = false;
+		let windowListed = false;
+		await using service = await approvalService(({ op }, socket) => {
+			if (op === "reviews")
+				return { ...snapshot(), v: 1, ok: true, window_until: windowListed ? windowUntil : null };
+			if (windowOpen) return { v: 1, ok: true, window_until: windowUntil };
+			closeRequest = () => socket.end(`${JSON.stringify({ v: 1, ok: true, request: touch.id })}\n`);
+			seen.resolve();
 		});
-		await m.requestWindow();
-		expect(calls).toEqual(["reviews", "window/begin"]);
-	} finally {
-		m.stop();
-	}
-});
+		const notices: string[] = [];
+		const open = Promise.withResolvers<void>();
+		const m = monitor(service.socketPath, {
+			setStatus(_key, value) {
+				if (value?.includes("Window closed")) listening.resolve();
+				if (value?.includes("Window open until")) open.resolve();
+			},
+			notify: message => notices.push(message),
+		});
+		try {
+			await listening.promise;
+			const first = m.requestWindow();
+			await seen.promise;
+			await m.requestWindow();
+			closeRequest?.();
+			await first;
+			expect(m.queue.current?.window_until).toBeNull();
+			windowOpen = true;
+			await m.requestWindow(); // the service already sees the open window, but the queue has not polled yet
+			expect(notices).toEqual([expect.stringContaining("Window open until")]);
+			windowListed = true;
+			await open.promise;
+			await m.requestWindow();
+			expect(notices).toEqual([
+				expect.stringContaining("Window open until"),
+				expect.stringContaining("Window open until"),
+			]);
+			expect(service.requests.filter(r => r.op === "window/begin")).toHaveLength(2);
+		} finally {
+			m.stop();
+		}
+	},
+);
 
 test("the guard sees every member of a Read list and refuses URL-addressed writes", () => {
 	expect(guardTargets("Read", { path: "a.ts;/etc/shadow:1-2" }, () => ["/w/a.ts"])).toEqual({

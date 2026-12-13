@@ -26,6 +26,7 @@
 - Workshop sessions hide thinking summaries by default. Press Ctrl+T to show them or set `hideThinkingBlock: false` ([#52](https://github.com/thesiclab/trailcam/issues/52)).
 - Workshop replies highlight the standalone “Still waiting on you” heading without changing the action below it or the copied text ([#48](https://github.com/thesiclab/trailcam/issues/48)).
 - Typing `/` lists Trailcam's own commands first, alphabetically, each with 🫈; `/import` now shows 🫈 too ([#179](https://github.com/thesiclab/trailcam/issues/179)).
+- Item 17 approvals now use the local Unix socket configured by `approvalSocket` in `site.json`. `approvalOrigin` is optional and used only for HTTPS links. `/sas on` shows the approval card and waits for a YubiKey or phone approval ([#257](https://github.com/thesiclab/trailcam/issues/257)).
 
 ### Fixed
 

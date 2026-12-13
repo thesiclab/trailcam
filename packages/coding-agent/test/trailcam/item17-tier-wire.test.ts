@@ -1,209 +1,153 @@
 import { expect, test } from "bun:test";
-import * as fs from "node:fs/promises";
-import * as os from "node:os";
 import * as path from "node:path";
+import { type Operation, operatorApi } from "../../../../extensions/item17/api";
+import { monitor } from "../../../../extensions/item17/indicator";
+import { showTiers } from "../../../../extensions/item17/tiers";
+import { approvalService } from "./item17-service";
 
-const api = path.resolve(import.meta.dir, "../../../../extensions/item17/api.ts");
-const host = "approval.fixture.invalid";
+const rid = "q20261210150200-01234569";
+const origin = "https://approval.fixture.invalid";
+const ok = { v: 1, ok: true };
 
-test.skipIf(process.platform !== "linux")(
-	"tier wire uses a verified origin, exact methods and body, and refuses redirects and incomplete responses",
-	async () => {
-		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "item17-wire-"));
-		try {
-			const key = path.join(dir, "server.key");
-			const cert = path.join(dir, "server.pem");
-			const openssl = Bun.spawnSync([
-				"openssl",
-				"req",
-				"-config",
-				"/dev/null",
-				"-x509",
-				"-newkey",
-				"ec",
-				"-pkeyopt",
-				"ec_paramgen_curve:P-256",
-				"-nodes",
-				"-subj",
-				`/CN=${host}`,
-				"-addext",
-				`subjectAltName=DNS:${host}`,
-				"-days",
-				"1",
-				"-keyout",
-				key,
-				"-out",
-				cert,
-			]);
-			if (openssl.exitCode !== 0) throw new Error(openssl.stderr.toString());
-			const traffic: {
-				path: string;
-				method: string;
-				host: string | null;
-				origin: string | null;
-				body: string;
-			}[] = [];
-			const stalled = Promise.withResolvers<void>();
-			const switched = Promise.withResolvers<void>();
-			using server = Bun.serve({
-				hostname: "127.0.0.1",
-				port: 0,
-				tls: { key: Bun.file(key), cert: Bun.file(cert) },
-				async fetch(req): Promise<Response> {
-					const route = new URL(req.url).pathname;
-					const index = traffic.push({
-						path: route,
-						method: req.method,
-						host: req.headers.get("host"),
-						origin: req.headers.get("origin"),
-						body: await req.text(),
-					});
-					switch (index) {
-						case 1:
-							return Response.json({ v: 1, rows: [], tier_edit: 1 });
-						case 2:
-							return Response.json({ v: 1, ok: true, line: "fixture" });
-						case 3:
-							return Response.redirect(`${origin}/unexpected`, 307);
-						case 4:
-							return new Response("x".repeat(512 * 1024 + 1));
-						case 5:
-							return new Response(
-								new ReadableStream({
-									start(controller) {
-										controller.enqueue(new Uint8Array(512 * 1024));
-										controller.enqueue(new Uint8Array([0]));
-										controller.close();
-									},
-								}),
-							);
-						case 6:
-							return new Response(new Uint8Array([0x22, 0xff, 0x22]));
-						case 7:
-							return new Response('{"v":1}{"v":1}');
-						case 8:
-							return new Response(
-								new ReadableStream({
-									start(controller) {
-										controller.enqueue(new TextEncoder().encode('{"v":'));
-									},
-									async pull(controller) {
-										await stalled.promise;
-										controller.close();
-									},
-								}),
-							);
-						case 9:
-						case 10:
-						case 12:
-							return Response.json({
-								v: 1,
-								tier_edit: 1,
-								rows: [{ id: "publish", action: "Publish release", tier: "window", fixed: false }],
-							});
-						case 11:
-							probe.send("switch");
-							await switched.promise;
-							return Response.json({ v: 1, ok: true, request: "q20261210150200-01234569", link: "ignored" });
-						default:
-							return new Response(null, { status: 500 });
-					}
-				},
-			});
-			const origin = `https://${host}:${server.port}`;
-			const probe = Bun.spawn(
-				[
-					process.execPath,
-					"-e",
-					`
-			import assert from "node:assert/strict";
-			import { operatorApi } from ${JSON.stringify(api)};
-			import { showTiers } from ${JSON.stringify(path.join(path.dirname(api), "tiers.ts"))};
-			const origin = ${JSON.stringify(origin)};
-			const send = (op, signal = new AbortController().signal) => operatorApi(origin, op, signal, "127.0.0.1");
-			await assert.rejects(operatorApi(origin.replace(${JSON.stringify(host)}, "wrong.fixture.invalid"),
-				"tiers", new AbortController().signal, "127.0.0.1"));
-			await assert.rejects(send("finish"), /Unsupported approval operation/);
-			assert.deepEqual(await send("tiers"), { v: 1, rows: [], tier_edit: 1 });
-			const change = { v: 2, row: "publish", from: "free", to: "touch" };
-			assert.deepEqual(await send(change), { v: 1, ok: true, line: "fixture" });
-			await assert.rejects(send(change), /unavailable/);
-			await assert.rejects(send("tiers"), /Oversize/);
-			await assert.rejects(send("tiers"), /Oversize/);
-			await assert.rejects(send("tiers"));
-			await assert.rejects(send("tiers"), SyntaxError);
-			await assert.rejects(send("tiers"), { name: "TimeoutError" });
-			await assert.rejects(send("tiers", AbortSignal.abort()));
-			const dialog = new AbortController();
-			process.once("message", () => { dialog.abort(); process.send("closed"); });
-			const choices = ["window — publish", "Request loosening", "free", "Submit loosening request"];
-			const notices = [];
-			const history = {};
-			await showTiers(async () => choices.shift(), (message) => notices.push(message),
-				origin, dialog.signal, history, "127.0.0.1");
-			assert.equal(notices.length, 1);
-			assert.ok(notices[0].includes(origin + "/r/q20261210150200-01234569"));
-			notices.length = 0; // switching sessions rebuilds the transcript after its notifications were emitted
-			const nextSession = [];
-			await showTiers(async (heading) => { nextSession.push(heading); }, (message) => notices.push(message),
-				origin, new AbortController().signal, history, "127.0.0.1");
-			assert.ok(nextSession[0].includes("Last tier submission: publish: requested window → free; pending approval."));
-			assert.ok(nextSession[0].includes(origin + "/r/q20261210150200-01234569"));
-			process.disconnect();
-		`,
-				],
-				{
-					ipc(message) {
-						if (message === "closed") switched.resolve();
-					},
-					env: { ...process.env, NODE_EXTRA_CA_CERTS: cert },
-					stdout: "pipe",
-					stderr: "pipe",
-					timeout: 10000,
-				},
-			);
-			try {
-				const [, stderr, code] = await Promise.all([
-					new Response(probe.stdout).text(),
-					new Response(probe.stderr).text(),
-					probe.exited,
-				]);
-				if (code !== 0) throw new Error(stderr || `TLS probe exited with status ${code}`);
-			} finally {
-				stalled.resolve();
-				switched.resolve();
+const unixTest = test.skipIf(process.platform === "win32");
+
+unixTest("every operator operation sends one exact JSON line to a Unix socket without an origin", async () => {
+	const refused = { v: 1, ok: false, reason: "sas_on" };
+	await using service = await approvalService(({ op }) => (op === "sas/begin" ? refused : ok));
+	const cases: [Operation, string, Record<string, unknown>][] = [
+		["reviews", "reviews", {}],
+		["window/begin", "window/begin", {}],
+		["tiers", "tiers", {}],
+		[
+			{ v: 2, row: "publish", from: "free", to: "touch" },
+			"tier/begin",
+			{ v: 2, row: "publish", from: "free", to: "touch" },
+		],
+		[{ status: rid }, "status", { request: rid }],
+		["sas/begin", "sas/begin", {}],
+		["sas/off", "sas/off", {}],
+		["sas/status", "sas/status", {}],
+	];
+	const signal = new AbortController().signal;
+	for (const [operation, op] of cases)
+		expect(await operatorApi(service.socketPath, operation, signal)).toEqual(op === "sas/begin" ? refused : ok);
+	for (const invalid of [origin, "approve.sock", `${service.socketPath}\0`])
+		await expect(operatorApi(invalid, "reviews", signal)).rejects.toThrow("Invalid socket path");
+	await expect(operatorApi(service.socketPath, { status: "../review" }, signal)).rejects.toThrow(
+		"Unsupported approval operation",
+	);
+	await expect(
+		operatorApi(service.socketPath, { v: 2, row: "É".repeat(32768), from: "free", to: "touch" }, signal),
+	).rejects.toThrow("Oversize approval request");
+	expect(service.lines).toEqual(cases.map(([, op, body]) => `${JSON.stringify({ v: 1, op, body })}\n`));
+});
+
+unixTest("reads the first complete line across chunks, enforces the byte cap, and honors abort", async () => {
+	const answer = { ...ok, text: "É" };
+	const bytes = Buffer.from(`${JSON.stringify(answer)}\nnot a reply`);
+	const split = bytes.indexOf(0xc3) + 1;
+	const abort = new AbortController();
+	let reply = 0;
+	await using service = await approvalService((_, socket) => {
+		switch (reply++) {
+			case 0:
+				socket.write(bytes.subarray(0, split), () => socket.end(bytes.subarray(split)));
+				return;
+			case 1: {
+				const json = JSON.stringify(ok);
+				return `${json}${" ".repeat(512 * 1024 - json.length)}\ntrailing bytes`;
 			}
-			const get = {
-				path: "/api/tiers",
-				method: "GET",
-				host: new URL(origin).host,
-				origin: null,
-				body: "",
-			};
-			const post = {
-				path: "/api/tier/begin",
-				method: "POST",
-				host: new URL(origin).host,
-				origin,
-				body: '{"v":2,"row":"publish","from":"free","to":"touch"}',
-			};
-			expect(traffic).toEqual([
-				get,
-				post,
-				post,
-				get,
-				get,
-				get,
-				get,
-				get,
-				get,
-				get,
-				{ ...post, body: '{"v":2,"row":"publish","from":"window","to":"free"}' },
-				get,
-			]);
-		} finally {
-			await fs.rm(dir, { recursive: true, force: true });
+			case 2:
+				return Buffer.from([0x22, 0xff, 0x22, 0x0a]);
+			case 3:
+				return JSON.stringify(ok);
+			default:
+				abort.abort();
 		}
-	},
-	15000,
-);
+	});
+	const read = () => operatorApi(service.socketPath, "reviews", new AbortController().signal);
+	expect(await read()).toEqual(answer);
+	expect(await read()).toEqual(ok);
+	await expect(read()).rejects.toThrow();
+	await expect(read()).rejects.toThrow("without a complete reply");
+	await expect(operatorApi(service.socketPath, "reviews", abort.signal)).rejects.toMatchObject({ name: "AbortError" });
+	await expect(operatorApi(service.socketPath, "reviews", abort.signal)).rejects.toMatchObject({ name: "AbortError" });
+	expect(service.requests).toHaveLength(5);
+});
+
+for (const [name, reply] of [
+	["refused", { v: 1, ok: false, reason: "not_eligible" }],
+	["garbage", "not JSON\n"],
+	["oversized", `${JSON.stringify(ok)}${" ".repeat(512 * 1024)}\n`],
+	["silent", undefined],
+	["missing", undefined],
+] as const) {
+	unixTest(
+		`a ${name} approval peer gives no window decision`,
+		async () => {
+			await using service = await approvalService(() => reply);
+			const socket = name === "missing" ? path.join(service.dir, "missing.sock") : service.socketPath;
+			const footer = Promise.withResolvers<string | undefined>();
+			const notices: string[] = [];
+			const monitorStarted = performance.now();
+			const operator = monitor(socket, {
+				setStatus: (_key, value) => footer.resolve(value),
+				notify: text => notices.push(text),
+			});
+			try {
+				await operator.requestWindow();
+				expect(await footer.promise).toBe("Item 17: approval state unavailable");
+				expect(notices).toEqual(["Item 17: window request not confirmed."]);
+				expect(operator.queue.current).toBeUndefined();
+				if (name === "silent") expect(performance.now() - monitorStarted).toBeGreaterThanOrEqual(4900);
+				expect(service.requests.map(r => r.op).sort()).toEqual(
+					name === "missing" ? [] : ["reviews", "window/begin"],
+				);
+			} finally {
+				operator.stop();
+			}
+		},
+		8000,
+	);
+}
+
+unixTest("a tier submission receipt survives a session switch; only the configured origin supplies links", async () => {
+	const dialog = new AbortController();
+	await using service = await approvalService(({ op }) => {
+		if (op === "tiers")
+			return {
+				...ok,
+				tier_edit: 1,
+				rows: [{ id: "publish", action: "Publish release", tier: "window", fixed: false }],
+			};
+		dialog.abort();
+		return { ...ok, request: rid, link: "http://wrong.fixture.invalid/" };
+	});
+	const choices = ["window — publish", "Request loosening", "free", "Submit loosening request"];
+	const notices: string[] = [];
+	const history = { last: "" };
+	const notify = (message: string) => void notices.push(message);
+	await showTiers(async () => choices.shift(), notify, service.socketPath, dialog.signal, history, origin);
+	expect(notices).toHaveLength(1);
+	expect(notices[0]).toContain(`${origin}/r/${rid}`);
+	expect(notices[0]).not.toContain("wrong.fixture.invalid");
+	const headings: string[] = [];
+	const visit = async (heading: string) => {
+		headings.push(heading);
+		return undefined;
+	};
+	await showTiers(visit, notify, service.socketPath, new AbortController().signal, history, origin);
+	expect(headings[0]).toContain(
+		`Last tier submission: publish: requested window → free; pending approval. ${origin}/r/${rid}`,
+	);
+	const noOrigin = ["window — publish", "Request loosening", "free", "Submit loosening request"];
+	await showTiers(
+		async heading => noOrigin.shift() ?? visit(heading),
+		notify,
+		service.socketPath,
+		new AbortController().signal,
+		{},
+	);
+	expect(headings[1]).toContain(`Request ${rid}`);
+	expect(headings[1]).not.toMatch(/https?:\/\//);
+});

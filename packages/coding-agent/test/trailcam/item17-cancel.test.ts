@@ -49,12 +49,12 @@ function harness(pick: (choices: Choice[]) => string | undefined, reply: (line: 
 		lines,
 		shown,
 		options,
-		run: (queue: Queue | undefined, choice: Pick, withDoor = true) =>
+		run: (queue: Queue | undefined, choice: Pick, withDoor = true, withOrigin = true) =>
 			cancelRequests(
 				select as never,
 				notify,
 				withDoor ? door : undefined,
-				origin,
+				withOrigin ? origin : undefined,
 				queue,
 				choice,
 				AbortSignal.timeout(2000),
@@ -143,6 +143,13 @@ test("refusals, malformed receipts and an unreachable door are reported without 
 		expect([h.shown, h.lines]).toEqual([[], []]);
 		expect(h.notes.at(-1)?.[0]).toContain(note);
 	}
+	const withoutLink = harness(
+		() => undefined,
+		() => ({}),
+	);
+	await withoutLink.run(snapshot(first), {}, false, false);
+	expect(withoutLink.notes.at(-1)?.[0]).toBe("Item 17: cancel from an enrolled device on the approval page.");
+	expect([withoutLink.shown, withoutLink.lines]).toEqual([[], []]);
 });
 
 test("the door client sends one cancel line, reads one bounded line, and refuses a door the terminal's user controls", async () => {

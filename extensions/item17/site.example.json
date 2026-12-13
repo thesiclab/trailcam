@@ -1,9 +1,10 @@
 {
 	"windowShortcut": "ctrl+alt+w",
 	"cancelShortcut": "ctrl+alt+x",
+	"approvalSocket": "/run/trailcam-approve/approve.sock",
 	"approvalOrigin": "https://approval.example.org",
-	"agentDoor": "/run/mabus-upgrade/agent.sock",
-	"signers": "/srv/pub/mabus-approve/signers.json",
+	"agentDoor": "/run/trailcam-upgrade/agent.sock",
+	"signers": "/srv/pub/trailcam-approve/signers.json",
 	"sasStatus": "/run/trailcam-credential-status/status.sock",
 	"access": {
 		"file": "/home/agent/.trailcam/agent/access.md",
@@ -14,5 +15,5 @@
 		"doorTool": "/usr/local/lib/trailcam-fw/tools/item17-door",
 		"keep": "/etc/item17/vault-door/keep.json"
 	},
-	"guard": ["/usr/bin/python3", "-ISB", "/usr/local/lib/mabus-fw/hooks/session_gate.py"]
+	"guard": ["/usr/bin/python3", "-ISB", "/usr/local/lib/trailcam-fw/hooks/session_gate.py"]
 }
