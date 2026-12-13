@@ -54,7 +54,39 @@ For a persisted session, `<session-file>.essence-hooks` holds the private Claude
 
 Open **Changes → Learned changes** to see each proposal’s source range, model, reason and exact edits. Approve or reject from the diff; Escape leaves it pending. **Undo history** previews the reverse edit. Undo refuses to overwrite later edits and never resends the original range. To retry a failed or unconfirmed synthesis, use **Retry failed learning…**, choose the range and confirm the destination.
 
-**Checks** start on with the companion's rules. Each rule shows its reason and any examples; turn individual rules or the master switch off in this menu. A trusted imported Stop hook that names Essence is replaced by the native owner. A native rule can request one correction at main-session settlement. The original answer may already be on screen. Interrupting stops the correction; the last fired rule and its outcome appear in `/essence`.
+**Checks** start on. Each rule shows its reason and any examples; turn individual rules or the master switch off in this menu. A trusted imported Stop hook that names Essence is replaced by the native owner. A native rule can request one correction at main-session settlement. The original answer may already be on screen. Interrupting stops the correction; the last fired rule and its outcome appear in `/essence`.
+
+### Built-in reply checks
+
+The **Checks** menu marks four local rules as **(built-in)**. They run before your own rules: `sign-off` catches an uninvited goodbye; `lesser-road` catches an unrequested shortcut; `dry-run-line` asks for the script to preview its plan and ask y/N itself; `unsourced-settings` asks for a source link or an unchecked label. Code and quotations are ignored, except by `dry-run-line`, which looks for the command in code blocks too. Use the menu or set `essence.checks.builtinOff` to a list of IDs to turn individual built-ins off (default `[]`). The master switch controls both sets of rules.
+
+Your own rules live in `checks.json` in the store folder and are read by the companion. The file contains a `rules` array. Each rule has an `id`, a `break` pattern, a `reason`, and optionally a `fine_if_person_said` exception pattern and a list of `examples`. The Checks menu controls those rules separately from the built-ins.
+
+```json
+{
+  "rules": [
+    {
+      "id": "unasked-recap",
+      "break": "In summary",
+      "fine_if_person_said": "summari[sz]e",
+      "reason": "Omit the recap unless the person asked for one.",
+      "examples": ["In summary, the report is ready."]
+    }
+  ]
+}
+```
+
+### Portrait integrity
+
+At session start, Essence compares `portrait.md` with the SHA-256 in `portrait.md.sha256`, if present. A mismatch warns you and tells the model not to rely on the portrait as its identity until you confirm it. The companion maintains the checksum on its own edits.
+
+### Time stamp
+
+Essence gives the model a hidden time stamp on typed messages, with the time since your last message and since your first message in the session. Set `essence.timeStamp: false` to turn it off. Set `essence.timeZone` to an IANA time zone name, such as `Europe/London`; empty (the default) uses the machine's local zone. The note also gives the UTC time.
+
+### Reread list
+
+Set `essence.reread` in your own settings (not project settings) to a list of text files (default `[]`). It accepts absolute paths, `~/` paths, and paths relative to the session's working directory. Essence sends them as hidden context when a session starts or resumes, after each compaction, and the first time context reaches 50% after startup or compaction. Each file contributes at most 10,000 characters, with instructions to read the rest if cut. A missing or unreadable file is noted instead.
 
 ## Licenses
 

@@ -2,6 +2,7 @@ import { withPrivateDialog } from "../../modes/controllers/private-dialog";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { getActiveProfile } from "@oh-my-pi/pi-utils/dirs";
+import { findScopedSettings } from "../../config/settings";
 import type { ExtensionContext, ExtensionFactory, ExtensionUIContext } from "../../extensibility/extensions/types";
 import { writeFileAtomically } from "../../utils/atomic-file";
 import { launchHome } from "../trust-store";
@@ -14,6 +15,7 @@ import { recoverOwnedChange, reviewChanges } from "./review";
 import { learningSession } from "./learning-journal";
 import { type Consent, EssenceProfile, storeIdentity } from "./consent";
 import { identityInterview } from "./interview";
+import { EssenceBuiltins } from "./builtins";
 
 type SetupUI = Pick<ExtensionUIContext, "select" | "input" | "confirm">;
 
@@ -208,6 +210,8 @@ export function nativeEssenceExtension(
 			if (dialog) await dialog;
 			if (awaitingModel && ctx.model) return open(ctx, true);
 		});
+		const settings = () => findScopedSettings() ?? pi.pi.settings;
+		const builtins = interactive && persistent ? new EssenceBuiltins(pi, settings, home, now) : undefined;
 		if (interactive && persistent) memory.register(pi);
 		/** Bind this profile's private store with chat context, learning and checks on. */
 		async function setUp(
@@ -321,11 +325,12 @@ export function nativeEssenceExtension(
 			reminding = undefined;
 			runtime?.stop();
 			checks?.activate();
+			builtins?.reset();
 			ctx.ui.notify("Essence is off. Your files are kept; /essence turns it back on.", "info");
 		}
 		async function run(ctx: ExtensionContext, startup: boolean, command: string) {
 			const activation = lifecycle;
-			if (!interactive || !ctx.hasUI || ctx.mode !== "tui") return;
+			if (!interactive || ctx.agent.kind !== "main" || !ctx.hasUI || ctx.mode !== "tui") return;
 			ctx = hostEssenceContext(ctx);
 			if (!persistent || !ctx.sessionManager.getSessionFile()) {
 				if (!startup) ctx.ui.notify("Essence: no session persistence. No store is read or bound.", "info");
@@ -336,7 +341,7 @@ export function nativeEssenceExtension(
 				const profile = new EssenceProfile(home, getActiveProfile(), cwd);
 				const saved = startup ? profile.read() : profile.readForManagement();
 				const learning = (runtime ??= new LearningRuntime(profile, client, owners));
-				const rules = (checks ??= new NativeChecks(profile, client, owners));
+				const rules = (checks ??= new NativeChecks(profile, client, owners, settings()));
 				if (startup && saved?.mode === "off") return;
 				const chat = ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "no model selected";
 				if (
@@ -387,6 +392,7 @@ export function nativeEssenceExtension(
 						announce(ctx, profile, bound, interviewable);
 						if (interviewable && bound.mode !== "off")
 							reminding = { file: interviewFile(profile), bound, since: now() };
+						await builtins?.start(ctx, profile, bound);
 					}
 					return;
 				}
@@ -422,6 +428,9 @@ export function nativeEssenceExtension(
 				rules.activate(writable ? bound : undefined, engine);
 				if (startup) {
 					await learning.start(ctx, saved, engine);
+					if (activation !== lifecycle) return;
+					await builtins?.start(ctx, profile, bound);
+					if (activation !== lifecycle) return;
 					const interviewable = writable && engine.capabilities.browse === 1;
 					if (interviewable) reminding = { file: interviewFile(profile), bound, since: now() };
 					// Essence is on from an earlier session that ended before the notice was answered.
@@ -498,6 +507,7 @@ export function nativeEssenceExtension(
 				await chooseEssence(ctx.ui, client, engine, profile, saved, chat);
 				const changed = profile.read();
 				if (activation === lifecycle) rules.activate(changed, engine);
+				if (activation === lifecycle) builtins?.bind(ctx, profile, changed);
 				if (changed?.mode !== "fresh" || !changed.learning) learning.stop();
 				if (changed && changed.mode !== "off" && JSON.stringify(changed) !== JSON.stringify(saved))
 					ctx.ui.notify("Essence connected. Open /essence browse to read memory locally.", "info");
@@ -540,8 +550,16 @@ export function nativeEssenceExtension(
 		onNewCheckInput(pi, () => checks);
 		pi.on("session_stop", async (event, ctx) => {
 			runtime?.schedule();
-			if (!interactive || !persistent || !ctx.hasUI || ctx.mode !== "tui" || !ctx.sessionManager.getSessionFile())
+			if (
+				!interactive ||
+				!persistent ||
+				ctx.agent.kind !== "main" ||
+				!ctx.hasUI ||
+				ctx.mode !== "tui" ||
+				!ctx.sessionManager.getSessionFile()
+			) {
 				return;
+			}
 			try {
 				return await checks?.settle(event, ctx.ui);
 			} catch (error) {
@@ -553,6 +571,7 @@ export function nativeEssenceExtension(
 		});
 		pi.on("session_shutdown", async (_event, ctx) => {
 			lifecycle++;
+			builtins?.reset();
 			reminding = undefined;
 			runtime?.capture(ctx, "SessionEnd");
 			runtime?.stop(true);
@@ -567,6 +586,7 @@ export function nativeEssenceExtension(
 		});
 		pi.on("session_switch", async (_event, ctx) => {
 			lifecycle++;
+			builtins?.reset();
 			dialog = undefined;
 			reminding = undefined;
 			runtime?.stop();
