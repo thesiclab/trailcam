@@ -100,6 +100,17 @@ async function openNoFollow(target: string): Promise<fs.FileHandle> {
 	}
 }
 
+export async function verifyInboxDirectory(target: string): Promise<void> {
+	if (process.platform !== "linux") throw new Error("Inbox folders work on Linux only");
+	const dir = await openNoFollow(target);
+	try {
+		if (!(await dir.stat()).isDirectory()) throw new Error(`Not a folder: ${target}`);
+		await fs.access(fdPath(dir), constants.R_OK | constants.X_OK);
+	} finally {
+		await dir.close();
+	}
+}
+
 /** The configured folder holding `target`, after rejecting anything but a plain absolute path. */
 function folderOf(folders: readonly InboxFolder[], target: string): InboxFolder {
 	const parts = target.split("/");

@@ -30,6 +30,7 @@ export class EssenceError extends Error {
 	constructor(
 		readonly code: keyof typeof reasons,
 		message: string = reasons[code],
+		readonly rejectedPath?: string,
 	) {
 		super(message);
 	}
@@ -42,6 +43,7 @@ function unsafeCompanion(at: string, packageRoot: string): EssenceError {
 	return new EssenceError(
 		"unsafe_companion",
 		`Unsafe companion installation: ${quote(at)} must be owned by you or root and not writable by other users. Fix: chmod ${inside ? `-R go-w ${quote(packageRoot)}` : `go-w ${quote(at)}`}`,
+		at,
 	);
 }
 export type Scope = "personal" | "work";

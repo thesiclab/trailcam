@@ -36,6 +36,8 @@ trailcam update --nightly            # the nightly build
 
 Only one Trailcam should be installed. When more than one `trailcam` is on `PATH`, Trailcam says which one your shell runs, where the others are and the command that removes each (`bun remove -g @thesiclab/trailcam` or `npm rm -g --prefix <prefix> @thesiclab/trailcam`): at each terminal launch and in `trailcam update`. `trailcam update` refuses to update a copy that is not the first on `PATH`, because the shell would keep running the other one.
 
+Run [`trailcam doctor` or `/doctor`](doctor.md) to check your setup without making changes.
+
 ## Uninstall
 
 ```sh

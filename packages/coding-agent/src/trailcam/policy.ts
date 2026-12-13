@@ -79,8 +79,14 @@ function stripSetting(data: Record<string, unknown>, id: string, commandOnly: bo
 	return result;
 }
 
+export const trustedDiscoveryIds = ["extension-modules", "hooks", "tools", "mcps"] as const;
+
+export function requiresSourceApproval(id: string, file: string): boolean {
+	return id !== "tools" || /\.(?:ts|js|mjs|cjs)$/i.test(file);
+}
+
 function discoveryAdmission(id: string, ctx: LoadContext): DiscoveryAdmission | undefined {
-	if (!["extension-modules", "hooks", "tools", "mcps", "settings"].includes(id)) return undefined;
+	if (id !== "settings" && !trustedDiscoveryIds.some(capability => capability === id)) return undefined;
 	const checked = new Map<string, boolean>();
 	const admitted = (source: { level: string; path: string }): boolean => {
 		const key = `${source.level}:${source.path}`;
@@ -101,7 +107,7 @@ function discoveryAdmission(id: string, ctx: LoadContext): DiscoveryAdmission | 
 			return filtered === original || admitted(source) ? item : { ...item, data: filtered };
 		}
 		// Catalog-only custom tools are not executable modules.
-		if (id === "tools" && !/\.(?:ts|js|mjs|cjs)$/i.test(source.path)) return item;
+		if (!requiresSourceApproval(id, source.path)) return item;
 		return admitted(source) ? item : undefined;
 	};
 }
