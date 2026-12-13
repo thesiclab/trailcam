@@ -10,7 +10,7 @@ Visit [trailcam.sh](https://trailcam.sh) for the installer and package-manager o
 curl -fsSL https://trailcam.sh/install | bash
 ```
 
-Trailcam needs Bun on `PATH`, even when installed with npm. The installer shows its plan and asks before installing anything.
+Trailcam needs Bun on `PATH`, even when installed with npm. The installer shows its plan and asks before installing anything. To remove Trailcam, run `trailcam uninstall`: it shows its plan, asks, moves Trailcam's folders aside instead of deleting them and removes the package ([Uninstall](docs/trailcam/home.md#uninstall)).
 
 ## Run from a checkout
 

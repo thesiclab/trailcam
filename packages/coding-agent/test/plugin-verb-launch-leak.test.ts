@@ -9,10 +9,8 @@ test.each([
 	[["marketplace", "add", "xyz"], "marketplace"],
 	[["discover"], "discover"],
 	[["upgrade"], "upgrade"],
-	[["uninstall"], "uninstall"],
 	[["enable"], "enable"],
 	[["disable"], "disable"],
-	[["uninstall", "code-review@claude-plugins-official"], "uninstall"],
 	[["enable", "--scope", "project", "code-review@claude-plugins-official"], "enable"],
 ] as const)("redirects %j to its documented plugin command", (args, action) => {
 	const result = resolveCliArgv([...args]);
@@ -33,4 +31,8 @@ test.each(
 
 test.each([["plugins"], ["plugins", "list"]].map(args => [args] as const))("dispatches the plugins alias: %j", args => {
 	expect(resolveCliArgv(args)).toEqual({ argv: args });
+});
+
+test("uninstall is Trailcam's own command, not a plugin redirect", () => {
+	expect(resolveCliArgv(["uninstall"])).toEqual({ argv: ["uninstall"] });
 });

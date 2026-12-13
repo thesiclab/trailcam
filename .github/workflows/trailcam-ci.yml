@@ -63,8 +63,8 @@ jobs:
         run: bun --cwd=packages/coding-agent run gen:bundle --trailcam
       - name: Smoke-test CLI entrypoints
         run: bun run ci:test:smoke
-      - name: Test updater
-        run: bun test packages/coding-agent/test/update-cli.test.ts
+      - name: Test updater and uninstall
+        run: bun test packages/coding-agent/test/update-cli.test.ts packages/coding-agent/test/trailcam/uninstall.test.ts
       - name: Save Rust build cache
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.rust-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

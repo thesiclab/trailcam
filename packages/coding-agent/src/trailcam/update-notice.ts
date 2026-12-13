@@ -28,12 +28,23 @@ export function trailcamUpdateMessage(version: string): string | undefined {
 	if (Bun.semver.order(version, TRAILCAM_VERSION) > 0) return `Trailcam ${version} is out: run trailcam update`;
 }
 
-function realpath(p: string): string {
+export function realpath(p: string): string {
 	try {
 		return fsSync.realpathSync(p);
 	} catch {
 		return path.resolve(p);
 	}
+}
+
+/** Bun's global install directory, which holds the global `package.json` and `node_modules`. */
+export function bunGlobalDir(env: NodeJS.ProcessEnv = process.env, home = os.homedir()): string {
+	return env.BUN_INSTALL_GLOBAL_DIR || path.join(env.BUN_INSTALL || path.join(home, ".bun"), "install", "global");
+}
+
+/** Whether the running entry file lives in Bun's global `node_modules`. */
+export function isBunGlobalEntry(entry: string, bunGlobal: string): boolean {
+	const relative = path.relative(realpath(path.join(bunGlobal, "node_modules")), realpath(entry));
+	return relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative);
 }
 
 interface InstallOptions {
@@ -61,10 +72,7 @@ export function trailcamInstallArgs({
 }: InstallOptions): string[] {
 	const latest = `${TRAILCAM_PACKAGE}@latest`;
 	const registry = `--registry=${TRAILCAM_REGISTRY}`;
-	const bunGlobal =
-		env.BUN_INSTALL_GLOBAL_DIR || path.join(env.BUN_INSTALL || path.join(home, ".bun"), "install", "global");
-	const relative = path.relative(realpath(path.join(bunGlobal, "node_modules")), realpath(entry));
-	if (relative && !relative.startsWith("..") && !path.isAbsolute(relative)) {
+	if (isBunGlobalEntry(entry, bunGlobalDir(env, home))) {
 		// `--registry` overrides bunfig and .npmrc; `--no-cache` skips a stale `latest` manifest.
 		return [bun, "add", "--global", "--no-cache", registry, latest, ...(force ? ["--force"] : [])];
 	}
