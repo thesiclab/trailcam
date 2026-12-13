@@ -9,7 +9,7 @@ ollama=none
 packages=nodejs,npm,unzip
 
 step install-both | run | set -e; curl -fsSL https://bun.sh/install | bash; bun add -g "$HOME/trailcam-build.tgz"; npm install -g "$TRAILCAM_SPEC"; which -a trailcam | expect_exit=0 expect_out=(?s)\.npm-global/bin/trailcam.*\.bun/bin/trailcam
-step refuse-second | run | ~/.bun/bin/trailcam update | expect_exit=1 expect_out=(?s)Not updating: this Trailcam .* is not the one your shell runs\..*trailcam runs .*\.npm-global/bin/trailcam \(npm\).*bun remove -g @thesiclab/trailcam
+step refuse-second | run | ~/.bun/bin/trailcam update | expect_exit=1 expect_out=(?s)Not updating: this Trailcam, .*\.bun/bin/trailcam \(Bun\), is not the one your shell runs\..*trailcam runs .*\.npm-global/bin/trailcam \(npm\).*bun remove -g @thesiclab/trailcam
 step update-first | run | trailcam update --version 1.3.3 | expect_exit=0 expect_out=(?s)Trailcam is installed 2 times\..*\.bun/bin/trailcam \(Bun\): bun remove -g @thesiclab/trailcam.*Updating the npm copy.*trailcam --version:\s+trailcam 1\.3\.3
 step installer-removes-npm | run | set -e; curl -fsSL https://raw.githubusercontent.com/thesiclab/trailcam.sh/main/public/install | bash -s -- --yes | expect_exit=0 expect_out=(?s)Removed the other copy
 step one-copy | run | set -e; which -a trailcam; test "$(which -a trailcam | wc -l)" = 1; test ! -e ~/.npm-global/lib/node_modules/@thesiclab/trailcam | expect_exit=0
