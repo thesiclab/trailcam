@@ -59,6 +59,8 @@ Thinking summaries stay hidden both while a reply streams and after it finishes.
 
 Routine tool prompts default to `yolo`. This does not pass `--auto-approve`, grant trust to project files, change explicit tool policies or answer external approval gates. Set `tools.approvalMode` or pass `--approval-mode always-ask` to keep routine prompts on.
 
+See [extension trust](extension-trust.md#when-something-is-not-loaded) for what to do when Trailcam skips a source.
+
 For substantial work the assistant prefers the native background `task` agent (`task.eager: preferred`), leaving chat available: it starts the background agent and returns the conversation to you. Background agents run on your main model unless you choose a task model in `/agents` (`modelRoles.task`). Set `task.eager: default` to stop preferring delegation.
 
 ## Replies
