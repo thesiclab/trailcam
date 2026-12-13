@@ -32,7 +32,8 @@ Set optional `access` in `site.json` and the extension keeps `access.md` for the
 `access.file` (required) is where `access.md` goes, in the agent's Trailcam folder. Every other path is optional and absolute; a missing source is left out and named in the file:
 
 - `tiers`: the tier list (`tiers.json`). `window` and `lockup`: the approval window and the last lock up, as the gate reads them.
-- `doors`: a folder of door files, `<name>.json` with `service`, `call` (the exact command or MCP tool), `rows` (tier row IDs) and optional `limits` (what does not work, one line each). `<name>.probe.json` is the read-only probe recorded at door install: `account`, `access` (read, write, admin), `reaches` (accounts or zones the key reaches) and `at` (Unix seconds).
+- `doors`: the folder `trailcam door add` installs door files into (the framework's [doors guide](https://github.com/thesiclab/item17/blob/main/docs/doors.md)): `<door>.json` gives the service, its tier rows and optional `limits` (what does not work, one line each); `<door>.probe.json` is the read-only probe run at install (`path`, `status`, `at`, and on a 2xx answer `access` and `account`). The map tells the agent to call a door with `<doorTool> <door> GET <test path>`, or with the door file's own `client` command when it names one. A door file whose `users` leave out `session` is listed as callable only by those job classes.
+- `doorTool`: the door client, default `/usr/local/lib/trailcam-fw/tools/item17-door`.
 - `keep`: the vault keep list (`items` with `item`, `fields`, `deliver`, `row`, `needed_by`).
 - `keys`: a file with `{"count": N}`, the keys exposed in this session.
 

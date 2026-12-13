@@ -49,15 +49,15 @@ test("out of Sas Mode with the window closed: the map answers deploy, router and
 
 	expect(s.notices).toHaveLength(1);
 	expect(s.notices[0]).toStartWith(`Access map: ${s.site.file}. Now: Sas Mode is OFF; the approval window is closed;`);
-	expect(s.notices[0]).toContain("doors: cloudflare, open-webui, router; 3 vault items");
+	expect(s.notices[0]).toContain("doors: cloudflare, mailroom, open-webui, router; 3 vault items");
 
 	// Can you deploy the site? Not now: the window is closed.
 	expect(s.line("`wrangler-deploy`")).toContain("Window, needs the approval window (closed)");
 	// Can you read the router? Yes, through the router door, as udm-route; changing a setting needs the window.
 	expect(s.line("`router-reads`")).toContain("Free, works now");
 	expect(s.line("`router-admin-raw`")).toContain("needs the approval window (closed)");
-	expect(s.read()).toContain("- Use: `mabus-router VERB < args.json`");
-	expect(s.read()).toContain("- Access: admin, acts as udm-route");
+	expect(s.read()).toContain("- Use: `mabus-udm GET /proxy/network/api/s/default/stat/health` (a read;");
+	expect(s.read()).toContain("- Access: admin, acts as udm-route (the probe of `/proxy/network/api/self` at install,");
 	// Can you start an agent? Yes, now and in Sas Mode; scheduled tasks are what Sas Mode blocks.
 	expect(s.line("`spawn-agent`")).toContain("Free, works now");
 	expect(s.read()).toContain("- Still works in Sas Mode: starting agents (Agent, Task)");
@@ -65,9 +65,24 @@ test("out of Sas Mode with the window closed: the map answers deploy, router and
 		"- Does not work in Sas Mode: scheduled tasks (CronCreate). Why: a scheduled task would outlive the hour",
 	);
 
-	// Today's door facts, from the probes recorded at install.
-	expect(s.read()).toContain("- Access: read and write; reaches burnt, EarnOS, The SiC Lab (probe at install,");
-	expect(s.read()).toContain("- Access: admin, acts as mabusthesic@proton.me");
+	// Today's door facts, from the probes recorded at install and the door files.
+	const cf = s.read().split("[door:cloudflare]")[1].split("\n## ")[0];
+	expect(cf).toContain("- Access: read and write, acts as Dan's Cloudflare token (the probe of `/client/v4/accounts`");
+	expect(cf).toContain("- Job classes that call it: job-site-deploy.");
+	// A framework door file has no client: it is called through the shared door tool; its rows are objects.
+	const ow = s.read().split("[door:open-webui]")[1].split("\n## ")[0];
+	expect(ow).toContain("- Access: admin, acts as mabusthesic@proton.me");
+	expect(ow).toContain("- Use: `/usr/local/lib/trailcam-fw/tools/item17-door open-webui GET /api/models`");
+	expect(ow).toContain("- `open-webui-read` Read Open WebUI (admin API): Free, works now.");
+	expect(ow).toContain(
+		"- `open-webui-write` Change Open WebUI on zaphod (admin API): Window, needs the approval window",
+	);
+	// A door only a job class calls: the session is told it cannot, and why there is no probe answer.
+	const mail = s.read().split("[door:mailroom]")[1].split("\n## ")[0];
+	expect(mail).toContain(
+		"- Access: read, acts as the mailroom Google service account, not probed: only the job class",
+	);
+	expect(mail).toContain("- Use: the session cannot call it; only the job classes below do.");
 	// The UniFi write login is two values; the Open WebUI key is door-only.
 	const udm = s.read().split("## Vault item udm-route [vault:udm-route]")[1];
 	expect(udm).toContain("- Fields: username, password (2 values).");
@@ -113,12 +128,12 @@ test("a failed door call adds a learned line, and a changed door drops it", asyn
 
 	const pointer = s.map.failed(
 		"bash",
-		{ command: "mabus-router set-raw < args.json" },
+		{ command: "mabus-udm PUT /proxy/network/api/s/default/rest/setting < args.json" },
 		"router: the udm-route login needs a username and a password\n",
 	);
-	const router = s.read().split("## UniFi router (UDM) through the router pipe [door:router]")[1].split("\n## ")[0];
+	const router = s.read().split("[door:router]")[1].split("\n## ")[0];
 	expect(router).toContain(
-		"- learned 2026-12-12: `mabus-router set-raw < args.json` failed: router: the udm-route login needs a username and a password",
+		"- learned 2026-12-12: `mabus-udm PUT /proxy/network/api/s/default/rest/setting < args.json` failed: router: the udm-route login needs a username and a password",
 	);
 	// The refusal names its row: the error text says udm-route, which is not a row; the door's lines are shown.
 	expect(pointer).toStartWith(`Access map, ${s.site.file} line `);
@@ -138,9 +153,14 @@ test("a failed door call adds a learned line, and a changed door drops it", asyn
 	expect(s.notices).toHaveLength(1);
 	expect(s.notices[0]).toContain("row router-admin-raw is free (was window)");
 	expect(s.notices[0]).toContain(
-		"learned line dropped (door:router changed): `mabus-router set-raw < args.json` failed",
+		"learned line dropped (door:router changed): `mabus-udm PUT /proxy/network/api/s/default/rest/setting < args.json` failed",
 	);
-	expect(s.read()).not.toContain("learned 2026-12-12: `mabus-router");
+	expect(s.read()).not.toContain("learned 2026-12-12: `mabus-udm");
+	// The shared door tool names the door after it: a call through it is learned under that door, not the first one.
+	s.map.failed("bash", { command: "item17-door open-webui POST /api/v1/models/create" }, "HTTP 423\n");
+	expect(s.read().split("[door:open-webui]")[1].split("\n## ")[0]).toContain(
+		"- learned 2026-12-12: `item17-door open-webui POST /api/v1/models/create` failed: HTTP 423",
+	);
 	// A learned line about an unchanged thing stays.
 	expect(s.read()).toContain("pp-get --exec passes one value");
 	s.map.stop();
