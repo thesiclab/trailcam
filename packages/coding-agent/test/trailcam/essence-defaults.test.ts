@@ -2,13 +2,16 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { ExtensionAPI, ExtensionContext } from "../../src/extensibility/extensions/types";
+import { Settings } from "../../src/config/settings";
+import type { ExtensionAPI, ExtensionContext, SendMessageHandler } from "../../src/extensibility/extensions/types";
 import { getPrivateChatReference } from "../../src/session/private-chat-reference";
+import type { SessionEntry } from "../../src/session/session-entries";
 import { EssenceClient } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
 import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { identityDraft, noName, questions } from "../../src/trailcam/essence/interview";
 import { essenceOnNotice, nativeEssenceExtension, reminderText } from "../../src/trailcam/essence/native";
+import { cfgEssenceReread, cfgEssenceTimeStamp, cfgEssenceTimeZone } from "../../src/trailcam/essence/settings";
 
 /** One scripted answer for a select, input or editor; a function gets the editor's prefill. */
 type Reply = string | undefined | ((prefill: string) => string | undefined);
@@ -94,9 +97,18 @@ function harness(
 	const owners = new LearningOwners();
 	for (const [event, label] of options.hooks ?? []) owners.declare(event, label, label);
 	const listeners = new Map<string, Function[]>();
+	const settings = Settings.isolated();
+	const history: SessionEntry[] = [];
+	const hidden: { message: unknown; options: unknown }[] = [];
+	const sendMessage: SendMessageHandler = (message, options) => {
+		hidden.push({ message, options });
+	};
+	let contextPercent = 0;
 	let command: Function | undefined;
 	const pi = {
 		on: (name: string, f: Function) => listeners.set(name, [...(listeners.get(name) ?? []), f]),
+		pi: { settings },
+		sendMessage,
 		registerCommand(_name: string, options: { handler: Function }) {
 			command = options.handler;
 		},
@@ -113,7 +125,10 @@ function harness(
 	const skipped = Promise.withResolvers<void>();
 	const cancelled = Promise.withResolvers<void>();
 	const ctx = {
+		agent: { kind: "main", id: "Main", name: "main", depth: 0 },
 		hasUI: true,
+		cwd,
+		getContextUsage: () => ({ tokens: contextPercent, contextWindow: 100, percent: contextPercent }),
 		mode: "tui",
 		model: undefined as ExtensionContext["model"],
 		modelRegistry: {},
@@ -141,12 +156,14 @@ function harness(
 			getSessionFile: () => path.join(temp, "session.jsonl"),
 			getSessionId: () => "session",
 			getHeader: () => ({}),
-			getBranch: () => [],
+			getBranch: () => history,
 			getEntries: () => [],
 		},
 	} as unknown as ExtensionContext;
 	const fire = async (name: string, event: object = {}) => {
-		for (const f of listeners.get(name) ?? []) await f(event, ctx);
+		const results: unknown[] = [];
+		for (const f of listeners.get(name) ?? []) results.push(await f(event, ctx));
+		return results;
 	};
 	const profile = new EssenceProfile(home, undefined, cwd);
 	// session_start does not await its flow; the next prompt waits for it, so firing one settles startup.
@@ -165,7 +182,7 @@ function harness(
 		ctx.model = model;
 		await fire("session_start");
 		await shown.promise;
-		await start();
+		await fire("before_agent_start", { reason: "prompt", prompt: "hello", systemPrompt: [] });
 	};
 	return {
 		ctx,
@@ -173,6 +190,15 @@ function harness(
 		start,
 		turnOn,
 		use,
+		settings,
+		history,
+		hidden,
+		at: (ms: number) => {
+			clock = ms;
+		},
+		usage: (percent: number) => {
+			contextPercent = percent;
+		},
 		essence,
 		ops,
 		notices,
@@ -255,6 +281,152 @@ test("without a companion nothing is set up and nothing is said", async () => {
 	expect(fs.existsSync(path.dirname(h.profile.file))).toBe(false);
 	expect(h.notices).toEqual([]);
 	expect(h.dialogs).toEqual([]);
+});
+
+test.each(["missing", "match", "mismatch"])("startup portrait checksum: %s", async variant => {
+	const first = harness();
+	await first.turnOn();
+	const body = "The portrait on disk.\n";
+	const actual = new Bun.CryptoHasher("sha256").update(body).digest("hex");
+	const recorded = variant === "match" ? actual.toUpperCase() : "a".repeat(64);
+	await Bun.write(path.join(first.profile.freshPath, "portrait.md"), body);
+	if (variant !== "missing") {
+		await Bun.write(path.join(first.profile.freshPath, "portrait.md.sha256"), `${recorded}  portrait.md\n`);
+	}
+	const resumed = harness();
+	resumed.ctx.model = model;
+	await resumed.start();
+	if (variant !== "mismatch") {
+		expect(resumed.notices.some(message => message.includes("checksum"))).toBeFalse();
+		expect(resumed.hidden).toEqual([]);
+		return;
+	}
+	expect(resumed.notices).toContain(
+		"Essence: the portrait does not match its recorded checksum. It may have been edited outside Essence. Check it before relying on it.",
+	);
+	expect(resumed.hidden).toEqual([
+		{
+			options: { deliverAs: "nextTurn" },
+			message: {
+				customType: "essence-portrait-integrity",
+				content: expect.stringContaining(
+					`recorded SHA-256: ${recorded.slice(0, 16)}; current SHA-256: ${actual.slice(0, 16)}`,
+				),
+				display: false,
+			},
+		},
+	]);
+});
+
+test("typed prompts get hidden local and UTC time with elapsed durations from session history", async () => {
+	const h = harness();
+	await h.turnOn();
+	cfgEssenceTimeZone.override(h.settings, "America/Denver");
+	const typed = async (text: string, timestamp: number, expected: string) => {
+		h.at(timestamp);
+		await h.fire("input", { source: "interactive", text });
+		expect(await h.fire("before_agent_start", { reason: "prompt", prompt: text, systemPrompt: [] })).toContainEqual({
+			message: { customType: "essence-time-stamp", content: expected, display: false, attribution: "agent" },
+		});
+		h.history.push({
+			type: "message",
+			id: text,
+			parentId: null,
+			timestamp: new Date(timestamp).toISOString(),
+			message: { role: "user", content: text, timestamp, attribution: "user" },
+		});
+	};
+	await typed(
+		"First",
+		Date.UTC(2026, 11, 13, 19, 9),
+		"[Now: Sun 2026-12-13 12:09 PM MST (19:09 UTC). First message of this session.]",
+	);
+	await typed(
+		"Second",
+		Date.UTC(2026, 11, 13, 21, 7),
+		"[Now: Sun 2026-12-13 2:07 PM MST (21:07 UTC). Since the last message: 1 h 58 min. Session so far: 1 h 58 min.]",
+	);
+	await typed(
+		"Third",
+		Date.UTC(2026, 11, 13, 21, 12),
+		"[Now: Sun 2026-12-13 2:12 PM MST (21:12 UTC). Since the last message: 5 min. Session so far: 2 h 3 min.]",
+	);
+	await typed(
+		"Much later",
+		Date.UTC(2026, 11, 16, 21, 12),
+		"[Now: Wed 2026-12-16 2:12 PM MST (21:12 UTC). Since the last message: 3 days. Session so far: 3 days.]",
+	);
+	await typed(
+		"Just after that",
+		Date.UTC(2026, 11, 16, 21, 12, 30),
+		"[Now: Wed 2026-12-16 2:12 PM MST (21:12 UTC). Since the last message: under a minute. Session so far: 3 days.]",
+	);
+	await h.fire("input", { source: "extension", text: "Extension" });
+	expect(
+		await h.fire("before_agent_start", { reason: "prompt", prompt: "Extension", systemPrompt: [] }),
+	).not.toContainEqual(expect.objectContaining({ message: expect.anything() }));
+	cfgEssenceTimeStamp.override(h.settings, false);
+	await h.fire("input", { source: "interactive", text: "Off" });
+	expect(await h.fire("before_agent_start", { reason: "prompt", prompt: "Off", systemPrompt: [] })).not.toContainEqual(
+		expect.objectContaining({ message: expect.anything() }),
+	);
+});
+
+test("reread notes arrive on startup, compaction and once per 50% crossing period", async () => {
+	const h = harness();
+	await Bun.write(path.join(home, "guide.md"), `${"a".repeat(5000)}\n${"b".repeat(5000)}\nEnd of file.\n`);
+	cfgEssenceReread.override(h.settings, ["~/guide.md", "missing.md"]);
+	await h.turnOn();
+	const first = h.hidden.slice();
+	expect(first).toEqual([
+		{
+			options: { deliverAs: "nextTurn" },
+			message: {
+				customType: "essence-reread",
+				display: false,
+				content: expect.stringContaining(
+					"Only lines 1-1 of 3 are shown. Read the rest now with the read tool: ~/guide.md from line 2.",
+				),
+			},
+		},
+		{
+			options: { deliverAs: "nextTurn" },
+			message: {
+				customType: "essence-reread",
+				display: false,
+				content: expect.stringContaining("The file is missing or unreadable."),
+			},
+		},
+	]);
+	const use = async (percent: number) => {
+		h.usage(percent);
+		await h.fire("turn_end");
+	};
+	await use(49);
+	expect(h.hidden).toEqual(first);
+	await use(50);
+	await use(55);
+	expect(h.hidden).toEqual([...first, ...first]);
+	await h.fire("session_compact");
+	expect(h.hidden).toEqual([...first, ...first, ...first]);
+	await use(49);
+	await use(50);
+	await use(51);
+	expect(h.hidden).toEqual([...first, ...first, ...first, ...first]);
+	const resumed = harness();
+	cfgEssenceReread.override(resumed.settings, ["~/guide.md", "missing.md"]);
+	resumed.ctx.model = model;
+	await resumed.start();
+	expect(resumed.hidden).toEqual(first);
+	const subagent = harness();
+	subagent.ctx.agent.kind = "sub";
+	subagent.ctx.model = model;
+	cfgEssenceReread.override(subagent.settings, ["~/guide.md"]);
+	await subagent.start();
+	subagent.usage(75);
+	await subagent.fire("turn_end");
+	await subagent.fire("session_compact");
+	expect(subagent.hidden).toEqual([]);
 });
 
 test("automatic owners replace only hooks that name Essence", () => {

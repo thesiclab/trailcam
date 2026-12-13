@@ -1,11 +1,14 @@
-import { isRecord } from "@oh-my-pi/pi-utils";
 import { parseTextSignature } from "@oh-my-pi/pi-ai/providers/openai-shared";
+import { isRecord } from "@oh-my-pi/pi-utils";
+import type { Settings } from "../../config/settings";
 import type { ExtensionAPI, ExtensionUIContext } from "../../extensibility/extensions/types";
 import type { SessionStopEvent } from "../../extensibility/shared-events";
+import { evaluateBuiltinChecks, listBuiltinChecks } from "./builtin-checks";
 import type { Description, EssenceClient } from "./client";
 import type { Consent, EssenceProfile } from "./consent";
 import type { LearningOwners, OwnerChoice } from "./learning-owners";
 import { boundCall, line, requireWire, type Bound } from "./review";
+import { cfgEssenceBuiltinOff } from "./settings";
 
 type Outcome = "requested" | "completed" | "interrupted" | "failed";
 type Fired = { token: string; id: string; reason: string; outcome: Outcome };
@@ -82,6 +85,7 @@ export class NativeChecks {
 		readonly profile: EssenceProfile,
 		readonly client: EssenceClient,
 		readonly owners: LearningOwners,
+		readonly settings: Settings,
 	) {}
 	activate(saved?: Consent, engine?: Description) {
 		const active = saved?.mode === "fresh" && engine?.capabilities.check === 1 && saved.checks?.enabled;
@@ -93,8 +97,11 @@ export class NativeChecks {
 		if (engine.capabilities.check !== 1) return ui.notify("Checks unavailable: companion lacks check v1.", "warning");
 		const settings = saved.checks ?? { enabled: false, owners: {} };
 		const list = rules(await boundCall(this.profile, saved, this.client, "check.list", {}));
+		const items = [...listBuiltinChecks(cfgEssenceBuiltinOff.get(this.settings)), ...list.items];
 		const master = settings.enabled ? "Turn all checks off" : "Enable native checks…";
-		const labels = list.items.map((r, i) => `${i + 1}. ${r.enabled ? "On" : "Off"} · ${line(r.id)}`);
+		const labels = items.map(
+			(r, i) => `${i + 1}. ${r.enabled ? "On" : "Off"} · ${line(r.id)}${"builtin" in r ? " (built-in)" : ""}`,
+		);
 		const choice = await ui.select(
 			[
 				"Essence • Checks",
@@ -117,7 +124,7 @@ export class NativeChecks {
 			this.activate(next, engine);
 			return;
 		}
-		const item = list.items[labels.indexOf(choice ?? "")];
+		const item = items[labels.indexOf(choice ?? "")];
 		if (!item) return;
 		const toggle = item.enabled ? "Turn rule off" : "Turn rule on";
 		const decision = await ui.select(
@@ -130,6 +137,11 @@ export class NativeChecks {
 			saved.mode === "fresh" ? [toggle, "Back"] : ["Back"],
 		);
 		if (decision !== toggle || saved.mode !== "fresh") return;
+		if ("builtin" in item) {
+			cfgEssenceBuiltinOff.setMember(this.settings, item.id, { member: item.enabled });
+			ui.notify(`${line(item.id)} ${item.enabled ? "disabled" : "enabled"}.`, "info");
+			return;
+		}
 		const set = await boundCall(this.profile, saved, this.client, "check.set", {
 			id: item.id,
 			enabled: !item.enabled,
@@ -189,9 +201,6 @@ export class NativeChecks {
 		}
 		if (JSON.stringify(saved.checks.owners) !== this.#choices) return;
 		if (!this.owners.native("Stop")) return;
-		const list = rules(await this.client.request("check.list", { path: saved.path }));
-		const enabledIds = list.items.filter(r => r.enabled).map(r => r.id);
-		if (!enabledIds.length || e.signal.aborted) return;
 		const reply = msg.content
 			.filter(
 				p =>
@@ -214,22 +223,10 @@ export class NativeChecks {
 			return;
 		}
 		if (e.signal.aborted || generation !== this.#generation) return;
-		const result = await boundCall(this.profile, saved, this.client, "check.evaluate", {
-			enabledIds,
-			reply,
-			userText,
-		});
-		requireWire(isRecord(result));
-		if (result.fired === null || e.signal.aborted || generation !== this.#generation) return;
-		const f = result.fired;
-		requireWire(
-			isRecord(f) &&
-				typeof f.id === "string" &&
-				enabledIds.includes(f.id) &&
-				typeof f.reason === "string" &&
-				f.reason.length > 0 &&
-				f.reason.length <= 2048,
-		);
+		const f =
+			evaluateBuiltinChecks(reply, userText, cfgEssenceBuiltinOff.get(this.settings)) ??
+			(await this.#evaluateCompanion(saved, reply, userText, e.signal));
+		if (!f || e.signal.aborted || generation !== this.#generation) return;
 		// Saving the request compares the exact consent generation again under the profile lock.
 		const last: Fired = {
 			id: f.id,
@@ -261,5 +258,27 @@ export class NativeChecks {
 			textOnly: true,
 			additionalContext: `Revise the preceding answer once to address this local style check. Do not take external actions. Check: ${JSON.stringify({ id: last.id, reason: last.reason })}`,
 		};
+	}
+	async #evaluateCompanion(saved: Bound, reply: string, userText: string, signal: AbortSignal) {
+		const list = rules(await this.client.request("check.list", { path: saved.path }));
+		const enabledIds = list.items.filter(r => r.enabled).map(r => r.id);
+		if (!enabledIds.length || signal.aborted) return;
+		const result = await boundCall(this.profile, saved, this.client, "check.evaluate", {
+			enabledIds,
+			reply,
+			userText,
+		});
+		requireWire(isRecord(result));
+		if (result.fired === null) return;
+		const f = result.fired;
+		requireWire(
+			isRecord(f) &&
+				typeof f.id === "string" &&
+				enabledIds.includes(f.id) &&
+				typeof f.reason === "string" &&
+				f.reason.length > 0 &&
+				f.reason.length <= 2048,
+		);
+		return { id: f.id, reason: f.reason };
 	}
 }
