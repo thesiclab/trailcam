@@ -234,7 +234,10 @@ test("automatic owners replace only hooks that name Essence", () => {
 });
 
 test("the notice offers the identity interview", async () => {
-	const h = harness({ browse: true, answer: "Start the interview (about 10 minutes)" });
+	const h = harness({
+		browse: true,
+		answer: "Start the interview: tell me who your agent should be (about 10 minutes)",
+	});
 	h.ctx.model = model;
 	await h.fire("session_start");
 	await h.shown;
