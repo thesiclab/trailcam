@@ -20,6 +20,7 @@ beforeEach(() => {
 	npm = path.join(root, "bin", "npm");
 	fs.mkdirSync(path.dirname(npm), { recursive: true });
 	fs.writeFileSync(npm, `#!/bin/sh\necho "$@" >> '${calls}'\n`, { mode: 0o755 });
+	fs.writeFileSync(path.join(root, "bin", "bun"), `#!/bin/sh\necho bun "$@" >> '${calls}'\n`, { mode: 0o755 });
 	const modules = path.join(root, "prefix", "lib", "node_modules", "@thesiclab");
 	entry = path.join(modules, "trailcam", "src", "cli.ts");
 	fs.mkdirSync(path.dirname(entry), { recursive: true });
@@ -34,7 +35,7 @@ afterEach(() => {
 	fs.rmSync(root, { recursive: true, force: true });
 });
 
-function run(answer: boolean, uid = 1000) {
+function run(answer: boolean, uid = 1000, PATH?: string) {
 	let asked = 0;
 	const result = runUninstall({
 		yes: false,
@@ -43,9 +44,9 @@ function run(answer: boolean, uid = 1000) {
 			return answer;
 		},
 		entry,
-		bun: "/usr/bin/bun",
+		bun: path.join(root, "bin", "bun"),
 		npm,
-		env: { XDG_DATA_HOME: path.join(home, "data") },
+		env: { XDG_DATA_HOME: path.join(home, "data"), PATH },
 		home,
 		uid,
 		now,
@@ -66,7 +67,7 @@ test("the plan lists what exists and N changes nothing", async () => {
 			`  move these folders aside (renamed to <folder>${suffix}, not deleted):`,
 			...folders().map(folder => `    ${folder}`),
 			"  then remove the package:",
-			"    npm uninstall --global @thesiclab/trailcam @thesiclab/essence",
+			`    npm uninstall --global --prefix ${path.join(root, "prefix")} @thesiclab/trailcam @thesiclab/essence`,
 			"It leaves alone: Bun, ~/.omp, ~/.claude, your project folders and lines in your shell profile.",
 			"Nothing changed.",
 			"",
@@ -84,7 +85,9 @@ test("y moves every folder aside and removes the package once", async () => {
 	}
 	expect(fs.existsSync(path.join(home, ".omp"))).toBe(true);
 	expect(fs.existsSync(path.join(home, ".claude"))).toBe(true);
-	expect(fs.readFileSync(calls, "utf8")).toBe("uninstall --global @thesiclab/trailcam @thesiclab/essence\n");
+	expect(fs.readFileSync(calls, "utf8")).toBe(
+		`uninstall --global --prefix ${path.join(root, "prefix")} @thesiclab/trailcam @thesiclab/essence\n`,
+	);
 	expect(output).toContain(
 		`rm -rf ${folders()
 			.map(folder => `'${folder}${suffix}'`)
@@ -109,4 +112,23 @@ test("root is refused before anything is read or asked", async () => {
 	await expect(run(true, 0)).rejects.toThrow("not as root");
 	expect(fs.existsSync(path.join(home, ".trailcam"))).toBe(true);
 	expect(fs.existsSync(calls)).toBe(false);
+});
+
+test("every copy on PATH is listed and removed: the Bun copy and the npm copy", async () => {
+	const bunGlobal = path.join(home, ".bun", "install", "global");
+	const bunEntry = path.join(bunGlobal, "node_modules", "@thesiclab", "trailcam", "dist", "cli.js");
+	fs.mkdirSync(path.dirname(bunEntry), { recursive: true });
+	fs.writeFileSync(bunEntry, "", { mode: 0o755 });
+	fs.writeFileSync(
+		path.join(bunGlobal, "package.json"),
+		JSON.stringify({ dependencies: { "@thesiclab/trailcam": "latest" } }),
+	);
+	const bunBin = path.join(home, ".bun", "bin");
+	fs.mkdirSync(bunBin, { recursive: true });
+	fs.symlinkSync(bunEntry, path.join(bunBin, "trailcam"));
+	expect(await run(true, 1000, bunBin)).toEqual({ status: 0, asked: 1 });
+	expect(output).toContain("  then remove all 2 copies:\n");
+	expect(fs.readFileSync(calls, "utf8")).toBe(
+		`uninstall --global --prefix ${path.join(root, "prefix")} @thesiclab/trailcam @thesiclab/essence\nbun remove --global @thesiclab/trailcam\n`,
+	);
 });
