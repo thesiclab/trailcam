@@ -7,6 +7,7 @@ import type {
   KeyId,
 } from "@oh-my-pi/pi-coding-agent";
 import agentInstructions from "./agent-instructions.md" with { type: "text" };
+import { type AccessMap, type AccessSite, accessMap, askRules } from "./access";
 import { operatorApi } from "./api";
 import { agentDoor, cancelRequests } from "./cancel";
 import { runGuard } from "./guard";
@@ -27,10 +28,13 @@ interface Site {
   agentDoor?: string;
   signers?: string;
   sasStatus?: string;
+  access?: AccessSite;
   guard: string[];
   installed: (target: string) => boolean;
   inspectToken: TokenInspector;
 }
+
+const ACCESS_SOURCES = ["file", "tiers", "window", "lockup", "doors", "keep", "keys", "doorTool"] as const;
 
 const shortcutRe = /^(?:(?:alt|ctrl|shift)\+){1,3}[a-z0-9]$/;
 const defaultSiteFile = path.join(import.meta.dir, "site.json");
@@ -62,6 +66,11 @@ async function loadSite(siteFile: string, home: string): Promise<Site | undefine
       (s.sasStatus !== undefined && !absolutePath(s.sasStatus)) ||
       (s.installed !== undefined && (!Array.isArray(s.installed) || !s.installed.every(validInstalledPath))) ||
       (s.githubToken !== undefined && !validGitHubToken(s.githubToken)) ||
+      (s.access !== undefined &&
+        (!s.access ||
+          typeof s.access !== "object" ||
+          !absolutePath(s.access.file) ||
+          !ACCESS_SOURCES.every((k) => s.access[k] === undefined || absolutePath(s.access[k])))) ||
       !argv(s.guard)
     )
       return;
@@ -160,6 +169,7 @@ export default async function item17(
   const isOperator = (ctx: ExtensionContext) =>
     ctx.agent.kind === "main" && ctx.mode === "tui" && ctx.hasUI;
   let stopSas: (() => void) | undefined;
+  let access: AccessMap | undefined;
   function stop() {
     tierDialog?.abort();
     cancelDialog?.abort();
@@ -168,20 +178,34 @@ export default async function item17(
     operator = undefined;
     stopSas?.();
     stopSas = undefined;
+    access?.stop();
+    access = undefined;
+  }
+  /** One line in the main agent's conversation. Idle: append without starting a turn; mid-run: at the next step. */
+  function tell(ctx: ExtensionContext, customType: string, line: string) {
+    const message = { customType, content: line, display: true, attribution: "agent" as const };
+    if (ctx.isIdle()) pi.sendMessage(message);
+    else pi.sendMessage(message, { deliverAs: "aside" });
   }
   /** Tell the main agent's model, in one line, when Sas Mode turns on or off (or is already on at start). */
   function watchSasMode(ctx: ExtensionContext) {
     const socket = config?.sasStatus;
     if (!socket || ctx.agent.kind !== "main") return;
-    stopSas = watchSas(
-      (line) => {
-        const message = { customType: "item17-sas", content: line, display: true, attribution: "agent" as const };
-        // Idle: append without starting a turn. Mid-run: inject at the next step, never interrupting a tool.
-        if (ctx.isIdle()) pi.sendMessage(message);
-        else pi.sendMessage(message, { deliverAs: "aside" });
-      },
-      () => sample(socket),
+    stopSas = watchSas((line) => tell(ctx, "item17-sas", line), () => sample(socket));
+  }
+  /** The access map replaces the Sas Mode line: its notice carries Sas Mode changes with the rest. */
+  function watchAccess(ctx: ExtensionContext): boolean {
+    if (!config?.access || ctx.agent.kind !== "main") return false;
+    const socket = config.sasStatus;
+    const guard = config.guard;
+    access = accessMap(
+      config.access,
+      () => askRules(guard),
+      async () => (socket ? sasReading(await sample(socket)) : undefined),
+      (line) => tell(ctx, "item17-access", line),
     );
+    void access.refresh();
+    return true;
   }
   /** The review pop-up's request (else a named or the oldest one), or every request shown; never blocks the turn. */
   async function cancel(ctx: ExtensionContext, pick: { id?: string; named?: boolean; all?: boolean }) {
@@ -212,7 +236,7 @@ export default async function item17(
   }
   function start(ctx: ExtensionContext) {
     stop();
-    watchSasMode(ctx);
+    if (!watchAccess(ctx)) watchSasMode(ctx);
     if (!isOperator(ctx)) return;
     operatorUi = ctx.ui;
     if (!config) {
@@ -315,20 +339,41 @@ export default async function item17(
       );
     },
   });
+  if (config?.access)
+    pi.registerTool({
+      name: "access_note",
+      label: "Access note",
+      description:
+        "Record a finding about your own access in the access map (access.md), as a line marked learned under one thing, e.g. door:cloudflare or vault:udm-route. Use it when an access attempt fails or works in a way the map does not say. Never put a secret in the line.",
+      parameters: pi.zod.object({
+        thing: pi.zod.string().describe("The key in brackets after a heading of access.md, e.g. door:cloudflare"),
+        line: pi.zod.string().describe("The finding, one short line"),
+      }),
+      async execute(_id: string, params: { thing: string; line: string }) {
+        const error = access ? access.learn(params.thing, params.line) : "The access map runs in the main session only.";
+        return { content: [{ type: "text", text: error ?? `Added under ${params.thing} in access.md.` }], isError: !!error };
+      },
+    });
   pi.on("tool_result", async (event) => {
-    // Only a failed MCP call can be a gate refusal; command and file output never is.
-    if (!event.isError || !event.toolName.startsWith("mcp__")) return;
-    const queue = operator?.queue.current;
-    if (!config || !queue || Date.now() / 1000 - queue.at > 60) return;
+    if (!event.isError) return;
     const text = event.content
       .map((c) => (c.type === "text" ? c.text : ""))
       .join("\n");
-    const note = parkedNote(text, config.approvalOrigin, queue.reviews);
-    if (!note) return;
-    return { content: [...event.content, { type: "text", text: note }] };
+    const notes: string[] = [];
+    // Only a failed MCP call can be a gate refusal; command and file output never is.
+    const queue = operator?.queue.current;
+    if (event.toolName.startsWith("mcp__") && config && queue && Date.now() / 1000 - queue.at <= 60) {
+      const note = parkedNote(text, config.approvalOrigin, queue.reviews);
+      if (note) notes.push(note);
+    }
+    const pointer = access?.failed(event.toolName, event.input, text);
+    if (pointer) notes.push(pointer);
+    if (!notes.length) return;
+    return { content: [...event.content, ...notes.map((note) => ({ type: "text" as const, text: note }))] };
   });
   pi.on("session_start", (_event, ctx) => start(ctx));
   pi.on("session_switch", (_event, ctx) => start(ctx));
+  pi.on("session_compact", () => void access?.refresh());
   pi.on("session_before_switch", () => {
     tierDialog?.abort();
     cancelDialog?.abort();
@@ -389,7 +434,10 @@ export default async function item17(
           },
           deadline,
         );
-        if (reason) return { block: true, reason };
+        if (reason) {
+          const pointer = access?.pointer(reason);
+          return { block: true, reason: pointer ? `${reason}\n${pointer}` : reason };
+        }
       }
     } catch {
       return {

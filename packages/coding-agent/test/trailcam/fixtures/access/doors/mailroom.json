@@ -1,0 +1,11 @@
+{
+ "v": 1,
+ "door": "mailroom",
+ "service": "Gmail API for the mailroom job",
+ "account": "the mailroom Google service account",
+ "routes": ["google-api"],
+ "creds": ["mabus-agw/google-api"],
+ "rows": [],
+ "users": ["jobs"],
+ "probe": {"access": "read"}
+}
