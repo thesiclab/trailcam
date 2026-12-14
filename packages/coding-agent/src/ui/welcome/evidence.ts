@@ -30,8 +30,8 @@ const SMALL_BELOW = 60;
 const SMEAR = 2;
 /** Frame column the clearing starts on: the prompt's text column, one in from the frame's own. */
 export const CLEAR_X = 2;
-/** Columns kept clear between the clearing and the smear. */
-const CLEAR_GAP = 3;
+/** Columns kept clear between the clearing and the smear (2 keeps the wordmark in an 80-column fullscreen with its scrollbar). */
+const CLEAR_GAP = 2;
 /** Columns at the frame's right end the HUD badge and corner take on the top edge. */
 const BADGE_ROOM = 10;
 /** Narrowest clearing that holds the tip. */

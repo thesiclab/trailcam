@@ -64,6 +64,7 @@ import {
 	iterateWithTerminalGrace,
 } from "../utils/idle-iterator";
 import { OpenAIHttpError, postOpenAIStream } from "../utils/openai-http";
+import { privateChatFetch } from "../utils/private-chat-fetch";
 import { notifyProviderResponse } from "../utils/provider-response";
 import { wrapFetchForRequestCompression } from "../utils/request-compression";
 import {
@@ -1033,7 +1034,8 @@ const streamOpenAICompletionsOnce = (
 		// It arrives through `onDoneSentinel`, so the diagnostic observer below
 		// stays unset (and raw wire-line capture off) when nobody listens.
 		let sawDoneSentinel = false;
-		const rawSseObserver = openAIRawSseObserver(onSseEvent, model);
+		// Raw frames could echo the private reference: no wire capture on a private chat request.
+		const rawSseObserver = options?.privateChat ? undefined : openAIRawSseObserver(onSseEvent, model);
 		// Assigned once the block helpers exist (they are scoped to the `try`);
 		// the catch handler uses it to close open blocks before emitting the
 		// terminal error so both exit paths obey the same block lifecycle.
@@ -1141,14 +1143,21 @@ const streamOpenAICompletionsOnce = (
 						signal: requestSignal,
 						maxAttempts: options?.maxHttpAttempts,
 						onRetry: retry => notifyProviderRetry(options, model, retry),
-						fetch: wrapFetchForCopilotFallback(
-							options?.requestCompression === false
-								? (options.fetch ?? fetch)
-								: wrapFetchForRequestCompression(options?.fetch ?? fetch, model),
-							model.provider === "github-copilot",
-							resolveCopilotRequestIdentity(options?.headers),
-							copilotCacheKey,
-							copilotCacheSnapshot,
+						fetch: privateChatFetch(
+							wrapFetchForCopilotFallback(
+								options?.requestCompression === false
+									? (options.fetch ?? fetch)
+									: wrapFetchForRequestCompression(options?.fetch ?? fetch, model),
+								model.provider === "github-copilot",
+								resolveCopilotRequestIdentity(options?.headers),
+								copilotCacheKey,
+								copilotCacheSnapshot,
+							),
+							options?.privateChat,
+							model,
+							baseUrl,
+							completionsUrl,
+							options?.fetch,
 						),
 						// Transient 408/429/5xx get Retry-After-aware transport retries.
 						// The first-event watchdog above aborts `requestSignal`, which

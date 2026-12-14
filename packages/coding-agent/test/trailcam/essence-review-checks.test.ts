@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { Settings } from "../../src/config/settings";
 import type { ExtensionUIContext } from "../../src/extensibility/extensions/types";
 import type { ExtensionRows } from "../../src/extensibility/extensions/render-types";
 import type { SessionStopEvent } from "../../src/extensibility/shared-events";
@@ -10,6 +11,7 @@ import { EssenceClient, type WireRequest } from "../../src/trailcam/essence/clie
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
 import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { LearningRuntime } from "../../src/trailcam/essence/learning";
+import { cfgEssenceBuiltinOff } from "../../src/trailcam/essence/settings";
 import { LearningQueue } from "../../src/trailcam/essence/learning-queue";
 import type { ExtensionContext } from "../../src/extensibility/extensions/types";
 import { recoverOwnedChange, reviewChanges, type Bound } from "../../src/trailcam/essence/review";
@@ -196,7 +198,7 @@ function turn(signal: AbortSignal, timestamp = 1): SessionStopEvent {
 		last_assistant_message: {
 			role: "assistant",
 			stopReason: "stop",
-			content: [{ type: "text", text: "Good night!" }],
+			content: [{ type: "text", text: "Here is the report." }],
 		},
 	} as SessionStopEvent;
 }
@@ -215,7 +217,7 @@ test("a visible correction happens once; disabled and compatibility-owned checks
 		return { fired: { id: "sign-off", reason: "Omit farewell." } };
 	});
 	const owners = new LearningOwners(),
-		checks = new NativeChecks(profile, c, owners),
+		checks = new NativeChecks(profile, c, owners, Settings.isolated()),
 		user = operator("", "");
 	checks.activate(bound, engine);
 	const e = turn(new AbortController().signal);
@@ -252,6 +254,7 @@ test("interrupt during evaluation does not request or record a correction", asyn
 			return { fired: { id: "sign-off", reason: "Omit farewell." } };
 		}),
 		new LearningOwners(),
+		Settings.isolated(),
 	);
 	checks.activate(bound, engine);
 	expect(await checks.settle(turn(abort.signal), operator("", "").ui)).toBeUndefined();
@@ -271,6 +274,7 @@ test("main-session settlement actually streams one corrected reply, then none af
 				: { fired: { id: "no-recap", reason: "Skip recaps." } },
 		),
 		new LearningOwners(),
+		Settings.isolated(),
 	);
 	checks.activate(bound, engine);
 	const ui = operator("", "");
@@ -407,12 +411,48 @@ test("a consent revocation during rule listing prevents delivery of reply text",
 			rules: [{ id: "rule", reason: "Change.", enabled: true }],
 		};
 	});
-	const checks = new NativeChecks(profile, client, new LearningOwners());
+	const checks = new NativeChecks(profile, client, new LearningOwners(), Settings.isolated());
 	checks.activate(bound, engine);
 	await expect(checks.settle(turn(new AbortController().signal), operator("", "").ui)).rejects.toThrow(
 		"Profile changed",
 	);
 	expect(ops).toEqual(["check.list"]);
+});
+
+test("local checks correct first without calling the companion; the menu can turn them off", async () => {
+	const ops: string[] = [];
+	const settings = Settings.isolated();
+	const checks = new NativeChecks(
+		profile,
+		companion(r => {
+			ops.push(r.op);
+			expect(r.op).toBe("check.list");
+			return { baseHash: "x", rules: [] };
+		}),
+		new LearningOwners(),
+		settings,
+	);
+	checks.activate(bound, engine);
+	const e = turn(new AbortController().signal);
+	const reply = {
+		...e,
+		last_assistant_message: { ...e.last_assistant_message!, content: [{ type: "text", text: "Good night!" }] },
+	} as SessionStopEvent;
+	const ui = operator("", "").ui;
+	expect(await checks.settle(reply, ui)).toMatchObject({
+		continue: true,
+		textOnly: true,
+		additionalContext: expect.stringContaining('"id":"sign-off"'),
+	});
+	expect(ops).toEqual([]);
+	await checks.settle({ ...reply, stop_hook_active: true }, ui);
+	const select = (async (_title: string, options: string[]) =>
+		options.find(option => option.endsWith("sign-off (built-in)")) ??
+		"Turn rule off") as ExtensionUIContext["select"];
+	await checks.menu({ ...ui, select }, profile.read() as Bound, engine);
+	expect(cfgEssenceBuiltinOff.get(settings)).toEqual(["sign-off"]);
+	expect(await checks.settle({ ...reply, messages: turn(e.signal, 2).messages }, ui)).toBeUndefined();
+	expect(ops).toEqual(["check.list", "check.list"]);
 });
 
 test("an unsolicited tool call cannot execute or extend a text-only correction", async () => {

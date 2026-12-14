@@ -2,7 +2,14 @@ import { describe, expect, test } from "bun:test";
 import type { ColorDepth } from "@oh-my-pi/pi-tui/theme/color";
 import { createTheme } from "@oh-my-pi/pi-tui/theme/theme";
 import { trailcamThemes } from "../../../src/trailcam/themes";
-import { flashScale, type InkRole, rainbowTag, welcomeInk } from "../../../src/ui/welcome/palette";
+import {
+	brandTheme,
+	flashScale,
+	type InkRole,
+	rainbowTag,
+	unbranded,
+	welcomeInk,
+} from "../../../src/ui/welcome/palette";
 
 const ROLES: readonly InkRole[] = [
 	"hot",
@@ -141,6 +148,30 @@ describe("welcome ink", () => {
 			const hex = `#${[r, g, b].map(c => c!.toString(16).padStart(2, "0")).join("")}`;
 			expect(contrast(hex, trailcamThemes.light.vars.background)).toBeGreaterThanOrEqual(4.5);
 		}
+	});
+});
+
+describe("brand theme", () => {
+	for (const mode of ["dark", "light"] as const) {
+		for (const depth of ["truecolor", "256", "16"] as const) {
+			test(`${mode} at ${depth}: the accent is Sassy's green, every other color the theme's`, () => {
+				const base = theme(mode, depth);
+				const brand = brandTheme(base);
+				// 16 colors: the ink also bolds the day green; the accent keeps only its color.
+				expect(brand.fgSgr("accent")).toBe(welcomeInk(base, NO_ENV).fg("core").replace("\x1b[1m", ""));
+				for (const key of ["muted", "success", "borderAccent", "text"])
+					expect(brand.fgSgr(key)).toBe(base.fgSgr(key));
+			});
+		}
+	}
+
+	test("one branded theme per theme, and previews get the user's theme back", () => {
+		const base = theme("dark");
+		const brand = brandTheme(base);
+		expect(brandTheme(base)).toBe(brand);
+		expect(brandTheme(brand)).toBe(brand);
+		expect(unbranded(brand)).toBe(base);
+		expect(unbranded(base)).toBe(base);
 	});
 });
 

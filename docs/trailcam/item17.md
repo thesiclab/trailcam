@@ -53,6 +53,20 @@ They stop at the first failure and take back what they did. `seal` protects keys
 
 To remove the native pipe, run `trailcam item17 uninstall` from a terminal. It uses the installed root-owned removal tool; neither a network connection nor the download cache is required. Reverse any class enrollment, remove each door (`trailcam door remove NAME`) and remove seals using their recorded undos first. Removing the CLI package alone does not uninstall system services. Removing the pipe does not revoke a bot token upstream, remove Trailcam or reset the system sealing key.
 
+## Unattended jobs and long-running processes
+
+When the opt-in operator extension loads a valid `site.json`, the main agent and subagents are instructed to create unattended jobs with `newjob` (`agent-job` kind). Tool calls that create local cron jobs, systemd timers, `at` jobs or detached repeat loops are blocked, as are scheduler tool calls, user systemd service launches, detached terminal sessions, daemon launchers and file watchers. Normal foreground work and read-only status checks remain available. Remote schedulers configured through API calls are outside this check.
+
+If the main agent recommends a recurring or unattended scheduler without mentioning Item 17, `newjob` or `agent-job`, Trailcam adds “Implementing this job may be outside of the Item 17 safety net.” after the reply without starting another turn.
+
+## Installed files and live config
+
+The extension protects its own `site.json`, `~/.trailcam/agent/access.md` and any optional `installed` paths in `site.json`. Use absolute paths, `/directory/**` for an entire tree, or `*` within the last path component. These files can be read; use an installer to change them. A valid ON reading from `sasStatus` lifts only the installed-file block, not the scheduler or GitHub door restrictions.
+
+## GitHub tokens
+
+Use the GitHub door; the extension blocks `gh auth login`, `refresh`, `setup-git`, `token` and `status --show-token`. Plain `gh auth status` is allowed. In `site.json`, optional `githubToken` names a classic token's vault `item` (not the secret) and lists the door files to `protect` by absolute path. Shell commands that refer to the item or change a protected file are blocked; quoted prose and here-document bodies may mention the item.
+
 ## Release order for maintainers
 
 Publish the reviewed **public** framework commit as an uncompressed release asset `item17-native.tar` using `git archive --format=tar --prefix=framework/ --output=item17-native.tar HEAD` on the clean release checkout. The GitHub release tag is `native-` followed by the full commit ID. Set the revision and SHA-256 of this exact asset in `packages/coding-agent/src/trailcam/item17-release.json`. The v1.7.0 Linux x64 gateway pin must match the framework's `VENDOR.md`. Publish and verify the framework asset first, then the matching Trailcam package, then the installer site. The default installer does not need either asset.

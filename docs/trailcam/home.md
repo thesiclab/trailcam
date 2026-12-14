@@ -16,27 +16,64 @@ Manual import copies missing entries into the active home, even after a first ru
 
 Excluded: sockets and other special files; cache, log and lock directories; `.log` files and rotations, lock/PID files and SQLite shared-memory sidecars; model cache and transcript index databases; the OMP install ID and QA queue; and session `.jsonl`, `.jsonl.gz` and `.jsonl.zst` files larger than 16 MiB on disk. Internal symlinks are copied from their targets; dangling, cyclic and external links are skipped. An import interrupted partway through can be rerun to fill missing files. State already moved outside `~/.omp` (for example, into OMP XDG directories) is not imported.
 
+OMP's look is left out of the imported `config.yml` so Trailcam's own look applies: `symbolPreset`, `tui.screen`, `display.splitToolDetails`, `display.messageFrames`, `display.toolActivity` and `hideThinkingBlock`. The import names the ones it left out; set them again in `/settings` if you want them.
+
 `--link` leaves the homes independent and copies config, credentials, and state. It only symlinks ordinary asset files in commands, extensions, prompts, skills and themes. Changes in OMP are visible through those links. Editing a linked asset **through** its Trailcam path edits the OMP target; replace the link with a copy before editing if you want independent versions. Use the default copy mode if you do not want shared files.
 
 See [network defaults](network.md) for updates and opted-in features.
 
-## Workshop profile
+## Update
 
-Run `trailcam --workshop` for a workshop session. Omit the flag to return to your usual settings. It does not create a second credential store. `--profile <name>` still selects an isolated settings and auth directory; it can be combined with `--workshop`.
+```sh
+trailcam update                      # the latest stable release
+trailcam update --version 1.3.4      # one stable release
+trailcam update --rc                 # the newest release candidate
+trailcam update --rc 1.3.5-rc.1      # one release candidate
+trailcam update --nightly            # the nightly build
+```
 
-The workshop opens fullscreen with a compact Trailcam masthead, framed messages and concise activity. It keeps your selected colors and terminal background. The details pane stays out of the way until a visible tool call arrives. On narrow screens, use F6 to switch between chat and details. Set `display.splitToolDetails: false` for a single pane or `display.messageFrames: false` for unframed messages. An explicit `tui.screen: inline` disables the implicit split. Saved settings, `--config` overlays and CLI overrides win; the profile does not write these defaults to disk.
+`trailcam update` installs with the package manager that owns the running copy: Bun for a Bun global install, npm for an npm global install (into that copy's npm prefix, with `--allow-remote=all` for release candidates and the nightly, which npm 12 needs for a tarball URL). It prints the command before it runs it, then the new `trailcam --version`. `--rc` without a version picks the newest `vX.Y.Z-rc.N` prerelease on GitHub and does nothing when that is not newer than the running version (`--force` installs it anyway).
+
+Only one Trailcam should be installed. When more than one `trailcam` is on `PATH`, Trailcam says which one your shell runs, where the others are and the command that removes each (`bun remove -g @thesiclab/trailcam` or `npm rm -g --prefix <prefix> @thesiclab/trailcam`): at each terminal launch and in `trailcam update`. `trailcam update` refuses to update a copy that is not the first on `PATH`, because the shell would keep running the other one.
+
+Run [`trailcam doctor` or `/doctor`](doctor.md) to check your setup without making changes.
+
+Get a phone notification when a long turn ends, a prompt waits for you, a background agent finishes, the session stops on an error, or settings change: [`/notify`](notify.md).
+
+## Uninstall
+
+```sh
+trailcam uninstall        # show the plan and ask y/N (default N)
+trailcam uninstall --yes  # no question, for scripts
+```
+
+It lists what it found: the Trailcam home (`~/.trailcam`, or your `PI_CONFIG_DIR` home), the Essence store `~/.trailcam-essence`, and any `trailcam` folder in your XDG data, config, cache and state directories. It also shows the commands that remove `@thesiclab/trailcam` and `@thesiclab/essence` from every copy it finds: the running copy, each `trailcam` on `PATH`, and Bun's global folder, with the manager that installed each (npm global or Bun global). A `trailcam` on `PATH` that neither manager installed is listed for you to remove by hand. It leaves Bun, `~/.omp`, `~/.claude`, your project folders and your shell profile alone.
+
+After a yes, each folder is renamed to `<folder>.old-<YYYYmmdd-HHMM>`, not deleted, and the packages are removed last. Trailcam then prints the moved folders, one `rm -rf` line to delete them when you are sure, and how to undo: move them back and reinstall. It does not run as root, and it stops without changing anything if one of those folders is a symlink to a place outside your home.
+
+## Default look
+
+Every Trailcam session opens fullscreen with a split screen: chat on the left and tool details on the right, with framed messages and concise activity. It keeps your selected colors and terminal background. Until the conversation has content, the chat side shows the full start screen: the trail-camera photo with the TRAILCAM wordmark, a startup tip and the stamp row. The first message, or resuming a session that has messages, shrinks it to the one-line stamp masthead. `startup.quiet: true` hides it. On wide screens the tool details pane shows from launch, with "Tool calls show here" until the first call; F6 hides or shows it. On narrow screens, use F6 to switch between chat and details. Set `display.splitToolDetails: false` for a single pane or `display.messageFrames: false` for unframed messages. An explicit `tui.screen: inline` disables the implicit split. Saved settings, `--config` overlays and CLI overrides win; Trailcam does not write these defaults to disk.
 
 Thinking summaries stay hidden both while a reply streams and after it finishes. Press Ctrl+T to show them, or set `hideThinkingBlock: false` in your config. This changes only the display, not how much the model reasons.
 
-Selecting the profile requests `yolo` for routine tool prompts. Trailcam shows the effective approval mode at startup. The preset does not pass `--auto-approve`, grant trust to project files, change explicit tool policies or answer external approval gates. For example, `trailcam --workshop --approval-mode always-ask` keeps routine prompts on.
+## Approvals and background work
 
-For substantial work the assistant uses the native background `task` agent, leaving chat available. Its default worker is `openai-codex/gpt-6.2-astra`. Your main chat model and explicit worker choices stay unchanged. If Astra is unavailable, Trailcam reports it; use `/login` to configure the provider or `/agents` to choose a different worker. The profile never provisions credentials.
+Routine tool prompts default to `yolo`. This does not pass `--auto-approve`, grant trust to project files, change explicit tool policies or answer external approval gates. Set `tools.approvalMode` or pass `--approval-mode always-ask` to keep routine prompts on.
 
-Completed replies end with **Still waiting on you** and only the decisions or actions you owe, or `Nothing.` Replies report results and blockers rather than each tool call.
+See [extension trust](extension-trust.md#when-something-is-not-loaded) for what to do when Trailcam skips a source.
+
+For substantial work the assistant prefers the native background `task` agent (`task.eager: preferred`), leaving chat available: it starts the background agent and returns the conversation to you. Background agents run on your main model unless you choose a task model in `/agents` (`modelRoles.task`). Set `task.eager: default` to stop preferring delegation.
+
+## Replies
+
+Completed replies end with **Still waiting on you** and only the decisions or actions you owe, or `Nothing.` Replies report results and blockers rather than each tool call. RPC and ACP hosts do not get these reply instructions.
+
+`--workshop` is deprecated and has no effect; everything it selected is now the default.
 
 ### Credential indicator
 
-The workshop terminal shows a read-only indicator on the right below the input. A fresh, verified report shows `🫈 Credentials locked` or `🫈 Sas Mode` with the time left. Without a trusted report it shows `Status unavailable`. This works with any theme. The indicator cannot grant access.
+When an administrator has installed a status reader (below), the terminal shows a read-only indicator on the right below the input. A fresh, verified report shows `🫈 Credentials locked` or `🫈 Sas Mode` with the time left. Without a trusted report it shows `Status unavailable`. This works with any theme. The indicator cannot grant access. Without a status reader there is no indicator.
 
 On Linux, administrators can provide a status reader at `/run/trailcam-credential-status/status.sock`. Every parent directory must be root-owned, not a symlink and not group- or world-writable. The socket must be owned by root, have mode `0660`, and belong to the client's non-root primary group. Trailcam does not install a reader or accept a socket path or command from project settings.
 

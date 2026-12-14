@@ -48,6 +48,8 @@ import * as telemetrySettings from "../telemetry-settings";
 import * as spotlightSettings from "../spotlight/settings";
 import * as perfSettings from "../perf/settings";
 import * as auxiliaryModelPolicy from "./auxiliary-model-policy";
+import "../trailcam/essence/settings";
+import * as trailcamGuardSettings from "../trailcam/guard-settings";
 
 const DOMAINS: readonly Readonly<Record<string, unknown>>[] = [
 	configModelSettings,
@@ -65,6 +67,7 @@ const DOMAINS: readonly Readonly<Record<string, unknown>>[] = [
 	exportTtsrSettings,
 	editSettings,
 	toolsSettings,
+	trailcamGuardSettings,
 	sshSettings,
 	lspSettings,
 	execSettings,

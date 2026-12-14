@@ -6,7 +6,7 @@ import { isEnoent } from "@oh-my-pi/pi-utils";
 import { buildWithLicenseCheck, recordOrCheckBundle } from "../../../scripts/trailcam/release-inputs";
 import { BUNDLE_RUNTIME_DEPENDENCIES } from "./bundle-externals";
 import { embeddedRelayExtensionFiles } from "./embed-relay-extension";
-import { buildDocsIndexPayload } from "./generate-docs-index";
+import { buildDocsIndexPayload, buildTrailcamDocsPayload } from "./generate-docs-index";
 import { createJsonParsePlugin } from "./json-parse-plugin";
 import { createLegacyPiVirtualModulePlugin } from "./legacy-pi-virtual-module";
 
@@ -71,6 +71,7 @@ async function cleanBundleOutputs(outDir: string): Promise<void> {
 				entry =>
 					entry === "cli.js" ||
 					entry === "docs-index.generated.txt" ||
+					entry === "trailcam-docs.generated.txt" ||
 					entry.endsWith(".node") ||
 					entry.endsWith(".js.map") ||
 					/\.json-[^/]+\.zst$/.test(entry) ||
@@ -109,8 +110,10 @@ async function buildBundle(outDir: string, trailcam: boolean): Promise<void> {
 	// the bundled CLI entrypoint, and written to dist/docs-index.generated.txt so
 	// SDK consumers importing `@oh-my-pi/pi-coding-agent/*` (TypeScript source, no
 	// build-time embed) can still resolve omp:// docs (see src/internal-urls/docs-index.ts).
+	// The trailcam:// product docs ship the same way (src/trailcam/knowledge.ts).
 	try {
 		const docsPayload = await buildDocsIndexPayload();
+		const trailcamDocsPayload = await buildTrailcamDocsPayload();
 		// Build in-process: the docs embed payload is far larger than Linux's
 		// 128KiB per-argv-string cap, so it can never be passed as a CLI
 		// `--define` (posix_spawn fails with E2BIG).
@@ -129,6 +132,7 @@ async function buildBundle(outDir: string, trailcam: boolean): Promise<void> {
 				...(trailcam && process.env.TRAILCAM_PACK_VERSION
 					? { TRAILCAM_BUNDLE_VERSION: JSON.stringify(process.env.TRAILCAM_PACK_VERSION) }
 					: {}),
+				"process.env.TRAILCAM_DOCS_EMBED": JSON.stringify(trailcamDocsPayload.payload),
 			},
 			minify: {
 				whitespace: true,
@@ -144,6 +148,7 @@ async function buildBundle(outDir: string, trailcam: boolean): Promise<void> {
 		// The installed Trailcam binary must not load Bun startup files from the working directory.
 		await ensureShebang(cliPath, trailcam ? "#!/usr/bin/env -S bun --config=/dev/null --no-env-file\n" : shebang);
 		await Bun.write(path.join(outDir, "docs-index.generated.txt"), docsPayload.payload);
+		await Bun.write(path.join(outDir, "trailcam-docs.generated.txt"), trailcamDocsPayload.payload);
 	} finally {
 		await runCommand(["bun", "--cwd=../stats", "run", "gen:stats:reset"]);
 	}

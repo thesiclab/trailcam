@@ -15,8 +15,8 @@
  *   under the body;
  * - under 42 columns the stamp alone; nothing below four.
  *
- * The workshop's one-line header (`omp.welcome.stamp`) is the stamp row alone, led by the
- * profile's own mark (`icon.omp`) when its theme sets one.
+ * Trailcam's one-line header (`omp.welcome.stamp`) is the stamp row alone, led by the
+ * theme's own mark (`icon.omp`) when it sets one.
  *
  * While the intro runs the camera trips on the terminal clock: the REC light blinks, the eyes
  * show first in the dark, then the flash fires. Only colours change; no cell moves.
@@ -62,7 +62,7 @@ const REVERSE = "\x1b[7m";
 const REVERSE_OFF = "\x1b[27m";
 const BG_OFF = "\x1b[49m";
 
-/** The stamp's look facts: the card's, or the workshop header's (no tip, no intro, the profile's own mark). */
+/** The stamp's look facts: the card's, or the one-line header's (no tip, no intro, the theme's own mark). */
 type StampLook = Pick<WelcomeLook, "version" | "update" | "sighting"> & { readonly mark?: string };
 
 /** Update forms on the stamp bar, widest first; the bar's own pair of colours, the symbols carry the tone. */
@@ -84,7 +84,7 @@ function updateForms(theme: Theme, ink: Ink, update: VersionUpdate): string[] {
 function stampRow(look: StampLook, width: number, theme: Theme, ink: Ink, framed: boolean): string {
 	const ascii = theme.symbols.preset === "ascii";
 	const hud = ascii ? ASCII_HUD : UNICODE_HUD;
-	// The photo's bar sits between the viewfinder's bottom corners; the workshop header runs it edge to edge.
+	// The photo's bar sits between the viewfinder's bottom corners; the one-line header runs it edge to edge.
 	const corners = framed ? visibleWidth(hud.bottomLeft) + visibleWidth(hud.bottomRight) : 0;
 	const barWidth = Math.max(0, width - corners);
 	const brand = ink.paint("stampName", look.mark ? `${look.mark}  ${STAMP_BRAND}` : STAMP_BRAND);

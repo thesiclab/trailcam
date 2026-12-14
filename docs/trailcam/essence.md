@@ -1,10 +1,18 @@
 # Essence in Trailcam
 
+[Essence](https://essence.mabus.ai) gives the agent a memory of who it is and how to work with its person, kept as Markdown files in a private store:
+
+- **The portrait:** who the agent is with this person. Its first section, the Identity, is in the agent's own first person.
+- **Landscapes:** one per area of work, saying what is true there now.
+- **Strokes:** one per procedure, how the agent does one thing.
+- **Brushes:** one per ability (a login, a role, a token or a tool): what it can reach and where its key lives.
+- **The sketchbook:** the agent's running notes, one file per month.
+
 Trailcam never runs an Essence installer at startup. The packaged CLI pins the separate [Essence 3.8.1 companion](https://github.com/thesiclab/essence/tree/v3.8.1), which speaks protocol v1. The historical 3.7.0 hook installer cannot serve native requests. When the companion is missing or incompatible, `/essence` explains why and ordinary chat remains available.
 
 Essence is on by default. With a compatible companion installed, the first interactive, persistent session that has a chat model creates this profile's private store, turns on chat context, learning and native checks, and tells you once that Essence is on. Before you log in or choose a model, nothing happens. Without a companion, nothing happens and nothing is shown.
 
-The notice also offers the identity interview: the model asks about 20 short questions, one at a time, drafts the portrait's Identity section with you, and saves it with `essence_identity` only after you confirm the exact text. Run it any time with `/essence interview`. Choosing **Got it** skips it and says: "Your agent may discover your Essence on its own. If you do not want Essence, uninstall the feature." While Identity is empty, Trailcam shows one short reminder after every 2 hours of use, until the interview is done or you run `/essence reminders off` (`/essence reminders on` turns them back on). The reminder offers `/essence interview` again; an interview stopped halfway starts over from the first question. Hours of use are counted between turns of an open session and kept in `essence-interview.json` next to the profile's consent file.
+The notice also offers the identity interview, where you tell the agent who it should be. Trailcam runs it on its own screens, the same for everyone, with no model involved: 10 multiple-choice questions about the agent, one screen each, each with an **Other** choice for an answer in your own words. They ask what it is to you, how it should talk to you, what it does when it thinks you are making a mistake, when it does not know something and when it gets something wrong, how much it does on its own, what it holds hardest, what it must never become (pick as many as you like), what it should want and what it does when you are having a rough day. Trailcam then writes the portrait's Identity section from a fixed template, in the agent's own first person ("I am..."), with Other answers quoted as you wrote them. The draft is shown as text with three choices: **Save** writes it at once, **Edit** opens it in the editor and then brings back the same three choices, **Cancel** keeps the Identity you had. Esc on any screen cancels and saves nothing. The saved Identity goes with your very next message. Run it again any time with `/essence interview`; a new run replaces the Identity. The interview does not ask for a name: until you call the agent by one, its Identity says it has no name yet. The first time you do, the agent records "I'm <name>, named by you on <date>." with `essence_identity`, after you confirm the exact text, and says so in one line. Choosing **Got it** skips it and says: "Your agent may discover your Essence on its own. If you do not want Essence, uninstall the feature." While Identity is empty, Trailcam shows one short reminder after every 2 hours of use, until the interview is done or you run `/essence reminders off` (`/essence reminders on` turns them back on). The reminder offers `/essence interview` again; an interview cancelled halfway starts over from the first question. Hours of use are counted between turns of an open session and kept in `essence-interview.json` next to the profile's consent file.
 
 `/essence` shows the current binding, store format and engine version. **Turn Essence off** is the off switch: it keeps all files, and `/essence` turns Essence back on with the same store. **Change store** starts another fresh store or binds an existing store read-only; an explicitly selected existing path can be shared and is never migrated by Trailcam.
 
@@ -23,6 +31,8 @@ Use `/essence browse` to open the portrait, a landscape, a stroke, a brush or a 
 In a writable landscape, press `t` to edit its triggers, one per line. If the landscape changes while the editor is open, reopen it and edit the new version. `/essence sketch` opens the monthly archive or appends a timestamped note to the current month. Press `/` inside a month to search that month. Neither browsing nor appending sends text to a provider.
 
 Memory reaches chat by default. Trailcam loads the portrait's identity, an optional action-rules landscape and, with a companion that supports it, the newest sketchbook notes on start, resume, session switch and compaction. It matches additional landscape triggers against the current prompt locally. At most 16 KiB of memory accompanies a main chat request, and only to the model you are chatting with when Trailcam can verify where its requests go; other models get none and you are told once. Memory follows a model switch on the next prompt. Collab guests never receive it. `/essence context` shows what was loaded, opens omitted material locally and chooses or clears the action-rules landscape. To stop sharing, turn Essence off; that cannot recall text already sent.
+
+An Ollama address you entered yourself (`OLLAMA_HOST`, `OLLAMA_BASE_URL`, or the `ollama` provider in `models.yml` that `/login` saves) counts as verified, plain http on your LAN included; any other provider Trailcam cannot verify still gets no memory.
 
 On turns that carry memory, Trailcam adds a short instruction to the system prompt: read the portrait first and follow its action rules, check a landscape before working in its area, and keep the sketchbook current. The model gets three tools for those turns only: `essence_read` lists and reads landscapes, strokes, brushes and sketch months; `essence_note` appends a sketchbook note; and `essence_propose` proposes one plain-prose addition to a portrait section through **Changes**, where it applies at once with automatic learning and can be reviewed and undone either way. The writing tools change only your own Essence store, so they never raise an approval prompt in any approval mode; set `tools.approval.<tool>: deny` to block one. The tools refuse while a collab guest is connected or when the chat model's destination cannot be verified.
 
@@ -52,7 +62,39 @@ For a persisted session, `<session-file>.essence-hooks` holds the private Claude
 
 Open **Changes → Learned changes** to see each proposal’s source range, model, reason and exact edits. Approve or reject from the diff; Escape leaves it pending. **Undo history** previews the reverse edit. Undo refuses to overwrite later edits and never resends the original range. To retry a failed or unconfirmed synthesis, use **Retry failed learning…**, choose the range and confirm the destination.
 
-**Checks** start on with the companion's rules. Each rule shows its reason and any examples; turn individual rules or the master switch off in this menu. A trusted imported Stop hook that names Essence is replaced by the native owner. A native rule can request one correction at main-session settlement. The original answer may already be on screen. Interrupting stops the correction; the last fired rule and its outcome appear in `/essence`.
+**Checks** start on. Each rule shows its reason and any examples; turn individual rules or the master switch off in this menu. A trusted imported Stop hook that names Essence is replaced by the native owner. A native rule can request one correction at main-session settlement. The original answer may already be on screen. Interrupting stops the correction; the last fired rule and its outcome appear in `/essence`.
+
+### Built-in reply checks
+
+The **Checks** menu marks four local rules as **(built-in)**. They run before your own rules: `sign-off` catches an uninvited goodbye; `lesser-road` catches an unrequested shortcut; `dry-run-line` asks for the script to preview its plan and ask y/N itself; `unsourced-settings` asks for a source link or an unchecked label. Code and quotations are ignored, except by `dry-run-line`, which looks for the command in code blocks too. Use the menu or set `essence.checks.builtinOff` to a list of IDs to turn individual built-ins off (default `[]`). The master switch controls both sets of rules.
+
+Your own rules live in `checks.json` in the store folder and are read by the companion. The file contains a `rules` array. Each rule has an `id`, a `break` pattern, a `reason`, and optionally a `fine_if_person_said` exception pattern and a list of `examples`. The Checks menu controls those rules separately from the built-ins.
+
+```json
+{
+  "rules": [
+    {
+      "id": "unasked-recap",
+      "break": "In summary",
+      "fine_if_person_said": "summari[sz]e",
+      "reason": "Omit the recap unless the person asked for one.",
+      "examples": ["In summary, the report is ready."]
+    }
+  ]
+}
+```
+
+### Portrait integrity
+
+At session start, Essence compares `portrait.md` with the SHA-256 in `portrait.md.sha256`, if present. A mismatch warns you and tells the model not to rely on the portrait as its identity until you confirm it. The companion maintains the checksum on its own edits.
+
+### Time stamp
+
+Essence gives the model a hidden time stamp on typed messages, with the time since your last message and since your first message in the session. Set `essence.timeStamp: false` to turn it off. Set `essence.timeZone` to an IANA time zone name, such as `Europe/London`; empty (the default) uses the machine's local zone. The note also gives the UTC time.
+
+### Reread list
+
+Set `essence.reread` in your own settings (not project settings) to a list of text files (default `[]`). It accepts absolute paths, `~/` paths, and paths relative to the session's working directory. Essence sends them as hidden context when a session starts or resumes, after each compaction, and the first time context reaches 50% after startup or compaction. Each file contributes at most 10,000 characters, with instructions to read the rest if cut. A missing or unreadable file is noted instead.
 
 ## Licenses
 

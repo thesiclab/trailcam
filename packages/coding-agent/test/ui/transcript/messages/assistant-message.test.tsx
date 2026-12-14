@@ -235,15 +235,15 @@ describe("assistant message tone", () => {
 	});
 });
 
-describe("workshop reply footer", () => {
+describe("reply footer", () => {
 	const heading = "Still waiting on you";
 	const theme = loadThemeSync("longstep-night");
 	const env = staticEnvironment(theme);
 	const ink = theme.fg("mdHeading", "\0").split("\0")[0]!;
-	const render = (text: string, workshop = true, transient = false) =>
+	const render = (text: string, transient = false) =>
 		single(
 			<AssistantMessageBlock
-				model={{ message: assistant([{ type: "text", text }], 3), workshop, transient, finalized: !transient }}
+				model={{ message: assistant([{ type: "text", text }], 3), transient, finalized: !transient }}
 			/>,
 		);
 	const rows = (node: UiNode) => paintNode(env, node, 80).rows;
@@ -256,7 +256,6 @@ describe("workshop reply footer", () => {
 			<AssistantMessageBlock
 				model={{
 					message,
-					workshop: true,
 					onAction: (_act, value) => {
 						copied = value;
 					},
@@ -278,7 +277,7 @@ describe("workshop reply footer", () => {
 		`    ${heading}`,
 		`\`a multiline code span\n${heading}\nends here\``,
 	])("leaves prose mentions, quotes and code unchanged: %s", text => {
-		expect(rows(render(text))).toEqual(rows(render(text, false)));
+		expect(rows(render(text)).find(row => row.includes(heading))).not.toContain(ink);
 	});
 
 	test("the native heading span follows resolved links and skips an earlier code example", async () => {
@@ -287,7 +286,7 @@ describe("workshop reply footer", () => {
 		const text = `[notes](notes.md)\n\n\`\`\`\n${heading}\n\`\`\`\n\n${heading}\nReview the notes.`;
 		const message = assistant([{ type: "text", text }], 3);
 		const linkTargets = new Map([["notes.md", "file:///work/notes.md"]]);
-		ui.shell.transcript.append(() => <AssistantMessageBlock model={{ message, workshop: true, linkTargets }} />);
+		ui.shell.transcript.append(() => <AssistantMessageBlock model={{ message, linkTargets }} />);
 		const md = ui.node("md", "t0").p;
 		const source = String(md.text);
 		expect(source).toContain("file:///work/notes.md");
@@ -295,14 +294,14 @@ describe("workshop reply footer", () => {
 		expect(md.marks).toEqual([{ from, to: from + heading.length, t: heading, s: "mdHeading" }]);
 	});
 
-	test("does not color prompts, non-workshop replies or unfinished streaming lines", () => {
+	test("does not color prompts or unfinished streaming lines", () => {
 		const user = single(<UserMessage model={{ richText: legacyTextToRichText(heading) }} />);
-		for (const node of [user, render(heading, false), render(heading, true, true)]) {
+		for (const node of [user, render(heading, true)]) {
 			const line = rows(node).find(row => row.includes(heading));
 			expect(line).toBeDefined();
 			expect(line).not.toContain(ink);
 		}
-		expect(rows(render(`${heading}\n`, true, true)).find(row => row.includes(heading))).toContain(ink);
+		expect(rows(render(`${heading}\n`, true)).find(row => row.includes(heading))).toContain(ink);
 	});
 });
 

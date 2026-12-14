@@ -132,3 +132,35 @@ it("completes a redirected request without forwarding the private reference", as
 	expect(received).toEqual([request]);
 	expect(privateChat.omit).toHaveBeenCalledWith("the chat endpoint redirected");
 });
+
+it.each([
+	["ollama", true],
+	["my-lan", false],
+])("sends notes over plain http to a LAN address only for %s", async (provider, sent) => {
+	const privateChat = grant();
+	const baseUrl = "http://192.168.6.56:11434/v1";
+	const target = `${baseUrl}/chat/completions`;
+	const lan = { ...model, provider, api: "openai-completions" as const, baseUrl, id: "gpt-oss:20b" };
+	const fn = privateChatFetch(
+		async (_input, init) => new Response(String(init?.body)),
+		privateChat,
+		lan,
+		baseUrl,
+		target,
+		undefined,
+	);
+	const response = await fn(target, {
+		method: "POST",
+		body: JSON.stringify({
+			model: lan.id,
+			messages: [
+				{ role: "system", content: "prompt" },
+				{ role: "user", content: "hello" },
+			],
+		}),
+	});
+	const body = await response.text();
+	expect(body.includes(secret)).toBe(sent);
+	if (sent) expect(JSON.parse(body).messages.map((m: { role: string }) => m.role)).toEqual(["system", "user", "user"]);
+	else expect(privateChat.omit).toHaveBeenCalledWith("the transport authority cannot be verified");
+});

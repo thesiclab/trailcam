@@ -36,8 +36,16 @@ export type PopupTerm = {
 	readonly descriptionRows?: number;
 };
 
-/** Kept apart from the native label, which may already include the fallback glyph. */
-export type PopupItemTerm = { readonly glyph?: string; readonly label: string; readonly detail: string };
+/**
+ * Kept apart from the native label, which may already include the fallback glyph. `kind` marks a
+ * group row the selection never lands on: a muted `header` line or a `divider` rule.
+ */
+export type PopupItemTerm = {
+	readonly glyph?: string;
+	readonly label: string;
+	readonly detail: string;
+	readonly kind?: "header" | "divider";
+};
 
 const PRIMARY_GAP = 2;
 const MIN_DESCRIPTION = 10;
@@ -54,6 +62,7 @@ interface Entry {
 	readonly glyphWidth: number;
 	readonly label: string;
 	readonly detail: string;
+	readonly kind?: "header" | "divider";
 }
 
 interface CursorColumn {
@@ -74,6 +83,14 @@ function itemRows(
 	term: PopupTerm,
 ): string[] {
 	const theme = cx.theme;
+	if (entry.kind === "header") {
+		return [theme.fg("muted", truncate(`${cursor.blank}${entry.label}`, Math.max(0, width - 2), ""))];
+	}
+	if (entry.kind === "divider") {
+		return [
+			`${cursor.blank}${theme.fg("muted", theme.symbols.box.horizontal.repeat(Math.max(0, width - cursor.width - 2)))}`,
+		];
+	}
 	let prefix = selected ? cursor.marker : cursor.blank;
 	let prefixWidth = cursor.width;
 	if (iconColumn > 0) {
@@ -133,6 +150,7 @@ function paintPopup(node: UiNode, cx: PaintContext): Block {
 			key: item.key() ?? "",
 			label: p.term?.label ?? plain(p.label),
 			detail: p.term?.detail ?? plain(p.detail),
+			...(p.term?.kind && { kind: p.term.kind }),
 			glyph,
 			glyphWidth: glyph ? visibleWidth(glyph) : 0,
 		};
@@ -147,6 +165,7 @@ function paintPopup(node: UiNode, cx: PaintContext): Block {
 	let widest = 0;
 	let widestGlyph = 0;
 	for (const entry of entries) {
+		if (entry.kind) continue;
 		widest = Math.max(widest, visibleWidth(entry.label) + PRIMARY_GAP);
 		widestGlyph = Math.max(widestGlyph, entry.glyphWidth);
 	}

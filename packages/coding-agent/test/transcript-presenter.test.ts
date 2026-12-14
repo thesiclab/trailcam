@@ -35,6 +35,7 @@ import { initTheme } from "../src/ui/theme/service";
 import * as clipboard from "../src/utils/clipboard";
 import { nativeShell } from "./helpers/native-shell";
 import { createModeTerminal, type ModeTerminal, renderRows, transcriptText } from "./helpers/mode-terminal";
+import { withUpstreamLook } from "./helpers/upstream-look";
 import { installInMemoryRelay, uninstallInMemoryRelay } from "./collab/helpers/in-memory-relay";
 
 const USAGE = {
@@ -62,7 +63,7 @@ describe("extension transcript presenters", () => {
 	beforeEach(async () => {
 		resetSettingsForTest();
 		tempDir = TempDir.createSync("pi-transcript-presenter-");
-		await Settings.init({ inMemory: true, cwd: tempDir.path() });
+		withUpstreamLook(await Settings.init({ inMemory: true, cwd: tempDir.path() }));
 		authStorage = await AuthStorage.create(path.join(tempDir.path(), "testauth.db"));
 		// Leaving a collab guest restores the local session's model, which needs auth for its provider.
 		authStorage.keys.setRuntime("anthropic", "test-key");
@@ -72,7 +73,7 @@ describe("extension transcript presenters", () => {
 		session = new AgentSession({
 			agent: new Agent({ initialState: { model, systemPrompt: ["Test"], tools: [], messages: [] } }),
 			sessionManager: SessionManager.create(tempDir.path(), tempDir.path()),
-			settings: Settings.isolated(),
+			settings: withUpstreamLook(Settings.isolated()),
 			modelRegistry,
 		});
 		term = createModeTerminal({ columns: 120, rows: 32 });
@@ -800,7 +801,7 @@ describe("extension transcript presenters", () => {
 		const child = new AgentSession({
 			agent: new Agent({ initialState: { model: session.model!, systemPrompt: ["Test"], tools: [], messages: [] } }),
 			sessionManager: SessionManager.create(childDir, childDir),
-			settings: Settings.isolated(),
+			settings: withUpstreamLook(Settings.isolated()),
 			modelRegistry,
 		});
 		try {

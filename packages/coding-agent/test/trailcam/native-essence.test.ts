@@ -12,6 +12,7 @@ import {
 } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
 import { chooseEssence } from "../../src/trailcam/essence/native";
+import { accountFiles } from "../../src/trailcam/essence/trusted-path";
 
 // E3 owns this public data. Test-only path also supports testing an unreleased local pair offline.
 const fixturePath =
@@ -57,6 +58,13 @@ test("accept additional minor fields but reject incompatible engines and mismatc
 let temp: string;
 let profile: EssenceProfile;
 let cwd: string;
+const systemAccounts = { ...accountFiles };
+/** Writes passwd/group fixtures for the temp dir's owner and group; `members` are listed in /etc/group. */
+function accounts(members: string) {
+	const st = fs.statSync(temp);
+	fs.writeFileSync(accountFiles.passwd, `me:x:${st.uid}:${st.gid}::/home/me:/bin/sh\n`);
+	fs.writeFileSync(accountFiles.group, `me:x:${st.gid}:${members}\n`);
+}
 beforeEach(() => {
 	temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "trailcam-native-")));
 	const home = path.join(temp, "home");
@@ -64,9 +72,53 @@ beforeEach(() => {
 	fs.mkdirSync(home, { mode: 0o700 });
 	fs.mkdirSync(cwd, { mode: 0o700 });
 	profile = new EssenceProfile(home, "work", cwd);
+	accountFiles.passwd = path.join(temp, "passwd");
+	accountFiles.group = path.join(temp, "group");
+	accounts("me,mallory");
 });
 afterEach(() => {
+	Object.assign(accountFiles, systemAccounts);
 	fs.rmSync(temp, { recursive: true, force: true });
+});
+/** A packed npm layout with Trailcam and the companion side by side; returns [cli, companion entry, package root]. */
+function install(dirMode: number, fileMode: number) {
+	const prefix = path.join(temp, "prefix/node_modules");
+	const cli = path.join(prefix, "@thesiclab/trailcam/dist/cli.js");
+	const root = path.join(prefix, ESSENCE_PACKAGE);
+	const entry = path.join(root, "scripts/essence-protocol.py");
+	for (const file of [cli, entry]) {
+		fs.mkdirSync(path.dirname(file), { recursive: true });
+		fs.writeFileSync(file, "");
+	}
+	for (const dir of [path.join(temp, "prefix"), prefix, path.join(prefix, "@thesiclab"), root, path.dirname(entry)])
+		fs.chmodSync(dir, dirMode);
+	fs.chmodSync(entry, fileMode);
+	return [cli, entry, root] as const;
+}
+test("an install writable only by the owner's private group is accepted", () => {
+	accounts("");
+	const [cli, entry] = install(0o775, 0o664);
+	expect(companionEntry(cli, cwd)).toBe(entry);
+	accounts("me");
+	expect(companionEntry(cli, cwd)).toBe(entry);
+});
+test("a group-writable install in a shared group is refused with the path and the fix", () => {
+	const [cli, entry, root] = install(0o755, 0o664);
+	expect(() => companionEntry(cli, cwd)).toThrow(
+		expect.objectContaining({
+			code: "unsafe_companion",
+			message: expect.stringContaining(`${entry} must be owned by you or root`),
+		}),
+	);
+	expect(() => companionEntry(cli, cwd)).toThrow(`Fix: chmod -R go-w ${root}`);
+	accounts("");
+	fs.appendFileSync(accountFiles.passwd, `mallory:x:4242:${fs.statSync(temp).gid}::/:/bin/sh\n`);
+	expect(() => companionEntry(cli, cwd)).toThrow(fail("unsafe_companion"));
+});
+test("a world-writable install is refused even in a private group", () => {
+	accounts("");
+	const [cli, entry] = install(0o775, 0o666);
+	expect(() => companionEntry(cli, cwd)).toThrow(entry);
 });
 test("a missing package never resolves from project dependencies or external symlinks", () => {
 	const installed = path.join(temp, "prefix/node_modules/@thesiclab/trailcam/dist/cli.js");

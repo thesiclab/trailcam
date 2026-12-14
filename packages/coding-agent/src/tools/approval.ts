@@ -40,6 +40,7 @@ import {
 	approvalCacheKeyForPath,
 	approvalGrantKey,
 } from "./approval-cache";
+import { signalNeedsYou } from "../trailcam/needs-you";
 import { cfgToolsApproval, cfgToolsApprovalMode, cfgToolsRestrictedFolders } from "./settings";
 import {
 	approvalFolderListing,
@@ -964,6 +965,7 @@ export async function presentApproval(
 	prompt: ExtensionApprovalPrompt,
 	signal?: AbortSignal,
 ): Promise<ExtensionApprovalAnswer> {
+	signalNeedsYou(prompt.compact);
 	const dialogOptions = signal ? { signal } : undefined;
 	if (ui.approve) return acceptedApprovalAnswer(prompt, await ui.approve(prompt, dialogOptions)) ?? "deny";
 	return approvalAnswerForChoice(prompt, await ui.select(prompt.full, approvalChoiceLabels(prompt), dialogOptions));

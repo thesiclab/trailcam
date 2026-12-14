@@ -1,16 +1,22 @@
+import * as os from "node:os";
 import * as path from "node:path";
 import type {
   ExtensionAPI,
   ExtensionContext,
   KeyId,
 } from "@oh-my-pi/pi-coding-agent";
+import agentInstructions from "./agent-instructions.md" with { type: "text" };
 import { type AccessMap, type AccessSite, accessMap, askRules } from "./access";
-import { isAbsolutePath } from "./api";
 import { agentDoor, cancelRequests } from "./cancel";
 import { runGuard } from "./guard";
 import { approvalsText, monitor, type OperatorMonitor } from "./indicator";
 import { sampleSas, sasReading, watchSas } from "./sas";
+import {
+  absolutePath, installedMatcher, installedReason, localToolReason, recommendsScheduler, scheduleNote,
+  scheduleReason, schedulerTool, type TokenInspector, validInstalledPath,
+} from "./schedule";
 import { showTiers } from "./tiers";
+import { tokenGuard, validGitHubToken } from "./token";
 
 interface Site {
   windowShortcut?: KeyId;
@@ -22,11 +28,14 @@ interface Site {
   sasStatus?: string;
   access?: AccessSite;
   guard: string[];
+  installed: (target: string) => boolean;
+  inspectToken: TokenInspector;
 }
 
 const ACCESS_SOURCES = ["file", "tiers", "window", "lockup", "doors", "keep", "keys", "doorTool"] as const;
 
 const shortcutRe = /^(?:(?:alt|ctrl|shift)\+){1,3}[a-z0-9]$/;
+const defaultSiteFile = path.join(import.meta.dir, "site.json");
 
 function argv(value: unknown): value is string[] {
   return (
@@ -37,29 +46,35 @@ function argv(value: unknown): value is string[] {
   );
 }
 
-export async function loadSite(sitePath = path.join(import.meta.dir, "site.json")): Promise<Site | undefined> {
+export async function loadSite(siteFile = defaultSiteFile, home = os.homedir()): Promise<Site | undefined> {
   try {
-    const s = await Bun.file(sitePath).json();
+    const s = await Bun.file(siteFile).json();
     const url = s.approvalOrigin === undefined ? undefined : new URL(s.approvalOrigin);
     if (
-      !isAbsolutePath(s.approvalSocket) ||
+      !absolutePath(s.approvalSocket) ||
       (url !== undefined && (url.protocol !== "https:" || url.origin !== s.approvalOrigin)) ||
       (s.windowShortcut !== undefined &&
         (typeof s.windowShortcut !== "string" || !shortcutRe.test(s.windowShortcut))) ||
       (s.cancelShortcut !== undefined &&
         (typeof s.cancelShortcut !== "string" || !shortcutRe.test(s.cancelShortcut))) ||
-      (s.agentDoor !== undefined && !isAbsolutePath(s.agentDoor)) ||
-      (s.signers !== undefined && !isAbsolutePath(s.signers)) ||
-      (s.sasStatus !== undefined && !isAbsolutePath(s.sasStatus)) ||
+      (s.agentDoor !== undefined && !absolutePath(s.agentDoor)) ||
+      (s.signers !== undefined && !absolutePath(s.signers)) ||
+      (s.sasStatus !== undefined && !absolutePath(s.sasStatus)) ||
+      (s.installed !== undefined && (!Array.isArray(s.installed) || !s.installed.every(validInstalledPath))) ||
+      (s.githubToken !== undefined && !validGitHubToken(s.githubToken)) ||
       (s.access !== undefined &&
         (!s.access ||
           typeof s.access !== "object" ||
-          !isAbsolutePath(s.access.file) ||
-          !ACCESS_SOURCES.every((k) => s.access[k] === undefined || isAbsolutePath(s.access[k])))) ||
+          !absolutePath(s.access.file) ||
+          !ACCESS_SOURCES.every((k) => s.access[k] === undefined || absolutePath(s.access[k])))) ||
       !argv(s.guard)
     )
       return;
-    return s;
+    return {
+      ...s,
+      installed: installedMatcher(s.installed ?? [], [siteFile, path.join(home, ".trailcam/agent/access.md")]),
+      inspectToken: tokenGuard(s.githubToken),
+    };
   } catch {
     return;
   }
@@ -98,7 +113,8 @@ export function parkedNote(
 /**
  * The files the guard must see for one call. A Read list executes every member while its approval key names one, so
  * every member is checked; a URL-addressed write (conflict://, including the bulk form) can change files the guard
- * never sees, so it is refused. An agent:// write is a message to an agent, not a file, so it gets no file targets.
+ * never sees, so it is refused. An agent:// write is a message to an agent, not a file, so it gets no file targets;
+ * nor does an empty write to proc://<id>/kill, which cancels one of the session's own jobs, agents or services.
  */
 export function guardTargets(
   name: string,
@@ -109,6 +125,8 @@ export function guardTargets(
   if (!write && name !== "Read") return { paths: [] };
   const raw = typeof input.path === "string" ? input.path : undefined;
   if (name === "Write" && raw?.startsWith("agent://")) return { paths: [] };
+  if (name === "Write" && input.content === "" && raw && /^proc:\/\/[^/?#\s]+\/kill$/.test(raw))
+    return { paths: [] };
   if (write && raw?.includes("://"))
     return {
       block:
@@ -127,8 +145,12 @@ export function guardTargets(
   return { paths: [...new Set([...targets, ...members])] };
 }
 
-export default async function item17(pi: ExtensionAPI) {
-  const config = await loadSite();
+export default async function item17(
+  pi: ExtensionAPI,
+  { siteFile = defaultSiteFile, sample = sampleSas }: { siteFile?: string; sample?: typeof sampleSas } = {},
+) {
+  const home = os.homedir();
+  const config = await loadSite(siteFile, home);
   const shortcut = config?.windowShortcut ?? "ctrl+alt+w";
   const cancelShortcut = config?.cancelShortcut ?? "ctrl+alt+x";
   // The same chord twice would let the later binding silently replace the window shortcut.
@@ -165,7 +187,7 @@ export default async function item17(pi: ExtensionAPI) {
   function watchSasMode(ctx: ExtensionContext) {
     const socket = config?.sasStatus;
     if (!socket || ctx.agent.kind !== "main") return;
-    stopSas = watchSas((line) => tell(ctx, "item17-sas", line), () => sampleSas(socket));
+    stopSas = watchSas((line) => tell(ctx, "item17-sas", line), () => sample(socket));
   }
   /** The access map replaces the Sas Mode line: its notice carries Sas Mode changes with the rest. */
   function watchAccess(ctx: ExtensionContext): boolean {
@@ -175,7 +197,7 @@ export default async function item17(pi: ExtensionAPI) {
     access = accessMap(
       config.access,
       () => askRules(guard),
-      async () => (socket ? sasReading(await sampleSas(socket)) : undefined),
+      async () => (socket ? sasReading(await sample(socket)) : undefined),
       (line) => tell(ctx, "item17-access", line),
     );
     void access.refresh();
@@ -347,6 +369,19 @@ export default async function item17(pi: ExtensionAPI) {
     cancelDialog?.abort();
   });
   pi.on("session_shutdown", stop);
+  if (config) {
+    pi.on("before_agent_start", (event) => ({ systemPrompt: [...event.systemPrompt, agentInstructions.trimEnd()] }));
+    const warned = new WeakSet<object>();
+    pi.on("agent_end", (event, ctx) => {
+      if (ctx.agent.kind !== "main" || event.willContinue) return;
+      const reply = event.messages.findLast((message) => message.role === "assistant" || message.role === "user");
+      if (reply?.role !== "assistant" || reply.stopReason === "toolUse" || warned.has(reply)) return;
+      const text = reply.content.map((part) => part.type === "text" ? part.text : "").join("\n");
+      if (!recommendsScheduler(text)) return;
+      warned.add(reply);
+      pi.sendMessage({ customType: "item17-schedule", content: scheduleNote, display: true, attribution: "agent" });
+    });
+  }
   pi.on("tool_call", async (event, ctx) => {
     if (!config) return { block: true, reason: badConfig };
     let name = names.get(event.toolName) ?? event.toolName;
@@ -355,10 +390,19 @@ export default async function item17(pi: ExtensionAPI) {
       if (tool?.mcpServerName && tool.mcpToolName)
         name = `mcp__${tool.mcpServerName}__${tool.mcpToolName}`;
     }
+    const block = (reason: string) => ({ block: true as const, reason });
+    if (schedulerTool(event.toolName) || (name !== event.toolName && schedulerTool(name))) return block(scheduleReason);
+    const input = event.input as Record<string, unknown>;
+    const approvalTargets = name === "Write" || name === "Edit" || name === "Read" ? event.getApprovalTargets?.() : undefined;
+    const reason = localToolReason({
+      name, input, approvalTargets, cwd: ctx.cwd, home, installed: config.installed, inspectToken: config.inspectToken,
+    });
+    if (reason && (reason !== installedReason || !config.sasStatus || !sasReading(await sample(config.sasStatus))?.on))
+      return block(reason);
     const plan = guardTargets(
       name,
-      event.input as Record<string, unknown>,
-      event.getApprovalTargets,
+      input,
+      () => approvalTargets,
     );
     if ("block" in plan) return { block: true, reason: plan.block };
     const paths = plan.paths;

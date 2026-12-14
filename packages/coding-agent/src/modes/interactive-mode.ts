@@ -1717,7 +1717,6 @@ export class InteractiveMode implements InteractiveModeContext {
 			frame ??
 			new AppFrame({
 				version,
-				workshop: this.settings.workshopProfile,
 				shape: cfgComposerShape.get(settings),
 				quiet: cfgStartupQuiet.get(settings),
 				intro: true,
@@ -2179,9 +2178,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		};
 		const host = this.shell.host;
 		if (!host) return;
-		if (this.settings.workshopProfile && !host.native) {
-			this.#eventBusUnsubscribers.push(this.#frame.startCredentialBadge());
-		}
+		if (!host.native) this.#eventBusUnsubscribers.push(this.#frame.startCredentialBadge());
 		host.driver.images.setBudget(cfgTuiMaxInlineImages.get(this.settings));
 		const updateFigureCell = (): void => {
 			const caps = host.driver.capabilities;
@@ -2854,12 +2851,13 @@ export class InteractiveMode implements InteractiveModeContext {
 		const fileCommands = this.session.slashCommands;
 		this.fileSlashCommands = new Set(fileCommands.map(cmd => cmd.name));
 		const promptIcon = slashIconFields("prompt");
+		const trailcamIcon = slashIconFields("trailcam");
 		const fileSlashCommands: SlashCommand[] = fileCommands.map(cmd => {
 			const argumentHint = cmd.argumentHint ? replaceTabs(cmd.argumentHint).replace(/[\r\n]+/g, " ") : undefined;
 			return {
 				name: cmd.name,
 				description: cmd.description,
-				...promptIcon,
+				...(cmd.trailcam ? trailcamIcon : promptIcon),
 				argumentHint,
 				getInlineHint: argumentHint ? buildStaticInlineHint(argumentHint) : undefined,
 			};
@@ -7196,6 +7194,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#frame.welcomeBlock = undefined;
 		this.#headerBlocks = [];
 		this.shell.transcript.clear();
+		this.#frame.resetStartScreen();
 		this.#frame.showWelcome();
 		this.#syncHeaderExtras();
 		this.#commandController.clearCommandReport();
@@ -7355,10 +7354,12 @@ export class InteractiveMode implements InteractiveModeContext {
 		message: AgentMessage,
 		options?: { imageLinks?: readonly (string | undefined)[]; live?: boolean },
 	): TranscriptBlock[] {
+		this.#frame.endStartScreen();
 		return this.#uiHelpers.addMessageToChat(message, options);
 	}
 
 	renderSessionContext(sessionContext: SessionContext, options?: RenderSessionContextOptions): void {
+		if (sessionContext.messages.length) this.#frame.endStartScreen();
 		for (const message of sessionContext.messages) this.noteDisplayableThinkingContent(message);
 		this.#uiHelpers.renderSessionContext(sessionContext, options);
 	}
@@ -7369,6 +7370,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		options: RenderSessionContextOptions,
 		renderChunk?: () => void,
 	): Promise<void> {
+		if (sessionContext.messages.length) this.#frame.endStartScreen();
 		for (const message of sessionContext.messages) this.noteDisplayableThinkingContent(message);
 		await this.#uiHelpers.renderSessionContextIncrementally(sessionContext, options, renderChunk);
 	}

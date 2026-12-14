@@ -4,7 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { canonicalPath, isProjectPath } from "../trust-store";
 import { TRAILCAM_PACKAGE } from "../version";
-import { trustedPackage } from "./trusted-path";
+import { untrustedPackage } from "./trusted-path";
 
 export const ESSENCE_PACKAGE = "@thesiclab/essence";
 export const ESSENCE_VERSION = "3.8.1";
@@ -27,9 +27,24 @@ const reasons = {
 	transport: "Invalid or incomplete companion reply. Check the installed companion and Python runtime.",
 } as const;
 export class EssenceError extends Error {
-	constructor(readonly code: keyof typeof reasons) {
-		super(reasons[code]);
+	constructor(
+		readonly code: keyof typeof reasons,
+		message: string = reasons[code],
+		readonly rejectedPath?: string,
+	) {
+		super(message);
 	}
+}
+/** Names the unsafe path and the command that removes write access for others. Control characters never reach the terminal. */
+function unsafeCompanion(at: string, packageRoot: string): EssenceError {
+	const quote = (p: string) =>
+		/^[\w@%+=:,./-]+$/.test(p) ? p : `'${p.replaceAll("'", "'\\''").replace(/[\p{Cc}]/gu, "?")}'`;
+	const inside = at === packageRoot || at.startsWith(packageRoot + path.sep);
+	return new EssenceError(
+		"unsafe_companion",
+		`Unsafe companion installation: ${quote(at)} must be owned by you or root and not writable by other users. Fix: chmod ${inside ? `-R go-w ${quote(packageRoot)}` : `go-w ${quote(at)}`}`,
+		at,
+	);
 }
 export type Scope = "personal" | "work";
 export type Operation =
@@ -135,17 +150,16 @@ export function companionEntry(entry: string, cwd: string): string {
 			const candidate = path.join(modules, ESSENCE_PACKAGE, ENTRY);
 			if (!fs.existsSync(candidate)) continue;
 			if (isProjectPath(candidate, candidate, cwd)) break;
+			const packageRoot = path.join(modules, ESSENCE_PACKAGE);
+			let unsafe: string | undefined = candidate;
 			try {
-				if (
-					canonicalPath(candidate) === candidate &&
-					fs.statSync(candidate).isFile() &&
-					trustedPackage(path.join(modules, ESSENCE_PACKAGE))
-				)
-					return candidate;
+				if (canonicalPath(candidate) === candidate && fs.statSync(candidate).isFile())
+					unsafe = untrustedPackage(packageRoot);
 			} catch {
 				// Missing/unreadable package members cannot be trusted.
 			}
-			throw new EssenceError("unsafe_companion");
+			if (!unsafe) return candidate;
+			throw unsafeCompanion(unsafe, packageRoot);
 		}
 	}
 	throw new EssenceError("missing");

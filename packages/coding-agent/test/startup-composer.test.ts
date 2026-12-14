@@ -28,6 +28,7 @@ import type { StatusPrediction } from "../src/modes/interactive/status-predictio
 import { initTheme } from "../src/ui/theme/service";
 import { installInMemoryRelay, uninstallInMemoryRelay } from "./collab/helpers/in-memory-relay";
 import { createModeTerminal, type ModeTerminal } from "./helpers/mode-terminal";
+import { withUpstreamLook } from "./helpers/upstream-look";
 import { assistantMsg, createTestSession, userMsg } from "./utilities";
 
 import {
@@ -39,7 +40,6 @@ import {
 	cfgStartupCheckUpdate,
 	cfgStartupQuiet,
 	cfgStartupSetupWizard,
-	cfgStartupShowSplash,
 	cfgTuiImeSafeCursor,
 	cfgTuiResizeScrollback,
 	cfgTuiScreen,
@@ -109,9 +109,8 @@ describe("outer startup collaboration gate", () => {
 			},
 		});
 		setProjectDir(testSession.tempDir);
-		const activeSettings = await Settings.init({ inMemory: true, cwd: testSession.tempDir });
-		for (const flag of [cfgStartupCheckUpdate, cfgStartupSetupWizard, cfgStartupShowSplash])
-			flag.override(activeSettings, false);
+		const activeSettings = withUpstreamLook(await Settings.init({ inMemory: true, cwd: testSession.tempDir }));
+		for (const flag of [cfgStartupCheckUpdate, cfgStartupSetupWizard]) flag.override(activeSettings, false);
 		cfgStartupChangelogMode.override(activeSettings, "hidden");
 		cfgMarketplaceAutoUpdate.override(activeSettings, "off");
 		installInMemoryRelay();
@@ -287,7 +286,7 @@ describe("startup prepaint frame", () => {
 	beforeEach(async () => {
 		resetSettingsForTest();
 		initTheme();
-		settings = await Settings.init({ inMemory: true });
+		settings = withUpstreamLook(await Settings.init({ inMemory: true }));
 		config = {
 			quiet: cfgStartupQuiet.get(settings),
 			composerShape: cfgComposerShape.get(settings),
@@ -343,6 +342,7 @@ describe("startup prepaint frame", () => {
 
 	async function adopt(lease: ComposerLease, options: Parameters<typeof createTestSession>[0] = {}, version = "test") {
 		const fixture = await createTestSession({ inMemory: true, ...options });
+		withUpstreamLook(fixture.session.settings);
 		cleanup = fixture.cleanup;
 		mode = new InteractiveMode(fixture.session, version, undefined, undefined, undefined, undefined, lease.frame);
 		lease.adopt();

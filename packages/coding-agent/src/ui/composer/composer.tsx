@@ -116,6 +116,7 @@ import {
 import { untilAborted } from "@oh-my-pi/pi-utils/abortable";
 import * as logger from "@oh-my-pi/pi-utils/logger";
 import {
+	type AutocompleteItem,
 	type AutocompleteProvider,
 	type AutocompleteResult,
 	type AutocompleteSuggestions,
@@ -366,6 +367,17 @@ const SHELL_TITLES: Record<"bash" | "python" | "btw", string> = {
 	python: "Runs in Python",
 	btw: "Asks a /btw side question",
 };
+
+/** Keys of the slash menu's Trailcam group rows; a NUL never appears in a command value. */
+const GROUP_HEADER_KEY = "\0trailcam-header";
+const GROUP_DIVIDER_KEY = "\0trailcam-divider";
+
+/** How many leading items are Trailcam's own (🫈) commands: the group the slash menu heads. */
+function trailcamGroupSize(items: readonly AutocompleteItem[]): number {
+	let count = 0;
+	while (count < items.length && items[count]!.iconName === "trailcam") count++;
+	return count;
+}
 
 /** `text` as one plain line: control sequences dropped, whitespace runs collapsed. */
 function plainLine(text: string): string {
@@ -3081,9 +3093,24 @@ export class Composer {
 				const index = open.items.findIndex(item => item.value === value);
 				if (index !== -1) this.#accept(open, "complete", index);
 			};
-			const popupTerm: PopupTerm = open.prefix.startsWith("/")
-				? { columns: [12, 32], descriptionRows: 2 }
-				: { columns: [32, 32] };
+			const isSlash = open.prefix.startsWith("/");
+			const popupTerm: PopupTerm = isSlash ? { columns: [12, 32], descriptionRows: 2 } : { columns: [32, 32] };
+			// Trailcam's own commands lead the slash menu: a header names the group and a divider closes it.
+			// Both are disabled rows outside `open.items`, so selection and arrow keys never land on them.
+			const ours = isSlash ? trailcamGroupSize(open.items) : 0;
+			const headerGlyph = ours > 0 ? open.items[0]!.icon : undefined;
+			const groupHeader = ours > 0 && (
+				<item
+					key={GROUP_HEADER_KEY}
+					disabled
+					icon="trailcam"
+					label={[{ s: "muted", t: "Trailcam" }]}
+					term={{ kind: "header", label: headerGlyph ? `${headerGlyph} Trailcam` : "Trailcam", detail: "" }}
+				/>
+			);
+			const groupDivider = ours > 0 && ours < open.items.length && (
+				<item key={GROUP_DIVIDER_KEY} disabled label="" term={{ kind: "divider", label: "", detail: "" }} />
+			);
 			return (
 				<overlay key="complete" role="omp.autocomplete" anchor={{ caret: "line/input" }} term={popupTerm}>
 					<col role="omp.select">
@@ -3095,7 +3122,8 @@ export class Composer {
 							onSelect={pick}
 							onActivate={pick}
 						>
-							{open.items.map(item => {
+							{groupHeader}
+							{open.items.map((item, index) => {
 								const rowLabel = item.label ?? item.value;
 								const label = plainLine(rowLabel);
 								const glyph = item.icon && plainLine(item.icon);
@@ -3113,7 +3141,7 @@ export class Composer {
 								if (glyph && !item.iconName) spans.unshift({ s: "muted", t: `${glyph} ` });
 								const detail = plainLine(item.nativeDetail ?? item.description ?? "");
 								const state = item.state ? plainLine(item.state) : "";
-								return (
+								return [
 									<item
 										key={item.value}
 										icon={item.iconName || undefined}
@@ -3121,8 +3149,9 @@ export class Composer {
 										term={term}
 										detail={detail ? [{ s: "muted", t: detail }] : undefined}
 										value={state ? [{ s: "muted", t: state }] : undefined}
-									/>
-								);
+									/>,
+									index === ours - 1 && groupDivider,
+								];
 							})}
 						</list>
 					</col>

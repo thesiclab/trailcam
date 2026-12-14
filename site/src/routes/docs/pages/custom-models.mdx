@@ -39,7 +39,7 @@ Notes on each engine:
 - **Apple Foundation Models.** The model appears as `apple/on-device`. omp never selects it for you, because its context window can be smaller than omp's own instructions. Choose it deliberately.
 - **Other OpenAI-compatible local servers.** A server that is not LM Studio but serves `/v1/models` can use the LM Studio slot: set `LM_STUDIO_BASE_URL` to its address.
 
-If your server needs a key, run `/login` and pick the engine, for example **Ollama (Local OpenAI-compatible)**, then paste the key.
+If your server needs a key, run `/login`, pick the engine and paste the key. For Ollama, choose **Ollama (address)**: it also asks for the address, so it works for Ollama on another machine.
 
 ### vLLM
 

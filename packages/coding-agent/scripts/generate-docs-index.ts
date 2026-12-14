@@ -1,6 +1,7 @@
 import * as path from "node:path";
 import { gzipSync } from "node:zlib";
 import { Glob } from "bun";
+import { trailcamDocSources } from "../src/trailcam/knowledge";
 
 const packageDir = path.resolve(import.meta.dir, "..");
 const docsDir = path.resolve(packageDir, "../../docs");
@@ -21,6 +22,21 @@ export async function buildDocsIndexPayload(): Promise<DocsIndexPayload> {
 	files.sort();
 
 	const bodies = await Promise.all(files.map(file => Bun.file(path.join(docsDir, file)).text()));
+	return encodeDocsIndex(files, bodies);
+}
+
+/** Build the `trailcam://` product docs embed from the repo's own docs (see `src/trailcam/knowledge.ts`). */
+export async function buildTrailcamDocsPayload(): Promise<DocsIndexPayload> {
+	const sources = trailcamDocSources();
+	const bodies = await Promise.all(sources.map(source => Bun.file(source.file).text()));
+	return encodeDocsIndex(
+		sources.map(source => source.name),
+		bodies,
+	);
+}
+
+/** The two-line embed: sorted names as JSON, then a base64 gzip of the index-aligned bodies. */
+function encodeDocsIndex(files: readonly string[], bodies: readonly string[]): DocsIndexPayload {
 	const bodiesB64 = Buffer.from(gzipSync(Buffer.from(JSON.stringify(bodies)), { level: 9 })).toString("base64");
 	return {
 		files,

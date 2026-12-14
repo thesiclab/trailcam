@@ -8,7 +8,6 @@ import {
 	CURRENT_SETUP_VERSION,
 	runProviderSetupWizard,
 	runSetupWizard,
-	runStartupSplash,
 } from "@oh-my-pi/pi-coding-agent/modes/setup";
 import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
 import type { Shell } from "../src/ui/shell/shell";
@@ -124,11 +123,8 @@ describe("the setup page in Tern", () => {
 
 		expect(ui.page()?.role).toBe("omp.app.setup");
 		expect(names(region(ui.page(), "main"))).toEqual(["col:omp.setup"]);
-		expect(screen(ui.page())).toEqual(["col:omp.setup.splash"]);
 		expect(region(ui.page(), "dock")).toEqual([]);
-		expect(region(ui.page(), "layer")).toEqual([]);
 
-		ui.type(ESCAPE);
 		await settle();
 		expect(screen(ui.page())).toEqual(["col:omp.setup.scene"]);
 		expect(names(byRole(region(ui.page(), "main"), "omp.setup.scene")?.c)).toEqual([
@@ -155,7 +151,7 @@ describe("the setup page in Tern", () => {
 	});
 
 	it.each(["reduced", "none"] as const)(
-		"skips the splash and outro under %s motion: /setup opens on sign-in and Escape returns to the session",
+		"skips the outro under %s motion: /setup opens on sign-in and Escape returns to the session",
 		async motion => {
 			await using ui = await nativeShell();
 			const { ctx, settings } = setupContext(ui.shell);
@@ -177,11 +173,6 @@ describe("the setup page in Tern", () => {
 	async function exitSetup(click: boolean) {
 		await using ui = await nativeShell();
 		const done = runProviderSetupWizard(setupContext(ui.shell).ctx);
-		if (click) {
-			ui.click("col", "splash");
-			await settle();
-			expect(screen(ui.page())).toEqual(["col:omp.setup.scene"]);
-		}
 		ui.type(CTRL_C);
 		await settle();
 		expect(screen(ui.page())).toEqual(["col:omp.setup.outro"]);
@@ -194,9 +185,6 @@ describe("the setup page in Tern", () => {
 	it("shows a sign-in as a sheet over the page, typed into and left with Escape", async () => {
 		await using ui = await nativeShell();
 		const done = runProviderSetupWizard(setupContext(ui.shell).ctx);
-		ui.type(ENTER);
-		await settle();
-
 		// The first row is a vendor group: Enter opens its sign-in methods, Enter again starts the first.
 		ui.type(ENTER);
 		await settle();
@@ -229,8 +217,6 @@ describe("the setup page in Tern", () => {
 		const scenes = ALL_SCENES.filter(scene => scene.id === "providers" || scene.id === "model");
 		const done = runSetupWizard(ctx, scenes);
 
-		ui.type(ENTER);
-		await settle();
 		ui.type(ESCAPE);
 		await settle();
 		const sheet = region(ui.page(), "layer")[0];
@@ -263,18 +249,5 @@ describe("the setup page in Tern", () => {
 		expect(ui.page()).toBeUndefined();
 		expect(cfgSetupVersion.get(settings)).toBe(CURRENT_SETUP_VERSION);
 		expect(events).toEqual(["setModel parity/alpha", "intro"]);
-	});
-
-	it("shows the startup splash on the setup page and ends it with a key", async () => {
-		await using ui = await nativeShell();
-		const done = runStartupSplash(setupContext(ui.shell).ctx);
-
-		expect(ui.page()?.role).toBe("omp.app.setup");
-		expect(names(region(ui.page(), "main"))).toEqual(["col:omp.setup.splash"]);
-		expect(region(ui.page(), "dock")).toEqual([]);
-
-		ui.type(ENTER);
-		await done;
-		expect(ui.page()).toBeUndefined();
 	});
 });

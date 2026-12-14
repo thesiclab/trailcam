@@ -1,3 +1,4 @@
+import { YAML } from "bun";
 import type { Stats } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
@@ -6,6 +7,7 @@ import { resolveClaudePaths } from "../config/claude-paths";
 import { confirmImport } from "./import-confirm";
 import type * as ClaudeImportCli from "./claude-import/cli";
 import { pipeline } from "node:stream/promises";
+import { isRecord } from "@oh-my-pi/pi-utils";
 import { hasFsCode, isEexist, isEnoent } from "@oh-my-pi/pi-utils/fs-error";
 import { TRAILCAM_HOME } from "./environment";
 
@@ -154,20 +156,58 @@ async function planImport(source: string, destination: string, link: boolean): P
 	return entries;
 }
 
-// Trailcam's start screen and marks are its own look: an OMP `symbolPreset` (often `ascii`) is not carried over.
+// Trailcam's look is its own: OMP's start-screen marks and screen/display values are not carried over, so
+// Trailcam's defaults (full screen, split tool details, framed messages, folded thinking) apply.
 const CONFIG_FILE = /^(?:profiles\/[^/]+\/)?agent\/config\.yml$/;
-const SYMBOL_PRESET_LINE = /^symbolPreset:.*(?:\r?\n|$)/gm;
+const LOOK_KEYS = [
+	"symbolPreset",
+	"tui.screen",
+	"display.splitToolDetails",
+	"display.messageFrames",
+	"display.toolActivity",
+	"display.hideToolActivity",
+	"hideThinkingBlock",
+] as const;
 
-async function copyFile(entry: ImportEntry, target: string): Promise<void> {
+/** `text` without {@link LOOK_KEYS} (nested or quoted-dotted), and the keys it had; unchanged when none or unparsable. */
+function withoutLookSettings(text: string): { text: string; dropped: string[] } {
+	let raw: unknown;
+	try {
+		raw = YAML.parse(text);
+	} catch {
+		return { text, dropped: [] };
+	}
+	if (!isRecord(raw)) return { text, dropped: [] };
+	const dropped: string[] = [];
+	for (const key of LOOK_KEYS) {
+		let found = Object.hasOwn(raw, key);
+		delete raw[key];
+		const [group, leaf] = key.split(".");
+		const nested = leaf ? raw[group!] : undefined;
+		if (isRecord(nested) && Object.hasOwn(nested, leaf!)) {
+			found = true;
+			delete nested[leaf!];
+			if (Object.keys(nested).length === 0) delete raw[group!];
+		}
+		if (found) dropped.push(key);
+	}
+	if (dropped.length === 0) return { text, dropped };
+	return { text: Object.keys(raw).length === 0 ? "" : `${YAML.stringify(raw, null, 2)}\n`, dropped };
+}
+
+/** Copy one file; returns the look settings left out of a config file. */
+async function copyFile(entry: ImportEntry, target: string): Promise<string[]> {
 	const output = await fs.open(target, "wx", 0o600);
 	try {
 		await output.chmod(entry.mode);
 		if (CONFIG_FILE.test(entry.relative)) {
-			await output.writeFile((await Bun.file(entry.source).text()).replace(SYMBOL_PRESET_LINE, ""));
+			const { text, dropped } = withoutLookSettings(await Bun.file(entry.source).text());
+			await output.writeFile(text);
 			await output.close();
-		} else {
-			await pipeline(Bun.file(entry.source).stream(), output.createWriteStream());
+			return dropped;
 		}
+		await pipeline(Bun.file(entry.source).stream(), output.createWriteStream());
+		return [];
 	} catch (error) {
 		await output.close();
 		await fs.unlink(target);
@@ -175,10 +215,19 @@ async function copyFile(entry: ImportEntry, target: string): Promise<void> {
 	}
 }
 
-async function applyImport(source: string, destination: string, link: boolean): Promise<void> {
+function reportLeftOut(dropped: ReadonlySet<string>): void {
+	if (dropped.size === 0) return;
+	process.stdout.write(
+		`Left out OMP's look settings (${[...dropped].join(", ")}): Trailcam's own look applies; change it in /settings.\n`,
+	);
+}
+
+/** Returns the look settings left out of imported config files. */
+async function applyImport(source: string, destination: string, link: boolean): Promise<Set<string>> {
 	// Re-plan after confirmation so a newly created destination is not overwritten.
 	const entries = await planImport(source, destination, link);
 	const directories: { target: string; mode: number }[] = [];
+	const dropped = new Set<string>();
 	await fs.mkdir(path.dirname(destination), { recursive: true, mode: 0o700 });
 	for (const entry of entries) {
 		if (entry.operation === "skip") continue;
@@ -190,7 +239,7 @@ async function applyImport(source: string, destination: string, link: boolean): 
 			} else if (entry.operation === "link") {
 				await fs.symlink(entry.source, target, "file");
 			} else {
-				await copyFile(entry, target);
+				for (const key of await copyFile(entry, target)) dropped.add(key);
 			}
 		} catch (error) {
 			// Abort on a directory race; its children must never follow a new symlink.
@@ -198,6 +247,7 @@ async function applyImport(source: string, destination: string, link: boolean): 
 		}
 	}
 	for (const { target, mode } of directories.reverse()) await fs.chmod(target, mode);
+	return dropped;
 }
 
 /** Bootstrap only the default home; an explicit alternate home is left to normal config resolution. */
@@ -228,7 +278,7 @@ export async function initializeTrailcamHome(interactive: boolean): Promise<void
 		if (!process.stdin.isTTY || !process.stdout.isTTY) {
 			process.stderr.write("OMP settings found; import later with: trailcam import-omp\n");
 		} else if (interactive && (await confirmImport("Import your OMP settings from ~/.omp? [Y/n] ", true))) {
-			await applyImport(source, destination, false);
+			reportLeftOut(await applyImport(source, destination, false));
 			return;
 		} else if (!interactive) {
 			// An informational command or non-interactive launch in a terminal must not consume the offer.
@@ -253,6 +303,6 @@ export async function runImportOmp({ dryRun, link }: { dryRun: boolean; link: bo
 		return;
 	}
 	if (!(await confirmImport("Apply this import? [y/N] ", false))) return;
-	await applyImport(source, destination, link);
+	reportLeftOut(await applyImport(source, destination, link));
 	process.stdout.write("OMP import complete.\n");
 }

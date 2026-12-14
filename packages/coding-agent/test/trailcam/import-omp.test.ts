@@ -181,11 +181,21 @@ test.skipIf(process.platform === "win32")(
 	},
 );
 
-test.skipIf(process.platform === "win32")("import keeps OMP settings but not its symbol preset", async () => {
-	await populate(omp, { "agent/config.yml": "theme: dark\nsymbolPreset: ascii\nmodel: example\n" });
-	await interact(initialize, "Import your OMP settings from ~/.omp? [Y/n]", "");
-	expect(await Bun.file(path.join(trailcam, "agent/config.yml")).text()).toBe("theme: dark\nmodel: example\n");
-	expect(await Bun.file(path.join(omp, "agent/config.yml")).text()).toContain("symbolPreset: ascii");
+test.skipIf(process.platform === "win32")("import keeps OMP settings but not its look", async () => {
+	await populate(omp, {
+		"agent/config.yml":
+			'theme: dark\nsymbolPreset: ascii\nmodel: example\ntui:\n  screen: inline\n  codeFrame: true\ndisplay:\n  toolActivity: detailed\n  splitToolDetails: false\n"display.messageFrames": false\nhideThinkingBlock: false\n',
+	});
+	const output = await interact(initialize, "Import your OMP settings from ~/.omp? [Y/n]", "");
+	expect(Bun.YAML.parse(await Bun.file(path.join(trailcam, "agent/config.yml")).text())).toEqual({
+		theme: "dark",
+		model: "example",
+		tui: { codeFrame: true },
+	});
+	expect(output).toContain(
+		"Left out OMP's look settings (symbolPreset, tui.screen, display.splitToolDetails, display.messageFrames, display.toolActivity, hideThinkingBlock)",
+	);
+	expect(await Bun.file(path.join(omp, "agent/config.yml")).text()).toContain("screen: inline");
 });
 
 test.skipIf(process.platform === "win32")("declining first-run import creates a fresh home", async () => {

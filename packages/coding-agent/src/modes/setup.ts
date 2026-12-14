@@ -1,18 +1,17 @@
 /**
  * Onboarding on the interactive shell: picks the setup scenes this launch
- * should show, runs the setup wizard (or the provider sign-in alone) and the
- * standalone startup splash as fullscreen apps, and binds the scenes to the
- * application's settings, theme service and model registry.
+ * should show, runs the setup wizard (or the provider sign-in alone) as a
+ * fullscreen app, and binds the scenes to the application's settings, theme
+ * service and model registry.
  */
 import { type JSXNode, jsx, type PageProps, signal, type UiNode } from "@oh-my-pi/pi-tui";
 import { terminalCapabilities } from "@oh-my-pi/pi-tui/driver/session";
-import { getAgentDir, VERSION } from "@oh-my-pi/pi-utils";
+import { getAgentDir } from "@oh-my-pi/pi-utils";
 import { canSelfUpdate } from "../cli/update-cli";
 import { cfgDisabledProviders, cfgModelRoleStorage } from "../config/model-settings";
 import type { Settings } from "../config/settings";
 import { CURRENT_SETUP_VERSION } from "../config/setup-version";
 import { presentFullscreen } from "../ui/apps/fullscreen";
-import { StartupSplash } from "../ui/setup/splash";
 import type { GlyphPreset, SetupHost, SetupScene, ThemeLook } from "../ui/setup/types";
 import { ALL_SCENES, SetupWizard, wizardFocus } from "../ui/setup/wizard";
 import {
@@ -45,7 +44,7 @@ import {
 export type { SetupScene } from "../ui/setup/types";
 export { ALL_SCENES, CURRENT_SETUP_VERSION, setupWizardAllowed };
 
-/** The setup page (wizard and startup splash) as Tern draws it: a screen of its own role, all `main`. */
+/** The setup page as Tern draws it: a screen of its own role, all `main`. */
 const SETUP_PAGE: PageProps = { role: "omp.app.setup" };
 
 /** Animation clock of the setup screens (ms). */
@@ -97,6 +96,9 @@ export function createSetupHost(ctx: InteractiveModeContext): SetupHost {
 		},
 		get authStorage() {
 			return ctx.session.modelRegistry.authStorage;
+		},
+		get modelsConfigPath() {
+			return ctx.session.modelRegistry.modelsConfigPath();
 		},
 		agentDir: getAgentDir(),
 		previewSymbolPreset: preset => void setSymbolPreset(preset ?? (cfgSymbolPreset.get(ctx.settings) as GlyphPreset)),
@@ -203,7 +205,7 @@ export async function runSetupWizard(
 	const shown = ctx.shell.native() ? scenes.filter(scene => !TERMINAL_ONLY_SCENES[scene.id]) : scenes;
 	if (shown.length > 0) {
 		const host = createSetupHost(ctx);
-		// Reduced or no motion: no splash, dissolve or outro, so nothing needs the ticking clock.
+		// Reduced or no motion: no outro, so nothing needs the ticking clock.
 		const animate = cfgMotionResolved.get(ctx.settings).effects;
 		const clock = animate ? setupClock() : stillClock();
 		await presentFullscreen<void>(ctx.shell, screen => {
@@ -213,7 +215,6 @@ export async function runSetupWizard(
 					jsx(SetupWizard, {
 						host,
 						scenes: shown,
-						version: VERSION,
 						now: clock.now,
 						rows: screen.rows,
 						animate,
@@ -221,7 +222,7 @@ export async function runSetupWizard(
 						onDone: () => resolve(),
 					}),
 				done: promise,
-				// Without the splash the wizard opens on a scene: keys go to it from the start.
+				// The wizard opens on a scene: keys go to it from the start.
 				focus: root => wizardFocus(root.children()[0] ?? root),
 				page: SETUP_PAGE,
 				mouse: "click",
@@ -243,19 +244,4 @@ export async function runProviderSetupWizard(ctx: InteractiveModeContext): Promi
 		return;
 	}
 	await runSetupWizard(ctx, [providers], { markComplete: false, playWelcomeIntro: false });
-}
-
-/** The startup splash (`startup.splash`), until a key, a click or its time-out. */
-export async function runStartupSplash(ctx: InteractiveModeContext): Promise<void> {
-	const clock = setupClock();
-	await presentFullscreen<void>(ctx.shell, () => {
-		const { promise, resolve } = Promise.withResolvers<void>();
-		return {
-			view: (): JSXNode => jsx(StartupSplash, { version: VERSION, now: clock.now, onDone: () => resolve() }),
-			done: promise,
-			page: SETUP_PAGE,
-			mouse: "click",
-			dispose: () => clock.stop(),
-		};
-	});
 }

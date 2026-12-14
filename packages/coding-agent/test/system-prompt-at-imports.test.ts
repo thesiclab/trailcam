@@ -106,7 +106,7 @@ describe("system prompt file @-imports", () => {
 				modelRegistry,
 				settings,
 			);
-			expect(sessionOptions.appendSystemPrompt).toBe("Shared style rule.\nProject testing rule.\n");
+			expect(sessionOptions.appendSystemPrompt).toEndWith("\n\nShared style rule.\nProject testing rule.\n");
 		} finally {
 			setProjectDir(originalProjectDir);
 			authStorage.close();

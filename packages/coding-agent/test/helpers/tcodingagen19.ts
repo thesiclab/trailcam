@@ -18,6 +18,7 @@ import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import { initTheme } from "../../src/ui/theme/service";
 import { createModeTerminal, type ModeTerminal, type ModeTerminalOptions } from "./mode-terminal";
+import { withUpstreamLook } from "./upstream-look";
 
 export interface ModeHarnessOptions {
 	/** Default: a file-backed manager rooted in the temp dir. */
@@ -56,7 +57,7 @@ export async function createModeHarness(options: ModeHarnessOptions = {}): Promi
 	resetSettingsForTest();
 	const tempDir = TempDir.createSync("pi-mode-harness-");
 	const dir = tempDir.path();
-	await Settings.init({ inMemory: true, cwd: dir });
+	withUpstreamLook(await Settings.init({ inMemory: true, cwd: dir }));
 	const authStorage = await AuthStorage.create(path.join(dir, "auth.db"));
 	await options.setup?.({ dir, authStorage });
 	const modelRegistry = new ModelRegistry(authStorage);
@@ -69,7 +70,7 @@ export async function createModeHarness(options: ModeHarnessOptions = {}): Promi
 			initialState: { model, systemPrompt: ["Test"], tools: [], messages: [] },
 		}),
 		sessionManager,
-		settings: Settings.isolated(),
+		settings: withUpstreamLook(Settings.isolated()),
 		modelRegistry,
 		...options.session?.({ dir, modelRegistry, sessionManager }),
 	});
