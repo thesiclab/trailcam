@@ -114,6 +114,7 @@ async function pack(args: readonly string[]): Promise<void> {
 			"cancel.ts",
 			"guard.ts",
 			"sas.ts",
+			"access.ts",
 			"schedule.ts",
 			"token.ts",
 			"agent-instructions.md",
