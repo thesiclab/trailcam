@@ -10,7 +10,7 @@ import {
 	EssenceClient,
 	ESSENCE_PACKAGE,
 } from "../../src/trailcam/essence/client";
-import { EssenceProfile } from "../../src/trailcam/essence/consent";
+import { type Consent, EssenceProfile } from "../../src/trailcam/essence/consent";
 import { chooseEssence } from "../../src/trailcam/essence/native";
 import { accountFiles } from "../../src/trailcam/essence/trusted-path";
 
@@ -189,27 +189,31 @@ test("existing-store consent is read-only, scope-specific, and revocable without
 			},
 		};
 	});
-	const choices = ["Use an existing store", "work"];
+	const choices = ["Use an existing store", "work", "Use it read-only"];
 	let replace = true;
 	const bind = () =>
 		chooseEssence(
 			{
-				select: async (_title, _choices, opts) => {
-					if (!opts?.signal) return choices.shift();
-					const pending = Promise.withResolvers<undefined>();
-					opts.signal.addEventListener("abort", () => pending.resolve(undefined), { once: true });
-					return pending.promise;
+				select: async (title, offered, opts) => {
+					if (opts?.signal) {
+						const pending = Promise.withResolvers<undefined>();
+						opts.signal.addEventListener("abort", () => pending.resolve(undefined), { once: true });
+						return pending.promise;
+					}
+					if (offered.includes("Use it read-only")) {
+						expect(offered).toEqual(["Migrate it and keep learning", "Use it read-only", "Cancel"]);
+						expect(title).toContain("3 landscapes");
+						expect(title).toContain("can be undone");
+						if (replace) {
+							fs.renameSync(store, store + "-approved");
+							fs.mkdirSync(store, { mode: 0o700 });
+						}
+					}
+					return choices.shift();
 				},
 				input: async () => store,
-				confirm: async (_, msg) => {
-					expect(msg).toContain("3 landscapes");
-					expect(msg).toContain("No migration will run");
-					expect(msg).toContain("Shared contents");
-					if (replace) {
-						fs.renameSync(store, store + "-approved");
-						fs.mkdirSync(store, { mode: 0o700 });
-					}
-					return true;
+				confirm: async () => {
+					throw new Error("Unexpected confirmation");
 				},
 			},
 			client,
@@ -223,8 +227,8 @@ test("existing-store consent is read-only, scope-specific, and revocable without
 	fs.rmdirSync(store);
 	fs.renameSync(store + "-approved", store);
 	replace = false;
-	choices.push("Use an existing store", "work");
-	await bind();
+	choices.push("Use an existing store", "work", "Use it read-only");
+	expect(await bind()).toBeUndefined();
 	expect(profile.read()).toEqual({
 		mode: "read-only",
 		path: store,
@@ -282,4 +286,139 @@ test("canceling an in-flight read-only inspection aborts it without binding", as
 	);
 	expect(stopped).toBe(true);
 	expect(fs.existsSync(profile.file)).toBe(false);
+});
+/** A companion whose store answers `kind`; store.migrate turns it native and returns `migrationId`. */
+function existingStore(
+	store: string,
+	kind: "legacy" | "native",
+	migrationId: unknown = "0123456789abcdef0123456789abcdef",
+) {
+	const ops: string[] = [];
+	const inventory = (k: "legacy" | "native") => ({
+		kind: k,
+		format: k === "legacy" ? 0 : 1,
+		writable: k === "native",
+		migrationRequired: k === "legacy",
+		documents: { portrait: 1, landscapes: 24, months: 2 },
+	});
+	const client = new EssenceClient(async r => {
+		ops.push(r.op);
+		expect(r.args.path).toBe(store);
+		if (r.op === "store.migrate") {
+			expect(r.args.fromFormat).toBe(0);
+			kind = "native";
+			return { v: 1, id: r.id, ok: true, result: { ...inventory("native"), migrationId } };
+		}
+		expect(r.op).toBe("store.inspect");
+		return { v: 1, id: r.id, ok: true, result: inventory(kind) };
+	});
+	return { client, ops };
+}
+function pick(store: string, answers: (string | undefined)[], onChoice?: (title: string, offered: string[]) => void) {
+	return {
+		select: async (title: string, offered: string[], opts?: { signal?: AbortSignal }) => {
+			if (opts?.signal) {
+				const pending = Promise.withResolvers<undefined>();
+				opts.signal.addEventListener("abort", () => pending.resolve(undefined), { once: true });
+				return pending.promise;
+			}
+			onChoice?.(title, offered);
+			return answers.shift();
+		},
+		input: async () => store,
+		confirm: async () => {
+			throw new Error("Unexpected confirmation");
+		},
+	};
+}
+const checks = { enabled: true, owners: {} };
+test("a writable existing store binds for learning with checks, and a store swapped before saving is refused", async () => {
+	const store = path.join(temp, "essence");
+	fs.mkdirSync(store, { mode: 0o700 });
+	const { client, ops } = existingStore(store, "native");
+	let swap = true;
+	const bind = () =>
+		chooseEssence(
+			pick(store, ["Use an existing store", "personal", "Use it and keep learning"], (title, offered) => {
+				if (!offered.includes("Use it and keep learning")) return;
+				expect(offered).toEqual(["Use it and keep learning", "Use it read-only", "Cancel"]);
+				expect(title).toContain("native, format 1: 1 portrait, 24 landscapes, 2 monthly sketches.");
+				expect(title).toContain("it retries on the next range");
+				if (swap) {
+					fs.renameSync(store, `${store}-approved`);
+					fs.mkdirSync(store, { mode: 0o700 });
+				}
+			}),
+			client,
+			engine,
+			profile,
+			undefined,
+			"chat/model",
+			checks,
+		);
+	await expect(bind()).rejects.toThrow(fail("conflict"));
+	expect(profile.readForManagement()).toBeUndefined();
+	fs.rmdirSync(store);
+	fs.renameSync(`${store}-approved`, store);
+	swap = false;
+	const bound: Consent = { mode: "fresh", path: store, scope: "personal", learning: false, checks };
+	expect(await bind()).toEqual(bound);
+	expect(profile.read()).toEqual(bound);
+	expect(ops).not.toContain("store.migrate");
+});
+test("a hooks-made store migrates only on its own choice, and the consent remembers the migration", async () => {
+	const store = path.join(temp, "essence");
+	fs.mkdirSync(store, { mode: 0o700 });
+	const bad = existingStore(store, "legacy", "not-an-id");
+	await expect(
+		chooseEssence(
+			pick(store, ["Use an existing store", "work", "Migrate it and keep learning"]),
+			bad.client,
+			engine,
+			profile,
+			undefined,
+			"chat/model",
+		),
+	).rejects.toThrow(fail("transport"));
+	expect(profile.readForManagement()).toBeUndefined();
+	const { client, ops } = existingStore(store, "legacy");
+	const bound = await chooseEssence(
+		pick(store, ["Use an existing store", "work", "Migrate it and keep learning"]),
+		client,
+		engine,
+		profile,
+		undefined,
+		"chat/model",
+	);
+	expect(ops).toEqual(["store.inspect", "store.inspect", "store.migrate"]);
+	expect(bound).toEqual({
+		mode: "fresh",
+		path: store,
+		scope: "work",
+		learning: false,
+		migrationId: "0123456789abcdef0123456789abcdef",
+	});
+	expect(profile.read()).toEqual(bound!);
+});
+test("an engine that cannot write binds an existing store read-only, as before", async () => {
+	const store = path.join(temp, "essence");
+	fs.mkdirSync(store, { mode: 0o700 });
+	const { client } = existingStore(store, "native");
+	let summary = "";
+	await chooseEssence(
+		{
+			...pick(store, ["Use an existing store", "personal"]),
+			confirm: async (_title: string, message: string) => {
+				summary = message;
+				return true;
+			},
+		},
+		client,
+		{ ...engine, storeFormats: { read: [0, 1], write: [] } },
+		profile,
+		undefined,
+		"chat/model",
+	);
+	expect(summary).toContain("Shared contents");
+	expect(profile.read()).toEqual({ mode: "read-only", path: store, scope: "personal", learning: false });
 });

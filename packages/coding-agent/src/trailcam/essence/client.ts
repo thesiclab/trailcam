@@ -52,6 +52,8 @@ export type Operation =
 	| "describe"
 	| "store.inspect"
 	| "store.create"
+	| "store.migrate"
+	| "store.undoMigration"
 	| ContentOperation
 	| "proposal.prepare"
 	| "proposal.record"
@@ -218,6 +220,27 @@ export class EssenceClient {
 	async create(path: string, scope: Scope) {
 		const result = decodeStore(await this.request("store.create", { path, scope }));
 		if (result.kind !== "native" || !result.writable || result.migrationRequired) throw new EssenceError("transport");
+		return result;
+	}
+	/** Adds the format marker to a legacy store; documents are not changed. */
+	async migrate(path: string) {
+		const reply = await this.request("store.migrate", { path, fromFormat: 0 });
+		const result = decodeStore(reply);
+		const migrationId = record(reply) ? reply.migrationId : undefined;
+		if (
+			result.kind !== "native" ||
+			!result.writable ||
+			result.migrationRequired ||
+			typeof migrationId !== "string" ||
+			!/^[0-9a-f]{32}$/.test(migrationId)
+		)
+			throw new EssenceError("transport");
+		return { ...result, migrationId };
+	}
+	/** Removes the marker again; the companion refuses with `conflict` once documents changed. */
+	async undoMigration(path: string, migrationId: string) {
+		const result = decodeStore(await this.request("store.undoMigration", { path, migrationId }));
+		if (result.kind !== "legacy" || !result.migrationRequired) throw new EssenceError("transport");
 		return result;
 	}
 }

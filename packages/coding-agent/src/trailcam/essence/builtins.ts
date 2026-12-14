@@ -8,7 +8,13 @@ import type { ExtensionAPI, ExtensionContext } from "../../extensibility/extensi
 import type { Consent, EssenceProfile } from "./consent";
 import { learningSession } from "./learning-journal";
 import notes from "./session-notes.md" with { type: "text" };
-import { cfgEssenceReread, cfgEssenceTimeStamp, cfgEssenceTimeZone } from "./settings";
+import {
+	cfgEssenceNudgeAgainKb,
+	cfgEssenceNudgeFirstKb,
+	cfgEssenceReread,
+	cfgEssenceTimeStamp,
+	cfgEssenceTimeZone,
+} from "./settings";
 
 const portraitWarning =
 	"Essence: the portrait does not match its recorded checksum. It may have been edited outside Essence. Check it before relying on it.";
@@ -104,10 +110,12 @@ async function reread(file: string, label: string) {
 }
 
 export class EssenceBuiltins {
-	#binding?: { profile: EssenceProfile; path: string; session: string };
+	#binding?: { profile: EssenceProfile; path: string; session: string; writable: boolean };
 	#half = false;
 	/** When the person last typed a message that has not started its turn yet. */
 	#typed?: number;
+	/** Session growth since the last compaction: bytes measured when the file was `size` long; growth at the last nudge. */
+	#growth?: { session: string; file: string; before: number; size: number; nudged: number };
 
 	constructor(
 		readonly pi: ExtensionAPI,
@@ -148,8 +156,22 @@ export class EssenceBuiltins {
 				},
 			};
 		});
+		pi.on("before_agent_start", async (event, ctx) => {
+			if (event.reason !== "prompt") return;
+			const grown = await this.#grown(ctx);
+			if (grown === undefined) return;
+			return {
+				message: {
+					customType: "essence-nudge",
+					content: prompt.render(notes, { nudge: true, megabytes: (grown / 1e6).toFixed(1) }).trim(),
+					display: false,
+					attribution: "agent",
+				},
+			};
+		});
 		pi.on("session_compact", async (_event, ctx) => {
 			this.#half = false;
+			this.#growth = undefined;
 			await this.#reread(ctx);
 		});
 		pi.on("turn_end", async (_event, ctx) => {
@@ -181,7 +203,12 @@ export class EssenceBuiltins {
 	bind(ctx: ExtensionContext, profile: EssenceProfile, bound?: Consent) {
 		this.#binding =
 			bound && bound.mode !== "off" && this.#eligible(ctx)
-				? { profile, path: bound.path, session: ctx.sessionManager.getSessionId() }
+				? {
+						profile,
+						path: bound.path,
+						session: ctx.sessionManager.getSessionId(),
+						writable: bound.mode === "fresh",
+					}
 				: undefined;
 	}
 
@@ -189,6 +216,36 @@ export class EssenceBuiltins {
 		this.#binding = undefined;
 		this.#half = false;
 		this.#typed = undefined;
+		this.#growth = undefined;
+	}
+
+	/**
+	 * Bytes the session grew since its last compaction (or start), when a nudge is due. The entries after the last
+	 * compaction are measured once per session; later growth is read from the session file's size.
+	 */
+	async #grown(ctx: ExtensionContext) {
+		const first = cfgEssenceNudgeFirstKb.get(this.settings()) * 1000;
+		if (!first || !this.#binding?.writable || !this.#active(ctx)) return;
+		const file = ctx.sessionManager.getSessionFile()!;
+		const session = ctx.sessionManager.getSessionId();
+		let size: number;
+		try {
+			size = (await fs.stat(file)).size;
+		} catch {
+			return;
+		}
+		let growth = this.#growth;
+		if (!growth || growth.session !== session || growth.file !== file || size < growth.size) {
+			let before = 0;
+			for (const entry of ctx.sessionManager.getBranch())
+				before = entry.type === "compaction" ? 0 : before + Buffer.byteLength(JSON.stringify(entry)) + 1;
+			growth = this.#growth = { session, file, before, size, nudged: 0 };
+		}
+		const grown = growth.before + size - growth.size;
+		const again = cfgEssenceNudgeAgainKb.get(this.settings()) * 1000;
+		if (grown < first || (growth.nudged && (!again || grown - growth.nudged < again))) return;
+		growth.nudged = grown;
+		return grown;
 	}
 
 	async start(ctx: ExtensionContext, profile: EssenceProfile, bound?: Consent) {

@@ -38,3 +38,28 @@ export const cfgEssenceReread = register({
 		}
 	},
 });
+
+const kilobytes = (id: string) => (value: unknown) => {
+	if (value === undefined || value === null) return;
+	if (typeof value !== "number" || !Number.isFinite(value) || value < 0)
+		throw new Error(`${id} must be a number of kilobytes, 0 or more.`);
+};
+
+/**
+ * Long-session nudge (config file only): once a writable session has grown this many kilobytes since the last
+ * compaction or its start, the agent is asked to update its landscapes and sketchbook. 0 turns it off.
+ */
+export const cfgEssenceNudgeFirstKb = register({
+	id: "essence.nudge.firstKb",
+	type: "number",
+	default: 6000,
+	validate: kilobytes("essence.nudge.firstKb"),
+});
+
+/** After the first nudge, another one every this many kilobytes until the next compaction; 0 nudges only once. */
+export const cfgEssenceNudgeAgainKb = register({
+	id: "essence.nudge.againKb",
+	type: "number",
+	default: 3000,
+	validate: kilobytes("essence.nudge.againKb"),
+});

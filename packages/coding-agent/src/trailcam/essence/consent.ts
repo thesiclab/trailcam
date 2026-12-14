@@ -11,7 +11,8 @@ import { EssenceError, type Scope } from "./client";
 import { trustedDirectory } from "./trusted-path";
 
 export type Consent =
-	| { mode: "off" }
+	/** `last` keeps a writable store chosen with Use an existing store, so turning Essence on binds it again. */
+	| { mode: "off"; last?: { path: string; scope: Scope; migrationId?: string } }
 	| {
 			mode: "read-only";
 			path: string;
@@ -27,23 +28,38 @@ export type Consent =
 			learning: LearningGrant | false;
 			checks?: CheckSettings;
 			context?: ContextGrant;
+			/** Set when Trailcam migrated this store; /essence offers Undo migration with it. */
+			migrationId?: string;
 	  };
+const storePath = (p: unknown) => typeof p === "string" && path.isAbsolute(p) && path.normalize(p) === p;
+const migration = (v: object) =>
+	!("migrationId" in v) || (typeof v.migrationId === "string" && /^[0-9a-f]{32}$/.test(v.migrationId));
 function valid(value: unknown): value is Consent {
 	if (!value || typeof value !== "object" || !("mode" in value)) return false;
+	if (value.mode === "off")
+		return (
+			!("last" in value) ||
+			(!!value.last &&
+				typeof value.last === "object" &&
+				"path" in value.last &&
+				storePath(value.last.path) &&
+				"scope" in value.last &&
+				(value.last.scope === "work" || value.last.scope === "personal") &&
+				migration(value.last))
+		);
 	return (
-		value.mode === "off" ||
-		((value.mode === "fresh" || value.mode === "read-only") &&
-			(!("checks" in value) || (value.mode === "fresh" && validChecks(value.checks))) &&
-			"scope" in value &&
-			(value.scope === "work" || value.scope === "personal") &&
-			(!("context" in value) || validContext(value.context)) &&
-			"learning" in value &&
-			(value.learning === false ||
-				(value.mode === "fresh" && validGrant(value.learning) && value.learning.scope === value.scope)) &&
-			"path" in value &&
-			typeof value.path === "string" &&
-			path.isAbsolute(value.path) &&
-			path.normalize(value.path) === value.path)
+		(value.mode === "fresh" || value.mode === "read-only") &&
+		(!("checks" in value) || (value.mode === "fresh" && validChecks(value.checks))) &&
+		(!("migrationId" in value) || value.mode === "fresh") &&
+		migration(value) &&
+		"scope" in value &&
+		(value.scope === "work" || value.scope === "personal") &&
+		(!("context" in value) || validContext(value.context)) &&
+		"learning" in value &&
+		(value.learning === false ||
+			(value.mode === "fresh" && validGrant(value.learning) && value.learning.scope === value.scope)) &&
+		"path" in value &&
+		storePath(value.path)
 	);
 }
 export function storeIdentity(directory: string): string {
@@ -172,14 +188,23 @@ export class EssenceProfile {
 			fs.closeSync(fd);
 		}
 	}
-	/** Recheck consent under the profile lock before touching the store or committing a choice. */
-	async save(previous: Consent | undefined, next: Consent, prepare?: () => Promise<void>, approvedIdentity?: string) {
+	/**
+	 * Recheck consent under the profile lock before touching the store or committing a choice.
+	 * `consent` may be a function when prepare decides part of it (a migration's id).
+	 */
+	async save(
+		previous: Consent | undefined,
+		consent: Consent | (() => Consent),
+		prepare?: () => Promise<void>,
+		approvedIdentity?: string,
+	) {
 		this.#parents(true);
 		await withFileLock(this.file, async () => {
 			const current = this.#settings();
 			if (JSON.stringify(current?.consent) !== JSON.stringify(previous))
 				throw new Error("Profile consent changed in another session. Open /essence again.");
 			await prepare?.();
+			const next = typeof consent === "function" ? consent() : consent;
 			const identity = next.mode === "off" ? undefined : storeIdentity(next.path);
 			const expected =
 				approvedIdentity ??
