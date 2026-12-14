@@ -298,7 +298,7 @@ for ((i=13, n=1; i<${#data[@]}; i+=8, n++)); do
     esac
     if [[ $result = FAIL && -n $run_status ]]; then printf '  Guest exit: %s\n' "$run_status" >&2; fi
     printf -v stem '%02d-%s' "$n" "$step"
-    if remote 'tmux capture-pane -p -e -t t' > "$out/$stem.ans"; then
+    if remote 'tmux capture-pane -p -e -S - -t t && tmux clear-history -t t' > "$out/$stem.ans"; then
         screen="$stem.ans (png skipped)"
         if [[ -x $chromium ]]; then
             if XDG_CONFIG_HOME="$work/config" XDG_CACHE_HOME="$work/cache" XDG_STATE_HOME="$work/state" \

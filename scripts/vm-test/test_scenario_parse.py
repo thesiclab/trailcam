@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scenario import cloud_config, load_image, parse_scenario, write_results
+from scenario import cloud_config, load_image, matches, parse_scenario, write_results
 
 
 HERE = Path(__file__).resolve().parent
@@ -125,3 +125,8 @@ class ScenarioTests(unittest.TestCase):
             self.assertEqual(list(csv.reader(file, delimiter="\t")), [
                 ["#", "step", "expect", "result", "screen"], *[list(map(str, row)) for row in rows],
             ])
+
+    def test_anchored_expectation_matches_any_line_of_the_capture(self):
+        output = "Fetching agentgateway v1.7.0\nok: agentgateway-linux-amd64 checksum matches\n"
+        self.assertTrue(matches("^ok:", output))
+        self.assertFalse(matches("^ok:", "Fetching agentgateway v1.7.0\nchecksum mismatch: not ok: x\n"))

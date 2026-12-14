@@ -179,6 +179,11 @@ def cloud_config(header, public_key):
             f"runcmd: {json.dumps([['runuser', '-u', 'tester', '--', 'sh', '-c', rc_setup]])}\n")
 
 
+def matches(regex, text):
+    # Captures are many lines, so ^ and $ anchor at every line, not only the start and end of the capture.
+    return re.search(regex, text, re.MULTILINE) is not None
+
+
 def render_table(rows):
     def cell(value):
         return str(value).replace("\\", "\\\\").replace("|", r"\|")
@@ -283,7 +288,7 @@ def main():
             sock.bind(("127.0.0.1", 0))
             print(sock.getsockname()[1])
     elif action == "match":
-        return 0 if re.search(args[0], Path(args[1]).read_text(errors="replace")) else 1
+        return 0 if matches(args[0], Path(args[1]).read_text(errors="replace")) else 1
     elif action == "fake-source":
         print(FAKE_OLLAMA, end="")
     else:
