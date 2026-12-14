@@ -3,11 +3,25 @@ import * as path from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
 import { expandTilde, getAgentDir, isEnoent, isRecord } from "@oh-my-pi/pi-utils";
 import { type SubagentLifecyclePayload, TASK_SUBAGENT_LIFECYCLE_CHANNEL } from "../task/session-observer-registry";
-import { onNeedsYou } from "./needs-you";
+import { onLearningFailed, onNeedsYou } from "./needs-you";
 
-export const NOTIFY_EVENTS = ["longTurn", "needsYou", "agentDone", "stoppedOnError", "configChanged"] as const;
+export const NOTIFY_EVENTS = [
+	"longTurn",
+	"needsYou",
+	"agentDone",
+	"stoppedOnError",
+	"configChanged",
+	"learningFailed",
+] as const;
 export type NotifyEventKey = (typeof NOTIFY_EVENTS)[number];
-export type NotifyEvent = "long-turn" | "needs-you" | "agent-done" | "stopped-on-error" | "config-changed" | "test";
+export type NotifyEvent =
+	| "long-turn"
+	| "needs-you"
+	| "agent-done"
+	| "stopped-on-error"
+	| "config-changed"
+	| "learning-failed"
+	| "test";
 
 export interface NotifyConfig {
 	enabled: boolean;
@@ -46,7 +60,14 @@ export function defaultNotifyConfig(): NotifyConfig {
 	return {
 		enabled: false,
 		minutes: 5,
-		events: { longTurn: true, needsYou: true, agentDone: true, stoppedOnError: true, configChanged: true },
+		events: {
+			longTurn: true,
+			needsYou: true,
+			agentDone: true,
+			stoppedOnError: true,
+			configChanged: true,
+			learningFailed: true,
+		},
 	};
 }
 
@@ -368,6 +389,13 @@ export function notify(pi: ExtensionAPI, options: NotifyOptions = {}): void {
 		config = await loadNotifyConfig(notifyConfigPath(agentDir()));
 		offs = [
 			onNeedsYou(title => emit("needsYou", { event: "needs-you", title: "Trailcam needs you", body: title })),
+			onLearningFailed(line =>
+				emit("learningFailed", {
+					event: "learning-failed",
+					title: "Trailcam: Essence learning failed",
+					body: line,
+				}),
+			),
 			pi.events.on(TASK_SUBAGENT_LIFECYCLE_CHANNEL, data => {
 				const frame = data as SubagentLifecyclePayload;
 				if (!frame.detached || frame.status === "started") return;

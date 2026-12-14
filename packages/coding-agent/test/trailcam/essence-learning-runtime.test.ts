@@ -5,13 +5,13 @@ import * as path from "node:path";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import type { ExtensionContext } from "../../src/extensibility/extensions/types";
 import type { SessionHeader, SessionEntry } from "../../src/session/session-entries";
-import { Settings } from "../../src/config/settings";
 import { EssenceClient, type Operation } from "../../src/trailcam/essence/client";
 import { type Consent, EssenceProfile } from "../../src/trailcam/essence/consent";
 import { LearningRuntime } from "../../src/trailcam/essence/learning";
 import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { runSynthesis } from "../../src/trailcam/essence/learning-provider";
 import { LearningQueue } from "../../src/trailcam/essence/learning-queue";
+import { onLearningFailed } from "../../src/trailcam/needs-you";
 
 const engine = {
 	packageVersion: "fixture",
@@ -580,28 +580,30 @@ test("landscape check warnings on a recorded proposal are shown", async () => {
 	await runtime.drainIdle();
 	expect(notices).toEqual(["Essence: landscape check: 2 problems in oven."]);
 });
-test("two refused ranges in a row show the reason and run the notify command once", async () => {
-	const out = path.join(root, "notified");
-	const settings = Settings.isolated({ "essence.learning.notifyCommand": `printf '%s\\n' "$1" >> '${out}'` });
-	runtime = new LearningRuntime(profile, runtime.client, owners, () => settings);
+test("two refused ranges in a row show the reason and send one learning-failed note to /notify", async () => {
+	const notes: string[] = [];
+	const off = onLearningFailed(line => notes.push(line));
 	recordReply = () => ({
 		ok: false,
 		error: { code: "refused", message: "The proposal was refused: scan: added text looks planted (new-host)." },
 	});
-	await enable2();
-	for (const text of ["One.", "Two.", "Three."]) {
-		append(text);
-		runtime.capture(ctx, "PreCompact");
-		idle = true;
-		await runtime.drainIdle();
+	try {
+		await enable2();
+		for (const text of ["One.", "Two.", "Three."]) {
+			append(text);
+			runtime.capture(ctx, "PreCompact");
+			idle = true;
+			await runtime.drainIdle();
+		}
+	} finally {
+		off();
 	}
 	expect(notices).toEqual(
 		Array(3).fill("Essence: The proposal was refused: scan: added text looks planted (new-host)."),
 	);
-	for (let i = 0; i < 50 && !fs.existsSync(out); i++) await Bun.sleep(20);
-	expect(fs.readFileSync(out, "utf8")).toBe(
-		"Essence: The proposal was refused: scan: added text looks planted (new-host). (2 learning ranges in a row failed)\n",
-	);
+	expect(notes).toEqual([
+		"Essence: The proposal was refused: scan: added text looks planted (new-host). (2 learning ranges in a row failed)",
+	]);
 });
 
 test.skipIf(!companion)("grammar 2 with the real companion updates a landscape whose trigger appears", async () => {
@@ -619,13 +621,13 @@ test.skipIf(!companion)("grammar 2 with the real companion updates a landscape w
 	});
 	const store = path.join(dir(), "native-store");
 	await client.create(store, "personal");
-	await client.request("browse.create", {
-		path: store,
-		kind: "landscape",
-		slug: "oven",
-		title: "Oven",
-		triggers: ["oven"],
-	});
+	fs.mkdirSync(path.join(store, "landscapes"), { mode: 0o700, recursive: true });
+	const today = new Date().toISOString().slice(0, 10);
+	fs.writeFileSync(
+		path.join(store, "landscapes", "oven.md"),
+		`# Oven\n\nLast updated: ${today}\nTriggers: oven\n\n## Now\n\n- The oven is in the kitchen.\n`,
+		{ mode: 0o600 },
+	);
 	const described = await client.describe();
 	if ((described.capabilities.synthesis ?? 0) < 2 || !saved.learning) return;
 	const ino = fs.statSync(store, { bigint: true });
@@ -651,8 +653,7 @@ test.skipIf(!companion)("grammar 2 with the real companion updates a landscape w
 	runtime.capture(ctx, "SessionEnd");
 	idle = true;
 	await runtime.drainIdle();
-	// The template landscape has no "Last updated:" line, so the landscape check reports one problem.
-	expect(notices).toEqual(["Essence: landscape check: 1 problem in oven."]);
+	expect(notices).toEqual([]);
 	const listed = (await client.request("proposal.list", { path: store, profileId: profile.name })) as {
 		items: { proposalId: string }[];
 	};

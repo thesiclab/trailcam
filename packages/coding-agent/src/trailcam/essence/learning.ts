@@ -1,10 +1,8 @@
-import { execFile } from "node:child_process";
 import * as path from "node:path";
 import { isRecord } from "@oh-my-pi/pi-utils";
 import { withFileLock } from "@oh-my-pi/pi-utils/file-lock";
 import type { ExtensionContext } from "../../extensibility/extensions/types";
 import type { ModelRegistry } from "../../config/model-registry";
-import type { Settings } from "../../config/settings";
 import { type Description, EssenceError, type EssenceClient } from "./client";
 import { type Consent, type EssenceProfile, storeIdentity } from "./consent";
 import { learningSession, readLearningRange, SessionFloor } from "./learning-journal";
@@ -19,7 +17,7 @@ import {
 import type { Api, Model } from "@oh-my-pi/pi-ai";
 import { LearningQueue, validLearningId, type Work } from "./learning-queue";
 import { type LearningInterval, type LearningMessage, type LearningSlice, learningSlices } from "./learning-slice";
-import { cfgEssenceLearningNotify } from "./settings";
+import { signalLearningFailed } from "../needs-you";
 
 /** Portrait sections a grammar 2 run may edit (never section 1), and the fallbacks when targets do not fit. */
 const SECTIONS = [
@@ -40,7 +38,7 @@ const SMALLER = [
 ];
 const MAX_LANDSCAPES = 6;
 type Target = { documentId: string; sectionId?: string };
-/** Failed or refused ranges in a row before the notify command runs (once per streak). */
+/** Failed or refused ranges in a row before `/notify` gets one learning-failed note (once per streak). */
 const STREAK = 2;
 const FAILURES = new Set([
 	"refused",
@@ -139,7 +137,6 @@ export class LearningRuntime {
 		readonly profile: EssenceProfile,
 		readonly client: EssenceClient,
 		readonly owners: LearningOwners,
-		readonly settings?: () => Settings,
 	) {}
 	stop(keepEventOwner = false) {
 		this.#epoch++;
@@ -605,18 +602,10 @@ export class LearningRuntime {
 		}
 		return matchLandscapes(items, messages);
 	}
-	/** After STREAK failed or refused ranges in a row, run the user's notify command once with a one-line reason. */
+	/** After STREAK failed or refused ranges in a row, send one `/notify` note with the latest reason. */
 	#failed(reason: string, line: string): void {
 		if (!FAILURES.has(reason) || ++this.#streak !== STREAK) return;
-		const command = this.settings ? cfgEssenceLearningNotify.get(this.settings().grantAuthority()) : "";
-		if (!command) return;
-		const message = `${line} (${STREAK} learning ranges in a row failed)`;
-		execFile(
-			"/bin/sh",
-			["-c", command, "essence-notify", message],
-			{ timeout: 30_000, env: { ...process.env, ESSENCE_REASON: message } },
-			() => {},
-		);
+		signalLearningFailed(`${line} (${STREAK} learning ranges in a row failed)`);
 	}
 	/** Unsent work is queued again; a possibly sent range is only checked for a recorded proposal, never resent. */
 	async retry(ctx: ExtensionContext, saved: Consent): Promise<void> {

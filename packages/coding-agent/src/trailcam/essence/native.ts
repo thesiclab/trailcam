@@ -340,7 +340,7 @@ export function nativeEssenceExtension(
 			try {
 				const profile = new EssenceProfile(home, getActiveProfile(), cwd);
 				const saved = startup ? profile.read() : profile.readForManagement();
-				const learning = (runtime ??= new LearningRuntime(profile, client, owners, settings));
+				const learning = (runtime ??= new LearningRuntime(profile, client, owners));
 				const rules = (checks ??= new NativeChecks(profile, client, owners, settings()));
 				if (startup && saved?.mode === "off") return;
 				const chat = ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "no model selected";

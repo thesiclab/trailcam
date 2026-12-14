@@ -4,7 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import type { ExtensionAPI, ExtensionContext, RegisteredCommand } from "@oh-my-pi/pi-coding-agent";
 import { TASK_SUBAGENT_LIFECYCLE_CHANNEL } from "../../src/task/session-observer-registry";
-import { signalNeedsYou } from "../../src/trailcam/needs-you";
+import { signalLearningFailed, signalNeedsYou } from "../../src/trailcam/needs-you";
 import {
 	ConfigWatch,
 	classifyError,
@@ -306,6 +306,23 @@ test("needs you once per prompt, a background agent finishing, and plan reviews"
 	signalNeedsYou("after shutdown");
 	await settle();
 	expect(h.sent).toHaveLength(3);
+});
+
+test("Essence learning failures send learning-failed with the reason, unless that event is off", async () => {
+	const h = host(onlyCommand());
+	await h.start();
+	signalLearningFailed("Essence: The proposal was refused: portrait-size. (2 learning ranges in a row failed)");
+	await settle();
+	expect(events(h.sent)).toEqual(["learning-failed"]);
+	expect(h.sent[0].argv?.slice(-2)).toEqual([
+		"Trailcam: Essence learning failed",
+		"Essence: The proposal was refused: portrait-size. (2 learning ranges in a row failed)",
+	]);
+	await h.run("events learningFailed off");
+	signalLearningFailed("again");
+	await settle();
+	expect(h.sent).toHaveLength(1);
+	await h.fire("session_shutdown");
 });
 
 test("off sends nothing, but /notify test does; a failing target warns once", async () => {
