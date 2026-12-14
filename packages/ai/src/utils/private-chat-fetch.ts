@@ -59,11 +59,13 @@ export function privateChatFetch(
 				} else {
 					const text = grant.read(model.provider, model.id, baseUrl, body.model);
 					if (text) {
-						// After any leading system/developer prompt, as the first user turn.
-						const at = body[field].findIndex(
-							(item: { role?: unknown }) => item?.role !== "system" && item?.role !== "developer",
-						);
-						body[field].splice(at < 0 ? body[field].length : at, 0, { role: "user", content: text });
+						// After any leading system/developer prompt, as the first user turn. A replayed
+						// Anthropic compaction block must stay first in `messages`, so the reference follows its message.
+						const messages: { role?: unknown; content?: string | { type?: unknown }[] }[] = body[field];
+						let at = messages.findIndex(item => item?.role !== "system" && item?.role !== "developer");
+						const first = at < 0 ? undefined : messages[at]?.content;
+						if (Array.isArray(first) && first[0]?.type === "compaction") at++;
+						messages.splice(at < 0 ? messages.length : at, 0, { role: "user", content: text });
 						const bound: RequestInit & { [privateChatBody]: true } = {
 							...init,
 							redirect: "manual",
