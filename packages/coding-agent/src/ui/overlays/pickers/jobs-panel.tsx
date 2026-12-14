@@ -15,8 +15,7 @@
  * `refresh` changes (the host ticks it while the sheet is open). A selected
  * job the session evicts stays listed until the selection moves.
  *
- * The terminal draws the list and the selected job's facts as plain rows
- * (look `omp.jobs.sheet`, `src/ui/styles/pickers/jobs.ts`).
+ * Terminal rows show a framed list of job blocks and the selected job's extra details.
  */
 import { type Accessor, computed, type JSXNode, type KeyEvent, signal, untrack } from "@oh-my-pi/pi-tui";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
@@ -35,6 +34,7 @@ import type {
 import type { JobWidgetView } from "../../../tools/details/job-widget";
 import type { ShellStream } from "../../../tools/shell-steps";
 import { defaultShellVizPreferences, readShellPresentation } from "../../../tools/shell-viz";
+import { shortenPath } from "../../../utils/render-utils";
 import { sanitizeDisplaySingleLine } from "../../../extensibility/inventory/display-text";
 import {
 	buildJobTree,
@@ -43,7 +43,7 @@ import {
 	jobTreeGuide,
 } from "../../../modes/view-model/overlays/job-tree";
 import "../../styles/pickers/jobs";
-import type { JobsSheetTerm, JobsTermDetail, JobsTermRow } from "../../styles/pickers/jobs";
+import type { JobsSheetTerm, JobsTermDetail, JobsTermRow, JobsViewport } from "../../styles/pickers/jobs";
 import { JobWidget } from "../../tools/jobs/widget";
 import { stableKey } from "./format";
 import type { SheetAttributes } from "../sheet";
@@ -55,6 +55,9 @@ export interface JobsPanelJob {
 	readonly id: string;
 	readonly type: string;
 	readonly status: "running" | "completed" | "failed" | "cancelled";
+	readonly command?: string;
+	readonly cwd?: string;
+	readonly pids?: readonly number[];
 	readonly label: string;
 	/** What the job is for, in the model's words. */
 	readonly intent?: string;
@@ -115,6 +118,8 @@ export interface JobsPanelProps {
 	readonly refresh?: Accessor<unknown>;
 	/** Wall clock (ms); default `Date.now`. */
 	readonly now?: () => number;
+	/** Mount a terminal overlay with this many available rows; Tern supplies its own sheet. */
+	readonly terminalRows?: Accessor<number>;
 }
 
 const STATUS_LABEL: Record<JobsPanelJob["status"], string> = {
@@ -247,6 +252,8 @@ export function JobsPanel(props: JobsPanelProps): JSXNode {
 	let held: JobsPanelJob | undefined;
 	const pin = signal<OutputPin | undefined>(undefined);
 	const preferences = signal<ShellVizPreferences>(defaultShellVizPreferences());
+	const offset = signal<number | undefined>(undefined);
+	const viewport: JobsViewport = { offset: 0, maxOffset: 0, page: 1 };
 
 	const snapshot = computed(() => {
 		props.refresh?.();
@@ -293,6 +300,7 @@ export function JobsPanel(props: JobsPanelProps): JSXNode {
 		held = undefined;
 		pin.set(undefined);
 		selectedId.set(id);
+		offset.set(undefined);
 	};
 
 	const move = (delta: number): void => {
@@ -325,13 +333,21 @@ export function JobsPanel(props: JobsPanelProps): JSXNode {
 			source.close();
 			return true;
 		}
-		switch (selectKeyId(key)) {
+		const id = selectKeyId(key);
+		switch (id) {
 			case "up":
 				move(-1);
 				return true;
 			case "down":
 				move(1);
 				return true;
+			case "pageUp":
+			case "pageDown": {
+				if (!props.terminalRows) return false;
+				const direction = id === "pageUp" ? -1 : 1;
+				offset.set(Math.max(0, Math.min(viewport.maxOffset, viewport.offset + direction * viewport.page)));
+				return true;
+			}
 			case "x":
 				cancel();
 				return true;
@@ -341,12 +357,13 @@ export function JobsPanel(props: JobsPanelProps): JSXNode {
 
 	const term = computed((): JobsSheetTerm => {
 		const { now: at } = snapshot();
-		const { rows, jobs, running } = view();
+		const { rows, jobs } = view();
 		const selected = selectedJob();
+		const inspected = selected ? detail() : undefined;
 		const termRows = rows.map((entry): JobsTermRow => {
-			if (entry.kind === "agent")
-				return { kind: "agent", place: entry, label: sanitizeDisplaySingleLine(entry.agent.id) };
+			if (entry.kind === "agent") return { kind: "agent", place: entry, label: entry.agent.id };
 			const { job } = entry;
+			const process = job === selected ? inspected : undefined;
 			return {
 				kind: "job",
 				place: entry,
@@ -354,14 +371,18 @@ export function JobsPanel(props: JobsPanelProps): JSXNode {
 				type: job.type,
 				age: formatDuration(jobAge(job, at)),
 				label: job.agentId !== undefined && job.intent ? `${job.agentId}: ${job.intent}` : jobTitle(job),
+				command: process?.command ?? job.command ?? (job.type === "task" ? undefined : job.label),
+				facts: termFacts(process?.cwd ?? job.cwd, process?.pids ?? job.pids),
 			};
 		});
 		return {
 			role: "omp.jobs.sheet",
-			running,
 			rows: termRows,
 			selected: selected ? jobs.indexOf(selected) : -1,
-			detail: selected ? termDetail(selected, detail(), shown()) : undefined,
+			detail: selected ? termDetail(selected, inspected, shown()) : undefined,
+			maxRows: props.terminalRows?.(),
+			offset: offset(),
+			viewport,
 		};
 	});
 
@@ -371,7 +392,7 @@ export function JobsPanel(props: JobsPanelProps): JSXNode {
 		return shownOutput(outputSources(detail(), job.status === "running"), pin());
 	});
 
-	return (
+	const body = (
 		<col
 			term={term}
 			onKey={onKey}
@@ -439,6 +460,19 @@ export function JobsPanel(props: JobsPanelProps): JSXNode {
 				<ActionButton id="close" label="Close" title="Close  esc" keys={["escape"]} />
 			</row>
 		</col>
+	);
+	return props.terminalRows ? (
+		<overlay
+			{...JOBS_SHEET}
+			modal
+			term={{ transcriptInset: 2 }}
+			head={() => `Background jobs · ${view().running} running`}
+			onKey={onKey}
+		>
+			{body}
+		</overlay>
+	) : (
+		body
 	);
 }
 
@@ -695,21 +729,24 @@ function JobOutput(props: { shown: ShownOutput; running: boolean; now: number })
 	);
 }
 
-/** The selected job's terminal facts. */
+/** Process facts shown under a job's command. */
+function termFacts(cwd?: string, pids?: readonly number[]): string {
+	const directory = cwd ? `cwd ${shortenPath(cwd)}` : "";
+	const processes = pids?.length ? `pid ${pids.join(", ")}` : "";
+	return directory && processes ? `${directory} · ${processes}` : directory || processes;
+}
+
+/** Extra rows shown only for the selected job. */
 function termDetail(
 	job: JobsPanelJob,
 	detail: JobsPanelDetail | undefined,
 	shown: ShownOutput | undefined,
 ): JobsTermDetail {
 	const facts: string[] = [];
-	if (detail?.cwd) facts.push(`cwd ${detail.cwd}`);
-	if (detail && detail.pids.length > 0) facts.push(`pid ${detail.pids.join(", ")}`);
 	if (detail?.exitCode !== undefined) facts.push(`exit ${detail.exitCode}`);
 	if (detail?.artifactId) facts.push(`local://${detail.artifactId}.log`);
-	const command = detail?.command ?? (job.type === "task" ? undefined : job.label);
 	return {
 		caption: job.type === "task" ? job.caption : undefined,
-		command,
 		facts: facts.join(" · "),
 		widget: detail?.widget,
 		output: shown?.source.text,

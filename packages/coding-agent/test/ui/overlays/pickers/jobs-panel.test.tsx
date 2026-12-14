@@ -4,14 +4,20 @@ import { createRoot, resolveChildren, signal, type UiNode } from "@oh-my-pi/pi-t
 import { bubbleEvent, bubbleKey, pathTo } from "@oh-my-pi/pi-tui/dispatch";
 import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
 import { describeTree } from "@oh-my-pi/pi-tui/testing/corpus";
+import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
+import { sliceColumns, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import { PLAIN_THEME } from "@oh-my-pi/pi-tui/theme/plain";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import {
+	JOBS_SHEET,
 	type JobsPanelDetail,
 	JobsPanel,
 	type JobsPanelSnapshot,
 	type JobsPanelSource,
 } from "../../../../src/ui/overlays/pickers/jobs-panel";
 import type { JobWidgetView } from "../../../../src/tools/details/job-widget";
+import { showSheet } from "../../../../src/ui/overlays/sheet";
+import { type OverlayHandle, Shell } from "../../../../src/ui/shell";
 import { type Driver, keyFromRaw, nodeAtKeypath, pickerSuite } from "./harness";
 
 // The capture's own clock (its cases ran in order: `jobs` moved it 1.5s for the rest).
@@ -181,27 +187,93 @@ test("moves selection across a painted heading and keeps row actions keyed by jo
 		const theme = currentTheme();
 		const env = staticEnvironment(theme);
 		const last = theme.symbols.symbol("tree.last");
-		const groupRows = () => paintNode(env, root, 80).rows.slice(3, 7);
-		expect(groupRows()).toEqual([
-			`> ${last} running  bash 1.0s  sort ledger`,
-			"  Verify",
-			`  ${last} running  bash 7.0s  check diff`,
-			"  running  bash 10.0s  run suite",
-		]);
+		const selectedRow = () => paintNode(env, root, 80).rows.map(Bun.stripANSI).find(row => row.startsWith(">"));
+		expect(selectedRow()).toBe(`> ${last} running  bash 1.0s  sort ledger`);
 
 		bubbleKey([root], keyFromRaw("\x1b[B"));
-		expect(groupRows()).toEqual([
-			`  ${last} running  bash 1.0s  sort ledger`,
-			"  Verify",
-			`> ${last} running  bash 7.0s  check diff`,
-			"  running  bash 10.0s  run suite",
-		]);
+		expect(selectedRow()).toBe(`> ${last} running  bash 7.0s  check diff`);
 
 		expect(bubbleEvent(pathTo([root], list()), { type: "activate", key: LIST_PATH, item: "main" })).toBe(true);
-		expect(groupRows()[3]).toBe("> running  bash 10.0s  run suite");
+		expect(selectedRow()).toBe("> running  bash 10.0s  run suite");
 		bubbleKey([root], keyFromRaw("x"));
 		expect(cancelled).toEqual(["main"]);
 	});
+});
+
+test("frames the jobs sheet over the transcript, truncates commands, and scrolls on a short screen", () => {
+	const shell = new Shell();
+	const transcript = "#".repeat(45);
+	const details = "!".repeat(14);
+	const height = signal(12);
+	shell.transcript.append(() => <rows lines={Array.from({ length: 20 }, () => transcript)} />);
+	const term = createTestTerminal(() => ({}), {
+		surface: shell.surface,
+		columns: 60,
+		rows: height(),
+		theme: PLAIN_THEME,
+		screen: () => "fullscreen",
+		sidePane: () => ({ width: 14, rows: (_width, room) => Array.from({ length: room }, () => details), scroll() {} }),
+	});
+	try {
+		const chatRow = `${transcript}│${details}`;
+		expect(term.screen()[0]).toBe(chatRow);
+		const source: JobsPanelSource = {
+			load: () => ({
+				running: [
+					{ id: "build", type: "bash", status: "running", label: "Fetch and build", startTime: NOW - 2_000 },
+					{
+						id: "check",
+						type: "bash",
+						status: "running",
+						label: "Check build",
+						startTime: NOW - 1_000,
+						command: "bun check",
+						cwd: "/work/check",
+						pids: [43],
+					},
+				],
+				recent: [],
+			}),
+			inspect: id =>
+				id === "build"
+					? { command: `printf ${"界".repeat(50)} COMMAND_END`, cwd: "/work", pids: [42], output: "build output" }
+					: undefined,
+			close: () => handle.close(),
+		};
+		const handle: OverlayHandle = showSheet(shell, JOBS_SHEET, () => (
+			<JobsPanel source={source} now={() => NOW} terminalRows={height} />
+		));
+		term.render();
+		const screen = term.screen();
+		const top = screen.findIndex(row => row.includes("Background jobs · 2 running"));
+		const bottom = screen.findIndex(row => row.slice(2).startsWith("╰"));
+		const panel = screen.slice(top, bottom + 1);
+		expect(panel[0]).toMatch(/^##╭─+ Background jobs · 2 running ─+╮#│!+$/);
+		expect(panel.at(-1)).toMatch(/^##╰─+╯#[│┃]!+$/);
+		const inside = panel.map(row => sliceColumns(row, 2, 44));
+		for (const row of inside) {
+			expect(row).not.toMatch(/[#!]/);
+			expect(visibleWidth(row)).toBe(42);
+		}
+		expect(inside[1]).toMatch(/^│ > running\s+bash 2\.0s\s+Fetch and build +│$/);
+		expect(inside[2]).toMatch(/^│ +printf 界+… *│$/);
+		expect(inside[3]).toMatch(/^│ +cwd \/work · pid 42 +│$/);
+		expect(inside[6]).toMatch(/^│ +cwd \/work\/check · pid 43 +│$/);
+		expect(inside[7]).toMatch(/^│ +│$/);
+		expect(inside.at(-2)).toMatch(/close +│$/);
+
+		height.set(6);
+		term.resize(60, 6);
+		expect(term.screen()[4]).toContain("scroll");
+		expect(term.screen()[5]?.slice(2)).toMatch(/^╰─+╯/);
+		term.press("pageDown");
+		expect(term.screen().some(row => row.includes("Check build"))).toBe(true);
+		term.press("escape");
+		expect(term.screen()[0]).toBe(chatRow);
+	} finally {
+		shell.overlays.closeAll();
+		term.dispose();
+	}
 });
 
 const LONG_COMMAND = Array.from({ length: 40 }, (_, i) => `echo step ${i} && sleep 1`).join("\n");

@@ -9,7 +9,13 @@ import type { JobWidgetRegistry } from "../job-widgets/types";
 import { AgentRegistry } from "../registry/agent-registry";
 import { nativeShellStreams } from "../tools/shell-steps";
 import type { JobWidgetEntry } from "../tools/details/job-widget";
-import type { AsyncJobInspection, AsyncJobSnapshot, AsyncJobSnapshotItem, AsyncJobTree } from "./agent-session-types";
+import type {
+	AsyncJobInspection,
+	AsyncJobSnapshot,
+	AsyncJobSnapshotItem,
+	AsyncJobTree,
+	AsyncJobTreeItem,
+} from "./agent-session-types";
 
 /** The public summary of `job` (see {@link AsyncJobSnapshotItem}); its caption shows only while widgets are on. */
 function jobSnapshotItem(job: AsyncJob, widgets: JobWidgetRegistry | undefined): AsyncJobSnapshotItem {
@@ -87,6 +93,14 @@ function inJobTree(job: AsyncJob, rootId: string | undefined, parents: ReadonlyM
 	return false;
 }
 
+function jobTreeItem(job: AsyncJob, widgets: JobWidgetRegistry | undefined): AsyncJobTreeItem {
+	return {
+		...jobSnapshotItem(job, widgets),
+		cwd: job.process?.cwd,
+		pids: job.status === "running" ? job.process?.pids() : undefined,
+	};
+}
+
 /**
  * Async jobs of `rootId` and every subagent below it: the running ones and
  * the `recentLimit` (default 10) newest settled ones across the tree, with the subagents
@@ -112,8 +126,8 @@ export function asyncJobTree(
 		}
 	}
 	return {
-		running: running.map(job => jobSnapshotItem(job, manager.widgets)),
-		recent: recent.map(job => jobSnapshotItem(job, manager.widgets)),
+		running: running.map(job => jobTreeItem(job, manager.widgets)),
+		recent: recent.map(job => jobTreeItem(job, manager.widgets)),
 		rootId,
 		agents: [...agents.values()],
 	};
