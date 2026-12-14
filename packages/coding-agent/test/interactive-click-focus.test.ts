@@ -9,7 +9,7 @@ import { ExtensionRuntime } from "@oh-my-pi/pi-coding-agent/extensibility/extens
 import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
 import { cfgExtensionAssistantTextRenderers } from "@oh-my-pi/pi-coding-agent/extensibility/settings";
 import { InteractiveMode } from "@oh-my-pi/pi-coding-agent/modes/interactive-mode";
-import { cfgTuiMouse, cfgTuiScreen } from "@oh-my-pi/pi-coding-agent/modes/settings";
+import { cfgDisplaySplitToolDetails, cfgTuiMouse, cfgTuiScreen } from "@oh-my-pi/pi-coding-agent/modes/settings";
 import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
 import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
@@ -27,6 +27,7 @@ import { initTheme } from "../src/ui/theme/service";
 import * as clipboard from "../src/utils/clipboard";
 import { noteIn } from "./helpers/btw-ui";
 import { createModeTerminal, type ModeTerminal, transcriptText } from "./helpers/mode-terminal";
+import { withUpstreamLook } from "./helpers/upstream-look";
 
 describe("inline click-to-focus geometry", () => {
 	let tempDir: TempDir;
@@ -253,10 +254,18 @@ describe("inline click-to-focus geometry", () => {
 		return { activated, firstActivation: first.promise, extension, runner };
 	}
 
-	async function start() {
+	async function start(replay?: "replay") {
 		await mode.init({ suppressWelcomeIntro: true });
+		// CLI startup replays the journal separately from init, before accepting a prompt.
+		if (replay) await mode.renderInitialMessages({ preserveExistingChat: true });
 		void mode.getUserInput();
 		await term.settle();
+	}
+
+	function startReplyTest(screen: "inline" | "fullscreen" = "inline") {
+		withUpstreamLook(mode.settings);
+		if (screen === "fullscreen") cfgTuiScreen.set(mode.settings, screen);
+		return start("replay");
 	}
 
 	const screenRow = (label: string) => term.screen().findIndex(row => row.includes(label));
@@ -374,7 +383,7 @@ describe("inline click-to-focus geometry", () => {
 		endCollabTurn(manager);
 		setPrivateChatReference(manager, undefined);
 
-		await start();
+		await startReplyTest();
 		const card = mode.presentToolCall({ name: "task", args: {}, tool: undefined, id: "only-a-tool", cwd: tempDir.path() });
 		card.updateResult({ content: [{ type: "text", text: "unreplyable tool" }], details: {} }, false, "only-a-tool");
 		await term.settle();
@@ -391,12 +400,11 @@ describe("inline click-to-focus geometry", () => {
 	});
 
 	it("keeps the link off copied text when a fullscreen selection crosses its row", async () => {
-		cfgTuiScreen.set(mode.settings, "fullscreen");
 		cfgTuiMouse.set(mode.settings, true);
 		const copied = vi.spyOn(clipboard, "copyToClipboard").mockResolvedValue(undefined);
 		appendReply("first answer");
 		appendReply("second answer", 2);
-		await start();
+		await startReplyTest("fullscreen");
 		expect(replyRows()).toHaveLength(2);
 		const from = screenRow("first answer");
 		const to = screenRow("second answer");
@@ -409,7 +417,7 @@ describe("inline click-to-focus geometry", () => {
 
 	it("hides links while another composer owner is active and restores them without enabling mouse tracking", async () => {
 		appendReply("answer to quote");
-		await start();
+		await startReplyTest();
 		expect(replyRows()).toHaveLength(1);
 		mode.approvalOwnsComposer = true;
 		await term.waitFor(() => replyRows().length === 0);
@@ -431,7 +439,7 @@ describe("inline click-to-focus geometry", () => {
 
 	it("routes Tern's reply action and hides it while the composer is focused on a BTW note", async () => {
 		const id = appendReply("answer in Tern");
-		await start();
+		await startReplyTest();
 		native.set(true);
 		const roots = mode.shell.transcript.nativeNodes;
 		const replyButton = () => {
@@ -470,7 +478,7 @@ describe("inline click-to-focus geometry", () => {
 	it("preserves retired message text and reply labels in inline scrollback", async () => {
 		appendReply("answer that scrolls away");
 		scrollPastReply();
-		await start();
+		await startReplyTest();
 		expect(term.scrollback().join("\n")).toMatch(/answer that scrolls away[^\n]*\n[^\n]*↩ reply/);
 	});
 
@@ -479,7 +487,7 @@ describe("inline click-to-focus geometry", () => {
 		const mock = createMockModel({ responses: [{ content: ["live answer"] }] });
 		authStorage.keys.setRuntime("anthropic", "test-key");
 		session.agent.streamFn = mock.stream;
-		await start();
+		await startReplyTest();
 		const input = mode.startPendingSubmission({ text: "live prompt" });
 		await session.prompt(input.text);
 		await session.waitForIdle();
@@ -495,6 +503,8 @@ describe("inline click-to-focus geometry", () => {
 	});
 
 	it("hands a click on an extension-owned link to its extension with tui.mouse on, other links unchanged", async () => {
+		// Both links must fit on one row; this test does not exercise the tool pane.
+		cfgDisplaySplitToolDetails.set(mode.settings, false);
 		cfgTuiMouse.set(mode.settings, true);
 		const { activated, firstActivation } = installDemoLinkExtension();
 		await start();
