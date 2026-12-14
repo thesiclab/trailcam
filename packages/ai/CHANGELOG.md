@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Hide Secrets now redacts credentials in nested tool result details before sending them to providers or the pi-native gateway.
+
 ## [19.4.10] - 2026-12-09
 
 ### Added

@@ -944,7 +944,7 @@ export function redactSensitiveInObject(val: unknown): { result: unknown; change
 	return { result: val, changed: false };
 }
 
-function redactToolResultText(message: ToolResultMessage): ToolResultMessage {
+function redactToolResult(message: ToolResultMessage): ToolResultMessage {
 	let content: ToolResultMessage["content"] | undefined;
 	for (let i = 0; i < message.content.length; i++) {
 		const block = message.content[i];
@@ -954,17 +954,19 @@ function redactToolResultText(message: ToolResultMessage): ToolResultMessage {
 		content ??= message.content.slice();
 		content[i] = { ...block, text };
 	}
+	const details = redactSensitiveInObject(message.details);
+	if (details.changed) return { ...message, content: content ?? message.content, details: details.result };
 	return content === undefined ? message : { ...message, content };
 }
 
-/** Scrub tool-result text even on routes that send Context without calling transformMessages. */
+/** Scrub tool-result text and details even on routes that send Context without calling transformMessages. */
 export function redactToolResultCredentials(context: Context): Context {
 	if (!isCredentialRedactionActive()) return context;
 	let messages: Message[] | undefined;
 	for (let i = 0; i < context.messages.length; i++) {
 		const message = context.messages[i];
 		if (message.role !== "toolResult") continue;
-		const redacted = redactToolResultText(message);
+		const redacted = redactToolResult(message);
 		if (redacted === message) continue;
 		messages ??= context.messages.slice();
 		messages[i] = redacted;
@@ -997,7 +999,7 @@ function redactSensitiveCredentialsInMessages(messages: Message[]): Message[] {
 			return (changed ? { ...userMsg, content } : userMsg) as Message;
 		}
 
-		if (msg.role === "toolResult") return redactToolResultText(msg);
+		if (msg.role === "toolResult") return redactToolResult(msg);
 
 		if (msg.role === "assistant") {
 			const assistantMsg = msg as AssistantMessage;

@@ -209,6 +209,7 @@ describe("streamPiNative request shape", () => {
 			toolCallId: "call-1",
 			toolName: "bash",
 			content: [{ type: "text", text: `Token: ${token}` }],
+			details: { trace: [{ text: `Trace: ${token}` }], exitCode: 0 },
 			isError: false,
 			timestamp: 0,
 		};
@@ -216,9 +217,11 @@ describe("streamPiNative request shape", () => {
 		await withCredentialRedaction(enabled, () =>
 			streamSimple(model, { messages: [result] }, { ...key, fetch }).result(),
 		);
-		expect(body().context.messages[0].content).toEqual([
-			{ type: "text", text: `Token: ${enabled ? "[github_token_redacted]" : token}` },
-		]);
+		const expectedToken = enabled ? "[github_token_redacted]" : token;
+		expect(body().context.messages[0]).toMatchObject({
+			content: [{ type: "text", text: `Token: ${expectedToken}` }],
+			details: { trace: [{ text: `Trace: ${expectedToken}` }], exitCode: 0 },
+		});
 	});
 
 	it("omits unsupported OpenAI sampling overrides from the gateway envelope", async () => {
