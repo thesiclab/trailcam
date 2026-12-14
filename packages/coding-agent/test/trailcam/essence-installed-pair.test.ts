@@ -197,8 +197,10 @@ describe.skipIf(!installed)(
 			expect(await portrait.text()).not.toContain(preference);
 			expect(JSON.stringify(f.byModel("learn")[0]!.body)).not.toContain("early purple comet");
 			const learn = JSON.stringify(f.byModel("learn")[0]!.body);
-			for (const excluded of [privateTool, privatePaste, "current working directory", "reference.txt"])
+			for (const excluded of [privateTool, privatePaste, "current working directory"])
 				expect(learn).not.toContain(excluded);
+			// The tool call travels as one line; what it read never does.
+			expect(learn).toMatch(/\[tool\] _?read: [^"\\]*reference\.txt/);
 			await review(s, "approve");
 			await accepted(f, p);
 			expect(await portrait.text()).toContain(preference);
