@@ -21,12 +21,6 @@ Trailcam needs Bun on `PATH`, even when installed with npm. The installer shows 
 - [**Essence**](docs/trailcam/essence.md): The portrait, landscapes, and sketchbook carry memory across sessions. On by default when the Essence companion is installed.
 - **Bridge and inbox**: Talk to the running session from Open WebUI on your phone with [`/bridge`](docs/trailcam/bridge.md). Use [`/inbox`](docs/trailcam/inbox.md) to bring screenshots and files from a Telegram inbox into the session.
 
-## Also in Trailcam
-
-- **Approvals and background work:** routine tool calls run without prompts, and bigger jobs go to background agents on your own model. Your settings win. [Approvals and background work](docs/trailcam/home.md#approvals-and-background-work).
-- **Kiosk feed:** publish the session's background work to a folder a status screen reads. Off until you run `/kiosk on`. [Kiosk feed](docs/trailcam/kiosk.md).
-- **Ollama on another machine:** run `/login`, choose **Ollama (address)** and type the address; its models show in the model picker. [Ollama on another machine](docs/providers.md#ollama-on-another-machine).
-
 ## Run from a checkout
 
 For a Linux development checkout, use Bun 1.4.5 (the version in [Trailcam CI](.github/workflows/trailcam-ci.yml)), CMake, and the [pinned Rust toolchain](rust-toolchain.toml).
