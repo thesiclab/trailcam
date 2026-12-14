@@ -290,8 +290,6 @@ export class KeyCascade implements KeysApi {
 	 */
 	async peek(provider: string, options?: AuthPeekOptions): Promise<string | undefined> {
 		if (providerPauseReason(provider) !== undefined) return undefined;
-		const resolve = (config: string) =>
-			options?.noCommands && config.startsWith("!") ? undefined : this.#deps.overrides.resolve(config);
 		const runtimeKey = this.#deps.overrides.runtimeKey(provider);
 		if (runtimeKey) {
 			return runtimeKey;
@@ -299,7 +297,7 @@ export class KeyCascade implements KeysApi {
 
 		const configKey = this.#deps.overrides.configKey(provider);
 		if (configKey !== undefined) {
-			return await resolve(configKey);
+			return await this.#deps.overrides.resolve(configKey);
 		}
 
 		await this.#deps.pool.adoptExternalChanges();
@@ -346,18 +344,18 @@ export class KeyCascade implements KeysApi {
 				!this.isKeylessFallback(provider, credential),
 		);
 		if (loginApiKeySelection) {
-			return await resolve(loginApiKeySelection.credential.key);
+			return await this.#deps.overrides.resolve(loginApiKeySelection.credential.key);
 		}
 
 		const fallbackKey = this.#deps.overrides.fallbackKey(provider);
-		if (fallbackKey !== undefined) return await resolve(fallbackKey);
+		if (fallbackKey !== undefined) return await this.#deps.overrides.resolve(fallbackKey);
 
 		const envKey = getEnvApiKey(provider);
 		if (envKey) return envKey;
 
 		const apiKeySelection = this.#deps.selector.selectByType(provider, "api_key");
 		if (apiKeySelection) {
-			return await resolve(apiKeySelection.credential.key);
+			return await this.#deps.overrides.resolve(apiKeySelection.credential.key);
 		}
 		return undefined;
 	}

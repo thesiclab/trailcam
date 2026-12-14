@@ -60,17 +60,4 @@ describe("AuthStorage keys.peek", () => {
 			loginId: "login-b",
 		});
 	});
-	it("refuses a command-backed preview credential without resolving it", async () => {
-		const values: string[] = [];
-		const storage = await AuthStorage.create(":memory:", {
-			configValueResolver: async value => {
-				values.push(value);
-				return "resolved";
-			},
-		});
-		storages.push(storage);
-		storage.keys.setConfig("anthropic", "!local-key-command");
-		expect(await storage.keys.peek("anthropic", { noCommands: true })).toBeUndefined();
-		expect(values).toEqual([]);
-	});
 });

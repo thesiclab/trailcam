@@ -17,6 +17,24 @@ const HTTP_TEXT_APIS: Record<string, true> = {
 	"anthropic-messages": true,
 	"ollama-chat": true,
 };
+const LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
+/** A private LAN host: RFC 1918, link-local, IPv6 unique-local, or an mDNS `.local` name.
+ * No catalog provider uses plain http there, so such an address is one the user configured. */
+function lanHost(hostname: string): boolean {
+	if (/^[a-z0-9-]+(\.[a-z0-9-]+)*\.local$/.test(hostname)) return true;
+	const v4 = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(hostname);
+	if (v4) {
+		const a = Number(v4[1]);
+		const b = Number(v4[2]);
+		return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254);
+	}
+	return /^\[(f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):/.test(hostname);
+}
+/** Plain http to a LAN host: the slice crosses the network unencrypted. */
+export function unencryptedLan(baseUrl: string): boolean {
+	const url = URL.parse(baseUrl);
+	return url?.protocol === "http:" && lanHost(url.hostname);
+}
 // Codex needs dispatch-time attestation and mutable turn-routing metadata, so it cannot be previewed offline.
 export function supportsSynthesisModel(model: Model<Api>): boolean {
 	const url = URL.parse(model.baseUrl);
@@ -28,7 +46,7 @@ export function supportsSynthesisModel(model: Model<Api>): boolean {
 		url.hash ||
 		!(
 			url.protocol === "https:" ||
-			(url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
+			(url.protocol === "http:" && (LOOPBACK_HOSTS.includes(url.hostname) || lanHost(url.hostname)))
 		)
 	)
 		return false;
@@ -195,6 +213,9 @@ export interface LearningCall {
 	route?: SynthesisRoute;
 	/** Companion grammar: 2 adds landscapes, surgical edits and suggestions, with larger limits. */
 	schemaVersion?: 1 | 2;
+	/** The key comes from a command (an Item 17 door, a password manager, a key file) and may be re-minted:
+	 * the route fingerprints which header carries it, not its value. Every other header still counts. */
+	commandKey?: boolean;
 }
 /** Contract limits per grammar: system + prompt bytes, answer bytes and the model's output tokens. */
 const GRAMMAR = {
@@ -330,7 +351,9 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 					(pair[0] === "x-claude-code-session-id" && pair[1] === sessionId))
 			)
 				continue;
-			headerHash.update(JSON.stringify(pair));
+			if (call.commandKey && (pair[1] === apiKey || pair[1] === `Bearer ${apiKey}`))
+				headerHash.update(JSON.stringify([pair[0], "<command key>"]));
+			else headerHash.update(JSON.stringify(pair));
 		}
 		const route = { api: model.api, endpoint, wireModel, headerHash: headerHash.digest("hex") };
 		if (call.route && route.headerHash !== call.route.headerHash) refuse("unavailable");
