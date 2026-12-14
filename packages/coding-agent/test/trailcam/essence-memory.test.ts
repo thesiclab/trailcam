@@ -20,8 +20,12 @@ test("context follows the chat model, replaces the previous projection, never th
 	const home = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "trailcam-memory-")));
 	try {
 		const profile = new EssenceProfile(home, "notes", join(home, "project"));
-		const owners = new LearningOwners();
-		const token = owners.declare("SessionStart", "trusted receipt", "~/.claude/essence/hooks/session-start.sh")!;
+		// The companion ships this script; the receipt runs it unchanged.
+		const shipped = join(home, "hooks", "session-start-verify.sh");
+		fs.mkdirSync(join(home, "hooks"));
+		fs.writeFileSync(shipped, "#!/bin/bash\n");
+		const owners = new LearningOwners(join(home, "hooks"));
+		const token = owners.declare("SessionStart", "trusted receipt", `bash ${shipped}`, [shipped])!;
 		const unrelated = owners.declare("SessionStart", "other receipt", "git status")!;
 		const bound = {
 			mode: "fresh",

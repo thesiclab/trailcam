@@ -2,7 +2,7 @@ import { isRecord } from "@oh-my-pi/pi-utils";
 import { executablePolicy } from "../../extensibility/executable-policy";
 import type { ExtensionFactory } from "../../extensibility/extensions/types";
 import { createClaudeHookExtension } from "../essence";
-import { ownersForLaunch } from "../essence/learning-owners";
+import { hookScripts, ownersForLaunch } from "../essence/learning-owners";
 import { hookToken } from "./mappings";
 import { activeScopes, digest, sourceJson } from "./store";
 
@@ -45,6 +45,7 @@ export async function importedHooks(
 					ref.event,
 					JSON.stringify([src.file, ref.event, ref.group, ref.index, ref.hash]),
 					`${src.file} • ${String(h.command)}`,
+					hookScripts(String(h.command)),
 				);
 				if (token) enabled.set(h, () => owners.compatibility(token));
 				(events[ref.event] ??= []).push({ matcher: g.matcher, hooks: [h] });
