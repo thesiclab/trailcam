@@ -2,8 +2,22 @@ name: Trailcam CI
 
 'on':
   pull_request:
+    paths:
+      - '**'
+      - '!**.md'
+      - '!docs/**'
+      - 'docs/trailcam/*.md' # Built-in trailcam:// docs.
+      - 'docs/trailcam/licenses.md' # Also checked by the license scan.
+      - 'packages/coding-agent/CHANGELOG.md' # Bundled CLI changelog.
   push:
     branches: [main]
+    paths:
+      - '**'
+      - '!**.md'
+      - '!docs/**'
+      - 'docs/trailcam/*.md' # Built-in trailcam:// docs.
+      - 'docs/trailcam/licenses.md' # Also checked by the license scan.
+      - 'packages/coding-agent/CHANGELOG.md' # Bundled CLI changelog.
   # The nightly runs this CI on its merged commit before publishing.
   workflow_call:
     inputs:
