@@ -37,21 +37,22 @@ export function unencryptedLan(baseUrl: string): boolean {
 }
 // Codex needs dispatch-time attestation and mutable turn-routing metadata, so it cannot be previewed offline.
 export function supportsSynthesisModel(model: Model<Api>): boolean {
+	return synthesisRejection(model) === undefined;
+}
+/** Why learning cannot use this model, in a few words; undefined when it can. */
+export function synthesisRejection(model: Model<Api>): string | undefined {
 	const url = URL.parse(model.baseUrl);
+	if (!url) return "invalid base URL";
+	if (url.username || url.password || url.search || url.hash) return "base URL has a login, query or fragment";
 	if (
-		!url ||
-		url.username ||
-		url.password ||
-		url.search ||
-		url.hash ||
 		!(
 			url.protocol === "https:" ||
 			(url.protocol === "http:" && (LOOPBACK_HOSTS.includes(url.hostname) || lanHost(url.hostname)))
 		)
 	)
-		return false;
+		return url.protocol === "http:" ? "plain http to a non-LAN host" : `${url.protocol} address`;
 	const definition = getProviderDefinition(model.provider);
-	if (definition?.prepareModel || definition?.prepareRequest) return false;
+	if (definition?.prepareModel || definition?.prepareRequest) return "provider rewrites each request";
 	const compat = model.compat;
 	if (
 		compat &&
@@ -61,20 +62,15 @@ export function supportsSynthesisModel(model: Model<Api>): boolean {
 			("vercelGatewayRouting" in compat && compat.vercelGatewayRouting) ||
 			("extraBody" in compat && compat.extraBody))
 	)
-		return false;
-	return (
-		Object.hasOwn(HTTP_TEXT_APIS, model.api) &&
-		model.provider !== "gitlab-duo" &&
-		model.provider !== "google-vertex" &&
-		!model.requiresGlyphTokenization &&
-		!model.resolveHeaders &&
-		!getCustomApi(model.api) &&
-		!process.env.NODE_EXTRA_CA_CERTS &&
-		!process.env.CLAUDE_CODE_CLIENT_CERT &&
-		!process.env.CLAUDE_CODE_CLIENT_KEY &&
-		!getProviderHooks(model.provider)?.stream &&
-		!isRequestDebugEnabled()
-	);
+		return "gateway routing or extra body";
+	if (!Object.hasOwn(HTTP_TEXT_APIS, model.api) || getCustomApi(model.api)) return `unsupported API ${model.api}`;
+	if (model.provider === "gitlab-duo" || model.provider === "google-vertex") return "unsupported provider";
+	if (model.requiresGlyphTokenization) return "needs glyph tokenization";
+	if (model.resolveHeaders) return "custom headers or authHeader";
+	if (process.env.NODE_EXTRA_CA_CERTS || process.env.CLAUDE_CODE_CLIENT_CERT || process.env.CLAUDE_CODE_CLIENT_KEY)
+		return "custom CA or client certificate";
+	if (getProviderHooks(model.provider)?.stream) return "custom stream adapter";
+	if (isRequestDebugEnabled()) return "request debugging is on";
 }
 
 // A closed vocabulary: new adapter/gateway request controls require an explicit review here.

@@ -568,6 +568,21 @@ test("canceling Enable learning after keep learning leaves learning off and says
 	expect(profile.read()).toEqual(bound);
 	expect(notices).toEqual([learningOffText]);
 });
+test("Enable learning with no usable provider names each rejected provider, its reason and the next step", async () => {
+	const fixture = ctx.modelRegistry.find("fixture", "example")!;
+	Object.assign(ctx.modelRegistry, {
+		getAvailable: () => [
+			{ ...fixture, provider: "anthropic", resolveHeaders: async () => ({}) },
+			{ ...fixture, provider: "ollama", baseUrl: "http://ollama.example.com:11434/v1" },
+			{ ...fixture, provider: "openai-codex", api: "openai-codex-responses" },
+		],
+	});
+	answer({});
+	expect(await runtime.enable(ctx, profile.read()!, engine)).toBeUndefined();
+	expect(notices).toEqual([
+		"Essence: no provider can receive learning. Rejected: anthropic (custom headers or authHeader), ollama (plain http to a non-LAN host), openai-codex (unsupported API openai-codex-responses). Next: fix a reason above, or add a provider learning accepts, such as a LAN Ollama provider (http://192.168.x.x:11434) or an https provider with an API key, then enable learning again.",
+	]);
+});
 test("keep learning with a carried grant asks nothing", async () => {
 	answer({});
 	expect(await learnAfterBind(ctx, saved, engine, runtime)).toBe(saved);
