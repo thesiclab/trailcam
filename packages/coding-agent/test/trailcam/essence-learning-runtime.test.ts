@@ -8,6 +8,7 @@ import type { SessionHeader, SessionEntry } from "../../src/session/session-entr
 import { EssenceClient, type Operation } from "../../src/trailcam/essence/client";
 import { type Consent, EssenceProfile } from "../../src/trailcam/essence/consent";
 import { LearningRuntime } from "../../src/trailcam/essence/learning";
+import { learnAfterBind, learningOffText } from "../../src/trailcam/essence/native";
 import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { runSynthesis } from "../../src/trailcam/essence/learning-provider";
 import { LearningQueue } from "../../src/trailcam/essence/learning-queue";
@@ -232,6 +233,7 @@ beforeEach(async () => {
 		},
 		modelRegistry: {
 			find: () => model,
+			getAvailable: () => [model],
 			hasCommandBackedApiKey: () => false,
 			authStorage: { credentials: { list: () => [] } },
 			peekApiKey: async () => "fixture",
@@ -529,6 +531,44 @@ test("a command-backed key on a LAN model turns learning on, with a note that th
 		"Essence learning sends to fixture/example. This address uses plain http: the slice travels unencrypted on your LAN.",
 	]);
 	expect(bodies).toEqual([]);
+});
+/** Scripted answers for the Enable learning flow; any other dialog fails the test. */
+function answer(replies: Record<string, string>) {
+	const asked: string[] = [];
+	Object.assign(ctx.ui, {
+		select: async (title: string, choices: string[]) => {
+			const key = Object.keys(replies).find(k => title.startsWith(k));
+			if (!key) throw new Error(`Unexpected dialog: ${title}`);
+			asked.push(key);
+			expect(choices).toContain(replies[key]);
+			return replies[key];
+		},
+	});
+	return asked;
+}
+test("keep learning without a grant goes straight into Enable learning and ends with learning on", async () => {
+	const bound = profile.read()!;
+	const asked = answer({ "Which provider and model": "fixture/example", "What happens": "Review first" });
+	const next = await learnAfterBind(ctx, bound, engine, runtime);
+	expect(asked).toEqual(["Which provider and model", "What happens"]);
+	expect(next).toMatchObject({
+		learning: { provider: "fixture", id: "example", policy: "review", scope: "personal" },
+	});
+	expect(profile.read()).toEqual(next);
+	expect(notices).not.toContain(learningOffText);
+	expect(bodies).toEqual([]);
+});
+test("canceling Enable learning after keep learning leaves learning off and says how to turn it on", async () => {
+	const bound = profile.read()!;
+	answer({ "Which provider and model": "fixture/example", "What happens": "Cancel" });
+	expect(await learnAfterBind(ctx, bound, engine, runtime)).toBe(bound);
+	expect(profile.read()).toEqual(bound);
+	expect(notices).toEqual([learningOffText]);
+});
+test("keep learning with a carried grant asks nothing", async () => {
+	answer({});
+	expect(await learnAfterBind(ctx, saved, engine, runtime)).toBe(saved);
+	expect(notices).toEqual([]);
 });
 
 const engine2 = { ...engine, capabilities: { ...engine.capabilities, synthesis: 2 } };

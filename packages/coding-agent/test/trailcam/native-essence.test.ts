@@ -10,7 +10,7 @@ import {
 	EssenceClient,
 	ESSENCE_PACKAGE,
 } from "../../src/trailcam/essence/client";
-import { type Consent, EssenceProfile } from "../../src/trailcam/essence/consent";
+import { type Consent, EssenceProfile, storeIdentity } from "../../src/trailcam/essence/consent";
 import { chooseEssence } from "../../src/trailcam/essence/native";
 import { accountFiles } from "../../src/trailcam/essence/trusted-path";
 
@@ -397,6 +397,49 @@ test("a hooks-made store migrates only on its own choice, and the consent rememb
 		scope: "work",
 		learning: false,
 		migrationId: "0123456789abcdef0123456789abcdef",
+	});
+	expect(profile.read()).toEqual(bound!);
+});
+test("keep learning carries this profile's learning grant to the new store, for the same scope only", async () => {
+	const store = path.join(temp, "essence");
+	fs.mkdirSync(store, { mode: 0o700 });
+	fs.mkdirSync(profile.freshPath, { recursive: true, mode: 0o700 });
+	const grant = {
+		revision: "epoch-one",
+		provider: "fixture",
+		id: "example",
+		origin: "http://127.0.0.1:9",
+		baseUrl: "http://127.0.0.1:9/v1",
+		route: {
+			api: "openai-completions",
+			endpoint: "http://127.0.0.1:9/v1/chat/completions",
+			wireModel: "example",
+			headerHash: "a".repeat(64),
+		},
+		scope: "personal" as const,
+		storeId: storeIdentity(profile.freshPath),
+		policy: "review" as const,
+		owners: {},
+	};
+	const learning: Consent = { mode: "fresh", path: profile.freshPath, scope: "personal", learning: grant };
+	const bind = (scope: string) =>
+		chooseEssence(
+			pick(store, ["Use an existing store", scope, "Use it and keep learning"]),
+			existingStore(store, "native").client,
+			engine,
+			profile,
+			profile.read(),
+			"chat/model",
+		);
+	await profile.save(undefined, learning);
+	expect(await bind("work")).toEqual({ mode: "fresh", path: store, scope: "work", learning: false });
+	await profile.save(profile.read(), learning);
+	const bound = await bind("personal");
+	expect(bound).toEqual({
+		mode: "fresh",
+		path: store,
+		scope: "personal",
+		learning: { ...grant, storeId: storeIdentity(store), revision: expect.not.stringMatching(/^epoch-one$/) },
 	});
 	expect(profile.read()).toEqual(bound!);
 });
