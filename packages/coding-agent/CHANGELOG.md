@@ -70,6 +70,7 @@
 
 ### Fixed
 
+- **Hide Secrets** set to **on** masks credentials in tool output before it reaches the model, including on custom and gateway providers. Imported Claude Code `PostToolUse` hooks can replace the output the model sees ([#336](https://github.com/thesiclab/trailcam/issues/336)).
 - Resuming a compacted Anthropic session with retained tool calls no longer fails with a missing tool result error, including when Essence memory is on.
 - The terminal’s Background jobs popup has its own frame and no longer lets chat text show through.
 - Turning Essence on no longer switches off your own Stop, SessionStart, PreCompact or SessionEnd hooks because their command mentions "essence". It replaces only hooks whose scripts are all identical to ones the installed Essence companion ships, and says which in one line; every other hook keeps running. `/essence` → Checks → **Choose Stop owner…** shows the script each hook runs ([#315](https://github.com/thesiclab/trailcam/issues/315)).

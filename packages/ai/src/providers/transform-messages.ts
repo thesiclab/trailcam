@@ -14,6 +14,7 @@ import { ThinkingInbandScanner } from "../dialect/thinking";
 import type {
 	Api,
 	AssistantMessage,
+	Context,
 	DeveloperMessage,
 	KnownApi,
 	Message,
@@ -888,6 +889,10 @@ export function withCredentialRedaction<T>(enabled: boolean, fn: () => T): T {
 
 export function redactSensitiveCredentials(text: string): string {
 	if (!isCredentialRedactionActive()) return text;
+	return redactCredentialText(text);
+}
+
+function redactCredentialText(text: string): string {
 	return text.replace(SENSITIVE_TOKEN_RE, match => {
 		if (!hasPlausibleCredentialEntropy(match)) return match;
 		const lower = match.toLowerCase();
@@ -939,6 +944,36 @@ export function redactSensitiveInObject(val: unknown): { result: unknown; change
 	return { result: val, changed: false };
 }
 
+function redactToolResult(message: ToolResultMessage): ToolResultMessage {
+	let content: ToolResultMessage["content"] | undefined;
+	for (let i = 0; i < message.content.length; i++) {
+		const block = message.content[i];
+		if (block.type !== "text") continue;
+		const text = redactCredentialText(block.text);
+		if (text === block.text) continue;
+		content ??= message.content.slice();
+		content[i] = { ...block, text };
+	}
+	const details = redactSensitiveInObject(message.details);
+	if (details.changed) return { ...message, content: content ?? message.content, details: details.result };
+	return content === undefined ? message : { ...message, content };
+}
+
+/** Scrub tool-result text and details even on routes that send Context without calling transformMessages. */
+export function redactToolResultCredentials(context: Context): Context {
+	if (!isCredentialRedactionActive()) return context;
+	let messages: Message[] | undefined;
+	for (let i = 0; i < context.messages.length; i++) {
+		const message = context.messages[i];
+		if (message.role !== "toolResult") continue;
+		const redacted = redactToolResult(message);
+		if (redacted === message) continue;
+		messages ??= context.messages.slice();
+		messages[i] = redacted;
+	}
+	return messages === undefined ? context : { ...context, messages };
+}
+
 function redactSensitiveCredentialsInMessages(messages: Message[]): Message[] {
 	if (!isCredentialRedactionActive()) return messages;
 	return messages.map((msg): Message => {
@@ -964,21 +999,7 @@ function redactSensitiveCredentialsInMessages(messages: Message[]): Message[] {
 			return (changed ? { ...userMsg, content } : userMsg) as Message;
 		}
 
-		if (msg.role === "toolResult") {
-			const toolResultMsg = msg as ToolResultMessage;
-			let changed = false;
-			const content = toolResultMsg.content.map((block): ToolResultMessage["content"][number] => {
-				if (block.type === "text") {
-					const redacted = redactSensitiveCredentials(block.text);
-					if (redacted !== block.text) {
-						changed = true;
-						return { ...block, text: redacted };
-					}
-				}
-				return block;
-			});
-			return (changed ? { ...toolResultMsg, content } : toolResultMsg) as Message;
-		}
+		if (msg.role === "toolResult") return redactToolResult(msg);
 
 		if (msg.role === "assistant") {
 			const assistantMsg = msg as AssistantMessage;

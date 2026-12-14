@@ -3,7 +3,7 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import type { ExtensionAPI, ExtensionFactory } from "../src/extensibility/extensions/types";
-import { createEssenceExtension } from "../src/trailcam/essence";
+import { createClaudeHookExtension, createEssenceExtension } from "../src/trailcam/essence";
 
 let root: string;
 let home: string;
@@ -69,6 +69,49 @@ function bind(factory: ExtensionFactory | undefined) {
 		},
 	};
 }
+
+test("PostToolUse preserves an empty last replacement, additional context, and block notices", async () => {
+	const hook = (output: object) => ({ type: "command", command: `printf '%s' '${JSON.stringify(output)}'` });
+	const replace = (updatedToolOutput: string | object) =>
+		hook({ hookSpecificOutput: { hookEventName: "PostToolUse", updatedToolOutput } });
+	const runtime = bind(
+		createClaudeHookExtension(
+			{
+				PostToolUse: [
+					{
+						matcher: "Bash",
+						hooks: [
+							replace("earlier output"),
+							replace(""),
+							hook({ decision: "block", reason: "Review this result." }),
+							hook({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: "Result withheld." } }),
+						],
+					},
+					{ matcher: "Read", hooks: [replace({ sanitized: true })] },
+				],
+			},
+			env,
+			{ project: cwd },
+		),
+	);
+	await runtime.start();
+	const result = { toolName: "bash", toolCallId: "call-1", input: {}, content: [{ type: "text", text: "original" }] };
+
+	expect(await runtime.emit("tool_result", { ...result, isError: false })).toEqual({
+		content: [{ type: "text", text: "" }],
+		additionalContext: "Result withheld.",
+	});
+	expect(runtime.messages).toEqual([
+		{
+			message: { customType: "essence-hooks:post-tool", content: "Review this result.", display: true },
+			options: { deliverAs: "followUp" },
+		},
+	]);
+	expect(await runtime.emit("tool_result", { ...result, isError: true })).toBeUndefined();
+	expect(await runtime.emit("tool_result", { ...result, toolName: "read", isError: false })).toMatchObject({
+		content: [{ type: "text", text: '{"sanitized":true}' }],
+	});
+});
 
 const sessionStart = "IFS= read -r payload; printf '%s\\n' \"$payload\" > start.json; printf '%s' \"$ESSENCE_DIR\"";
 

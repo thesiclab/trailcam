@@ -34,6 +34,7 @@ interface HookOutput {
 	block?: string;
 	ask?: string;
 	context?: string;
+	toolOutput?: string;
 }
 
 const STOP_MESSAGE = "essence-hooks:stop";
@@ -102,13 +103,16 @@ function decodeOutput(event: HookEvent, code: number | null, stdout: string, std
 		nonblank(output.permissionDecisionReason) ??
 		nonblank(output.reason);
 	if (output.decision === "block" || permission === "deny") return { block: reason ?? `${event} hook blocked.` };
+	// Model-visible output is separate from additionalContext.
+	const replacement = event === "PostToolUse" ? specific.updatedToolOutput : undefined;
 	return {
 		ask: permission === "ask" ? (reason ?? "PreToolUse hook requires approval.") : undefined,
 		context: nonblank(specific.additionalContext) ?? nonblank(output.additionalContext),
+		toolOutput: typeof replacement === "string" ? replacement : JSON.stringify(replacement),
 	};
 }
 
-function joinOutput(outputs: HookOutput[], key: keyof HookOutput): string {
+function joinOutput(outputs: HookOutput[], key: "block" | "ask" | "context"): string {
 	return outputs.flatMap(output => output[key] ?? []).join("\n\n");
 }
 
@@ -347,6 +351,11 @@ export function createClaudeHookExtension(
 				);
 			}
 			const additionalContext = joinOutput(output, "context");
+			// Hooks run concurrently; the last replacement in configuration order wins.
+			const replacement = output.findLast(result => result.toolOutput !== undefined)?.toolOutput;
+			if (replacement !== undefined) {
+				return { content: [{ type: "text" as const, text: replacement }], additionalContext };
+			}
 			if (additionalContext) return { additionalContext };
 		});
 
