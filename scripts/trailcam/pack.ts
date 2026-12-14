@@ -58,7 +58,7 @@ async function pack(args: readonly string[]): Promise<void> {
 		name: TRAILCAM_PACKAGE,
 		version,
 		description: "The SiC Lab’s terminal coding agent for working with code and local tools",
-		keywords,
+		keywords: [...keywords, "harness"],
 		license,
 		author,
 		contributors,
