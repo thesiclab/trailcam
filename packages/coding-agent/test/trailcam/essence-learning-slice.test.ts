@@ -60,3 +60,41 @@ test("oversized and JSON-escaped messages cannot swallow later eligible ranges",
 		["b", "b", ["b"]],
 	]);
 });
+
+test("each tool call is one short line with secrets masked; results and tool-turn prose stay out", () => {
+	const assistant = (id: string, stopReason: "toolUse" | "stop", content: unknown[]): SessionMessageEntry =>
+		({
+			type: "message",
+			id,
+			parentId: null,
+			timestamp: "",
+			message: { role: "assistant", stopReason, content, timestamp: 0 },
+		}) as unknown as SessionMessageEntry;
+	const result = {
+		type: "message",
+		id: "result",
+		parentId: null,
+		timestamp: "",
+		message: { role: "toolResult", toolCallId: "c1", toolName: "bash", content: [{ type: "text", text: "OUTPUT" }] },
+	} as unknown as SessionMessageEntry;
+	const branch = [
+		user("ask", "Check the oven log."),
+		assistant("call", "toolUse", [
+			{ type: "text", text: "Let me look." },
+			{ type: "toolCall", id: "c1", name: "bash", arguments: { command: "cat oven.log  # token=abc123secret" } },
+			{ type: "toolCall", id: "c2", name: "read", arguments: { path: `/srv/${"x".repeat(300)}` } },
+		]),
+		result,
+		assistant("reply", "stop", [{ type: "text", text: "The oven runs hot." }]),
+	];
+	const [slice] = [...learningSlices(branch, 0, 3)];
+	if (!slice || "reason" in slice) throw new Error("expected messages");
+	expect(slice.messages).toHaveLength(2);
+	const lines = slice.messages[1].text.split("\n");
+	expect(lines[0]).toBe("[tool] bash: cat oven.log # [redacted]");
+	expect(lines[1]).toStartWith("[tool] read: /srv/xxx");
+	expect(lines[1].length).toBe(163);
+	expect(lines[2]).toBe("The oven runs hot.");
+	expect(slice.messages[1].text).not.toContain("OUTPUT");
+	expect(slice.messages[1].text).not.toContain("Let me look.");
+});

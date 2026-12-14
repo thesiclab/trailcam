@@ -11,6 +11,7 @@ import { LearningRuntime } from "../../src/trailcam/essence/learning";
 import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { runSynthesis } from "../../src/trailcam/essence/learning-provider";
 import { LearningQueue } from "../../src/trailcam/essence/learning-queue";
+import { onLearningFailed } from "../../src/trailcam/needs-you";
 
 const engine = {
 	packageVersion: "fixture",
@@ -35,6 +36,12 @@ let idle: boolean,
 	saved: Extract<Consent, { mode: "fresh" }>;
 let recorded: Set<string>, approvalFails: boolean;
 let failResponse: boolean;
+let replyVersion: number,
+	landscapeItems: unknown[],
+	prepareArgs: Record<string, unknown>[],
+	fitsTargets: number,
+	recordReply: (() => unknown) | undefined,
+	replyEdits: ((prompt: { targets: { documentId: string; baseHash: string }[] }) => unknown[]) | undefined;
 function append(content: string, synthetic = false) {
 	const entry: SessionEntry = {
 		type: "message",
@@ -66,6 +73,12 @@ beforeEach(async () => {
 	recorded = new Set();
 	approvalFails = false;
 	failResponse = false;
+	replyVersion = 1;
+	landscapeItems = [];
+	prepareArgs = [];
+	fitsTargets = Infinity;
+	recordReply = undefined;
+	replyEdits = undefined;
 	prepared = Promise.withResolvers<void>();
 	idle = false;
 	persistent = true;
@@ -87,11 +100,11 @@ beforeEach(async () => {
 			received.resolve();
 			if (delay) await delay;
 			if (failResponse) return new Response(null, { status: 400 });
-			const requestHash = JSON.parse(JSON.parse(bodies.at(-1)!).messages.at(-1).content).requestHash;
+			const prompt = JSON.parse(JSON.parse(bodies.at(-1)!).messages.at(-1).content);
 			const content = JSON.stringify({
-				schemaVersion: 1,
-				requestHash,
-				edits: [],
+				schemaVersion: replyVersion,
+				requestHash: prompt.requestHash,
+				edits: replyEdits?.(prompt) ?? [],
 			});
 			return new Response(
 				`data: ${JSON.stringify({ id: "r", object: "chat.completion.chunk", model: "fixture", choices: [{ index: 0, delta: { content }, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
@@ -162,7 +175,13 @@ beforeEach(async () => {
 				case "proposal.status":
 					result = recorded.has(source) ? { status: "pending", proposalId: "p" } : { status: "unseen" };
 					break;
+				case "browse.list":
+					result = { items: landscapeItems, nextCursor: null };
+					break;
 				case "proposal.prepare":
+					prepareArgs.push(r.args);
+					if (Array.isArray(r.args.targets) && r.args.targets.length > fitsTargets)
+						return { v: 1, id: r.id, ok: false, error: { code: "invalid_request", message: "too large" } };
 					prepared.resolve();
 					result = {
 						snapshotId: "snap",
@@ -174,6 +193,7 @@ beforeEach(async () => {
 					};
 					break;
 				case "proposal.record":
+					if (recordReply) return { v: 1, id: r.id, ...(recordReply() as object) };
 					if (recorded.has(source)) throw new Error("duplicate proposal");
 					recorded.add(source);
 					result = { proposalId: "p", status: "pending" };
@@ -462,7 +482,9 @@ test.skipIf(!companion)(
 		};
 		runtime = new LearningRuntime(profile, client, owners);
 		await profile.save(profile.read(), saved);
-		await runtime.start(ctx, saved, await client.describe());
+		const described = await client.describe();
+		replyVersion = (described.capabilities.synthesis ?? 0) >= 2 ? 2 : 1;
+		await runtime.start(ctx, saved, described);
 		append("I prefer short summaries.");
 		runtime.capture(ctx, "SessionEnd");
 		idle = true;
@@ -495,4 +517,148 @@ test("learning turns itself on with a chat model that can do synthesis, applying
 	expect(await runtime.enableAutomatic(ctx, next, engine)).toBe(next);
 	// Resolving the route sends nothing.
 	expect(bodies).toEqual([]);
+});
+
+const engine2 = { ...engine, capabilities: { ...engine.capabilities, synthesis: 2 } };
+async function enable2() {
+	replyVersion = 2;
+	await profile.save(profile.read(), saved);
+	await runtime.start(ctx, saved, engine2);
+}
+test("grammar 2 sends portrait sections, the landscapes whose triggers appear, and permission for a new one", async () => {
+	landscapeItems = [
+		{ id: "landscape:oven", kind: "landscape", title: "Oven", triggers: ["oven", "bake"] },
+		{ id: "landscape:garden", kind: "landscape", title: "Garden", triggers: ["garden"] },
+		{ id: "landscape:bread", kind: "landscape", title: "Bread", triggers: ["rye"] },
+	];
+	await enable2();
+	append("The oven runs hot when we bake rye.");
+	runtime.capture(ctx, "PreCompact");
+	idle = true;
+	await runtime.drainIdle();
+	expect(notices).toEqual([]);
+	expect(calls).toEqual(["proposal.status", "browse.list", "proposal.prepare", "proposal.record"]);
+	const args = prepareArgs[0];
+	expect(args.schemaVersion).toBe(2);
+	const targets = args.targets as { documentId: string; sectionId?: string }[];
+	expect(targets.filter(t => t.documentId !== "portrait").map(t => t.documentId)).toEqual([
+		"landscape:oven",
+		"landscape:bread",
+		"landscape:new",
+	]);
+	expect(targets.some(t => t.sectionId === "landscapes")).toBeTrue();
+	expect(targets.some(t => t.documentId === "portrait" && !t.sectionId)).toBeFalse();
+});
+test("grammar 2 drops targets until the prompt fits, and records with the targets that were prepared", async () => {
+	landscapeItems = [{ id: "landscape:oven", triggers: ["oven"] }];
+	fitsTargets = 4;
+	await enable2();
+	append("The oven is fixed.");
+	runtime.capture(ctx, "PreCompact");
+	idle = true;
+	await runtime.drainIdle();
+	expect(prepareArgs.map(a => (a.targets as unknown[]).length)).toEqual([12, 11, 5, 2]);
+	expect(calls.at(-1)).toBe("proposal.record");
+	expect(notices).toEqual([]);
+});
+test("landscape check warnings on a recorded proposal are shown", async () => {
+	recordReply = () => ({
+		ok: true,
+		result: {
+			proposalId: "p",
+			status: "pending",
+			warnings: [
+				{ documentId: "landscape:oven", rule: "triggers", message: "No Triggers: line." },
+				{ documentId: "landscape:oven", rule: "line-length", line: 4, message: "Too long." },
+			],
+		},
+	});
+	await enable2();
+	append("Oven notes.");
+	runtime.capture(ctx, "PreCompact");
+	idle = true;
+	await runtime.drainIdle();
+	expect(notices).toEqual(["Essence: landscape check: 2 problems in oven."]);
+});
+test("two refused ranges in a row show the reason and send one learning-failed note to /notify", async () => {
+	const notes: string[] = [];
+	const off = onLearningFailed(line => notes.push(line));
+	recordReply = () => ({
+		ok: false,
+		error: { code: "refused", message: "The proposal was refused: scan: added text looks planted (new-host)." },
+	});
+	try {
+		await enable2();
+		for (const text of ["One.", "Two.", "Three."]) {
+			append(text);
+			runtime.capture(ctx, "PreCompact");
+			idle = true;
+			await runtime.drainIdle();
+		}
+	} finally {
+		off();
+	}
+	expect(notices).toEqual(
+		Array(3).fill("Essence: The proposal was refused: scan: added text looks planted (new-host)."),
+	);
+	expect(notes).toEqual([
+		"Essence: The proposal was refused: scan: added text looks planted (new-host). (2 learning ranges in a row failed)",
+	]);
+});
+
+test.skipIf(!companion)("grammar 2 with the real companion updates a landscape whose trigger appears", async () => {
+	const client = new EssenceClient(async request => {
+		const child = Bun.spawn(["/usr/bin/python3", "-I", "-S", "-B", companion!], {
+			cwd: root,
+			env: { LC_ALL: "C" },
+			stdin: new Blob([JSON.stringify(request)]),
+			stdout: "pipe",
+			stderr: "ignore",
+		});
+		const output = await new Response(child.stdout).json();
+		expect(await child.exited).toBe(0);
+		return output;
+	});
+	const store = path.join(dir(), "native-store");
+	await client.create(store, "personal");
+	fs.mkdirSync(path.join(store, "landscapes"), { mode: 0o700, recursive: true });
+	const today = new Date().toISOString().slice(0, 10);
+	fs.writeFileSync(
+		path.join(store, "landscapes", "oven.md"),
+		`# Oven\n\nLast updated: ${today}\nTriggers: oven\n\n## Now\n\n- The oven is in the kitchen.\n`,
+		{ mode: 0o600 },
+	);
+	const described = await client.describe();
+	if ((described.capabilities.synthesis ?? 0) < 2 || !saved.learning) return;
+	const ino = fs.statSync(store, { bigint: true });
+	saved = { ...saved, path: store, learning: { ...saved.learning, storeId: `${ino.dev}:${ino.ino}` } };
+	replyVersion = 2;
+	replyEdits = prompt => {
+		const target = prompt.targets.find(t => t.documentId === "landscape:oven");
+		return target
+			? [
+					{
+						documentId: "landscape:oven",
+						baseHash: target.baseHash,
+						reason: "The person said so.",
+						append: "- The oven runs hot (record).",
+					},
+				]
+			: [];
+	};
+	runtime = new LearningRuntime(profile, client, owners);
+	await profile.save(profile.read(), saved);
+	await runtime.start(ctx, saved, described);
+	append("The oven runs hot.");
+	runtime.capture(ctx, "SessionEnd");
+	idle = true;
+	await runtime.drainIdle();
+	expect(notices).toEqual([]);
+	const listed = (await client.request("proposal.list", { path: store, profileId: profile.name })) as {
+		items: { proposalId: string }[];
+	};
+	await client.request("proposal.approve", { path: store, proposalId: listed.items[0].proposalId });
+	expect(fs.readFileSync(path.join(store, "landscapes", "oven.md"), "utf8")).toEndWith(
+		"- The oven runs hot (record).\n",
+	);
 });

@@ -26,7 +26,7 @@ A topic on the public `ntfy.sh` server is readable by anyone who knows its name.
 /notify command /usr/local/bin/my-notify
 ```
 
-It also gets `TRAILCAM_NOTIFY_EVENT` (`long-turn`, `needs-you`, `agent-done`, `stopped-on-error`, `config-changed`, `test`), `TRAILCAM_NOTIFY_TITLE`, `TRAILCAM_NOTIFY_BODY` and, for `stopped-on-error`, `TRAILCAM_NOTIFY_REASON`. Route events with the event name, for example:
+It also gets `TRAILCAM_NOTIFY_EVENT` (`long-turn`, `needs-you`, `agent-done`, `stopped-on-error`, `config-changed`, `learning-failed`, `test`), `TRAILCAM_NOTIFY_TITLE`, `TRAILCAM_NOTIFY_BODY` and, for `stopped-on-error`, `TRAILCAM_NOTIFY_REASON`. Route events with the event name, for example:
 
 ```sh
 #!/bin/sh
@@ -40,13 +40,14 @@ Each configured target gets every notification. The command is stopped after 10 
 
 ## Events
 
-| Event | When | Title | Line |
-| --- | --- | --- | --- |
-| `long-turn` (`longTurn`) | A turn that ran at least `minutes` (default 5) finished | `Trailcam: done after 7 min` | First line of the final reply |
-| `needs-you` (`needsYou`) | A tool approval, an `ask` question or a plan review is waiting | `Trailcam needs you` | The approval or the first question |
-| `agent-done` (`agentDone`) | A background agent finished, failed or was aborted | `Trailcam: agent <id> finished` | First line of its description |
-| `stopped-on-error` (`stoppedOnError`) | The turn stopped on a provider error and is not being retried: rate limit, auth failed, billing, overloaded, server error, or another error | `Trailcam stopped: rate limit` | First line of the error |
-| `config-changed` (`configChanged`) | `config.yml`, `models.yml` or `mcp.json` in `~/.trailcam/agent`, the project's `.omp/settings.json`, or a skills folder (`~/.trailcam/agent/skills`, `.omp/skills`) changed on disk; changes within 2 seconds are one notification | `Trailcam: settings changed` (or skills) | The changed file names |
+| Event                                 | When                                                                                                                                                                                                                               | Title                                    | Line                                                                                              |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `long-turn` (`longTurn`)              | A turn that ran at least `minutes` (default 5) finished                                                                                                                                                                            | `Trailcam: done after 7 min`             | First line of the final reply                                                                     |
+| `needs-you` (`needsYou`)              | A tool approval, an `ask` question or a plan review is waiting                                                                                                                                                                     | `Trailcam needs you`                     | The approval or the first question                                                                |
+| `agent-done` (`agentDone`)            | A background agent finished, failed or was aborted                                                                                                                                                                                 | `Trailcam: agent <id> finished`          | First line of its description                                                                     |
+| `stopped-on-error` (`stoppedOnError`) | The turn stopped on a provider error and is not being retried: rate limit, auth failed, billing, overloaded, server error, or another error                                                                                        | `Trailcam stopped: rate limit`           | First line of the error                                                                           |
+| `config-changed` (`configChanged`)    | `config.yml`, `models.yml` or `mcp.json` in `~/.trailcam/agent`, the project's `.omp/settings.json`, or a skills folder (`~/.trailcam/agent/skills`, `.omp/skills`) changed on disk; changes within 2 seconds are one notification | `Trailcam: settings changed` (or skills) | The changed file names                                                                            |
+| `learning-failed` (`learningFailed`)  | Two Essence learning ranges in a row failed or were refused; once until one succeeds                                                                                                                                               | `Trailcam: Essence learning failed`      | The latest reason, such as `The proposal was refused: scan: added text looks planted (new-host).` |
 
 A user abort sends nothing. Changes Trailcam makes itself to `config.yml` (for example choosing a model) also count as settings changes.
 
@@ -59,7 +60,7 @@ Only the title and one line: the first non-empty line, at most 120 characters. N
 - `/notify`: on or off, targets (ntfy host, Telegram chat id, command path; never the token or the topic), events, minutes.
 - `/notify on`, `/notify off`.
 - `/notify ntfy <url>`, `/notify telegram <token> <chat>`, `/notify command <path> [args...]`, `/notify clear ntfy|telegram|command`.
-- `/notify minutes <N>`, `/notify events <longTurn|needsYou|agentDone|stoppedOnError|configChanged> on|off`.
+- `/notify minutes <N>`, `/notify events <longTurn|needsYou|agentDone|stoppedOnError|configChanged|learningFailed> on|off`.
 - `/notify test`: sends `Trailcam test` to every target, even when off, and says per target whether it was sent.
 
 A target that fails shows one warning per session; later failures are silent. Nothing is retried.

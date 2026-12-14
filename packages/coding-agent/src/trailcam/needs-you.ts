@@ -9,3 +9,15 @@ export function onNeedsYou(listener: (title: string) => void): () => void {
 export function signalNeedsYou(title: string): void {
 	for (const listener of listeners) listener(title);
 }
+
+/** Essence learning calls {@link signalLearningFailed} once per streak of failed ranges; `/notify` listens. */
+const learning = new Set<(line: string) => void>();
+
+export function onLearningFailed(listener: (line: string) => void): () => void {
+	learning.add(listener);
+	return () => learning.delete(listener);
+}
+
+export function signalLearningFailed(line: string): void {
+	for (const listener of learning) listener(line);
+}

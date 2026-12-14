@@ -193,14 +193,23 @@ export interface LearningCall {
 	claim?: (send: () => Promise<Response>) => Promise<Response | false>;
 	expected?: LearningPayload;
 	route?: SynthesisRoute;
+	/** Companion grammar: 2 adds landscapes, surgical edits and suggestions, with larger limits. */
+	schemaVersion?: 1 | 2;
 }
+/** Contract limits per grammar: system + prompt bytes, answer bytes and the model's output tokens. */
+const GRAMMAR = {
+	1: { prompt: 65_536, output: 32_768, tokens: 8192 },
+	2: { prompt: 196_608, output: 65_536, tokens: 16_384 },
+} as const;
 
 /** The HTTP adapter constructs the real wire body even for preview. A preview stops at the fetch boundary,
  * before a socket opens. Dispatch uses this same boundary, rejects redirects and permits at most one POST. */
 export async function runSynthesis(model: Model<Api>, apiKey: string, call: LearningCall): Promise<LearningResult> {
 	if (!supportsSynthesisModel(model) || model.provider !== call.provider || model.id !== call.model || !apiKey)
 		throw new SynthesisError("unavailable");
-	if (Buffer.byteLength(call.system) + Buffer.byteLength(call.prompt) > 65_536)
+	const grammar = call.schemaVersion ?? 1;
+	const limits = GRAMMAR[grammar];
+	if (Buffer.byteLength(call.system) + Buffer.byteLength(call.prompt) > limits.prompt)
 		throw new SynthesisError("unavailable");
 	let prepared: unknown;
 	try {
@@ -365,7 +374,7 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 					: {}),
 				acceptEmptyResponse: true,
 				loopGuard: { enabled: false },
-				maxTokens: 8192,
+				maxTokens: limits.tokens,
 				disableReasoning: true,
 				toolChoice: "none",
 				cacheRetention: "none",
@@ -379,7 +388,8 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 			const e = next.value;
 			if (e.type === "error") throw refused ?? new SynthesisError("provider_failure");
 			if (e.type === "thinking_delta" || e.type === "text_delta") bytes += Buffer.byteLength(e.delta);
-			if (bytes > 32_768 || e.type.startsWith("toolcall_") || e.type === "image_end") refuse("invalid_output");
+			if (bytes > limits.output || e.type.startsWith("toolcall_") || e.type === "image_end")
+				refuse("invalid_output");
 			if (e.type !== "done") continue;
 			if (
 				!payload ||
@@ -392,7 +402,7 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 				.filter(p => p.type === "text")
 				.map(p => p.text)
 				.join("");
-			if (Buffer.byteLength(output) > 32_768) refuse("invalid_output");
+			if (Buffer.byteLength(output) > limits.output) refuse("invalid_output");
 			let parsed: unknown;
 			try {
 				parsed = JSON.parse(output);
@@ -401,10 +411,12 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 			}
 			if (
 				!isRecord(parsed) ||
-				parsed.schemaVersion !== 1 ||
+				parsed.schemaVersion !== grammar ||
 				parsed.requestHash !== prepared.requestHash ||
 				!Array.isArray(parsed.edits) ||
-				Object.keys(parsed).length !== 3
+				Object.keys(parsed).some(k => !["schemaVersion", "requestHash", "edits", "suggestions"].includes(k)) ||
+				("suggestions" in parsed ? grammar === 1 || !Array.isArray(parsed.suggestions) : false) ||
+				Object.keys(parsed).length < 3
 			)
 				refuse("invalid_output");
 			return { kind: "output", output };
