@@ -2,6 +2,7 @@ import { expect, it, mock } from "bun:test";
 import { complete } from "../src/stream";
 import { privateChatFetch } from "../src/utils/private-chat-fetch";
 import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import type { Message } from "../src/types";
 import { textEvents } from "./helpers/tai10-anthropic";
 
 const model = getBundledModel("anthropic", "claude-sonnet-4-5");
@@ -163,4 +164,67 @@ it.each([
 	expect(body.includes(secret)).toBe(sent);
 	if (sent) expect(JSON.parse(body).messages.map((m: { role: string }) => m.role)).toEqual(["system", "user", "user"]);
 	else expect(privateChat.omit).toHaveBeenCalledWith("the transport authority cannot be verified");
+});
+
+it("keeps a resumed session's compaction block first when it adds the private reference", async () => {
+	const bodies: { messages: { role: string; content: string | { type: string }[] }[] }[] = [];
+	using server = Bun.serve({
+		hostname: "127.0.0.1",
+		port: 0,
+		async fetch(request) {
+			bodies.push(JSON.parse(await request.text()));
+			return sse();
+		},
+	});
+	const opus = getBundledModel("anthropic", "claude-opus-5-5");
+	const compacting = {
+		...opus,
+		baseUrl: server.url.origin,
+		remoteCompaction: { api: "anthropic-messages" as const, enabled: true },
+	};
+	const usage = {
+		input: 0,
+		output: 0,
+		cacheRead: 0,
+		cacheWrite: 0,
+		totalTokens: 0,
+		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+	};
+	// A resumed session: the signed summary, then the kept tail, which opens with an assistant turn.
+	const messages: Message[] = [
+		{
+			role: "user",
+			content: "<summary>Earlier work.</summary>",
+			providerPayload: {
+				type: "anthropicCompaction",
+				provider: "anthropic",
+				content: "Earlier work.",
+				signature: "sig_compaction",
+				exactTail: true,
+			},
+			timestamp: 1,
+		},
+		{
+			role: "assistant",
+			content: [{ type: "text", text: "The restart worked." }],
+			api: "anthropic-messages",
+			provider: "anthropic",
+			model: opus.id,
+			usage,
+			stopReason: "stop",
+			timestamp: 2,
+		},
+		{ role: "user", content: "we good?", timestamp: 3 },
+	];
+	const privateChat = grant();
+	const reply = await complete(compacting, { messages }, { apiKey: "test", privateChat });
+	expect(reply.stopReason).toBe("stop");
+	const wire = bodies[0]!.messages;
+	// Anthropic rejects a request with anything ahead of the block (`compaction_block_misplaced`).
+	expect(wire[0]!.role).toBe("assistant");
+	expect((wire[0]!.content as { type: string }[]).map(block => block.type)).toEqual(["compaction", "text"]);
+	expect(wire[1]).toEqual({ role: "user", content: secret });
+	expect(wire.slice(1).some(m => Array.isArray(m.content) && m.content.some(b => b.type === "compaction"))).toBe(
+		false,
+	);
 });
