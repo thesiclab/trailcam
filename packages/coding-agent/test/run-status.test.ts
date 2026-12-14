@@ -11,6 +11,7 @@ import {
 	settleStartupRun,
 } from "@oh-my-pi/pi-coding-agent/utils/run-status";
 import * as titleGenerator from "@oh-my-pi/pi-coding-agent/utils/title-generator";
+import { APP_NAME } from "@oh-my-pi/pi-utils";
 import { captureTerminalWrites } from "./helpers/Ucodingagen27";
 
 // OSC 7501 Program Status Protocol reports, as the terminal parses them:
@@ -22,7 +23,7 @@ const status = (state: string, msg?: string, kind?: string) =>
 		[
 			`state=${state}`,
 			...(kind ? [`kind=${kind}`] : []),
-			"app=omp",
+			`app=${APP_NAME}`,
 			...(msg ? [`msg=${Buffer.from(msg).toString("base64")}`] : []),
 		].join(":"),
 	);

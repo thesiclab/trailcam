@@ -13,13 +13,13 @@ import { resendProgramResume, resetProgramResumeForTests } from "@oh-my-pi/pi-co
 import { OSC_7577_TOKEN_ENV } from "@oh-my-pi/pi-coding-agent/utils/program-resume-token";
 import { disposeProgramStatus, setRunStatus } from "@oh-my-pi/pi-coding-agent/utils/run-status";
 import { disposeTerminalTitleState, setSessionTerminalTitle } from "@oh-my-pi/pi-coding-agent/utils/title-generator";
-import { postmortem, TempDir } from "@oh-my-pi/pi-utils";
+import { APP_NAME, postmortem, TempDir } from "@oh-my-pi/pi-utils";
 import { createModeTerminal, type ModeTerminal } from "../helpers/mode-terminal";
 import { captureTerminalWrites } from "../helpers/Ucodingagen27";
 import { mockWindowsConsoleTitle, type WindowsConsoleTitleMock } from "../terminal-title-test-utils";
 const OSC_7501_QUERY = "\x1b]7501;?\x1b\\";
 const OSC_7501_CLEAR = "\x1b]7501;state=clear\x1b\\";
-const OSC_7501_DONE = "\x1b]7501;state=done:app=omp\x1b\\";
+const OSC_7501_DONE = `\x1b]7501;state=done:app=${APP_NAME}\x1b\\`;
 const TITLE_CLEAR_AND_POP = "\x1b]0;\x07\x1b[23;2t";
 const SPEC_TOKEN = "dummy-token-replace-me";
 
