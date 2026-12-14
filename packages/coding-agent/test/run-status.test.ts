@@ -11,6 +11,7 @@ import {
 	settleStartupRun,
 } from "@oh-my-pi/pi-coding-agent/utils/run-status";
 import * as titleGenerator from "@oh-my-pi/pi-coding-agent/utils/title-generator";
+import { APP_NAME } from "@oh-my-pi/pi-utils";
 import { captureTerminalWrites } from "./helpers/Ucodingagen27";
 
 // OSC 7501 Program Status Protocol reports, as the terminal parses them:
@@ -22,7 +23,7 @@ const status = (state: string, msg?: string, kind?: string) =>
 		[
 			`state=${state}`,
 			...(kind ? [`kind=${kind}`] : []),
-			"app=omp",
+			`app=${APP_NAME}`,
 			...(msg ? [`msg=${Buffer.from(msg).toString("base64")}`] : []),
 		].join(":"),
 	);
@@ -47,6 +48,7 @@ describe("run status OSC 7501 reporting", () => {
 		initProgramStatus();
 		setProgramStatusEnabled(true);
 		setRunStatus({ state: "idle" });
+		setProgramStatusSupported(true);
 		writes.length = 0;
 	});
 
@@ -96,6 +98,8 @@ describe("run status OSC 7501 reporting", () => {
 		writes.length = 0;
 		initProgramStatus();
 		setRunStatus({ state: "idle" });
+		expect(writes).toEqual([]);
+		setProgramStatusSupported(true);
 		expect(writes).toEqual([status("idle")]);
 	});
 
@@ -157,6 +161,8 @@ describe("run status OSC 7501 reporting", () => {
 		initProgramStatus({ startupRun: true });
 		expect(titleGenerator.setTerminalTitleState).toHaveBeenLastCalledWith("working");
 		setProgramStatusEnabled(true);
+		expect(writes).toEqual([]);
+		setProgramStatusSupported(true);
 		if (ran) {
 			setRunStatus({ state: "working" });
 			setRunStatus({ state: "done" });
@@ -169,12 +175,14 @@ describe("run status OSC 7501 reporting", () => {
 		// User messages can mark their scrollback rows while this reads true.
 		const marked = () => promptZonesEnabled();
 
-		// An unknown terminal may ignore OSC 7501; `agent_start` reports
-		// working before the bubble reaches scrollback.
+		setProgramStatusSupported(false);
+		writes.length = 0;
 		setRunStatus({ state: "working" });
 		expect(marked()).toBe(true);
+		expect(writes).toEqual([]);
 		setProgramStatusSupported(true);
 		expect(marked()).toBe(false);
+		expect(writes).toEqual([status("working")]);
 		const release = holdBlockedStatus({ state: "blocked", kind: "question" });
 		expect(marked()).toBe(false);
 		setProgramStatusSupported(false);

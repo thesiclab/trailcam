@@ -168,6 +168,7 @@ const LETTER_KEYS: Readonly<Record<string, string>> = {
 	Q: "f2",
 	R: "f3",
 	S: "f4",
+	Z: "tab",
 };
 
 /** `CSI n ~` numbers. */
@@ -253,7 +254,7 @@ function codepointName(cp: number): string | null {
 	// F13–F35 live in the private use area.
 	if (cp >= 57376 && cp <= 57398) return `f${cp - 57376 + 13}`;
 	if (cp >= 57344 && cp <= 63743) return null;
-	if (cp < 0x20 || (cp >= 0x7f && cp < 0xa0) || cp > 0x10ffff) return null;
+	if (cp < 0x20 || (cp >= 0x7f && cp < 0xa0) || !isUnicodeScalar(cp)) return null;
 	return String.fromCodePoint(cp);
 }
 
@@ -297,18 +298,18 @@ function codepointKey(
 	}
 	const name = codepointName(cp);
 	if (name === null) return null;
+	const named = cp <= 0xffff && name.length > 1;
 	const textOf = (): string | undefined => {
 		if (mask & ~SHIFT) return undefined;
 		if (textCodepoints?.length) return String.fromCodePoint(...textCodepoints);
-		if (name.length > 1 && name !== "space") return undefined;
-		if (name === "space") return " ";
+		if (named) return name === "space" ? " " : undefined;
 		if (mask & SHIFT) return shifted !== undefined ? String.fromCodePoint(shifted) : name.toUpperCase();
 		// Caps Lock on a Latin letter.
 		if (fullMask & 64 && /^[a-z]$/i.test(name)) return name.toUpperCase();
 		return name;
 	};
 	const text = textOf();
-	if (name.length > 1) return event(keyId(mask, name), raw, kind, text);
+	if (named) return event(keyId(mask, name), raw, kind, text);
 	// Printable keys: Latin letters and ASCII symbols keep their own codepoint;
 	// other layouts (Cyrillic, Greek) bind by their base-layout key.
 	let key = name;
@@ -322,6 +323,10 @@ function codepointKey(
 	return event(keyId(mask, key), raw, kind, text);
 }
 
+function isUnicodeScalar(cp: number): boolean {
+	return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff);
+}
+
 function decodeCsiU(seq: string, params: string): KeyEvent | null {
 	const [keyField = "", modField = "", textField = ""] = params.split(";");
 	const [cpText, shiftedText, baseText] = keyField.split(":");
@@ -330,8 +335,12 @@ function decodeCsiU(seq: string, params: string): KeyEvent | null {
 	const [modText, eventText] = modField.split(":");
 	const kind = eventKind(num(eventText));
 	if (!kind) return null;
-	const textCodepoints = textField ? textField.split(":").map(Number).filter(Number.isInteger) : undefined;
-	return codepointKey(seq, cp, num(modText) ?? 1, kind, num(shiftedText), num(baseText), textCodepoints);
+	const shifted = num(shiftedText);
+	const textCodepoints = textField ? textField.split(":").map(Number) : undefined;
+	if ((shifted !== undefined && !isUnicodeScalar(shifted)) || textCodepoints?.some(cp => !isUnicodeScalar(cp))) {
+		return null;
+	}
+	return codepointKey(seq, cp, num(modText) ?? 1, kind, shifted, num(baseText), textCodepoints);
 }
 
 function decodeCsi(seq: string): KeyEvent | null {
@@ -372,10 +381,6 @@ function decodeCsi(seq: string): KeyEvent | null {
 		const name = TILDE_KEYS[num(params) ?? -1];
 		return name ? event(keyId(final === "$" ? SHIFT : CTRL, name), seq) : null;
 	}
-	if (final === "Z") {
-		const mask = (num(fields[1]?.split(":")[0]) ?? 1) - 1;
-		return mask < 0 ? null : event(keyId((mask & ~LOCKS) | SHIFT, "tab"), seq);
-	}
 	if (params === "") {
 		// rxvt shifted arrows and clear.
 		const rxvt: Readonly<Record<string, string>> = {
@@ -394,7 +399,7 @@ function decodeCsi(seq: string): KeyEvent | null {
 	const kind = eventKind(num(eventText));
 	const mask = (num(modText) ?? 1) - 1;
 	if (!kind || mask < 0 || mask & (HYPER | META)) return null;
-	return event(keyId(mask & ~LOCKS, letter), seq, kind);
+	return event(keyId((mask & ~LOCKS) | (final === "Z" ? SHIFT : 0), letter), seq, kind);
 }
 
 /**

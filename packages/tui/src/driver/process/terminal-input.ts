@@ -46,6 +46,7 @@ import {
 	type TmuxRunner,
 	tmuxClientRendersSixel,
 	tmuxSessionSpeaksTsp,
+	tmuxSupportsModifyOtherKeys,
 	wrapPassthrough,
 } from "../mux/tmux";
 
@@ -228,7 +229,7 @@ export class ProcessTerminalInput implements TerminalInput {
 	readonly #env: Env;
 	readonly #platform: NodeJS.Platform;
 	readonly #clock: Clock;
-	readonly #wsl: boolean;
+	readonly #wslWindowsTerminal: boolean;
 	readonly #conpty: boolean;
 	readonly #nativeConsole: boolean;
 	readonly #probeTimeoutMs: number;
@@ -269,6 +270,7 @@ export class ProcessTerminalInput implements TerminalInput {
 
 	// Keyboard negotiation.
 	#kittyFlags: number | null = null;
+	#kittyMainPushed = false;
 	#modifyOtherKeys = false;
 	#win32Input = false;
 	// Modes enabled after DECRQM confirmed them, restored on stop.
@@ -354,7 +356,7 @@ export class ProcessTerminalInput implements TerminalInput {
 		this.#hello = options.hello;
 		const env = this.#env;
 		const detected = detectTerminal(env, { platform: this.#platform, conpty: options.conpty, tmux: options.tmux });
-		this.#wsl = detected.wsl;
+		this.#wslWindowsTerminal = detected.wsl && detected.identity.id === "windowsTerminal";
 		this.#conpty = detected.identity.conpty;
 		this.#nativeConsole = options.nativeWindowsConsole ?? (this.#platform === "win32" && !isSsh(env));
 		this.#multiplexer = detected.identity.multiplexer;
@@ -469,7 +471,8 @@ export class ProcessTerminalInput implements TerminalInput {
 		this.#port.write(`\x1b[?2004h${NORMAL_KEYS}${unicode}${PROBE_GUARD_BEGIN}`);
 		// Unicode 14 widths advance U+FE0F two cells.
 		if (unicode) this.#setVs16Wide(true);
-		const keyboard = this.#probe("\x1b[?u", () => {
+		// Identify xterm for the fallback. Send the kitty query immediately before DA1.
+		const keyboard = this.#probe("\x1b[>0q\x1b[?u", () => {
 			if (this.#kittyFlags === null) this.#enableKeyboardFallback();
 		});
 		const background = this.#queryBackground();
@@ -608,6 +611,7 @@ export class ProcessTerminalInput implements TerminalInput {
 		}
 
 		this.#kittyFlags = null;
+		this.#kittyMainPushed = false;
 		this.#modifyOtherKeys = false;
 		this.#win32Input = false;
 		this.#decoder.kitty = false;
@@ -628,7 +632,7 @@ export class ProcessTerminalInput implements TerminalInput {
 		this.#alternate = false;
 		this.#unicodeVersionPushed = false;
 		this.#graphemeStatus = null;
-		this.#identity = { ...this.#identity, richNotifications: false };
+		this.#identity = { ...this.#identity, version: null, richNotifications: false };
 		// A later start probes afresh; nothing learned from this session's terminal carries over.
 		this.#update(this.#baseline);
 	}
@@ -719,11 +723,12 @@ export class ProcessTerminalInput implements TerminalInput {
 		this.#alternate = alternate;
 		const scroll = this.#alternateScroll ? (alternate ? ALTERNATE_SCROLL_ON : ALTERNATE_SCROLL_OFF) : "";
 		if (this.#kittyFlags !== null) {
-			// Kitty flags are per screen: push on entry, pop before leaving, and re-assert the main
-			// screen's flags after (some Windows Terminal builds drop them on `?1049l`).
-			return alternate
-				? { before: "", after: `\x1b[>${this.#kittyFlags}u${scroll}` }
-				: { before: `\x1b[<u${scroll}`, after: `\x1b[=${this.#kittyFlags};1u` };
+			// Kitty has one stack per screen. A reply can arrive after we entered the alternate screen.
+			if (alternate) return { before: "", after: `\x1b[>${this.#kittyFlags}u${scroll}` };
+			// Re-assert the main screen flags when already pushed (some ConPTY builds drop them on ?1049l).
+			const main = this.#kittyMainPushed ? `\x1b[=${this.#kittyFlags};1u` : `\x1b[>${this.#kittyFlags}u`;
+			this.#kittyMainPushed = true;
+			return { before: `\x1b[<u${scroll}`, after: main };
 		}
 		// modifyOtherKeys is one global flag: re-assert on entry, never reset on exit.
 		if (alternate) return { before: "", after: `${this.#modifyOtherKeys ? "\x1b[>4;2m" : ""}${scroll}` };
@@ -948,9 +953,8 @@ export class ProcessTerminalInput implements TerminalInput {
 		let out = "\x1b[?2026$p\x1b[?2048$p\x1b[?2031$p\x1b[?2004$p\x1b[?1010$p\x1b[?1011$p\x1b[?1007$p";
 		// Grapheme clustering (emoji presentation widths); a multiplexer's grid decides those itself.
 		if (!insideMultiplexer(this.#env)) out += "\x1b[?2027$p";
-		// XTVERSION and the cell size in pixels. iTerm2 answers `CSI 16 t` in points, so it is also asked
-		// for the cell and backing scale (no passthrough for OSC 1337 inside a multiplexer).
-		out += "\x1b[>0q\x1b[16t";
+		// Cell size in pixels. iTerm2 answers CSI 16 t in points, so also ask for the cell and backing scale.
+		out += "\x1b[16t";
 		if (this.#identity.id === "iterm2" && !insideMultiplexer(this.#env)) out += "\x1b]1337;ReportCellSize\x1b\\";
 		// XTSMGRAPHICS (SIXEL geometry), when no protocol is known: the one image upgrade a probe makes.
 		if (this.#capabilities.images === null && !this.#forcedImages) out += "\x1b[?2;1;0S";
@@ -961,8 +965,13 @@ export class ProcessTerminalInput implements TerminalInput {
 			this.#notifyProbe = `omp-probe-${nextNotifyProbe++}`;
 			out += `\x1b]99;i=${this.#notifyProbe}:p=?;\x1b\\`;
 		}
-		// Glyph Protocol support; never behind a multiplexer (the APC reply cannot route back to the pane).
-		if (this.#env.PI_NO_GLYPH_PROTOCOL !== "1" && !insideMultiplexer(this.#env)) {
+		// Only known Glyph Protocol hosts get the APC probe; multiplexers cannot route its reply back.
+		const terminal = this.#identity.id;
+		if (
+			(terminal === "rio" || terminal === "ghostty") &&
+			this.#env.PI_NO_GLYPH_PROTOCOL !== "1" &&
+			!insideMultiplexer(this.#env)
+		) {
 			this.#glyphPhase = "support";
 			out += GLYPH_SUPPORT_QUERY;
 		}
@@ -982,7 +991,7 @@ export class ProcessTerminalInput implements TerminalInput {
 		return out;
 	}
 
-	/** Why a TSP `hello` cannot reach the terminal from here, or null when it can. */
+	/** Why we cannot send a TSP hello here, or null when the terminal advertises it (or the user opted in). */
 	#tspBlocker(): string | null {
 		const env = this.#env;
 		const override = env.PI_TUI_NATIVE;
@@ -1001,6 +1010,7 @@ export class ProcessTerminalInput implements TerminalInput {
 				: undefined;
 		if (gridOwner) return `inside a ${gridOwner} session, which swallows APC`;
 		if (env.DEVENV_RELOAD_FILE) return "inside devenv's reloading shell, which redraws the pane and drops APC";
+		if (!tern) return "no TSP terminal identified";
 		return null;
 	}
 
@@ -1031,8 +1041,8 @@ export class ProcessTerminalInput implements TerminalInput {
 		// The batch's DA1 arrived first: no OSC 99 report is coming.
 		this.#notifyProbe = null;
 		if (this.#glyphPhase === "support") this.#glyphPhase = "idle";
-		// Tern answers the `hello` ahead of DA1; tmux answers DA1 itself, so its DA1 says nothing.
-		if (this.#helloSent && this.#multiplexer !== "tmux")
+		// Settle if blocked. Otherwise tmux's DA1 says nothing about the outer terminal's TSP reply.
+		if (this.#hello && (!this.#helloSent || this.#multiplexer !== "tmux"))
 			for (const listener of this.#helloSettledListeners) listener();
 		this.#decideSixel();
 		const pollable = this.#platform === "win32" && Boolean(this.#env.WT_SESSION);
@@ -1120,6 +1130,7 @@ export class ProcessTerminalInput implements TerminalInput {
 		const flags = (this.#conpty ? 1 : 5) | (reported & 2);
 		out += `\x1b[>${flags}u`;
 		this.#kittyFlags = flags;
+		this.#kittyMainPushed = !this.#alternate;
 		this.#decoder.kitty = true;
 		this.#port.write(out);
 		this.#update({ kittyKeyboard: true });
@@ -1127,15 +1138,17 @@ export class ProcessTerminalInput implements TerminalInput {
 
 	#enableKeyboardFallback(): void {
 		let out = "";
-		if (this.#nativeConsole || this.#wsl) {
+		if (this.#nativeConsole || this.#wslWindowsTerminal) {
 			out += "\x1b[?9001h";
 			this.#win32Input = true;
 			this.#decoder.win32 = true;
 		}
-		// modifyOtherKeys keeps Ctrl+H, Shift+Enter… distinct. An unknown terminal behind SSH may
-		// print it; a native console has win32-input-mode instead.
-		const unknownRemote = this.#identity.ssh && this.#identity.id === "base";
-		if (!this.#nativeConsole && !unknownRemote) {
+		// TERM=xterm-256color is a compatibility claim, not evidence that the host implements modifyOtherKeys.
+		const modifyOtherKeys = insideMultiplexer(this.#env)
+			? this.#multiplexer === "tmux" && tmuxSupportsModifyOtherKeys(this.#env, this.#tmux)
+			: this.#identity.version?.startsWith("XTerm(") ??
+				(!this.#env.TERM_PROGRAM && this.#env.XTERM_VERSION?.startsWith("XTerm("));
+		if (!this.#nativeConsole && modifyOtherKeys) {
 			out += "\x1b[>4;2m";
 			this.#modifyOtherKeys = true;
 		}
@@ -1180,7 +1193,7 @@ export class ProcessTerminalInput implements TerminalInput {
 				return;
 			}
 			case "kittyKeyboard":
-				if (this.#started) this.#enableKitty(reply.flags);
+				this.#enableKitty(reply.flags);
 				return;
 			case "decrpm":
 				if (reply.dec) this.#onModeReport(reply.mode, reply.status);

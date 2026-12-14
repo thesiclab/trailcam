@@ -28,6 +28,9 @@ class FakeStdin extends EventEmitter {
 const DA1 = "\x1b[?62;22c";
 const KITTY = { KITTY_WINDOW_ID: "1" };
 const TMUX = { TMUX: "/tmp/t,1,0" };
+const XTERM = { XTERM_VERSION: "XTerm(390)" };
+const MOK_ON = "\x1b[>4;2m";
+const MOK_OFF = "\x1b[>4;0m";
 const WIN32 = { conpty: true, nativeWindowsConsole: true, platform: "win32" } as const;
 
 function setup(options: Partial<ProcessInputOptions> = {}) {
@@ -114,9 +117,9 @@ describe("ProcessTerminalInput lifecycle", () => {
 		for (const probe of ["\x1b[?u\x1b[c", "\x1b]11;?\x07\x1b[c", "\x1b[>0q", "\x1b[16t", "\x1b[?2;1;0S", ...modes]) {
 			expect(out).toContain(probe);
 		}
-		// No focus reporting; image support comes from the identity and SIXEL geometry, never a Kitty graphics probe.
+		// No focus reporting or APC probes on an unknown terminal.
 		expect(out).not.toContain("\x1b[?1004h");
-		expect(out).not.toContain("\x1b_G");
+		expect(out).not.toContain("\x1b_");
 		expect(out.match(/\x1b\[c/g)).toHaveLength(3);
 		// Every query of the batch sits between the guard's begin and end.
 		expect(out.indexOf("\x1b[28m\x1b[?7h\x1b8")).toBeGreaterThan(out.lastIndexOf("\x1b[c"));
@@ -214,16 +217,17 @@ describe("ProcessTerminalInput keyboard negotiation", () => {
 		["uses disambiguation only on ConPTY", { conpty: true }, ["\x1b[?0u"], kitty, ["\x1b[>1u"]],
 		["keeps parent event types on ConPTY", { conpty: true }, ["\x1b[?2u"], kitty, ["\x1b[>3u"]],
 		[
-			"requests win32-input-mode alongside modifyOtherKeys under WSL",
-			{ env: { WSL_DISTRO_NAME: "Ubuntu" }, platform: "linux", conpty: true, nativeWindowsConsole: false },
+			"requests win32-input-mode, not modifyOtherKeys, on Windows Terminal under WSL",
+			{ env: { WSL_DISTRO_NAME: "Ubuntu", WT_SESSION: "window" }, platform: "linux", conpty: true },
 			[DA1],
 			{ kittyKeyboard: false },
-			["\x1b[?9001h", "\x1b[>4;2m"],
+			["\x1b[?9001h"],
+			[MOK_ON],
 		],
 	]);
 
 	it("replaces the modifyOtherKeys fallback when the kitty reply arrives after DA1", () => {
-		const h = begin();
+		const h = begin({ env: XTERM });
 		h.feed(DA1, "\x1b[?0u");
 		const out = h.out();
 		const enable = out.indexOf("\x1b[>4;2m");
@@ -233,17 +237,52 @@ describe("ProcessTerminalInput keyboard negotiation", () => {
 	});
 
 	it.each([
-		["a direct terminal", {}, true],
-		["tmux", TMUX, true],
-		["an unknown terminal behind SSH", { SSH_CONNECTION: "a 1 b 22" }, false],
-	])("falls back to modifyOtherKeys when only DA1 answers in %s: %s", (_name, env, fallback) => {
+		["an unidentified xterm-compatible terminal", { TERM: "xterm-256color" }],
+		["tmux with no extended-keys support advertised", TMUX],
+		["an unknown terminal behind SSH", { SSH_CONNECTION: "a 1 b 22" }],
+	])("keeps plain input when only DA1 answers in %s", (_name, env) => {
 		const h = begin({ env });
-		h.feed(DA1);
-		const enterAlt = fallback ? "\x1b[>4;2m" : "";
-		expect(h.out().includes("\x1b[>4;2m")).toBe(fallback);
+		h.feed(DA1, "\x03\x1b[A");
 		expect(h.input.capabilities.kittyKeyboard).toBe(false);
-		expect(h.input.switchScreen(true)).toEqual({ before: "", after: enterAlt });
+		expect(h.ids()).toEqual(["ctrl+c", "up"]);
+		expect(h.input.switchScreen(true)).toEqual({ before: "", after: "" });
 		expect(h.input.switchScreen(false)).toEqual({ before: "", after: "" });
+		h.input.stop();
+		expect(h.out()).not.toContain(MOK_ON);
+		expect(h.out()).not.toContain(MOK_OFF);
+		expect(h.out()).not.toContain("\x1b[<u");
+	});
+
+	it("enables and restores modifyOtherKeys when XTVERSION identifies xterm and kitty does not answer", () => {
+		const h = begin();
+		h.feed("\x1bP>|XTerm(390)\x1b\\");
+		expect(h.out()).not.toContain(MOK_ON);
+		h.feed(DA1, "\x1b[27;5;105~");
+		expect(h.out()).toContain(MOK_ON);
+		expect(h.ids()).toEqual(["ctrl+i"]);
+		expect(h.input.switchScreen(true).after).toBe(MOK_ON);
+		expect(h.input.switchScreen(false).before).not.toContain(MOK_OFF);
+		h.input.stop();
+		expect(h.out()).toContain(MOK_OFF);
+	});
+
+	it("falls back in tmux when its extended-keys option is on", () => {
+		const h = begin({ env: TMUX, tmux: args => (args.includes("extended-keys") ? "on\n" : null) });
+		h.feed(DA1);
+		expect(h.out()).toContain(MOK_ON);
+	});
+
+	it.each([false, true])("expires a silent keyboard probe (identified xterm: %s)", async known => {
+		const h = setup({ env: known ? XTERM : { TERM: "xterm-256color" }, probeTimeoutMs: 25, replyTimeoutMs: 50 });
+		const start = h.input.start();
+		h.clock.advance(25);
+		await start;
+		expect(h.out()).not.toContain(MOK_ON);
+		h.clock.advance(25);
+		expect(h.out().includes(MOK_ON)).toBe(known);
+		expect(h.input.capabilities.kittyKeyboard).toBe(false);
+		h.input.stop();
+		expect(h.out().includes(MOK_OFF)).toBe(known);
 	});
 
 	it("gives the writer per-screen kitty bytes and pops the single push on stop", async () => {
@@ -254,6 +293,31 @@ describe("ProcessTerminalInput keyboard negotiation", () => {
 		await h.input.stop();
 		expect(h.writes.filter(write => write.includes("\x1b[>5u"))).toHaveLength(1);
 		expect(h.out().match(/\x1b\[<u/g)).toHaveLength(1);
+	});
+
+	it("pushes on the main screen when a late kitty reply first enabled it on the alternate screen", async () => {
+		const h = setup({ probeTimeoutMs: 25 });
+		const start = h.input.start();
+		h.clock.advance(25);
+		await start;
+		expect(h.input.switchScreen(true)).toEqual({ before: "", after: "" });
+		h.feed("\x1b[?0u", DA1, "\x1b[9;5u");
+		expect(h.out()).toContain("\x1b[>5u");
+		expect(h.ids()).toEqual(["ctrl+tab"]);
+		expect(h.input.switchScreen(false)).toEqual({ before: "\x1b[<u", after: "\x1b[>5u" });
+		h.input.stop();
+		expect(h.out().match(/\x1b\[<u/g)).toHaveLength(1);
+		expect(h.stdin.isRaw).toBe(false);
+
+		h.writes.length = 0;
+		const resumed = h.input.start();
+		expect(h.out()).toContain("\x1b[?u");
+		expect(h.out()).not.toContain("\x1b[>5u");
+		h.feed("\x1b[?0u");
+		h.settle();
+		await resumed;
+		expect(h.out()).toContain("\x1b[>5u");
+		h.input.stop();
 	});
 
 	it.each([
@@ -462,7 +526,7 @@ describe("ProcessTerminalInput probe replies", () => {
 	});
 	it("marks TSP from the hello reply and still forwards it", () => {
 		const hello = '\x1b_tsp;q;{"q":"hello","v":[1],"app":"omp"}\x1b\\';
-		const h = begin({ hello });
+		const h = begin({ env: { TERM_PROGRAM: "tern" }, hello });
 		expect(h.out()).toContain(`${hello}\x1b[c`);
 		h.bytes('\x1b_tsp;r;{"r":"hello","v":1,"term":"tern","kinds":[]}\x1b\\');
 		expect(h.input.capabilities.tsp).toBe(true);
@@ -803,15 +867,15 @@ describe("ProcessTerminalInput terminal quirks", () => {
 		expect(h.received).toHaveLength(1);
 	});
 
-	it("sends the TSP hello only where APC reaches the terminal", () => {
+	it("sends the TSP hello only when advertised or explicitly enabled, and the transport permits it", () => {
 		const HELLO = "\x1b_tsp;hello\x1b\\";
 		const sent = (env: Record<string, string>, tmux: ProcessInputOptions["tmux"] = () => null) =>
 			begin({ env, hello: HELLO, tmux }).out().includes(HELLO);
-		expect(sent({})).toBe(true);
-		expect(sent({ PI_TUI_NATIVE: "0" })).toBe(false);
-		expect(sent({ STY: "1.pts" })).toBe(false);
+		expect(sent({ TERM: "xterm-256color" })).toBe(false);
+		expect(sent({ TERM_PROGRAM: "tern", PI_TUI_NATIVE: "0" })).toBe(false);
+		expect(sent({ TERM_PROGRAM: "tern", STY: "1.pts" })).toBe(false);
 		expect(sent({ ZELLIJ: "0", PI_TUI_NATIVE: "1" })).toBe(true);
-		expect(sent({ DEVENV_RELOAD_FILE: "/tmp/r" })).toBe(false);
+		expect(sent({ TERM_PROGRAM: "tern", DEVENV_RELOAD_FILE: "/tmp/r" })).toBe(false);
 		// A Tern pane trusts session markers only, not a multiplexer TERM it inherited.
 		expect(sent({ TERM_PROGRAM: "tern", TERM: "screen-256color" })).toBe(true);
 		expect(sent({ TERM_PROGRAM: "tern", HERDR_ENV: "1" })).toBe(false);
@@ -836,7 +900,7 @@ describe("ProcessTerminalInput terminal quirks", () => {
 	});
 
 	it("registers the bundled icons over the Glyph Protocol and reports the late confirmation", async () => {
-		const h = setup();
+		const h = setup({ env: { TERM_PROGRAM: "rio" } });
 		const done = h.input.start();
 		expect(h.out()).toContain("\x1b_25a1;s\x1b\\");
 		h.feed("\x1b_25a1;s;fmt=glyf\x1b\\");
@@ -850,8 +914,8 @@ describe("ProcessTerminalInput terminal quirks", () => {
 		expect(h.capabilities.at(-1)?.glyphs).toBe(true);
 		expect(h.input.capabilities.glyphs).toBe(true);
 		expect(h.received).toEqual([]);
-		expect(begin({ env: TMUX }).out()).not.toContain("\x1b_25a1;");
-		expect(begin({ env: { PI_NO_GLYPH_PROTOCOL: "1" } }).out()).not.toContain("\x1b_25a1;");
+		expect(begin({ env: { ...TMUX, TERM_PROGRAM: "rio" } }).out()).not.toContain("\x1b_25a1;");
+		expect(begin({ env: { TERM_PROGRAM: "rio", PI_NO_GLYPH_PROTOCOL: "1" } }).out()).not.toContain("\x1b_25a1;");
 	});
 });
 

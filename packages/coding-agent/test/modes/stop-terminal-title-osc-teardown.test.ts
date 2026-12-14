@@ -13,12 +13,13 @@ import { resendProgramResume, resetProgramResumeForTests } from "@oh-my-pi/pi-co
 import { OSC_7577_TOKEN_ENV } from "@oh-my-pi/pi-coding-agent/utils/program-resume-token";
 import { disposeProgramStatus, setRunStatus } from "@oh-my-pi/pi-coding-agent/utils/run-status";
 import { disposeTerminalTitleState, setSessionTerminalTitle } from "@oh-my-pi/pi-coding-agent/utils/title-generator";
-import { postmortem, TempDir } from "@oh-my-pi/pi-utils";
+import { APP_NAME, postmortem, TempDir } from "@oh-my-pi/pi-utils";
 import { createModeTerminal, type ModeTerminal } from "../helpers/mode-terminal";
 import { captureTerminalWrites } from "../helpers/Ucodingagen27";
 import { mockWindowsConsoleTitle, type WindowsConsoleTitleMock } from "../terminal-title-test-utils";
+const OSC_7501_QUERY = "\x1b]7501;?\x1b\\";
 const OSC_7501_CLEAR = "\x1b]7501;state=clear\x1b\\";
-const OSC_7501_DONE = "\x1b]7501;state=done:app=omp\x1b\\";
+const OSC_7501_DONE = `\x1b]7501;state=done:app=${APP_NAME}\x1b\\`;
 const TITLE_CLEAR_AND_POP = "\x1b]0;\x07\x1b[23;2t";
 const SPEC_TOKEN = "dummy-token-replace-me";
 
@@ -62,6 +63,17 @@ describe("InteractiveMode.stop() terminal title and OSC teardown", () => {
 		return term.memory.output.slice(offset).join("");
 	}
 
+	async function startTerminal(env: Record<string, string> = { TERM_PROGRAM: "rex" }): Promise<void> {
+		term = createModeTerminal({ env });
+		await term.start();
+		mode = new InteractiveMode(session, "test", undefined, undefined, undefined, undefined, term.frame);
+	}
+
+	function confirmProgramStatus(): void {
+		expect(countOccurrences(driverOutputSince(0), OSC_7501_QUERY)).toBe(1);
+		term.feed("\x1b]7501;?:states=idle,working,blocked,done,error\x1b\\");
+	}
+
 	beforeAll(() => {
 		themeService.initTheme();
 	});
@@ -88,9 +100,6 @@ describe("InteractiveMode.stop() terminal title and OSC teardown", () => {
 			settings,
 			modelRegistry,
 		});
-		term = createModeTerminal();
-		await term.start();
-		mode = new InteractiveMode(session, "test", undefined, undefined, undefined, undefined, term.frame);
 	});
 
 	afterEach(async () => {
@@ -125,9 +134,20 @@ describe("InteractiveMode.stop() terminal title and OSC teardown", () => {
 		}
 	});
 
+	it.each([false, true])("does not send OSC 7501 records without confirmation (known receiver: %s)", async known => {
+		await startTerminal(known ? { TERM_PROGRAM: "rex" } : { TERM: "xterm-256color" });
+		await mode.init({ suppressWelcomeIntro: true, startupRun: true });
+		setRunStatus({ state: "done" });
+		mode.stop();
+		const records = driverOutputSince(0).match(/\x1b\]7501;[^\x1b]*\x1b\\/g) ?? [];
+		expect(records).toEqual(known ? [OSC_7501_QUERY] : []);
+	});
+
 	it("emits OSC 7501 state=clear and title clear-and-pop once on stop() without #teardown(), and latches late writes off", async () => {
+		await startTerminal();
 		process.env[OSC_7577_TOKEN_ENV] = SPEC_TOKEN;
 		await mode.init({ suppressWelcomeIntro: true, startupRun: true });
+		confirmProgramStatus();
 
 		const offset1 = term.memory.output.length;
 		stdoutWrites.length = 0;
@@ -160,7 +180,9 @@ describe("InteractiveMode.stop() terminal title and OSC teardown", () => {
 	});
 
 	it("clears OSC 7501 and pops the title on stop() after init() rejects past the title push", async () => {
+		await startTerminal();
 		vi.spyOn(session.sessionManager, "onSessionNameChanged").mockImplementation(() => {
+			confirmProgramStatus();
 			throw new Error("startup failed");
 		});
 		await expect(mode.init({ suppressWelcomeIntro: true, startupRun: true })).rejects.toThrow("startup failed");
@@ -174,7 +196,9 @@ describe("InteractiveMode.stop() terminal title and OSC teardown", () => {
 	});
 
 	it("does not pop title or clear OSC 7501 when an uninitialized non-owner mode calls stop()", async () => {
+		await startTerminal();
 		await mode.init({ suppressWelcomeIntro: true, startupRun: true });
+		confirmProgramStatus();
 		setRunStatus({ state: "working" });
 
 		const model = modelRegistry.find("anthropic", "claude-sonnet-4-5");
@@ -218,8 +242,10 @@ describe("InteractiveMode.stop() terminal title and OSC teardown", () => {
 	});
 
 	it("refreshes OSC 7577 with --restore before latching off on restart(), without clear=1", async () => {
+		await startTerminal();
 		process.env[OSC_7577_TOKEN_ENV] = SPEC_TOKEN;
 		await mode.init({ suppressWelcomeIntro: true, startupRun: true });
+		confirmProgramStatus();
 		await session.sessionManager.ensureOnDisk();
 
 		vi.spyOn(restartSupervisor, "requestSupervisedRestart").mockReturnValue(Promise.resolve());
@@ -249,8 +275,10 @@ describe("InteractiveMode.stop() terminal title and OSC teardown", () => {
 	});
 
 	it("emits OSC 7577 clear=1 with no spurious --restore before it on user shutdown()", async () => {
+		await startTerminal();
 		process.env[OSC_7577_TOKEN_ENV] = SPEC_TOKEN;
 		await mode.init({ suppressWelcomeIntro: true, startupRun: true });
+		confirmProgramStatus();
 		await session.sessionManager.ensureOnDisk();
 
 		vi.spyOn(process.stderr, "write").mockReturnValue(true);
