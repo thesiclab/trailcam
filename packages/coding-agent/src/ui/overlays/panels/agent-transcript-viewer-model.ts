@@ -247,7 +247,7 @@ export class AgentTranscriptViewerModel {
 
 	resolveReplyTarget = (id: string): MessageReplyTarget | undefined => {
 		const entry = this.#replyEntries.get(id);
-		return entry ? messageReplyTarget(entry) : undefined;
+		return entry ? messageReplyTarget(entry, true) : undefined;
 	};
 	#tally = new TurnUsageTally();
 	#turnStartedAt: number | undefined;

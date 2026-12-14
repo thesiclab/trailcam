@@ -475,7 +475,7 @@ export function CopySelector(props: CopySelectorProps): JSXNode {
 	const target = (): Target | undefined => targets()[selected()];
 	const views = new TurnViews(props.jobResults, id => {
 		const entry = all.find(entry => entry.id === id);
-		return entry?.type === "message" ? messageReplyTarget(entry) : undefined;
+		return entry?.type === "message" ? messageReplyTarget(entry, true) : undefined;
 	});
 	const messagesOf = (t: Target): AgentMessage[] => t.entries.flatMap(entry => transcriptEntryMessage(entry) ?? []);
 	const action = props.actionLabel ?? "copy";

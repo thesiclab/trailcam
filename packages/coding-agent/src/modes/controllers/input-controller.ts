@@ -40,6 +40,7 @@ import type { InteractiveModeContext, SubmittedUserInput } from "../../modes/typ
 import type { DequeuedMessage, PromptFollowUp, RestoredQueuedMessage } from "../../session/agent-session-types";
 import { USER_INTERRUPT_LABEL } from "../../session/messages";
 import { cfgHideThinkingBlock } from "../../session/settings";
+import { collabGuestConnected } from "../../session/collab-private-turn";
 import { findReplyEntry } from "../../session/transcript/reply";
 import {
 	executeBuiltinSlashCommand,
@@ -2703,7 +2704,11 @@ export class InputController {
 	): Promise<void> {
 		if (!text && !images?.length && !richText?.length) return;
 		const target = this.ctx.viewSession;
-		const entry = findReplyEntry(target.sessionManager.getBranchView(), replyTo.id);
+		const entry = findReplyEntry(
+			target.sessionManager.getBranchView(),
+			replyTo.id,
+			!collabGuestConnected(target.sessionManager),
+		);
 		this.ctx.composer.clearReply();
 		if (!entry || this.ctx.approvalOwnsComposer || this.ctx.isBtwFocused || this.ctx.collabGuest) {
 			restoreDetachedDraft(this.ctx.composer, richText ?? text, images, imageLinks);
@@ -2715,7 +2720,14 @@ export class InputController {
 		try {
 			await this.ctx.withLocalSubmission(
 				text,
-				() => target.prompt(text, { streamingBehavior: mode, expandPromptTemplates: false, images, richText, replyTo }),
+				() =>
+					target.prompt(text, {
+						streamingBehavior: mode,
+						expandPromptTemplates: false,
+						images,
+						richText,
+						replyTo,
+					}),
 				{ imageCount: images?.length ?? 0, richText },
 			);
 		} catch (error) {

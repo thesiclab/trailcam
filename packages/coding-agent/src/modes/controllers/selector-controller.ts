@@ -70,6 +70,7 @@ import type { ForeignSessionInfo, ForeignSessionSource } from "../../session/for
 import { previewModelCompactionPoint, setModelCompactionPoint } from "../../session/model-compaction-threshold";
 import { isTranscriptEntry, type TranscriptEntry } from "../../session/session-context";
 import { isUserRequestEntry } from "../../session/transcript/transcript-entry";
+import { collabGuestConnected } from "../../session/collab-private-turn";
 import { findReplyEntry, messageReplyTarget } from "../../session/transcript/reply";
 import { jobResults } from "../../session/transcript/tool-execution";
 import type { TurnAct, TurnMessage } from "../../session/transcript/transcript-actions";
@@ -1966,9 +1967,13 @@ export class SelectorController {
 		if (!this.canReply()) return;
 		const manager = this.ctx.viewSession.sessionManager;
 		if (manager.getSessionId() !== sessionId) return;
-		const entry = findReplyEntry(manager.getBranchView(), id);
-		const target = entry && messageReplyTarget(entry);
-		if (!target) return;
+		const includePrivate = !collabGuestConnected(manager);
+		const entry = findReplyEntry(manager.getBranchView(), id, includePrivate);
+		const target = entry && messageReplyTarget(entry, includePrivate);
+		if (!target) {
+			this.ctx.showStatus("That message is no longer available to reply to");
+			return;
+		}
 		this.ctx.composer.replyTarget.set(target);
 		this.focusActiveEditorArea();
 	}
@@ -1979,11 +1984,12 @@ export class SelectorController {
 		const sessionId = session.sessionManager.getSessionId();
 		const items: TspPickerItem[] = [];
 		const branch = session.sessionManager.getBranchView();
+		const includePrivate = !collabGuestConnected(session.sessionManager);
 		for (let i = branch.length - 1; i >= 0; i--) {
 			const entry = branch[i]!;
 			if (entry.type === "reset_boundary") break;
 			if (entry.type !== "message") continue;
-			const target = messageReplyTarget(entry);
+			const target = messageReplyTarget(entry, includePrivate);
 			if (!target) continue;
 			items.push({
 				id: target.id,

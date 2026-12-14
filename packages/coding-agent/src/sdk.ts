@@ -314,7 +314,12 @@ import {
 } from "./session/cache-warmer";
 import { SessionModelRestoreError } from "./session/model-restore-error";
 import { resolvePrewalkTarget } from "./session/prewalk-target";
-import { bindCollabSafeReference, collabSafeContext, withoutPrivateTurnHistory } from "./session/collab-private-turn";
+import {
+	bindCollabSafeReference,
+	collabGuestConnected,
+	collabSafeContext,
+	withoutPrivateTurnHistory,
+} from "./session/collab-private-turn";
 import { createSettingsAwareStreamFn } from "./session/settings-stream-fn";
 import { SettingsToolCallLoopGuard } from "./session/settings-tool-call-loop-guard";
 import { SnapcompactInlineTransformer } from "./session/snapcompact-inline";
@@ -5351,7 +5356,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 					const entry = branch[i]!;
 					if (entry.type === "reset_boundary") break;
 					if (entry.type !== "message") continue;
-					const target = messageReplyTarget(entry);
+					const target = messageReplyTarget(entry, !collabGuestConnected(sessionManager));
 					if (!target) continue;
 					const excerpt = secrets.obfuscator?.obfuscate(target.excerpt) ?? target.excerpt;
 					excerpts.push(

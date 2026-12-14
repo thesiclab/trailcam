@@ -31,6 +31,7 @@ import {
 	readArgsCollapseIntoGroup,
 	readArgsHaveTarget,
 } from "../../session/transcript/read-tool-group";
+import { collabGuestConnected } from "../../session/collab-private-turn";
 import { isMessageReplyTarget } from "../../session/transcript/reply";
 import { isReplyWrite, replyDisplayMessage, toolResultReplies } from "../../session/transcript/reply-write";
 import { canonicalizeMessage } from "../../session/transcript/thinking-display";
@@ -2497,12 +2498,14 @@ export class EventController {
 				stored !== message &&
 				(local ||
 					sessionMessagePersistenceKey(stored) !== key ||
-					(stored.role === "assistant" && message.role === "assistant" && stored.errorMessage !== message.errorMessage) ||
+					(stored.role === "assistant" &&
+						message.role === "assistant" &&
+						stored.errorMessage !== message.errorMessage) ||
 					!sameMessageContent(stored, message))
 			) {
 				continue;
 			}
-			return isMessageReplyTarget(entry) ? entry.id : undefined;
+			return isMessageReplyTarget(entry, !collabGuestConnected(manager)) ? entry.id : undefined;
 		}
 		return undefined;
 	}

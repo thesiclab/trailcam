@@ -43,6 +43,7 @@ import type { RequestTrace } from "../../session/request-trace";
 import type { BashExecutionMessage, PythonExecutionMessage } from "../../session/transcript/messages";
 import type { ToolActivityMode } from "../settings";
 import { isReplyWrite, replyDisplayMessage } from "../../session/transcript/reply-write";
+import { collabGuestConnected } from "../../session/collab-private-turn";
 import { findReplyEntry, messageReplyTarget } from "../../session/transcript/reply";
 import { messageBlock, readTranscriptPresentation } from "../../session/transcript/transcript-presentation";
 import { capturePage } from "../../tools/browser/page-shot";
@@ -395,8 +396,9 @@ export class TranscriptPresenter {
 			obfuscator: this.#obfuscator,
 			wireRefs: this.#wireRefs,
 			resolveReplyTarget: id => {
-				const entry = findReplyEntry(sessionManager.getBranchView(), id);
-				return entry && messageReplyTarget(entry);
+				const includePrivate = !collabGuestConnected(sessionManager);
+				const entry = findReplyEntry(sessionManager.getBranchView(), id, includePrivate);
+				return entry && messageReplyTarget(entry, includePrivate);
 			},
 			transient: signals.transient,
 			finalized: signals.finalized,

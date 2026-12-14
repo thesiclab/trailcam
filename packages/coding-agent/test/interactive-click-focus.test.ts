@@ -379,7 +379,8 @@ describe("inline click-to-focus geometry", () => {
 		manager.appendCustomMessageEntry("note", "unreplyable note", true);
 		setPrivateChatReference(manager, { model: "test", endpoint: "test", read: () => undefined });
 		beginCollabTurn(manager);
-		manager.appendMessage({ role: "user", content: "private question", timestamp: 3 });
+		// Private (Essence) turns are replyable while no collab guest is connected.
+		const privateUser = manager.appendMessage({ role: "user", content: "private question", timestamp: 3 });
 		endCollabTurn(manager);
 		setPrivateChatReference(manager, undefined);
 
@@ -389,8 +390,8 @@ describe("inline click-to-focus geometry", () => {
 		await term.settle();
 		expect(chat()).toContain("private question");
 		expect(chat()).toContain("unreplyable note");
-		expect(replyRows()).toHaveLength(3);
-		for (const [i, id] of [user, first, second].entries()) {
+		expect(replyRows()).toHaveLength(4);
+		for (const [i, id] of [user, first, second, privateUser].entries()) {
 			mode.shell.focus(mode.shell.transcript.blocks()[0]!.node);
 			clickReply(replyRows()[i]!);
 			await term.waitFor(() => mode.composer.replyTarget.peek()?.id === id);

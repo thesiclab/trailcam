@@ -41,6 +41,11 @@ export function privateTurnId(session: Session): string | undefined {
 	return turn && turn.sessionId === session.getSessionId() ? turn.privateId : undefined;
 }
 
+/** Whether a collab guest is connected now. Private turns stay out of anything a guest can see. */
+export function collabGuestConnected(session: Session): boolean {
+	return !!rooms.get(session)?.();
+}
+
 export function bindCollabSafeReference(
 	session: Session,
 	model: Model,
