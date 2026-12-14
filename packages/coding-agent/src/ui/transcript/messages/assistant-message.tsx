@@ -27,7 +27,7 @@
  *
  * Terminal look: `omp.assistant` (`src/ui/styles/messages/assistant.ts`).
  */
-import type { AssistantMessage, ImageContent } from "@oh-my-pi/pi-ai";
+import type { AssistantMessage, ImageContent, MessageReplyTarget } from "@oh-my-pi/pi-ai";
 import { presentNarrationAsAnswer } from "@oh-my-pi/pi-ai/utils/narration";
 import {
 	computed,
@@ -52,6 +52,7 @@ import type { CacheInvalidation } from "../../../session/transcript/cache-invali
 import { chartFence, hasChartTable, lookupTableChart, splitTableCharts } from "../../../session/transcript/table-chart";
 import { isSilentAbort } from "../../../session/transcript/messages";
 import { splitReaction } from "../../../session/transcript/reaction";
+import { projectAssistantReply } from "../../../session/transcript/reply";
 import type { ServedModelMismatch } from "../../../session/transcript/served-model-marker";
 import {
 	canonicalizeMessage,
@@ -78,6 +79,7 @@ import type { RequestTrace } from "../../../session/request-trace";
 import { cardExpansion } from "../expansion";
 import { turnHoldEntries } from "./turn-actions";
 import { replyFooterMark } from "./reply-footer";
+import { ReplyQuote } from "./reply-quote";
 import type { FleetView } from "../../fleet/types";
 
 /** Wrapped rows an error keeps while collapsed. */
@@ -93,6 +95,7 @@ export interface ToolResultMedia {
 export interface AssistantMessageModel {
 	/** The reply as last updated (undefined while nothing arrived). */
 	readonly message: Reactive<AssistantMessage | undefined>;
+	readonly resolveReplyTarget?: (id: string) => MessageReplyTarget | undefined;
 	/** The displayed session's secret identities; archived/remote replies can mask anonymously. */
 	readonly obfuscator?: () => SecretObfuscator | undefined;
 	/** Session-bound lookup for `$$IMG1$$`/`$$VID1$$`/`$$ATT1$$`/`$$MDL1$$` references and hovercards. */
@@ -160,6 +163,8 @@ export interface AssistantMessageModel {
 	readonly thinkingRenderers?: Reactive<readonly AssistantThinkingRenderer[]>;
 	/** Index in the full reply of this segment's first block (a segment drawn after a tool call). */
 	readonly contentOffset?: number;
+	/** The first visible text of the answer is in this post-tool segment. */
+	readonly replyMarkerAtStart?: boolean;
 	/** The session's fleet: names of its agents and jobs in the prose are live chips (`md` marks). */
 	readonly fleet?: FleetView;
 }
@@ -331,11 +336,16 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 	const reply = computed(() => {
 		const raw = read(model.message);
 		if (!raw) return undefined;
-		const answer = presentNarrationAsAnswer(raw);
 		const transient = flag(model.transient, false);
+		const presented = presentNarrationAsAnswer(raw);
+		const projected = !model.contentOffset || model.replyMarkerAtStart
+			? projectAssistantReply(presented, transient)
+			: { message: presented, id: undefined };
+		const answer = projected.message;
+		const replyTarget = projected.id ? model.resolveReplyTarget?.(projected.id) : undefined;
 		let reaction: string | undefined;
 		let reacted = false;
-		const reacts = model.reacts !== false;
+		const reacts = projected.id === undefined && model.reacts !== false;
 		const content = answer.content.map(block => {
 			if (!reacts || reacted || block.type !== "text") return block;
 			reacted = true;
@@ -347,7 +357,7 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 			// While the opening run could still become an emoji, it is withheld.
 			return split.pending && transient ? { ...block, text: "" } : block;
 		});
-		return { raw, answer, displayed: { ...answer, content }, reaction };
+		return { raw, answer, displayed: { ...answer, content }, reaction, replyTarget };
 	});
 	if (model.onReaction) {
 		const onReaction = model.onReaction;
@@ -679,6 +689,10 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 				toggled.set(next);
 			}}
 		>
+			{() => {
+				const target = reply()?.replyTarget;
+				return target && <ReplyQuote target={target} label="Reply to" />;
+			}}
 			<For each={slots}>
 				{slot => (
 					<ReplyPart

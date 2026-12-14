@@ -50,6 +50,8 @@ function Block(props: { readonly model: AgentTranscriptViewerModel; readonly blo
 						richText: block.richText,
 						images: block.images,
 						liveSteered: block.liveSteered,
+						replyTo: block.replyTo,
+						isReaction: block.isReaction,
 						timestamp: block.timestamp,
 						hour12: model.deps.hour12,
 						actions: actions !== undefined,
@@ -64,6 +66,7 @@ function Block(props: { readonly model: AgentTranscriptViewerModel; readonly blo
 				<AssistantMessageBlock
 					model={{
 						message: block.message,
+						resolveReplyTarget: model.resolveReplyTarget,
 						obfuscator: model.deps.obfuscator,
 						finalized: true,
 						expandThinking: model.expanded,

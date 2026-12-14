@@ -16,6 +16,7 @@ export interface SessionMessageEntryLike {
 	id: string;
 	parentId: string | null;
 	timestamp: string;
+	privateTurn?: string;
 	message: AgentMessage;
 }
 

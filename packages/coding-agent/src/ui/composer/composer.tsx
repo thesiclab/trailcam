@@ -24,6 +24,7 @@
  * (rewrite or cancel what is sent) and the shape ({@link Composer.setShape};
  * shapes are registered with `registerComposerShape`).
  */
+import type { MessageReplyTarget } from "@oh-my-pi/pi-ai";
 import {
 	type Accessor,
 	batch,
@@ -103,6 +104,7 @@ import { fileUriForTerminal } from "../../utils/file-links";
 import type { ComposerTerm } from "../styles/composer/frame";
 import type { MentionPopupTerm, PopupItemTerm, PopupTerm } from "../styles/composer/popup";
 import { type ComposerStatus, caretOverflow, composerShape } from "../styles/composer/shapes";
+import { ReplyQuote } from "../transcript/messages/reply-quote";
 import { type AttachmentLoad, collapsesPaste, type DraftImage, type PixelSize } from "./attachments";
 import { nativeAtomDecoration } from "./atom-decor";
 import {
@@ -522,6 +524,7 @@ export class Composer {
 		return this.#vimOn() ? this.#vimLayer : null;
 	}
 	readonly #state: Signal<ComposerState> = signal<ComposerState>({}, { equals: sameComposerState });
+	readonly replyTarget = signal<MessageReplyTarget | undefined>(undefined);
 	readonly #faint = signal(false);
 	readonly #status = signal<ComposerStatus | undefined>(undefined);
 	readonly #shape: Signal<string>;
@@ -1232,6 +1235,13 @@ export class Composer {
 		if (!address) return false;
 		const cursor = this.#cursor();
 		this.#change(0, address.bodyFrom, "", Math.max(0, cursor - address.bodyFrom), "edit");
+		return true;
+	}
+
+	/** Drop a reply's target without changing the draft or its attachments. */
+	clearReply(): boolean {
+		if (!this.replyTarget.peek()) return false;
+		this.replyTarget.set(undefined);
 		return true;
 	}
 
@@ -3226,6 +3236,10 @@ export class Composer {
 				{() => this.#slots().context}
 				{viewingHeader}
 				{addressPart}
+				{() => {
+					const target = this.replyTarget();
+					return target && <ReplyQuote target={target} label="Replying to" onClear={() => this.clearReply()} />;
+				}}
 				{() => this.#slots().chips}
 				<row key="line" role="omp.composer.line" align="start" gap="sm">
 					{modeChip}

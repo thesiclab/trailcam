@@ -632,6 +632,7 @@ export class UiHelpers {
 					lastSegment = ctx.presentAssistant(segment, {
 						linkTargets: assistantMessageLinkTargets(segment, linkTargets),
 						...(offset !== undefined ? { contentOffset: offset } : {}),
+						replyMarkerAtStart: timeline.replyMarkerAfterTools.has(toolCallId),
 					});
 				};
 

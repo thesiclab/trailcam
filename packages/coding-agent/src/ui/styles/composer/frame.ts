@@ -95,6 +95,9 @@ function paintComposer(node: UiNode, cx: PaintContext): Block {
 	};
 	const gutter = shape.gutter ? shape.gutter.slice(0, gutterWidth) : "";
 	const rows: string[] = [];
+	const quote = node.children().find(child => child.key() === "reply-quote");
+	const quoteBlock = quote ? cx.paint(quote, cx.width) : EMPTY_BLOCK;
+	rows.push(...quoteBlock.rows);
 	const top = shape.top?.(chrome);
 	if (top !== undefined) rows.push(top);
 	let cursor: Cell | undefined;
@@ -136,6 +139,7 @@ function paintComposer(node: UiNode, cx: PaintContext): Block {
 	rows.push(...(dimContent ? covering.map(faint) : covering));
 	return {
 		rows: term.faint && !fixedBorder ? rows.map(faint) : rows,
+		...(quoteBlock.hits ? { hits: quoteBlock.hits } : {}),
 		...(covering.length > 0 ? { covering: covering.length } : {}),
 		...(cursor ? { cursor } : {}),
 	};

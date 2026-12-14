@@ -157,11 +157,11 @@ function paintUser(node: UiNode, cx: PaintContext): Block {
 	const theme = cx.theme;
 	const prompt = node.children().find(child => child.kind === "md");
 	if (!prompt) return EMPTY_BLOCK;
-	const { rows, copyRows } = bubbleRows(cx, prompt, cx.width);
+	const { rows, copyRows: promptCopyRows } = bubbleRows(cx, prompt, cx.width);
 	if (rows.length === 0) return EMPTY_BLOCK;
 	if (cx.height === 1) {
 		const at = firstContentRow(rows);
-		return { rows: [rows[at]!], copyRows: copyRows?.slice(at, at + 1) };
+		return { rows: [rows[at]!], copyRows: promptCopyRows?.slice(at, at + 1) };
 	}
 	const term = termOf<UserTerm>(node);
 	if (term.steered || term.reaction !== undefined) {
@@ -170,6 +170,15 @@ function paintUser(node: UiNode, cx: PaintContext): Block {
 		const gap = Math.max(0, cx.width - 2 - visibleWidth(marker) - visibleWidth(emoji));
 		rows[0] = fillRow(theme, BG, ` ${marker}${" ".repeat(gap)}${emoji}`, cx.width);
 	}
+	const promptRow = firstContentRow(rows);
+	const quote = node.children().find(child => child.key() === "reply-quote");
+	const quoteRows = quote ? cx.paint(quote, cx.width).rows : [];
+	if (quoteRows.length) rows.unshift(...quoteRows);
+	// The quote rows copy as their plain text from column 0, above the prompt's own copy map.
+	const copyRows =
+		quoteRows.length && promptCopyRows
+			? [...quoteRows.map(row => ({ col: 0, text: stripEscapes(row) })), ...promptCopyRows]
+			: promptCopyRows;
 	// Images sit under the bubble, after the prompt mark's row: their rows keep the exact shape the
 	// image protocol needs. One under another: a `row` sizes children by visible width, and an image
 	// row's is all escapes.
@@ -181,7 +190,7 @@ function paintUser(node: UiNode, cx: PaintContext): Block {
 				copyRows,
 				historyMark: {
 					key: term.zoneKey ?? node,
-					row: firstContentRow(rows),
+					row: promptRow + quoteRows.length,
 					before: ZONE_START,
 					after: ZONE_CLOSE,
 				},

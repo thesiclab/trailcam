@@ -331,7 +331,7 @@ function paintAssistant(node: UiNode, cx: PaintContext): Block {
 			const message = child.children().find(c => propsOf<{ role: string }>(c).role === "omp.error.message");
 			const lines = message ? propsOf<{ lines: number }>(message).lines : undefined;
 			rows.push("", ...errorRows(theme, term.preview ?? "", cx.width, lines ?? Number.POSITIVE_INFINITY));
-		} else if (role.startsWith("omp.marker.")) {
+		} else if (role.startsWith("omp.marker.") || key === "reply-quote") {
 			pulse();
 			rows.push(...cx.paint(child, cx.width).rows);
 		}

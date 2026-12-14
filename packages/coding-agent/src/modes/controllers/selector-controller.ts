@@ -1,11 +1,11 @@
 import { type AgentMessage, type AgentToolResult, ThinkingLevel } from "@oh-my-pi/pi-agent-core";
 import type { CompactionOutcome } from "@oh-my-pi/pi-agent-core/compaction";
-import type { ImageContent, Model, UsageReport } from "@oh-my-pi/pi-ai";
+import type { ImageContent, MessageReplyTarget, Model, UsageReport } from "@oh-my-pi/pi-ai";
 import { LoginCancelledError } from "@oh-my-pi/pi-ai/error";
 import * as path from "node:path";
 import * as vcs from "@oh-my-pi/pi-natives/vcs";
 import { type Accessor, type JSXNode, type KeyEvent, signal, type UiNode, untrack } from "@oh-my-pi/pi-tui";
-import type { RichTextPart, TspSpan } from "@oh-my-pi/pi-wire";
+import type { RichTextPart, TspPickerItem, TspSpan } from "@oh-my-pi/pi-wire";
 import { actionKey, formatKeyHint } from "../../ui/keys/hints";
 import {
 	errorMessage,
@@ -70,6 +70,7 @@ import type { ForeignSessionInfo, ForeignSessionSource } from "../../session/for
 import { previewModelCompactionPoint, setModelCompactionPoint } from "../../session/model-compaction-threshold";
 import { isTranscriptEntry, type TranscriptEntry } from "../../session/session-context";
 import { isUserRequestEntry } from "../../session/transcript/transcript-entry";
+import { messageReplyTarget } from "../../session/transcript/reply";
 import { jobResults } from "../../session/transcript/tool-execution";
 import type { TurnAct, TurnMessage } from "../../session/transcript/transcript-actions";
 import type { SessionEntry, SessionTreeNode } from "../../session/session-entries";
@@ -166,6 +167,7 @@ import {
 import { chooseFile } from "../../utils/file-dialog";
 import { ResetUsageSelector } from "../../ui/overlays/pickers/reset-usage-selector";
 import { hasRewindPoint, RewindSelector } from "../../ui/overlays/pickers/rewind-selector";
+import { SelectSheet } from "../../ui/overlays/pickers/select-sheet";
 import { SessionAccountSelector } from "../../ui/overlays/pickers/session-account-selector";
 import {
 	SessionSelector,
@@ -1953,6 +1955,49 @@ export class SelectorController {
 		this.ctx.statusLine.refresh();
 		this.ctx.showStatus(
 			previous ? `Forked into a new session · /resume ${previous} returns` : "Forked into a new session",
+		);
+	}
+
+	showReplySelector(): void {
+		if (this.ctx.collabGuest || this.ctx.isBtwFocused || this.ctx.approvalOwnsComposer) return;
+		const session = this.ctx.viewSession;
+		const sessionId = session.sessionManager.getSessionId();
+		const targets = new Map<string, MessageReplyTarget>();
+		const items: TspPickerItem[] = [];
+		const branch = session.sessionManager.getBranchView();
+		for (let i = branch.length - 1; i >= 0; i--) {
+			const entry = branch[i]!;
+			if (entry.type === "reset_boundary") break;
+			if (entry.type !== "message") continue;
+			const target = messageReplyTarget(entry);
+			if (!target) continue;
+			targets.set(target.id, target);
+			items.push({
+				id: target.id,
+				label: target.excerpt || "[no text]",
+				detail: `${entry.message.role} · ${new Date(target.at).toLocaleTimeString([], {
+					hour: "2-digit",
+					minute: "2-digit",
+				})} · ${target.id}`,
+			});
+		}
+		if (items.length === 0) {
+			this.ctx.showStatus("No messages to reply to yet");
+			return;
+		}
+		this.#showInEditorArea(done =>
+			SelectSheet({
+				title: "Reply to message",
+				noun: "messages",
+				items,
+				confirmLabel: "Reply",
+				onCancel: done,
+				onPick: id => {
+					done();
+					if (this.ctx.viewSession.sessionManager.getSessionId() !== sessionId) return;
+					this.ctx.composer.replyTarget.set(targets.get(id));
+				},
+			}),
 		);
 	}
 

@@ -45,6 +45,7 @@ import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import type { TspMark, TspSpan } from "@oh-my-pi/pi-wire";
 import type { TranscriptReplica } from "../../../modes/interactive/transcript-replica";
 import type { BranchVariantPath } from "../../../modes/view-model/overlays/rewind-selector";
+import { messageReplyTarget } from "../../../session/transcript/reply";
 import {
 	isUserTurnEntry,
 	recentTranscriptEntries,
@@ -339,7 +340,10 @@ export function RewindSelector(props: RewindSelectorProps): JSXNode {
 	onCleanup(() => {
 		for (const replica of replicas) replica.dispose();
 	});
-	const views = new TurnViews(props.jobResults);
+	const views = new TurnViews(props.jobResults, id => {
+		const entry = props.entries.find(entry => entry.id === id);
+		return entry?.type === "message" ? messageReplyTarget(entry) : undefined;
+	});
 	const laneOf = (entries: readonly TranscriptEntryLike[], clipped: boolean): TurnLane => {
 		if (!replay) return termLane(rewindTargets(entries), views);
 		const replica = keep(() => replay(entries, clipped));

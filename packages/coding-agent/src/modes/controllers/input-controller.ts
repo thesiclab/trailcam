@@ -1,7 +1,7 @@
 import * as os from "node:os";
 import * as path from "node:path";
 import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
+import type { ImageContent, MessageReplyTarget } from "@oh-my-pi/pi-ai";
 import { createRoot, effect, type KeyEvent, type PasteEvent, type UiNode, untrack } from "@oh-my-pi/pi-tui";
 import type { InputEvent } from "@oh-my-pi/pi-tui/driver/index";
 import { emergencyTerminalRestore } from "@oh-my-pi/pi-tui/driver/session";
@@ -40,6 +40,7 @@ import type { InteractiveModeContext, SubmittedUserInput } from "../../modes/typ
 import type { DequeuedMessage, PromptFollowUp, RestoredQueuedMessage } from "../../session/agent-session-types";
 import { USER_INTERRUPT_LABEL } from "../../session/messages";
 import { cfgHideThinkingBlock } from "../../session/settings";
+import { findReplyEntry } from "../../session/transcript/reply";
 import {
 	executeBuiltinSlashCommand,
 	executeViewedBuiltinSlashCommand,
@@ -817,7 +818,7 @@ export class InputController {
 		// Visual mode; only then is Esc the interrupt.
 		if (km.matches(key, "app.interrupt") && !this.ctx.composer.completing() && !this.#vimHoldsEscape()) {
 			// A draft addressed to an agent drops its address first; the next Esc interrupts.
-			if (!this.ctx.composer.clearAddress()) this.handleInterrupt();
+			if (!this.ctx.composer.clearReply() && !this.ctx.composer.clearAddress()) this.handleInterrupt();
 			return true;
 		}
 		if (km.matches(key, "app.clear")) {
@@ -864,6 +865,7 @@ export class InputController {
 			["app.session.fork", () => void this.ctx.showUserMessageSelector()],
 			["app.session.resume", () => this.ctx.showSessionSelector()],
 			["app.message.followUp", () => void this.handleFollowUp()],
+			["app.message.reply", () => this.ctx.showReplySelector()],
 			["app.stt.toggle", () => void this.ctx.handleSTTToggle()],
 			["app.live.toggle", () => void this.ctx.handleLiveCommand()],
 			["app.clipboard.copyLine", () => this.handleCopyCurrentLine()],
@@ -1557,6 +1559,11 @@ export class InputController {
 			) {
 				text = expandEmoticons(text);
 				richText = [text];
+			}
+			const replyTo = this.ctx.composer.replyTarget.peek();
+			if (replyTo) {
+				await this.#submitReply(replyTo, text, "steer", richText, inputImages, inputImageLinks);
+				return;
 			}
 			// `? <question>` is the `/btw` shortcut: it runs as the slash command it stands for.
 			const btwQuestion = parseBtwShortcutInput(text);
@@ -2379,7 +2386,7 @@ export class InputController {
 		// left in the queue keep theirs so their delivery echo is still recognized
 		// as local and does not blank the editor the dequeue just restored to.
 		this.ctx.locallySubmittedUserSignatures.delete(`${popped.text}\u0000${popped.images?.length ?? 0}`);
-		this.#restoreEntriesToEditor([popped], { queued: this.#restoresAsQueued(popped) });
+		this.#restoreEntriesToEditor([popped], { queued: !popped.replyTo && this.#restoresAsQueued(popped) });
 		this.ctx.showStatus("Restored last queued message to editor");
 	}
 
@@ -2685,7 +2692,46 @@ export class InputController {
 		}
 	}
 
-	/** Send editor text as a follow-up message (queued behind current stream). */
+	/** Submit a reply as literal chat, never as a local command. */
+	async #submitReply(
+		replyTo: MessageReplyTarget,
+		text: string,
+		mode: "steer" | "followUp",
+		richText: readonly RichTextPart[] | undefined,
+		images: ImageContent[] | undefined,
+		imageLinks: (string | undefined)[] | undefined,
+	): Promise<void> {
+		if (!text && !images?.length && !richText?.length) return;
+		const target = this.ctx.viewSession;
+		const entry = findReplyEntry(target.sessionManager.getBranchView(), replyTo.id);
+		this.ctx.composer.clearReply();
+		if (!entry || this.ctx.approvalOwnsComposer || this.ctx.isBtwFocused || this.ctx.collabGuest) {
+			restoreDetachedDraft(this.ctx.composer, richText ?? text, images, imageLinks);
+			this.ctx.showStatus("That message is no longer available to reply to");
+			return;
+		}
+		this.ctx.flushPendingExecRuns();
+		this.ctx.composer.addToHistory(text, richText);
+		try {
+			await this.ctx.withLocalSubmission(
+				text,
+				() => target.prompt(text, { streamingBehavior: mode, expandPromptTemplates: false, images, richText, replyTo }),
+				{ imageCount: images?.length ?? 0, richText },
+			);
+		} catch (error) {
+			if (
+				this.ctx.viewSession === target &&
+				!this.ctx.composer.text() &&
+				!this.ctx.composer.pendingImages.length &&
+				!this.ctx.composer.replyTarget.peek()
+			) {
+				this.ctx.composer.replyTarget.set(replyTo);
+			}
+			this.#restoreFailedSubmission(richText ?? text, images, imageLinks, error);
+		}
+		this.ctx.updatePendingMessagesDisplay();
+	}
+
 	async handleFollowUp(): Promise<void> {
 		// Sent with its attachments: one still loading holds the follow-up until it is in.
 		if (this.ctx.composer.afterAttachments(() => void this.handleFollowUp())) return;
@@ -2695,6 +2741,12 @@ export class InputController {
 			composer.richText(),
 		);
 		if (!text && !images && !richText?.length) return;
+		const replyTo = composer.replyTarget.peek();
+		if (replyTo) {
+			this.#clearDraft();
+			await this.#submitReply(replyTo, text, "followUp", richText, images, imageLinks);
+			return;
+		}
 
 		// Focused subagent session: follow-ups go to it; non-chat input is gated.
 		if (this.ctx.focusedAgentId && !this.ctx.approvalOwnsComposer) {
@@ -2995,6 +3047,10 @@ export class InputController {
 							: restored.flatMap((rich, index) => (index ? ["\n\n", rich] : [rich]))),
 						...(flattenRichText(draft).length ? ["\n\n", draft] : []),
 					];
+		const replyTo = entries.length === 1 ? entries[0]?.replyTo : undefined;
+		if (replyTo && !flattenRichText(draft).length && !composer.pendingImages.length && !composer.replyTarget.peek()) {
+			composer.replyTarget.set(replyTo);
+		}
 		composer.setRichText(combined, images, links);
 		this.ctx.updatePendingMessagesDisplay();
 		return entries.length;
