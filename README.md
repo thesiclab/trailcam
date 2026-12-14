@@ -51,9 +51,9 @@ See the [fork documentation](docs/trailcam/) for Trailcam-specific behavior and 
 - **Release candidates** (GitHub prereleases, not on npm): a build of the next release to try before it ships: `trailcam update --rc`. See [releases](https://github.com/thesiclab/trailcam/releases).
 - **Nightly** (GitHub prerelease, not on npm): built automatically each night from `main` merged with the newest Oh My Pi release, when the merge is clean and CI and the release build pass: `trailcam update --nightly`.
 
-Each stable [release](https://github.com/thesiclab/trailcam/releases) has the exact tarball npm serves attached, `trailcam-X.Y.Z.tgz`, with a `SHA256SUMS` file. Release candidates and the nightly carry their tarball too.
+Each stable [release](https://github.com/thesiclab/trailcam/releases) attaches the tarball it published to npm, `trailcam-X.Y.Z.tgz`, with `SHA256SUMS`. When a release candidate was built at the same commit for that version, the stable release ships those tested bytes. Release candidates carry their tarball and checksum; the nightly carries its tarball too.
 
-Trailcam 1.3.5 and older have no `--rc` or `--nightly`. There, install the tarball with Bun, which the Trailcam installer uses: `bun add -g https://github.com/thesiclab/trailcam/releases/download/nightly/trailcam-nightly.tgz` (a release candidate's URL is on its release page). With npm, only if you installed Trailcam with npm: `npm install --global --allow-remote=all <same URL>`. Use the same tool you installed Trailcam with; `which -a trailcam` shows which one runs first. npm 12 refuses installs from a URL by default; `--allow-remote=all` allows it for that one command only.
+For an older updater that does not support these tarballs, use the URL on the GitHub release page: `bun add -g <tarball URL>` (npm: `npm install --global --allow-remote=all <tarball URL>`). Use the same tool you installed Trailcam with; `which -a trailcam` shows which one runs first. npm 12 refuses installs from a URL by default; `--allow-remote=all` allows it for that one command only.
 
 Switch back to `latest` with `bun add -g @thesiclab/trailcam@latest` (npm: `npm install --global @thesiclab/trailcam@latest`). See [releasing](docs/trailcam/releasing.md).
 

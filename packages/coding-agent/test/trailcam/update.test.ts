@@ -60,7 +60,17 @@ async function update(entry: string, PATH: string, channel: Partial<Parameters<t
 	return { status, spawned, output };
 }
 
-const rcUrl = "https://github.com/thesiclab/trailcam/releases/download/v9.0.0-rc.2/trailcam-9.0.0-rc.2.tgz";
+const rcUrl = "https://github.com/thesiclab/trailcam/releases/download/v9.0.0-rc.2/trailcam-9.0.0.tgz";
+const candidate = (version: string, assetVersion = version.split("-rc.")[0]) => ({
+	tag_name: `v${version}`,
+	prerelease: true,
+	draft: false,
+	assets: [{ name: `trailcam-${assetVersion}.tgz` }],
+});
+const namedRc = async (url: string) => {
+	expect(url).toEndWith("/releases/tags/v9.0.0-rc.2");
+	return Response.json(candidate("9.0.0-rc.2"));
+};
 
 test("a Bun copy updates with Bun on every channel, then runs trailcam --version", async () => {
 	const stable = await update(bunEntry, bunBin);
@@ -78,7 +88,7 @@ test("a Bun copy updates with Bun on every channel, then runs trailcam --version
 	]);
 	expect(stable.output).toContain(`Updating the Bun copy at ${path.join(bunBin, "trailcam")} to the latest release:`);
 
-	const rc = await update(bunEntry, bunBin, { rc: true, rcVersion: "9.0.0-rc.2" });
+	const rc = await update(bunEntry, bunBin, { rc: true, rcVersion: "9.0.0-rc.2", request: namedRc });
 	expect(rc.spawned[0]).toEqual(["/usr/bin/bun", "add", "--global", "--no-cache", rcUrl]);
 	const nightly = await update(bunEntry, bunBin, { nightly: true });
 	expect(nightly.spawned[0].at(-1)).toBe(
@@ -89,7 +99,11 @@ test("a Bun copy updates with Bun on every channel, then runs trailcam --version
 });
 
 test("an npm copy updates its own prefix with npm and allows the remote tarball npm 12 refuses", async () => {
-	const result = await update(npmEntry, path.join(npmPrefix, "bin"), { rc: true, rcVersion: "v9.0.0-rc.2" });
+	const result = await update(npmEntry, path.join(npmPrefix, "bin"), {
+		rc: true,
+		rcVersion: "v9.0.0-rc.2",
+		request: namedRc,
+	});
 	expect(result.spawned[0]).toEqual([
 		"/usr/bin/npm",
 		"install",
@@ -116,15 +130,30 @@ test("the copy first on PATH updates and the other copy is named with its remova
 });
 
 test("--rc finds the newest release candidate and refuses one that is not newer than the running copy", async () => {
-	const releases = (tags: string[]) => async () => Response.json(tags.map(tag_name => ({ tag_name })));
+	const releases = (...versions: string[]) => async () => Response.json(versions.map(version => candidate(version)));
 	const newest = await update(bunEntry, bunBin, {
 		rc: true,
-		request: releases(["v9.0.0-rc.1", "v9.0.0", "v9.0.0-rc.2", "nightly", "v8.9.9-rc.7"]),
+		request: releases("9.0.0-rc.1", "9.0.0", "9.0.0-rc.2", "8.9.9-rc.7"),
 	});
 	expect(newest.spawned[0].at(-1)).toBe(rcUrl);
-	const old = await update(bunEntry, bunBin, { rc: true, request: releases(["v0.0.1-rc.1"]) });
+	const old = await update(bunEntry, bunBin, { rc: true, request: releases("0.0.1-rc.1") });
 	expect(old).toMatchObject({ status: 0, spawned: [] });
 	expect(old.output).toContain(`You run Trailcam ${TRAILCAM_VERSION}`);
+});
+
+test("an RC can replace another build with the same final version", async () => {
+	const tag = `${TRAILCAM_VERSION}-rc.2`;
+	const result = await update(bunEntry, bunBin, { rc: true, request: async () => Response.json([candidate(tag)]) });
+	expect(result.spawned[0].at(-1)).toEndWith(`/v${tag}/trailcam-${TRAILCAM_VERSION}.tgz`);
+});
+
+test("a pinned legacy RC still installs its RC-version tarball", async () => {
+	const tag = "9.0.0-rc.1";
+	const result = await update(bunEntry, bunBin, {
+		version: tag,
+		request: async () => Response.json(candidate(tag, tag)),
+	});
+	expect(result.spawned[0].at(-1)).toEndWith(`/v${tag}/trailcam-${tag}.tgz`);
 });
 
 test("channels conflict and a stray argument without --rc are errors", async () => {

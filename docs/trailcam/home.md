@@ -28,11 +28,11 @@ See [network defaults](network.md) for updates and opted-in features.
 trailcam update                      # the latest stable release
 trailcam update --version 1.3.4      # one stable release
 trailcam update --rc                 # the newest release candidate
-trailcam update --rc 1.3.5-rc.1      # one release candidate
+trailcam update --rc 1.3.9-rc.1      # one release candidate
 trailcam update --nightly            # the nightly build
 ```
 
-`trailcam update` installs with the package manager that owns the running copy: Bun for a Bun global install, npm for an npm global install (into that copy's npm prefix, with `--allow-remote=all` for release candidates and the nightly, which npm 12 needs for a tarball URL). It prints the command before it runs it, then the new `trailcam --version`. `--rc` without a version picks the newest `vX.Y.Z-rc.N` prerelease on GitHub and does nothing when that is not newer than the running version (`--force` installs it anyway).
+`trailcam update` installs with the package manager that owns the running copy: Bun for a Bun global install, npm for an npm global install (into that copy's npm prefix, with `--allow-remote=all` for release candidates and the nightly, which npm 12 needs for a tarball URL). It prints the command before it runs it, then the new `trailcam --version`. `--rc` without a version picks the newest `vX.Y.Z-rc.N` prerelease on GitHub. Older builds are skipped unless you pass `--force`; a candidate with the same final version can still replace a different build.
 
 Only one Trailcam should be installed. When more than one `trailcam` is on `PATH`, Trailcam says which one your shell runs, where the others are and the command that removes each (`bun remove -g @thesiclab/trailcam` or `npm rm -g --prefix <prefix> @thesiclab/trailcam`): at each terminal launch and in `trailcam update`. `trailcam update` refuses to update a copy that is not the first on `PATH`, because the shell would keep running the other one.
 

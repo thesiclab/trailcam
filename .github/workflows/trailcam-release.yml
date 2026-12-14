@@ -13,6 +13,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       version: ${{ steps.tag.outputs.version }}
+      rc: ${{ steps.rc.outputs.tag }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -26,16 +27,38 @@ jobs:
         env:
           PRERELEASE: ${{ toJSON(github.event.release.prerelease) }}
         run: node scripts/trailcam/release-version.ts >> "$GITHUB_OUTPUT"
+      - name: Download and verify a matching release candidate
+        id: rc
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          tag=$(python3 -I scripts/trailcam/promote-rc.py "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$VERSION" "$RUNNER_TEMP/trailcam-package")
+          printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
+          if [[ -n $tag ]]; then
+            printf 'Promoting the tested tarball from %s.\n' "$tag" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.rc.outputs.tag != ''
+        with:
+          name: trailcam-package
+          path: ${{ runner.temp }}/trailcam-package/trailcam-${{ steps.tag.outputs.version }}.tgz
+          if-no-files-found: error
+          retention-days: 1
 
   build:
     needs: check
+    if: needs.check.outputs.rc == ''
     uses: ./.github/workflows/trailcam-build.yml
     with:
       ref: ${{ github.sha }}
       version: ${{ needs.check.outputs.version }}
 
   publish:
-    needs: build
+    needs: [check, build]
+    if: >-
+      ${{ !cancelled() && needs.check.result == 'success' &&
+          (needs.build.result == 'success' || (needs.build.result == 'skipped' && needs.check.outputs.rc != '')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: npm-release
@@ -93,6 +116,7 @@ jobs:
 
   assets:
     needs: publish
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     permissions:
       contents: write
     uses: ./.github/workflows/trailcam-release-assets.yml

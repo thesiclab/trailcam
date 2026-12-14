@@ -83,6 +83,8 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
+      - name: Test Trailcam release workflow logic offline
+        run: ruby scripts/trailcam/test/release-workflow.test.rb
       - name: Pack Trailcam and run the Essence installed-pair release gate
         env:
           TRAILCAM_FETCH_LICENSES: "1"

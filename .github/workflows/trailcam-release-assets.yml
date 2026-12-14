@@ -1,17 +1,10 @@
 name: Attach the npm tarball to a Trailcam release
 
-# Attaches the exact tarball npm serves for a stable release, with SHA256SUMS, and adds the install line to the notes.
-# The npm release calls this after publishing; run it by hand to backfill an older release.
+# After npm publish succeeds, attach the same workflow artifact and add the install line to the notes.
 "on":
   workflow_call:
     inputs:
       tag:
-        type: string
-        required: true
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: Published stable release tag (vX.Y.Z)
         type: string
         required: true
 
@@ -25,10 +18,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          node-version: "24"
-          package-manager-cache: false
+          name: trailcam-package
+          path: ${{ runner.temp }}/trailcam-package
       - name: Attach the npm tarball and SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}
@@ -37,19 +30,8 @@ jobs:
           [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
           version=${TAG#v}
           spec="@thesiclab/trailcam@$version"
-          registry=https://registry.npmjs.org
-          # A version published a moment ago can take a little while to show up.
-          integrity=
-          for _ in $(seq 30); do
-            integrity=$(npm view "$spec" dist.integrity --registry="$registry" 2>/dev/null) && [[ -n $integrity ]] && break
-            sleep 10
-          done
-          [[ -n $integrity ]] || { echo "::error::$spec is not on npm"; exit 1; }
-          cd "$RUNNER_TEMP"
-          npm pack "$spec" --ignore-scripts --registry="$registry" >/dev/null
+          cd "$RUNNER_TEMP/trailcam-package"
           asset="trailcam-$version.tgz"
-          mv "thesiclab-trailcam-$version.tgz" "$asset"
-          test "sha512-$(openssl dgst -sha512 -binary "$asset" | base64 -w0)" = "$integrity"
           sha256sum "$asset" > SHA256SUMS
           gh release upload "$TAG" "$asset" SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
           url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$asset"

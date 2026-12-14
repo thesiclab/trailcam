@@ -23,8 +23,8 @@ Only publishing a stable (non-prerelease) GitHub release starts the npm publish.
    ```
 
    Leave this version staged. Do not approve it or reuse its version for a nightly release.
-2. In [GitHub environment settings](https://github.com/thesiclab/trailcam/settings/environments), create or configure `npm`. Under **Deployment branches and tags**, choose **Selected branches and tags**. Add one rule: **Tag**, pattern `v*`. Leave no **Branch** rules. Do not rely on automatic environment creation: it creates an unprotected environment. See [GitHub's environment instructions](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
-3. In [the package settings](https://www.npmjs.com/package/@thesiclab/trailcam/access), configure its **GitHub Actions** trusted publisher: organization `thesiclab`, repository `trailcam`, workflow filename `trailcam-release.yml`, environment name `npm`. Allow direct `npm publish`. Replace any existing entry for this workflow that leaves the environment blank; do not keep both. The repository and package must be public for provenance. See [npm trusted publishing](https://docs.npmjs.com/trusted-publishers).
+2. In [GitHub environment settings](https://github.com/thesiclab/trailcam/settings/environments), create or configure `npm-release`. Under **Deployment branches and tags**, choose **Selected branches and tags**. Add one rule: **Tag**, pattern `v*`. Leave no **Branch** rules. Do not rely on automatic environment creation: it creates an unprotected environment. See [GitHub's environment instructions](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
+3. In [the package settings](https://www.npmjs.com/package/@thesiclab/trailcam/access), configure its **GitHub Actions** trusted publisher: organization `thesiclab`, repository `trailcam`, workflow filename `trailcam-release.yml`, environment name `npm-release`. Allow direct `npm publish`. Replace any existing entry for this workflow that leaves the environment blank; do not keep both. The repository and package must be public for provenance. See [npm trusted publishing](https://docs.npmjs.com/trusted-publishers).
 4. After the first scoped **stable** release, verify `npm view @thesiclab/trailcam@latest version bin.trailcam repository.url`. Check the stable version, `dist/cli.js`, and `thesiclab/trailcam`. Only then [deprecate the old package](https://docs.npmjs.com/deprecating-and-undeprecating-packages-or-package-versions) as its maintainer:
 
    ```sh
@@ -37,41 +37,41 @@ Only publishing a stable (non-prerelease) GitHub release starts the npm publish.
 ## Stable releases (`latest`)
 
 1. Bump `trailcam.version.json` to the next stable `X.Y.Z` in a PR and merge it. Leave upstream package versions intact.
-2. After Dan approves, publish the GitHub release tagged `vX.Y.Z` at the merged commit. Do not mark it as a prerelease.
-3. Check **Publish Trailcam to npm**. It checks the tag, verifies Bun’s release checksum, builds and runs the upstream smoke check, then publishes the same `dist/trailcam-X.Y.Z.tgz` produced by [the local packer](packaging.md), with npm OIDC and provenance.
-4. After the publish, [**Attach the npm tarball to a Trailcam release**](../../.github/workflows/trailcam-release-assets.yml) downloads `@thesiclab/trailcam@X.Y.Z` from npm, checks it against npm's `dist.integrity`, attaches it to the release as `trailcam-X.Y.Z.tgz` with `SHA256SUMS`, and adds the install line to the notes. To attach them to an older release, run it by hand: `gh workflow run trailcam-release-assets.yml -R thesiclab/trailcam -f tag=vX.Y.Z`.
+2. Build and test a release candidate at that merged commit. After Dan approves, publish the GitHub release tagged `vX.Y.Z` at the same commit. Do not mark it as a prerelease.
+3. **Publish Trailcam to npm** looks for the highest-numbered published `vX.Y.Z-rc.N` at that exact commit that has `trailcam-X.Y.Z.tgz`. It verifies `SHA256SUMS` and publishes those bytes with npm OIDC and provenance. If no matching RC tarball exists, it runs the usual build and release checks instead. A matching RC with missing or invalid checksums fails the release rather than rebuilding.
+4. After npm publish succeeds, [**Attach the npm tarball to a Trailcam release**](../../.github/workflows/trailcam-release-assets.yml) attaches the same workflow artifact and its `SHA256SUMS`, and adds the install line to the notes. It does not wait for the npm registry; if only attachment fails, rerun that job while the artifact is still retained.
 
 Install with `npm install --global @thesiclab/trailcam` and keep Bun on `PATH`. `trailcam --version` reports both versions; `trailcam update` updates the global installation with the manager that installed it (Bun or npm); `--rc`, `--nightly` and `--version X` pick the channel ([Update](home.md#update)). The [update notice](network.md#cli-update-notice) never installs anything.
 
-All three channels build through the same reusable workflow, [`trailcam-build.yml`](../../.github/workflows/trailcam-build.yml): it writes the version into `trailcam.version.json` (the CLI bundles that file, so `trailcam --version` reports it), then runs the verified Bun build and smoke check, the packer, and the Essence release gate.
+Release candidates, nightlies, and stable releases without a matching RC build through [`trailcam-build.yml`](../../.github/workflows/trailcam-build.yml): it writes the packed version into `trailcam.version.json` (so `trailcam --version` reports it), then runs the verified Bun build and smoke check, the packer, and the Essence release gate.
 
 ## Release candidates (GitHub prereleases)
 
-1. Run [**Trailcam release candidate**](https://github.com/thesiclab/trailcam/actions/workflows/trailcam-rc.yml) with a version `X.Y.Z-rc.N` (for example `1.3.5-rc.1`) and the branch, tag or commit to build (default `main`). Do not bump `trailcam.version.json` for it.
-2. The workflow refuses a malformed version or one that already has a release, builds the commit like a stable release, and publishes the GitHub prerelease `vX.Y.Z-rc.N` with the asset `trailcam-X.Y.Z-rc.N.tgz`. It never touches npm, and the npm workflow refuses any prerelease.
+1. Run [**Trailcam release candidate**](https://github.com/thesiclab/trailcam/actions/workflows/trailcam-rc.yml) with a version `X.Y.Z-rc.N` (for example `1.3.9-rc.1`) and the branch, tag or commit to build (default `main`). The workflow sets the packed version for you.
+2. The workflow publishes the GitHub prerelease `vX.Y.Z-rc.N` with `trailcam-X.Y.Z.tgz` and `SHA256SUMS`. The `-rc.N` suffix is only in the GitHub tag: the package and `trailcam --version` report `X.Y.Z`. This workflow never publishes to npm.
 
 Install a release candidate (Bun must be on `PATH`):
 
 ```sh
 trailcam update --rc            # the newest release candidate
-trailcam update --rc 1.3.5-rc.1 # a given one
+trailcam update --rc 1.3.9-rc.1 # a given one
 ```
 
-Trailcam 1.3.5 and older have no `--rc`. There, install the tarball with Bun, which the Trailcam installer uses:
+If your installed updater does not support final-version RC tarballs, use the tarball URL from the GitHub prerelease page:
 
 ```sh
-bun add -g https://github.com/thesiclab/trailcam/releases/download/v1.3.5-rc.1/trailcam-1.3.5-rc.1.tgz
+bun add -g https://github.com/thesiclab/trailcam/releases/download/v1.3.9-rc.1/trailcam-1.3.9.tgz
 ```
 
 Or with npm, only if you installed Trailcam with npm:
 
 ```sh
-npm i -g --allow-remote=all https://github.com/thesiclab/trailcam/releases/download/v1.3.5-rc.1/trailcam-1.3.5-rc.1.tgz
+npm i -g --allow-remote=all https://github.com/thesiclab/trailcam/releases/download/v1.3.9-rc.1/trailcam-1.3.9.tgz
 ```
 
 Use the same tool you installed Trailcam with; `which -a trailcam` shows which one runs first. npm 12 refuses installs from a URL by default; `--allow-remote=all` allows it for this command only.
 
-The [update notice](network.md#cli-update-notice) compares the running version with npm `latest` by semver: `1.3.5-rc.1` stays quiet while `latest` is `1.3.4`, and shows the notice once `1.3.5` is out. Switch back with `bun add -g @thesiclab/trailcam@latest` (npm: `npm i -g @thesiclab/trailcam@latest`).
+The [update notice](network.md#cli-update-notice) compares the running version with npm `latest`; an RC reporting `1.3.9` stays quiet until npm carries a version newer than `1.3.9`. Switch back with `bun add -g @thesiclab/trailcam@latest` (npm: `npm i -g @thesiclab/trailcam@latest`).
 
 The workflow creates the tag with the workflow's own token. The `release-tag-creators` tag ruleset must exclude `refs/tags/v*-rc.*` for that; `release-tags-immutable` still keeps every `v*` tag, release candidates included, from being moved or deleted, so a release candidate number is never reused.
 
