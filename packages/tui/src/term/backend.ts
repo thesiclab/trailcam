@@ -1111,11 +1111,23 @@ export class TermBackend {
 		if (this.#hitLayer !== layer) this.#pointer?.blur();
 		this.#pointerCovers.length = 0;
 		this.#hitLayer = layer;
-		/** Draw a layer node over `rows` (centered, or at its `top`/`bottom` anchor). */
+		/** Draw a layer over `rows`; `term.transcriptInset` puts it inside the chat pane instead of the whole screen. */
 		const place = (rows: string[], node: UiNode): void => {
+			const props = node.props();
 			// Modal sheets own the pointer everywhere, including their margins and non-interactive rows.
-			if (node.kind === "overlay" && (node.props() as { modal?: boolean }).modal) hits.length = 0;
-			const overlayCols = node.kind === "overlay" ? overlayWidth(node, width) : width;
+			if (node.kind === "overlay" && "modal" in props && props.modal) hits.length = 0;
+			const term = "term" in props ? props.term : undefined;
+			const transcriptInset =
+				term && typeof term === "object" && "transcriptInset" in term && typeof term.transcriptInset === "number"
+					? term.transcriptInset
+					: undefined;
+			const paneCols = transcriptInset === undefined ? width : (this.#side?.left || width);
+			const overlayCols =
+				transcriptInset !== undefined
+					? Math.max(1, paneCols - 2 * transcriptInset)
+					: node.kind === "overlay"
+						? overlayWidth(node, width)
+						: width;
 			const block = this.#paint(node, overlayCols);
 			const anchor = layerAnchor(node);
 			while (rows.length < Math.min(height, block.rows.length)) rows.unshift("");
@@ -1128,8 +1140,8 @@ export class TermBackend {
 						: Math.max(0, Math.floor((rows.length - block.rows.length) / 2));
 			const left =
 				anchor === "top-right"
-					? Math.max(0, width - overlayCols)
-					: Math.max(0, Math.floor((width - overlayCols) / 2));
+					? Math.max(0, paneCols - overlayCols)
+					: Math.max(0, Math.floor((paneCols - overlayCols) / 2));
 			if (this.#window)
 				this.#pointerCovers.push({
 					top,

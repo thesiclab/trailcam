@@ -146,13 +146,19 @@ export interface AsyncJobSnapshot {
 
 /** Jobs of an agent and every subagent below it, with the lineage that nests them (see `AgentSession.getAsyncJobTree`). */
 export interface AsyncJobTree {
-	running: AsyncJobSnapshotItem[];
-	recent: AsyncJobSnapshotItem[];
+	running: AsyncJobTreeItem[];
+	recent: AsyncJobTreeItem[];
 	/** The agent the tree is for; its own jobs are the top level. */
 	rootId?: string;
 	/** Subagents owning listed jobs, with the ancestors linking them to the root. */
 	agents: { id: string; parentId?: string }[];
 }
+
+/** A listed job with the process facts shown without opening its detail. */
+export type AsyncJobTreeItem = AsyncJobSnapshotItem & {
+	cwd?: string;
+	pids?: readonly number[];
+};
 
 export type { ShakeMode, ShakeResult } from "./compaction";
 
