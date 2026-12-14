@@ -13,6 +13,7 @@ import type {
 	ImageContent,
 	Message,
 	MessageAttribution,
+	MessageReplyTarget,
 	Model,
 	OAuthAccountSummary,
 	ServiceTierByFamily,
@@ -517,6 +518,8 @@ export interface PromptOptions {
 	throwOnDrop?: boolean;
 	/** Image attachments. */
 	images?: ImageContent[];
+	/** The earlier session message this prompt replies to. */
+	replyTo?: MessageReplyTarget;
 	/** Queue behavior while streaming. `"aside"` is non-interrupting — it does not steer/follow-up
 	 *  an in-flight tool batch, injecting at the next step boundary instead (see
 	 *  AgentSession.sendUserMessage's `deliverAs: "aside"`). */
@@ -576,6 +579,7 @@ export interface DroppedPrompt {
 	text: string;
 	/** Image attachments submitted with the prompt. */
 	images?: ImageContent[];
+	replyTo?: MessageReplyTarget;
 	/** Why the session refused it (e.g. the cost cap), for hosts to show beside the restored text; absent for an abort. */
 	reason?: string;
 	/** {@link PromptOptions.followUps} that were never sent, in order. */
@@ -710,7 +714,12 @@ export interface ResetSessionContextResult {
 }
 
 /** Queued user content restored to the editor. */
-export type RestoredQueuedMessage = { text: string; richText?: RichText; images?: ImageContent[] };
+export type RestoredQueuedMessage = {
+	text: string;
+	richText?: RichText;
+	images?: ImageContent[];
+	replyTo?: MessageReplyTarget;
+};
 
 /** Queue labels for legacy RPC consumers and exact documents for the editor and dock. */
 export interface QueueSnapshot {

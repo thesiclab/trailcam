@@ -630,6 +630,7 @@ import type { SessionObserverRegistry } from "../task/session-observer-registry"
 import { promptDigestOfEntry, SessionTools, type SessionToolsHost } from "./session-tools";
 import { resolveWebsocketPreference } from "./settings-stream-fn";
 import { ToolChoiceQueue } from "./tool-choice-queue";
+import { isEmojiOnly } from "./transcript/reaction";
 import { planTurnPersistence, sameMessageContent, sessionMessagePersistenceKey } from "./turn-persistence";
 import { TurnRecovery, type TurnRecoveryHost } from "./turn-recovery";
 import { type IdleDelivery, YieldQueue, yieldQueueStaleMessage } from "./yield-queue";
@@ -10493,6 +10494,11 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		if (options?.userInitiated ?? !options?.synthetic) this.#noteUserTurn();
 
 		const promptAttribution = options?.attribution ?? (options?.synthetic ? "agent" : "user");
+		const replyTo = options?.synthetic ? undefined : options?.replyTo;
+		const reply = replyTo && {
+			replyTo,
+			...(!options?.images?.length && isEmojiOnly(expandedText) && { reaction: true as const }),
+		};
 
 		// If streaming, queue via steer()/followUp()/aside based on option
 		if (this.isStreaming) {
@@ -10515,6 +10521,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				onPromptQueued: options?.onPromptQueued,
 				onPromptAdmitted: onPromptQueuedAdmitted,
 				preparedInput: input,
+				reply,
 				promptGeneration: queueGeneration,
 			});
 			outcome.sessionClaimed = queued;
@@ -10588,6 +10595,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				rawText: typedText,
 				preprocessed: { images: normalizedImages },
 				preparedInput: input,
+				reply,
 				onPromptAdmitted: onPromptQueuedAdmitted,
 				onPromptQueued: options?.onPromptQueued,
 			});
@@ -10616,6 +10624,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 					role: "user" as const,
 					content: userContent,
 					...(input.richText && { richText: input.richText }),
+					...reply,
 					attribution: promptAttribution,
 					timestamp: submittedAt,
 				};
@@ -11936,6 +11945,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			/** Original structured prompt for raw queue admission, or a previously prepared input. */
 			richText?: readonly RichTextPart[];
 			preparedInput?: { richText?: readonly RichTextPart[]; display: string; model: string; imageRefs?: number[] };
+			reply?: Pick<UserMessage, "replyTo" | "reaction">;
 			/** Set only when image normalization already ran for this prompt; its presence suppresses it here. */
 			preprocessed?: { images?: ImageContent[] };
 			/** Called synchronously once the message is pushed onto its queue. See {@link PromptOptions.onPromptAdmitted}. */
@@ -12033,6 +12043,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				role: "user",
 				content,
 				...(richText && { richText }),
+				...options?.reply,
 				attribution,
 				timestamp: timestamp ?? Date.now(),
 			};
@@ -12058,6 +12069,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			timestamp ?? Date.now(),
 			rawText,
 			richText,
+			options?.reply,
 		);
 		options?.onPromptQueued?.(queued);
 		options?.onPromptAdmitted?.();
@@ -12082,12 +12094,14 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		timestamp: number,
 		rawText: string,
 		richText?: readonly RichTextPart[],
+		reply?: Pick<UserMessage, "replyTo" | "reaction">,
 	): AgentMessage[] {
 		this.#allowQueuedMessageDrainRetry();
 		const userMessage: AgentMessage = {
 			role: "user",
 			content,
 			...(richText && { richText }),
+			...reply,
 			...(mode === "steer" && { steering: true }),
 			attribution,
 			timestamp,
@@ -12172,7 +12186,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	 */
 	#reportDroppedPrompt(
 		text: string,
-		options: Pick<PromptOptions, "images" | "richText" | "synthetic"> | undefined,
+		options: Pick<PromptOptions, "images" | "richText" | "replyTo" | "synthetic"> | undefined,
 		followUps: PromptFollowUps | undefined,
 		reason?: string,
 	): void {
@@ -12182,6 +12196,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			text: this.#providerBoundary.obfuscateText(text) ?? text,
 			...(options?.richText && { richText: options.richText }),
 			...(options?.images?.length && { images: options.images }),
+			...(options?.replyTo && { replyTo: options.replyTo }),
 			...(reason !== undefined && { reason }),
 			...(unsent.length > 0 && { followUps: unsent }),
 		});

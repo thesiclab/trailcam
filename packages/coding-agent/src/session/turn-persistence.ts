@@ -31,8 +31,8 @@ import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
  *   disambiguate when it is not, e.g. local/dev models).
  * - `toolResult` — timestamp + toolCallId + toolName (toolCallId is unique
  *   per execution; toolName guards against synthetic reuse).
- * - `user` / `developer` — timestamp + attribution (attribution distinguishes
- *   user-typed vs hook-injected at the same wall-clock millisecond).
+ * - `user` / `developer` — timestamp + attribution; user replies also include
+ *   the target entry ID so identical same-millisecond replies can target different messages.
  * - `fileMention` — timestamp.
  *
  * Returns `undefined` for message roles that are not persisted through this
@@ -53,8 +53,10 @@ export function sessionMessagePersistenceKey(message: AgentMessage): string | un
 		case "toolResult":
 			return `toolResult:${message.timestamp}:${message.toolCallId}:${message.toolName}`;
 		case "user":
-		case "developer":
-			return `${message.role}:${message.timestamp}:${message.attribution ?? ""}`;
+		case "developer": {
+			const key = `${message.role}:${message.timestamp}:${message.attribution ?? ""}`;
+			return message.role === "user" && message.replyTo ? `${key}:${message.replyTo.id}` : key;
+		}
 		case "fileMention":
 			return `fileMention:${message.timestamp}`;
 		default:

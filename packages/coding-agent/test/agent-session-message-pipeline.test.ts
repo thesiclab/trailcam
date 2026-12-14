@@ -301,6 +301,67 @@ describe("AgentSession message pipeline", () => {
 		return { session, sessionManager };
 	}
 
+	it("replays a queued reaction with its exact target after reload and compaction", async () => {
+		const tempDir = TempDir.createSync("pi-reply-persistence-");
+		cleanups.push(() => tempDir.removeSync());
+		const sessionDir = tempDir.join("sessions");
+		const manager = SessionManager.create(tempDir.path(), sessionDir);
+		const at = Date.UTC(2026, 0, 1, 8, 7);
+		const id = manager.appendMessage({ ...createAssistantMessage("Earlier answer"), timestamp: at });
+		const replyTo = { id, excerpt: "Earlier answer", at };
+		const scripted = scriptedApi();
+		const model = localModel(scripted.api);
+		const { session } = await sdkSession(model, { sessionManager: manager, cwd: tempDir.path() });
+		session.agent.setOnBeforeYield(async () => {
+			session.agent.setOnBeforeYield(undefined);
+			await session.prompt("👍🏽", { replyTo, streamingBehavior: "steer" });
+		});
+		await session.prompt("Please continue");
+		await session.waitForIdle();
+		const marker = `[reaction to ${id} at 08:07: "Earlier answer"] 👍🏽`;
+		const sent = scripted.contexts.at(-1)?.messages.findLast(message => message.role === "user");
+		expect(getConvertedUserText(sent)).toBe(marker);
+
+		const entry = manager.getEntries().findLast(entry => entry.type === "message" && entry.message.role === "user");
+		if (entry?.type !== "message") throw new Error("Expected the reply in the session journal");
+		const storedReply = { replyTo, reaction: true, content: [{ type: "text", text: "👍🏽" }] };
+		expect(entry.message).toMatchObject(storedReply);
+		await manager.flush();
+		const file = manager.getSessionFile()!;
+		const reloaded = await SessionManager.open(file, sessionDir, undefined, { throwIfMissing: true });
+		expect(reloaded.getEntry(entry.id)).toMatchObject({ message: storedReply });
+
+		manager.appendCompaction("Archived the earlier answer and prompt.", undefined, entry.id, 500);
+		await manager.flush();
+		const compacted = await SessionManager.open(file, sessionDir, undefined, { throwIfMissing: true });
+		const rebuilt = compacted.buildSessionContext().messages;
+		expect(rebuilt.find(message => message.role === "user")).toMatchObject(storedReply);
+		expect(rebuilt.some(message => message.timestamp === at)).toBe(false);
+		const kept = convertToLlm(rebuilt).findLast(message => message.role === "user");
+		expect(getConvertedUserText(kept)).toBe(marker);
+	});
+
+	it("submits emoji with an image as a regular reply, not a reaction", async () => {
+		const scripted = scriptedApi();
+		const { session, sessionManager } = await sdkSession(localModel(scripted.api, { input: ["text", "image"] }));
+		await session.prompt("Earlier question");
+		const entry = sessionManager
+			.getEntries()
+			.findLast(entry => entry.type === "message" && entry.message.role === "assistant");
+		if (entry?.type !== "message") throw new Error("Expected a reply target");
+		const replyTo = { id: entry.id, excerpt: "Answer", at: entry.message.timestamp };
+		const image: ImageContent = {
+			type: "image",
+			mimeType: "image/png",
+			data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
+		};
+		await session.prompt("👍", { replyTo, images: [image] });
+		const sent = scripted.contexts.at(-1)?.messages.findLast(message => message.role === "user");
+		const time = new Date(replyTo.at).toISOString().slice(11, 16);
+		expect(getConvertedUserText(sent)).toContain(`[reply to ${entry.id} at ${time}: "Answer"]\n👍`);
+		expect(sent).toMatchObject({ content: expect.arrayContaining([expect.objectContaining({ type: "image" })]) });
+	});
+
 	it("restores saved /sampling overrides on switch and startup without carrying them into /new", async () => {
 		using tempDir = TempDir.createSync("pi-sampling-");
 		const sessionDir = tempDir.join("sessions");

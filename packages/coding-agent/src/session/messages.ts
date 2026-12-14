@@ -805,6 +805,8 @@ function wrapSteeringUserMessage(message: SteeringUserMessage): UserMessage {
 					timestamp: message.timestamp,
 				};
 	copyPerCallContextMessage(userMessage, message);
+	// A reaction's inline marker takes the place of the steering envelope.
+	if (userMessage.reaction) return userMessage;
 	if (userMessage.richText) {
 		richSteeringEnvelopes.add(userMessage);
 		return userMessage;

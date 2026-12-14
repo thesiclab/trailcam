@@ -12,6 +12,7 @@ import {
 	SKILL_PROMPT_MESSAGE_TYPE,
 	wrapSteeringForModel,
 } from "@oh-my-pi/pi-coding-agent/session/messages";
+import { isEmojiOnly } from "@oh-my-pi/pi-coding-agent/session/transcript/reaction";
 import { COLLAB_PROMPT_MESSAGE_TYPE } from "@oh-my-pi/pi-wire";
 import { assistantMsg } from "./utilities";
 
@@ -37,6 +38,54 @@ const imagesOf = (message: Message | undefined) => blocks(message).filter(block 
 const attributionOf = (message: Message | undefined) =>
 	message && "attribution" in message ? message.attribution : undefined;
 const steer = (content: string): AgentMessage => ({ role: "user", content, steering: true, timestamp: 1 });
+
+describe("reply request content", () => {
+	const replyTo = { id: "entry-1", at: Date.UTC(2026, 0, 1, 8, 7), excerpt: 'Use "this"' };
+
+	it("prepends the quoted marker before rich text and keeps its image", () => {
+		const original: Block[] = [{ type: "text", text: "Display text" }, IMAGE];
+		const [message] = convertToLlm([
+			{ role: "user", content: original, richText: ["For the model"], replyTo, timestamp: 1 },
+		]);
+		expect(blocks(message)).toEqual([
+			{ type: "text", text: '[reply to entry-1 at 08:07: "Use \\"this\\""]\nFor the model' },
+			IMAGE,
+		]);
+		expect(original).toEqual([{ type: "text", text: "Display text" }, IMAGE]);
+	});
+
+	it("adds a leading text block to an image-only reply", () => {
+		const [message] = convertToLlm([{ role: "user", content: [IMAGE], replyTo, timestamp: 1 }]);
+		expect(blocks(message)).toEqual([
+			{ type: "text", text: '[reply to entry-1 at 08:07: "Use \\"this\\""]\n' },
+			IMAGE,
+		]);
+	});
+
+	it("puts a queued reaction inline with its target instead of wrapping it as a steer", () => {
+		const [message] = convertToLlm(
+			wrapSteeringForModel([
+				{ role: "user", content: " 👍🏽 ", richText: [" 👍🏽 "], steering: true, replyTo, reaction: true, timestamp: 1 },
+			]),
+		);
+		expect(textOf(message)).toBe('[reaction to entry-1 at 08:07: "Use \\"this\\""] 👍🏽');
+	});
+});
+
+it.each([
+	["👨‍👩‍👧‍👦", true],
+	[" 🇺🇸 👍🏽 ", true],
+	["1️⃣", true],
+	["❤", true],
+	[" ", false],
+	["👍 done", false],
+	["1", false],
+	["🇺", false],
+	["👨\u200D", false],
+	["👍\u0301", false],
+] as const)("classifies emoji-only input %p as %p", (text, expected) => {
+	expect(isEmojiOnly(text)).toBe(expected);
+});
 
 describe("convertToLlm compaction summary", () => {
 	it("appends snapcompact frames as image blocks after the summary text, text-only without frames", () => {

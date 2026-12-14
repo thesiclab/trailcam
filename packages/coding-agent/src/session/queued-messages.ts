@@ -170,5 +170,10 @@ export function queueChipText(message: AgentMessage): string {
 export function toRestoredQueuedMessage(message: AgentMessage): RestoredQueuedMessage {
 	const richText = queueChipRichText(message);
 	const text = readMessageRichText(message) ? richTextToPlainCopy(richText) : queueChipText(message);
-	return { text, richText, images: queuedImageContent(message) };
+	return {
+		text,
+		richText,
+		images: queuedImageContent(message),
+		...(message.role === "user" && message.replyTo && { replyTo: message.replyTo }),
+	};
 }
