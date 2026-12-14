@@ -1,0 +1,11 @@
+{
+ "v": 1,
+ "door": "cloudflare",
+ "service": "Cloudflare API (MCP server cloudflare)",
+ "account": "Dan's Cloudflare token",
+ "routes": ["cloudflare"],
+ "creds": ["mabus-agw/cloudflare-token"],
+ "rows": ["cf-reads", "cf-execute", "wrangler-deploy"],
+ "users": ["session", "jobs"],
+ "probe": {"access": "read and write"}
+}

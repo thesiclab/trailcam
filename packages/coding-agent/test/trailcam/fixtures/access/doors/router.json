@@ -1,0 +1,13 @@
+{
+ "v": 1,
+ "door": "router",
+ "service": "UniFi router (UDM) API through the gateway",
+ "account": "udm-route",
+ "routes": ["door-udm"],
+ "creds": ["mabus-agw/udm-route"],
+ "rows": ["router-reads", "router-vpn-route", "router-admin-raw"],
+ "users": ["session"],
+ "client": "mabus-udm",
+ "test": {"method": "GET", "path": "/proxy/network/api/s/default/stat/health"},
+ "probe": {"path": "/proxy/network/api/self", "access": "admin"}
+}

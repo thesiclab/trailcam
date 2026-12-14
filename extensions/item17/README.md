@@ -25,6 +25,22 @@ Press **Ctrl+Alt+W** or enter `/window` (or `/approvals window`) to request the 
 
 Set optional `sasStatus` in `site.json` to the credential status socket (absolute path, `/run/trailcam-credential-status/status.sock` on a host with the [credential indicator](https://github.com/thesiclab/item17#optional-credential-indicator-for-trailcam-or-omp)). The main agent's conversation then gets one line whenever Sas Mode turns on or off, whatever turned it (`/sas`, the phone, the timed stop): **Sas Mode is ON (until 18:21)** or **Sas Mode is OFF**. A session that starts while Sas Mode is on gets the ON line. The line never starts a turn; during a turn it arrives at the next step.
 
+## The access map
+
+Set optional `access` in `site.json` and the extension keeps `access.md` for the main agent: what it can do right now, generated from the live system and never written by hand. For each door, vault item and action it says what it is, the access kind and the account it acts as, the exact command to use, its tier, and whether it works now or what unblocks it (the window, a touch). It also says what Sas Mode adds and blocks, and which sources it could not read.
+
+`access.file` (required) is where `access.md` goes, in the agent's Trailcam folder. Every other path is optional and absolute; a missing source is left out and named in the file:
+
+- `tiers`: the tier list (`tiers.json`). `window` and `lockup`: the approval window and the last lock up, as the gate reads them.
+- `doors`: the folder the site installs door files into (the framework's [doors guide](https://github.com/thesiclab/item17/blob/main/docs/doors.md)): `<door>.json` gives the service, its tier rows and optional `limits` (what does not work, one line each); `<door>.probe.json` is the read-only probe run at install (`path`, `status` as an HTTP status or `ok`/`failed`/`declared`, `at`, `access`, `account`, `note`). The map tells the agent to call a door with its `client` command (with the door's `test` read when it has one), or a framework-built door with `<doorTool> <door> GET <test path>`. A door with neither is reached through the session's MCP tools. A door whose `users` leave out `session` is listed with who can call it instead.
+- `doorTool`: the framework's door client, e.g. `/usr/local/lib/trailcam-fw/tools/item17-door`.
+- `keep`: the vault keep list (`items` with `item`, `fields`, `deliver`, `row`, `needed_by`).
+- `keys`: a file with `{"count": N}`, the keys exposed in this session.
+
+Sas Mode comes from `sasStatus`. The session hook describes its Sas Mode rules when `guard` is run with `--rules` (one JSON object: `{"v":1,"sas":{"adds":[...],"allows":[...],"blocks":[{"what","why"}]}}`); an older hook leaves them unknown.
+
+The agent gets one short notice at session start, after compaction, and whenever a source changes: Sas Mode on or off, the window opening or closing, a door, row tier or vault item added, removed or changed. With `access` set this notice replaces the Sas Mode line above. When a call through a door fails, its first error line is added under that door, marked **learned** with the date; the agent adds its own findings with the `access_note` tool. Learned lines live in `access-learned.json` beside the map, apart from the generated lines; one is dropped, and the notice says so, when the thing it is under changes. A guard refusal, or a failed call that names a tier row, gets a pointer to that row's line in `access.md`: the row, its tier and what unblocks it. `access.md` is an installed file: the extension blocks hand edits to it.
+
 ## Cancel a waiting request
 
 Press **Ctrl+Alt+X** or enter `/approvals cancel` in the main Trailcam terminal. A local selector offers to cancel the request the review shows (otherwise the oldest one), to cancel every request in the list you were shown, or to keep waiting. `/approvals cancel <ID>` selects a request; `/approvals cancel all` offers to cancel the list. A request that arrives after the list was shown is never included. Change `cancelShortcut` in `site.json` if your terminal reserves that chord. The agent keeps working while the selector is open.

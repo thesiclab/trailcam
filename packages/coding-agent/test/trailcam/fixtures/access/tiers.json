@@ -1,0 +1,137 @@
+{
+ "v": 1,
+ "rows": [
+  {
+   "id": "spawn-agent",
+   "area": "agents-and-session",
+   "action": "Spawn subagents",
+   "tier": "free",
+   "fixed": false,
+   "what": "Spawn subagents",
+   "set_by": "fixture",
+   "count_14d": null,
+   "history": []
+  },
+  {
+   "id": "cloud-schedule",
+   "area": "agents-and-session",
+   "action": "Create cloud scheduled agents",
+   "tier": "window",
+   "fixed": false,
+   "what": "Create cloud scheduled agents",
+   "set_by": "fixture",
+   "count_14d": null,
+   "history": []
+  },
+  {
+   "id": "cf-reads",
+   "area": "outside-services",
+   "action": "Read Cloudflare (docs, search, API GETs)",
+   "tier": "free",
+   "fixed": false,
+   "what": "Read Cloudflare (docs, search, API GETs)",
+   "set_by": "fixture",
+   "count_14d": null,
+   "history": []
+  },
+  {
+   "id": "cf-execute",
+   "area": "outside-services",
+   "action": "Run code on Cloudflare (MCP execute)",
+   "tier": "window",
+   "fixed": false,
+   "what": "Run code on Cloudflare (MCP execute)",
+   "set_by": "fixture",
+   "count_14d": null,
+   "history": []
+  },
+  {
+   "id": "wrangler-deploy",
+   "area": "outside-services",
+   "action": "Deploy a Cloudflare Worker (wrangler)",
+   "tier": "window",
+   "fixed": false,
+   "what": "Deploy a Cloudflare Worker (wrangler)",
+   "set_by": "fixture",
+   "count_14d": null,
+   "history": []
+  },
+  {
+   "id": "open-webui-read",
+   "area": "other-machines",
+   "action": "Read Open WebUI (admin API)",
+   "tier": "free",
+   "fixed": false,
+   "what": "Reads as the admin account.",
+   "set_by": "fixture",
+   "count_14d": null,
+   "history": []
+  },
+  {
+   "id": "open-webui-write",
+   "area": "other-machines",
+   "action": "Change Open WebUI on zaphod (admin API)",
+   "tier": "window",
+   "fixed": false,
+   "what": "Change Open WebUI on zaphod (admin API)",
+   "set_by": "fixture",
+   "count_14d": null,
+   "history": []
+  },
+  {
+   "id": "router-reads",
+   "area": "other-machines",
+   "action": "Read router state (udm-read login)",
+   "tier": "free",
+   "fixed": false,
+   "what": "Read router state (udm-read login)",
+   "set_by": "fixture",
+   "count_14d": null,
+   "history": []
+  },
+  {
+   "id": "router-vpn-route",
+   "area": "other-machines",
+   "action": "Take a device off/on the router VPN",
+   "tier": "free",
+   "fixed": false,
+   "what": "Take a device off/on the router VPN",
+   "set_by": "fixture",
+   "count_14d": null,
+   "history": []
+  },
+  {
+   "id": "router-admin-raw",
+   "area": "other-machines",
+   "action": "Change any router setting (udm-route login)",
+   "tier": "window",
+   "fixed": false,
+   "what": "Change any router setting (udm-route login)",
+   "set_by": "fixture",
+   "count_14d": null,
+   "history": []
+  },
+  {
+   "id": "pp-get-read",
+   "area": "secrets-and-logins",
+   "action": "Read a Proton Pass item (pp-get)",
+   "tier": "window",
+   "fixed": false,
+   "what": "Read a Proton Pass item (pp-get)",
+   "set_by": "fixture",
+   "count_14d": null,
+   "history": []
+  },
+  {
+   "id": "sas-on",
+   "area": "approval",
+   "action": "Turn Sas Mode on",
+   "tier": "touch",
+   "fixed": true,
+   "what": "Turn Sas Mode on",
+   "set_by": "fixture",
+   "count_14d": null,
+   "history": []
+  }
+ ]
+}
