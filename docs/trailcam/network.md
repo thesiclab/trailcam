@@ -15,6 +15,7 @@ Trailcam does not check for OMP releases, upload Auto QA reports, or query the S
 | `trailcam clip` (`live.omp.sh`) | Explicit opt-in command: uploads a recording as a public clip. |
 | `trailcam skill` (`skills.omp.sh`) | Explicit opt-in command: networked actions search, install, publish, or manage skills on the Skillshare registry. |
 | `build.stencil.so` / `stencil.so` assets | An explicitly requested upstream-dependent asset install can download a build. Opening an explicitly generated HTML export may fetch its viewer or rendering assets in the browser. |
+| [`/notify`](notify.md) (ntfy, `api.telegram.org`) | Off. When you turn it on, each notification is one `POST` to your ntfy topic URL and, if set, to `api.telegram.org`, carrying a short title and one line; a command target runs locally. |
 | [Essence adapter](essence.md) | The package manager installs the optional companion with Trailcam. Session startup only uses local files. The adapter does not contact a service. Configured Bash hooks are not sandboxed; synthesis and model follow-ups may contact the configured provider. |
 
 The `omp.sh` documentation, schema IDs, and provider attribution headers are not automatic requests to `omp.sh`. There is no Trailcam telemetry endpoint.

@@ -61,6 +61,7 @@ import { cfgSpeechEnabled } from "../tts/settings";
 import { vocalizer } from "../tts/vocalizer";
 import { describeAttachedImagesForTextModel, shouldDescribeImagesForTextModel } from "../utils/image-vision-fallback";
 import type { ToolSession } from ".";
+import { signalNeedsYou } from "../trailcam/needs-you";
 import { ToolAbortError } from "./tool-errors";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 
@@ -618,6 +619,7 @@ export class AskTool implements AgentTool<typeof askSchema, AskToolDetails>, Fil
 		}
 
 		const extensionUi = context.ui;
+		signalNeedsYou(questions.values().next().value ?? "A question is waiting");
 
 		// Determine timeout based on settings and plan mode
 		const planModeEnabled = this.session.getPlanModeState?.()?.enabled ?? false;

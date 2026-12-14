@@ -38,6 +38,8 @@ Only one Trailcam should be installed. When more than one `trailcam` is on `PATH
 
 Run [`trailcam doctor` or `/doctor`](doctor.md) to check your setup without making changes.
 
+Get a phone notification when a long turn ends, a prompt waits for you, a background agent finishes, the session stops on an error, or settings change: [`/notify`](notify.md).
+
 ## Uninstall
 
 ```sh
