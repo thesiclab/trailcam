@@ -1,3 +1,18 @@
+import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+
+const EMOJI_GRAPHEME = /^(?:\p{RGI_Emoji}|\p{Extended_Pictographic}\uFE0F?)$/v;
+
+/** True for one or more whole emoji graphemes, with optional whitespace. */
+export function isEmojiOnly(text: string): boolean {
+	let seenEmoji = false;
+	for (const { segment } of segmentGraphemes(text.trim())) {
+		if (!segment.trim()) continue;
+		if (!EMOJI_GRAPHEME.test(segment)) return false;
+		seenEmoji = true;
+	}
+	return seenEmoji;
+}
+
 /** Longest emoji grapheme (UTF-16 units) still worth withholding for. */
 const MAX_REACTION_UNITS = 32;
 

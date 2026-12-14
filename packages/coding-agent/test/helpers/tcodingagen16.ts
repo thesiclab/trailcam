@@ -5,7 +5,7 @@
  * reprogrammed; `ctx` / `session` overrides merge over the defaults.
  */
 import { vi } from "bun:test";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
+import type { ImageContent, MessageReplyTarget } from "@oh-my-pi/pi-ai";
 import { legacyTextToRichText } from "@oh-my-pi/pi-coding-agent/atoms";
 import type { KeybindingsConfig } from "@oh-my-pi/pi-coding-agent/config/keybindings/config-file";
 import { KeybindingsManager } from "@oh-my-pi/pi-coding-agent/config/keybindings/keybindings";
@@ -74,6 +74,7 @@ export interface PromptOptionsLike {
 	richText?: readonly RichTextPart[];
 	streamingBehavior?: "steer" | "followUp";
 	images?: ImageContent[];
+	replyTo?: MessageReplyTarget;
 }
 
 type SubmissionInput = {
@@ -227,6 +228,7 @@ export function createInputContext<C extends object = object, S extends object =
 		showHistorySearch: vi.fn(),
 		showTreeSelector: vi.fn(),
 		showUserMessageSelector: vi.fn(),
+		showReplySelector: vi.fn(),
 		showSessionSelector: vi.fn(),
 		showAgentHub: vi.fn(),
 		unfocusSession: vi.fn(async () => {}),

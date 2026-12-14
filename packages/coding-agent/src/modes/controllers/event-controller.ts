@@ -1114,7 +1114,7 @@ export class EventController {
 		segment: AssistantMessage | undefined,
 		contentOffset: number | undefined,
 		linkTargets?: ReadonlyMap<string, string>,
-		opts?: { transient?: boolean },
+		opts?: { transient?: boolean; replyMarkerAtStart?: boolean },
 	): AssistantView | undefined {
 		if (!segment || !assistantHasVisibleContent(segment)) return undefined;
 		const existing = this.#postToolAssistantComponents.get(toolCallId);
@@ -1131,6 +1131,7 @@ export class EventController {
 		const view = this.ctx.presentAssistant(undefined, {
 			linkTargets,
 			contentOffset,
+			replyMarkerAtStart: opts?.replyMarkerAtStart,
 			before: this.#blockAfter(this.#toolTimelineComponents.get(toolCallId)?.block),
 		});
 		batch(() => {
@@ -2426,7 +2427,7 @@ export class EventController {
 					segment,
 					timeline.contentOffsets.get(toolCallId),
 					linkTargets ? assistantMessageLinkTargets(segment, linkTargets) : undefined,
-					closed ? undefined : { transient: true },
+					{ transient: !closed, replyMarkerAtStart: timeline.replyMarkerAfterTools.has(toolCallId) },
 				);
 				if (closed) component?.finalized.set(true);
 			}
@@ -2605,6 +2606,7 @@ export class EventController {
 					segment,
 					displayTimeline.contentOffsets.get(toolCallId),
 					assistantMessageLinkTargets(segment, linkTargets),
+					{ replyMarkerAtStart: displayTimeline.replyMarkerAfterTools.has(toolCallId) },
 				);
 				component?.finalized.set(true);
 				if (component) lastPostToolAssistantComponent = component;

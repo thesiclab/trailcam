@@ -24,6 +24,7 @@ import { cancelKbd } from "../../keys/hints";
 import { previewLine, TRUNCATE_LENGTHS } from "../../../utils/render-utils";
 import type { CopyBlock, CopyPickSource } from "../../../modes/view-model/overlays/copy-selector";
 import { commandFromToolCall } from "../../../modes/view-model/overlays/copy-targets";
+import { messageReplyTarget, projectAssistantReply } from "../../../session/transcript/reply";
 import { isReplyWrite, toolResultReplies } from "../../../session/transcript/reply-write";
 import type { JobResultData } from "../../../session/transcript/tool-execution";
 import {
@@ -132,8 +133,8 @@ function assistantProse(entry: TranscriptEntryLike): ProsePiece[] {
 	const message = transcriptEntryMessage(entry);
 	if (message?.role !== "assistant") return [];
 	const pieces: ProsePiece[] = [];
-	for (const part of message.content) {
-		if (part.type === "text") pieces.push({ text: (part as { text: string }).text, reply: false });
+	for (const part of projectAssistantReply(message).message.content) {
+		if (part.type === "text") pieces.push({ text: part.text, reply: false });
 		else if (part.type === "toolCall") {
 			const reply = replyWriteText(part.name, part.arguments);
 			if (reply !== undefined) pieces.push({ text: reply, reply: true });
@@ -472,7 +473,10 @@ export function CopySelector(props: CopySelectorProps): JSXNode {
 		return blocks;
 	};
 	const target = (): Target | undefined => targets()[selected()];
-	const views = new TurnViews(props.jobResults);
+	const views = new TurnViews(props.jobResults, id => {
+		const entry = all.find(entry => entry.id === id);
+		return entry?.type === "message" ? messageReplyTarget(entry) : undefined;
+	});
 	const messagesOf = (t: Target): AgentMessage[] => t.entries.flatMap(entry => transcriptEntryMessage(entry) ?? []);
 	const action = props.actionLabel ?? "copy";
 

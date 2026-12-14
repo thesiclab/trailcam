@@ -35,6 +35,7 @@ import { resolveApiKeyOnce, withRequestServiceTier } from "@oh-my-pi/pi-ai/auth-
 import type { Dialect } from "@oh-my-pi/pi-ai/dialect";
 import { isJudgmentApi } from "@oh-my-pi/pi-ai/judgment";
 import { getProviderHooks } from "@oh-my-pi/pi-ai/provider-hooks";
+import { markPerCallContextMessage } from "@oh-my-pi/pi-ai/utils/block-symbols";
 import { anthropicHostRunsTool } from "@oh-my-pi/pi-ai/providers/anthropic";
 import { prewarmModelConnection } from "@oh-my-pi/pi-ai/providers/connection-prewarm";
 import { isOpenAICodexWebSocketPreferred } from "@oh-my-pi/pi-ai/providers/openai-codex-transport";
@@ -284,6 +285,7 @@ import { getReadableCompactionEntry, getRestorableSessionModels } from "./sessio
 import { completionRecord, journalCompletion } from "./session/model-usage-journal";
 import { SessionManager } from "./session/session-manager";
 import { customSessionStorage } from "./session/session-storage";
+import { messageReplyTarget } from "./session/transcript/reply";
 import { cfgOffline } from "./config/auxiliary-model-policy";
 import { SHAPE_RULE } from "./spotlight/shape";
 import { buildCallContext } from "./spotlight/context";
@@ -317,6 +319,7 @@ import { createSettingsAwareStreamFn } from "./session/settings-stream-fn";
 import { SettingsToolCallLoopGuard } from "./session/settings-tool-call-loop-guard";
 import { SnapcompactInlineTransformer } from "./session/snapcompact-inline";
 import { createSnapcompactSavingsRecorder } from "./session/snapcompact-savings-journal";
+import messageRepliesTemplate from "./prompts/system/message-replies.md" with { type: "text" };
 import { createSpeculativeToolExecutionConfig } from "./speculation/host";
 import { closeAllConnections } from "./ssh/connection-manager";
 import {
@@ -5311,7 +5314,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 		// One transform per conversation: the date/cwd reminder remembers what each
 		// conversation was sent, so the main loop and every advisor get their own.
 		// Only the main loop journals its reminders in the session.
-		const createTransformProviderContext = (journal?: DateCwdReminderJournal) => {
+		const createTransformProviderContext = (journal?: DateCwdReminderJournal, offerMessageReplies = false) => {
 			const dateCwdReminder = new DateCwdReminderInjector(journal);
 			return async (context: Context, transformModel: Model, signal?: AbortSignal): Promise<Context> => {
 				// First, so the obfuscator also redacts secrets a description read off an image.
@@ -5336,15 +5339,39 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				// Keep per-request volatility out of the system prompt: the date/cwd
 				// reminder rides on the first user turn so open-weight providers keep
 				// their tool-schema prefix cache (#7404).
-				return dateCwdReminder.transform(
+				transformed = dateCwdReminder.transform(
 					transformed,
 					formatLocalCalendarDate(),
 					normalizePromptPath(sessionManager.getCwd()),
 				);
+				if (!offerMessageReplies) return transformed;
+				const branch = sessionManager.getBranchView();
+				const excerpts: string[] = [];
+				for (let i = branch.length - 1; i >= 0 && excerpts.length < 16; i--) {
+					const entry = branch[i]!;
+					if (entry.type === "reset_boundary") break;
+					if (entry.type !== "message") continue;
+					const target = messageReplyTarget(entry);
+					if (!target) continue;
+					const excerpt = secrets.obfuscator?.obfuscate(target.excerpt) ?? target.excerpt;
+					excerpts.push(
+						JSON.stringify({ id: target.id, role: entry.message.role, excerpt }).replaceAll("<", "\\u003c"),
+					);
+				}
+				if (excerpts.length === 0) return transformed;
+				const control: Message = {
+					role: "developer",
+					content: prompt.render(messageRepliesTemplate, { entries: excerpts.reverse().join("\n") }).trim(),
+					synthetic: true,
+					timestamp: Date.now(),
+				};
+				markPerCallContextMessage(control);
+				return { ...transformed, messages: [...transformed.messages, control] };
 			};
 		};
 		const transformProviderContext = createTransformProviderContext(
 			createSessionDateCwdReminderJournal(sessionManager),
+			options.printMode !== true,
 		);
 		const onPayload = async (payload: unknown, model?: Model, signal?: AbortSignal) => {
 			return await extensionRunner.emitBeforeProviderRequest(payload, model, signal);

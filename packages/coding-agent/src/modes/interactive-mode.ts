@@ -130,6 +130,7 @@ import { type AiuTotals, sessionAiu } from "../session/aiu-billing";
 import { formatScheduledStatus, scheduledStatusRefreshMs } from "../session/scheduled-prompts";
 import type { TranscriptEntryLike } from "../session/transcript/transcript-entry";
 import type { BashExecutionMessage, PythonExecutionMessage } from "../session/transcript/messages";
+import { findReplyEntry } from "../session/transcript/reply";
 import type { CompactMode, ShakeMode } from "../session/compaction";
 import type { ForeignSessionSource } from "../session/foreign-session-store";
 import { HistoryStorage } from "../session/history-storage";
@@ -1632,6 +1633,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	}
 
 	clearTransientSessionUi(options?: { viewOnly?: boolean; sessionReplaced?: boolean }): void {
+		this.composer.clearReply();
 		this.#hideSessionInfo();
 		this.#working.clear();
 		this.#presenter.clearPendingExecRuns();
@@ -3641,9 +3643,16 @@ export class InteractiveMode implements InteractiveModeContext {
 		// The rebuild drops transient notices, including the one that refused this prompt.
 		if (prompt.reason) this.showError(prompt.reason);
 		// The drop arrives asynchronously: never clobber a draft typed meanwhile.
-		if (!this.composer.text().trim()) {
+		if (!this.composer.text().trim() && this.composer.pendingImages.length === 0) {
 			const restored = recoveredPrompt(prompt);
 			this.composer.setRichText(restored.richText, restored.images, restored.links);
+			if (
+				prompt.replyTo &&
+				!this.composer.replyTarget.peek() &&
+				findReplyEntry(this.sessionManager.getBranchView(), prompt.replyTo.id)
+			) {
+				this.composer.replyTarget.set(prompt.replyTo);
+			}
 		}
 	}
 
@@ -7844,6 +7853,10 @@ export class InteractiveMode implements InteractiveModeContext {
 
 	showCopySelector(): Promise<void> {
 		return this.#selectorController.showCopySelector();
+	}
+
+	showReplySelector(): void {
+		this.#selectorController.showReplySelector();
 	}
 
 	showTreeSelector(): Promise<void> {

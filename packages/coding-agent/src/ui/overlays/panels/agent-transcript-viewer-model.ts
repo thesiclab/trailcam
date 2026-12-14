@@ -10,7 +10,7 @@
  * read-only.
  */
 import type * as fs from "node:fs";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
+import type { AssistantMessage, MessageReplyTarget } from "@oh-my-pi/pi-ai";
 import { type Accessor, signal, untrack } from "@oh-my-pi/pi-tui";
 import { formatDuration, logger } from "@oh-my-pi/pi-utils";
 import type { TranscriptFileIdentity } from "@oh-my-pi/pi-wire";
@@ -25,6 +25,7 @@ import type {
 	AgentTranscriptSource,
 } from "../../../modes/view-model/overlays/agent-transcript-viewer";
 import { type TurnUsageSummary, TurnUsageTally } from "../../../modes/view-model/overlays/usage-row";
+import { messageReplyTarget } from "../../../session/transcript/reply";
 import { imageContent, type SessionMessageEntryLike, textContent } from "../../../session/transcript/transcript-entry";
 import { resolveEditToolMode } from "../../../utils/edit-mode";
 import { fileChangeCalls } from "../../../session/transcript/file-change-calls";
@@ -131,6 +132,8 @@ export type ViewerBlock =
 			readonly id: string;
 			readonly synthetic: boolean;
 			readonly liveSteered: boolean;
+			readonly replyTo?: MessageReplyTarget;
+			readonly isReaction?: boolean;
 	  })
 	| {
 			readonly kind: "parentIrc";
@@ -240,6 +243,12 @@ export class AgentTranscriptViewerModel {
 	#loading = false;
 	#idlePolls = 0;
 	#tools = new Map<string, ToolCall>();
+	#replyEntries = new Map<string, SessionMessageEntryLike>();
+
+	resolveReplyTarget = (id: string): MessageReplyTarget | undefined => {
+		const entry = this.#replyEntries.get(id);
+		return entry ? messageReplyTarget(entry) : undefined;
+	};
 	#tally = new TurnUsageTally();
 	#turnStartedAt: number | undefined;
 	#poll: NodeJS.Timeout | undefined;
@@ -321,6 +330,7 @@ export class AgentTranscriptViewerModel {
 	#retireCalls(): void {
 		const calls = [...this.#tools.values()];
 		this.#tools.clear();
+		this.#replyEntries.clear();
 		this.blocks.set([]);
 		for (const call of calls) call.dispose();
 	}
@@ -554,6 +564,7 @@ export class AgentTranscriptViewerModel {
 				continue;
 			}
 			const message = entry.message;
+			if (message.role === "user" || message.role === "assistant") this.#replyEntries.set(entry.id, entry);
 			switch (message.role) {
 				case "user":
 				case "developer": {
@@ -589,6 +600,8 @@ export class AgentTranscriptViewerModel {
 						synthetic: message.synthetic ?? false,
 						timestamp: message.timestamp,
 						liveSteered: message.liveSteered === true,
+						replyTo: message.replyTo,
+						isReaction: message.reaction === true,
 						images,
 					});
 					break;

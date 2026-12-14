@@ -25,6 +25,7 @@ const msg = (content: Content, extra: Partial<AssistantMessage> = {}) =>
 
 interface Flags {
 	hideThinking?: boolean;
+	resolveReplyTarget?: (id: string) => { id: string; excerpt: string; at: number } | undefined;
 	transient?: boolean;
 }
 
@@ -44,7 +45,11 @@ function block(flags: Flags = {}): Block {
 	const transient = signal(flags.transient ?? false);
 	const hideThinking = signal(flags.hideThinking ?? false);
 	const term = createTestTerminal(
-		() => ({ main: AssistantMessageBlock({ model: { message, transient, hideThinking } }) }),
+		() => ({
+			main: AssistantMessageBlock({
+				model: { message, transient, hideThinking, resolveReplyTarget: flags.resolveReplyTarget },
+			}),
+		}),
 		{ columns: 100, rows: 80, theme: DARK },
 	);
 	const rows = () => {
@@ -86,6 +91,27 @@ const said = (text: string) => ({ type: "text", text }) as const;
 // exactly what a fresh block draws for the same reply — at every step. If they
 // ever diverge, the live transcript silently shows something the reply is not.
 describe("assistant message block across streaming updates", () => {
+	it("hides the streamed marker, quotes the exact target, and strips an unknown target", () => {
+		const live = block({
+			transient: true,
+			resolveReplyTarget: id => (id === "known" ? { id, excerpt: "earlier question", at: 1 } : undefined),
+		});
+		try {
+			live.message.set(msg([said('<reply-to id="k')]));
+			expect(live.plain()).not.toContain("reply-to");
+			live.message.set(msg([said('<reply-to id="known"/>\nThe answer')]));
+			const quoted = live.plain();
+			expect(quoted).toMatch(/Reply to: earlier question[\s\S]*The answer/);
+			expect(quoted).not.toContain("reply-to");
+			live.message.set(msg([said('<reply-to id="unknown"/>\nStill an answer')]));
+			live.transient.set(false);
+			const unknown = live.plain();
+			expect(unknown).toContain("Still an answer");
+			expect(unknown).not.toMatch(/reply-to|Reply to:/);
+		} finally {
+			live.term.dispose();
+		}
+	});
 	const thinking = "Reasoning about the **problem** with `code` and a list:\n- a\n- b";
 	const growing = [
 		"He",

@@ -196,6 +196,8 @@ export interface AgentViewSessionManager extends AgentSessionManagerHandle {
 	getEntries(): SessionEntry[];
 	/** Entries from the root to `fromId` (default: the current leaf). */
 	getBranch(fromId?: string): SessionEntry[];
+	/** Read-only view of the current branch, without a defensive copy. */
+	getBranchView(): readonly SessionEntry[];
 	/** Id of the current leaf entry. */
 	getLeafId(): string | null;
 	/** How many times the active branch's context was compacted. */

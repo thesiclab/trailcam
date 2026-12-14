@@ -16,7 +16,7 @@
  *
  * Terminal look: `omp.user` (`src/ui/styles/messages/user.ts`).
  */
-import type { ImageContent } from "@oh-my-pi/pi-ai";
+import type { ImageContent, MessageReplyTarget } from "@oh-my-pi/pi-ai";
 import { For, type JSXNode, type Reactive, read, Show } from "@oh-my-pi/pi-tui";
 import { formatBytes } from "@oh-my-pi/pi-utils";
 import type { RichTextAtom, RichTextPart, TspSpan } from "@oh-my-pi/pi-wire";
@@ -28,6 +28,7 @@ import type { FleetView } from "../../fleet/types";
 import { cardExpansion } from "../expansion";
 import { attachmentLinks } from "../image-links";
 import { ImageNode, type ImagePart } from "./image";
+import { ReplyQuote } from "./reply-quote";
 import { turnHoldEntries } from "./turn-actions";
 
 /** A sent prompt as its bubble's controls act on it (Copy copies its images too). */
@@ -44,6 +45,8 @@ export interface SentPrompt {
 /** What a user bubble shows. */
 export interface UserMessageModel {
 	readonly richText: readonly RichTextPart[];
+	readonly replyTo?: MessageReplyTarget;
+	readonly isReaction?: boolean;
 	/** Attached images in chip order (`#1` first); only `image/*` ones show as thumbnails. */
 	readonly images?: readonly ImagePart[];
 	/** Files of the attachments by chip number − 1 (chips and thumbnails open them). */
@@ -264,6 +267,7 @@ export function UserMessage(props: { model: UserMessageModel }): JSXNode {
 			<Show when={actions}>
 				<UserTools model={model} />
 			</Show>
+			{model.replyTo && <ReplyQuote target={model.replyTo} label={model.isReaction ? "Reaction to" : "Reply to"} />}
 			{thumbs.length > 0 && (
 				<Show when={() => read(model.showImages) !== false}>
 					<row gap="sm" wrap align="start" role="omp.user.images">

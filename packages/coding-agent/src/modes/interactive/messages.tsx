@@ -332,6 +332,8 @@ function promptFace(
 					synthetic,
 					liveSteered: message.liveSteered === true,
 					timestamp: message.timestamp,
+					replyTo: message.replyTo,
+					isReaction: message.reaction === true,
 					hour12: env.hour12,
 					reaction,
 					actions: env.actions,

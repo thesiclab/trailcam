@@ -134,6 +134,47 @@ describe("InputController keybinding setup", () => {
 		expect(fn.resetDisplayAfterAppearanceRefresh).toHaveBeenCalledTimes(1);
 	});
 
+	it("cancels a reply without discarding the draft or interrupting the turn", () => {
+		const { editor, fn, press, session } = wired();
+		editor.setText("keep this draft");
+		press("alt+shift+r");
+		expect(fn.showReplySelector).toHaveBeenCalledTimes(1);
+		editor.replyTarget.set({ id: "first", excerpt: "previous message", at: 1 });
+		press("escape");
+		expect(editor.replyTarget.peek()).toBeUndefined();
+		expect(editor.text()).toBe("keep this draft");
+		expect(session.abort).not.toHaveBeenCalled();
+	});
+
+	it("sends the selected entry ID and an image without interpreting reply text as a command", async () => {
+		const replyTo = { id: "first", excerpt: "same text", at: 1 };
+		const getBranchView = () => [
+			{ type: "message", id: "first" },
+			{ type: "message", id: "second" },
+		];
+		const { editor, ctx, session } = createContext({ session: { sessionManager: { getBranchView } } });
+		new InputController(ctx).setupEditorSubmitHandler();
+		editor.replyTarget.set(replyTo);
+		const image: ImageContent = { type: "image", mimeType: "image/png", data: TINY_PNG };
+		editor.pendingImages.push(image);
+		await submitDraft(editor, "/new [Image #1]");
+		expect(session.prompt).toHaveBeenCalledWith(
+			expect.stringContaining("/new"),
+			expect.objectContaining({ replyTo, images: [image], expandPromptTemplates: false }),
+		);
+		expect(editor.replyTarget.peek()).toBeUndefined();
+	});
+
+	it("preserves a stale reply draft rather than sending it without its target", async () => {
+		const getBranchView = () => [{ type: "message", id: "old" }, { type: "reset_boundary", id: "reset" }];
+		const { editor, ctx, session } = createContext({ session: { sessionManager: { getBranchView } } });
+		new InputController(ctx).setupEditorSubmitHandler();
+		editor.replyTarget.set({ id: "old", excerpt: "pre-reset question", at: 1 });
+		await submitDraft(editor, "still unsent");
+		expect(session.prompt).not.toHaveBeenCalled();
+		expect(editor.text()).toBe("still unsent");
+	});
+
 	it("enters Python mode once whitespace follows a typed sigil, but not for pasted shell prompts", () => {
 		const { ctx, editor } = wired();
 		for (const draft of ["$", "$H", "$$", "$$a", "$ cd ~/project && sudo ./build.sh 2>&1 | tail -4"]) {

@@ -43,6 +43,7 @@ import type { RequestTrace } from "../../session/request-trace";
 import type { BashExecutionMessage, PythonExecutionMessage } from "../../session/transcript/messages";
 import type { ToolActivityMode } from "../settings";
 import { isReplyWrite, replyDisplayMessage } from "../../session/transcript/reply-write";
+import { findReplyEntry, messageReplyTarget } from "../../session/transcript/reply";
 import { messageBlock, readTranscriptPresentation } from "../../session/transcript/transcript-presentation";
 import { capturePage } from "../../tools/browser/page-shot";
 import { type SpotlightDetails, spotlightDetails } from "../../tools/details/spotlight";
@@ -363,6 +364,10 @@ export class TranscriptPresenter {
 			message: signals.message,
 			obfuscator: this.#obfuscator,
 			wireRefs: this.#wireRefs,
+			resolveReplyTarget: id => {
+				const entry = findReplyEntry(sessionManager.getBranchView(), id);
+				return entry && messageReplyTarget(entry);
+			},
 			transient: signals.transient,
 			finalized: signals.finalized,
 			hideThinking: display.hideThinking,
@@ -399,6 +404,7 @@ export class TranscriptPresenter {
 				return this.#host.viewSession.extensionRunner?.getAssistantThinkingRenderers() ?? [];
 			},
 			...(options?.contentOffset !== undefined ? { contentOffset: options.contentOffset } : {}),
+			replyMarkerAtStart: options?.replyMarkerAtStart,
 			// A reply reacts only on the prompt right above it; a later one keeps its opening emoji.
 			...(reactionTarget
 				? { onReaction: (emoji: string | undefined) => reactionTarget.set(emoji) }

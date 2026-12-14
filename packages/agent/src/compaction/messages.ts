@@ -5,6 +5,7 @@ import type {
 	ProviderPayload,
 	TextContent,
 	ToolResultMessage,
+	UserMessage,
 } from "@oh-my-pi/pi-ai";
 import { prompt } from "@oh-my-pi/pi-utils";
 import type { AgentMessage } from "../types";
@@ -218,6 +219,22 @@ function isCoreCompactionMessage(message: AgentMessage): message is AgentMessage
 	);
 }
 
+/** Project the reply into provider text without changing what the session stores. */
+function projectReplyContent(
+	content: UserMessage["content"],
+	target: NonNullable<UserMessage["replyTo"]>,
+	reaction: UserMessage["reaction"],
+): UserMessage["content"] {
+	const time = new Date(target.at).toISOString().slice(11, 16);
+	const marker = `[${reaction ? "reaction" : "reply"} to ${target.id} at ${time}: ${JSON.stringify(target.excerpt)}]`;
+	const prefix = `${marker}${reaction ? " " : "\n"}`;
+	if (typeof content === "string") return prefix + (reaction ? content.trim() : content);
+	const first = content[0];
+	return first?.type === "text"
+		? [{ ...first, text: prefix + (reaction ? first.text.trim() : first.text) }, ...content.slice(1)]
+		: [{ type: "text", text: prefix }, ...content];
+}
+
 /**
  * Transform a single core-domain agent message to its LLM form; `undefined`
  * drops it from the provider request.
@@ -288,7 +305,8 @@ export function convertMessageToLlm(message: AgentMessage): Message | undefined 
 
 	switch (message.role) {
 		case "user": {
-			const { richText: _richText, ...user } = message;
+			const { richText: _richText, replyTo, reaction, ...user } = message;
+			if (replyTo) user.content = projectReplyContent(user.content, replyTo, reaction);
 			return { ...user, attribution: user.attribution ?? "user" };
 		}
 		case "developer":

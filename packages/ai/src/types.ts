@@ -1430,9 +1430,22 @@ export interface ProviderInputTransformation {
 	[key: string]: unknown;
 }
 
+/** Snapshot of the session message being replied to. */
+export interface MessageReplyTarget {
+	/** Session entry ID of the target message. */
+	id: string;
+	/** First line of the target message, at most 80 characters. */
+	excerpt: string;
+	/** Target message timestamp in milliseconds. */
+	at: number;
+}
+
 export interface UserMessage {
 	role: "user";
 	content: string | (TextContent | ImageContent)[];
+	replyTo?: MessageReplyTarget;
+	/** An emoji-only reply with no image attachments. */
+	reaction?: true;
 	/** Structured prompt; projected to provider content only at the request boundary. */
 	richText?: readonly RichTextPart[];
 	/** Original sender and body of a parent-agent IRC steer, for transcript presentation only. */

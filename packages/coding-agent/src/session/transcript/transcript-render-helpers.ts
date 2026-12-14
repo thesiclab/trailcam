@@ -33,14 +33,18 @@ export function splitAssistantMessageToolTimeline(message: AssistantAgentMessage
 	afterToolCalls: ReadonlyMap<string, AssistantAgentMessage>;
 	/** Index in `message.content` of each after-tool segment's first block, by tool-call id. */
 	contentOffsets: ReadonlyMap<string, number>;
+	/** Post-tool segments that start before any visible answer text. */
+	replyMarkerAfterTools: ReadonlySet<string>;
 	hasToolCalls: boolean;
 	lastToolCallId?: string;
 } {
 	const beforeTools: AssistantAgentMessage["content"] = [];
 	const afterToolCalls = new Map<string, AssistantAgentMessage>();
 	const contentOffsets = new Map<string, number>();
+	const replyMarkerAfterTools = new Set<string>();
 	let pendingAfterTool: AssistantAgentMessage["content"] = [];
 	let lastToolCallId: string | undefined;
+	let sawText = false;
 	let sawToolCall = false;
 
 	const displaySegment = (content: AssistantAgentMessage["content"]): AssistantAgentMessage => ({
@@ -64,8 +68,12 @@ export function splitAssistantMessageToolTimeline(message: AssistantAgentMessage
 			sawToolCall = true;
 			lastToolCallId = content.id;
 			contentOffsets.set(content.id, index + 1);
+			if (!sawText) replyMarkerAfterTools.add(content.id);
 			continue;
 		}
+		sawText ||=
+			(content.type === "text" && content.text !== "") ||
+			(content.type === "thinking" && content.narration === true && content.thinking !== "");
 		if (sawToolCall) {
 			pendingAfterTool.push(content);
 		} else {
@@ -75,13 +83,14 @@ export function splitAssistantMessageToolTimeline(message: AssistantAgentMessage
 	flushPendingAfterTool();
 
 	if (!sawToolCall) {
-		return { beforeTools: message, afterToolCalls, contentOffsets, hasToolCalls: false };
+		return { beforeTools: message, afterToolCalls, contentOffsets, replyMarkerAfterTools, hasToolCalls: false };
 	}
 
 	return {
 		beforeTools: displaySegment(beforeTools),
 		afterToolCalls,
 		contentOffsets,
+		replyMarkerAfterTools,
 		hasToolCalls: true,
 		lastToolCallId,
 	};

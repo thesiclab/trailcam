@@ -376,6 +376,7 @@ export class RemoteAgentSession implements AgentViewSession {
 			getSessionName: () => this.#view.sessionName,
 			getEntries: () => [...this.#entries],
 			getBranch: fromId => this.#entryIndex.pathTo(fromId),
+			getBranchView: () => this.#entryIndex.branchView(),
 			getLeafId: () => this.#entryIndex.leafId(),
 			getCompactionCount: () => this.#entryIndex.compactionCount(),
 			getConversationTip: () => conversationTip(this.#entries, this.#entryIndex.branchView()),

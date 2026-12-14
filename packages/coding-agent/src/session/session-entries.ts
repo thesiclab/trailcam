@@ -219,6 +219,7 @@ export interface SessionEntryBase {
 
 export interface SessionMessageEntry extends SessionEntryBase {
 	type: "message";
+	/** The original message, including reply metadata on user turns. */
 	message: AgentMessage;
 }
 

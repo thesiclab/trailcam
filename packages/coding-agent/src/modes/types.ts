@@ -303,6 +303,8 @@ export interface PresentAssistantOptions {
 	readonly linkTargets?: ReadonlyMap<string, string>;
 	/** Index in the full reply of the segment's first block (a segment drawn after a tool call). */
 	readonly contentOffset?: number;
+	/** This post-tool segment starts with the answer's first visible text. */
+	readonly replyMarkerAtStart?: boolean;
 	/** Mount before this block instead of at the transcript's end. */
 	readonly before?: TranscriptBlock;
 	/** Tone of the reply's prose (`/live`'s spoken reply: accent). */
@@ -1095,6 +1097,7 @@ export interface InteractiveModeContext {
 	showPluginSelector(mode?: "install" | "uninstall"): Promise<void>;
 	showUserMessageSelector(startAt?: string): Promise<void>;
 	showCopySelector(): Promise<void>;
+	showReplySelector(): void;
 	showTreeSelector(): Promise<void>;
 	/** Open the `/effort` picker over the levels the current model accepts. */
 	showThinkingSelector(): void;
