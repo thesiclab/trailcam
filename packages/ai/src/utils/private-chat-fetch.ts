@@ -59,12 +59,18 @@ export function privateChatFetch(
 				} else {
 					const text = grant.read(model.provider, model.id, baseUrl, body.model);
 					if (text) {
-						// After any leading system/developer prompt, as the first user turn. A replayed
-						// Anthropic compaction block must stay first in `messages`, so the reference follows its message.
+						// Add a user turn after any leading system/developer prompt. Native compaction
+						// stays first, and its immediately following tool results stay ahead of the reference.
 						const messages: { role?: unknown; content?: string | { type?: unknown }[] }[] = body[field];
 						let at = messages.findIndex(item => item?.role !== "system" && item?.role !== "developer");
 						const first = at < 0 ? undefined : messages[at]?.content;
-						if (Array.isArray(first) && first[0]?.type === "compaction") at++;
+						if (Array.isArray(first) && first[0]?.type === "compaction") {
+							at++;
+							const next = messages[at];
+							if (next?.role === "user" && Array.isArray(next.content) && next.content[0]?.type === "tool_result") {
+								at++;
+							}
+						}
 						messages.splice(at < 0 ? messages.length : at, 0, { role: "user", content: text });
 						const bound: RequestInit & { [privateChatBody]: true } = {
 							...init,

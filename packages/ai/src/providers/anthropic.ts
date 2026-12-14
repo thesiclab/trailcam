@@ -1096,6 +1096,28 @@ function replaysAnthropicCompactionBlock(
 	);
 }
 
+/** A compacted prefix cannot open on a combined compaction/tool-use turn. Replay its readable summary instead. */
+function separateCompactionFromLeadingToolUse(messages: Message[], replay: AnthropicCompactionReplay): Message[] {
+	const summary = messages[0];
+	const retained = messages[1];
+	if (
+		summary?.role !== "user" ||
+		retained?.role !== "assistant" ||
+		!retained.content.some(block => block.type === "toolCall") ||
+		!replaysAnthropicCompactionBlock(summary.providerPayload, replay)
+	) {
+		return messages;
+	}
+	const rewritten = messages.slice();
+	rewritten[0] = {
+		...summary,
+		providerPayload: undefined,
+		// The retained thinking no longer has its original signed prefix.
+		historyRewriteAt: Math.max(summary.historyRewriteAt ?? summary.timestamp, summary.timestamp, retained.timestamp),
+	};
+	return rewritten;
+}
+
 /** The wire block for a replayed compaction payload, opaque state included. */
 function compactionBlockParam(payload: AnthropicCompactionPayload): CompactionBlockParam {
 	const { content, signature, encryptedContent, toolChanges } = payload;
@@ -1529,6 +1551,10 @@ const streamAnthropicOnce = (
 				(options?.client
 					? supportsAnthropicCompactionOnClient(model, options.client)
 					: supportsAnthropicCompaction(model, baseUrl));
+			if (compactionSupported) {
+				const messages = separateCompactionFromLeadingToolUse(context.messages, { model, legacy: true });
+				if (messages !== context.messages) context = { ...context, messages };
+			}
 			const providerSessionState = getAnthropicProviderSessionState(
 				options?.providerSessionState,
 				options?.client,
@@ -4535,6 +4561,12 @@ export function convertAnthropicMessages(
 	isOAuthToken: boolean,
 	opts?: AnthropicConversionOptions,
 ): AnthropicMessageParam[] {
+	if (opts?.replayCompaction) {
+		messages = separateCompactionFromLeadingToolUse(messages, {
+			model,
+			legacy: opts.replayLegacyCompaction !== false,
+		});
+	}
 	return encodeAnthropicMessages(messages, model, isOAuthToken, opts).messages;
 }
 

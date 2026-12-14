@@ -228,3 +228,29 @@ it("keeps a resumed session's compaction block first when it adds the private re
 		false,
 	);
 });
+
+it("adds the private reference after results when native compaction opens a tool turn", async () => {
+	const privateChat = grant();
+	const baseUrl = "http://127.0.0.1:9876";
+	const target = `${baseUrl}/v1/messages`;
+	const send = privateChatFetch(
+		async (_input, init) => new Response(String(init?.body)),
+		privateChat,
+		model,
+		baseUrl,
+		target,
+		undefined,
+	);
+	const assistant = {
+		role: "assistant",
+		content: [
+			{ type: "compaction", content: "Earlier work", signature: "sig_compaction" },
+			{ type: "tool_use", id: "toolu_read", name: "read", input: {} },
+		],
+	};
+	const results = { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_read", content: "file bytes" }] };
+	const next = { role: "user", content: "Keep going" };
+	const body = JSON.stringify({ model: model.id, messages: [assistant, results, next] });
+	const response = await send(target, { method: "POST", body });
+	expect((await response.json()).messages).toEqual([assistant, results, { role: "user", content: secret }, next]);
+});
