@@ -1,6 +1,7 @@
 import { resolveCatalogPolicy } from "@oh-my-pi/pi-catalog/compat/catalog-policy";
 import { resolveResponsesWebSocketPreference } from "@oh-my-pi/pi-catalog/compat/responses-websocket";
 import type { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { minimumSupportedEffort } from "@oh-my-pi/pi-catalog/model-thinking";
 import { $flag, cloneJsonTree, isUnexpectedSocketCloseMessage, logger, structuredCloneJSON } from "@oh-my-pi/pi-utils";
 import * as AIError from "../error";
 import { getEnvApiKey } from "../env-api-key";
@@ -11,6 +12,7 @@ import type {
 	Model,
 	OpenAICompat,
 	ProviderSessionState,
+	ReasoningSummary,
 	ServiceTier,
 	StreamFunction,
 	StreamOptions,
@@ -20,6 +22,7 @@ import type {
 import {
 	createOpenAIResponsesHistoryPayload,
 	normalizeSystemPrompts,
+	resolveCacheAffinitySessionId,
 	resolveCacheRetention,
 	sanitizeOpenAIResponsesAssistantHistoryItemsForReplay,
 } from "../utils";
@@ -82,6 +85,7 @@ import type {
 	ResponseCreateParamsStreaming,
 	ResponseInput,
 	ResponseInputContent,
+	ResponseInputText,
 	ResponseStreamEvent,
 } from "./openai-responses-wire";
 import { type StandardResponsesWebSocketLease, OpenAIResponsesTransportSessions } from "./openai-responses-session";
@@ -101,6 +105,7 @@ import {
 	getJuiceValue,
 	getOpenAIPromptCacheKey,
 	getOpenAIResponsesRoutingSessionId,
+	hasResponsesVideoItems,
 	normalizeOpenAIPromptCacheKey,
 	getOpenAIStrictToolsScope,
 	getOpenRouterResponsesSessionId,
@@ -154,8 +159,8 @@ export interface OpenAIResponsesOptions extends StreamOptions {
 	 * Pre-send transport failures may fall back to HTTP; sent generations never replay.
 	 */
 	preferWebsockets?: boolean;
-	reasoning?: "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
-	reasoningSummary?: "auto" | "detailed" | "concise" | null;
+	reasoning?: `${Effort}`;
+	reasoningSummary?: ReasoningSummary | null;
 	serviceTier?: ServiceTier;
 	textVerbosity?: "low" | "medium" | "high";
 	toolChoice?: ToolChoice;
@@ -543,12 +548,21 @@ export function getOpenAIResponsesProviderSessionState(
 	providerSessionState: Map<string, ProviderSessionState> | undefined,
 ): OpenAIResponsesProviderSessionState | undefined {
 	if (!providerSessionState) return undefined;
-	const key = `${OPENAI_RESPONSES_PROVIDER_SESSION_STATE_PREFIX}${model.provider}`;
-	const existing = providerSessionState.get(key) as OpenAIResponsesProviderSessionState | undefined;
+	const existing = peekOpenAIResponsesProviderSessionState(model, providerSessionState);
 	if (existing) return existing;
 	const created = createOpenAIResponsesProviderSessionState(model);
-	providerSessionState.set(key, created);
+	providerSessionState.set(`${OPENAI_RESPONSES_PROVIDER_SESSION_STATE_PREFIX}${model.provider}`, created);
 	return created;
+}
+
+/** The state a session's Responses requests to `model`'s provider already created, without creating one. */
+function peekOpenAIResponsesProviderSessionState(
+	model: Model<"openai-responses">,
+	providerSessionState: Map<string, ProviderSessionState>,
+): OpenAIResponsesProviderSessionState | undefined {
+	return providerSessionState.get(`${OPENAI_RESPONSES_PROVIDER_SESSION_STATE_PREFIX}${model.provider}`) as
+		| OpenAIResponsesProviderSessionState
+		| undefined;
 }
 
 function isOpenAIResponsesStatefulEnabled(
@@ -779,9 +793,8 @@ const streamOpenAIResponsesOnce = (
 		const rawSseObserver = options?.privateChat ? undefined : openAIRawSseObserver(onSseEvent, model);
 
 		try {
-			// Keep request routing on `sessionId` while allowing callers to pin a
-			// stable prompt-cache key independently. Side-channel calls use this to
-			// avoid perturbing provider conversation state without cold-starting the cache.
+			// Keep transport and continuation state on the fork's session even when
+			// the request headers route it to the parent's cache.
 			const routingSessionId = getOpenAIResponsesRoutingSessionId(options);
 			const promptCacheSessionId = getOpenAIPromptCacheKey(options);
 			const apiKey = options?.apiKey || getEnvApiKey(model.provider) || "";
@@ -796,7 +809,7 @@ const streamOpenAIResponsesOnce = (
 					// The family affinity key rides only an explicit prompt-cache
 					// identity; the sessionId-derived cache-id fallback never does.
 					promptCacheAffinityKey: options?.promptCacheKey ? promptCacheSessionId : undefined,
-					parentSessionId: options?.parentSessionId,
+					affinitySessionId: resolveCacheAffinitySessionId(options),
 				});
 			const premiumRequestsTotal = copilotPremiumRequests;
 			const providerSessionState = (attemptContext.providerSessionState ??= getOpenAIResponsesProviderSessionState(
@@ -1644,7 +1657,12 @@ export const streamOpenAIResponses: StreamFunction<"openai-responses"> = (model,
 
 function isResponsesPromptCacheableContentBlock(block: unknown): block is ResponseInputContent {
 	if (typeof block !== "object" || block === null || !("type" in block)) return false;
-	return block.type === "input_text" || block.type === "input_image" || block.type === "input_file";
+	return (
+		block.type === "input_text" ||
+		block.type === "input_image" ||
+		block.type === "input_file" ||
+		block.type === "input_audio"
+	);
 }
 
 function isResponsesToolOutputBoundary(item: ResponseInput[number]) {
@@ -1658,7 +1676,7 @@ function responsesPromptCacheBoundary(item: ResponseInput[number]): OpenAIPrompt
 	return isResponsesToolOutputBoundary(item) ? "output" : undefined;
 }
 
-function markedResponsesContent<T extends object>(content: string | T[]): ResponseInputContent[] | T[] | undefined {
+function markedResponsesContent<T extends object>(content: string | T[]): ResponseInputText[] | T[] | undefined {
 	if (typeof content !== "string") {
 		return withOpenAIPromptCacheBreakpoint(content, isResponsesPromptCacheableContentBlock);
 	}
@@ -1763,18 +1781,14 @@ export function buildParams(
 		repairOrphanOutputs: true,
 		toolNaming,
 		dropEncryptedReasoning,
-		omitDemotedReasoning: options?.omitDemotedReasoning,
-		relocateDemotedReasoning: options?.relocateDemotedReasoning,
 	});
 
 	const systemPrompts = normalizeSystemPrompts(context.systemPrompt);
 	let systemInstructions: string | undefined;
 	if (systemPrompts.length > 0) {
 		if (policy.messages.systemRole === "developer" || model.compat.uncachedInstructions) {
-			// Reasoning models on known OpenAI-compatible endpoints require the
-			// `developer` role, and models that never prompt-cache top-level
-			// `instructions` (GPT-6.2) need it on every host, proxies included.
-			// Send all system prompts inline in `input`.
+			// Use leading developer items for reasoning models that require them
+			// and for hosts where top-level instructions would miss the cache.
 			messages.unshift(
 				...systemPrompts.map(systemPrompt => ({ role: "developer" as const, content: systemPrompt })),
 			);
@@ -1842,7 +1856,14 @@ export function buildParams(
 			disableStrictToolsOverride || isStrictToolsDisabledForScope(providerSessionState, strictToolsScope);
 		const strictMode = !disableStrictTools && model.compat.supportsStrictMode !== false;
 		const emittedTools: Tool[] = [];
-		const tools = convertTools(context.tools, strictMode, model, undefined, emittedTools);
+		const tools = convertTools(
+			context.tools,
+			strictMode,
+			model,
+			undefined,
+			emittedTools,
+			hasResponsesVideoItems(messages),
+		);
 		params.tools = tools;
 		strictToolsApplied = tools.some(t => (t as { strict?: boolean }).strict === true);
 		if (toolNaming) {
@@ -1954,6 +1975,9 @@ function applyResponsesStableEffort(
 		sessionId,
 		normalizeOpenAIPromptCacheKey(options?.parentSessionId),
 		options?.forkEffortControls,
+		options?.parentProviderSessionState
+			? peekOpenAIResponsesProviderSessionState(model, options.parentProviderSessionState)?.effortControls
+			: providerSessionState.effortControls,
 	);
 	params.reasoning = {
 		...reasoning,
@@ -1966,7 +1990,7 @@ function minimizedResponsesEffort(
 	model: Model<"openai-responses">,
 	options: OpenAIResponsesOptions | undefined,
 ): ResponsesStableEffort | undefined {
-	const lowest = options?.minimizeEffort ? model.thinking?.efforts[0] : undefined;
+	const lowest = options?.minimizeEffort ? minimumSupportedEffort(model) : undefined;
 	if (lowest === undefined) return undefined;
 	const wire = mapResponsesEffort(model, lowest);
 	return isResponsesStableEffort(wire) ? wire : undefined;
@@ -2050,12 +2074,22 @@ export function convertTools(
 		),
 	/** Filled with the source tool of each returned entry, index-aligned with the result. */
 	emittedTools?: Tool[],
+	includeVideoRead = false,
 ): OpenAITool[] {
 	const allowFreeform = supportsFreeformApplyPatch(model);
 	const rejectRootObjectUnion = model.compat.rejectRootObjectUnion;
 	const toolNaming = responsesToolNaming(model);
 	const out: OpenAITool[] = [];
+	let emittedVideoRead = false;
 	for (const tool of tools) {
+		if (tool.native?.type === "video_read") {
+			if (model.compat.supportsVideoRead === true && includeVideoRead && !emittedVideoRead) {
+				emittedVideoRead = true;
+				emittedTools?.push(tool);
+				out.push({ type: "video_read", execution: tool.native.execution });
+			}
+			continue;
+		}
 		if (tool.native?.type === "computer" && model.supportsComputerUse === true) {
 			emittedTools?.push(tool);
 			out.push({ type: "computer" });

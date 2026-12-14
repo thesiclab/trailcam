@@ -187,6 +187,8 @@ export interface ExtensionUISelectOption {
 
 export type ExtensionUISelectItem = string | ExtensionUISelectOption;
 
+import type { ExtensionUISearchSource } from "./search-select";
+
 import type {
 	ExtensionAskDialogQuestion,
 	ExtensionAskDialogResult,
@@ -292,6 +294,11 @@ export interface ExtensionUIDialogOptions {
 	markableCount?: number;
 	/** Allow image pastes in rich ask-dialog custom-answer prompts and in `formDialog` notes and free-text answers (text fields, Other). */
 	acceptImages?: boolean;
+	/**
+	 * Select dialogs: the prompt asks for permission (such as a tool approval) rather than a plain
+	 * answer, so hosts can render it as one. Forwarded on RPC `select` requests as `approval: true`.
+	 */
+	approval?: boolean;
 }
 
 /** Raw terminal input listener for extensions. */
@@ -435,12 +442,26 @@ export interface ExtensionUIContext {
 		dialogOptions?: ExtensionUIDialogOptions,
 	): Promise<string | undefined>;
 
+<<<<<<< 8dc8fde6d6953f47df7e4a7ca5c5fa20f0b31683
 	/** Show a selector in the local terminal only, without forwarding it to collaboration guests. */
 	selectLocal?(
 		title: string,
 		options: ExtensionUISelectItem[],
 		dialogOptions?: ExtensionUIDialogOptions & { searchable?: boolean },
 	): Promise<string | undefined>;
+=======
+	/**
+	 * Show a selector over options `source` fetches as the user types, with paging, and resolve the picked
+	 * item's value. Absent on hosts that cannot redraw an open list; call {@link searchSelect} from
+	 * `./search-select`, which falls back to `select` and `input` there. A countdown (`timeout`) is not honored:
+	 * the selector waits for the user.
+	 */
+	searchSelect?<T>(
+		title: string,
+		source: ExtensionUISearchSource<T>,
+		dialogOptions?: ExtensionUIDialogOptions,
+	): Promise<T | undefined>;
+>>>>>>> 5ab17fa19e9128932c8cf8a923704e82870fd913
 
 	/** Show a confirmation dialog. */
 	confirm(title: string, message: string, dialogOptions?: ExtensionUIDialogOptions): Promise<boolean>;
@@ -1816,7 +1837,7 @@ export interface PlanReviewResolvedEvent {
  * loop it replaces that text, and on a paused loop `enter` resumes it.
  */
 export type SessionModeRequest =
-	| { mode: "plan" | "vibe"; action: "enter" | "exit" }
+	| { mode: "plan" | "vibe" | "precise"; action: "enter" | "exit" }
 	| { mode: "goal"; action: "enter"; objective: string; tokenBudget?: number }
 	| { mode: "goal"; action: "pause" | "resume" | "drop" }
 	| { mode: "loop"; action: "enter"; prompt?: string; limit?: LoopLimitConfig; condition?: LoopConditionConfig }
@@ -1826,6 +1847,7 @@ export type SessionModeRequest =
 export interface SessionModeState {
 	plan: { status: "inactive" | "active"; planFilePath?: string };
 	vibe: { status: "inactive" | "active" };
+	precise: { status: "inactive" | "active" };
 	goal: { status: "inactive" | "active" | "paused"; objective?: string; tokenBudget?: number };
 	loop: { status: "inactive" | "active" | "paused" };
 }
@@ -2714,7 +2736,7 @@ export interface ProviderModelConfig {
 	/** Optional canonical thinking capability metadata for per-model effort support. */
 	thinking?: Model["thinking"];
 	/** Supported input types. */
-	input: ("text" | "image")[];
+	input: ("text" | "image" | "audio")[];
 	/** Snapcompact frame shape for this model, replacing the model line's default (see `Model.snapcompactShape`). */
 	snapcompactShape?: Model["snapcompactShape"];
 	/** Cost per million tokens. */
