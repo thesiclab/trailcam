@@ -445,6 +445,8 @@ describe("Anthropic compaction replay", () => {
 			],
 			12,
 		);
+		// A user turn between the native summary and the tool batch keeps the summary off the tool-use turn.
+		const prompt = user("Read the file", 9);
 		const summary = (timestamp: number, state = {}) => summaryMessage({ filesText: FILES, ...state }, { timestamp });
 		/** String contents verbatim, other messages by role. */
 		const roles = (messages: Message[], options = {}, requestModel = model) =>
@@ -453,8 +455,8 @@ describe("Anthropic compaction replay", () => {
 			);
 
 		it("emits file metadata before the first message created after the summary, never inside the tail", () => {
-			const messages = [summary(20), call, result(11), answer, user("next", 21)];
-			expect(roles(messages)).toEqual(["assistant", "user", "assistant", FILES, "next"]);
+			const messages = [summary(20), prompt, call, result(11), answer, user("next", 21)];
+			expect(roles(messages)).toEqual(["assistant", "Read the file", "assistant", "user", "assistant", FILES, "next"]);
 			// The retained turns keep their signed thinking.
 			const json = JSON.stringify(convertAnthropicMessages(messages, model, false, { replayCompaction: true }));
 			expect(json).toContain("sig-plan");
@@ -462,7 +464,9 @@ describe("Anthropic compaction replay", () => {
 		});
 
 		it("defers file metadata past tool results that complete a retained tool_use turn", () => {
-			expect(roles([summary(11), call, result(12), answer])).toEqual([
+			expect(roles([summary(11), prompt, call, result(12), answer])).toEqual([
+				"assistant",
+				"Read the file",
 				"assistant",
 				"user",
 				FILES,
@@ -477,10 +481,10 @@ describe("Anthropic compaction replay", () => {
 				content: "<system-reminder>budget</system-reminder>",
 				timestamp: 12,
 			};
-			const messages = [summary(20), call, result(11), reminder];
+			const messages = [summary(20), prompt, call, result(11), reminder];
 			const wire = convertAnthropicMessages(messages, preserved, false, { replayCompaction: true });
 			// As a `system` message it would sit before a user turn, which the API rejects.
-			expect(wire.map(param => param.role)).toEqual(["assistant", "user", "user", "user"]);
+			expect(wire.map(param => param.role)).toEqual(["assistant", "user", "assistant", "user", "user", "user"]);
 			expect(roles(messages, {}, preserved).at(-1)).toBe(FILES);
 		});
 
@@ -488,25 +492,39 @@ describe("Anthropic compaction replay", () => {
 			const older = "<files>old.ts (Read)</files>";
 			const messages = [
 				summary(20, { retainedFiles: [{ text: older, after: 11 }] }),
+				prompt,
 				call,
 				result(11),
 				answer,
 				user("next", 21),
 			];
-			expect(roles(messages)).toEqual(["assistant", "user", older, "assistant", FILES, "next"]);
+			expect(roles(messages)).toEqual([
+				"assistant",
+				"Read the file",
+				"assistant",
+				"user",
+				older,
+				"assistant",
+				FILES,
+				"next",
+			]);
 		});
 
 		it("ends a compaction request where the summarized range ends", () => {
-			const prefix = [summary(20), call, result(11), answer];
+			const prefix = [summary(20), prompt, call, result(11), answer];
 			// Metadata due at or after the cutoff replays with the retained tail: it stays
 			// out, and a final assistant turn gets no `Continue.`.
 			expect(roles(prefix, { compactionRequest: { filesDueBefore: 12 } })).toEqual([
+				"assistant",
+				"Read the file",
 				"assistant",
 				"user",
 				"assistant",
 			]);
 			// Metadata due before the cutoff closes the range.
 			expect(roles(prefix, { compactionRequest: { filesDueBefore: 22 } })).toEqual([
+				"assistant",
+				"Read the file",
 				"assistant",
 				"user",
 				"assistant",
@@ -527,8 +545,18 @@ describe("Anthropic compaction replay", () => {
 				],
 				22,
 			);
-			const messages = [persisted, call, result(11), answer, user("next", 21), later, user("resume", 23)];
-			expect(roles(messages)).toEqual(["assistant", "user", FILES, "assistant", "next", "assistant", "resume"]);
+			const messages = [persisted, prompt, call, result(11), answer, user("next", 21), later, user("resume", 23)];
+			expect(roles(messages)).toEqual([
+				"assistant",
+				FILES,
+				"Read the file",
+				"assistant",
+				"user",
+				"assistant",
+				"next",
+				"assistant",
+				"resume",
+			]);
 			expect(JSON.stringify(convertAnthropicMessages(messages, model, false, { replayCompaction: true }))).toContain(
 				"sig-post-compaction",
 			);

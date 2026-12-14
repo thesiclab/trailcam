@@ -1,4 +1,6 @@
 import { afterEach, expect, it } from "bun:test";
+import { withAnthropicCompactionPreserveData } from "@oh-my-pi/pi-agent-core/compaction";
+import type { AnthropicMessageParam } from "@oh-my-pi/pi-ai/providers/anthropic";
 import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
 import { Settings } from "../../src/config/settings";
 import { textEvents } from "../../../ai/test/helpers/tai10-anthropic";
@@ -13,6 +15,7 @@ import {
 import type { SessionEntry, SessionMessageEntry } from "../../src/session/session-entries";
 import { privateChatBaseUrl, setPrivateChatReference } from "../../src/session/private-chat-reference";
 import { SessionManager } from "../../src/session/session-manager";
+import { assistantMessage } from "../helpers/agent-session-8";
 import { LeanSessionKit } from "../helpers/sdk-lean-session";
 import { cleanupCollab, hostFixture, startHost } from "../helpers/ucodingagen12";
 import { installInMemoryRelay } from "./helpers/in-memory-relay";
@@ -200,6 +203,113 @@ it("keeps a solo owner's whole history and summaries, but hides private turns fr
 		expect(shared).not.toContain(secret);
 		expect(JSON.stringify(guest.frames)).not.toContain(secret);
 	}
+});
+
+it("resumes a compacted solo session with Essence without separating parallel tool calls from their results", async () => {
+	const requests: Array<{ messages: AnthropicMessageParam[] }> = [];
+	using server = Bun.serve({
+		hostname: "127.0.0.1",
+		port: 0,
+		async fetch(req) {
+			requests.push(await req.json());
+			return sseResponse(
+				textEvents("Resumed successfully.")
+					.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`)
+					.join(""),
+			);
+		},
+	});
+	await using kit = new LeanSessionKit("private-solo-tool-replay-", { keys: ["anthropic"] });
+	const model = {
+		...getBundledModel("anthropic", "claude-opus-5-5"),
+		baseUrl: server.url.origin,
+		remoteCompaction: { api: "anthropic-messages" as const, enabled: true },
+	};
+	const memory = "Essence reference for the owner";
+	const summary = "Compacted history of the private investigation";
+	const reference = {
+		model: `${model.provider}/${model.id}`,
+		endpoint: new Bun.CryptoHasher("sha256").update(privateChatBaseUrl(model)!).digest("hex"),
+		read: () => memory,
+	};
+	const manager = SessionManager.create(kit.dir.path(), kit.dir.join("sessions"));
+	setPrivateChatReference(manager, reference);
+	beginCollabTurn(manager);
+	const timestamp = Date.now() - 1000;
+	const tools = [
+		{ id: "toolu_A", name: "bash", output: "Private command output" },
+		{ id: "toolu_B", name: "read", output: "Private file contents" },
+	];
+	manager.appendMessage({ role: "user", content: "Inspect the files", timestamp });
+	const firstKept = manager.appendMessage(
+		assistantMessage(
+			[
+				{ type: "thinking", thinking: "Inspect both sources.", thinkingSignature: "sig_kept" },
+				...tools.map(({ id, name }) => ({ type: "toolCall" as const, id, name, arguments: {} })),
+			],
+			{ model: model.id, stopReason: "toolUse", timestamp: timestamp + 1 },
+		),
+	);
+	for (const [index, { id, name, output }] of tools.entries()) {
+		manager.appendMessage({
+			role: "toolResult",
+			toolCallId: id,
+			toolName: name,
+			content: [{ type: "text", text: output }],
+			isError: false,
+			timestamp: timestamp + 2 + index,
+		});
+	}
+	manager.appendCompaction(summary, undefined, firstKept, 1000, {
+		method: "remote",
+		preserveData: withAnthropicCompactionPreserveData(undefined, {
+			provider: model.provider,
+			content: summary,
+			signature: "sig_compaction",
+			exactTail: true,
+		}),
+	});
+	endCollabTurn(manager);
+	await manager.rewriteEntries();
+	const loaded = SessionManager.create(kit.dir.path(), kit.dir.join("reloaded"));
+	await loaded.setSessionFile(manager.getSessionFile()!);
+	expect(loaded.getEntriesView().find(entry => entry.id === firstKept)?.privateTurn).toBeDefined();
+	const session = await kit.start({
+		sessionManager: loaded,
+		model,
+		getApiKey: async () => "test-key",
+		cacheWarming: "off",
+	});
+	setPrivateChatReference(loaded, reference);
+	const prompt = "Continue the investigation";
+	await session.prompt(prompt);
+	await session.waitForIdle();
+
+	const request = requests.find(request => JSON.stringify(request.messages).includes(prompt));
+	const wire = request!.messages;
+	const json = JSON.stringify(wire);
+	expect(wire[0]?.role).toBe("user");
+	expect(json).toContain(summary);
+	expect(json).toContain(memory);
+	expect(json).not.toContain('"type":"compaction"');
+	for (const { output } of tools) expect(json).toContain(output);
+
+	let pending: string[] = [];
+	const replayed: string[] = [];
+	for (const { role, content } of wire) {
+		const blocks = typeof content === "string" ? [] : content;
+		if (pending.length > 0) {
+			expect(role).toBe("user");
+			expect(blocks.slice(0, pending.length).map(block => block.type)).toEqual(pending.map(() => "tool_result"));
+		}
+		expect(blocks.flatMap(block => (block.type === "tool_result" ? [block.tool_use_id] : [])).sort()).toEqual(
+			pending.sort(),
+		);
+		pending = blocks.flatMap(block => (block.type === "tool_use" ? [block.id] : []));
+		replayed.push(...pending);
+	}
+	expect(pending).toEqual([]);
+	expect(replayed.sort()).toEqual(tools.map(tool => tool.id));
 });
 
 it("keeps a run that started shared filtered after the last guest leaves, and makes a solo turn over private history private", () => {
