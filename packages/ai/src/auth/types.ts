@@ -781,8 +781,6 @@ export interface AuthPeekOptions {
 	 * offline model-cache lookup on the account it names.
 	 */
 	includeExpired?: boolean;
-	/** Do not execute a command-backed value selected from config or from disk. */
-	noCommands?: boolean;
 }
 
 /** Where a provider's auth comes from ({@link CredentialOrigin}) plus whether any leg holds a concrete key. */

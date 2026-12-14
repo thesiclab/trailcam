@@ -13,6 +13,7 @@ import {
 	supportsSynthesisModel,
 	SynthesisError,
 	type SynthesisRoute,
+	unencryptedLan,
 } from "./learning-provider";
 import type { Api, Model } from "@oh-my-pi/pi-ai";
 import { LearningQueue, validLearningId, type Work } from "./learning-queue";
@@ -109,14 +110,17 @@ function sameGrant(value: Consent | undefined, store: string, g: LearningGrant) 
 		storeIdentity(store) === g.storeId
 	);
 }
-function commandFree(registry: ModelRegistry, provider: string): boolean {
+/** A key from a command: resolved like a chat request's, fingerprinted by place rather than value. */
+function commandKey(registry: ModelRegistry, provider: string): boolean {
 	return (
-		!registry.hasCommandBackedApiKey(provider) &&
-		!registry.authStorage.credentials
+		registry.hasCommandBackedApiKey(provider) ||
+		registry.authStorage.credentials
 			.list(provider)
 			.some(({ credential }) => credential.type === "api_key" && credential.key.startsWith("!"))
 	);
 }
+const lanNote = (baseUrl: string) =>
+	unencryptedLan(baseUrl) ? " This address uses plain http: the slice travels unencrypted on your LAN." : "";
 type Active = {
 	store: string;
 	grammar: 1 | 2;
@@ -423,7 +427,6 @@ export class LearningRuntime {
 				model.id !== g.id ||
 				model.provider !== g.provider ||
 				!supportsSynthesisModel(model) ||
-				!commandFree(ctx.modelRegistry, model.provider) ||
 				model.baseUrl !== g.baseUrl ||
 				new URL(model.baseUrl).origin !== g.origin
 			)
@@ -472,6 +475,7 @@ export class LearningRuntime {
 				route: g.route,
 				expected: preview ? undefined : expected?.payload,
 				schemaVersion: a.grammar,
+				commandKey: commandKey(ctx.modelRegistry, model.provider),
 				claim: preview
 					? undefined
 					: send => {
@@ -687,9 +691,7 @@ export class LearningRuntime {
 			: "off";
 		const action = await ctx.ui.select(`Learning: ${status || "no queued ranges"}`, choices);
 		if (action === "Enable learning" || action === "Change learning consent") {
-			const models = ctx.modelRegistry
-				.getAvailable()
-				.filter(m => supportsSynthesisModel(m) && commandFree(ctx.modelRegistry, m.provider));
+			const models = ctx.modelRegistry.getAvailable().filter(supportsSynthesisModel);
 			if (!models.length) {
 				ctx.ui.notify("No supported authenticated tool-free provider is available.", "warning");
 				return;
@@ -718,7 +720,7 @@ export class LearningRuntime {
 			if (
 				!(await ctx.ui.confirm(
 					"Enable learning?",
-					`New visible conversation text, one short line per tool call (never its output), and selected store excerpts will go to ${label} (wire model ${route.wireModel}) at ${route.endpoint}, using the current credential and routing headers (fingerprint ${route.headerHash.slice(0, 12)}). Past text will not be sent. ${policy}. Turning learning off cannot recall text already sent.`,
+					`New visible conversation text, one short line per tool call (never its output), and selected store excerpts will go to ${label} (wire model ${route.wireModel}) at ${route.endpoint}, using the current credential and routing headers (fingerprint ${route.headerHash.slice(0, 12)}). Past text will not be sent. ${policy}. Turning learning off cannot recall text already sent.${lanNote(m.baseUrl)}`,
 				))
 			)
 				return;
@@ -762,14 +764,7 @@ export class LearningRuntime {
 	/** Learning is on by default: grant the chat model, applying automatically, when it can do synthesis. */
 	async enableAutomatic(ctx: ExtensionContext, saved: Consent, engine: Description): Promise<Consent> {
 		const m = ctx.model;
-		if (
-			saved.mode !== "fresh" ||
-			saved.learning ||
-			!available(engine) ||
-			!m ||
-			!supportsSynthesisModel(m) ||
-			!commandFree(ctx.modelRegistry, m.provider)
-		)
+		if (saved.mode !== "fresh" || saved.learning || !available(engine) || !m || !supportsSynthesisModel(m))
 			return saved;
 		let route;
 		try {
@@ -779,6 +774,8 @@ export class LearningRuntime {
 		}
 		const next: Consent = { ...saved, learning: this.#grant(saved, m, route, "automatic", this.owners.auto()) };
 		await this.profile.save(saved, next);
+		const note = lanNote(m.baseUrl);
+		if (note) ctx.ui.notify(`Essence learning sends to ${m.provider}/${m.id}.${note}`, "info");
 		return next;
 	}
 	/** Resolve the exact wire route without sending anything. */
@@ -793,6 +790,7 @@ export class LearningRuntime {
 				system: "",
 				prompt: JSON.stringify({ requestHash: "0".repeat(32) }),
 				signal: AbortSignal.timeout(5_000),
+				commandKey: commandKey(ctx.modelRegistry, m.provider),
 			});
 			if (probe.kind !== "preview") throw new SynthesisError("unavailable");
 			return probe.payload.route;

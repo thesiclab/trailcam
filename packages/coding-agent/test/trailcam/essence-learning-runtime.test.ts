@@ -518,6 +518,18 @@ test("learning turns itself on with a chat model that can do synthesis, applying
 	// Resolving the route sends nothing.
 	expect(bodies).toEqual([]);
 });
+test("a command-backed key on a LAN model turns learning on, with a note that the slice is unencrypted", async () => {
+	const fresh = profile.read()!;
+	const lan = { ...ctx.modelRegistry.find("fixture", "example")!, baseUrl: "http://192.168.6.56:11434/v1" };
+	Object.assign(ctx, { model: lan });
+	Object.assign(ctx.modelRegistry, { hasCommandBackedApiKey: () => true, peekApiKey: async () => "door-minted" });
+	const next = await runtime.enableAutomatic(ctx, fresh, engine);
+	expect(next).toMatchObject({ learning: { provider: "fixture", id: "example", baseUrl: lan.baseUrl } });
+	expect(notices).toEqual([
+		"Essence learning sends to fixture/example. This address uses plain http: the slice travels unencrypted on your LAN.",
+	]);
+	expect(bodies).toEqual([]);
+});
 
 const engine2 = { ...engine, capabilities: { ...engine.capabilities, synthesis: 2 } };
 async function enable2() {

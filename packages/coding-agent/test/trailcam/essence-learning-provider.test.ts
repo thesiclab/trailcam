@@ -1,11 +1,17 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import type { Api, Model } from "@oh-my-pi/pi-ai";
-import { type LearningCall, runSynthesis } from "../../src/trailcam/essence/learning-provider";
+import {
+	type LearningCall,
+	runSynthesis,
+	supportsSynthesisModel,
+	unencryptedLan,
+} from "../../src/trailcam/essence/learning-provider";
 
 let server: Bun.Server<undefined>;
 let bodies: string[];
 let paths: string[];
+let auths: (string | null)[];
 let parts: object[];
 let reply: (() => Response) | undefined;
 const requestHash = "a".repeat(32);
@@ -13,6 +19,7 @@ const proposal = JSON.stringify({ schemaVersion: 1, requestHash, edits: [] });
 beforeEach(() => {
 	bodies = [];
 	paths = [];
+	auths = [];
 	reply = undefined;
 	parts = [{ delta: { content: proposal }, finish_reason: "stop" }];
 	server = Bun.serve({
@@ -21,6 +28,7 @@ beforeEach(() => {
 		async fetch(req) {
 			const url = new URL(req.url);
 			paths.push(url.pathname + url.search);
+			auths.push(req.headers.get("authorization"));
 			bodies.push(await req.text());
 			if (reply) return reply();
 			return new Response(
@@ -207,3 +215,67 @@ test.each(["encoded", "oversize", "stalled"])(
 		expect(bodies).toHaveLength(1);
 	},
 );
+
+test("a command-backed key re-minted after consent keeps the route; other header changes still refuse", async () => {
+	const { model, call } = input();
+	const preview = await runSynthesis(model, "minted-1", { ...call, commandKey: true });
+	if (preview.kind !== "preview") throw new Error("expected preview");
+	const authorized = {
+		...call,
+		commandKey: true,
+		route: preview.payload.route,
+		claim: (send: () => Promise<Response>) => send(),
+	};
+	await expect(runSynthesis(model, "minted-2", authorized)).resolves.toEqual({ kind: "output", output: proposal });
+	expect(auths).toEqual(["Bearer minted-2"]);
+	await expect(
+		runSynthesis(
+			{ ...model, headers: { ...model.headers, "OpenAI-Organization": "other-tenant" } },
+			"minted-2",
+			authorized,
+		),
+	).rejects.toThrow("unavailable");
+	// A literal key stays bound by value.
+	await expect(runSynthesis(model, "minted-2", { ...authorized, commandKey: false })).rejects.toThrow("unavailable");
+	expect(bodies).toHaveLength(1);
+});
+
+test("plain http is accepted only for loopback and private LAN addresses, never through a router", () => {
+	const { model } = input();
+	const at = (baseUrl: string, extra: Partial<Model<Api>> = {}) => ({ ...model, baseUrl, ...extra }) as Model<Api>;
+	const lan = [
+		"http://192.168.6.56:11434/v1",
+		"http://10.0.0.2/v1",
+		"http://172.16.0.1/v1",
+		"http://172.31.255.254/v1",
+		"http://169.254.1.1/v1",
+		"http://[fd00::1]:11434/v1",
+		"http://[fe80::1]/v1",
+		"http://gpu-box.local:11434/v1",
+	];
+	for (const url of lan) {
+		expect(supportsSynthesisModel(at(url))).toBeTrue();
+		expect(unencryptedLan(url)).toBeTrue();
+	}
+	for (const url of ["http://127.0.0.1:11434/v1", "http://localhost/v1", "https://api.example.com/v1"]) {
+		expect(supportsSynthesisModel(at(url))).toBeTrue();
+		expect(unencryptedLan(url)).toBeFalse();
+	}
+	for (const url of [
+		"http://8.8.8.8/v1",
+		"http://172.32.0.1/v1",
+		"http://192.169.0.1/v1",
+		"http://example.com/v1",
+		"http://local/v1",
+		"http://[2001:db8::1]/v1",
+		"http://user:pw@192.168.1.2/v1",
+	])
+		expect(supportsSynthesisModel(at(url))).toBeFalse();
+	for (const compat of [{ isOpenRouterHost: true }, { extraBody: { fallbacks: ["other"] } }])
+		expect(
+			supportsSynthesisModel(
+				at("http://192.168.1.2/v1", { compat: { ...model.compat, ...compat } as Model<Api>["compat"] }),
+			),
+		).toBeFalse();
+	expect(supportsSynthesisModel(at("http://192.168.1.2/v1", { resolveHeaders: async () => ({}) }))).toBeFalse();
+});
