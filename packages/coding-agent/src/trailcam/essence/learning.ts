@@ -11,6 +11,7 @@ import {
 	type LearningPayload,
 	runSynthesis,
 	supportsSynthesisModel,
+	synthesisRejection,
 	SynthesisError,
 	type SynthesisRoute,
 	unencryptedLan,
@@ -730,9 +731,14 @@ export class LearningRuntime {
 			ctx.ui.notify("Essence: writable native store and synthesis/proposal/history v1 required.", "warning");
 			return;
 		}
-		const models = ctx.modelRegistry.getAvailable().filter(supportsSynthesisModel);
+		const configured = ctx.modelRegistry.getAvailable();
+		const models = configured.filter(supportsSynthesisModel);
 		if (!models.length) {
-			ctx.ui.notify("No supported authenticated tool-free provider is available.", "warning");
+			const rejected = new Set(configured.map(m => `${m.provider} (${synthesisRejection(m)})`));
+			ctx.ui.notify(
+				`Essence: no provider can receive learning. ${rejected.size ? `Rejected: ${[...rejected].join(", ")}.` : "No provider has a credential."} Next: add a provider learning accepts, such as a LAN Ollama provider (http://192.168.x.x:11434) or an https provider with an API key, then enable learning again.`,
+				"warning",
+			);
 			return;
 		}
 		const label = await ctx.ui.select(
