@@ -8,7 +8,7 @@ import { getPrivateChatReference } from "../../src/session/private-chat-referenc
 import type { SessionEntry } from "../../src/session/session-entries";
 import { EssenceClient } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
-import { hookScript, LearningOwners } from "../../src/trailcam/essence/learning-owners";
+import { hookScripts, LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { identityDraft, noName, questions } from "../../src/trailcam/essence/interview";
 import { essenceOnNotice, nativeEssenceExtension, reminderText } from "../../src/trailcam/essence/native";
 import {
@@ -459,17 +459,19 @@ test("automatic owners replace only hooks the Essence companion ships, and name 
 		fs.writeFileSync(path.join(scripts, "essence-check.py"), "shipped essence-check.py\n# my ticket-label check\n");
 		const owners = new LearningOwners(shipped);
 		const declare = (event: string, command: string) =>
-			owners.declare(event, command, command, hookScript(command, home))!;
+			owners.declare(event, command, command, hookScripts(command, home))!;
 		const personal = declare(
 			"Stop",
 			"/usr/bin/python3 -I -S /opt/hook-run essence-check --event Stop -- /bin/bash -c '/usr/bin/python3 ~/.claude/scripts/essence-check.py'",
 		);
 		const synthesis = declare("PreCompact", "bash ~/.claude/scripts/essence-synthesize.sh || true");
 		const other = declare("PreCompact", "./scripts/backup.sh");
+		// A custom script that only takes a shipped script as an argument is not the shipped hook.
+		const wrapper = declare("SessionEnd", "./scripts/mine.sh --after ~/.claude/scripts/essence-synthesize.sh");
 		expect(owners.auto(["Stop"])).toEqual({ [personal]: "unrelated" });
-		expect(owners.auto()).toEqual({ [synthesis]: "replace", [other]: "unrelated" });
+		expect(owners.auto()).toEqual({ [synthesis]: "replace", [other]: "unrelated", [wrapper]: "unrelated" });
 		expect(owners.replacedNote({ ...owners.auto(), ...owners.auto(["Stop"]) })).toBe(
-			`Essence: native Essence replaced these hooks: ${path.join(scripts, "essence-synthesize.sh")}`,
+			`Essence: native Essence replaces these hooks from now on: ${path.join(scripts, "essence-synthesize.sh")}`,
 		);
 		expect(owners.replacedNote(owners.auto(["Stop"]))).toBeUndefined();
 		owners.activate({ owners: owners.auto() } as never);

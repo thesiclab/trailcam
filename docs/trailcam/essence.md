@@ -30,7 +30,7 @@ Other programs that write the folder (your own scripts) can make a learning run 
 
 ## Session learning
 
-Learning starts on its own with your chat model, applying validated proposals automatically, when that model can do tool-free synthesis. Nothing is sent to set it up. Open **/essence → Learning** to pause it, switch it to review first, choose another synthesis model, or turn it off. A changed route needs renewed consent. Trusted imported hooks that name Essence are replaced by the native owner; other hooks keep running.
+Learning starts on its own with your chat model, applying validated proposals automatically, when that model can do tool-free synthesis. Nothing is sent to set it up. Open **/essence → Learning** to pause it, switch it to review first, choose another synthesis model, or turn it off. A changed route needs renewed consent. A trusted imported hook is replaced by the native owner only when every script it names is identical to one the installed Essence companion ships, and setup says which hooks it replaced; every other hook keeps running, even one whose command mentions Essence.
 
 A synthesis model qualifies when Trailcam can build its exact request offline: an https address, or plain http to this computer or to a private LAN address you configured (10.x, 172.16–31.x, 192.168.x, 169.254.x, IPv6 unique-local or link-local, or a `.local` name). For a LAN address, Trailcam says that the slice travels unencrypted on your LAN. A key that comes from a command (an Item 17 door, a password manager, a key file read by a command) works too: it is resolved the same way as for chat, and the consented route records which header carries it, not its value, so a re-minted key keeps learning on. Routers and gateways that change requests out of sight (OpenRouter and Vercel routing, extra body fields, request-time headers, provider request hooks) are still refused.
 
@@ -80,7 +80,7 @@ For a persisted session, `<session-file>.essence-hooks` holds the private Claude
 
 Open **Changes → Learned changes** to see each proposal’s source range, model, reason and exact edits. Approve or reject from the diff; Escape leaves it pending. **Undo history** previews the reverse edit. Undo refuses to overwrite later edits and never resends the original range. To retry a failed or unconfirmed synthesis, use **Retry failed learning…**, choose the range and confirm the destination.
 
-**Checks** start on. Each rule shows its reason and any examples; turn individual rules or the master switch off in this menu. A trusted imported Stop hook that names Essence is replaced by the native owner. A native rule can request one correction at main-session settlement. The original answer may already be on screen. Interrupting stops the correction; the last fired rule and its outcome appear in `/essence`.
+**Checks** start on. Each rule shows its reason and any examples; turn individual rules or the master switch off in this menu. A trusted imported Stop hook that runs only scripts the Essence companion ships is replaced by the native owner; any other Stop hook keeps running. **Choose Stop owner…** shows the script each hook runs. A native rule can request one correction at main-session settlement. The original answer may already be on screen. Interrupting stops the correction; the last fired rule and its outcome appear in `/essence`.
 
 ### Built-in reply checks
 

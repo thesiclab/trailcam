@@ -25,7 +25,7 @@ test("context follows the chat model, replaces the previous projection, never th
 		fs.mkdirSync(join(home, "hooks"));
 		fs.writeFileSync(shipped, "#!/bin/bash\n");
 		const owners = new LearningOwners(join(home, "hooks"));
-		const token = owners.declare("SessionStart", "trusted receipt", `bash ${shipped}`, shipped)!;
+		const token = owners.declare("SessionStart", "trusted receipt", `bash ${shipped}`, [shipped])!;
 		const unrelated = owners.declare("SessionStart", "other receipt", "git status")!;
 		const bound = {
 			mode: "fresh",

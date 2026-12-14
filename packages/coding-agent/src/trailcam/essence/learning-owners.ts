@@ -61,17 +61,14 @@ interface Candidate {
 	event: OwnerEvent;
 	token: string;
 	label: string;
-	script?: string;
+	scripts: readonly string[];
 	shipped?: boolean;
 }
 const scriptPaths =
 	/(?<=^|[\s'"=])[^\s'"`;|&()<>]*\/[^\s'"`;|&()<>]*\.(?:py|sh|bash|ts|js|mjs|cjs|rb|pl)(?=$|[\s'"`;|&()<>])/g;
-/** The script a hook command runs: its last script path, so a wrapper such as `hook-run … -- python3 x.py` names x.py. */
-export function hookScript(command: string, home = os.homedir()): string | undefined {
-	return command
-		.match(scriptPaths)
-		?.at(-1)
-		?.replace(/^(?:~|\$HOME)(?=\/)/, home);
+/** The script paths a hook command names, such as x.py in `hook-run … -- python3 ~/x.py`, with `~/` expanded. */
+export function hookScripts(command: string, home = os.homedir()): string[] {
+	return (command.match(scriptPaths) ?? []).map(s => s.replace(/^(?:~|\$HOME)(?=\/)/, home));
 }
 /** The hooks directory of the installed Essence companion, or null when none is installed. */
 function companionHooks(): string | null {
@@ -90,25 +87,34 @@ export class LearningOwners {
 	constructor(hooks?: string | null) {
 		this.#hooks = hooks;
 	}
-	declare(event: string, identity: string, label: string, script?: string): string | undefined {
+	declare(event: string, identity: string, label: string, scripts: readonly string[] = []): string | undefined {
 		if (event !== "PreCompact" && event !== "SessionEnd" && event !== "SessionStart" && event !== "Stop") return;
 		const token = new Bun.CryptoHasher("sha256").update(identity).digest("hex");
-		this.#candidates.set(token, { event, token, label, script });
+		this.#candidates.set(token, { event, token, label, scripts });
 		return token;
 	}
-	/** A shipped Essence adapter hook runs a script byte-identical to one the installed companion ships. */
+	/** A shipped Essence adapter hook names only scripts byte-identical to ones the installed companion ships. */
 	#shipped(c: Candidate): boolean {
 		if (c.shipped !== undefined) return c.shipped;
 		if (this.#hooks === undefined) this.#hooks = companionHooks();
-		c.shipped = false;
-		if (c.script && this.#hooks)
-			try {
-				c.shipped = fs
-					.readFileSync(path.join(this.#hooks, path.basename(c.script)))
-					.equals(fs.readFileSync(c.script));
-			} catch {
-				// Not shipped by the companion, or unreadable: never replaced automatically.
-			}
+		const hooks = this.#hooks;
+		c.shipped =
+			!!hooks &&
+			c.scripts.length > 0 &&
+			c.scripts.every(script => {
+				try {
+					const ours = path.join(hooks, path.basename(script));
+					const a = fs.statSync(ours);
+					const b = fs.statSync(script);
+					// Regular files of equal size only: a FIFO or device named by a hook is never read.
+					return (
+						a.isFile() && b.isFile() && a.size === b.size && fs.readFileSync(ours).equals(fs.readFileSync(script))
+					);
+				} catch {
+					// Not shipped by the companion, or unreadable: never replaced automatically.
+					return false;
+				}
+			});
 		return c.shipped;
 	}
 	activate(grant?: LearningGrant): void {
@@ -156,7 +162,7 @@ export class LearningOwners {
 		const kept = new Set<OwnerEvent>();
 		for (const c of this.#candidates.values()) {
 			if (!events.includes(c.event)) continue;
-			const script = c.script ? `\nScript: ${JSON.stringify(c.script)}` : "";
+			const script = c.scripts.length ? `\nScript: ${c.scripts.map(s => JSON.stringify(s)).join(", ")}` : "";
 			const selected = await ui.select(
 				`Which adapter owns ${c.event}?\nTrusted hook: ${JSON.stringify(c.label)}${script}`,
 				[
@@ -182,14 +188,14 @@ export class LearningOwners {
 			if (events.includes(c.event)) choices[c.token] = this.#shipped(c) ? "replace" : "unrelated";
 		return choices;
 	}
-	/** One notice line naming each hook these choices replace with native Essence. */
+	/** One notice line naming each hook these choices replace with native Essence from now on. */
 	replacedNote(choices: Readonly<Record<string, OwnerChoice>>): string | undefined {
 		const names: string[] = [];
 		for (const [token, choice] of Object.entries(choices)) {
 			const c = choice === "replace" ? this.#candidates.get(token) : undefined;
-			if (c) names.push(c.script ?? c.label);
+			if (c) names.push(c.scripts.join(" ") || c.label);
 		}
-		if (names.length) return `Essence: native Essence replaced these hooks: ${names.join(", ")}`;
+		if (names.length) return `Essence: native Essence replaces these hooks from now on: ${names.join(", ")}`;
 	}
 }
 const byLaunch = new WeakMap<NodeJS.ProcessEnv, LearningOwners>();

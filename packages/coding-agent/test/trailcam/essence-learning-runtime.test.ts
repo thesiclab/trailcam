@@ -511,7 +511,7 @@ test("learning turns itself on with a chat model that can do synthesis, applying
 	const shipped = path.join(root, "hooks", "essence-synthesize.sh");
 	fs.mkdirSync(path.dirname(shipped));
 	fs.writeFileSync(shipped, "#!/bin/bash\n");
-	owners.declare("SessionEnd", "trusted receipt", `bash ${shipped} || true`, shipped);
+	owners.declare("SessionEnd", "trusted receipt", `bash ${shipped} || true`, [shipped]);
 	const next = await runtime.enableAutomatic(ctx, fresh, engine);
 	expect(next).toMatchObject({
 		learning: { provider: "fixture", id: "example", policy: "automatic", scope: "personal" },
