@@ -10,7 +10,7 @@ import { type Description, EssenceClient, EssenceError, type Inventory } from ".
 import { LearningRuntime } from "./learning";
 import { MemoryRuntime } from "./memory";
 import { LearningOwners } from "./learning-owners";
-import { checkStatus, NativeChecks, onNewCheckInput } from "./checks";
+import { type CheckSettings, checkStatus, NativeChecks, onNewCheckInput } from "./checks";
 import { recoverOwnedChange, reviewChanges } from "./review";
 import { learningSession } from "./learning-journal";
 import { type Consent, EssenceProfile, storeIdentity } from "./consent";
@@ -38,6 +38,7 @@ const off = "Off";
 const cancel = "Cancel";
 const turnOn = "Turn Essence on";
 const turnOff = "Turn Essence off";
+const undoMigration = "Undo migration";
 const gotIt = "Got it";
 const interviewNow = "Start the interview: tell me who your agent should be (10 questions)";
 const interview = "Identity interview: who your agent should be";
@@ -99,6 +100,10 @@ function inventory(store: Inventory) {
 function compatible(store: Inventory, engine: Description) {
 	if (!engine.storeFormats.read.includes(store.format)) throw new EssenceError("unsupported_format");
 }
+const keepLearning = "Use it and keep learning";
+const migrateAndLearn = "Migrate it and keep learning";
+const readOnly = "Use it read-only";
+/** Returns the consent when it binds an existing store writable, so the caller turns learning and checks on. */
 export async function chooseEssence(
 	ui: SetupUI,
 	client: EssenceClient,
@@ -106,7 +111,8 @@ export async function chooseEssence(
 	profile: EssenceProfile,
 	previous: Consent | undefined,
 	chat: string,
-) {
+	checks?: CheckSettings,
+): Promise<Consent | undefined> {
 	const choice = await ui.select(
 		[
 			"Essence • Choose a store",
@@ -117,7 +123,7 @@ export async function chooseEssence(
 	);
 	if (!choice || choice === cancel) return;
 	if (choice === off) {
-		await profile.save(previous, { mode: "off" });
+		await profile.save(previous, offConsent(previous, profile));
 		return;
 	}
 	if (choice !== fresh && choice !== existing) return;
@@ -153,35 +159,93 @@ export async function chooseEssence(
 	if (!snapshot) return;
 	if (storeIdentity(store) !== approvedIdentity) throw new EssenceError("conflict");
 	compatible(snapshot, engine);
-	const summary = [
-		...details(profile, store, scope, chat),
-		inventory(snapshot),
-		snapshot.migrationRequired
-			? "Migration would be needed to write. No migration will run."
-			: "No migration is needed.",
-		"Shared contents: other profiles or programs can change these files. Bind read-only?",
-	].join("\n");
-	if (!(await ui.confirm("Use this existing store read-only?", summary))) return;
+	const sameStore = (current: Inventory) =>
+		storeIdentity(store) === approvedIdentity &&
+		current.kind === snapshot.kind &&
+		current.format === snapshot.format &&
+		current.writable === snapshot.writable &&
+		current.migrationRequired === snapshot.migrationRequired &&
+		current.documents.portrait === snapshot.documents.portrait &&
+		current.documents.landscapes === snapshot.documents.landscapes &&
+		current.documents.months === snapshot.documents.months;
+	const writes = engine.storeFormats.write.includes(1);
+	const learn =
+		writes && snapshot.kind === "native" && snapshot.writable && !snapshot.migrationRequired
+			? keepLearning
+			: writes && snapshot.kind === "legacy" && snapshot.migrationRequired
+				? migrateAndLearn
+				: undefined;
+	const lines = [...details(profile, store, scope, chat), inventory(snapshot)];
+	let how: string | undefined;
+	if (learn) {
+		how = await ui.select(
+			[
+				"Essence • Use this existing store",
+				...lines,
+				learn === migrateAndLearn
+					? "Migrating only adds a .essence-store.json marker, changes no document, and can be undone (/essence → Undo migration)."
+					: "No migration is needed.",
+				"Other programs that write this folder (your own scripts) can make a learning run stop with a conflict; it retries on the next range.",
+			].join("\n"),
+			[learn, readOnly, cancel],
+		);
+		if (how !== learn && how !== readOnly) return;
+	} else if (
+		!(await ui.confirm(
+			"Use this existing store read-only?",
+			[
+				...lines,
+				snapshot.migrationRequired
+					? "Migration would be needed to write. No migration will run."
+					: "No migration is needed.",
+				"Shared contents: other profiles or programs can change these files. Bind read-only?",
+			].join("\n"),
+		))
+	)
+		return;
+	if (how === keepLearning || how === migrateAndLearn) {
+		let migrationId: string | undefined;
+		// Built after prepare: a migration's id comes from the companion.
+		const bound = (): Consent => ({
+			mode: "fresh",
+			path: store,
+			scope,
+			learning: false,
+			...(checks && { checks }),
+			...(migrationId && { migrationId }),
+		});
+		await profile.save(
+			previous,
+			bound,
+			async () => {
+				const current = await client.inspect(store);
+				compatible(current, engine);
+				if (!sameStore(current)) throw new EssenceError("conflict");
+				if (how === migrateAndLearn) migrationId = (await client.migrate(store)).migrationId;
+			},
+			approvedIdentity,
+		);
+		return bound();
+	}
 	await profile.save(
 		previous,
 		{ mode: "read-only", path: store, scope, learning: false },
 		async () => {
 			const current = await client.inspect(store);
 			compatible(current, engine);
-			if (
-				storeIdentity(store) !== approvedIdentity ||
-				current.kind !== snapshot.kind ||
-				current.format !== snapshot.format ||
-				current.writable !== snapshot.writable ||
-				current.migrationRequired !== snapshot.migrationRequired ||
-				current.documents.portrait !== snapshot.documents.portrait ||
-				current.documents.landscapes !== snapshot.documents.landscapes ||
-				current.documents.months !== snapshot.documents.months
-			)
-				throw new EssenceError("conflict");
+			if (!sameStore(current)) throw new EssenceError("conflict");
 		},
 		approvedIdentity,
 	);
+}
+/** Off keeps a writable existing store (scope and migration too), so turning Essence on binds it again. */
+function offConsent(saved: Consent | undefined, profile: EssenceProfile): Consent {
+	if (saved?.mode === "fresh" && saved.path !== profile.freshPath)
+		return {
+			mode: "off",
+			last: { path: saved.path, scope: saved.scope, ...(saved.migrationId && { migrationId: saved.migrationId }) },
+		};
+	return saved?.mode === "off" ? saved : { mode: "off" };
 }
 
 export function nativeEssenceExtension(
@@ -213,7 +277,25 @@ export function nativeEssenceExtension(
 		const settings = () => findScopedSettings() ?? pi.pi.settings;
 		const builtins = interactive && persistent ? new EssenceBuiltins(pi, settings, home, now) : undefined;
 		if (interactive && persistent) memory.register(pi);
-		/** Bind this profile's private store with chat context, learning and checks on. */
+		const checkSettings = (engine: Description) =>
+			engine.capabilities.check === 1 ? { enabled: true, owners: owners.auto(["Stop"]) } : undefined;
+		/** Learning and checks start the same way for every writable binding. */
+		async function activate(
+			ctx: ExtensionContext,
+			bound: Consent,
+			engine: Description,
+			learning: LearningRuntime,
+			rules: NativeChecks,
+		) {
+			const next = await learning.enableAutomatic(ctx, bound, engine);
+			rules.activate(next, engine);
+			await learning.start(ctx, next, engine);
+			return next;
+		}
+		/**
+		 * Bind this profile's private store with chat context, learning and checks on. A writable existing store
+		 * that was bound before Essence was turned off is bound again instead.
+		 */
 		async function setUp(
 			ctx: ExtensionContext,
 			profile: EssenceProfile,
@@ -223,33 +305,33 @@ export function nativeEssenceExtension(
 			rules: NativeChecks,
 		) {
 			if (!engine.storeFormats.write.includes(1)) throw new EssenceError("unsupported_format");
-			const store = profile.freshPath;
+			const usable = (info: Inventory) =>
+				info.kind === "native" &&
+				info.writable &&
+				!info.migrationRequired &&
+				engine.storeFormats.write.includes(info.format);
+			const saved = previous?.mode === "off" ? previous.last : undefined;
+			// A last store that is gone or no longer writable leaves the profile's own store.
+			const last = saved && (await client.inspect(saved.path).then(usable, () => false)) ? saved : undefined;
+			const store = last?.path ?? profile.freshPath;
+			const check = checkSettings(engine);
 			const bound: Consent = {
 				mode: "fresh",
 				path: store,
-				scope: "personal",
+				scope: last?.scope ?? "personal",
 				learning: false,
-				...(engine.capabilities.check === 1 && { checks: { enabled: true, owners: owners.auto(["Stop"]) } }),
+				...(check && { checks: check }),
+				...(last?.migrationId && { migrationId: last.migrationId }),
 			};
 			await profile.save(previous, bound, async () => {
-				if (!fs.lstatSync(store, { throwIfNoEntry: false })) {
+				if (!last && !fs.lstatSync(store, { throwIfNoEntry: false })) {
 					await client.create(store, "personal");
 					return;
 				}
-				// Turning Essence back on reuses this profile's own writable native store, never anything else.
-				const info = await client.inspect(store);
-				if (
-					info.kind !== "native" ||
-					!info.writable ||
-					info.migrationRequired ||
-					!engine.storeFormats.write.includes(info.format)
-				)
-					throw new EssenceError("conflict");
+				// Turning Essence back on reuses a writable native store, never anything else.
+				if (!usable(await client.inspect(store))) throw new EssenceError("conflict");
 			});
-			const next = await learning.enableAutomatic(ctx, bound, engine);
-			rules.activate(next, engine);
-			await learning.start(ctx, next, engine);
-			return next;
+			return activate(ctx, bound, engine, learning, rules);
 		}
 		/**
 		 * Shown without holding the prompt that triggered setup. An answer creates the profile's interview file,
@@ -321,7 +403,7 @@ export function nativeEssenceExtension(
 			}
 		}
 		async function turnEssenceOff(ctx: ExtensionContext, profile: EssenceProfile, saved: Consent) {
-			await profile.save(saved, { mode: "off" });
+			await profile.save(saved, offConsent(saved, profile));
 			reminding = undefined;
 			runtime?.stop();
 			checks?.activate();
@@ -446,6 +528,7 @@ export function nativeEssenceExtension(
 					"Changes",
 					"Checks",
 					"Change store",
+					...(bound.mode === "fresh" && bound.migrationId ? [undoMigration] : []),
 					turnOff,
 					cancel,
 				];
@@ -503,8 +586,35 @@ export function nativeEssenceExtension(
 							: "Reconnect a compatible store with /essence.",
 					);
 				if (action === turnOff) return await turnEssenceOff(ctx, profile, saved);
+				if (action === undoMigration && bound.mode === "fresh" && bound.migrationId) {
+					if (
+						!(await ctx.ui.confirm(
+							`${undoMigration}?`,
+							[
+								`Store: ${clean(bound.path)}`,
+								"Essence turns off for this profile, then the .essence-store.json marker is removed. Documents are not changed.",
+								"The companion refuses when documents changed since the migration; the store then stays migrated.",
+							].join("\n"),
+						))
+					)
+						return;
+					await turnEssenceOff(ctx, profile, saved);
+					try {
+						await client.undoMigration(bound.path, bound.migrationId);
+					} catch (error) {
+						if (!(error instanceof EssenceError && error.code === "conflict")) throw error;
+						return ctx.ui.notify(
+							"Undo migration refused: the documents changed since the migration, so the store stays migrated. /essence turns Essence back on with this store.",
+							"warning",
+						);
+					}
+					await profile.save(profile.readForManagement(), { mode: "off" });
+					ctx.ui.notify("Migration undone: the marker is removed and the store is as it was.", "info");
+					return;
+				}
 				if (action !== "Change store") return;
-				await chooseEssence(ctx.ui, client, engine, profile, saved, chat);
+				const learnable = await chooseEssence(ctx.ui, client, engine, profile, saved, chat, checkSettings(engine));
+				if (learnable && activation === lifecycle) await activate(ctx, learnable, engine, learning, rules);
 				const changed = profile.read();
 				if (activation === lifecycle) rules.activate(changed, engine);
 				if (activation === lifecycle) builtins?.bind(ctx, profile, changed);

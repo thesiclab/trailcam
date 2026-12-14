@@ -11,7 +11,14 @@ import { EssenceProfile } from "../../src/trailcam/essence/consent";
 import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { identityDraft, noName, questions } from "../../src/trailcam/essence/interview";
 import { essenceOnNotice, nativeEssenceExtension, reminderText } from "../../src/trailcam/essence/native";
-import { cfgEssenceReread, cfgEssenceTimeStamp, cfgEssenceTimeZone } from "../../src/trailcam/essence/settings";
+import {
+	cfgEssenceNudgeAgainKb,
+	cfgEssenceNudgeFirstKb,
+	cfgEssenceReread,
+	cfgEssenceTimeStamp,
+	cfgEssenceTimeZone,
+} from "../../src/trailcam/essence/settings";
+import { hooksMadeStore } from "./fixtures/hooks-made-store";
 
 /** One scripted answer for a select, input or editor; a function gets the editor's prefill. */
 type Reply = string | undefined | ((prefill: string) => string | undefined);
@@ -74,6 +81,14 @@ function harness(
 			result = { ...store, documents: { portrait: 1, landscapes: 0, months: 0 } };
 		} else if (req.op === "store.inspect")
 			result = { ...store, documents: { portrait: 1, landscapes: 0, months: 0 } };
+		else if (req.op === "store.undoMigration")
+			result = {
+				kind: "legacy",
+				format: 0,
+				writable: false,
+				migrationRequired: true,
+				documents: { portrait: 1, landscapes: 0, months: 0 },
+			};
 		else if (req.op === "browse.read")
 			result = { id: "portrait", text: stored, baseHash: "a".repeat(64), nextCursor: null };
 		else if (req.op === "browse.edit") {
@@ -146,6 +161,7 @@ function harness(
 				return options.unanswered ? new Promise(() => {}) : (options.answer ?? "Got it");
 			},
 			input: async () => replies.shift(),
+			confirm: async () => true,
 			editor: async (_title: string, prefill: string) => {
 				drafts.push(prefill);
 				const reply = replies.shift();
@@ -598,4 +614,87 @@ test("a finished interview is never reminded", async () => {
 	await h.use(2);
 	await h.use(2);
 	expect(h.notices.filter(n => n === reminderText)).toHaveLength(0);
+});
+
+test("a hooks-made store: rereads at start, comes back after off and on, and its migration undoes", async () => {
+	const h = harness({ browse: true });
+	const store = path.join(home, ".claude/essence");
+	hooksMadeStore(store);
+	const migrationId = "0123456789abcdef0123456789abcdef";
+	const bound = { mode: "fresh", path: store, scope: "personal", learning: false, migrationId } as const;
+	await h.profile.save(undefined, bound);
+	// The notice was answered in an earlier session.
+	fs.writeFileSync(path.join(path.dirname(h.profile.file), "essence-interview.json"), "{}\n");
+	cfgEssenceReread.override(h.settings, [
+		"~/.claude/essence/portrait.md",
+		"~/.claude/essence/landscapes/working-with-you.md",
+	]);
+	h.ctx.model = model;
+	await h.start();
+	const notes = h.hidden.map(n => (n.message as { content: string }).content);
+	expect(notes).toEqual([
+		expect.stringMatching(
+			/^\[Reread: ~\/\.claude\/essence\/portrait\.md\][\s\S]*### 1\. IDENTITY[\s\S]*Read the rest now with the read tool: ~\/\.claude\/essence\/portrait\.md from line \d+\.$/,
+		),
+		expect.stringMatching(
+			/^\[Reread: ~\/\.claude\/essence\/landscapes\/working-with-you\.md\][\s\S]*Read the rest now with the read tool: ~\/\.claude\/essence\/landscapes\/working-with-you\.md from line \d+\.$/,
+		),
+	]);
+
+	h.replies.push("Turn Essence off");
+	await h.essence("");
+	expect(h.profile.readForManagement()).toEqual({
+		mode: "off",
+		last: { path: store, scope: "personal", migrationId },
+	});
+	h.replies.push("Turn Essence on");
+	await h.essence("");
+	expect(h.profile.read()).toMatchObject(bound);
+
+	h.replies.push("Undo migration");
+	await h.essence("");
+	expect(h.ops).toContain("store.undoMigration");
+	expect(h.profile.read()).toEqual({ mode: "off" });
+	expect(h.notices.at(-1)).toBe("Migration undone: the marker is removed and the store is as it was.");
+});
+
+test("a long session is nudged once past the first size, again after the next, and a compaction starts over", async () => {
+	const h = harness();
+	cfgEssenceNudgeFirstKb.override(h.settings, 2);
+	cfgEssenceNudgeAgainKb.override(h.settings, 1);
+	await h.turnOn();
+	const session = path.join(temp, "session.jsonl");
+	const prompt = async () =>
+		(await h.fire("before_agent_start", { reason: "prompt", prompt: "go on", systemPrompt: [] })).filter(
+			r => (r as { message?: { customType: string } } | undefined)?.message?.customType === "essence-nudge",
+		).length;
+	const entry = (id: string, text: string) =>
+		({
+			type: "message",
+			id,
+			parentId: null,
+			timestamp: "2026-12-13T16:00:00.000Z",
+			message: { role: "user", content: text, timestamp: 0, attribution: "user" },
+		}) as SessionEntry;
+	// What the session held before this process measured it counts, from its entries.
+	h.history.push(entry("a", "x".repeat(1500)));
+	fs.writeFileSync(session, "x".repeat(1500));
+	expect(await prompt()).toBe(0);
+	fs.appendFileSync(session, "x".repeat(400));
+	expect(await prompt()).toBe(1);
+	fs.appendFileSync(session, "x".repeat(600));
+	expect(await prompt()).toBe(0);
+	fs.appendFileSync(session, "x".repeat(500));
+	expect(await prompt()).toBe(1);
+	expect(h.hidden).toEqual([]);
+
+	h.history.push({ type: "compaction", id: "c", parentId: null, timestamp: "" } as unknown as SessionEntry);
+	await h.fire("session_compact");
+	expect(await prompt()).toBe(0);
+	fs.appendFileSync(session, "x".repeat(2100));
+	expect(await prompt()).toBe(1);
+
+	cfgEssenceNudgeFirstKb.override(h.settings, 0);
+	fs.appendFileSync(session, "x".repeat(5000));
+	expect(await prompt()).toBe(0);
 });

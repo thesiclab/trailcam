@@ -14,7 +14,17 @@ Essence is on by default. With a compatible companion installed, the first inter
 
 The notice also offers the identity interview, where you tell the agent who it should be. Trailcam runs it on its own screens, the same for everyone, with no model involved: 10 multiple-choice questions about the agent, one screen each, each with an **Other** choice for an answer in your own words. They ask what it is to you, how it should talk to you, what it does when it thinks you are making a mistake, when it does not know something and when it gets something wrong, how much it does on its own, what it holds hardest, what it must never become (pick as many as you like), what it should want and what it does when you are having a rough day. Trailcam then writes the portrait's Identity section from a fixed template, in the agent's own first person ("I am..."), with Other answers quoted as you wrote them. The draft is shown as text with three choices: **Save** writes it at once, **Edit** opens it in the editor and then brings back the same three choices, **Cancel** keeps the Identity you had. Esc on any screen cancels and saves nothing. The saved Identity goes with your very next message. Run it again any time with `/essence interview`; a new run replaces the Identity. The interview does not ask for a name: until you call the agent by one, its Identity says it has no name yet. The first time you do, the agent records "I'm <name>, named by you on <date>." with `essence_identity`, after you confirm the exact text, and says so in one line. Choosing **Got it** skips it and says: "Your agent may discover your Essence on its own. If you do not want Essence, uninstall the feature." While Identity is empty, Trailcam shows one short reminder after every 2 hours of use, until the interview is done or you run `/essence reminders off` (`/essence reminders on` turns them back on). The reminder offers `/essence interview` again; an interview cancelled halfway starts over from the first question. Hours of use are counted between turns of an open session and kept in `essence-interview.json` next to the profile's consent file.
 
-`/essence` shows the current binding, store format and engine version. **Turn Essence off** is the off switch: it keeps all files, and `/essence` turns Essence back on with the same store. **Change store** starts another fresh store or binds an existing store read-only; an explicitly selected existing path can be shared and is never migrated by Trailcam.
+`/essence` shows the current binding, store format and engine version. **Turn Essence off** is the off switch: it keeps all files, and `/essence` turns Essence back on with the same store. **Change store** starts another fresh store or binds an existing store.
+
+### Use an existing store
+
+**Change store → Use an existing store** asks for the folder's absolute path and inspects it read-only first. Then:
+
+- A store that already has its `.essence-store.json` marker offers **Use it and keep learning**: Essence binds it writable, with learning, checks and the sketchbook on, exactly like the profile's own store.
+- A store made by the Essence hooks (Claude Code), with no marker yet, offers **Migrate it and keep learning**. Migrating only adds the `.essence-store.json` marker; no document changes. While Essence is bound to that store, `/essence` offers **Undo migration**: it turns Essence off and removes the marker again. The companion refuses the undo once documents changed since the migration (for example after learning edited the portrait); the store then stays migrated.
+- **Use it read-only** binds any compatible store for reading only, and changes nothing in it.
+
+Other programs that write the folder (your own scripts) can make a learning run stop with a conflict; it retries on the next range. Turning Essence off and on again binds the same existing store, as long as it still inspects as a writable store; otherwise Essence starts the profile's own store.
 
 ## Session learning
 
@@ -99,6 +109,25 @@ Essence gives the model a hidden time stamp on typed messages, with the time sin
 ### Reread list
 
 Set `essence.reread` in your own settings (not project settings) to a list of text files (default `[]`). It accepts absolute paths, `~/` paths, and paths relative to the session's working directory. Essence sends them as hidden context when a session starts or resumes, after each compaction, and the first time context reaches 50% after startup or compaction. Each file contributes at most 10,000 characters, with instructions to read the rest if cut. A missing or unreadable file is noted instead.
+
+### Long-session nudge
+
+With a writable store, once a session has grown 6,000 KB since its last compaction (or its start), Essence asks the agent, in a hidden note with your next message, to update the landscapes it worked in and add a sketchbook note while it still holds the picture. It asks again every 3,000 KB after that; a compaction starts the count over. Set `essence.nudge.firstKb` and `essence.nudge.againKb` in `config.yml` to change the sizes; `essence.nudge.firstKb: 0` turns the nudge off and `essence.nudge.againKb: 0` asks only once.
+
+## Moving from the Essence hooks (Claude Code)
+
+A store the Essence hooks made, such as `~/.claude/essence`, works as it is: choose **/essence → Change store → Use an existing store**, enter its path, choose the scope, then **Migrate it and keep learning** (or **Use it and keep learning** if it already has its marker). Then remove the Essence hooks from the hook settings, so the hooks and Trailcam do not both write the store.
+
+To start each session the way the hooks did, list the whole portrait and your action-rules landscape in `config.yml`. Each comes in up to 10,000 characters with an instruction to read the rest, at start, after each compaction and at 50% context:
+
+```yaml
+essence:
+  reread:
+    - ~/.claude/essence/portrait.md
+    - ~/.claude/essence/landscapes/working-with-you.md
+```
+
+The memory index (`MEMORY.md`) comes from `trailcam import claude-code`, which loads it as startup context the way Claude Code does (the first 200 lines, at most 25 KiB). See [the Claude Code import](claude-code-import.md).
 
 ## Licenses
 

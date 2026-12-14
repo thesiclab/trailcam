@@ -5,3 +5,4 @@
 {{text}}{% if cut %}
 
 {% if shown %}Only lines 1-{{shown}} of {{total}} are shown.{% else %}No complete lines of {{total}} fit.{% endif %} Read the rest now with the read tool: {{file}} from line {{nextLine}}.{% endif %}{% endif %}
+{% if nudge %}[Essence: this session is long, about {{megabytes}} MB since the last compaction.] Before you go on, update the landscapes you worked in (rewrite open threads in place) and add a sketchbook note with essence_note while you still hold the picture. Then answer the message. This note comes from Essence, not from the person.{% endif %}

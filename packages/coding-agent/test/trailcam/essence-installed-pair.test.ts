@@ -540,7 +540,7 @@ runpy.run_path(entry, run_name='__main__')`;
 			expect(f.calls).toHaveLength(1);
 		}, 60_000);
 
-		test("4. separate profiles see only their own memory; binding an existing store needs explicit read-only consent", async () => {
+		test("4. separate profiles see only their own memory; binding an existing store needs an explicit choice", async () => {
 			await using f = new Pair();
 			const red = "I draw redwood maps.",
 				blue = "I map blue lagoons.";
@@ -581,8 +581,8 @@ runpy.run_path(entry, run_name='__main__')`;
 			await s.pick("Which scope", "personal");
 			await s.see("Absolute path of the existing Essence store");
 			await s.input(f.store("red"));
-			await s.see("Shared contents");
-			await s.pick("Use this existing store read-only?", "No");
+			await s.see("Use it and keep learning");
+			await s.pick("Essence • Use this existing store", "Cancel");
 			await say(f, s, "Check the blue card again.");
 			expect(JSON.stringify(by("blue").at(-1))).not.toContain(red);
 			await menu(s, "Change store");
@@ -590,7 +590,7 @@ runpy.run_path(entry, run_name='__main__')`;
 			await s.pick("Which scope", "personal");
 			await s.see("Absolute path of the existing Essence store");
 			await s.input(f.store("red"));
-			await s.pick("Use this existing store read-only?", "Yes");
+			await s.pick("Essence • Use this existing store", "Use it read-only");
 			// Memory reaches chat by default, so the store bound read-only above is shared from the next prompt.
 			await say(f, s, "Read the explicitly shared card.");
 			expect(JSON.stringify(by("blue").at(-1))).toContain(red);
