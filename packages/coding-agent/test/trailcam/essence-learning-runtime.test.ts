@@ -577,7 +577,7 @@ test("Enable learning with no usable provider names each rejected provider, its 
 	answer({});
 	expect(await runtime.enable(ctx, profile.read()!, engine)).toBeUndefined();
 	expect(notices).toEqual([
-		"Essence: no provider can receive learning. Rejected: anthropic (custom headers or authHeader), ollama (plain http to a non-LAN host), openai-codex (unsupported API openai-codex-responses). Next: add a provider learning accepts, such as a LAN Ollama provider (http://192.168.x.x:11434) or an https provider with an API key, then enable learning again.",
+		"Essence: no provider can receive learning. Rejected: anthropic (custom headers or authHeader), ollama (plain http to a non-LAN host), openai-codex (unsupported API openai-codex-responses). Next: fix a reason above, or add a provider learning accepts, such as a LAN Ollama provider (http://192.168.x.x:11434) or an https provider with an API key, then enable learning again.",
 	]);
 });
 test("keep learning with a carried grant asks nothing", async () => {

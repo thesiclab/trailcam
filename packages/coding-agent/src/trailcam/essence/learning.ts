@@ -734,9 +734,12 @@ export class LearningRuntime {
 		const configured = ctx.modelRegistry.getAvailable();
 		const models = configured.filter(supportsSynthesisModel);
 		if (!models.length) {
-			const rejected = new Set(configured.map(m => `${m.provider} (${synthesisRejection(m)})`));
+			// Provider names and APIs come from config: no terminal control characters reach the notice.
+			const rejected = [...new Set(configured.map(m => `${m.provider} (${synthesisRejection(m)})`))]
+				.join(", ")
+				.replace(/[\p{Cc}\p{Cf}]/gu, "?");
 			ctx.ui.notify(
-				`Essence: no provider can receive learning. ${rejected.size ? `Rejected: ${[...rejected].join(", ")}.` : "No provider has a credential."} Next: add a provider learning accepts, such as a LAN Ollama provider (http://192.168.x.x:11434) or an https provider with an API key, then enable learning again.`,
+				`Essence: no provider can receive learning. ${rejected ? `Rejected: ${rejected}.` : "No chat provider is available."} Next: fix a reason above, or add a provider learning accepts, such as a LAN Ollama provider (http://192.168.x.x:11434) or an https provider with an API key, then enable learning again.`,
 				"warning",
 			);
 			return;
