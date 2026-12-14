@@ -1,8 +1,10 @@
+import { execFile } from "node:child_process";
 import * as path from "node:path";
 import { isRecord } from "@oh-my-pi/pi-utils";
 import { withFileLock } from "@oh-my-pi/pi-utils/file-lock";
 import type { ExtensionContext } from "../../extensibility/extensions/types";
 import type { ModelRegistry } from "../../config/model-registry";
+import type { Settings } from "../../config/settings";
 import { type Description, EssenceError, type EssenceClient } from "./client";
 import { type Consent, type EssenceProfile, storeIdentity } from "./consent";
 import { learningSession, readLearningRange, SessionFloor } from "./learning-journal";
@@ -16,13 +18,79 @@ import {
 } from "./learning-provider";
 import type { Api, Model } from "@oh-my-pi/pi-ai";
 import { LearningQueue, validLearningId, type Work } from "./learning-queue";
-import { type LearningInterval, type LearningSlice, learningSlices } from "./learning-slice";
+import { type LearningInterval, type LearningMessage, type LearningSlice, learningSlices } from "./learning-slice";
+import { cfgEssenceLearningNotify } from "./settings";
+
+/** Portrait sections a grammar 2 run may edit (never section 1), and the fallbacks when targets do not fit. */
+const SECTIONS = [
+	"communication",
+	"trust",
+	"active-context",
+	"lessons",
+	"edges",
+	"episodes",
+	"voice",
+	"decisions",
+	"context-history",
+	"landscapes",
+];
+const SMALLER = [
+	["communication", "active-context", "lessons", "landscapes"],
+	["communication", "lessons"],
+];
+const MAX_LANDSCAPES = 6;
+type Target = { documentId: string; sectionId?: string };
+/** Failed or refused ranges in a row before the notify command runs (once per streak). */
+const STREAK = 2;
+const FAILURES = new Set([
+	"refused",
+	"invalid_output",
+	"provider_failure",
+	"unavailable",
+	"conflict",
+	"invalid_source",
+]);
 
 function available(engine: Description) {
 	return (
 		engine.storeFormats.write.includes(1) &&
-		["synthesis", "proposal", "history"].every(k => engine.capabilities[k] === 1)
+		(engine.capabilities.synthesis ?? 0) >= 1 &&
+		["proposal", "history"].every(k => engine.capabilities[k] === 1)
 	);
+}
+/** Grammar 2 keeps landscapes current; older companions get grammar 1 (portrait appends). */
+function grammarOf(engine: Description): 1 | 2 {
+	return (engine.capabilities.synthesis ?? 0) >= 2 ? 2 : 1;
+}
+const portrait = (ids: readonly string[]): Target[] => ids.map(sectionId => ({ documentId: "portrait", sectionId }));
+/** Target sets to try in order: every section with the matched landscapes, then fewer, until one fits. */
+export function targetPlans(landscapes: readonly string[]): Target[][] {
+	const all = landscapes.slice(0, MAX_LANDSCAPES).map(documentId => ({ documentId }));
+	const plans: Target[][] = [];
+	for (let n = all.length; n >= 0; n--)
+		plans.push([...portrait(SECTIONS), ...all.slice(0, n), { documentId: "landscape:new" }]);
+	plans.push([...portrait(SMALLER[0]), { documentId: "landscape:new" }], portrait(SMALLER[1]));
+	return plans;
+}
+/** Landscapes whose triggers appear in the range, most matched first. */
+export function matchLandscapes(items: readonly unknown[], messages: readonly LearningMessage[]): string[] {
+	const text = messages
+		.map(m => m.text)
+		.join("\n")
+		.toLowerCase();
+	const hits: { id: string; score: number }[] = [];
+	for (const item of items) {
+		if (!isRecord(item) || typeof item.id !== "string" || !item.id.startsWith("landscape:")) continue;
+		const triggers = Array.isArray(item.triggers) ? item.triggers : [];
+		const score = triggers.filter(
+			t => typeof t === "string" && t.trim() && text.includes(t.trim().toLowerCase()),
+		).length;
+		if (score) hits.push({ id: item.id, score });
+	}
+	return hits
+		.sort((x, y) => y.score - x.score)
+		.slice(0, MAX_LANDSCAPES)
+		.map(h => h.id);
 }
 function bodySource(work: Work, interval: LearningInterval) {
 	const { profileId, sessionId, branchId } = work;
@@ -53,6 +121,7 @@ function commandFree(registry: ModelRegistry, provider: string): boolean {
 }
 type Active = {
 	store: string;
+	grammar: 1 | 2;
 	grant: LearningGrant;
 	queue: LearningQueue;
 	floor: SessionFloor;
@@ -65,10 +134,12 @@ export class LearningRuntime {
 	#draining?: Promise<void>;
 	#epoch = 0;
 	#previews = new Map<string, { snapshot: string; payload: LearningPayload }>();
+	#streak = 0;
 	constructor(
 		readonly profile: EssenceProfile,
 		readonly client: EssenceClient,
 		readonly owners: LearningOwners,
+		readonly settings?: () => Settings,
 	) {}
 	stop(keepEventOwner = false) {
 		this.#epoch++;
@@ -122,6 +193,7 @@ export class LearningRuntime {
 			this.owners.activate(grant);
 			this.#active = {
 				store: saved.path,
+				grammar: grammarOf(engine),
 				grant,
 				queue,
 				ctx,
@@ -362,19 +434,27 @@ export class LearningRuntime {
 			const key = await ctx.modelRegistry.peekApiKey(model);
 			if (!key) throw new SynthesisError("unavailable");
 			if (!valid()) throw new SynthesisError("consent_changed");
-			const base = {
+			const range = bodySource(w, s);
+			let base: Record<string, unknown> = {
 				path,
 				model: { provider: g.provider, id: g.id },
-				source: bodySource(w, s),
+				source: range,
 			};
-			const p = await this.client.request(
-				"proposal.prepare",
-				{
-					...base,
-					messages: s.messages,
-				},
-				abort.signal,
-			);
+			let p: unknown;
+			if (a.grammar === 2) {
+				const plans = targetPlans(await this.#landscapes(path, s.messages, abort.signal));
+				for (const [i, targets] of plans.entries()) {
+					const next = { ...base, targets, schemaVersion: 2 };
+					try {
+						p = await this.client.request("proposal.prepare", { ...next, messages: s.messages }, abort.signal);
+						base = next;
+						break;
+					} catch (e) {
+						// Too large for the prompt: drop targets and ask again; never send a cut target.
+						if (!(e instanceof EssenceError && e.code === "invalid_request") || i === plans.length - 1) throw e;
+					}
+				}
+			} else p = await this.client.request("proposal.prepare", { ...base, messages: s.messages }, abort.signal);
 			if (
 				!isRecord(p) ||
 				!validLearningId(p.snapshotId) ||
@@ -382,7 +462,7 @@ export class LearningRuntime {
 				typeof p.prompt !== "string"
 			)
 				throw new SynthesisError("unavailable");
-			const token = JSON.stringify(base.source),
+			const token = JSON.stringify(range),
 				expected = this.#previews.get(token);
 			if (!preview && expected && expected.snapshot !== p.snapshotId) throw new SynthesisError("conflict");
 			const result = await runSynthesis(model, key, {
@@ -394,6 +474,7 @@ export class LearningRuntime {
 				signal: abort.signal,
 				route: g.route,
 				expected: preview ? undefined : expected?.payload,
+				schemaVersion: a.grammar,
 				claim: preview
 					? undefined
 					: send => {
@@ -469,6 +550,18 @@ export class LearningRuntime {
 						);
 					q.finish(owned, "attempted");
 					this.#previews.delete(token);
+					this.#streak = 0;
+					const problems = Array.isArray(r.warnings) ? r.warnings.filter(isRecord) : [];
+					if (problems.length) {
+						const ids = [...new Set(problems.map(p => String(p.documentId).replace(/^landscape:/, "")))];
+						ctx.ui.notify(
+							`Essence: landscape check: ${problems.length} problem${problems.length === 1 ? "" : "s"} in ${ids.join(", ")}.`.replace(
+								/[\p{Cc}\p{Cf}]/gu,
+								"�",
+							),
+							"warning",
+						);
+					}
 				},
 				{ signal: abort.signal },
 			);
@@ -478,16 +571,52 @@ export class LearningRuntime {
 				: e instanceof SynthesisError
 					? e.code
 					: e instanceof EssenceError
-						? "unavailable"
+						? e.code === "refused"
+							? "refused"
+							: "unavailable"
 						: "invalid_source";
-			if (preview || q.finish(attempt ?? w, attempt ? "attempted" : "ready", reason))
-				ctx.ui.notify(
-					reason === "unavailable"
-						? "Essence: synthesis unavailable; no further request sent."
-						: `Essence: ${reason}`,
-					"warning",
-				);
+			// A refusal's message is a fixed companion reason, such as "scan: added text looks planted (new-host)".
+			const line =
+				reason === "unavailable"
+					? "Essence: synthesis unavailable; no further request sent."
+					: reason === "refused" && e instanceof EssenceError
+						? `Essence: ${e.message}`.replace(/[\p{Cc}\p{Cf}]/gu, "�")
+						: `Essence: ${reason}`;
+			if (preview || q.finish(attempt ?? w, attempt ? "attempted" : "ready", reason)) {
+				ctx.ui.notify(line, "warning");
+				if (!preview) this.#failed(reason, line);
+			}
 		}
+	}
+	/** Landscapes whose triggers appear in the range, read through the companion's browse list. */
+	async #landscapes(path: string, messages: readonly LearningMessage[], signal: AbortSignal): Promise<string[]> {
+		const items: unknown[] = [];
+		let cursor = 0;
+		for (let page = 0; page < 64; page++) {
+			const r = await this.client.request(
+				"browse.list",
+				{ path, kind: "landscape", ...(cursor ? { cursor } : {}) },
+				signal,
+			);
+			if (!isRecord(r) || !Array.isArray(r.items)) break;
+			items.push(...r.items);
+			if (typeof r.nextCursor !== "number" || r.nextCursor <= cursor) break;
+			cursor = r.nextCursor;
+		}
+		return matchLandscapes(items, messages);
+	}
+	/** After STREAK failed or refused ranges in a row, run the user's notify command once with a one-line reason. */
+	#failed(reason: string, line: string): void {
+		if (!FAILURES.has(reason) || ++this.#streak !== STREAK) return;
+		const command = this.settings ? cfgEssenceLearningNotify.get(this.settings().grantAuthority()) : "";
+		if (!command) return;
+		const message = `${line} (${STREAK} learning ranges in a row failed)`;
+		execFile(
+			"/bin/sh",
+			["-c", command, "essence-notify", message],
+			{ timeout: 30_000, env: { ...process.env, ESSENCE_REASON: message } },
+			() => {},
+		);
 	}
 	/** Unsent work is queued again; a possibly sent range is only checked for a recorded proposal, never resent. */
 	async retry(ctx: ExtensionContext, saved: Consent): Promise<void> {

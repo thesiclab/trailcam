@@ -37,7 +37,8 @@ export type Failure =
 	| "invalid_output"
 	| "consent_changed"
 	| "conflict"
-	| "unavailable";
+	| "unavailable"
+	| "refused";
 type State = "ready" | "attempted" | "failed" | "done" | "cancelled" | "quarantined";
 /** A ready row with a reason keeps the bounds it was given: it never absorbs later captures. */
 type Hold = "bounded" | "explicit_retry";
@@ -58,6 +59,7 @@ const failures: Record<Failure, true> = {
 	consent_changed: true,
 	conflict: true,
 	unavailable: true,
+	refused: true,
 };
 const schema = {
 	control:

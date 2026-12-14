@@ -5,6 +5,10 @@ import type { SessionEntry } from "../../session/session-entries";
 const MAX_MESSAGES = 128;
 const MAX_MESSAGES_BYTES = 24_576;
 const MAX_TEXT_BYTES = 16_384;
+const TOOL_LINE_CHARS = 160;
+/** Secret shapes masked in tool lines before they leave the machine (same families as the companion's scan). */
+const SECRET_SHAPES =
+	/-----BEGIN [A-Z ]*PRIVATE KEY-----|\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_\w{20,}|\bsk-[\w-]{20,}|\bxox[abprs]-[\w-]{10,}|\bAIza[\w-]{30,}|\bglpat-[\w-]{20,}|\bops_[\w-]{40,}|\b\d{8,10}:AA[\w-]{30,}|\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]*|\b(?:password|passwd|secret|token|api[_-]?key|private[_-]?key|authorization)\b\s*[:=]\s*\S+|\bbearer\s+\S+/gi;
 
 export interface LearningMessage {
 	role: "user" | "assistant";
@@ -18,10 +22,22 @@ export interface LearningInterval {
 	lastId: string;
 }
 
+/** One short line per tool call: the tool and its main argument. Results never enter a learning slice. */
+export function toolLine(name: string, args: unknown): string {
+	const a = typeof args === "object" && args !== null ? (args as Record<string, unknown>) : {};
+	const main = ["command", "path", "file_path", "pattern", "query", "url", "prompt"]
+		.map(k => a[k])
+		.find(v => typeof v === "string" && v.trim());
+	const body = typeof main === "string" ? main : JSON.stringify(a);
+	const flat = `[tool] ${name}: ${body}`.replace(SECRET_SHAPES, "[redacted]").replace(/\s+/g, " ").trim();
+	return flat.length > TOOL_LINE_CHARS ? `${flat.slice(0, TOOL_LINE_CHARS)}...` : flat;
+}
+
 /** Determine range endpoints at shutdown without assembling the slice or opening attachments. */
 export function eligible(entry: SessionEntry): boolean {
 	if (entry.type !== "message") return false;
 	const m = entry.message;
+	if (m.role === "assistant" && m.content.some(p => p.type === "toolCall")) return true;
 	if (m.role === "user") {
 		if (m.attribution !== "user" || m.synthetic || m.parentIrc) return false;
 		if (m.richText)
@@ -57,10 +73,14 @@ export function visibleMessage(entry: SessionEntry): LearningMessage | undefined
 						.map(p => p.text)
 						.join("\n");
 		if (text.trim()) return { role: "user", text };
-	} else if (m.role === "assistant" && m.stopReason === "stop") {
+	} else if (m.role === "assistant") {
 		const parts: string[] = [];
 		for (const p of m.content) {
-			if (p.type !== "text") continue;
+			if (p.type === "toolCall") {
+				parts.push(toolLine(p.name, p.arguments));
+				continue;
+			}
+			if (p.type !== "text" || m.stopReason !== "stop") continue;
 			const phase = parseTextSignature(p.textSignature)?.phase;
 			if (!phase || phase === "final_answer") parts.push(p.text);
 		}
@@ -101,6 +121,14 @@ export function* learningSlices(
 		}
 		if (!messages.length) start = i;
 		end = i;
+		const last = messages.at(-1);
+		const merged = last?.role === "assistant" && message.role === "assistant" && last.text + "\n" + message.text;
+		if (merged && Buffer.byteLength(merged) <= MAX_TEXT_BYTES) {
+			// Tool lines and the reply after them stay one assistant turn.
+			size += Buffer.byteLength(JSON.stringify(merged)) - Buffer.byteLength(JSON.stringify(last.text));
+			last.text = merged;
+			continue;
+		}
 		size += bytes + (messages.length ? 1 : 0);
 		messages.push(message);
 	}

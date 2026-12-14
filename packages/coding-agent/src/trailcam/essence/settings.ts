@@ -38,3 +38,10 @@ export const cfgEssenceReread = register({
 		}
 	},
 });
+
+/** A shell command run once after two learning ranges in a row fail or are refused. Own settings only. */
+export const cfgEssenceLearningNotify = register({
+	id: "essence.learning.notifyCommand",
+	type: "string",
+	default: "",
+});

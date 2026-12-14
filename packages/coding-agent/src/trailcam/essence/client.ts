@@ -22,6 +22,7 @@ const reasons = {
 	not_store: "Not an Essence store. Choose an existing store or start fresh.",
 	conflict: "The store changed. Inspect it again before continuing.",
 	invalid_request: "The companion rejected this request. Check the installed versions.",
+	refused: "The companion refused this learning proposal.",
 	unknown_operation: "The companion does not implement this operation.",
 	io_error: "The companion could not access the store. Check its permissions.",
 	transport: "Invalid or incomplete companion reply. Check the installed companion and Python runtime.",
@@ -86,7 +87,11 @@ export function decodeReply(value: unknown, id: string): unknown {
 	if (value.ok === true && "result" in value && !("error" in value)) return value.result;
 	if (value.ok === false && !("result" in value) && record(value.error) && typeof value.error.message === "string") {
 		const code = value.error.code;
-		// Never display private store data or terminal escapes from the subprocess.
+		// Never display private store data or terminal escapes from the subprocess. A refusal names a fixed
+		// companion reason (such as "scan: added text looks planted (new-host)"), never store or model text.
+		const refusal = /^The proposal was refused: [a-z0-9 :(),-]{1,160}\.$/;
+		if (code === "refused" && refusal.test(value.error.message))
+			throw new EssenceError("refused", value.error.message);
 		if (typeof code === "string" && Object.hasOwn(reasons, code))
 			throw new EssenceError(code as keyof typeof reasons);
 	}
