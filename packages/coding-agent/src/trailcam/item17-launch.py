@@ -199,8 +199,9 @@ def elevate(mode, revision, digest, paths):
 
 
 # Doors (the framework's docs/doors.md): the installed root-owned tool runs door add|remove|doctor and seal, which
-# build every door the same way (mint -> gate -> agentgateway), and the secret sweep (docs/key-sweep.md). A door file is read here, as the user, and streamed to
-# root on stdin; the key is read by root at a hidden prompt on the terminal, never here.
+# build every door the same way (mint -> gate -> agentgateway), and the secret sweep (docs/key-sweep.md). A door file
+# is read here, as the user, and streamed to root on stdin; the key is read by root at a hidden prompt on the
+# terminal, never here.
 DOOR_STAGE = '''
 import os, stat, subprocess, sys
 from pathlib import Path
