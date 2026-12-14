@@ -603,7 +603,8 @@ export function buildSessionContext(
 				return;
 			}
 			pushMessage(entry.message);
-			if (replyEntryIds && index > resetBoundaryIdx && isMessageReplyTarget(entry)) {
+			// Links only: picking a target re-checks it against connected collab guests.
+			if (replyEntryIds && index > resetBoundaryIdx && isMessageReplyTarget(entry, true)) {
 				replyEntryIds[messages.length - 1] = entry.id;
 			}
 		} else if (entry.type === "custom_message") {

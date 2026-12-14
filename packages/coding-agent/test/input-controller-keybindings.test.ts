@@ -4,6 +4,7 @@ import type { KeybindingsConfig } from "@oh-my-pi/pi-coding-agent/config/keybind
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
 import type { ComposerOwner, InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
+import { observeCollabGuests } from "@oh-my-pi/pi-coding-agent/session/collab-private-turn";
 import { RequestMonitor } from "@oh-my-pi/pi-coding-agent/session/request-trace";
 import { imageAttachmentSource } from "@oh-my-pi/pi-coding-agent/utils/image-source";
 import type { KeyEvent, UiNode } from "@oh-my-pi/pi-tui";
@@ -166,13 +167,38 @@ describe("InputController keybinding setup", () => {
 	});
 
 	it("preserves a stale reply draft rather than sending it without its target", async () => {
-		const getBranchView = () => [{ type: "message", id: "old" }, { type: "reset_boundary", id: "reset" }];
+		const getBranchView = () => [
+			{ type: "message", id: "old" },
+			{ type: "reset_boundary", id: "reset" },
+		];
 		const { editor, ctx, session } = createContext({ session: { sessionManager: { getBranchView } } });
 		new InputController(ctx).setupEditorSubmitHandler();
 		editor.replyTarget.set({ id: "old", excerpt: "pre-reset question", at: 1 });
 		await submitDraft(editor, "still unsent");
 		expect(session.prompt).not.toHaveBeenCalled();
 		expect(editor.text()).toBe("still unsent");
+	});
+
+	it("replies to a private solo turn, but not while a collab guest is connected", async () => {
+		// With Essence on, every solo turn is private.
+		const sessionManager = { getBranchView: () => [{ type: "message", id: "solo", privateTurn: "turn-1" }] };
+		const { editor, ctx, session } = createContext({ session: { sessionManager } });
+		new InputController(ctx).setupEditorSubmitHandler();
+		const replyTo = { id: "solo", excerpt: "private question", at: 1 };
+		editor.replyTarget.set(replyTo);
+		await submitDraft(editor, "answer to that");
+		expect(session.prompt).toHaveBeenCalledWith("answer to that", expect.objectContaining({ replyTo }));
+
+		const stop = observeCollabGuests(ctx.viewSession.sessionManager, () => true);
+		try {
+			session.prompt.mockClear();
+			editor.replyTarget.set(replyTo);
+			await submitDraft(editor, "guest can see this");
+			expect(session.prompt).not.toHaveBeenCalled();
+			expect(editor.text()).toBe("guest can see this");
+		} finally {
+			stop();
+		}
 	});
 
 	it("enters Python mode once whitespace follows a typed sigil, but not for pasted shell prompts", () => {

@@ -20,7 +20,8 @@ function splitAssistantReply(text: string, streaming: boolean): { id?: string; t
 	if (quote !== -1 && ENTRY_ID.test(id) && tail.startsWith(MARKER_END, quote)) {
 		return { id, text: tail.slice(quote + MARKER_END.length).replace(/^[ \t]*\r?\n/, "") };
 	}
-	const pending = quote === -1 ? !id || ENTRY_ID.test(id) : ENTRY_ID.test(id) && MARKER_END.startsWith(tail.slice(quote));
+	const pending =
+		quote === -1 ? !id || ENTRY_ID.test(id) : ENTRY_ID.test(id) && MARKER_END.startsWith(tail.slice(quote));
 	return { text: streaming && pending ? "" : text };
 }
 
@@ -39,18 +40,30 @@ export function projectAssistantReply(
 	return { id: reply.id, message: { ...message, content } };
 }
 
-/** Whether an entry may be the target of a reply. */
-export function isMessageReplyTarget(entry: SessionMessageEntryLike): entry is SessionMessageEntryLike & {
+/**
+ * Whether an entry may be the target of a reply. A private turn qualifies only with `includePrivate`:
+ * pass it when no collab guest can see the reply (with Essence on, every solo turn is private).
+ */
+export function isMessageReplyTarget(
+	entry: SessionMessageEntryLike,
+	includePrivate: boolean,
+): entry is SessionMessageEntryLike & {
 	message: Extract<SessionMessageEntryLike["message"], { role: "user" | "assistant" }>;
 } {
-	return !entry.privateTurn && (entry.message.role === "user" || entry.message.role === "assistant");
+	return (
+		(includePrivate || !entry.privateTurn) && (entry.message.role === "user" || entry.message.role === "assistant")
+	);
 }
 
 /** Take the same first-line snapshot for selected and assistant-authored replies. */
-export function messageReplyTarget(entry: SessionMessageEntryLike): MessageReplyTarget | undefined {
-	if (!isMessageReplyTarget(entry)) return undefined;
+export function messageReplyTarget(
+	entry: SessionMessageEntryLike,
+	includePrivate: boolean,
+): MessageReplyTarget | undefined {
+	if (!isMessageReplyTarget(entry, includePrivate)) return undefined;
 	const { message } = entry;
-	const source = message.role === "assistant" ? projectAssistantReply(presentNarrationAsAnswer(message)).message : message;
+	const source =
+		message.role === "assistant" ? projectAssistantReply(presentNarrationAsAnswer(message)).message : message;
 	const text = textContent(source.content);
 	const newline = text.search(/[\r\n\u2028\u2029]/);
 	const line = singleLine(stripControl(newline < 0 ? text : text.slice(0, newline))).trim();
@@ -64,7 +77,11 @@ export function messageReplyTarget(entry: SessionMessageEntryLike): MessageReply
 }
 
 /** Resolve only on the current side of the most recent conversation reset. */
-export function findReplyEntry(branch: readonly SessionEntry[], id: string): SessionMessageEntryLike | undefined {
+export function findReplyEntry(
+	branch: readonly SessionEntry[],
+	id: string,
+	includePrivate: boolean,
+): SessionMessageEntryLike | undefined {
 	const entry = branch.findLast(row => row.id === id || row.type === "reset_boundary");
-	return entry?.id === id && entry.type === "message" && !entry.privateTurn ? entry : undefined;
+	return entry?.id === id && entry.type === "message" && (includePrivate || !entry.privateTurn) ? entry : undefined;
 }

@@ -130,6 +130,7 @@ import { type AiuTotals, sessionAiu } from "../session/aiu-billing";
 import { formatScheduledStatus, scheduledStatusRefreshMs } from "../session/scheduled-prompts";
 import type { TranscriptEntryLike } from "../session/transcript/transcript-entry";
 import type { BashExecutionMessage, PythonExecutionMessage } from "../session/transcript/messages";
+import { collabGuestConnected } from "../session/collab-private-turn";
 import { findReplyEntry } from "../session/transcript/reply";
 import type { CompactMode, ShakeMode } from "../session/compaction";
 import type { ForeignSessionSource } from "../session/foreign-session-store";
@@ -3662,7 +3663,11 @@ export class InteractiveMode implements InteractiveModeContext {
 			if (
 				prompt.replyTo &&
 				!this.composer.replyTarget.peek() &&
-				findReplyEntry(this.sessionManager.getBranchView(), prompt.replyTo.id)
+				findReplyEntry(
+					this.sessionManager.getBranchView(),
+					prompt.replyTo.id,
+					!collabGuestConnected(this.sessionManager),
+				)
 			) {
 				this.composer.replyTarget.set(prompt.replyTo);
 			}

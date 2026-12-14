@@ -342,7 +342,7 @@ export function RewindSelector(props: RewindSelectorProps): JSXNode {
 	});
 	const views = new TurnViews(props.jobResults, id => {
 		const entry = props.entries.find(entry => entry.id === id);
-		return entry?.type === "message" ? messageReplyTarget(entry) : undefined;
+		return entry?.type === "message" ? messageReplyTarget(entry, true) : undefined;
 	});
 	const laneOf = (entries: readonly TranscriptEntryLike[], clipped: boolean): TurnLane => {
 		if (!replay) return termLane(rewindTargets(entries), views);
