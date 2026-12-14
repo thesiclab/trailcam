@@ -285,3 +285,29 @@ test("finds an Item 17 copy started with --extension and checks its access map",
 	// Approved as a whole folder: no trust problem for the copy itself.
 	expect(results.filter(result => result.status === "PROBLEM" && result.message.includes(directory))).toEqual([]);
 });
+
+test.skipIf(process.platform === "win32")(
+	"reports one Trailcam on PATH as OK and a second copy with its remove command",
+	async () => {
+		const local = path.join(root, "local", "bin");
+		const npmPrefix = path.join(root, "npm");
+		const npmCli = path.join(npmPrefix, "lib", "node_modules", TRAILCAM_PACKAGE, "dist", "cli.js");
+		await Bun.write(path.join(local, "trailcam"), "#!/bin/sh\n");
+		await Bun.write(npmCli, "#!/usr/bin/env node\n");
+		await fs.chmod(path.join(local, "trailcam"), 0o755);
+		await fs.chmod(npmCli, 0o755);
+		await fs.mkdir(path.join(npmPrefix, "bin"));
+		await fs.symlink(npmCli, path.join(npmPrefix, "bin", "trailcam"));
+		const one = await runDoctor({ ...env, processEnv: { PATH: local } });
+		expect(one).toContainEqual({
+			status: "OK",
+			message: `One Trailcam on PATH: ${path.join(local, "trailcam")} (not a global Bun or npm install)`,
+		});
+		const two = await runDoctor({ ...env, processEnv: { PATH: `${local}:${path.join(npmPrefix, "bin")}` } });
+		expect(two).toContainEqual({
+			status: "PROBLEM",
+			message: `Trailcam is installed 2 times; your shell runs ${path.join(local, "trailcam")} (not a global Bun or npm install)`,
+			fix: `npm rm -g --prefix ${npmPrefix} ${TRAILCAM_PACKAGE}`,
+		});
+	},
+);

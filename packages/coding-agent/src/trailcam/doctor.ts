@@ -9,6 +9,7 @@ import { checkDoctorBridge, checkDoctorInbox, checkDoctorKiosk } from "./doctor-
 import { type DoctorProvider, inspectDoctorProvider } from "./doctor-provider";
 import { type DoctorResult, doctorExitCode, formatDoctor, ok, problem, shellArg } from "./doctor-result";
 import { type DoctorSource, checkDoctorTrust, walkDoctorSources } from "./doctor-trust";
+import { describeInstall, findTrailcamInstalls, removeCommand } from "./installs";
 import { launchHome, trustDisabled } from "./trust-store";
 import { fetchTrailcamVersion } from "./update-notice";
 import { TRAILCAM_VERSION } from "./version";
@@ -71,6 +72,19 @@ async function checkVersion(version: string, request: Request): Promise<DoctorRe
 	}
 }
 
+/** One `trailcam` on PATH is OK; more than one means updates may miss the copy the shell runs. */
+function checkInstalls(processEnv: NodeJS.ProcessEnv, home: string): DoctorResult[] {
+	const [first, ...others] = findTrailcamInstalls(processEnv, home);
+	if (!first) return [];
+	if (!others.length) return [ok(`One Trailcam on PATH: ${describeInstall(first)}`)];
+	return [
+		problem(
+			`Trailcam is installed ${others.length + 1} times; your shell runs ${describeInstall(first)}`,
+			others.map(other => removeCommand(other) ?? `remove ${other.bin} by hand`).join("; "),
+		),
+	];
+}
+
 async function checkProvider(
 	inspect: () => Promise<DoctorProvider | undefined>,
 	request: Request,
@@ -108,6 +122,7 @@ export async function runDoctor(env: DoctorEnvironment): Promise<DoctorResult[]>
 			: Promise.resolve().then(() => env.settings ?? Settings.loadReadOnly({ agentDir, cwd }));
 	const results = await Promise.all([
 		checkVersion(version, request),
+		checkInstalls(env.processEnv ?? {}, home),
 		checkProvider(
 			env.inspectProvider ?? (async () => inspectDoctorProvider((await settings)!, agentDir, env.registry)),
 			request,
