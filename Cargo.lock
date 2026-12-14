@@ -858,18 +858,20 @@ dependencies = [
 
 [[package]]
 name = "candle-metal-kernels"
+<<<<<<< HEAD
 version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6e9fdf9f3fb13fb677fec22802f85515e4bdf9a2b8fa153efb5454eced755932"
+=======
+version = "0.9.2"
+>>>>>>> upstream/v19.6.1
 dependencies = [
  "block2",
  "half",
  "objc2",
  "objc2-foundation",
  "objc2-metal",
- "once_cell",
  "thiserror 2.0.21",
- "tracing",
 ]
 
 [[package]]
@@ -5478,7 +5480,11 @@ dependencies = [
 
 [[package]]
 name = "omp-ast"
+<<<<<<< HEAD
 version = "19.4.11"
+=======
+version = "19.6.1"
+>>>>>>> upstream/v19.6.1
 dependencies = [
  "anyhow",
  "ast-grep-core",
@@ -5519,7 +5525,11 @@ dependencies = [
 
 [[package]]
 name = "omp-builtins"
+<<<<<<< HEAD
 version = "19.4.11"
+=======
+version = "19.6.1"
+>>>>>>> upstream/v19.6.1
 dependencies = [
  "anyhow",
  "ast-grep-config",
@@ -5613,14 +5623,22 @@ dependencies = [
 
 [[package]]
 name = "omp-diff"
+<<<<<<< HEAD
 version = "19.4.11"
+=======
+version = "19.6.1"
+>>>>>>> upstream/v19.6.1
 dependencies = [
  "xutf",
 ]
 
 [[package]]
 name = "omp-edit"
+<<<<<<< HEAD
 version = "19.4.11"
+=======
+version = "19.6.1"
+>>>>>>> upstream/v19.6.1
 dependencies = [
  "async-trait",
  "omp-ast",
@@ -5640,7 +5658,11 @@ dependencies = [
 
 [[package]]
 name = "omp-iso"
+<<<<<<< HEAD
 version = "19.4.11"
+=======
+version = "19.6.1"
+>>>>>>> upstream/v19.6.1
 dependencies = [
  "async-trait",
  "libc",
@@ -5653,7 +5675,11 @@ dependencies = [
 
 [[package]]
 name = "omp-natives"
+<<<<<<< HEAD
 version = "19.4.11"
+=======
+version = "19.6.1"
+>>>>>>> upstream/v19.6.1
 dependencies = [
  "aho-corasick",
  "anyhow",
@@ -5735,7 +5761,11 @@ dependencies = [
 
 [[package]]
 name = "omp-predict"
+<<<<<<< HEAD
 version = "19.4.11"
+=======
+version = "19.6.1"
+>>>>>>> upstream/v19.6.1
 dependencies = [
  "anyhow",
  "candle-core",
@@ -5753,7 +5783,11 @@ dependencies = [
 
 [[package]]
 name = "omp-shell"
+<<<<<<< HEAD
 version = "19.4.11"
+=======
+version = "19.6.1"
+>>>>>>> upstream/v19.6.1
 dependencies = [
  "anyhow",
  "async-trait",
@@ -5791,7 +5825,11 @@ dependencies = [
 
 [[package]]
 name = "omp-vcs"
+<<<<<<< HEAD
 version = "19.4.11"
+=======
+version = "19.6.1"
+>>>>>>> upstream/v19.6.1
 dependencies = [
  "futures",
  "gix",
@@ -5809,7 +5847,11 @@ dependencies = [
 
 [[package]]
 name = "omp-vfs"
+<<<<<<< HEAD
 version = "19.4.11"
+=======
+version = "19.6.1"
+>>>>>>> upstream/v19.6.1
 dependencies = [
  "async-trait",
  "libc",
@@ -5823,7 +5865,11 @@ dependencies = [
 
 [[package]]
 name = "omp-voice"
+<<<<<<< HEAD
 version = "19.4.11"
+=======
+version = "19.6.1"
+>>>>>>> upstream/v19.6.1
 dependencies = [
  "async-trait",
  "bytes",
@@ -5839,7 +5885,11 @@ dependencies = [
 
 [[package]]
 name = "omp-web"
+<<<<<<< HEAD
 version = "19.4.11"
+=======
+version = "19.6.1"
+>>>>>>> upstream/v19.6.1
 dependencies = [
  "base64 0.23.1",
  "encoding_rs",
@@ -5858,7 +5908,11 @@ dependencies = [
 
 [[package]]
 name = "omp-xfs"
+<<<<<<< HEAD
 version = "19.4.11"
+=======
+version = "19.6.1"
+>>>>>>> upstream/v19.6.1
 dependencies = [
  "async-trait",
  "flume",

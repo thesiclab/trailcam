@@ -4,7 +4,10 @@ import type { KeybindingsConfig } from "@oh-my-pi/pi-coding-agent/config/keybind
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
 import type { ComposerOwner, InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
+<<<<<<< HEAD
 import { observeCollabGuests } from "@oh-my-pi/pi-coding-agent/session/collab-private-turn";
+=======
+>>>>>>> upstream/v19.6.1
 import { RequestMonitor } from "@oh-my-pi/pi-coding-agent/session/request-trace";
 import { imageAttachmentSource } from "@oh-my-pi/pi-coding-agent/utils/image-source";
 import type { KeyEvent, UiNode } from "@oh-my-pi/pi-tui";

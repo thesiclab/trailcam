@@ -29,6 +29,10 @@ describe("sdk edit-store session reset", () => {
 	function createSession(): Promise<AgentSession> {
 		const dir = kit.dir.path();
 		const settings = Settings.isolated({
+<<<<<<< HEAD
+=======
+			"edit.mode": "hashline",
+>>>>>>> upstream/v19.6.1
 			"browser.enabled": false,
 			"computer.enabled": false,
 			"compaction.enabled": false,

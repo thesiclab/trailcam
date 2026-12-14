@@ -154,8 +154,17 @@ function focusHarness(): FocusHarness {
 			},
 			refresh() {},
 		},
+<<<<<<< HEAD
 		hud: { status: { background: { inView: { set() {} } } }, jobs: { inView: { set() {} } } },
+=======
+		hud: {
+			status: { background: { inView: { set() {} } } },
+			jobs: { inView: { set() {} } },
+			tangents: { viewed: { set() {} } },
+		},
+>>>>>>> upstream/v19.6.1
 		clearWorking: () => false,
+		parkView() {},
 		clearTransientSessionUi() {},
 		renderInitialMessages: async () => {
 			const view = focus.controller?.target;

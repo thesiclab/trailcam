@@ -7,6 +7,12 @@
  * without creating circular dependencies.
  */
 
+<<<<<<< HEAD
+=======
+/** Persisted sparse shake journal discriminator shared by replay and display. */
+export const SHAKE_DELTA_TYPE = "shake-delta-v1";
+
+>>>>>>> upstream/v19.6.1
 /** Every selectable compaction method across `compaction.methodOrder`, `compaction.idleMethodOrder`, and `/compact <mode>`. */
 export type CompactionMethod = "remote" | "snapcompact" | "handoff" | "soft" | "spotlight" | "shake" | "smolscan";
 
@@ -76,6 +82,28 @@ export interface CompactionAvailabilityContext {
 	spotlightAvailable?: boolean;
 }
 
+<<<<<<< HEAD
+=======
+/** Reason a deferred pre-prompt idle compaction will fire on the next user turn. */
+export type PendingIdleCompactionReason = "expired" | "refresh-missed" | "idle-timeout" | "model-switch";
+
+/** Deferred prefix-free compaction queued for the next user turn (cold resume or model switch). */
+export interface PendingColdCompaction {
+	/** First eligible method that will run (e.g. `"spotlight"` or `"shake"`). */
+	readonly method: CompactionMethod;
+	/** Ordered fallback methods evaluated by the idle gate. */
+	readonly methods: readonly CompactionMethod[];
+	/** Why the gate will run on the next user turn. */
+	readonly reason: PendingIdleCompactionReason;
+	/** Target token budget when the method trims to a target (`spotlight`, `shake`, `smolscan`). */
+	readonly targetTokens?: number;
+	/** Current context tokens, at or over `thresholdTokens`. */
+	readonly contextTokens: number;
+	/** Token count this pass runs from: the idle threshold, or after a switch the model's lower compaction trigger. */
+	readonly thresholdTokens: number;
+}
+
+>>>>>>> upstream/v19.6.1
 /** Mode selector for `AgentSession.shake`. */
 export type ShakeMode = "elide" | "images" | "thinking";
 
@@ -131,6 +159,7 @@ export function countShakenItems(result: ShakeResult): number {
 	);
 }
 
+<<<<<<< HEAD
 /** One-line operator summary of a {@link ShakeResult} (shared by TUI + ACP). */
 export function formatShakeSummary(result: ShakeResult): string {
 	if (result.mode === "images") {
@@ -138,12 +167,25 @@ export function formatShakeSummary(result: ShakeResult): string {
 		return n === 0
 			? "No images found in this session."
 			: `Dropped ${n} image${n === 1 ? "" : "s"} from this session.`;
+=======
+/** Use a display heading for human output; the unadorned summary is also persisted in session results. */
+export function formatShakeSummary(result: ShakeResult, doneLabel?: string): string {
+	if (result.mode === "images") {
+		const n = result.imagesDropped ?? 0;
+		return n === 0
+			? "No images in the model context."
+			: `${doneLabel ? `${doneLabel}: dropped` : "Dropped"} ${n} image${n === 1 ? "" : "s"} from the model context.`;
+>>>>>>> upstream/v19.6.1
 	}
 	if (result.mode === "thinking") {
 		const dropped = result.thinkingBlocksDropped ?? 0;
 		const kept = result.thinkingBlocksKept ?? 0;
 		const notes = result.interruptedThinkingNotesDropped ?? 0;
+<<<<<<< HEAD
 		if (dropped === 0 && kept === 0 && notes === 0) return "No thinking blocks found in this session.";
+=======
+		if (dropped === 0 && kept === 0 && notes === 0) return "No thinking blocks in the model context.";
+>>>>>>> upstream/v19.6.1
 		const keptText = `${kept} thinking block${kept === 1 ? "" : "s"} ${kept === 1 ? "was" : "were"} kept because removing ${
 			kept === 1 ? "it" : "them"
 		} would not change what the model receives`;
@@ -151,7 +193,11 @@ export function formatShakeSummary(result: ShakeResult): string {
 		const parts = [];
 		if (dropped > 0) parts.push(`${dropped} thinking block${dropped === 1 ? "" : "s"}`);
 		if (notes > 0) parts.push(`${notes} interrupted-thinking note${notes === 1 ? "" : "s"}`);
+<<<<<<< HEAD
 		const droppedText = `Dropped ${parts.join(" and ")} from this session${result.tokensFreed > 0 ? ` (~${result.tokensFreed} tokens freed)` : ""}`;
+=======
+		const droppedText = `${doneLabel ? `${doneLabel}: dropped` : "Dropped"} ${parts.join(" and ")} from the model context${result.tokensFreed > 0 ? ` (~${result.tokensFreed} tokens freed)` : ""}`;
+>>>>>>> upstream/v19.6.1
 		return kept === 0 ? `${droppedText}.` : `${droppedText}; ${keptText}.`;
 	}
 	const parts: string[] = [];
@@ -174,6 +220,10 @@ export function formatShakeSummary(result: ShakeResult): string {
 	if (parts.length === 0) return "Nothing to shake.";
 	const compacted = (result.toolResultsCompacted ?? 0) + (result.blocksCompacted ?? 0) + (result.proseCompacted ?? 0);
 	const detail = compacted > 0 ? ` (${compacted} compacted)` : "";
+<<<<<<< HEAD
 	const prefix = result.usedSpotlight ? "Spotlight-compacted" : "Shook";
+=======
+	const prefix = doneLabel ? `${doneLabel}:` : result.usedSpotlight ? "Spotlight-compacted" : "Shook";
+>>>>>>> upstream/v19.6.1
 	return `${prefix} ${parts.join(" + ")}${detail} (~${result.tokensFreed} tokens freed).`;
 }

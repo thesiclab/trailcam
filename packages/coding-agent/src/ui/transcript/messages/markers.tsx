@@ -15,10 +15,14 @@ import { type JSXNode, type Reactive, read } from "@oh-my-pi/pi-tui";
 import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { formatNumber } from "@oh-my-pi/pi-utils";
+<<<<<<< HEAD
 import {
 	formatIdleCompactionLabel,
 	type IdleCompactionMarkerInfo,
 } from "../../../session/transcript/idle-compaction-marker";
+=======
+import { formatIdleCompactionLabel, type IdleCompactionMarkerInfo } from "../../../session/compaction/labels";
+>>>>>>> upstream/v19.6.1
 
 /** What a divider shows and how the terminal draws it. */
 export interface DividerProps {
@@ -95,6 +99,7 @@ export function CacheMissMarker(props: { info: CacheInvalidation }): JSXNode {
 	);
 }
 
+<<<<<<< HEAD
 /** A compaction performed during idle maintenance. */
 export function IdleCompactionMarker(props: { info: IdleCompactionMarkerInfo }): JSXNode {
 	const label = formatIdleCompactionLabel(props.info);
@@ -110,6 +115,12 @@ export function IdleCompactionMarker(props: { info: IdleCompactionMarkerInfo }):
 			truncateWhenNarrow={false}
 		/>
 	);
+=======
+/** A display-only divider for a shake or idle compaction. */
+export function IdleCompactionMarker(props: { info: IdleCompactionMarkerInfo }): JSXNode {
+	const label = () => formatIdleCompactionLabel(props.info, currentTheme().symbols);
+	return <section role="omp.compaction" head={() => [{ t: label(), s: "muted" }]} term={() => ({ label: label() })} />;
+>>>>>>> upstream/v19.6.1
 }
 
 /** The provider served `served` where `requested` was asked for. */

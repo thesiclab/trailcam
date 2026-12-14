@@ -98,7 +98,11 @@ describe("stream User-Agent", () => {
 		);
 		expect(captured.url).toBe("https://api.x.ai/v1/responses");
 		expect(captured.userAgent).toBe(USER_AGENT);
+<<<<<<< HEAD
 		expect(captured.userAgent).toMatch(/^trailcam\/\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
+=======
+		expect(captured.userAgent).toMatch(/^omp\/\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
+>>>>>>> upstream/v19.6.1
 	});
 
 	test("OpenAI Completions POST does not send the Trailcam User-Agent", async () => {

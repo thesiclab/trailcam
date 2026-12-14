@@ -1,6 +1,10 @@
 {
 	"name": "@oh-my-pi/pi-ai",
+<<<<<<< HEAD
 	"version": "19.4.11",
+=======
+	"version": "19.6.1",
+>>>>>>> upstream/v19.6.1
 	"description": "Unified LLM API with automatic model discovery and provider configuration",
 	"keywords": [
 		"ai",

@@ -6,7 +6,12 @@ import type { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-regis
 import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { getSettingsForTab } from "@oh-my-pi/pi-coding-agent/config/settings-defs";
 import { createSettingsHost } from "@oh-my-pi/pi-coding-agent/config/settings-ui";
+<<<<<<< HEAD
 import { cfgDisplayShowTokenUsage } from "@oh-my-pi/pi-coding-agent/modes/settings";
+=======
+import { cfgDisplayUsageEnabled, cfgDisplayUsageItems } from "@oh-my-pi/pi-coding-agent/modes/settings";
+import { DEFAULT_USAGE_ITEMS } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/usage-row";
+>>>>>>> upstream/v19.6.1
 import { SecretObfuscator } from "@oh-my-pi/pi-coding-agent/secrets/obfuscator";
 import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
 import { journalCompletion } from "@oh-my-pi/pi-coding-agent/session/model-usage-journal";
@@ -185,12 +190,32 @@ describe("step summaries setting", () => {
 
 		expect(stepSummaries.condition()).toBe(false);
 
+<<<<<<< HEAD
 		cfgDisplayShowTokenUsage.set(Settings.instance, true);
 		expect(stepSummaries.condition()).toBe(true);
 
 		cfgDisplayShowTokenUsage.set(Settings.instance, false);
 		expect(stepSummaries.condition()).toBe(false);
 	});
+=======
+		cfgDisplayUsageItems.set(Settings.instance, [...DEFAULT_USAGE_ITEMS, "request.input"]);
+		expect(stepSummaries.condition()).toBe(true);
+
+		cfgDisplayUsageItems.set(Settings.instance, [...DEFAULT_USAGE_ITEMS]);
+		expect(stepSummaries.condition()).toBe(false);
+	});
+
+	it("offers the usage items only while usage lines are on", () => {
+		const items = getSettingsForTab(createSettingsHost().entries, "appearance").find(
+			def => def.path === "display.usage.items",
+		);
+		if (!items?.condition) throw new Error("display.usage.items should be gated on display.usage.enabled");
+
+		expect(items.condition()).toBe(true);
+		cfgDisplayUsageEnabled.set(Settings.instance, false);
+		expect(items.condition()).toBe(false);
+	});
+>>>>>>> upstream/v19.6.1
 });
 
 const model = { provider: "deepseek", id: "deepseek-flash", api: "openai-completions" } as Model;

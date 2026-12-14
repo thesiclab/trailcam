@@ -60,6 +60,8 @@ import {
 	StatusHudModel,
 	SubagentHud,
 	SubagentHudModel,
+	Tangents,
+	TangentsModel,
 	TodoHud,
 	TodoHudModel,
 	Tray,
@@ -141,6 +143,7 @@ export interface AppFrameOptions {
 /** What the live session adds to the bar ({@link AppFrame.setStatusLine}): its controls' routes and its own inputs. */
 interface LiveBar {
 	readonly actions: ComposerBarRoutes;
+	readonly effortLevels?: Accessor<readonly string[]>;
 	readonly rate?: Accessor<number | undefined>;
 	/** `composer.providerIcon`: lead the model name with the provider's configured icon. */
 	readonly providerIcon?: Accessor<boolean>;
@@ -269,6 +272,7 @@ export class AppFrame {
 		this.hud = {
 			status,
 			jobs: new JobLinesModel(() =>
+<<<<<<< HEAD
 				this.#fixedActivity()
 					? "none"
 					: status.current()?.kind === "working"
@@ -276,6 +280,9 @@ export class AppFrame {
 						: status.occupied()
 							? "other"
 							: "none",
+=======
+				status.current()?.kind === "working" ? "working" : status.occupied() ? "other" : "none",
+>>>>>>> upstream/v19.6.1
 			),
 			todo,
 			subagents: new SubagentHudModel(),
@@ -286,6 +293,7 @@ export class AppFrame {
 			deferred: new DeferredCommandModel(),
 			pills: new HudPillsModel(),
 			tray: new TrayModel(),
+			tangents: new TangentsModel(),
 		};
 		this.workShelf = new WorkShelf(todo, this.hud.subagents);
 		this.#mountDock();
@@ -407,6 +415,7 @@ export class AppFrame {
 		this.#statusPreview = line.preview;
 		this.#statusPanel.set(line.panel);
 		const facts = composerFacts({ settings: view.settings, facts: view.facts });
+		const effortLevels = computed(() => this.#barLive()?.effortLevels?.());
 		// Facts change every token; the chip rebuilds only when the mark itself does.
 		const providerIcon = computed(
 			(): { provider: string; icon?: string; blob?: string } | undefined => {
@@ -448,6 +457,7 @@ export class AppFrame {
 							<effort
 								key="effort"
 								level={level}
+								levels={effortLevels()}
 								role="omp.composer.model.effort"
 								title={keyedTitle(`Thinking effort: ${level}`, "app.thinking.cycle")}
 								actions={{ click: "thinking.cycle" }}
@@ -486,11 +496,11 @@ export class AppFrame {
 						role="omp.composer.effort"
 						align="center"
 						gap="xs"
-						title={keyedTitle("Thinking effort", "app.thinking.cycle")}
+						title={keyedTitle(`Thinking effort: ${level}`, "app.thinking.cycle")}
 						actions={{ click: "thinking.cycle" }}
 					>
-						<effort key="glyph" level={level} />
-						<text key="level" text={level} wrap="none" />
+						<effort key="glyph" level={level} levels={effortLevels()} />
+						{level !== "persistent" && <text key="level" text={level} wrap="none" />}
 					</row>
 				);
 			},
@@ -719,13 +729,18 @@ export class AppFrame {
 		dock.slot("modelCycle").set(() => <ModelCycleTrack model={hud.modelCycle} />);
 		dock.slot("deferredCommand").set(() => <DeferredCommand model={hud.deferred} />);
 		dock.slot("progress").set(() => <ProgressHud model={hud.progress} />);
+<<<<<<< HEAD
 		dock.slot("status").set(() => () => (this.#fixedActivity() ? undefined : <StatusHud model={hud.status} />));
+=======
+		dock.slot("status").set(() => <StatusHud model={hud.status} />);
+>>>>>>> upstream/v19.6.1
 		dock.slot("jobs").set(() => <JobLines model={hud.jobs} />);
 		dock
 			.slot("attachments")
 			.set(() => (this.shell.native() ? undefined : <ComposerChips composer={this.composer} />));
 		dock
 			.slot("editorGap")
+<<<<<<< HEAD
 			.set(
 				() => () =>
 					this.splitDetails() &&
@@ -740,6 +755,15 @@ export class AppFrame {
 						/>
 					),
 			);
+=======
+			.set(() => (
+				<EditorGap
+					widgets={hud.widgets}
+					statusOccupied={() => hud.status.occupied() || hud.jobs.visible().length > 0}
+					band={() => composerShape(this.#shape()).id === "band"}
+				/>
+			));
+>>>>>>> upstream/v19.6.1
 		dock.slot("widgetsAbove").set(() => <HookWidgets model={hud.widgets} placement="aboveEditor" />);
 		dock.slot("widgetsBelow").set(() => <HookWidgets model={hud.widgets} placement="belowEditor" />);
 		dock.slot("composer").set(() => (
@@ -753,6 +777,7 @@ export class AppFrame {
 		));
 		dock.slot("pills").set(() => <HudPills model={hud.pills} />);
 		dock.slot("tray").set(() => <Tray model={hud.tray} />);
+		dock.slot("tangents").set(() => <Tangents model={hud.tangents} />);
 	}
 }
 

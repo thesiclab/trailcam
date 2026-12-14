@@ -80,7 +80,11 @@ export interface BuildProduct {
 /** omp's standalone binary, named like its GitHub release asset: `omp-darwin-arm64`, `omp-windows-x64.exe`. */
 export const OMP_BUILD: BuildProduct = {
 	id: "omp",
+<<<<<<< HEAD
 	fileName: host => `omp-${host.asset}${host.windows ? ".exe" : ""}`,
+=======
+	fileName: host => `${APP_NAME}-${host.asset}${host.windows ? ".exe" : ""}`,
+>>>>>>> upstream/v19.6.1
 	trustedKeys: STENCIL_RELEASE_KEYS,
 };
 

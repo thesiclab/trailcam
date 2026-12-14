@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import { Database } from "bun:sqlite";
+=======
+import type { Database } from "bun:sqlite";
+>>>>>>> upstream/v19.6.1
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -16,10 +20,18 @@ import type {
 import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
 import { type MessageCodec, type ProtoMessage, pb } from "@oh-my-pi/pi-catalog/discovery/protobuf";
 import { collapseVariantId } from "@oh-my-pi/pi-catalog/compat/taxonomy";
+<<<<<<< HEAD
 import { $env, isEnoent, isRecord, parseImageMetadata } from "@oh-my-pi/pi-utils";
 import { MAX_IMAGE_INPUT_BYTES } from "../utils/image-input";
 import { numberField, readForeignJsonRecords, stringField, timestampMs } from "./foreign-session-jsonl";
 import { emptyForeignUsage, type ForeignSessionInfo, type ForeignSessionStore } from "./foreign-session-store";
+=======
+import { $env, isEnoent, isRecord, openSqliteReader, parseImageMetadata } from "@oh-my-pi/pi-utils";
+import { MAX_IMAGE_INPUT_BYTES } from "../utils/image-input";
+import { numberField, readForeignJsonRecords, stringField, timestampMs } from "./foreign-session-jsonl";
+import { emptyForeignUsage, type ForeignSessionInfo, type ForeignSessionStore } from "./foreign-session-store";
+import { ForeignToolTranslator } from "./foreign-tools";
+>>>>>>> upstream/v19.6.1
 import type {
 	CompactionEntry,
 	CustomMessageEntry,
@@ -203,7 +215,11 @@ function decodeSummary(value: Uint8Array | null): AgyTrajectorySummary | undefin
 function readSummaryIndex(root: string, index: Map<string, AgyIndexEntry>): void {
 	let database: Database;
 	try {
+<<<<<<< HEAD
 		database = new Database(path.join(root, "conversation_summaries.db"), { readonly: true, create: false });
+=======
+		database = openSqliteReader(path.join(root, "conversation_summaries.db"));
+>>>>>>> upstream/v19.6.1
 	} catch {
 		return;
 	}
@@ -249,7 +265,11 @@ function readSummaryIndex(root: string, index: Map<string, AgyIndexEntry>): void
 function trajectoryHidden(root: string, id: string): boolean {
 	let database: Database;
 	try {
+<<<<<<< HEAD
 		database = new Database(path.join(root, "conversations", `${id}.db`), { readonly: true, create: false });
+=======
+		database = openSqliteReader(path.join(root, "conversations", `${id}.db`));
+>>>>>>> upstream/v19.6.1
 	} catch {
 		return false;
 	}
@@ -374,7 +394,11 @@ function checkpointCoverage(root: string, id: string): Map<number, number> {
 	const coverage = new Map<number, number>();
 	let database: Database;
 	try {
+<<<<<<< HEAD
 		database = new Database(path.join(root, "conversations", `${id}.db`), { readonly: true, create: false });
+=======
+		database = openSqliteReader(path.join(root, "conversations", `${id}.db`));
+>>>>>>> upstream/v19.6.1
 	} catch {
 		return coverage;
 	}
@@ -779,6 +803,10 @@ export class AgySessionStore implements ForeignSessionStore {
 		closeBatch();
 
 		const manager = SessionManager.inMemory(info.cwd);
+<<<<<<< HEAD
+=======
+		const tools = new ForeignToolTranslator(this.source);
+>>>>>>> upstream/v19.6.1
 		const ids = converted.map((_, ordinal) => `agy-${(ordinal + 1).toString(36)}`);
 		let parentId: string | null = null;
 		for (const [ordinal, { item, timestamp: time }] of converted.entries()) {
@@ -787,7 +815,12 @@ export class AgySessionStore implements ForeignSessionStore {
 			let entries: SessionEntry[];
 			switch (item.kind) {
 				case "message": {
+<<<<<<< HEAD
 					const entry: SessionMessageEntry = { type: "message", id, parentId, timestamp, message: item.message };
+=======
+					const message = tools.message(item.message);
+					const entry: SessionMessageEntry = { type: "message", id, parentId, timestamp, message };
+>>>>>>> upstream/v19.6.1
 					entries = [entry];
 					break;
 				}
