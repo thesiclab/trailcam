@@ -50,12 +50,12 @@ See the [fork documentation](docs/trailcam/) for Trailcam-specific behavior and 
 ## Release channels
 
 - **`latest`** (`npm install --global @thesiclab/trailcam`): releases a maintainer cuts and publishes to npm by hand.
-- **Release candidates** (GitHub prereleases, not on npm): a build of the next release to try before it ships, for example `npm install --global --allow-remote=all https://github.com/thesiclab/trailcam/releases/download/v1.3.5-rc.1/trailcam-1.3.5-rc.1.tgz`. See [releases](https://github.com/thesiclab/trailcam/releases).
-- **Nightly** (GitHub prerelease, not on npm): built automatically each night from `main` merged with the newest Oh My Pi release, when the merge is clean and CI and the release build pass: `npm install --global --allow-remote=all https://github.com/thesiclab/trailcam/releases/download/nightly/trailcam-nightly.tgz`.
+- **Release candidates** (GitHub prereleases, not on npm): a build of the next release to try before it ships: `trailcam update --rc`. See [releases](https://github.com/thesiclab/trailcam/releases).
+- **Nightly** (GitHub prerelease, not on npm): built automatically each night from `main` merged with the newest Oh My Pi release, when the merge is clean and CI and the release build pass: `trailcam update --nightly`.
 
-npm 12 refuses installs from a URL by default; `--allow-remote=all` allows it for that one command only.
+Trailcam 1.3.5 and older have no `--rc` or `--nightly`. There, install the tarball with Bun, which the Trailcam installer uses: `bun add -g https://github.com/thesiclab/trailcam/releases/download/nightly/trailcam-nightly.tgz` (a release candidate's URL is on its release page). With npm, only if you installed Trailcam with npm: `npm install --global --allow-remote=all <same URL>`. Use the same tool you installed Trailcam with; `which -a trailcam` shows which one runs first. npm 12 refuses installs from a URL by default; `--allow-remote=all` allows it for that one command only.
 
-Switch back to `latest` with `npm install --global @thesiclab/trailcam@latest`. See [releasing](docs/trailcam/releasing.md).
+Switch back to `latest` with `bun add -g @thesiclab/trailcam@latest` (npm: `npm install --global @thesiclab/trailcam@latest`). See [releasing](docs/trailcam/releasing.md).
 
 Already on the unscoped `trailcam` package? Switch once the scoped package has a `latest` release. This only removes the old package if that check succeeds: `npm view @thesiclab/trailcam@latest version --registry=https://registry.npmjs.org && npm uninstall -g trailcam && npm i -g @thesiclab/trailcam` (Bun: run the same `npm view` check first, then `bun remove -g trailcam && bun add -g @thesiclab/trailcam`). Your command, settings and sessions stay the same.
 

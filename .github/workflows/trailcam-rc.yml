@@ -73,9 +73,9 @@ jobs:
           test -f "$tarball"
           url="https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/trailcam-$VERSION.tgz"
           # shellcheck disable=SC2016 # Markdown backticks.
-          notes=$(printf 'Release candidate built from %s. Not on npm.\n\nInstall (Bun must be on PATH):\n\n```sh\nnpm i -g --allow-remote=all %s\n```\n\nnpm 12 refuses installs from a URL by default; `--allow-remote=all` allows it for this command only.\n\nBack to the npm release: `npm i -g @thesiclab/trailcam@latest`\n' "$COMMIT" "$url")
+          notes=$(printf 'Release candidate built from %s. Not on npm.\n\nInstall (Bun must be on PATH):\n\n```sh\ntrailcam update --rc %s\n```\n\nTrailcam 1.3.5 and older have no `--rc`. There, install the tarball with Bun, which the Trailcam installer uses:\n\n```sh\nbun add -g %s\n```\n\nOr with npm, only if you installed Trailcam with npm:\n\n```sh\nnpm i -g --allow-remote=all %s\n```\n\nUse the same tool you installed Trailcam with; `which -a trailcam` shows which one runs first. npm 12 refuses installs from a URL by default; `--allow-remote=all` allows it for this command only.\n\nBack to the npm release: `bun add -g @thesiclab/trailcam@latest` (npm: `npm i -g @thesiclab/trailcam@latest`)\n' "$COMMIT" "$VERSION" "$url" "$url")
           gh release create "v$VERSION" "$tarball" --repo "$GITHUB_REPOSITORY" --target "$COMMIT" \
             --prerelease --latest=false --title "Trailcam $VERSION" --notes "$notes"
           # shellcheck disable=SC2016 # Markdown backticks.
-          printf 'Published https://github.com/%s/releases/tag/v%s\n\nInstall: `npm i -g --allow-remote=all %s`\n' \
-            "$GITHUB_REPOSITORY" "$VERSION" "$url" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Published https://github.com/%s/releases/tag/v%s\n\nInstall: `trailcam update --rc %s` (1.3.5 and older: `bun add -g %s`, or with npm `npm i -g --allow-remote=all %s`)\n' \
+            "$GITHUB_REPOSITORY" "$VERSION" "$VERSION" "$url" "$url" >> "$GITHUB_STEP_SUMMARY"
