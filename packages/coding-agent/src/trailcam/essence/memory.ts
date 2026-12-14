@@ -71,6 +71,8 @@ export class MemoryRuntime {
 	#generation = 0;
 	#pending?: Promise<void>;
 	#unverified = new Set<string>();
+	/** Counts Identity saves, so a load that read the store before one reads it again. */
+	#identityWrites = 0;
 	#tools?: (on: boolean) => Promise<void>;
 	constructor(
 		private profile: () => EssenceProfile,
@@ -159,13 +161,10 @@ export class MemoryRuntime {
 			if (engine.capabilities.context !== 1) throw new Error("Context v1 is unavailable. Browsing is independent.");
 			const inventory = await this.client.inspect(bound.path);
 			if (!engine.storeFormats.read.includes(inventory.format)) throw new EssenceError("unsupported_format");
-			const core = await this.store(bound, false).select(
-				event,
-				coreBudget,
-				bound.context?.landscape,
-				undefined,
-				engine.capabilities.recentSketches === 1 ? sketchBudget : 0,
-			);
+			const writes = this.#identityWrites;
+			let core = await this.core(bound, engine, event);
+			// An Identity saved while this load read the store goes in the next request (#249).
+			if (writes !== this.#identityWrites) core = await this.core(bound, engine, event);
 			if (generation === this.#generation && session === ctx.sessionManager.getSessionId()) {
 				const writable =
 					bound.mode === "fresh" &&
@@ -175,15 +174,34 @@ export class MemoryRuntime {
 					engine.storeFormats.write.includes(inventory.format);
 				this.#loaded = { session, receipt: receipt(bound)!, destination: target.key, core, engine, writable };
 				await this.#tools?.(true);
-				if (core.omitted.size)
-					ctx.ui.notify(
-						`Essence: ${[...core.omitted].join(", ")} not included in full. Open /essence context.`,
-						"info",
-					);
+				// Only the portrait's Identity goes to chat; the model reads the rest with essence_read (#249).
+				const omitted = [...core.omitted].filter(id => id !== "portrait" || !core.documents.has("portrait"));
+				if (omitted.length)
+					ctx.ui.notify(`Essence: ${omitted.join(", ")} not included in full. Open /essence context.`, "info");
 			}
 		} catch (e) {
 			ctx.ui.notify(`Essence context: ${display(e instanceof Error ? e.message : "unavailable")}`, "warning");
 		}
+	}
+	/** The portrait's Identity, the action-rules landscape and, when the companion has them, the newest sketches. */
+	private core(bound: Bound, engine: Description, event: Exclude<LoadEvent, "input">) {
+		return this.store(bound, false).select(
+			event,
+			coreBudget,
+			bound.context?.landscape,
+			undefined,
+			engine.capabilities.recentSketches === 1 ? sketchBudget : 0,
+		);
+	}
+	/** Save the agent's Identity; the very next request's memory carries it (#249). */
+	async writeIdentity(bound: Bound, identity: string) {
+		await this.store(bound, true).writeIdentity(identity);
+		const writes = ++this.#identityWrites;
+		const state = this.#loaded;
+		// Nothing loaded yet, or another binding: the load that comes reads the saved Identity.
+		if (!state || state.receipt !== receipt(bound)) return;
+		const core = await this.core(bound, state.engine, "switch");
+		if (this.#loaded === state && writes === this.#identityWrites) state.core = core;
 	}
 	register(pi: ExtensionAPI) {
 		const [read, note, propose, identity] = essenceTools(ctx => this.access(ctx));
@@ -273,6 +291,7 @@ export class MemoryRuntime {
 			profileId: this.profile().name,
 			sessionId: ctx.sessionManager.getSessionId(),
 			model: { provider: model.provider, id: model.id },
+			writeIdentity: identity => this.writeIdentity(bound, identity),
 		};
 	}
 	/** True when memory is attached to the current model's requests; tools and instructions follow the same gate. */
@@ -326,6 +345,8 @@ export class MemoryRuntime {
 			await browse(ctx.ui, store, writable, cmd === "sketch", append);
 			return true;
 		}
+		// A load in flight (a resume, a model switch) decides what is loaded.
+		while (this.#pending) await this.#pending;
 		const state = this.#loaded?.receipt === receipt(bound) ? this.#loaded : undefined;
 		const omitted = [...new Set([...(state?.core.omitted ?? []), ...(state?.match?.omitted ?? [])])];
 		const target = destination(ctx.model);

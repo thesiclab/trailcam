@@ -252,6 +252,7 @@ describe.skipIf(!installed)(
 					});
 				const hookFile = path.join(f.cwd, ".claude/settings.json"),
 					fired = path.join(f.home, "compat-stops");
+				let hookTurns = 0;
 				if (imported) {
 					await s.quit();
 					// Only synthetic project settings; no Claude installation or user credentials are present.
@@ -283,6 +284,7 @@ describe.skipIf(!installed)(
 						expect(await cli.proc.exited).toBe(0);
 					}
 					s = f.launch(profile);
+					hookTurns = f.byModel("chat").length;
 				}
 				f.file(
 					"write",
@@ -303,8 +305,7 @@ describe.skipIf(!installed)(
 				await say(f, s, "Begin a field trip.");
 				await s.quit();
 				s = f.launch(profile, true);
-				// The restored composer can paint before startup finishes accepting key presses.
-				await s.see("portrait not included in full");
+				// /essence context waits for the resumed session's memory to load.
 				await s.command("/essence context");
 				await s.see("Loaded: portrait, landscape:atlas");
 				await s.pick("Essence • Chat context", "Back");
@@ -339,6 +340,14 @@ describe.skipIf(!installed)(
 				await s.see(jot);
 				s.key("\x1b");
 				await s.pick("Essence • Sketchbook", "Back");
+				// The imported Stop hook runs after the reply shows; wait for one line per chat turn so a late
+				// line from the last turn is not counted as a Stop after the owner changes.
+				if (imported)
+					await eventually(
+						() => (f.document(fired).exists() ? f.file("read", fired).split("\n").filter(Boolean).length : 0),
+						lines => lines === f.byModel("chat").length - hookTurns,
+						"Imported Stop hook did not run once per turn",
+					);
 				const compatBefore = imported ? f.file("read", fired) : "";
 				if (imported) {
 					expect(compatBefore).toContain("stop");
@@ -565,7 +574,6 @@ runpy.run_path(entry, run_name='__main__')`;
 			expect(JSON.stringify(by("blue"))).not.toContain(red);
 			const before = f.file("sha256", path.join(f.store("red"), "portrait.md"));
 			const s = f.launch("blue", true);
-			await s.see("portrait not included in full");
 			await menu(s, "Change store");
 			await s.pick(title, "Use an existing store");
 			await s.pick("Which scope", "personal");

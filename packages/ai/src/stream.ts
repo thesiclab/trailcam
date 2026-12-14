@@ -458,7 +458,8 @@ function verifiedChatOptions<T extends { privateChat?: StreamOptions["privateCha
 		!getProviderHooks(model.provider)?.stream &&
 		!getCustomApi(model.api) &&
 		((model.provider === "anthropic" && model.api === "anthropic-messages") ||
-			(model.provider === "openai-codex" && model.api === "openai-codex-responses"))
+			(model.provider === "openai-codex" && model.api === "openai-codex-responses") ||
+			(model.provider === "ollama" && (model.api === "openai-responses" || model.api === "openai-completions")))
 	)
 		return options;
 	options.privateChat.omit("the transport destination cannot be verified");

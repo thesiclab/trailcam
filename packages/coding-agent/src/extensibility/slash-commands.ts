@@ -36,6 +36,8 @@ export interface FileSlashCommand {
 	 * side question (off the transcript, runnable mid-turn). Other modes expand it as a prompt.
 	 */
 	side?: boolean;
+	/** `trailcam: true` frontmatter: listed in the slash menu's Trailcam group, with 🫈. */
+	trailcam?: boolean;
 	source: string; // e.g., "via Claude Code (User)"
 	/** Source metadata for display */
 	_source?: { providerName: string; level: "user" | "project" | "native" };
@@ -46,7 +48,7 @@ const EMBEDDED_SLASH_COMMANDS = EMBEDDED_COMMAND_TEMPLATES;
 function parseCommandTemplate(
 	content: string,
 	options: { source: string; level?: "off" | "warn" | "fatal" },
-): { description: string; body: string; argumentHint?: string; side: boolean } {
+): { description: string; body: string; argumentHint?: string; side: boolean; trailcam: boolean } {
 	const { frontmatter, body } = parseFrontmatter(content, options);
 	const { description: frontmatterDesc, argumentHint } = slashCommandFrontmatterDisplay(frontmatter);
 
@@ -55,6 +57,7 @@ function parseCommandTemplate(
 		body,
 		argumentHint,
 		side: frontmatter.side === true,
+		trailcam: frontmatter.trailcam === true,
 	};
 }
 
@@ -76,7 +79,7 @@ export async function loadSlashCommands(options: LoadSlashCommandsOptions = {}):
 	});
 
 	const fileCommands: FileSlashCommand[] = result.items.map(cmd => {
-		const { description, body, argumentHint, side } = parseCommandTemplate(cmd.content, {
+		const { description, body, argumentHint, side, trailcam } = parseCommandTemplate(cmd.content, {
 			source: cmd.path ?? `slash-command:${cmd.name}`,
 			level: cmd.level === "native" ? "fatal" : "warn",
 		});
@@ -92,6 +95,7 @@ export async function loadSlashCommands(options: LoadSlashCommandsOptions = {}):
 			content: body,
 			source: sourceStr,
 			...(side || cmd.side === true ? { side: true } : {}),
+			...(trailcam ? { trailcam: true } : {}),
 			_source: { providerName: cmd._source.providerName, level: cmd.level },
 		};
 	});

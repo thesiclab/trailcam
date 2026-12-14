@@ -20,7 +20,7 @@ const dir = process.cwd();
 if (!process.stdin.isTTY || !process.stdout.isTTY || !process.send) throw new Error("Expected a test PTY and IPC");
 await Settings.init({ inMemory: true, cwd: dir });
 initTheme();
-const settings = await Settings.loadIsolated({ cwd: dir, agentDir: dir, workshopProfile: true });
+const settings = await Settings.loadIsolated({ cwd: dir, agentDir: dir });
 const auth = await AuthStorage.create(join(dir, "fixture.db"));
 const registry = new ModelRegistry(auth);
 const session = new AgentSession({

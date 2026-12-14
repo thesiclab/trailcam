@@ -164,6 +164,12 @@ export interface PaintContext {
 	readonly textSizing: boolean;
 	/** The terminal's inline images; undefined when it draws none (images show their text fallback). */
 	readonly images: PaintImages | undefined;
+	/**
+	 * This context with the theme `look` makes of the active one: its `theme`, and every node painted
+	 * through its `paint`, draw in that theme. `look` runs on each theme change and must return the
+	 * same object for the same theme; keep one `look` function per purpose (contexts are kept per `look`).
+	 */
+	themed(look: (theme: Theme) => Theme): PaintContext;
 }
 
 /**
@@ -369,7 +375,24 @@ function createContext(env: PaintEnvironment, width: number, height: number | un
 			return env.textSizing?.() ?? false;
 		},
 		images: env.images,
+		themed: look => createContext(themedEnvironment(env, look), width, height),
 	};
+}
+
+const themedEnvironments = new WeakMap<PaintEnvironment, Map<(theme: Theme) => Theme, PaintEnvironment>>();
+
+/** `env` drawing in the theme `look` makes of its own; one per environment and `look`, so paint caches hold. */
+function themedEnvironment(env: PaintEnvironment, look: (theme: Theme) => Theme): PaintEnvironment {
+	let byLook = themedEnvironments.get(env);
+	if (!byLook) themedEnvironments.set(env, (byLook = new Map()));
+	let themed = byLook.get(look);
+	if (!themed) {
+		// Lives as long as the environment: never disposed.
+		const theme = createRoot(() => computed(() => look(env.theme())));
+		themed = { ...env, theme };
+		byLook.set(look, themed);
+	}
+	return themed;
 }
 
 /** A paint environment whose inputs a test or preview sets directly. */

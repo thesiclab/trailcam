@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { lstat } from "node:fs/promises";
 import { createConnection, type Socket } from "node:net";
 import type { Stats } from "node:fs";
@@ -25,6 +26,11 @@ export function formatCredentialBadge(badge: CredentialBadge, color: boolean): s
 	const totalMinutes = Math.ceil(badge.secondsLeft / 60);
 	const minutes = String(totalMinutes % 60).padStart(2, "0");
 	return `🫈 ${color ? RAINBOW : "Sas Mode"} ${Math.floor(totalMinutes / 60)}h${minutes}m left`;
+}
+
+/** Whether the system's status reader directory exists; without it the terminal shows no badge. */
+export function credentialStatusInstalled(): boolean {
+	return existsSync(PARENT);
 }
 
 interface Observation {

@@ -81,6 +81,7 @@ export function fakeHost(options: FakeHostOptions = {}): FakeHost {
 		autoUpdate: options.autoUpdate ?? true,
 		disabledProviders: [],
 		authStorage,
+		modelsConfigPath: "/corpus-home/.omp/agent/models.yml",
 		agentDir: "/corpus-home/.omp/agent",
 		previewSymbolPreset: options.previewSymbolPreset,
 		saveSymbolPreset: preset => void events.push(`saveSymbolPreset ${preset}`),

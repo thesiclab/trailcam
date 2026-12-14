@@ -1,7 +1,6 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { trailcamInstallArgs } from "../../src/trailcam/update-notice";
 import { formatTrailcamVersion } from "../../src/trailcam/version";
 
 const cli = path.resolve(import.meta.dir, "../../src/cli.ts");
@@ -58,61 +57,10 @@ test("a dry run without an OMP home reports the error without creating a Trailca
 	await expect(fs.lstat(path.join(home, ".trailcam"))).rejects.toMatchObject({ code: "ENOENT" });
 });
 
-test.skipIf(process.platform === "win32")(
-	"self-update installs only Trailcam and propagates npm's failure",
-	async () => {
-		const npm = path.join(home, "npm");
-		await Bun.write(npm, "#!/bin/sh\nprintf '%s\\n' \"$@\"\nexit 42\n");
-		await fs.chmod(npm, 0o755);
-		const result = await run(["update", "--force"], {
-			PATH: home,
-			npm_config_registry: "https://wrong.example",
-			"npm_config_@thesiclab:registry": "https://wrong.example",
-		});
-		expect(result).toEqual({
-			status: 42,
-			stdout:
-				"install\n--global\n@thesiclab/trailcam@latest\n--registry=https://registry.npmjs.org\n--@thesiclab:registry=https://registry.npmjs.org\n--force\n",
-			stderr: "",
-		});
-	},
-);
-
-async function installedEntry(nodeModules: string): Promise<string> {
-	const entry = path.join(nodeModules, "@thesiclab", "trailcam", "dist", "cli.js");
-	await Bun.write(entry, "");
-	return entry;
-}
-
-test("update installs a Bun global copy with Bun, so the copy on PATH moves to latest", async () => {
-	// 1.0.3 ran npm here: npm installed a second copy and the Bun one stayed first on PATH.
-	const entry = await installedEntry(path.join(home, ".bun", "install", "global", "node_modules"));
-	expect(trailcamInstallArgs({ entry, bun: "/bin/bun", npm: "/bin/npm", force: true, env: {}, home })).toEqual([
-		"/bin/bun",
-		"add",
-		"--global",
-		"--no-cache",
-		"--registry=https://registry.npmjs.org",
-		"@thesiclab/trailcam@latest",
-		"--force",
-	]);
-	const custom = await installedEntry(path.join(home, "bun-global", "node_modules"));
-	const env = { BUN_INSTALL_GLOBAL_DIR: path.join(home, "bun-global") };
-	expect(trailcamInstallArgs({ entry: custom, bun: "/bin/bun", npm: undefined, force: false, env, home })[1]).toBe(
-		"add",
-	);
-});
-
-test("update installs an npm global copy with npm", async () => {
-	const entry = await installedEntry(path.join(home, "npm", "lib", "node_modules"));
-	expect(trailcamInstallArgs({ entry, bun: "/bin/bun", npm: "/bin/npm", force: false, env: {}, home })).toEqual([
-		"/bin/npm",
-		"install",
-		"--global",
-		"@thesiclab/trailcam@latest",
-		"--registry=https://registry.npmjs.org",
-		"--@thesiclab:registry=https://registry.npmjs.org",
-	]);
+test("update from a source checkout says it cannot update a copy no package manager owns", async () => {
+	const result = await run(["update"], { PATH: home });
+	expect(result.status).toBe(1);
+	expect(result.stderr).toContain("is not a global Bun or npm install, so trailcam update cannot update it");
 });
 
 async function registryPreload(version?: string): Promise<string> {

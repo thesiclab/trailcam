@@ -31,13 +31,15 @@ Reconstructed against the fork base: the supplied first-attempt diff was not rea
 | `@oh-my-pi/pi-coding-agent`, `@oh-my-pi/pi-utils`, `omp@1.2.3` | Package identities, dependency specs and versions |
 | `omp-work`, `./omp`, `C:\bin\omp.exe`, `/opt/omp` | Shell alias examples and explicit filesystem paths |
 | `https://omp.sh/`, `skills.omp.sh`, `omp://docs` | Links, service hosts and protocol names |
-| `omp.welcome.wordmark`, `omp.setup.splash`, `builtin="omp"` | Terminal roles and native asset key, not display text |
+| `omp.welcome.wordmark`, `omp.setup.scene`, `builtin="omp"` | Terminal roles and native asset key, not display text |
 
 ## Source identity and visuals
 
 - `packages/utils/src/dirs.ts`: CLI name, attribution URL and user agent, separate from the on-disk namespace.
 - `packages/coding-agent/src/prompts/system/system-prompt.md` and `src/commit/agentic/prompts/system.md`: the model sees Trailcam at source.
-- `ui/welcome/logo.ts`, `ui/welcome/welcome.tsx`, `ui/setup/splash.tsx`, `ui/setup/wizard.tsx`: the setup screens draw the TRAILCAM lettering of the start screen, and the textual lockup reads Trailcam. The native image asset and its protocol keys are unchanged.
+- `ui/welcome/logo.ts`, `ui/welcome/welcome.tsx`, `ui/setup/wizard.tsx`: the setup screens draw the TRAILCAM lettering of the start screen, and the textual lockup reads Trailcam. The native image asset and its protocol keys are unchanged. Setup opens straight on its first step: Oh My Pi's starfield splash is removed.
+- `ui/welcome/palette.ts` (`brandTheme`), `ui/styles/setup/wizard.ts`: the setup screens draw the theme's accent in the start screen's green (Sassy's `core`); the theme step's preview keeps the theme's own accent.
+- `ai/src/registry/oauth/oauth.html`: the sign-in page (providers and MCP servers) shows the Trailcam mark `⡴⠋` as dots and the name Trailcam, in the same green.
 - `utils/title-generator.ts`: the terminal and native tab titles read `trailcam`. Existing session names are not rewritten.
 - `tui/src/theme/data/symbols.json`: the status line mark (`icon.omp`) is the Trailcam mark `⡴⠋`, or `trailcam` with ASCII symbols.
 - `ui/welcome/tips.txt`, setup scenes, settings, notifications and panels: user text names Trailcam and `trailcam` commands. Tips for Oh My Pi services (Codex reset credits, Tern) are removed.

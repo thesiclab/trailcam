@@ -2,6 +2,7 @@ import { withPrivateDialog } from "../../modes/controllers/private-dialog";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { getActiveProfile } from "@oh-my-pi/pi-utils/dirs";
+import { findScopedSettings } from "../../config/settings";
 import type { ExtensionContext, ExtensionFactory, ExtensionUIContext } from "../../extensibility/extensions/types";
 import { writeFileAtomically } from "../../utils/atomic-file";
 import { launchHome } from "../trust-store";
@@ -13,6 +14,8 @@ import { checkStatus, NativeChecks, onNewCheckInput } from "./checks";
 import { recoverOwnedChange, reviewChanges } from "./review";
 import { learningSession } from "./learning-journal";
 import { type Consent, EssenceProfile, storeIdentity } from "./consent";
+import { identityInterview } from "./interview";
+import { EssenceBuiltins } from "./builtins";
 
 type SetupUI = Pick<ExtensionUIContext, "select" | "input" | "confirm">;
 
@@ -36,14 +39,14 @@ const cancel = "Cancel";
 const turnOn = "Turn Essence on";
 const turnOff = "Turn Essence off";
 const gotIt = "Got it";
-const interviewNow = "Start the interview (about 10 minutes)";
-const interview = "Identity interview";
+const interviewNow = "Start the interview: tell me who your agent should be (10 questions)";
+const interview = "Identity interview: who your agent should be";
 const reminderHours = 2;
 /** Dan's words, shown after "Got it" skips the interview. */
 export const skipText =
 	"Your agent may discover your Essence on its own. If you do not want Essence, uninstall the feature.";
 export const reminderText =
-	"Your Essence portrait has no Identity yet. /essence interview takes about 10 minutes. /essence reminders off stops these reminders.";
+	"Your agent has no Identity yet. /essence interview asks 10 questions: tell it who it should be. /essence reminders off stops these reminders.";
 interface ReminderState {
 	version: 2;
 	lastShown: number;
@@ -68,9 +71,6 @@ function readReminder(file: string): ReminderState | undefined {
 	return { version: 2, lastShown: 0, hoursOfUse: 0, off: false };
 }
 const saveReminder = (file: string, state: ReminderState) => writeFileAtomically(file, `${JSON.stringify(state)}\n`);
-/** Sent as the person's own visible message, so the interview is an ordinary conversation. */
-export const interviewPrompt =
-	"Let's do my Essence identity interview. Ask me about 20 short questions, one at a time, and wait for each answer. Cover who I am, what I do, how I like to work and be spoken to, what I care about, and what you should never do. Keep my words. When we are done, draft my portrait's Identity section: who you, my agent, are to me, in the first person (\"I am...\"), plain and under about 500 words. Show me the draft, change it until I am happy, then save it with essence_identity.";
 const clean = (text: string) => text.replace(/[\p{Cc}\p{Cf}]/gu, "?");
 function details(profile: EssenceProfile, store: string, scope: string, chat: string, learning?: string) {
 	return [
@@ -85,7 +85,7 @@ function details(profile: EssenceProfile, store: string, scope: string, chat: st
 export function essenceOnNotice(learning: boolean) {
 	return [
 		"Essence is on.",
-		"Trailcam now keeps a memory that grows with you: a portrait of who you are and how you work, landscapes for each area of work, and a sketchbook of notes.",
+		"Trailcam now keeps a memory that grows with you: a portrait of who your agent is to you and how you work together, landscapes for each area of work, and a sketchbook of notes.",
 		learning
 			? "It learns from your chats on its own."
 			: "It starts learning from your chats once you use a model that supports it (/essence → Learning).",
@@ -202,12 +202,16 @@ export function nativeEssenceExtension(
 		let awaitingModel = false;
 		// Set while this session counts hours of use toward the interview reminder.
 		let reminding: { file: string; bound: Exclude<Consent, { mode: "off" }>; since: number } | undefined;
+		// Set once this process has shown the notice, so a second session in it does not show it again.
+		let announced = false;
 		// Registered before memory so the first prompt after /login already carries the new memory.
 		pi.on("before_agent_start", async (_event, ctx) => {
 			// A startup check still running decides whether this prompt is the first with a model.
 			if (dialog) await dialog;
 			if (awaitingModel && ctx.model) return open(ctx, true);
 		});
+		const settings = () => findScopedSettings() ?? pi.pi.settings;
+		const builtins = interactive && persistent ? new EssenceBuiltins(pi, settings, home, now) : undefined;
 		if (interactive && persistent) memory.register(pi);
 		/** Bind this profile's private store with chat context, learning and checks on. */
 		async function setUp(
@@ -247,24 +251,35 @@ export function nativeEssenceExtension(
 			await learning.start(ctx, next, engine);
 			return next;
 		}
-		/** Shown once, without holding the prompt that triggered setup. */
+		/**
+		 * Shown without holding the prompt that triggered setup. An answer creates the profile's interview file,
+		 * so the notice shows once: a session that ends before the answer shows it again on the next start.
+		 */
 		function announce(ctx: ExtensionContext, profile: EssenceProfile, bound: Consent, interviewable: boolean) {
+			announced = true;
+			const activation = lifecycle;
 			void withPrivateDialog(async () => {
 				const choice = await ctx.ui.select(essenceOnNotice(bound.mode === "fresh" && !!bound.learning), [
 					...(interviewable ? [interviewNow] : []),
 					gotIt,
 					turnOff,
 				]);
+				// Exclusive create: an existing file (reminders already counted or turned off) is kept as it is.
+				if (activation === lifecycle)
+					try {
+						fs.writeFileSync(
+							interviewFile(profile),
+							`${JSON.stringify({ version: 2, lastShown: 0, hoursOfUse: 0, off: false } satisfies ReminderState)}\n`,
+							{ flag: "wx", mode: 0o600 },
+						);
+					} catch (error) {
+						if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+					}
 				if (choice === turnOff) await turnEssenceOff(ctx, profile, bound);
-				else if (choice === interviewNow) startInterview(ctx);
+				else if (choice === interviewNow && bound.mode !== "off")
+					await identityInterview(ctx.ui, identity => memory.writeIdentity(bound, identity));
 				else if (choice === gotIt && interviewable) ctx.ui.notify(skipText, "info");
 			}).catch(error =>
-				ctx.ui.notify(`Essence: ${clean(error instanceof Error ? error.message : "Unavailable.")}`, "warning"),
-			);
-		}
-		/** Not awaited: the interview's own prompt waits for this dialog flow to finish. */
-		function startInterview(ctx: ExtensionContext) {
-			pi.sendUserMessage(interviewPrompt).catch(error =>
 				ctx.ui.notify(`Essence: ${clean(error instanceof Error ? error.message : "Unavailable.")}`, "warning"),
 			);
 		}
@@ -310,11 +325,12 @@ export function nativeEssenceExtension(
 			reminding = undefined;
 			runtime?.stop();
 			checks?.activate();
+			builtins?.reset();
 			ctx.ui.notify("Essence is off. Your files are kept; /essence turns it back on.", "info");
 		}
 		async function run(ctx: ExtensionContext, startup: boolean, command: string) {
 			const activation = lifecycle;
-			if (!interactive || !ctx.hasUI || ctx.mode !== "tui") return;
+			if (!interactive || ctx.agent.kind !== "main" || !ctx.hasUI || ctx.mode !== "tui") return;
 			ctx = hostEssenceContext(ctx);
 			if (!persistent || !ctx.sessionManager.getSessionFile()) {
 				if (!startup) ctx.ui.notify("Essence: no session persistence. No store is read or bound.", "info");
@@ -325,7 +341,7 @@ export function nativeEssenceExtension(
 				const profile = new EssenceProfile(home, getActiveProfile(), cwd);
 				const saved = startup ? profile.read() : profile.readForManagement();
 				const learning = (runtime ??= new LearningRuntime(profile, client, owners));
-				const rules = (checks ??= new NativeChecks(profile, client, owners));
+				const rules = (checks ??= new NativeChecks(profile, client, owners, settings()));
 				if (startup && saved?.mode === "off") return;
 				const chat = ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "no model selected";
 				if (
@@ -376,6 +392,7 @@ export function nativeEssenceExtension(
 						announce(ctx, profile, bound, interviewable);
 						if (interviewable && bound.mode !== "off")
 							reminding = { file: interviewFile(profile), bound, since: now() };
+						await builtins?.start(ctx, profile, bound);
 					}
 					return;
 				}
@@ -411,8 +428,14 @@ export function nativeEssenceExtension(
 				rules.activate(writable ? bound : undefined, engine);
 				if (startup) {
 					await learning.start(ctx, saved, engine);
-					if (writable && engine.capabilities.browse === 1)
-						reminding = { file: interviewFile(profile), bound, since: now() };
+					if (activation !== lifecycle) return;
+					await builtins?.start(ctx, profile, bound);
+					if (activation !== lifecycle) return;
+					const interviewable = writable && engine.capabilities.browse === 1;
+					if (interviewable) reminding = { file: interviewFile(profile), bound, since: now() };
+					// Essence is on from an earlier session that ended before the notice was answered.
+					if (writable && !announced && !fs.existsSync(interviewFile(profile)))
+						announce(ctx, profile, bound, interviewable);
 					return;
 				}
 				const interviewable = writable && engine.capabilities.browse === 1;
@@ -469,7 +492,7 @@ export function nativeEssenceExtension(
 				}
 				if (action === interview || action === "interview") {
 					if (!interviewable) throw new Error("This store cannot take an Identity. Use a writable store.");
-					startInterview(ctx);
+					await identityInterview(ctx.ui, identity => memory.writeIdentity(bound, identity));
 					return;
 				}
 				if (action && readable && (await memory.menu(action, ctx, bound, engine, writable))) return;
@@ -484,6 +507,7 @@ export function nativeEssenceExtension(
 				await chooseEssence(ctx.ui, client, engine, profile, saved, chat);
 				const changed = profile.read();
 				if (activation === lifecycle) rules.activate(changed, engine);
+				if (activation === lifecycle) builtins?.bind(ctx, profile, changed);
 				if (changed?.mode !== "fresh" || !changed.learning) learning.stop();
 				if (changed && changed.mode !== "off" && JSON.stringify(changed) !== JSON.stringify(saved))
 					ctx.ui.notify("Essence connected. Open /essence browse to read memory locally.", "info");
@@ -526,8 +550,16 @@ export function nativeEssenceExtension(
 		onNewCheckInput(pi, () => checks);
 		pi.on("session_stop", async (event, ctx) => {
 			runtime?.schedule();
-			if (!interactive || !persistent || !ctx.hasUI || ctx.mode !== "tui" || !ctx.sessionManager.getSessionFile())
+			if (
+				!interactive ||
+				!persistent ||
+				ctx.agent.kind !== "main" ||
+				!ctx.hasUI ||
+				ctx.mode !== "tui" ||
+				!ctx.sessionManager.getSessionFile()
+			) {
 				return;
+			}
 			try {
 				return await checks?.settle(event, ctx.ui);
 			} catch (error) {
@@ -539,6 +571,7 @@ export function nativeEssenceExtension(
 		});
 		pi.on("session_shutdown", async (_event, ctx) => {
 			lifecycle++;
+			builtins?.reset();
 			reminding = undefined;
 			runtime?.capture(ctx, "SessionEnd");
 			runtime?.stop(true);
@@ -553,6 +586,7 @@ export function nativeEssenceExtension(
 		});
 		pi.on("session_switch", async (_event, ctx) => {
 			lifecycle++;
+			builtins?.reset();
 			dialog = undefined;
 			reminding = undefined;
 			runtime?.stop();

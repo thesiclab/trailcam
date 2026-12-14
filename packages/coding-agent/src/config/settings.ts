@@ -41,7 +41,7 @@ import type { ModelRole } from "../config/model-roles";
 import { loadCapability } from "../discovery";
 import { AgentStorage, type AgentStorageApi } from "../session/agent-storage";
 import { type CompactionMethod, DEFAULT_COMPACTION_METHOD_ORDER } from "../session/compaction";
-import { workshopValue } from "../trailcam/workshop";
+import { trailcamValue } from "../trailcam/defaults";
 import { activeScopes, combinedSettings, type Level, type Scope } from "../trailcam/claude-import/store";
 import { productCliEntry } from "../extensibility/executable-policy";
 import { writeFileAtomically } from "../utils/atomic-file";
@@ -198,8 +198,6 @@ export interface SettingsOptions {
 	agentDir?: string;
 	/** Don't persist to disk (for tests) */
 	inMemory?: boolean;
-	/** Explicit launch preference, never read from a project's configuration. */
-	workshopProfile?: boolean;
 	/** Read config sources without opening storage or writing migrations */
 	readOnly?: boolean;
 	/** Initial runtime overrides, keyed by setting id (legacy ids migrate; values are checked like `override`). */
@@ -358,7 +356,6 @@ export interface SettingsMirrorState {
 	readonly cwd: string;
 	readonly agentDir: string;
 	readonly configFiles: readonly string[];
-	readonly workshopProfile?: boolean;
 	readonly global: RawSettings;
 	readonly project: RawSettings;
 	readonly configOverlay: RawSettings;
@@ -825,7 +822,6 @@ export class Settings {
 	#loadedGlobalSettings?: true | RawSettings;
 	#cwd: string;
 	#agentDir: string;
-	#workshopProfile = false;
 	#storage: AgentStorageApi | null = null;
 
 	#configFiles: string[] = [];
@@ -943,7 +939,6 @@ export class Settings {
 	private constructor(options: SettingsOptions = {}, { projection = false }: { projection?: boolean } = {}) {
 		this.#cwd = path.normalize(options.cwd ?? getProjectDir());
 		this.#agentDir = path.normalize(options.agentDir ?? getAgentDir());
-		this.#workshopProfile = options.workshopProfile === true;
 		this.#configPath = options.inMemory ? null : path.join(this.#agentDir, MAIN_CONFIG_FILENAMES[0]);
 		this.#configFiles = configOverlayPaths(this.#cwd, options.configFiles);
 		this.#persist = !options.inMemory && options.readOnly !== true;
@@ -1211,7 +1206,6 @@ export class Settings {
 			cwd: this.#cwd,
 			agentDir: this.#agentDir,
 			configFiles: [...this.#configFiles],
-			workshopProfile: this.workshopProfile,
 			global: structuredClone(this.#global),
 			project: structuredClone(this.#project),
 			configOverlay: structuredClone(this.#configOverlay),
@@ -1237,7 +1231,6 @@ export class Settings {
 		this.#cwd = state.cwd;
 		this.#agentDir = state.agentDir;
 		this.#configFiles = [...state.configFiles];
-		this.#workshopProfile = state.workshopProfile === true;
 		this.#global = structuredClone(state.global);
 		this.#project = structuredClone(state.project);
 		this.#configOverlay = structuredClone(state.configOverlay);
@@ -1274,10 +1267,6 @@ export class Settings {
 	// Core API
 	// ─────────────────────────────────────────────────────────────────────────
 
-	get workshopProfile(): boolean {
-		return this.#workshopProfile || this.#parent?.workshopProfile === true;
-	}
-
 	/**
 	 * Registry plumbing behind `Setting.get`: the configured value of `id` across all layers
 	 * (path-scoped entries resolved for this cwd), or `undefined` when unset — the handle
@@ -1291,7 +1280,7 @@ export class Settings {
 	rawValue(setting: AnySetting): unknown {
 		const merged = this.#mergedView();
 		const value = configuredValue(merged, setting, this.#cwd);
-		return this.workshopProfile ? workshopValue(setting.id, value, merged) : value;
+		return trailcamValue(setting.id, value, merged);
 	}
 
 	/**
@@ -1710,7 +1699,6 @@ export class Settings {
 				cwd,
 				agentDir: this.#agentDir,
 				inMemory: !this.#persist,
-				workshopProfile: this.workshopProfile,
 			});
 			cloned.#storage = this.#storage;
 			cloned.#configPath = this.#configPath;
@@ -2327,7 +2315,6 @@ export class Settings {
 	previewModelRoles(modelRoles: ReadOnlyDict<string>): Settings {
 		const preview = new Settings({ inMemory: true, cwd: this.#cwd, agentDir: this.#agentDir }, { projection: true });
 		preview.#parent = this.#parent;
-		preview.#workshopProfile = this.#workshopProfile;
 		// The role mutators replace their layer's modelRoles map instead of editing it in place.
 		preview.#global = { ...this.#global };
 		preview.#project = { ...this.#project };

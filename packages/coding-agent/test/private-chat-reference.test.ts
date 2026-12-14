@@ -3,6 +3,8 @@ import * as fs from "node:fs/promises";
 import { completeSimple } from "@oh-my-pi/pi-ai";
 import * as debug from "@oh-my-pi/pi-ai/utils/request-debug";
 import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { ModelRegistry } from "../src/config/model-registry";
+import { connectOllamaAddress } from "../src/config/ollama-address";
 import { Settings } from "../src/config/settings";
 import { privateChatBaseUrl, setPrivateChatReference } from "../src/session/private-chat-reference";
 import { textEvents } from "../../ai/test/helpers/tai10-anthropic";
@@ -211,3 +213,127 @@ it("completes an automatic model fallback without sending the private reference"
 	});
 	expect(notices.some(message => message.startsWith("Private memory omitted:"))).toBe(true);
 });
+
+it.each([
+	["ollama", "openai-completions", true],
+	["ollama", "openai-responses", true],
+	["my-lan", "openai-completions", false],
+] as const)("%s over %s at a user-entered LAN address gets the reference: %p", async (provider, api, sent) => {
+	const secret = "ollama-private-reference";
+	const bodies: string[] = [];
+	using server = Bun.serve({
+		hostname: "127.0.0.1",
+		port: 0,
+		async fetch(request) {
+			bodies.push(await request.text());
+			if (api === "openai-responses") return sseResponse(createCompletedCodexSse("ok"));
+			const chunk = (delta: object, finish_reason: string | null) =>
+				`data: ${JSON.stringify({ id: "c", object: "chat.completion.chunk", choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
+			return sseResponse(`${chunk({ content: "ok" }, null)}${chunk({}, "stop")}data: [DONE]\n\n`);
+		},
+	});
+	// models.yml `ollama` provider as /login writes it (OLLAMA_HOST / OLLAMA_BASE_URL make the same provider).
+	const baseUrl = `${server.url.origin}/v1`;
+	await using kit = new LeanSessionKit("private-ollama-", { keys: [provider] });
+	kit.modelRegistry.registerProvider(provider, {
+		api,
+		baseUrl,
+		apiKey: "none",
+		models: [
+			{
+				id: "gpt-oss:20b",
+				name: "gpt-oss:20b",
+				reasoning: false,
+				input: ["text"],
+				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+				contextWindow: 32000,
+				maxTokens: 4096,
+			},
+		],
+	});
+	const model = kit.modelRegistry.find(provider, "gpt-oss:20b")!;
+	expect(privateChatBaseUrl(model)).toBe(sent ? baseUrl : undefined);
+	const session = await kit.start({
+		model,
+		getApiKey: async () => "none",
+		settings: Settings.isolated({ "retry.enabled": false }),
+		cacheWarming: "off",
+	});
+	setPrivateChatReference(session.sessionManager, {
+		model: `${provider}/${model.id}`,
+		endpoint: new Bun.CryptoHasher("sha256").update(baseUrl).digest("hex"),
+		read: () => secret,
+	});
+	await session.prompt("hello");
+	await session.waitForIdle();
+	expect(bodies.length).toBeGreaterThan(0);
+	expect(bodies.some(body => body.includes(secret))).toBe(sent);
+});
+
+// Only the routes a real Ollama serves; anything else is Ollama's plain 404 (#233).
+it.each(["the models.yml entry /login writes", "OLLAMA_HOST"] as const)(
+	"a chat turn reaches Ollama set by %s, with the private reference",
+	async config => {
+		const secret = "ollama-private-reference";
+		const missed: string[] = [];
+		const bodies: string[] = [];
+		using server = Bun.serve({
+			hostname: "127.0.0.1",
+			port: 0,
+			async fetch(request) {
+				const { pathname } = new URL(request.url);
+				if (pathname === "/api/tags")
+					return Response.json({ models: [{ name: "gpt-oss:20b", model: "gpt-oss:20b" }] });
+				if (pathname === "/api/show") return Response.json({ capabilities: ["completion", "tools"] });
+				if (pathname === "/v1/responses") {
+					bodies.push(await request.text());
+					return sseResponse(createCompletedCodexSse("ok"));
+				}
+				missed.push(`${request.method} ${pathname}`);
+				return new Response("404 page not found", { status: 404 });
+			},
+		});
+		const saved = [
+			["OLLAMA_HOST", Bun.env.OLLAMA_HOST],
+			["OLLAMA_BASE_URL", Bun.env.OLLAMA_BASE_URL],
+		] as const;
+		using _env = {
+			[Symbol.dispose]() {
+				for (const [key, value] of saved) {
+					if (value === undefined) delete Bun.env[key];
+					else Bun.env[key] = value;
+				}
+			},
+		};
+		delete Bun.env.OLLAMA_BASE_URL;
+		if (config === "OLLAMA_HOST") Bun.env.OLLAMA_HOST = server.url.host;
+		else delete Bun.env.OLLAMA_HOST;
+		await using kit = new LeanSessionKit("private-ollama-route-", {
+			keys: ["ollama"],
+			registry: (authStorage, modelsPath) => new ModelRegistry(authStorage, modelsPath, { fetch }),
+		});
+		if (config !== "OLLAMA_HOST") {
+			const answers = [server.url.host, ""];
+			await connectOllamaAddress(kit.dir.join("models.yml"), { onPrompt: async () => answers.shift() ?? "" });
+		}
+		await kit.modelRegistry.refresh("online");
+		const model = kit.modelRegistry.find("ollama", "gpt-oss:20b")!;
+		expect(model.baseUrl).toBe(`${server.url.origin}/v1`);
+		const session = await kit.start({
+			model,
+			getApiKey: async () => "none",
+			settings: Settings.isolated({ "retry.enabled": false }),
+			cacheWarming: "off",
+		});
+		setPrivateChatReference(session.sessionManager, {
+			model: `ollama/${model.id}`,
+			endpoint: new Bun.CryptoHasher("sha256").update(privateChatBaseUrl(model)!).digest("hex"),
+			read: () => secret,
+		});
+		await session.prompt("hello");
+		await session.waitForIdle();
+		expect(missed).toEqual([]);
+		expect(bodies.length).toBeGreaterThan(0);
+		expect(bodies.some(body => body.includes(secret))).toBe(true);
+	},
+);

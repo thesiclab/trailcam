@@ -1,9 +1,14 @@
 import * as path from "node:path";
+import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
 import type { LoadContext } from "../capability/types";
 import { enterProductCli, type DiscoveryAdmission } from "../extensibility/executable-policy";
+import { recordSkipped } from "./trust-banner";
 import {
+	approvalCoversPath,
+	type Approval,
 	canonicalPath,
 	displayPath,
+	fingerprint,
 	isProjectPath,
 	matchesApproval,
 	readApprovals,
@@ -16,8 +21,10 @@ function allows(file: string, cwd = process.cwd(), project = false, canonical?: 
 	const absolute = path.resolve(cwd, file);
 	const target = canonical ?? canonicalPath(absolute);
 	const projectSource = project || isProjectPath(absolute, target ?? absolute, cwd);
+	let approvals: Approval[] = [];
 	try {
-		if (target && readApprovals(cwd).some(entry => matchesApproval(entry, target, projectSource))) return true;
+		approvals = readApprovals(cwd);
+		if (target && approvals.some(entry => matchesApproval(entry, target, projectSource))) return true;
 	} catch {
 		// A missing, unsafe or unreadable store never grants admission.
 	}
@@ -26,6 +33,16 @@ function allows(file: string, cwd = process.cwd(), project = false, canonical?: 
 		process.stderr.write(
 			`Warning: Trailcam blocked untrusted code or executable config at ${displayPath(absolute)}; review it and use trailcam trust${projectSource ? " --project" : ""} <path>.\n`,
 		);
+		const reason = approvals.some(approval => approvalCoversPath(approval, target ?? absolute)) ? "changed" : "new";
+		let details: { sha256: string } | { error: string };
+		try {
+			details = target
+				? { sha256: fingerprint(target).sha256 }
+				: { error: `Cannot resolve ${displayPath(absolute)}` };
+		} catch (error) {
+			details = { error: errorMessage(error) };
+		}
+		recordSkipped({ path: absolute, canonical: target, project: projectSource, reason, ...details });
 	}
 	return false;
 }
@@ -79,8 +96,14 @@ function stripSetting(data: Record<string, unknown>, id: string, commandOnly: bo
 	return result;
 }
 
+export const trustedDiscoveryIds = ["extension-modules", "hooks", "tools", "mcps"] as const;
+
+export function requiresSourceApproval(id: string, file: string): boolean {
+	return id !== "tools" || /\.(?:ts|js|mjs|cjs)$/i.test(file);
+}
+
 function discoveryAdmission(id: string, ctx: LoadContext): DiscoveryAdmission | undefined {
-	if (!["extension-modules", "hooks", "tools", "mcps", "settings"].includes(id)) return undefined;
+	if (id !== "settings" && !trustedDiscoveryIds.some(capability => capability === id)) return undefined;
 	const checked = new Map<string, boolean>();
 	const admitted = (source: { level: string; path: string }): boolean => {
 		const key = `${source.level}:${source.path}`;
@@ -101,7 +124,7 @@ function discoveryAdmission(id: string, ctx: LoadContext): DiscoveryAdmission | 
 			return filtered === original || admitted(source) ? item : { ...item, data: filtered };
 		}
 		// Catalog-only custom tools are not executable modules.
-		if (id === "tools" && !/\.(?:ts|js|mjs|cjs)$/i.test(source.path)) return item;
+		if (!requiresSourceApproval(id, source.path)) return item;
 		return admitted(source) ? item : undefined;
 	};
 }

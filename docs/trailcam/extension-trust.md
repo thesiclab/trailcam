@@ -19,6 +19,19 @@ Review the canonical path and SHA-256 before confirming. Trailcam reads `~/.trai
 
 The [bundled Essence adapter](essence.md) is a static factory, not a filesystem extension. The implicit hook settings come from the trusted user home, not project config. Setting `ESSENCE_HOOKS_FILE` in the launch environment explicitly selects a file whose Bash commands you trust.
 
+## When something is not loaded
+
+Trailcam shows skipped extensions, hooks, tools, MCP files, and executable project settings above the editor. It tells you whether the path is new or changed and shows its current SHA-256, or why it could not be fingerprinted.
+
+```text
+🫈 Not loaded: "/home/u/.trailcam/agent/extensions/item17"  (changed since you approved it)
+   SHA-256 now: 3f2a916870b0b185fee07745179d424d93aa325b92606a941b7e80107f246aab7c
+   Approve: trailcam trust "/home/u/.trailcam/agent/extensions/item17"
+   Then restart Trailcam. Dismiss with /untrusted hide.
+```
+
+Review the source before running the suggested command. The banner shows up to five paths. Use `/untrusted hide` to dismiss it and `/untrusted` to show it again or see the remaining paths. The list is for this launch only.
+
 ## Filesystem entry points
 
 Paths are relative to `packages/coding-agent/src`.

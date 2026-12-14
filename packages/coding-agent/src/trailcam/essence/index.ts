@@ -26,6 +26,8 @@ interface HookCommand {
 	matcher?: RegExp;
 	enabled?: () => boolean;
 	timeoutMs: number;
+	/** Claude Code `onFailure: "block"`: a hook that fails to start, exits other than 0 or 2, or times out acts like exit 2. */
+	failClosed: boolean;
 }
 
 interface HookOutput {
@@ -75,6 +77,7 @@ function parseHooks(groups: Fields, enabled?: WeakMap<object, () => boolean>): M
 					matcher,
 					enabled: enabled?.get(hook),
 					timeoutMs: typeof seconds === "number" && seconds > 0 ? Math.min(timeout, seconds * 1_000) : timeout,
+					failClosed: hook.onFailure === "block",
 				});
 			}
 		}
@@ -247,6 +250,10 @@ export function createClaudeHookExtension(
 								exitCode: code,
 								durationMs: Math.round(performance.now() - start),
 							});
+							if (hook.failClosed && !signal?.aborted && code !== 0 && code !== 2)
+								return {
+									block: `${event} ${hook.label} ${code === 124 ? "timed out" : "failed"}; blocking because onFailure is "block"`,
+								};
 							return decodeOutput(event, code, stdout, stderr);
 						})(),
 					);

@@ -321,6 +321,16 @@ export const commands: CommandEntry[] = [
 		help: commandHelp.streamHelp,
 	},
 	{
+		name: "doctor",
+		load: () => import("./commands/doctor").then(m => m.default),
+		help: commandHelp.doctorHelp,
+	},
+	{
+		name: "uninstall",
+		load: () => import("./commands/uninstall").then(m => m.default),
+		help: commandHelp.uninstallHelp,
+	},
+	{
 		name: "update",
 		load: () => import("./commands/update").then(m => m.default),
 		help: commandHelp.updateHelp,
@@ -395,8 +405,6 @@ const RESERVED_TOP_LEVEL_WORDS: Record<string, string> = {
 	list: '`omp list` is not a top-level command. Use `omp plugin list` to list installed plugins, or run `omp launch list` if you meant to send "list" as a prompt.',
 	remove:
 		'`omp remove` is not a top-level command. Use `omp plugin uninstall <name>` to remove a plugin, or run `omp launch remove` if you meant to send "remove" as a prompt.',
-	uninstall:
-		'`omp uninstall` is not a top-level command. Use `omp plugin uninstall <name@marketplace>` to remove a plugin, or run `omp launch uninstall` if you meant to send "uninstall" as a prompt.',
 	marketplace:
 		'`omp marketplace` is not a top-level command. Use `omp plugin marketplace <add|remove|update|list>` to manage marketplaces, or run `omp launch marketplace` if you meant to send "marketplace" as a prompt.',
 	discover:

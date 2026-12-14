@@ -164,8 +164,10 @@ export class ResolvedTheme implements Theme {
 	readonly #attributes: Readonly<Record<string, Attribute | undefined>>;
 	/** {@link ATTRIBUTE_ORDER} with a styled `typo` innermost, so a plain underline around it outlives its close. */
 	readonly #attributeOrder: readonly Attribute[];
+	readonly #options: ThemeOptions;
 
 	constructor(json: ThemeJson, options: ThemeOptions = {}) {
+		this.#options = options;
 		const depth = options.depth ?? "truecolor";
 		const vars = json.vars ?? {};
 		const colors: Record<string, ColorValue> = {};
@@ -234,6 +236,11 @@ export class ResolvedTheme implements Theme {
 			spinnerFrames: json.symbols?.spinnerFrames,
 			emoji: options.emoji,
 		});
+	}
+
+	/** This theme with some color keys drawn in other colors, resolved with the same options. */
+	withColors(colors: ThemeJson["colors"]): ResolvedTheme {
+		return new ResolvedTheme({ ...this.json, colors: { ...this.json.colors, ...colors } }, this.#options);
 	}
 
 	/** Foreground SGR of a color key; throws for unknown keys. */

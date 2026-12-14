@@ -10,6 +10,7 @@ import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manage
 import { TempDir } from "@oh-my-pi/pi-utils";
 import { initTheme } from "../../src/ui/theme/service";
 import { createModeTerminal, type ModeTerminal } from "./mode-terminal";
+import { withUpstreamLook } from "./upstream-look";
 
 export function interactiveFixture(prefix: string, dimensions?: { columns: number; rows: number }) {
 	let dir: TempDir;
@@ -23,7 +24,7 @@ export function interactiveFixture(prefix: string, dimensions?: { columns: numbe
 	beforeEach(async () => {
 		resetSettingsForTest();
 		dir = TempDir.createSync(prefix);
-		await Settings.init({ inMemory: true, cwd: dir.path() });
+		withUpstreamLook(await Settings.init({ inMemory: true, cwd: dir.path() }));
 		auth = await AuthStorage.create(dir.join("testauth.db"));
 		const modelRegistry = new ModelRegistry(auth);
 		const model = modelRegistry.find("anthropic", "claude-sonnet-4-5");
@@ -31,7 +32,7 @@ export function interactiveFixture(prefix: string, dimensions?: { columns: numbe
 		session = new AgentSession({
 			agent: new Agent({ initialState: { model, systemPrompt: ["Test"], tools: [], messages: [] } }),
 			sessionManager: SessionManager.create(dir.path(), dir.path()),
-			settings: Settings.isolated(),
+			settings: withUpstreamLook(Settings.isolated()),
 			modelRegistry,
 		});
 		start(dimensions);

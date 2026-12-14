@@ -36,7 +36,6 @@ import {
 	cfgStartupChangelogMode,
 	cfgStartupCheckUpdate,
 	cfgStartupSetupWizard,
-	cfgStartupShowSplash,
 } from "@oh-my-pi/pi-coding-agent/modes/settings";
 import { beginStartupComposer } from "@oh-my-pi/pi-coding-agent/modes/startup-composer";
 import { stopPendingStartupComposer } from "@oh-my-pi/pi-coding-agent/modes/startup-frame";
@@ -286,7 +285,6 @@ describe("interactive collaboration startup", () => {
 		cfgStartupCheckUpdate.override(activeSettings, false);
 		cfgStartupChangelogMode.override(activeSettings, "hidden");
 		cfgStartupSetupWizard.override(activeSettings, false);
-		cfgStartupShowSplash.override(activeSettings, false);
 		cfgMarketplaceAutoUpdate.override(activeSettings, "off");
 		testSession = await createTestSession({
 			settingsOverrides: { "collab.autoStart": "view", "collab.relayUrl": RELAY_URL, "collab.webUrl": WEB_URL },

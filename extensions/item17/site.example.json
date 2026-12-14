@@ -6,8 +6,13 @@
 	"agentDoor": "/run/trailcam-upgrade/agent.sock",
 	"signers": "/srv/pub/trailcam-approve/signers.json",
 	"sasStatus": "/run/trailcam-credential-status/status.sock",
+	"installed": ["/opt/example-item17/**", "/srv/pub/*-mode"],
+	"githubToken": {
+		"item": "Example GitHub door vault item",
+		"protect": ["/opt/example-item17/github-door.conf"]
+	},
 	"access": {
-		"file": "/home/agent/.trailcam/agent/access.md",
+		"file": "/home/operator/.trailcam/agent/access.md",
 		"tiers": "/etc/item17/approve/tiers.json",
 		"window": "/var/lib/item17-approve/gate/window.json",
 		"lockup": "/var/lib/item17-approve/gate/lockup.json",

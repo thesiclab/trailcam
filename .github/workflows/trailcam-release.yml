@@ -8,9 +8,11 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -20,20 +22,17 @@ jobs:
           node-version: "24"
           package-manager-cache: false
       - name: Check release tag
+        id: tag
         env:
           PRERELEASE: ${{ toJSON(github.event.release.prerelease) }}
-        run: node scripts/trailcam/release-version.ts >> "$GITHUB_ENV"
-      - name: Install verified Bun, build, and pack Trailcam
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          TRAILCAM_FETCH_LICENSES: "1"
-        run: bash scripts/trailcam/build-check.sh bash -eu -o pipefail -c 'bun scripts/trailcam/pack.ts && bash scripts/trailcam/essence-release-gate.sh'
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: trailcam-package
-          path: dist/trailcam-*.tgz
-          if-no-files-found: error
-          retention-days: 1
+        run: node scripts/trailcam/release-version.ts >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    uses: ./.github/workflows/trailcam-build.yml
+    with:
+      ref: ${{ github.sha }}
+      version: ${{ needs.check.outputs.version }}
 
   publish:
     needs: build
@@ -59,11 +58,8 @@ jobs:
           PRERELEASE: ${{ toJSON(github.event.release.prerelease) }}
         run: |
           base='v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
-          if [[ "$PRERELEASE" == true && "$RELEASE_TAG" =~ ^${base}-nightly\.[0-9]{8}$ ]]; then
-            channel=nightly
-          elif [[ "$PRERELEASE" == false && "$RELEASE_TAG" =~ ^${base}$ ]]; then
-            channel=latest
-          else
+          # Release candidates and nightlies are GitHub prereleases only; npm gets stable releases.
+          if [[ "$PRERELEASE" != false || ! "$RELEASE_TAG" =~ ^${base}$ ]]; then
             echo 'Refusing an unexpected tag or prerelease flag.' >&2
             exit 1
           fi
@@ -93,4 +89,4 @@ jobs:
           if "package/package.json" not in seen:
               sys.exit("Missing package manifest")
           PY
-          npm publish "$tarball" --ignore-scripts --provenance --registry=https://registry.npmjs.org --@thesiclab:registry=https://registry.npmjs.org --access public --tag "$channel"
+          npm publish "$tarball" --ignore-scripts --provenance --registry=https://registry.npmjs.org --@thesiclab:registry=https://registry.npmjs.org --access public --tag latest
