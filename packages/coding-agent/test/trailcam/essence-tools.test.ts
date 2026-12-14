@@ -115,6 +115,7 @@ async function setup(policy: "automatic" | "review") {
 		getSessionId: () => "session-1",
 		getHeader: () => ({}),
 		getBranch: () => [],
+		getEntriesView: () => [],
 	};
 	const ctx = {
 		hasUI: true,

@@ -16,9 +16,12 @@ export function observeCollabGuests(session: Session, connected: () => boolean):
 	};
 }
 
-/** Decide before even the prompt is emitted. A public run can never acquire a grant halfway through. */
-export function beginCollabTurn(session: Session): void {
-	if (!getPrivateChatReference(session)) {
+/**
+ * Decide before even the prompt is emitted. A public run can never acquire a grant halfway through.
+ * A turn that can see private memory or private history is itself private unless a guest is connected.
+ */
+export function beginCollabTurn(session: Pick<SessionManager, "getSessionId" | "getEntriesView">): void {
+	if (!getPrivateChatReference(session) && !session.getEntriesView().some(entry => entry.privateTurn)) {
 		turns.delete(session);
 		return;
 	}
@@ -68,8 +71,9 @@ function messageKey(role: AgentMessage["role"], timestamp: number): string {
 }
 
 /**
- * While a collab guest is connected, a shared turn, side request or later chat must not let the model quote an
- * earlier private answer. With no guest connected the owner sees their whole history, summaries included.
+ * While a collab guest is connected, or during a run that started public, a shared turn, side request or later chat
+ * must not let the model quote an earlier private answer. Otherwise the owner sees their whole history, summaries
+ * included.
  */
 export function withoutPrivateTurnHistory(
 	session: SessionManager,
@@ -77,7 +81,9 @@ export function withoutPrivateTurnHistory(
 	keepTurn?: string,
 	keepPromptOnly = false,
 ): AgentMessage[] {
-	if (!rooms.get(session)?.()) return messages;
+	const turn = turns.get(session);
+	const publicRun = !!turn && turn.sessionId === session.getSessionId() && !turn.privateId;
+	if (!publicRun && !rooms.get(session)?.()) return messages;
 	const entries = session.getEntriesView();
 	let index = history.get(entries);
 	if (!index) history.set(entries, (index = { scanned: 0 }));

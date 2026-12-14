@@ -3,6 +3,14 @@ import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
 import { Settings } from "../../src/config/settings";
 import { textEvents } from "../../../ai/test/helpers/tai10-anthropic";
 import { sseResponse } from "../../../ai/test/helpers/tai5";
+import {
+	beginCollabTurn,
+	endCollabTurn,
+	observeCollabGuests,
+	privateTurnId,
+	withoutPrivateTurnHistory,
+} from "../../src/session/collab-private-turn";
+import type { SessionEntry, SessionMessageEntry } from "../../src/session/session-entries";
 import { privateChatBaseUrl, setPrivateChatReference } from "../../src/session/private-chat-reference";
 import { SessionManager } from "../../src/session/session-manager";
 import { LeanSessionKit } from "../helpers/sdk-lean-session";
@@ -191,5 +199,28 @@ it("keeps a solo owner's whole history and summaries, but hides private turns fr
 	for (const secret of ["solo-first-birch", firstAnswer, "solo-third-cedar", summary, "memory-only-juniper"]) {
 		expect(shared).not.toContain(secret);
 		expect(JSON.stringify(guest.frames)).not.toContain(secret);
+	}
+});
+
+it("keeps a run that started shared filtered after the last guest leaves, and makes a solo turn over private history private", () => {
+	const entries = [
+		{ type: "message", privateTurn: "earlier", message: { role: "user", content: "secret-rowan", timestamp: 1 } },
+	] as SessionEntry[];
+	const manager = { getSessionId: () => "s", getEntriesView: () => entries } as unknown as SessionManager;
+	const messages = entries.map(entry => (entry as SessionMessageEntry).message);
+	let guest = true;
+	const stop = observeCollabGuests(manager, () => guest);
+	try {
+		beginCollabTurn(manager);
+		guest = false;
+		expect(withoutPrivateTurnHistory(manager, messages)).toEqual([]);
+		endCollabTurn(manager);
+		expect(withoutPrivateTurnHistory(manager, messages)).toEqual(messages);
+		// No memory attached, but the turn can see private history: its output must stay hidden from later guests.
+		beginCollabTurn(manager);
+		expect(privateTurnId(manager)).toBeDefined();
+		endCollabTurn(manager);
+	} finally {
+		stop();
 	}
 });
