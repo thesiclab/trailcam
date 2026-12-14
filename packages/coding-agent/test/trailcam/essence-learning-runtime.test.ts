@@ -165,7 +165,7 @@ beforeEach(async () => {
 			owners: {},
 		},
 	};
-	owners = new LearningOwners();
+	owners = new LearningOwners(path.join(root, "hooks"));
 	runtime = new LearningRuntime(
 		profile,
 		new EssenceClient(async r => {
@@ -508,7 +508,10 @@ test.skipIf(!companion)(
 test("learning turns itself on with a chat model that can do synthesis, applying automatically", async () => {
 	const fresh = profile.read()!;
 	Object.assign(ctx, { model: ctx.modelRegistry.find("fixture", "example") });
-	owners.declare("SessionEnd", "trusted receipt", "python3 ~/.claude/essence/hooks/session-end.py");
+	const shipped = path.join(root, "hooks", "essence-synthesize.sh");
+	fs.mkdirSync(path.dirname(shipped));
+	fs.writeFileSync(shipped, "#!/bin/bash\n");
+	owners.declare("SessionEnd", "trusted receipt", `bash ${shipped} || true`, shipped);
 	const next = await runtime.enableAutomatic(ctx, fresh, engine);
 	expect(next).toMatchObject({
 		learning: { provider: "fixture", id: "example", policy: "automatic", scope: "personal" },

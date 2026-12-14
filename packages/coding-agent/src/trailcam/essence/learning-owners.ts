@@ -1,4 +1,8 @@
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
 import type { ExtensionUIContext } from "../../extensibility/extensions/types";
+import { companionEntry } from "./client";
 import type { SynthesisRoute } from "./learning-provider";
 
 export type CaptureEvent = "PreCompact" | "SessionEnd";
@@ -57,16 +61,55 @@ interface Candidate {
 	event: OwnerEvent;
 	token: string;
 	label: string;
+	script?: string;
+	shipped?: boolean;
 }
-/** Shared only by activation and trusted hook receipts. No command parsing or timing changes. */
+const scriptPaths =
+	/(?<=^|[\s'"=])[^\s'"`;|&()<>]*\/[^\s'"`;|&()<>]*\.(?:py|sh|bash|ts|js|mjs|cjs|rb|pl)(?=$|[\s'"`;|&()<>])/g;
+/** The script a hook command runs: its last script path, so a wrapper such as `hook-run … -- python3 x.py` names x.py. */
+export function hookScript(command: string, home = os.homedir()): string | undefined {
+	return command
+		.match(scriptPaths)
+		?.at(-1)
+		?.replace(/^(?:~|\$HOME)(?=\/)/, home);
+}
+/** The hooks directory of the installed Essence companion, or null when none is installed. */
+function companionHooks(): string | null {
+	try {
+		return path.resolve(companionEntry(Bun.main, process.cwd()), "../../hooks");
+	} catch {
+		return null;
+	}
+}
+/** Shared only by activation and trusted hook receipts. No timing changes. */
 export class LearningOwners {
 	#candidates = new Map<string, Candidate>();
 	#choices = new Map<OwnerEvent, Readonly<Record<string, OwnerChoice>>>();
-	declare(event: string, identity: string, label: string): string | undefined {
+	#hooks: string | null | undefined;
+	/** `hooks`: the companion's shipped hooks directory; found from the installed companion when omitted. */
+	constructor(hooks?: string | null) {
+		this.#hooks = hooks;
+	}
+	declare(event: string, identity: string, label: string, script?: string): string | undefined {
 		if (event !== "PreCompact" && event !== "SessionEnd" && event !== "SessionStart" && event !== "Stop") return;
 		const token = new Bun.CryptoHasher("sha256").update(identity).digest("hex");
-		this.#candidates.set(token, { event, token, label });
+		this.#candidates.set(token, { event, token, label, script });
 		return token;
+	}
+	/** A shipped Essence adapter hook runs a script byte-identical to one the installed companion ships. */
+	#shipped(c: Candidate): boolean {
+		if (c.shipped !== undefined) return c.shipped;
+		if (this.#hooks === undefined) this.#hooks = companionHooks();
+		c.shipped = false;
+		if (c.script && this.#hooks)
+			try {
+				c.shipped = fs
+					.readFileSync(path.join(this.#hooks, path.basename(c.script)))
+					.equals(fs.readFileSync(c.script));
+			} catch {
+				// Not shipped by the companion, or unreadable: never replaced automatically.
+			}
+		return c.shipped;
 	}
 	activate(grant?: LearningGrant): void {
 		this.activateEvents(captureEvents, grant?.owners);
@@ -113,12 +156,16 @@ export class LearningOwners {
 		const kept = new Set<OwnerEvent>();
 		for (const c of this.#candidates.values()) {
 			if (!events.includes(c.event)) continue;
-			const selected = await ui.select(`Which adapter owns ${c.event}?\nTrusted hook: ${JSON.stringify(c.label)}`, [
-				"Unrelated hook: keep it",
-				"Essence hook: replace with native",
-				...(kept.has(c.event) ? [] : ["Essence hook: keep compatibility owner"]),
-				"Cancel",
-			]);
+			const script = c.script ? `\nScript: ${JSON.stringify(c.script)}` : "";
+			const selected = await ui.select(
+				`Which adapter owns ${c.event}?\nTrusted hook: ${JSON.stringify(c.label)}${script}`,
+				[
+					"Unrelated hook: keep it",
+					"Essence hook: replace with native",
+					...(kept.has(c.event) ? [] : ["Essence hook: keep compatibility owner"]),
+					"Cancel",
+				],
+			);
 			if (selected === "Unrelated hook: keep it") choices[c.token] = "unrelated";
 			else if (selected === "Essence hook: replace with native") choices[c.token] = "replace";
 			else if (selected === "Essence hook: keep compatibility owner" && !kept.has(c.event)) {
@@ -128,12 +175,21 @@ export class LearningOwners {
 		}
 		return choices;
 	}
-	/** Automatic setup: a trusted hook that names Essence yields to native; every other hook keeps running. */
+	/** Automatic setup: a shipped Essence adapter hook yields to native; every other hook keeps running. */
 	auto(events: readonly OwnerEvent[] = captureEvents): Record<string, OwnerChoice> {
 		const choices: Record<string, OwnerChoice> = {};
 		for (const c of this.#candidates.values())
-			if (events.includes(c.event)) choices[c.token] = /essence/i.test(c.label) ? "replace" : "unrelated";
+			if (events.includes(c.event)) choices[c.token] = this.#shipped(c) ? "replace" : "unrelated";
 		return choices;
+	}
+	/** One notice line naming each hook these choices replace with native Essence. */
+	replacedNote(choices: Readonly<Record<string, OwnerChoice>>): string | undefined {
+		const names: string[] = [];
+		for (const [token, choice] of Object.entries(choices)) {
+			const c = choice === "replace" ? this.#candidates.get(token) : undefined;
+			if (c) names.push(c.script ?? c.label);
+		}
+		if (names.length) return `Essence: native Essence replaced these hooks: ${names.join(", ")}`;
 	}
 }
 const byLaunch = new WeakMap<NodeJS.ProcessEnv, LearningOwners>();

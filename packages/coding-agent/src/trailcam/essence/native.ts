@@ -356,7 +356,14 @@ export function nativeEssenceExtension(
 				// Turning Essence back on reuses a writable native store, never anything else.
 				if (!usable(await client.inspect(store))) throw new EssenceError("conflict");
 			});
-			return activate(ctx, bound, engine, learning, rules);
+			const next = await activate(ctx, bound, engine, learning, rules);
+			const note = owners.replacedNote({
+				...owners.auto(["SessionStart"]),
+				...check?.owners,
+				...(next.mode === "fresh" && next.learning ? next.learning.owners : {}),
+			});
+			if (note) ctx.ui.notify(note, "info");
+			return next;
 		}
 		/**
 		 * Shown without holding the prompt that triggered setup. An answer creates the profile's interview file,

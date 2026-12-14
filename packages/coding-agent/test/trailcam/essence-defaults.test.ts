@@ -8,7 +8,7 @@ import { getPrivateChatReference } from "../../src/session/private-chat-referenc
 import type { SessionEntry } from "../../src/session/session-entries";
 import { EssenceClient } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
-import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
+import { hookScript, LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { identityDraft, noName, questions } from "../../src/trailcam/essence/interview";
 import { essenceOnNotice, nativeEssenceExtension, reminderText } from "../../src/trailcam/essence/native";
 import {
@@ -445,17 +445,47 @@ test("reread notes arrive on startup, compaction and once per 50% crossing perio
 	expect(subagent.hidden).toEqual([]);
 });
 
-test("automatic owners replace only hooks that name Essence", () => {
-	const owners = new LearningOwners();
-	const essence = owners.declare("PreCompact", "a", "python3 ~/.claude/essence/hooks/pre-compact.py")!;
-	const other = owners.declare("PreCompact", "b", "./scripts/backup.sh")!;
-	const start = owners.declare("SessionStart", "c", "essence-hooks session-start")!;
-	expect(owners.auto()).toEqual({ [essence]: "replace", [other]: "unrelated" });
-	owners.activate({ owners: owners.auto() } as never);
-	expect(owners.native("PreCompact")).toBe(true);
-	expect(owners.compatibility(essence)).toBe(false);
-	expect(owners.compatibility(other)).toBe(true);
-	expect(owners.auto(["SessionStart"])).toEqual({ [start]: "replace" });
+test("automatic owners replace only hooks the Essence companion ships, and name them", async () => {
+	const home = fs.mkdtempSync(path.join(os.tmpdir(), "tc-owners-"));
+	try {
+		const shipped = path.join(home, "companion", "hooks");
+		const scripts = path.join(home, ".claude", "scripts");
+		fs.mkdirSync(shipped, { recursive: true });
+		fs.mkdirSync(scripts, { recursive: true });
+		for (const name of ["essence-check.py", "essence-synthesize.sh"])
+			fs.writeFileSync(path.join(shipped, name), `shipped ${name}\n`);
+		fs.copyFileSync(path.join(shipped, "essence-synthesize.sh"), path.join(scripts, "essence-synthesize.sh"));
+		// A personal check kept under the shipped name, run through a wrapper whose text names Essence.
+		fs.writeFileSync(path.join(scripts, "essence-check.py"), "shipped essence-check.py\n# my ticket-label check\n");
+		const owners = new LearningOwners(shipped);
+		const declare = (event: string, command: string) =>
+			owners.declare(event, command, command, hookScript(command, home))!;
+		const personal = declare(
+			"Stop",
+			"/usr/bin/python3 -I -S /opt/hook-run essence-check --event Stop -- /bin/bash -c '/usr/bin/python3 ~/.claude/scripts/essence-check.py'",
+		);
+		const synthesis = declare("PreCompact", "bash ~/.claude/scripts/essence-synthesize.sh || true");
+		const other = declare("PreCompact", "./scripts/backup.sh");
+		expect(owners.auto(["Stop"])).toEqual({ [personal]: "unrelated" });
+		expect(owners.auto()).toEqual({ [synthesis]: "replace", [other]: "unrelated" });
+		expect(owners.replacedNote({ ...owners.auto(), ...owners.auto(["Stop"]) })).toBe(
+			`Essence: native Essence replaced these hooks: ${path.join(scripts, "essence-synthesize.sh")}`,
+		);
+		expect(owners.replacedNote(owners.auto(["Stop"]))).toBeUndefined();
+		owners.activate({ owners: owners.auto() } as never);
+		expect(owners.native("PreCompact")).toBe(true);
+		expect(owners.compatibility(synthesis)).toBe(false);
+		expect(owners.compatibility(other)).toBe(true);
+		// The Stop owner menu shows the script the hook runs.
+		const prompts: string[] = [];
+		await owners.choose(
+			{ select: async (title: string) => (prompts.push(title), "Unrelated hook: keep it") } as never,
+			["Stop"],
+		);
+		expect(prompts[0]).toContain(`Script: ${JSON.stringify(path.join(scripts, "essence-check.py"))}`);
+	} finally {
+		fs.rmSync(home, { recursive: true, force: true });
+	}
 });
 
 const other = "Other: type my own answer";
