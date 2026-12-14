@@ -193,9 +193,13 @@ export function fingerprint(canonical: string): Fingerprint {
 	return { directory: true, sha256: hash.digest("hex") };
 }
 
+export function approvalCoversPath(entry: Approval, canonical: string): boolean {
+	return entry.directory ? contains(entry.path, canonical) : entry.path === canonical;
+}
+
 export function matchesApproval(entry: Approval, canonical: string, project: boolean): boolean {
 	if (project && !entry.project) return false;
-	if (entry.directory ? !contains(entry.path, canonical) : entry.path !== canonical) return false;
+	if (!approvalCoversPath(entry, canonical)) return false;
 	try {
 		// A directory fingerprint rejects every internal link; only its
 		// actual contents, never a target outside the root, are covered.
