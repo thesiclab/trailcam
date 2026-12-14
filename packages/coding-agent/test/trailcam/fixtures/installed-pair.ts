@@ -366,7 +366,8 @@ export class Pair {
 						answer = this.badProposal
 							? "malformed response"
 							: JSON.stringify({
-									schemaVersion: 1,
+									// Grammar 1 targets carry an excerpt; grammar 2 (Essence 3.9+) carries the whole text.
+									schemaVersion: "excerpt" in t ? 1 : 2,
 									requestHash: prompt.requestHash,
 									edits: [
 										{
