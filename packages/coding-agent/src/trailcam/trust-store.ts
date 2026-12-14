@@ -59,8 +59,8 @@ function projectRoot(cwd: string, home: string): string | undefined {
 	}
 }
 
-export function isProjectPath(file: string, canonical: string, cwd: string): boolean {
-	const root = projectRoot(path.resolve(cwd), launchHome);
+export function isProjectPath(file: string, canonical: string, cwd: string, home = launchHome): boolean {
+	const root = projectRoot(path.resolve(cwd), home);
 	const realRoot = root && canonicalPath(root);
 	return root !== undefined && (contains(root, file) || (realRoot !== undefined && contains(realRoot, canonical)));
 }
@@ -69,18 +69,18 @@ function missing(error: unknown): boolean {
 	return error instanceof Error && "code" in error && error.code === "ENOENT";
 }
 
-function privateStat(stat: fs.Stats): boolean {
-	return process.platform === "win32" || (stat.uid === process.getuid?.() && (stat.mode & 0o022) === 0);
+function privateStat(stat: fs.Stats, uid: number | undefined): boolean {
+	return process.platform === "win32" || (stat.uid === uid && (stat.mode & 0o022) === 0);
 }
 
-function storePath(cwd: string, create = false): string {
-	const realHome = fs.realpathSync.native(launchHome);
+function storePath(cwd: string, create = false, home = launchHome, uid = process.getuid?.()): string {
+	const realHome = fs.realpathSync.native(home);
 	const dir = path.join(realHome, ".trailcam");
-	if (isProjectPath(dir, dir, cwd)) throw new Error("The approval store must be outside the project");
+	if (isProjectPath(dir, dir, cwd, home)) throw new Error("The approval store must be outside the project");
 	if (create) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
 	const stat = fs.lstatSync(dir, { throwIfNoEntry: false });
-	if (stat && (!stat.isDirectory() || !privateStat(stat))) {
-		throw new Error("The approval directory must be owned by you, non-symlinked, and not writable by others");
+	if (stat && (!stat.isDirectory() || !privateStat(stat, uid))) {
+		throw new Error(`The approval directory must be owned by you, non-symlinked, and not writable by others: ${dir}`);
 	}
 	return path.join(dir, "trusted-extensions.json");
 }
@@ -101,7 +101,7 @@ function isApproval(value: unknown): value is Approval {
 	);
 }
 
-function readStore(file: string): Approval[] {
+function readStore(file: string, uid = process.getuid?.()): Approval[] {
 	let fd: number;
 	try {
 		const stat = fs.lstatSync(file);
@@ -113,8 +113,8 @@ function readStore(file: string): Approval[] {
 	}
 	try {
 		const stat = fs.fstatSync(fd);
-		if (!stat.isFile() || stat.nlink !== 1 || !privateStat(stat)) {
-			throw new Error("The approval file must be owned by you and not writable by others");
+		if (!stat.isFile() || stat.nlink !== 1 || !privateStat(stat, uid)) {
+			throw new Error(`The approval file must be owned by you and not writable by others: ${file}`);
 		}
 		const parsed: unknown = JSON.parse(fs.readFileSync(fd, "utf8"));
 		if (!Array.isArray(parsed) || !parsed.every(isApproval)) throw new Error("Invalid extension approval file");
@@ -127,8 +127,8 @@ function readStore(file: string): Approval[] {
 	}
 }
 
-export function readApprovals(cwd: string): Approval[] {
-	return readStore(storePath(cwd));
+export function readApprovals(cwd: string, home = launchHome, uid = process.getuid?.()): Approval[] {
+	return readStore(storePath(cwd, false, home, uid), uid);
 }
 
 /** Hold a writer lock around read-modify-rename so simultaneous approvals do not overwrite each other. */

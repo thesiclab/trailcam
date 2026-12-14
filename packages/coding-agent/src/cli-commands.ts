@@ -321,6 +321,11 @@ export const commands: CommandEntry[] = [
 		help: commandHelp.streamHelp,
 	},
 	{
+		name: "doctor",
+		load: () => import("./commands/doctor").then(m => m.default),
+		help: commandHelp.doctorHelp,
+	},
+	{
 		name: "uninstall",
 		load: () => import("./commands/uninstall").then(m => m.default),
 		help: commandHelp.uninstallHelp,

@@ -237,6 +237,10 @@ export const updateHelp = {
 	description: "Install the latest, a release candidate (--rc) or the nightly (--nightly) with the manager that owns this copy, or update installed plugins",
 } satisfies CommandMetadata;
 
+export const doctorHelp = {
+	description: "Check Trailcam's setup and report fixes without changing anything",
+} satisfies CommandMetadata;
+
 export const uninstallHelp = {
 	description: "Move Trailcam's folders aside and remove every Trailcam package copy, after a y/N",
 } satisfies CommandMetadata;

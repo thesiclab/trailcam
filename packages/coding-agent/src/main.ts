@@ -153,6 +153,7 @@ import { registerLocalInferenceApi } from "./tiny/local-inference-api";
 import { automaticThinkingLevel, concreteThinkingLevel, parseConfiguredThinkingLevel } from "./thinking/levels";
 import { importedHooks } from "./trailcam/claude-import/hooks";
 import { bridge } from "./trailcam/bridge";
+import { doctor } from "./trailcam/doctor";
 import { inbox } from "./trailcam/inbox";
 import { kiosk } from "./trailcam/kiosk";
 import { activateEssence } from "./trailcam/essence/setup";
@@ -2161,7 +2162,7 @@ export async function runRootCommand(
 		if (productCliEntry && !parsedArgs.noExtensions && !parsedArgs.noTools && !parsedArgs.trustedExtensions?.length) {
 			const env = getLaunchShellEnv();
 			const essence = env && activateEssence(launchCwd, env, isInteractive, !parsedArgs.noSession);
-			startupTopLevelExtensions = [bridge, inbox, kiosk];
+			startupTopLevelExtensions = [bridge, doctor, inbox, kiosk];
 			if (essence) startupTopLevelExtensions.push(essence);
 			if (env) {
 				const imported = await importedHooks(launchCwd, getAgentDir(), env, startupWarning);

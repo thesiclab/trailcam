@@ -70,6 +70,22 @@ export interface KioskRow {
 /** Owned by this user and not writable by group or others. */
 const safe = (st: fs.Stats, uid: number) => st.uid === uid && !(st.mode & 0o022);
 
+export function openKioskDirectory(directory: string): number {
+	if (!process.getuid) throw new Error("not supported on this platform");
+	const { O_RDONLY, O_DIRECTORY, O_NOFOLLOW, W_OK, X_OK } = fs.constants;
+	const fd = fs.openSync(directory, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
+	try {
+		if (!safe(fs.fstatSync(fd), process.getuid())) {
+			throw new Error(`${directory} must be yours and not writable by group or others`);
+		}
+		fs.accessSync(process.platform === "linux" ? `/proc/self/fd/${fd}` : directory, W_OK | X_OK);
+		return fd;
+	} catch (error) {
+		fs.closeSync(fd);
+		throw error;
+	}
+}
+
 /**
  * Writes the session's activity to `<directory>/trailcam-kiosk-<id>.json`, one file per session,
  * replaced atomically: `{ v: 1, operator, rows }`. `operator` is the time of the last typed message.
@@ -88,16 +104,10 @@ export class KioskFeed {
 
 	/** Throws when the directory is missing or unsafe. */
 	constructor(directory: string, tickets: string[], clock = () => Math.floor(Date.now() / 1000)) {
-		if (!process.getuid) throw new Error("not supported on this platform");
-		this.#uid = process.getuid();
+		this.#fd = openKioskDirectory(directory);
+		this.#uid = process.getuid!();
 		this.#clock = clock;
 		this.#pattern = tickets.length ? new RegExp(`\\b(?:${tickets.join("|")})-[1-9][0-9]{0,6}\\b`, "g") : undefined;
-		const { O_RDONLY, O_DIRECTORY, O_NOFOLLOW } = fs.constants;
-		this.#fd = fs.openSync(directory, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
-		if (!safe(fs.fstatSync(this.#fd), this.#uid)) {
-			fs.closeSync(this.#fd);
-			throw new Error(`${directory} must be yours and not writable by group or others`);
-		}
 		// On Linux the open descriptor pins the directory, so a later rename of its path cannot redirect writes.
 		this.#root = process.platform === "linux" ? `/proc/self/fd/${this.#fd}` : directory;
 		this.#destination = `${this.#root}/trailcam-kiosk-${this.#instance}.json`;
