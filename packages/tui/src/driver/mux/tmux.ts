@@ -77,6 +77,13 @@ export function tmuxAllowsPassthrough(env: Env, run: TmuxRunner = spawnTmux): bo
 	return value !== "off";
 }
 
+/** Whether tmux accepts a pane's modifyOtherKeys request (tmux's extended-keys support is enabled). */
+export function tmuxSupportsModifyOtherKeys(env: Env, run: TmuxRunner): boolean {
+	if (!env.TMUX) return false;
+	const mode = run(["show-options", "-sqv", "extended-keys"], env, OPTION_LOOKUP_TIMEOUT_MS)?.trim();
+	return mode === "on" || mode === "always";
+}
+
 /** A merged terminal description line saying the client draws SIXEL. */
 const SIXEL_CAPABILITY = /^\s*\d+: Sxl: \(flag\) true$/m;
 

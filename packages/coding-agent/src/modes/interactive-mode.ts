@@ -2245,13 +2245,12 @@ export class InteractiveMode implements InteractiveModeContext {
 			const homed = this.shell.native() && this.shell.host?.checkoutShown() === true;
 			untrack(() => this.statusLine.setCheckoutHomed(homed));
 		});
-		this.#probeProgramStatus();
 	}
 
-	/** Ask whether the terminal keeps OSC 7501 program-status records; multiplexer panes are not asked (they leak replies). */
+	/** Confirm OSC 7501 on known receivers only; multiplexers can leak the reply into input. */
 	#probeProgramStatus(): void {
 		const driver = this.shell.host?.driver;
-		if (!driver || insideMultiplexer(Bun.env)) return;
+		if (driver?.identity.id !== "rex" || driver.identity.multiplexer !== null) return;
 		const stop = this.interceptInput(event => {
 			if (event.type !== "osc" || !event.raw.startsWith("\x1b]7501;")) return false;
 			stop();

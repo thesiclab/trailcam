@@ -109,7 +109,7 @@ function formatReport(status: RunStatus): string {
 }
 
 function report(): void {
-	if (runtime.disposed || !runtime.enabled) return;
+	if (runtime.disposed || !runtime.enabled || !runtime.supported) return;
 	if (!process.stdout.isTTY || isTerminalHeadless()) return;
 	const next = formatReport(shownStatus());
 	if (next === runtime.reported) return;
@@ -141,8 +141,7 @@ export const promptZonesEnabled: Accessor<boolean> = () => promptZones();
 
 function syncPromptZones(): void {
 	const { state } = shownStatus();
-	const hasDroppableRecord =
-		runtime.reported !== undefined && runtime.supported && (state === "working" || state === "blocked");
+	const hasDroppableRecord = runtime.reported !== undefined && (state === "working" || state === "blocked");
 	promptZones.set(!hasDroppableRecord);
 }
 
@@ -182,9 +181,11 @@ export function setProgramStatusEnabled(enabled: boolean): void {
 	syncPromptZones();
 }
 
-/** Update prompt-zone rendering when the terminal's OSC 7501 probe resolves. */
+/** Publish the latest status when the terminal confirms OSC 7501. */
 export function setProgramStatusSupported(supported: boolean): void {
 	runtime.supported = supported;
+	if (supported) report();
+	else clear();
 	syncPromptZones();
 }
 

@@ -108,10 +108,22 @@ describe("decodeKey: kitty keyboard protocol and modifyOtherKeys", () => {
 	});
 
 	it.each([
+		["\x1b[104;5u", "\x1b[27;5;104~", "ctrl+h"],
+		["\x1b[105;5u", "\x1b[27;5;105~", "ctrl+i"],
+		["\x1b[106;5u", "\x1b[27;5;106~", "ctrl+j"],
+		["\x1b[91;5u", "\x1b[27;5;91~", "ctrl+["],
+		["\x1b[13;6u", "\x1b[27;6;13~", "ctrl+shift+enter"],
+	])("binds CSI u %j and modifyOtherKeys %j to the same %s chord", (enhanced, fallback, id) => {
+		expect(decodeKey(enhanced, kitty)).toEqual({ id, kind: "press", raw: enhanced });
+		expect(decodeKey(fallback, legacy)).toEqual({ id, kind: "press", raw: fallback });
+	});
+
+	it.each([
 		["\x1b[97u", "a", "press"],
 		["\x1b[97;1:2u", "a", "repeat"],
 		["\x1b[97;1:3u", "a", "release"],
 		["\x1b[3;1:3~", "delete", "release"],
+		["\x1b[1;2:3Z", "shift+tab", "release"],
 		["\x1b[1;1:2A", "up", "repeat"],
 	])("reports event type of %j as %s %s", (seq, id, kind) => {
 		expect(decodeKey(seq, kitty)).toMatchObject({ id, kind });
@@ -128,12 +140,17 @@ describe("decodeKey: kitty keyboard protocol and modifyOtherKeys", () => {
 		["\x1b[97;1;229u", "å"],
 		["\x1b[97;9;229u", undefined],
 		["\x1b[97:65;2u", "A"],
+		["\x1b[128512u", "😀"],
 		["\x1b[97;65u", "A"],
 		["\x1b[57404u", "5"],
 		["\x1b[57400;133u", undefined],
 		["\x1b[27;1;127~", undefined],
 	])("takes text of %j from the text field, only without non-shift modifiers: %s", (seq, text) => {
 		expect(decodeKey(seq, kitty)?.text).toBe(text);
+	});
+
+	it.each(["\x1b[97:1114112;2u", "\x1b[97;1;55296u"])("drops invalid Unicode scalars in %j", seq => {
+		expect(decodeKey(seq, kitty)).toBeNull();
 	});
 });
 
