@@ -8,7 +8,7 @@
 - **Brushes:** one per ability (a login, a role, a token or a tool): what it can reach and where its key lives.
 - **The sketchbook:** the agent's running notes, one file per month.
 
-Trailcam never runs an Essence installer at startup. The packaged CLI pins the separate [Essence 3.8.1 companion](https://github.com/thesiclab/essence/tree/v3.8.1), which speaks protocol v1. The historical 3.7.0 hook installer cannot serve native requests. When the companion is missing or incompatible, `/essence` explains why and ordinary chat remains available.
+Trailcam never runs an Essence installer at startup. The packaged CLI pins the separate [Essence 3.9.0 companion](https://github.com/thesiclab/essence/tree/v3.9.0), which speaks protocol v1. The historical 3.7.0 hook installer cannot serve native requests. When the companion is missing or incompatible, `/essence` explains why and ordinary chat remains available.
 
 Essence is on by default. With a compatible companion installed, the first interactive, persistent session that has a chat model creates this profile's private store, turns on chat context, learning and native checks, and tells you once that Essence is on. Before you log in or choose a model, nothing happens. Without a companion, nothing happens and nothing is shown.
 

@@ -10,7 +10,7 @@ cp -- "$cli" "$stage/cli.tgz"
 cli_hash=$(sha256sum -- "$cli" | cut -d' ' -f1)
 npm_bin=$(command -v npm)
 node_bin=$(dirname "$(realpath "$(command -v node)")")
-native_hash=$(node scripts/trailcam/verify-essence-registry.mjs "$npm_bin" 3.8.1 "$stage/native.tgz")
+native_hash=$(node scripts/trailcam/verify-essence-registry.mjs "$npm_bin" 3.9.0 "$stage/native.tgz")
 legacy_hash=$(node scripts/trailcam/verify-essence-registry.mjs "$npm_bin" 3.7.0 "$stage/legacy.tgz")
 # Download data only. Isolate npm configuration; nothing here executes package scripts.
 mkdir "$scratch/warm"
