@@ -12,6 +12,21 @@ curl -fsSL https://trailcam.sh/install | bash
 
 Trailcam needs Bun on `PATH`, even when installed with npm. The installer shows its plan and asks before installing anything. To remove Trailcam, run `trailcam uninstall`: it shows its plan, asks, moves Trailcam's folders aside instead of deleting them and removes the package ([Uninstall](docs/trailcam/home.md#uninstall)).
 
+## Highlights
+
+- [**Split screen**](docs/trailcam/home.md#default-look): Chat on one side, live tool details on the other.
+- [**In-app approvals**](extensions/item17/README.md#answer-a-request): With Item 17 set up, approval requests show up in Trailcam. A risky action waits for a YubiKey touch, a phone approval, or an open approval window.
+- [**Item 17**](docs/trailcam/item17.md): The agent never holds the service key. A mint issues short-lived passes. A gate checks every request against the site's grants, and agentgateway attaches the real credential.
+- [**Built-in guards**](docs/trailcam/guards.md): Secret guard, output redaction, the [classic GitHub token block](docs/trailcam/item17.md#github-tokens), and the [access map](extensions/item17/README.md#the-access-map). The agent says what it can and cannot do now and records changes to its access.
+- [**Essence**](docs/trailcam/essence.md): The portrait, landscapes, and sketchbook carry memory across sessions. On by default when the Essence companion is installed.
+- **Bridge and inbox**: Talk to the running session from Open WebUI on your phone with [`/bridge`](docs/trailcam/bridge.md). Use [`/inbox`](docs/trailcam/inbox.md) to bring screenshots and files from a Telegram inbox into the session.
+
+## Also in Trailcam
+
+- **Approvals and background work:** routine tool calls run without prompts, and bigger jobs go to background agents on your own model. Your settings win. [Approvals and background work](docs/trailcam/home.md#approvals-and-background-work).
+- **Kiosk feed:** publish the session's background work to a folder a status screen reads. Off until you run `/kiosk on`. [Kiosk feed](docs/trailcam/kiosk.md).
+- **Ollama on another machine:** run `/login`, choose **Ollama (address)** and type the address; its models show in the model picker. [Ollama on another machine](docs/providers.md#ollama-on-another-machine).
+
 ## Run from a checkout
 
 For a Linux development checkout, use Bun 1.4.5 (the version in [Trailcam CI](.github/workflows/trailcam-ci.yml)), CMake, and the [pinned Rust toolchain](rust-toolchain.toml).
@@ -26,22 +41,11 @@ OMP_NATIVE_CARGO_PROFILE=ci bun run build:native
 
 Run `./trailcam` to start a session. To work in another project, invoke the checkout’s `trailcam` launcher by its full path from that project. Use `/login` for a supported provider, or configure a [local model or other provider](docs/providers.md).
 
-## Features
-
-- **The look:** every session opens full screen, with framed messages on the left and tool details on the right; thinking stays folded until Ctrl+T. [Default look](docs/trailcam/home.md#default-look).
-- **Approvals and background work:** routine tool calls run without prompts, and bigger jobs go to background agents on your own model. Your settings win. [Approvals and background work](docs/trailcam/home.md#approvals-and-background-work).
-- **The bridge:** talk to the running session from Open WebUI on your phone or tablet. Off until you run `/bridge on`. [Set up the bridge](docs/trailcam/bridge.md).
-- **Inbox folders:** let the agent read files and screenshots that another program (for example a Telegram bot) drops in a folder. Off until you run `/inbox add`. [Inbox folders](docs/trailcam/inbox.md).
-- **Kiosk feed:** publish the session's background work to a folder a status screen reads. Off until you run `/kiosk on`. [Kiosk feed](docs/trailcam/kiosk.md).
-- **Item 17:** credentials and approvals behind a gate, with a window you open and a key you touch. [Item 17](docs/trailcam/item17.md).
-- **Ollama on another machine:** run `/login`, choose **Ollama (address)** and type the address; its models show in the model picker. [Ollama on another machine](docs/providers.md#ollama-on-another-machine).
-
 ## What’s on main
 
 - **Your settings and sessions:** Trailcam defaults to `~/.trailcam`. You can start fresh or [import an existing Oh My Pi home](docs/trailcam/home.md).
 - **Extensions:** Review and [approve executable extensions](docs/trailcam/extension-trust.md) before loading them. Approval controls what loads; it does not sandbox the code afterward.
 - **Network access:** Trailcam uses a bundled model catalog. See the [network defaults](docs/trailcam/network.md) for what it contacts at startup and when you use a provider.
-- **Identity and memory:** Trailcam includes the MIT [Essence adapter](docs/trailcam/essence.md). The npm package installs the MIT Essence companion as a separate optional dependency. A source checkout can use an existing local Essence install. Set `TRAILCAM_NO_ESSENCE=1` to turn it off.
 
 The agent knows Trailcam, Item 17, Essence and [The SiC Lab](docs/trailcam/sic-lab.md) from docs built into the package; it reads them at `trailcam://`.
 
@@ -63,10 +67,6 @@ Already on the unscoped `trailcam` package? Switch once the scoped package has a
 
 > [!WARNING]
 > Nightly builds merge new [Oh My Pi](https://github.com/can1357/oh-my-pi) releases automatically. No person reviews that upstream code before it ships. The only gates are a license and notice check on the merge and CI's build and smoke test, which prove it builds and starts, not that it is safe or correct. Use `latest` unless you want upstream changes the day they land.
-
-## In the workshop
-
-The lab is developing a [work shelf](https://github.com/thesiclab/trailcam/issues/40) to show tasks and background agents above the chat input. It is not on `main`. [Item 17](https://github.com/thesiclab/trailcam/issues/12), the lab’s credential and approval system, does not come with this checkout. Follow [Trailcam issues](https://github.com/thesiclab/trailcam/issues) for current work.
 
 ## Attribution
 

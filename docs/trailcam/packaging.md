@@ -1,5 +1,26 @@
 # Trailcam CLI
 
+Trailcam is a terminal coding counterpart from [The SiC Lab](https://github.com/thesiclab). Ask it to trace a function, change the code, and run the relevant tests in your checkout.
+
+## Install
+
+```sh
+npm install --global @thesiclab/trailcam
+```
+
+Trailcam needs Bun on `PATH`. See [trailcam.sh](https://trailcam.sh) for other install options.
+
+## Highlights
+
+- [**Split screen**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/home.md#default-look): Chat on one side, live tool details on the other.
+- [**In-app approvals**](https://github.com/thesiclab/trailcam/blob/main/extensions/item17/README.md#answer-a-request): With Item 17 set up, approval requests show up in Trailcam. A risky action waits for a YubiKey touch, a phone approval, or an open approval window.
+- [**Item 17**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/item17.md): The agent never holds the service key. A mint issues short-lived passes. A gate checks every request against the site's grants, and agentgateway attaches the real credential.
+- [**Built-in guards**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/guards.md): Secret guard, output redaction, the [classic GitHub token block](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/item17.md#github-tokens), and the [access map](https://github.com/thesiclab/trailcam/blob/main/extensions/item17/README.md#the-access-map). The agent says what it can and cannot do now and records changes to its access.
+- [**Essence**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/essence.md): The portrait, landscapes, and sketchbook carry memory across sessions. On by default when the Essence companion is installed.
+- **Bridge and inbox**: Talk to the running session from Open WebUI on your phone with [`/bridge`](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/bridge.md). Use [`/inbox`](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/inbox.md) to bring screenshots and files from a Telegram inbox into the session.
+
+## Build the tarball
+
 Build the npm tarball from a checkout with its workspace dependencies installed:
 
 ```sh
@@ -10,7 +31,7 @@ The script builds the export viewer and the CLI with the Trailcam trust entry, t
 
 Packing checks the [dependency inventory and release holds](license-scan.md) before building. Prepare the verified archives with `bun scripts/trailcam/license-scan.ts --fetch --check`; the packer then works offline. A held dependency blocks the release even when CI passes. The tarball includes the complete lockfile notices alongside the CLI and native component notices.
 
-The manifest pins the optional, separate [`@thesiclab/essence` 3.9.1 companion](https://github.com/thesiclab/essence/tree/v3.9.1). Its engine, MIT licensed like Trailcam, is not part of Trailcam's archive. Setup is local: with the companion installed, the first session that has a chat model creates the profile's private store, turns Essence on and says so once; `/essence` changes the store or turns it off. Set `TRAILCAM_NO_ESSENCE=1` to skip it completely. [Memory, learning, undo and opt-out](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/essence.md).
+The manifest pins the optional, separate [`@thesiclab/essence` 3.9.1 companion](https://github.com/thesiclab/essence/tree/v3.9.1). Its engine, MIT licensed like Trailcam, is not part of Trailcam's archive. Setup is local. Use `/essence` to change the profile's private store or turn it off. Set `TRAILCAM_NO_ESSENCE=1` to skip it completely. [Memory, learning, undo and opt-out](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/essence.md).
 
 Release the companion first. Before uploading a publishable CLI artifact, the release builder verifies both public companion archives: npm `dist.integrity`, the Sigstore signature from Essence's release workflow on `main`, and the source commit of each version tag. It caches dependencies with lifecycle scripts disabled, then asks npm to install **only Trailcam** in a new prefix with no external network. Publication requires the resolved optional dependency to match the authenticated `3.9.1` bytes and the installed-pair PTY tests to pass.
 
@@ -33,3 +54,7 @@ Offline options:
 Install the tarball with Bun (`bun add -g ./dist/trailcam-<version>.tgz`). Dependencies must be available to the installer. Then run `trailcam --help` or run `bun scripts/trailcam/smoke.ts` in the checkout (pass a bundled `dist/cli.js` path to check that entrypoint instead).
 
 The tarball does not publish an upstream package or include a standalone Bun executable. Upgrade a Bun or npm global installation with `trailcam update`, or install a newer local tarball. See [Releasing](releasing.md).
+
+## Attribution
+
+Trailcam is an independent fork of [Oh My Pi](https://github.com/can1357/oh-my-pi), itself based on [Pi](https://github.com/badlogic/pi-mono) by Mario Zechner. Neither upstream project endorses or is affiliated with Trailcam.
