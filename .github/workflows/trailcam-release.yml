@@ -90,3 +90,11 @@ jobs:
               sys.exit("Missing package manifest")
           PY
           npm publish "$tarball" --ignore-scripts --provenance --registry=https://registry.npmjs.org --@thesiclab:registry=https://registry.npmjs.org --access public --tag latest
+
+  assets:
+    needs: publish
+    permissions:
+      contents: write
+    uses: ./.github/workflows/trailcam-release-assets.yml
+    with:
+      tag: ${{ github.event.release.tag_name }}

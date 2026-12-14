@@ -7,13 +7,16 @@ require 'yaml'
 root = File.expand_path('../../..', __dir__)
 workflow = YAML.safe_load_file(File.join(root, '.github/workflows/trailcam-release.yml'))
 builder = YAML.safe_load_file(File.join(root, '.github/workflows/trailcam-build.yml'))
+attacher = YAML.safe_load_file(File.join(root, '.github/workflows/trailcam-release-assets.yml'))
 jobs = workflow.fetch('jobs')
 tag_job = jobs.fetch('check')
 build = jobs.fetch('build')
 publish = jobs.fetch('publish')
+assets = jobs.fetch('assets')
 tag_steps = tag_job.fetch('steps')
 build_steps = builder.fetch('jobs').fetch('build').fetch('steps')
 publish_steps = publish.fetch('steps')
+attach_steps = attacher.fetch('jobs').fetch('attach').fetch('steps')
 registry = 'https://registry.npmjs.org'
 count = 0
 check = lambda do |name, condition|
@@ -28,15 +31,21 @@ check.call('only published GitHub releases trigger publication', workflow.fetch(
 check.call('only the publish job can request an OIDC token',
   workflow.fetch('permissions') == { 'contents' => 'read' } &&
     builder.fetch('permissions') == { 'contents' => 'read' } &&
-    jobs.keys == %w[check build publish] &&
+    jobs.keys == %w[check build publish assets] &&
     [tag_job, build].none? { |job| job.key?('permissions') || job.key?('environment') } &&
     publish.fetch('needs') == 'build' &&
     publish.fetch('environment') == 'npm-release' &&
     publish.fetch('permissions') == { 'contents' => 'read', 'id-token' => 'write' })
+check.call('after publishing, only the asset job can write the release',
+  assets == { 'needs' => 'publish', 'permissions' => { 'contents' => 'write' },
+              'uses' => './.github/workflows/trailcam-release-assets.yml',
+              'with' => { 'tag' => '${{ github.event.release.tag_name }}' } } &&
+    attacher.fetch('permissions') == { 'contents' => 'read' } &&
+    attacher.fetch('jobs').fetch('attach').fetch('permissions') == { 'contents' => 'write' })
 check.call('the release builds the tagged commit at the checked version with the shared builder',
   build == { 'needs' => 'check', 'uses' => './.github/workflows/trailcam-build.yml',
              'with' => { 'ref' => '${{ github.sha }}', 'version' => '${{ needs.check.outputs.version }}' } })
-uses = (tag_steps + build_steps + publish_steps).filter_map { |step| step['uses'] }
+uses = (tag_steps + build_steps + publish_steps + attach_steps).filter_map { |step| step['uses'] }
 check.call('every action is pinned to a full SHA', !uses.empty? && uses.all? { |ref| ref.match?(/@[0-9a-f]{40}\z/) })
 check.call('the publish job neither checks out nor builds the project',
   publish_steps.none? { |step| step['uses']&.start_with?('actions/checkout@') } &&
