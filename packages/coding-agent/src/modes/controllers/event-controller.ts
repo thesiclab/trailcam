@@ -31,6 +31,7 @@ import {
 	readArgsCollapseIntoGroup,
 	readArgsHaveTarget,
 } from "../../session/transcript/read-tool-group";
+import { isMessageReplyTarget } from "../../session/transcript/reply";
 import { isReplyWrite, replyDisplayMessage, toolResultReplies } from "../../session/transcript/reply-write";
 import { canonicalizeMessage } from "../../session/transcript/thinking-display";
 import {
@@ -47,9 +48,11 @@ import { textContent } from "../../session/transcript/transcript-entry";
 import {
 	assistantHasVisibleContent,
 	assistantUsageIsBilled,
+	resolveAssistantErrorPresentation,
 	splitAssistantMessageToolTimeline,
 } from "../../session/transcript/transcript-render-helpers";
 import type { NotificationRule } from "../../session/transcript/ttsr-notification";
+import { sameMessageContent, sessionMessagePersistenceKey } from "../../session/turn-persistence";
 import {
 	buildStepDigest,
 	normalizeStepSummary,
@@ -492,6 +495,8 @@ export class EventController {
 	/** Whether a chained run is currently in flight (awaiting its own awaits). */
 	#dispatchInFlight = false;
 	#dispatchGeneration = 0;
+	// A thread relay decodes message_start and message_end into different objects.
+	#liveUserBlock: TranscriptBlock | undefined;
 	/** The reply view a sent request holds until its assistant `message_start` adopts it (see #presentPendingReply). */
 	#pendingReply: AssistantView | undefined;
 	#unwatchRequests: (() => void) | undefined;
@@ -1663,6 +1668,7 @@ export class EventController {
 		this.#pendingMessageUpdate = undefined;
 		this.#pendingMessageRestart = false;
 		this.#dispatchGeneration++;
+		this.#liveUserBlock = undefined;
 		// The transcript is rebuilt for the new view; the old pending reply goes with it.
 		this.#pendingReply = undefined;
 		this.#resetReadGroup();
@@ -1956,7 +1962,7 @@ export class EventController {
 			const replacesOptimistic =
 				this.ctx.optimisticUserMessageSignature !== undefined && !wasOptimistic && !matchedLocalSubmission;
 			if (wasOptimistic) {
-				this.ctx.clearOptimisticUserMessage();
+				this.ctx.clearOptimisticUserMessage(event.message);
 			} else if (replacesOptimistic) {
 				this.ctx.replaceOptimisticUserMessage(event.message);
 			} else {
@@ -1969,6 +1975,7 @@ export class EventController {
 				this.ctx.addMessageToChat(event.message);
 				this.#repositionPendingReply();
 			}
+			this.#liveUserBlock = this.ctx.transcriptBlocks.get(event.message);
 
 			// Never clear the editor here. A local submission (optimistic or
 			// queued-while-streaming) already cleared it at submit time, so clearing
@@ -2463,6 +2470,43 @@ export class EventController {
 		}
 	}
 
+	/** Live events precede their append. Resolve the entry only after the journal (or its mirror) catches up. */
+	async #resolveLiveReplyEntry(message: AgentMessage): Promise<string | undefined> {
+		const owner = this.ctx.viewSession;
+		const manager = owner.sessionManager;
+		const sessionId = manager.getSessionId();
+		const generation = this.#dispatchGeneration;
+		await owner.settleInFlightMessagePersistence();
+		if (
+			generation !== this.#dispatchGeneration ||
+			owner !== this.ctx.viewSession ||
+			sessionId !== manager.getSessionId()
+		) {
+			return undefined;
+		}
+		// Local persistence keeps the message object. Compare snapshots only across the thread bridge.
+		const local = isLocalAgentSession(owner);
+		const key = local ? undefined : sessionMessagePersistenceKey(message);
+		const branch = manager.getBranchView();
+		for (let i = branch.length - 1; i >= 0; i--) {
+			const entry = branch[i]!;
+			if (entry.type === "reset_boundary") break;
+			if (entry.type !== "message") continue;
+			const stored = entry.message;
+			if (
+				stored !== message &&
+				(local ||
+					sessionMessagePersistenceKey(stored) !== key ||
+					(stored.role === "assistant" && message.role === "assistant" && stored.errorMessage !== message.errorMessage) ||
+					!sameMessageContent(stored, message))
+			) {
+				continue;
+			}
+			return isMessageReplyTarget(entry) ? entry.id : undefined;
+		}
+		return undefined;
+	}
+
 	async #handleMessageEnd(event: Extract<AgentSessionEvent, { type: "message_end" }>): Promise<void> {
 		// The persistence slot exists before message_end notification, unlike
 		// tool_execution_end. Resolve HUD identity only after canonical append.
@@ -2486,6 +2530,12 @@ export class EventController {
 			// Live steering stays listed until the agent appends it, which follows
 			// message_start: drop its Steering chip now.
 			this.ctx.updatePendingMessagesDisplay();
+			const block = this.#liveUserBlock;
+			this.#liveUserBlock = undefined;
+			if (block) {
+				const id = await this.#resolveLiveReplyEntry(event.message);
+				if (id !== undefined && !block.node.disposed) this.ctx.setUserReplyEntry(block, id);
+			}
 			return;
 		}
 		if (event.message.role === "assistant") this.#releaseIntentAfterReply(event.message);
@@ -2535,6 +2585,11 @@ export class EventController {
 				: this.ctx.streamingMessage;
 			const displayTimeline = splitAssistantMessageToolTimeline(displayMessage);
 			const linkTargets = await refreshAssistantMessageLinkTargets(this.ctx, [displayMessage]);
+			const replyEntryId =
+				assistantHasVisibleContent(displayMessage) ||
+				(!displayTimeline.hasToolCalls && resolveAssistantErrorPresentation(displayMessage).kind !== "none")
+					? await this.#resolveLiveReplyEntry(event.message)
+					: undefined;
 			if (generation !== this.#dispatchGeneration || this.ctx.streaming !== streaming) return;
 			if (!streaming.finalized.peek()) {
 				streaming.linkTargets.set(assistantMessageLinkTargets(displayTimeline.beforeTools, linkTargets));
@@ -2612,6 +2667,12 @@ export class EventController {
 				if (component) lastPostToolAssistantComponent = component;
 			}
 			const lastAssistant = lastPostToolAssistantComponent ?? streaming;
+			if (replyEntryId !== undefined) {
+				this.ctx.shell.transcript.redraw([lastAssistant.block], () => {
+					lastAssistant.replyEntryId.set(replyEntryId);
+					return true;
+				});
+			}
 			this.#lastAssistantComponent = lastAssistant;
 			const turnUsage = this.#turnUsage.add(event.message, this.#turnStartedAt);
 			if (turnUsage) lastAssistant.turnUsage.set(turnUsage);

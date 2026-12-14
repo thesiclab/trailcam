@@ -265,6 +265,8 @@ export interface AssistantView {
 	readonly message: Signal<AssistantMessage | undefined>;
 	/** The last update was a streaming delta. */
 	readonly transient: Signal<boolean>;
+	/** Persisted entry represented by this segment's Reply link. */
+	readonly replyEntryId: Signal<string | undefined>;
 	/** Nothing streams any more (`message_end`); also settles the block. */
 	readonly finalized: Signal<boolean>;
 	/** Session-resolved destinations of the reply's relative prose links. */
@@ -949,8 +951,8 @@ export interface InteractiveModeContext {
 		fn: () => Promise<T>,
 		options?: { imageCount?: number; richText?: readonly RichTextPart[] },
 	): Promise<T>;
-	/** Clears bookkeeping for an optimistic local user message once the matching session event arrives. */
-	clearOptimisticUserMessage(): void;
+	/** Clears the optimistic submission, adopting its block for the canonical message when supplied. */
+	clearOptimisticUserMessage(message?: AgentMessage): void;
 	/** Replaces the raw optimistic user render with the canonical message emitted by the session. */
 	replaceOptimisticUserMessage(
 		message: AgentMessage,
@@ -989,10 +991,12 @@ export interface InteractiveModeContext {
 		message: AgentMessage,
 		options?: {
 			readonly imageLinks?: readonly (string | undefined)[];
+			readonly replyEntryId?: string;
 			readonly live?: boolean;
 			readonly before?: TranscriptBlock;
 		},
 	): TranscriptBlock | undefined;
+	setUserReplyEntry(block: TranscriptBlock, id: string): void;
 	renderSessionContext(sessionContext: SessionContext, options?: RenderSessionContextOptions): void;
 	/** Render a session context in bounded chunks so terminal input runs between transcript paints. */
 	renderSessionContextIncrementally(
