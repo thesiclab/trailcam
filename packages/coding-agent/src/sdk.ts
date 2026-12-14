@@ -312,12 +312,7 @@ import {
 } from "./session/cache-warmer";
 import { SessionModelRestoreError } from "./session/model-restore-error";
 import { resolvePrewalkTarget } from "./session/prewalk-target";
-import {
-	bindCollabSafeReference,
-	collabSafeContext,
-	privateTurnId,
-	withoutPrivateTurnHistory,
-} from "./session/collab-private-turn";
+import { bindCollabSafeReference, collabSafeContext, withoutPrivateTurnHistory } from "./session/collab-private-turn";
 import { createSettingsAwareStreamFn } from "./session/settings-stream-fn";
 import { SettingsToolCallLoopGuard } from "./session/settings-tool-call-loop-guard";
 import { SnapcompactInlineTransformer } from "./session/snapcompact-inline";
@@ -5605,12 +5600,13 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				mainRequestProvider = streamModel.provider;
 				// The transcript's connection line follows the request from here to its reply's message_end.
 				const request = session.requests.begin(streamModel);
+				const privateChat = bindCollabSafeReference(sessionManager, streamModel, message =>
+					session.emitNotice("info", message, "private-chat"),
+				);
 				const stream = primaryStreamFn(streamModel, context, {
 					...merged,
 					...request.instrument(merged),
-					privateChat: bindCollabSafeReference(sessionManager, streamModel, message =>
-						session.emitNotice("info", message, "private-chat"),
-					),
+					privateChat,
 					...(fallbackCreditRedemption !== undefined ? { fallbackCreditRedemption } : {}),
 					onPayload: (payload, payloadModel, signal) => {
 						session.markPromptCacheDispatched(context);
@@ -5626,8 +5622,9 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				// Every request through this streamFn is this session's own main
 				// loop (side-channel, advisor, and maintenance requests use
 				// dedicated wrappers), so it owns the warmer. The replay omits the
-				// one-shot fallback-credit redemption.
-				if (privateTurnId(sessionManager)) cacheWarmer?.cancel();
+				// one-shot fallback-credit redemption, and a request carrying
+				// private memory is never replayed.
+				if (privateChat) cacheWarmer?.cancel();
 				else session.startCacheWarming(streamModel, context, merged);
 				return stream;
 			},
