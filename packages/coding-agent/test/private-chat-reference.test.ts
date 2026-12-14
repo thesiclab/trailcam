@@ -27,7 +27,8 @@ it.each(["anthropic", "openai-codex"] as const)(
 			async fetch(request) {
 				const body = await request.text();
 				bodies.push(body);
-				const reply = body.includes(sentinel) ? sentinel : "ok";
+				// A reply is history the owner already sees; these checks pin only the raw reference.
+				const reply = "ok";
 				return sseResponse(
 					anthropic
 						? textEvents(reply)

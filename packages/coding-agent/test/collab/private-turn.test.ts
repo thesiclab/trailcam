@@ -1,5 +1,6 @@
 import { afterEach, expect, it } from "bun:test";
 import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { Settings } from "../../src/config/settings";
 import { textEvents } from "../../../ai/test/helpers/tai10-anthropic";
 import { sseResponse } from "../../../ai/test/helpers/tai5";
 import { privateChatBaseUrl, setPrivateChatReference } from "../../src/session/private-chat-reference";
@@ -111,4 +112,84 @@ it("projects an in-flight private turn and its disk replay, but never sends memo
 	expect(rows).toContain(shared);
 	expect(rows).toContain("shared answer");
 	for (const secret of [memory, prompt, answer]) expect(JSON.stringify(replayGuest.frames)).not.toContain(secret);
+});
+
+it("keeps a solo owner's whole history and summaries, but hides private turns from a guest who joins later", async () => {
+	installInMemoryRelay();
+	const bodies: string[] = [];
+	using server = Bun.serve({
+		hostname: "127.0.0.1",
+		port: 0,
+		async fetch(req) {
+			bodies.push(await req.text());
+			return sseResponse(
+				textEvents(`reply-${bodies.length}-larch`)
+					.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`)
+					.join(""),
+			);
+		},
+	});
+	await using kit = new LeanSessionKit("private-solo-", { keys: ["anthropic"] });
+	const model = { ...getBundledModel("anthropic", "claude-sonnet-4-5"), baseUrl: server.url.origin };
+	const reference = {
+		model: `${model.provider}/${model.id}`,
+		endpoint: new Bun.CryptoHasher("sha256").update(privateChatBaseUrl(model)!).digest("hex"),
+		read: () => "memory-only-juniper",
+	};
+	const manager = SessionManager.create(kit.dir.path(), kit.dir.join("sessions"));
+	const session = await kit.start({
+		sessionManager: manager,
+		model,
+		getApiKey: async () => "test-key",
+		cacheWarming: "off",
+	});
+	setPrivateChatReference(manager, reference);
+	await session.prompt("solo-first-birch");
+	await session.waitForIdle();
+	const firstAnswer = `reply-${bodies.length}-larch`;
+	await session.prompt("solo-second-aspen");
+	await session.waitForIdle();
+	// Turn 2 sees turn 1 although each solo turn carries its own private id.
+	for (const text of ["solo-first-birch", firstAnswer]) expect(bodies.at(-1)).toContain(text);
+	await manager.rewriteEntries();
+
+	// A session file that already holds several private turns, loaded solo, shows all of them.
+	const loaded = SessionManager.create(kit.dir.path(), kit.dir.join("reloaded"));
+	await loaded.setSessionFile(manager.getSessionFile()!);
+	expect(new Set(loaded.getEntriesView().flatMap(e => (e.privateTurn ? [e.privateTurn] : []))).size).toBe(2);
+	const resumed = await kit.start({
+		sessionManager: loaded,
+		model,
+		getApiKey: async () => "test-key",
+		settings: Settings.isolated({ "compaction.keepRecentTokens": 1 }),
+		cacheWarming: "off",
+	});
+	setPrivateChatReference(loaded, reference);
+	await resumed.prompt("solo-third-cedar");
+	await resumed.waitForIdle();
+	for (const text of ["solo-first-birch", firstAnswer, "solo-second-aspen"]) expect(bodies.at(-1)).toContain(text);
+
+	// After compaction the summary reaches the model.
+	const compacted = await resumed.compact(undefined, { mode: "soft" });
+	// The summarizer's own reply appears nowhere else in the history.
+	const summary = compacted.summary.split("\n")[0];
+	expect(summary).toMatch(/^reply-\d+-larch$/);
+	await resumed.prompt("solo-fourth-hemlock");
+	await resumed.waitForIdle();
+	expect(bodies.at(-1)).toContain(summary);
+
+	// A guest who joins later sees none of the earlier private turns, in the room or through the model.
+	const { ctx } = hostFixture();
+	Object.assign(ctx, { session: resumed, sessionManager: loaded });
+	const guest = (await startHost(ctx)).join("late guest");
+	await waitFor(() => guest.frames.some(f => f.t === "snapshot-chunk" && f.final), "missing snapshot");
+	await resumed.prompt("shared-question-poplar");
+	await resumed.waitForIdle();
+	await waitFor(() => JSON.stringify(guest.frames).includes("shared-question-poplar"), "missing shared turn");
+	const shared = bodies.at(-1)!;
+	expect(shared).toContain("shared-question-poplar");
+	for (const secret of ["solo-first-birch", firstAnswer, "solo-third-cedar", summary, "memory-only-juniper"]) {
+		expect(shared).not.toContain(secret);
+		expect(JSON.stringify(guest.frames)).not.toContain(secret);
+	}
 });

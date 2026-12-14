@@ -67,13 +67,17 @@ function messageKey(role: AgentMessage["role"], timestamp: number): string {
 	return `${role === "hookMessage" ? "custom" : role}:${timestamp}`;
 }
 
-/** A shared turn, side request or later chat must not let the model quote an earlier private answer. */
+/**
+ * While a collab guest is connected, a shared turn, side request or later chat must not let the model quote an
+ * earlier private answer. With no guest connected the owner sees their whole history, summaries included.
+ */
 export function withoutPrivateTurnHistory(
 	session: SessionManager,
 	messages: AgentMessage[],
 	keepTurn?: string,
 	keepPromptOnly = false,
 ): AgentMessage[] {
+	if (!rooms.get(session)?.()) return messages;
 	const entries = session.getEntriesView();
 	let index = history.get(entries);
 	if (!index) history.set(entries, (index = { scanned: 0 }));
