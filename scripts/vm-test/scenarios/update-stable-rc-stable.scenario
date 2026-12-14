@@ -1,0 +1,16 @@
+# The build under test (a Bun copy) moves to the newest release candidate with trailcam update --rc,
+# then back to the latest stable with trailcam update (run by the rc's own updater).
+name=update-stable-rc-stable
+image=ubuntu-24.04
+tpm=no
+shell=bash
+umask=022
+ollama=none
+packages=nodejs,npm,unzip
+
+step install | run | set -e; curl -fsSL https://bun.sh/install | bash; bun add -g "$HOME/trailcam-build.tgz"; trailcam --version | expect_exit=0
+step update-rc | run | trailcam update --rc | expect_exit=0 expect_out=(?s)Updating the Bun copy at .* to release candidate \d+\.\d+\.\d+-rc\.\d+:.*bun add --global --no-cache https://github\.com/thesiclab/trailcam/releases/download/v.*trailcam --version:\s+trailcam \d+\.\d+\.\d+-rc\.\d+
+step rc-version | run | trailcam --version | expect_exit=0 expect_out=^trailcam \d+\.\d+\.\d+-rc\.\d+
+step update-stable | run | trailcam update | expect_exit=0
+step stable-version | run | trailcam --version; grep '"@thesiclab/trailcam"' ~/.bun/install/global/package.json | expect_exit=0 expect_out=(?s)^trailcam \d+\.\d+\.\d+\n(?!.*github\.com)
+step one-copy | run | test "$(which -a trailcam | wc -l)" = 1 | expect_exit=0
