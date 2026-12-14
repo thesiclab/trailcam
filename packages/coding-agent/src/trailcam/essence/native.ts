@@ -48,6 +48,7 @@ export const skipText =
 	"Your agent may discover your Essence on its own. If you do not want Essence, uninstall the feature.";
 export const reminderText =
 	"Your agent has no Identity yet. /essence interview asks 10 questions: tell it who it should be. /essence reminders off stops these reminders.";
+export const learningOffText = "Learning is off; /essence → Learning → Enable learning turns it on.";
 interface ReminderState {
 	version: 2;
 	lastShown: number;
@@ -103,7 +104,10 @@ function compatible(store: Inventory, engine: Description) {
 const keepLearning = "Use it and keep learning";
 const migrateAndLearn = "Migrate it and keep learning";
 const readOnly = "Use it read-only";
-/** Returns the consent when it binds an existing store writable, so the caller turns learning and checks on. */
+/**
+ * Returns the consent when it binds an existing store writable, so the caller turns learning and checks on.
+ * A learning grant this profile already holds for the same scope moves to the new store.
+ */
 export async function chooseEssence(
 	ui: SetupUI,
 	client: EssenceClient,
@@ -205,12 +209,21 @@ export async function chooseEssence(
 		return;
 	if (how === keepLearning || how === migrateAndLearn) {
 		let migrationId: string | undefined;
+		const held =
+			previous?.mode === "fresh" && previous.learning && previous.learning.route && previous.learning.scope === scope
+				? previous.learning
+				: undefined;
+		const grant = !held
+			? false
+			: held.storeId === approvedIdentity
+				? held
+				: { ...held, revision: crypto.randomUUID(), storeId: approvedIdentity };
 		// Built after prepare: a migration's id comes from the companion.
 		const bound = (): Consent => ({
 			mode: "fresh",
 			path: store,
 			scope,
-			learning: false,
+			learning: grant,
 			...(checks && { checks }),
 			...(migrationId && { migrationId }),
 		});
@@ -237,6 +250,18 @@ export async function chooseEssence(
 		},
 		approvedIdentity,
 	);
+}
+/** After a keep-learning bind: a carried grant stays; otherwise the Enable learning flow asks. Canceling says so. */
+export async function learnAfterBind(
+	ctx: ExtensionContext,
+	bound: Consent,
+	engine: Description,
+	learning: LearningRuntime,
+): Promise<Consent> {
+	if (bound.mode === "fresh" && bound.learning) return bound;
+	const next = await learning.enable(ctx, bound, engine);
+	if (!next) ctx.ui.notify(learningOffText, "info");
+	return next ?? bound;
 }
 /** Off keeps a writable existing store (scope and migration too), so turning Essence on binds it again. */
 function offConsent(saved: Consent | undefined, profile: EssenceProfile): Consent {
@@ -614,7 +639,11 @@ export function nativeEssenceExtension(
 				}
 				if (action !== "Change store") return;
 				const learnable = await chooseEssence(ctx.ui, client, engine, profile, saved, chat, checkSettings(engine));
-				if (learnable && activation === lifecycle) await activate(ctx, learnable, engine, learning, rules);
+				if (learnable && activation === lifecycle) {
+					const next = await learnAfterBind(ctx, learnable, engine, learning);
+					rules.activate(next, engine);
+					await learning.start(ctx, next, engine);
+				}
 				const changed = profile.read();
 				if (activation === lifecycle) rules.activate(changed, engine);
 				if (activation === lifecycle) builtins?.bind(ctx, profile, changed);

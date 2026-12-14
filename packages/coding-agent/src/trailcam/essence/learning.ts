@@ -691,46 +691,8 @@ export class LearningRuntime {
 			: "off";
 		const action = await ctx.ui.select(`Learning: ${status || "no queued ranges"}`, choices);
 		if (action === "Enable learning" || action === "Change learning consent") {
-			const models = ctx.modelRegistry.getAvailable().filter(supportsSynthesisModel);
-			if (!models.length) {
-				ctx.ui.notify("No supported authenticated tool-free provider is available.", "warning");
-				return;
-			}
-			const label = await ctx.ui.select(
-				"Which provider and model may receive a session slice and store excerpts?",
-				models.map(m => `${m.provider}/${m.id}`),
-			);
-			const m = models.find(m => `${m.provider}/${m.id}` === label);
-			if (!m) return;
-			let route;
-			try {
-				route = await this.#route(ctx, m);
-			} catch (e) {
-				ctx.ui.notify(`Essence: ${e instanceof Error ? e.message : "unresolved synthesis route"}`, "warning");
-				return;
-			}
-			const policy = await ctx.ui.select("What happens to validated proposals?", [
-				"Review first",
-				"Apply automatically",
-				"Cancel",
-			]);
-			if (policy !== "Review first" && policy !== "Apply automatically") return;
-			const owners = await this.owners.choose(ctx.ui);
-			if (!owners) return;
-			if (
-				!(await ctx.ui.confirm(
-					"Enable learning?",
-					`New visible conversation text, one short line per tool call (never its output), and selected store excerpts will go to ${label} (wire model ${route.wireModel}) at ${route.endpoint}, using the current credential and routing headers (fingerprint ${route.headerHash.slice(0, 12)}). Past text will not be sent. ${policy}. Turning learning off cannot recall text already sent.${lanNote(m.baseUrl)}`,
-				))
-			)
-				return;
-			const next: Consent = {
-				...saved,
-				learning: this.#grant(saved, m, route, policy === "Review first" ? "review" : "automatic", owners),
-			};
-			if (epoch !== this.#epoch) return;
-			await this.profile.save(saved, next);
-			if (epoch === this.#epoch) await this.start(ctx, next, engine);
+			const next = await this.enable(ctx, saved, engine);
+			if (next && epoch === this.#epoch) await this.start(ctx, next, engine);
 			return;
 		}
 		if (action === "Turn learning off") {
@@ -760,6 +722,54 @@ export class LearningRuntime {
 		if (action === "Pause" || action === "Resume" || action === "Cancel queued ranges")
 			current.floor = new SessionFloor(ctx.sessionManager, queue.captureGeneration(grant.revision));
 		this.schedule();
+	}
+	/** The Enable learning dialog: provider/model, review or automatic, owners, confirm. Saves and returns the consent; undefined when canceled. */
+	async enable(ctx: ExtensionContext, saved: Consent, engine: Description): Promise<Consent | undefined> {
+		const epoch = this.#epoch;
+		if (saved.mode !== "fresh" || !available(engine)) {
+			ctx.ui.notify("Essence: writable native store and synthesis/proposal/history v1 required.", "warning");
+			return;
+		}
+		const models = ctx.modelRegistry.getAvailable().filter(supportsSynthesisModel);
+		if (!models.length) {
+			ctx.ui.notify("No supported authenticated tool-free provider is available.", "warning");
+			return;
+		}
+		const label = await ctx.ui.select(
+			"Which provider and model may receive a session slice and store excerpts?",
+			models.map(m => `${m.provider}/${m.id}`),
+		);
+		const m = models.find(m => `${m.provider}/${m.id}` === label);
+		if (!m) return;
+		let route;
+		try {
+			route = await this.#route(ctx, m);
+		} catch (e) {
+			ctx.ui.notify(`Essence: ${e instanceof Error ? e.message : "unresolved synthesis route"}`, "warning");
+			return;
+		}
+		const policy = await ctx.ui.select("What happens to validated proposals?", [
+			"Review first",
+			"Apply automatically",
+			"Cancel",
+		]);
+		if (policy !== "Review first" && policy !== "Apply automatically") return;
+		const owners = await this.owners.choose(ctx.ui);
+		if (!owners) return;
+		if (
+			!(await ctx.ui.confirm(
+				"Enable learning?",
+				`New visible conversation text, one short line per tool call (never its output), and selected store excerpts will go to ${label} (wire model ${route.wireModel}) at ${route.endpoint}, using the current credential and routing headers (fingerprint ${route.headerHash.slice(0, 12)}). Past text will not be sent. ${policy}. Turning learning off cannot recall text already sent.${lanNote(m.baseUrl)}`,
+			))
+		)
+			return;
+		const next: Consent = {
+			...saved,
+			learning: this.#grant(saved, m, route, policy === "Review first" ? "review" : "automatic", owners),
+		};
+		if (epoch !== this.#epoch) return;
+		await this.profile.save(saved, next);
+		return next;
 	}
 	/** Learning is on by default: grant the chat model, applying automatically, when it can do synthesis. */
 	async enableAutomatic(ctx: ExtensionContext, saved: Consent, engine: Description): Promise<Consent> {

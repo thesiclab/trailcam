@@ -20,9 +20,11 @@ The notice also offers the identity interview, where you tell the agent who it s
 
 **Change store → Use an existing store** asks for the folder's absolute path and inspects it read-only first. Then:
 
-- A store that already has its `.essence-store.json` marker offers **Use it and keep learning**: Essence binds it writable, with learning, checks and the sketchbook on, exactly like the profile's own store.
+- A store that already has its `.essence-store.json` marker offers **Use it and keep learning**: Essence binds it writable, with checks and the sketchbook on, exactly like the profile's own store.
 - A store made by the Essence hooks (Claude Code), with no marker yet, offers **Migrate it and keep learning**. Migrating only adds the `.essence-store.json` marker; no document changes. While Essence is bound to that store, `/essence` offers **Undo migration**: it turns Essence off and removes the marker again. The companion refuses the undo once documents changed since the migration (for example after learning edited the portrait); the store then stays migrated.
 - **Use it read-only** binds any compatible store for reading only, and changes nothing in it.
+
+After either keep-learning choice, learning is on: a learning grant this profile already had for the same scope moves to the new store; otherwise the **Enable learning** dialog opens right away (provider and model, review or automatic, hook owners, confirm). Canceling it leaves learning off and says so; **/essence → Learning → Enable learning** turns it on later.
 
 Other programs that write the folder (your own scripts) can make a learning run stop with a conflict; it retries on the next range. Turning Essence off and on again binds the same existing store, as long as it still inspects as a writable store; otherwise Essence starts the profile's own store.
 
