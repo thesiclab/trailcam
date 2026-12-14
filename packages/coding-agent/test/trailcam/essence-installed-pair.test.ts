@@ -252,6 +252,7 @@ describe.skipIf(!installed)(
 					});
 				const hookFile = path.join(f.cwd, ".claude/settings.json"),
 					fired = path.join(f.home, "compat-stops");
+				let hookTurns = 0;
 				if (imported) {
 					await s.quit();
 					// Only synthetic project settings; no Claude installation or user credentials are present.
@@ -283,6 +284,7 @@ describe.skipIf(!installed)(
 						expect(await cli.proc.exited).toBe(0);
 					}
 					s = f.launch(profile);
+					hookTurns = f.byModel("chat").length;
 				}
 				f.file(
 					"write",
@@ -338,6 +340,14 @@ describe.skipIf(!installed)(
 				await s.see(jot);
 				s.key("\x1b");
 				await s.pick("Essence • Sketchbook", "Back");
+				// The imported Stop hook runs after the reply shows; wait for one line per chat turn so a late
+				// line from the last turn is not counted as a Stop after the owner changes.
+				if (imported)
+					await eventually(
+						() => (f.document(fired).exists() ? f.file("read", fired).split("\n").filter(Boolean).length : 0),
+						lines => lines === f.byModel("chat").length - hookTurns,
+						"Imported Stop hook did not run once per turn",
+					);
 				const compatBefore = imported ? f.file("read", fired) : "";
 				if (imported) {
 					expect(compatBefore).toContain("stop");
