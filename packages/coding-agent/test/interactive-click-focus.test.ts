@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
 import { Agent } from "@oh-my-pi/pi-agent-core";
+import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
 import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
 import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import type { Extension } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
@@ -8,6 +9,7 @@ import { ExtensionRuntime } from "@oh-my-pi/pi-coding-agent/extensibility/extens
 import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
 import { cfgExtensionAssistantTextRenderers } from "@oh-my-pi/pi-coding-agent/extensibility/settings";
 import { InteractiveMode } from "@oh-my-pi/pi-coding-agent/modes/interactive-mode";
+import { cfgTuiMouse, cfgTuiScreen } from "@oh-my-pi/pi-coding-agent/modes/settings";
 import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
 import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
@@ -15,9 +17,15 @@ import { TASK_SUBAGENT_LIFECYCLE_CHANNEL } from "@oh-my-pi/pi-coding-agent/task"
 import type { AgentProgress } from "@oh-my-pi/pi-coding-agent/task/task-details";
 import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
 import { jsx, type KeyEvent, signal } from "@oh-my-pi/pi-tui";
+import { bubbleEvent, pathTo } from "@oh-my-pi/pi-tui/dispatch";
 import { TempDir } from "@oh-my-pi/pi-utils";
-import { cfgTuiMouse } from "@oh-my-pi/pi-coding-agent/modes/settings";
+import { CollabGuestLink } from "../src/collab/guest";
+import { beginCollabTurn, endCollabTurn } from "../src/session/collab-private-turn";
+import { setPrivateChatReference } from "../src/session/private-chat-reference";
+import { findNode } from "../src/ui/node-tree";
 import { initTheme } from "../src/ui/theme/service";
+import * as clipboard from "../src/utils/clipboard";
+import { noteIn } from "./helpers/btw-ui";
 import { createModeTerminal, type ModeTerminal, transcriptText } from "./helpers/mode-terminal";
 
 describe("inline click-to-focus geometry", () => {
@@ -282,8 +290,8 @@ describe("inline click-to-focus geometry", () => {
 		return statuses;
 	}
 
-	function appendReply(text: string, timestamp = 1): void {
-		session.sessionManager.appendMessage({
+	function appendReply(text: string, timestamp = 1): string {
+		return session.sessionManager.appendMessage({
 			role: "assistant",
 			content: [{ type: "text", text }],
 			api: "anthropic-messages",
@@ -341,6 +349,149 @@ describe("inline click-to-focus geometry", () => {
 		const chat = transcriptText(mode.shell);
 		expect(chat.split("Open the details now.").length - 1).toBe(1);
 		expect(chat.split("early notice").length - 1).toBe(1);
+	});
+
+	const replyLabel = "↩ reply";
+	const replyRows = () => term.screen().flatMap((line, y) => (line.endsWith(replyLabel) ? [y] : []));
+
+	function clickReply(y: number): void {
+		const x = term.screen()[y]!.indexOf(replyLabel);
+		term.mouse({ x, y });
+	}
+
+	it("opens the exact eligible message in the composer, even when two messages have identical content", async () => {
+		cfgTuiMouse.set(mode.settings, true);
+		const manager = session.sessionManager;
+		manager.appendMessage({ role: "user", content: "before reset", timestamp: 0 });
+		manager.appendResetBoundary();
+		const user = manager.appendMessage({ role: "user", content: "my question", timestamp: 1 });
+		const first = appendReply("same answer", 2);
+		const second = appendReply("same answer", 2);
+		manager.appendCustomMessageEntry("note", "unreplyable note", true);
+		setPrivateChatReference(manager, { model: "test", endpoint: "test", read: () => undefined });
+		beginCollabTurn(manager);
+		manager.appendMessage({ role: "user", content: "private question", timestamp: 3 });
+		endCollabTurn(manager);
+		setPrivateChatReference(manager, undefined);
+
+		await start();
+		const card = mode.presentToolCall({ name: "task", args: {}, tool: undefined, id: "only-a-tool", cwd: tempDir.path() });
+		card.updateResult({ content: [{ type: "text", text: "unreplyable tool" }], details: {} }, false, "only-a-tool");
+		await term.settle();
+		expect(chat()).toContain("private question");
+		expect(chat()).toContain("unreplyable note");
+		expect(replyRows()).toHaveLength(3);
+		for (const [i, id] of [user, first, second].entries()) {
+			mode.shell.focus(mode.shell.transcript.blocks()[0]!.node);
+			clickReply(replyRows()[i]!);
+			await term.waitFor(() => mode.composer.replyTarget.peek()?.id === id);
+			expect(mode.shell.focused()).toBe(mode.composer.field);
+		}
+		await term.waitFor(() => screenHas("Replying to") && screenHas("same answer"));
+	});
+
+	it("keeps the link off copied text when a fullscreen selection crosses its row", async () => {
+		cfgTuiScreen.set(mode.settings, "fullscreen");
+		cfgTuiMouse.set(mode.settings, true);
+		const copied = vi.spyOn(clipboard, "copyToClipboard").mockResolvedValue(undefined);
+		appendReply("first answer");
+		appendReply("second answer", 2);
+		await start();
+		expect(replyRows()).toHaveLength(2);
+		const from = screenRow("first answer");
+		const to = screenRow("second answer");
+		const x = term.screen()[from]!.indexOf("first answer") + 1;
+		const end = term.screen()[to]!.indexOf("second answer") + "second answer".length;
+		term.feed(`\x1b[<0;${x};${from + 1}M\x1b[<32;${end};${to + 1}M\x1b[<0;${end};${to + 1}m`);
+		await term.waitFor(() => copied.mock.calls.length > 0);
+		expect(copied.mock.calls[0]![0]).toMatch(/^first answer\n+second answer$/);
+	});
+
+	it("hides links while another composer owner is active and restores them without enabling mouse tracking", async () => {
+		appendReply("answer to quote");
+		await start();
+		expect(replyRows()).toHaveLength(1);
+		mode.approvalOwnsComposer = true;
+		await term.waitFor(() => replyRows().length === 0);
+		mode.approvalOwnsComposer = false;
+		await term.waitFor(() => replyRows().length === 1);
+		mode.setCollabGuest(new CollabGuestLink(mode));
+		try {
+			await term.waitFor(() => replyRows().length === 0);
+		} finally {
+			mode.setCollabGuest(undefined);
+		}
+		await term.waitFor(() => replyRows().length === 1);
+		term.press("alt+shift+r");
+		await term.waitFor(() => screenHas("Reply to message"));
+		term.press("enter");
+		await term.waitFor(() => screenHas("Replying to"));
+		expect(cfgTuiMouse.get(mode.settings)).toBe(false);
+	});
+
+	it("routes Tern's reply action and hides it while the composer is focused on a BTW note", async () => {
+		const id = appendReply("answer in Tern");
+		await start();
+		native.set(true);
+		const roots = mode.shell.transcript.nativeNodes;
+		const replyButton = () => {
+			for (const root of roots()) {
+				const button = findNode(root, node => {
+					const { actions } = node.props();
+					return actions !== undefined && "click" in actions && actions.click === "reply";
+				});
+				if (button) return button;
+			}
+			return undefined;
+		};
+		const button = replyButton();
+		if (!button) throw new Error("Expected a reply action in Tern's transcript");
+		const path = pathTo(roots(), button);
+		bubbleEvent(path, { type: "action", key: "", act: "reply", mods: [] });
+		expect(mode.composer.replyTarget.peek()?.id).toBe(id);
+		mode.composer.clearReply();
+
+		const sideAnswer = session.sessionManager.getBranchView().find(entry => entry.id === id);
+		if (sideAnswer?.type !== "message" || sideAnswer.message.role !== "assistant") {
+			throw new Error("Missing answer fixture");
+		}
+		vi.spyOn(session, "runEphemeralTurn").mockResolvedValue({
+			replyText: "side answer",
+			assistantMessage: sideAnswer.message,
+		});
+		expect(await mode.handleBtwCommand("Side question?")).toBe(true);
+		noteIn(mode.shell).press("btw-focus");
+		expect(replyButton()).toBeUndefined();
+		expect(mode.composer.replyTarget.peek()).toBeUndefined();
+		mode.handleBtwEscape();
+		expect(replyButton()).toBeDefined();
+	});
+
+	it("preserves retired message text and reply labels in inline scrollback", async () => {
+		appendReply("answer that scrolls away");
+		scrollPastReply();
+		await start();
+		expect(term.scrollback().join("\n")).toMatch(/answer that scrolls away[^\n]*\n[^\n]*↩ reply/);
+	});
+
+	it("adds reply links to the live optimistic prompt and streamed answer once journaled", async () => {
+		cfgTuiMouse.set(mode.settings, true);
+		const mock = createMockModel({ responses: [{ content: ["live answer"] }] });
+		authStorage.keys.setRuntime("anthropic", "test-key");
+		session.agent.streamFn = mock.stream;
+		await start();
+		const input = mode.startPendingSubmission({ text: "live prompt" });
+		await session.prompt(input.text);
+		await session.waitForIdle();
+		mode.finishPendingSubmission(input);
+		await term.waitFor(() => replyRows().length === 2);
+		const branch = session.sessionManager.getBranchView();
+		const user = branch.findLast(entry => entry.type === "message" && entry.message.role === "user");
+		const assistant = branch.findLast(entry => entry.type === "message" && entry.message.role === "assistant");
+		for (const [i, entry] of [user!, assistant!].entries()) {
+			clickReply(replyRows()[i]!);
+			await term.waitFor(() => mode.composer.replyTarget.peek()?.id === entry.id);
+		}
 	});
 
 	it("hands a click on an extension-owned link to its extension with tui.mouse on, other links unchanged", async () => {

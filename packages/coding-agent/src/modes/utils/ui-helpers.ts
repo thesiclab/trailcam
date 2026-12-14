@@ -113,7 +113,10 @@ export type ReplayTarget = Pick<
 };
 
 /** What a history replay reads of a session context. */
-export type ReplayContext = Pick<SessionContext, "messages" | "cacheMissExplainedAt" | "nextCacheMissExplained"> & {
+export type ReplayContext = Pick<
+	SessionContext,
+	"messages" | "cacheMissExplainedAt" | "nextCacheMissExplained" | "replyEntryIds"
+> & {
 	/**
 	 * The messages are a later part of the session (a branch's tail, a sibling branch below its
 	 * fork): the run they open in may have started above them.
@@ -149,6 +152,7 @@ function waitForImmediate(): Promise<void> {
 type AddMessageOptions = {
 	imageLinks?: readonly (string | undefined)[];
 	live?: boolean;
+	replyEntryId?: string;
 };
 
 type ImageChipSessionManager = Pick<
@@ -603,6 +607,7 @@ export class UiHelpers {
 			// is reached no matter how the prior message exited.
 			if (i > 0) yield;
 			const message = messages[i]!;
+			const replyEntryId = sessionContext.replyEntryIds?.[i];
 			if (message.role !== "toolResult") flushPendingUsage();
 			if (message.role === "assistant") {
 				const timeline = splitAssistantMessageToolTimeline(message);
@@ -620,7 +625,8 @@ export class UiHelpers {
 				assistant.servedModelMismatch.set(ctx.servedModelTracker.check(message));
 				// Rebuild reconstructs immutable history; seal (not finalize) because
 				// a pending entry otherwise keeps the group active indefinitely.
-				if (assistantHasVisibleContent(message)) sealReadGroup();
+				const hasVisibleContent = assistantHasVisibleContent(message);
+				if (hasVisibleContent) sealReadGroup();
 				const errorPresentation = resolveAssistantErrorPresentation(message, ctx.viewSession.retryAttempt);
 				const errorMessage = errorPresentation.kind === "full" ? errorPresentation.text : null;
 				// The turn's footer goes under the last answer drawn, as live.
@@ -721,7 +727,14 @@ export class UiHelpers {
 					);
 				}
 				const turnSummary = turnUsage.add(message, turnStartedAt);
-				if (turnSummary && !runStartUnseen) (lastSegment ?? assistant).turnUsage.set(turnSummary);
+				const lastAssistant = lastSegment ?? assistant;
+				if (
+					replyEntryId !== undefined &&
+					(hasVisibleContent || (!timeline.hasToolCalls && errorPresentation.kind !== "none"))
+				) {
+					lastAssistant.replyEntryId.set(replyEntryId);
+				}
+				if (turnSummary && !runStartUnseen) lastAssistant.turnUsage.set(turnSummary);
 				// The tally starts over after a run's last reply, so the next run counts whole even when nothing
 				// marks its start (an agent-attributed custom message resets nothing below).
 				if (message.stopReason !== "toolUse") runStartUnseen = false;
@@ -888,7 +901,7 @@ export class UiHelpers {
 					turnUsage.reset();
 					runStartUnseen = false;
 				}
-				this.addMessageToChat(message, undefined, ctx);
+				this.addMessageToChat(message, replyEntryId === undefined ? undefined : { replyEntryId }, ctx);
 			}
 		}
 		flushPendingUsage();

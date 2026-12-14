@@ -489,10 +489,24 @@ function paintBlock(node: UiNode, cx: PaintContext): Block {
 	if (start === 0 && end === rows.length && !bare) return painted;
 	const shift = bare ? 1 : 0;
 	return {
+		...painted,
 		rows: rows.slice(start, end),
 		...(painted.cursor ? { cursor: { row: painted.cursor.row - start, col: painted.cursor.col + shift } } : {}),
 		...(painted.hits
 			? { hits: painted.hits.map(hit => ({ ...hit, row: hit.row - start, col: hit.col + shift })) }
+			: {}),
+		...(painted.copyRows
+			? {
+					copyRows: shift
+						? painted.copyRows.slice(start, end).map(row => row && { ...row, col: row.col + shift })
+						: painted.copyRows.slice(start, end),
+				}
+			: {}),
+		...(painted.copyFrames
+			? { copyFrames: painted.copyFrames.map(frame => ({ ...frame, top: frame.top - start })) }
+			: {}),
+		...(painted.historyMark
+			? { historyMark: { ...painted.historyMark, row: painted.historyMark.row - start } }
 			: {}),
 		...(painted.stable !== undefined ? { stable: Math.max(0, painted.stable - start) } : {}),
 	};

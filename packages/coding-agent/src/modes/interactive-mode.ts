@@ -1386,13 +1386,13 @@ export class InteractiveMode implements InteractiveModeContext {
 	readonly collabController: CollabController;
 	/** Owned room; use {@link collabController}.host for current-session reuse and links. */
 	collabHost?: CollabHost;
-	#collabGuest: CollabGuestLink | undefined;
+	readonly #collabGuest = signal<CollabGuestLink | undefined>(undefined);
 	get collabGuest(): CollabGuestLink | undefined {
-		return this.#collabGuest;
+		return this.#collabGuest();
 	}
 	/** Leaving restored the local transcript while the guest held it, so its blocks re-ask the presenters. */
 	setCollabGuest(guest: CollabGuestLink | undefined): void {
-		this.#collabGuest = guest;
+		this.#collabGuest.set(guest);
 		if (!guest) this.#syncTranscriptPresenters();
 	}
 	#streamPublisher: StreamPublisher | undefined;
@@ -1548,7 +1548,13 @@ export class InteractiveMode implements InteractiveModeContext {
 			rules: session.ttsrManager?.getRules(),
 		};
 	}
-	approvalOwnsComposer = false;
+	readonly #approvalOwnsComposer = signal(false);
+	get approvalOwnsComposer(): boolean {
+		return this.#approvalOwnsComposer();
+	}
+	set approvalOwnsComposer(active: boolean) {
+		this.#approvalOwnsComposer.set(active);
+	}
 	composerOwner?: ComposerOwner;
 	get focusedAgentId(): string | undefined {
 		return this.#focusController.focusedAgentId;
@@ -1863,6 +1869,8 @@ export class InteractiveMode implements InteractiveModeContext {
 			},
 			openSpotlight: (spotlight, reduced) => void this.#showSpotlightSheet(spotlight, reduced),
 			onAssistantAction: (act, message, copyText) => this.#onTranscriptAction(act, message, copyText),
+			canReply: () => this.#selectorController.canReply(),
+			onReply: (sessionId, entryId) => this.#selectorController.replyToEntry(sessionId, entryId),
 			messages: this.#messageEnv,
 		});
 		// Transcript images without a file of their own link to a blob copy of their bytes.
@@ -3488,7 +3496,12 @@ export class InteractiveMode implements InteractiveModeContext {
 			throw err;
 		}
 	}
-	clearOptimisticUserMessage(): void {
+	clearOptimisticUserMessage(message?: AgentMessage): void {
+		const block = this.#optimisticUserMessageBlocks[0];
+		if (message && block && !block.node.disposed) {
+			this.transcriptBlocks.set(message, block);
+			this.#presenter.register(block, { kind: "message", message });
+		}
 		this.optimisticUserMessageSignature = undefined;
 		this.#pendingSubmissionDispose?.();
 		this.#pendingSubmissionDispose = undefined;
@@ -6881,11 +6894,16 @@ export class InteractiveMode implements InteractiveModeContext {
 		message: AgentMessage,
 		options?: {
 			readonly imageLinks?: readonly (string | undefined)[];
+			readonly replyEntryId?: string;
 			readonly live?: boolean;
 			readonly before?: TranscriptBlock;
 		},
 	): TranscriptBlock | undefined {
 		return this.#presenter.presentMessage(message, options);
+	}
+
+	setUserReplyEntry(block: TranscriptBlock, id: string): void {
+		this.#presenter.setUserReplyEntry(block, id);
 	}
 
 	presentToolCall(spec: ToolCallSpec, options?: { readonly before?: TranscriptBlock }): PendingTool {

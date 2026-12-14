@@ -78,6 +78,7 @@ import {
 import type { SecretObfuscator } from "../../secrets/obfuscator";
 import { providerDisplayData } from "../../ui/transcript/provider-text";
 import { ThinkingRateMeter } from "../../session/transcript/thinking-speed";
+import { ReplyLink } from "../../ui/transcript/messages/reply-link";
 import { ReadGroup, ReadGroupBlock, type ReadResult } from "../../ui/transcript/read-group";
 import type { ToolDetails } from "../../ui/transcript/tool-details";
 import { SpeakerFrame } from "../../ui/transcript/messages/speaker-frame";
@@ -145,6 +146,8 @@ export interface PresenterHost {
 	openSpotlight?(spotlight: SpotlightDetails, reduced: string): void;
 	/** A reply's transcript action (`retry`, `copy-answer`, …). */
 	onAssistantAction?(act: string, message: AssistantMessage | undefined, copyText?: string): void;
+	readonly canReply?: Accessor<boolean>;
+	onReply?(sessionId: string, entryId: string): void;
 	/** The session's fleet: task rows unfold as threads, prose mentions of its items become chips. */
 	readonly fleet?: FleetView;
 	/** What message faces read (prompts, custom messages, summaries). */
@@ -189,6 +192,7 @@ export class TranscriptPresenter {
 				resolver: WireReferenceResolver;
 		  }
 		| undefined;
+	readonly #userReplyEntries = new WeakMap<TranscriptBlock, Signal<string | undefined>>();
 
 	#wireRefs = (): WireReferenceResolver => {
 		const session = this.#host.viewSession;
@@ -328,6 +332,30 @@ export class TranscriptPresenter {
 		(block as EntryTagged)[kEntry] = entry;
 	}
 
+	setUserReplyEntry(block: TranscriptBlock, id: string): void {
+		const entry = this.#userReplyEntries.get(block);
+		if (entry && entry.peek() !== id) {
+			this.#host.shell.transcript.redraw([block], () => {
+				entry.set(id);
+				return true;
+			});
+		}
+	}
+
+	#withReplyLink(body: JSXNode, entryId: Accessor<string | undefined>, sessionId: string): JSXNode {
+		return (
+			<ReplyLink
+				entryId={() => {
+					const id = entryId();
+					return id !== undefined && this.#host.canReply?.() ? id : undefined;
+				}}
+				onReply={id => this.#host.onReply?.(sessionId, id)}
+			>
+				{body}
+			</ReplyLink>
+		);
+	}
+
 	// ─── Assistant replies ──────────────────────────────────────────────────
 
 	presentAssistant(message?: AssistantMessage, options?: PresentAssistantOptions): AssistantView {
@@ -347,6 +375,7 @@ export class TranscriptPresenter {
 			message: signal<AssistantMessage | undefined>(message),
 			transient: signal(false),
 			finalized: signal(message !== undefined),
+			replyEntryId: signal<string | undefined>(undefined),
 			linkTargets: signal<ReadonlyMap<string, string>>(options?.linkTargets ?? this.#host.linkTargets()),
 			toolResultMedia: signal<ReadonlyMap<string, ToolResultMedia>>(new Map()),
 			cacheInvalidation: signal<AssistantView["cacheInvalidation"] extends Signal<infer T> ? T : never>(undefined),
@@ -360,6 +389,7 @@ export class TranscriptPresenter {
 		};
 		const thinkingRate = signal(0);
 		const sessionManager = this.#host.viewSession.sessionManager;
+		const replySessionId = this.#host.onReply ? sessionManager.getSessionId() : undefined;
 		const model: AssistantMessageModel = {
 			message: signals.message,
 			obfuscator: this.#obfuscator,
@@ -445,7 +475,8 @@ export class TranscriptPresenter {
 			});
 			const reply = <AssistantMessageBlock model={model} />;
 			const body = this.#host.messageFrames?.() ? <SpeakerFrame speaker="assistant">{reply}</SpeakerFrame> : reply;
-			return decorate ? decorate(body) : body;
+			if (decorate) return decorate(body);
+			return replySessionId === undefined ? body : this.#withReplyLink(body, signals.replyEntryId, replySessionId);
 		};
 		const block = this.#mount(factory, { before: options?.before });
 		const view: AssistantView = {
@@ -467,7 +498,11 @@ export class TranscriptPresenter {
 	 */
 	presentMessage(
 		message: AgentMessage,
-		options?: MessageFaceOptions & { readonly live?: boolean; readonly before?: TranscriptBlock },
+		options?: MessageFaceOptions & {
+			readonly live?: boolean;
+			readonly before?: TranscriptBlock;
+			readonly replyEntryId?: string;
+		},
 	): TranscriptBlock | undefined {
 		const face = messageFace(message, this.#host.messages, options);
 		if (!face) return undefined;
@@ -498,11 +533,19 @@ export class TranscriptPresenter {
 				: face.face;
 		const own = face.compact;
 		const compact = presented ? (own ? () => packed() || own() : packed) : own;
-		const block = this.#mount(factory, {
-			before: options?.before,
-			prompt: message.role === "user" && !message.synthetic && !message.parentIrc,
-			...(compact ? { compact } : {}),
-		});
+		const replyEntryId = message.role === "user" && this.#host.onReply ? signal(options?.replyEntryId) : undefined;
+		const replySessionId = replyEntryId && this.#host.viewSession.sessionManager.getSessionId();
+		const block = this.#mount(
+			replyEntryId && replySessionId !== undefined
+				? () => this.#withReplyLink(factory(), replyEntryId, replySessionId)
+				: factory,
+			{
+				before: options?.before,
+				prompt: message.role === "user" && !message.synthetic && !message.parentIrc,
+				...(compact ? { compact } : {}),
+			},
+		);
+		if (replyEntryId) this.#userReplyEntries.set(block, replyEntryId);
 		this.register(block, { kind: "message", message });
 		if (!options?.live) this.#settle(block);
 		return block;

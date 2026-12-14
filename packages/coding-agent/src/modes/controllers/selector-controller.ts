@@ -1,6 +1,6 @@
 import { type AgentMessage, type AgentToolResult, ThinkingLevel } from "@oh-my-pi/pi-agent-core";
 import type { CompactionOutcome } from "@oh-my-pi/pi-agent-core/compaction";
-import type { ImageContent, MessageReplyTarget, Model, UsageReport } from "@oh-my-pi/pi-ai";
+import type { ImageContent, Model, UsageReport } from "@oh-my-pi/pi-ai";
 import { LoginCancelledError } from "@oh-my-pi/pi-ai/error";
 import * as path from "node:path";
 import * as vcs from "@oh-my-pi/pi-natives/vcs";
@@ -70,7 +70,7 @@ import type { ForeignSessionInfo, ForeignSessionSource } from "../../session/for
 import { previewModelCompactionPoint, setModelCompactionPoint } from "../../session/model-compaction-threshold";
 import { isTranscriptEntry, type TranscriptEntry } from "../../session/session-context";
 import { isUserRequestEntry } from "../../session/transcript/transcript-entry";
-import { messageReplyTarget } from "../../session/transcript/reply";
+import { findReplyEntry, messageReplyTarget } from "../../session/transcript/reply";
 import { jobResults } from "../../session/transcript/tool-execution";
 import type { TurnAct, TurnMessage } from "../../session/transcript/transcript-actions";
 import type { SessionEntry, SessionTreeNode } from "../../session/session-entries";
@@ -1958,11 +1958,25 @@ export class SelectorController {
 		);
 	}
 
+	canReply(): boolean {
+		return !this.ctx.collabGuest && !this.ctx.isBtwFocused && !this.ctx.approvalOwnsComposer;
+	}
+
+	replyToEntry(sessionId: string, id: string): void {
+		if (!this.canReply()) return;
+		const manager = this.ctx.viewSession.sessionManager;
+		if (manager.getSessionId() !== sessionId) return;
+		const entry = findReplyEntry(manager.getBranchView(), id);
+		const target = entry && messageReplyTarget(entry);
+		if (!target) return;
+		this.ctx.composer.replyTarget.set(target);
+		this.focusActiveEditorArea();
+	}
+
 	showReplySelector(): void {
-		if (this.ctx.collabGuest || this.ctx.isBtwFocused || this.ctx.approvalOwnsComposer) return;
+		if (!this.canReply()) return;
 		const session = this.ctx.viewSession;
 		const sessionId = session.sessionManager.getSessionId();
-		const targets = new Map<string, MessageReplyTarget>();
 		const items: TspPickerItem[] = [];
 		const branch = session.sessionManager.getBranchView();
 		for (let i = branch.length - 1; i >= 0; i--) {
@@ -1971,7 +1985,6 @@ export class SelectorController {
 			if (entry.type !== "message") continue;
 			const target = messageReplyTarget(entry);
 			if (!target) continue;
-			targets.set(target.id, target);
 			items.push({
 				id: target.id,
 				label: target.excerpt || "[no text]",
@@ -1994,8 +2007,7 @@ export class SelectorController {
 				onCancel: done,
 				onPick: id => {
 					done();
-					if (this.ctx.viewSession.sessionManager.getSessionId() !== sessionId) return;
-					this.ctx.composer.replyTarget.set(targets.get(id));
+					this.replyToEntry(sessionId, id);
 				},
 			}),
 		);

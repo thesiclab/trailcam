@@ -40,6 +40,7 @@ import {
 	type SessionEntry,
 	type SessionMessageEntry,
 } from "./session-entries";
+import { isMessageReplyTarget } from "./transcript/reply";
 
 // #4470 crash artifacts had legacy frames (no shape metadata) with 17 frames,
 // ~306k archive chars, and ~1.5M truncated chars. Current snapcompact frames
@@ -141,6 +142,8 @@ export interface SessionContext {
 	 * Only populated in transcript mode.
 	 */
 	cacheMissExplainedAt?: boolean[];
+	/** Session entry ids for replyable transcript messages, indexed alongside messages. */
+	replyEntryIds?: (string | undefined)[];
 	/**
 	 * A model/compaction/plan-mode reset follows the last assistant turn, so the
 	 * next live turn's prompt-cache miss is explained. Only set in transcript mode.
@@ -528,6 +531,7 @@ export function buildSessionContext(
 	// 3. Emit messages after compaction
 	const messages: AgentMessage[] = [];
 	const cacheMissExplainedAt: boolean[] = [];
+	const replyEntryIds = options?.transcript ? new Array<string | undefined>() : undefined;
 	let pendingReset = false;
 	let currentMode = "none";
 	let lastAssistantModel: string | undefined;
@@ -587,7 +591,7 @@ export function buildSessionContext(
 	const notes = options?.transcript ? undefined : getContextNotes(path);
 	let notesAt: number | undefined;
 
-	const appendMessage = (entry: SessionEntry) => {
+	const appendMessage = (entry: SessionEntry, index: number) => {
 		if (notes && entry.id === notes.entryId) notesAt = messages.length;
 		handleEntryResetTracking(entry);
 		if (entry.type === "message") {
@@ -599,6 +603,9 @@ export function buildSessionContext(
 				return;
 			}
 			pushMessage(entry.message);
+			if (replyEntryIds && index > resetBoundaryIdx && isMessageReplyTarget(entry)) {
+				replyEntryIds[messages.length - 1] = entry.id;
+			}
 		} else if (entry.type === "custom_message") {
 			if (
 				!options?.transcript &&
@@ -653,7 +660,7 @@ export function buildSessionContext(
 					),
 				);
 			} else {
-				appendMessage(entry);
+				appendMessage(entry, index);
 			}
 		}
 	} else if (
@@ -674,7 +681,7 @@ export function buildSessionContext(
 		// boundary before the latest compaction is superseded by it (the
 		// `else if (compaction)` branch below handles that case via this guard).
 		for (let i = resetBoundaryIdx + 1; i < path.length; i++) {
-			appendMessage(path[i]);
+			appendMessage(path[i], i);
 		}
 	} else if (compaction) {
 		const remotePayload = getOpenAiRemoteCompactionPayload(compaction);
@@ -799,7 +806,7 @@ export function buildSessionContext(
 			for (let i = compactionIdx - 1; i > resetBoundaryIdx; i--) {
 				const entry = path[i];
 				if (!isRolloverRequestEntry(entry)) continue;
-				if (i < firstKeptIdx) appendMessage(entry);
+				if (i < firstKeptIdx) appendMessage(entry, i);
 				break;
 			}
 		}
@@ -837,11 +844,11 @@ export function buildSessionContext(
 						if (entry.type === "message") trackMessageCacheState(entry.message);
 						continue;
 					}
-					appendMessage(entry);
+					appendMessage(entry, i);
 				}
 			}
 		} else {
-			for (let i = retainedStart; i < compactionIdx; i++) appendMessage(path[i]);
+			for (let i = retainedStart; i < compactionIdx; i++) appendMessage(path[i], i);
 		}
 
 		// Display transcript: emit the summary at the chronological compaction
@@ -857,13 +864,11 @@ export function buildSessionContext(
 		// Emit messages after compaction
 		for (let i = compactionIdx + 1; i < path.length; i++) {
 			const entry = path[i];
-			appendMessage(entry);
+			appendMessage(entry, i);
 		}
 	} else {
 		// No compaction - emit all messages, handle branch summaries and custom messages
-		for (const entry of path) {
-			appendMessage(entry);
-		}
+		for (let i = 0; i < path.length; i++) appendMessage(path[i], i);
 	}
 
 	if (notes) {
@@ -993,6 +998,7 @@ export function buildSessionContext(
 
 	return {
 		messages,
+		replyEntryIds,
 		cacheMissExplainedAt: options?.transcript ? cacheMissExplainedAt : undefined,
 		nextCacheMissExplained: options?.transcript ? pendingReset : undefined,
 		thinkingLevel,

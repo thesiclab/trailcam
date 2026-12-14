@@ -39,10 +39,17 @@ export function projectAssistantReply(
 	return { id: reply.id, message: { ...message, content } };
 }
 
+/** Whether an entry may be the target of a reply. */
+export function isMessageReplyTarget(entry: SessionMessageEntryLike): entry is SessionMessageEntryLike & {
+	message: Extract<SessionMessageEntryLike["message"], { role: "user" | "assistant" }>;
+} {
+	return !entry.privateTurn && (entry.message.role === "user" || entry.message.role === "assistant");
+}
+
 /** Take the same first-line snapshot for selected and assistant-authored replies. */
 export function messageReplyTarget(entry: SessionMessageEntryLike): MessageReplyTarget | undefined {
+	if (!isMessageReplyTarget(entry)) return undefined;
 	const { message } = entry;
-	if (entry.privateTurn || (message.role !== "user" && message.role !== "assistant")) return undefined;
 	const source = message.role === "assistant" ? projectAssistantReply(presentNarrationAsAnswer(message)).message : message;
 	const text = textContent(source.content);
 	const newline = text.search(/[\r\n\u2028\u2029]/);
