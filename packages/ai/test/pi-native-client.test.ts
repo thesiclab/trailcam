@@ -3,6 +3,7 @@ import type { BodyInit } from "bun";
 import * as AIError from "@oh-my-pi/pi-ai/error";
 import { streamPiNative } from "@oh-my-pi/pi-ai/providers/pi-native-client";
 import { encodeStream } from "@oh-my-pi/pi-ai/providers/pi-native-server";
+import { withCredentialRedaction } from "@oh-my-pi/pi-ai/providers/transform-messages";
 import { streamSimple } from "@oh-my-pi/pi-ai/stream";
 import type {
 	AssistantMessage,
@@ -198,6 +199,26 @@ describe("streamPiNative request shape", () => {
 			stream: true,
 			options: { temperature: 0.7 },
 		});
+	});
+
+	it.each([true, false])("sends tool results under the caller's credential policy (enabled: %s)", async enabled => {
+		const { fetch, body } = capture();
+		const token = `ghp_${"aB1".repeat(12)}`;
+		const result: Context["messages"][number] = {
+			role: "toolResult",
+			toolCallId: "call-1",
+			toolName: "bash",
+			content: [{ type: "text", text: `Token: ${token}` }],
+			isError: false,
+			timestamp: 0,
+		};
+		const model = { ...fakeModel(), transport: "pi-native" } as const;
+		await withCredentialRedaction(enabled, () =>
+			streamSimple(model, { messages: [result] }, { ...key, fetch }).result(),
+		);
+		expect(body().context.messages[0].content).toEqual([
+			{ type: "text", text: `Token: ${enabled ? "[github_token_redacted]" : token}` },
+		]);
 	});
 
 	it("omits unsupported OpenAI sampling overrides from the gateway envelope", async () => {

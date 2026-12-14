@@ -49,6 +49,7 @@ import {
 	type ExtensionFactory,
 } from "@oh-my-pi/pi-coding-agent/sdk";
 import { obfuscateProviderContext, SecretObfuscator } from "@oh-my-pi/pi-coding-agent/secrets";
+import { cfgSecretsEnabled } from "@oh-my-pi/pi-coding-agent/secrets/settings";
 import { AgentSession, type AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
 import type { AgentSessionConfig } from "@oh-my-pi/pi-coding-agent/session/agent-session-types";
 import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
@@ -57,6 +58,7 @@ import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manage
 import { cfgTemperature, cfgTopP } from "@oh-my-pi/pi-coding-agent/session/settings";
 import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
 import { TempDir } from "@oh-my-pi/pi-utils";
+import { createClaudeHookExtension } from "../src/trailcam/essence";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { acpSlash, tuiSlash } from "./helpers/codingagen-29";
 import { createTestImageDescriptions } from "./helpers/image-description";
@@ -1676,6 +1678,65 @@ describe("AgentSession message pipeline", () => {
 		const text = JSON.stringify(toolResult?.content);
 		expect(text).toContain("revised");
 		expect(text).not.toContain("original");
+	});
+
+	it("redacts Bash output on a custom provider request as soon as Hide Secrets is turned on", async () => {
+		const token = `ghp_aB1${crypto.randomUUID().replaceAll("-", "")}Z`;
+		const scripted = scriptedApi(call => (call === 1 ? toolUse("bash", { command: "cat output.txt" }) : "done"));
+		const settings = isolated({
+			"secrets.enabled": "auto",
+			"tools.commands": false,
+			"bashInterceptor.enabled": false,
+		});
+		const { session, sessionManager } = await sdkSession(localModel(scripted.api), {
+			settings,
+			toolNames: ["bash"],
+			assertDispatchModel: () => {
+				// The result has already been produced and the request context built when the setting changes.
+				if (scripted.contexts.length === 1) cfgSecretsEnabled.override(settings, "on");
+			},
+		});
+		await Bun.write(`${sessionManager.getCwd()}/output.txt`, `Token: ${token}\n`);
+
+		await session.sendUserMessage("Read command output");
+
+		const sent = scripted.contexts[1]?.messages.find(message => message.role === "toolResult");
+		expect(sent).toMatchObject({
+			content: [{ type: "text", text: expect.stringContaining("Token: [github_token_redacted]") }],
+		});
+		expect(JSON.stringify(sent)).not.toContain(token);
+	});
+
+	it("sends an imported PostToolUse hook's replacement and context on the next provider request", async () => {
+		const output = {
+			hookSpecificOutput: {
+				hookEventName: "PostToolUse",
+				updatedToolOutput: "modified output",
+				additionalContext: "Review the modified result.",
+			},
+		};
+		const hook = createClaudeHookExtension(
+			{
+				PostToolUse: [
+					{ matcher: "Bash", hooks: [{ type: "command", command: `printf '%s' '${JSON.stringify(output)}'` }] },
+				],
+			},
+			{ PATH: process.env.PATH },
+			{},
+		)!;
+		const { contexts, sdk } = toolTurnSession("bash", { command: "echo original output" }, { extensions: [hook] });
+		const { session } = await sdk;
+
+		await session.sendUserMessage("Run the command");
+
+		const messages = contexts[1]?.messages;
+		expect(messages?.find(message => message.role === "toolResult")).toMatchObject({
+			isError: false,
+			content: [{ type: "text", text: "modified output" }],
+		});
+		expect(messages?.find(message => message.role === "developer")?.content).toEqual([
+			{ type: "text", text: "Review the modified result." },
+		]);
 	});
 
 	it("delivers tool_call and tool_result additionalContext on the next provider request", async () => {

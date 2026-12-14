@@ -70,6 +70,7 @@
 
 ### Fixed
 
+- **Hide Secrets** set to **on** masks credentials in tool output before it reaches the model, including on custom and gateway providers. Imported Claude Code `PostToolUse` hooks can replace the output the model sees ([#336](https://github.com/thesiclab/trailcam/issues/336)).
 - Resuming a compacted Anthropic session with retained tool calls no longer fails with a missing tool result error, including when Essence memory is on.
 - Turning Essence on no longer switches off your own Stop, SessionStart, PreCompact or SessionEnd hooks because their command mentions "essence". It replaces only hooks whose scripts are all identical to ones the installed Essence companion ships, and says which in one line; every other hook keeps running. `/essence` → Checks → **Choose Stop owner…** shows the script each hook runs ([#315](https://github.com/thesiclab/trailcam/issues/315)).
 - Essence learning works with a key that comes from a command (an Item 17 door, a password manager, a key file), resolved the same way as for chat; a re-minted key keeps learning on. It also works with a model at a private LAN address you configured over plain http (10.x, 172.16–31.x, 192.168.x, 169.254.x, IPv6 unique-local or link-local, `.local`), with a note that the slice travels unencrypted on your LAN. Until now `/essence` → Learning said "No supported authenticated tool-free provider is available." Routers that change requests out of sight are still refused ([#305](https://github.com/thesiclab/trailcam/issues/305)).

@@ -75,6 +75,7 @@ import {
 	streamOpenAICompletions,
 	streamOpenAIResponses,
 } from "./providers/register-builtins";
+import { redactToolResultCredentials } from "./providers/transform-messages";
 import { getProviderHooks } from "./provider-hooks";
 import { getProviderDefinition } from "./registry";
 import type { PreparedProviderRequest } from "./registry/types";
@@ -416,7 +417,9 @@ export function stream<TApi extends Api>(
 	context: Context,
 	options?: OptionsForApi<TApi>,
 ): AssistantMessageEventStream {
-	return withThinkingLoopGuard(model, context, options, (ctx, opts) => streamUnguarded(model, ctx, opts));
+	return withThinkingLoopGuard(model, redactToolResultCredentials(context), options, (ctx, opts) =>
+		streamUnguarded(model, ctx, opts),
+	);
 }
 
 /** {@link stream} without the loop guard; {@link streamSimple} guards the whole request itself. */
@@ -786,8 +789,11 @@ export function streamSimple<TApi extends Api>(
 		options.privateChat.omit("the custom HTTP transport destination cannot be verified");
 		options = { ...options, privateChat: undefined };
 	}
-	return withThinkingLoopGuard(model, context, withInferenceSessionId(options), (ctx, opts) =>
-		streamSimpleAttempt(model, ctx, opts),
+	return withThinkingLoopGuard(
+		model,
+		redactToolResultCredentials(context),
+		withInferenceSessionId(options),
+		(ctx, opts) => streamSimpleAttempt(model, ctx, opts),
 	);
 }
 
