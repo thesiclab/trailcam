@@ -13,7 +13,7 @@ import { batch, computed, type JSXNode, signal, untrack } from "@oh-my-pi/pi-tui
 import type { TspText } from "@oh-my-pi/pi-wire";
 import { getAgentDbPath } from "@oh-my-pi/pi-utils/dirs";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { connectedProviderName } from "../../../modes/view-model/chrome/format";
+import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
 import { LoginDialog, LoginDialogState } from "../../overlays/panels/login-dialog";
 import { OAuthSelector, type OAuthSelectorSheet } from "../../overlays/pickers/oauth-selector";
 import { findNode } from "../../node-tree";
@@ -168,7 +168,11 @@ export const signInScene: SetupScene = {
 				batch(() => {
 					authRevision.set(untrack(authRevision) + 1);
 					signedIn.set(true);
+<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
 					outcome.set({ kind: "success", provider: connectedProviderName(providerId, name), lines });
+=======
+					outcome.set({ kind: "success", provider: providerDisplayName(providerId) });
+>>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
 				});
 			} catch (error) {
 				// Escape, or an answer that declines (an empty Ollama address): back to the list, no outcome.

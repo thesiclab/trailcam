@@ -161,10 +161,14 @@ export interface PresenterHost {
 	openSpotlight?(spotlight: SpotlightDetails, reduced: string): void;
 	/** A reply's transcript action (`retry`, `copy-answer`, …). */
 	onAssistantAction?(act: string, message: AssistantMessage | undefined, copyText?: string): void;
+<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
 	readonly canReply?: Accessor<boolean>;
 	onReply?(sessionId: string, entryId: string): void;
 	showStatus?(message: string): void;
 	/** The session's fleet: task rows unfold as threads, prose mentions of its items become chips. */
+=======
+	/** The session's fleet: task rows unfold as threads, prose references to its items become chips. */
+>>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
 	readonly fleet?: FleetView;
 	/** What message faces read (prompts, custom messages, summaries). */
 	readonly messages: MessageFaceEnv;
@@ -457,8 +461,8 @@ export class TranscriptPresenter {
 
 	presentAssistant(message?: AssistantMessage, options?: PresentAssistantOptions): AssistantView {
 		const { display } = this.#host;
-		// A reply reacts on the prompt right above it; a later reply has another before it.
-		const reactionTarget = this.#reactionTarget;
+		// Spoken replies never take the coding agent's pending prompt reaction.
+		const reactionTarget = options?.spoken ? undefined : this.#reactionTarget;
 		const transcript = this.#host.shell.transcript;
 		const linkTargets = options?.linkTargets ?? this.#host.linkTargets();
 		const offset = options?.contentOffset;
@@ -471,8 +475,12 @@ export class TranscriptPresenter {
 					view.finalized.peek() &&
 					!view.transient.peek() &&
 					view.model.contentOffset === options?.contentOffset &&
+<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
 					view.model.replyMarkerAtStart === options?.replyMarkerAtStart &&
 					view.model.tone === options?.tone &&
+=======
+					view.model.spoken === options?.spoken &&
+>>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
 					view.model.proseOnlyThinking === display.proseOnlyThinking.peek() &&
 					!!(candidate as EntryTagged)[kAssistantReaction] === !!reactionTarget &&
 					Bun.deepEquals(view.message.peek(), message, true) &&
@@ -482,7 +490,7 @@ export class TranscriptPresenter {
 			if (block) {
 				const entry = this.transcriptEntry(block) as Extract<TranscriptEntry, { kind: "assistant" }>;
 				const { view } = entry;
-				this.#reuseAssistantReaction(block);
+				if (!options?.spoken) this.#reuseAssistantReaction(block);
 				view.rewound.set(false);
 				view.errorPinned.set(false);
 				view.request.set(undefined);
@@ -503,7 +511,7 @@ export class TranscriptPresenter {
 				};
 			}
 		}
-		this.#pendingReaction = undefined;
+		if (!options?.spoken) this.#pendingReaction = undefined;
 		if (reactionTarget) reactionTarget.consumed = true;
 		const reaction: EntryTagged[typeof kAssistantReaction] = reactionTarget
 			? { target: reactionTarget, emoji: undefined }
@@ -552,7 +560,7 @@ export class TranscriptPresenter {
 			tableCharts: display.tableCharts,
 			toolResultMedia: signals.toolResultMedia,
 			linkTargets: signals.linkTargets,
-			...(options?.tone ? { tone: options.tone } : {}),
+			spoken: options?.spoken,
 			errorExpanded: () => signals.errorExpanded() || display.toolOutputExpanded(),
 			errorPinned: signals.errorPinned,
 			cacheInvalidation: signals.cacheInvalidation,
