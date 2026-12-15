@@ -1781,12 +1781,12 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 				// Records the job's progress and shows it on the call's card: plain output
 				// while the call still waits on it, the job frame (`details.async`) once
 				// backgrounded, so the card keeps filling and settles with the job.
-				const report = async (text: string, details: BashProgressDetails): Promise<void> => {
+				const report = async (text: string, details: BashProgressDetails, exitCode?: number): Promise<void> => {
 					text = sanitizeOutput?.(text) ?? text;
 					const safe = toolSecrets?.transformResult({ content: [], details }, "bash");
 					details = (safe?.details ?? details) as BashProgressDetails;
 					latestText = text;
-					const reported = reportProgress(text, { ...details });
+					const reported = reportProgress(text, { ...details, exitCode });
 					// `output` feeds job listings; the card already shows `text`.
 					const { output: _output, ...frame } = details;
 					options.onUpdate?.({
@@ -1823,6 +1823,7 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 				if (notifier) runSignal.addEventListener("abort", () => notifier.stop(), { once: true });
 				const commandSignal = toolCommandSignal(runSignal);
 				const wallTimeStart = performance.now();
+				let exitCode: number | undefined;
 				try {
 					const result = await executeBash(options.command, {
 						cwd: options.commandCwd,
@@ -1911,6 +1912,7 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 						// The result that follows carries the job's last output, matches included.
 						notifier?.stop();
 					});
+					exitCode = result.exitCode;
 					if (result.artifactError) latestProgressDetails = { meta: { artifactError: result.artifactError } };
 					const wallTimeMs = performance.now() - wallTimeStart;
 					const rawResult = await this.#buildCompletedResult(result, options.timeoutSec, {
@@ -1943,10 +1945,11 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 						// delivers the error text, matching prior throw-based behavior.
 						throw new ToolError(finalText);
 					}
-					await report(finalText, {
-						...latestProgressDetails,
-						async: { state: "completed", jobId, type: "bash" },
-					});
+					await report(
+						finalText,
+						{ ...latestProgressDetails, async: { state: "completed", jobId, type: "bash" } },
+						exitCode,
+					);
 					return finalText;
 				} catch (error) {
 					const rawMessage = error instanceof Error ? error.message : String(error);
@@ -1954,10 +1957,14 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 					const failure = message === rawMessage ? error : new Error(message);
 					completion.resolve({ kind: "failed", error: failure });
 					// Only a cancel aborts the job's own signal (deadlines end in a timed-out result).
-					await report(message, {
-						...latestProgressDetails,
-						async: { state: runSignal.aborted ? "cancelled" : "failed", jobId, type: "bash" },
-					});
+					await report(
+						message,
+						{
+							...latestProgressDetails,
+							async: { state: runSignal.aborted ? "cancelled" : "failed", jobId, type: "bash" },
+						},
+						exitCode,
+					);
 					throw failure;
 				}
 			},

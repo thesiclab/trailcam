@@ -281,7 +281,7 @@ export class ShellJobController {
 		const id = manager.register(
 			"bash",
 			label,
-			async ({ jobId, signal }) => {
+			async ({ jobId, signal, reportProgress }) => {
 				if (signal.aborted) cancel();
 				else signal.addEventListener("abort", cancel, { once: true });
 				try {
@@ -321,6 +321,7 @@ export class ShellJobController {
 						logger.warn("Failed reading terminal shell job output", { jobId, error: String(error) });
 					}
 					row.endTime = exit.endedAt;
+					if (exit.status !== undefined) await reportProgress(text, { exitCode: exit.status });
 					if (timedOut || exit.kind !== "exited" || exit.status !== 0) throw new AsyncJobError(text);
 					return text;
 				} finally {
