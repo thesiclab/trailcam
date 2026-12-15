@@ -819,7 +819,7 @@ async function runInteractiveMode(
 			interactive: checkUpdates,
 			enabled: () => cfgStartupCheckUpdate.get(settings),
 			notify: notice => {
-				if (!session.isDisposed) mode.showStatus(notice, { toast: false, collapse: false });
+				if (!session.isDisposed) mode.showStatus(notice, { collapse: false });
 			},
 		});
 		if (checkUpdates) {

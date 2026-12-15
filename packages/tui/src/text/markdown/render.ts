@@ -499,9 +499,9 @@ function boxedRenderer(r: Renderer): Renderer {
 	return r.options.codeIndent === 0 ? { ...r, options: { ...r.options, codeIndent: 2 } } : r;
 }
 
-/** A row's text (a literal row's, for blocks a {@link boxedRenderer} drew, has none). */
+/** A row's display text, without copy metadata. */
 function rowText(row: Row): string {
-	return typeof row === "string" ? row : row.literal;
+	return typeof row === "string" ? row : row.drawn;
 }
 
 /** Rows of `cells` side by side, each but the last padded to `cellWidth` and its styles ended, {@link COLUMN_GUTTER} apart. */

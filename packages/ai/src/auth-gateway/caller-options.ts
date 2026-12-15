@@ -70,6 +70,7 @@ const OPTION_TIERS = {
 	syntheticApiFormat: "gateway",
 	preferWebsockets: "gateway",
 	maxHttpAttempts: "gateway",
+	requestCompression: "gateway",
 	maxRetryDelayMs: "gateway",
 	streamFirstEventTimeoutMs: "gateway",
 	streamIdleTimeoutMs: "gateway",

@@ -211,7 +211,7 @@ it("resumes a compacted solo session with Essence without separating parallel to
 		hostname: "127.0.0.1",
 		port: 0,
 		async fetch(req) {
-			requests.push(await req.json());
+			requests.push((await req.json()) as (typeof requests)[number]);
 			return sseResponse(
 				textEvents("Resumed successfully.")
 					.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`)
