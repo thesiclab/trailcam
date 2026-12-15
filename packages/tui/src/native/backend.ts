@@ -220,6 +220,10 @@ export class NativeBackend {
 		this.#reconciler?.redescribe(node);
 	}
 
+	revealTranscript(node: UiNode): boolean {
+		return this.#reconciler?.revealTranscript(node) ?? false;
+	}
+
 	/** `main` shows another document from the next frame on (see {@link Host.renew}). */
 	renew(): void {
 		this.#reconciler?.renew();

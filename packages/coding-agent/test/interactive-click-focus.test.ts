@@ -20,7 +20,7 @@ import { jsx, type KeyEvent, signal } from "@oh-my-pi/pi-tui";
 import { bubbleEvent, pathTo } from "@oh-my-pi/pi-tui/dispatch";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import { CollabGuestLink } from "../src/collab/guest";
-import { beginCollabTurn, endCollabTurn } from "../src/session/collab-private-turn";
+import { beginCollabTurn, endCollabTurn, observeCollabGuests } from "../src/session/collab-private-turn";
 import { setPrivateChatReference } from "../src/session/private-chat-reference";
 import { findNode } from "../src/ui/node-tree";
 import { initTheme } from "../src/ui/theme/service";
@@ -385,7 +385,13 @@ describe("inline click-to-focus geometry", () => {
 		setPrivateChatReference(manager, undefined);
 
 		await startReplyTest();
-		const card = mode.presentToolCall({ name: "task", args: {}, tool: undefined, id: "only-a-tool", cwd: tempDir.path() });
+		const card = mode.presentToolCall({
+			name: "task",
+			args: {},
+			tool: undefined,
+			id: "only-a-tool",
+			cwd: tempDir.path(),
+		});
 		card.updateResult({ content: [{ type: "text", text: "unreplyable tool" }], details: {} }, false, "only-a-tool");
 		await term.settle();
 		expect(chat()).toContain("private question");
@@ -399,6 +405,101 @@ describe("inline click-to-focus geometry", () => {
 		}
 		await term.waitFor(() => screenHas("Replying to") && screenHas("same answer"));
 	});
+
+	function messageBackground(label: string): string | undefined {
+		const y = screenRow(label);
+		return y < 0 ? undefined : JSON.stringify(term.engine.cell(term.screen()[y]!.indexOf(label), y)?.bg);
+	}
+
+	it.each(["user", "assistant"] as const)(
+		"jumps from a %s quote to the exact older message and flashes it",
+		async role => {
+			cfgTuiMouse.set(mode.settings, true);
+			const manager = session.sessionManager;
+			const excerpt = "Identical message";
+			const appendTarget = () =>
+				role === "user"
+					? appendReply(excerpt, 1)
+					: manager.appendMessage({ role: "user", content: excerpt, timestamp: 1 });
+			appendTarget();
+			scrollPastReply();
+			const id = appendTarget();
+			appendReply("Immediately after the quoted entry", 60);
+			scrollPastReply();
+			if (role === "user") {
+				manager.appendMessage({
+					role: "user",
+					content: "My reply",
+					timestamp: 100,
+					replyTo: { id, excerpt, at: 1 },
+				});
+			} else {
+				appendReply(`<reply-to id="${id}"/>\nMy reply`, 100);
+			}
+			await startReplyTest(role === "user" ? "inline" : "fullscreen");
+			const header = `Reply to: ${excerpt}`;
+			await term.waitFor(() => screenHas(header));
+			expect(screenHas("Immediately after the quoted entry")).toBe(false);
+			clickLabel(header, mode.shell.size().columns - 3);
+			await term.settle();
+			expect(screenHas(header)).toBe(true);
+			clickLabel(header);
+			await term.waitFor(() => screenHas("Immediately after the quoted entry") && screenHas(excerpt));
+			expect(screenHas(header)).toBe(false);
+			const flash = messageBackground(excerpt);
+			await term.waitFor(() => {
+				const bg = messageBackground(excerpt);
+				return bg !== undefined && bg !== flash;
+			});
+			expect(mode.shell.focused()).toBe(mode.composer.field);
+			if (role === "user") {
+				term.press("escape");
+				await term.waitFor(() => screenHas(header));
+			}
+		},
+	);
+
+	it.each(["reset", "compaction", "private turn"] as const)(
+		"shows a status without scrolling for a quote hidden by %s",
+		async boundary => {
+			cfgTuiMouse.set(mode.settings, true);
+			const manager = session.sessionManager;
+			if (boundary === "private turn") {
+				setPrivateChatReference(manager, { model: "test", endpoint: "test", read: () => undefined });
+				beginCollabTurn(manager);
+			}
+			const excerpt = "Unavailable target";
+			const id = manager.appendMessage({ role: "user", content: excerpt, timestamp: 1 });
+			endCollabTurn(manager);
+			setPrivateChatReference(manager, undefined);
+			if (boundary === "reset") manager.appendResetBoundary();
+			const kept = manager.appendMessage({ role: "user", content: "Kept prompt", timestamp: 2 });
+			if (boundary === "compaction") manager.appendCompaction("Earlier conversation", undefined, kept, 100);
+			scrollPastReply();
+			if (boundary === "reset") {
+				appendReply(`<reply-to id="${id}"/>\nMy reply`, 100);
+			} else {
+				manager.appendMessage({
+					role: "user",
+					content: "My reply",
+					timestamp: 100,
+					replyTo: { id, excerpt, at: 1 },
+				});
+			}
+			await startReplyTest("fullscreen");
+			const stop = boundary === "private turn" ? observeCollabGuests(manager, () => true) : undefined;
+			try {
+				const header = boundary === "reset" ? "Reply to: [message unavailable]" : `Reply to: ${excerpt}`;
+				await term.waitFor(() => screenHas(header));
+				const before = term.screen().slice(1);
+				clickLabel(header);
+				await term.waitFor(() => screenHas("That message is no longer available"));
+				expect(term.screen().slice(1)).toEqual(before);
+			} finally {
+				stop?.();
+			}
+		},
+	);
 
 	it("keeps the link off copied text when a fullscreen selection crosses its row", async () => {
 		cfgTuiMouse.set(mode.settings, true);

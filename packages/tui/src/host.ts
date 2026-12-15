@@ -196,6 +196,8 @@ export interface Host {
 	 * fullscreen page up, native rendering), so the caller's key can go elsewhere.
 	 */
 	scroll(by: TranscriptScroll): boolean;
+	/** Bring a transcript block into the viewport. `nativeNode` is its representation in Tern. */
+	revealTranscript(node: UiNode, nativeNode: () => UiNode | undefined): boolean;
 	/** Open find in the visible terminal transcript. False when unavailable. */
 	openSearch(): boolean;
 	/** Copy its active selection. False when there is none. */
@@ -288,6 +290,7 @@ type Renderer = Pick<
 	| "checkoutShown"
 	| "setMouse"
 	| "scroll"
+	| "revealTranscript"
 	| "openSearch"
 	| "copySelection"
 	| "extendSelection"
@@ -428,6 +431,10 @@ export async function startHost(options: HostOptions): Promise<Host> {
 			checkoutShown: () => connection.checkout(),
 			setMouse: tracking => driver.setMouse(tracking),
 			scroll: () => false,
+			revealTranscript: (_node, nativeNode) => {
+				const target = nativeNode();
+				return target !== undefined && backend.revealTranscript(target);
+			},
 			openSearch: () => false,
 			copySelection: () => false,
 			extendSelection: () => false,
@@ -509,6 +516,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
 				if (tracking === "off") backend.clearHover();
 			},
 			scroll: by => backend.scroll(by),
+			revealTranscript: node => backend.revealTranscript(node),
 			openSearch: () => backend.openSearch(),
 			copySelection: () => backend.copySelection(),
 			extendSelection: motion => backend.extendSelection(motion),
@@ -570,6 +578,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
 		},
 		setMouse: tracking => renderer.setMouse(tracking),
 		scroll: by => renderer.scroll(by),
+		revealTranscript: (node, nativeNode) => renderer.revealTranscript(node, nativeNode),
 		openSearch: () => renderer.openSearch(),
 		copySelection: () => renderer.copySelection(),
 		extendSelection: motion => renderer.extendSelection(motion),

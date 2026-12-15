@@ -55,6 +55,7 @@ import {
 import { isSettled, type Surface } from "../surface";
 import type { Theme } from "../theme/contract";
 import { padTo, sliceColumns, truncate, visibleWidth } from "../text/width";
+import { widgetKeyMatches } from "./keymap";
 import {
 	type Block,
 	type Cell,
@@ -66,7 +67,7 @@ import {
 	type PointerHover,
 	releasePaintCache,
 } from "./paint";
-import { plainTranscriptText } from "./transcript-cells";
+import { plainTranscriptText, styleTranscriptCells } from "./transcript-cells";
 import {
 	type TranscriptDocument,
 	type TranscriptEntry,
@@ -566,6 +567,9 @@ export class TermBackend {
 	#replay = false;
 	/** Fullscreen transcript window top; undefined while it follows the tail. */
 	#anchor: ScrollAnchor | undefined;
+	/** Open the app-owned viewport temporarily when a jump targets terminal-owned scrollback. */
+	#readingInline = false;
+	#revealTarget: UiNode | undefined;
 	#search: TranscriptSearch | undefined;
 	/** The fullscreen transcript window the last frame drew; undefined when none is on screen. */
 	#window: SessionWindow | undefined;
@@ -719,6 +723,7 @@ export class TermBackend {
 	scroll(by: TranscriptScroll): boolean {
 		const view = this.#window;
 		if (!this.#running || !view) return false;
+		if (by === "end" && this.#leaveInlineReading()) return true;
 		const page = Math.max(1, view.rows - 1);
 		if (by === "previous-prompt" || by === "next-prompt") {
 			const main = untrack(() => this.#surface.main());
@@ -758,6 +763,23 @@ export class TermBackend {
 		return true;
 	}
 
+	/** Jump by block identity, including rows that already went into inline scrollback. */
+	revealTranscript(node: UiNode): boolean {
+		if (!this.#running) return false;
+		this.#readingInline = this.#options.screen?.() !== "fullscreen";
+		this.#revealTarget = node;
+		this.requestRender();
+		return true;
+	}
+
+	#leaveInlineReading(): boolean {
+		if (!this.#readingInline) return false;
+		this.#readingInline = false;
+		this.#revealTarget = undefined;
+		this.requestRender();
+		return true;
+	}
+
 	/** Open a terminal-local transcript search without moving focus or editing the composer's draft. */
 	openSearch(): boolean {
 		if (!this.#running || !this.#window || !this.#searchable()) return false;
@@ -772,7 +794,7 @@ export class TermBackend {
 	}
 
 	#searchable(): boolean {
-		if (this.#options.screen?.() !== "fullscreen") return false;
+		if (!this.#readingInline && this.#options.screen?.() !== "fullscreen") return false;
 		if (this.#search && this.#search.owner !== this.#surface.focused()) return false;
 		return !this.#surface
 			.layer()
@@ -1121,7 +1143,7 @@ export class TermBackend {
 				term && typeof term === "object" && "transcriptInset" in term && typeof term.transcriptInset === "number"
 					? term.transcriptInset
 					: undefined;
-			const paneCols = transcriptInset === undefined ? width : (this.#side?.left || width);
+			const paneCols = transcriptInset === undefined ? width : this.#side?.left || width;
 			const overlayCols =
 				transcriptInset !== undefined
 					? Math.max(1, paneCols - 2 * transcriptInset)
@@ -1161,7 +1183,7 @@ export class TermBackend {
 			for (const hit of block.hits ?? []) hits.push({ hit, top, left });
 		};
 		const fullscreenAt = layer.findLastIndex(isFullscreen);
-		const screen = this.#options.screen?.() ?? "inline";
+		const screen = this.#readingInline ? "fullscreen" : (this.#options.screen?.() ?? "inline");
 		if (this.#search && (flush || !this.#searchable())) this.#closeSearch();
 		this.#side = undefined;
 		if (fullscreenAt !== -1) {
@@ -1709,6 +1731,10 @@ export class TermBackend {
 		if (search) {
 			this.#anchor = search.reveal(main, i => this.#paint(main[i]!, width).rows, size, this.#anchor, room);
 		}
+		const target = this.#revealTarget;
+		this.#revealTarget = undefined;
+		const revealed = target && doc.entry(target);
+		if (revealed) this.#anchor = { node: revealed.node, row: revealed.lead };
 
 		const maxTop = Math.max(0, doc.rows - room);
 		const anchor = this.#anchor;
@@ -1737,11 +1763,19 @@ export class TermBackend {
 			const node = main[i]!;
 			const block = this.#paint(node, width);
 			const lead = rows - block.rows.length;
+			const marked = node.props().mark === "pick";
+			const theme = marked ? this.#options.theme() : undefined;
 			// Window row of the block's first row (negative: cut above the window).
 			const top = window.length + lead - (i === index ? skip : 0);
 			for (let r = i === index ? skip : 0; r < rows && window.length < content; r++) {
 				const raw = r < lead ? "" : block.rows[r - lead]!;
-				window.push(search ? search.highlight(node, r, raw) : raw);
+				window.push(
+					search
+						? search.highlight(node, r, raw)
+						: theme && r >= lead
+							? styleTranscriptCells(raw, 0, width, text => theme.bg("selectedBg", text))
+							: raw,
+				);
 			}
 			if (this.#options.images) {
 				const from = Math.max(0, -top);
@@ -1843,7 +1877,7 @@ export class TermBackend {
 		} else if (
 			event.type === "mouse" &&
 			this.#window &&
-			(!this.#pointerFocused || this.#options.screen?.() !== "fullscreen")
+			(!this.#pointerFocused || (!this.#readingInline && this.#options.screen?.() !== "fullscreen"))
 		)
 			return;
 		if (!this.#searchInput(event) && !(intercept && this.#options.intercept?.(event))) this.#onInput(event);
@@ -1873,6 +1907,7 @@ export class TermBackend {
 	}
 
 	#onKey(key: KeyEvent): void {
+		if (key.kind !== "release" && widgetKeyMatches(key, "select.cancel") && this.#leaveInlineReading()) return;
 		const focused = this.#surface.focused();
 		const path = focused ? pathTo(this.#regions(), focused) : [];
 		if (bubbleKey(path, key)) return;
