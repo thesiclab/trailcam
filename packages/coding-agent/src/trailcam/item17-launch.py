@@ -109,13 +109,14 @@ import hashlib, os, pwd, stat, subprocess, sys, tempfile
 from pathlib import Path
 os.umask(0o077)
 os.chdir('/')
-mode, expected_uid = sys.argv[1:]
-uid = int(os.environ.get('SUDO_UID', '0'))
-if mode not in ('install', 'uninstall') or os.geteuid() != 0 or not uid or uid != int(expected_uid):
+mode, operator = sys.argv[1:]
+if mode not in ('install', 'uninstall') or os.geteuid() != 0:
     sys.exit('invalid native install identity')
-operator = pwd.getpwuid(uid).pw_name
-if pwd.getpwnam(operator).pw_uid != uid:
-    sys.exit('operator identity changed')
+try:
+    if not pwd.getpwnam(operator).pw_uid:
+        sys.exit('the operator must not be root')
+except KeyError:
+    sys.exit(f'no such operator: {operator}')
 env = {'PATH':'/usr/sbin:/usr/bin:/sbin:/bin', 'HOME':'/root', 'LC_ALL':'C'}
 def framework(base, args):
     with open('/dev/tty', 'r+b', buffering=0) as tty:
@@ -150,9 +151,10 @@ with tempfile.TemporaryDirectory(prefix='trailcam-item17-', dir='/var/lib') as t
 '''
 
 
-def launch(mode):
-    if mode not in ('prepare', 'install', 'uninstall'):
-        raise ValueError('usage: trailcam item17 prepare|install|uninstall')
+def launch(mode, *args):
+    if mode not in ('prepare', 'install', 'uninstall') or not (
+            args == () or (mode != 'prepare' and len(args) == 2 and args[0] == '--operator')):
+        raise ValueError('usage: trailcam item17 prepare|install|uninstall [--operator USER]')
     if mode != 'uninstall':
         supported()
     if os.geteuid() == 0:
@@ -174,10 +176,11 @@ def launch(mode):
         if mode == 'prepare':
             print('Verified Item 17. No system changes. To install: trailcam item17 install')
             return 0
-        return elevate(mode, revision, digest, paths)
+        # The operator the pipe serves: named by setup (--operator agent), otherwise the invoking user.
+        return elevate(mode, revision, digest, paths, args[1] if args else user.pw_name)
 
 
-def elevate(mode, revision, digest, paths):
+def elevate(mode, revision, digest, paths, operator):
     print(f'Item 17 install (release {revision}, SHA-256 {digest}).' if mode == 'install' else
           'Item 17 uninstall (using the installed, root-owned tool).', flush=True)
     print('Install adds dedicated service users, mint, gate, isolated agentgateway and the status reader. '
@@ -185,7 +188,7 @@ def elevate(mode, revision, digest, paths):
           'Uninstall reverses this native installation only; remove its classes and seals first.', flush=True)
     print('The reviewed root installer will show paths and units, ask y/N, save undo, then run TEST.', flush=True)
     program = f'fw, agw = {digest!r}, {GATEWAY[2]!r}\n' + STAGE
-    cmd = ['/usr/bin/sudo', '--', '/usr/bin/python3', '-ISB', '-c', program, mode, str(os.getuid())]
+    cmd = ['/usr/bin/sudo', '--', '/usr/bin/python3', '-ISB', '-c', program, mode, operator]
     with subprocess.Popen(cmd, stdin=subprocess.PIPE, cwd='/') as proc:
         try:
             with proc.stdin as stream:

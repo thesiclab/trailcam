@@ -83,14 +83,12 @@ class NativeLauncher(unittest.TestCase):
         temp_dir = tempfile.TemporaryDirectory
         with temp_dir() as testroot, contextlib.ExitStack() as overrides:
             overrides.enter_context(patch.object(os, 'geteuid', return_value=0))
-            overrides.enter_context(patch.dict(os.environ, SUDO_UID='1001'))
-            overrides.enter_context(patch.object(launcher.pwd, 'getpwuid', return_value=types.SimpleNamespace(pw_name='operator')))
             overrides.enter_context(patch.object(launcher.pwd, 'getpwnam', return_value=types.SimpleNamespace(pw_uid=1001)))
             overrides.enter_context(patch.object(os, 'chdir'))
             overrides.enter_context(patch.object(os, 'umask'))
             overrides.enter_context(patch.object(tempfile, 'TemporaryDirectory', side_effect=lambda **kw: temp_dir(dir=testroot)))
             overrides.enter_context(patch.object(launcher.sys, 'stdin', types.SimpleNamespace(buffer=io.BytesIO(len(data).to_bytes(8, 'big') + data))))
-            overrides.enter_context(patch.object(launcher.sys, 'argv', ['', 'install', '1001']))
+            overrides.enter_context(patch.object(launcher.sys, 'argv', ['', 'install', 'operator']))
             spawn = overrides.enter_context(patch.object(launcher.subprocess, 'run'))
             with self.assertRaisesRegex(SystemExit, 'digest mismatch'):
                 exec(launcher.STAGE, {'fw': digest, 'agw': digest})
@@ -106,22 +104,50 @@ class NativeLauncher(unittest.TestCase):
             cache = mocks.enter_context(patch.object(launcher, 'cache_dir'))
             fetch = mocks.enter_context(patch.object(launcher, 'prepare'))
             elevated = mocks.enter_context(patch.object(launcher, 'elevate', return_value=0))
-            self.assertEqual(launcher.launch('uninstall'), 0)
+            self.assertEqual(launcher.launch('uninstall', '--operator', 'agent'), 0)
             cache.assert_not_called()
             fetch.assert_not_called()
-            elevated.assert_called_once_with('uninstall', 'local', 'digest', [])
+            elevated.assert_called_once_with('uninstall', 'local', 'digest', [], 'agent')
 
-    def test_uid_change_stops_before_staging(self):
-        with contextlib.ExitStack() as mocks:
-            mocks.enter_context(patch.dict(os.environ, SUDO_UID='1001'))
+    def stage(self, argv, users, sudo_uid='1001'):
+        """Run the privileged staging program with a fake account table; returns the commands it would run."""
+        source, gateway = b'published archive', b'gateway'
+        sha = lambda payload: hashlib.sha256(payload).hexdigest()
+        def getpwnam(name):
+            if name not in users:
+                raise KeyError(name)
+            return types.SimpleNamespace(pw_name=name, pw_uid=users[name])
+        temp_dir = tempfile.TemporaryDirectory
+        stdin = b''.join(len(b).to_bytes(8, 'big') + b for b in (source, gateway))
+        with temp_dir() as testroot, contextlib.ExitStack() as mocks:
+            mocks.enter_context(patch.dict(os.environ, SUDO_UID=sudo_uid))
             mocks.enter_context(patch.object(os, 'geteuid', return_value=0))
             mocks.enter_context(patch.object(os, 'umask'))
             mocks.enter_context(patch.object(os, 'chdir'))
-            mocks.enter_context(patch.object(launcher.sys, 'argv', ['', 'install', '1002']))
-            stage = mocks.enter_context(patch.object(tempfile, 'TemporaryDirectory'))
-            with self.assertRaisesRegex(SystemExit, 'invalid native install identity'):
-                exec(launcher.STAGE, {})
-            stage.assert_not_called()
+            mocks.enter_context(patch.object(launcher.pwd, 'getpwnam', side_effect=getpwnam))
+            mocks.enter_context(patch.object(launcher.pwd, 'getpwuid', side_effect=AssertionError('no uid lookup')))
+            mocks.enter_context(patch.object(tempfile, 'TemporaryDirectory', side_effect=lambda **kw: temp_dir(dir=testroot)))
+            mocks.enter_context(patch.object(launcher.sys, 'stdin', types.SimpleNamespace(buffer=io.BytesIO(stdin))))
+            mocks.enter_context(patch.object(launcher.sys, 'argv', ['', *argv]))
+            spawn = mocks.enter_context(patch.object(launcher.subprocess, 'run'))
+            spawn.return_value.returncode = 0
+            with self.assertRaises(SystemExit) as done:
+                exec(launcher.STAGE, {'fw': sha(source), 'agw': sha(gateway), 'open': unittest.mock.mock_open()})
+            return done.exception.code, [c.args[0] for c in spawn.call_args_list]
+
+    def test_stage_installs_for_the_named_operator_not_the_sudo_caller(self):
+        code, runs = self.stage(['install', 'agent'], {'alex': 1001, 'agent': 1002})
+        self.assertEqual(code, 0)
+        native = runs[-1]
+        self.assertTrue(native[0].endswith('framework/tools/item17-native'))
+        self.assertEqual(native[1:4], ['install', '--operator', 'agent'])
+
+    def test_stage_refuses_root_or_unknown_operator_before_staging(self):
+        for users, message in (({'root': 0}, 'must not be root'), ({}, 'no such operator')):
+            with self.subTest(message=message):
+                code, runs = self.stage(['install', 'root'], users)
+                self.assertIn(message, code)
+                self.assertEqual(runs, [])
 
     def test_unsupported_host_stops_before_cache_or_elevation(self):
         with patch.object(launcher.platform, 'machine', return_value='aarch64'), patch.object(launcher, 'prepare') as prepare:

@@ -20,6 +20,8 @@ In a terminal, as your ordinary user:
 trailcam item17 install
 ```
 
+The pipe serves you by default: mint, gate and the status socket's group are bound to your user. `trailcam item17 install --operator USER` binds them to another existing, non-root user instead; `trailcam setup` passes `--operator agent`. Uninstall takes the same `--operator`.
+
 This works with either package manager; it prepares missing files first. Read the plan before answering **y**. Only this separate system operation requests sudo. The installer copies the verified bytes into a private root-owned staging directory and rechecks both SHA-256 pins before running framework code. The pins come from this Trailcam release, not a checksum file supplied alongside the downloaded archive. Trust the Trailcam release and check its pins against the corresponding public release before giving it root access. No package install hook, project config or first session receives that access.
 
 Use a trusted Trailcam executable and Bun installation, from your normal login shell; do not invoke this administrative command through a project package runner, a project-controlled `PATH`, or a Bun preload. A compromised CLI, shell or interpreter can replace an elevation prompt before verification starts. The native installer downloads public assets directly, without reading proxy credentials.
