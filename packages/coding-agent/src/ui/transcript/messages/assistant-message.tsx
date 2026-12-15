@@ -109,6 +109,7 @@ export interface AssistantMessageModel {
 	/** The reply as last updated (undefined while nothing arrived). */
 	readonly message: Reactive<AssistantMessage | undefined>;
 	readonly resolveReplyTarget?: (id: string) => MessageReplyTarget | undefined;
+	readonly onJumpToReply?: (id: string) => void;
 	/** The displayed session's secret identities; archived/remote replies can mask anonymously. */
 	readonly obfuscator?: () => SecretObfuscator | undefined;
 	/** Session-bound lookup for `$$IMG1$$`/`$$VID1$$`/`$$ATT1$$`/`$$MDL1$$` references and hovercards. */
@@ -389,7 +390,10 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 				? projectAssistantReply(presented, transient)
 				: { message: presented, id: undefined };
 		const answer = projected.message;
-		const replyTarget = projected.id ? model.resolveReplyTarget?.(projected.id) : undefined;
+		const replyTarget = projected.id
+			? (model.resolveReplyTarget?.(projected.id) ??
+				(model.onJumpToReply && { id: projected.id, excerpt: "[message unavailable]" }))
+			: undefined;
 		let reaction: string | undefined;
 		let reacted = false;
 		const reacts = projected.id === undefined && model.reacts !== false;
@@ -766,7 +770,7 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 		>
 			{() => {
 				const target = reply()?.replyTarget;
-				return target && <ReplyQuote target={target} label="Reply to" />;
+				return target && <ReplyQuote target={target} label="Reply to" onJump={model.onJumpToReply} />;
 			}}
 			<For each={slots}>
 				{slot => (

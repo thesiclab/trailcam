@@ -309,6 +309,7 @@ export class Reconciler {
 	#sentFocus: string | null = null;
 	/** `main` shows another document from its next pass on ({@link Reconciler.renew}). */
 	#renewing = false;
+	#revealTarget: UiNode | undefined;
 	/** Centered sheets that fill a narrow pane: once tall, they stay full while they live. */
 	readonly #filling = new WeakSet<UiNode>();
 	#frame = 0;
@@ -331,7 +332,12 @@ export class Reconciler {
 	/** Whether a frame would have something to send. */
 	get dirty(): boolean {
 		for (const region of [this.#main, this.#dock, this.#layer]) if (region.dirty || region.childDirty) return true;
-		return this.#focusDirty || this.#missingRegions.length > 0 || this.#staleRegions.length > 0;
+		return (
+			this.#focusDirty ||
+			this.#revealTarget !== undefined ||
+			this.#missingRegions.length > 0 ||
+			this.#staleRegions.length > 0
+		);
 	}
 
 	/** The wire id `node` is described under, if it is. */
@@ -374,6 +380,10 @@ export class Reconciler {
 				rec.props = props;
 				this.#ops.push(["set", rec.id, { anchor: props.anchor ?? null }]);
 			}
+			const target = this.#revealTarget;
+			this.#revealTarget = undefined;
+			const revealId = target && this.idOf(target);
+			if (revealId) this.#late.push(["reveal", revealId, "start"]);
 			this.#measureSheets();
 			// The focused node may have been described (or re-created) this frame: resolve it every time.
 			this.#focusDirty = false;
@@ -499,6 +509,14 @@ export class Reconciler {
 		// Tern gets it again even when it describes the same.
 		rec.sent = undefined;
 		this.#markDirty(rec);
+	}
+
+	/** Send a reveal after this frame describes the highlight, even on a settled transcript block. */
+	revealTranscript(node: UiNode): boolean {
+		if (!this.idOf(node)) return false;
+		this.#revealTarget = node;
+		this.#onDirty();
+		return true;
 	}
 
 	/** Resolve a terminal UI event to the node it names; null for unknown ids. */

@@ -340,7 +340,9 @@ function paintAssistant(node: UiNode, cx: PaintContext): Block {
 			if (text) rows.push("", ...paddedText(theme.fg("dim", text), cx.width));
 		} else if (role.startsWith("omp.marker.") || key === "reply-quote") {
 			pulse();
-			rows.push(...cx.paint(child, cx.width).rows);
+			const block = cx.paint(child, cx.width);
+			for (const hit of block.hits ?? []) hits.push({ ...hit, row: rows.length + hit.row });
+			rows.push(...block.rows);
 		}
 	}
 	pulse();

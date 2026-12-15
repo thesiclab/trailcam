@@ -4,6 +4,7 @@
 
 ### Added
 
+- Click a message's **Reply to** line to jump to the message it quotes ([#352](https://github.com/thesiclab/trailcam/issues/352)).
 - Click **↩ reply** on a user or assistant message to quote that exact message in the composer. Alt+Shift+R still opens the keyboard picker ([#331](https://github.com/thesiclab/trailcam/issues/331)).
 - Reply to an exact earlier message with text or images, send an emoji-only reaction, and see which message the assistant is replying to ([#331](https://github.com/thesiclab/trailcam/issues/331)).
 - `/notify` sends a short title and one line to an ntfy topic, a Telegram bot or any command when a long turn ends, a prompt waits for you, a background agent finishes, the session stops on an error (rate limit, auth, billing, overloaded, server error), or settings or skills change on disk. Commands get the event name in `TRAILCAM_NOTIFY_EVENT`. Off by default; `/notify test` sends one ([#255](https://github.com/thesiclab/trailcam/issues/255)).

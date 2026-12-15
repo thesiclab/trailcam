@@ -122,6 +122,7 @@ export interface MessageFace {
 /** `explicit` options for a prompt (live submissions know the chip links already). */
 export interface MessageFaceOptions {
 	readonly imageLinks?: readonly (string | undefined)[];
+	readonly onJumpToReply?: (id: string) => void;
 }
 
 /** The face of `message`, or undefined when it draws nothing (tool results, hidden custom messages). */
@@ -357,6 +358,7 @@ function promptFace(
 					liveSteered,
 					timestamp: message.timestamp,
 					replyTo: message.replyTo,
+					onJumpToReply: options?.onJumpToReply,
 					isReaction: message.reaction === true,
 					hour12: env.hour12,
 					reaction,

@@ -85,6 +85,8 @@ export function showsAnything(node: UiNode): boolean {
 
 /** Options of {@link Transcript.append}. */
 export interface BlockOptions {
+	/** The block can be the destination of a quote jump. */
+	readonly jumpTarget?: boolean;
 	readonly prompt?: boolean;
 	/** Pack against compact neighbours (may change over time). */
 	readonly compact?: Accessor<boolean>;
@@ -117,9 +119,19 @@ export interface TranscriptHost {
 	redescribe(node: UiNode): void;
 	/** The main region shows another document from the next frame on (Tern starts the view at its end). */
 	renew(): void;
+	/** Bring a block into view, using its representation in the active renderer. */
+	revealTranscript?(node: UiNode, nativeNode: () => UiNode | undefined): boolean;
 }
 
 const NOT_COMPACT: Accessor<boolean> = () => false;
+const JUMP_HIGHLIGHT_MS = 1000;
+
+const JumpMark = createContext<Accessor<"pick" | undefined> | undefined>(undefined, "omp.jumpMark");
+
+/** The native message root's transient selection mark. */
+export function transcriptJumpMark(): Accessor<"pick" | undefined> | undefined {
+	return useContext(JumpMark);
+}
 
 /** Registers a settle hold with the block being built. */
 const SettleHolds = createContext<((pending: Accessor<boolean>) => void) | undefined>(undefined, "omp.settleHolds");
@@ -163,6 +175,9 @@ export class Transcript {
 	readonly #target = signal(this.#shown);
 	readonly #byNode = new WeakMap<UiNode, TranscriptBlock>();
 	readonly #holds = new WeakMap<UiNode, BlockHolds>();
+	readonly #jumpMarks = new WeakMap<TranscriptBlock, Signal<"pick" | undefined>>();
+	#highlight: Signal<"pick" | undefined> | undefined;
+	#highlightTimer: Timer | undefined;
 	/** Native wrappers of compact runs, keyed by the run's first member. */
 	readonly #wrappers = new Map<UiNode, CompactRun>();
 	/** Blocks a {@link commit} put aside: mounted, off-screen until {@link unpark} or {@link dropParked}. */
@@ -381,6 +396,26 @@ export class Transcript {
 	/** Attach the running host (scrollback queries and replays). */
 	attach(host: TranscriptHost | undefined): void {
 		this.#host = host;
+		if (!host) this.#clearHighlight();
+	}
+
+	/** Reveal a shown block without stealing the composer's keyboard focus. */
+	reveal(block: TranscriptBlock): boolean {
+		const mark = this.#jumpMarks.get(block);
+		if (!mark || !this.#shown.peek().includes(block)) return false;
+		if (!this.#host?.revealTranscript?.(block.node, () => block.native()[0])) return false;
+		this.#clearHighlight();
+		mark.set("pick");
+		this.#highlight = mark;
+		this.#highlightTimer = setTimeout(() => this.#clearHighlight(), JUMP_HIGHLIGHT_MS);
+		return true;
+	}
+
+	#clearHighlight(): void {
+		clearTimeout(this.#highlightTimer);
+		this.#highlightTimer = undefined;
+		this.#highlight?.set(undefined);
+		this.#highlight = undefined;
 	}
 
 	get length(): number {
@@ -540,6 +575,7 @@ export class Transcript {
 
 	#mount(factory: () => JSXNode, options: BlockOptions | undefined): TranscriptBlock {
 		let holds: BlockHolds | undefined;
+		const mark = options?.jumpTarget ? signal<"pick" | undefined>(undefined) : undefined;
 		const hold = (pending: Accessor<boolean>): void => {
 			holds!.pending.update(list => [...list, pending]);
 			onCleanup(() => holds!.pending.update(list => list.filter(other => other !== pending)));
@@ -549,12 +585,21 @@ export class Transcript {
 		};
 		const build = (): JSXNode => {
 			holds = { owner: getOwner(), pending: signal<readonly Accessor<boolean>[]>([]), requested: false };
-			return provide(SettleHolds, hold, () => provide(SettledRevision, revise, factory));
+			return provide(SettleHolds, hold, () =>
+				provide(SettledRevision, revise, () => (mark ? provide(JumpMark, mark, factory) : factory())),
+			);
 		};
 		// A self-spaced block keeps its blank rows; any other has them trimmed (the separator spaces it).
 		const entry = options?.spacedBelow
 			? mountNode(build, "A transcript block")
-			: mountNode(() => <col role="omp.block">{build()}</col>, "A transcript block");
+			: mountNode(
+					() => (
+						<col role="omp.block" mark={mark}>
+							{build()}
+						</col>
+					),
+					"A transcript block",
+				);
 		this.#holds.set(entry.node, holds!);
 		const own: readonly UiNode[] = [entry.node];
 		const native: Accessor<readonly UiNode[]> = options?.spacedBelow
@@ -586,6 +631,7 @@ export class Transcript {
 			},
 		};
 		this.#byNode.set(entry.node, block);
+		if (mark) this.#jumpMarks.set(block, mark);
 		return block;
 	}
 }

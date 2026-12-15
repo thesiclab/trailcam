@@ -172,7 +172,8 @@ function paintUser(node: UiNode, cx: PaintContext): Block {
 	}
 	const promptRow = firstContentRow(rows);
 	const quote = node.children().find(child => child.key() === "reply-quote");
-	const quoteRows = quote ? cx.paint(quote, cx.width).rows : [];
+	const paintedQuote = quote && cx.paint(quote, cx.width);
+	const quoteRows = paintedQuote?.rows ?? [];
 	if (quoteRows.length) rows.unshift(...quoteRows);
 	// The quote rows copy as their plain text from column 0, above the prompt's own copy map.
 	const copyRows =
@@ -188,6 +189,7 @@ function paintUser(node: UiNode, cx: PaintContext): Block {
 		? {
 				rows,
 				copyRows,
+				hits: paintedQuote?.hits,
 				historyMark: {
 					key: term.zoneKey ?? node,
 					row: promptRow + quoteRows.length,
@@ -195,7 +197,7 @@ function paintUser(node: UiNode, cx: PaintContext): Block {
 					after: ZONE_CLOSE,
 				},
 			}
-		: { rows, copyRows };
+		: { rows, copyRows, hits: paintedQuote?.hits };
 }
 
 /**

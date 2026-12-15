@@ -45,7 +45,7 @@ import { type AgentViewSession, isLocalAgentSession } from "../../session/agent-
 import type { RequestTrace } from "../../session/request-trace";
 import type { BashExecutionMessage, PythonExecutionMessage } from "../../session/transcript/messages";
 import type { ToolActivityMode } from "../settings";
-import { shouldHidePrivateTurnHistory } from "../../session/collab-private-turn";
+import { collabGuestConnected, shouldHidePrivateTurnHistory } from "../../session/collab-private-turn";
 import { findReplyEntry, messageReplyTarget } from "../../session/transcript/reply";
 import { messageBlock, readTranscriptPresentation } from "../../session/transcript/transcript-presentation";
 import { capturePage } from "../../tools/browser/page-shot";
@@ -163,6 +163,7 @@ export interface PresenterHost {
 	onAssistantAction?(act: string, message: AssistantMessage | undefined, copyText?: string): void;
 	readonly canReply?: Accessor<boolean>;
 	onReply?(sessionId: string, entryId: string): void;
+	showStatus?(message: string): void;
 	/** The session's fleet: task rows unfold as threads, prose mentions of its items become chips. */
 	readonly fleet?: FleetView;
 	/** What message faces read (prompts, custom messages, summaries). */
@@ -390,6 +391,22 @@ export class TranscriptPresenter {
 		}
 	}
 
+	#jumpToReply(sessionId: string, id: string): void {
+		const manager = this.#host.viewSession.sessionManager;
+		if (manager.getSessionId() !== sessionId) return;
+		const transcript = this.#host.shell.transcript;
+		if (findReplyEntry(manager.getBranchView(), id, !collabGuestConnected(manager))) {
+			const block = transcript.blocks().find(candidate => {
+				const entry = this.transcriptEntry(candidate);
+				const entryId =
+					entry?.kind === "assistant" ? entry.view.replyEntryId : this.#userReplyEntries.get(candidate);
+				return entryId?.peek() === id;
+			});
+			if (block && transcript.reveal(block)) return;
+		}
+		this.#host.showStatus?.("That message is no longer available");
+	}
+
 	#withReplyLink(body: JSXNode, entryId: Accessor<string | undefined>, sessionId: string): JSXNode {
 		return (
 			<ReplyLink
@@ -508,7 +525,8 @@ export class TranscriptPresenter {
 		};
 		const thinkingRate = signal(0);
 		const sessionManager = this.#host.viewSession.sessionManager;
-		const replySessionId = this.#host.onReply ? sessionManager.getSessionId() : undefined;
+		const sessionId = sessionManager.getSessionId();
+		const replySessionId = this.#host.onReply ? sessionId : undefined;
 		const model: AssistantMessageModel = {
 			message: signals.message,
 			obfuscator: this.#obfuscator,
@@ -518,6 +536,7 @@ export class TranscriptPresenter {
 				const entry = findReplyEntry(sessionManager.getBranchView(), id, includePrivate);
 				return entry && messageReplyTarget(entry, includePrivate);
 			},
+			onJumpToReply: this.#host.showStatus && (id => this.#jumpToReply(sessionId, id)),
 			transient: signals.transient,
 			finalized: signals.finalized,
 			hideThinking: display.hideThinking,
@@ -612,7 +631,7 @@ export class TranscriptPresenter {
 			const body = this.#host.messageFrames?.() ? <SpeakerFrame speaker="assistant">{reply}</SpeakerFrame> : reply;
 			return replySessionId === undefined ? body : this.#withReplyLink(body, signals.replyEntryId, replySessionId);
 		};
-		const block = this.#mount(factory, { before: options?.before });
+		const block = this.#mount(factory, { before: options?.before, jumpTarget: replySessionId !== undefined });
 		const view: AssistantView = {
 			block,
 			model,
@@ -672,7 +691,15 @@ export class TranscriptPresenter {
 				return block;
 			}
 		}
-		const face = messageFace(message, this.#host.messages, options);
+		const user = message.role === "user";
+		const sessionId = this.#host.viewSession.sessionManager.getSessionId();
+		const face = messageFace(
+			message,
+			this.#host.messages,
+			user && message.replyTo && this.#host.showStatus
+				? { ...options, onJumpToReply: id => this.#jumpToReply(sessionId, id) }
+				: options,
+		);
 		if (!face) return undefined;
 		const { display } = this.#host;
 		const presented = face.presented;
@@ -701,7 +728,7 @@ export class TranscriptPresenter {
 		const own = face.compact;
 		const compact = presented ? (own ? () => packed() || own() : packed) : own;
 		const replyEntryId = message.role === "user" && this.#host.onReply ? signal(options?.replyEntryId) : undefined;
-		const replySessionId = replyEntryId && this.#host.viewSession.sessionManager.getSessionId();
+		const replySessionId = replyEntryId && sessionId;
 		const block = this.#mount(
 			replyEntryId && replySessionId !== undefined
 				? () => this.#withReplyLink(factory(), replyEntryId, replySessionId)
@@ -709,6 +736,7 @@ export class TranscriptPresenter {
 			{
 				before: options?.before,
 				prompt: message.role === "user" && !message.synthetic && !message.parentIrc,
+				jumpTarget: replyEntryId !== undefined,
 				...(compact ? { compact } : {}),
 			},
 		);
