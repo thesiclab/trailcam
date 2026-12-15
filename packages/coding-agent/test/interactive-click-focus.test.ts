@@ -47,7 +47,7 @@ describe("inline click-to-focus geometry", () => {
 	beforeEach(async () => {
 		resetSettingsForTest();
 		tempDir = TempDir.createSync("pi-click-focus-e2e-");
-		await Settings.init({ inMemory: true, cwd: tempDir.path() });
+		withUpstreamLook(await Settings.init({ inMemory: true, cwd: tempDir.path() }));
 		authStorage = await AuthStorage.create(path.join(tempDir.path(), "testauth.db"));
 		modelRegistry = new ModelRegistry(authStorage);
 		const model = modelRegistry.find("anthropic", "claude-sonnet-4-5");
@@ -55,7 +55,7 @@ describe("inline click-to-focus geometry", () => {
 		session = new AgentSession({
 			agent: new Agent({ initialState: { model, systemPrompt: ["Test"], tools: [], messages: [] } }),
 			sessionManager: SessionManager.create(tempDir.path(), tempDir.path()),
-			settings: Settings.isolated(),
+			settings: withUpstreamLook(Settings.isolated()),
 			modelRegistry,
 		});
 		term = createModeTerminal({ columns: 120, rows: 32 });
