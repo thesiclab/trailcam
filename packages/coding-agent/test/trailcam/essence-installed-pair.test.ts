@@ -328,7 +328,7 @@ describe.skipIf(!installed)(
 					n => n > 0,
 					"Compaction must call the fixture summary model",
 				);
-				await s.see("soft-compacted");
+				await s.see("Soft compacted");
 				await say(f, s, "What about tomorrow?");
 				assertMemory();
 				expect(JSON.stringify(f.byModel("chat").at(-1)!.body)).toContain(afterCompact);
