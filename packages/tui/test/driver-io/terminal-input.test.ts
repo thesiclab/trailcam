@@ -889,18 +889,12 @@ describe("ProcessTerminalInput terminal quirks", () => {
 		const HELLO = "\x1b_tsp;hello\x1b\\";
 		const sent = (env: Record<string, string>, tmux: ProcessInputOptions["tmux"] = () => null) =>
 			begin({ env, hello: HELLO, tmux }).out().includes(HELLO);
-<<<<<<< HEAD
 		expect(sent({ TERM: "xterm-256color" })).toBe(false);
 		expect(sent({ TERM_PROGRAM: "tern", PI_TUI_NATIVE: "0" })).toBe(false);
 		expect(sent({ TERM_PROGRAM: "tern", STY: "1.pts" })).toBe(false);
-=======
-		expect(sent({})).toBe(true);
-		expect(sent({ PI_TUI_NATIVE: "0" })).toBe(false);
+		expect(sent({})).toBe(false);
 		expect(sent({ TERM_PROGRAM: "tern", TERN_TSP: "0" })).toBe(false);
 		expect(sent({ TERN_TSP: "0", PI_TUI_NATIVE: "1" })).toBe(false);
-		expect(sent({ TERN_TSP: "1" })).toBe(true);
-		expect(sent({ STY: "1.pts" })).toBe(false);
->>>>>>> upstream/v19.6.1
 		expect(sent({ ZELLIJ: "0", PI_TUI_NATIVE: "1" })).toBe(true);
 		expect(sent({ TERM_PROGRAM: "tern", DEVENV_RELOAD_FILE: "/tmp/r" })).toBe(false);
 		// A Tern pane trusts session markers only, not a multiplexer TERM it inherited.

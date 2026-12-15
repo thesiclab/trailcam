@@ -63,8 +63,6 @@ it("frees an evicted raw SSE record at once", async () => {
 	).toEqual(Array.from({ length: 1_000 }, (_, idx) => TRACKED + 1 + idx));
 });
 
-<<<<<<< HEAD
-=======
 it("does not retain large backing strings through short raw SSE lines", async () => {
 	const count = 48;
 	const eventLength = 32;
@@ -93,7 +91,6 @@ it("does not retain large backing strings through short raw SSE lines", async ()
 	);
 });
 
->>>>>>> upstream/v19.6.1
 // A mirror of a remote capture must show what the home shows: the same records, dropped markers and counters.
 it("round-trips a capture through since/apply, counters included", () => {
 	const home = new RawSseDebugBuffer();

@@ -250,11 +250,6 @@ async function base(run: Run, subject: Subject): Promise<Base> {
 	if (input.read) {
 		let recovery = false;
 		if (SOURCE_PATH.test(input.read.path)) {
-<<<<<<< HEAD
-			const o = await outlineRead(run, READ_WHOLE);
-			if (o.view) return { view: o.view, steps: ["outline"], recovery: false };
-			recovery = o.recovery;
-=======
 			if (input.raw) {
 				// Wide `:raw` reads skip outlining (verbatim lines) and go straight to seen-collapse + Spotlight window.
 				recovery = await trackReadRecovery(run);
@@ -269,7 +264,6 @@ async function base(run: Run, subject: Subject): Promise<Base> {
 			if (doc) return { view: doc, steps: ["docs"], recovery };
 			const dump = await shapeDumpRead(run);
 			if (dump) return { view: dump, steps: ["dump"], recovery };
->>>>>>> upstream/v19.6.1
 		}
 		return { view: subject.view, steps: [], recovery };
 	}
@@ -460,11 +454,7 @@ function seenKeeps(run: Run, lines: readonly string[]): boolean[] {
 /** Qualify passages by their witnessed pairs, then charge one marker per contiguous omission. */
 function payingRuns(run: Run, view: View, minRun: number, keep: readonly boolean[]): boolean[] {
 	const { lines } = view;
-<<<<<<< HEAD
-	const mask = witnessedRuns(lines, run.state.seen, minRun, keep);
-=======
 	const mask = witnessedRuns(lines, run.state.context, run.state.provisional, minRun, keep);
->>>>>>> upstream/v19.6.1
 	for (let i = 0; i < lines.length;) {
 		if (!mask[i]) {
 			i++;
@@ -542,12 +532,8 @@ async function shapeSubject(
 	const keep = seenKeeps(run, lines);
 	const witnessed = payingRuns(run, view, short ? SHORT_SEEN_RUN : SEEN_RUN, keep);
 	if (short && !witnessed.includes(true)) return { view, steps };
-<<<<<<< HEAD
-	const width = lines.map(l => (!short && l.length > MAX_LINE ? LINE_KEEP + 36 : l.length));
-=======
 	const capLines = !short && !input.raw;
 	const width = lines.map(l => (capLines && l.length > MAX_LINE ? LINE_KEEP + 36 : l.length));
->>>>>>> upstream/v19.6.1
 	let shown = 0;
 	lines.forEach((_, i) => {
 		if (!witnessed[i]) shown += width[i] + 1;
@@ -591,13 +577,9 @@ async function shapeSubject(
 				? READ_WHOLE
 				: EXEMPT_MAX;
 	const exempt = ((folded || sourceRead || report || diff) && shown <= exemptMax) || isGrid(lines);
-<<<<<<< HEAD
-	const cut = !short && !exempt && shown > VALVE_OVER * scale * (program ? PROGRAM_SCALE : 1);
-=======
 	const valveOver = search ? SEARCH_VALVE_OVER : VALVE_OVER * scale * (program ? PROGRAM_SCALE : 1);
 	const windowBudget = search ? SEARCH_WINDOW_BUDGET : WINDOW_BUDGET * scale;
 	const cut = !short && !exempt && shown > valveOver;
->>>>>>> upstream/v19.6.1
 	// Scalars unwrapped above no longer equal their base lines; the view's own lines still do.
 	const origin = viewOrigin(run, b.view) ?? alignedTo(run, b.view.lines);
 	// Why the valve shows or hides each line; undefined: shown, as the base layers decided.
@@ -669,11 +651,7 @@ async function shapeSubject(
 		const reason = why[i];
 		return reason === undefined || reasonShows(reason);
 	};
-<<<<<<< HEAD
-	const capped = !short && lines.some((l, i) => show(i) && l.length > MAX_LINE);
-=======
 	const capped = capLines && lines.some((l, i) => show(i) && l.length > MAX_LINE);
->>>>>>> upstream/v19.6.1
 	if (!cut && !capped && !witnessed.includes(true)) {
 		return { view: unwrapped ? { lines, spans } : b.view, steps };
 	}
@@ -705,11 +683,7 @@ async function shapeSubject(
 	for (let i = 0; i < lines.length;) {
 		if (show(i)) {
 			const l = lines[i];
-<<<<<<< HEAD
-			if (!short && l.length > MAX_LINE) {
-=======
 			if (capLines && l.length > MAX_LINE) {
->>>>>>> upstream/v19.6.1
 				const at = target.spans?.[i]?.[0] ?? i + 1;
 				out.push(
 					`${l.slice(0, LINE_KEEP)} …[+${(l.length - LINE_KEEP).toLocaleString("en-US")} chars: line ${at}]`,
@@ -893,21 +867,14 @@ export async function shapeBlock(
 			run,
 			subject,
 			Math.min(input.text.length, plain?.text.length ?? input.text.length),
-<<<<<<< HEAD
-			short ? "short" : "full",
-=======
 			short || seenOnly ? "short" : "full",
->>>>>>> upstream/v19.6.1
 		);
 		if (input.text.length <= EXEMPT_MAX && cuts.previous && overlaps(run.collapsed, cuts.previous, 0.5)) {
 			bump(run, "reasks");
 		} else {
 			steps = shaped.steps;
 			if (steps.length) text = subject.before + shaped.view.lines.join("\n") + subject.after;
-<<<<<<< HEAD
-=======
 			else if (seenOnly) bump(run, "wholeReads");
->>>>>>> upstream/v19.6.1
 		}
 	} else if (input.read) bump(run, "unlocated");
 	if (!subject && input.read && state.folded.size) await trackReadRecovery(run);

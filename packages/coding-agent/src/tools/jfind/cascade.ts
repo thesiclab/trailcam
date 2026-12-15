@@ -127,11 +127,7 @@ export interface CascadeOptions {
 	 * Firing during the lexical scan, or a `signal` abort, rejects.
 	 */
 	deadline?: AbortSignal;
-<<<<<<< HEAD
-	/** `performance.now()` at the deadline, when known; Spotlight may use at most half the remaining time. */
-=======
 	/** `performance.now()` at the deadline, when known; reserve time for the remaining phases. */
->>>>>>> upstream/v19.6.1
 	deadlineAt?: number;
 	/** Verified-passage probability at or above which a file is a hit and a range is listed; defaults to 0.2. */
 	threshold?: number;

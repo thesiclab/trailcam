@@ -20,11 +20,8 @@ import {
 	collapseSharedUsageReports,
 	formatAllowance,
 	formatLimitTitle,
-<<<<<<< HEAD
-=======
 	formatModelShare,
 	isCriticalAllowance,
->>>>>>> upstream/v19.6.1
 	shownWindowLabel,
 	summarizeUsageResetCredits,
 	usageUnavailable,
@@ -709,15 +706,11 @@ function DetailReport(props: { readonly model: UsageDashboardModel; readonly car
 			let bucket = buckets.get(key);
 			if (!bucket) {
 				const window = shownWindowLabel(label, limit.window?.label ?? limit.window?.id ?? limit.scope.windowId);
-<<<<<<< HEAD
-				bucket = { label, window: window === undefined ? undefined : sanitizeDisplayLine(window), rows: [] };
-=======
 				bucket = {
 					label,
 					window: window === undefined ? undefined : sanitizeDisplayLine(window),
 					rows: [],
 				};
->>>>>>> upstream/v19.6.1
 				buckets.set(key, bucket);
 			}
 			const fraction = resolveUsedFraction(limit);

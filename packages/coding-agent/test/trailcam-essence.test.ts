@@ -84,7 +84,9 @@ test("PostToolUse preserves an empty last replacement, additional context, and b
 							replace("earlier output"),
 							replace(""),
 							hook({ decision: "block", reason: "Review this result." }),
-							hook({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: "Result withheld." } }),
+							hook({
+								hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: "Result withheld." },
+							}),
 						],
 					},
 					{ matcher: "Read", hooks: [replace({ sanitized: true })] },

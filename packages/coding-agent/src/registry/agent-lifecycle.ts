@@ -277,8 +277,6 @@ export class AgentLifecycleManager implements AgentLifecycleApi {
 	#persistedReviveTtlMs: () => number = () => 0;
 	/** Set once {@link dispose} runs; blocks late revivals from adopting into a torn-down manager. */
 	#disposed = false;
-<<<<<<< HEAD
-=======
 	/**
 	 * Aborts at {@link dispose}'s deadline. Every dispose, revive and `onRelease` this manager awaits
 	 * gets it, started before teardown or during it: a call still running then may never answer, and
@@ -287,7 +285,6 @@ export class AgentLifecycleManager implements AgentLifecycleApi {
 	readonly #teardown = new AbortController();
 	/** Latest deadline a {@link dispose} call asked for; {@link #teardown} aborts when it is reached. */
 	#teardownAt = 0;
->>>>>>> upstream/v19.6.1
 	/** Cap on idle adopted agents holding a live session (see {@link AdoptOptions.maxIdleAgents}); <= 0 disables. */
 	#maxIdleAgents = 0;
 	/** Monotonic tick stamped on each idle transition, ordering agents by how long they have been idle. */

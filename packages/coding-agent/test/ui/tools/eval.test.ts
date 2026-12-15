@@ -1,9 +1,5 @@
 import { expect, test } from "bun:test";
-<<<<<<< HEAD
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-=======
 import { type PaintEnvironment, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
->>>>>>> upstream/v19.6.1
 import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
 import { evalPresenter } from "../../../src/ui/tools/eval";
 import { ToolCall } from "../../../src/ui/transcript/tool-block";
@@ -54,8 +50,6 @@ test("names the changed files a cell lists no card for", () => {
 	);
 	expect(plainToolRows(call, env).join("\n")).toContain("+1 more file changed");
 });
-<<<<<<< HEAD
-=======
 
 test("a cell backgrounded while running stops spinning once its call returns", () => {
 	const theme = loadThemeSync("dark");
@@ -92,4 +86,3 @@ test("a cell backgrounded while running stops spinning once its call returns", (
 	expect(rows).toContain("Backgrounded: build-1");
 	expect(clockReads).toBe(0);
 });
->>>>>>> upstream/v19.6.1

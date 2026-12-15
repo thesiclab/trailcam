@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "bun:test";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
+import type { AudioContent, ImageContent } from "@oh-my-pi/pi-ai";
 import type { KeybindingsConfig } from "@oh-my-pi/pi-coding-agent/config/keybindings/config-file";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
 import type { ComposerOwner, InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-<<<<<<< HEAD
-import { observeCollabGuests } from "@oh-my-pi/pi-coding-agent/session/collab-private-turn";
-=======
->>>>>>> upstream/v19.6.1
+import {
+	beginCollabTurn,
+	endCollabTurn,
+	observeCollabGuests,
+} from "@oh-my-pi/pi-coding-agent/session/collab-private-turn";
 import { RequestMonitor } from "@oh-my-pi/pi-coding-agent/session/request-trace";
 import { imageAttachmentSource } from "@oh-my-pi/pi-coding-agent/utils/image-source";
 import type { KeyEvent, UiNode } from "@oh-my-pi/pi-tui";
@@ -153,8 +154,8 @@ describe("InputController keybinding setup", () => {
 	it("sends the selected entry ID and an image without interpreting reply text as a command", async () => {
 		const replyTo = { id: "first", excerpt: "same text", at: 1 };
 		const getBranchView = () => [
-			{ type: "message", id: "first" },
-			{ type: "message", id: "second" },
+			{ type: "message", id: "first", message: { role: "user", content: "same text", timestamp: 1 } },
+			{ type: "message", id: "second", message: { role: "user", content: "same text", timestamp: 1 } },
 		];
 		const { editor, ctx, session } = createContext({ session: { sessionManager: { getBranchView } } });
 		new InputController(ctx).setupEditorSubmitHandler();
@@ -167,6 +168,28 @@ describe("InputController keybinding setup", () => {
 			expect.objectContaining({ replyTo, images: [image], expandPromptTemplates: false }),
 		);
 		expect(editor.replyTarget.peek()).toBeUndefined();
+	});
+
+	it("keeps a recording and its reply target after a failed follow-up", async () => {
+		const replyTo = { id: "first", excerpt: "previous message", at: 1 };
+		const getBranchView = () => [
+			{ type: "message", id: replyTo.id, message: { role: "user", content: replyTo.excerpt, timestamp: 1 } },
+		];
+		const { editor, ctx, session } = createContext({ session: { sessionManager: { getBranchView } } });
+		const controller = new InputController(ctx);
+		const audio: AudioContent = { type: "audio", mimeType: "audio/mpeg", data: "Y2xpcA==" };
+		editor.replyTarget.set(replyTo);
+		editor.attachAudio(audio, { link: "/tmp/clip.mp3" });
+		session.prompt.mockRejectedValueOnce(new Error("offline"));
+		await controller.handleFollowUp();
+		expect(editor.pendingAudios).toEqual([audio]);
+		expect(editor.pendingAudioLinks).toEqual(["/tmp/clip.mp3"]);
+		expect(editor.replyTarget.peek()).toEqual(replyTo);
+		await controller.handleFollowUp();
+		expect(session.prompt).toHaveBeenLastCalledWith(
+			expect.any(String),
+			expect.objectContaining({ replyTo, audios: [audio], streamingBehavior: "followUp" }),
+		);
 	});
 
 	it("preserves a stale reply draft rather than sending it without its target", async () => {
@@ -182,9 +205,23 @@ describe("InputController keybinding setup", () => {
 		expect(editor.text()).toBe("still unsent");
 	});
 
-	it("replies to a private solo turn, but not while a collab guest is connected", async () => {
+	it("replies to a private solo turn, but not on a shared turn even after a guest leaves", async () => {
 		// With Essence on, every solo turn is private.
-		const sessionManager = { getBranchView: () => [{ type: "message", id: "solo", privateTurn: "turn-1" }] };
+		const entries = [
+			{
+				type: "message" as const,
+				id: "solo",
+				parentId: null,
+				timestamp: new Date(1).toISOString(),
+				privateTurn: "turn-1",
+				message: { role: "user" as const, content: "private question", timestamp: 1 },
+			},
+		];
+		const sessionManager = {
+			getSessionId: () => "session",
+			getBranchView: () => entries,
+			getEntriesView: () => entries,
+		};
 		const { editor, ctx, session } = createContext({ session: { sessionManager } });
 		new InputController(ctx).setupEditorSubmitHandler();
 		const replyTo = { id: "solo", excerpt: "private question", at: 1 };
@@ -192,14 +229,24 @@ describe("InputController keybinding setup", () => {
 		await submitDraft(editor, "answer to that");
 		expect(session.prompt).toHaveBeenCalledWith("answer to that", expect.objectContaining({ replyTo }));
 
-		const stop = observeCollabGuests(ctx.viewSession.sessionManager, () => true);
+		let connected = true;
+		const stop = observeCollabGuests(sessionManager, () => connected);
+		beginCollabTurn(sessionManager);
 		try {
 			session.prompt.mockClear();
 			editor.replyTarget.set(replyTo);
 			await submitDraft(editor, "guest can see this");
 			expect(session.prompt).not.toHaveBeenCalled();
 			expect(editor.text()).toBe("guest can see this");
+
+			connected = false;
+			editor.clearDraft({ recall: false });
+			editor.replyTarget.set(replyTo);
+			await submitDraft(editor, "turn is still shared");
+			expect(session.prompt).not.toHaveBeenCalled();
+			expect(editor.text()).toBe("turn is still shared");
 		} finally {
+			endCollabTurn(sessionManager);
 			stop();
 		}
 	});

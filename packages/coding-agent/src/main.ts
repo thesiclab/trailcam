@@ -325,34 +325,6 @@ function isRpcMode(mode: Args["mode"]): mode is "rpc" | "rpc-ui" {
 	return mode === "rpc" || mode === "rpc-ui";
 }
 
-<<<<<<< HEAD
-=======
-async function checkForNewVersion(currentVersion: string): Promise<string | undefined> {
-	if (!cfgStartupCheckUpdate.get(settings) && !cfgUpdateAuto.get(settings)) {
-		return;
-	}
-	try {
-		// Checkouts update through git and a manager (Tern) updates its own omp.
-		if (isSourceCheckout() || (await managedInstallName(process.execPath))) return;
-		const channel = cfgUpdateChannel.get(settings);
-		// Naming the running version lets the build service prepare the patch `omp update` will use.
-		let version: string;
-		if (isCompiledBinary()) {
-			const { fetchBuild } = require("./cli/build-service") as typeof BuildService;
-			({ version } = await fetchBuild({ channel }, { timeoutMs: 5_000, fromVersion: currentVersion }));
-		} else {
-			const { getLatestRelease } = require("./cli/update-cli") as typeof UpdateCli;
-			({ version } = await getLatestRelease({ timeoutMs: 5_000, channel }));
-		}
-		return Bun.semver.order(version, currentVersion) > 0 ? version : undefined;
-	} catch (error) {
-		// Offline or a refused (unsigned, forged) build: no notice, but leave a trace.
-		logger.warn("Update check failed", { error: error instanceof Error ? error.message : String(error) });
-		return undefined;
-	}
-}
-
->>>>>>> upstream/v19.6.1
 // Protocol hosts pin OMP's neutral `protocolDefault`s instead of the user's interactive preferences,
 // only while nothing configures the setting (#2598, #3207).
 function applyProtocolDefaults(host: ProtocolHost, targetSettings: Settings): void {
@@ -2277,10 +2249,7 @@ export async function runRootCommand(
 				settingsApproval: isInteractive,
 				tuiTranscript: isInteractive,
 				backgroundLifecycle: isInteractive ? "interactive" : "externalHost",
-<<<<<<< HEAD
-=======
 				waitShellJobs: parsedArgs.waitAsync === true && !isInteractive && !isProtocolMode,
->>>>>>> upstream/v19.6.1
 				printMode: !isInteractive && !isProtocolMode,
 				autoTitle: isInteractive,
 				showsTitle: isProtocolMode,

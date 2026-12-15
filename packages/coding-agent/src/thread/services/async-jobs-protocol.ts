@@ -31,13 +31,9 @@ import {
 } from "../../async/job-manager";
 import type { JobOutputLines, JobOutputReadRequest, JobOutputStreamInfo, JobResultTail } from "../../async/job-output";
 import type { JobWidgetBrief } from "../../job-widgets/types";
-<<<<<<< HEAD
-import type { HandedOffJob } from "../../session/agent-session-types";
-=======
 import type { AgentRegistryApi } from "../../registry/agent-registry";
 import type { HandedOffJob } from "../../session/agent-session-types";
 import type { OwnerWake } from "../../session/owner-wake";
->>>>>>> upstream/v19.6.1
 import type { RpcMethod } from "../rpc";
 import type { WireCallback, WireUnsubscribe } from "./support";
 
@@ -157,11 +153,8 @@ export type WireDeliverySink = (jobId: string, text: string, job?: AsyncJobWire)
 export type AsyncJobManagerProtocol = {
 	hasWidgets: RpcMethod<[], boolean>;
 	atCapacity: RpcMethod<[], boolean>;
-<<<<<<< HEAD
-=======
 	freezeProjectJobs: RpcMethod<[ownerId?: string], void>;
 	thawProjectJobs: RpcMethod<[ownerId?: string], void>;
->>>>>>> upstream/v19.6.1
 	availableSlots: RpcMethod<[], number>;
 	latestGeneration: RpcMethod<[], number>;
 	retireShellJob: RpcMethod<[id: string, generation: number], boolean>;
@@ -204,11 +197,8 @@ export type AsyncJobManagerProtocol = {
 	getRunningJobs: RpcMethod<[filter: AsyncJobFilter | undefined], AsyncJobWire[]>;
 	getRecentJobs: RpcMethod<[limit: number | undefined, filter: AsyncJobFilter | undefined], AsyncJobWire[]>;
 	getAllJobs: RpcMethod<[filter: AsyncJobFilter | undefined], AsyncJobWire[]>;
-<<<<<<< HEAD
-=======
 	/** `computeOwnerWake` on main; `registry` arrives as main's own registry. */
 	ownerWake: RpcMethod<[registry: AgentRegistryApi | undefined, agentId: string | undefined], OwnerWake>;
->>>>>>> upstream/v19.6.1
 	backgroundJob: RpcMethod<[jobId: string, options?: Pick<AsyncJob, "foregroundWindowSpent">], boolean>;
 	releaseForegroundJob: RpcMethod<[jobId: string], void>;
 	setForegroundWindowSpent: RpcMethod<[jobId: string, generation: number, spent: boolean | undefined], void>;

@@ -158,15 +158,12 @@ export interface AsyncJobTree {
 	agents: { id: string; parentId?: string }[];
 }
 
-<<<<<<< HEAD
 /** A listed job with the process facts shown without opening its detail. */
 export type AsyncJobTreeItem = AsyncJobSnapshotItem & {
 	cwd?: string;
 	pids?: readonly number[];
 };
 
-=======
->>>>>>> upstream/v19.6.1
 export type { ShakeMode, ShakeResult } from "./compaction";
 
 /**
@@ -541,13 +538,10 @@ export interface PromptOptions {
 	throwOnDrop?: boolean;
 	/** Image attachments. */
 	images?: ImageContent[];
-<<<<<<< HEAD
 	/** The earlier session message this prompt replies to. */
 	replyTo?: MessageReplyTarget;
-=======
 	/** Audio recording attachments. */
 	audios?: AudioContent[];
->>>>>>> upstream/v19.6.1
 	/** Queue behavior while streaming. `"aside"` is non-interrupting — it does not steer/follow-up
 	 *  an in-flight tool batch, injecting at the next step boundary instead (see
 	 *  AgentSession.sendUserMessage's `deliverAs: "aside"`). */
@@ -607,12 +601,9 @@ export interface DroppedPrompt {
 	text: string;
 	/** Image attachments submitted with the prompt. */
 	images?: ImageContent[];
-<<<<<<< HEAD
 	replyTo?: MessageReplyTarget;
-=======
 	/** Audio attachments submitted with the prompt. */
 	audios?: AudioContent[];
->>>>>>> upstream/v19.6.1
 	/** Why the session refused it (e.g. the cost cap), for hosts to show beside the restored text; absent for an abort. */
 	reason?: string;
 	/** {@link PromptOptions.followUps} that were never sent, in order. */
@@ -757,11 +748,8 @@ export type RestoredQueuedMessage = {
 	text: string;
 	richText?: RichText;
 	images?: ImageContent[];
-<<<<<<< HEAD
 	replyTo?: MessageReplyTarget;
-=======
 	audios?: AudioContent[];
->>>>>>> upstream/v19.6.1
 };
 
 /** Queue labels for legacy RPC consumers and exact documents for the editor and dock. */

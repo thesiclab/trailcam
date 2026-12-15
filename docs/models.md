@@ -140,15 +140,15 @@ Speech (`openai-speech`/`xai-tts`) models take `voice`, sent when the `tts` tool
 
 ```yaml
 providers:
-  my-gateway:
-    baseUrl: https://gateway.example.com/v1
-    api: openai-completions
-    apiKey: GATEWAY_API_KEY
-    models:
-      - id: gemini/gemini-2.5-flash-preview-tts
-        api: openai-speech
-        voice: kore
-        speechFormats: [wav]
+   my-gateway:
+      baseUrl: https://gateway.example.com/v1
+      api: openai-completions
+      apiKey: GATEWAY_API_KEY
+      models:
+         - id: gemini/gemini-2.5-flash-preview-tts
+           api: openai-speech
+           voice: kore
+           speechFormats: [wav]
 ```
 
 `compat.base64SkipThoughtSignature` (Google APIs, default `false`): sends the unsigned-tool-call bypass sentinel base64-encoded. Set it on a `google-generative-ai` model behind a gateway that decodes `thoughtSignature` as base64 and answers the raw `skip_thought_signature_validator` literal with a 400, for example when Gemini replays another model's tool-call history:
@@ -255,7 +255,7 @@ endpoint. To opt in from OMP, set this in `config.yml`:
 
 ```yaml
 providers:
-  openaiResponsesWebsockets: true
+   openaiResponsesWebsockets: true
 ```
 
 The catalog's `supports-websockets` KDL rule marks capability, not enablement.
@@ -274,12 +274,12 @@ and disable WS for the affected model:
 
 ```yaml
 providers:
-  openai:
-    api: openai-responses
-    baseUrl: https://gateway.example.com/v1
-    modelOverrides:
-      gpt-5:
-        preferWebsockets: false
+   openai:
+      api: openai-responses
+      baseUrl: https://gateway.example.com/v1
+      modelOverrides:
+         gpt-5:
+            preferWebsockets: false
 ```
 
 Custom `models` entries accept the same boolean. WS uses the existing `/responses`

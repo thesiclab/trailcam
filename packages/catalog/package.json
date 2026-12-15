@@ -1,10 +1,6 @@
 {
 	"name": "@oh-my-pi/pi-catalog",
-<<<<<<< HEAD
-	"version": "19.4.11",
-=======
 	"version": "19.6.1",
->>>>>>> upstream/v19.6.1
 	"description": "Model catalog for omp: bundled model database, provider discovery descriptors, model identity, classification, and equivalence",
 	"keywords": [
 		"ai",
@@ -18,7 +14,10 @@
 		"url": "https://github.com/can1357/oh-my-pi/issues"
 	},
 	"license": "MIT",
-	"author": { "name": "Stencil Labs, Inc.", "url": "https://stencil.so" },
+	"author": {
+		"name": "Stencil Labs, Inc.",
+		"url": "https://stencil.so"
+	},
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/can1357/oh-my-pi.git",

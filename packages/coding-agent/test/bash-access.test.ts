@@ -135,8 +135,6 @@ describe.skipIf(process.platform === "win32")("bash access", () => {
 		expect(changesOmitted).toBe(7);
 	});
 
-<<<<<<< HEAD
-=======
 	it("shows a moved file as one move, pairing identical files by name", async () => {
 		const root = await tempDir(trackedFilesPrefix("omp-bash-access-repo-"));
 		await initRepo(root);
@@ -181,7 +179,6 @@ describe.skipIf(process.platform === "win32")("bash access", () => {
 		]);
 	});
 
->>>>>>> upstream/v19.6.1
 	it("reports nothing for files changed and changed back", async () => {
 		const changes = new FileChanges();
 		changes.add({ path: "a.txt", before: "one\n", after: "two\n" });

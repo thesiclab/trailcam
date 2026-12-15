@@ -6,13 +6,13 @@ When it is on, the interactive session writes its background activity (task work
 
 ## Commands
 
-| Command | Does |
-| --- | --- |
-| `/kiosk` | Show whether the feed is on, what it publishes and where |
-| `/kiosk on <directory>` | Start it and keep it on for later sessions. Without a directory, uses the one set before |
-| `/kiosk off` | Stop it and keep it off |
+| Command                      | Does                                                                                                                        |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `/kiosk`                     | Show whether the feed is on, what it publishes and where                                                                    |
+| `/kiosk on <directory>`      | Start it and keep it on for later sessions. Without a directory, uses the one set before                                    |
+| `/kiosk off`                 | Stop it and keep it off                                                                                                     |
 | `/kiosk tickets <PREFIX...>` | Publish only work naming one of these ticket prefixes (`/kiosk tickets ENG OPS` for `ENG-123`, `OPS-7`), or tagged `[work]` |
-| `/kiosk tickets` | Publish every job (the default) |
+| `/kiosk tickets`             | Publish every job (the default)                                                                                             |
 
 Settings live in `kiosk.json` in the agent directory (`~/.trailcam/agent/kiosk.json`):
 
@@ -27,7 +27,20 @@ The directory must exist, belong to you, and not be writable by group or others.
 Each session writes one file, `trailcam-kiosk-<32 hex>.json`, mode 0640, replaced atomically on every change:
 
 ```json
-{ "v": 1, "operator": 1765560000, "rows": [{ "key": "<32 hex>", "kind": "worker", "ids": ["ENG-123"], "started": 1765559000, "seen": 1765559990, "state": "running" }] }
+{
+	"v": 1,
+	"operator": 1765560000,
+	"rows": [
+		{
+			"key": "<32 hex>",
+			"kind": "worker",
+			"ids": ["ENG-123"],
+			"started": 1765559000,
+			"seen": 1765559990,
+			"state": "running"
+		}
+	]
+}
 ```
 
 - `operator`: when you last typed a message (Unix seconds), `0` before the first one.

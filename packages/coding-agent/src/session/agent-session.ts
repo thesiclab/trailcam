@@ -12,7 +12,6 @@
  *
  * Modes use this class and add their own I/O layer on top.
  */
-import { beginCollabTurn, endCollabTurn } from "./collab-private-turn";
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import * as fs from "node:fs";
@@ -155,10 +154,6 @@ import {
 	type AsyncJob,
 	AsyncJobManager,
 	type AsyncJobManagerApi,
-<<<<<<< HEAD
-	holdsOwnerRun,
-=======
->>>>>>> upstream/v19.6.1
 	type JobNotify,
 	type NotifyBatch,
 } from "../async";
@@ -576,6 +571,7 @@ import {
 	SessionAdvisors,
 	type SessionAdvisorsHost,
 } from "./session-advisors";
+import { beginCollabTurn, endCollabTurn, privateTurnId, shouldHidePrivateTurnHistory } from "./collab-private-turn";
 import type { SessionContext, TranscriptSessionContextOptions } from "./session-context";
 import { buildSessionContext, getRestorableSessionModels, isTranscriptEntry } from "./session-context";
 import { SHAKE_DELTA_TYPE } from "./shake-delta";
@@ -622,10 +618,7 @@ import {
 } from "./session-entries";
 import {
 	type CompactionMethod,
-<<<<<<< HEAD
-=======
 	type PendingColdCompaction,
->>>>>>> upstream/v19.6.1
 	SessionHandoff,
 	type SessionHandoffHost,
 	type ShakeMode,
@@ -633,11 +626,7 @@ import {
 	type SpotlightRanker,
 } from "./compaction";
 import { spotlightSessionAccess } from "../spotlight/access";
-<<<<<<< HEAD
-import type { IdleCompactionTrigger } from "./transcript/idle-compaction-marker";
-=======
 import type { IdleCompactionTrigger } from "./compaction/labels";
->>>>>>> upstream/v19.6.1
 import {
 	COMPACTION_CHECK_NONE,
 	createCodexCompactionContext as createMaintenanceCodexCompactionContext,
@@ -3765,10 +3754,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			getContextUsage: options => this.getContextUsage(options),
 			getPromptCacheStatus: nowMs => this.getPromptCacheStatus(nowMs),
 			isSpotlightCompactionAvailable: () => this.isSpotlightCompactionAvailable(),
-<<<<<<< HEAD
-=======
 			offersSpotlightCompaction: () => this.offersSpotlightCompaction(),
->>>>>>> upstream/v19.6.1
 			shake: (mode, options) => this.shake(mode, options),
 			dropImages: () => this.dropImages(),
 			generateHandoffDocument: (customInstructions, options) =>
@@ -4508,23 +4494,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		return this.#advisors.catchupAdvisors;
 	}
 
-<<<<<<< HEAD
-	#wakeSources(): WakeSources | undefined {
-		if (this.#agentInitiatedTurnsSuppressed()) return undefined;
-		const jobs = new Set<string>();
-		// Clones running a `/tan`: neither the job nor its agent resumes this run.
-		let tangents: Set<string> | undefined;
-		const manager = this.#asyncJobManager;
-		if (manager) {
-			const ownerFilter = this.#agentId ? { ownerId: this.#agentId } : undefined;
-			for (const job of manager.getRunningJobs(ownerFilter)) {
-				if (job.request !== undefined && job.agentId !== undefined) (tangents ??= new Set()).add(job.agentId);
-				if (holdsOwnerRun(job) && !manager.isDeliverySuppressed(job.id)) jobs.add(job.id);
-			}
-			for (const jobId of manager.getDeliveryState(ownerFilter, true).pendingJobIds) jobs.add(jobId);
-		}
-		const agents: string[] = [];
-=======
 	/**
 	 * The job-manager and registry inputs of {@link wakeSources}. `cached` (the
 	 * {@link hasPendingWake} read a worker's publisher takes on every flush) reuses the
@@ -4532,7 +4501,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	 */
 	#ownerWake(cached: boolean): OwnerWake {
 		const manager = this.#asyncJobManager;
->>>>>>> upstream/v19.6.1
 		const registry = this.#agentRegistry;
 		if (!readsOwnerWakeOnMain(manager, registry)) return computeOwnerWake(manager, registry, this.#agentId);
 		if (cached && this.#ownerWakeCache) return this.#ownerWakeCache;
@@ -4559,18 +4527,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	#wakeSourcesOf(wake: OwnerWake): WakeSources | undefined {
 		// A child wakes this run only with a message. Plan mode folds messages into context
 		// without a turn, and a driver holding wakes parks them for a later run of their own.
-<<<<<<< HEAD
-		if (registry && agentId && !this.#planModeState?.enabled && this.#ircWakeHolds === 0) {
-			for (const ref of registry.list()) {
-				if (ref.parentId !== agentId || ref.kind !== "sub" || !registry.isRunning(ref)) continue;
-				if (tangents?.has(ref.id) || registry.awaits.blocksOn(ref.id, agentId, 0)) continue;
-				agents.push(ref.id);
-			}
-		}
-=======
 		const agents = !this.#planModeState?.enabled && this.#ircWakeHolds === 0 ? wake.agents : [];
 		const jobs = wake.jobs;
->>>>>>> upstream/v19.6.1
 		// Delivered but not injected yet: the sink queued the async-result follow-up and the
 		// manager no longer reports the job, or a peer message waits for its wake turn. Wakes
 		// parked under a wake hold or pooled contract belong to a later run, not this one:
@@ -4848,8 +4806,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			if (manager.isDeliverySuppressed(jobId)) throw new Error(yieldQueueStaleMessage("async-result"));
 			throw error;
 		}
-<<<<<<< HEAD
-=======
 	}
 
 	/**
@@ -4868,7 +4824,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 					isRecord(entry.details) &&
 					entry.details.agentId === id,
 			);
->>>>>>> upstream/v19.6.1
 	}
 
 	/**
@@ -5889,11 +5844,22 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			// The previous loop's end lost the race to this start: announce its pause first,
 			// so every subscriber sees it before the next loop.
 			if (this.#loopEnd) this.#pauseLoop(this.#loopEnd);
-			if (!this.isRetrying) beginCollabTurn(this.sessionManager);
+			if (!this.#runActive) beginCollabTurn(this.sessionManager);
 			this.#loopEnd = undefined;
 			this.#openRun();
 			this.#runEpoch++;
 			this.#maintenance.noteTurnStarted();
+		}
+		if (
+			event.type === "message_start" &&
+			event.message.role === "user" &&
+			event.message.replyTo &&
+			shouldHidePrivateTurnHistory(this.sessionManager) &&
+			this.sessionManager.getEntry(event.message.replyTo.id)?.privateTurn
+		) {
+			// A queued reply can land in a shared run even if it was selected while solo.
+			delete event.message.replyTo;
+			delete event.message.reaction;
 		}
 		// This must happen before event fan-out awaits: streamed tool-call deltas
 		// can otherwise queue validation that a delayed turn-start reset erases.
@@ -6298,6 +6264,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			const msg = this.#lastAssistantMessage ?? fallbackAssistant;
 			this.#lastAssistantMessage = undefined;
 			if (!msg) {
+				if (this.#removeTextOnlyStopGate) this.#resetSessionStopContinuationState();
 				this.#lastSuccessfulYieldToolCallId = undefined;
 				logger.debug("agent_end maintenance routing", {
 					reason: "no-assistant-message",
@@ -6338,21 +6305,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			// repeatedly on provider errors otherwise leaves no actionable trace
 			// outside the session transcript (issue #6177).
 			logTurnError(msg);
-<<<<<<< HEAD
-
-			// A text-only correction gets one provider request, even when that
-			// request fails, returns tools instead of prose, or produces no text.
-			if (
-				this.#removeTextOnlyStopGate &&
-				(msg.stopReason !== "stop" || !msg.content.some(p => p.type === "text" && p.text.trim()))
-			) {
-				this.#resetSessionStopContinuationState();
-				this.#recovery.resolveRetry();
-				endLoop();
-				return;
-			}
-=======
->>>>>>> upstream/v19.6.1
 
 			// Invalidate GitHub Copilot credentials on a hard auth failure (401, or an
 			// expired/revoked token) so stale tokens aren't reused on the next request.
@@ -6371,6 +6323,19 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 					!AIError.isGitHubCopilotPolicyDenial(msg.provider, msg.errorStatus, msg.errorMessage)
 				) {
 					await this.#modelRegistry.authStorage.credentials.remove("github-copilot");
+				}
+			}
+
+			// A text-only correction gets one provider request, even when that
+			// request fails, returns tools instead of prose, or produces no text.
+			if (this.#removeTextOnlyStopGate) {
+				this.#removeTextOnlyStopGate();
+				this.#removeTextOnlyStopGate = undefined;
+				if (msg.stopReason !== "stop" || !msg.content.some(p => p.type === "text" && p.text.trim())) {
+					this.#resetSessionStopContinuationState();
+					this.#recovery.resolveRetry();
+					endLoop();
+					return;
 				}
 			}
 
@@ -9499,11 +9464,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		return this.#maintenance.dropImages();
 	}
 
-<<<<<<< HEAD
-	/** Reduce stored context with the selected shake strategy. */
-=======
 	/** Reduce the model context on the current branch while keeping the original messages visible. */
->>>>>>> upstream/v19.6.1
 	shake(mode: ShakeMode, opts: SessionShakeOptions = {}): Promise<ShakeResult> {
 		return this.#inLogContext(() => this.#maintenance.shake(mode, opts));
 	}
@@ -9528,8 +9489,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		void this.#maintenance.abortCompaction(reason);
 	}
 
-<<<<<<< HEAD
-=======
 	/** Deferred cold-resume or model-switch compaction queued for the next user turn, if any. */
 	getPendingColdCompaction(): PendingColdCompaction | undefined {
 		return this.#maintenance.getPendingColdCompaction();
@@ -9545,7 +9504,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		return this.#maintenance.spotlightAccessProbe;
 	}
 
->>>>>>> upstream/v19.6.1
 	/**
 	 * Whether Spotlight compaction may run for this session (policy allows
 	 * Spotlight, Stencil auth is configured, and the account is not denied).
@@ -10923,7 +10881,9 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		const replyTo = options?.synthetic ? undefined : options?.replyTo;
 		const reply = replyTo && {
 			replyTo,
-			...(!options?.images?.length && isEmojiOnly(expandedText) && { reaction: true as const }),
+			...(!options?.images?.length &&
+				!options?.audios?.length &&
+				isEmojiOnly(expandedText) && { reaction: true as const }),
 		};
 
 		// If streaming, queue via steer()/followUp()/aside based on option
@@ -11804,11 +11764,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			await logger.time("prompt:prePromptCompaction", () =>
 				this.#maintenance.runPrePromptCompactionIfNeeded(maintenanceMessages, {
 					followupQuery: isUserTurn ? expandedText : undefined,
-<<<<<<< HEAD
-					isUserTurn,
-=======
 					isUserTurn: isUserTurn && (message.role !== "user" || message.attribution !== "agent"),
->>>>>>> upstream/v19.6.1
 				}),
 			);
 			if (this.#promptGeneration !== generation) {
@@ -12401,10 +12357,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			rawText?: string;
 			/** Original structured prompt for raw queue admission, or a previously prepared input. */
 			richText?: readonly RichTextPart[];
-<<<<<<< HEAD
-			preparedInput?: { richText?: readonly RichTextPart[]; display: string; model: string; imageRefs?: number[] };
 			reply?: Pick<UserMessage, "replyTo" | "reaction">;
-=======
 			audios?: AudioContent[];
 			preparedInput?: {
 				richText?: readonly RichTextPart[];
@@ -12413,7 +12366,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				imageRefs?: number[];
 				audioRefs?: number[];
 			};
->>>>>>> upstream/v19.6.1
 			/** Set only when image normalization already ran for this prompt; its presence suppresses it here. */
 			preprocessed?: { images?: ImageContent[] };
 			/** Called synchronously once the message is pushed onto its queue. See {@link PromptOptions.onPromptAdmitted}. */
@@ -12667,7 +12619,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	 */
 	#reportDroppedPrompt(
 		text: string,
-		options: Pick<PromptOptions, "images" | "richText" | "replyTo" | "synthetic"> | undefined,
+		options: Pick<PromptOptions, "images" | "audios" | "richText" | "replyTo" | "synthetic"> | undefined,
 		followUps: PromptFollowUps | undefined,
 		reason?: string,
 	): void {
@@ -12677,6 +12629,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			text: this.#providerBoundary.obfuscateText(text) ?? text,
 			...(options?.richText && { richText: options.richText }),
 			...(options?.images?.length && { images: options.images }),
+			...(options?.audios?.length && { audios: options.audios }),
 			...(options?.replyTo && { replyTo: options.replyTo }),
 			...(reason !== undefined && { reason }),
 			...(unsent.length > 0 && { followUps: unsent }),
@@ -16935,7 +16888,11 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	): AgentMessage[] {
 		const messages = [...this.messages];
 		const streaming = this.agent.state.streamMessage;
-		if (streaming && streaming.role === "assistant" && Array.isArray(streaming.content)) {
+		if (
+			streaming?.role === "assistant" &&
+			Array.isArray(streaming.content) &&
+			(!privateTurnId(this.sessionManager) || !shouldHidePrivateTurnHistory(this.sessionManager))
+		) {
 			const preservedBlocks: AssistantMessage["content"] = [];
 			// Preserve thinking blocks: DeepSeek-class encoders replay them as
 			// `reasoning_content` and reject the request (HTTP 400) when the field

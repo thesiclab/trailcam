@@ -10,10 +10,7 @@
  * read-only.
  */
 import type * as fs from "node:fs";
-<<<<<<< HEAD
 import type { AssistantMessage, MessageReplyTarget } from "@oh-my-pi/pi-ai";
-=======
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
 import { getPreservedArchive } from "@oh-my-pi/snapcompact";
 import type { CustomMessageContent } from "../../../session/messages";
 import {
@@ -23,7 +20,6 @@ import {
 } from "../../../session/compaction/labels";
 import { pairedIdleCompaction } from "../../../session/transcript/idle-compaction-marker";
 import type { CompactionSummary } from "../../transcript/messages/summaries";
->>>>>>> upstream/v19.6.1
 import { type Accessor, signal, untrack } from "@oh-my-pi/pi-tui";
 import { formatDuration, logger } from "@oh-my-pi/pi-utils";
 import type { TranscriptFileIdentity } from "@oh-my-pi/pi-wire";
@@ -38,12 +34,8 @@ import type {
 	AgentTranscriptSource,
 } from "../../../modes/view-model/overlays/agent-transcript-viewer";
 import { type TurnUsageSummary, TurnUsageTally } from "../../../modes/view-model/overlays/usage-row";
-<<<<<<< HEAD
 import { messageReplyTarget } from "../../../session/transcript/reply";
 import { imageContent, type SessionMessageEntryLike, textContent } from "../../../session/transcript/transcript-entry";
-=======
-import { imageContent, textContent } from "../../../session/transcript/transcript-entry";
->>>>>>> upstream/v19.6.1
 import { resolveEditToolMode } from "../../../utils/edit-mode";
 import { fileChangeCalls } from "../../../session/transcript/file-change-calls";
 import { jobFrameResult, type JobResultData, jobResultOf } from "../../../session/transcript/tool-execution";
@@ -592,12 +584,9 @@ export class AgentTranscriptViewerModel {
 				continue;
 			}
 			const message = entry.message;
-<<<<<<< HEAD
-			if (message.role === "user" || message.role === "assistant") this.#replyEntries.set(entry.id, entry);
-=======
 			// A turn's prompt starts its clock, as in the main transcript (`/skill:` and collab prompts included).
 			this.#tally.observe(message);
->>>>>>> upstream/v19.6.1
+			if (message.role === "user" || message.role === "assistant") this.#replyEntries.set(entry.id, entry);
 			switch (message.role) {
 				case "user":
 				case "developer": {

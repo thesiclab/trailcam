@@ -111,19 +111,6 @@ export class SessionHandoff {
 			throwIfHandoffAborted(cancelSignal);
 
 			const cacheSessionId = this.#host.sessionId();
-<<<<<<< HEAD
-			const handoffPromptCacheKey = this.#host.getPromptCacheKeyForModel(model) ?? this.#host.agent.sessionId;
-			const handoffPromptText = renderHandoffPrompt(this.#host.obfuscateTextForProvider(customInstructions));
-			const handoffSnapshot: AgentMessage[] = [
-				...(messages ?? this.#host.agent.state.messages),
-				{
-					role: "user",
-					content: [{ type: "text", text: handoffPromptText }],
-					attribution: "agent",
-					timestamp: Date.now(),
-				},
-			];
-=======
 			const handoffPromptText = renderHandoffPrompt(this.#host.obfuscateTextForProvider(customInstructions));
 			const handoffPrompt: AgentMessage = {
 				role: "user",
@@ -133,7 +120,6 @@ export class SessionHandoff {
 			};
 			markSideRequestStart(handoffPrompt);
 			const handoffSnapshot: AgentMessage[] = [...(messages ?? this.#host.agent.state.messages), handoffPrompt];
->>>>>>> upstream/v19.6.1
 			const journal = journalCompletion(this.#host.sessionManager, {
 				purpose: "compaction:handoff",
 				usageOnly: true,
@@ -141,18 +127,6 @@ export class SessionHandoff {
 			const apiKey = await this.#host.modelRegistry.getApiKey(model, cacheSessionId);
 			if (!apiKey) throw new Error(`No API key for ${model.provider}`);
 			const handoffLlmMessages = await this.#host.convertMessagesToLlm(handoffSnapshot, signal, model);
-<<<<<<< HEAD
-			const handoffContext = await this.#host.agent.buildSideRequestContext(
-				handoffLlmMessages,
-				this.#host.baseSystemPrompt(),
-				signal,
-			);
-			const handoffStreamOptions = this.#host.prepareSimpleStreamOptions(
-				{
-					apiKey: this.#host.modelRegistry.resolver(model, cacheSessionId),
-					sessionId: `${cacheSessionId}:side:${Snowflake.next()}`,
-					promptCacheKey: handoffPromptCacheKey,
-=======
 			// The live system prompt and request shaping, as the main turn sends them: the handoff is one
 			// more turn over the same prefix.
 			const sideSessionId = `${cacheSessionId}:side:${Snowflake.next()}`;
@@ -160,31 +134,12 @@ export class SessionHandoff {
 				model,
 				await this.#host.agent.buildSideRequestContext(handoffLlmMessages, undefined, signal),
 				this.#host.sideRequestOptions(model, sideSessionId, {
->>>>>>> upstream/v19.6.1
 					preferWebsockets: false,
 					initiatorOverride: "agent",
 					signal,
 				}),
 			);
 			throwIfHandoffAborted(cancelSignal);
-<<<<<<< HEAD
-			const handoffText = await generateHandoffFromContext(
-				obfuscateProviderContext(this.#host.obfuscator(), handoffContext),
-				model,
-				{
-					streamOptions: handoffStreamOptions,
-					completeImpl: async (requestModel, requestContext, requestOptions) => {
-						const stream = await this.#host.sideStreamFn(requestModel, requestContext, requestOptions);
-						const message = await stream.result();
-						journal?.(message);
-						onAttempt?.(message);
-						return message;
-					},
-					telemetry: resolveTelemetry(this.#host.agent.telemetry, cacheSessionId),
-					thinkingLevel: this.#host.thinkingLevel(),
-				},
-			);
-=======
 			let handoffText: string;
 			try {
 				handoffText = await generateHandoffFromContext(
@@ -208,7 +163,6 @@ export class SessionHandoff {
 			} finally {
 				this.#host.releaseSideSession(sideSessionId);
 			}
->>>>>>> upstream/v19.6.1
 
 			throwIfHandoffAborted(cancelSignal);
 			throwIfHandoffTimedOut(deadline, timeoutSeconds);

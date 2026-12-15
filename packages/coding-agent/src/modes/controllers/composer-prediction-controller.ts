@@ -14,10 +14,6 @@ import {
 } from "../../session/composer-prediction";
 import { COMPLETION_TEXT_MAX_CHARS, completionRecord } from "../../session/model-usage-journal";
 import { isAdvisorCard } from "../../session/queued-messages";
-<<<<<<< HEAD
-import { shouldDisableReasoning, takesPerMessageEffort } from "../../thinking/levels";
-=======
->>>>>>> upstream/v19.6.1
 import { cfgComposerPredictionAlternatives, cfgComposerPredictionTimeoutMs, cfgComposerPredictions } from "../settings";
 import type { InteractiveModeContext } from "../types";
 import {
@@ -27,31 +23,6 @@ import {
 	recordPredictionShown,
 } from "./composer-prediction-telemetry";
 
-<<<<<<< HEAD
-/** Reply the prediction prompt asks for when the model has no confident guess. */
-const SKIP_REPLY = "NO_PREDICTION";
-/** Longer replies are rambling, not a message the user would type; drop them. */
-const MAX_PREDICTION_LENGTH = 500;
-/** Most alternatives one request asks for and the composer offers. */
-export const MAX_PREDICTION_CHOICES = 4;
-/**
- * Output cap for the side turn. Providers key prompt caches on reasoning parameters, so the
- * prediction runs at the lowest effort only where that change rides a per-message control (see
- * `minimizeEffort`) and keeps the session's reasoning elsewhere; the cap goes out only where it
- * cannot starve the reply ({@link capFits}). Leaves room for a short reasoning pass.
- */
-const PREDICTION_MAX_TOKENS = 4096;
-/** Usage-ledger purpose, so session totals and `/stats` include prediction requests. */
-const USAGE_PURPOSE = "composer-prediction";
-/** One pair of double quotes or backticks around the whole reply. */
-const WRAPPING_QUOTES = /^(?:"([^"]*)"|“([^“”]*)”|`([^`]*)`)$/;
-/** A list marker some models put before each alternative despite the prompt. */
-const LIST_MARKER = /^\s*(?:[-*•]|\d{1,2}[.)])\s+/;
-/** Everything but letters and digits, so alternatives differing only in case or punctuation fold together. */
-const NON_WORD = /[^\p{L}\p{N}]+/gu;
-
-=======
->>>>>>> upstream/v19.6.1
 /**
  * The message a prediction is keyed on: the last one that reaches the model and is not an advisor
  * card. Silent advisor notes and rows kept out of context (an extension's stats line sent with

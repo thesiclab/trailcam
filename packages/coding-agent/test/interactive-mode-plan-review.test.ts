@@ -7,11 +7,8 @@ import * as AIError from "@oh-my-pi/pi-ai/error";
 import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
 import * as registry from "@oh-my-pi/pi-coding-agent/collab/registry";
 import { MAX_REPLICATED_PAYLOAD_BYTES } from "@oh-my-pi/pi-coding-agent/collab/replication-shrink";
-<<<<<<< HEAD
 import type { CollabFrame } from "@oh-my-pi/pi-coding-agent/collab/protocol";
 import { withPrivateDialog } from "@oh-my-pi/pi-coding-agent/modes/controllers/private-dialog";
-=======
->>>>>>> upstream/v19.6.1
 import { KeybindingsManager, setKeybindings } from "@oh-my-pi/pi-coding-agent/config/keybindings/keybindings";
 import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
 import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
@@ -398,7 +395,6 @@ describe("InteractiveMode plan review rendering", () => {
 			uninstallInMemoryRelay();
 		});
 
-<<<<<<< HEAD
 		async function privateDialogGuest() {
 			const host = await startHost(mode);
 			const frames: CollabFrame[] = [];
@@ -463,8 +459,6 @@ describe("InteractiveMode plan review rendering", () => {
 			expect(await result).toBe(draft);
 		});
 
-=======
->>>>>>> upstream/v19.6.1
 		it("offers the plan only to writers and executes their enabled pick once", async () => {
 			const plan = "# Retire a worker\n\nDrain it before shutdown.";
 			await planReady(plan);

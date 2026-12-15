@@ -366,8 +366,6 @@ export class RawSseDebugBuffer implements RawSseSource {
 		return body.length > 0 ? `${dropped}${body}` : dropped;
 	}
 
-<<<<<<< HEAD
-=======
 	/** Private payload capture for one response, even if other requests' frames are interleaved or its headers were evicted. */
 	toRequestText(provider: string, requestId: string): string | undefined {
 		const lines: string[] = [];
@@ -386,7 +384,6 @@ export class RawSseDebugBuffer implements RawSseSource {
 		return `: local-only payload capture; retained_events=${events} truncated_events=${truncated}\n\n${lines.join("\n")}`;
 	}
 
->>>>>>> upstream/v19.6.1
 	/** Records appended after `sequence` plus the buffer's counters, for a mirror to {@link apply}. */
 	since(sequence: number): RawSseDebugDelta {
 		const live = (this.#head === 0 ? this.#records : this.#records.slice(this.#head)) as RawSseDebugRecord[];

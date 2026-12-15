@@ -8,10 +8,6 @@ import { type JSXNode, type Reactive, read } from "@oh-my-pi/pi-tui";
 import { truncate } from "@oh-my-pi/pi-tui/text/width";
 import { formatDuration, formatNumber } from "@oh-my-pi/pi-utils";
 import type { TspSpan } from "@oh-my-pi/pi-wire";
-<<<<<<< HEAD
-import { STEP_CAPTION_MAX_WIDTH } from "../../../utils/caption";
-import { sanitizeStatusText } from "../../../modes/view-model/chrome/shared";
-=======
 import { STEP_CAPTION_MAX_WIDTH, STEP_SUMMARY_MARKER } from "../../../utils/caption";
 import { sanitizeStatusText } from "../../../modes/view-model/chrome/shared";
 import {
@@ -22,7 +18,6 @@ import {
 } from "../../../modes/view-model/overlays/usage-row";
 import { outputRate } from "../../../utils/token-rate";
 import { formatCost } from "../../../modes/view-model/overlays/agent-hub-renderer";
->>>>>>> upstream/v19.6.1
 import "../../styles/panels/usage-row";
 
 export interface UsageRowProps extends RequestUsage {
@@ -97,12 +92,6 @@ export function usageMetrics(props: RequestUsage): UsageMetric[] {
 	return metrics;
 }
 
-<<<<<<< HEAD
-/** Leads a step caption in the accent color so the italic caption reads apart from transcript prose. */
-export const STEP_SUMMARY_MARKER = "›";
-
-=======
->>>>>>> upstream/v19.6.1
 /**
  * A caption made display-safe: control sequences and line breaks stripped, cut to
  * {@link STEP_CAPTION_MAX_WIDTH} cells. `undefined` when nothing is left to show.
@@ -147,11 +136,7 @@ function MetricsRow(props: UsageRowProps): JSXNode {
 		>
 			<text spans={() => [{ s: "dim", t: line() }]} />
 			{rate !== undefined && [
-<<<<<<< HEAD
-				<text spans={[{ s: "dim", t: " · " }]} />,
-=======
 				(shared.length > 0 || stamped(props)) && <text spans={[{ s: "dim", t: " · " }]} />,
->>>>>>> upstream/v19.6.1
 				<rate value={Math.round(rate * 10) / 10} unit="tok/s" />,
 			]}
 		</row>

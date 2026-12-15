@@ -333,16 +333,12 @@ function paintAssistant(node: UiNode, cx: PaintContext): Block {
 			const message = child.children().find(c => propsOf<{ role: string }>(c).role === "omp.error.message");
 			const lines = message ? propsOf<{ lines: number }>(message).lines : undefined;
 			rows.push("", ...errorRows(theme, term.preview ?? "", cx.width, lines ?? Number.POSITIVE_INFINITY));
-<<<<<<< HEAD
-		} else if (role.startsWith("omp.marker.") || key === "reply-quote") {
-=======
 		} else if (role === "omp.turn.usage") {
 			pulse();
 			const label = child.children().find(c => c.key() === "text");
 			const text = label ? propsOf<{ text: string }>(label).text : undefined;
 			if (text) rows.push("", ...paddedText(theme.fg("dim", text), cx.width));
-		} else if (role.startsWith("omp.marker.")) {
->>>>>>> upstream/v19.6.1
+		} else if (role.startsWith("omp.marker.") || key === "reply-quote") {
 			pulse();
 			rows.push(...cx.paint(child, cx.width).rows);
 		}

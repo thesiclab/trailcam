@@ -2,9 +2,6 @@ import type { UsageLimit, UsageReport } from "@oh-my-pi/pi-ai";
 import { sanitizeText } from "@oh-my-pi/pi-utils";
 import type { OAuthAccountIdentity } from "../../session/auth-storage";
 import { type AiuTotals, formatAiuCredits } from "../../session/aiu-billing";
-<<<<<<< HEAD
-import { collapseSharedUsageReports, shownWindowLabel, summarizeUsageResetCredits } from "../../session/usage-display";
-=======
 import {
 	collapseSharedUsageReports,
 	formatAllowance,
@@ -14,7 +11,6 @@ import {
 	summarizeUsageResetCredits,
 	usageUnavailable,
 } from "../../session/usage-display";
->>>>>>> upstream/v19.6.1
 import type { SlashCommandRuntime } from "../types";
 import { formatCodexUsageReportLabel, reportMatchesActiveAccount } from "./active-oauth-account";
 import { formatCoarseDuration, formatProviderName, renderAsciiBar } from "../../modes/view-model/chrome/format";

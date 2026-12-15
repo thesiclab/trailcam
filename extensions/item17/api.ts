@@ -3,16 +3,16 @@ import { request as httpsRequest } from "node:https";
 
 export type Tier = "free" | "window" | "touch";
 export interface TierChange {
-  v: 2;
-  row: string;
-  from: Tier;
-  to: Tier;
+	v: 2;
+	row: string;
+	from: Tier;
+	to: Tier;
 }
 
 export const requestIdPattern = /^q[0-9]{14}-[0-9a-f]{8}$/;
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**
@@ -20,96 +20,94 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
  * YubiKey (the service asks the key and checks the touch) or off. It never finishes a ceremony itself.
  */
 export type Operation =
-  | "reviews"
-  | "window/begin"
-  | "tiers"
-  | "sas/keys"
-  | "sas/off"
-  | { status: string }
-  | { sasDesk: string }
-  | TierChange;
+	| "reviews"
+	| "window/begin"
+	| "tiers"
+	| "sas/keys"
+	| "sas/off"
+	| { status: string }
+	| { sasDesk: string }
+	| TierChange;
 
 export async function operatorApi(
-  origin: string,
-  operation: Operation,
-  signal: AbortSignal,
-  address?: string,
+	origin: string,
+	operation: Operation,
+	signal: AbortSignal,
+	address?: string,
 ): Promise<unknown> {
-  const url = new URL(origin);
-  if (url.protocol !== "https:" || url.origin !== origin)
-    throw new Error("Invalid approval origin");
-  let route: string;
-  let body: string | undefined = "{}";
-  let wait = 5000;
-  if (typeof operation === "string") {
-    if (!["reviews", "window/begin", "tiers", "sas/keys", "sas/off"].includes(operation))
-      throw new Error("Unsupported approval operation");
-    route = operation;
-    if (operation === "tiers") body = undefined;
-  } else if ("status" in operation) {
-    if (!requestIdPattern.test(operation.status)) throw new Error("Unsupported approval operation");
-    route = `status/${operation.status}`;
-    body = undefined;
-  } else if ("sasDesk" in operation) {
-    if (!/^[A-Za-z0-9_-]{16,1023}$/.test(operation.sasDesk)) throw new Error("Unsupported approval operation");
-    route = "sas/desk";
-    body = JSON.stringify({ credential_id: operation.sasDesk });
-    wait = 60000; // the service waits up to 30 s for the touch
-  } else {
-    route = "tier/begin";
-    body = JSON.stringify({ v: 2, row: operation.row, from: operation.from, to: operation.to });
-  }
-  const get = body === undefined;
-  const received = Promise.withResolvers<IncomingMessage>();
-  const deadline = AbortSignal.any([signal, AbortSignal.timeout(wait)]);
-  deadline.throwIfAborted();
-  const hostname = url.hostname.replace(/^\[|\]$/g, "");
-  const req = httpsRequest(
-    url,
-    {
-      hostname: address ?? hostname,
-      servername: address ? hostname : undefined,
-      rejectUnauthorized: true,
-      path: `/api/${route}`,
-      method: get ? "GET" : "POST",
-      headers: {
-        Host: url.host,
-        ...(body === undefined
-          ? {}
-          : {
-              Origin: origin,
-              "Content-Type": "application/json",
-              "Content-Length": Buffer.byteLength(body),
-            }),
-      },
-      signal: deadline,
-    },
-    received.resolve,
-  );
-  req.on("error", received.reject);
-  req.end(body);
-  let res: IncomingMessage | undefined;
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  const maxBytes = 512 * 1024;
-  let size = 0;
-  let json = "";
-  try {
-    res = await received.promise;
-    // The HTTPS client does not follow redirects. Only a complete 200 response is usable.
-    if (res.statusCode !== 200) throw new Error("Approval service unavailable");
-    if (Number(res.headers["content-length"]) > maxBytes)
-      throw new Error("Oversize approval response");
-    for await (const chunk of res) {
-      size += chunk.byteLength;
-      if (size > maxBytes) throw new Error("Oversize approval response");
-      json += decoder.decode(chunk, { stream: true });
-    }
-    deadline.throwIfAborted();
-    return JSON.parse(json + decoder.decode());
-  } catch (error) {
-    deadline.throwIfAborted();
-    throw error;
-  } finally {
-    res?.destroy();
-  }
+	const url = new URL(origin);
+	if (url.protocol !== "https:" || url.origin !== origin) throw new Error("Invalid approval origin");
+	let route: string;
+	let body: string | undefined = "{}";
+	let wait = 5000;
+	if (typeof operation === "string") {
+		if (!["reviews", "window/begin", "tiers", "sas/keys", "sas/off"].includes(operation))
+			throw new Error("Unsupported approval operation");
+		route = operation;
+		if (operation === "tiers") body = undefined;
+	} else if ("status" in operation) {
+		if (!requestIdPattern.test(operation.status)) throw new Error("Unsupported approval operation");
+		route = `status/${operation.status}`;
+		body = undefined;
+	} else if ("sasDesk" in operation) {
+		if (!/^[A-Za-z0-9_-]{16,1023}$/.test(operation.sasDesk)) throw new Error("Unsupported approval operation");
+		route = "sas/desk";
+		body = JSON.stringify({ credential_id: operation.sasDesk });
+		wait = 60000; // the service waits up to 30 s for the touch
+	} else {
+		route = "tier/begin";
+		body = JSON.stringify({ v: 2, row: operation.row, from: operation.from, to: operation.to });
+	}
+	const get = body === undefined;
+	const received = Promise.withResolvers<IncomingMessage>();
+	const deadline = AbortSignal.any([signal, AbortSignal.timeout(wait)]);
+	deadline.throwIfAborted();
+	const hostname = url.hostname.replace(/^\[|\]$/g, "");
+	const req = httpsRequest(
+		url,
+		{
+			hostname: address ?? hostname,
+			servername: address ? hostname : undefined,
+			rejectUnauthorized: true,
+			path: `/api/${route}`,
+			method: get ? "GET" : "POST",
+			headers: {
+				Host: url.host,
+				...(body === undefined
+					? {}
+					: {
+							Origin: origin,
+							"Content-Type": "application/json",
+							"Content-Length": Buffer.byteLength(body),
+						}),
+			},
+			signal: deadline,
+		},
+		received.resolve,
+	);
+	req.on("error", received.reject);
+	req.end(body);
+	let res: IncomingMessage | undefined;
+	const decoder = new TextDecoder("utf-8", { fatal: true });
+	const maxBytes = 512 * 1024;
+	let size = 0;
+	let json = "";
+	try {
+		res = await received.promise;
+		// The HTTPS client does not follow redirects. Only a complete 200 response is usable.
+		if (res.statusCode !== 200) throw new Error("Approval service unavailable");
+		if (Number(res.headers["content-length"]) > maxBytes) throw new Error("Oversize approval response");
+		for await (const chunk of res) {
+			size += chunk.byteLength;
+			if (size > maxBytes) throw new Error("Oversize approval response");
+			json += decoder.decode(chunk, { stream: true });
+		}
+		deadline.throwIfAborted();
+		return JSON.parse(json + decoder.decode());
+	} catch (error) {
+		deadline.throwIfAborted();
+		throw error;
+	} finally {
+		res?.destroy();
+	}
 }

@@ -8,14 +8,9 @@ import { journalCompletion } from "@oh-my-pi/pi-coding-agent/session/model-usage
 import type { SessionContext } from "@oh-my-pi/pi-coding-agent/session/session-context";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
 import { STEP_SUMMARY_PURPOSE } from "@oh-my-pi/pi-coding-agent/step-summary/step-summarizer";
-<<<<<<< HEAD
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { STEP_SUMMARY_MARKER } from "../src/ui/overlays/panels/usage-row";
-=======
 import { STEP_SUMMARY_MARKER } from "@oh-my-pi/pi-coding-agent/utils/caption";
 import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
 import { DEFAULT_USAGE_ITEMS, USAGE_ITEMS } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/usage-row";
->>>>>>> upstream/v19.6.1
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { createInteractiveModeContext } from "./helpers/interactive-mode-context";
 
@@ -142,22 +137,14 @@ describe("UiHelpers.renderSessionContext step captions", () => {
 		const ctx = createInteractiveModeContext({
 			sessionManager,
 			settings: Settings.isolated({
-<<<<<<< HEAD
-				"display.showTokenUsage": true,
-=======
 				"display.usage.items": [...USAGE_ITEMS],
->>>>>>> upstream/v19.6.1
 				"display.stepSummaries": stepSummaries,
 			}),
 		});
 		const helpers = new UiHelpers(ctx);
 		ctx.addMessageToChat = message => helpers.addMessageToChat(message);
 		helpers.renderSessionContext({ messages: bashTurn } as SessionContext);
-<<<<<<< HEAD
-		return blockTexts(ctx).find(text => text.includes(USAGE_LABEL));
-=======
 		return blockTexts(ctx).find(hasUsageRow);
->>>>>>> upstream/v19.6.1
 	}
 
 	it("shows the caption saved for a step on its rebuilt usage row", () => {

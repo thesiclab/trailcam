@@ -873,9 +873,7 @@ function paintBlock(node: UiNode, cx: PaintContext): Block {
 		...(painted.copyFrames
 			? { copyFrames: painted.copyFrames.map(frame => ({ ...frame, top: frame.top - start })) }
 			: {}),
-		...(painted.historyMark
-			? { historyMark: { ...painted.historyMark, row: painted.historyMark.row - start } }
-			: {}),
+		...(painted.historyMark ? { historyMark: { ...painted.historyMark, row: painted.historyMark.row - start } } : {}),
 		...(painted.stable !== undefined ? { stable: Math.max(0, painted.stable - start) } : {}),
 	};
 }

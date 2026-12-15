@@ -6,11 +6,11 @@ Off by default. Until you add a folder the agent has no `inbox` tool. Linux only
 
 ## Commands
 
-| Command | Does |
-| --- | --- |
-| `/inbox` | Show the inbox folders |
+| Command                       | Does                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------ |
+| `/inbox`                      | Show the inbox folders                                                                     |
 | `/inbox add <folder> [owner]` | Add a folder. With `owner` (a user name or uid), the agent reads only files that user owns |
-| `/inbox remove <folder>` | Remove a folder |
+| `/inbox remove <folder>`      | Remove a folder                                                                            |
 
 Settings live in `inbox.json` in the agent directory (`~/.trailcam/agent/inbox.json`):
 

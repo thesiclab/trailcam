@@ -276,12 +276,9 @@ export class ExtensionUiController {
 			timeoutStartsOnPresentation: true,
 			supportsEditor: true,
 			select: (title, options, dialogOptions) => this.showCollabAwareSelector(title, options, dialogOptions),
-<<<<<<< HEAD
+			searchSelect: (title, source, dialogOptions) => this.showSearchSelector(title, source, dialogOptions),
 			selectLocal: (title, options, dialogOptions) =>
 				this.showHookSelector(title, options, dialogOptions, { kind: "user", literalDescriptions: true }),
-=======
-			searchSelect: (title, source, dialogOptions) => this.showSearchSelector(title, source, dialogOptions),
->>>>>>> upstream/v19.6.1
 			confirm: (title, message, dialogOptions) => this.showHookConfirm(title, message, dialogOptions),
 			input: (title, placeholder, dialogOptions) => this.showHookInput(title, placeholder, dialogOptions),
 			askDialog: (questions, dialogOptions) => this.showAskDialog(questions, dialogOptions),
@@ -1696,23 +1693,27 @@ export class ExtensionUiController {
 		source: ExtensionUISearchSource<T>,
 		dialogOptions?: ExtensionUIDialogOptions,
 	): Promise<T | undefined> {
-		return this.#presentDialog<T>({ kind: "question", msg: title }, dialogOptions?.signal, settle => {
-			const maxVisible = Math.max(4, Math.min(15, this.ctx.shell.size().rows - 12));
-			this.ctx.hookSelector = this.#showEditorAreaDialog(
-				() =>
-					SearchSelector({
-						title,
-						source,
-						onSelect: value => settle(value),
-						onCancel: () => settle(undefined),
-						maxVisible,
-						helpText: dialogOptions?.helpText,
-						windowed: () => this.ctx.shell.native() && this.ctx.shell.host?.feature("window") === true,
-					}),
-				focusKind("picker", "list"),
-			);
-			return () => this.hideHookSelector();
-		});
+		return this.#presentDialog<T>(
+			{ kind: "question", msg: title, hostOnly: dialogOptions?.hostOnly },
+			dialogOptions?.signal,
+			settle => {
+				const maxVisible = Math.max(4, Math.min(15, this.ctx.shell.size().rows - 12));
+				this.ctx.hookSelector = this.#showEditorAreaDialog(
+					() =>
+						SearchSelector({
+							title,
+							source,
+							onSelect: value => settle(value),
+							onCancel: () => settle(undefined),
+							maxVisible,
+							helpText: dialogOptions?.helpText,
+							windowed: () => this.ctx.shell.native() && this.ctx.shell.host?.feature("window") === true,
+						}),
+					focusKind("picker", "list"),
+				);
+				return () => this.hideHookSelector();
+			},
+		);
 	}
 
 	hideHookSelector(): void {
@@ -2096,8 +2097,9 @@ export class ExtensionUiController {
 	): Promise<T | undefined> {
 		const { promise, resolve, reject } = Promise.withResolvers<T | undefined>();
 		// A queued dialog may be presented by a different async flow.
+		const hostOnly = prompt.hostOnly === true || isPrivateDialog();
 		const { kind } = prompt;
-		const msg = isPrivateDialog() ? PRIVATE_DIALOG_STATUS : prompt.msg;
+		const msg = hostOnly ? PRIVATE_DIALOG_STATUS : prompt.msg;
 		let settled = false;
 		let started = false;
 		let hide: (() => void) | undefined;
@@ -2127,7 +2129,7 @@ export class ExtensionUiController {
 			if (settled) return this.#advanceDialogQueue();
 			started = true;
 			this.#dialogActive = true;
-			this.#privateDialogActive = prompt.hostOnly === true;
+			this.#privateDialogActive = hostOnly;
 			// Held before `present` so a synchronous settle still releases it.
 			if (kind !== "user") release = holdBlockedStatus({ state: "blocked", kind, msg });
 			try {

@@ -28,9 +28,6 @@ export const DAEMON_MODULES: readonly DaemonModule[] = [
 	mcpModule,
 	transcriptsModule,
 	perfModule,
-<<<<<<< HEAD
-=======
 	judgmentModule,
 	sessionLeasesModule,
->>>>>>> upstream/v19.6.1
 ];

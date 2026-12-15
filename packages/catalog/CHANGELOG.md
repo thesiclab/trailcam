@@ -2,25 +2,6 @@
 
 ## [Unreleased]
 
-## [19.4.10] - 2026-12-09
-
-### Added
-
-- Added the `google-ai-ultra` provider for signed-in Google AI Ultra subscribers, with Gemini 4 Hydrogen, Neon, and Carbon and Gemini 3.5 Flash-Lite. These models support Google Search grounding and each model’s available thinking levels; thinking is always on for Flash-Lite. Flash-Lite is the final fast-tier fallback, keeping background work within the plan allowance. Usage shows the equivalent pay-as-you-go cost at Gemini API list prices.
-- Added Nano Banana 3 image generation through Google (`google/gemini-nano-banana-3`), OpenRouter (`openrouter/google/gemini-nano-banana-3`), and Antigravity CLI (`antigravity-cli/gemini-nano-banana-3`).
-- Added `opencode-go/muse-ember-1.1-free` to the bundled OpenCode Go catalog.
-
-### Changed
-
-- Gemma and Gemini models now resolve to the `o200k-estimate` counting policy ([#8](https://github.com/thesiclab/trailcam/issues/8)).
-- `/login` lists Google (Google AI Ultra plan first, then Gemini API key) at the top
-- The default Gemini image model is now Nano Banana 3 instead of Nano Banana Pro
-- The `/login` menu now lists Google first, with Google AI Ultra sign-in ahead of Gemini API key setup.
-- Nano Banana 3 replaces Nano Banana Pro as the default Gemini image model, including for OpenCode Go’s `gemini-4-argon` and `gemini-4-argon-contributor` models.
-- Restored 2048-pixel snapcompact frames for Devin’s Gemini 4 Carbon and Hydrogen, matching other Gemini 4 models.
-
-### Fixed
-
 ## [19.6.1] - 2026-12-14
 
 ### Fixed
@@ -85,6 +66,9 @@
 
 ### Changed
 
+- The default Gemini image model is now Nano Banana 3 instead of Nano Banana Pro
+- `/login` lists Google (Google AI Ultra plan first, then Gemini API key) at the top
+- Gemma and Gemini models now resolve to the `o200k-estimate` counting policy ([#8](https://github.com/thesiclab/trailcam/issues/8)).
 - The `/login` menu now lists Google first, with Google AI Ultra sign-in ahead of Gemini API key setup.
 - Nano Banana 3 replaces Nano Banana Pro as the default Gemini image model, including for OpenCode Go’s `gemini-4-argon` and `gemini-4-argon-contributor` models.
 - Restored 2048-pixel snapcompact frames for Devin’s Gemini 4 Carbon and Hydrogen, matching other Gemini 4 models.

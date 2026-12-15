@@ -19,14 +19,9 @@ import { type LatexOptions, latexToUnicode } from "../latex";
 import { latexToBlock } from "../latex-block";
 import { textSized } from "../osc";
 import { stripControl } from "../sanitize";
-<<<<<<< HEAD
 import { stripEscapes, tokens as ansiTokens } from "../ansi";
 import { type CopyRow, tabOffsets, WrappedCopyLine } from "../copy-rows";
-import { pieces, replaceTabs, spaces, TAB_WIDTH, truncate, visibleWidth, widthEpoch, wrap } from "../width";
-=======
-import { tokens as ansiTokens } from "../ansi";
-import { padTo, pieces, spaces, truncate, visibleWidth, widthEpoch, wrap } from "../width";
->>>>>>> upstream/v19.6.1
+import { padTo, pieces, replaceTabs, spaces, TAB_WIDTH, truncate, visibleWidth, widthEpoch, wrap } from "../width";
 import { FORMATTING_TAGS, type InlineContext, type InlineEnvironment, PLAIN_CONTEXT, renderInline } from "./inline";
 import {
 	DIRECTIVES,
@@ -947,14 +942,9 @@ function renderCode(r: Renderer, token: Tokens.Code, width: number): Row[] {
 		const art = mermaidRows(token.text, width, options.theme);
 		if (art) return art.map(row => (visibleWidth(row) > width ? truncate(row, width, "") : row));
 	}
-<<<<<<< HEAD
 	const code = replaceTabs(token.text);
 	const verbatim = code === token.text ? undefined : token.text.split("\n");
-	const lines =
-		lang !== undefined && supportsLanguage(lang) ? highlightCode(code, lang, options.theme) : code.split("\n");
-=======
-	const code = token.text;
-	const diff = isDiffLanguage(lang) ? diffSections(code, token.lang) : undefined;
+	const diff = isDiffLanguage(lang) ? diffSections(token.text, token.lang) : undefined;
 	let lines: string[];
 	/** Line index → the path of the file section that starts there (sections after the first). */
 	let sectionStarts: Map<number, string> | undefined;
@@ -970,7 +960,6 @@ function renderCode(r: Renderer, token: Tokens.Code, width: number): Row[] {
 	}
 	// A diff's frame names the file it changes.
 	const label = diff ? (diff[0]?.path ?? "diff") : lang;
->>>>>>> upstream/v19.6.1
 	const indent = options.codeIndent ?? 2;
 	// A literal body takes its fence rows to column 0 with it, so the block stays aligned.
 	const border = (text: string): Row[] =>
@@ -1011,19 +1000,20 @@ function renderCode(r: Renderer, token: Tokens.Code, width: number): Row[] {
 
 /** A diff fence's line in its class's tone. */
 function diffLine(styles: MarkdownStyles, line: DiffLine): string {
+	const text = replaceTabs(line.text);
 	switch (line.kind) {
 		case "header":
-			return styles.diffHeader(line.text);
+			return styles.diffHeader(text);
 		case "hunk":
-			return styles.tone("accent", line.text);
+			return styles.tone("accent", text);
 		case "add":
-			return styles.tone("success", line.text);
+			return styles.tone("success", text);
 		case "del":
-			return styles.tone("error", line.text);
+			return styles.tone("error", text);
 		case "note":
-			return styles.dim(line.text);
+			return styles.dim(text);
 		case "context":
-			return line.text;
+			return text;
 	}
 }
 

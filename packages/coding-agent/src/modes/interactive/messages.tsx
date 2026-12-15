@@ -24,14 +24,7 @@ import {
 	TAN_RESULT_MESSAGE_TYPE,
 	type TanResultDetails,
 } from "../../session/messages";
-<<<<<<< HEAD
-import {
-	IDLE_COMPACTION_MARKER_MESSAGE_TYPE,
-	isIdleCompactionMarkerInfo,
-} from "../../session/transcript/idle-compaction-marker";
-=======
 import { IDLE_COMPACTION_MARKER_MESSAGE_TYPE, isIdleCompactionMarkerInfo } from "../../session/compaction/labels";
->>>>>>> upstream/v19.6.1
 import type { LateDiagnosticsFile } from "../../session/transcript/late-diagnostics-message";
 import {
 	ASYNC_NOTIFY_MESSAGE_TYPE,
@@ -249,13 +242,7 @@ function customFace(
 	}
 	if (customType === IDLE_COMPACTION_MARKER_MESSAGE_TYPE) {
 		const { details } = message;
-<<<<<<< HEAD
-		return isIdleCompactionMarkerInfo(details)
-			? { face: () => <IdleCompactionMarker info={details} />, compact: () => true }
-			: undefined;
-=======
 		return isIdleCompactionMarkerInfo(details) ? { face: () => <IdleCompactionMarker info={details} /> } : undefined;
->>>>>>> upstream/v19.6.1
 	}
 	if (customType === BACKGROUND_TAN_DISPATCH_MESSAGE_TYPE) {
 		const details = (message as CustomMessage<Record<string, unknown>>).details;

@@ -385,7 +385,13 @@ describe("inline click-to-focus geometry", () => {
 		setPrivateChatReference(manager, undefined);
 
 		await startReplyTest();
-		const card = mode.presentToolCall({ name: "task", args: {}, tool: undefined, id: "only-a-tool", cwd: tempDir.path() });
+		const card = mode.presentToolCall({
+			name: "task",
+			args: {},
+			tool: undefined,
+			id: "only-a-tool",
+			cwd: tempDir.path(),
+		});
 		card.updateResult({ content: [{ type: "text", text: "unreplyable tool" }], details: {} }, false, "only-a-tool");
 		await term.settle();
 		expect(chat()).toContain("private question");

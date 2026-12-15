@@ -104,7 +104,8 @@ defineRolePainter("col", "omp.jobs.sheet", (node, cx): Block => {
 		}
 		if (detail.facts) rows.push(dim(`${DETAIL_INDENT}${detail.facts}`));
 		if (detail.widget)
-			for (const line of jobWidgetRows(theme, detail.widget, Math.min(inner, WIDGET_MAX_WIDTH))) rows.push(indent(line));
+			for (const line of jobWidgetRows(theme, detail.widget, Math.min(inner, WIDGET_MAX_WIDTH)))
+				rows.push(indent(line));
 		const output = (detail.output ?? "").replace(/\n+$/, "");
 		if (output) for (const line of output.split("\n").slice(-OUTPUT_TAIL_LINES)) rows.push(indent(replaceTabs(line)));
 		if (rows.length > extras) rows.splice(extras, 0, "");

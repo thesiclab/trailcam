@@ -71,17 +71,11 @@ function createAsyncSession(
 	let abortCount = 0;
 	let runEndWaitCount = 0;
 	let pendingAsync = options.observeOnly !== true;
-<<<<<<< HEAD
-	let runningJobs: Array<{ id: string; label?: string }> = options.childAgent
-		? []
-		: [{ id: "job-1", label: "background build" }];
-=======
 	let runningJobs: Array<{ id: string; label?: string; holdsRun?: boolean }> = options.runningJob
 		? [{ id: "job-1", label: "background build", holdsRun: options.runningJob.holdsRun }]
 		: options.childAgent
 			? []
 			: [{ id: "job-1", label: "background build" }];
->>>>>>> upstream/v19.6.1
 	let toolCallSeq = 0;
 
 	const emitTerminalYield = (data: unknown) => emit(yieldEnd(data, `yield-${++toolCallSeq}`));

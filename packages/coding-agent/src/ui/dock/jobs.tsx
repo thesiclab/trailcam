@@ -16,15 +16,9 @@
  *   in as a tree (`├─`, `└─`), the clock docked right.
  *
  * A click on a line sends `jobs.open=<id>`, on the count `jobs.open`: the jobs
-<<<<<<< HEAD
- * sheet, on that job.
- */
-import { type Accessor, type JSXNode, signal, untrack } from "@oh-my-pi/pi-tui";
-=======
  * sheet, on that job. Its context menu opens the same detail or cancels that job.
  */
 import { type Accessor, actionRef, type JSXNode, signal, untrack } from "@oh-my-pi/pi-tui";
->>>>>>> upstream/v19.6.1
 import { sanitizeText } from "@oh-my-pi/pi-utils";
 import { type AsyncJob, holdsOwnerRun } from "../../async/job-manager";
 import { jobDisplayLabel } from "../../async/job-label";
@@ -81,11 +75,8 @@ export class JobLinesModel {
 	readonly above: Accessor<JobLinesAbove>;
 	/** A click on a line (its job's id) or on the count (none). */
 	onOpen: ((id?: string) => void) | undefined;
-<<<<<<< HEAD
-=======
 	/** Cancel the job whose row opened the context menu. */
 	onCancel: ((id: string) => void) | undefined;
->>>>>>> upstream/v19.6.1
 
 	constructor(above: Accessor<JobLinesAbove> = () => "none") {
 		this.above = above;
@@ -170,17 +161,9 @@ export function JobLines(props: { readonly model: JobLinesModel; readonly now?: 
 	const model = props.model;
 	const clock = props.now ?? Date.now;
 	const onAction = (act: string, value: string | undefined): void => {
-<<<<<<< HEAD
-		// Tern sends `act` and `value`; a terminal synthesizing the event sends `act=value`.
-		const split = value === undefined ? act.indexOf("=") : -1;
-		const name = split < 0 ? act : act.slice(0, split);
-		const id = split < 0 ? value : act.slice(split + 1);
-		if (name === "jobs.open") model.onOpen?.(id || undefined);
-=======
 		const { name, ref } = actionRef(act, value);
 		if (name === "jobs.open") model.onOpen?.(ref || undefined);
 		else if (name === "jobs.cancel" && ref) model.onCancel?.(ref);
->>>>>>> upstream/v19.6.1
 	};
 	return () => {
 		const lines = model.visible();
@@ -199,9 +182,6 @@ export function JobLines(props: { readonly model: JobLinesModel; readonly now?: 
 						gap="xs"
 						align="center"
 						aria={[line.name, line.tail].filter(Boolean).join(", ")}
-<<<<<<< HEAD
-						actions={{ click: `jobs.open=${line.id}` }}
-=======
 						actions={{
 							click: `jobs.open=${line.id}`,
 							menu: [
@@ -209,7 +189,6 @@ export function JobLines(props: { readonly model: JobLinesModel; readonly now?: 
 								{ id: `jobs.cancel=${line.id}`, label: "Cancel job", danger: true },
 							],
 						}}
->>>>>>> upstream/v19.6.1
 					>
 						{/* The host draws both: the tree's branch to this line, and the job's state dot. */}
 						{hangs && <text key="hook" role="omp.hud.job.hook" spans={[]} />}

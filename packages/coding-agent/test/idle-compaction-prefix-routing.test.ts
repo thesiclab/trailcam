@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-<<<<<<< HEAD
-=======
 import { type } from "@oh-my-pi/omptype";
 import type { AgentMessage, AgentTool } from "@oh-my-pi/pi-agent-core";
 import type { MockResponse } from "@oh-my-pi/pi-ai/providers/mock";
->>>>>>> upstream/v19.6.1
 import { convertMessageToLlm } from "@oh-my-pi/pi-agent-core/compaction";
 import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
@@ -15,14 +12,6 @@ import {
 import { cfgCompaction } from "@oh-my-pi/pi-coding-agent/session/context-settings";
 import { IdleMaintenance } from "@oh-my-pi/pi-coding-agent/session/idle-maintenance";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-<<<<<<< HEAD
-import {
-	IDLE_COMPACTION_MARKER_MESSAGE_TYPE,
-	isIdleCompactionMarkerInfo,
-} from "@oh-my-pi/pi-coding-agent/session/transcript/idle-compaction-marker";
-import { spotlightSessionAccess } from "@oh-my-pi/pi-coding-agent/spotlight/access";
-import { SpotlightClient } from "@oh-my-pi/pi-coding-agent/spotlight/client";
-=======
 import { SHAKE_DELTA_TYPE } from "@oh-my-pi/pi-coding-agent/session/shake-delta";
 import {
 	IDLE_COMPACTION_MARKER_MESSAGE_TYPE,
@@ -32,7 +21,6 @@ import * as spotlightAccess from "@oh-my-pi/pi-coding-agent/spotlight/access";
 import { type SpotlightSessionAccess, spotlightSessionAccess } from "@oh-my-pi/pi-coding-agent/spotlight/access";
 import { SpotlightClient } from "@oh-my-pi/pi-coding-agent/spotlight/client";
 import { withTimeout } from "@oh-my-pi/pi-utils";
->>>>>>> upstream/v19.6.1
 import { assistantMessage, useSessionHarness, userMessage } from "./helpers/agent-session-8";
 
 const IDLE_TIMEOUT_MS = 60_000;
@@ -46,10 +34,7 @@ describe("prefix-aware idle compaction routing", () => {
 	const harness = useSessionHarness();
 	afterEach(() => {
 		harness.modelRegistry.authStorage.keys.removeRuntime("stencil");
-<<<<<<< HEAD
-=======
 		harness.modelRegistry.authStorage.keys.removeRuntime("openai");
->>>>>>> upstream/v19.6.1
 		vi.useRealTimers();
 	});
 
@@ -122,8 +107,6 @@ describe("prefix-aware idle compaction routing", () => {
 		}
 	});
 
-<<<<<<< HEAD
-=======
 	it("defers a cross-provider switch until the next user submission and cancels a switch back before submission", async () => {
 		const sessionManager = SessionManager.inMemory(harness.cwd);
 		sessionManager.appendMessage(userMessage("recent task"));
@@ -467,20 +450,16 @@ describe("prefix-aware idle compaction routing", () => {
 		});
 	});
 
->>>>>>> upstream/v19.6.1
 	it("runs prefix-free idle compaction on cold resumption (passing followup query) and skips when cache is warm", async () => {
 		const twoHoursAgo = Date.now() - 2 * 60 * 60_000;
 		const sessionManager = SessionManager.inMemory(harness.cwd);
 		sessionManager.appendMessage({ ...userMessage("old task"), timestamp: twoHoursAgo });
-<<<<<<< HEAD
-=======
 		sessionManager.appendMessage(
 			assistantMessage([{ type: "toolCall", id: "tc-1", name: "bash", arguments: { command: "list" } }], {
 				timestamp: twoHoursAgo + 500,
 				stopReason: "toolUse",
 			}),
 		);
->>>>>>> upstream/v19.6.1
 		sessionManager.appendMessage({
 			role: "toolResult",
 			toolCallId: "tc-1",
@@ -490,10 +469,7 @@ describe("prefix-aware idle compaction routing", () => {
 			timestamp: twoHoursAgo + 1_000,
 		});
 		sessionManager.appendMessage(assistantMessage("done with old task", { timestamp: twoHoursAgo + 2_000 }));
-<<<<<<< HEAD
-=======
 		sessionManager.appendMessage({ ...userMessage("protected tail ".repeat(3_000)), timestamp: twoHoursAgo + 3_000 });
->>>>>>> upstream/v19.6.1
 
 		const { session } = harness.create({
 			sessionManager,
@@ -508,25 +484,14 @@ describe("prefix-aware idle compaction routing", () => {
 		session.agent.replaceMessages(session.buildDisplaySessionContext().messages);
 		session.modelRegistry.authStorage.keys.setRuntime(session.model!.provider, "test-key");
 		session.modelRegistry.authStorage.keys.setRuntime("stencil", "test-stencil-token");
-<<<<<<< HEAD
-=======
 		// Spotlight is known to serve the account; an unknown one would send a real access probe.
 		vi.spyOn(session, "offersSpotlightCompaction").mockReturnValue(true);
->>>>>>> upstream/v19.6.1
 		session.agent.getApiKey = () => "test-key";
 		// Prevent actual LLM network calls after pre-prompt compaction runs.
 		session.agent.streamFn = () => {
 			throw new Error("stop-before-network");
 		};
 
-<<<<<<< HEAD
-		const shakeSpy = vi.spyOn(session, "shake").mockResolvedValue({
-			mode: "elide",
-			toolResultsDropped: 1,
-			blocksDropped: 0,
-			tokensFreed: 400,
-			usedSpotlight: true,
-=======
 		const shakeSpy = vi.spyOn(session, "shake");
 		vi.spyOn(SpotlightClient.prototype, "rank").mockImplementation(async req => ({
 			scores: { followup: req.items.map(() => 0.1), state: req.items.map(() => 0.1) },
@@ -544,7 +509,6 @@ describe("prefix-aware idle compaction routing", () => {
 			) {
 				rendered.push(event.message);
 			}
->>>>>>> upstream/v19.6.1
 		});
 
 		const runUntilNetwork = async (text: string) => {
@@ -590,27 +554,6 @@ describe("prefix-aware idle compaction routing", () => {
 			}),
 		);
 
-<<<<<<< HEAD
-		const markerEntry = sessionManager
-			.getBranch()
-			.find(entry => entry.type === "custom_message" && entry.customType === IDLE_COMPACTION_MARKER_MESSAGE_TYPE);
-		expect(markerEntry).toBeDefined();
-		if (markerEntry?.type !== "custom_message") throw new Error("expected custom_message marker");
-		expect(markerEntry.display).toBe(true);
-		expect(markerEntry.excludeFromContext).toBe(true);
-		expect(isIdleCompactionMarkerInfo(markerEntry.details)).toBe(true);
-		if (isIdleCompactionMarkerInfo(markerEntry.details)) {
-			expect(markerEntry.details.method).toBe("spotlight");
-			expect(markerEntry.details.trigger).toBe("cold-resume");
-			expect(markerEntry.details.tokensFreed).toBe(400);
-		}
-		// Display-only marker must never leak into provider LLM messages.
-		const liveMarker = session.messages.find(
-			m => m.role === "custom" && m.customType === IDLE_COMPACTION_MARKER_MESSAGE_TYPE,
-		);
-		expect(liveMarker).toBeDefined();
-		expect(convertMessageToLlm(liveMarker!)).toBeUndefined();
-=======
 		const deltas = sessionManager
 			.getBranch()
 			.filter(entry => entry.type === "custom" && entry.customType === SHAKE_DELTA_TYPE);
@@ -634,7 +577,6 @@ describe("prefix-aware idle compaction routing", () => {
 		expect(
 			session.messages.some(m => m.role === "custom" && m.customType === IDLE_COMPACTION_MARKER_MESSAGE_TYPE),
 		).toBe(false);
->>>>>>> upstream/v19.6.1
 	});
 
 	it("skips spotlight when Stencil auth or Spotlight privileges (403 waitlisted) are absent and advances cleanly to the next method", async () => {

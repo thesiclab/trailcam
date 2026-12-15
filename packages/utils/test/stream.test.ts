@@ -153,8 +153,6 @@ describe("parseJsonlLenient", () => {
 		expect(parseJsonlLenient(input)).toEqual(expected);
 	});
 
-<<<<<<< HEAD
-=======
 	it("retains multiline values across parse windows and reports an incomplete final value", async () => {
 		const part = "🌱".repeat(36_000);
 		const input = `{bad}\n{\n"a":"${part}",\n"b":"${part}"\n}\n\u00a0\n{"ok":1}\n{"tail":`;
@@ -164,7 +162,6 @@ describe("parseJsonlLenient", () => {
 		expect(malformed).toBe(2);
 	});
 
->>>>>>> upstream/v19.6.1
 	it("retains a large batch of records following a malformed line", () => {
 		const count = 200_000;
 		const records = parseJsonlLenient<number>(`1\n{bad}\n${"2\n".repeat(count)}3\n`);

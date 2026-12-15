@@ -37,11 +37,7 @@ import {
 	USER_INTERRUPT_LABEL,
 } from "@oh-my-pi/pi-coding-agent/session/messages";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-<<<<<<< HEAD
-import { SessionStatsTracker } from "@oh-my-pi/pi-coding-agent/session/session-stats";
-=======
 import { SHAKE_DELTA_TYPE } from "@oh-my-pi/pi-coding-agent/session/shake-delta";
->>>>>>> upstream/v19.6.1
 import { formatShakeSummary } from "@oh-my-pi/pi-coding-agent/session/compaction";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import type { ContentBlock } from "@oh-my-pi/pi-utils/acp";
@@ -473,12 +469,8 @@ describe("AgentSession shake", () => {
 			expect(result).toMatchObject({ thinkingBlocksDropped: 2, blocksDropped: 1 });
 			expect(formatShakeSummary(result)).toContain("2 thinking blocks");
 			// The block region addresses its text by content index: it must land although the thinking before it is gone.
-<<<<<<< HEAD
-			expect(older.content).toEqual([{ type: "text", text: expect.stringContaining("[shaken ~") }]);
-=======
 			expect(branchAssistants()[0]?.content).toEqual([{ type: "text", text: expect.stringContaining("[shaken ~") }]);
 			expect(older.content[0]).toEqual({ type: "thinking", thinking: reasoning });
->>>>>>> upstream/v19.6.1
 			expect(latest.content.map(block => block.type)).toEqual(["thinking", "text"]);
 			if (!result.artifactId) throw new Error("Expected shake artifact");
 			const artifact = await Bun.file((await sessionManager.getArtifactPath(result.artifactId))!).text();

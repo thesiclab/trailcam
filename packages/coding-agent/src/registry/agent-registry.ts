@@ -13,10 +13,7 @@ import { logger } from "@oh-my-pi/pi-utils";
 import type { MCPToolGrant } from "../mcp/manager";
 import { type AgentSessionHandle, isLocalAgentSession } from "../session/agent-session-handle";
 import type { AiuTotals } from "../session/aiu-billing";
-<<<<<<< HEAD
-=======
 import { type ProjectPathMove, remapMovePath } from "../session/move-control";
->>>>>>> upstream/v19.6.1
 import { customSessionStorage, type SessionStorage } from "../session/session-storage";
 import { AgentAwaits, type AgentAwaitsApi } from "./agent-awaits";
 import { oneLineLabel } from "../task/task-details";

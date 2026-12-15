@@ -456,7 +456,15 @@ describe("Anthropic compaction replay", () => {
 
 		it("emits file metadata before the first message created after the summary, never inside the tail", () => {
 			const messages = [summary(20), prompt, call, result(11), answer, user("next", 21)];
-			expect(roles(messages)).toEqual(["assistant", "Read the file", "assistant", "user", "assistant", FILES, "next"]);
+			expect(roles(messages)).toEqual([
+				"assistant",
+				"Read the file",
+				"assistant",
+				"user",
+				"assistant",
+				FILES,
+				"next",
+			]);
 			// The retained turns keep their signed thinking.
 			const json = JSON.stringify(convertAnthropicMessages(messages, model, false, { replayCompaction: true }));
 			expect(json).toContain("sig-plan");

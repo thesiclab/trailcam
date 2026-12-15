@@ -713,44 +713,6 @@ function* parseJsonlWindows<T>(buffer: string, options: LenientJsonlOptions, bud
  * const entries = parseJsonlLenient<MyType>(fileContents);
  * ```
  */
-<<<<<<< HEAD
-export function parseJsonlLenient<T>(buffer: string, options: { onMalformedRecord?: () => void } = {}): T[] {
-	let entries: T[] | undefined;
-	let cursor = 0;
-	const len = buffer.length;
-
-	while (cursor < len) {
-		const { values, error, read, done } = Bun.JSONL.parseChunk(buffer, cursor);
-		if (values.length > 0) {
-			const ext = values as T[];
-			if (!entries) {
-				entries = ext;
-			} else {
-				// A batch after a malformed line may exceed the argument limit of push(...values).
-				for (const entry of ext) entries.push(entry);
-			}
-		}
-		if (error) {
-			let malformedStart = read;
-			while (malformedStart < len && isWhitespace(buffer.charCodeAt(malformedStart))) {
-				malformedStart++;
-			}
-			const nextNewline = buffer.indexOf("\n", malformedStart);
-			const malformedEnd = nextNewline === -1 ? len : nextNewline;
-			if (buffer.substring(malformedStart, malformedEnd).trim().length > 0) options.onMalformedRecord?.();
-			if (nextNewline === -1) break;
-			cursor = nextNewline + 1;
-			continue;
-		}
-		if (read === cursor) {
-			if (buffer.substring(cursor).trim().length > 0) options.onMalformedRecord?.();
-			break;
-		}
-		cursor = read;
-		if (done) break;
-	}
-	return entries ?? [];
-=======
 export function parseJsonlLenient<T>(buffer: string, options: LenientJsonlOptions = {}): T[] {
 	// With no work limit the iterator runs straight to completion.
 	const windows = parseJsonlWindows<T>(buffer, options, Number.POSITIVE_INFINITY);
@@ -768,5 +730,4 @@ export async function parseJsonlLenientAsync<T>(buffer: string, options: Lenient
 		result = windows.next();
 	}
 	return result.value;
->>>>>>> upstream/v19.6.1
 }

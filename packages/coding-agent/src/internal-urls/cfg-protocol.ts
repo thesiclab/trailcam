@@ -24,11 +24,7 @@ import { isRecord, prompt } from "@oh-my-pi/pi-utils";
 import { fuzzyFilter } from "../utils/fuzzy";
 import { type CfgWriteDetails, type CfgWriteOutcome } from "../tools/details/cfg-render";
 import { CFG_SAVE_SEGMENT, CFG_URL_PREFIX, parseCfgUrl } from "./cfg-url";
-<<<<<<< HEAD
-import { type AnySetting, all } from "../config/registry";
-=======
 import { type AnySetting, all, type Setting } from "../config/registry";
->>>>>>> upstream/v19.6.1
 import { PROVENANCE_LABELS, type SettingProvenance, type Settings } from "../config/settings";
 import cfgPromptDoc from "../prompts/internal-urls/cfg.md" with { type: "text" };
 import cfgEnvShadowedTemplate from "../prompts/tools/cfg-env-shadowed.md" with { type: "text" };

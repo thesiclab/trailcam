@@ -66,17 +66,7 @@ import {
 } from "./session/settings";
 import { cfgOvnfsPath, cfgTaskBatch, cfgTaskCrossInstance, cfgTaskEager } from "./task/settings";
 import { cfgBrowserCdpUrl, cfgBrowserRelayUrl } from "./tools/browser/settings";
-<<<<<<< HEAD
-import {
-	cfgOutEnabled,
-	cfgToolsIntentTracing,
-	cfgToolsCommandDocs,
-	cfgToolsCommandInline,
-	cfgVaultEnabled,
-} from "./tools/settings";
-=======
 import { cfgToolsCommandDocs, cfgToolsCommandInline, cfgToolsIntentTracing, cfgVaultEnabled } from "./tools/settings";
->>>>>>> upstream/v19.6.1
 
 /**
  * Settings the system prompt renders from. A session rebuilds its prompt once per coalesced change, so a bulk

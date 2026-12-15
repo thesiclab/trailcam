@@ -444,12 +444,9 @@ export type AsyncJobRun = (ctx: AsyncJobRunContext) => Promise<string | AsyncJob
  * job ids, rows and deliveries stay on the root's manager.
  */
 export interface AsyncJobManagerApi {
-<<<<<<< HEAD
-=======
 	/** Refuse if this owner's jobs (or their retained cleanups) can still write; otherwise fence new jobs. */
 	freezeProjectJobs(ownerId?: string): void;
 	thawProjectJobs(ownerId?: string): void;
->>>>>>> upstream/v19.6.1
 	readonly tailCursors: TailCursorStore;
 	/** Live widgets of this root's jobs, when the root session provides them. */
 	readonly widgets: JobWidgetRegistry | undefined;
@@ -596,11 +593,8 @@ export class AsyncJobManager implements AsyncJobManagerApi {
 	}
 
 	readonly #jobs = new Map<string, AsyncJob>();
-<<<<<<< HEAD
-=======
 	readonly #projectHolds = new Map<string | undefined, number>();
 	readonly #artifactCleanups = new Set<AsyncJob>();
->>>>>>> upstream/v19.6.1
 	#nextGeneration = 1;
 	readonly #interactive: boolean;
 	readonly #retire = new Map<string, NonNullable<AsyncJobRegisterOptions["onRetire"]>>();
@@ -750,8 +744,6 @@ export class AsyncJobManager implements AsyncJobManagerApi {
 			if (job.status === "running" && !job.queued) available--;
 		}
 		return Math.max(0, available);
-<<<<<<< HEAD
-=======
 	}
 
 	freezeProjectJobs(ownerId?: string): void {
@@ -776,7 +768,6 @@ export class AsyncJobManager implements AsyncJobManagerApi {
 		const count = this.#projectHolds.get(ownerId);
 		if (count && count > 1) this.#projectHolds.set(ownerId, count - 1);
 		else this.#projectHolds.delete(ownerId);
->>>>>>> upstream/v19.6.1
 	}
 
 	register(type: AsyncJobType, label: string, run: AsyncJobRun, options?: AsyncJobRegisterOptions): string {
@@ -797,13 +788,10 @@ export class AsyncJobManager implements AsyncJobManagerApi {
 		if (options?.parentJob && parent?.generation !== options.parentJob.generation) {
 			throw new Error(RETIRED_SHELL_PARENT);
 		}
-<<<<<<< HEAD
-=======
 		const ownerId = parent ? parent.ownerId : options?.ownerId;
 		if (this.#projectHolds.has(undefined) || this.#projectHolds.has(ownerId)) {
 			throw new Error("Cannot start a background job while its owner's project is frozen");
 		}
->>>>>>> upstream/v19.6.1
 		const id = this.#claimJobId({
 			preferredId: options?.id,
 			slug: options?.slug,
@@ -832,11 +820,7 @@ export class AsyncJobManager implements AsyncJobManagerApi {
 			...(options?.request ? { request: options.request } : {}),
 			abortController,
 			promise: Promise.resolve(),
-<<<<<<< HEAD
-			ownerId: parent ? parent.ownerId : options?.ownerId,
-=======
 			ownerId,
->>>>>>> upstream/v19.6.1
 			agentId: options?.agentId,
 			process: options?.process,
 			widgetInputs: options?.widgetInputs,
@@ -1203,18 +1187,6 @@ export class AsyncJobManager implements AsyncJobManagerApi {
 	}
 
 	transferJobs(fromOwnerId: string, ownerId: string): HandedOffJob[] {
-<<<<<<< HEAD
-		const moved: HandedOffJob[] = [];
-		// Select AND move on the registry thread. A nested launch either enters this
-		// batch or registers afterwards under the transferred launcher's new owner.
-		for (const job of this.#jobs.values()) {
-			if (job.ownerId !== fromOwnerId || job.type !== "bash" || job.foreground || job.status !== "running") continue;
-			job.ownerId = ownerId;
-			job.quietEligible = false;
-			this.#watchedJobs.delete(job.id);
-			moved.push({ id: job.id, label: job.label, deadlineAt: job.deadlineAt, observeOnly: job.holdsRun === false });
-		}
-=======
 		if (this.#projectHolds.has(undefined) || this.#projectHolds.has(ownerId)) {
 			throw new Error("Cannot hand a background job to a frozen session");
 		}
@@ -1228,7 +1200,6 @@ export class AsyncJobManager implements AsyncJobManagerApi {
 			this.#watchedJobs.delete(job.id);
 			moved.push({ id: job.id, label: job.label, deadlineAt: job.deadlineAt, observeOnly: job.holdsRun === false });
 		}
->>>>>>> upstream/v19.6.1
 		for (const job of moved) this.#notifyJobsChanged(job.id);
 		return moved;
 	}

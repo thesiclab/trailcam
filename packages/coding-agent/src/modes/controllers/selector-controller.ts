@@ -3,14 +3,9 @@ import type { ImageContent, Model, UsageReport } from "@oh-my-pi/pi-ai";
 import { LoginCancelledError } from "@oh-my-pi/pi-ai/error";
 import * as path from "node:path";
 import * as vcs from "@oh-my-pi/pi-natives/vcs";
-<<<<<<< HEAD
 import { type Accessor, type JSXNode, type KeyEvent, signal, type UiNode, untrack } from "@oh-my-pi/pi-tui";
 import type { RichTextPart, TspPickerItem, TspSpan } from "@oh-my-pi/pi-wire";
-=======
-import { type JSXNode, type KeyEvent, signal, type UiNode, untrack } from "@oh-my-pi/pi-tui";
-import type { RichTextPart, TspSpan } from "@oh-my-pi/pi-wire";
 import { legacyTextToRichText, shiftImageAtoms } from "../../atoms";
->>>>>>> upstream/v19.6.1
 import { actionKey, formatKeyHint } from "../../ui/keys/hints";
 import {
 	errorMessage,
@@ -76,7 +71,7 @@ import type { ForeignSessionInfo, ForeignSessionSource } from "../../session/for
 import { previewModelCompactionPoint, setModelCompactionPoint } from "../../session/model-compaction-threshold";
 import { isTranscriptEntry, type TranscriptEntry } from "../../session/session-context";
 import { isUserRequestEntry } from "../../session/transcript/transcript-entry";
-import { collabGuestConnected } from "../../session/collab-private-turn";
+import { shouldHidePrivateTurnHistory } from "../../session/collab-private-turn";
 import { findReplyEntry, messageReplyTarget } from "../../session/transcript/reply";
 import { jobResults } from "../../session/transcript/tool-execution";
 import type { TurnAct, TurnMessage } from "../../session/transcript/transcript-actions";
@@ -2026,14 +2021,19 @@ export class SelectorController {
 	}
 
 	canReply(): boolean {
-		return !this.ctx.collabGuest && !this.ctx.isBtwFocused && !this.ctx.approvalOwnsComposer;
+		return (
+			!this.ctx.collabGuest &&
+			!this.ctx.isBtwFocused &&
+			this.ctx.tangentFocus === undefined &&
+			!this.ctx.approvalOwnsComposer
+		);
 	}
 
 	replyToEntry(sessionId: string, id: string): void {
 		if (!this.canReply()) return;
 		const manager = this.ctx.viewSession.sessionManager;
 		if (manager.getSessionId() !== sessionId) return;
-		const includePrivate = !collabGuestConnected(manager);
+		const includePrivate = !shouldHidePrivateTurnHistory(manager);
 		const entry = findReplyEntry(manager.getBranchView(), id, includePrivate);
 		const target = entry && messageReplyTarget(entry, includePrivate);
 		if (!target) {
@@ -2050,7 +2050,7 @@ export class SelectorController {
 		const sessionId = session.sessionManager.getSessionId();
 		const items: TspPickerItem[] = [];
 		const branch = session.sessionManager.getBranchView();
-		const includePrivate = !collabGuestConnected(session.sessionManager);
+		const includePrivate = !shouldHidePrivateTurnHistory(session.sessionManager);
 		for (let i = branch.length - 1; i >= 0; i--) {
 			const entry = branch[i]!;
 			if (entry.type === "reset_boundary") break;

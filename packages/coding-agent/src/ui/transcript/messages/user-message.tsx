@@ -16,13 +16,8 @@
  *
  * Terminal look: `omp.user` (`src/ui/styles/messages/user.ts`).
  */
-<<<<<<< HEAD
 import type { ImageContent, MessageReplyTarget } from "@oh-my-pi/pi-ai";
-import { For, type JSXNode, type Reactive, read, Show } from "@oh-my-pi/pi-tui";
-=======
-import type { ImageContent } from "@oh-my-pi/pi-ai";
 import { For, type JSXNode, nativeSupports, type Reactive, read, Show } from "@oh-my-pi/pi-tui";
->>>>>>> upstream/v19.6.1
 import { formatBytes } from "@oh-my-pi/pi-utils";
 import type { RichTextAtom, RichTextPart, TspSpan } from "@oh-my-pi/pi-wire";
 import {
@@ -55,16 +50,12 @@ export interface SentPrompt {
 /** What a user bubble shows. */
 export interface UserMessageModel {
 	readonly richText: readonly RichTextPart[];
-<<<<<<< HEAD
 	readonly replyTo?: MessageReplyTarget;
 	readonly isReaction?: boolean;
-	/** Attached images in chip order (`#1` first); only `image/*` ones show as thumbnails. */
-=======
 	/**
 	 * Attached images in chip order (`#1` first); only `image/*` ones show as thumbnails, and a video's
 	 * contact sheet gives way to a player where the host shows `media`.
 	 */
->>>>>>> upstream/v19.6.1
 	readonly images?: readonly ImagePart[];
 	/** Files of the attachments by chip number − 1 (chips and thumbnails open them). */
 	readonly imageLinks?: readonly (string | undefined)[];
@@ -309,12 +300,8 @@ export function UserMessage(props: { model: UserMessageModel }): JSXNode {
 			<Show when={actions}>
 				<UserTools model={model} />
 			</Show>
-<<<<<<< HEAD
 			{model.replyTo && <ReplyQuote target={model.replyTo} label={model.isReaction ? "Reaction to" : "Reply to"} />}
-			{thumbs.length > 0 && (
-=======
 			{pictures.length > 0 && (
->>>>>>> upstream/v19.6.1
 				<Show when={() => read(model.showImages) !== false}>
 					<row gap="sm" wrap align="start" role="omp.user.images">
 						{pictures.map(({ image, i, video }) =>

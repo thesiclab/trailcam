@@ -615,11 +615,7 @@ export class HistoryProtocolHandler implements ProtocolHandler {
 		}
 
 		const { ref, visible, root, storage } = await this.#lookup(agentId, context);
-<<<<<<< HEAD
-		const reader = context?.session?.getActiveModel?.();
-=======
 		const reader = context?.session ? (context.session.getActiveModel?.() ?? null) : undefined;
->>>>>>> upstream/v19.6.1
 		// No agent is named `current`: the caller means its own session's history.
 		if (!ref && current === "bare") return this.#resolveCurrentFull(url, context);
 		if (!ref) {
@@ -689,11 +685,7 @@ export class HistoryProtocolHandler implements ProtocolHandler {
 		agentId: string,
 		root: string | undefined,
 		storage: SessionStorage | undefined,
-<<<<<<< HEAD
-		reader: Model | undefined,
-=======
 		reader: Model | null | undefined,
->>>>>>> upstream/v19.6.1
 	): Promise<InternalResource | undefined> {
 		const match = await this.#findTranscript(agentId, root, storage);
 		if (!match) return undefined;

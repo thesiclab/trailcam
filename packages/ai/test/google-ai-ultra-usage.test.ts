@@ -28,18 +28,6 @@ describe("Google AI Ultra plan usage", () => {
 		};
 		const report = await googleAiUltraUsageProvider.fetchUsage(params, { fetch });
 
-<<<<<<< HEAD
-		expect(urls).toContain(
-			"https://generativelanguage.googleapis.com/v1alpha/models/gemini-4-neon:getUsagePerUserQuota",
-		);
-		const byModel = new Map(report?.limits.map(limit => [limit.scope.modelId, limit]));
-		expect([...byModel.keys()].sort()).toEqual(["gemini-4-hydrogen", "gemini-4-neon"]);
-		expect(byModel.get("gemini-4-neon")?.label).toBe("Neon");
-		expect(byModel.get("gemini-4-neon")?.amount.usedFraction).toBeCloseTo(0.001, 6);
-		expect(byModel.get("gemini-4-neon")?.status).toBe("ok");
-		expect(byModel.get("gemini-4-neon")?.window?.resetsAt).toBe(Date.parse(RESET));
-		expect(byModel.get("gemini-4-hydrogen")?.status).toBe("exhausted");
-=======
 		expect(requests).toHaveLength(1);
 		const [request] = requests;
 		expect(request.url).toBe("https://generativelanguage.googleapis.com/v1alpha:getUsagePerUserQuota");
@@ -47,7 +35,6 @@ describe("Google AI Ultra plan usage", () => {
 		expect(request.headers.get("authorization")).toBe("Bearer ya29.access");
 		expect(request.headers.get("user-agent")).toBe(USER_AGENT);
 		expect(request.headers.has("dpop")).toBe(false);
->>>>>>> upstream/v19.6.1
 		expect(report?.metadata).toMatchObject({ accountId: "sub-1", email: "user@example.com" });
 		expect(report?.limits).toHaveLength(1);
 		const limit = report?.limits[0];

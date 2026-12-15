@@ -617,65 +617,7 @@ export function joinSessionLines(lines: readonly SessionLine[]): string {
 	return text;
 }
 
-<<<<<<< HEAD
-function projectMoveLockPath(): string {
-	const sessions = getSessionsDir();
-	fs.mkdirSync(sessions, { recursive: true });
-	return path.join(sessions, ".project-move");
-}
-
-/**
- * Check draft ownership while the caller holds the project-move lock.
- * A marker lives as long as its lease, so it outlives the draft: ids in
- * `materialized` have a journal on disk, whose header (not the marker's
- * draft-time cwd) decides whether they are affected.
- */
-export function findActiveSessionDraft(
-	affected: (cwd: string) => boolean,
-	materialized?: ReadonlySet<string>,
-): string | undefined {
-	const dir = sessionOwnersDir();
-	let names: string[];
-	try {
-		names = fs.readdirSync(dir);
-	} catch (error) {
-		if (isEnoent(error)) return undefined;
-		throw error;
-	}
-	for (const name of names) {
-		if (!name.endsWith(DRAFT_MARKER_SUFFIX)) continue;
-		const file = path.join(dir, name);
-		try {
-			// The marker's basename is the lease path's basename, including hashed IDs.
-			// A dead owner can leave a stale or partially written marker; don't open it.
-			if (!isFileLockHeld(file.slice(0, -DRAFT_MARKER_SUFFIX.length))) continue;
-		} catch {
-			// An indeterminate probe must not let a move proceed past a live draft.
-		}
-		try {
-			const draft: { id?: unknown; cwd?: unknown; directories?: unknown } = JSON.parse(
-				fs.readFileSync(file, "utf-8"),
-			);
-			if (
-				typeof draft.id === "string" &&
-				!materialized?.has(draft.id) &&
-				((typeof draft.cwd === "string" && affected(draft.cwd)) ||
-					(Array.isArray(draft.directories) &&
-						draft.directories.some(dir => typeof dir === "string" && affected(dir)))) &&
-				isSessionLeaseHeld(draft.id) !== false
-			)
-				return draft.id;
-		} catch (error) {
-			if (!isEnoent(error)) throw error;
-		}
-	}
-	return undefined;
-}
-
-/** Approximate size (UTF-16 units synchronously, bytes through a sink) buffered per staging-file write when streaming a body. */
-=======
 /** Approximate size (UTF-16 units) buffered per staging-file write when streaming a body. */
->>>>>>> upstream/v19.6.1
 const LINE_STREAM_CHUNK = 1 << 20;
 
 /**

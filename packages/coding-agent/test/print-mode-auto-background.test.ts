@@ -35,11 +35,7 @@ async function runSlowBashCall(
 					type: "function",
 					function: {
 						name: "bash",
-<<<<<<< HEAD
-						arguments: JSON.stringify({ command: "sleep 0.6 && echo slow-finished", timeout: 1.3 }),
-=======
 						arguments: JSON.stringify({ command: "sleep 0.6 && echo slow-finished", timeout: timeoutSeconds }),
->>>>>>> upstream/v19.6.1
 					},
 				};
 				body = chunk({ role: "assistant", tool_calls: [call] }, null) + chunk({}, "tool_calls");

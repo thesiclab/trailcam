@@ -413,14 +413,8 @@ const kProviderExactIndex = Symbol("model-resolver.providerExactIndex");
 const kProviderSpellingIndex = Symbol("model-resolver.providerSpellingIndex");
 type ProviderIndexKey = typeof kProviderModelIndex | typeof kProviderExactIndex | typeof kProviderSpellingIndex;
 type ModelsWithProviderIndex = readonly Model<Api>[] & {
-<<<<<<< HEAD
-	[key in ProviderIndexKey]?: Map<string, Model<Api> | null> | null;
-} & {
-	[kBareIdIndex]?: Map<string, Model<Api>[]>;
-=======
 	[key in ProviderIndexKey]?: Map<string, Model<Api> | null>;
 } & {
->>>>>>> upstream/v19.6.1
 	[kRevisionSuffixIndex]?: {
 		revision: number;
 		byId: Map<string, Model<Api>>;
@@ -437,41 +431,6 @@ export function revisionSpellingKey(id: string): string {
 	return id.toLowerCase().replace(/(?<=\d)\.(?=\d)/g, "-");
 }
 
-<<<<<<< HEAD
-/** `provider` and `id` are normalized for this index; null means multiple rows matched. */
-function lookupProviderId(
-	pool: ModelsWithProviderIndex,
-	provider: string,
-	id: string,
-	key: ProviderIndexKey,
-): Model<Api> | null | undefined {
-	let index = pool[key];
-	if (index === undefined) {
-		// getAvailable() and CLI chat filtering produce short-lived arrays, often
-		// for a single lookup. Scan once rather than hashing the entire catalog.
-		// A second probe of this kind on this snapshot earns a reusable index.
-		pool[key] = null;
-		let match: Model<Api> | undefined;
-		for (const model of pool) {
-			if (model.provider !== provider && model.provider.toLowerCase() !== provider) continue;
-			if (providerIndexId(model.id, key) !== id) continue;
-			if (match) return null;
-			match = model;
-		}
-		return match;
-	}
-	if (index === null) {
-		index = new Map<string, Model<Api> | null>();
-		for (const model of pool) {
-			const entry = `${model.provider.toLowerCase()}\u0000${providerIndexId(model.id, key)}`;
-			index.set(entry, index.has(entry) ? null : model);
-		}
-		pool[key] = index;
-	}
-	return index.get(`${provider}\u0000${id}`);
-}
-
-=======
 interface ModelPoolIndexes {
 	rows: readonly Model<Api>[];
 	providers?: Map<string, Model<Api>[]>;
@@ -523,7 +482,6 @@ function lookupProviderId(
 	return index.get(id);
 }
 
->>>>>>> upstream/v19.6.1
 function providerIndexId(id: string, key: ProviderIndexKey): string {
 	if (key === kProviderExactIndex) return id;
 	return key === kProviderModelIndex ? id.toLowerCase() : revisionSpellingKey(id);
@@ -613,13 +571,6 @@ export function resolveProviderModelReference(
 		return undefined;
 	}
 
-<<<<<<< HEAD
-	const exactCase = lookupProviderId(availableModels, normalizedProvider, trimmedModelId, kProviderExactIndex);
-	if (exactCase !== undefined) return exactCase ?? undefined; // duplicate exact ids are also ambiguous folded
-
-	const normalizedModelId = trimmedModelId.toLowerCase();
-	const exact = lookupProviderId(availableModels, normalizedProvider, normalizedModelId, kProviderModelIndex);
-=======
 	const indexes = indexesForPool(availableModels);
 	const providers = (indexes.providers ??= groupModelCandidates(availableModels, "provider"));
 	const providerModels = providers.get(normalizedProvider);
@@ -629,7 +580,6 @@ export function resolveProviderModelReference(
 
 	const normalizedModelId = trimmedModelId.toLowerCase();
 	const exact = lookupProviderId(providerModels, normalizedModelId, kProviderModelIndex);
->>>>>>> upstream/v19.6.1
 	if (exact === null) {
 		return undefined; // ambiguous
 	}
@@ -645,16 +595,7 @@ export function resolveProviderModelReference(
 		resolveVariantSelector(normalizedProvider, normalizedModelId) ??
 		(collapsedVariant.thinkingVariant ? collapsedVariant.logicalId : undefined);
 	if (variantAliasId) {
-<<<<<<< HEAD
-		const aliased = lookupProviderId(
-			availableModels,
-			normalizedProvider,
-			variantAliasId.toLowerCase(),
-			kProviderModelIndex,
-		);
-=======
 		const aliased = lookupProviderId(providerModels, variantAliasId.toLowerCase(), kProviderModelIndex);
->>>>>>> upstream/v19.6.1
 		if (aliased) {
 			return aliased;
 		}
@@ -679,16 +620,7 @@ export function resolveProviderModelReference(
 	// provider, keeps the selector from falling through to the exact-bare-id
 	// phase, where the dotted form is verbatim an aggregator id (OpenRouter's
 	// `anthropic/claude-fable-5.1`) and would silently re-bind the request.
-<<<<<<< HEAD
-	const spelled = lookupProviderId(
-		availableModels,
-		normalizedProvider,
-		revisionSpellingKey(normalizedModelId),
-		kProviderSpellingIndex,
-	);
-=======
 	const spelled = lookupProviderId(providerModels, revisionSpellingKey(normalizedModelId), kProviderSpellingIndex);
->>>>>>> upstream/v19.6.1
 	if (spelled) {
 		return spelled;
 	}
@@ -705,16 +637,7 @@ export function resolveProviderModelReference(
 	}
 
 	for (const fallbackId of getOpenRouterFallbackModelIds(modelId).slice(1)) {
-<<<<<<< HEAD
-		const fallback = lookupProviderId(
-			availableModels,
-			normalizedProvider,
-			fallbackId.toLowerCase(),
-			kProviderModelIndex,
-		);
-=======
 		const fallback = lookupProviderId(providerModels, fallbackId.toLowerCase(), kProviderModelIndex);
->>>>>>> upstream/v19.6.1
 		if (fallback === null) {
 			return undefined;
 		}

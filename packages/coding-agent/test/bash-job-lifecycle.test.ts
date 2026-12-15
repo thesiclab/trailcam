@@ -128,8 +128,6 @@ it("keeps the absolute finite deadline after the root spent part of it in the fo
 	expect(job.errorText).toContain("timed out");
 });
 
-<<<<<<< HEAD
-=======
 it("in an external host, a finite-timeout `&` child holds the run only when the host waits (#22422)", async () => {
 	const command = "(echo done > marker; sleep 1) & sleep 0.3";
 	const observed = await new BashTool({ ...session(), timedPromotion: false }).execute("observed-child", {
@@ -174,7 +172,6 @@ it("in an external host, a strict-scope `&` child holds the run only when the ho
 	expect(manager.getJob(heldChild.id)?.holdsRun).toBe(true);
 });
 
->>>>>>> upstream/v19.6.1
 it("publishes children of eval sh without substituting their status for the root's", async () => {
 	const result = await runEvalShell({ command: "sleep 30 & exit 6" }, { session: session() });
 	expect(result.exitCode).toBe(6);

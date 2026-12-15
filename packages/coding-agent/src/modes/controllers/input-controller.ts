@@ -1,11 +1,7 @@
 import * as os from "node:os";
 import * as path from "node:path";
 import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-<<<<<<< HEAD
-import type { ImageContent, MessageReplyTarget } from "@oh-my-pi/pi-ai";
-=======
-import type { AudioContent, ImageContent } from "@oh-my-pi/pi-ai";
->>>>>>> upstream/v19.6.1
+import type { AudioContent, ImageContent, MessageReplyTarget } from "@oh-my-pi/pi-ai";
 import { createRoot, effect, type KeyEvent, type PasteEvent, type UiNode, untrack } from "@oh-my-pi/pi-tui";
 import type { InputEvent } from "@oh-my-pi/pi-tui/driver/index";
 import { emergencyTerminalRestore } from "@oh-my-pi/pi-tui/driver/session";
@@ -46,8 +42,8 @@ import type { InteractiveModeContext, SubmittedUserInput } from "../../modes/typ
 import type { DequeuedMessage, PromptFollowUp, RestoredQueuedMessage } from "../../session/agent-session-types";
 import { USER_INTERRUPT_LABEL } from "../../session/messages";
 import { cfgHideThinkingBlock } from "../../session/settings";
-import { collabGuestConnected } from "../../session/collab-private-turn";
-import { findReplyEntry } from "../../session/transcript/reply";
+import { shouldHidePrivateTurnHistory } from "../../session/collab-private-turn";
+import { findReplyEntry, isMessageReplyTarget } from "../../session/transcript/reply";
 import {
 	executeBuiltinSlashCommand,
 	executeInlineBuiltinSlashCommand,
@@ -309,6 +305,15 @@ function containsNode(root: UiNode, node: UiNode): boolean {
 	if (root === node) return true;
 	for (const child of root.children()) if (containsNode(child, node)) return true;
 	return false;
+}
+
+interface CapturedDraft {
+	text: string;
+	richText?: readonly RichTextPart[];
+	images?: ImageContent[];
+	imageLinks?: (string | undefined)[];
+	audios?: AudioContent[];
+	audioLinks?: (string | undefined)[];
 }
 
 export class InputController {
@@ -1497,8 +1502,8 @@ export class InputController {
 		this.#enhancedPaste?.enable();
 	}
 
-	/** Capture a draft and densely index only the images kept in its document. */
-	#captureDraft(text: string, richText?: readonly RichTextPart[]) {
+	/** Capture a draft and densely index only the attachments kept in its document. */
+	#captureDraft(text: string, richText?: readonly RichTextPart[]): CapturedDraft {
 		const { pendingImages, pendingImageLinks, pendingAudios, pendingAudioLinks } = this.ctx.composer;
 		const obfuscator = this.ctx.session.obfuscator;
 		if (obfuscator?.obfuscates()) {
@@ -1531,19 +1536,18 @@ export class InputController {
 
 	#dropSubmittedPending(images: ImageContent[] | undefined, audios?: AudioContent[]): void {
 		const composer = this.ctx.composer;
-		if (images?.length && images.every((image, index) => composer.pendingImages[index] === image)) {
-			composer.setRichText(
-				shiftImageAtoms(composer.richText(), -images.length),
-				composer.pendingImages.slice(images.length),
-				composer.pendingImageLinks.slice(images.length),
-			);
-		}
-		if (audios?.length && audios.every((audio, index) => composer.pendingAudios[index] === audio)) {
-			composer.pendingAudios.splice(0, audios.length);
-			composer.pendingAudioLinks.splice(0, audios.length);
-			const shifted = shiftAudioAtoms(composer.richText(), -audios.length);
-			composer.setRichText(shifted);
-		}
+		const imageCount =
+			images?.length && images.every((image, i) => composer.pendingImages[i] === image) ? images.length : 0;
+		const audioCount =
+			audios?.length && audios.every((audio, i) => composer.pendingAudios[i] === audio) ? audios.length : 0;
+		if (!imageCount && !audioCount) return;
+		composer.setRichText(
+			shiftAudioAtoms(shiftImageAtoms(composer.richText(), -imageCount), -audioCount),
+			composer.pendingImages.slice(imageCount),
+			composer.pendingImageLinks.slice(imageCount),
+			composer.pendingAudios.slice(audioCount),
+			composer.pendingAudioLinks.slice(audioCount),
+		);
 	}
 
 	async #runInputHandlers(
@@ -1605,7 +1609,7 @@ export class InputController {
 			}
 			const replyTo = this.ctx.composer.replyTarget.peek();
 			if (replyTo) {
-				await this.#submitReply(replyTo, text, "steer", richText, inputImages, inputImageLinks);
+				await this.#submitReply(replyTo, { ...captured, text, richText }, "steer");
 				return;
 			}
 			// `? <question>` is the `/btw` shortcut: it runs as the slash command it stands for.
@@ -2469,13 +2473,8 @@ export class InputController {
 		// left in the queue keep theirs so their delivery echo is still recognized
 		// as local and does not blank the editor the dequeue just restored to.
 		this.ctx.locallySubmittedUserSignatures.delete(`${popped.text}\u0000${popped.images?.length ?? 0}`);
-<<<<<<< HEAD
 		this.#restoreEntriesToEditor([popped], { queued: !popped.replyTo && this.#restoresAsQueued(popped) });
-		this.ctx.showStatus("Restored last queued message to editor");
-=======
-		this.#restoreEntriesToEditor([popped], { queued: this.#restoresAsQueued(popped) });
 		this.ctx.showStatus("Restored last queued message to editor", feedback.state);
->>>>>>> upstream/v19.6.1
 	}
 
 	/**
@@ -2783,29 +2782,48 @@ export class InputController {
 	}
 
 	/** Submit a reply as literal chat, never as a local command. */
-	async #submitReply(
-		replyTo: MessageReplyTarget,
-		text: string,
-		mode: "steer" | "followUp",
-		richText: readonly RichTextPart[] | undefined,
-		images: ImageContent[] | undefined,
-		imageLinks: (string | undefined)[] | undefined,
-	): Promise<void> {
-		if (!text && !images?.length && !richText?.length) return;
+	async #submitReply(replyTo: MessageReplyTarget, draft: CapturedDraft, mode: "steer" | "followUp"): Promise<void> {
+		const { text, richText, images, imageLinks, audios, audioLinks } = draft;
+		if (!text && !images?.length && !audios?.length && !richText?.length) return;
 		const target = this.ctx.viewSession;
-		const entry = findReplyEntry(
-			target.sessionManager.getBranchView(),
-			replyTo.id,
-			!collabGuestConnected(target.sessionManager),
-		);
-		this.ctx.composer.clearReply();
-		if (!entry || this.ctx.approvalOwnsComposer || this.ctx.isBtwFocused || this.ctx.collabGuest) {
-			restoreDetachedDraft(this.ctx.composer, richText ?? text, images, imageLinks);
+		const manager = target.sessionManager;
+		const includePrivate = !shouldHidePrivateTurnHistory(manager);
+		const entry = findReplyEntry(manager.getBranchView(), replyTo.id, includePrivate);
+		const composer = this.ctx.composer;
+		composer.clearReply();
+		const restore = () => {
+			if (!audios?.length && !composer.pendingAudios.length) {
+				restoreDetachedDraft(composer, richText ?? text, images, imageLinks);
+				return;
+			}
+			const current = composer.richText();
+			const restored = shiftAudioAtoms(
+				shiftImageAtoms(richText ?? text, composer.pendingImages.length, images?.length ?? 0),
+				composer.pendingAudios.length,
+				audios?.length ?? 0,
+			);
+			composer.setRichText(
+				[restored, restored.length && current.length ? "\n\n" : "", current],
+				[...composer.pendingImages, ...(images ?? [])],
+				[...composer.pendingImageLinks, ...(images?.map((_, i) => imageLinks?.[i]) ?? [])],
+				[...composer.pendingAudios, ...(audios ?? [])],
+				[...composer.pendingAudioLinks, ...(audioLinks ?? [])],
+			);
+		};
+		if (
+			!entry ||
+			!isMessageReplyTarget(entry, includePrivate) ||
+			this.ctx.approvalOwnsComposer ||
+			this.ctx.isBtwFocused ||
+			this.ctx.tangentFocus !== undefined ||
+			this.ctx.collabGuest
+		) {
+			restore();
 			this.ctx.showStatus("That message is no longer available to reply to");
 			return;
 		}
 		this.ctx.flushPendingExecRuns();
-		this.ctx.composer.addToHistory(text, richText);
+		composer.addToHistory(text, richText);
 		try {
 			await this.ctx.withLocalSubmission(
 				text,
@@ -2814,6 +2832,7 @@ export class InputController {
 						streamingBehavior: mode,
 						expandPromptTemplates: false,
 						images,
+						audios,
 						richText,
 						replyTo,
 					}),
@@ -2822,13 +2841,16 @@ export class InputController {
 		} catch (error) {
 			if (
 				this.ctx.viewSession === target &&
-				!this.ctx.composer.text() &&
-				!this.ctx.composer.pendingImages.length &&
-				!this.ctx.composer.replyTarget.peek()
+				!composer.text() &&
+				!composer.pendingImages.length &&
+				!composer.pendingAudios.length &&
+				!composer.replyTarget.peek() &&
+				findReplyEntry(manager.getBranchView(), replyTo.id, !shouldHidePrivateTurnHistory(manager))
 			) {
-				this.ctx.composer.replyTarget.set(replyTo);
+				composer.replyTarget.set(replyTo);
 			}
-			this.#restoreFailedSubmission(richText ?? text, images, imageLinks, error);
+			restore();
+			this.ctx.showError(error instanceof Error ? error.message : String(error));
 		}
 		this.ctx.updatePendingMessagesDisplay();
 	}
@@ -2837,24 +2859,16 @@ export class InputController {
 		// Sent with its attachments: one still loading holds the follow-up until it is in.
 		if (this.ctx.composer.afterAttachments(() => void this.handleFollowUp())) return;
 		const composer = this.ctx.composer;
-<<<<<<< HEAD
-		let { text, richText, images, imageLinks } = this.#captureDraft(
-			composer.expandedText().trim(),
-			composer.richText(),
-		);
-		if (!text && !images && !richText?.length) return;
-		const replyTo = composer.replyTarget.peek();
-		if (replyTo) {
-			this.#clearDraft();
-			await this.#submitReply(replyTo, text, "followUp", richText, images, imageLinks);
-			return;
-		}
-=======
 		const captured = this.#captureDraft(composer.expandedText().trim(), composer.richText());
 		let { text, richText, images, imageLinks } = captured;
 		const audios = captured.audios;
 		if (!text && !images && !audios && !richText?.length) return;
->>>>>>> upstream/v19.6.1
+		const replyTo = composer.replyTarget.peek();
+		if (replyTo) {
+			this.#clearDraft();
+			await this.#submitReply(replyTo, captured, "followUp");
+			return;
+		}
 
 		// Focused subagent session: follow-ups go to it; non-chat input is gated.
 		if (this.ctx.focusedAgentId && !this.ctx.approvalOwnsComposer) {
@@ -3145,10 +3159,22 @@ export class InputController {
 		const composer = this.ctx.composer;
 		const images = [...composer.pendingImages];
 		const links = [...composer.pendingImageLinks];
+		const audios = [...composer.pendingAudios];
+		const audioLinks = [...composer.pendingAudioLinks];
 		const restored: RichText[] = [];
 		for (const entry of entries) {
 			const rich = entry.richText ?? legacyTextToRichText(entry.text);
-			restored.push(shiftImageAtoms(rich, images.length, entry.images?.length ?? 0));
+			restored.push(
+				shiftAudioAtoms(
+					shiftImageAtoms(rich, images.length, entry.images?.length ?? 0),
+					audios.length,
+					entry.audios?.length ?? 0,
+				),
+			);
+			for (const audio of entry.audios ?? []) {
+				audios.push(audio);
+				audioLinks.push(audio.sourcePath);
+			}
 			if (entry.images) {
 				images.push(...entry.images);
 				links.push(...entry.images.map(() => undefined));
@@ -3172,10 +3198,19 @@ export class InputController {
 						...(flattenRichText(draft).length ? ["\n\n", draft] : []),
 					];
 		const replyTo = entries.length === 1 ? entries[0]?.replyTo : undefined;
-		if (replyTo && !flattenRichText(draft).length && !composer.pendingImages.length && !composer.replyTarget.peek()) {
-			composer.replyTarget.set(replyTo);
+		if (
+			replyTo &&
+			!flattenRichText(draft).length &&
+			!composer.pendingImages.length &&
+			!composer.pendingAudios.length &&
+			!composer.replyTarget.peek()
+		) {
+			const manager = this.ctx.viewSession.sessionManager;
+			const includePrivate = !shouldHidePrivateTurnHistory(manager);
+			const target = findReplyEntry(manager.getBranchView(), replyTo.id, includePrivate);
+			if (target && isMessageReplyTarget(target, includePrivate)) composer.replyTarget.set(replyTo);
 		}
-		composer.setRichText(combined, images, links);
+		composer.setRichText(combined, images, links, audios, audioLinks);
 		this.ctx.updatePendingMessagesDisplay();
 		return entries.length;
 	}

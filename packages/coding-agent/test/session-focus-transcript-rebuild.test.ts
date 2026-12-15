@@ -213,9 +213,6 @@ function makeSession(
 		getAsyncJobSnapshot: () => ({ running: runningJobIds.map(id => ({ id })) }),
 		hasBuiltInTool: () => true,
 		requests: new RequestMonitor(),
-<<<<<<< HEAD
-		sessionManager: { getCwd: () => process.cwd(), getEntries: () => messages, getConversationTip: () => undefined },
-=======
 		sessionManager: {
 			getCwd: () => process.cwd(),
 			getEntries: () => messages,
@@ -225,7 +222,6 @@ function makeSession(
 			bodyRevision: 0,
 			getConversationTip: () => undefined,
 		},
->>>>>>> upstream/v19.6.1
 	};
 
 	return {

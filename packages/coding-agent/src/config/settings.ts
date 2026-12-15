@@ -41,12 +41,9 @@ import type { ModelRole } from "../config/model-roles";
 import { loadCapability } from "../discovery";
 import { AgentStorage, type AgentStorageApi } from "../session/agent-storage";
 import { type CompactionMethod, DEFAULT_COMPACTION_METHOD_ORDER } from "../session/compaction";
-<<<<<<< HEAD
 import { trailcamValue } from "../trailcam/defaults";
 import { activeScopes, combinedSettings, type Level, type Scope } from "../trailcam/claude-import/store";
 import { productCliEntry } from "../extensibility/executable-policy";
-=======
->>>>>>> upstream/v19.6.1
 import { writeFileAtomically } from "../utils/atomic-file";
 import { isRegisteredSearchEngine } from "../web/search/provider";
 import { stringifyYamlConfig } from "@oh-my-pi/pi-utils/yaml-config";

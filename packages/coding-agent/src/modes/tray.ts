@@ -1592,11 +1592,7 @@ export class TrayFeed {
 		switch (act) {
 			case "tray.retry": {
 				const job = item ? undefined : this.#job(ref);
-<<<<<<< HEAD
-				const status = item?.status ?? (job ? jobStatus(job) : this.#doneEntry(ref)?.status);
-=======
 				const status = item?.status ?? (job ? jobStatus(job) : this.#doneById.get(ref)?.status);
->>>>>>> upstream/v19.6.1
 				if (status !== "failed") return;
 				if (job) this.#host.retryJob(ref);
 				else this.#host.retryAgent(ref, item?.item === "agent" ? item.why : "");
@@ -1606,11 +1602,7 @@ export class TrayFeed {
 				const job = item ? undefined : this.#job(ref);
 				if (job) {
 					if (isActive(jobStatus(job))) this.#host.cancelJob(ref);
-<<<<<<< HEAD
-				} else if (ref && ref !== "done" && (item || this.#doneEntry(ref))) {
-=======
 				} else if (ref && ref !== "done" && (item || this.#doneById.get(ref))) {
->>>>>>> upstream/v19.6.1
 					this.#host.killAgent(ref);
 				}
 				return;
@@ -1660,11 +1652,7 @@ export class TrayFeed {
 					if (!item.openable) return;
 					this.#model.peek.set(undefined);
 					this.#host.focusAgent(item.ref);
-<<<<<<< HEAD
-				} else if (ref && this.#doneEntry(ref)?.openable) {
-=======
 				} else if (ref && this.#doneById.get(ref)?.openable) {
->>>>>>> upstream/v19.6.1
 					this.#model.peek.set(undefined);
 					this.#host.focusAgent(ref);
 				} else if (this.#job(ref)) {
@@ -1718,11 +1706,6 @@ export class TrayFeed {
 		return ref ? (this.#input ?? this.#host.input()).jobs.find(job => job.id === ref) : undefined;
 	}
 
-<<<<<<< HEAD
-	#doneEntry(id: string): TrayDoneEntry | undefined {
-		for (const item of this.items) if (item.item === "done") return item.entries.find(entry => entry.id === id);
-		return undefined;
-=======
 	#indexItems(): void {
 		const items = this.items;
 		if (items === this.#indexedItems) return;
@@ -1733,7 +1716,6 @@ export class TrayFeed {
 			this.#itemsByRef.set(item.ref, item);
 			if (item.item === "done") for (const entry of item.entries) this.#doneById.set(entry.id, entry);
 		}
->>>>>>> upstream/v19.6.1
 	}
 
 	/**

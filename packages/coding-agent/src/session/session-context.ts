@@ -649,7 +649,7 @@ export function buildBranchContext(
 	const notes = options?.transcript ? undefined : getContextNotes(path);
 	let notesAt: number | undefined;
 
-	const appendMessage = (entry: SessionEntry, index: number) => {
+	const appendMessage = (entry: SessionEntry, index = -1) => {
 		if (notes && entry.id === notes.entryId) notesAt = messages.length;
 		handleEntryResetTracking(entry);
 		if (entry.type === "message") {
@@ -886,16 +886,11 @@ export function buildBranchContext(
 			for (let i = compactionIdx - 1; i > resetBoundaryIdx; i--) {
 				const entry = path[i];
 				if (!isRolloverRequestEntry(entry)) continue;
-<<<<<<< HEAD
-				if (i < firstKeptIdx) appendMessage(entry, i);
-				break;
-=======
 				if (!isRolloverInterjection(entry)) {
 					if (i < retainedStart) request = entry;
 					break;
 				}
 				if (i < retainedStart) interjections.push(entry);
->>>>>>> upstream/v19.6.1
 			}
 			interjections.reverse();
 			const budget = options?.retainedMessageTokenBudget ?? V2_RETAINED_MESSAGE_TOKEN_BUDGET;
@@ -1088,13 +1083,9 @@ export function buildBranchContext(
 	}
 
 	return {
-<<<<<<< HEAD
-		messages,
-		replyEntryIds,
-=======
 		messages:
 			options?.transcript && options.diagnosticTranscript ? messages.map(diagnosticTranscriptMessage) : messages,
->>>>>>> upstream/v19.6.1
+		replyEntryIds,
 		cacheMissExplainedAt: options?.transcript ? cacheMissExplainedAt : undefined,
 		nextCacheMissExplained: options?.transcript ? pendingReset : undefined,
 		thinkingLevel,

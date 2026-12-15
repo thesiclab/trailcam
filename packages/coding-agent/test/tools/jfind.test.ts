@@ -844,27 +844,15 @@ describe("jfind cascade", () => {
 
 	it("times out Spotlight before the find deadline so the judge can still return hits", async () => {
 		const dir = await tree({ "match.ts": "export const match = 1;\n" });
-<<<<<<< HEAD
-		const reserved = new AbortController();
-		const realTimeout = AbortSignal.timeout.bind(AbortSignal);
-		vi.spyOn(AbortSignal, "timeout").mockImplementation(ms => (ms <= 10_000 ? reserved.signal : realTimeout(ms)));
-		const { spotlight } = fakeSpotlight(() => {
-			reserved.abort();
-=======
 		const expire = stubPhaseTimeout();
 		const { spotlight } = fakeSpotlight(() => {
 			expire();
->>>>>>> upstream/v19.6.1
 			return new Error("ranking cancelled");
 		});
 		const result = await cascade(dir, {
 			judge: new FakeJudge(() => 0.9),
 			spotlight,
-<<<<<<< HEAD
-			deadline: realTimeout(20_000),
-=======
 			deadline: new AbortController().signal,
->>>>>>> upstream/v19.6.1
 			deadlineAt: performance.now() + 20_000,
 		});
 		expect(result.ranking.spotlight?.error).toContain("no answer within");

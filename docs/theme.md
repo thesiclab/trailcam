@@ -196,19 +196,19 @@ const renderStatus = () => {
 
 Theme API at a glance (`Theme` in `@oh-my-pi/pi-tui/theme/contract`, implemented by `ResolvedTheme`):
 
-| Need | Call |
-|---|---|
-| color text | `theme.fg("accent", text)`, `theme.bg("selectedBg", text)` |
-| span tokens (colors, tones, attributes, semantics) | `theme.style("accent strong", text)` |
-| bold/italic/underline/strikethrough/inverse/faint | `bold(text)` … from `@oh-my-pi/pi-tui/theme/theme` |
-| a glyph | `theme.symbols.symbol("status.success")`, `"tree.branch"`, `"sep.dot"`, `"icon.pin"`, … |
-| a named or slash-command icon | `theme.symbols.icon("model")` |
-| box glyphs | `theme.symbols.box` (rounded), `theme.symbols.sharp` |
-| spinners | `theme.symbols.spinnerFrames`, `theme.symbols.activityFrames` |
-| symbol preset | `theme.symbols.preset` |
-| light or dark | `theme.dark` |
-| a color as hex / raw SGR | `theme.hex(key)`, `theme.fgSgr(key)` |
-| thinking-level color | `theme.fg(thinkingColor(level), text)` (`thinkingColor` from `@oh-my-pi/pi-tui/theme/schema`) |
+| Need                                               | Call                                                                                          |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| color text                                         | `theme.fg("accent", text)`, `theme.bg("selectedBg", text)`                                    |
+| span tokens (colors, tones, attributes, semantics) | `theme.style("accent strong", text)`                                                          |
+| bold/italic/underline/strikethrough/inverse/faint  | `bold(text)` … from `@oh-my-pi/pi-tui/theme/theme`                                            |
+| a glyph                                            | `theme.symbols.symbol("status.success")`, `"tree.branch"`, `"sep.dot"`, `"icon.pin"`, …       |
+| a named or slash-command icon                      | `theme.symbols.icon("model")`                                                                 |
+| box glyphs                                         | `theme.symbols.box` (rounded), `theme.symbols.sharp`                                          |
+| spinners                                           | `theme.symbols.spinnerFrames`, `theme.symbols.activityFrames`                                 |
+| symbol preset                                      | `theme.symbols.preset`                                                                        |
+| light or dark                                      | `theme.dark`                                                                                  |
+| a color as hex / raw SGR                           | `theme.hex(key)`, `theme.fgSgr(key)`                                                          |
+| thinking-level color                               | `theme.fg(thinkingColor(level), text)` (`thinkingColor` from `@oh-my-pi/pi-tui/theme/schema`) |
 
 ### Starting the service (`initTheme`)
 

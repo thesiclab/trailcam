@@ -11,12 +11,8 @@ import { legacyTextToRichText, richTextToLlmText, richTextToPlainCopy } from "..
 import { settings } from "../../config/settings";
 import { logoIcon } from "../../config/provider-icons";
 import { InternalUrlRouter } from "../../internal-urls";
-<<<<<<< HEAD
-import { isLocalAgentSession } from "../../session/agent-session-handle";
-=======
 import type { AgentSession } from "../../session/agent-session";
 import { type AgentViewSession, isLocalAgentSession } from "../../session/agent-session-handle";
->>>>>>> upstream/v19.6.1
 import type { QueueSnapshot } from "../../session/agent-session-types";
 import { toolExecutionStartTimes } from "../../session/exit-diagnostics";
 import type { SessionContext, StrippedToolCallsMarker } from "../../session/session-context";
@@ -51,11 +47,7 @@ import {
 } from "../../session/transcript/transcript-render-helpers";
 import { executeBuiltinSlashCommand, lookupBuiltinSlashCommand } from "../../slash-commands/builtin-registry";
 import { parseSlashCommand } from "../../slash-commands/helpers/parse";
-<<<<<<< HEAD
-import { stepSummariesFromUsage } from "../../step-summary/step-summarizer";
-=======
 import { STEP_SUMMARY_PURPOSE, stepSummariesFromUsage } from "../../step-summary/step-summarizer";
->>>>>>> upstream/v19.6.1
 import type { QueuedMessageGroup } from "../../ui/dock/queue";
 import type { Shell, TranscriptBlock } from "../../ui/shell";
 import { NoticeLine, StatusBlock, StatusNotice, StrippedToolCalls } from "../../ui/transcript/messages/notices";
@@ -73,11 +65,6 @@ import {
 	cfgComposerRecallClearedDrafts,
 	cfgDisplayCacheMissMarker,
 	cfgDisplayCollapseCompacted,
-<<<<<<< HEAD
-	cfgDisplayShowTokenUsage,
-	cfgDisplayShowTurnTime,
-=======
->>>>>>> upstream/v19.6.1
 	cfgDisplayStepSummaries,
 	cfgTerminalShowImages,
 	usageItems,
@@ -621,12 +608,7 @@ export class UiHelpers {
 		// group; every other turn keeps the standalone row below its tool blocks.
 		let pendingUsage: RequestUsage | undefined;
 		let pendingReadUsageCallIds: string[] | undefined;
-<<<<<<< HEAD
-		let pendingUsageTurnElapsed: number | undefined;
-		let turnStartedAt: number | undefined;
-=======
 		const items = usageItems(ctx.settings);
->>>>>>> upstream/v19.6.1
 		// Captions come from the `step-summary` usage entries of the selected branch's steps; one saved for a step
 		// a rewind left off the branch stays hidden.
 		const { viewSession } = ctx;
@@ -634,11 +616,7 @@ export class UiHelpers {
 		const stepSummaries = cfgDisplayStepSummaries.get(ctx.settings)
 			? stepSummariesFromUsage(
 					viewSession.sessionManager.getBranch(),
-<<<<<<< HEAD
-					viewSession.sessionManager.getEntries(),
-=======
 					entries,
->>>>>>> upstream/v19.6.1
 					text => obfuscator?.deobfuscate(text) ?? text,
 				)
 			: undefined;
@@ -659,20 +637,9 @@ export class UiHelpers {
 				sealReadGroup();
 				// A usage row closes the displacement window: the poll above it stays, sealed (#12248).
 				resolveWaitingPoll();
-<<<<<<< HEAD
-				const durationMs = pendingUsageDuration;
-				const ttftMs = pendingUsageTtft;
-				const timestamp = pendingUsageTimestamp;
-				const turnElapsed = pendingUsageTurnElapsed;
-				const summary = timestamp === undefined ? undefined : stepSummaries?.get(timestamp);
-				ctx.present(() =>
-					usageRowBlock({ usage, durationMs, ttftMs, timestamp, turnElapsedMs: turnElapsed, summary }),
-				);
-=======
 				const { timestamp } = request;
 				const summary = timestamp === undefined ? undefined : stepSummaries?.get(timestamp);
 				presentUsageRow(ctx, { ...request, summary });
->>>>>>> upstream/v19.6.1
 			}
 			pendingUsage = undefined;
 			pendingReadUsageCallIds = undefined;
@@ -767,11 +734,8 @@ export class UiHelpers {
 			// is reached no matter how the prior message exited.
 			if (i > from) yield;
 			const message = messages[i]!;
-<<<<<<< HEAD
-			const replyEntryId = sessionContext.replyEntryIds?.[i];
-=======
 			if (resume || transcript.repairing) this.ctx.noteDisplayableThinkingContent(message);
->>>>>>> upstream/v19.6.1
+			const replyEntryId = sessionContext.replyEntryIds?.[i];
 			if (message.role !== "toolResult") flushPendingUsage();
 			if (message.role === "assistant") {
 				const timeline = splitAssistantMessageToolTimeline(message);
@@ -790,15 +754,11 @@ export class UiHelpers {
 				assistant.servedModelMismatch.set(ctx.servedModelTracker.check(message));
 				// Rebuild reconstructs immutable history; seal (not finalize) because
 				// a pending entry otherwise keeps the group active indefinitely.
-<<<<<<< HEAD
 				const hasVisibleContent = assistantHasVisibleContent(message);
-				if (hasVisibleContent) sealReadGroup();
-=======
-				if (assistantHasVisibleContent(message)) {
+				if (hasVisibleContent) {
 					sealReadGroup();
 					closeWaitingPoll();
 				}
->>>>>>> upstream/v19.6.1
 				const errorPresentation = resolveAssistantErrorPresentation(message, ctx.viewSession.retryAttempt);
 				const errorMessage = errorPresentation.kind === "full" ? errorPresentation.text : null;
 				// The turn's footer goes under the last answer drawn, as live.
@@ -903,44 +863,28 @@ export class UiHelpers {
 						jsx(StrippedToolCalls, { count: strippedToolCalls, visible: () => ctx.toolActivity !== "hidden" }),
 					);
 				}
-<<<<<<< HEAD
-				const turnSummary = turnUsage.add(message, turnStartedAt);
-				const lastAssistant = lastSegment ?? assistant;
-				if (
-					replyEntryId !== undefined &&
-					(hasVisibleContent || (!timeline.hasToolCalls && errorPresentation.kind !== "none"))
-				) {
-					lastAssistant.replyEntryId.set(replyEntryId);
-				}
-				if (turnSummary && !runStartUnseen) lastAssistant.turnUsage.set(turnSummary);
-				// The tally starts over after a run's last reply, so the next run counts whole even when nothing
-				// marks its start (an agent-attributed custom message resets nothing below).
-				if (message.stopReason !== "toolUse") runStartUnseen = false;
-				pendingUsage =
-					cfgDisplayShowTokenUsage.get(ctx.settings) && assistantUsageIsBilled(message.usage)
-						? message.usage
-						: undefined;
-				pendingUsageDuration = message.duration;
-				pendingUsageTtft = message.ttft;
-				pendingUsageTimestamp = message.timestamp;
-				pendingReadUsageCallIds =
-					pendingUsage && !ctx.splitToolDetails ? groupedReadUsageCallIds(message) : undefined;
-				pendingUsageTurnElapsed = cfgDisplayShowTurnTime.get(ctx.settings)
-					? turnElapsedMs(turnStartedAt, message)
-=======
 				const turnSummary = turnUsage.add(message);
-				if (lastSegment) assistant.turnUsage.set(undefined);
-				(lastSegment ?? assistant).turnUsage.set(runStartUnseen ? undefined : turnSummary);
+				const lastAssistant = lastSegment ?? assistant;
+				lastAssistant.replyEntryId.set(
+					hasVisibleContent || (!timeline.hasToolCalls && errorPresentation.kind !== "none")
+						? replyEntryId
+						: undefined,
+				);
+				if (lastSegment) {
+					assistant.turnUsage.set(undefined);
+					assistant.replyEntryId.set(undefined);
+				}
+				lastAssistant.turnUsage.set(runStartUnseen ? undefined : turnSummary);
 				// The tally starts over after a run's last reply, so the next run counts whole even when nothing
 				// marks its start (an agent-attributed custom message resets nothing below).
 				if (message.stopReason !== "toolUse") runStartUnseen = false;
 				const request = assistantUsageIsBilled(message.usage)
 					? requestUsage(message, turnUsage.startedAt, items)
->>>>>>> upstream/v19.6.1
 					: undefined;
 				// Selected items with nothing to show (no cache reads, no ttft) draw no empty row.
 				pendingUsage = request && usageMetrics(request).length > 0 ? request : undefined;
-				pendingReadUsageCallIds = pendingUsage ? groupedReadUsageCallIds(message) : undefined;
+				pendingReadUsageCallIds =
+					pendingUsage && !ctx.splitToolDetails ? groupedReadUsageCallIds(message) : undefined;
 			} else if (message.role === "toolResult") {
 				if (options.preservedLiveToolCallIds?.has(message.toolCallId)) continue;
 				const errored = erroredCalls.get(message.toolCallId);
@@ -1070,29 +1014,8 @@ export class UiHelpers {
 					if ((message.role === "custom" && message.display) || message.role === "hookMessage") closeWaitingPoll();
 					if (irc && (message.role === "custom" || message.role === "hookMessage"))
 						irc.render(message, () => this.addMessageToChat(message, undefined, ctx));
-					else this.addMessageToChat(message, undefined, ctx);
+					else this.addMessageToChat(message, replyEntryId === undefined ? undefined : { replyEntryId }, ctx);
 				}
-<<<<<<< HEAD
-				// A synthetic developer message initiates a fresh run (auto-continue,
-				// /goal, approved plan): replay must not inherit the preceding user
-				// prompt's timestamp, mirroring the live agent_start clear. Same-turn
-				// continuation reminders (todo, plan) are persisted developer messages
-				// WITHOUT the synthetic marker, so their anchor survives the rebuild.
-				if (message.role === "developer" && message.synthetic) {
-					// A deliberate operator action (`.`, `c` continue shortcut) is the
-					// turn's own prompt: anchor the delta to it instead of clearing.
-					turnStartedAt = message.userInitiated ? message.timestamp : undefined;
-					turnUsage.reset();
-					runStartUnseen = false;
-				}
-				if (message.role === "custom" && isUserTurnInitiator(message as CustomMessage)) {
-					turnStartedAt = message.timestamp;
-					turnUsage.reset();
-					runStartUnseen = false;
-				}
-				this.addMessageToChat(message, replyEntryId === undefined ? undefined : { replyEntryId }, ctx);
-=======
->>>>>>> upstream/v19.6.1
 			}
 		}
 		flushPendingUsage();

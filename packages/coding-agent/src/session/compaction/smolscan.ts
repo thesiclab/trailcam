@@ -30,10 +30,7 @@ import {
 } from "@oh-my-pi/pi-ai";
 import { isRecord, logger, prompt, spillUrl } from "@oh-my-pi/pi-utils";
 import smolscanMarkPrompt from "../../prompts/session/smolscan-mark.md" with { type: "text" };
-<<<<<<< HEAD
-=======
 import { getEditInputPaths } from "../../tools/details/edit";
->>>>>>> upstream/v19.6.1
 
 /** Default target token budget for `@smol` marked transcript assembly. */
 export const DEFAULT_SMOLSCAN_TARGET_TOKENS = 40_000;
@@ -234,14 +231,7 @@ function touchedPaths(tool: string | undefined, args: Record<string, unknown>): 
 	if (tool !== "edit") return { modified: [] };
 	const modified = path ? [path] : [];
 	if (typeof args.input === "string") {
-<<<<<<< HEAD
-		for (const m of args.input.matchAll(/^\*\*\* (?:Edit|Add|Delete|Update) File:\s*(.+)$/gm)) {
-			const p = m[1]?.trim();
-			if (p) modified.push(p);
-		}
-=======
 		for (const target of getEditInputPaths(args.input)) modified.push(target);
->>>>>>> upstream/v19.6.1
 	}
 	return { modified };
 }

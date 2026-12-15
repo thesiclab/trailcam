@@ -12,7 +12,7 @@ Hold the endpoint, model and request body fixed except for one text field. For J
 cost(text) = usage.input_tokens(state = text) − usage.input_tokens(state = "")
 ```
 
-Check that subtraction works at the edges: try leading and trailing spaces, punctuation and newlines, and repeat the same probes. A template that merges with the start of the string can have a stable empty baseline but a *variable* contribution to nonempty requests. If empty input is rejected, compare pairs inside a fixed, tested context; don't assume the reference text costs zero. Keep request framing outside the content counter.
+Check that subtraction works at the edges: try leading and trailing spaces, punctuation and newlines, and repeat the same probes. A template that merges with the start of the string can have a stable empty baseline but a _variable_ contribution to nonempty requests. If empty input is rejected, compare pairs inside a fixed, tested context; don't assume the reference text costs zero. Keep request framing outside the content counter.
 
 Cache each successful observation by resolved model revision, endpoint, request shape and exact input. Preserve the raw total; don't normalize cache keys or trim strings. Batch within provider limits and verify overlapping probes before pooling results from two endpoints. A cached raw observation can test many hypotheses without another paid request.
 
@@ -20,7 +20,7 @@ Cache each successful observation by resolved model revision, endpoint, request 
 
 Choose inputs on which two hypotheses **predict different counts**. On Jev, `é` and `e` + U+0301 both cost one. That's consistent with canonical composition, but it doesn't distinguish NFC from NFKC. A nonbreaking space followed by `x` costs two; an ordinary space followed by `x` costs one. NFKC would turn the first string into the second. Together with the canonical pairs, the measurements support NFC without compatibility folding.
 
-A *pre-tokenizer* cuts normalized text into pieces that the merge algorithm processes independently. To test a candidate splitter, measure the original string and each piece separately:
+A _pre-tokenizer_ cuts normalized text into pieces that the merge algorithm processes independently. To test a candidate splitter, measure the original string and each piece separately:
 
 ```text
 cost(text) == sum(cost(piece) for piece in candidate_split(NFC(text)))
@@ -50,7 +50,7 @@ for each Qwen3.5 pre-token in NFC(text):
     count the remaining pieces across all windows
 ```
 
-The [packed tables](../crates/natives/data/README.md) contain **144,562 whole-piece entries** and **53,622 base entries**. The distinction matters: do the whole-piece lookup *before* windowing, and don't let a whole-only entry participate in a merge. The 512 limit is in **bytes**, not characters: a long Lao piece exposed a window boundary inside a UTF-8 character. These are measured rules for Jev, not defaults for the next backend.
+The [packed tables](../crates/natives/data/README.md) contain **144,562 whole-piece entries** and **53,622 base entries**. The distinction matters: do the whole-piece lookup _before_ windowing, and don't let a whole-only entry participate in a merge. The 512 limit is in **bytes**, not characters: a long Lao piece exposed a window boundary inside a UTF-8 character. These are measured rules for Jev, not defaults for the next backend.
 
 ## 4. Validate against the provider, not against your own port
 

@@ -48,12 +48,8 @@ import {
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import type { TspMark, TspSpan } from "@oh-my-pi/pi-wire";
 import type { TranscriptReplica } from "../../../modes/interactive/transcript-replica";
-<<<<<<< HEAD
-import type { BranchVariantPath } from "../../../modes/view-model/overlays/rewind-selector";
-import { messageReplyTarget } from "../../../session/transcript/reply";
-=======
 import type { BranchVariantPath, RewindOpen } from "../../../modes/view-model/overlays/rewind-selector";
->>>>>>> upstream/v19.6.1
+import { messageReplyTarget } from "../../../session/transcript/reply";
 import {
 	isUserTurnEntry,
 	recentTranscriptEntries,

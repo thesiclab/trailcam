@@ -23,18 +23,30 @@ ecosystem = "npm"
 source = "npm registry"
 license = "MPL-2.0"
 packages = [
-  "lightningcss@1.32.0", "lightningcss@1.33.0",
-  "lightningcss-android-arm64@1.32.0", "lightningcss-android-arm64@1.33.0",
-  "lightningcss-darwin-arm64@1.32.0", "lightningcss-darwin-arm64@1.33.0",
-  "lightningcss-darwin-x64@1.32.0", "lightningcss-darwin-x64@1.33.0",
-  "lightningcss-freebsd-x64@1.32.0", "lightningcss-freebsd-x64@1.33.0",
-  "lightningcss-linux-arm-gnueabihf@1.32.0", "lightningcss-linux-arm-gnueabihf@1.33.0",
-  "lightningcss-linux-arm64-gnu@1.32.0", "lightningcss-linux-arm64-gnu@1.33.0",
-  "lightningcss-linux-arm64-musl@1.32.0", "lightningcss-linux-arm64-musl@1.33.0",
-  "lightningcss-linux-x64-gnu@1.32.0", "lightningcss-linux-x64-gnu@1.33.0",
-  "lightningcss-linux-x64-musl@1.32.0", "lightningcss-linux-x64-musl@1.33.0",
-  "lightningcss-win32-arm64-msvc@1.32.0", "lightningcss-win32-arm64-msvc@1.33.0",
-  "lightningcss-win32-x64-msvc@1.32.0", "lightningcss-win32-x64-msvc@1.33.0",
+	"lightningcss@1.32.0",
+	"lightningcss@1.33.0",
+	"lightningcss-android-arm64@1.32.0",
+	"lightningcss-android-arm64@1.33.0",
+	"lightningcss-darwin-arm64@1.32.0",
+	"lightningcss-darwin-arm64@1.33.0",
+	"lightningcss-darwin-x64@1.32.0",
+	"lightningcss-darwin-x64@1.33.0",
+	"lightningcss-freebsd-x64@1.32.0",
+	"lightningcss-freebsd-x64@1.33.0",
+	"lightningcss-linux-arm-gnueabihf@1.32.0",
+	"lightningcss-linux-arm-gnueabihf@1.33.0",
+	"lightningcss-linux-arm64-gnu@1.32.0",
+	"lightningcss-linux-arm64-gnu@1.33.0",
+	"lightningcss-linux-arm64-musl@1.32.0",
+	"lightningcss-linux-arm64-musl@1.33.0",
+	"lightningcss-linux-x64-gnu@1.32.0",
+	"lightningcss-linux-x64-gnu@1.33.0",
+	"lightningcss-linux-x64-musl@1.32.0",
+	"lightningcss-linux-x64-musl@1.33.0",
+	"lightningcss-win32-arm64-msvc@1.32.0",
+	"lightningcss-win32-arm64-msvc@1.33.0",
+	"lightningcss-win32-x64-msvc@1.32.0",
+	"lightningcss-win32-x64-msvc@1.33.0",
 ]
 reason = "Not distributed. CSS tooling in the site and workspace lockfiles; neither the JavaScript package nor its platform binaries contribute to the release payload."
 
@@ -43,11 +55,16 @@ ecosystem = "npm"
 source = "npm registry"
 license = "LGPL-3.0-or-later"
 packages = [
-  "@img/sharp-libvips-darwin-arm64@1.2.4", "@img/sharp-libvips-darwin-x64@1.2.4",
-  "@img/sharp-libvips-linux-arm@1.2.4", "@img/sharp-libvips-linux-arm64@1.2.4",
-  "@img/sharp-libvips-linux-ppc64@1.2.4", "@img/sharp-libvips-linux-riscv64@1.2.4",
-  "@img/sharp-libvips-linux-s390x@1.2.4", "@img/sharp-libvips-linux-x64@1.2.4",
-  "@img/sharp-libvips-linuxmusl-arm64@1.2.4", "@img/sharp-libvips-linuxmusl-x64@1.2.4",
+	"@img/sharp-libvips-darwin-arm64@1.2.4",
+	"@img/sharp-libvips-darwin-x64@1.2.4",
+	"@img/sharp-libvips-linux-arm@1.2.4",
+	"@img/sharp-libvips-linux-arm64@1.2.4",
+	"@img/sharp-libvips-linux-ppc64@1.2.4",
+	"@img/sharp-libvips-linux-riscv64@1.2.4",
+	"@img/sharp-libvips-linux-s390x@1.2.4",
+	"@img/sharp-libvips-linux-x64@1.2.4",
+	"@img/sharp-libvips-linuxmusl-arm64@1.2.4",
+	"@img/sharp-libvips-linuxmusl-x64@1.2.4",
 ]
 reason = "Not distributed. Site-only optional sharp libraries; no libvips input or binary in the CLI tarball."
 
@@ -70,8 +87,17 @@ ecosystem = "npm"
 source = "npm registry"
 license = "BlueOak-1.0.0"
 packages = [
-  "@isaacs/nonrecursive-glob-match@1.1.0", "chownr@3.0.0", "glob@14.0.7", "lru-cache@11.5.4",
-  "minimatch@10.2.6", "minimatch@11.0.10", "minipass@7.1.3", "path-scurry@3.0.3", "tar@7.5.22", "tar@7.5.24", "yallist@5.0.0",
+	"@isaacs/nonrecursive-glob-match@1.1.0",
+	"chownr@3.0.0",
+	"glob@14.0.7",
+	"lru-cache@11.5.4",
+	"minimatch@10.2.6",
+	"minimatch@11.0.10",
+	"minipass@7.1.3",
+	"path-scurry@3.0.3",
+	"tar@7.5.22",
+	"tar@7.5.24",
+	"yallist@5.0.0",
 ]
 reason = "Not distributed in the Trailcam tarball. These tooling, metaharness and optional-runtime dependencies contribute no bytes to the CLI, dashboard or relay bundle."
 

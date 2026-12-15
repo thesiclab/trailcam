@@ -109,11 +109,8 @@ import { SKILL_PROMPT_MESSAGE_TYPE, usageContextTokens } from "../session/messag
 import type { CompletionJournal } from "../session/model-usage-journal";
 import { canArmPrewalkHandoff } from "../session/prewalk";
 import { hasConversationalHistory, SessionManager } from "../session/session-manager";
-<<<<<<< HEAD
-=======
 import { EMPTY_SKILL_VISIBILITY, type SkillVisibilitySnapshot } from "../session/session-tools";
 import { remapMovePath } from "../session/move-control";
->>>>>>> upstream/v19.6.1
 import type { SessionStorage } from "../session/session-storage";
 import { truncateTail } from "../tools/streaming-output";
 import {
@@ -5131,11 +5128,8 @@ function restoreSubagentSettings(recipe: SubagentSettingsRecipe): Settings {
 /** Everything the lifecycle reviver of a kept-alive subagent needs, captured explicitly. */
 interface WarmReviveCapture {
 	sessionFile: string;
-<<<<<<< HEAD
-=======
 	/** The launch's result publisher retains its output path until its final publication settles. */
 	driver: { publishing: boolean };
->>>>>>> upstream/v19.6.1
 	sessionStorage: SessionStorage;
 	spec: SubagentSessionSpec;
 	/** A per-call worker never switches models; its warm revive keeps only the exact saved model. */
@@ -6260,10 +6254,7 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 			if (sessionFile !== null) {
 				const reviveCapture: WarmReviveCapture = {
 					sessionFile,
-<<<<<<< HEAD
-=======
 					driver,
->>>>>>> upstream/v19.6.1
 					sessionStorage: sessionManager.getStorage(),
 					spec: sessionSpec,
 					perCallModel: perCallModelGrants !== undefined,
@@ -6646,10 +6637,7 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 		if (!done.refused) AgentRegistry.global().setHistory(id, { outputPath: result.outputPath });
 		return result;
 	} finally {
-<<<<<<< HEAD
-=======
 		driver.publishing = false;
->>>>>>> upstream/v19.6.1
 		const fallbackStatus: SubagentRunEnd =
 			signal?.aborted || runAborted || monitor.progress.status === "aborted" ? "aborted" : "failed";
 		lifecycle?.emitFallbackSettled(fallbackStatus, monitor.progress.description);

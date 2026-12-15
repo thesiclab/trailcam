@@ -46,9 +46,6 @@ import {
 	resetLockPath,
 	withResetFence,
 } from "../session/reset-fence";
-<<<<<<< HEAD
-import { collapseSharedUsageReports, shownWindowLabel, summarizeUsageResetCredits } from "../session/usage-display";
-=======
 import {
 	collapseSharedUsageReports,
 	formatAllowance,
@@ -59,7 +56,6 @@ import {
 	summarizeUsageResetCredits,
 	usageUnavailable,
 } from "../session/usage-display";
->>>>>>> upstream/v19.6.1
 import { reportMatchesStatus } from "../session/claude-auto-reset";
 import {
 	classifyResetExpiry,
@@ -327,13 +323,7 @@ function renderBar(limit: UsageLimit, color: (text: string) => string): string {
 
 /** Append the window label when the limit label doesn't already carry it. */
 function limitTitle(limit: UsageLimit): string {
-<<<<<<< HEAD
-	let label = limit.label;
-	const tier = limit.scope.tier;
-	if (tier && !label.toLowerCase().includes(tier.toLowerCase())) label = `${label} (${tier})`;
-=======
 	const label = formatLimitTitle(limit);
->>>>>>> upstream/v19.6.1
 	const windowLabel = shownWindowLabel(label, limit.window?.label ?? limit.scope.windowId);
 	return windowLabel ? `${label} (${windowLabel})` : label;
 }
@@ -524,12 +514,9 @@ export interface ProviderWindowStat {
  * reporting it separately keeps a spent scoped cap visible next to the umbrella remainder.
  * Only Anthropic and Codex use `tier` for such a pool; other providers (Copilot, Devin, Muse Code)
  * put the subscription plan there, which must not split one window per plan. Codex meters that
- * carry no tier fall back to the limit-id slug. Google AI Ultra answers its allowance once per
- * model and the answers differ (a model spent on an account whose other models are untouched),
- * so each model id is its own meter.
+ * carry no tier fall back to the limit-id slug.
  */
 function meterForLimit(report: UsageReport, limit: UsageLimit): string | undefined {
-	if (report.provider === "google-ai-ultra") return limit.scope.modelId;
 	if (report.provider !== "anthropic" && report.provider !== "openai-codex") return undefined;
 	const tier = limit.scope.tier?.trim().toLowerCase();
 	if (tier) return tier;
@@ -543,14 +530,8 @@ function meterForLimit(report: UsageReport, limit: UsageLimit): string | undefin
  *
  * Limits are bucketed by window duration (5h, 7d, ...). Within a bucket each
  * account contributes its single highest used fraction. Limits that hold their
-<<<<<<< HEAD
- * own pool inside a window keep their own bucket: a model-scoped tier cap,
- * Codex chat versus Spark, which can share a window duration, and each Google
- * AI Ultra model's allowance.
-=======
  * own pool inside a window keep their own bucket: a model-scoped tier cap, or
  * Codex chat versus Spark, which can share a window duration.
->>>>>>> upstream/v19.6.1
  */
 export function computeProviderWindowStats(reports: UsageReport[]): ProviderWindowStat[] {
 	const buckets = new Map<string, { window: string; durationMs?: number; meter?: string; fractions: number[] }>();
@@ -1042,22 +1023,11 @@ export function formatUsageBreakdown(
 
 		const stats = computeProviderWindowStats(providerReports);
 		if (stats.length > 0) {
-<<<<<<< HEAD
-			const limits = providerReports.flatMap(report => report.limits);
-=======
 			// A tenth of a percent is still usable allowance, not 0.00 accounts left.
 			const precision = provider === "google-ai-ultra" ? 3 : 2;
->>>>>>> upstream/v19.6.1
 			const parts = stats.map(stat => {
-				// A model's own allowance goes by its rows' title (`Carbon`), other meters by window and meter.
-				const model = stat.meter && limits.find(limit => !limit.scope.tier && limit.scope.modelId === stat.meter);
 				const meterLabel = stat.meter ? ` (${stat.meter.charAt(0).toUpperCase()}${stat.meter.slice(1)})` : "";
-<<<<<<< HEAD
-				const name = model ? limitTitle(model) : `${stat.window}${meterLabel}`;
-				return `${name} → ${stat.usedAccounts.toFixed(2)}/${stat.accounts} ${stat.accounts === 1 ? "account" : "accounts"} used (${stat.remainingAccounts.toFixed(2)}× quota left)`;
-=======
 				return `${stat.window}${meterLabel} → ${stat.usedAccounts.toFixed(precision)}/${stat.accounts} ${stat.accounts === 1 ? "account" : "accounts"} used (${stat.remainingAccounts.toFixed(precision)}× quota left)`;
->>>>>>> upstream/v19.6.1
 			});
 			lines.push(`  ${chalk.dim(`capacity: ${parts.join(" · ")}`)}`);
 		}

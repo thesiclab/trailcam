@@ -1585,14 +1585,10 @@ export interface MessageReplyTarget {
 
 export interface UserMessage {
 	role: "user";
-<<<<<<< HEAD
-	content: string | (TextContent | ImageContent)[];
+	content: string | UserContentBlock[];
 	replyTo?: MessageReplyTarget;
 	/** An emoji-only reply with no image attachments. */
 	reaction?: true;
-=======
-	content: string | UserContentBlock[];
->>>>>>> upstream/v19.6.1
 	/** Structured prompt; projected to provider content only at the request boundary. */
 	richText?: readonly RichTextPart[];
 	/** Original sender and body of a parent-agent IRC steer, for transcript presentation only. */
@@ -1848,8 +1844,6 @@ export interface ToolResultMessage<TDetails = unknown> {
 	 * omitted from provider requests and token counts.
 	 */
 	collapsedAt?: number;
-<<<<<<< HEAD
-=======
 	/**
 	 * Set when this result is the stub left behind by collapsing a paired
 	 * `toolCall` exchange: the call keeps an empty argument object and this
@@ -1858,7 +1852,6 @@ export interface ToolResultMessage<TDetails = unknown> {
 	 * excluded from collapse planning without being hidden from the request.
 	 */
 	collapsedStub?: boolean;
->>>>>>> upstream/v19.6.1
 	/** Provider-native metadata required to faithfully replay this result. */
 	providerMetadata?: ToolResultProviderMetadata;
 	/**

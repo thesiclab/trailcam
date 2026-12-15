@@ -6,10 +6,7 @@ import * as path from "node:path";
 import { type ProtoMessage, pb } from "@oh-my-pi/pi-catalog/discovery/protobuf";
 import { collapseVariantId } from "@oh-my-pi/pi-catalog/compat/taxonomy";
 import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-<<<<<<< HEAD
-=======
 import type { AssistantMessage, ToolCall } from "@oh-my-pi/pi-ai";
->>>>>>> upstream/v19.6.1
 import { AgySessionStore, defaultAgyAppDataDir } from "../src/session/agy-session-store";
 import { ClaudeSessionStore } from "../src/session/claude-session-store";
 import { CodexSessionStore } from "../src/session/codex-session-store";
@@ -529,8 +526,6 @@ describe("CodexSessionStore", () => {
 	});
 });
 
-<<<<<<< HEAD
-=======
 it("lists and imports zstd-compressed Codex rollouts, also by the plain name Codex's index keeps", async () => {
 	const root = path.join(tempRoot, ".codex");
 	const id = "55555555-5555-4555-8555-555555555555";
@@ -562,7 +557,6 @@ it("lists and imports zstd-compressed Codex rollouts, also by the plain name Cod
 	}
 });
 
->>>>>>> upstream/v19.6.1
 describe("AgySessionStore", () => {
 	const agyRoot = () => path.join(tempRoot, ".gemini", "antigravity-cli");
 	const agyLogs = (id: string) => path.join(agyRoot(), "brain", id, ".system_generated", "logs");
@@ -619,11 +613,6 @@ describe("AgySessionStore", () => {
 		{ no: 5, name: "parentConversationId", kind: "string" },
 	]);
 
-<<<<<<< HEAD
-	async function writeCheckpoint(index: number, includedStepIndexEnd?: number): Promise<void> {
-		await fs.mkdir(path.join(agyRoot(), "conversations"), { recursive: true });
-		const database = new Database(path.join(agyRoot(), "conversations", `${ids.main}.db`));
-=======
 	/** agy keeps its stores in WAL mode and, once it exits, leaves them without `-wal`/`-shm`. */
 	function agyStore(file: string): Database {
 		const database = new Database(file);
@@ -636,7 +625,6 @@ describe("AgySessionStore", () => {
 	async function writeCheckpoint(index: number, includedStepIndexEnd?: number): Promise<void> {
 		await fs.mkdir(path.join(agyRoot(), "conversations"), { recursive: true });
 		const database = agyStore(path.join(agyRoot(), "conversations", `${ids.main}.db`));
->>>>>>> upstream/v19.6.1
 		try {
 			database.run(
 				"CREATE TABLE steps (idx INTEGER PRIMARY KEY, step_type INTEGER, step_format INTEGER, step_payload BLOB)",
@@ -667,11 +655,7 @@ describe("AgySessionStore", () => {
 
 	async function writeSummaries(rows: SummaryRow[]): Promise<void> {
 		await fs.mkdir(agyRoot(), { recursive: true });
-<<<<<<< HEAD
-		const database = new Database(path.join(agyRoot(), "conversation_summaries.db"));
-=======
 		const database = agyStore(path.join(agyRoot(), "conversation_summaries.db"));
->>>>>>> upstream/v19.6.1
 		try {
 			database.run(
 				"CREATE TABLE conversation_summaries (conversation_id text, title text, preview text, step_count integer, last_modified_time datetime, workspace_uris text, parent_conversation_id text, raw_summary blob)",
@@ -716,17 +700,6 @@ describe("AgySessionStore", () => {
 
 	const transcriptEntries = (manager: SessionManager) =>
 		manager.getEntries().filter(entry => entry.type !== "title_change");
-<<<<<<< HEAD
-	const toolResults = (manager: SessionManager) =>
-		manager
-			.getEntries()
-			.flatMap(entry => (entry.type === "message" && entry.message.role === "toolResult" ? [entry.message] : []));
-	const assistants = (manager: SessionManager) =>
-		manager
-			.getEntries()
-			.flatMap(entry => (entry.type === "message" && entry.message.role === "assistant" ? [entry.message] : []));
-=======
->>>>>>> upstream/v19.6.1
 
 	it("lists what agy lists: hides subagents, workflow agents and side questions, keeps forks and unsynced conversations", async () => {
 		const workspace = path.join(tempRoot, "agy-work");
@@ -744,11 +717,7 @@ describe("AgySessionStore", () => {
 		}
 		// A subagent agy has not synced into its index yet is known only by its own trajectory metadata.
 		await fs.mkdir(path.join(agyRoot(), "conversations"), { recursive: true });
-<<<<<<< HEAD
-		const trajectory = new Database(path.join(agyRoot(), "conversations", `${ids.unsyncedSubagent}.db`));
-=======
 		const trajectory = agyStore(path.join(agyRoot(), "conversations", `${ids.unsyncedSubagent}.db`));
->>>>>>> upstream/v19.6.1
 		try {
 			trajectory.run("CREATE TABLE trajectory_metadata_blob (id TEXT PRIMARY KEY DEFAULT 'main', data BLOB)");
 			trajectory.run("INSERT INTO trajectory_metadata_blob VALUES ('main', ?)", [
@@ -823,26 +792,12 @@ describe("AgySessionStore", () => {
 		expect(planner?.content).toEqual([
 			{ type: "thinking", thinking: "Plan the listing" },
 			{ type: "text", text: "Listing now." },
-<<<<<<< HEAD
-			{
-				type: "toolCall",
-				id: "agy-1-0",
-				name: "run_command",
-				arguments: { CommandLine: "ls", WaitMsBeforeAsync: 5000 },
-			},
-			{ type: "toolCall", id: "agy-1-1", name: "read_file", arguments: { Path: "missing.txt" } },
-		]);
-		expect(planner).toMatchObject({ stopReason: "toolUse", usage: { input: 100, output: 20, cacheRead: 5 } });
-		expect(toolResults(manager).map(result => [result.toolCallId, result.isError, result.content])).toEqual([
-			["agy-1-0", false, [{ type: "text", text: "Command exited with code 0." }]],
-=======
 			{ type: "toolCall", id: "agy-1-0", name: "bash", arguments: { command: "ls" } },
 			{ type: "toolCall", id: "agy-1-1", name: "read", arguments: { path: "missing.txt" } },
 		]);
 		expect(planner).toMatchObject({ stopReason: "toolUse", usage: { input: 100, output: 20, cacheRead: 5 } });
 		expect(toolResults(manager).map(result => [result.toolCallId, result.isError, result.content])).toEqual([
 			["agy-1-0", false, [{ type: "text", text: "(no output, exit code 0)" }]],
->>>>>>> upstream/v19.6.1
 			["agy-1-1", true, [{ type: "text", text: "file not found" }]],
 		]);
 		expect(failure).toMatchObject({ stopReason: "error", errorMessage: "HTTP 429" });
@@ -1040,29 +995,16 @@ describe("AgySessionStore", () => {
 			[
 				agyStep(0, "USER_INPUT", { content: "check the build" }),
 				agyStep(1, "PLANNER_RESPONSE", {
-<<<<<<< HEAD
-					tool_calls: [{ name: "run_command", args: { CommandLine: '"bun check"', WaitMsBeforeAsync: "5000" } }],
-=======
 					tool_calls: [
 						{ name: "run_command", args: { CommandLine: '"bun check"', WaitMsBeforeAsync: "5000" } },
 						{ name: "read_file", args: { Path: '"a.ts"', StartLine: "3", EndLine: "5" } },
 					],
->>>>>>> upstream/v19.6.1
 				}),
 			],
 			"transcript.jsonl",
 		);
 		expect(manager.getCwd()).toBe(workspace);
 		expect(assistantOf(manager).content).toEqual([
-<<<<<<< HEAD
-			{
-				type: "toolCall",
-				id: "agy-1-0",
-				name: "run_command",
-				arguments: { CommandLine: "bun check", WaitMsBeforeAsync: 5000 },
-			},
-		]);
-=======
 			{ type: "toolCall", id: "agy-1-0", name: "bash", arguments: { command: "bun check" } },
 			{ type: "toolCall", id: "agy-1-1", name: "read", arguments: { path: "a.ts:3-5" } },
 		]);
@@ -1122,7 +1064,6 @@ describe("AgySessionStore", () => {
 			content: [{ type: "text", text: "(no output)\n\n[exit code 1]" }],
 			details: { exitCode: 1 },
 		});
->>>>>>> upstream/v19.6.1
 	});
 
 	it("roots at ANTIGRAVITY_GEMINI_DIR when agy exports it", () => {
@@ -1223,8 +1164,6 @@ it("does not claim the destination was Claude's source when the transcript recor
 		await reopened.close();
 	}
 });
-<<<<<<< HEAD
-=======
 
 describe("imported tool calls", () => {
 	it("turns Claude's tools into omp's, with exit codes, read lines, edit diffs and the todo list", async () => {
@@ -1666,4 +1605,3 @@ it("lists foreign sessions recorded in the launch folder first, every session be
 	expect(folder.map(row => row.id)).toEqual(["local"]);
 	expect(all.map(row => row.id)).toEqual(["local", "elsewhere", "nested"]);
 });
->>>>>>> upstream/v19.6.1

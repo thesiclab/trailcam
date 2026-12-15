@@ -77,8 +77,6 @@ async function fileChangeCard({ path, before, after }: FileChange): Promise<Chan
 	};
 }
 
-<<<<<<< HEAD
-=======
 /** A file the call moved: `from` deleted, `to` created with its content. */
 interface Move {
 	from: string;
@@ -137,7 +135,6 @@ function pairMoves(
 	return moves;
 }
 
->>>>>>> upstream/v19.6.1
 /** `details.changes` and `details.changesOmitted` of one call; both absent when it changed nothing. */
 export interface FileChangeDetails {
 	changes?: ToolCommandDispatch[];
@@ -160,16 +157,6 @@ export class FileChanges {
 	 * the first that did not fit, which get no card and no diff.
 	 */
 	async details(): Promise<FileChangeDetails> {
-<<<<<<< HEAD
-		const changes: ToolCommandDispatch[] = [];
-		let chars = 0;
-		let omitted = 0;
-		for (const [path, { before, after }] of this.#files) {
-			// Changed and changed back within the call: nothing to show.
-			if (before === after) continue;
-			if (omitted === 0 && changes.length < MAX_CHANGE_CARDS) {
-				const card = await fileChangeCard({ path, before, after });
-=======
 		const moves = pairMoves(this.#files);
 		const changes: ToolCommandDispatch[] = [];
 		let chars = 0;
@@ -182,18 +169,13 @@ export class FileChanges {
 			if (move === null) continue;
 			if (omitted === 0 && changes.length < MAX_CHANGE_CARDS) {
 				const card = move ? moveCard(move) : await fileChangeCard({ path: file, before, after });
->>>>>>> upstream/v19.6.1
 				if (chars + card.chars <= MAX_CHANGES_CHARS) {
 					changes.push(card.dispatch);
 					chars += card.chars;
 					continue;
 				}
 			}
-<<<<<<< HEAD
-			omitted++;
-=======
 			omitted += move ? 2 : 1;
->>>>>>> upstream/v19.6.1
 		}
 		return {
 			...(changes.length > 0 ? { changes } : {}),

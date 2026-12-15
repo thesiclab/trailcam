@@ -211,8 +211,6 @@ describe("AgentSession run held open by a child agent or an owned job", () => {
 		expect(runStates).toEqual(["running", "idle"]);
 	});
 
-<<<<<<< HEAD
-=======
 	it("keeps the answer to a message the user sent a finished tangent out of Main: no turn, no result", async () => {
 		const finishTangent = startTangent();
 		await promptUntilIdle("Do the work");
@@ -236,7 +234,6 @@ describe("AgentSession run held open by a child agent or an owned job", () => {
 		expect(results).toEqual([]);
 	});
 
->>>>>>> upstream/v19.6.1
 	it("leaves a finished tangent's breadcrumb and record without a turn or a reopened run", async () => {
 		const finishTangent = startTangent();
 		await promptUntilIdle("Do the work");

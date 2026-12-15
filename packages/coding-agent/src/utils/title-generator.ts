@@ -38,9 +38,6 @@ import { formatTitleUserMessage } from "../tiny/message-preproc";
 const TITLE_SYSTEM_PROMPT = prompt.render(titleSystemPrompt);
 const TITLE_MARKER_INSTRUCTION = prompt.render(titleMarkerInstruction);
 
-<<<<<<< HEAD
-// Plain text, not the nerd-font `icon.omp` glyph: window/tab titles render in the
-=======
 /** The example replies (`<title>…</title>`) the default title prompt shows, lowercased. */
 const TITLE_SYSTEM_EXAMPLE_TITLES = new Set(
 	Array.from(TITLE_SYSTEM_PROMPT.matchAll(/<title>([^<\n]+)<\/title>/gi), ([, title]) => title.trim().toLowerCase()),
@@ -57,8 +54,7 @@ function copiesPromptExample(title: string, customSystemPrompt: string | undefin
 	return customSystemPrompt === undefined && TITLE_SYSTEM_EXAMPLE_TITLES.has(title.trim().toLowerCase());
 }
 
-// Plain π, not the nerd-font `icon.omp` glyph: window/tab titles render in the
->>>>>>> upstream/v19.6.1
+// Plain text, not the nerd-font `icon.omp` glyph: window/tab titles render in the
 // OS UI font, which has no nerd-font PUA coverage.
 const DEFAULT_TERMINAL_TITLE = APP_NAME;
 /** The native tab title without a session name. */
@@ -984,8 +980,8 @@ export function buildTerminalTitleWithState(
 }
 
 /**
- * The tab title while a TSP terminal renders: the session name (`omp` before
- * there is one) and the branch's pull request. The terminal shows run state
+ * The tab title while a TSP terminal renders: the session name (the app name
+ * before there is one) and the branch's pull request. The terminal shows run state
  * itself, so there is no brand or state separator.
  */
 export function buildNativeTerminalTitle(sessionName: string | undefined, pullRequest: number | undefined): string {

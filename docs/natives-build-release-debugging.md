@@ -37,16 +37,16 @@ Package side (unchanged runtime/packaging):
 
 Root `BUILD.bazel` instantiates one `native_addon` per Bazel-built `(platform, arch, libc)`:
 
-| Target                               | Platform                                    | Canonical output                      |
-| ------------------------------------ | ------------------------------------------- | ------------------------------------- |
-| `//:natives-linux-x64`      | `//bazel/platforms:linux-x64`      | `pi_natives.linux-x64.node`  |
-| `//:natives-linux-arm64`             | `//bazel/platforms:linux-arm64`             | `pi_natives.linux-arm64.node`         |
-| `//:natives-linux-musl-x64` | `//bazel/platforms:linux-musl-x64` | `pi_natives.linux-x64.node`  |
-| `//:natives-linux-musl-arm64`        | `//bazel/platforms:linux-musl-arm64`        | `pi_natives.linux-arm64.node`         |
-| `//:natives-darwin-x64`     | `//bazel/platforms:darwin-x64`     | `pi_natives.darwin-x64.node` |
-| `//:natives-darwin-arm64`            | `//bazel/platforms:darwin-arm64`            | `pi_natives.darwin-arm64.node`        |
-| `//:natives-win32-x64`      | `//bazel/platforms:win32-x64`      | `pi_natives.win32-x64.node`  |
-| `//:natives-win32-arm64`             | `//bazel/platforms:win32-arm64`             | `pi_natives.win32-arm64.node`         |
+| Target                        | Platform                             | Canonical output               |
+| ----------------------------- | ------------------------------------ | ------------------------------ |
+| `//:natives-linux-x64`        | `//bazel/platforms:linux-x64`        | `pi_natives.linux-x64.node`    |
+| `//:natives-linux-arm64`      | `//bazel/platforms:linux-arm64`      | `pi_natives.linux-arm64.node`  |
+| `//:natives-linux-musl-x64`   | `//bazel/platforms:linux-musl-x64`   | `pi_natives.linux-x64.node`    |
+| `//:natives-linux-musl-arm64` | `//bazel/platforms:linux-musl-arm64` | `pi_natives.linux-arm64.node`  |
+| `//:natives-darwin-x64`       | `//bazel/platforms:darwin-x64`       | `pi_natives.darwin-x64.node`   |
+| `//:natives-darwin-arm64`     | `//bazel/platforms:darwin-arm64`     | `pi_natives.darwin-arm64.node` |
+| `//:natives-win32-x64`        | `//bazel/platforms:win32-x64`        | `pi_natives.win32-x64.node`    |
+| `//:natives-win32-arm64`      | `//bazel/platforms:win32-arm64`      | `pi_natives.win32-arm64.node`  |
 
 Notes:
 
@@ -233,7 +233,7 @@ bazelisk build --nobuild //:natives-win32-x64
 
 | Symptom                                                                            | Cause                                                                                                      | Fix (in tree)                                                                                                                                                  |
 | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| musl build "succeeds" but emits no `.node`                                         | musl defaults to `+crt-static`; rustc silently emits no cdylib                                             | `-Ctarget-feature=-crt-static` select in `crates/natives/BUILD.bazel`                                                                                       |
+| musl build "succeeds" but emits no `.node`                                         | musl defaults to `+crt-static`; rustc silently emits no cdylib                                             | `-Ctarget-feature=-crt-static` select in `crates/natives/BUILD.bazel`                                                                                          |
 | Opus objects pull the host UBSan runtime                                           | zig cc enables UBSan by default                                                                            | `CFLAGS=-fno-sanitize=undefined` in the `opusic-sys` annotation (`MODULE.bazel`)                                                                               |
 | blake3 msvc: `ml64.exe` not found                                                  | cc-rs resolves MASM from build-script PATH on non-windows hosts                                            | `bin/ml64.exe → llvm-ml -m64` shim in `@msvc_cc`, prepended via the `blake3` annotation PATH                                                                   |
 | `opusic-sys` msvc needs the cross CMake toolchain                                  | bundled Opus is configured on Linux/macOS for the Windows target                                           | `@msvc_cc`'s `toolchain.cmake` via `CMAKE_TOOLCHAIN_FILE_x86_64_pc_windows_msvc`; the sys crate selects Ninja, static try-compile, and `/MT`                   |
@@ -321,7 +321,7 @@ Generated declarations currently include exports from these Rust modules:
 
 | Area                   | Representative JS exports                                                                                                          | Rust source                                                                  |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Search/workspace       | `grep`, `search`, `hasMatch`, `fuzzyFind`, `glob`, `listWorkspace`                                                                 | `grep.rs`, `fd.rs`, `glob.rs`, `workspace.rs` (walk/search in `omp-xfs`)   |
+| Search/workspace       | `grep`, `search`, `hasMatch`, `fuzzyFind`, `glob`, `listWorkspace`                                                                 | `grep.rs`, `fd.rs`, `glob.rs`, `workspace.rs` (walk/search in `omp-xfs`)     |
 | AST/block/summary      | `astGrep`, `astEdit`, `blockRangeAt`, `summarizeCode`                                                                              | `ast.rs`, `block.rs`, `summary.rs`                                           |
 | Text/highlight/tokens  | `visibleWidth`, `truncateToWidth`, `highlightCode`, `countTokens`                                                                  | `text.rs`, `highlight.rs`, `tokens.rs`                                       |
 | Shell/PTY/process/keys | `executeShell`, `Shell`, `PtySession`, `Process`, `parseKey`                                                                       | `shell.rs`, `pty.rs`, `ps.rs`, `keys.rs`                                     |
@@ -346,13 +346,13 @@ Generated declarations currently include exports from these Rust modules:
 
 ## Troubleshooting matrix
 
-| Symptom                                                                | Likely cause                                                                                | Verify                                                            | Fix                                                                                                                                  |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `Cannot find module` or dynamic library load error for every candidate | Missing release artifact, wrong platform tag, or stale compiled cache                       | Inspect loader error list and `packages/natives/native` filenames | Build correct target (`bun scripts/bazel-natives.ts <t> --dest packages/natives/native`); delete stale cache for the package version |
-| Export is missing at runtime but present in TypeScript                 | Stale `.node` loaded, generated declarations newer than binary, or Rust export not compiled | Require the actual candidate and inspect `Object.keys(mod)`       | Rebuild native package and remove stale candidate/cache paths                                                                        |
-| gnu addon overwritten by musl (or vice versa)                          | Both built into one dest — they share canonical basenames by design                         | Compare `bazel-bin/natives-<t>/` sources vs installed file        | Separate invocations with separate `--dest` dirs (release matrix already does this)                                                  |
-| Compiled binary fails after upgrade                                    | Stale extracted cache, embedded frame/size mismatch, or embedded manifest version mismatch  | Inspect `<getNativesDir()>/<version>` and loader error list       | Delete versioned cache for the package version; regenerate embedded frames/manifest during packaging                                 |
-| Binary build fails with `No native addon found for <tag>: expected <path>` | Required platform artifact was not built before embedding | Check the expected path in the error text | Build the target's addon, then rerun the binary build |
+| Symptom                                                                    | Likely cause                                                                                | Verify                                                            | Fix                                                                                                                                  |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `Cannot find module` or dynamic library load error for every candidate     | Missing release artifact, wrong platform tag, or stale compiled cache                       | Inspect loader error list and `packages/natives/native` filenames | Build correct target (`bun scripts/bazel-natives.ts <t> --dest packages/natives/native`); delete stale cache for the package version |
+| Export is missing at runtime but present in TypeScript                     | Stale `.node` loaded, generated declarations newer than binary, or Rust export not compiled | Require the actual candidate and inspect `Object.keys(mod)`       | Rebuild native package and remove stale candidate/cache paths                                                                        |
+| gnu addon overwritten by musl (or vice versa)                              | Both built into one dest — they share canonical basenames by design                         | Compare `bazel-bin/natives-<t>/` sources vs installed file        | Separate invocations with separate `--dest` dirs (release matrix already does this)                                                  |
+| Compiled binary fails after upgrade                                        | Stale extracted cache, embedded frame/size mismatch, or embedded manifest version mismatch  | Inspect `<getNativesDir()>/<version>` and loader error list       | Delete versioned cache for the package version; regenerate embedded frames/manifest during packaging                                 |
+| Binary build fails with `No native addon found for <tag>: expected <path>` | Required platform artifact was not built before embedding                                   | Check the expected path in the error text                         | Build the target's addon, then rerun the binary build                                                                                |
 
 ## Operational commands
 

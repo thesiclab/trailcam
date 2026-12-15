@@ -128,19 +128,12 @@ describe("idle compaction gate", () => {
 			shouldRun: false,
 			reason: "not-user-turn",
 		});
-<<<<<<< HEAD
-		expect(evaluateIdleCompactionGate({ ...resume, promptCacheStatus: warm })).toEqual({
-			shouldRun: false,
-			reason: "cache-warm",
-		});
-=======
 		for (const inferred of [false, true]) {
 			expect(evaluateIdleCompactionGate({ ...resume, promptCacheStatus: { ...warm, inferred } })).toEqual({
 				shouldRun: false,
 				reason: "cache-warm",
 			});
 		}
->>>>>>> upstream/v19.6.1
 	});
 
 	for (const reason of [{ kind: "expired", at: nowMs }, { kind: "refresh-missed" }] as const) {
@@ -155,11 +148,6 @@ describe("idle compaction gate", () => {
 		});
 	}
 
-<<<<<<< HEAD
-	const modelSwitch: PromptCacheStatus = { ...warm, state: "cold", reason: { kind: "model", from: "old", to: "new" } };
-	for (const promptCacheStatus of [modelSwitch, undefined]) {
-		it(`${promptCacheStatus ? "a cold model switch" : "an unknown cache status"} requires a full idle interval`, () => {
-=======
 	it("runs a switched submission below the idle threshold once the model's own compaction trigger is crossed", () => {
 		const under = { ...resume, contextTokens: 99, compactionTriggerTokens: 50 };
 		expect(evaluateIdleCompactionGate({ ...under, modelSwitched: true })).toMatchObject({
@@ -204,7 +192,6 @@ describe("idle compaction gate", () => {
 	const modelSwitch: PromptCacheStatus = { ...warm, state: "cold", reason: { kind: "model", from: "old", to: "new" } };
 	for (const promptCacheStatus of [modelSwitch, undefined]) {
 		it(`${promptCacheStatus ? "a stale model cache mismatch" : "an unknown cache status"} alone requires a full idle interval`, () => {
->>>>>>> upstream/v19.6.1
 			const input = { ...resume, promptCacheStatus };
 			expect(evaluateIdleCompactionGate({ ...input, lastAssistantTimestamp: undefined })).toEqual({
 				shouldRun: false,

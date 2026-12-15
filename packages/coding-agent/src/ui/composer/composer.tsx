@@ -108,10 +108,7 @@ import { fileUriForTerminal } from "../../utils/file-links";
 import type { ComposerTerm } from "../styles/composer/frame";
 import type { MentionPopupTerm, PopupItemTerm, PopupTerm } from "../styles/composer/popup";
 import { type ComposerStatus, caretOverflow, composerShape } from "../styles/composer/shapes";
-<<<<<<< HEAD
 import { ReplyQuote } from "../transcript/messages/reply-quote";
-import { type AttachmentLoad, collapsesPaste, type DraftImage, type PixelSize } from "./attachments";
-=======
 import {
 	type AttachmentLoad,
 	type AudioAttachmentLoad,
@@ -119,7 +116,6 @@ import {
 	type DraftImage,
 	type PixelSize,
 } from "./attachments";
->>>>>>> upstream/v19.6.1
 import { nativeAtomDecoration } from "./atom-decor";
 import {
 	AtomDocument,
@@ -685,20 +681,24 @@ export class Composer {
 		this.setRichText(text);
 	}
 
-	/** Replace the draft. Supplying image slots starts a new draft rather than editing this one. */
+	/** Replace the draft. Supplying attachment slots starts a new draft rather than editing this one. */
 	setRichText(
 		rich: RichText,
 		images?: readonly (DraftImage | undefined)[],
 		links?: readonly (string | undefined)[],
+		audios?: readonly (AudioContent | undefined)[],
+		audioLinks?: readonly (string | undefined)[],
 	): void {
 		this.#recalledState = false;
 		this.#vimBrowse = null;
 		this.#vimEdits.clear();
 		batch(() => {
-			if (images) this.#resetDraft();
-			const content = images ? this.#appendImageSlots(rich, images, links) : rich;
-			const document = AtomDocument.fromRichText(content, this.#symbols, this.pendingImages);
-			this.#commitEdit(document, document.text.length, images ? "history" : "edit");
+			const replacing = images !== undefined || audios !== undefined;
+			if (replacing) this.#resetDraft();
+			const withImages = images ? this.#appendImageSlots(rich, images, links) : rich;
+			const content = audios ? this.#appendAudioSlots(withImages, audios, audioLinks) : withImages;
+			const document = AtomDocument.fromRichText(content, this.#symbols, this.pendingImages, this.pendingAudios);
+			this.#commitEdit(document, document.text.length, replacing ? "history" : "edit");
 			if (images) this.relinkImages();
 		});
 	}

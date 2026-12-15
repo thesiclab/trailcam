@@ -67,7 +67,11 @@ export function privateChatFetch(
 						if (Array.isArray(first) && first[0]?.type === "compaction") {
 							at++;
 							const next = messages[at];
-							if (next?.role === "user" && Array.isArray(next.content) && next.content[0]?.type === "tool_result") {
+							if (
+								next?.role === "user" &&
+								Array.isArray(next.content) &&
+								next.content[0]?.type === "tool_result"
+							) {
 								at++;
 							}
 						}

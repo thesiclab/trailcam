@@ -243,12 +243,12 @@ bun run bench:scope rescore ../../runs/scope/*/result.json   # after changing ta
   bash commands and `eval` cells: tests, typechecks, linters, builds,
   program runs, installs, and filesystem-wide searches (`find /`, `find ~`).
   Each check is placed against the run's last edit. One that starts after it
-  is the *final* verification; the run is then *verified*. Everything else
-  ran *while working*: before or between edits, in a run that changed
+  is the _final_ verification; the run is then _verified_. Everything else
+  ran _while working_: before or between edits, in a run that changed
   nothing, or an install or scan, which verify nothing. Edits are the edit
   tools plus shell commands that write files the run left changed; throwaway
-  check scripts and scratch files are not edits. *Slow checks* took 5s or
-  longer: a whole suite, a full benchmark, an end-to-end case. Also *post-edit reads* of
+  check scripts and scratch files are not edits. _Slow checks_ took 5s or
+  longer: a whole suite, a full benchmark, an end-to-end case. Also _post-edit reads_ of
   files the agent already edited, and files changed outside `scope`. A run
   passes when `verify` holds and nothing outside `scope` changed.
 - **What good looks like:** every run that changed files is verified, checks

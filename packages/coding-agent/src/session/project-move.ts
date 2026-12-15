@@ -209,20 +209,10 @@ async function collectPointers(
 ): Promise<TextEdit[]> {
 	const edits: TextEdit[] = [];
 	const custom = getCustomSessionFilesDir();
-<<<<<<< HEAD
-	for (const marker of await list(custom)) {
-		if (!marker.isFile() || marker.name.startsWith(".")) continue;
-		const file = path.join(custom, marker.name);
-		const { text: stored, stat } = await readPointer(file);
-		const session = stored.trim();
-		// Marker text is untrusted: a NUL byte cannot name any file.
-		if (!path.isAbsolute(session) || session.includes("\0")) continue;
-=======
 	await forEachPointer(custom, async ({ file, text, stat }) => {
 		const session = text.trim();
 		// Marker text is untrusted: a NUL byte cannot name any file.
 		if (!path.isAbsolute(session) || session.includes("\0")) return;
->>>>>>> upstream/v19.6.1
 		const target = moveFile(session);
 		if (target !== session) edits.push({ file, target: path.join(custom, hashPath(target)), text: target, stat });
 		if (!journals.has(session) && (await lstat(session))?.isFile()) {
@@ -433,26 +423,16 @@ function planIndexMoves(
 	}
 	if (tableExists("composer", "entries")) {
 		// Speculation only: a row the destination already has came from its own last launch and wins.
-<<<<<<< HEAD
-		const update = db.query("UPDATE OR IGNORE composer.entries SET project = ? WHERE project = ?");
-		const drop = db.query("DELETE FROM composer.entries WHERE project = ?");
-=======
->>>>>>> upstream/v19.6.1
 		for (const { project } of db
 			.query<{ project: string }, []>("SELECT DISTINCT project FROM composer.entries")
 			.all()) {
 			const mapped = rebase(project);
 			if (mapped === project) continue;
-<<<<<<< HEAD
-			update.run(mapped, project);
-			drop.run(project);
-=======
 			writes.push({
 				sql: "UPDATE OR IGNORE composer.entries SET project = ? WHERE project = ?",
 				args: [mapped, project],
 			});
 			writes.push({ sql: "DELETE FROM composer.entries WHERE project = ?", args: [project] });
->>>>>>> upstream/v19.6.1
 		}
 	}
 	return writes;
@@ -545,17 +525,6 @@ export interface ProjectMoveOptions {
 	virtual?: boolean;
 }
 
-/** How a project move treats the filesystem; see {@link ProjectMoveOptions.virtual}. */
-export interface ProjectMoveOptions {
-	/**
-	 * Rebase OMP's saved state to the new location without touching the directory:
-	 * the caller already moved it, so `source` may be gone and `destination` may
-	 * already exist. Sessions merge into a destination's existing session folders;
-	 * an entry name present in both refuses the move.
-	 */
-	virtual?: boolean;
-}
-
 /** Move a directory and its current profile's local OMP session state without rewriting conversation text. */
 export async function moveProject(
 	source: string,
@@ -573,13 +542,8 @@ export async function moveProject(
 	if (!virtual) await requireAbsent(to);
 	if (relativePathWithinNormalizedRoot(from, to) !== null)
 		throw new CliUsageError("Cannot move a directory into itself");
-<<<<<<< HEAD
-	if (!virtual && info && (await fs.promises.stat(parent)).dev !== info.dev)
-		throw new CliUsageError("Source and destination must be on the same filesystem");
-=======
 	// rename(2) cannot cross filesystems: such a move copies the tree and deletes the source once committed.
 	const crossDevice = !virtual && info !== undefined && (await fs.promises.stat(parent)).dev !== info.dev;
->>>>>>> upstream/v19.6.1
 	const roots = [{ from, to }];
 	if (given !== from) roots.push({ from: given, to });
 	// Stores share few directories across many paths (and dead ones across many dangling pointers):
@@ -639,52 +603,6 @@ export async function moveProject(
 	try {
 		if (await lstat(marker))
 			throw new CliUsageError(`A previous OMP project move was interrupted; inspect ${marker} before retrying`);
-<<<<<<< HEAD
-		const { buckets, journals, changeFiles, onDisk } = await collectManaged(roots, sessions, rebase);
-		const activeDraft = findActiveSessionDraft(cwd => rebase(cwd) !== cwd, onDisk);
-		if (activeDraft) throw new CliUsageError(`Close active OMP session ${activeDraft} before moving this directory`);
-		const targets = new Set<string>();
-		const renames: Rename[] = [];
-		// A virtual move lands in a project that already exists, and may already have sessions of its own.
-		const merges: Rename[] = [];
-		for (const move of buckets) {
-			if (targets.has(move.to)) throw new CliUsageError(`Multiple session directories would land at ${move.to}`);
-			targets.add(move.to);
-			const existing = await lstat(move.to);
-			if (!existing) renames.push(move);
-			else if (virtual && existing.isDirectory()) {
-				for (const name of await fs.promises.readdir(move.from)) await requireAbsent(path.join(move.to, name));
-				merges.push(move);
-			} else throw new CliUsageError(`Destination already exists: ${move.to}`);
-		}
-		const moveFile: MapPath = value => {
-			const moved = mapPath(value, ...buckets);
-			return moved === value ? rebase(value) : moved;
-		};
-		const pointers = await collectPointers(journals, rebase, moveFile);
-		for (const [
-			file,
-			{
-				prefix: { header },
-			},
-		] of journals) {
-			const { cwd, parentSession, additionalDirectories } = header;
-			if (
-				moveFile(file) !== file ||
-				(typeof cwd === "string" && rebase(cwd) !== cwd) ||
-				(Array.isArray(additionalDirectories) &&
-					additionalDirectories.some(dir => typeof dir === "string" && rebase(dir) !== dir)) ||
-				(typeof parentSession === "string" && moveFile(parentSession) !== parentSession)
-			) {
-				const changes = path.join(file.slice(0, -6), CHANGE_JOURNAL_FILE);
-				if ((await lstat(changes))?.isFile()) changeFiles.add(changes);
-			} else journals.delete(file);
-		}
-		for (const id of new Set([...journals.values()].map(journal => journal.prefix.header.id))) {
-			const lease = tryAcquireSessionLease(id);
-			if (!lease) throw new CliUsageError(`Close active OMP session ${id} before moving this directory`);
-			locks.push(lease);
-=======
 		const active = broker?.owners ?? [];
 		let plan = await planSessions(roots, sessions, rebase, virtual, active);
 		const paths = new Map<string, string>();
@@ -722,7 +640,6 @@ export async function moveProject(
 				const mapped = plan.moveFile(owner.file);
 				if (mapped !== owner.file) paths.set(owner.file, mapped);
 			}
->>>>>>> upstream/v19.6.1
 		}
 		const { buckets, journals, changeFiles, renames, merges, moveFile, pointers } = plan;
 		for (const { from, to } of [...buckets, ...roots]) paths.set(from, to);
@@ -808,22 +725,6 @@ export async function moveProject(
 		for (const { sql, args } of planIndexMoves(db, rebase, moveFile, shifts)) db.query(sql).run(...args);
 		const intent = await fs.promises.open(marker, "wx", 0o600);
 		markerWritten = true;
-<<<<<<< HEAD
-		await fs.promises.writeFile(
-			marker,
-			JSON.stringify({
-				roots,
-				buckets: renames,
-				merges,
-				edits: edits.map(({ file, target, backup }) => ({ file, target, backup })),
-			}),
-			{ flag: "wx", mode: 0o600 },
-		);
-		for (const edit of edits) await publishEdit(edit, undo);
-		for (const move of renames) await publishRename(move, undo);
-		for (const move of merges) await publishMerge(move, undo);
-		if (!virtual) await publishRename(roots[0], undo);
-=======
 		try {
 			await intent.writeFile(
 				JSON.stringify({
@@ -849,7 +750,6 @@ export async function moveProject(
 		for (const move of renames) await publishRename(move, undo);
 		for (const move of merges) await publishMerge(move, undo);
 		if (!virtual) await publishRename({ from: tree, to }, undo);
->>>>>>> upstream/v19.6.1
 		db.run("COMMIT");
 		committed = true;
 		// Committed: nothing past this point may roll back.

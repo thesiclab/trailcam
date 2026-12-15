@@ -5,23 +5,16 @@ import { getStreamingPartialJson } from "@oh-my-pi/pi-ai/utils/block-symbols";
 import { extractProviderRetryHint } from "@oh-my-pi/pi-ai/utils/retry-after";
 import { batch, isSettled, type Signal, signal } from "@oh-my-pi/pi-tui";
 import { notifyTerminal } from "@oh-my-pi/pi-tui/driver/session";
-<<<<<<< HEAD
-import { APP_NAME, formatDuration, isRecord, logger, sanitizeText } from "@oh-my-pi/pi-utils";
-=======
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { formatDuration, isRecord, logger, sanitizeText } from "@oh-my-pi/pi-utils";
->>>>>>> upstream/v19.6.1
+import { APP_NAME, formatDuration, isRecord, logger, sanitizeText } from "@oh-my-pi/pi-utils";
 import { INTENT_FIELD, toolIntentLabel } from "@oh-my-pi/pi-wire";
 import { extractTextContent } from "../../commit/utils";
 import { settings } from "../../config/settings";
 import type { PlanApprovalDetails } from "../../plan-mode/approved-plan";
 import type { AgentSessionEvent } from "../../session/agent-session";
 import { type AgentViewSession, isLocalAgentSession } from "../../session/agent-session-handle";
-<<<<<<< HEAD
-=======
 import { compactionLabel } from "../../session/compaction/labels";
 import { completedCompactionMethod, getCompactionPresentation } from "../../session/compaction/presentation";
->>>>>>> upstream/v19.6.1
 import { journalCompletion } from "../../session/model-usage-journal";
 import type { RequestTrace } from "../../session/request-trace";
 import type { WakeSources } from "../../session/agent-session-events";
@@ -42,12 +35,8 @@ import {
 	readArgsCollapseIntoGroup,
 	readArgsHaveTarget,
 } from "../../session/transcript/read-tool-group";
-<<<<<<< HEAD
-import { collabGuestConnected } from "../../session/collab-private-turn";
+import { shouldHidePrivateTurnHistory } from "../../session/collab-private-turn";
 import { isMessageReplyTarget } from "../../session/transcript/reply";
-import { isReplyWrite, replyDisplayMessage, toolResultReplies } from "../../session/transcript/reply-write";
-=======
->>>>>>> upstream/v19.6.1
 import { canonicalizeMessage } from "../../session/transcript/thinking-display";
 import {
 	asyncJobState,
@@ -64,18 +53,12 @@ import {
 	assistantHasVisibleContent,
 	assistantShowsError,
 	assistantUsageIsBilled,
-<<<<<<< HEAD
+	normalizeToolArgs,
 	resolveAssistantErrorPresentation,
 	splitAssistantMessageToolTimeline,
 } from "../../session/transcript/transcript-render-helpers";
 import type { NotificationRule } from "../../session/transcript/ttsr-notification";
 import { sameMessageContent, sessionMessagePersistenceKey } from "../../session/turn-persistence";
-=======
-	normalizeToolArgs,
-	splitAssistantMessageToolTimeline,
-} from "../../session/transcript/transcript-render-helpers";
-import type { NotificationRule } from "../../session/transcript/ttsr-notification";
->>>>>>> upstream/v19.6.1
 import {
 	buildStepDigest,
 	normalizeStepSummary,
@@ -96,11 +79,6 @@ import { reportProgramResume } from "../../utils/program-resume";
 import {
 	cfgCompletionNotify,
 	cfgDisplayCacheMissMarker,
-<<<<<<< HEAD
-	cfgDisplayShowTokenUsage,
-	cfgDisplayShowTurnTime,
-=======
->>>>>>> upstream/v19.6.1
 	cfgDisplayStepSummaries,
 	cfgDisplaySmoothStreaming,
 	cfgErrorNotify,
@@ -328,12 +306,6 @@ function formatAsyncWaitLabel(
 	if (parts.length > 0) return `Waiting for ${parts.join("; ")}`;
 	if (sources?.queued) return "Delivering queued results";
 	return listed && (jobs.length || agents.length) ? "Waiting" : "Waiting for background work";
-}
-
-/** Working-row text while the primary loop is parked until its advisors catch up on review. */
-function formatAdvisorWaitLabel(advisors: readonly string[]): string {
-	const named = describeWaitedIds(advisors, "advisor");
-	return named ? `Waiting for review by ${named}` : "Waiting for advisor review";
 }
 
 /** Working-row text while the primary loop is parked until its advisors catch up on review. */
@@ -1923,10 +1895,6 @@ export class EventController {
 		this.#syntheticFailureCards.clear();
 		this.#orphanedToolCompletions.clear();
 		this.#postToolAssistantComponents.clear();
-<<<<<<< HEAD
-		this.#toolReplyBlocks.clear();
-=======
->>>>>>> upstream/v19.6.1
 		// A new loop must not inherit a tool intent or a wait label.
 		if (this.#workingIntentCallId !== undefined || this.#waitPhase !== undefined) this.ctx.setWorkingMessage();
 		this.#waitPhase = undefined;
@@ -2000,10 +1968,7 @@ export class EventController {
 			) {
 				this.ctx.addMessageToChat(event.message);
 				if (event.message.role !== "custom" || event.message.display) {
-<<<<<<< HEAD
-=======
 					this.#closeOpenWait();
->>>>>>> upstream/v19.6.1
 					this.#repositionPendingReply();
 				}
 			}
@@ -2111,12 +2076,6 @@ export class EventController {
 		if (this.#renderedCustomMessages.has(signature)) return;
 		this.#renderedCustomMessages.add(signature);
 		this.#resetReadGroup();
-<<<<<<< HEAD
-		const blocks = this.ctx.addMessageToChat(event.message);
-		this.#repositionPendingReply();
-		this.#scheduleIrcExpiry(signature, blocks);
-		this.#enforceIrcCardCap(signature);
-=======
 		this.#closeOpenWait();
 		const [block] = this.ctx.addMessageToChat(event.message);
 		this.#repositionPendingReply();
@@ -2129,7 +2088,6 @@ export class EventController {
 			session,
 			sessionId: session.sessionManager.getSessionId(),
 		});
->>>>>>> upstream/v19.6.1
 	}
 
 	#clearIrcExpiry(): void {
@@ -2735,7 +2693,7 @@ export class EventController {
 			) {
 				continue;
 			}
-			return isMessageReplyTarget(entry, !collabGuestConnected(manager)) ? entry.id : undefined;
+			return isMessageReplyTarget(entry, !shouldHidePrivateTurnHistory(manager)) ? entry.id : undefined;
 		}
 		return undefined;
 	}
@@ -2910,45 +2868,21 @@ export class EventController {
 			this.#lastAssistantComponent = lastAssistant;
 			const turnUsage = this.#turnUsage.add(event.message);
 			if (turnUsage) lastAssistant.turnUsage.set(turnUsage);
-<<<<<<< HEAD
-			if (cfgDisplayShowTokenUsage.get(settings) && assistantUsageIsBilled(event.message.usage)) {
-				const readCallIds = this.ctx.splitToolDetails ? undefined : groupedReadUsageCallIds(event.message);
-				const turnElapsed = cfgDisplayShowTurnTime.get(settings)
-					? turnElapsedMs(this.#turnStartedAt, event.message)
-					: undefined;
-=======
 			const request = assistantUsageIsBilled(event.message.usage)
 				? requestUsage(event.message, this.#turnUsage.startedAt, usageItems(settings))
 				: undefined;
 			// Selected items with nothing to show (no cache reads, no ttft) draw no empty row.
 			if (request && usageMetrics(request).length > 0) {
-				const readCallIds = groupedReadUsageCallIds(event.message);
->>>>>>> upstream/v19.6.1
+				const readCallIds = this.ctx.splitToolDetails ? undefined : groupedReadUsageCallIds(event.message);
 				const usageAttached =
 					readCallIds !== undefined && (this.#lastReadGroup?.group?.attachUsage(readCallIds, request) ?? false);
 				if (!usageAttached) {
 					this.#resetReadGroup();
 					// A usage row below a waiting poll closes its displacement window: the poll stays as history.
 					this.#resolveDisplaceablePoll();
-<<<<<<< HEAD
-					const { usage, duration, ttft, timestamp } = event.message;
-					const summary = signal<string | undefined>(undefined);
-					this.ctx.present(() =>
-						usageRowBlock({
-							usage,
-							durationMs: duration,
-							ttftMs: ttft,
-							timestamp,
-							turnElapsedMs: turnElapsed,
-							summary,
-						}),
-					);
-					this.#stepCaption = { timestamp, summary };
-=======
 					const summary = signal<string | undefined>(undefined);
 					presentUsageRow(this.ctx, { ...request, summary });
 					this.#stepCaption = { timestamp: event.message.timestamp, summary };
->>>>>>> upstream/v19.6.1
 				}
 			}
 			if (displayMessage === event.message) this.ctx.transcriptBlocks.set(event.message, streaming.block);
@@ -3613,29 +3547,12 @@ export class EventController {
 					: event.reason === "idle" && !facts?.trigger
 						? "Idle: "
 						: "";
-<<<<<<< HEAD
-		const actionLabel =
-			event.action === "remote"
-				? "Auto server compaction"
-				: event.action === "handoff"
-					? "Auto-handoff"
-					: event.action === "shake"
-						? "Auto-shake"
-						: event.action === "spotlight"
-							? "Auto-spotlight"
-							: event.action === "smolscan"
-								? "Auto-smolscan"
-								: event.action === "snapcompact"
-									? "Auto-snapcompact"
-									: "Auto context-full maintenance";
-=======
 		const actionLabel = compactionLabel(
 			facts ? facts.method : event.action,
 			"running",
 			currentTheme().symbols,
 			facts?.trigger,
 		);
->>>>>>> upstream/v19.6.1
 		return {
 			label: `${reasonText}${actionLabel}…`,
 			startedAt: Date.now(),
@@ -3713,35 +3630,6 @@ export class EventController {
 			this.#compactionWorkingSpecs.delete(this.ctx.viewSession);
 		}
 		this.ctx.clearWorking("compaction");
-<<<<<<< HEAD
-		const isHandoffAction = event.action === "handoff";
-		const isRemoteAction = event.action === "remote";
-		const isShakeAction = event.action === "shake";
-		const isSpotlightAction = event.action === "spotlight";
-		const isSmolscanAction = event.action === "smolscan";
-		const isSnapcompactAction = event.action === "snapcompact";
-		if (event.aborted) {
-			this.ctx.showStatus(
-				isHandoffAction
-					? "Auto-handoff cancelled"
-					: isRemoteAction
-						? "Auto server compaction cancelled"
-						: isShakeAction
-							? "Auto-shake cancelled"
-							: isSpotlightAction
-								? "Auto-spotlight cancelled"
-								: isSmolscanAction
-									? "Auto-smolscan cancelled"
-									: isSnapcompactAction
-										? "Auto-snapcompact cancelled"
-										: "Auto context-full maintenance cancelled",
-			);
-		} else if (isShakeAction || isSpotlightAction) {
-			// Shake produces no CompactionResult; rebuild on success, suppress benign skips.
-			// The fallback path (`errorMessage` set, `skipped` false) means shake reclaimed
-			// some tokens before deciding the threshold still wasn't cleared — rebuild so
-			// the chat reflects the dropped regions even though a context-full pass follows.
-=======
 		const facts = getCompactionPresentation(event);
 		const method = facts ? facts.method : completedCompactionMethod(event.result, event.action);
 		const label = (phase: "pending" | "done") =>
@@ -3750,7 +3638,6 @@ export class EventController {
 			this.ctx.showStatus(`${label("pending")} cancelled`);
 		} else if (event.action === "shake" || event.action === "spotlight") {
 			// Model-only edits leave the existing chat and pending reply in place.
->>>>>>> upstream/v19.6.1
 			if (event.errorMessage) {
 				if (!event.skipped) this.ctx.statusLine.refresh();
 				this.ctx.showWarning(event.errorMessage);
@@ -3899,12 +3786,8 @@ export class EventController {
 				const terminalError = this.#restorePinnedErrorInline
 					? `Retry failed after ${event.attempt} attempts: ${event.finalError || pinnedError || "Unknown error"}`
 					: (pinnedError ?? event.finalError);
-<<<<<<< HEAD
-				if (terminalError) this.ctx.showPinnedError(terminalError);
-				if (this.ctx.splitToolDetails) this.#pinnedErrorComponent?.errorPinned.set(false);
-=======
 				if (terminalError && pinned) this.#pinError(terminalError, pinned.message);
->>>>>>> upstream/v19.6.1
+				if (this.ctx.splitToolDetails) this.#pinnedErrorComponent?.errorPinned.set(false);
 				this.#restorePinnedErrorInline = true;
 			} else {
 				this.ctx.showError(`Retry failed after ${event.attempt} attempts: ${event.finalError || "Unknown error"}`);

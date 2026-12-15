@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-import { directoryExists } from "@oh-my-pi/pi-utils";
-=======
 import { directoryExists, normalizePathForComparison } from "@oh-my-pi/pi-utils";
->>>>>>> upstream/v19.6.1
 import type * as AgyStore from "./agy-session-store";
 import type * as ClaudeStore from "./claude-session-store";
 import type * as CodexStore from "./codex-session-store";
@@ -73,20 +69,6 @@ export function foreignSessionListings(sessions: readonly ForeignSessionInfo[], 
 		if (local) folder.push(row);
 	}
 	return { folder, all };
-}
-
-/** Record where a conversation came from before saving the copy. */
-export function recordForeignSessionImport(
-	manager: SessionManager,
-	info: Pick<ForeignSessionInfo, "source" | "id" | "path" | "forkedFrom"> & { cwd?: string },
-): void {
-	manager.appendCustomEntry("foreign_session_import", {
-		source: info.source,
-		sourceId: info.id,
-		sourcePath: info.path,
-		...(info.cwd === undefined ? {} : { sourceCwd: info.cwd }),
-		...(info.forkedFrom ? { sourceForkedFrom: info.forkedFrom } : {}),
-	});
 }
 
 /** Record where a conversation came from before saving the copy. */

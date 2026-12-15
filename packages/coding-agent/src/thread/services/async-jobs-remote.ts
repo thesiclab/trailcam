@@ -260,11 +260,8 @@ class RemoteJobWidgets
 export class RemoteAsyncJobManager
 	extends remoteClass<AsyncJobManagerProtocol>()({
 		atCapacity: "get",
-<<<<<<< HEAD
-=======
 		freezeProjectJobs: "callSync",
 		thawProjectJobs: "callSync",
->>>>>>> upstream/v19.6.1
 		availableSlots: "get",
 		latestGeneration: "get",
 		retireShellJob: "callSync",

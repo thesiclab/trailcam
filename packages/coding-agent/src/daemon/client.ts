@@ -224,29 +224,12 @@ function dial(): Promise<IpcConnection> {
  */
 function spawnDaemon(): void {
 	const spawn = resolveWorkerSpawnCmd(DAEMON_WORKER_ARG);
-<<<<<<< HEAD
-	const cwd = spawn.cwd ?? daemonDir();
-	const env = filterChildShellEnv(Bun.env, getDotenvProjectDir());
-	if (process.platform === "win32") {
-		const [application, ...args] = spawn.cmd;
-		spawnBreakaway({ application, args, env, cwd });
-		return;
-	}
-	const child = Bun.spawn(spawn.cmd, {
-		cwd,
-		env,
-		stdin: "ignore",
-		stdout: "ignore",
-		stderr: "ignore",
-		detached: true,
-=======
 	const [application, ...args] = spawn.cmd;
 	spawnBreakaway({
 		application,
 		args,
 		env: filterChildShellEnv(Bun.env, getDotenvProjectDir()),
 		cwd: spawn.cwd ?? daemonDir(),
->>>>>>> upstream/v19.6.1
 	});
 }
 

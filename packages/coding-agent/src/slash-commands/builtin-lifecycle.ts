@@ -9,10 +9,7 @@ import { type CwdRescopeOptions, rescopeSessionToCwd } from "../session/cwd-resc
 import { memoryStatsUnavailableMessage, resolveMemoryBackend } from "../memory-backend";
 import type { InteractiveModeContext } from "../modes/types";
 import { continuesConversation } from "../modes/utils/conversation-position";
-<<<<<<< HEAD
-=======
 import { feedback } from "../modes/view-model/chrome/status-notice";
->>>>>>> upstream/v19.6.1
 import {
 	COMPACT_MODES,
 	findCompactMode,

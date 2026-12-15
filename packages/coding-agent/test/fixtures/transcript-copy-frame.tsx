@@ -28,5 +28,12 @@ const call = toolCall({
 	result: { content: [{ type: "text", text: "Selection context" }] },
 	expanded: true,
 });
-frame.shell.transcript.append(() => details.row(call, () => "call-1", ToolBlock({ call }) as UiNode, () => true));
+frame.shell.transcript.append(() =>
+	details.row(
+		call,
+		() => "call-1",
+		ToolBlock({ call }) as UiNode,
+		() => true,
+	),
+);
 await frame.start({ resizeScrollback: "rebuild", native: false });

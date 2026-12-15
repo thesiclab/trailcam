@@ -5,13 +5,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import type { BuildAnswer, BuildPatch, Fetch } from "@oh-my-pi/pi-coding-agent/cli/build-service";
 import * as updateCli from "@oh-my-pi/pi-coding-agent/cli/update-cli";
-<<<<<<< HEAD
-import { $which, removeWithRetries } from "@oh-my-pi/pi-utils";
-=======
-import Update from "@oh-my-pi/pi-coding-agent/commands/update";
 import { $which, ptree, removeWithRetries } from "@oh-my-pi/pi-utils";
-import type { CliConfig } from "@oh-my-pi/pi-utils/cli";
->>>>>>> upstream/v19.6.1
 
 const miseBinary = Bun.env.MISE_BIN ?? $which("mise");
 const npmBinary = $which("npm");

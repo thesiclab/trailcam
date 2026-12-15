@@ -62,10 +62,7 @@ import { buildJobTree, jobTreeGuide, jobTreeIndent } from "../view-model/overlay
 import type { AuthStorage, OAuthAccountIdentity } from "../../session/auth-storage";
 import {
 	type CompactMode,
-<<<<<<< HEAD
-=======
 	countShakenItems,
->>>>>>> upstream/v19.6.1
 	findCompactMode,
 	formatShakeSummary,
 	type ShakeMode,
@@ -118,11 +115,8 @@ import {
 	collapseSharedUsageReports,
 	formatAllowance,
 	formatLimitTitle,
-<<<<<<< HEAD
-=======
 	formatModelShares,
 	isCriticalAllowance,
->>>>>>> upstream/v19.6.1
 	shownWindowLabel,
 	summarizeUsageResetCredits,
 	usageUnavailable,
@@ -2398,24 +2392,8 @@ export class CommandController {
 			return;
 		}
 
-<<<<<<< HEAD
-		const dropped =
-			result.toolResultsDropped +
-			(result.toolResultsCompacted ?? 0) +
-			result.blocksDropped +
-			(result.blocksCompacted ?? 0) +
-			(result.proseDropped ?? 0) +
-			(result.proseCompacted ?? 0) +
-			(result.imagesDropped ?? 0) +
-			(result.thinkingBlocksDropped ?? 0) +
-			(result.interruptedThinkingNotesDropped ?? 0);
-		if (dropped === 0) {
-			// Replayed thinking was left in place: nothing to rebuild, but say so.
-			this.ctx.showStatus((result.thinkingBlocksKept ?? 0) > 0 ? formatShakeSummary(result) : "Nothing to shake.");
-=======
 		if (!countShakenItems(result)) {
 			this.ctx.showStatus(formatShakeSummary(result));
->>>>>>> upstream/v19.6.1
 			return;
 		}
 		this.ctx.statusLine.refresh();

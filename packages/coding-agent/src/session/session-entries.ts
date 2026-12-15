@@ -13,10 +13,7 @@ import type {
 	Usage,
 } from "@oh-my-pi/pi-ai";
 import type { CacheRetentionSettingValue } from "../config/cache-retention";
-<<<<<<< HEAD
-=======
 import type { SessionModelPreset } from "../config/model-settings";
->>>>>>> upstream/v19.6.1
 import type { AiuTotals } from "./aiu-billing";
 import type { StructuredSubagentSchemaMode } from "../task/task-details";
 import type { ConfiguredThinkingLevel } from "../utils/render-utils";

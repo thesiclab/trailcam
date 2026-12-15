@@ -1126,7 +1126,7 @@ export class TermBackend {
 				term && typeof term === "object" && "transcriptInset" in term && typeof term.transcriptInset === "number"
 					? term.transcriptInset
 					: undefined;
-			const paneCols = transcriptInset === undefined ? width : (this.#side?.left || width);
+			const paneCols = transcriptInset === undefined ? width : this.#side?.left || width;
 			const overlayCols =
 				transcriptInset !== undefined
 					? Math.max(1, paneCols - 2 * transcriptInset)

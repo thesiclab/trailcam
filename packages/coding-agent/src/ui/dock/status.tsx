@@ -88,13 +88,8 @@ export class StatusHudModel {
 		(this.todo?.compact() === true && this.todo.window() !== undefined);
 }
 
-<<<<<<< HEAD
 /** The same working/retry control in the dock or the composer's fixed activity slot. */
 export function StatusContent(props: { readonly model: StatusHudModel; readonly now?: () => number }): UiNode {
-=======
-/** See the module docs. */
-export function StatusHud(props: { readonly model: StatusHudModel; readonly now?: () => number }): JSXNode {
->>>>>>> upstream/v19.6.1
 	const model = props.model;
 	return (
 		<col key="status" role="omp.hud.status">

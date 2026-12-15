@@ -45,12 +45,8 @@ import { type AgentViewSession, isLocalAgentSession } from "../../session/agent-
 import type { RequestTrace } from "../../session/request-trace";
 import type { BashExecutionMessage, PythonExecutionMessage } from "../../session/transcript/messages";
 import type { ToolActivityMode } from "../settings";
-<<<<<<< HEAD
-import { isReplyWrite, replyDisplayMessage } from "../../session/transcript/reply-write";
-import { collabGuestConnected } from "../../session/collab-private-turn";
+import { shouldHidePrivateTurnHistory } from "../../session/collab-private-turn";
 import { findReplyEntry, messageReplyTarget } from "../../session/transcript/reply";
-=======
->>>>>>> upstream/v19.6.1
 import { messageBlock, readTranscriptPresentation } from "../../session/transcript/transcript-presentation";
 import { capturePage } from "../../tools/browser/page-shot";
 import { type SpotlightDetails, spotlightDetails } from "../../tools/details/spotlight";
@@ -88,14 +84,10 @@ import type { ServedModelMismatch } from "../../session/transcript/served-model-
 import type { TurnUsageSummary } from "../view-model/overlays/usage-row";
 import { providerDisplayData } from "../../ui/transcript/provider-text";
 import { ThinkingRateMeter } from "../../session/transcript/thinking-speed";
-<<<<<<< HEAD
 import { ReplyLink } from "../../ui/transcript/messages/reply-link";
-import { ReadGroup, ReadGroupBlock, type ReadResult } from "../../ui/transcript/read-group";
 import type { ToolDetails } from "../../ui/transcript/tool-details";
 import { SpeakerFrame } from "../../ui/transcript/messages/speaker-frame";
 import type { UiNode } from "@oh-my-pi/pi-tui";
-import { ToolBlock, ToolCall, type ToolCallResult, type ToolPresentation } from "../../ui/transcript/tool-block";
-=======
 import { ReadGroup, ReadGroupBlock, type ReadPresenter } from "../../ui/transcript/read-group";
 import {
 	sameToolResult,
@@ -104,7 +96,6 @@ import {
 	type ToolCallResult,
 	type ToolPresentation,
 } from "../../ui/transcript/tool-block";
->>>>>>> upstream/v19.6.1
 import { fileChangeCalls } from "../../session/transcript/file-change-calls";
 import { TodoReminder, TtsrNotice } from "../../ui/transcript/messages/notices";
 import { type MessageFace, type MessageFaceEnv, type MessageFaceOptions, messageFace } from "./messages";
@@ -404,7 +395,12 @@ export class TranscriptPresenter {
 			<ReplyLink
 				entryId={() => {
 					const id = entryId();
-					return id !== undefined && this.#host.canReply?.() ? id : undefined;
+					if (id === undefined || !this.#host.canReply?.()) return undefined;
+					const manager = this.#host.viewSession.sessionManager;
+					if (manager.getSessionId() !== sessionId) return undefined;
+					return !shouldHidePrivateTurnHistory(manager) || findReplyEntry(manager.getBranchView(), id, false)
+						? id
+						: undefined;
 				}}
 				onReply={id => this.#host.onReply?.(sessionId, id)}
 			>
@@ -443,14 +439,6 @@ export class TranscriptPresenter {
 	}
 
 	presentAssistant(message?: AssistantMessage, options?: PresentAssistantOptions): AssistantView {
-		return this.#assistant(message, options);
-	}
-
-	#assistant(
-		message?: AssistantMessage,
-		options?: PresentAssistantOptions,
-		decorate?: (body: JSXNode) => JSXNode,
-	): AssistantView {
 		const { display } = this.#host;
 		// A reply reacts on the prompt right above it; a later reply has another before it.
 		const reactionTarget = this.#reactionTarget;
@@ -466,6 +454,7 @@ export class TranscriptPresenter {
 					view.finalized.peek() &&
 					!view.transient.peek() &&
 					view.model.contentOffset === options?.contentOffset &&
+					view.model.replyMarkerAtStart === options?.replyMarkerAtStart &&
 					view.model.tone === options?.tone &&
 					view.model.proseOnlyThinking === display.proseOnlyThinking.peek() &&
 					!!(candidate as EntryTagged)[kAssistantReaction] === !!reactionTarget &&
@@ -506,12 +495,8 @@ export class TranscriptPresenter {
 			message: signal<AssistantMessage | undefined>(message),
 			transient: signal(false),
 			finalized: signal(message !== undefined),
-<<<<<<< HEAD
 			replyEntryId: signal<string | undefined>(undefined),
-			linkTargets: signal<ReadonlyMap<string, string>>(options?.linkTargets ?? this.#host.linkTargets()),
-=======
 			linkTargets: signal<ReadonlyMap<string, string>>(linkTargets),
->>>>>>> upstream/v19.6.1
 			toolResultMedia: signal<ReadonlyMap<string, ToolResultMedia>>(new Map()),
 			cacheInvalidation: signal<CacheInvalidation | undefined>(undefined, { equals: Bun.deepEquals }),
 			servedModelMismatch: signal<ServedModelMismatch | undefined>(undefined, { equals: Bun.deepEquals }),
@@ -529,7 +514,7 @@ export class TranscriptPresenter {
 			obfuscator: this.#obfuscator,
 			wireRefs: this.#wireRefs,
 			resolveReplyTarget: id => {
-				const includePrivate = !collabGuestConnected(sessionManager);
+				const includePrivate = !shouldHidePrivateTurnHistory(sessionManager);
 				const entry = findReplyEntry(sessionManager.getBranchView(), id, includePrivate);
 				return entry && messageReplyTarget(entry, includePrivate);
 			},
@@ -625,7 +610,6 @@ export class TranscriptPresenter {
 			});
 			const reply = <AssistantMessageBlock model={model} />;
 			const body = this.#host.messageFrames?.() ? <SpeakerFrame speaker="assistant">{reply}</SpeakerFrame> : reply;
-			if (decorate) return decorate(body);
 			return replySessionId === undefined ? body : this.#withReplyLink(body, signals.replyEntryId, replySessionId);
 		};
 		const block = this.#mount(factory, { before: options?.before });
@@ -677,6 +661,7 @@ export class TranscriptPresenter {
 			});
 			if (block) {
 				this.register(block, { kind: "message", message });
+				this.#userReplyEntries.get(block)?.set(options?.replyEntryId);
 				const signal = (block as EntryTagged)[kMessageFace]?.reaction;
 				if (signal) {
 					const target = this.#trackPrompt(block, signal);
@@ -779,8 +764,6 @@ export class TranscriptPresenter {
 		return this.#presentTool(spec, this.#host.viewSession.hasBuiltInTool(spec.name), "tool", options?.before);
 	}
 
-<<<<<<< HEAD
-=======
 	#presentTool(
 		spec: ToolCallSpec,
 		builtIn: boolean,
@@ -884,17 +867,11 @@ export class TranscriptPresenter {
 		return mounted;
 	}
 
->>>>>>> upstream/v19.6.1
 	#presentCard(
 		spec: ToolCallSpec,
 		builtIn: boolean,
 		before: TranscriptBlock | undefined,
-<<<<<<< HEAD
-		mountReply?: (build: (body: JSXNode) => JSXNode) => TranscriptBlock,
-	): PendingTool {
-=======
 	): PendingTool & { readonly call: ToolCall } {
->>>>>>> upstream/v19.6.1
 		const { display } = this.#host;
 		const renderer = builtIn ? undefined : legacyRenderer(spec.tool);
 		// A same-named tool that is not the built-in (an extension's) without hooks draws the
@@ -927,8 +904,9 @@ export class TranscriptPresenter {
 		// (its result dated by history) does not hold (a rebuild would pin the transcript behind it).
 		const striking = spec.name === "todo" ? signal(false) : undefined;
 		const details = this.#host.details?.();
+		const activityId = () => call.id;
 		let strikeEnd: Timer | undefined;
-		const factory = (reply?: JSXNode) => {
+		const factory = () => {
 			// The call is made outside the block's scope: it goes when the block does.
 			onCleanup(() => call.dispose());
 			if (striking) {
@@ -974,25 +952,15 @@ export class TranscriptPresenter {
 			};
 			if (details) {
 				const detail = (<ToolBlock call={call} />) as UiNode;
-				return details.row(call, presentedId, detail, () => call.facts.presentation() === "full", reply);
+				return details.row(call, activityId, detail, () => call.facts.presentation() === "full");
 			}
 			return [<ToolBlock call={call} />, notice];
 		};
-<<<<<<< HEAD
-		const block = mountReply
-			? mountReply(factory)
-			: this.#mount(factory, { before, compact: () => !!details || call.facts.presentation() !== "full" });
-		const settleIfFinal = (result: ToolCallResult, partial: boolean): void => {
-			if (partial) return;
-			if (!details && spec.name === "wait" && result.isError !== true && isWaitingPollDetails(result.details))
-				return;
-=======
-		const block = this.#mount(factory, { before, compact: () => call.facts.presentation() !== "full" });
+		const block = this.#mount(factory, { before, compact: () => !!details || call.facts.presentation() !== "full" });
 		if (striking) (block as EntryTagged)[kToolStrike] = striking.peek;
 		const settleIfFinal = (result: ToolCallResult, partial: boolean): void => {
 			if (partial) return;
-			if (spec.name === "wait" && result.isError !== true && isOpenWaitDetails(result.details)) return;
->>>>>>> upstream/v19.6.1
+			if (!details && spec.name === "wait" && result.isError !== true && isOpenWaitDetails(result.details)) return;
 			this.#settle(block);
 		};
 		return {
@@ -1002,7 +970,7 @@ export class TranscriptPresenter {
 			updateArgs: args => call.updateArgs(args),
 			updateStreamPreview: preview => call.updateStreamPreview(preview),
 			updateResult: (result, partial, _toolCallId, at) => {
-				if (at === undefined) details?.latest.set(presentedId);
+				if (at === undefined) details?.latest.set(activityId);
 				call.updateResult(result, partial, at);
 				if (
 					striking &&
@@ -1019,7 +987,7 @@ export class TranscriptPresenter {
 			},
 			setArgsComplete: () => call.setArgsComplete(),
 			setExecutionStarted: (_toolCallId, at) => {
-				if (at === undefined) details?.latest.set(presentedId);
+				if (at === undefined) details?.latest.set(activityId);
 				call.setExecutionStarted(at);
 			},
 			parkAsBackground: () => call.parkAsBackground(),
@@ -1070,61 +1038,6 @@ export class TranscriptPresenter {
 		}
 	}
 
-<<<<<<< HEAD
-	/** A built-in `write` to a reply URL: its content drawn as assistant prose. */
-	#presentReplyWrite(spec: ToolCallSpec, before: TranscriptBlock | undefined): PendingTool {
-		// Reply writes still deliver prose in chat. In split mode the same mounted block also
-		// carries the activity row, so retraction and replay cannot leave an orphan in either pane.
-		let reply: AssistantView | undefined;
-		const card = this.#host.details?.()
-			? this.#presentCard(spec, true, before, build => {
-					reply = this.#assistant(undefined, { before }, build);
-					return reply.block;
-				})
-			: undefined;
-		const view = reply ?? this.presentAssistant(undefined, { before });
-		const show = (args: unknown) => {
-			const content = isRecord(args) && typeof args.content === "string" ? args.content : "";
-			view.message.set(replyDisplayMessage(content));
-		};
-		show(spec.args);
-		view.transient.set(true);
-		return {
-			...card,
-			block: view.block,
-			reply: view,
-			updateArgs: (args, id) => {
-				card?.updateArgs(args, id);
-				show(args);
-			},
-			updateStreamPreview: preview => card?.updateStreamPreview(preview),
-			updateResult: (result, partial, id, at) => {
-				card?.updateResult(result, partial, id, at);
-				if (partial) return;
-				view.transient.set(false);
-				if (result.isError) {
-					const text = result.content.map(part => part.text ?? "").join("");
-					const current = view.message.peek();
-					view.message.set(replyDisplayMessage(textOf(current), text || "Write failed"));
-				}
-				view.finalized.set(true);
-			},
-			setArgsComplete: id => {
-				card?.setArgsComplete(id);
-				view.transient.set(false);
-			},
-			setExecutionStarted: (id, at) => card?.setExecutionStarted(id, at),
-			parkAsBackground: () => card?.parkAsBackground(),
-			seal: () => {
-				card?.seal();
-				view.transient.set(false);
-				view.finalized.set(true);
-			},
-		};
-	}
-
-=======
->>>>>>> upstream/v19.6.1
 	/** The Spotlight notice of call `toolCallId`'s final result, when shaping cut or held it back. */
 	#spotlightNotice(toolCallId: string, result: ToolCallResult): JSXNode {
 		const spotlight = spotlightDetails(result.details);

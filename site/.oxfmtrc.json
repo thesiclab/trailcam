@@ -5,31 +5,9 @@
 	"trailingComma": "all",
 	"arrowParens": "avoid",
 	"sortImports": {
-		"groups": [
-			"builtin",
-			"external",
-			[
-				"internal",
-				"subpath"
-			],
-			[
-				"parent",
-				"sibling",
-				"index"
-			],
-			"style",
-			"unknown"
-		],
+		"groups": ["builtin", "external", ["internal", "subpath"], ["parent", "sibling", "index"], "style", "unknown"],
 		"newlinesBetween": false,
 		"partitionByNewline": true
 	},
-	"ignorePatterns": [
-		"node_modules/**",
-		"dist/**",
-		".wrangler/**",
-		"public/**",
-		"src/gen/**",
-		"bun.lock",
-		"**/*.mdx"
-	]
+	"ignorePatterns": ["node_modules/**", "dist/**", ".wrangler/**", "public/**", "src/gen/**", "bun.lock", "**/*.mdx"]
 }

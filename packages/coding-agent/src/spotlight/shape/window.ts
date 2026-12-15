@@ -15,11 +15,6 @@ import type { Seen } from "./state";
  * run it is in. Neighbouring qualified runs share a marker, including an isolated brace or short block opener
  * between them; novel text such as a changed status stays visible.
  */
-<<<<<<< HEAD
-export function witnessedRuns(lines: readonly string[], seen: Seen, run: number, keep?: readonly boolean[]): boolean[] {
-	const mask = Array.from<boolean>({ length: lines.length }).fill(false);
-	if (!seen.lines.size) return mask;
-=======
 export function witnessedRuns(
 	lines: readonly string[],
 	context: Seen,
@@ -29,7 +24,6 @@ export function witnessedRuns(
 ): boolean[] {
 	const mask = Array.from<boolean>({ length: lines.length }).fill(false);
 	if (!context.lines.size && !provisional.lines.size) return mask;
->>>>>>> upstream/v19.6.1
 	const keys = lines.map(norm);
 	const open = (i: number) => !keep?.[i] && !MARKER.test(lines[i]);
 	for (let i = 0; i < lines.length;) {

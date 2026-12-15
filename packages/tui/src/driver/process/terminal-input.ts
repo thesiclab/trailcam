@@ -248,11 +248,7 @@ export class ProcessTerminalInput implements TerminalInput {
 	/** A genuine local Windows Terminal: its settings give the displayed cell aspect. */
 	readonly #windowsTerminal: boolean;
 	readonly #readWindowsTerminalCell: (env: Env, platform: NodeJS.Platform) => Promise<number | null>;
-<<<<<<< HEAD
-	readonly #baseline: TerminalCapabilities;
-=======
 	#baseline: TerminalCapabilities;
->>>>>>> upstream/v19.6.1
 	readonly #inputListeners = new Set<(event: InputEvent) => void>();
 	readonly #resizeListeners = new Set<(columns: number, rows: number) => void>();
 	readonly #capabilityListeners = new Set<(capabilities: TerminalCapabilities) => void>();
@@ -1049,14 +1045,9 @@ export class ProcessTerminalInput implements TerminalInput {
 		// The batch's DA1 arrived first: no OSC 99 report is coming.
 		this.#notifyProbe = null;
 		if (this.#glyphPhase === "support") this.#glyphPhase = "idle";
-<<<<<<< HEAD
-		// Settle if blocked. Otherwise tmux's DA1 says nothing about the outer terminal's TSP reply.
-		if (this.#hello && (!this.#helloSent || this.#multiplexer !== "tmux"))
-=======
-		// Tern answers the `hello` ahead of DA1; tmux answers DA1 itself, so its DA1 says nothing.
-		if (this.#helloSent && this.#multiplexer !== "tmux") {
-			if (!this.#capabilities.tsp) this.#onHelloUnanswered();
->>>>>>> upstream/v19.6.1
+		// Settle a blocked probe immediately; tmux’s DA1 says nothing about a sent hello.
+		if (this.#hello && (!this.#helloSent || this.#multiplexer !== "tmux")) {
+			if (this.#helloSent && !this.#capabilities.tsp) this.#onHelloUnanswered();
 			for (const listener of this.#helloSettledListeners) listener();
 		}
 		this.#decideSixel();
@@ -1182,8 +1173,8 @@ export class ProcessTerminalInput implements TerminalInput {
 		// TERM=xterm-256color is a compatibility claim, not evidence that the host implements modifyOtherKeys.
 		const modifyOtherKeys = insideMultiplexer(this.#env)
 			? this.#multiplexer === "tmux" && tmuxSupportsModifyOtherKeys(this.#env, this.#tmux)
-			: this.#identity.version?.startsWith("XTerm(") ??
-				(!this.#env.TERM_PROGRAM && this.#env.XTERM_VERSION?.startsWith("XTerm("));
+			: (this.#identity.version?.startsWith("XTerm(") ??
+				(!this.#env.TERM_PROGRAM && this.#env.XTERM_VERSION?.startsWith("XTerm(")));
 		if (!this.#nativeConsole && modifyOtherKeys) {
 			out += "\x1b[>4;2m";
 			this.#modifyOtherKeys = true;

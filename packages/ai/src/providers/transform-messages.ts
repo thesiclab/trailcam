@@ -912,17 +912,9 @@ export function redactSensitiveCredentials(text: string): string {
 
 function redactCredentialText(text: string, owner?: CredentialTextOwner): string {
 	if (!isCredentialRedactionActive()) return text;
-<<<<<<< HEAD
-	return redactCredentialText(text);
-}
-
-function redactCredentialText(text: string): string {
-	return text.replace(SENSITIVE_TOKEN_RE, match => {
-=======
 	const cached = owner?.[kCredentialText];
 	if (cached?.input === text) return cached.output;
 	const output = text.replace(SENSITIVE_TOKEN_RE, match => {
->>>>>>> upstream/v19.6.1
 		if (!hasPlausibleCredentialEntropy(match)) return match;
 		const lower = match.toLowerCase();
 		if (lower.startsWith("gh")) {
@@ -986,7 +978,7 @@ function redactToolResult(message: ToolResultMessage): ToolResultMessage {
 	for (let i = 0; i < message.content.length; i++) {
 		const block = message.content[i];
 		if (block.type !== "text") continue;
-		const text = redactCredentialText(block.text);
+		const text = redactCredentialText(block.text, block);
 		if (text === block.text) continue;
 		content ??= message.content.slice();
 		content[i] = { ...block, text };
@@ -1036,25 +1028,7 @@ function redactSensitiveCredentialsInMessages(messages: Message[]): Message[] {
 			return (changed ? { ...userMsg, content } : userMsg) as Message;
 		}
 
-<<<<<<< HEAD
 		if (msg.role === "toolResult") return redactToolResult(msg);
-=======
-		if (msg.role === "toolResult") {
-			const toolResultMsg = msg as ToolResultMessage;
-			let changed = false;
-			const content = toolResultMsg.content.map((block): ToolResultMessage["content"][number] => {
-				if (block.type === "text") {
-					const redacted = redactCredentialText(block.text, block);
-					if (redacted !== block.text) {
-						changed = true;
-						return { ...block, text: redacted };
-					}
-				}
-				return block;
-			});
-			return (changed ? { ...toolResultMsg, content } : toolResultMsg) as Message;
-		}
->>>>>>> upstream/v19.6.1
 
 		if (msg.role === "assistant") {
 			const assistantMsg = msg as AssistantMessage;

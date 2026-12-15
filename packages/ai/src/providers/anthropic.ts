@@ -801,13 +801,6 @@ async function* iterateAnthropicEvents(
 	// A `message_delta` with `stop_reason` already ends generation (some gateways
 	// omit `message_stop`), so a later `error` frame is not a truncation.
 	let sawTerminalDelta = false;
-<<<<<<< HEAD
-	const sseOptions = onSseEvent
-		? { captureRaw: true, onComment: (comment: ServerSentEvent) => notifyRawSseEvent(onSseEvent, comment) }
-		: undefined;
-	for await (const sse of readSseEvents(response.body, signal, sseOptions)) {
-		notifyRawSseEvent(onSseEvent, sse);
-=======
 	const sseOptions =
 		onSseEvent || capture
 			? {
@@ -821,7 +814,6 @@ async function* iterateAnthropicEvents(
 	for await (const sse of readSseEvents(response.body, signal, sseOptions)) {
 		const row = capture?.receive(sse.event);
 		notifyRawSseEvent(onSseEvent, sse, requestId);
->>>>>>> upstream/v19.6.1
 		if (sse.event === "error") {
 			throw createAnthropicSseStreamError(sse.data, sawMessageStart && !sawMessageEnd && !sawTerminalDelta);
 		}
@@ -1683,7 +1675,9 @@ const streamAnthropicOnce = (
 			// Identity/encoding negotiation can issue another physical fetch within one Messages call.
 			// Key the clock by the returned Response, not by the most recent request on the client.
 			const fetchStarts =
-				options?.dumpRefusals && !options.client && !transport ? new WeakMap<Response, number>() : undefined;
+				options?.dumpRefusals && !options.privateChat && !options.client && !transport
+					? new WeakMap<Response, number>()
+					: undefined;
 			const fetchImpl: FetchImpl | undefined = fetchStarts
 				? async (input, init) => {
 						const start = performance.now();
@@ -1818,13 +1812,9 @@ const streamAnthropicOnce = (
 					cacheKeepalive,
 					thinkingEnabled: options?.thinkingEnabled,
 					thinkingDisplay: options?.thinkingDisplay,
-<<<<<<< HEAD
-					fetch: options?.fetch,
+					fetch: fetchImpl,
 					requestCompression: options?.requestCompression,
 					privateChat: options?.prewarm ? undefined : options?.privateChat,
-=======
-					fetch: fetchImpl,
->>>>>>> upstream/v19.6.1
 					maxRetryDelayMs: options?.maxRetryDelayMs,
 					copilotCacheKey,
 					copilotCacheSnapshot: copilotCached ?? null,
@@ -2254,7 +2244,7 @@ const streamAnthropicOnce = (
 					break;
 				}
 				const sendStream = (body: MessageCreateParams): Promise<AnthropicStreamResponse> => {
-					const clientStart = options?.dumpRefusals ? performance.now() : undefined;
+					const clientStart = options?.dumpRefusals && !options.privateChat ? performance.now() : undefined;
 					return getAnthropicStreamResponse(
 						createMessage(body),
 						requestSignal,

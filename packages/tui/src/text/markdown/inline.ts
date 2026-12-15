@@ -171,17 +171,10 @@ function renderLink(env: InlineEnvironment, ctx: InlineContext, token: Tokens.Li
 	const href = token.href;
 	const labelEnv: InlineEnvironment = env.inLink ? env : { ...env, inLink: true };
 	if (env.extensionLink?.(href)) {
-<<<<<<< HEAD
-		const label = styles.extensionLink(styles.underline(renderInline(env, token.tokens, ctx, sgr)));
-		return extensionLinkMarker(href, label) + restoreStyle(ctx, sgr);
-	}
-	const label = styles.link(styles.underline(renderInline(env, token.tokens, ctx, sgr)));
-=======
 		const label = styles.extensionLink(styles.underline(renderInline(labelEnv, token.tokens, ctx, sgr)));
 		return extensionLinkMarker(href, label) + restoreStyle(ctx, sgr);
 	}
 	const label = styles.link(styles.underline(renderInline(labelEnv, token.tokens, ctx, sgr)));
->>>>>>> upstream/v19.6.1
 	const target = env.linkTarget?.(href) ?? href;
 	const bare = token.text === href || href === `mailto:${token.text}`;
 	let out = env.hyperlinks ? osc8(target, label) : label;

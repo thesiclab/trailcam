@@ -30,10 +30,7 @@ export const DEBUG_TOOLS = [
 	{ id: "protocols", label: "Test: terminal protocols", detail: "Styling, links, text sizing, graphics, notify" },
 	{
 		id: "request",
-<<<<<<< HEAD
-=======
 		inline: true,
->>>>>>> upstream/v19.6.1
 		label: "View: live provider requests",
 		detail: "Every agent's current request: phase, timing, retries and headers",
 	},

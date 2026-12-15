@@ -442,14 +442,13 @@ export interface ExtensionUIContext {
 		dialogOptions?: ExtensionUIDialogOptions,
 	): Promise<string | undefined>;
 
-<<<<<<< HEAD
 	/** Show a selector in the local terminal only, without forwarding it to collaboration guests. */
 	selectLocal?(
 		title: string,
 		options: ExtensionUISelectItem[],
 		dialogOptions?: ExtensionUIDialogOptions & { searchable?: boolean },
 	): Promise<string | undefined>;
-=======
+
 	/**
 	 * Show a selector over options `source` fetches as the user types, with paging, and resolve the picked
 	 * item's value. Absent on hosts that cannot redraw an open list; call {@link searchSelect} from
@@ -461,7 +460,6 @@ export interface ExtensionUIContext {
 		source: ExtensionUISearchSource<T>,
 		dialogOptions?: ExtensionUIDialogOptions,
 	): Promise<T | undefined>;
->>>>>>> upstream/v19.6.1
 
 	/** Show a confirmation dialog. */
 	confirm(title: string, message: string, dialogOptions?: ExtensionUIDialogOptions): Promise<boolean>;

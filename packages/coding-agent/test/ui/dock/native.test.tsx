@@ -476,9 +476,6 @@ describe("job lines", () => {
 		k: "row",
 		key: trayKey(id),
 		p: {
-<<<<<<< HEAD
-			actions: { click: `jobs.open=${id}` },
-=======
 			actions: {
 				click: `jobs.open=${id}`,
 				menu: [
@@ -486,7 +483,6 @@ describe("job lines", () => {
 					{ id: `jobs.cancel=${id}`, label: "Cancel job", danger: true },
 				],
 			},
->>>>>>> upstream/v19.6.1
 			align: "center",
 			aria: `${id} name, ${id} tail`,
 			gap: "xs",
@@ -543,8 +539,6 @@ describe("job lines", () => {
 		);
 	});
 
-<<<<<<< HEAD
-=======
 	test("a menu pick cancels its job even when another line now occupies its position", () => {
 		const model = new JobLinesModel();
 		model.lines.set([line("building"), line("queued", { queued: true })]);
@@ -564,7 +558,6 @@ describe("job lines", () => {
 		});
 	});
 
->>>>>>> upstream/v19.6.1
 	test("a host that cannot draw job lines gets none, and gets them back when it can", () => {
 		const model = new JobLinesModel(() => "working");
 		model.lines.set([line("a")]);

@@ -10,15 +10,11 @@ export function rawSseEvent(event: ServerSentEvent): RawSseEvent {
 	return raw;
 }
 
-<<<<<<< HEAD
-export function notifyRawSseEvent(observer: RawSseObserver | undefined, event: ServerSentEvent | RawSseEvent): void {
-=======
 export function notifyRawSseEvent(
 	observer: RawSseObserver | undefined,
 	event: ServerSentEvent | RawSseEvent,
 	requestId?: string | null,
 ): void {
->>>>>>> upstream/v19.6.1
 	if (!observer) return;
 	try {
 		// Pass the event through without cloning `raw`. The only wired observer

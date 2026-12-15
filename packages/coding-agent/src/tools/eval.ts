@@ -436,27 +436,16 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 		const run = (
 			runSignal: AbortSignal | undefined,
 			emitUpdate: EmitUpdate | undefined,
-<<<<<<< HEAD
-			foreground: () => boolean,
-			journal?: LineJournal,
-		): Promise<AgentToolResult<EvalToolDetails | undefined>> => {
-			const execution = this.#runCell(session, cell, runSignal, emitUpdate, foreground, journal);
-=======
 			journal?: LineJournal,
 		): Promise<AgentToolResult<EvalToolDetails | undefined>> => {
 			const execution = this.#runCell(session, cell, runSignal, emitUpdate, journal);
->>>>>>> upstream/v19.6.1
 			return session.trackEvalExecution?.(execution, sessionAbortController) ?? execution;
 		};
 
 		const autoBgManager = session.asyncJobManager;
 		// At the running-job cap, run in the foreground instead of failing until a slot frees up.
 		if (!autoBgManager || autoBgManager.atCapacity) {
-<<<<<<< HEAD
-			return await run(signal, emitToolUpdate, () => true);
-=======
 			return await run(signal, emitToolUpdate);
->>>>>>> upstream/v19.6.1
 		}
 
 		// The cell budget pauses across bridge calls, so a cell may outlive it in wall time.
@@ -494,10 +483,6 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 							if (backgrounded) showJobFrame(text, details, "running");
 							else emitToolUpdate?.(text, details);
 						},
-<<<<<<< HEAD
-						() => !backgrounded,
-=======
->>>>>>> upstream/v19.6.1
 						journal,
 					);
 					const finalText =
@@ -586,11 +571,6 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 		cell: ResolvedEvalCell,
 		signal: AbortSignal | undefined,
 		emitUpdate: EmitUpdate | undefined,
-<<<<<<< HEAD
-		/** Whether the call still waits on the cell; `out://` replies are drawn only then. */
-		foreground: () => boolean,
-=======
->>>>>>> upstream/v19.6.1
 		journal?: LineJournal,
 	): Promise<AgentToolResult<EvalToolDetails | undefined>> {
 		const { backend, notice, excludeWebP } = cell;

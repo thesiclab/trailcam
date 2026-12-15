@@ -271,13 +271,10 @@ export class FleetThreads<Block> implements FleetView {
 				const items = this.#items();
 				const jobs = host.fleetJobs();
 				untrack(() => this.#remember(items, jobs));
-<<<<<<< HEAD
-=======
 			});
 			effect(() => {
 				const blocks = host.transcript();
 				untrack(() => this.#indexCards(blocks));
->>>>>>> upstream/v19.6.1
 			});
 			// A click's route follows the tray's cards, the shown transcript's cards and which jobs exist.
 			effect(() => {

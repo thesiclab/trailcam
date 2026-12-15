@@ -35,7 +35,6 @@ import { resolveApiKeyOnce, withRequestServiceTier } from "@oh-my-pi/pi-ai/auth-
 import type { Dialect } from "@oh-my-pi/pi-ai/dialect";
 import { isJudgmentApi } from "@oh-my-pi/pi-ai/judgment";
 import { getProviderHooks } from "@oh-my-pi/pi-ai/provider-hooks";
-import { markPerCallContextMessage } from "@oh-my-pi/pi-ai/utils/block-symbols";
 import { anthropicHostRunsTool } from "@oh-my-pi/pi-ai/providers/anthropic";
 import { prewarmModelConnection } from "@oh-my-pi/pi-ai/providers/connection-prewarm";
 import { isOpenAICodexWebSocketPreferred } from "@oh-my-pi/pi-ai/providers/openai-codex-transport";
@@ -43,7 +42,11 @@ import { withCredentialRedaction } from "@oh-my-pi/pi-ai/providers/transform-mes
 import { sendsImageInputOnWire } from "@oh-my-pi/pi-ai/providers/vision-guard";
 import { serviceTierFamily } from "@oh-my-pi/pi-ai/types";
 import { syncOpenAIResponsesHistoryTexts } from "@oh-my-pi/pi-ai/utils";
-import { markSideRequestStart } from "@oh-my-pi/pi-ai/utils/block-symbols";
+import {
+	isSideRequestStart,
+	markPerCallContextMessage,
+	markSideRequestStart,
+} from "@oh-my-pi/pi-ai/utils/block-symbols";
 import { FALLBACK_DIALECT, preferredDialect } from "@oh-my-pi/pi-catalog/identity";
 import { $env, isInteractiveHost } from "@oh-my-pi/pi-utils/env";
 import { getAgentDir, getHistoryDbPath, getModelDbPath, getProjectDir } from "@oh-my-pi/pi-utils/dirs";
@@ -289,10 +292,7 @@ import { getReadableCompactionEntry, getRestorableSessionModels } from "./sessio
 import { completionRecord, journalCompletion } from "./session/model-usage-journal";
 import { SessionManager } from "./session/session-manager";
 import { customSessionStorage } from "./session/session-storage";
-<<<<<<< HEAD
 import { messageReplyTarget } from "./session/transcript/reply";
-=======
->>>>>>> upstream/v19.6.1
 import { cfgOffline } from "./config/auxiliary-model-policy";
 import { SHAPE_RULE } from "./spotlight/shape";
 import { buildCallContext } from "./spotlight/context";
@@ -324,8 +324,9 @@ import { SessionModelRestoreError } from "./session/model-restore-error";
 import { resolvePrewalkTarget } from "./session/prewalk-target";
 import {
 	bindCollabSafeReference,
-	collabGuestConnected,
 	collabSafeContext,
+	privateTurnId,
+	shouldHidePrivateTurnHistory,
 	withoutPrivateTurnHistory,
 } from "./session/collab-private-turn";
 import { createSettingsAwareStreamFn } from "./session/settings-stream-fn";
@@ -1198,11 +1199,8 @@ export interface CreateAgentSessionOptions {
 	tuiTranscript?: boolean;
 	/** Host policy for observing and cleaning up background processes. Defaults to externalHost. */
 	backgroundLifecycle?: ToolSession["backgroundLifecycle"];
-<<<<<<< HEAD
-=======
 	/** External host only: shell jobs with a finite `timeout` hold the run until they finish. Default: false. */
 	waitShellJobs?: boolean;
->>>>>>> upstream/v19.6.1
 	strictJobScope?: boolean;
 	/**
 	 * A one-shot print run (`-p`, `--mode json`) whose reply is read as plain text: the system prompt
@@ -2965,10 +2963,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			tuiTranscript,
 			timedPromotion: options.timedPromotion ?? (options.printMode !== true || cfgAsyncPrintWake.get(settings)),
 			backgroundLifecycle: options.backgroundLifecycle ?? "externalHost",
-<<<<<<< HEAD
-=======
 			waitShellJobs: options.waitShellJobs,
->>>>>>> upstream/v19.6.1
 			strictJobScope:
 				options.strictJobScope ??
 				(isSubagentSession && (!options.parentAgentId || cfgTaskPendingJobs.get(settings) === "block")),
@@ -4344,16 +4339,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			args: Record<string, unknown>,
 			toolName: string,
 		): Record<string, unknown> {
-<<<<<<< HEAD
-			if (
-				!obfuscator?.hasSecrets() ||
-				NON_DEOBFUSCATED_TOOLS.has(toolName) ||
-				(toolName === "write" && typeof args.path === "string" && args.path.startsWith("out://"))
-			)
-				return args;
-=======
 			if (!obfuscator?.hasSecrets() || NON_DEOBFUSCATED_TOOLS.has(toolName)) return args;
->>>>>>> upstream/v19.6.1
 			const prepared = deobfuscateToolArguments(obfuscator, args);
 			if (prepared !== args && toolName === "bash" && typeof args.name === "string") {
 				throw new Error(
@@ -4384,8 +4370,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				sanitizeArguments: args => obfuscateToolArguments(obfuscator, args),
 				transformResult: result =>
 					redactOutput ? obfuscator.withOutputRedaction(() => obfuscateToolResult(obfuscator, result)) : result,
-<<<<<<< HEAD
-=======
 				deliverUpdate: (update, _toolName, deliver) => {
 					if (!redactOutput) return deliver(update);
 					const redacted = obfuscator.withOutputRedaction(() => redactToolResult(obfuscator, update));
@@ -4396,7 +4380,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 						deliveringDetails = undefined;
 					}
 				},
->>>>>>> upstream/v19.6.1
 				sanitizeText: text =>
 					redactOutput ? obfuscator.withOutputRedaction(() => obfuscator.obfuscate(text)) : text,
 			};
@@ -5352,8 +5335,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			return obfuscateMessages(obfuscator, converted);
 		};
 
-		const transformContext = async (messages: AgentMessage[], signal?: AbortSignal) => {
-			messages = collabSafeContext(sessionManager, messages, agent.state.model);
+		const transformExtensionContext = async (messages: AgentMessage[], signal?: AbortSignal) => {
 			// Descriptions recorded by older versions were made for the model active back then; the provider
 			// transform describes each image for the model actually receiving it.
 			const current = messages.some(isLegacyImageDescription)
@@ -5362,6 +5344,8 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			const withContext = await extensionRunner.emitContext(current, signal);
 			return wrapSteeringForModel(withContext);
 		};
+		const transformContext = (messages: AgentMessage[], signal?: AbortSignal) =>
+			transformExtensionContext(collabSafeContext(sessionManager, messages, agent.state.model), signal);
 		// Per-request provider-context transforms. Obfuscate FIRST so secrets are
 		// redacted from text before snapcompact rasterizes it into PNG frames. Clamp
 		// to the provider budget before normalizing decoder-incompatible images so
@@ -5440,14 +5424,15 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 					formatLocalCalendarDate(),
 					normalizePromptPath(sessionManager.getCwd()),
 				);
-				if (!offerMessageReplies) return transformed;
+				if (!offerMessageReplies || transformed.messages.some(isSideRequestStart)) return transformed;
+				const includePrivate = !shouldHidePrivateTurnHistory(sessionManager);
 				const branch = sessionManager.getBranchView();
 				const excerpts: string[] = [];
 				for (let i = branch.length - 1; i >= 0 && excerpts.length < 16; i--) {
 					const entry = branch[i]!;
 					if (entry.type === "reset_boundary") break;
 					if (entry.type !== "message") continue;
-					const target = messageReplyTarget(entry, !collabGuestConnected(sessionManager));
+					const target = messageReplyTarget(entry, includePrivate);
 					if (!target) continue;
 					const excerpt = secrets.obfuscator?.obfuscate(target.excerpt) ?? target.excerpt;
 					excerpts.push(
@@ -5724,14 +5709,10 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				mainRequestProvider = streamModel.provider;
 				// The transcript's connection line follows the request from here to its reply's message_end.
 				const request = session.requests.begin(streamModel);
-<<<<<<< HEAD
 				const privateChat = bindCollabSafeReference(sessionManager, streamModel, message =>
 					session.emitNotice("info", message, "private-chat"),
 				);
-				const stream = primaryStreamFn(streamModel, context, {
-=======
 				const stream = primaryStreamFn(streamModel, requestContext, {
->>>>>>> upstream/v19.6.1
 					...merged,
 					...request.instrument(merged),
 					privateChat,
@@ -5750,15 +5731,9 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				// Every request through this streamFn is this session's own main
 				// loop (side-channel, advisor, and maintenance requests use
 				// dedicated wrappers), so it owns the warmer. The replay omits the
-<<<<<<< HEAD
-				// one-shot fallback-credit redemption, and a request carrying
-				// private memory is never replayed.
-				if (privateChat) cacheWarmer?.cancel();
-				else session.startCacheWarming(streamModel, context, merged);
-=======
-				// one-shot fallback-credit redemption.
-				session.startCacheWarming(streamModel, requestContext, merged);
->>>>>>> upstream/v19.6.1
+				// one-shot fallback-credit redemption; a private turn's request is never replayed.
+				if (privateTurnId(sessionManager)) cacheWarmer?.cancel();
+				else session.startCacheWarming(streamModel, requestContext, merged);
 				return stream;
 			},
 			cursorExecHandlers,
@@ -6996,16 +6971,11 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 					...captureOptions,
 					cwd: sessionManager.getCwd(),
 					cwdResolver: () => sessionManager.getCwd(),
-<<<<<<< HEAD
 					convertToLlm: (messages, reader) =>
 						convertToLlmFinal(withoutPrivateTurnHistory(sessionManager, messages), reader),
-					transformContext: async messages => wrapSteeringForModel(messages),
-=======
-					convertToLlm: convertToLlmFinal,
-					// The primary's context pipeline (extension `context` handlers included), so the replayed
-					// history reaches the provider in the bytes the primary sent.
-					transformContext,
->>>>>>> upstream/v19.6.1
+					// Use the primary's extension context handlers without exposing private history in a shared run.
+					transformContext: (messages, signal) =>
+						transformExtensionContext(withoutPrivateTurnHistory(sessionManager, messages), signal),
 					// The primary's chain and reminder placements, so the capture matches its cached prompt.
 					transformProviderContext: createTransformProviderContext({
 						...createSessionDateCwdReminderJournal(sessionManager),

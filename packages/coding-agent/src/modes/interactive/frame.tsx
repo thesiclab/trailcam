@@ -272,7 +272,6 @@ export class AppFrame {
 		this.hud = {
 			status,
 			jobs: new JobLinesModel(() =>
-<<<<<<< HEAD
 				this.#fixedActivity()
 					? "none"
 					: status.current()?.kind === "working"
@@ -280,9 +279,6 @@ export class AppFrame {
 						: status.occupied()
 							? "other"
 							: "none",
-=======
-				status.current()?.kind === "working" ? "working" : status.occupied() ? "other" : "none",
->>>>>>> upstream/v19.6.1
 			),
 			todo,
 			subagents: new SubagentHudModel(),
@@ -729,18 +725,13 @@ export class AppFrame {
 		dock.slot("modelCycle").set(() => <ModelCycleTrack model={hud.modelCycle} />);
 		dock.slot("deferredCommand").set(() => <DeferredCommand model={hud.deferred} />);
 		dock.slot("progress").set(() => <ProgressHud model={hud.progress} />);
-<<<<<<< HEAD
 		dock.slot("status").set(() => () => (this.#fixedActivity() ? undefined : <StatusHud model={hud.status} />));
-=======
-		dock.slot("status").set(() => <StatusHud model={hud.status} />);
->>>>>>> upstream/v19.6.1
 		dock.slot("jobs").set(() => <JobLines model={hud.jobs} />);
 		dock
 			.slot("attachments")
 			.set(() => (this.shell.native() ? undefined : <ComposerChips composer={this.composer} />));
 		dock
 			.slot("editorGap")
-<<<<<<< HEAD
 			.set(
 				() => () =>
 					this.splitDetails() &&
@@ -755,15 +746,6 @@ export class AppFrame {
 						/>
 					),
 			);
-=======
-			.set(() => (
-				<EditorGap
-					widgets={hud.widgets}
-					statusOccupied={() => hud.status.occupied() || hud.jobs.visible().length > 0}
-					band={() => composerShape(this.#shape()).id === "band"}
-				/>
-			));
->>>>>>> upstream/v19.6.1
 		dock.slot("widgetsAbove").set(() => <HookWidgets model={hud.widgets} placement="aboveEditor" />);
 		dock.slot("widgetsBelow").set(() => <HookWidgets model={hud.widgets} placement="belowEditor" />);
 		dock.slot("composer").set(() => (

@@ -14,12 +14,8 @@ import type { JSXNode } from "@oh-my-pi/pi-tui";
 import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
 import { sanitizeText } from "@oh-my-pi/pi-utils";
 import { splitAroundViews } from "@oh-my-pi/pi-utils/view-split";
-<<<<<<< HEAD
-import type { TspSpan } from "@oh-my-pi/pi-wire";
-=======
 import type { TspAgentProps, TspSpan } from "@oh-my-pi/pi-wire";
 import { formatTaskId } from "../../task/task-details";
->>>>>>> upstream/v19.6.1
 import { formatChangesOmitted } from "../../tools/details/bash";
 import {
 	type EvalCellResult,

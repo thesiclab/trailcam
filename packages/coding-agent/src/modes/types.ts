@@ -344,12 +344,8 @@ export interface PendingTool {
 	readonly block: TranscriptBlock;
 	readonly call?: ToolCall;
 	readonly group?: ReadGroup;
-<<<<<<< HEAD
-	readonly reply?: AssistantView;
 	/** An independently selectable activity row; later polls or todo updates must not replace it. */
 	readonly keepActivityRow?: boolean;
-=======
->>>>>>> upstream/v19.6.1
 	/** Streamed (or final) args; `timestamp` dates a read joining a group (wall-clock ms, default now). */
 	updateArgs(args: unknown, toolCallId: string, timestamp?: number): void;
 	/** The edit preview a streaming edit-like call pushes. */

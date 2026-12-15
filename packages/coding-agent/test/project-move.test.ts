@@ -350,28 +350,8 @@ test("virtual move rebases OMP state for a directory the caller already moved", 
 	const earlier = path.join(root, "earlier");
 	const orphan = path.join(path.dirname(sourceSession), `session_${crypto.randomUUID()}.jsonl`);
 	await Bun.write(orphan, newJournal(earlier, crypto.randomUUID(), ""));
-<<<<<<< HEAD
-	// A live session that began as a draft here but has since moved to another project.
-	const elsewhere = path.join(root, "elsewhere");
-	const liveId = crypto.randomUUID();
-	await Bun.write(sessionFile(elsewhere, liveId), newJournal(elsewhere, liveId, ""));
-	const lease = tryAcquireSessionLease(liveId);
-	if (!lease) throw new Error("Could not acquire test session lease");
-	const owners = process.env.PI_TEST_SESSION_OWNERS_DIR;
-	if (!owners) throw new Error("Test session owners dir is not set");
-	const draftMarker = path.join(owners, `${liveId}.draft.json`);
-	await Bun.write(draftMarker, JSON.stringify({ id: liveId, cwd: source, directories: [] }));
-	try {
-		const moved = await cli("--virtual", source, destination);
-		expect(moved).toEqual({ code: 0, stdout: `${destination}\n`, stderr: "" });
-	} finally {
-		lease.release();
-		await fs.rm(draftMarker, { force: true });
-	}
-=======
 	const moved = await cli("--virtual", source, destination);
 	expect(moved).toEqual({ code: 0, stdout: `${destination}\n`, stderr: "" });
->>>>>>> upstream/v19.6.1
 	expect(await fs.stat(source).catch(() => undefined)).toBeUndefined();
 	expect(await Bun.file(path.join(newCwd, "keep.txt")).text()).toBe("workspace data");
 	expect(await Bun.file(journal).exists()).toBe(false);

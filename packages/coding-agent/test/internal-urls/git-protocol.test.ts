@@ -2,19 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-<<<<<<< HEAD
-=======
 import { pathToFileURL } from "node:url";
->>>>>>> upstream/v19.6.1
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import type { VcsGitRepo } from "@oh-my-pi/pi-natives";
 import * as vcs from "@oh-my-pi/pi-natives/vcs";
 import { GitProtocolHandler, InternalUrlRouter, listGitTags } from "@oh-my-pi/pi-coding-agent/internal-urls";
 import { getInternalUrlSuggestions } from "@oh-my-pi/pi-coding-agent/internal-urls/completion";
 import { removeWithRetries } from "@oh-my-pi/pi-utils";
-<<<<<<< HEAD
-import { LeanSessionKit } from "../helpers/sdk-lean-session";
-=======
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
 import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
 import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
@@ -22,7 +16,6 @@ import { LeanSessionKit } from "../helpers/sdk-lean-session";
 
 const TINY_PNG_BASE64 =
 	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
->>>>>>> upstream/v19.6.1
 
 function git(cwd: string, ...args: string[]): string {
 	const proc = Bun.spawnSync(["git", ...args], {
@@ -328,8 +321,6 @@ describe("GitProtocolHandler", () => {
 		}));
 		expect(suggestions?.items.map(item => item.value)).toEqual(["git://branch/main"]);
 	});
-<<<<<<< HEAD
-=======
 
 	it("renders inline patches for small edits on large files (>200 KiB)", async () => {
 		const largeLines = Array.from(
@@ -539,5 +530,4 @@ describe("GitProtocolHandler", () => {
 		expect(diffRes.content).not.toContain("```diff");
 		expect(diffRes.notes).toEqual(["Patch omitted: larger than 64 KiB"]);
 	});
->>>>>>> upstream/v19.6.1
 });

@@ -2,19 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { paintNode } from "@oh-my-pi/pi-tui/term/paint";
 import { corpusEnvironment } from "@oh-my-pi/pi-tui/testing/corpus";
 import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-<<<<<<< HEAD
-=======
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { ThemeSymbols } from "@oh-my-pi/pi-tui/theme/symbols";
->>>>>>> upstream/v19.6.1
 import {
 	formatIdleCompactionLabel,
 	isIdleCompactionMarkerInfo,
 	type IdleCompactionMarkerInfo,
-<<<<<<< HEAD
-} from "../src/session/transcript/idle-compaction-marker";
-import { IdleCompactionMarker } from "../src/ui/transcript/messages/markers";
-=======
 } from "../src/session/compaction/labels";
 import { EVAL_STATE_CONTEXT_TYPE } from "../src/eval/state";
 import { SessionManager } from "../src/session/session-manager";
@@ -22,7 +15,6 @@ import { createCompactionMarker } from "../src/session/transcript/idle-compactio
 import { IdleCompactionMarker } from "../src/ui/transcript/messages/markers";
 import { createInteractiveModeContext } from "./helpers/interactive-mode-context";
 import { nativeShell } from "./helpers/native-shell";
->>>>>>> upstream/v19.6.1
 import { single } from "./ui/transcript/messages/harness";
 
 const info: IdleCompactionMarkerInfo = { method: "shake", trigger: "cold-resume", tokensBefore: 280000 };
@@ -48,29 +40,11 @@ describe("idle compaction marker", () => {
 	test("labels cold resume with the actual method and before/after counts when known", () => {
 		expect(
 			formatIdleCompactionLabel({ ...info, fallbackFrom: "spotlight", tokensAfter: 0, tokensFreed: 280000 }),
-<<<<<<< HEAD
-		).toBe("cold-resume compact (shake, fallback from spotlight) · 280K → 0 tokens");
-=======
 		).toBe("Shaken [cold] · 280K → 0 tokens · fallback from Spotlight");
->>>>>>> upstream/v19.6.1
 	});
 	test("uses freed tokens when no before/after comparison is available", () => {
 		expect(
 			formatIdleCompactionLabel({ ...info, trigger: "idle-timer", tokensFreed: 1500, fallbackFrom: "shake" }),
-<<<<<<< HEAD
-		).toBe("idle compact (shake) · freed 1.5K tokens");
-		expect(formatIdleCompactionLabel({ ...info, tokensBefore: 0, tokensAfter: 0, tokensFreed: 1500 })).toBe(
-			"cold-resume compact (shake) · freed 1.5K tokens",
-		);
-		expect(formatIdleCompactionLabel(info)).toBe("cold-resume compact (shake) · 280K tokens");
-	});
-	test("paints the idle-compaction divider with the transcript label", () => {
-		const node = single(IdleCompactionMarker({ info }));
-		expect(node.props()).toMatchObject({ role: "omp.marker.idle-compaction" });
-		expect(paintNode(corpusEnvironment("dark"), node, 100).rows.map(stripEscapes).join("\n")).toContain(
-			"cold-resume compact (shake) · 280K tokens",
-		);
-=======
 		).toBe("Shaken · while idle · 1.5K tokens freed");
 		expect(formatIdleCompactionLabel({ ...info, tokensBefore: 0, tokensAfter: 0, tokensFreed: 1500 })).toBe(
 			"Shaken [cold] · 1.5K tokens freed",
@@ -171,6 +145,5 @@ describe("idle compaction marker", () => {
 				},
 			},
 		]);
->>>>>>> upstream/v19.6.1
 	});
 });

@@ -148,11 +148,7 @@ export function syncSeen(state: ShapeState, messages: readonly Message[]): void 
 
 function addSeen(state: ShapeState, text: string, toolCallId: string | undefined): SeenKeys {
 	const keys = seenKeys(text);
-<<<<<<< HEAD
-	addKeys(state.seen, keys);
-=======
 	addKeys(state.provisional, keys);
->>>>>>> upstream/v19.6.1
 	if (toolCallId === undefined || (keys.lines.length === 0 && keys.pairs.length === 0)) return keys;
 	const pending = state.pending.get(toolCallId);
 	if (!pending) state.pending.set(toolCallId, keys);

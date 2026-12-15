@@ -26,11 +26,7 @@
  * host that shows no tray) go to {@link TrayModel.onAction}. A text terminal
  * draws nothing.
  */
-<<<<<<< HEAD
-import { For, type JSXNode, signal, untrack } from "@oh-my-pi/pi-tui";
-=======
 import { actionRef, For, type JSXNode, signal, untrack } from "@oh-my-pi/pi-tui";
->>>>>>> upstream/v19.6.1
 import type { TspSpan, TspTrayMain, TspTrayStatus } from "@oh-my-pi/pi-wire";
 import "../styles/dock";
 import { kbdKeys } from "@oh-my-pi/pi-tui/theme/keys";

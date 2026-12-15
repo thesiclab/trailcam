@@ -24,11 +24,7 @@ import { cancelKbd } from "../../keys/hints";
 import { previewLine, TRUNCATE_LENGTHS } from "../../../utils/render-utils";
 import type { CopyBlock, CopyPickSource } from "../../../modes/view-model/overlays/copy-selector";
 import { commandFromToolCall } from "../../../modes/view-model/overlays/copy-targets";
-<<<<<<< HEAD
 import { messageReplyTarget, projectAssistantReply } from "../../../session/transcript/reply";
-import { isReplyWrite, toolResultReplies } from "../../../session/transcript/reply-write";
-=======
->>>>>>> upstream/v19.6.1
 import type { JobResultData } from "../../../session/transcript/tool-execution";
 import {
 	isUserRequestEntry,
@@ -119,57 +115,12 @@ function targetsOf(entries: readonly TranscriptEntryLike[]): Target[] {
 const firstLine = (source: string): string =>
 	(source.split("\n").find(part => part.trim().length > 0) ?? "").replace(/\s+/g, " ").trim();
 
-<<<<<<< HEAD
-/** One prose piece of a turn: message text, or an `out://` reply the transcript draws as prose of its own. */
-interface ProsePiece {
-	readonly text: string;
-	/** A reply starts its own paragraph rather than continuing the text. */
-	readonly reply: boolean;
-}
-
-/** Text a `write` call sends to the user as a reply (`out://`), else undefined. */
-function replyWriteText(name: string, args: unknown): string | undefined {
-	if (isReplyWrite(name, args) !== true || typeof args !== "object" || args === null) return undefined;
-	const text = (args as { content?: unknown }).content;
-	return typeof text === "string" && text.trim() ? text : undefined;
-}
-
-/** An assistant message's text blocks and reply writes, in document order. */
-function assistantProse(entry: TranscriptEntryLike): ProsePiece[] {
-	const message = transcriptEntryMessage(entry);
-	if (message?.role !== "assistant") return [];
-	const pieces: ProsePiece[] = [];
-	for (const part of projectAssistantReply(message).message.content) {
-		if (part.type === "text") pieces.push({ text: part.text, reply: false });
-		else if (part.type === "toolCall") {
-			const reply = replyWriteText(part.name, part.arguments);
-			if (reply !== undefined) pieces.push({ text: reply, reply: true });
-		}
-	}
-	return pieces;
-}
-
-/** Text blocks concatenate verbatim; a reply forms its own paragraph. */
-function joinProse(pieces: readonly ProsePiece[]): string {
-	let text = "";
-	let afterReply = false;
-	for (const piece of pieces) {
-		if (!piece.text) continue;
-		if ((piece.reply || afterReply) && text !== "" && !text.endsWith("\n")) text += "\n\n";
-		text += piece.text;
-		afterReply = piece.reply;
-	}
-	return text.trim();
-}
-
-=======
 /** An assistant message's text blocks, concatenated in document order. */
->>>>>>> upstream/v19.6.1
 function assistantText(entry: TranscriptEntryLike): string {
 	const message = transcriptEntryMessage(entry);
 	if (message?.role !== "assistant") return "";
 	let text = "";
-	for (const part of message.content) if (part.type === "text") text += (part as { text: string }).text;
+	for (const part of projectAssistantReply(message).message.content) if (part.type === "text") text += part.text;
 	return text.trim();
 }
 

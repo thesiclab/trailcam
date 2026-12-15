@@ -557,20 +557,6 @@ export class HindsightSessionState implements HindsightSessionStateApi {
 		}
 
 		options.signal?.throwIfAborted();
-<<<<<<< HEAD
-		const { conversationTags } = this.config;
-		await this.client.retain(this.bankId, transcript, {
-			documentId,
-			context: this.config.retainContext,
-			metadata: { session_id: this.sessionId },
-			tags: conversationTags.length
-				? [...new Set([...(this.retainTags ?? []), ...conversationTags])]
-				: this.retainTags,
-			timestamp: sourceTimestamp,
-			async: true,
-			signal: options.signal,
-		});
-=======
 		await ensureBankExists(this.client, this.bankId, this.config, this.banksSet);
 		const send = async () => {
 			options.signal?.throwIfAborted();
@@ -606,7 +592,6 @@ export class HindsightSessionState implements HindsightSessionStateApi {
 		// nor start before the discard; until then its drains defer.
 		if (retainFullWindow) await this.retainQueue.deliverExclusively(send);
 		else await send();
->>>>>>> upstream/v19.6.1
 		if (nextCachedTranscript !== undefined) {
 			this.#cachedTranscript = nextCachedTranscript;
 			// prefixKey hashes [0, hashedThrough) of this same snapshot; extend it instead of rehashing from 0.

@@ -65,7 +65,15 @@ describe("reply request content", () => {
 	it("puts a queued reaction inline with its target instead of wrapping it as a steer", () => {
 		const [message] = convertToLlm(
 			wrapSteeringForModel([
-				{ role: "user", content: " 👍🏽 ", richText: [" 👍🏽 "], steering: true, replyTo, reaction: true, timestamp: 1 },
+				{
+					role: "user",
+					content: " 👍🏽 ",
+					richText: [" 👍🏽 "],
+					steering: true,
+					replyTo,
+					reaction: true,
+					timestamp: 1,
+				},
 			]),
 		);
 		expect(textOf(message)).toBe('[reaction to entry-1 at 08:07: "Use \\"this\\""] 👍🏽');

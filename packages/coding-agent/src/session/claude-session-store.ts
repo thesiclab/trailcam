@@ -47,8 +47,6 @@ type ConvertedMessage =
 	| { readonly context: (TextContent | ImageContent)[]; readonly suffix: string }
 	| (BashModePart & { readonly suffix: string });
 
-<<<<<<< HEAD
-=======
 type BashModePart = { command: string } | { output: string; raw: string };
 
 /** Claude writes a `!` command and its streams in separate user records, without an exit status. */
@@ -80,7 +78,6 @@ function isBashInterruption(message: UserMessage): boolean {
 	return text === "[Request interrupted by user]";
 }
 
->>>>>>> upstream/v19.6.1
 function isoTimestamp(value: unknown, fallback: number): string {
 	return new Date(timestampMs(value, fallback)).toISOString();
 }
@@ -665,14 +662,11 @@ export class ClaudeSessionStore implements ForeignSessionStore {
 			if (parentId) sourceTails.set(sourceUuid, parentId);
 		}
 
-<<<<<<< HEAD
-=======
 		for (const entry of staged) {
 			const input = inputs.get(entry.id);
 			if (!input?.folded || input.referenced) manager.ingestReplicatedEntry(entry);
 		}
 
->>>>>>> upstream/v19.6.1
 		// The sidecar is rewritten on every /rename, so it outranks older transcript titles.
 		const userTitle = listedTitle ?? sourceTitle;
 		const title = userTitle ?? aiTitle;

@@ -133,17 +133,13 @@ import {
 import { type AiuTotals, sessionAiu } from "../session/aiu-billing";
 import { formatScheduledStatus, scheduledStatusRefreshMs } from "../session/scheduled-prompts";
 import type { TranscriptEntryLike } from "../session/transcript/transcript-entry";
-<<<<<<< HEAD
-import type { BashExecutionMessage, PythonExecutionMessage } from "../session/transcript/messages";
-import { collabGuestConnected } from "../session/collab-private-turn";
+import { shouldHidePrivateTurnHistory } from "../session/collab-private-turn";
 import { findReplyEntry } from "../session/transcript/reply";
-=======
 import {
 	type BashExecutionMessage,
 	type PythonExecutionMessage,
 	TAN_RESULT_MESSAGE_TYPE,
 } from "../session/transcript/messages";
->>>>>>> upstream/v19.6.1
 import type { CompactMode, ShakeMode } from "../session/compaction";
 import type { ForeignSessionSource } from "../session/foreign-session-store";
 import { HistoryStorage } from "../session/history-storage";
@@ -352,15 +348,9 @@ import {
 	cfgDisplayMessageFrames,
 	cfgDisplaySplitToolDetails,
 	cfgDisplayShellVisualization,
-<<<<<<< HEAD
-	cfgDisplayShowTokenUsage,
-	cfgDisplayShowTurnTime,
-	cfgDisplayStepSummaries,
-=======
 	cfgDisplayStepSummaries,
 	cfgDisplayUsageEnabled,
 	cfgDisplayUsageItems,
->>>>>>> upstream/v19.6.1
 	cfgDisplaySubagentLivePreview,
 	cfgDisplayToolActivity,
 	cfgGitChildRepoDiscovery,
@@ -583,16 +573,13 @@ const cfgLiveUiSettings = combine({
 	"composer.predictionAlternatives": cfgComposerPredictionAlternatives,
 	"compaction.enabled": cfgCompactionEnabled,
 	"compaction.methodOrder": cfgCompactionMethodOrder,
-<<<<<<< HEAD
-	"display.messageFrames": cfgDisplayMessageFrames,
-	"display.splitToolDetails": cfgDisplaySplitToolDetails,
-=======
 	"compaction.thresholdPercent": cfgCompactionThresholdPercent,
 	"compaction.thresholdTokens": cfgCompactionThresholdTokens,
 	"compaction.reserveTokens": cfgCompactionReserveTokens,
 	"compaction.modelThresholds": cfgCompactionModelThresholds,
 	"compaction.modelThresholdsEnabled": cfgCompactionModelThresholdsEnabled,
->>>>>>> upstream/v19.6.1
+	"display.messageFrames": cfgDisplayMessageFrames,
+	"display.splitToolDetails": cfgDisplaySplitToolDetails,
 	"display.toolActivity": cfgDisplayToolActivity,
 	"display.shellVisualization": cfgDisplayShellVisualization,
 	"terminal.showImages": cfgTerminalShowImages,
@@ -603,15 +590,9 @@ const cfgLiveUiSettings = combine({
 	"display.advisorCollapsedLines": cfgDisplayAdvisorCollapsedLines,
 	"display.cacheMissMarker": cfgDisplayCacheMissMarker,
 	"display.collapseCompacted": cfgDisplayCollapseCompacted,
-<<<<<<< HEAD
-	"display.showTokenUsage": cfgDisplayShowTokenUsage,
-	"display.showTurnTime": cfgDisplayShowTurnTime,
-	"display.stepSummaries": cfgDisplayStepSummaries,
-=======
 	"display.stepSummaries": cfgDisplayStepSummaries,
 	"display.usage.enabled": cfgDisplayUsageEnabled,
 	"display.usage.items": cfgDisplayUsageItems,
->>>>>>> upstream/v19.6.1
 	"tui.colorfulMarkdown": cfgTuiColorfulMarkdown,
 	"tui.showLinkUrl": cfgTuiShowLinkUrl,
 	"tui.renderMermaid": cfgTuiRenderMermaid,
@@ -1521,6 +1502,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	/** Until when a theme change replays history again (Ctrl+L's appearance query); 0 when none waits. */
 	#appearanceRefreshDeadline = 0;
 	#planReviewOwner: object | undefined;
+	#privatePlanReview = false;
 	#planReviewCancel: (() => void) | undefined;
 	#planReviewPick: ((choice: string) => boolean) | undefined;
 	#planReviewOnHide: (() => void) | undefined;
@@ -2018,10 +2000,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.hud.pills.onOpenAgents = () => this.showAgentHub();
 		this.hud.pills.onOpenJobs = () => this.showJobsSheet();
 		this.hud.jobs.onOpen = id => this.showJobsSheet(id);
-<<<<<<< HEAD
-=======
 		this.hud.jobs.onCancel = id => this.session.cancelAsyncJob(id);
->>>>>>> upstream/v19.6.1
 		this.hud.subagents.onFocus = id => this.#focusSubagentFromHud(id);
 		this.hud.subagents.onToggle = () => this.#togglePinnedHudExpanded();
 		this.hud.queue.onEdit = () => this.handleDequeue();
@@ -2352,10 +2331,10 @@ export class InteractiveMode implements InteractiveModeContext {
 			host.driver.onCapabilities(updateFigureCell),
 			followTerminal(host.driver),
 			host.onFrame(frame => {
-				const privateDialog = this.#extensionUiController.privateDialogActive;
+				const privateDialog = this.#privatePlanReview || this.#extensionUiController.privateDialogActive;
 				// Keep private rows out of snapshots, recording seeds and the first public frame's outgoing history.
 				this.#lastFrame = privateDialog
-					? { ...frame, history: [], viewport: ["[Private host dialog]"] }
+					? { ...frame, history: [], viewport: ["[Private host dialog]"], cursor: null }
 					: previousPrivate
 						? { ...frame, history: [] }
 						: frame;
@@ -3859,16 +3838,22 @@ export class InteractiveMode implements InteractiveModeContext {
 		// The rebuild drops transient notices, including the one that refused this prompt.
 		if (prompt.reason) this.showError(prompt.reason);
 		// The drop arrives asynchronously: never clobber a draft typed meanwhile.
-		if (!this.composer.text().trim() && this.composer.pendingImages.length === 0) {
+		if (!this.composer.text().trim() && !this.composer.pendingImages.length && !this.composer.pendingAudios.length) {
 			const restored = recoveredPrompt(prompt);
-			this.composer.setRichText(restored.richText, restored.images, restored.links);
+			this.composer.setRichText(
+				restored.richText,
+				restored.images,
+				restored.links,
+				prompt.audios,
+				prompt.audios?.map(audio => audio.sourcePath),
+			);
 			if (
 				prompt.replyTo &&
 				!this.composer.replyTarget.peek() &&
 				findReplyEntry(
 					this.sessionManager.getBranchView(),
 					prompt.replyTo.id,
-					!collabGuestConnected(this.sessionManager),
+					!shouldHidePrivateTurnHistory(this.sessionManager),
 				)
 			) {
 				this.composer.replyTarget.set(prompt.replyTo);
@@ -4041,15 +4026,9 @@ export class InteractiveMode implements InteractiveModeContext {
 				"display.shellVisualization",
 				"display.cacheMissMarker",
 				"display.collapseCompacted",
-<<<<<<< HEAD
-				"display.showTokenUsage",
-				"display.showTurnTime",
-				"display.stepSummaries",
-=======
 				"display.stepSummaries",
 				"display.usage.enabled",
 				"display.usage.items",
->>>>>>> upstream/v19.6.1
 			)
 		) {
 			rebuildChat = true;
@@ -5266,6 +5245,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		extra?: { slider?: HookSelectorSlider },
 	): Promise<string | undefined> {
 		this.#hidePlanReview();
+		this.#privatePlanReview = isPrivateDialog();
 		const pending = this.#pendingPlanReview;
 		const owner = pending ?? {};
 		const { promise, resolve } = Promise.withResolvers<string | undefined>();
@@ -5344,6 +5324,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#planReviewOverlayHandle = undefined;
 		this.#planReview = undefined;
 		this.#planReviewOwner = undefined;
+		this.#privatePlanReview = false;
 		onHide?.();
 	}
 
@@ -6549,14 +6530,10 @@ export class InteractiveMode implements InteractiveModeContext {
 		const pending = this.#pendingPlanReview;
 		// Bind the mirror to this room and review, not a successor. Replacing its request ID on an
 		// edit or tier change prevents a guest approving a plan or set of choices it hasn't seen.
-<<<<<<< HEAD
 		// Host input can refresh the review outside the async scope that opened it.
 		const privateReview = isPrivateDialog();
 		const host = privateReview ? undefined : this.collabHost;
 		if (privateReview) this.collabHost?.notifyPrivateDialog();
-=======
-		const host = this.collabHost;
->>>>>>> upstream/v19.6.1
 		let guestReview: AbortController | undefined;
 		let guestApprovedContent: string | undefined;
 		const refreshGuestReview = (): void => {
@@ -6671,15 +6648,11 @@ export class InteractiveMode implements InteractiveModeContext {
 			() => requestDelivered.resolve(),
 			() => requestDelivered.resolve(),
 		);
-<<<<<<< HEAD
 		const release = holdBlockedStatus({
 			state: "blocked",
 			kind: "permission",
 			msg: privateReview ? PRIVATE_DIALOG_STATUS : `Review plan: ${details.title}`,
 		});
-=======
-		const release = holdBlockedStatus({ state: "blocked", kind: "permission", msg: `Review plan: ${details.title}` });
->>>>>>> upstream/v19.6.1
 		const choice = await choicePromise.finally(() => {
 			guestReview?.abort();
 			release();

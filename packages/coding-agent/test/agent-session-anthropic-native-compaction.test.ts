@@ -120,11 +120,7 @@ describe("AgentSession Anthropic native compaction", () => {
 	async function record(
 		respond: (request: number, ctx: Ctx) => Response,
 		drive: (ctx: Ctx) => Promise<void>,
-<<<<<<< HEAD
-		options: { relocateForeignReasoning?: boolean; extensions?: ExtensionFactory[] } = {},
-=======
 		options: { extensions?: ExtensionFactory[] } = {},
->>>>>>> upstream/v19.6.1
 	): Promise<MessagesRequest[]> {
 		using tempDir = TempDir.createSync("pi-anthropic-native-compaction-");
 		const model = getBundledModel("anthropic", "claude-opus-5-5");
@@ -154,10 +150,6 @@ describe("AgentSession Anthropic native compaction", () => {
 				"compaction.methodOrder": ["remote"],
 				"compaction.keepRecentTokens": 1,
 				"tools.intentTracing": true,
-<<<<<<< HEAD
-				relocateForeignReasoning: options.relocateForeignReasoning ?? false,
-=======
->>>>>>> upstream/v19.6.1
 			}),
 			model,
 			disableExtensionDiscovery: true,
@@ -278,10 +270,6 @@ describe("AgentSession Anthropic native compaction", () => {
 				await session.prompt("Continue");
 				await expect(session.compact()).rejects.toThrow("captured");
 			},
-<<<<<<< HEAD
-			{ relocateForeignReasoning: true },
-=======
->>>>>>> upstream/v19.6.1
 		);
 		expect(JSON.stringify(refused.messages)).not.toContain(kimiPlan);
 		expect(JSON.stringify(live.messages)).toContain("index.ts contents");

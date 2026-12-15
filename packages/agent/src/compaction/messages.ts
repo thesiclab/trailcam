@@ -5,11 +5,8 @@ import type {
 	ProviderPayload,
 	TextContent,
 	ToolResultMessage,
-<<<<<<< HEAD
-	UserMessage,
-=======
 	UserContentBlock,
->>>>>>> upstream/v19.6.1
+	UserMessage,
 } from "@oh-my-pi/pi-ai";
 import { prompt } from "@oh-my-pi/pi-utils";
 import type { AgentMessage } from "../types";

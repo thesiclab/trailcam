@@ -2,44 +2,44 @@ name: Attach the npm tarball to a Trailcam release
 
 # After npm publish succeeds, attach the same workflow artifact and add the install line to the notes.
 "on":
-  workflow_call:
-    inputs:
-      tag:
-        type: string
-        required: true
+   workflow_call:
+      inputs:
+         tag:
+            type: string
+            required: true
 
 permissions:
-  contents: read
+   contents: read
 
 jobs:
-  attach:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: trailcam-package
-          path: ${{ runner.temp }}/trailcam-package
-      - name: Attach the npm tarball and SHA256SUMS
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
-        run: |
-          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
-          version=${TAG#v}
-          spec="@thesiclab/trailcam@$version"
-          cd "$RUNNER_TEMP/trailcam-package"
-          asset="trailcam-$version.tgz"
-          sha256sum "$asset" > SHA256SUMS
-          gh release upload "$TAG" "$asset" SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
-          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$asset"
-          # shellcheck disable=SC2016 # Markdown backticks.
-          line=$(printf 'Install from npm (`bun add -g %s`, npm: `npm i -g %s`), or download the tarball attached here (checksum in `SHA256SUMS`): `bun add -g %s` / `npm i -g --allow-remote=all %s`' "$spec" "$spec" "$url" "$url")
-          body=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body)
-          if [[ $body != *"$url"* ]]; then
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes "$body"$'\n\n'"$line"
-          fi
-          printf 'Attached %s (sha256 %s) to https://github.com/%s/releases/tag/%s\n' \
-            "$asset" "$(cut -d' ' -f1 SHA256SUMS)" "$GITHUB_REPOSITORY" "$TAG" >> "$GITHUB_STEP_SUMMARY"
+   attach:
+      runs-on: ubuntu-24.04
+      timeout-minutes: 15
+      permissions:
+         contents: write
+      steps:
+         - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+           with:
+              name: trailcam-package
+              path: ${{ runner.temp }}/trailcam-package
+         - name: Attach the npm tarball and SHA256SUMS
+           env:
+              GH_TOKEN: ${{ github.token }}
+              TAG: ${{ inputs.tag }}
+           run: |
+              [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+              version=${TAG#v}
+              spec="@thesiclab/trailcam@$version"
+              cd "$RUNNER_TEMP/trailcam-package"
+              asset="trailcam-$version.tgz"
+              sha256sum "$asset" > SHA256SUMS
+              gh release upload "$TAG" "$asset" SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
+              url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$asset"
+              # shellcheck disable=SC2016 # Markdown backticks.
+              line=$(printf 'Install from npm (`bun add -g %s`, npm: `npm i -g %s`), or download the tarball attached here (checksum in `SHA256SUMS`): `bun add -g %s` / `npm i -g --allow-remote=all %s`' "$spec" "$spec" "$url" "$url")
+              body=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body)
+              if [[ $body != *"$url"* ]]; then
+                gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes "$body"$'\n\n'"$line"
+              fi
+              printf 'Attached %s (sha256 %s) to https://github.com/%s/releases/tag/%s\n' \
+                "$asset" "$(cut -d' ' -f1 SHA256SUMS)" "$GITHUB_REPOSITORY" "$TAG" >> "$GITHUB_STEP_SUMMARY"

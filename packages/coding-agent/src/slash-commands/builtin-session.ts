@@ -1,8 +1,5 @@
 import { clearSubmittedText, refuseImages, restoreDetachedDraft } from "./helpers/draft";
-<<<<<<< HEAD
 import { importWhere, planClaudeImport } from "../trailcam/claude-import/plan";
-=======
->>>>>>> upstream/v19.6.1
 import { markdownView, reportTextView } from "../modes/controllers/command-views";
 import {
 	emptyPerfReportText,
@@ -644,10 +641,7 @@ export const BUILTIN_SESSION_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> = [
 	},
 	{
 		name: "perf",
-<<<<<<< HEAD
-=======
 		inline: true,
->>>>>>> upstream/v19.6.1
 		icon: "gauge",
 		description: "Show the CPU sampling report: top CPU eaters and worst stalls",
 		inlineHint: "[days]",
@@ -678,7 +672,6 @@ export const BUILTIN_SESSION_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> = [
 		}),
 	},
 	{
-<<<<<<< HEAD
 		name: "import",
 		icon: "trailcam",
 		description: "Review, synchronize or undo a Claude Code import",
@@ -702,8 +695,6 @@ export const BUILTIN_SESSION_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> = [
 		}),
 	},
 	{
-=======
->>>>>>> upstream/v19.6.1
 		name: "changelog",
 		inline: true,
 		icon: "news",

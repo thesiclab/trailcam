@@ -11,13 +11,13 @@ The message goes into the same session as the terminal. It is queued like a mess
 
 ## Commands
 
-| Command | Does |
-| --- | --- |
-| `/bridge` | Show whether the bridge is on, its address and model name |
+| Command                  | Does                                                                                                       |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `/bridge`                | Show whether the bridge is on, its address and model name                                                  |
 | `/bridge on [host:port]` | Start it and keep it on for later sessions. Makes a token the first time. Default address `127.0.0.1:8765` |
-| `/bridge off` | Stop it and keep it off |
-| `/bridge token` | Make a new token; the old one stops working |
-| `/bridge name <name>` | Set the model name (default `trailcam`) |
+| `/bridge off`            | Stop it and keep it off                                                                                    |
+| `/bridge token`          | Make a new token; the old one stops working                                                                |
+| `/bridge name <name>`    | Set the model name (default `trailcam`)                                                                    |
 
 Settings live in `bridge.json` in the agent directory (`~/.trailcam/agent/bridge.json`), mode 0600. Read the token with `jq -r .token ~/.trailcam/agent/bridge.json`. Every request needs `Authorization: Bearer <token>`.
 
@@ -31,6 +31,7 @@ Settings live in `bridge.json` in the agent directory (`~/.trailcam/agent/bridge
    ```
 
    Use this machine's LAN address. The default `127.0.0.1:8765` only works when Open WebUI runs on the same machine.
+
 2. Allow that port from the Open WebUI machine only. With ufw: `sudo ufw allow from <open-webui-ip> to any port 8765 proto tcp`. The bridge speaks plain HTTP; keep it on a trusted network.
 3. Copy the token: `jq -r .token ~/.trailcam/agent/bridge.json`.
 

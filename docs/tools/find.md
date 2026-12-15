@@ -75,13 +75,8 @@ Each judged phase drains through a dispatcher with 16 requests in flight before 
 ## Limits & Caps
 
 - Spotlight filename ranking: one request, conservatively sized for 1,048,576 rendered tokens. Spotlight gets at most half of the tool's remaining wall-clock budget, so a timeout leaves time for the judge. Judge filename ranking: up to 128 candidates. Files read: 20; windows per file: 24; window size: 8 KB; sketch: 384 B; passages verified: 40; sketch cutoff 0.45; hit threshold 0.20, or `find.hitThreshold` (`packages/coding-agent/src/tools/jfind/cascade.ts`).
-<<<<<<< HEAD
-- Native lexical scan timeout: 30 s. Native judgments use `NativeJudge` (10 s per attempt, up to three attempts); the tool's 20 s wall budget can abort them earlier.
-- Per-call wall-clock budget: `find.timeoutMs` (default `20000`, an integer from `1000` to `600000`), so a stalled judge never blocks the turn. Running out during verification returns the hits verified so far, marked partial; running out earlier, or before any hit was verified, raises a timeout error. The `omp find` CLI is not bounded this way.
-=======
 - The keyword scan gets up to a quarter of the remaining tool budget (at most 30 s). The filename judge gets up to a third of the time left, and sketch scoring gets up to half of what remains. Verification can use all remaining time. If a stage reaches its limit, `find` keeps the keyword counts or scores it received and reports partial coverage. The directory listing still has to finish.
 - `find.timeoutMs` does not stop file reads. A slow read can extend the call past the deadline and leave no time for verification. The `omp find` CLI has no overall or per-ranking deadline, but its native keyword scan still has a 30 s limit.
->>>>>>> upstream/v19.6.1
 - Files over 4 MB are scanned by the lexical pass only up to the native grep cap and read only up to 4 MB (trimmed to the last full line).
 - A named file is judged whole or refused: it may hold at most 320 KB (40 passages of 8 KB) and no line may exceed the 8 KB passage limit. A file past either limit is refused with an error instead of being searched in part, so `find` never reports "no hits" for a file it did not read.
 

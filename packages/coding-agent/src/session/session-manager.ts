@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-import { privateTurnId } from "./collab-private-turn";
-=======
 import type { SessionModelPreset } from "../config/model-settings";
->>>>>>> upstream/v19.6.1
 import type { Settings } from "../config/settings";
 import { cfgDefaultThinkingLevel } from "./settings";
 import * as fs from "node:fs";
@@ -49,6 +45,7 @@ import { type ProjectPathMove, remapMovePath } from "./move-control";
 import { ProjectMoveWriter } from "./project-move-writer";
 import { type BlobPutOptions, type BlobPutResult, BlobStore, lazyImageDataSync } from "./blob-store";
 import { ColdStore, readColdTransiently } from "./cold-store";
+import { privateTurnId } from "./collab-private-turn";
 import type { CompactionMethod } from "./compaction";
 import {
 	type BashExecutionMessage,
@@ -2164,12 +2161,6 @@ export class SessionManager {
 		const entries = this.#entries;
 		const lines: SessionLine[] = [titleLine, headerLine];
 		let bytes = Buffer.byteLength(titleLine, "utf8") + Buffer.byteLength(headerLine, "utf8");
-<<<<<<< HEAD
-		withLoopPhase("session.rewrite", () =>
-			readColdTransiently(() => {
-				for (const entry of entries) {
-					const line = this.#lineFor(entry);
-=======
 		// A fork's history is its source's: copy those lines, serializing only entries recorded since.
 		const verbatim = this.#verbatimEntryLines;
 		let first = 0;
@@ -2188,7 +2179,6 @@ export class SessionManager {
 			readColdTransiently(() => {
 				for (let index = first; index < entries.length; index++) {
 					const line = this.#lineFor(entries[index]);
->>>>>>> upstream/v19.6.1
 					bytes += Buffer.byteLength(line, "utf8");
 					lines.push(line);
 				}
@@ -4944,11 +4934,7 @@ export class SessionManager {
 		this.#bodyRevision++;
 		if (!this.#persist || !this.#sessionFile) return;
 		await this.#rewriteAtomically();
-<<<<<<< HEAD
-		// A history rewrite (shake, image drop) reads and loads back the fields it walks.
-=======
 		// Readers that edited the journal in place may have loaded stowed fields.
->>>>>>> upstream/v19.6.1
 		this.#stowColdEntries();
 	}
 

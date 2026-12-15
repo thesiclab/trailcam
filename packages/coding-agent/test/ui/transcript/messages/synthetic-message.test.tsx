@@ -9,7 +9,11 @@ screenSuite("synthetic-message", corpusCase => {
 	const expanded = signal(false);
 	return {
 		node: single(
-			<SyntheticMessage richText={legacyTextToRichText(inputs.text)} imageLinks={inputs.imageLinks} expanded={expanded} />,
+			<SyntheticMessage
+				richText={legacyTextToRichText(inputs.text)}
+				imageLinks={inputs.imageLinks}
+				expanded={expanded}
+			/>,
 		),
 		apply(label) {
 			if (label === "expanded" || label === "tight ignored, expanded") expanded.set(true);

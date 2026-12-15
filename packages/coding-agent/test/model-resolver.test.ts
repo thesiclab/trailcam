@@ -323,8 +323,6 @@ describe("parseModelPattern", () => {
 			}
 		});
 
-<<<<<<< HEAD
-=======
 		test("a refreshed pool picks replacement rows and uses the new order to break substring ties", () => {
 			const anchor = mk("proxy", "unrelated");
 			const left = mk("proxy", "shared-left");
@@ -340,7 +338,6 @@ describe("parseModelPattern", () => {
 			expect(parseModelPattern("shared", [anchor, right, replacement]).model).toBe(right);
 		});
 
->>>>>>> upstream/v19.6.1
 		test("ids differing only by case on one provider each resolve their exact selector (#17580)", () => {
 			const bundled = opus("xiaomi", "mimo-v2.6-pro");
 			const custom = opus("xiaomi", "MiMo-V2.6-Pro");

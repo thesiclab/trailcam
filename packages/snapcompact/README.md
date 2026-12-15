@@ -15,11 +15,11 @@ Built for [omp](https://github.com/can1357/oh-my-pi)'s compaction pipeline, but 
 
 Frame shapes are provider-aware, chosen by SQuAD recall evals (see `research/`) against real provider billing:
 
-| Reader    | Default shape    | Notes                                                                                                     |
-| --------- | ---------------- | --------------------------------------------------------------------------------------------------------- |
-| Anthropic | `11on16-bw`      | 11px advance and 16px row pitch; high-res Claude lines get 1932px frames                             |
-| Google    | `8on22-bw` @2048 | 8px advance and 22px row pitch; Gemini bills a fixed per-image budget, so larger frames are free chars |
-| OpenAI    | `8on22-bw`       | 8px advance and 22px row pitch, sent at `detail: "original"`                                           |
+| Reader    | Default shape    | Notes                                                                                                                                                        |
+| --------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Anthropic | `11on16-bw`      | 11px advance and 16px row pitch; high-res Claude lines get 1932px frames                                                                                     |
+| Google    | `8on22-bw` @2048 | 8px advance and 22px row pitch; Gemini bills a fixed per-image budget, so larger frames are free chars                                                       |
+| OpenAI    | `8on22-bw`       | 8px advance and 22px row pitch, sent at `detail: "original"`                                                                                                 |
 | Unknown   | wire's shape     | `11on16-bw` on Anthropic Messages and Bedrock wires, `8on22-bw` elsewhere; per-provider image-count budgets guard against gateways that silently drop frames |
 
 `resolveShape(model)` takes the reader's grid and frame size from its catalog `snapcompact-variant` and `snapcompact-frame-size` rules, keyed by the lineage the catalog classifies it as, not just the wire API — a Claude routed through Vertex or OpenRouter keeps its Claude shape. A model's configured `snapcompactShape` replaces both, and an explicit variant replaces that. Frames are priced by the reading model's lineage: its catalog `image-tokenization` rule (so that Claude is billed as Claude, and Opus 4.6 under the standard 1,568-token tier), falling back to the catalog rule for the wire API carrying the request when the lineage has none. A reader with neither costs `FRAME_TOKEN_ESTIMATE` per frame. Archive sizing (`plannedFrameTokens`) charges each frame its own price when the rule is `verified` against provider billing, and at least `FRAME_TOKEN_ESTIMATE` otherwise.

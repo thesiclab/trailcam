@@ -32,11 +32,7 @@
  *
  * Terminal look: `omp.assistant` (`src/ui/styles/messages/assistant.ts`).
  */
-<<<<<<< HEAD
-import type { AssistantMessage, ImageContent, MessageReplyTarget } from "@oh-my-pi/pi-ai";
-=======
-import type { AssistantMessage, ImageContent, ThinkingContent } from "@oh-my-pi/pi-ai";
->>>>>>> upstream/v19.6.1
+import type { AssistantMessage, ImageContent, MessageReplyTarget, ThinkingContent } from "@oh-my-pi/pi-ai";
 import { presentNarrationAsAnswer } from "@oh-my-pi/pi-ai/utils/narration";
 import {
 	computed,
@@ -388,9 +384,10 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 		if (!raw) return undefined;
 		const transient = flag(model.transient, false);
 		const presented = presentNarrationAsAnswer(raw);
-		const projected = !model.contentOffset || model.replyMarkerAtStart
-			? projectAssistantReply(presented, transient)
-			: { message: presented, id: undefined };
+		const projected =
+			!model.contentOffset || model.replyMarkerAtStart
+				? projectAssistantReply(presented, transient)
+				: { message: presented, id: undefined };
 		const answer = projected.message;
 		const replyTarget = projected.id ? model.resolveReplyTarget?.(projected.id) : undefined;
 		let reaction: string | undefined;
