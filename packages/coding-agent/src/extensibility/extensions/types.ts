@@ -109,7 +109,7 @@ import type * as PiCodingAgent from "../../index";
 import type { LocalProtocolOptions } from "../../internal-urls/local-protocol";
 import type { LoopLimitConfig } from "../../modes/loop-limit";
 import type { MemoryRuntimeContext } from "../../memory-backend";
-import type { AsyncJobManagerApi } from "../../async/job-manager";
+import type { AsyncJobManagerApi, BackgroundJobListener } from "../../async/job-manager";
 import type { AsyncJobSnapshot, SendUserMessageOptions } from "../../session/agent-session";
 import type { ExtensionAgentAccess } from "./agent-run";
 import type { EphemeralTurnOptions, EphemeralTurnResult } from "../../session/agent-session-types";
@@ -703,6 +703,8 @@ export interface ExtensionAsyncJobAccess {
 	manager?: AsyncJobManagerApi;
 	/** Agent registry, bus and output naming `ctx.startAgent` uses; without it `ctx.startAgent` is absent. */
 	agents?: ExtensionAgentAccess;
+	watchBackgroundJobs?(ownerId: string, listener: BackgroundJobListener): () => void;
+	redactJobLabel?(label: string): string;
 }
 
 /** What a job body started by {@link ExtensionContext.startAsyncJob} receives. */
@@ -1013,6 +1015,10 @@ export interface ExtensionContext {
 	getContextBreakdown(): Promise<ContextBreakdown | undefined>;
 	/** Get a read-only snapshot of async jobs owned by this session. */
 	getAsyncJobSnapshot(): AsyncJobSnapshot | null;
+	/** Watch this session's background job lifecycle, including a replay of live jobs, if available. */
+	watchBackgroundJobs?(listener: BackgroundJobListener): () => void;
+	/** Remove known session secrets before sharing a job label outside the session. */
+	redactJobLabel?(label: string): string;
 	/**
 	 * Cancel a running async job this session owns (an id from {@link getAsyncJobSnapshot}), as `/jobs kill <id>`
 	 * does. Returns false when this session owns no running job by that id, or no session owns the context.

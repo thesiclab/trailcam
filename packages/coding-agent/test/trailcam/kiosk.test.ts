@@ -2,8 +2,8 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AsyncJobSnapshot } from "../../src/session/agent-session-types";
-import { KioskFeed, type KioskRow } from "../../src/trailcam/kiosk";
+import { AsyncJobError, AsyncJobManager } from "../../src/async/job-manager";
+import { KioskFeed, type KioskKind, type KioskState } from "../../src/trailcam/kiosk";
 
 let dir: string;
 let now = 1_000_000;
@@ -16,52 +16,201 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-function published(feed: KioskFeed): { v: number; operator: number; rows: KioskRow[] } {
+interface Activity {
+	id: string;
+	label: string;
+	started: number;
+	finished: number | null;
+}
+
+function published(feed: KioskFeed): {
+	v: number;
+	session: string;
+	updated: number;
+	operator: number;
+	agents: (Activity & { state: KioskState })[];
+	jobs: (Activity & { rc: number | null })[];
+	rows: { kind: KioskKind; ids: string[]; state: KioskState; started: number }[];
+} {
 	return JSON.parse(fs.readFileSync(path.join(dir, path.basename(feed.file)), "utf8"));
 }
 
-const snapshot = (running: object[], recent: object[] = []) =>
-	({ running, recent, delivery: {} }) as unknown as AsyncJobSnapshot;
+test("publishes ticket-filtered starts and finishes with opaque IDs and redacted labels", () => {
+	const feed = new KioskFeed(dir, ["ENG", "OPS"], clock, text => text.replaceAll("fixtures-only", "[redacted]"));
+	try {
+		feed.event({ id: "a", status: "started", description: "ENG-12: Review fixtures-only\nlogin flow" }, false);
+		const before = fs.openSync(feed.file, "r");
+		try {
+			feed.event({ id: "b", status: "started", description: "tidy my notes" }, false);
+			feed.event({ id: "c", status: "started" }, false);
+			feed.event({ assignment: "see OPS-7 PRIVATE ASSIGNMENT", progress: { id: "c", status: "running" } }, true);
+			feed.job({
+				id: "j1",
+				generation: 1,
+				type: "bash",
+				status: "running",
+				label: "printf PRIVATE_COMMAND",
+				intent: "[work] Build login fixtures",
+				startTime: 999_000_000,
+			});
+			feed.job({ id: "j2", generation: 2, type: "bash", status: "running", label: "tidy", startTime: 999_000_000 });
+			feed.input();
+			expect(JSON.parse(fs.readFileSync(before, "utf8")).jobs).toEqual([]);
+		} finally {
+			fs.closeSync(before);
+		}
 
-test("with ticket prefixes, publishes only ticketed or [work] jobs, ids only, and ends unknown on close", () => {
-	const feed = new KioskFeed(dir, ["ENG", "OPS"], clock);
-	feed.event({ id: "a", status: "started", description: "ENG-12: fix the login secret leak" }, false);
-	feed.event({ id: "b", status: "started", description: "tidy my notes" }, false);
-	feed.event({ assignment: "see OPS-7", progress: { id: "c", status: "running", description: "deploy" } }, true);
-	feed.sync(
-		snapshot([
-			{ id: "j1", type: "bash", status: "running", intent: "[work] build", startTime: 999_000_000 },
-			{ id: "j2", type: "bash", status: "running", intent: "UTF-8 cleanup", startTime: 999_000_000 },
-		]),
-	);
-	feed.input();
+		const start = published(feed);
+		expect(start.v).toBe(2);
+		expect(path.basename(feed.file)).toBe(`trailcam-kiosk-${start.session}.json`);
+		expect(start.operator).toBe(now);
+		expect(start.updated).toBe(now);
+		expect(start.agents.map(({ label, started, finished, state }) => [label, started, finished, state])).toEqual([
+			["ENG-12: Review [redacted] login flow", now, null, "running"],
+			["OPS-7 Sub-agent", now, null, "running"],
+		]);
+		expect(start.jobs).toEqual([
+			{
+				id: expect.stringMatching(/^[0-9a-f]{32}$/),
+				label: "[work] Build login fixtures",
+				started: 999_000,
+				finished: null,
+				rc: null,
+			},
+		]);
+		expect(start.rows.map(({ ids }) => ids)).toEqual([["ENG-12"], ["OPS-7"], []]);
+		expect(JSON.stringify(start)).not.toMatch(/fixtures-only|PRIVATE_COMMAND|PRIVATE ASSIGNMENT|tidy my notes/);
+		expect(fs.statSync(feed.file).mode & 0o777).toBe(0o640);
 
-	let doc = published(feed);
-	expect(doc.operator).toBe(now);
-	expect(doc.rows.map(r => [r.kind, r.ids, r.state, r.started])).toEqual([
-		["worker", ["ENG-12"], "running", now],
-		["worker", ["OPS-7"], "running", now],
-		["bash", [], "running", 999_000],
-	]);
-	expect(JSON.stringify(doc)).not.toContain("login");
-	expect(fs.statSync(path.join(dir, path.basename(feed.file))).mode & 0o777).toBe(0o640);
-
-	now += 60;
-	feed.event({ id: "a", status: "completed" }, false);
-	feed.close();
-	doc = published(feed);
-	expect(doc.rows.map(r => [r.ids, r.state])).toEqual([
-		[["ENG-12"], "completed"],
-		[["OPS-7"], "unknown"],
-		[[], "unknown"],
-	]);
+		now += 60;
+		feed.event({ id: "a", status: "completed" }, false);
+		const end = published(feed);
+		expect(end.updated).toBe(now);
+		expect(end.agents.find(agent => agent.id === start.agents[0].id)).toEqual({
+			...start.agents[0],
+			finished: now,
+			state: "completed",
+		});
+	} finally {
+		feed.close();
+	}
+	const closed = published(feed);
+	expect(closed.agents.find(agent => agent.label === "OPS-7 Sub-agent")).toMatchObject({
+		finished: now,
+		state: "unknown",
+	});
+	expect(closed.jobs).toEqual([]);
 });
 
-test("without ticket prefixes, publishes every job", () => {
+test("writes shell promotion and settlement immediately without publishing foreground work or command text", async () => {
+	const manager = new AsyncJobManager({});
 	const feed = new KioskFeed(dir, [], clock);
-	feed.event({ id: "b", status: "started", description: "tidy my notes" }, false);
-	expect(published(feed).rows.map(r => [r.kind, r.ids, r.state])).toEqual([["worker", [], "running"]]);
-	feed.close();
+	const off = manager.watchBackgroundJobs("owner", (job, retired) => feed.job(job, retired));
+	const exit = Promise.withResolvers<number>();
+	const command = "printf PRIVATE_COMMAND";
+	try {
+		const id = manager.register(
+			"bash",
+			command,
+			async ({ reportProgress }) => {
+				const rc = await exit.promise;
+				await reportProgress("PRIVATE_OUTPUT", { exitCode: rc });
+				throw new AsyncJobError("PRIVATE_OUTPUT");
+			},
+			{
+				ownerId: "owner",
+				foreground: true,
+				startTime: now * 1000,
+				intent: `Run ${command}`,
+				process: { command, cwd: dir, pids: () => [] },
+			},
+		);
+		const other = manager.register("bash", "echo PRIVATE_OTHER_COMMAND", async () => "done", {
+			ownerId: "another-owner",
+			intent: "Unrelated work",
+			startTime: now * 1000,
+		});
+		await manager.getJob(other)!.promise;
+		expect(fs.existsSync(feed.file)).toBe(false);
+		manager.backgroundJob(id);
+		const running = published(feed).jobs[0];
+		expect(running).toMatchObject({ label: "Shell job", started: now, finished: null, rc: null });
+		now += 3;
+		const job = manager.getJob(id)!;
+		job.endTime = now * 1000;
+		exit.resolve(7);
+		await job.promise;
+		const success = manager.register(
+			"bash",
+			"echo PRIVATE_COMMAND",
+			async ({ reportProgress }) => {
+				await reportProgress("PRIVATE_OUTPUT", { exitCode: 0 });
+				manager.getJob(success)!.endTime = now * 1000;
+				return "PRIVATE_OUTPUT";
+			},
+			{ ownerId: "owner", startTime: now * 1000, intent: `Build ghp_${"a".repeat(36)} fixtures` },
+		);
+		await manager.getJob(success)!.promise;
+		const end = published(feed);
+		expect(end.jobs).toEqual([
+			{ ...running, finished: now, rc: 7 },
+			{
+				id: expect.stringMatching(/^[0-9a-f]{32}$/),
+				label: "Build [Credential redacted] fixtures",
+				started: now,
+				finished: now,
+				rc: 0,
+			},
+		]);
+		expect(JSON.stringify(end)).not.toMatch(/PRIVATE_COMMAND|PRIVATE_OUTPUT|ghp_/);
+	} finally {
+		exit.resolve(7);
+		off();
+		await manager.dispose();
+		feed.close();
+	}
+});
+
+test("keeps the most recent 20 finishes across both lists while leaving running work alone", () => {
+	const feed = new KioskFeed(dir, [], clock);
+	try {
+		const first = now;
+		feed.event({ id: "running", status: "started", description: "Long review" }, false);
+		for (let i = 0; i < 21; i++) {
+			now = first + i;
+			if (i % 2) {
+				feed.job({
+					id: "batch",
+					generation: i,
+					type: "bash",
+					status: "completed",
+					label: "command",
+					startTime: now * 1000,
+					endTime: now * 1000,
+				});
+			} else {
+				feed.event({ id: "reused", status: "started", description: "Short review" }, false);
+				feed.event({ id: "reused", status: "aborted" }, false);
+			}
+		}
+		const capped = published(feed);
+		const times = [...capped.agents, ...capped.jobs].flatMap(({ finished }) => (finished === null ? [] : [finished]));
+		expect(times.sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => first + 1 + i));
+		expect(new Set(capped.agents.map(agent => agent.id)).size).toBe(11);
+
+		now = first + 86_400 + 1;
+		feed.input();
+		expect(published(feed).jobs.map(job => job.finished)).toEqual(
+			Array.from({ length: 9 }, (_, i) => first + 3 + 2 * i),
+		);
+		now = first + 86_400 + 21;
+		feed.input();
+		const expired = published(feed);
+		expect(expired.agents).toEqual(capped.agents.filter(({ finished }) => finished === null));
+		expect(expired.jobs).toEqual([]);
+	} finally {
+		feed.close();
+	}
 });
 
 test("refuses a directory others can write, and prunes only its own day-old session files", () => {
