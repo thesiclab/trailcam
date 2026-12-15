@@ -113,9 +113,14 @@ export class AsyncJobError extends Error {
 export interface AsyncJobDetails extends Record<string, unknown> {
 	/** Images recovered from command output, independent of text truncation. */
 	images?: ImageContent[];
+	/** The shell's exit status, including zero, when observed. */
+	exitCode?: number;
 	/** Tool output metadata needed when a completion is delivered or recovered later. */
 	meta?: OutputMeta;
 }
+
+/** Observes background job registration, promotion, handoff and settlement, not progress. */
+export type BackgroundJobListener = (job: Readonly<AsyncJob>, retired: boolean) => void;
 
 /**
  * Progress record of one task job's agent. A batch `task` call shares one
@@ -632,6 +637,7 @@ export class AsyncJobManager implements AsyncJobManagerApi {
 	readonly #settleListeners = new Set<() => void>();
 	readonly #deliverySettleListeners = new Set<() => void>();
 	readonly #changeListeners = new Set<(id: string) => void>();
+	readonly #backgroundListeners = new Set<BackgroundJobListener>();
 
 	/**
 	 * Calls `listener` whenever a job settles (completed, failed or cancelled), so
@@ -674,6 +680,31 @@ export class AsyncJobManager implements AsyncJobManagerApi {
 		return () => {
 			this.#changeListeners.delete(notify);
 		};
+	}
+
+	/** Replay the owner's live background jobs, then observe changes for that owner. */
+	watchBackgroundJobs(ownerId: string, listener: BackgroundJobListener): () => void {
+		const notify: BackgroundJobListener = (job, retired) => {
+			if (job.ownerId === ownerId) listener(job, retired);
+		};
+		for (const job of this.#jobs.values()) {
+			if (!job.foreground && job.endTime === undefined) notify(job, false);
+		}
+		this.#backgroundListeners.add(notify);
+		return () => {
+			this.#backgroundListeners.delete(notify);
+		};
+	}
+
+	#notifyBackgroundJob(job: AsyncJob, retired = false): void {
+		if (job.foreground) return;
+		for (const listener of this.#backgroundListeners) {
+			try {
+				listener(job, retired);
+			} catch (error) {
+				logger.warn("Background job listener failed", { error: String(error) });
+			}
+		}
 	}
 
 	#notifyJobsChanged(jobId: string): void {
@@ -889,6 +920,7 @@ export class AsyncJobManager implements AsyncJobManagerApi {
 			if (job.origin === "shellChild" && job.status === "cancelled") {
 				this.#enqueueDelivery(id, job.errorText ?? job.resultText ?? "cancelled");
 			}
+			this.#notifyBackgroundJob(job);
 			if (this.#releasedForegroundJobs.has(id)) this.#discardForegroundJob(id);
 			else this.#scheduleEviction(id);
 			for (const listener of this.#settleListeners) {
@@ -904,6 +936,7 @@ export class AsyncJobManager implements AsyncJobManagerApi {
 			this.#notifyJobsChanged(id);
 		})();
 
+		this.#notifyBackgroundJob(job);
 		this.#notifyJobsChanged(id);
 		return id;
 	}
@@ -975,6 +1008,7 @@ export class AsyncJobManager implements AsyncJobManagerApi {
 		this.#recordAgentReply(job);
 		this.#enqueueDelivery(job.id, deliveryText);
 		this.#scheduleEviction(job.id);
+		this.#notifyBackgroundJob(job);
 		this.#notifyJobsChanged(job.id);
 		return job.id;
 	}
@@ -1042,6 +1076,7 @@ export class AsyncJobManager implements AsyncJobManagerApi {
 		if (job.status === "completed" || job.status === "failed") {
 			this.#enqueueDelivery(jobId, job.status === "completed" ? (job.resultText ?? "") : (job.errorText ?? ""));
 		}
+		this.#notifyBackgroundJob(job);
 		this.#notifyJobsChanged(jobId);
 		return true;
 	}
@@ -1200,7 +1235,11 @@ export class AsyncJobManager implements AsyncJobManagerApi {
 			this.#watchedJobs.delete(job.id);
 			moved.push({ id: job.id, label: job.label, deadlineAt: job.deadlineAt, observeOnly: job.holdsRun === false });
 		}
-		for (const job of moved) this.#notifyJobsChanged(job.id);
+		for (const { id } of moved) {
+			const job = this.#jobs.get(id);
+			if (job) this.#notifyBackgroundJob(job);
+			this.#notifyJobsChanged(id);
+		}
 		return moved;
 	}
 
@@ -1208,6 +1247,7 @@ export class AsyncJobManager implements AsyncJobManagerApi {
 		const job = this.#jobs.get(id);
 		if (job?.origin !== "shellChild" || job.generation !== generation) return false;
 		this.acknowledgeDeliveries([id]);
+		if (job.endTime === undefined) this.#notifyBackgroundJob(job, true);
 		return this.#evictJob(id);
 	}
 

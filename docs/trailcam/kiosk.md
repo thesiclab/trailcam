@@ -6,13 +6,13 @@ When it is on, the interactive session writes its background activity (task work
 
 ## Commands
 
-| Command                      | Does                                                                                                                        |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `/kiosk`                     | Show whether the feed is on, what it publishes and where                                                                    |
-| `/kiosk on <directory>`      | Start it and keep it on for later sessions. Without a directory, uses the one set before                                    |
-| `/kiosk off`                 | Stop it and keep it off                                                                                                     |
+| Command | Does |
+| --- | --- |
+| `/kiosk` | Show whether the feed is on, what it publishes and where |
+| `/kiosk on <directory>` | Start it and keep it on for later sessions. Without a directory, uses the one set before |
+| `/kiosk off` | Stop it and keep it off |
 | `/kiosk tickets <PREFIX...>` | Publish only work naming one of these ticket prefixes (`/kiosk tickets ENG OPS` for `ENG-123`, `OPS-7`), or tagged `[work]` |
-| `/kiosk tickets`             | Publish every job (the default)                                                                                             |
+| `/kiosk tickets` | Publish every job (the default) |
 
 Settings live in `kiosk.json` in the agent directory (`~/.trailcam/agent/kiosk.json`):
 
@@ -24,30 +24,28 @@ The directory must exist, belong to you, and not be writable by group or others.
 
 ## The files
 
-Each session writes one file, `trailcam-kiosk-<32 hex>.json`, mode 0640, replaced atomically on every change:
+Each publishing session writes one file, `trailcam-kiosk-<32 hex>.json`, mode `0640`, atomically replaced when a sub-agent or background shell job starts or finishes. These are the fields a kiosk uses for **Running now** and **Just finished**:
 
 ```json
 {
-	"v": 1,
-	"operator": 1765560000,
-	"rows": [
-		{
-			"key": "<32 hex>",
-			"kind": "worker",
-			"ids": ["ENG-123"],
-			"started": 1765559000,
-			"seen": 1765559990,
-			"state": "running"
-		}
-	]
+  "v": 2,
+  "session": "051ddc6c4f3b48a39dd798702e2d06b1",
+  "updated": 1765560000,
+  "agents": [
+    { "id": "worker-id", "label": "Review login flow", "started": 1765559000, "finished": null, "state": "running" }
+  ],
+  "jobs": [
+    { "id": "shell-id", "label": "Run login tests", "started": 1765559800, "finished": 1765559990, "rc": 0 }
+  ]
 }
 ```
 
-- `operator`: when you last typed a message (Unix seconds), `0` before the first one.
-- `kind`: `worker`, `bash` or `eval`.
-- `ids`: ticket ids the job names (up to 4); empty when no prefixes are set or the job is tagged `[work]`.
-- `state`: `running`, `completed`, `failed`, `aborted`, or `unknown` when the session ended before the job did.
+- `session` matches the opaque ID in the filename. Entry `id`s are opaque and stable from start to finish; another run gets another ID.
+- `updated`, `started`, and `finished` are Unix seconds. `finished: null` means running in either list. An agent's state is `running`, `completed`, `failed`, `aborted`, or `unknown` if the feed stopped before observing the outcome.
+- A shell job's `rc` is the shell exit status, including `0` for success, or `null` when still running or no status was observed. When observation ends without a finish, the shell job is removed rather than reported as finished.
+- Labels come only from the task description or shell tool's short intent, not from the command line, output, or assignment prompt. Known session secrets and recognizable credentials are redacted. If no description or intent is safe to show, a generic label is used. With ticket prefixes set, the label starts with the ticket ids it lacks, or `[work]`, so a reader can apply the same filter.
+- Running work does not count against the limit of 20 finished entries per session. While the feed is active, finished entries age out after 24 hours. A kiosk should ignore files untouched for 24 hours and files with `v: 1` (which lack the activity lists). Trailcam removes day-old files on startup.
 
-There is no free text: descriptions, commands and output never leave the session. A worker's ticket comes from its description, or from its assignment when that names exactly one ticket. Running rows are renewed every 30 seconds; a reader should treat a running row whose `seen` is old as lost. At most 200 rows are kept, and rows unseen for a day are dropped. Files of sessions that ended more than a day ago are removed when the next session starts.
+The feed also retains `operator` (time of the last typed message, or `0`) and `rows` (ticket view, including evaluations). A row has `key`, `kind` (`worker`, `bash`, or `eval`), `ids` (up to four ticket IDs), `started`, `seen` (start or finish time), and `state`. The `agents` and `jobs` lists respect the same ticket filter as `rows`.
 
 Only the main interactive session publishes; subagents and print mode never do.

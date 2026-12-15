@@ -4302,6 +4302,11 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				getSnapshot: () => (hasSession ? session.getAsyncJobSnapshot() : null),
 				cancel: id => hasSession && session.cancelAsyncJob(id),
 				manager: scopedAsyncJobManager,
+				watchBackgroundJobs: asyncJobManager?.watchBackgroundJobs.bind(asyncJobManager),
+				redactJobLabel: label => {
+					const obfuscator = secrets.obfuscator;
+					return obfuscator?.withOutputRedaction(() => obfuscator.obfuscate(label)) ?? label;
+				},
 				agents: toolSession.agentOutputManager && {
 					registry: agentRegistry,
 					bus: () => IrcBus.global(),

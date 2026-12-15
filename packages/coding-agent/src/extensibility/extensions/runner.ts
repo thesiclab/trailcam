@@ -2192,6 +2192,8 @@ export class ExtensionRunner {
 			getContextBreakdown: () => this.#getContextBreakdownFn(),
 			compact: instructionsOrOptions => this.#compactFn(instructionsOrOptions),
 			getAsyncJobSnapshot: () => this.#asyncJobs?.getSnapshot() ?? null,
+			watchBackgroundJobs: this.#asyncJobs?.watchBackgroundJobs?.bind(undefined, this.agent.id),
+			redactJobLabel: this.#asyncJobs?.redactJobLabel,
 			cancelAsyncJob: id => this.#asyncJobs?.cancel(id) ?? false,
 			hasUI: this.hasUI(),
 			cwd: this.cwd,

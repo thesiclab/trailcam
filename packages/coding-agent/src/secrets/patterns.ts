@@ -100,3 +100,14 @@ export const CREDENTIAL_PATTERNS: readonly CredentialPattern[] = [
 	},
 	{ name: "PrivateKey", source: PEM_PRIVATE_KEY_SOURCE, literalPrefixes: ["-----BEGIN "] },
 ];
+
+const credentialRegexes = CREDENTIAL_PATTERNS.map(({ name, source, flags }) => ({
+	name,
+	regex: new RegExp(source, `g${flags ?? ""}`),
+}));
+
+/** Remove recognizable credential shapes even when session secret handling is off. */
+export function redactCredentialPatterns(text: string): string {
+	for (const { name, regex } of credentialRegexes) text = text.replace(regex, `[${name} redacted]`);
+	return text;
+}

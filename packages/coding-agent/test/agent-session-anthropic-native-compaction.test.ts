@@ -81,8 +81,18 @@ function withoutCacheControl(value: unknown): unknown {
 function expectPrefix(compaction: MessagesRequest, live: MessagesRequest): void {
 	expect(compaction.messages.length).toBeGreaterThan(0);
 	expect(withoutCacheControl(compaction.messages)).toEqual(
-		withoutCacheControl(live.messages.slice(0, compaction.messages.length)),
+		withoutCacheControl(replayable(live).slice(0, compaction.messages.length)),
 	);
+}
+
+/**
+ * The live messages a later request can replay: the `<message-replies>` list is a per-call message after
+ * the last cache breakpoint, rebuilt for every request, so no later request sends it at the same place.
+ */
+function replayable(request: MessagesRequest): unknown[] {
+	const last = request.messages.at(-1) as { role?: string; content?: unknown } | undefined;
+	const perCall = last?.role === "system" && String(last.content).startsWith("<message-replies>");
+	return perCall ? request.messages.slice(0, -1) : request.messages;
 }
 
 const ENV = {
@@ -210,7 +220,7 @@ describe("AgentSession Anthropic native compaction", () => {
 		);
 		// The cut keeps only the last answer: the request is exactly the third turn's, the inserted control included.
 		expect(JSON.stringify(compaction.messages)).not.toContain("answer 4");
-		expect(withoutCacheControl(compaction.messages)).toEqual(withoutCacheControl(live.messages));
+		expect(withoutCacheControl(compaction.messages)).toEqual(withoutCacheControl(replayable(live)));
 	});
 
 	it("replays a later compaction's prefix as sent, without disturbing the live reminder state", async () => {
@@ -233,9 +243,8 @@ describe("AgentSession Anthropic native compaction", () => {
 		const [live, compaction, next] = [requests[4]!, requests[5]!, requests.at(-1)!];
 		expectPrefix(compaction, live);
 		// The next live turn still sends every earlier message unchanged.
-		expect(withoutCacheControl(next.messages.slice(0, live.messages.length))).toEqual(
-			withoutCacheControl(live.messages),
-		);
+		const sent = replayable(live);
+		expect(withoutCacheControl(next.messages.slice(0, sent.length))).toEqual(withoutCacheControl(sent));
 	});
 
 	it("keeps foreign reasoning out of live retries and native compaction", async () => {
