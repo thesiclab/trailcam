@@ -749,7 +749,10 @@ describe("native reconciler", () => {
 			mark.set("pick");
 		});
 		expect(h.doc().tree("main/1").p?.mark).toBe("pick");
-		expect(ops.at(-1)).toEqual(["reveal", "main/1", "start"]);
+		// The reveal follows the block's description; settles, which go last, may trail it.
+		const described = ops.findLastIndex(op => op[0] === "add" && op[1] === "main/1");
+		const revealed = ops.findIndex(op => op[0] === "reveal" && op[1] === "main/1" && op[2] === "start");
+		expect(revealed).toBeGreaterThan(described);
 		h.run(() => mark.set(undefined));
 		expect(h.doc().tree("main/1").p?.mark).toBeUndefined();
 	});
