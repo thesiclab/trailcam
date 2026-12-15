@@ -2,6 +2,7 @@
 from contextlib import contextmanager, ExitStack
 import hashlib
 import http.client
+import json
 import os
 from pathlib import Path
 import platform
@@ -272,10 +273,136 @@ def door(args):
         return proc.wait()
 
 
+# The YubiKey connector (the framework's docs/approve.md, The YubiKey connector): on the computer the desk key is
+# plugged into, a user service signs the approval host's desk touches. No sudo: it is this user's own files and unit.
+CONNECTOR_MEMBER = 'framework/connector/trailcam_connector.py'
+CONNECTOR_USAGE = ('usage: trailcam item17 connector setup https://RP_ID NAME [ADDRESS] | connector check | '
+                   'connector remove')
+CONNECTOR_UNIT = '''[Unit]
+Description=Trailcam YubiKey connector (Item 17 desk touch with the key on this computer)
+
+[Service]
+ExecStart=/usr/bin/python3 -I %h/.local/lib/trailcam-connector/trailcam_connector.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+'''
+
+
+def connector_paths(home):
+    home = Path(home)
+    return {'script': home / '.local/lib/trailcam-connector/trailcam_connector.py',
+            'config': home / '.config/trailcam-connector',
+            'unit': home / '.config/systemd/user/trailcam-connector.service'}
+
+
+def connector_source(home):
+    """The connector from the pinned, verified framework release (the same bytes the approval host installs)."""
+    import tarfile
+    revision, digest = RELEASE['revision'], RELEASE['sha256']
+    item = ('item17-native.tar', f'https://github.com/thesiclab/item17/releases/download/native-{revision}/item17-native.tar',
+            digest, 32 << 20)
+    with cache_dir(home, '.cache', 'trailcam', 'item17', revision) as cache:
+        with open_artifact(prepare(cache, item)) as src, tarfile.open(fileobj=src, mode='r:') as tar:
+            try:
+                member = tar.getmember(CONNECTOR_MEMBER)
+            except KeyError:
+                raise ValueError('this Trailcam release pins an Item 17 without the YubiKey connector') from None
+            if not member.isfile() or member.size > 1 << 20:
+                raise ValueError('unexpected connector in the release archive')
+            return tar.extractfile(member).read()
+
+
+def systemctl_user(*args):
+    return subprocess.run(['/usr/bin/systemctl', '--user', *args], cwd='/').returncode
+
+
+def confirm():
+    with open('/dev/tty', 'r+') as tty:
+        tty.write('Go ahead? [y/N] ')
+        tty.flush()
+        if tty.readline().strip() != 'y':
+            print('Stopped. Nothing was changed.')
+            return False
+    return True
+
+
+def connector_remove(paths, ask=True):
+    print(f'Remove the YubiKey connector: stop trailcam-connector.service, delete {paths["unit"]}, '
+          f'{paths["script"].parent} and {paths["config"]} (its key; enrol again after a new setup).', flush=True)
+    if ask and not confirm():
+        return 1
+    if paths['unit'].exists():
+        systemctl_user('disable', '--now', 'trailcam-connector.service')
+        paths['unit'].unlink()
+        systemctl_user('daemon-reload')
+    shutil.rmtree(paths['script'].parent, ignore_errors=True)
+    shutil.rmtree(paths['config'], ignore_errors=True)
+    left = [str(p) for p in paths.values() if os.path.lexists(p)]
+    if left:
+        raise ValueError(f'TEST failed: still present: {", ".join(left)}')
+    print('TEST passed: the connector is removed. On the approval host: approve_connector.py --remove NAME')
+    return 0
+
+
+def connector(args):
+    if os.geteuid() == 0:
+        raise ValueError('run as your own user, not as root')
+    home = pwd.getpwuid(os.getuid()).pw_dir
+    paths = connector_paths(home)
+    if args == ['remove']:
+        return connector_remove(paths)
+    if args == ['check']:
+        return subprocess.run(['/usr/bin/python3', '-I', str(paths['script']), '--check'], cwd='/').returncode
+    if not (args[:1] == ['setup'] and len(args) in (3, 4)
+            and re.fullmatch(r'https://[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?', args[1]) and '.' in args[1][8:]
+            and re.fullmatch(r'[a-z0-9][a-z0-9-]{0,31}', args[2])
+            and (len(args) == 3 or re.fullmatch(r'(?:\d{1,3}\.){3}\d{1,3}', args[3]))):
+        raise ValueError(CONNECTOR_USAGE)
+    for tool in ('/usr/bin/fido2-token', '/usr/bin/fido2-assert', '/usr/bin/openssl', '/usr/bin/systemctl'):
+        if not os.access(tool, os.X_OK):
+            raise ValueError(f'required tool is missing: {tool} (fido2-tools, openssl, systemd)')
+    present = [str(p) for p in paths.values() if os.path.lexists(p)]
+    if present:
+        raise ValueError(f'already set up ({", ".join(present)}); trailcam item17 connector remove first')
+    source = connector_source(home)
+    config = {'v': 1, 'origin': args[1], 'name': args[2], **({'address': args[3]} if len(args) == 4 else {})}
+    print(f'Set up the YubiKey connector "{args[2]}" for {args[1]}:', flush=True)
+    print(f'  {paths["script"]} (from the pinned Item 17 release {RELEASE["revision"][:12]})')
+    print(f'  {paths["config"]}/config.json and a new key.pem (0600), the connector\'s own signing key')
+    print(f'  {paths["unit"]}, enabled and started (a systemd user service)')
+    print('  Undo: trailcam item17 connector remove', flush=True)
+    if not confirm():
+        return 1
+    try:
+        paths['script'].parent.mkdir(parents=True, mode=0o700)
+        paths['script'].write_bytes(source)
+        paths['config'].mkdir(parents=True, mode=0o700)
+        (paths['config'] / 'config.json').write_text(json.dumps(config) + '\n')
+        if subprocess.run(['/usr/bin/python3', '-I', str(paths['script']), '--keygen'], cwd='/').returncode:
+            raise ValueError('the connector could not make its key')
+        paths['unit'].parent.mkdir(parents=True, exist_ok=True)
+        paths['unit'].write_text(CONNECTOR_UNIT)
+        if systemctl_user('daemon-reload') or systemctl_user('enable', '--now', 'trailcam-connector.service') \
+                or systemctl_user('is-active', '--quiet', 'trailcam-connector.service'):
+            raise ValueError('TEST failed: trailcam-connector.service is not running')
+    except BaseException:
+        connector_remove(paths, ask=False)
+        raise
+    print('TEST passed: trailcam-connector.service runs. On the approval host, as root, enrol the line above after '
+          'comparing the fingerprint:\n  python3 -I /usr/local/lib/trailcam-fw/adapt/approve_connector.py --enrol '
+          '<the line>\nThen add this computer to [approve] operator_devices and run: trailcam item17 connector check')
+    return 0
+
+
 if __name__ == '__main__':
     try:
         if sys.argv[1:2] in (['door'], ['seal']):
             sys.exit(door(sys.argv[1:]))
+        if sys.argv[1:2] == ['connector']:
+            sys.exit(connector(sys.argv[2:]))
         sys.exit(launch(*sys.argv[1:]))
     except (OSError, ValueError, http.client.HTTPException) as exc:
         sys.exit(f'Item 17: {ascii(str(exc))}')
