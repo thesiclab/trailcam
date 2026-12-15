@@ -40,6 +40,7 @@ import { initTheme } from "../src/ui/theme/service";
 import { installInMemoryRelay, uninstallInMemoryRelay } from "./collab/helpers/in-memory-relay";
 import { createInteractiveModeContext, renderTranscript } from "./helpers/interactive-mode-context";
 import { createModeTerminal, type ModeTerminal, pressKey, renderRows } from "./helpers/mode-terminal";
+import { withUpstreamLook } from "./helpers/upstream-look";
 import { joinWelcomed, runDeferred, startHost } from "./helpers/tcodingagen21";
 
 const PLAN = "local://PLAN.md";
@@ -217,7 +218,7 @@ describe("InteractiveMode plan review rendering", () => {
 		session = new AgentSession({
 			agent: new Agent({ initialState: { model, systemPrompt: ["Test"], tools: [], messages: [] } }),
 			sessionManager: SessionManager.create(tempDir.path(), tempDir.path()),
-			settings: Settings.isolated(),
+			settings: withUpstreamLook(Settings.isolated()),
 			modelRegistry,
 		});
 		await createMode();
