@@ -31,8 +31,7 @@ function setup(temp: TempDir) {
 		async () => rules,
 		async () => state.sas,
 		line => notices.push(line),
-		3_600_000,
-		() => now,
+		{ pollMs: 3_600_000, clock: () => now, sasRenewShortcut: "ctrl+alt+y" },
 	);
 	const read = () => fs.readFileSync(site.file, "utf8");
 	const line = (needle: string) =>
@@ -106,7 +105,7 @@ test("Sas Mode on, then the window open: the notice and the file change", async 
 	s.state.sas = { on: true, until: now + 3_600_000 };
 	await s.map.check();
 	expect(s.notices).toEqual([`Access map changed (${s.site.file}): Sas Mode is ON (until 13:40).`]);
-	expect(s.read()).toContain("- Sas Mode is ON (until 13:40).");
+	expect(s.read()).toContain("- Sas Mode is ON (until 13:40); renew with /sas renew (or ctrl+alt+y).");
 	expect(s.read()).toContain("- Does not work now (Sas Mode is on): scheduled tasks (CronCreate)");
 	expect(s.read()).toContain("- Adds now: root commands: item17-sas-root -- 'command', in the foreground");
 	expect(s.line("`spawn-agent`")).toContain("works now");
@@ -213,8 +212,7 @@ test("a hook that does not describe its rules, and missing sources, are said pla
 		() => askRules([hook]),
 		async () => undefined,
 		l => notices.push(l),
-		3_600_000,
-		() => now,
+		{ pollMs: 3_600_000, clock: () => now },
 	);
 	await map.refresh();
 	map.stop();
@@ -237,8 +235,7 @@ test("Sas Mode read for the first time after an unknown start is told, even when
 		async () => rules,
 		async () => replies.shift(),
 		l => notices.push(l),
-		3_600_000,
-		() => now,
+		{ pollMs: 3_600_000, clock: () => now },
 	);
 	await map.refresh();
 	expect(notices[0]).toContain("Now: Sas Mode unknown;");

@@ -1,5 +1,6 @@
 import type { ExtensionCornerCard, ExtensionUIContext } from "@oh-my-pi/pi-coding-agent";
 import { isRecord, type Operation, operatorApi, requestIdPattern } from "./api";
+import { type Sas, SAS_OFF, type SasWatch, sasAlreadyOn, sasLength } from "./sas";
 
 interface Review {
 	id: string;
@@ -14,7 +15,7 @@ export interface Queue {
 }
 /** What the approval service asks the desk YubiKey to sign right now (its signers.json). */
 export interface Asking {
-	what: "approval" | "sas_on";
+	what: "approval" | "sas_on" | "sas_renew";
 	request: string | null;
 	text: string;
 }
@@ -69,7 +70,7 @@ export function asking(data: unknown, time = now()): Asking | undefined {
 		return;
 	const a = data.asking;
 	if (
-		(a.what !== "approval" && a.what !== "sas_on") ||
+		(a.what !== "approval" && a.what !== "sas_on" && a.what !== "sas_renew") ||
 		!(a.request === null || (typeof a.request === "string" && requestIdPattern.test(a.request))) ||
 		!text(a.text, 120)
 	)
@@ -113,7 +114,7 @@ type UI = Pick<ExtensionUIContext, "setCornerCards" | "notify" | "setStatus">;
 export class OperatorQueue {
 	current?: Queue;
 	#asking?: Asking;
-	#sasPending = false;
+	#sasPending?: "on" | "renew";
 	#seen = new Map<string, Review>();
 	#results: { card: ExtensionCornerCard; until: number }[] = [];
 	#status?: string;
@@ -155,7 +156,7 @@ export class OperatorQueue {
 		this.#results.unshift({ card: { text: textLine, tone }, until: Date.now() + RESULT_MS });
 		this.draw();
 	}
-	set sasPending(on: boolean) {
+	set sasPending(on: "on" | "renew" | undefined) {
 		this.#sasPending = on;
 		this.draw();
 	}
@@ -166,7 +167,7 @@ export class OperatorQueue {
 		const cards: ExtensionCornerCard[] = [];
 		const key = this.#asking;
 		if (key) cards.push({ text: `${key.text} — touch YubiKey`, tone: "warning" });
-		else if (this.#sasPending) cards.push({ text: "Sas Mode on — touch YubiKey", tone: "warning" });
+		else if (this.#sasPending) cards.push({ text: `Sas Mode ${this.#sasPending} — touch YubiKey`, tone: "warning" });
 		cards.push(...this.#results.map(r => r.card));
 		for (const r of this.current?.reviews ?? [])
 			if (r.id !== key?.request) cards.push({ text: `${r.operation} — waiting`, tone: "info" });
@@ -186,7 +187,7 @@ export class OperatorQueue {
 export interface OperatorMonitor {
 	queue: OperatorQueue;
 	requestWindow(): Promise<void>;
-	sas(on: boolean): Promise<void>;
+	sas(action: "on" | "off" | "renew", minutes?: number): Promise<void>;
 	stop(): void;
 }
 
@@ -194,12 +195,29 @@ export function monitor(
 	origin: string,
 	ui: UI,
 	api: (origin: string, operation: Operation, signal: AbortSignal) => Promise<unknown> = operatorApi,
-	signers?: string,
+	{
+		signers,
+		status,
+		watch,
+	}: {
+		signers?: string;
+		status?: () => Promise<Sas | undefined>;
+		watch?: SasWatch;
+	} = {},
 ): OperatorMonitor {
 	const life = new AbortController();
 	const queue = new OperatorQueue(ui, id => api(origin, { status: id }, life.signal));
 	let timer: NodeJS.Timeout | undefined;
 	let starting = false;
+	const requestSas = async (operation: Operation) => {
+		const reply = await api(origin, operation, life.signal).catch(() => undefined);
+		return isRecord(reply) && reply.v === 1 ? reply : undefined;
+	};
+	const sasError = (reply: Record<string, unknown> | undefined, fallback: string) =>
+		queue.result(
+			text(reply?.message, 240) ? reply.message : reply?.error === "sas_off" ? SAS_OFF : fallback,
+			"error",
+		);
 	let sasBusy = false;
 	async function tick() {
 		let q: Queue | undefined;
@@ -247,35 +265,59 @@ export function monitor(
 				starting = false;
 			}
 		},
-		async sas(on) {
+		async sas(action, minutes) {
 			if (sasBusy || life.signal.aborted) return;
 			sasBusy = true;
 			try {
-				if (!on) {
-					const reply = await api(origin, "sas/off", life.signal).catch(() => undefined);
+				if (action === "off") {
+					const reply = await requestSas("sas/off");
 					if (life.signal.aborted) return;
-					if (isRecord(reply) && reply.ok === true) queue.result("Sas Mode off", "success");
-					else queue.result("Sas Mode off — failed", "error");
+					if (reply?.ok === true) queue.result("Sas Mode off", "success");
+					else sasError(reply, "Sas Mode off — failed");
 					return;
 				}
-				const keys = await api(origin, "sas/keys", life.signal).catch(() => undefined);
+				const current = await status?.();
+				if (life.signal.aborted) return;
+				if (action === "on" && current?.on) return ui.notify(sasAlreadyOn(current.until), "info");
+				if (action === "renew" && current?.on === false) return ui.notify(SAS_OFF, "info");
+
+				const keys = await requestSas("sas/keys");
+				if (life.signal.aborted) return;
+				if (keys?.ok !== true) return sasError(keys, `Sas Mode ${action} — could not read YubiKeys`);
+				const max = keys.max_minutes;
+				if (
+					minutes !== undefined &&
+					typeof max === "number" &&
+					Number.isSafeInteger(max) &&
+					max > 0 &&
+					minutes > max
+				)
+					return ui.notify(`Sas Mode can be on for at most ${sasLength(max)}`, "warning");
 				const desk =
-					isRecord(keys) && keys.ok === true && Array.isArray(keys.credentials)
-						? keys.credentials.find(
-								(c): c is { id: string } =>
-									isRecord(c) &&
-									typeof c.id === "string" &&
-									(c.policy === "desk-touch" || c.policy === "desk-touch-uv"),
-							)
-						: undefined;
+					Array.isArray(keys.credentials) &&
+					keys.credentials.find(
+						(c): c is { id: string } =>
+							isRecord(c) &&
+							typeof c.id === "string" &&
+							(c.policy === "desk-touch" || c.policy === "desk-touch-uv"),
+					);
+				if (!desk) return queue.result(`Sas Mode ${action} — no YubiKey set up`, "error");
+
+				queue.sasPending = action;
+				watch?.beginTouch();
+				const reply = await requestSas({ sas: action, credential: desk.id, minutes });
+				queue.sasPending = undefined;
 				if (life.signal.aborted) return;
-				if (!desk) return queue.result("Sas Mode on — no YubiKey set up", "error");
-				queue.sasPending = true;
-				const reply = await api(origin, { sasDesk: desk.id }, life.signal).catch(() => undefined);
-				queue.sasPending = false;
-				if (life.signal.aborted) return;
-				if (isRecord(reply) && reply.ok === true) queue.result("Sas Mode on", "success");
-				else queue.result("Sas Mode on — refused", "error");
+				const until = reply?.until;
+				const confirmed = reply?.ok === true;
+				watch?.endTouch(
+					confirmed,
+					typeof until === "number" && Number.isSafeInteger(until) && until > 0 && until <= 8.64e12
+						? until * 1000
+						: undefined,
+				);
+				if (confirmed) queue.result(action === "on" ? "Sas Mode on" : "Sas Mode renewed", "success");
+				else sasError(reply, `Sas Mode ${action} — refused`);
 			} finally {
 				sasBusy = false;
 			}

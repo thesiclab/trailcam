@@ -16,8 +16,8 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * What the terminal may ask the approval service: read state, begin a request, turn Sas Mode on with the desk
- * YubiKey (the service asks the key and checks the touch) or off. It never finishes a ceremony itself.
+ * What the terminal may ask the approval service: read state, begin a request, turn Sas Mode on or renew it
+ * with the desk YubiKey, or turn it off. It never finishes a ceremony itself.
  */
 export type Operation =
 	| "reviews"
@@ -26,7 +26,7 @@ export type Operation =
 	| "sas/keys"
 	| "sas/off"
 	| { status: string }
-	| { sasDesk: string }
+	| { sas: "on" | "renew"; credential: string; minutes?: number }
 	| TierChange;
 
 export async function operatorApi(
@@ -49,11 +49,11 @@ export async function operatorApi(
 		if (!requestIdPattern.test(operation.status)) throw new Error("Unsupported approval operation");
 		route = `status/${operation.status}`;
 		body = undefined;
-	} else if ("sasDesk" in operation) {
-		if (!/^[A-Za-z0-9_-]{16,1023}$/.test(operation.sasDesk)) throw new Error("Unsupported approval operation");
-		route = "sas/desk";
-		body = JSON.stringify({ credential_id: operation.sasDesk });
-		wait = 60000; // the service waits up to 30 s for the touch
+	} else if ("sas" in operation) {
+		if (!/^[A-Za-z0-9_-]{16,1023}$/.test(operation.credential)) throw new Error("Unsupported approval operation");
+		route = operation.sas === "renew" ? "sas/renew" : "sas/desk";
+		body = JSON.stringify({ credential_id: operation.credential, minutes: operation.minutes });
+		wait = 60000; // the service waits for the touch
 	} else {
 		route = "tier/begin";
 		body = JSON.stringify({ v: 2, row: operation.row, from: operation.from, to: operation.to });
@@ -94,8 +94,10 @@ export async function operatorApi(
 	let json = "";
 	try {
 		res = await received.promise;
-		// The HTTPS client does not follow redirects. Only a complete 200 response is usable.
-		if (res.statusCode !== 200) throw new Error("Approval service unavailable");
+		// Only Sas endpoints expose structured HTTP errors. Redirects and non-Sas errors still fail closed.
+		const sasError =
+			route.startsWith("sas/") && res.statusCode !== undefined && res.statusCode >= 400 && res.statusCode < 600;
+		if (res.statusCode !== 200 && !sasError) throw new Error("Approval service unavailable");
 		if (Number(res.headers["content-length"]) > maxBytes) throw new Error("Oversize approval response");
 		for await (const chunk of res) {
 			size += chunk.byteLength;
@@ -103,7 +105,10 @@ export async function operatorApi(
 			json += decoder.decode(chunk, { stream: true });
 		}
 		deadline.throwIfAborted();
-		return JSON.parse(json + decoder.decode());
+		const data: unknown = JSON.parse(json + decoder.decode());
+		if (sasError && (!isRecord(data) || data.v !== 1 || typeof data.error !== "string" || data.ok === true))
+			throw new Error("Approval service unavailable");
+		return data;
 	} catch (error) {
 		deadline.throwIfAborted();
 		throw error;

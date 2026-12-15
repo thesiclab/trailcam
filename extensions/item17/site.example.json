@@ -1,6 +1,7 @@
 {
 	"windowShortcut": "ctrl+alt+w",
 	"cancelShortcut": "ctrl+alt+x",
+	"sasRenewShortcut": "ctrl+alt+r",
 	"approvalOrigin": "https://approval.example.org",
 	"agentDoor": "/run/mabus-upgrade/agent.sock",
 	"signers": "/srv/pub/mabus-approve/signers.json",

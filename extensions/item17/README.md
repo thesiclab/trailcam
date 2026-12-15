@@ -21,9 +21,13 @@ Press **Ctrl+Alt+W** or enter `/window` (or `/approvals window`) to request the 
 
 ## Sas Mode
 
-`/sas on` asks the approval service to turn on Sas Mode with the desk YubiKey: the card reads **Sas Mode on — touch YubiKey**, then shows the result. `/sas off` turns it off with no touch. Install the matching framework release before enabling these prompts.
+Use `/sas on [length]` to turn on Sas Mode with the desk YubiKey. While it is on, use `/sas renew [length]`, choose **Renew** in the `/sas` popup, or press **Ctrl+Alt+R** to renew. Set `sasRenewShortcut` in `site.json` to change the chord. The cards ask for a YubiKey touch and show the result. `/sas off` turns it off with no touch.
+
+Lengths are whole minutes (`30m` or `90`) or whole hours (`2h` or `4h`). Omit the length to use the framework site's `sas.default_minutes` (normally 60). Its `sas.max_minutes` caps the length; Trailcam does not set either value. Renewal and explicit lengths require a matching framework release; the public Item 17 framework still needs this support ported separately. `/sas on` without a length and `/sas off` also work on older releases.
 
 Set optional `sasStatus` in `site.json` to the credential status socket (absolute path, `/run/trailcam-credential-status/status.sock` on a host with the [credential indicator](https://github.com/thesiclab/item17#optional-credential-indicator-for-trailcam-or-omp)). The main agent's conversation then gets one line whenever Sas Mode turns on or off, whatever turned it (`/sas`, the phone, the timed stop): **Sas Mode is ON (until 18:21)** or **Sas Mode is OFF**. A session that starts while Sas Mode is on gets the ON line. The line never starts a turn; during a turn it arrives at the next step.
+
+Renewal posts the updated **Sas Mode is ON (until HH:MM)** line once. With `sasStatus` set, Trailcam warns once per lease when it reaches ten minutes remaining and offers `/sas renew` and the shortcut. A renewal resets the warning.
 
 ## The access map
 
@@ -39,7 +43,7 @@ Set optional `access` in `site.json` and the extension keeps `access.md` for the
 
 Sas Mode comes from `sasStatus`. The session hook describes its Sas Mode rules when `guard` is run with `--rules` (one JSON object: `{"v":1,"sas":{"adds":[...],"allows":[...],"blocks":[{"what","why"}]}}`); an older hook leaves them unknown.
 
-The agent gets one short notice at session start, after compaction, and whenever a source changes: Sas Mode on or off, the window opening or closing, a door, row tier or vault item added, removed or changed. With `access` set this notice replaces the Sas Mode line above. When a call through a door fails, its first error line is added under that door, marked **learned** with the date; the agent adds its own findings with the `access_note` tool. Learned lines live in `access-learned.json` beside the map, apart from the generated lines; one is dropped, and the notice says so, when the thing it is under changes. A guard refusal, or a failed call that names a tier row, gets a pointer to that row's line in `access.md`: the row, its tier and what unblocks it. `access.md` is an installed file: the extension blocks hand edits to it.
+The agent gets one short notice at session start, after compaction, and whenever an access source changes: the window opening or closing, or a door, row tier or vault item added, removed or changed. The initial map notice includes the current Sas Mode; subsequent Sas Mode changes have their own session line. While Sas Mode is on, the map lists its end time and how to renew. When a call through a door fails, its first error line is added under that door, marked **learned** with the date; the agent adds its own findings with the `access_note` tool. Learned lines live in `access-learned.json` beside the map, apart from the generated lines; one is dropped, and the notice says so, when the thing it is under changes. A guard refusal, or a failed call that names a tier row, gets a pointer to that row's line in `access.md`: the row, its tier and what unblocks it. `access.md` is an installed file: the extension blocks hand edits to it.
 
 ## Cancel a waiting request
 
