@@ -250,7 +250,7 @@ export class AppFrame {
 		// brings the transcript back to its live end.
 		this.composer.addKeyHandler(key => {
 			if (key.kind === "release" || this.composer.completing()) return false;
-			if (this.screen.peek() !== "fullscreen" || !this.shell.host || this.shell.host.native) return false;
+			if (!this.shell.host || this.shell.host.native) return false;
 			const bindings = getKeybindings();
 			if (bindings.matches(key, "tui.input.submit")) {
 				this.shell.scrollTranscript("end");

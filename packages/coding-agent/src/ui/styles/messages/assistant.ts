@@ -333,7 +333,9 @@ function paintAssistant(node: UiNode, cx: PaintContext): Block {
 			rows.push("", ...errorRows(theme, term.preview ?? "", cx.width, lines ?? Number.POSITIVE_INFINITY));
 		} else if (role.startsWith("omp.marker.") || key === "reply-quote") {
 			pulse();
-			rows.push(...cx.paint(child, cx.width).rows);
+			const block = cx.paint(child, cx.width);
+			for (const hit of block.hits ?? []) hits.push({ ...hit, row: rows.length + hit.row });
+			rows.push(...block.rows);
 		}
 	}
 	pulse();

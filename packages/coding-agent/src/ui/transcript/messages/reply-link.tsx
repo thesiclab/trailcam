@@ -3,6 +3,7 @@ import type { Accessor, JSXNode } from "@oh-my-pi/pi-tui";
 import { defineRolePainter, EMPTY_BLOCK } from "@oh-my-pi/pi-tui/term/paint";
 import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
 import { ActionButton } from "../../overlays/panels/common";
+import { transcriptJumpMark } from "../../shell/transcript";
 
 const LABEL = "↩ reply";
 const ROLE = "trailcam.message.reply";
@@ -14,8 +15,9 @@ export function ReplyLink(props: {
 	readonly entryId: Accessor<string | undefined>;
 	readonly onReply: (id: string) => void;
 }): JSXNode {
+	const mark = transcriptJumpMark();
 	return (
-		<col role={ROLE} gap="none">
+		<col role={ROLE} gap="none" mark={mark}>
 			{props.children}
 			{() =>
 				props.entryId() !== undefined && (

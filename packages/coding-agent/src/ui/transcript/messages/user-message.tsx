@@ -46,6 +46,7 @@ export interface SentPrompt {
 export interface UserMessageModel {
 	readonly richText: readonly RichTextPart[];
 	readonly replyTo?: MessageReplyTarget;
+	readonly onJumpToReply?: (id: string) => void;
 	readonly isReaction?: boolean;
 	/** Attached images in chip order (`#1` first); only `image/*` ones show as thumbnails. */
 	readonly images?: readonly ImagePart[];
@@ -267,7 +268,13 @@ export function UserMessage(props: { model: UserMessageModel }): JSXNode {
 			<Show when={actions}>
 				<UserTools model={model} />
 			</Show>
-			{model.replyTo && <ReplyQuote target={model.replyTo} label={model.isReaction ? "Reaction to" : "Reply to"} />}
+			{model.replyTo && (
+				<ReplyQuote
+					target={model.replyTo}
+					label={model.isReaction ? "Reaction to" : "Reply to"}
+					onJump={model.onJumpToReply}
+				/>
+			)}
 			{thumbs.length > 0 && (
 				<Show when={() => read(model.showImages) !== false}>
 					<row gap="sm" wrap align="start" role="omp.user.images">

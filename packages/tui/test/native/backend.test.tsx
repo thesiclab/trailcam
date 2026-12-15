@@ -642,6 +642,23 @@ describe("native reconciler", () => {
 		expect(h.run(() => scroll.set({ by: "page-down", n: 5 }))).toEqual([["scroll", "main/1", "page-down"]]);
 	});
 
+	it("reveals the marked transcript block after describing it, even when settled", async () => {
+		const mark = signal<"pick" | undefined>(undefined);
+		let target!: UiNode;
+		const h = await mount(() => ({
+			main: [<text text="same" />, <text text="same" mark={mark} ref={node => (target = node)} />],
+		}));
+		h.run(() => settle(target));
+		const ops = h.run(() => {
+			expect(h.backend.revealTranscript(target)).toBe(true);
+			mark.set("pick");
+		});
+		expect(h.doc().tree("main/1").p?.mark).toBe("pick");
+		expect(ops.at(-1)).toEqual(["reveal", "main/1", "start"]);
+		h.run(() => mark.set(undefined));
+		expect(h.doc().tree("main/1").p?.mark).toBeUndefined();
+	});
+
 	it("reveals a rebuilt node again only when its request moves", async () => {
 		const rev = signal(0);
 		const open = signal(false);

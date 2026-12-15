@@ -185,6 +185,10 @@ export class NativeSurfaces {
 		this.#inline.redescribe(node);
 	}
 
+	revealTranscript(node: UiNode): boolean {
+		return this.#inline.revealTranscript(node);
+	}
+
 	/** The inline surface's `main` shows another document from the next frame on (see {@link Host.renew}). */
 	renew(): void {
 		this.#inline.renew();

@@ -508,7 +508,7 @@ import {
 } from "../ui/shell";
 import type { ExecRun } from "../ui/transcript/exec-run";
 import { StartupChangelog } from "../ui/transcript/messages/changelog";
-import { NoticeLine } from "../ui/transcript/messages/notices";
+import { NoticeLine, StatusNotice } from "../ui/transcript/messages/notices";
 import { applyFileLinkSetting } from "../utils/file-links";
 import { openPath } from "../utils/open";
 import { AppFrame } from "./interactive/frame";
@@ -1477,6 +1477,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	mcpManager?: MCPManager;
 	readonly #toolUiContextSetter: (uiContext: ExtensionUIContext, hasUI: boolean) => void;
 	#fireworks: OverlayHandle | undefined;
+	#replyJumpNotice: OverlayHandle | undefined;
 	readonly #btwController: BtwController;
 	readonly #tanCommandController: TanCommandController;
 	readonly #omfgController: OmfgController;
@@ -1872,6 +1873,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			onAssistantAction: (act, message, copyText) => this.#onTranscriptAction(act, message, copyText),
 			canReply: () => this.#selectorController.canReply(),
 			onReply: (sessionId, entryId) => this.#selectorController.replyToEntry(sessionId, entryId),
+			showStatus: message => this.#showReplyJumpNotice(message),
 			messages: this.#messageEnv,
 		});
 		// Transcript images without a file of their own link to a blob copy of their bytes.
@@ -6570,6 +6572,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#agentRegistrySubscriptionTarget = undefined;
 		this.#eventController.dispose();
 		this.#fireworks?.close();
+		this.#replyJumpNotice?.close();
 		this.statusLine.dispose();
 		this.unsubscribe?.();
 		this.#cleanupUnsubscribe?.();
@@ -7234,6 +7237,26 @@ export class InteractiveMode implements InteractiveModeContext {
 
 	showStatus(message: string, options?: ShowStatusOptions): void {
 		this.#uiHelpers.showStatus(message, options);
+	}
+
+	/** Keep the status outside the transcript so it cannot move the reading position. */
+	#showReplyJumpNotice(message: string): void {
+		this.#replyJumpNotice?.close();
+		const notice = this.shell.overlays.show(
+			() =>
+				this.shell.native()
+					? jsx(StatusNotice, { message })
+					: jsx("text", { text: message, wrap: "none", truncate: "end", term: { anchor: "top" } }),
+			{
+				focus: false,
+				onClose: () => {
+					clearTimeout(timer);
+					this.#replyJumpNotice = undefined;
+				},
+			},
+		);
+		const timer = setTimeout(() => notice.close(), 2400);
+		this.#replyJumpNotice = notice;
 	}
 
 	showError(message: string): void {
