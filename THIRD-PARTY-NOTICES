@@ -3334,44 +3334,44 @@ LICENSE-APACHE: text 1
 LICENSE-MIT: text 27
 
 -------------------------------------------------------------------------------
-Rust: omp-ast 19.4.11 (workspace:crates/ast)
+Rust: omp-ast 19.6.1 (workspace:crates/ast)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 234
 
 -------------------------------------------------------------------------------
-Rust: omp-builtins 19.4.11 (workspace:crates/builtins)
+Rust: omp-builtins 19.6.1 (workspace:crates/builtins)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 235
 LICENSE-MIT: text 234
 
 -------------------------------------------------------------------------------
-Rust: omp-diff 19.4.11 (workspace:crates/diff)
+Rust: omp-diff 19.6.1 (workspace:crates/diff)
 Declared license: MIT
 Policy: Allow list
 No package license/notice text collected; verify against the source before distribution.
 
 -------------------------------------------------------------------------------
-Rust: omp-edit 19.4.11 (workspace:crates/edit)
+Rust: omp-edit 19.6.1 (workspace:crates/edit)
 Declared license: MIT
 Policy: Allow list
 No package license/notice text collected; verify against the source before distribution.
 
 -------------------------------------------------------------------------------
-Rust: omp-iso 19.4.11 (workspace:crates/iso)
+Rust: omp-iso 19.6.1 (workspace:crates/iso)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 234
 
 -------------------------------------------------------------------------------
-Rust: omp-natives 19.4.11 (workspace:crates/natives)
+Rust: omp-natives 19.6.1 (workspace:crates/natives)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 234
 
 -------------------------------------------------------------------------------
-Rust: omp-predict 19.4.11 (workspace:crates/predict)
+Rust: omp-predict 19.6.1 (workspace:crates/predict)
 Declared license: MIT
 Policy: Allow list
 No package license/notice text collected; verify against the source before distribution.
@@ -3383,38 +3383,38 @@ Policy: Allow list
 No package license/notice text collected; verify against the source before distribution.
 
 -------------------------------------------------------------------------------
-Rust: omp-shell 19.4.11 (workspace:crates/shell)
+Rust: omp-shell 19.6.1 (workspace:crates/shell)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 234
 NOTICE: text 236
 
 -------------------------------------------------------------------------------
-Rust: omp-vcs 19.4.11 (workspace:crates/vcs)
+Rust: omp-vcs 19.6.1 (workspace:crates/vcs)
 Declared license: MIT
 Policy: Allow list
 No package license/notice text collected; verify against the source before distribution.
 
 -------------------------------------------------------------------------------
-Rust: omp-vfs 19.4.11 (workspace:crates/vfs)
+Rust: omp-vfs 19.6.1 (workspace:crates/vfs)
 Declared license: MIT
 Policy: Allow list
 No package license/notice text collected; verify against the source before distribution.
 
 -------------------------------------------------------------------------------
-Rust: omp-voice 19.4.11 (workspace:crates/voice)
+Rust: omp-voice 19.6.1 (workspace:crates/voice)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 234
 
 -------------------------------------------------------------------------------
-Rust: omp-web 19.4.11 (workspace:crates/web)
+Rust: omp-web 19.6.1 (workspace:crates/web)
 Declared license: MIT
 Policy: Allow list
 No package license/notice text collected; verify against the source before distribution.
 
 -------------------------------------------------------------------------------
-Rust: omp-xfs 19.4.11 (workspace:crates/xfs)
+Rust: omp-xfs 19.6.1 (workspace:crates/xfs)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 234
@@ -7588,37 +7588,37 @@ Policy: Allow list
 No package license/notice text collected; verify against the source before distribution.
 
 -------------------------------------------------------------------------------
-npm: @oh-my-pi/omp-stats 19.4.11 (workspace:packages/stats)
+npm: @oh-my-pi/omp-stats 19.6.1 (workspace:packages/stats)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 234
 
 -------------------------------------------------------------------------------
-npm: @oh-my-pi/omptype 19.4.11 (workspace:packages/omptype)
+npm: @oh-my-pi/omptype 19.6.1 (workspace:packages/omptype)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 234
 
 -------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-agent-core 19.4.11 (workspace:packages/agent)
+npm: @oh-my-pi/pi-agent-core 19.6.1 (workspace:packages/agent)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 434
 
 -------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-ai 19.4.11 (workspace:packages/ai)
+npm: @oh-my-pi/pi-ai 19.6.1 (workspace:packages/ai)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 435
 
 -------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-catalog 19.4.11 (workspace:packages/catalog)
+npm: @oh-my-pi/pi-catalog 19.6.1 (workspace:packages/catalog)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 234
 
 -------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-coding-agent 19.4.11 (workspace:packages/coding-agent)
+npm: @oh-my-pi/pi-coding-agent 19.6.1 (workspace:packages/coding-agent)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 434
@@ -7630,37 +7630,37 @@ Policy: Allow list
 No package license/notice text collected; verify against the source before distribution.
 
 -------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-mnemopi 19.4.11 (workspace:packages/mnemopi)
+npm: @oh-my-pi/pi-mnemopi 19.6.1 (workspace:packages/mnemopi)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 234
 
 -------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-natives 19.4.11 (workspace:packages/natives)
+npm: @oh-my-pi/pi-natives 19.6.1 (workspace:packages/natives)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 234
 
 -------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-tui 19.4.11 (workspace:packages/tui)
+npm: @oh-my-pi/pi-tui 19.6.1 (workspace:packages/tui)
 Declared license: MIT
 Policy: Allow list
 No package license/notice text collected; verify against the source before distribution.
 
 -------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-utils 19.4.11 (workspace:packages/utils)
+npm: @oh-my-pi/pi-utils 19.6.1 (workspace:packages/utils)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 234
 
 -------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-wire 19.4.11 (workspace:packages/wire)
+npm: @oh-my-pi/pi-wire 19.6.1 (workspace:packages/wire)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 234
 
 -------------------------------------------------------------------------------
-npm: @oh-my-pi/snapcompact 19.4.11 (workspace:packages/snapcompact)
+npm: @oh-my-pi/snapcompact 19.6.1 (workspace:packages/snapcompact)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 234
