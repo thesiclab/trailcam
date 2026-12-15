@@ -12,6 +12,7 @@ import {
 	type Queue,
 	reading,
 } from "../../../../extensions/item17/indicator";
+import type { Sas } from "../../../../extensions/item17/sas";
 import type { ExtensionAPI, ExtensionContext, ExtensionCornerCard } from "../../src/extensibility/extensions/types";
 
 const origin = "https://approval.example.org";
@@ -76,6 +77,9 @@ test("the key's current job comes only from a fresh, well-formed signers.json", 
 	const doc = { v: 1, at, yubikey: "qwoyn", asking: { what: "approval", request: touch.id, text: "rotate_archive" } };
 	expect(asking(doc)).toEqual({ what: "approval", request: touch.id, text: "rotate_archive" });
 	expect(asking({ ...doc, asking: { what: "sas_on", request: null, text: "Sas Mode on" } })?.text).toBe("Sas Mode on");
+	expect(asking({ ...doc, asking: { what: "sas_renew", request: null, text: "Renew fixture lease" } })?.text).toBe(
+		"Renew fixture lease",
+	);
 	for (const bad of [
 		{ ...doc, at: at - 61 },
 		{ ...doc, asking: null },
@@ -145,17 +149,79 @@ test("/sas on asks the service to use the desk YubiKey and shows the result; /sa
 	);
 	const texts = () => drawn.at(-1)?.map(c => c.text);
 	try {
-		const on = m.sas(true);
+		const on = m.sas("on");
 		await Bun.sleep(0);
 		await Bun.sleep(0);
 		expect(texts()).toEqual(["Sas Mode on — touch YubiKey"]);
-		await m.sas(true); // one at a time
+		await m.sas("on"); // one at a time
 		touched.resolve({ v: 1, ok: true });
 		await on;
 		expect(texts()).toEqual(["Sas Mode on"]);
-		await m.sas(false);
+		await m.sas("off");
 		expect(texts()).toEqual(["Sas Mode off", "Sas Mode on"]);
-		expect(calls.filter(c => c !== "reviews")).toEqual(["sas/keys", { sasDesk: "desk-credential-00001" }, "sas/off"]);
+		expect(calls.filter(c => c !== "reviews")).toEqual([
+			"sas/keys",
+			{ sas: "on", credential: "desk-credential-00001", minutes: undefined },
+			"sas/off",
+		]);
+	} finally {
+		m.stop();
+	}
+});
+
+test("Sas preflight avoids a touch for a mode conflict or a length over the site limit", async () => {
+	const until = new Date(2026, 11, 14, 18, 40).getTime();
+	let status: Sas = { on: false };
+	const calls: unknown[] = [];
+	const notices: string[] = [];
+	const credential = { id: "desk-credential-00001", policy: "desk-touch" };
+	const m = monitor(
+		origin,
+		{ setStatus() {}, notify: line => notices.push(line) },
+		async (_origin, op) => {
+			if (op === "reviews") return { ...snapshot(), ok: true, v: 1 };
+			calls.push(op);
+			return { v: 1, ok: true, default_minutes: 60, max_minutes: 240, credentials: [credential] };
+		},
+		{ status: async () => status },
+	);
+	try {
+		await m.sas("renew");
+		status = { on: true, until };
+		await m.sas("on");
+		await m.sas("renew", 241);
+		expect(notices).toEqual([
+			"Sas Mode is off; use /sas on",
+			"Sas Mode is already on until 18:40; use /sas renew",
+			"Sas Mode can be on for at most 4 h",
+		]);
+		expect(calls).toEqual(["sas/keys"]);
+	} finally {
+		m.stop();
+	}
+});
+
+test("a refused Sas request shows the service's explanation, and sas_off without one says to use /sas on", async () => {
+	const drawn: (readonly ExtensionCornerCard[] | undefined)[] = [];
+	const refusals: unknown[] = [
+		{ v: 1, error: "operator_unavailable", message: "The desk YubiKey is unreachable; try the phone." },
+		{ v: 1, error: "sas_off" },
+	];
+	const m = monitor(
+		origin,
+		{ setStatus() {}, notify() {}, setCornerCards: (_key, cards) => drawn.push(cards) },
+		async (_origin, op) => {
+			if (op === "reviews") return { ...snapshot(), ok: true, v: 1 };
+			if (op === "sas/keys")
+				return { v: 1, ok: true, credentials: [{ id: "desk-credential-00001", policy: "desk-touch" }] };
+			return refusals.shift();
+		},
+	);
+	try {
+		await m.sas("renew", 90);
+		expect(drawn.at(-1)?.[0]).toEqual({ text: "The desk YubiKey is unreachable; try the phone.", tone: "error" });
+		await m.sas("renew");
+		expect(drawn.at(-1)?.[0]).toEqual({ text: "Sas Mode is off; use /sas on", tone: "error" });
 	} finally {
 		m.stop();
 	}
@@ -460,15 +526,16 @@ test("only the final main-agent reply gets one scheduler warning, including ment
 	expect(hooks.sent).toEqual([note, note]);
 });
 
-test("only a valid site instructs the main agent and subagents to use Item 17 jobs", async () => {
+test("only a valid site explains Item 17 jobs and Sas Mode to the main agent and subagents", async () => {
 	const event = { systemPrompt: ["existing instruction"] };
-	const line =
-		"Unattended work is an Item 17 job: create it with newjob (agent-job kind); never cron, systemd timers, at or background loops.";
 	await using enabled = await item17Hooks({});
 	await using missing = await item17Hooks();
 	for (const kind of ["main", "subagent"]) {
 		expect(await enabled.fire("before_agent_start", event, kind)).toEqual({
-			systemPrompt: [...event.systemPrompt, line],
+			systemPrompt: [
+				...event.systemPrompt,
+				expect.stringMatching(/newjob[\s\S]*\/sas on \[length\][\s\S]*\/sas renew \[length\]/),
+			],
 		});
 		expect(await missing.fire("before_agent_start", event, kind)).toBeUndefined();
 	}

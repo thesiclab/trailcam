@@ -1,11 +1,20 @@
 import { expect, test } from "bun:test";
 import * as path from "node:path";
 import { TempDir } from "@oh-my-pi/pi-utils";
-import { sampleSas, sasLine, sasNotice, sasReading, watchSas } from "../../../../extensions/item17/sas";
+import { parseSasLength, sampleSas, sasLine, sasNotice, sasReading, watchSas } from "../../../../extensions/item17/sas";
 
 const locked = JSON.stringify({ mode: "locked", seconds_left: null, valid_for_ms: 4999 });
 const active = (secondsLeft: number) =>
 	JSON.stringify({ mode: "active", seconds_left: secondsLeft, valid_for_ms: 4999 });
+
+test("optional Sas lengths use whole positive minutes or hours", () => {
+	expect(parseSasLength()).toBeUndefined();
+	expect(parseSasLength("90")).toBe(90);
+	expect(parseSasLength("30m")).toBe(30);
+	expect(parseSasLength("4h")).toBe(240);
+	for (const invalid of ["0m", "-1h", "1.5h", "1h30m", "1w", "9007199254740992"])
+		expect(parseSasLength(invalid)).toBeNull();
+});
 
 test("only a complete status reply reads as Sas Mode on or off", () => {
 	const at = new Date(2026, 11, 11, 17, 21, 0).getTime();
@@ -40,21 +49,66 @@ test("the watcher reports on/off/on through an unreadable gap without repeating 
 	const replies = [locked, locked, active(3600), "", active(3599), locked, "", locked, active(1800)];
 	const lines: string[] = [];
 	const done = Promise.withResolvers<void>();
-	const stop = watchSas(
+	const watch = watchSas(
 		line => lines.push(line),
 		async () => {
 			const wire = replies.shift();
 			if (wire === undefined) done.resolve();
 			return wire ?? "";
 		},
-		1,
+		{ pollMs: 1 },
 	);
 	await done.promise;
-	stop();
+	watch.stop();
 	expect(lines.map(l => l.replace(/\d\d:\d\d/, "HH:MM"))).toEqual([
 		"Sas Mode is ON (until HH:MM)",
 		"Sas Mode is OFF",
 		"Sas Mode is ON (until HH:MM)",
+	]);
+});
+
+test("a desk receipt and its status update announce one renewal and reset the ten-minute warning", async () => {
+	const firstEnd = new Date(2026, 11, 11, 17, 21, 0).getTime();
+	const renewedEnd = firstEnd + 60 * 60_000;
+	let at = firstEnd - 601_000;
+	const lines: string[] = [];
+	const done = Promise.withResolvers<void>();
+	const steps = [
+		() => active(601),
+		() => {
+			at = firstEnd - 600_000;
+			return active(600);
+		},
+		() => active(600),
+		() => {
+			watch.beginTouch();
+			watch.endTouch(true, renewedEnd);
+			return active(600); // this poll was already in flight
+		},
+		() => active(600), // the broker can still be reporting the previous lease
+		() => active(4200),
+		() => {
+			at = renewedEnd - 600_000;
+			return active(600);
+		},
+		() => active(600),
+	];
+	const watch = watchSas(
+		line => lines.push(line),
+		async () => {
+			const step = steps.shift();
+			if (!step) done.resolve();
+			return step?.() ?? "";
+		},
+		{ pollMs: 1, clock: () => at, warning: line => lines.push(line) },
+	);
+	await done.promise;
+	watch.stop();
+	expect(lines).toEqual([
+		"Sas Mode is ON (until 17:21)",
+		"Sas Mode ends at 17:21 (10 min). /sas renew to extend.",
+		"Sas Mode is ON (until 18:21)",
+		"Sas Mode ends at 18:21 (10 min). /sas renew to extend.",
 	]);
 });
 

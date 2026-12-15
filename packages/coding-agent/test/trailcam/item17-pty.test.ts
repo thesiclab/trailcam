@@ -4,6 +4,7 @@ import * as path from "node:path";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import type { Tier, TierChange } from "../../../../extensions/item17/api";
 import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
+import { approvalHost, item17Tls } from "./fixtures/item17-tls";
 
 const root = path.resolve(import.meta.dir, "../../../..");
 const launcher = path.join(root, "trailcam");
@@ -20,7 +21,7 @@ for await (const line of createInterface({input:process.stdin})) {
 for (const shortcut of ["ctrl+alt+w", "ctrl+o"] as const)
 	test.skipIf(process.platform !== "linux")(
 		shortcut === "ctrl+alt+w"
-			? "the trusted TUI shows request cards and results, requests a window, turns Sas Mode on and off, and edits tiers"
+			? "the trusted TUI shows request cards, opens a window, turns Sas Mode on, renews, turns it off, and edits tiers"
 			: "the trusted TUI shows request cards and preserves a conflicting window shortcut",
 		async () => {
 			using temp = TempDir.createSync("item17-");
@@ -43,31 +44,10 @@ for (const shortcut of ["ctrl+alt+w", "ctrl+o"] as const)
 			const granted = new Set<string>();
 			const sasCalls: string[] = [];
 			const sasTouched = Promise.withResolvers<void>();
-			const cert = path.join(home, "server.pem"),
-				key = path.join(home, "server.key");
-			const made = Bun.spawnSync([
-				"openssl",
-				"req",
-				"-config",
-				"/dev/null",
-				"-x509",
-				"-newkey",
-				"ec",
-				"-pkeyopt",
-				"ec_paramgen_curve:P-256",
-				"-nodes",
-				"-subj",
-				"/CN=approval.fixture.invalid",
-				"-addext",
-				"subjectAltName=DNS:approval.fixture.invalid",
-				"-days",
-				"1",
-				"-keyout",
-				key,
-				"-out",
-				cert,
-			]);
-			if (made.exitCode !== 0) throw new Error("Could not create offline fixture certificate");
+			const renewTouched = Promise.withResolvers<void>();
+			let renewedUntil = 0;
+			let sasOn = false;
+			const { cert, tls } = item17Tls(home);
 			let transportProbe = false;
 			const probePaths: string[] = [];
 			const tierPosts: TierChange[] = [];
@@ -87,7 +67,7 @@ for (const shortcut of ["ctrl+alt+w", "ctrl+o"] as const)
 			using service = Bun.serve({
 				hostname: "127.0.0.1",
 				port: 0,
-				tls: { cert: Bun.file(cert), key: Bun.file(key) },
+				tls,
 				async fetch(req): Promise<Response> {
 					const route = new URL(req.url).pathname;
 					if (transportProbe) {
@@ -137,12 +117,27 @@ for (const shortcut of ["ctrl+alt+w", "ctrl+o"] as const)
 							return Response.json({
 								v: 1,
 								ok: true,
+								max_minutes: 240,
 								credentials: [{ id: "desk-credential-00001", label: "desk", policy: "desk-touch" }],
 							});
 						if (route === "/api/sas/desk") {
 							await ask({ what: "sas_on", request: null, text: "Sas Mode on" });
 							await sasTouched.promise;
 							await ask(null);
+							sasOn = true;
+						} else if (route === "/api/sas/renew") {
+							if (!sasOn)
+								return Response.json(
+									{ v: 1, error: "sas_off", message: "Sas Mode is off; use /sas on" },
+									{ status: 409 },
+								);
+							await ask({ what: "sas_renew", request: null, text: "Renewing the desk lease" });
+							await renewTouched.promise;
+							await ask(null);
+							renewedUntil = Math.floor(Date.now() / 1000) + 7200;
+							return Response.json({ v: 1, ok: true, until: renewedUntil });
+						} else if (route === "/api/sas/off") {
+							sasOn = false;
 						}
 						return Response.json({ v: 1, ok: true });
 					}
@@ -172,7 +167,7 @@ for (const shortcut of ["ctrl+alt+w", "ctrl+o"] as const)
 					});
 				},
 			});
-			const origin = `https://approval.fixture.invalid:${service.port}`;
+			const origin = `https://${approvalHost}:${service.port}`;
 			await Bun.write(client, stdio);
 			await Bun.write(
 				path.join(app, "site.json"),
@@ -379,17 +374,37 @@ for (const shortcut of ["ctrl+alt+w", "ctrl+o"] as const)
 					}
 
 					await waitFor("0 waiting");
-					tty.write("/sas on");
+					tty.write("/sas renew");
+					tty.write(enter);
+					await waitFor("Sas Mode is off; use /sas on");
+					tty.write("/sas on 5h");
+					tty.write(enter);
+					await waitFor("Sas Mode can be on for at most 4 h");
+					tty.write("/sas on 30m");
 					tty.write(enter);
 					await waitFor("Sas Mode on — touch YubiKey");
 					sasTouched.resolve();
 					await until(() => has("Sas Mode on") && !has("Sas Mode on — touch YubiKey"));
+					tty.write("/sas renew 2h");
+					tty.write(enter);
+					await until(
+						() => has("Sas Mode renew — touch YubiKey") || has("Renewing the desk lease — touch YubiKey"),
+					);
+					await waitFor("Renewing the desk lease — touch YubiKey");
+					renewTouched.resolve();
+					await waitFor("Sas Mode renewed");
+					await until(() => /Sas Mode is ON \(until \d\d:\d\d\)/.test(vt.text()));
 					tty.write("/sas off");
 					tty.write(enter);
 					await waitFor("Sas Mode off");
 					expect(sasCalls).toEqual([
 						"/api/sas/keys {}",
-						'/api/sas/desk {"credential_id":"desk-credential-00001"}',
+						'/api/sas/renew {"credential_id":"desk-credential-00001"}',
+						"/api/sas/keys {}",
+						"/api/sas/keys {}",
+						'/api/sas/desk {"credential_id":"desk-credential-00001","minutes":30}',
+						"/api/sas/keys {}",
+						'/api/sas/renew {"credential_id":"desk-credential-00001","minutes":120}',
 						"/api/sas/off {}",
 					]);
 					await browse();

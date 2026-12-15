@@ -2,40 +2,16 @@ import { expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
+import { approvalHost as host, item17Tls } from "./fixtures/item17-tls";
 
 const api = path.resolve(import.meta.dir, "../../../../extensions/item17/api.ts");
-const host = "approval.fixture.invalid";
 
 test.skipIf(process.platform !== "linux")(
-	"tier wire uses a verified origin, exact methods and body, and refuses redirects and incomplete responses",
+	"approval wire verifies origin and exact bodies, rejects redirects and incomplete replies, and retains Sas errors",
 	async () => {
 		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "item17-wire-"));
 		try {
-			const key = path.join(dir, "server.key");
-			const cert = path.join(dir, "server.pem");
-			const openssl = Bun.spawnSync([
-				"openssl",
-				"req",
-				"-config",
-				"/dev/null",
-				"-x509",
-				"-newkey",
-				"ec",
-				"-pkeyopt",
-				"ec_paramgen_curve:P-256",
-				"-nodes",
-				"-subj",
-				`/CN=${host}`,
-				"-addext",
-				`subjectAltName=DNS:${host}`,
-				"-days",
-				"1",
-				"-keyout",
-				key,
-				"-out",
-				cert,
-			]);
-			if (openssl.exitCode !== 0) throw new Error(openssl.stderr.toString());
+			const { cert, tls } = item17Tls(dir);
 			const traffic: {
 				path: string;
 				method: string;
@@ -48,7 +24,7 @@ test.skipIf(process.platform !== "linux")(
 			using server = Bun.serve({
 				hostname: "127.0.0.1",
 				port: 0,
-				tls: { key: Bun.file(key), cert: Bun.file(cert) },
+				tls,
 				async fetch(req): Promise<Response> {
 					const route = new URL(req.url).pathname;
 					const index = traffic.push({
@@ -105,6 +81,13 @@ test.skipIf(process.platform !== "linux")(
 							probe.send("switch");
 							await switched.promise;
 							return Response.json({ v: 1, ok: true, request: "q20261210150200-01234569", link: "ignored" });
+						case 13:
+							return Response.json(
+								{ v: 1, error: "operator_unavailable", message: "The desk YubiKey is unreachable" },
+								{ status: 503 },
+							);
+						case 14:
+							return Response.json({ v: 1, ok: true, until: 1_800_000_000 }, { status: 503 });
 						default:
 							return new Response(null, { status: 500 });
 					}
@@ -149,6 +132,11 @@ test.skipIf(process.platform !== "linux")(
 				origin, new AbortController().signal, history, "127.0.0.1");
 			assert.ok(nextSession[0].includes("Last tier submission: publish: requested window → free; pending approval."));
 			assert.ok(nextSession[0].includes(origin + "/r/q20261210150200-01234569"));
+			const renew = { sas: "renew", credential: "desk-credential-00001" };
+			assert.deepEqual(await send(renew), {
+				v: 1, error: "operator_unavailable", message: "The desk YubiKey is unreachable",
+			});
+			await assert.rejects(send(renew), /unavailable/);
 			process.disconnect();
 		`,
 				],
@@ -200,6 +188,8 @@ test.skipIf(process.platform !== "linux")(
 				get,
 				{ ...post, body: '{"v":2,"row":"publish","from":"window","to":"free"}' },
 				get,
+				{ ...post, path: "/api/sas/renew", body: '{"credential_id":"desk-credential-00001"}' },
+				{ ...post, path: "/api/sas/renew", body: '{"credential_id":"desk-credential-00001"}' },
 			]);
 		} finally {
 			await fs.rm(dir, { recursive: true, force: true });

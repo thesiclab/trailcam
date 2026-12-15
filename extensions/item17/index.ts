@@ -8,7 +8,7 @@ import { operatorApi } from "./api";
 import { agentDoor, cancelRequests } from "./cancel";
 import { runGuard } from "./guard";
 import { approvalsText, monitor, type OperatorMonitor } from "./indicator";
-import { sampleSas, sasReading, watchSas } from "./sas";
+import { DEFAULT_SAS_RENEW_SHORTCUT, parseSasLength, sampleSas, sasReading, type SasWatch, watchSas } from "./sas";
 import {
 	absolutePath,
 	installedMatcher,
@@ -27,6 +27,7 @@ import { tokenGuard, validGitHubToken } from "./token";
 interface Site {
 	windowShortcut?: KeyId;
 	cancelShortcut?: KeyId;
+	sasRenewShortcut?: KeyId;
 	approvalAddress?: string;
 	approvalOrigin: string;
 	agentDoor?: string;
@@ -41,6 +42,7 @@ interface Site {
 const ACCESS_SOURCES = ["file", "tiers", "window", "lockup", "doors", "keep", "keys", "doorTool"] as const;
 
 const shortcutRe = /^(?:(?:alt|ctrl|shift)\+){1,3}[a-z0-9]$/;
+const sasUsage = "Usage: /sas on [length] | /sas renew [length] | /sas off (e.g. 30m, 2h, or 90)";
 const defaultSiteFile = path.join(import.meta.dir, "site.json");
 
 function argv(value: unknown): value is string[] {
@@ -61,6 +63,8 @@ async function loadSite(siteFile: string, home: string): Promise<Site | undefine
 				(typeof s.windowShortcut !== "string" || !shortcutRe.test(s.windowShortcut))) ||
 			(s.cancelShortcut !== undefined &&
 				(typeof s.cancelShortcut !== "string" || !shortcutRe.test(s.cancelShortcut))) ||
+			(s.sasRenewShortcut !== undefined &&
+				(typeof s.sasRenewShortcut !== "string" || !shortcutRe.test(s.sasRenewShortcut))) ||
 			(s.agentDoor !== undefined && !absolutePath(s.agentDoor)) ||
 			(s.signers !== undefined && !absolutePath(s.signers)) ||
 			(s.sasStatus !== undefined && !absolutePath(s.sasStatus)) ||
@@ -153,8 +157,11 @@ export default async function item17(
 	const config = await loadSite(siteFile, home);
 	const shortcut = config?.windowShortcut ?? "ctrl+alt+w";
 	const cancelShortcut = config?.cancelShortcut ?? "ctrl+alt+x";
-	// The same chord twice would let the later binding silently replace the window shortcut.
-	const cancelClash = shortcut.split("+").sort().join("+") === cancelShortcut.split("+").sort().join("+");
+	const renewShortcut = config?.sasRenewShortcut ?? DEFAULT_SAS_RENEW_SHORTCUT;
+	// Earlier bindings win when two site settings name the same chord, regardless of modifier order.
+	const chord = (key: KeyId) => key.split("+").sort().join("+");
+	const cancelClash = chord(shortcut) === chord(cancelShortcut);
+	const renewClash = chord(renewShortcut) === chord(shortcut) || chord(renewShortcut) === chord(cancelShortcut);
 	let operator: OperatorMonitor | undefined;
 	let tierDialog: AbortController | undefined;
 	let cancelDialog: AbortController | undefined;
@@ -162,16 +169,18 @@ export default async function item17(
 	// Operator-only, process-local history survives a switch and the transcript rebuild that follows it.
 	const tierHistory: { last?: string } = {};
 	const isOperator = (ctx: ExtensionContext) => ctx.agent.kind === "main" && ctx.mode === "tui" && ctx.hasUI;
-	let stopSas: (() => void) | undefined;
+	let sasWatch: SasWatch | undefined;
+	let sasDialog: AbortController | undefined;
 	let access: AccessMap | undefined;
 	function stop() {
 		tierDialog?.abort();
 		cancelDialog?.abort();
+		sasDialog?.abort();
 		operatorUi = undefined;
 		operator?.stop();
 		operator = undefined;
-		stopSas?.();
-		stopSas = undefined;
+		sasWatch?.stop();
+		sasWatch = undefined;
 		access?.stop();
 		access = undefined;
 	}
@@ -181,29 +190,43 @@ export default async function item17(
 		if (ctx.isIdle()) pi.sendMessage(message);
 		else pi.sendMessage(message, { deliverAs: "aside" });
 	}
-	/** Tell the main agent's model, in one line, when Sas Mode turns on or off (or is already on at start). */
-	function watchSasMode(ctx: ExtensionContext) {
-		const socket = config?.sasStatus;
-		if (!socket || ctx.agent.kind !== "main") return;
-		stopSas = watchSas(
-			line => tell(ctx, "item17-sas", line),
-			() => sample(socket),
-		);
-	}
-	/** The access map replaces the Sas Mode line: its notice carries Sas Mode changes with the rest. */
-	function watchAccess(ctx: ExtensionContext): boolean {
-		if (!config?.access || ctx.agent.kind !== "main") return false;
-		const socket = config.sasStatus;
+	const socket = config?.sasStatus;
+	const readSas = socket ? () => sample(socket) : undefined;
+	function startState(ctx: ExtensionContext, renewKey: KeyId | null) {
+		if (ctx.agent.kind !== "main") return;
+		const watch = watchSas(line => tell(ctx, "item17-sas", line), readSas, {
+			announceInitial: !config?.access,
+			warning(line) {
+				tell(ctx, "item17-sas", line);
+				if (renewKey && isOperator(ctx)) ctx.ui.notify(`Renew Sas Mode with ${renewKey}.`, "warning");
+			},
+		});
+		sasWatch = watch;
+		if (!config?.access) return;
 		const guard = config.guard;
 		access = accessMap(
 			config.access,
 			() => askRules(guard),
-			async () => (socket ? sasReading(await sample(socket)) : undefined),
+			watch.status,
 			line => tell(ctx, "item17-access", line),
+			{ sasRenewShortcut: renewKey, announceSas: false },
 		);
 		void access.refresh();
-		return true;
 	}
+
+	async function sasPopup(ctx: ExtensionContext) {
+		const current = operator;
+		if (!current || !ctx.ui.selectLocal || sasDialog) return;
+		const dialog = new AbortController();
+		sasDialog = dialog;
+		try {
+			const choice = await ctx.ui.selectLocal("Sas Mode", ["Renew"], { signal: dialog.signal });
+			if (choice === "Renew" && !dialog.signal.aborted) await current.sas("renew");
+		} finally {
+			if (sasDialog === dialog) sasDialog = undefined;
+		}
+	}
+
 	/** The review pop-up's request (else a named or the oldest one), or every request shown; never blocks the turn. */
 	async function cancel(ctx: ExtensionContext, pick: { id?: string; named?: boolean; all?: boolean }) {
 		if (!isOperator(ctx) || cancelDialog) return;
@@ -233,8 +256,10 @@ export default async function item17(
 	}
 	function start(ctx: ExtensionContext) {
 		stop();
-		if (!watchAccess(ctx)) watchSasMode(ctx);
-		if (!isOperator(ctx)) return;
+		const operatorSession = isOperator(ctx);
+		const renewConflict = operatorSession && !!pi.getShortcutConflict(renewShortcut);
+		startState(ctx, renewClash || renewConflict ? null : renewShortcut);
+		if (!operatorSession) return;
 		operatorUi = ctx.ui;
 		if (!config) {
 			ctx.ui.notify(badConfig, "error");
@@ -254,11 +279,20 @@ export default async function item17(
 				`Item 17: windowShortcut and cancelShortcut are both ${shortcut}; the cancel shortcut is off. Use /approvals cancel.`,
 				"warning",
 			);
+		if (renewClash || renewConflict)
+			ctx.ui.notify(
+				`Item 17: ${renewShortcut} conflicts with another binding. Use /sas renew or change sasRenewShortcut in site.json.`,
+				"warning",
+			);
 		operator = monitor(
 			config.approvalOrigin,
 			ctx.ui,
 			(origin, operation, signal) => operatorApi(origin, operation, signal, config.approvalAddress),
-			config.signers,
+			{
+				signers: config.signers,
+				status: readSas && (async () => sasReading(await readSas())),
+				watch: sasWatch,
+			},
 		);
 	}
 	pi.registerShortcut(shortcut, {
@@ -274,6 +308,13 @@ export default async function item17(
 				void cancel(ctx, {});
 			},
 		});
+	if (!renewClash)
+		pi.registerShortcut(renewShortcut, {
+			description: "Renew Sas Mode with the desk YubiKey",
+			handler: ctx => {
+				if (isOperator(ctx)) return operator?.sas("renew");
+			},
+		});
 	pi.registerCommand("window", {
 		description: "Request an Item 17 approval window (same as /approvals window)",
 		icon: "trailcam",
@@ -282,13 +323,17 @@ export default async function item17(
 		},
 	});
 	pi.registerCommand("sas", {
-		description: "Sas Mode: /sas on (touch the YubiKey) or /sas off (no touch)",
+		description: "Sas Mode: /sas on [length], /sas renew [length], or /sas off",
 		icon: "trailcam",
 		handler: async (args, ctx) => {
 			if (!isOperator(ctx)) return;
-			const arg = args.trim();
-			if (arg !== "on" && arg !== "off") return ctx.ui.notify("Usage: /sas on | /sas off", "info");
-			return operator?.sas(arg === "on");
+			const [action, length, extra] = args.trim().split(/\s+/);
+			if (!action) return sasPopup(ctx);
+			if (action === "off" && length === undefined) return operator?.sas("off");
+			if ((action !== "on" && action !== "renew") || extra !== undefined) return ctx.ui.notify(sasUsage, "info");
+			const minutes = parseSasLength(length);
+			if (minutes === null) return ctx.ui.notify(sasUsage, "info");
+			return operator?.sas(action, minutes);
 		},
 	});
 	pi.registerCommand("approvals", {
@@ -372,6 +417,7 @@ export default async function item17(
 	pi.on("session_before_switch", () => {
 		tierDialog?.abort();
 		cancelDialog?.abort();
+		sasDialog?.abort();
 	});
 	pi.on("session_shutdown", stop);
 	if (config) {
