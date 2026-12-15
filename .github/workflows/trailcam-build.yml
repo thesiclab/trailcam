@@ -2,49 +2,49 @@ name: Trailcam build
 
 # The one package build for every channel: npm releases, release candidates and nightlies.
 "on":
-  workflow_call:
-    inputs:
-      ref:
-        description: Commit to build
-        type: string
-        required: true
-      version:
-        description: Version to pack and report as `trailcam --version`
-        type: string
-        required: true
+   workflow_call:
+      inputs:
+         ref:
+            description: Commit to build
+            type: string
+            required: true
+         version:
+            description: Version to pack and report as `trailcam --version`
+            type: string
+            required: true
 
 permissions:
-  contents: read
+   contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          ref: ${{ inputs.ref }}
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-          package-manager-cache: false
-      # The CLI bundles trailcam.version.json, so the version it reports is the version packed.
-      - name: Set the packed version
-        env:
-          VERSION: ${{ inputs.version }}
-        run: |
-          jq -e --arg version "$VERSION" '.version = $version' trailcam.version.json > "$RUNNER_TEMP/trailcam.version.json"
-          mv "$RUNNER_TEMP/trailcam.version.json" trailcam.version.json
-          printf 'TRAILCAM_PACK_VERSION=%s\n' "$VERSION" >> "$GITHUB_ENV"
-      - name: Install verified Bun, build, and pack Trailcam
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          TRAILCAM_FETCH_LICENSES: "1"
-        run: bash scripts/trailcam/build-check.sh bash -eu -o pipefail -c 'bun scripts/trailcam/pack.ts && bash scripts/trailcam/essence-release-gate.sh'
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: trailcam-package
-          path: dist/trailcam-*.tgz
-          if-no-files-found: error
-          retention-days: 1
+   build:
+      runs-on: ubuntu-24.04
+      timeout-minutes: 60
+      steps:
+         - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+           with:
+              ref: ${{ inputs.ref }}
+              persist-credentials: false
+         - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+           with:
+              node-version: "24"
+              package-manager-cache: false
+         # The CLI bundles trailcam.version.json, so the version it reports is the version packed.
+         - name: Set the packed version
+           env:
+              VERSION: ${{ inputs.version }}
+           run: |
+              jq -e --arg version "$VERSION" '.version = $version' trailcam.version.json > "$RUNNER_TEMP/trailcam.version.json"
+              mv "$RUNNER_TEMP/trailcam.version.json" trailcam.version.json
+              printf 'TRAILCAM_PACK_VERSION=%s\n' "$VERSION" >> "$GITHUB_ENV"
+         - name: Install verified Bun, build, and pack Trailcam
+           env:
+              GITHUB_TOKEN: ${{ github.token }}
+              TRAILCAM_FETCH_LICENSES: "1"
+           run: bash scripts/trailcam/build-check.sh bash -eu -o pipefail -c 'bun scripts/trailcam/pack.ts && bash scripts/trailcam/essence-release-gate.sh'
+         - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+           with:
+              name: trailcam-package
+              path: dist/trailcam-*.tgz
+              if-no-files-found: error
+              retention-days: 1

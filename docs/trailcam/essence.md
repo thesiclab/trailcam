@@ -128,9 +128,9 @@ To start each session the way the hooks did, list the whole portrait and your ac
 
 ```yaml
 essence:
-  reread:
-    - ~/.claude/essence/portrait.md
-    - ~/.claude/essence/landscapes/working-with-you.md
+   reread:
+      - ~/.claude/essence/portrait.md
+      - ~/.claude/essence/landscapes/working-with-you.md
 ```
 
 The memory index (`MEMORY.md`) comes from `trailcam import claude-code`, which loads it as startup context the way Claude Code does (the first 200 lines, at most 25 KiB). See [the Claude Code import](claude-code-import.md).

@@ -1,5 +1,5 @@
 import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, ImageContent } from "@oh-my-pi/pi-ai";
+import type { AssistantMessage, AudioContent, ImageContent } from "@oh-my-pi/pi-ai";
 import type { RichTextPart } from "@oh-my-pi/pi-wire";
 import { expandUnwrappedPastes, legacyTextToRichText, richTextToPlainCopy } from "../atoms";
 import { MAGIC_KEYWORDS } from "../modes/magic-keywords";
@@ -25,6 +25,17 @@ function queuedImageContent(message: AgentMessage): ImageContent[] | undefined {
 		}
 	}
 	return images.length > 0 ? images : undefined;
+}
+
+function queuedAudioContent(message: AgentMessage): AudioContent[] | undefined {
+	if (!("content" in message) || typeof message.content === "string") return undefined;
+	let audios: AudioContent[] | undefined;
+	for (const part of message.content) {
+		if (part.type === "audio" && typeof part.data === "string" && typeof part.mimeType === "string") {
+			(audios ??= []).push(part);
+		}
+	}
+	return audios;
 }
 
 /** Whether a queued message should render in the queue UI. */
@@ -73,6 +84,23 @@ export function isUserAuthoredQueuedMessage(message: AgentMessage): boolean {
 	return isUserQueuedMessage(message) && !("attribution" in message && message.attribution === "agent");
 }
 
+/**
+ * Query text of the user's own submission in a queued batch about to be delivered: its prompts' text, joined.
+ * `""` when the submission carries no text (an image alone); `undefined` when the batch holds no user-authored
+ * prompt, so it owes no cold-resume or model-switch compaction pass.
+ */
+export function queuedSubmissionQuery(messages: readonly AgentMessage[]): string | undefined {
+	const texts: string[] = [];
+	let submitted = false;
+	for (const message of messages) {
+		if (!isUserAuthoredQueuedMessage(message)) continue;
+		submitted = true;
+		const text = queuedTextContent(message);
+		if (text) texts.push(text);
+	}
+	return submitted ? texts.join("\n\n") : undefined;
+}
+
 /** Hidden magic-keyword notice types (`<id>-notice`) queued alongside a user prompt. */
 const MAGIC_KEYWORD_NOTICE_TYPES: ReadonlySet<string> = new Set(MAGIC_KEYWORDS.map(keyword => `${keyword.id}-notice`));
 
@@ -91,6 +119,9 @@ export function isLegacyImageDescription(message: AgentMessage): boolean {
 /** Hidden companion carrying the source path of a video contact sheet. */
 export const VIDEO_ATTACHMENT_TYPE = "video-attachment";
 
+/** Hidden companion carrying the source path of an audio recording attachment. */
+export const AUDIO_ATTACHMENT_TYPE = "audio-attachment";
+
 /** Hidden companion carrying the source path of a pasted or dropped image. */
 export const IMAGE_ATTACHMENT_TYPE = "image-attachment";
 
@@ -103,13 +134,19 @@ export const SESSION_AGENT_NOTICE_TYPE = "session-agent-notice";
 
 /** Whether a hidden queued message is a companion of an adjacent user prompt. */
 export function isHiddenUserCompanion(message: AgentMessage): boolean {
-	if (message.role !== "custom" || message.display !== false) return false;
+	return message.role === "custom" && isUserCompanionNotice(message);
+}
+
+/** Shared by the pending queue and its on-disk representation. Visibility alone isn't ownership. */
+export function isUserCompanionNotice(message: Pick<CustomMessage, "customType" | "display" | "attribution">): boolean {
+	if (message.display !== false) return false;
 	if (message.customType === SESSION_AGENT_NOTICE_TYPE) return true;
 	return (
 		message.attribution === "user" &&
 		(MAGIC_KEYWORD_NOTICE_TYPES.has(message.customType) ||
 			message.customType === IMAGE_ATTACHMENT_DESCRIPTION_TYPE ||
 			message.customType === VIDEO_ATTACHMENT_TYPE ||
+			message.customType === AUDIO_ATTACHMENT_TYPE ||
 			message.customType === IMAGE_ATTACHMENT_TYPE)
 	);
 }
@@ -149,11 +186,16 @@ export function queueChipRichText(message: AgentMessage): readonly RichTextPart[
 		}
 	}
 	const images = queuedImageContent(message);
-	if (!images) return [];
+	const audios = queuedAudioContent(message);
+	if (!images && !audios) return [];
 	const richText: RichTextPart[] = [];
-	for (let i = 0; i < images.length; i++) {
-		if (i > 0) richText.push(" ");
+	for (let i = 0; i < (images?.length ?? 0); i++) {
+		if (richText.length > 0) richText.push(" ");
 		richText.push({ type: "image", n: i + 1 });
+	}
+	for (let i = 0; i < (audios?.length ?? 0); i++) {
+		if (richText.length > 0) richText.push(" ");
+		richText.push({ type: "audio", n: i + 1 });
 	}
 	return richText;
 }
@@ -163,7 +205,11 @@ export function queueChipText(message: AgentMessage): string {
 	const rich = readMessageRichText(message);
 	if (rich) return richTextToPlainCopy(rich).trim();
 	const customText = message.role === "custom" ? readQueueChipText(message.details) : undefined;
-	return customText ?? queuedTextContent(message) ?? (queuedImageContent(message) ? "[Image]" : "");
+	return (
+		customText ??
+		queuedTextContent(message) ??
+		(queuedImageContent(message) ? "[Image]" : queuedAudioContent(message) ? "[Audio]" : "")
+	);
 }
 
 /** Converts a queued user message to editor-restorable content. */
@@ -174,6 +220,7 @@ export function toRestoredQueuedMessage(message: AgentMessage): RestoredQueuedMe
 		text,
 		richText,
 		images: queuedImageContent(message),
+		audios: queuedAudioContent(message),
 		...(message.role === "user" && message.replyTo && { replyTo: message.replyTo }),
 	};
 }

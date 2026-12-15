@@ -12,7 +12,7 @@ bun scripts/trailcam/license-scan.ts --fetch --check
 
 This is the PR check. It verifies npm archives against the lockfile SHA-512 digests and reads Cargo metadata for all features and targets with `--locked`. `--fetch` permits fetching missing archives from the public npm registry and Cargo sources. No package code is run by the scan. Omit `--fetch` to use only cached inputs. Standalone site and extension installs are not needed. If `cargo-deny` is installed, also run `cargo deny check licenses` at the repository root.
 
-When a lockfile or decision changes, run `bun scripts/trailcam/license-scan.ts --fetch --write` and review **both** `docs/trailcam/licenses.md` and `THIRD-PARTY-NOTICES`. `--check` recomputes both files without changing them. Missing evidence, changed output, changed or unused holds, and unrecorded out-of-policy licenses fail CI. `--release` additionally rejects *all* held packages; the packer uses it for all modes, including `--from-dist`.
+When a lockfile or decision changes, run `bun scripts/trailcam/license-scan.ts --fetch --write` and review **both** `docs/trailcam/licenses.md` and `THIRD-PARTY-NOTICES`. `--check` recomputes both files without changing them. Missing evidence, changed output, changed or unused holds, and unrecorded out-of-policy licenses fail CI. `--release` additionally rejects _all_ held packages; the packer uses it for all modes, including `--from-dist`.
 
 ## Coverage
 

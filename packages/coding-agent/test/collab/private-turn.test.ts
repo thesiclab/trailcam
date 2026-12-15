@@ -211,7 +211,7 @@ it("resumes a compacted solo session with Essence without separating parallel to
 		hostname: "127.0.0.1",
 		port: 0,
 		async fetch(req) {
-			requests.push(await req.json());
+			requests.push((await req.json()) as (typeof requests)[number]);
 			return sseResponse(
 				textEvents("Resumed successfully.")
 					.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`)
@@ -332,5 +332,69 @@ it("keeps a run that started shared filtered after the last guest leaves, and ma
 		endCollabTurn(manager);
 	} finally {
 		stop();
+	}
+});
+
+it("keeps private reply excerpts out of a shared request after its last guest leaves", async () => {
+	const shared = "shared-question-elm";
+	const privateText = "private-answer-buckeye";
+	const bodies: string[] = [];
+	using server = Bun.serve({
+		hostname: "127.0.0.1",
+		port: 0,
+		async fetch(req) {
+			bodies.push(await req.text());
+			return sseResponse(
+				textEvents("Public answer")
+					.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`)
+					.join(""),
+			);
+		},
+	});
+	await using kit = new LeanSessionKit("private-reply-", { keys: ["anthropic"] });
+	const model = { ...getBundledModel("anthropic", "claude-sonnet-4-5"), baseUrl: server.url.origin };
+	const manager = SessionManager.create(kit.dir.path(), kit.dir.join("sessions"));
+	setPrivateChatReference(manager, {
+		model: `${model.provider}/${model.id}`,
+		endpoint: new Bun.CryptoHasher("sha256").update(privateChatBaseUrl(model)!).digest("hex"),
+		read: () => "private-memory-buckeye",
+	});
+	beginCollabTurn(manager);
+	const at = Date.now() - 1000;
+	const privateEntry = manager.appendMessage({ role: "user", content: privateText, timestamp: at });
+	endCollabTurn(manager);
+	let guest = true;
+	const detach = observeCollabGuests(manager, () => guest);
+	try {
+		const session = await kit.start({
+			sessionManager: manager,
+			model,
+			getApiKey: async () => "test-key",
+			cacheWarming: "off",
+			extensions: [
+				pi =>
+					pi.on("context", () => {
+						guest = false;
+					}),
+			],
+		});
+		await session.prompt(shared, { replyTo: { id: privateEntry, at, excerpt: privateText } });
+		await session.waitForIdle();
+		const request = bodies.find(body => body.includes(shared));
+		expect(request).toBeDefined();
+		expect(request).not.toContain(privateText);
+		expect(request).not.toContain(privateEntry);
+		const echoed = manager
+			.getBranchView()
+			.find(
+				entry =>
+					entry.type === "message" &&
+					entry.message.role === "user" &&
+					JSON.stringify(entry.message).includes(shared),
+			);
+		expect(echoed).toBeDefined();
+		expect(JSON.stringify(echoed)).not.toContain(privateText);
+	} finally {
+		detach();
 	}
 });

@@ -23,6 +23,7 @@ Only publishing a stable (non-prerelease) GitHub release starts the npm publish.
    ```
 
    Leave this version staged. Do not approve it or reuse its version for a nightly release.
+
 2. In [GitHub environment settings](https://github.com/thesiclab/trailcam/settings/environments), create or configure `npm-release`. Under **Deployment branches and tags**, choose **Selected branches and tags**. Add one rule: **Tag**, pattern `v*`. Leave no **Branch** rules. Do not rely on automatic environment creation: it creates an unprotected environment. See [GitHub's environment instructions](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
 3. In [the package settings](https://www.npmjs.com/package/@thesiclab/trailcam/access), configure its **GitHub Actions** trusted publisher: organization `thesiclab`, repository `trailcam`, workflow filename `trailcam-release.yml`, environment name `npm-release`. Allow direct `npm publish`. Replace any existing entry for this workflow that leaves the environment blank; do not keep both. The repository and package must be public for provenance. See [npm trusted publishing](https://docs.npmjs.com/trusted-publishers).
 4. After the first scoped **stable** release, verify `npm view @thesiclab/trailcam@latest version bin.trailcam repository.url`. Check the stable version, `dist/cli.js`, and `thesiclab/trailcam`. Only then [deprecate the old package](https://docs.npmjs.com/deprecating-and-undeprecating-packages-or-package-versions) as its maintainer:

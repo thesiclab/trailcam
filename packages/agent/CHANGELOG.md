@@ -5,6 +5,47 @@
 ### Changed
 
 - Gemma and Gemini text counts now use `o200k_base` as an estimate; hard-budget checks use the conservative byte bound ([#8](https://github.com/thesiclab/trailcam/issues/8)).
+
+## [19.6.1] - 2026-12-14
+
+### Fixed
+
+- Fixed append-only context syncing so requests no longer reuse stale conversation content and tool definitions are resent when their `deferLoading` or `native` settings change ([#22811](https://github.com/can1357/oh-my-pi/pull/22811) by [@JustasMasiulis](https://github.com/JustasMasiulis)).
+
+## [19.6.0] - 2026-12-12
+
+### Added
+
+- `ThinkingLevel.Persistent` selects long-running reasoning on models that offer it.
+
+### Fixed
+
+- Shake no longer rewrites tool-call arguments with placeholders or compacted excerpts, which models copied into new calls; an oversized call input is reclaimed by collapsing its whole exchange into an emptied call plus a note in its result.
+- Fixed asides being lost and the original error being masked when a queued follow-up or aside failed with a value that cannot be converted to a string ([#22598](https://github.com/can1357/oh-my-pi/pull/22598) by [@jorgoose](https://github.com/jorgoose))
+- Fixed output-token fitting skipping the earlier conversation when the last response billed tokens but reported zero context occupancy ([#22573](https://github.com/can1357/oh-my-pi/pull/22573) by [@itskaism](https://github.com/itskaism)).
+
+## [19.5.1] - 2026-12-11
+
+### Added
+
+- `onTurnEnd` hooks now receive a `continuesTurn` flag that indicates whether the next request resumes the current turn or starts a new one ([#22363](https://github.com/can1357/oh-my-pi/pull/22363) by [@sjawhar](https://github.com/sjawhar)).
+
+### Fixed
+
+- When a watchdog timeout returns an empty error, the agent now preserves streamed assistant output and discards unfinished tool calls before recovering the turn ([#22511](https://github.com/can1357/oh-my-pi/pull/22511) by [@yeongjunyoo](https://github.com/yeongjunyoo)).
+- Context compaction now keeps collapsed tool exchanges visible to the model as placeholders, counts those placeholders toward the token budget, and avoids counting the same savings twice. `elidedOutputTokens` reports only the removed tool-call arguments.
+
+## [19.5.0] - 2026-12-11
+
+### Added
+
+- `Agent.continue()` now accepts `firstRequestEffort` to override the configured effort for the first inference request only. Subsequent tool rounds still use the configured effort.
+
+### Fixed
+
+- Improved Shake planning performance in long sessions by skipping older history that Shake cannot modify after compaction.
+- Pending tool requirements retry without forcing a tool on models that do not support it, and report retries rather than forced turns if the requirement stays unmet ([#22468](https://github.com/can1357/oh-my-pi/issues/22468)).
+
 ## [19.4.10] - 2026-12-09
 
 ### Added
@@ -1449,7 +1490,7 @@
 
 ### Added
 
-- Added a non-interrupting "aside" message channel to the agent loop (`AgentLoopConfig.getAsideMessages` / `Agent.setAsideMessageProvider`). Asides are drained at each step boundary (after a tool batch, before the next model call) and at the yield check, so passive notifications (e.g. background-job completions, late LSP diagnostics) reach the model *between requests* without waiting for the agent to stop and without aborting in-flight tools the way steering does.
+- Added a non-interrupting "aside" message channel to the agent loop (`AgentLoopConfig.getAsideMessages` / `Agent.setAsideMessageProvider`). Asides are drained at each step boundary (after a tool batch, before the next model call) and at the yield check, so passive notifications (e.g. background-job completions, late LSP diagnostics) reach the model _between requests_ without waiting for the agent to stop and without aborting in-flight tools the way steering does.
 
 ### Changed
 
@@ -2045,14 +2086,14 @@ Initial release under @oh-my-pi scope. See previous releases at [badlogic/pi-mon
 ### Breaking Changes
 
 - **Queue API replaced with steer/followUp**: The `queueMessage()` method has been split into two methods with different delivery semantics ([#403](https://github.com/badlogic/pi-mono/issues/403)):
-  - `steer(msg)`: Interrupts the agent mid-run. Delivered after current tool execution, skips remaining tools.
-  - `followUp(msg)`: Waits until the agent finishes. Delivered only when there are no more tool calls or steering messages.
+   - `steer(msg)`: Interrupts the agent mid-run. Delivered after current tool execution, skips remaining tools.
+   - `followUp(msg)`: Waits until the agent finishes. Delivered only when there are no more tool calls or steering messages.
 - **Queue mode renamed**: `queueMode` option renamed to `steeringMode`. Added new `followUpMode` option. Both control whether messages are delivered one-at-a-time or all at once.
 - **AgentLoopConfig callbacks renamed**: `getQueuedMessages` split into `getSteeringMessages` and `getFollowUpMessages`.
 - **Agent methods renamed**:
-  - `queueMessage()` → `steer()` and `followUp()`
-  - `clearMessageQueue()` → `clearSteeringQueue()`, `clearFollowUpQueue()`, `clearAllQueues()`
-  - `setQueueMode()`/`getQueueMode()` → `setSteeringMode()`/`getSteeringMode()` and `setFollowUpMode()`/`getFollowUpMode()`
+   - `queueMessage()` → `steer()` and `followUp()`
+   - `clearMessageQueue()` → `clearSteeringQueue()`, `clearFollowUpQueue()`, `clearAllQueues()`
+   - `setQueueMode()`/`getQueueMode()` → `setSteeringMode()`/`getSteeringMode()` and `setFollowUpMode()`/`getFollowUpMode()`
 
 ### Fixed
 
@@ -2064,9 +2105,9 @@ Initial release under @oh-my-pi scope. See previous releases at [badlogic/pi-mon
 
 - **Transport abstraction removed**: `ProviderTransport`, `AppTransport`, and `AgentTransport` interface have been removed. Use the `streamFn` option directly for custom streaming implementations.
 - **Agent options renamed**:
-  - `transport` → removed (use `streamFn` instead)
-  - `messageTransformer` → `convertToLlm`
-  - `preprocessor` → `transformContext`
+   - `transport` → removed (use `streamFn` instead)
+   - `messageTransformer` → `convertToLlm`
+   - `preprocessor` → `transformContext`
 - **`AppMessage` renamed to `AgentMessage`**: All references to `AppMessage` have been renamed to `AgentMessage` for consistency.
 - **`CustomMessages` renamed to `CustomAgentMessages`**: The declaration merging interface has been renamed.
 - **`UserMessageWithAttachments` and `Attachment` types removed**: Attachment handling is now the responsibility of the `convertToLlm` function.

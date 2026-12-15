@@ -5478,7 +5478,7 @@ dependencies = [
 
 [[package]]
 name = "omp-ast"
-version = "19.4.11"
+version = "19.6.1"
 dependencies = [
  "anyhow",
  "ast-grep-core",
@@ -5519,7 +5519,7 @@ dependencies = [
 
 [[package]]
 name = "omp-builtins"
-version = "19.4.11"
+version = "19.6.1"
 dependencies = [
  "anyhow",
  "ast-grep-config",
@@ -5613,14 +5613,14 @@ dependencies = [
 
 [[package]]
 name = "omp-diff"
-version = "19.4.11"
+version = "19.6.1"
 dependencies = [
  "xutf",
 ]
 
 [[package]]
 name = "omp-edit"
-version = "19.4.11"
+version = "19.6.1"
 dependencies = [
  "async-trait",
  "omp-ast",
@@ -5640,7 +5640,7 @@ dependencies = [
 
 [[package]]
 name = "omp-iso"
-version = "19.4.11"
+version = "19.6.1"
 dependencies = [
  "async-trait",
  "libc",
@@ -5653,7 +5653,7 @@ dependencies = [
 
 [[package]]
 name = "omp-natives"
-version = "19.4.11"
+version = "19.6.1"
 dependencies = [
  "aho-corasick",
  "anyhow",
@@ -5735,7 +5735,7 @@ dependencies = [
 
 [[package]]
 name = "omp-predict"
-version = "19.4.11"
+version = "19.6.1"
 dependencies = [
  "anyhow",
  "candle-core",
@@ -5753,7 +5753,7 @@ dependencies = [
 
 [[package]]
 name = "omp-shell"
-version = "19.4.11"
+version = "19.6.1"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -5791,7 +5791,7 @@ dependencies = [
 
 [[package]]
 name = "omp-vcs"
-version = "19.4.11"
+version = "19.6.1"
 dependencies = [
  "futures",
  "gix",
@@ -5809,7 +5809,7 @@ dependencies = [
 
 [[package]]
 name = "omp-vfs"
-version = "19.4.11"
+version = "19.6.1"
 dependencies = [
  "async-trait",
  "libc",
@@ -5823,7 +5823,7 @@ dependencies = [
 
 [[package]]
 name = "omp-voice"
-version = "19.4.11"
+version = "19.6.1"
 dependencies = [
  "async-trait",
  "bytes",
@@ -5839,7 +5839,7 @@ dependencies = [
 
 [[package]]
 name = "omp-web"
-version = "19.4.11"
+version = "19.6.1"
 dependencies = [
  "base64 0.23.1",
  "encoding_rs",
@@ -5858,7 +5858,7 @@ dependencies = [
 
 [[package]]
 name = "omp-xfs"
-version = "19.4.11"
+version = "19.6.1"
 dependencies = [
  "async-trait",
  "flume",

@@ -250,11 +250,11 @@ A call's per-call `model` (task item / flat call, eval `agent()` / `workpool()`;
 
 `task.perCallModel` decides where a model-facing call may pick its model:
 
-| Value           | Behavior                                                                                                                                                                                                    |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Value           | Behavior                                                                                                                                                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `off` (default) | A task item, flat call, `agent()` or `workpool()` that passes `model` fails preflight. The task schema does not advertise the field, but a sent one still reaches preflight; an empty task `model` (`""`) counts as omitted. |
-| `eval`          | Accepted by eval `agent()` and `workpool()` only; task items behave as `off`. Use it to route a specialist (e.g. a pinned `reviewer`) from a script while ordinary delegation keeps its configured routing. |
-| `on`            | Accepted everywhere.                                                                                                                                                                                        |
+| `eval`          | Accepted by eval `agent()` and `workpool()` only; task items behave as `off`. Use it to route a specialist (e.g. a pinned `reviewer`) from a script while ordinary delegation keeps its configured routing.                  |
+| `on`            | Accepted everywhere.                                                                                                                                                                                                         |
 
 Only the operator's layers can turn it on: a project's `task.perCallModel` can lower the mode (`on` → `eval` → `off`) but never raise it.
 
@@ -347,7 +347,7 @@ Runtime output schema precedence is:
 2. agent frontmatter `output`
 3. parent session `outputSchema`
 
-The task item's optional `schemaMode` overrides the parent session mode; the default is `permissive`.
+The task item's optional `schemaMode` overrides the parent session mode, which it defaults to (`permissive` unless the session is strict).
 
 These schemas apply only to structured runs. With `task.structured` off (the default), task spawns get no output schema and no `yield` tool and return their final assistant message, except for agents whose definition sets `structured: true`; those resolve the agent `output`, then the parent session schema, because the task item's `outputSchema` is not exposed. Eval `agent()` and workpool spawns are always structured.
 

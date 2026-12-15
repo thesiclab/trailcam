@@ -83,7 +83,9 @@ async function resolveRc(request: Request, version?: string): Promise<UpdateSour
 	const releases = await fetchReleaseData<GithubRelease[]>("?per_page=50", request);
 	const candidates = releases.filter(release => {
 		const bare = release.tag_name.slice(1);
-		return release.prerelease && !release.draft && release.tag_name.startsWith("v") && RC.test(bare) && isSemver(bare);
+		return (
+			release.prerelease && !release.draft && release.tag_name.startsWith("v") && RC.test(bare) && isSemver(bare)
+		);
 	});
 	if (candidates.length === 0) throw new Error("No release candidate found on GitHub.");
 	return rcSource(candidates.sort((a, b) => Bun.semver.order(b.tag_name.slice(1), a.tag_name.slice(1)))[0]);

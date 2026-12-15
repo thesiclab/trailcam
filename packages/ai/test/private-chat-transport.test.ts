@@ -248,7 +248,10 @@ it("adds the private reference after results when native compaction opens a tool
 			{ type: "tool_use", id: "toolu_read", name: "read", input: {} },
 		],
 	};
-	const results = { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_read", content: "file bytes" }] };
+	const results = {
+		role: "user",
+		content: [{ type: "tool_result", tool_use_id: "toolu_read", content: "file bytes" }],
+	};
 	const next = { role: "user", content: "Keep going" };
 	const body = JSON.stringify({ model: model.id, messages: [assistant, results, next] });
 	const response = await send(target, { method: "POST", body });

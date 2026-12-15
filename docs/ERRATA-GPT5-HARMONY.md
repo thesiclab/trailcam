@@ -213,7 +213,7 @@ Step by step:
    merge corpus but barely in LM/RL training, so its **input embedding
    `e_g` ≈ near-init noise of small norm**.
 3. At position t+1, the residual update `h_{t+1} ≈ LN(h_t + e_g + Attn +
-MLP)` is dominated by the prefix-derived terms; the just-emitted-token
+   MLP)` is dominated by the prefix-derived terms; the just-emitted-token
    signal is effectively absent. Generation diversity normally comes
    from `e_x` steering the residual into different sub-regions —
    stripped here.

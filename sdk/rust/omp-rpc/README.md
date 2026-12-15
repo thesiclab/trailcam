@@ -13,6 +13,7 @@ Rust client for the omp RPC protocol: JSON lines over the stdio of `omp --mode r
    - shut down with `close` (or by dropping the client)
 
    Every other frame reaches you through the event receiver as an `Event`.
+
 - `src/launch.rs` holds `LaunchOptions`: typed `omp --mode rpc` startup flags (`session_id`, `model`, …) that `process()` turns into the command for `Client::spawn`.
 
 ```rust

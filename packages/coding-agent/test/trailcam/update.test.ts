@@ -130,7 +130,10 @@ test("the copy first on PATH updates and the other copy is named with its remova
 });
 
 test("--rc finds the newest release candidate and refuses one that is not newer than the running copy", async () => {
-	const releases = (...versions: string[]) => async () => Response.json(versions.map(version => candidate(version)));
+	const releases =
+		(...versions: string[]) =>
+		async () =>
+			Response.json(versions.map(version => candidate(version)));
 	const newest = await update(bunEntry, bunBin, {
 		rc: true,
 		request: releases("9.0.0-rc.1", "9.0.0", "9.0.0-rc.2", "8.9.9-rc.7"),

@@ -10,11 +10,11 @@
 		"packages/*/test/**/*.{ts,tsx}",
 		"packages/*/test/**/*.test.{ts,tsx}",
 		"packages/*/bench/**/*.{ts,tsx}",
-		"packages/*/scripts/**/*.ts"
+		"packages/*/scripts/**/*.ts",
 	],
 	"ignoreDependencies": [
 		// Used via `node_modules/.bin/napi` from packages/natives/scripts/build-native.ts.
-		"@napi-rs/cli"
+		"@napi-rs/cli",
 	],
 	"duplicates": {
 		"ignore": [
@@ -28,9 +28,9 @@
 			"packages/coding-agent/src/modes/rpc/wire/rpc-wire.generated.ts",
 			// Vendored from openai-node; kept byte-close to upstream.
 			"packages/ai/src/providers/openai-responses-wire.ts",
-			"packages/ai/src/providers/openai-chat-wire.ts"
+			"packages/ai/src/providers/openai-chat-wire.ts",
 		],
-		"ignoreImports": true
+		"ignoreImports": true,
 	},
-	"rules": {}
+	"rules": {},
 }

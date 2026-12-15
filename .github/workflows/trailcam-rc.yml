@@ -2,85 +2,85 @@ name: Trailcam release candidate
 
 # Builds a commit exactly like an npm release and publishes it as a GitHub prerelease, never to npm.
 "on":
-  workflow_dispatch:
-    inputs:
-      version:
-        description: Release candidate version, X.Y.Z-rc.N (for example 1.3.5-rc.1)
-        type: string
-        required: true
-      ref:
-        description: Branch, tag or commit to build
-        type: string
-        required: true
-        default: main
+   workflow_dispatch:
+      inputs:
+         version:
+            description: Release candidate version, X.Y.Z-rc.N (for example 1.3.5-rc.1)
+            type: string
+            required: true
+         ref:
+            description: Branch, tag or commit to build
+            type: string
+            required: true
+            default: main
 
 concurrency:
-  group: trailcam-rc-${{ inputs.version }}
-  cancel-in-progress: false
+   group: trailcam-rc-${{ inputs.version }}
+   cancel-in-progress: false
 
 permissions:
-  contents: read
+   contents: read
 
 jobs:
-  check:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      commit: ${{ steps.check.outputs.commit }}
-      version: ${{ steps.check.outputs.version }}
-    steps:
-      - id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
-          REF: ${{ inputs.ref }}
-        run: |
-          if [[ ! $VERSION =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-rc\.(0|[1-9][0-9]*)$ ]]; then
-            echo "::error::Version must look like 1.3.5-rc.1, got $VERSION"
-            exit 1
-          fi
-          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::Release v$VERSION already exists; pick the next rc number"
-            exit 1
-          fi
-          commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$REF" --jq .sha)
-          printf 'commit=%s\nversion=%s\n' "$commit" "${VERSION%-rc.*}" >> "$GITHUB_OUTPUT"
+   check:
+      runs-on: ubuntu-24.04
+      timeout-minutes: 5
+      outputs:
+         commit: ${{ steps.check.outputs.commit }}
+         version: ${{ steps.check.outputs.version }}
+      steps:
+         - id: check
+           env:
+              GH_TOKEN: ${{ github.token }}
+              VERSION: ${{ inputs.version }}
+              REF: ${{ inputs.ref }}
+           run: |
+              if [[ ! $VERSION =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-rc\.(0|[1-9][0-9]*)$ ]]; then
+                echo "::error::Version must look like 1.3.5-rc.1, got $VERSION"
+                exit 1
+              fi
+              if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+                echo "::error::Release v$VERSION already exists; pick the next rc number"
+                exit 1
+              fi
+              commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$REF" --jq .sha)
+              printf 'commit=%s\nversion=%s\n' "$commit" "${VERSION%-rc.*}" >> "$GITHUB_OUTPUT"
 
-  build:
-    needs: check
-    uses: ./.github/workflows/trailcam-build.yml
-    with:
-      ref: ${{ needs.check.outputs.commit }}
-      version: ${{ needs.check.outputs.version }}
+   build:
+      needs: check
+      uses: ./.github/workflows/trailcam-build.yml
+      with:
+         ref: ${{ needs.check.outputs.commit }}
+         version: ${{ needs.check.outputs.version }}
 
-  publish:
-    needs: [check, build]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: trailcam-package
-          path: ${{ runner.temp }}/trailcam-package
-      - name: Publish the GitHub prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RC_VERSION: ${{ inputs.version }}
-          VERSION: ${{ needs.check.outputs.version }}
-          COMMIT: ${{ needs.check.outputs.commit }}
-        run: |
-          cd "$RUNNER_TEMP/trailcam-package"
-          tarball="trailcam-$VERSION.tgz"
-          sha256sum "$tarball" > SHA256SUMS
-          tag="v$RC_VERSION"
-          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$tarball"
-          # shellcheck disable=SC2016 # Markdown backticks.
-          notes=$(printf 'Release candidate built from %s. This tarball reports %s and is not published to npm by this workflow.\n\nInstall (Bun must be on PATH):\n\n```sh\nbun add -g %s\n```\n\nOr with npm, only if you installed Trailcam with npm:\n\n```sh\nnpm i -g --allow-remote=all %s\n```\n\nIf your Trailcam updater supports final-version RC tarballs, you can also use `trailcam update --rc %s`.\n\nBack to the npm release: `bun add -g @thesiclab/trailcam@latest` (npm: `npm i -g @thesiclab/trailcam@latest`)\n' "$COMMIT" "$VERSION" "$url" "$url" "$RC_VERSION")
-          # Do not let release creation silently reuse a preexisting tag at another commit.
-          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" --silent -f "ref=refs/tags/$tag" -f "sha=$COMMIT"
-          gh release create "$tag" "$tarball" SHA256SUMS --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --prerelease --latest=false --title "Trailcam $RC_VERSION" --notes "$notes"
-          printf 'Published https://github.com/%s/releases/tag/%s with %s and SHA256SUMS\n' \
-            "$GITHUB_REPOSITORY" "$tag" "$tarball" >> "$GITHUB_STEP_SUMMARY"
+   publish:
+      needs: [check, build]
+      runs-on: ubuntu-24.04
+      timeout-minutes: 10
+      permissions:
+         contents: write
+      steps:
+         - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+           with:
+              name: trailcam-package
+              path: ${{ runner.temp }}/trailcam-package
+         - name: Publish the GitHub prerelease
+           env:
+              GH_TOKEN: ${{ github.token }}
+              RC_VERSION: ${{ inputs.version }}
+              VERSION: ${{ needs.check.outputs.version }}
+              COMMIT: ${{ needs.check.outputs.commit }}
+           run: |
+              cd "$RUNNER_TEMP/trailcam-package"
+              tarball="trailcam-$VERSION.tgz"
+              sha256sum "$tarball" > SHA256SUMS
+              tag="v$RC_VERSION"
+              url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$tarball"
+              # shellcheck disable=SC2016 # Markdown backticks.
+              notes=$(printf 'Release candidate built from %s. This tarball reports %s and is not published to npm by this workflow.\n\nInstall (Bun must be on PATH):\n\n```sh\nbun add -g %s\n```\n\nOr with npm, only if you installed Trailcam with npm:\n\n```sh\nnpm i -g --allow-remote=all %s\n```\n\nIf your Trailcam updater supports final-version RC tarballs, you can also use `trailcam update --rc %s`.\n\nBack to the npm release: `bun add -g @thesiclab/trailcam@latest` (npm: `npm i -g @thesiclab/trailcam@latest`)\n' "$COMMIT" "$VERSION" "$url" "$url" "$RC_VERSION")
+              # Do not let release creation silently reuse a preexisting tag at another commit.
+              gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" --silent -f "ref=refs/tags/$tag" -f "sha=$COMMIT"
+              gh release create "$tag" "$tarball" SHA256SUMS --repo "$GITHUB_REPOSITORY" --verify-tag \
+                --prerelease --latest=false --title "Trailcam $RC_VERSION" --notes "$notes"
+              printf 'Published https://github.com/%s/releases/tag/%s with %s and SHA256SUMS\n' \
+                "$GITHUB_REPOSITORY" "$tag" "$tarball" >> "$GITHUB_STEP_SUMMARY"

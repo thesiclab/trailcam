@@ -11,5 +11,5 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "omp",
 	"compatibility_date": "2026-05-15",
-	"pages_build_output_dir": "./dist"
+	"pages_build_output_dir": "./dist",
 }

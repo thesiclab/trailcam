@@ -1,11 +1,7 @@
 import { isIP } from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
-import type {
-  ExtensionAPI,
-  ExtensionContext,
-  KeyId,
-} from "@oh-my-pi/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext, KeyId } from "@oh-my-pi/pi-coding-agent";
 import agentInstructions from "./agent-instructions.md" with { type: "text" };
 import { type AccessMap, type AccessSite, accessMap, askRules } from "./access";
 import { operatorApi } from "./api";
@@ -14,24 +10,32 @@ import { runGuard } from "./guard";
 import { approvalsText, monitor, type OperatorMonitor } from "./indicator";
 import { sampleSas, sasReading, watchSas } from "./sas";
 import {
-  absolutePath, installedMatcher, installedReason, localToolReason, recommendsScheduler, scheduleNote,
-  scheduleReason, schedulerTool, type TokenInspector, validInstalledPath,
+	absolutePath,
+	installedMatcher,
+	installedReason,
+	localToolReason,
+	recommendsScheduler,
+	scheduleNote,
+	scheduleReason,
+	schedulerTool,
+	type TokenInspector,
+	validInstalledPath,
 } from "./schedule";
 import { showTiers } from "./tiers";
 import { tokenGuard, validGitHubToken } from "./token";
 
 interface Site {
-  windowShortcut?: KeyId;
-  cancelShortcut?: KeyId;
-  approvalAddress?: string;
-  approvalOrigin: string;
-  agentDoor?: string;
-  signers?: string;
-  sasStatus?: string;
-  access?: AccessSite;
-  guard: string[];
-  installed: (target: string) => boolean;
-  inspectToken: TokenInspector;
+	windowShortcut?: KeyId;
+	cancelShortcut?: KeyId;
+	approvalAddress?: string;
+	approvalOrigin: string;
+	agentDoor?: string;
+	signers?: string;
+	sasStatus?: string;
+	access?: AccessSite;
+	guard: string[];
+	installed: (target: string) => boolean;
+	inspectToken: TokenInspector;
 }
 
 const ACCESS_SOURCES = ["file", "tiers", "window", "lockup", "doors", "keep", "keys", "doorTool"] as const;
@@ -40,78 +44,73 @@ const shortcutRe = /^(?:(?:alt|ctrl|shift)\+){1,3}[a-z0-9]$/;
 const defaultSiteFile = path.join(import.meta.dir, "site.json");
 
 function argv(value: unknown): value is string[] {
-  return (
-    Array.isArray(value) &&
-    value.length > 0 &&
-    value.every((v) => typeof v === "string") &&
-    path.isAbsolute(value[0])
-  );
+	return (
+		Array.isArray(value) && value.length > 0 && value.every(v => typeof v === "string") && path.isAbsolute(value[0])
+	);
 }
 
 async function loadSite(siteFile: string, home: string): Promise<Site | undefined> {
-  try {
-    const s = await Bun.file(siteFile).json();
-    const url = new URL(s.approvalOrigin);
-    if (
-      url.protocol !== "https:" ||
-      url.origin !== s.approvalOrigin ||
-      (s.approvalAddress !== undefined &&
-        (typeof s.approvalAddress !== "string" || !isIP(s.approvalAddress))) ||
-      (s.windowShortcut !== undefined &&
-        (typeof s.windowShortcut !== "string" || !shortcutRe.test(s.windowShortcut))) ||
-      (s.cancelShortcut !== undefined &&
-        (typeof s.cancelShortcut !== "string" || !shortcutRe.test(s.cancelShortcut))) ||
-      (s.agentDoor !== undefined && !absolutePath(s.agentDoor)) ||
-      (s.signers !== undefined && !absolutePath(s.signers)) ||
-      (s.sasStatus !== undefined && !absolutePath(s.sasStatus)) ||
-      (s.installed !== undefined && (!Array.isArray(s.installed) || !s.installed.every(validInstalledPath))) ||
-      (s.githubToken !== undefined && !validGitHubToken(s.githubToken)) ||
-      (s.access !== undefined &&
-        (!s.access ||
-          typeof s.access !== "object" ||
-          !absolutePath(s.access.file) ||
-          !ACCESS_SOURCES.every((k) => s.access[k] === undefined || absolutePath(s.access[k])))) ||
-      !argv(s.guard)
-    )
-      return;
-    return {
-      ...s,
-      installed: installedMatcher(s.installed ?? [], [siteFile, path.join(home, ".trailcam/agent/access.md")]),
-      inspectToken: tokenGuard(s.githubToken),
-    };
-  } catch {
-    return;
-  }
+	try {
+		const s = await Bun.file(siteFile).json();
+		const url = new URL(s.approvalOrigin);
+		if (
+			url.protocol !== "https:" ||
+			url.origin !== s.approvalOrigin ||
+			(s.approvalAddress !== undefined && (typeof s.approvalAddress !== "string" || !isIP(s.approvalAddress))) ||
+			(s.windowShortcut !== undefined &&
+				(typeof s.windowShortcut !== "string" || !shortcutRe.test(s.windowShortcut))) ||
+			(s.cancelShortcut !== undefined &&
+				(typeof s.cancelShortcut !== "string" || !shortcutRe.test(s.cancelShortcut))) ||
+			(s.agentDoor !== undefined && !absolutePath(s.agentDoor)) ||
+			(s.signers !== undefined && !absolutePath(s.signers)) ||
+			(s.sasStatus !== undefined && !absolutePath(s.sasStatus)) ||
+			(s.installed !== undefined && (!Array.isArray(s.installed) || !s.installed.every(validInstalledPath))) ||
+			(s.githubToken !== undefined && !validGitHubToken(s.githubToken)) ||
+			(s.access !== undefined &&
+				(!s.access ||
+					typeof s.access !== "object" ||
+					!absolutePath(s.access.file) ||
+					!ACCESS_SOURCES.every(k => s.access[k] === undefined || absolutePath(s.access[k])))) ||
+			!argv(s.guard)
+		)
+			return;
+		return {
+			...s,
+			installed: installedMatcher(s.installed ?? [], [siteFile, path.join(home, ".trailcam/agent/access.md")]),
+			inspectToken: tokenGuard(s.githubToken),
+		};
+	} catch {
+		return;
+	}
 }
 
 const names = new Map(
-  Object.entries({
-    bash: "Bash",
-    read: "Read",
-    write: "Write",
-    edit: "Edit",
-    apply_patch: "Edit",
-    grep: "Grep",
-    glob: "Glob",
-    task: "Task",
-  }),
+	Object.entries({
+		bash: "Bash",
+		read: "Read",
+		write: "Write",
+		edit: "Edit",
+		apply_patch: "Edit",
+		grep: "Grep",
+		glob: "Glob",
+		task: "Task",
+	}),
 );
-const badConfig =
-  "Item 17: configure site.json in the trusted extension directory. Tool calls are blocked.";
+const badConfig = "Item 17: configure site.json in the trusted extension directory. Tool calls are blocked.";
 
 // An MCP error is not an authenticated receipt. Never infer who owns a request or link to a ceremony from it.
 const parkedRe =
-  /(?:(?:[\w.-]+: (window|touch) (?:approval )?required; )|(?:Cloudflare approval required: ))(https:\/\/[^\s/]{1,240})\/r\/(q\d{14}-[0-9a-f]{8})(?=$|[ ;\n])/;
+	/(?:(?:[\w.-]+: (window|touch) (?:approval )?required; )|(?:Cloudflare approval required: ))(https:\/\/[^\s/]{1,240})\/r\/(q\d{14}-[0-9a-f]{8})(?=$|[ ;\n])/;
 export function parkedNote(
-  text: string,
-  origin: string,
-  waiting: readonly { id: string; tier: "window" | "touch" }[],
+	text: string,
+	origin: string,
+	waiting: readonly { id: string; tier: "window" | "touch" }[],
 ): string | undefined {
-  const m = parkedRe.exec(text);
-  if (!m || m[2] !== origin) return;
-  const review = waiting.find((r) => r.id === m[3]);
-  if (!review || (m[1] && m[1] !== review.tier)) return;
-  return `Item 17 lists a pending ${review.tier} request. The operator approves or refuses it in Trailcam. Do not retry this call by another route.`;
+	const m = parkedRe.exec(text);
+	if (!m || m[2] !== origin) return;
+	const review = waiting.find(r => r.id === m[3]);
+	if (!review || (m[1] && m[1] !== review.tier)) return;
+	return `Item 17 lists a pending ${review.tier} request. The operator approves or refuses it in Trailcam. Do not retry this call by another route.`;
 }
 
 /**
@@ -121,329 +120,329 @@ export function parkedNote(
  * nor does an empty write to proc://<id>/kill, which cancels one of the session's own jobs, agents or services.
  */
 export function guardTargets(
-  name: string,
-  input: Record<string, unknown>,
-  approvalTargets: (() => readonly string[] | undefined) | undefined,
+	name: string,
+	input: Record<string, unknown>,
+	approvalTargets: (() => readonly string[] | undefined) | undefined,
 ): { paths: string[] } | { block: string } {
-  const write = name === "Edit" || name === "Write";
-  if (!write && name !== "Read") return { paths: [] };
-  const raw = typeof input.path === "string" ? input.path : undefined;
-  if (name === "Write" && raw?.startsWith("agent://")) return { paths: [] };
-  if (name === "Write" && input.content === "" && raw && /^proc:\/\/[^/?#\s]+\/kill$/.test(raw))
-    return { paths: [] };
-  if (write && raw?.includes("://"))
-    return {
-      block:
-        "Item 17 cannot check which files a URL-addressed write changes; write the file by path.",
-    };
-  const targets = approvalTargets?.() ?? [];
-  if (write && !targets.length)
-    return { block: "Item 17 could not identify the write targets." };
-  const members =
-    name === "Read" && raw?.includes(";")
-      ? raw
-          .split(";")
-          .map((m) => m.trim())
-          .filter(Boolean)
-      : [];
-  return { paths: [...new Set([...targets, ...members])] };
+	const write = name === "Edit" || name === "Write";
+	if (!write && name !== "Read") return { paths: [] };
+	const raw = typeof input.path === "string" ? input.path : undefined;
+	if (name === "Write" && raw?.startsWith("agent://")) return { paths: [] };
+	if (name === "Write" && input.content === "" && raw && /^proc:\/\/[^/?#\s]+\/kill$/.test(raw)) return { paths: [] };
+	if (write && raw?.includes("://"))
+		return {
+			block: "Item 17 cannot check which files a URL-addressed write changes; write the file by path.",
+		};
+	const targets = approvalTargets?.() ?? [];
+	if (write && !targets.length) return { block: "Item 17 could not identify the write targets." };
+	const members =
+		name === "Read" && raw?.includes(";")
+			? raw
+					.split(";")
+					.map(m => m.trim())
+					.filter(Boolean)
+			: [];
+	return { paths: [...new Set([...targets, ...members])] };
 }
 
 export default async function item17(
-  pi: ExtensionAPI,
-  { siteFile = defaultSiteFile, sample = sampleSas }: { siteFile?: string; sample?: typeof sampleSas } = {},
+	pi: ExtensionAPI,
+	{ siteFile = defaultSiteFile, sample = sampleSas }: { siteFile?: string; sample?: typeof sampleSas } = {},
 ) {
-  const home = os.homedir();
-  const config = await loadSite(siteFile, home);
-  const shortcut = config?.windowShortcut ?? "ctrl+alt+w";
-  const cancelShortcut = config?.cancelShortcut ?? "ctrl+alt+x";
-  // The same chord twice would let the later binding silently replace the window shortcut.
-  const cancelClash =
-    shortcut.split("+").sort().join("+") === cancelShortcut.split("+").sort().join("+");
-  let operator: OperatorMonitor | undefined;
-  let tierDialog: AbortController | undefined;
-  let cancelDialog: AbortController | undefined;
-  let operatorUi: ExtensionContext["ui"] | undefined;
-  // Operator-only, process-local history survives a switch and the transcript rebuild that follows it.
-  const tierHistory: { last?: string } = {};
-  const isOperator = (ctx: ExtensionContext) =>
-    ctx.agent.kind === "main" && ctx.mode === "tui" && ctx.hasUI;
-  let stopSas: (() => void) | undefined;
-  let access: AccessMap | undefined;
-  function stop() {
-    tierDialog?.abort();
-    cancelDialog?.abort();
-    operatorUi = undefined;
-    operator?.stop();
-    operator = undefined;
-    stopSas?.();
-    stopSas = undefined;
-    access?.stop();
-    access = undefined;
-  }
-  /** One line in the main agent's conversation. Idle: append without starting a turn; mid-run: at the next step. */
-  function tell(ctx: ExtensionContext, customType: string, line: string) {
-    const message = { customType, content: line, display: true, attribution: "agent" as const };
-    if (ctx.isIdle()) pi.sendMessage(message);
-    else pi.sendMessage(message, { deliverAs: "aside" });
-  }
-  /** Tell the main agent's model, in one line, when Sas Mode turns on or off (or is already on at start). */
-  function watchSasMode(ctx: ExtensionContext) {
-    const socket = config?.sasStatus;
-    if (!socket || ctx.agent.kind !== "main") return;
-    stopSas = watchSas((line) => tell(ctx, "item17-sas", line), () => sample(socket));
-  }
-  /** The access map replaces the Sas Mode line: its notice carries Sas Mode changes with the rest. */
-  function watchAccess(ctx: ExtensionContext): boolean {
-    if (!config?.access || ctx.agent.kind !== "main") return false;
-    const socket = config.sasStatus;
-    const guard = config.guard;
-    access = accessMap(
-      config.access,
-      () => askRules(guard),
-      async () => (socket ? sasReading(await sample(socket)) : undefined),
-      (line) => tell(ctx, "item17-access", line),
-    );
-    void access.refresh();
-    return true;
-  }
-  /** The review pop-up's request (else a named or the oldest one), or every request shown; never blocks the turn. */
-  async function cancel(ctx: ExtensionContext, pick: { id?: string; named?: boolean; all?: boolean }) {
-    if (!isOperator(ctx) || cancelDialog) return;
-    if (!config) return ctx.ui.notify(badConfig, "error");
-    if (!operator || !ctx.ui.selectLocal)
-      return ctx.ui.notify(
-        "Item 17: cancel requires a local operator terminal with a matching Trailcam release.",
-        "warning",
-      );
-    const door = config.agentDoor;
-    const ui = ctx.ui; // a late receipt is shown only to the session that confirmed it
-    const dialog = new AbortController();
-    cancelDialog = dialog;
-    try {
-      await cancelRequests(
-        ctx.ui.selectLocal,
-        (...notice) => ui.notify(...notice),
-        door ? (line, signal) => agentDoor(door, line, signal) : undefined,
-        config.approvalOrigin,
-        operator.queue.current,
-        { ...pick, id: pick.id ?? operator.queue.showing },
-        dialog.signal,
-      );
-    } finally {
-      if (cancelDialog === dialog) cancelDialog = undefined;
-    }
-  }
-  function start(ctx: ExtensionContext) {
-    stop();
-    if (!watchAccess(ctx)) watchSasMode(ctx);
-    if (!isOperator(ctx)) return;
-    operatorUi = ctx.ui;
-    if (!config) {
-      ctx.ui.notify(badConfig, "error");
-      return;
-    }
-    for (const [key, setting, command] of [
-      [shortcut, "windowShortcut", "/approvals window"],
-      [cancelShortcut, "cancelShortcut", "/approvals cancel"],
-    ] as const)
-      if (pi.getShortcutConflict(key))
-        ctx.ui.notify(
-          `Item 17: ${key} conflicts with a Trailcam binding. Use ${command} or change ${setting} in site.json.`,
-          "warning",
-        );
-    if (cancelClash)
-      ctx.ui.notify(
-        `Item 17: windowShortcut and cancelShortcut are both ${shortcut}; the cancel shortcut is off. Use /approvals cancel.`,
-        "warning",
-      );
-    operator = monitor(
-      config.approvalOrigin,
-      ctx.ui,
-      (origin, operation, signal) =>
-        operatorApi(origin, operation, signal, config.approvalAddress),
-      config.signers,
-    );
-  }
-  pi.registerShortcut(shortcut, {
-    description: "Request an Item 17 approval window",
-    handler: (ctx) => {
-      if (isOperator(ctx)) return operator?.requestWindow();
-    },
-  });
-  if (!cancelClash)
-    pi.registerShortcut(cancelShortcut, {
-      description: "Cancel a waiting Item 17 request",
-      handler: (ctx) => {
-        void cancel(ctx, {});
-      },
-    });
-  pi.registerCommand("window", {
-    description: "Request an Item 17 approval window (same as /approvals window)",
-    icon: "trailcam",
-    handler: async (_args, ctx) => {
-      if (isOperator(ctx)) return operator?.requestWindow();
-    },
-  });
-  pi.registerCommand("sas", {
-    description: "Sas Mode: /sas on (touch the YubiKey) or /sas off (no touch)",
-    icon: "trailcam",
-    handler: async (args, ctx) => {
-      if (!isOperator(ctx)) return;
-      const arg = args.trim();
-      if (arg !== "on" && arg !== "off") return ctx.ui.notify("Usage: /sas on | /sas off", "info");
-      return operator?.sas(arg === "on");
-    },
-  });
-  pi.registerCommand("approvals", {
-    description:
-      "List Item 17 requests, cancel one, request a window, or browse tiers",
-    icon: "trailcam",
-    handler: async (args, ctx) => {
-      const q = operator?.queue.current;
-      const id = args.trim();
-      if (id === "tiers") {
-        if (!isOperator(ctx) || tierDialog) return;
-        if (!config) return ctx.ui.notify(badConfig, "error");
-        if (!operator || !ctx.ui.selectLocal)
-          return ctx.ui.notify(
-            "Item 17: tier settings require a local operator terminal with a matching Trailcam release.",
-            "warning",
-          );
-        const dialog = new AbortController();
-        tierDialog = dialog;
-        try {
-          await showTiers(
-            ctx.ui.selectLocal,
-            (...notice) => operatorUi?.notify(...notice),
-            config.approvalOrigin,
-            dialog.signal,
-            tierHistory,
-            config.approvalAddress,
-          );
-        } finally {
-          if (tierDialog === dialog) tierDialog = undefined;
-        }
-        return;
-      }
-      if (id === "window" && isOperator(ctx)) return operator?.requestWindow();
-      const cancelArg = /^cancel(?:\s+(all|q[0-9]{14}-[0-9a-f]{8}))?$/.exec(id);
-      if (cancelArg) {
-        const arg = cancelArg[1];
-        void cancel(ctx, arg === "all" ? { all: true } : arg ? { id: arg, named: true } : {});
-        return;
-      }
-      ctx.ui.notify(
-        config ? approvalsText(q) : badConfig,
-        q?.reviews.length ? "warning" : "info",
-      );
-    },
-  });
-  if (config?.access)
-    pi.registerTool({
-      name: "access_note",
-      label: "Access note",
-      description:
-        "Record a finding about your own access in the access map (access.md), as a line marked learned under one thing, e.g. door:cloudflare or vault:udm-route. Use it when an access attempt fails or works in a way the map does not say. Never put a secret in the line.",
-      parameters: pi.zod.object({
-        thing: pi.zod.string().describe("The key in brackets after a heading of access.md, e.g. door:cloudflare"),
-        line: pi.zod.string().describe("The finding, one short line"),
-      }),
-      async execute(_id: string, params: { thing: string; line: string }) {
-        const error = access ? access.learn(params.thing, params.line) : "The access map runs in the main session only.";
-        return { content: [{ type: "text", text: error ?? `Added under ${params.thing} in access.md.` }], isError: !!error };
-      },
-    });
-  pi.on("tool_result", async (event) => {
-    if (!event.isError) return;
-    const text = event.content
-      .map((c) => (c.type === "text" ? c.text : ""))
-      .join("\n");
-    const notes: string[] = [];
-    // Only a failed MCP call can be a gate refusal; command and file output never is.
-    const queue = operator?.queue.current;
-    if (event.toolName.startsWith("mcp__") && config && queue && Date.now() / 1000 - queue.at <= 60) {
-      const note = parkedNote(text, config.approvalOrigin, queue.reviews);
-      if (note) notes.push(note);
-    }
-    const pointer = access?.failed(event.toolName, event.input, text);
-    if (pointer) notes.push(pointer);
-    if (!notes.length) return;
-    return { content: [...event.content, ...notes.map((note) => ({ type: "text" as const, text: note }))] };
-  });
-  pi.on("session_start", (_event, ctx) => start(ctx));
-  pi.on("session_switch", (_event, ctx) => start(ctx));
-  pi.on("session_compact", () => void access?.refresh());
-  pi.on("session_before_switch", () => {
-    tierDialog?.abort();
-    cancelDialog?.abort();
-  });
-  pi.on("session_shutdown", stop);
-  if (config) {
-    pi.on("before_agent_start", (event) => ({ systemPrompt: [...event.systemPrompt, agentInstructions.trimEnd()] }));
-    const warned = new WeakSet<object>();
-    pi.on("agent_end", (event, ctx) => {
-      if (ctx.agent.kind !== "main" || event.willContinue) return;
-      const reply = event.messages.findLast((message) => message.role === "assistant" || message.role === "user");
-      if (reply?.role !== "assistant" || reply.stopReason === "toolUse" || warned.has(reply)) return;
-      const text = reply.content.map((part) => part.type === "text" ? part.text : "").join("\n");
-      if (!recommendsScheduler(text)) return;
-      warned.add(reply);
-      pi.sendMessage({ customType: "item17-schedule", content: scheduleNote, display: true, attribution: "agent" });
-    });
-  }
-  pi.on("tool_call", async (event, ctx) => {
-    if (!config) return { block: true, reason: badConfig };
-    let name = names.get(event.toolName) ?? event.toolName;
-    if (name.startsWith("mcp__")) {
-      const tool = pi.getAllTools().find((t) => t.name === name);
-      if (tool?.mcpServerName && tool.mcpToolName)
-        name = `mcp__${tool.mcpServerName}__${tool.mcpToolName}`;
-    }
-    const block = (reason: string) => ({ block: true as const, reason });
-    if (schedulerTool(event.toolName) || (name !== event.toolName && schedulerTool(name))) return block(scheduleReason);
-    const input = event.input as Record<string, unknown>;
-    const approvalTargets = name === "Write" || name === "Edit" || name === "Read" ? event.getApprovalTargets?.() : undefined;
-    const reason = localToolReason({
-      name, input, approvalTargets, cwd: ctx.cwd, home, installed: config.installed, inspectToken: config.inspectToken,
-    });
-    if (reason && (reason !== installedReason || !config.sasStatus || !sasReading(await sample(config.sasStatus))?.on))
-      return block(reason);
-    const plan = guardTargets(
-      name,
-      input,
-      () => approvalTargets,
-    );
-    if ("block" in plan) return { block: true, reason: plan.block };
-    const paths = plan.paths;
-    const deadline = AbortSignal.timeout(5000);
-    try {
-      for (const file of paths?.length ? paths : [undefined]) {
-        const reason = await runGuard(
-          config.guard,
-          ctx.cwd,
-          {
-            cwd: ctx.cwd,
-            session_id: ctx.sessionManager.getSessionId(),
-            hook_event_name: "PreToolUse",
-            tool_name: name,
-            tool_input: file
-              ? { ...event.input, file_path: file }
-              : event.input,
-            tool_use_id: event.toolCallId,
-          },
-          deadline,
-        );
-        if (reason) {
-          const pointer = access?.pointer(reason);
-          return { block: true, reason: pointer ? `${reason}\n${pointer}` : reason };
-        }
-      }
-    } catch {
-      return {
-        block: true,
-        reason: "Item 17 could not run the configured guard.",
-      };
-    }
-  });
+	const home = os.homedir();
+	const config = await loadSite(siteFile, home);
+	const shortcut = config?.windowShortcut ?? "ctrl+alt+w";
+	const cancelShortcut = config?.cancelShortcut ?? "ctrl+alt+x";
+	// The same chord twice would let the later binding silently replace the window shortcut.
+	const cancelClash = shortcut.split("+").sort().join("+") === cancelShortcut.split("+").sort().join("+");
+	let operator: OperatorMonitor | undefined;
+	let tierDialog: AbortController | undefined;
+	let cancelDialog: AbortController | undefined;
+	let operatorUi: ExtensionContext["ui"] | undefined;
+	// Operator-only, process-local history survives a switch and the transcript rebuild that follows it.
+	const tierHistory: { last?: string } = {};
+	const isOperator = (ctx: ExtensionContext) => ctx.agent.kind === "main" && ctx.mode === "tui" && ctx.hasUI;
+	let stopSas: (() => void) | undefined;
+	let access: AccessMap | undefined;
+	function stop() {
+		tierDialog?.abort();
+		cancelDialog?.abort();
+		operatorUi = undefined;
+		operator?.stop();
+		operator = undefined;
+		stopSas?.();
+		stopSas = undefined;
+		access?.stop();
+		access = undefined;
+	}
+	/** One line in the main agent's conversation. Idle: append without starting a turn; mid-run: at the next step. */
+	function tell(ctx: ExtensionContext, customType: string, line: string) {
+		const message = { customType, content: line, display: true, attribution: "agent" as const };
+		if (ctx.isIdle()) pi.sendMessage(message);
+		else pi.sendMessage(message, { deliverAs: "aside" });
+	}
+	/** Tell the main agent's model, in one line, when Sas Mode turns on or off (or is already on at start). */
+	function watchSasMode(ctx: ExtensionContext) {
+		const socket = config?.sasStatus;
+		if (!socket || ctx.agent.kind !== "main") return;
+		stopSas = watchSas(
+			line => tell(ctx, "item17-sas", line),
+			() => sample(socket),
+		);
+	}
+	/** The access map replaces the Sas Mode line: its notice carries Sas Mode changes with the rest. */
+	function watchAccess(ctx: ExtensionContext): boolean {
+		if (!config?.access || ctx.agent.kind !== "main") return false;
+		const socket = config.sasStatus;
+		const guard = config.guard;
+		access = accessMap(
+			config.access,
+			() => askRules(guard),
+			async () => (socket ? sasReading(await sample(socket)) : undefined),
+			line => tell(ctx, "item17-access", line),
+		);
+		void access.refresh();
+		return true;
+	}
+	/** The review pop-up's request (else a named or the oldest one), or every request shown; never blocks the turn. */
+	async function cancel(ctx: ExtensionContext, pick: { id?: string; named?: boolean; all?: boolean }) {
+		if (!isOperator(ctx) || cancelDialog) return;
+		if (!config) return ctx.ui.notify(badConfig, "error");
+		if (!operator || !ctx.ui.selectLocal)
+			return ctx.ui.notify(
+				"Item 17: cancel requires a local operator terminal with a matching Trailcam release.",
+				"warning",
+			);
+		const door = config.agentDoor;
+		const ui = ctx.ui; // a late receipt is shown only to the session that confirmed it
+		const dialog = new AbortController();
+		cancelDialog = dialog;
+		try {
+			await cancelRequests(
+				ctx.ui.selectLocal,
+				(...notice) => ui.notify(...notice),
+				door ? (line, signal) => agentDoor(door, line, signal) : undefined,
+				config.approvalOrigin,
+				operator.queue.current,
+				{ ...pick, id: pick.id ?? operator.queue.showing },
+				dialog.signal,
+			);
+		} finally {
+			if (cancelDialog === dialog) cancelDialog = undefined;
+		}
+	}
+	function start(ctx: ExtensionContext) {
+		stop();
+		if (!watchAccess(ctx)) watchSasMode(ctx);
+		if (!isOperator(ctx)) return;
+		operatorUi = ctx.ui;
+		if (!config) {
+			ctx.ui.notify(badConfig, "error");
+			return;
+		}
+		for (const [key, setting, command] of [
+			[shortcut, "windowShortcut", "/approvals window"],
+			[cancelShortcut, "cancelShortcut", "/approvals cancel"],
+		] as const)
+			if (pi.getShortcutConflict(key))
+				ctx.ui.notify(
+					`Item 17: ${key} conflicts with a Trailcam binding. Use ${command} or change ${setting} in site.json.`,
+					"warning",
+				);
+		if (cancelClash)
+			ctx.ui.notify(
+				`Item 17: windowShortcut and cancelShortcut are both ${shortcut}; the cancel shortcut is off. Use /approvals cancel.`,
+				"warning",
+			);
+		operator = monitor(
+			config.approvalOrigin,
+			ctx.ui,
+			(origin, operation, signal) => operatorApi(origin, operation, signal, config.approvalAddress),
+			config.signers,
+		);
+	}
+	pi.registerShortcut(shortcut, {
+		description: "Request an Item 17 approval window",
+		handler: ctx => {
+			if (isOperator(ctx)) return operator?.requestWindow();
+		},
+	});
+	if (!cancelClash)
+		pi.registerShortcut(cancelShortcut, {
+			description: "Cancel a waiting Item 17 request",
+			handler: ctx => {
+				void cancel(ctx, {});
+			},
+		});
+	pi.registerCommand("window", {
+		description: "Request an Item 17 approval window (same as /approvals window)",
+		icon: "trailcam",
+		handler: async (_args, ctx) => {
+			if (isOperator(ctx)) return operator?.requestWindow();
+		},
+	});
+	pi.registerCommand("sas", {
+		description: "Sas Mode: /sas on (touch the YubiKey) or /sas off (no touch)",
+		icon: "trailcam",
+		handler: async (args, ctx) => {
+			if (!isOperator(ctx)) return;
+			const arg = args.trim();
+			if (arg !== "on" && arg !== "off") return ctx.ui.notify("Usage: /sas on | /sas off", "info");
+			return operator?.sas(arg === "on");
+		},
+	});
+	pi.registerCommand("approvals", {
+		description: "List Item 17 requests, cancel one, request a window, or browse tiers",
+		icon: "trailcam",
+		handler: async (args, ctx) => {
+			const q = operator?.queue.current;
+			const id = args.trim();
+			if (id === "tiers") {
+				if (!isOperator(ctx) || tierDialog) return;
+				if (!config) return ctx.ui.notify(badConfig, "error");
+				if (!operator || !ctx.ui.selectLocal)
+					return ctx.ui.notify(
+						"Item 17: tier settings require a local operator terminal with a matching Trailcam release.",
+						"warning",
+					);
+				const dialog = new AbortController();
+				tierDialog = dialog;
+				try {
+					await showTiers(
+						ctx.ui.selectLocal,
+						(...notice) => operatorUi?.notify(...notice),
+						config.approvalOrigin,
+						dialog.signal,
+						tierHistory,
+						config.approvalAddress,
+					);
+				} finally {
+					if (tierDialog === dialog) tierDialog = undefined;
+				}
+				return;
+			}
+			if (id === "window" && isOperator(ctx)) return operator?.requestWindow();
+			const cancelArg = /^cancel(?:\s+(all|q[0-9]{14}-[0-9a-f]{8}))?$/.exec(id);
+			if (cancelArg) {
+				const arg = cancelArg[1];
+				void cancel(ctx, arg === "all" ? { all: true } : arg ? { id: arg, named: true } : {});
+				return;
+			}
+			ctx.ui.notify(config ? approvalsText(q) : badConfig, q?.reviews.length ? "warning" : "info");
+		},
+	});
+	if (config?.access)
+		pi.registerTool({
+			name: "access_note",
+			label: "Access note",
+			description:
+				"Record a finding about your own access in the access map (access.md), as a line marked learned under one thing, e.g. door:cloudflare or vault:udm-route. Use it when an access attempt fails or works in a way the map does not say. Never put a secret in the line.",
+			parameters: pi.zod.object({
+				thing: pi.zod.string().describe("The key in brackets after a heading of access.md, e.g. door:cloudflare"),
+				line: pi.zod.string().describe("The finding, one short line"),
+			}),
+			async execute(_id: string, params: { thing: string; line: string }) {
+				const error = access
+					? access.learn(params.thing, params.line)
+					: "The access map runs in the main session only.";
+				return {
+					content: [{ type: "text", text: error ?? `Added under ${params.thing} in access.md.` }],
+					isError: !!error,
+				};
+			},
+		});
+	pi.on("tool_result", async event => {
+		if (!event.isError) return;
+		const text = event.content.map(c => (c.type === "text" ? c.text : "")).join("\n");
+		const notes: string[] = [];
+		// Only a failed MCP call can be a gate refusal; command and file output never is.
+		const queue = operator?.queue.current;
+		if (event.toolName.startsWith("mcp__") && config && queue && Date.now() / 1000 - queue.at <= 60) {
+			const note = parkedNote(text, config.approvalOrigin, queue.reviews);
+			if (note) notes.push(note);
+		}
+		const pointer = access?.failed(event.toolName, event.input, text);
+		if (pointer) notes.push(pointer);
+		if (!notes.length) return;
+		return { content: [...event.content, ...notes.map(note => ({ type: "text" as const, text: note }))] };
+	});
+	pi.on("session_start", (_event, ctx) => start(ctx));
+	pi.on("session_switch", (_event, ctx) => start(ctx));
+	pi.on("session_compact", () => void access?.refresh());
+	pi.on("session_before_switch", () => {
+		tierDialog?.abort();
+		cancelDialog?.abort();
+	});
+	pi.on("session_shutdown", stop);
+	if (config) {
+		pi.on("before_agent_start", event => ({ systemPrompt: [...event.systemPrompt, agentInstructions.trimEnd()] }));
+		const warned = new WeakSet<object>();
+		pi.on("agent_end", (event, ctx) => {
+			if (ctx.agent.kind !== "main" || event.willContinue) return;
+			const reply = event.messages.findLast(message => message.role === "assistant" || message.role === "user");
+			if (reply?.role !== "assistant" || reply.stopReason === "toolUse" || warned.has(reply)) return;
+			const text = reply.content.map(part => (part.type === "text" ? part.text : "")).join("\n");
+			if (!recommendsScheduler(text)) return;
+			warned.add(reply);
+			pi.sendMessage({ customType: "item17-schedule", content: scheduleNote, display: true, attribution: "agent" });
+		});
+	}
+	pi.on("tool_call", async (event, ctx) => {
+		if (!config) return { block: true, reason: badConfig };
+		let name = names.get(event.toolName) ?? event.toolName;
+		if (name.startsWith("mcp__")) {
+			const tool = pi.getAllTools().find(t => t.name === name);
+			if (tool?.mcpServerName && tool.mcpToolName) name = `mcp__${tool.mcpServerName}__${tool.mcpToolName}`;
+		}
+		const block = (reason: string) => ({ block: true as const, reason });
+		if (schedulerTool(event.toolName) || (name !== event.toolName && schedulerTool(name)))
+			return block(scheduleReason);
+		const input = event.input as Record<string, unknown>;
+		const approvalTargets =
+			name === "Write" || name === "Edit" || name === "Read" ? event.getApprovalTargets?.() : undefined;
+		const reason = localToolReason({
+			name,
+			input,
+			approvalTargets,
+			cwd: ctx.cwd,
+			home,
+			installed: config.installed,
+			inspectToken: config.inspectToken,
+		});
+		if (
+			reason &&
+			(reason !== installedReason || !config.sasStatus || !sasReading(await sample(config.sasStatus))?.on)
+		)
+			return block(reason);
+		const plan = guardTargets(name, input, () => approvalTargets);
+		if ("block" in plan) return { block: true, reason: plan.block };
+		const paths = plan.paths;
+		const deadline = AbortSignal.timeout(5000);
+		try {
+			for (const file of paths?.length ? paths : [undefined]) {
+				const reason = await runGuard(
+					config.guard,
+					ctx.cwd,
+					{
+						cwd: ctx.cwd,
+						session_id: ctx.sessionManager.getSessionId(),
+						hook_event_name: "PreToolUse",
+						tool_name: name,
+						tool_input: file ? { ...event.input, file_path: file } : event.input,
+						tool_use_id: event.toolCallId,
+					},
+					deadline,
+				);
+				if (reason) {
+					const pointer = access?.pointer(reason);
+					return { block: true, reason: pointer ? `${reason}\n${pointer}` : reason };
+				}
+			}
+		} catch {
+			return {
+				block: true,
+				reason: "Item 17 could not run the configured guard.",
+			};
+		}
+	});
 }

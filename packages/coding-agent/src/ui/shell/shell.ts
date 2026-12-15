@@ -142,6 +142,7 @@ export class Shell {
 			main: () => (this.#native() ? [this.transcript.nativeNodes, nativeTail] : this.transcript.nodes),
 			dock: () => (this.#native() ? nativeDock : terminalDock),
 			layer: this.overlays.nodes,
+			coverInline: this.transcript.parked,
 		}));
 	}
 

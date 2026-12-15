@@ -1,109 +1,109 @@
 name: Trailcam CI
 
-'on':
-  pull_request:
-    paths:
-      - '**'
-      - '!**.md'
-      - '!docs/**'
-      - 'docs/trailcam/*.md' # Built-in trailcam:// docs.
-      - 'docs/trailcam/licenses.md' # Also checked by the license scan.
-      - 'packages/coding-agent/CHANGELOG.md' # Bundled CLI changelog.
-  push:
-    branches: [main]
-    paths:
-      - '**'
-      - '!**.md'
-      - '!docs/**'
-      - 'docs/trailcam/*.md' # Built-in trailcam:// docs.
-      - 'docs/trailcam/licenses.md' # Also checked by the license scan.
-      - 'packages/coding-agent/CHANGELOG.md' # Bundled CLI changelog.
-  # The nightly runs this CI on its merged commit before publishing.
-  workflow_call:
-    inputs:
-      ref:
-        type: string
-        required: true
+"on":
+   pull_request:
+      paths:
+         - "**"
+         - "!**.md"
+         - "!docs/**"
+         - "docs/trailcam/*.md" # Built-in trailcam:// docs.
+         - "docs/trailcam/licenses.md" # Also checked by the license scan.
+         - "packages/coding-agent/CHANGELOG.md" # Bundled CLI changelog.
+   push:
+      branches: [main]
+      paths:
+         - "**"
+         - "!**.md"
+         - "!docs/**"
+         - "docs/trailcam/*.md" # Built-in trailcam:// docs.
+         - "docs/trailcam/licenses.md" # Also checked by the license scan.
+         - "packages/coding-agent/CHANGELOG.md" # Bundled CLI changelog.
+   # The nightly runs this CI on its merged commit before publishing.
+   workflow_call:
+      inputs:
+         ref:
+            type: string
+            required: true
 
 permissions:
-  contents: read
+   contents: read
 
 jobs:
-  build-and-smoke:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          ref: ${{ inputs.ref }}
-          persist-credentials: false
-      - name: Install verified Bun 1.4.5
-        working-directory: ${{ runner.temp }}
-        run: |
-          asset=bun-linux-x64.zip
-          curl --fail --silent --show-error --location --output "$asset" \
-            "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/$asset"
-          # GitHub release asset digest for oven-sh/bun, tag bun-v1.4.5.
-          printf '%s  %s\n' '94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb' "$asset" | sha256sum --check --strict
-          unzip -q "$asset"
-          test "$(./bun-linux-x64/bun --version)" = '1.4.5'
-          printf '%s\n' "$PWD/bun-linux-x64" >> "$GITHUB_PATH"
-      - name: Check repository Rust toolchain and CMake
-        run: |
-          rustc --version
-          cmake --version
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      - name: Check dependency licenses and committed notices
-        run: |
-          bun test scripts/trailcam/license-scan.test.ts
-          bun scripts/trailcam/license-scan.ts --fetch --check
-      - name: Restore Rust build cache
-        id: rust-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: target
-          key: trailcam-ci-rust-pinned-mtime-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}-${{ hashFiles('Cargo.toml', '.cargo/config.toml', 'crates/**') }}
-          restore-keys: trailcam-ci-rust-pinned-mtime-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}
-      # Cargo judges freshness by file and directory mtimes (and pins a vendored crate's newest mtime),
-      # and a checkout makes every one new, so even an exact cache hit rebuilt the workspace crates.
-      # Give the Rust sources one fixed old mtime on every run so the cache always records the same
-      # (`pinned-mtime` in the key skips caches saved before). An exact hit means the sources match the
-      # cache; a partial hit may not, so it cleans the workspace crates and they are rebuilt.
-      - name: Pin Rust source mtimes
-        env:
-          CACHE_HIT: ${{ steps.rust-cache.outputs.cache-hit }}
-        run: |
-          find Cargo.toml Cargo.lock .cargo crates -exec touch -h -d 2000-01-01T00:00:00Z {} +
-          if [ "$CACHE_HIT" != true ] && [ -d target ]; then
-            cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | "-p", .name' |
-              xargs cargo clean --profile ci --target x86_64-unknown-linux-gnu
-          fi
-      - name: Build native addon
-        run: OMP_NATIVE_CARGO_PROFILE=ci bun run build:native
-      - name: Check licenses in the built Trailcam payload
-        run: bun --cwd=packages/coding-agent run gen:bundle --trailcam
-      - name: Smoke-test CLI entrypoints
-        run: bun run ci:test:smoke
-      - name: Test updater and uninstall
-        run: bun test packages/coding-agent/test/update-cli.test.ts packages/coding-agent/test/trailcam/uninstall.test.ts packages/coding-agent/test/trailcam/update.test.ts
-      - name: Save Rust build cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.rust-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: target
-          key: ${{ steps.rust-cache.outputs.cache-primary-key }}
-      # The release builder's Node, so the gate below runs exactly as it does before publishing.
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-          package-manager-cache: false
-      - name: Test Trailcam release workflow logic offline
-        run: ruby scripts/trailcam/test/release-workflow.test.rb
-      - name: Pack Trailcam and run the Essence installed-pair release gate
-        env:
-          TRAILCAM_FETCH_LICENSES: "1"
-        run: |
-          TRAILCAM_PACK_VERSION=$(jq -er .version trailcam.version.json)
-          export TRAILCAM_PACK_VERSION
-          bun scripts/trailcam/pack.ts
-          bash scripts/trailcam/essence-release-gate.sh
+   build-and-smoke:
+      runs-on: ubuntu-24.04
+      steps:
+         - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+           with:
+              ref: ${{ inputs.ref }}
+              persist-credentials: false
+         - name: Install verified Bun 1.4.5
+           working-directory: ${{ runner.temp }}
+           run: |
+              asset=bun-linux-x64.zip
+              curl --fail --silent --show-error --location --output "$asset" \
+                "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/$asset"
+              # GitHub release asset digest for oven-sh/bun, tag bun-v1.4.5.
+              printf '%s  %s\n' '94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb' "$asset" | sha256sum --check --strict
+              unzip -q "$asset"
+              test "$(./bun-linux-x64/bun --version)" = '1.4.5'
+              printf '%s\n' "$PWD/bun-linux-x64" >> "$GITHUB_PATH"
+         - name: Check repository Rust toolchain and CMake
+           run: |
+              rustc --version
+              cmake --version
+         - name: Install dependencies
+           run: bun install --frozen-lockfile
+         - name: Check dependency licenses and committed notices
+           run: |
+              bun test scripts/trailcam/license-scan.test.ts
+              bun scripts/trailcam/license-scan.ts --fetch --check
+         - name: Restore Rust build cache
+           id: rust-cache
+           uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+           with:
+              path: target
+              key: trailcam-ci-rust-pinned-mtime-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}-${{ hashFiles('Cargo.toml', '.cargo/config.toml', 'crates/**') }}
+              restore-keys: trailcam-ci-rust-pinned-mtime-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}
+         # Cargo judges freshness by file and directory mtimes (and pins a vendored crate's newest mtime),
+         # and a checkout makes every one new, so even an exact cache hit rebuilt the workspace crates.
+         # Give the Rust sources one fixed old mtime on every run so the cache always records the same
+         # (`pinned-mtime` in the key skips caches saved before). An exact hit means the sources match the
+         # cache; a partial hit may not, so it cleans the workspace crates and they are rebuilt.
+         - name: Pin Rust source mtimes
+           env:
+              CACHE_HIT: ${{ steps.rust-cache.outputs.cache-hit }}
+           run: |
+              find Cargo.toml Cargo.lock .cargo crates -exec touch -h -d 2000-01-01T00:00:00Z {} +
+              if [ "$CACHE_HIT" != true ] && [ -d target ]; then
+                cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | "-p", .name' |
+                  xargs cargo clean --profile ci --target x86_64-unknown-linux-gnu
+              fi
+         - name: Build native addon
+           run: OMP_NATIVE_CARGO_PROFILE=ci bun run build:native
+         - name: Check licenses in the built Trailcam payload
+           run: bun --cwd=packages/coding-agent run gen:bundle --trailcam
+         - name: Smoke-test CLI entrypoints
+           run: bun run ci:test:smoke
+         - name: Test updater and uninstall
+           run: bun test packages/coding-agent/test/update-cli.test.ts packages/coding-agent/test/trailcam/uninstall.test.ts packages/coding-agent/test/trailcam/update.test.ts
+         - name: Save Rust build cache
+           if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.rust-cache.outputs.cache-hit != 'true'
+           uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+           with:
+              path: target
+              key: ${{ steps.rust-cache.outputs.cache-primary-key }}
+         # The release builder's Node, so the gate below runs exactly as it does before publishing.
+         - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+           with:
+              node-version: "24"
+              package-manager-cache: false
+         - name: Test Trailcam release workflow logic offline
+           run: ruby scripts/trailcam/test/release-workflow.test.rb
+         - name: Pack Trailcam and run the Essence installed-pair release gate
+           env:
+              TRAILCAM_FETCH_LICENSES: "1"
+           run: |
+              TRAILCAM_PACK_VERSION=$(jq -er .version trailcam.version.json)
+              export TRAILCAM_PACK_VERSION
+              bun scripts/trailcam/pack.ts
+              bash scripts/trailcam/essence-release-gate.sh

@@ -354,12 +354,13 @@ native TSP surfaces keep their own image transport.
 
 ### Native rendering (Tern Surface Protocol)
 
-The terminal driver sends the TSP `hello` query (APC `tsp`) only to a Tern
-pane (`TERM_PROGRAM=tern`), a tmux session advertising `@tern-tsp`, or an
-explicit opt-in (`PI_TUI_NATIVE=1`, which still requires `@tern-tsp` in tmux).
-`PI_TUI_NATIVE=0` disables the probe. Other terminals use the row renderer
-without sending a TSP query. A supported-version reply switches the UI to
-the native renderer: components
+`ProcessTerminal` sends the TSP `hello` query (APC `tsp`) to a Tern pane, a
+tmux session advertising `@tern-tsp`, or an explicitly enabled terminal
+(`PI_TUI_NATIVE=1`; tmux still needs `@tern-tsp`). `PI_TUI_NATIVE=0` disables
+the probe, and `TERN_TSP=0` wins over an explicit opt-in. Without that opt-in,
+devenv's reloading shell (`DEVENV_RELOAD_FILE`) and multiplexers that swallow
+APC stay on rows. Tern panes use multiplexer session markers, not `TERM` alone.
+A supported-version reply switches the UI to the native renderer: components
 are described (`describe()`, or `rows` fallback from `render()`), reconciled
 into document ops (`native/reconcile.ts`) and sent as frames, paced by the
 terminal's acknowledgements instead of the render cadence. A frame that echoes

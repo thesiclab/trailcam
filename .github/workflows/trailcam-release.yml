@@ -1,124 +1,124 @@
 name: Publish Trailcam to npm
 
 "on":
-  release:
-    types: [published]
+   release:
+      types: [published]
 
 permissions:
-  contents: read
+   contents: read
 
 jobs:
-  check:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      version: ${{ steps.tag.outputs.version }}
-      rc: ${{ steps.rc.outputs.tag }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-          package-manager-cache: false
-      - name: Check release tag
-        id: tag
-        env:
-          PRERELEASE: ${{ toJSON(github.event.release.prerelease) }}
-        run: node scripts/trailcam/release-version.ts >> "$GITHUB_OUTPUT"
-      - name: Download and verify a matching release candidate
-        id: rc
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.tag.outputs.version }}
-        run: |
-          tag=$(python3 -I scripts/trailcam/promote-rc.py "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$VERSION" "$RUNNER_TEMP/trailcam-package")
-          printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
-          if [[ -n $tag ]]; then
-            printf 'Promoting the tested tarball from %s.\n' "$tag" >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: steps.rc.outputs.tag != ''
-        with:
-          name: trailcam-package
-          path: ${{ runner.temp }}/trailcam-package/trailcam-${{ steps.tag.outputs.version }}.tgz
-          if-no-files-found: error
-          retention-days: 1
+   check:
+      runs-on: ubuntu-24.04
+      timeout-minutes: 5
+      outputs:
+         version: ${{ steps.tag.outputs.version }}
+         rc: ${{ steps.rc.outputs.tag }}
+      steps:
+         - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+           with:
+              persist-credentials: false
+         - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+           with:
+              node-version: "24"
+              package-manager-cache: false
+         - name: Check release tag
+           id: tag
+           env:
+              PRERELEASE: ${{ toJSON(github.event.release.prerelease) }}
+           run: node scripts/trailcam/release-version.ts >> "$GITHUB_OUTPUT"
+         - name: Download and verify a matching release candidate
+           id: rc
+           env:
+              GH_TOKEN: ${{ github.token }}
+              VERSION: ${{ steps.tag.outputs.version }}
+           run: |
+              tag=$(python3 -I scripts/trailcam/promote-rc.py "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$VERSION" "$RUNNER_TEMP/trailcam-package")
+              printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
+              if [[ -n $tag ]]; then
+                printf 'Promoting the tested tarball from %s.\n' "$tag" >> "$GITHUB_STEP_SUMMARY"
+              fi
+         - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+           if: steps.rc.outputs.tag != ''
+           with:
+              name: trailcam-package
+              path: ${{ runner.temp }}/trailcam-package/trailcam-${{ steps.tag.outputs.version }}.tgz
+              if-no-files-found: error
+              retention-days: 1
 
-  build:
-    needs: check
-    if: needs.check.outputs.rc == ''
-    uses: ./.github/workflows/trailcam-build.yml
-    with:
-      ref: ${{ github.sha }}
-      version: ${{ needs.check.outputs.version }}
+   build:
+      needs: check
+      if: needs.check.outputs.rc == ''
+      uses: ./.github/workflows/trailcam-build.yml
+      with:
+         ref: ${{ github.sha }}
+         version: ${{ needs.check.outputs.version }}
 
-  publish:
-    needs: [check, build]
-    if: >-
-      ${{ !cancelled() && needs.check.result == 'success' &&
-          (needs.build.result == 'success' || (needs.build.result == 'skipped' && needs.check.outputs.rc != '')) }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment: npm-release
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-          registry-url: https://registry.npmjs.org
-          package-manager-cache: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: trailcam-package
-          path: ${{ runner.temp }}/trailcam-package
-      - name: Publish with npm trusted publishing
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-          PRERELEASE: ${{ toJSON(github.event.release.prerelease) }}
-        run: |
-          base='v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
-          # Release candidates and nightlies are GitHub prereleases only; npm gets stable releases.
-          if [[ "$PRERELEASE" != false || ! "$RELEASE_TAG" =~ ^${base}$ ]]; then
-            echo 'Refusing an unexpected tag or prerelease flag.' >&2
-            exit 1
-          fi
-          version=${RELEASE_TAG#v}
-          tarball="$RUNNER_TEMP/trailcam-package/trailcam-$version.tgz"
-          # Inspect data only. Reject links, ambiguous manifests and package-controlled publish settings.
-          python3 -I - "$tarball" "$version" <<'PY'
-          import json, pathlib, sys, tarfile
-          artifact = pathlib.Path(sys.argv[1])
-          if list(artifact.parent.iterdir()) != [artifact] or not artifact.is_file() or artifact.is_symlink():
-              sys.exit("Unexpected release artifact")
-          seen = set()
-          with tarfile.open(artifact, "r:gz") as archive:
-              for item in archive:
-                  parts = item.name.split("/")
-                  if (parts[0] != "package" or any(p in ("", ".", "..") or "\\" in p for p in parts)
-                          or item.name in seen or not (item.isdir() or item.isreg())):
-                      sys.exit("Unexpected package member")
-                  seen.add(item.name)
-                  if item.name == "package/package.json":
-                      if not item.isreg() or item.size > 1024 * 1024:
-                          sys.exit("Invalid package manifest")
-                      manifest = json.load(archive.extractfile(item))
-                      if (manifest.get("name") != "@thesiclab/trailcam" or manifest.get("version") != sys.argv[2]
-                              or "publishConfig" in manifest):
-                          sys.exit("Package identity or publish configuration mismatch")
-          if "package/package.json" not in seen:
-              sys.exit("Missing package manifest")
-          PY
-          npm publish "$tarball" --ignore-scripts --provenance --registry=https://registry.npmjs.org --@thesiclab:registry=https://registry.npmjs.org --access public --tag latest
+   publish:
+      needs: [check, build]
+      if: >-
+         ${{ !cancelled() && needs.check.result == 'success' &&
+             (needs.build.result == 'success' || (needs.build.result == 'skipped' && needs.check.outputs.rc != '')) }}
+      runs-on: ubuntu-24.04
+      timeout-minutes: 10
+      environment: npm-release
+      permissions:
+         contents: read
+         id-token: write
+      steps:
+         - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+           with:
+              node-version: "24"
+              registry-url: https://registry.npmjs.org
+              package-manager-cache: false
+         - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+           with:
+              name: trailcam-package
+              path: ${{ runner.temp }}/trailcam-package
+         - name: Publish with npm trusted publishing
+           env:
+              RELEASE_TAG: ${{ github.event.release.tag_name }}
+              PRERELEASE: ${{ toJSON(github.event.release.prerelease) }}
+           run: |
+              base='v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+              # Release candidates and nightlies are GitHub prereleases only; npm gets stable releases.
+              if [[ "$PRERELEASE" != false || ! "$RELEASE_TAG" =~ ^${base}$ ]]; then
+                echo 'Refusing an unexpected tag or prerelease flag.' >&2
+                exit 1
+              fi
+              version=${RELEASE_TAG#v}
+              tarball="$RUNNER_TEMP/trailcam-package/trailcam-$version.tgz"
+              # Inspect data only. Reject links, ambiguous manifests and package-controlled publish settings.
+              python3 -I - "$tarball" "$version" <<'PY'
+              import json, pathlib, sys, tarfile
+              artifact = pathlib.Path(sys.argv[1])
+              if list(artifact.parent.iterdir()) != [artifact] or not artifact.is_file() or artifact.is_symlink():
+                  sys.exit("Unexpected release artifact")
+              seen = set()
+              with tarfile.open(artifact, "r:gz") as archive:
+                  for item in archive:
+                      parts = item.name.split("/")
+                      if (parts[0] != "package" or any(p in ("", ".", "..") or "\\" in p for p in parts)
+                              or item.name in seen or not (item.isdir() or item.isreg())):
+                          sys.exit("Unexpected package member")
+                      seen.add(item.name)
+                      if item.name == "package/package.json":
+                          if not item.isreg() or item.size > 1024 * 1024:
+                              sys.exit("Invalid package manifest")
+                          manifest = json.load(archive.extractfile(item))
+                          if (manifest.get("name") != "@thesiclab/trailcam" or manifest.get("version") != sys.argv[2]
+                                  or "publishConfig" in manifest):
+                              sys.exit("Package identity or publish configuration mismatch")
+              if "package/package.json" not in seen:
+                  sys.exit("Missing package manifest")
+              PY
+              npm publish "$tarball" --ignore-scripts --provenance --registry=https://registry.npmjs.org --@thesiclab:registry=https://registry.npmjs.org --access public --tag latest
 
-  assets:
-    needs: publish
-    if: ${{ !cancelled() && needs.publish.result == 'success' }}
-    permissions:
-      contents: write
-    uses: ./.github/workflows/trailcam-release-assets.yml
-    with:
-      tag: ${{ github.event.release.tag_name }}
+   assets:
+      needs: publish
+      if: ${{ !cancelled() && needs.publish.result == 'success' }}
+      permissions:
+         contents: write
+      uses: ./.github/workflows/trailcam-release-assets.yml
+      with:
+         tag: ${{ github.event.release.tag_name }}

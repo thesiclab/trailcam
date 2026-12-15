@@ -6,7 +6,8 @@ import { wrap } from "@oh-my-pi/pi-tui/text/width";
 import type { RichTextTermChip } from "../../../atoms";
 import { fillRow, termOf } from "./fill";
 import { fileLink } from "../tools/file-common";
-import { bubbleMarkdown } from "./user";
+import { bubbleMarkdown, glowKeywords } from "./user";
+import type { GlowingKeyword } from "../../composer/magic-keywords";
 
 interface SkillTerm {
 	label: string;
@@ -19,6 +20,8 @@ interface SkillTerm {
 	prompt: string;
 	promptChips?: readonly RichTextTermChip[];
 	expanded: boolean;
+	/** Magic keywords that glow in the draft. */
+	keywords?: readonly GlowingKeyword[];
 }
 
 const BG = "userMessageBg";
@@ -41,6 +44,10 @@ function paintSkill(node: UiNode, cx: PaintContext): Block {
 	const markdown = (text: string, chips: readonly RichTextTermChip[] | undefined, rail?: string): void => {
 		const block = bubbleMarkdown(theme, text, rail === undefined ? width : inner, {
 			chips,
+			paintProse:
+				chips === term.chips && text === term.draft
+					? glowKeywords(cx, text, term.keywords ?? [], chips ?? [])
+					: undefined,
 			hyperlinks: cx.hyperlinks,
 			padding: rail === undefined ? 1 : 0,
 		});

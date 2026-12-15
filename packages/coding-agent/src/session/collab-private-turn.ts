@@ -46,6 +46,12 @@ export function collabGuestConnected(session: Session): boolean {
 	return !!rooms.get(session)?.();
 }
 
+/** A run that started shared remains shared even after the last guest leaves. */
+export function shouldHidePrivateTurnHistory(session: Session): boolean {
+	const turn = turns.get(session);
+	return (!!turn && turn.sessionId === session.getSessionId() && !turn.privateId) || collabGuestConnected(session);
+}
+
 export function bindCollabSafeReference(
 	session: Session,
 	model: Model,
@@ -86,9 +92,7 @@ export function withoutPrivateTurnHistory(
 	keepTurn?: string,
 	keepPromptOnly = false,
 ): AgentMessage[] {
-	const turn = turns.get(session);
-	const publicRun = !!turn && turn.sessionId === session.getSessionId() && !turn.privateId;
-	if (!publicRun && !rooms.get(session)?.()) return messages;
+	if (!shouldHidePrivateTurnHistory(session)) return messages;
 	const entries = session.getEntriesView();
 	let index = history.get(entries);
 	if (!index) history.set(entries, (index = { scanned: 0 }));
@@ -106,11 +110,26 @@ export function withoutPrivateTurnHistory(
 	}
 	const times = index.times;
 	if (!times) return messages;
-	return messages.filter(message => {
-		if (message.role === "compactionSummary" || message.role === "branchSummary") return false;
+	let filtered: AgentMessage[] | undefined;
+	for (let i = 0; i < messages.length; i++) {
+		let message = messages[i];
 		const owner = times.get(messageKey(message.role, message.timestamp));
-		return owner === undefined || (owner === keepTurn && (!keepPromptOnly || isUserWrittenPrompt(message)));
-	});
+		if (
+			message.role === "compactionSummary" ||
+			message.role === "branchSummary" ||
+			(owner !== undefined && (owner !== keepTurn || (keepPromptOnly && !isUserWrittenPrompt(message))))
+		) {
+			filtered ??= messages.slice(0, i);
+			continue;
+		}
+		if (message.role === "user" && message.replyTo && session.getEntry(message.replyTo.id)?.privateTurn) {
+			filtered ??= messages.slice(0, i);
+			const { replyTo: _replyTo, reaction: _reaction, ...plain } = message;
+			message = plain;
+		}
+		filtered?.push(message);
+	}
+	return filtered ?? messages;
 }
 
 export function collabSafeContext(

@@ -11,11 +11,11 @@ Oh My Pi is itself a fork of [Pi](https://github.com/badlogic/pi-mono) by Mario 
 - The upstream code is under the MIT License. See [LICENSE](LICENSE). Copyright (c) 2025 Mario Zechner,
   (c) 2025-2026 Can Bölük, (c) 2026 Stencil Labs, Inc.
 - Each package and crate keeps its own LICENSE file. Third-party notices stay where upstream put them:
-  - [packages/coding-agent/THIRD-PARTY-NOTICES.txt](packages/coding-agent/THIRD-PARTY-NOTICES.txt)
-  - [packages/natives/THIRD-PARTY-NOTICES.txt](packages/natives/THIRD-PARTY-NOTICES.txt)
-  - [python/robomp/THIRD-PARTY-NOTICES.txt](python/robomp/THIRD-PARTY-NOTICES.txt)
-  - [crates/shell/NOTICE](crates/shell/NOTICE)
-  - [packages/coding-agent/src/markit/NOTICE](packages/coding-agent/src/markit/NOTICE)
+   - [packages/coding-agent/THIRD-PARTY-NOTICES.txt](packages/coding-agent/THIRD-PARTY-NOTICES.txt)
+   - [packages/natives/THIRD-PARTY-NOTICES.txt](packages/natives/THIRD-PARTY-NOTICES.txt)
+   - [python/robomp/THIRD-PARTY-NOTICES.txt](python/robomp/THIRD-PARTY-NOTICES.txt)
+   - [crates/shell/NOTICE](crates/shell/NOTICE)
+   - [packages/coding-agent/src/markit/NOTICE](packages/coding-agent/src/markit/NOTICE)
 - Trailcam bundles the [MIT Essence adapter](packages/coding-agent/ESSENCE-THIRD-PARTY-NOTICES.txt). The rest of [Essence](https://github.com/thesiclab/essence) is a separate package, also MIT licensed.
 - [Trailcam's native notices](packages/natives/TRAILCAM-THIRD-PARTY-NOTICES.txt) cover the native addon this fork ships. The tarball includes them as `NATIVES-THIRD-PARTY-NOTICES.txt`, alongside the upstream CLI notices and `ESSENCE-THIRD-PARTY-NOTICES.txt`.
 

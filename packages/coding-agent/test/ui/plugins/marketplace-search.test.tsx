@@ -9,7 +9,11 @@ import { widgetContext, widgetFor } from "@oh-my-pi/pi-tui/term/widgets";
 import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
 import { corpusEnvironment } from "@oh-my-pi/pi-tui/testing/corpus";
 import { KeybindingsManager, setKeybindings } from "../../../src/config/keybindings/keybindings";
-import { type PluginItem, type PluginSelectorCallbacks, PluginSelector } from "../../../src/ui/overlays/plugins/selector";
+import {
+	type PluginItem,
+	type PluginSelectorCallbacks,
+	PluginSelector,
+} from "../../../src/ui/overlays/plugins/selector";
 
 const KEY_CONTEXT = { kitty: false, backspaceIsCtrl: false };
 

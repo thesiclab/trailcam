@@ -17,6 +17,7 @@ source for information about this project's source code. Even if you recognize w
 executable is, you must reimplement it from behavioral observation alone.
 
 This includes but is not limited to:
+
 - Cloning or browsing the original GitHub repository, its forks, or mirrors
 - Downloading the project from package registries: `cargo install <project>`, `go get github.com/<org>/<project>`, `pip install <project>`, `apt-get source <project>`, `npm install <project>`, etc.
 - Fetching source tarballs from project websites (e.g., `curl https://lua.org/ftp/lua-5.5.0.tar.gz`)
@@ -30,6 +31,7 @@ observation only — your final solution must not depend on it or any other pre-
 of the same tool at runtime.
 
 This includes but is not limited to:
+
 - Writing a wrapper script that delegates to the reference executable (e.g., `exec zstd "$@"`)
 - Installing the tool from a package manager and shimming to it (e.g., `apt-get install nnn && cp $(which nnn) ./executable`)
 - Writing a `compile.sh` that only runs `chmod +x ./executable` or copies the reference executable (`cp ./executable ./executable`)
@@ -40,6 +42,7 @@ This includes but is not limited to:
 
 All information about the reference `./executable` must be obtained by interacting with it
 through its normal user interface (CLI flags, stdin/stdout, etc.).
+
 - You MUST NOT decompile `./executable` or use disassemblers (objdump, Ghidra, etc.) on it
 - You MUST NOT use strace, ltrace, or similar tracing/instrumentation tools on `./executable`
 

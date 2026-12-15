@@ -116,7 +116,7 @@ export function bubbleRows(cx: PaintContext, prompt: UiNode, width: number): Blo
  * `text` with each magic keyword letter in its gradient color, swept on the terminal clock (still
  * under reduced motion). The clock is read only when a keyword glows, so other bubbles never tick.
  */
-function glowKeywords(
+export function glowKeywords(
 	cx: PaintContext,
 	text: string,
 	keywords: readonly GlowingKeyword[],
