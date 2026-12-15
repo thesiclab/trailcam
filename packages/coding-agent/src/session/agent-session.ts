@@ -79,6 +79,7 @@ import type {
 	SimpleStreamOptions,
 	TextContent,
 	UserContentBlock,
+	UserMessage,
 	ToolCall,
 	ToolChoice,
 	ToolResultMessage,
