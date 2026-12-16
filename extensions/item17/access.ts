@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { DEFAULT_SAS_RENEW_SHORTCUT, hhmm, type Sas, sasLine, sasNotice } from "./sas";
+import { DEFAULT_SAS_RENEW_SHORTCUT, hhmm, SAS_GUIDANCE, type Sas, sasLine, sasNotice } from "./sas";
 
 /** Where the access map's sources are (all optional) and where `access.md` goes; from `access` in site.json. */
 export interface AccessSite {
@@ -605,7 +605,7 @@ export function accessMap(
 			if (stopped) return;
 			const dropped = droppedText(write(next));
 			notice(
-				`Access map: ${site.file}. Now: ${summary(next)}.${dropped.length ? ` Changed: ${bounded(dropped)}.` : ""} Read it before you say what you can or cannot do; record a new finding with access_note.`,
+				`Access map: ${site.file}. Now: ${summary(next)}.${dropped.length ? ` Changed: ${bounded(dropped)}.` : ""} Read it before you say what you can or cannot do; record a new finding with access_note.${announceSas && next.sas?.on ? ` ${SAS_GUIDANCE}` : ""}`,
 			);
 			timer = setTimeout(tick, pollMs);
 			timer.unref();
@@ -615,8 +615,9 @@ export function accessMap(
 			const next = await read();
 			const changed = changes(facts, next, announceSas);
 			if (stopped || (!changed.length && (announceSas || facts.sas === next.sas))) return;
+			const guidance = announceSas && next.sas?.on && !facts.sas?.on ? ` ${SAS_GUIDANCE}` : "";
 			changed.push(...droppedText(write(next)));
-			if (changed.length) notice(`Access map changed (${site.file}): ${bounded(changed)}.`);
+			if (changed.length) notice(`Access map changed (${site.file}): ${bounded(changed)}.${guidance}`);
 		},
 		learn(thing, line) {
 			const basis = facts && basisOf(facts, thing);
