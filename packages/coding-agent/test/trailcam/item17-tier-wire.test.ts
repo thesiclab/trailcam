@@ -24,7 +24,11 @@ unixTest("every operator operation sends one exact JSON line to a Unix socket wi
 			{ v: 2, row: "publish", from: "free", to: "touch" },
 		],
 		[{ status: rid }, "status", { request: rid }],
-		["sas/begin", "sas/begin", {}],
+		[{ sas: "on" }, "sas/begin", {}],
+		[{ sas: "on", credential: "desk-credential-00001", minutes: 30 }, "sas/begin", { credential_id: "desk-credential-00001", minutes: 30 }],
+		[{ sas: "renew", credential: "desk-credential-00001" }, "sas/renew", { credential_id: "desk-credential-00001" }],
+		[{ sas: "renew", minutes: 90 }, "sas/renew", { minutes: 90 }],
+		["sas/devices", "sas/devices", {}],
 		["sas/off", "sas/off", {}],
 		["sas/status", "sas/status", {}],
 	];

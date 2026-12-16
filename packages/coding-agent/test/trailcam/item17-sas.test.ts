@@ -1,11 +1,20 @@
 import { expect, test } from "bun:test";
 import * as path from "node:path";
 import { TempDir } from "@oh-my-pi/pi-utils";
-import { sampleSas, sasLine, sasNotice, sasReading, watchSas } from "../../../../extensions/item17/sas";
+import {
+	operatorSasReading, parseSasLength, sampleSas, sasLine, sasNotice, sasReading, watchSas,
+} from "../../../../extensions/item17/sas";
 
 const locked = JSON.stringify({ mode: "locked", seconds_left: null, valid_for_ms: 4999 });
 const active = (secondsLeft: number) =>
 	JSON.stringify({ mode: "active", seconds_left: secondsLeft, valid_for_ms: 4999 });
+
+test("Sas lengths accept whole minutes or hours and omission uses the framework default", () => {
+	expect(parseSasLength()).toBeUndefined();
+	expect(["30m", "2H", "90"].map(parseSasLength)).toEqual([30, 120, 90]);
+	for (const invalid of ["0", "-1", "0.5h", "2d", "9007199254740992", "10m\n"])
+		expect(parseSasLength(invalid)).toBeNull();
+});
 
 test("only a complete status reply reads as Sas Mode on or off", () => {
 	const at = new Date(2026, 11, 11, 17, 21, 0).getTime();
@@ -40,7 +49,7 @@ test("the watcher reports on/off/on through an unreadable gap without repeating 
 	const replies = [locked, locked, active(3600), "", active(3599), locked, "", locked, active(1800)];
 	const lines: string[] = [];
 	const done = Promise.withResolvers<void>();
-	const stop = watchSas(
+	const watch = watchSas(
 		line => lines.push(line),
 		async () => {
 			const wire = replies.shift();
@@ -50,12 +59,45 @@ test("the watcher reports on/off/on through an unreadable gap without repeating 
 		1,
 	);
 	await done.promise;
-	stop();
+	watch.stop();
 	expect(lines.map(l => l.replace(/\d\d:\d\d/, "HH:MM"))).toEqual([
 		"Sas Mode is ON (until HH:MM)",
 		"Sas Mode is OFF",
 		"Sas Mode is ON (until HH:MM)",
 	]);
+});
+
+test("public expiry tolerates one second of rounding and warns once per lease, even after a short renewal", async () => {
+	const lines: string[] = [];
+	const warnings: string[] = [];
+	const until = Math.floor(Date.now() / 1000) + 540;
+	const lease = { v: 1, ok: true, on: true, min_minutes: 10, default_minutes: 60, max_minutes: 240 };
+	const readings = [
+		{ v: 1, ok: true, on: true, until },
+		{ ...lease, until },
+		{ ...lease, until: until + 1 },
+		{ ...lease, until: until + 30 },
+		{ ...lease, until: until + 29 },
+		{ ...lease, on: false, until: null },
+	];
+	const done = Promise.withResolvers<void>();
+	const watch = watchSas(line => lines.push(line), async () => {
+		const reading = readings.shift();
+		if (!reading) done.resolve();
+		return operatorSasReading(reading);
+	}, 1, line => warnings.push(line));
+	try {
+		await done.promise;
+		expect(lines).toEqual([
+			sasLine({ on: true, until: until * 1000 }),
+			sasLine({ on: true, until: (until + 30) * 1000 }),
+			"Sas Mode is OFF",
+		]);
+		expect(warnings).toHaveLength(2);
+		expect(warnings.every(line => line.includes("/sas renew to extend."))).toBe(true);
+	} finally {
+		watch.stop();
+	}
 });
 
 test.skipIf(process.platform !== "linux")(

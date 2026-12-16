@@ -18,11 +18,14 @@ for await (const line of createInterface({input:process.stdin})) {
  if(res.status!==202) process.stdout.write((await res.text())+'\\n');
 }`;
 
-for (const shortcut of ["ctrl+alt+w", "ctrl+o"] as const)
+for (const scenario of ["tiers", "conflict", "renewal"] as const) {
+	const shortcut = scenario === "conflict" ? "ctrl+o" : "ctrl+alt+w";
 	test.skipIf(process.platform !== "linux")(
-		shortcut === "ctrl+alt+w"
-			? "the trusted TUI shows request cards and results, requests a window, turns Sas Mode on and off, and edits tiers"
-			: "the trusted TUI shows request cards and preserves a conflicting window shortcut",
+		scenario === "renewal"
+			? "the trusted TUI explicitly renews Sas Mode over the public socket"
+			: scenario === "tiers"
+				? "the trusted TUI shows request cards and results, requests a window, turns Sas Mode on and off, and edits tiers"
+				: "the trusted TUI shows request cards and preserves a conflicting window shortcut",
 		async () => {
 			using temp = TempDir.createSync("item17-");
 			const home = temp.path();
@@ -44,7 +47,13 @@ for (const shortcut of ["ctrl+alt+w", "ctrl+o"] as const)
 			const granted = new Set<string>();
 			const sasId = "q20261210150300-01234570";
 			const sasCard = "Authorize Sas Mode for this terminal\nRead the restrictions before approving.";
-			let sasOn = false;
+			const desk = "desk-credential-00001";
+			const renewIds = ["q20261210150301-01234571", "q20261210150302-01234572", "q20261210150303-01234573"];
+			const renewalPolls = renewIds.map(() => Promise.withResolvers<void>());
+			const approvals = () => service.requests.filter(r => ["sas/begin", "sas/renew", "sas/off"].includes(r.op));
+			let untilSas = 0;
+			let completedRenewals = 0;
+			let pendingRenewals = 0;
 			const tierPosts: TierChange[] = [];
 			const tierGets: number[] = [];
 			const mutable = {
@@ -83,16 +92,33 @@ for (const shortcut of ["ctrl+alt+w", "ctrl+o"] as const)
 				}
 				if (op === "status") {
 					const request = body.request as string;
+					const renewal = renewIds.indexOf(request);
+					renewalPolls[renewal]?.resolve();
 					return {
 						v: 1,
 						ok: true,
 						request,
-						state: request === sasId ? (sasOn ? "ok" : "posted") : granted.has(request) ? "granted" : "posted",
+						state: request === sasId ? (untilSas ? "ok" : "posted")
+							: renewal >= 0 ? (renewal < completedRenewals ? "ok" : "posted")
+							: granted.has(request) ? "granted" : "posted",
 					};
 				}
+				if (op === "sas/status")
+					return {
+						v: 1, ok: true, on: !!untilSas, until: untilSas || null,
+						...(scenario === "renewal" && { min_minutes: 10, default_minutes: 60, max_minutes: 240 }),
+					};
+				if (op === "sas/devices")
+					return scenario === "renewal"
+						? { v: 1, ok: true, devices: [{ id: desk, label: "Desk YubiKey", policy: "desk-touch" }] }
+						: { v: 1, ok: false, reason: "not_eligible", text: "Sas Mode does not use a vault" };
 				if (op === "sas/begin") return { v: 1, ok: true, request: sasId, card: "full", text: sasCard };
+				if (op === "sas/renew") {
+					const request = renewIds[pendingRenewals++];
+					return { v: 1, ok: true, request, card: "short", text: "Read before renewing Sas Mode", prf_input: "fixture-input" };
+				}
 				if (op === "sas/off") {
-					sasOn = false;
+					untilSas = 0;
 					return { v: 1, ok: true };
 				}
 				if (op === "window/begin") {
@@ -184,6 +210,7 @@ for (const shortcut of ["ctrl+alt+w", "ctrl+o"] as const)
 			});
 			const env = {
 				HOME: home,
+				TZ: "UTC",
 				PATH: process.env.PATH,
 				TERM: "xterm-256color",
 				COLORTERM: "truecolor",
@@ -300,20 +327,59 @@ for (const shortcut of ["ctrl+alt+w", "ctrl+o"] as const)
 					}
 
 					await waitFor("0 waiting");
-					tty.write("/sas on");
+					tty.write(scenario === "renewal" ? "/sas on 30m" : "/sas on");
 					tty.write(enter);
 					for (const line of sasCard.split("\n")) await waitFor(line);
 					expect(has("Sas Mode on")).toBe(false);
-					sasOn = true;
+					untilSas = Math.floor(Date.now() / 1000) + 540;
 					await waitFor("Sas Mode on");
+					if (scenario === "renewal") {
+						await waitFor("10 min). /sas renew to extend.");
+						expect(approvals()).toHaveLength(1);
+
+						tty.write("/sas");
+						tty.write(enter);
+						await waitFor("❯ Renew");
+						tty.write(esc);
+						await until(() => !has("❯ Renew"));
+						expect(approvals()).toHaveLength(1);
+
+						tty.write("/sas renew 2h");
+						tty.write(enter);
+						await waitFor("Read before renewing Sas Mode");
+						expect(has("Sas Mode renewed")).toBe(false);
+						for (let index = 0; index < renewIds.length; index++) {
+							if (index === 1) {
+								tty.write("/sas");
+								tty.write(enter);
+								await waitFor("❯ Renew");
+								tty.write(enter);
+							}
+							if (index === 2) tty.write("\x1b[114;7u"); // Kitty protocol: Ctrl+Alt+R
+							await Promise.race([renewalPolls[index].promise, proc.exited.then(() => {
+								throw new Error(`No queue status poll for renewal ${index + 1}`);
+							})]);
+							untilSas += 3600;
+							completedRenewals++;
+							const end = new Date(untilSas * 1000).toISOString().slice(11, 16);
+							await waitFor(`Sas Mode is ON (until ${end})`);
+						}
+						await waitFor("Sas Mode renewed");
+					}
 					tty.write("/sas off");
 					tty.write(enter);
 					await waitFor("Sas Mode off");
-					expect(service.requests.filter(r => r.op.startsWith("sas/"))).toEqual([
-						{ v: 1, op: "sas/begin", body: {} },
+					expect(approvals()).toEqual([
+						...(scenario === "renewal" ? [
+							{ v: 1, op: "sas/begin", body: { credential_id: desk, minutes: 30 } },
+							{ v: 1, op: "sas/renew", body: { credential_id: desk, minutes: 120 } },
+							{ v: 1, op: "sas/renew", body: { credential_id: desk } },
+							{ v: 1, op: "sas/renew", body: { credential_id: desk } },
+						] : [{ v: 1, op: "sas/begin", body: {} }]),
 						{ v: 1, op: "sas/off", body: {} },
 					]);
 					expect(service.requests).toContainEqual({ v: 1, op: "status", body: { request: sasId } });
+					if (scenario === "renewal") return;
 					await browse();
 					expect(vt.text()).toContain("Browse only");
 					expect(vt.text()).toContain("8h window");
@@ -397,3 +463,4 @@ for (const shortcut of ["ctrl+alt+w", "ctrl+o"] as const)
 		},
 		40000,
 	);
+}

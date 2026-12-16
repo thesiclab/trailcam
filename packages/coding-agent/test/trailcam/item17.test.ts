@@ -148,16 +148,20 @@ test.skipIf(process.platform === "win32")("Sas Mode reports only a confirmed req
 	const pending = Promise.withResolvers<void>();
 	const card = "Authorize Sas Mode\nRead the restrictions before approving.";
 	let state = "posted";
+	let legacyOn = false;
 	await using service = await approvalService(({ op, body }) => {
 		if (op === "reviews") return { ...snapshot(), v: 1, ok: true };
 		if (op === "status") {
 			if (state === "posted") pending.resolve();
 			return { v: 1, ok: true, request: body.request, state };
 		}
+		if (op === "sas/status")
+			return { v: 1, ok: true, on: legacyOn, until: legacyOn ? Math.floor(Date.now() / 1000) + 3600 : null };
+		if (op === "sas/devices") return { v: 1, ok: false, reason: "not_eligible", text: "Sas Mode does not use a vault" };
 		if (op === "sas/off") return { v: 1, ok: true };
 		if (state === "posted") return { v: 1, ok: true, request: touch.id, card: "full", text: card };
 		return state === "active"
-			? { ok: false, reason: "sas_on" }
+			? { v: 1, ok: false, reason: "sas_on" }
 			: { v: 1, ok: true, request: touch.id, card: "short", text: "Sas Mode request" };
 	});
 	const m = monitor(service.socketPath, {
@@ -166,18 +170,18 @@ test.skipIf(process.platform === "win32")("Sas Mode reports only a confirmed req
 		setCornerCards: (_key, cards) => drawn.push(cards),
 	});
 	try {
-		const on = m.sas(true);
+		const on = m.sas("on");
 		await pending.promise;
 		expect(notices).toEqual([card]);
 		expect(drawn.at(-1)?.map(c => c.text) ?? []).not.toContain("Sas Mode on");
 		state = "ok";
 		await on;
 		expect(drawn.at(-1)?.[0]?.text).toBe("Sas Mode on");
-		await m.sas(false);
+		await m.sas("off");
 		expect(drawn.at(-1)?.[0]?.text).toBe("Sas Mode off");
 		for (const end of ["refused", "expired", "active"]) {
 			state = end;
-			await m.sas(true);
+			await m.sas("on");
 			expect(drawn.at(-1)?.[0]?.text).toBe(end === "active" ? "Sas Mode is already on" : "Sas Mode on — refused");
 		}
 		expect(service.requests.filter(r => r.op === "status").map(r => r.body)).toEqual([
@@ -186,6 +190,80 @@ test.skipIf(process.platform === "win32")("Sas Mode reports only a confirmed req
 			{ request: touch.id },
 			{ request: touch.id },
 		]);
+		await m.sas("on", 30);
+		expect(notices.at(-1)).toContain("Update it to renew or choose a length");
+		legacyOn = true;
+		notices.length = 0;
+		await m.sas("renew");
+		expect(notices.at(-1)).toContain("Update it to renew or choose a length");
+		expect(service.requests.filter(r => r.op === "sas/begin").map(r => r.body)).toEqual([{}, {}, {}, {}]);
+		expect(service.requests.some(r => r.op === "sas/renew")).toBe(false);
+	} finally {
+		m.stop();
+	}
+});
+
+test.skipIf(process.platform === "win32")("only a valid, explicit renewal posts once; state and duration refusals stay visible", async () => {
+	const notices: string[] = [];
+	const results: string[] = [];
+	const pending = Promise.withResolvers<void>();
+	const until = Math.floor(Date.now() / 1000) + 1800;
+	let on = false;
+	let state = "posted";
+	let refusal: { reason: string; text: string; until: number | null } | undefined;
+	const renewals = () => service.requests.filter(r => r.op === "sas/renew");
+	await using service = await approvalService(({ op, body }) => {
+		if (op === "reviews") return { ...snapshot(), v: 1, ok: true };
+		if (op === "sas/status")
+			return { v: 1, ok: true, on, until: on ? until : null, min_minutes: 15, default_minutes: 60, max_minutes: 240 };
+		if (op === "sas/devices")
+			return { v: 1, ok: true, devices: [
+				{ id: "phone-credential", policy: "web-fingerprint-only" },
+				{ id: "desk-credential", policy: "desk-touch" },
+			] };
+		if (op === "sas/renew")
+			return refusal ? { v: 1, ok: false, ...refusal } : {
+				v: 1, ok: true, request: touch.id, card: "short", text: "Approve renewal", prf_input: "fixture-input",
+			};
+		if (op === "status") {
+			if (state === "posted") pending.resolve();
+			return { v: 1, ok: true, request: body.request, state };
+		}
+		throw new Error(`Unexpected approval socket operation: ${op}`);
+	});
+	const m = monitor(service.socketPath, {
+		setStatus() {},
+		notify: message => notices.push(message),
+		setCornerCards: (_key, cards) => { if (cards?.[0]) results.push(cards[0].text); },
+	});
+	try {
+		await m.sas("renew");
+		on = true;
+		await m.sas("renew", 14);
+		await m.sas("renew", 241);
+		expect(notices).toEqual([
+			"Sas Mode is off; use /sas on",
+			"Sas Mode length must be at least 15 min.",
+			"Sas Mode length can be at most 4 h.",
+		]);
+		expect(renewals()).toEqual([]);
+
+		const renew = m.sas("renew", 90);
+		await pending.promise;
+		await m.sas("renew");
+		expect(renewals().map(r => r.body)).toEqual([{ credential_id: "desk-credential", minutes: 90 }]);
+		expect(results).not.toContain("Sas Mode renewed");
+		state = "ok";
+		await renew;
+		expect(results.at(-1)).toBe("Sas Mode renewed");
+		expect(renewals()).toHaveLength(1);
+
+		for (const reason of ["length_invalid", "length_below_min", "length_over_max", "sas_off"]) {
+			refusal = { reason, text: `Framework refusal: ${reason}`, until: reason === "sas_off" ? null : until };
+			await m.sas("renew");
+			expect(notices.at(-1)).toBe(reason === "sas_off" ? "Sas Mode is off; use /sas on" : refusal.text);
+		}
+		expect(results.filter(line => line === "Sas Mode renewed")).toHaveLength(1);
 	} finally {
 		m.stop();
 	}
@@ -435,11 +513,12 @@ test("only the final main-agent reply gets one scheduler warning, including ment
 
 test("only a valid site instructs the main agent and subagents to use Item 17 jobs", async () => {
 	const event = { systemPrompt: ["existing instruction"] };
-	const line = "Unattended work is an Item 17 job: create it with newjob (agent-job kind); never cron, systemd timers, at or background loops.";
 	await using enabled = await item17Hooks({});
 	await using missing = await item17Hooks();
 	for (const kind of ["main", "subagent"]) {
-		expect(await enabled.fire("before_agent_start", event, kind)).toEqual({ systemPrompt: [...event.systemPrompt, line] });
+		expect(await enabled.fire("before_agent_start", event, kind)).toEqual({
+			systemPrompt: [...event.systemPrompt, expect.stringMatching(/newjob[\s\S]*\/sas on \[length\][\s\S]*\/sas renew \[length\]/)],
+		});
 		expect(await missing.fire("before_agent_start", event, kind)).toBeUndefined();
 	}
 	for (const invalid of [

@@ -1,6 +1,9 @@
 import { setTimeout as wait } from "node:timers/promises";
 import type { ExtensionCornerCard, ExtensionUIContext } from "@oh-my-pi/pi-coding-agent";
 import { isRecord, operatorApi, requestIdPattern } from "./api";
+import {
+  operatorSasReading, type Sas, sasAlreadyOn, sasLength, SAS_OFF, SAS_UPGRADE, sasUntil,
+} from "./sas";
 
 interface Review {
   id: string;
@@ -184,7 +187,8 @@ export class OperatorQueue {
 export interface OperatorMonitor {
   queue: OperatorQueue;
   requestWindow(): Promise<void>;
-  sas(on: boolean): Promise<void>;
+  sasStatus(): Promise<Sas | undefined>;
+  sas(action: "on" | "off" | "renew", minutes?: number): Promise<void>;
   stop(): void;
 }
 
@@ -196,6 +200,7 @@ export function monitor(
   const life = new AbortController();
   const status = (id: string) => operatorApi(socketPath, { status: id }, life.signal);
   const queue = new OperatorQueue(ui, status);
+  const sasStatus = () => operatorApi(socketPath, "sas/status", life.signal).then(operatorSasReading, () => undefined);
   let timer: NodeJS.Timeout | undefined;
   let starting = false;
   let sasBusy = false;
@@ -221,6 +226,7 @@ export function monitor(
   void tick();
   return {
     queue,
+    sasStatus,
     async requestWindow() {
       if (starting || life.signal.aborted) return;
       if (queue.current?.window_until && queue.current.window_until > now() && now() - queue.current.at <= 60) {
@@ -243,9 +249,9 @@ export function monitor(
         starting = false;
       }
     },
-    async sas(on) {
+    async sas(action, minutes) {
       if (life.signal.aborted) return;
-      if (!on) {
+      if (action === "off") {
         const reply = await operatorApi(socketPath, "sas/off", life.signal).catch(() => undefined);
         if (life.signal.aborted) return;
         if (isRecord(reply) && reply.v === 1 && reply.ok === true) queue.result("Sas Mode off", "success");
@@ -255,11 +261,44 @@ export function monitor(
       if (sasBusy) return;
       sasBusy = true;
       try {
-        const reply = await operatorApi(socketPath, "sas/begin", life.signal);
+        const current = await sasStatus();
         if (life.signal.aborted) return;
-        if (isRecord(reply) && reply.ok === false) {
-          if (reply.reason === "sas_on") return queue.result("Sas Mode is already on", "info");
-          return queue.result("Sas Mode on — refused", "error");
+        if (!current) throw new Error("Invalid Sas Mode state");
+        if (action === "on" && current.on)
+          return queue.result(sasAlreadyOn(current.until, !!current.lengths), "info");
+        if (action === "renew" && !current.on) return ui.notify(SAS_OFF, "info");
+        const lengths = current.lengths;
+        if (!lengths && (action === "renew" || minutes !== undefined)) return ui.notify(SAS_UPGRADE, "warning");
+        if (minutes !== undefined) {
+          if (!Number.isSafeInteger(minutes)) return ui.notify("Sas Mode length must be a whole number of minutes.", "warning");
+          if (lengths && minutes < lengths.min)
+            return ui.notify(`Sas Mode length must be at least ${sasLength(lengths.min)}.`, "warning");
+          if (lengths && minutes > lengths.max)
+            return ui.notify(`Sas Mode length can be at most ${sasLength(lengths.max)}.`, "warning");
+        }
+
+        const devices = await operatorApi(socketPath, "sas/devices", life.signal);
+        if (life.signal.aborted) return;
+        if (!isRecord(devices) || devices.v !== 1) throw new Error("Invalid Sas Mode devices");
+        let credential: string | undefined;
+        if (devices.ok === true && Array.isArray(devices.devices)) {
+          const desk = devices.devices.find(
+            (entry): entry is { id: string } =>
+              isRecord(entry) && text(entry.id, 2048) && entry.policy === "desk-touch",
+          );
+          if (!desk) return queue.result(`Sas Mode ${action} — no desk YubiKey set up`, "error");
+          credential = desk.id;
+        } else if (devices.ok !== false || devices.reason !== "not_eligible" || devices.text !== "Sas Mode does not use a vault") {
+          return queue.result(`Sas Mode ${action} — could not read YubiKeys`, "error");
+        }
+        const reply = await operatorApi(socketPath, { sas: action, credential, minutes }, life.signal);
+        if (life.signal.aborted) return;
+        if (isRecord(reply) && reply.v === 1 && reply.ok === false) {
+          if (reply.reason === "sas_on") return queue.result(sasAlreadyOn(sasUntil(reply.until), !!lengths), "info");
+          if (reply.reason === "sas_off") return ui.notify(SAS_OFF, "info");
+          if (reply.reason === "length_invalid" || reply.reason === "length_below_min" || reply.reason === "length_over_max")
+            return ui.notify(text(reply.text, 200) ? reply.text : "Sas Mode length was refused.", "warning");
+          return queue.result(`Sas Mode ${action} — refused`, "error");
         }
         if (
           !isRecord(reply) ||
@@ -285,9 +324,9 @@ export function monitor(
             typeof state.state !== "string"
           )
             throw new Error("Invalid Sas Mode status");
-          if (state.state === "ok") return queue.result("Sas Mode on", "success");
+          if (state.state === "ok") return queue.result(action === "on" ? "Sas Mode on" : "Sas Mode renewed", "success");
           if (state.state === "refused" || state.state === "expired")
-            return queue.result("Sas Mode on — refused", "error");
+            return queue.result(`Sas Mode ${action} — refused`, "error");
           await wait(1000, undefined, { signal: life.signal, ref: false });
         }
       } catch {

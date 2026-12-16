@@ -1,6 +1,7 @@
 {
 	"windowShortcut": "ctrl+alt+w",
 	"cancelShortcut": "ctrl+alt+x",
+	"sasRenewShortcut": "ctrl+alt+r",
 	"approvalSocket": "/run/trailcam-approve/approve.sock",
 	"approvalOrigin": "https://approval.example.org",
 	"agentDoor": "/run/trailcam-upgrade/agent.sock",
