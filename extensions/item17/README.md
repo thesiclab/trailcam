@@ -29,6 +29,8 @@ Set optional `sasStatus` in `site.json` to the credential status socket (absolut
 
 Renewal posts the updated **Sas Mode is ON (until HH:MM)** line once. With `sasStatus` set, Trailcam warns once per lease when it reaches ten minutes remaining and offers `/sas renew` and the shortcut. A renewal resets the warning.
 
+The ON notice tells the agent to use existing Sas capabilities for the operator's authorized request and report any remaining blocker. It does not change what Sas Mode grants.
+
 ## The access map
 
 Set optional `access` in `site.json` and the extension keeps `access.md` for the main agent: what it can do right now, generated from the live system and never written by hand. For each door, vault item and action it says what it is, the access kind and the account it acts as, the exact command to use, its tier, and whether it works now or what unblocks it (the window, a touch). It also says what Sas Mode adds and blocks, and which sources it could not read.

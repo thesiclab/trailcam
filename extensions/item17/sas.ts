@@ -55,6 +55,11 @@ export function sasAlreadyOn(until: number): string {
 	return `Sas Mode is already on until ${hhmm(until)}; use /sas renew`;
 }
 
+export const SAS_GUIDANCE =
+	"For the operator's authorized request, use the existing Sas capabilities before handing work back. " +
+	"If the normal path is unavailable, check for an authorized Sas path. Do not ask again for approval already given, " +
+	"rewrite installed software to get access, or disable enforcement. If still blocked, report the exact blocker.";
+
 /** The line to tell the model, if any: a change, a renewal, or Sas Mode already on at the first reading. */
 export function sasNotice(last: Sas | undefined, next: Sas): string | undefined {
 	if (last === undefined) return next.on ? sasLine(next) : undefined;
@@ -120,7 +125,7 @@ export function watchSas(
 			last = next;
 			warned = false;
 		}
-		if (line && !silent) notice(line);
+		if (line && !silent) notice(next.on ? `${line}. ${SAS_GUIDANCE}` : line);
 	}
 
 	async function poll(firstSample = false) {

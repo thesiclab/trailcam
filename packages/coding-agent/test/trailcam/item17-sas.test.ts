@@ -61,9 +61,9 @@ test("the watcher reports on/off/on through an unreadable gap without repeating 
 	await done.promise;
 	watch.stop();
 	expect(lines.map(l => l.replace(/\d\d:\d\d/, "HH:MM"))).toEqual([
-		"Sas Mode is ON (until HH:MM)",
+		expect.stringContaining("Sas Mode is ON (until HH:MM). For the operator's authorized request"),
 		"Sas Mode is OFF",
-		"Sas Mode is ON (until HH:MM)",
+		expect.stringContaining("Sas Mode is ON (until HH:MM). For the operator's authorized request"),
 	]);
 });
 
@@ -105,9 +105,9 @@ test("a desk receipt and its status update announce one renewal and reset the te
 	await done.promise;
 	watch.stop();
 	expect(lines).toEqual([
-		"Sas Mode is ON (until 17:21)",
+		expect.stringContaining("Sas Mode is ON (until 17:21). For the operator's authorized request"),
 		"Sas Mode ends at 17:21 (10 min). /sas renew to extend.",
-		"Sas Mode is ON (until 18:21)",
+		expect.stringContaining("Sas Mode is ON (until 18:21). For the operator's authorized request"),
 		"Sas Mode ends at 18:21 (10 min). /sas renew to extend.",
 	]);
 });
