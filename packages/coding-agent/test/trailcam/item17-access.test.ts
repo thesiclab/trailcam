@@ -127,6 +127,24 @@ test("Sas Mode on, then the window open: the notice and the file change", async 
 	s.map.stop();
 });
 
+test("a public renewal updates the map's expiry and advice without repeating its notice", async () => {
+	using temp = TempDir.createSync("item17-access-");
+	const s = setup(temp);
+	const lengths = { min: 5, default: 60, max: 240 };
+	s.state.sas = { on: true, until: now + 3_590_000, lengths };
+	try {
+		await s.map.refresh();
+		s.notices.length = 0;
+		s.state.sas = { on: true, until: now + 3_610_000, lengths };
+		await s.map.check();
+		await s.map.check();
+		expect(s.notices).toEqual([`Access map changed (${s.site.file}): Sas Mode is ON (until 13:40).`]);
+		expect(s.read()).toContain("- Sas Mode is ON (until 13:40); use /sas renew to extend.");
+	} finally {
+		s.map.stop();
+	}
+});
+
 test("a failed door call adds a learned line, and a changed door drops it", async () => {
 	using temp = TempDir.createSync("item17-access-");
 	const s = setup(temp);

@@ -21,9 +21,13 @@ Press **Ctrl+Alt+W** or enter `/window` (or `/approvals window`) to request the 
 
 ## Sas Mode
 
-`/sas on` shows the approval service's card in the conversation. Read it, then touch your YubiKey or approve on your phone. Trailcam reports the result when the request is resolved. `/sas off` turns Sas Mode off with no touch. Install the matching framework release before enabling these prompts.
+`/sas on [length]` shows the approval service's card. Read it, then approve the request. While Sas Mode is on, use `/sas renew [length]`, choose **Renew** in the `/sas` popup, or press **Ctrl+Alt+R** to request a renewal. Set `sasRenewShortcut` in `site.json` to change the chord. Trailcam reports success only when the request completes. `/sas off` turns Sas Mode off with no touch.
 
-Set optional `sasStatus` in `site.json` to the credential status socket (absolute path, `/run/trailcam-credential-status/status.sock` on a host with the [credential indicator](https://github.com/thesiclab/item17#optional-credential-indicator-for-trailcam-or-omp)). The main agent's conversation then gets one line whenever Sas Mode turns on or off, whatever turned it (`/sas`, the phone, the timed stop): **Sas Mode is ON (until 18:21)** or **Sas Mode is OFF**. A session that starts while Sas Mode is on gets the ON line. The line never starts a turn; during a turn it arrives at the next step.
+Use whole minutes (`30m` or `90`) or whole hours (`2h`). Omit the length to use the framework's default. The framework sets the minimum, default and maximum. Older frameworks still support `/sas on` without a length and `/sas off`.
+
+The main operator terminal reads the end time over the approval socket. The conversation shows when Sas Mode turns on, changes its end time, or turns off. At ten minutes remaining, it warns once per lease without requesting renewal. These notices never start a turn.
+
+Optional `sasStatus` is the credential status socket (absolute path, `/run/trailcam-credential-status/status.sock` on a host with the [credential indicator](https://github.com/thesiclab/item17#optional-credential-indicator-for-trailcam-or-omp)). It still supplies status outside the local operator terminal and is required to unlock installed-file editing in Sas Mode.
 
 ## The access map
 
@@ -37,7 +41,7 @@ Set optional `access` in `site.json` and the extension keeps `access.md` for the
 - `keep`: the vault keep list (`items` with `item`, `fields`, `deliver`, `row`, `needed_by`).
 - `keys`: a file with `{"count": N}`, the keys exposed in this session.
 
-Sas Mode comes from `sasStatus`. The session hook describes its Sas Mode rules when `guard` is run with `--rules` (one JSON object: `{"v":1,"sas":{"adds":[...],"allows":[...],"blocks":[{"what","why"}]}}`); an older hook leaves them unknown.
+The session hook describes its Sas Mode rules when `guard` is run with `--rules` (one JSON object: `{"v":1,"sas":{"adds":[...],"allows":[...],"blocks":[{"what","why"}]}}`); an older hook leaves them unknown.
 
 The agent gets one short notice at session start, after compaction, and whenever a source changes: Sas Mode on or off, the window opening or closing, a door, row tier or vault item added, removed or changed. With `access` set this notice replaces the Sas Mode line above. When a call through a door fails, its first error line is added under that door, marked **learned** with the date; the agent adds its own findings with the `access_note` tool. Learned lines live in `access-learned.json` beside the map, apart from the generated lines; one is dropped, and the notice says so, when the thing it is under changes. A guard refusal, or a failed call that names a tier row, gets a pointer to that row's line in `access.md`: the row, its tier and what unblocks it. `access.md` is an installed file: the extension blocks hand edits to it.
 

@@ -19,10 +19,14 @@ export function isAbsolutePath(value: unknown): value is string {
   return typeof value === "string" && path.isAbsolute(value) && !value.includes("\0");
 }
 
-const emptyBodyOps = ["reviews", "window/begin", "tiers", "sas/begin", "sas/off", "sas/status"] as const;
+const emptyBodyOps = ["reviews", "window/begin", "tiers", "sas/devices", "sas/off", "sas/status"] as const;
 
 /** The terminal can read state, begin requests, and turn Sas Mode off, but never signs a request itself. */
-export type Operation = (typeof emptyBodyOps)[number] | { status: string } | TierChange;
+export type Operation =
+  | (typeof emptyBodyOps)[number]
+  | { status: string }
+  | { sas: "on" | "renew"; credential?: string; minutes?: number }
+  | TierChange;
 
 /** Send one line and read only the first reply line, bounded in both time and bytes. */
 export async function socketJsonLine(
@@ -80,6 +84,9 @@ export async function operatorApi(
     if (!requestIdPattern.test(operation.status)) throw new Error("Unsupported approval operation");
     op = "status";
     body = { request: operation.status };
+  } else if ("sas" in operation) {
+    op = operation.sas === "on" ? "sas/begin" : "sas/renew";
+    body = { credential_id: operation.credential, minutes: operation.minutes };
   } else {
     op = "tier/begin";
     body = { v: 2, row: operation.row, from: operation.from, to: operation.to };
