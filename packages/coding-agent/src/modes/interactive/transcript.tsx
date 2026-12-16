@@ -161,14 +161,10 @@ export interface PresenterHost {
 	openSpotlight?(spotlight: SpotlightDetails, reduced: string): void;
 	/** A reply's transcript action (`retry`, `copy-answer`, …). */
 	onAssistantAction?(act: string, message: AssistantMessage | undefined, copyText?: string): void;
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
 	readonly canReply?: Accessor<boolean>;
 	onReply?(sessionId: string, entryId: string): void;
 	showStatus?(message: string): void;
-	/** The session's fleet: task rows unfold as threads, prose mentions of its items become chips. */
-=======
 	/** The session's fleet: task rows unfold as threads, prose references to its items become chips. */
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
 	readonly fleet?: FleetView;
 	/** What message faces read (prompts, custom messages, summaries). */
 	readonly messages: MessageFaceEnv;
@@ -475,12 +471,8 @@ export class TranscriptPresenter {
 					view.finalized.peek() &&
 					!view.transient.peek() &&
 					view.model.contentOffset === options?.contentOffset &&
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
 					view.model.replyMarkerAtStart === options?.replyMarkerAtStart &&
-					view.model.tone === options?.tone &&
-=======
 					view.model.spoken === options?.spoken &&
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
 					view.model.proseOnlyThinking === display.proseOnlyThinking.peek() &&
 					!!(candidate as EntryTagged)[kAssistantReaction] === !!reactionTarget &&
 					Bun.deepEquals(view.message.peek(), message, true) &&

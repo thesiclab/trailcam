@@ -181,16 +181,12 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 		if (drafting()) navigated.set(false);
 	});
 	const current = () => (drafting() && !navigated() && !strict ? "deny" : selected());
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
-	const onceLabel = options.actionLabel ?? (grants.length > 0 ? "Approve Once" : "Approve");
-=======
 	// Drawn natively (Tern), Approve Once and Deny are the buttons and only the other scopes are
 	// rows: the highlight runs down the rows, then Approve, then Deny.
 	const native = () => nativeSupports("button");
 	const extras = ids.filter(id => id !== "once" && id !== "deny");
 	const nativeOrder = [...extras, "once", "deny"];
-	const onceLabel = grants.length > 0 ? "Approve Once" : "Approve";
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
+	const onceLabel = options.actionLabel ?? (grants.length > 0 ? "Approve Once" : "Approve");
 	const expandKey = actionKeyId("app.tools.expand", "ctrl+o");
 	const labelOf = (id: string): string => {
 		if (id === "remember") {

@@ -3117,12 +3117,36 @@ func (v *PromoteQueuedMessageResult) decodeFrom(raw map[string]json.RawMessage) 
 	return nil
 }
 
+type MessageReplyTarget struct {
+	ID      string  `json:"id"`
+	Excerpt string  `json:"excerpt"`
+	At      float64 `json:"at"`
+}
+
+func (v *MessageReplyTarget) UnmarshalJSON(data []byte) error {
+	return decodeWith(data, "MessageReplyTarget", v.decodeFrom)
+}
+
+func (v *MessageReplyTarget) decodeFrom(raw map[string]json.RawMessage) error {
+	var out MessageReplyTarget
+	d := fieldDecoder{raw: raw, owner: "MessageReplyTarget"}
+	d.required("id", &out.ID)
+	d.required("excerpt", &out.Excerpt)
+	d.required("at", &out.At)
+	if d.err != nil {
+		return d.err
+	}
+	*v = out
+	return nil
+}
+
 // Queued user content withdrawn from the queue, as the editor would restore it.
 type RestoredQueuedMessage struct {
-	Text     string          `json:"text"`
-	RichText json.RawMessage `json:"richText,omitempty"`
-	Images   []ImageContent  `json:"images,omitempty"`
-	Audios   []AudioContent  `json:"audios,omitempty"`
+	Text     string              `json:"text"`
+	RichText json.RawMessage     `json:"richText,omitempty"`
+	Images   []ImageContent      `json:"images,omitempty"`
+	ReplyTo  *MessageReplyTarget `json:"replyTo,omitempty"`
+	Audios   []AudioContent      `json:"audios,omitempty"`
 }
 
 func (v *RestoredQueuedMessage) UnmarshalJSON(data []byte) error {
@@ -3135,6 +3159,7 @@ func (v *RestoredQueuedMessage) decodeFrom(raw map[string]json.RawMessage) error
 	d.required("text", &out.Text)
 	d.optional("richText", &out.RichText)
 	d.optional("images", &out.Images)
+	d.optional("replyTo", &out.ReplyTo)
 	d.optional("audios", &out.Audios)
 	if d.err != nil {
 		return d.err

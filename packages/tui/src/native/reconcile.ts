@@ -521,19 +521,18 @@ export class Reconciler {
 		this.#markDirty(rec);
 	}
 
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
 	/** Send a reveal after this frame describes the highlight, even on a settled transcript block. */
 	revealTranscript(node: UiNode): boolean {
 		if (!this.idOf(node)) return false;
 		this.#revealTarget = node;
 		this.#onDirty();
 		return true;
-=======
+	}
+
 	/** Whether a described id lost its UI node while a replacement frame is pending. */
 	awaitsRebind(id: string): boolean {
 		const rec = this.#byId.get(id);
 		return this.dirty && !!rec?.node?.disposed && !rec.released;
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
 	}
 
 	/** Resolve a terminal UI event to the node it names; null for unknown ids. */

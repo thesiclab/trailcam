@@ -3,13 +3,9 @@ import { expect, test } from "bun:test";
 import { createRoot, resolveChildren, signal, type UiNode } from "@oh-my-pi/pi-tui";
 import { bubbleEvent, bubbleKey, pathTo } from "@oh-my-pi/pi-tui/dispatch";
 import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
-import { describeTree } from "@oh-my-pi/pi-tui/testing/corpus";
 import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
 import { sliceColumns, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
 import { PLAIN_THEME } from "@oh-my-pi/pi-tui/theme/plain";
-=======
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import {
 	JOBS_SHEET,
@@ -154,17 +150,12 @@ test("moves selection across a painted heading and cancels a tab without selecti
 		bubbleKey([root], keyFromRaw("\x1b[B"));
 		expect(selectedRow()).toBe(`> ${last} running  bash 7.0s  check diff`);
 
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
-		expect(bubbleEvent(pathTo([root], list()), { type: "activate", key: LIST_PATH, item: "main" })).toBe(true);
-		expect(selectedRow()).toBe("> running  bash 10.0s  run suite");
-=======
 		const strip = pathTo([root], tabs());
 		bubbleEvent(strip, { type: "action", key: TABS_PATH, act: "close-tab", value: "main", mods: [] });
 		expect(cancelled).toEqual(["main"]);
-		expect(groupRows()[2]).toBe(`> ${last} running  bash 7.0s  check diff`);
+		expect(selectedRow()).toBe(`> ${last} running  bash 7.0s  check diff`);
 		expect(bubbleEvent(strip, { type: "select", key: TABS_PATH, item: "main" })).toBe(true);
-		expect(groupRows()[3]).toBe("> running  bash 10.0s  run suite");
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
+		expect(selectedRow()).toBe("> running  bash 10.0s  run suite");
 		bubbleKey([root], keyFromRaw("x"));
 		expect(cancelled).toEqual(["main", "main"]);
 	});

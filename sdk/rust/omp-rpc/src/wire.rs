@@ -3500,6 +3500,13 @@ pub struct PromoteQueuedMessageResult {
 	pub promoted: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MessageReplyTarget {
+	pub id: String,
+	pub excerpt: String,
+	pub at: f64,
+}
+
 /// Queued user content withdrawn from the queue, as the editor would restore it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RestoredQueuedMessage {
@@ -3508,6 +3515,8 @@ pub struct RestoredQueuedMessage {
 	pub rich_text: Option<Value>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub images: Option<Vec<ImageContent>>,
+	#[serde(rename = "replyTo", default, skip_serializing_if = "Option::is_none")]
+	pub reply_to: Option<MessageReplyTarget>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub audios: Option<Vec<AudioContent>>,
 }

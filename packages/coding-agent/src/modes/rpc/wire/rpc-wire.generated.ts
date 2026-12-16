@@ -703,11 +703,18 @@ export interface PromoteQueuedMessageResult {
 	promoted: boolean;
 }
 
+export interface MessageReplyTarget {
+	id: string;
+	excerpt: string;
+	at: number;
+}
+
 /** Queued user content withdrawn from the queue, as the editor would restore it. */
 export interface RestoredQueuedMessage {
 	text: string;
 	richText?: unknown;
 	images?: ImageContent[];
+	replyTo?: MessageReplyTarget;
 	audios?: AudioContent[];
 }
 

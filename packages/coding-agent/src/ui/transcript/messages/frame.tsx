@@ -146,15 +146,8 @@ export function CustomMessageBlock(props: {
 	return (
 		<MessageFrame
 			message={props.message}
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
-			role={hook ? "omp.hook" : delegation ? "omp.custom.delegation" : "omp.custom"}
-			icon={trailcam ? "icon.trailcam" : hook ? "icon.extensionHook" : "icon.package"}
-			hideHeader={delegation}
-			borderColor={delegation ? "borderAccent" : undefined}
-=======
 			role={hook ? "omp.hook" : "omp.custom"}
-			icon={hook ? "icon.extensionHook" : "icon.package"}
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
+			icon={trailcam ? "icon.trailcam" : hook ? "icon.extensionHook" : "icon.package"}
 			renderer={props.renderer}
 			expanded={props.expanded}
 			onToggle={props.onToggle}

@@ -181,13 +181,9 @@ export interface AssistantMessageModel {
 	readonly thinkingRenderers?: Reactive<readonly AssistantThinkingRenderer[]>;
 	/** Index in the full reply of this segment's first block (a segment drawn after a tool call). */
 	readonly contentOffset?: number;
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
 	/** The first visible text of the answer is in this post-tool segment. */
 	readonly replyMarkerAtStart?: boolean;
-	/** The session's fleet: names of its agents and jobs in the prose are live chips (`md` marks). */
-=======
 	/** The session's fleet: `agent://<id>` / `proc://<id>` references in the prose are live chips (`md` marks). */
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
 	readonly fleet?: FleetView;
 }
 

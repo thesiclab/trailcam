@@ -2370,23 +2370,14 @@ export class InputController {
 			this.ctx.showStatus(`Press ${actionKey("app.exit", this.ctx.keybindings)} again to exit`, feedback.hint);
 			return true;
 		}
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
-		this.ctx.showHookConfirm("Exit Trailcam?", "This ends the session and its running work.").then(
-			confirmed => {
-				if (confirmed) void this.ctx.shutdown();
-			},
-			error => logger.warn("Exit confirmation failed; staying in the session", { error: String(error) }),
-		);
-=======
 		this.ctx
-			.showHookConfirm("Exit omp?", "This ends the session and its running work.", undefined, { kind: "user" })
+			.showHookConfirm("Exit Trailcam?", "This ends the session and its running work.", undefined, { kind: "user" })
 			.then(
 				confirmed => {
 					if (confirmed) void this.ctx.shutdown();
 				},
 				error => logger.warn("Exit confirmation failed; staying in the session", { error: String(error) }),
 			);
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
 		return true;
 	}
 

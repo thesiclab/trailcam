@@ -1,7 +1,7 @@
 /** @jsxImportSource @oh-my-pi/pi-tui */
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import type { AssistantMessage, ImageContent } from "@oh-my-pi/pi-ai";
-import { isSettled, type JSXNode, signal } from "@oh-my-pi/pi-tui";
+import { isSettled, type JSXNode, signal, type UiNode } from "@oh-my-pi/pi-tui";
 import { TerminalImages } from "@oh-my-pi/pi-tui/driver/images/store";
 import { driverImages } from "@oh-my-pi/pi-tui/term/backend";
 import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
@@ -17,11 +17,8 @@ import type { ServedModelMismatch } from "../../../../src/session/transcript/ser
 import { Transcript } from "../../../../src/ui/shell/transcript";
 import { figureWorkSettled } from "../../../../src/ui/transcript/figures/svg";
 import { AssistantMessageBlock, type ToolResultMedia } from "../../../../src/ui/transcript/messages/assistant-message";
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
-import { UserMessage } from "../../../../src/ui/transcript/messages/user-message";
-=======
 import { CustomMessageBlock } from "../../../../src/ui/transcript/messages/frame";
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
+import { UserMessage } from "../../../../src/ui/transcript/messages/user-message";
 import { nativeShell } from "../../../helpers/native-shell";
 import { KITTY } from "../figures/harness";
 import { screenSuite, single } from "./harness";
@@ -210,37 +207,6 @@ test("a recovered turn shows a compact model and error reason without terminal f
 	}
 });
 
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
-describe("assistant message tone", () => {
-	test("a toned reply (/live's spoken one) draws its prose in the tone, natively and in the terminal", () => {
-		const theme = loadThemeSync("dark");
-		const env = staticEnvironment(theme, { now: TS });
-		const accentOpen = theme.fg("accent", "\0").split("\0")[0]!;
-		const reply = (tone?: "accent") =>
-			single(
-				<AssistantMessageBlock
-					model={{
-						message: assistant([{ type: "text", text: "Spoken reply" }], 2),
-						finalized: true,
-						...(tone ? { tone } : {}),
-						now: () => 0,
-					}}
-				/>,
-			);
-		const toned = reply("accent");
-		const plain = reply();
-
-		const prose = (node: UiNode) => node.children().find(child => child.kind === "md")!;
-		expect((prose(toned).props() as { tone?: string }).tone).toBe("accent");
-		expect((prose(plain).props() as { tone?: string }).tone).toBeUndefined();
-
-		const row = (node: UiNode) => paintNode(env, node, 40).rows.find(line => line.includes("Spoken"))!;
-		expect(stripEscapes(row(toned))).toBe(stripEscapes(row(plain)));
-		expect(row(toned)).toContain(accentOpen);
-		expect(row(plain)).not.toContain(accentOpen);
-	});
-});
-
 describe("reply footer", () => {
 	const heading = "Still waiting on you";
 	const theme = loadThemeSync("longstep-night");
@@ -311,8 +277,6 @@ describe("reply footer", () => {
 	});
 });
 
-=======
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
 test("an aborted reply tells the host it was interrupted, an Esc interrupt drawing no label included", () => {
 	const interrupted = (extra: Partial<AssistantMessage>) => {
 		const node = single(

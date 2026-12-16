@@ -877,11 +877,19 @@ class PromoteQueuedMessageResult:
 
 
 @dataclass(slots=True, frozen=True, kw_only=True)
+class MessageReplyTarget:
+    id: str
+    excerpt: str
+    at: float
+
+
+@dataclass(slots=True, frozen=True, kw_only=True)
 class RestoredQueuedMessage:
     """Queued user content withdrawn from the queue, as the editor would restore it."""
     text: str
     rich_text: JsonValue | None = None
     images: tuple[ImageContent, ...] | None = None
+    reply_to: MessageReplyTarget | None = None
     audios: tuple[AudioContent, ...] | None = None
 
 
@@ -2423,12 +2431,22 @@ def parse_promote_queued_message_result(value: object, path: str = "PromoteQueue
     )
 
 
+def parse_message_reply_target(value: object, path: str = "MessageReplyTarget") -> MessageReplyTarget:
+    payload = expect_object(value, path)
+    return MessageReplyTarget(
+        id=required(payload, "id", decode_str, path),
+        excerpt=required(payload, "excerpt", decode_str, path),
+        at=required(payload, "at", decode_float, path),
+    )
+
+
 def parse_restored_queued_message(value: object, path: str = "RestoredQueuedMessage") -> RestoredQueuedMessage:
     payload = expect_object(value, path)
     return RestoredQueuedMessage(
         text=required(payload, "text", decode_str, path),
         rich_text=optional(payload, "richText", decode_json, path),
         images=optional(payload, "images", array(parse_image_content), path),
+        reply_to=optional(payload, "replyTo", parse_message_reply_target, path),
         audios=optional(payload, "audios", array(parse_audio_content), path),
     )
 
@@ -4503,6 +4521,7 @@ __all__ = [
     "ManualCompactionStartEvent",
     "MessageContent",
     "MessageEndEvent",
+    "MessageReplyTarget",
     "MessageStartEvent",
     "MessageUpdateEvent",
     "MessageUpdates",
@@ -4702,6 +4721,7 @@ __all__ = [
     "parse_manual_compaction_end_event",
     "parse_manual_compaction_start_event",
     "parse_message_end_event",
+    "parse_message_reply_target",
     "parse_message_start_event",
     "parse_message_update_event",
     "parse_messages_page",

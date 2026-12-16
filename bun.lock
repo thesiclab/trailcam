@@ -5,6 +5,7 @@
     "": {
       "name": "omp",
       "devDependencies": {
+        "@oh-my-pi/pi-coding-agent": "workspace:*",
         "@types/bun": "catalog:",
         "lint-staged": "catalog:",
         "oxfmt": "catalog:",
@@ -113,6 +114,7 @@
         "yaml": "catalog:",
       },
       "devDependencies": {
+        "@babel/traverse": "catalog:",
         "@types/bun": "catalog:",
         "kitty-vt-wasm": "catalog:",
         "resedit": "3.1.1",

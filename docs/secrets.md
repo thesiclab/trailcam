@@ -11,19 +11,11 @@ secrets:
    enabled: "on" # "auto" (default) | "on" | "off"
 ```
 
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
-| Value            | Behavior                                                                                                                               |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto` (default) | Pasted text that looks like a secret becomes a lock placeholder in the draft, and `@s:` saved secrets reach the model as placeholders. |
-| `on`             | Everything `auto` does, plus the startup scan described in [How it works](#how-it-works).                                              |
-| `off`            | No paste detection, no `@s:` secrets, no redaction: pasted text reaches the model verbatim.                                            |
-=======
 | Value            | Behavior                                                                                                                                  |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `auto` (default) | Pasted text that looks like a secret asks first: Enter makes it a lock placeholder for this session, a typed name saves it as `@s:<name>`, Esc pastes it as text. `@s:` saved secrets reach the model as placeholders. |
 | `on`             | Everything `auto` does, plus the startup scan described in [How it works](#how-it-works).                                                 |
 | `off`            | No paste detection, no `@s:` secrets, no redaction: pasted text reaches the model verbatim.                                              |
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
 
 Legacy boolean values still load: `true` maps to `on`, `false` to `off`.
 

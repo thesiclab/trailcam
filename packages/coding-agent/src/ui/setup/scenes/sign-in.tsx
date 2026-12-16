@@ -168,11 +168,7 @@ export const signInScene: SetupScene = {
 				batch(() => {
 					authRevision.set(untrack(authRevision) + 1);
 					signedIn.set(true);
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
-					outcome.set({ kind: "success", provider: connectedProviderName(providerId, name), lines });
-=======
-					outcome.set({ kind: "success", provider: providerDisplayName(providerId) });
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
+					outcome.set({ kind: "success", provider: providerDisplayName(providerId), lines });
 				});
 			} catch (error) {
 				// Escape, or an answer that declines (an empty Ollama address): back to the list, no outcome.

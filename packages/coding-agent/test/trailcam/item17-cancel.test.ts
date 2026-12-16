@@ -149,7 +149,7 @@ test("the door client sends one cancel line, reads one bounded line, and refuses
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "item17-door-"));
 	const sock = path.join(dir, "agent.sock");
 	const seen: string[] = [];
-	let answer = (c: net.Socket) => c.end(`${JSON.stringify(receipt(first.id))}\n`);
+	let answer: (c: net.Socket) => void = c => c.end(`${JSON.stringify(receipt(first.id))}\n`);
 	const server = net.createServer(c => {
 		c.once("data", d => {
 			seen.push(d.toString());

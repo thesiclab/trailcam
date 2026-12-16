@@ -1652,8 +1652,7 @@ export class ExtensionUiController {
 		title: string,
 		options: ExtensionUISelectItem[],
 		dialogOptions?: InteractiveSelectorDialogOptions,
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
-		extra?: { slider?: HookSelectorSlider; kind?: DialogKind; literalDescriptions?: boolean },
+		extra?: { slider?: HookSelectorSlider; kind?: DialogKind; literalDescriptions?: boolean; confirm?: boolean },
 	): Promise<string | undefined> {
 		return this.#presentDialog(
 			{
@@ -1675,6 +1674,8 @@ export class ExtensionUiController {
 					() =>
 						HookSelector({
 							...dialogOptions,
+							inline: dialogOptions?.inline ?? this.ctx.shell.native(),
+							confirm: extra?.confirm,
 							initialIndex: dialogOptions?.initialIndex,
 							title,
 							options,
@@ -1691,39 +1692,6 @@ export class ExtensionUiController {
 				return () => this.hideHookSelector();
 			},
 		);
-=======
-		extra?: { slider?: HookSelectorSlider; kind?: DialogKind; confirm?: boolean },
-	): Promise<string | undefined> {
-		return this.#presentDialog({ kind: extra?.kind ?? "question", msg: title }, dialogOptions?.signal, settle => {
-			const maxVisible = Math.max(4, Math.min(15, this.ctx.shell.size().rows - 12));
-			// Left/Right report the key, then dismiss the selector.
-			const thenCancel = (key: "onLeft" | "onRight") =>
-				dialogOptions?.[key] &&
-				(() => {
-					dialogOptions[key]?.();
-					settle(undefined);
-				});
-			this.ctx.hookSelector = this.#showEditorAreaDialog(
-				() =>
-					HookSelector({
-						...dialogOptions,
-						inline: dialogOptions?.inline ?? this.ctx.shell.native(),
-						confirm: extra?.confirm,
-						initialIndex: dialogOptions?.initialIndex,
-						title,
-						options,
-						onSelect: option => settle(option),
-						onCancel: () => settle(undefined),
-						onLeft: thenCancel("onLeft"),
-						onRight: thenCancel("onRight"),
-						maxVisible,
-						slider: extra?.slider,
-					}),
-				focusKind("picker", "list"),
-			);
-			return () => this.hideHookSelector();
-		});
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
 	}
 
 	/**
@@ -1735,7 +1703,6 @@ export class ExtensionUiController {
 		source: ExtensionUISearchSource<T>,
 		dialogOptions?: ExtensionUIDialogOptions,
 	): Promise<T | undefined> {
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
 		return this.#presentDialog<T>(
 			{ kind: "question", msg: title, hostOnly: dialogOptions?.hostOnly },
 			dialogOptions?.signal,
@@ -1750,6 +1717,7 @@ export class ExtensionUiController {
 							onCancel: () => settle(undefined),
 							maxVisible,
 							helpText: dialogOptions?.helpText,
+							anchor: this.ctx.shell.native() ? "composer" : undefined,
 							windowed: () => this.ctx.shell.native() && this.ctx.shell.host?.feature("window") === true,
 						}),
 					focusKind("picker", "list"),
@@ -1757,26 +1725,6 @@ export class ExtensionUiController {
 				return () => this.hideHookSelector();
 			},
 		);
-=======
-		return this.#presentDialog<T>({ kind: "question", msg: title }, dialogOptions?.signal, settle => {
-			const maxVisible = Math.max(4, Math.min(15, this.ctx.shell.size().rows - 12));
-			this.ctx.hookSelector = this.#showEditorAreaDialog(
-				() =>
-					SearchSelector({
-						title,
-						source,
-						onSelect: value => settle(value),
-						onCancel: () => settle(undefined),
-						maxVisible,
-						helpText: dialogOptions?.helpText,
-						anchor: this.ctx.shell.native() ? "composer" : undefined,
-						windowed: () => this.ctx.shell.native() && this.ctx.shell.host?.feature("window") === true,
-					}),
-				focusKind("picker", "list"),
-			);
-			return () => this.hideHookSelector();
-		});
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
 	}
 
 	hideHookSelector(): void {
@@ -1868,7 +1816,6 @@ export class ExtensionUiController {
 		dialogOptions?: ExtensionUIDialogOptions,
 		extra?: { promptStyle?: boolean; kind?: DialogKind },
 	): Promise<string | undefined> {
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
 		return this.#presentDialog(
 			{
 				kind: dialogOptions?.hostOnly ? "user" : (extra?.kind ?? "question"),
@@ -1886,6 +1833,7 @@ export class ExtensionUiController {
 								promptStyle: extra?.promptStyle,
 								externalEditor: dialogOptions?.hostOnly ? undefined : this.#editDialogExternally,
 								maxHeight: this.#dialogEditorRows(),
+								autocomplete: dialogOptions?.hostOnly ? undefined : this.ctx.composer.autocomplete(),
 							},
 							vim: this.ctx.dialogVim(),
 							onSubmit: value => settle(value),
@@ -1896,28 +1844,6 @@ export class ExtensionUiController {
 				return () => this.hideHookEditor();
 			},
 		);
-=======
-		return this.#presentDialog({ kind: extra?.kind ?? "question", msg: title }, dialogOptions?.signal, settle => {
-			this.ctx.hookEditor = this.#showEditorAreaDialog(
-				() =>
-					HookEditor({
-						title,
-						prefill,
-						options: {
-							promptStyle: extra?.promptStyle,
-							externalEditor: this.#editDialogExternally,
-							maxHeight: this.#dialogEditorRows(),
-							autocomplete: this.ctx.composer.autocomplete(),
-						},
-						vim: this.ctx.dialogVim(),
-						onSubmit: value => settle(value),
-						onCancel: () => settle(undefined),
-					}),
-				focusKind("editor"),
-			);
-			return () => this.hideHookEditor();
-		});
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
 	}
 
 	hideHookEditor(): void {

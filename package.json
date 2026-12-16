@@ -170,6 +170,7 @@
 		"check-spoofed-versions": "bun scripts/check-spoofed-versions.ts"
 	},
 	"devDependencies": {
+		"@oh-my-pi/pi-coding-agent": "workspace:*",
 		"@types/bun": "catalog:",
 		"lint-staged": "catalog:",
 		"oxfmt": "catalog:",

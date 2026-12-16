@@ -308,11 +308,8 @@ export function HookSelector(props: HookSelectorProps): JSXNode {
 			return {
 				label: option.label,
 				description: option.description,
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
 				literalDescription: props.literalDescriptions,
-=======
 				icon: option.icon ? currentTheme().symbols.icon(option.icon) || undefined : undefined,
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
 				disabled: disabled.has(index),
 				marker,
 			};
@@ -339,12 +336,8 @@ export function HookSelector(props: HookSelectorProps): JSXNode {
 		const items: TspPickerItem[] = options.map((option, index) => ({
 			id: String(index),
 			label: plainInlineMarkdown(option.label),
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
 			...(option.description ? { detail: detailText(option.description) } : {}),
-=======
-			...(option.description ? { detail: plainInlineMarkdown(option.description) } : {}),
 			...(option.icon ? { icon: option.icon } : {}),
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
 			...(disabled.has(index) ? { disabled: true as const } : {}),
 		}));
 		const showSearch = (): boolean => searchable || search().text.length > 0;

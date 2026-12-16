@@ -344,10 +344,6 @@ function paintAssistant(node: UiNode, cx: PaintContext): Block {
 			pulse();
 			const label = child.children().find(c => c.key() === "text");
 			const text = label ? propsOf<{ text: string }>(label).text : undefined;
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
-			if (text) rows.push("", ...paddedText(theme.fg("dim", text), cx.width));
-		} else if (role.startsWith("omp.marker.") || key === "reply-quote") {
-=======
 			if (text)
 				rows.push(
 					...paddedText(
@@ -355,8 +351,7 @@ function paintAssistant(node: UiNode, cx: PaintContext): Block {
 						cx.width,
 					),
 				);
-		} else if (role.startsWith("omp.marker.")) {
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
+		} else if (role.startsWith("omp.marker.") || key === "reply-quote") {
 			pulse();
 			const block = cx.paint(child, cx.width);
 			for (const hit of block.hits ?? []) hits.push({ ...hit, row: rows.length + hit.row });

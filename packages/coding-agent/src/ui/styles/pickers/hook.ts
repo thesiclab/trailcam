@@ -141,15 +141,10 @@ function optionLines(
 	if (field?.error) lines.push(...hangingWrap(indent, indent, theme.style("error", replaceTabs(field.error)), inner));
 	else if (option.description && descRows !== 0) {
 		const color = option.disabled ? "dim" : "muted";
-<<<<<<< 27c413d8c2c586fb072f996f8ac7a2414755dea0
 		const description = option.literalDescription
 			? theme.style(color, option.description)
 			: inlineMarkdown(theme, option.description, color);
-		if (descRows === "full") lines.push(...hangingWrap("    ", "    ", replaceTabs(description), inner));
-=======
-		const description = inlineMarkdown(theme, option.description, color);
 		if (descRows === "full") lines.push(...hangingWrap(indent, indent, replaceTabs(description), inner));
->>>>>>> 3f8bb10314a384db288cd724e52bcb93b590217c
 		else {
 			const body = Math.max(1, width - 2 - indent.length);
 			const wrapped = wrap(description, body);
