@@ -8,6 +8,11 @@ const TIMEOUT_MS = 250;
 // A lease renewed between two polls moves its end by far more than the poll jitter.
 const RENEWED_MS = 60_000;
 
+export const SAS_GUIDANCE =
+  "For the operator's authorized request, use the existing Sas capabilities before handing work back. " +
+  "If the normal path is unavailable, check for an authorized Sas path. Do not ask again for approval already given, " +
+  "rewrite installed software to get access, or disable enforcement. If still blocked, report the exact blocker.";
+
 /** One reply from the status socket, else nothing (a partial, stale or malformed reply tells nothing). */
 export function sasReading(wire: string, at = Date.now()): Sas | undefined {
   let s;
@@ -70,7 +75,7 @@ export function watchSas(
     if (next) {
       const line = sasNotice(last, next);
       last = next;
-      if (line) notice(line);
+      if (line) notice(next.on ? `${line}. ${SAS_GUIDANCE}` : line);
     }
     timer = setTimeout(poll, pollMs);
     timer.unref();

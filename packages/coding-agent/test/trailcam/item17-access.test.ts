@@ -105,7 +105,9 @@ test("Sas Mode on, then the window open: the notice and the file change", async 
 
 	s.state.sas = { on: true, until: now + 3_600_000 };
 	await s.map.check();
-	expect(s.notices).toEqual([`Access map changed (${s.site.file}): Sas Mode is ON (until 13:40).`]);
+	expect(s.notices).toHaveLength(1);
+	expect(s.notices[0]).toStartWith(`Access map changed (${s.site.file}): Sas Mode is ON (until 13:40).`);
+	expect(s.notices[0]).toContain("use the existing Sas capabilities before handing work back");
 	expect(s.read()).toContain("- Sas Mode is ON (until 13:40).");
 	expect(s.read()).toContain("- Does not work now (Sas Mode is on): scheduled tasks (CronCreate)");
 	expect(s.read()).toContain("- Adds now: root commands: item17-sas-root -- 'command', in the foreground");

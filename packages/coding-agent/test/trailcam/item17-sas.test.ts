@@ -52,9 +52,9 @@ test("the watcher reports on/off/on through an unreadable gap without repeating 
 	await done.promise;
 	stop();
 	expect(lines.map(l => l.replace(/\d\d:\d\d/, "HH:MM"))).toEqual([
-		"Sas Mode is ON (until HH:MM)",
+		expect.stringContaining("Sas Mode is ON (until HH:MM). For the operator's authorized request"),
 		"Sas Mode is OFF",
-		"Sas Mode is ON (until HH:MM)",
+		expect.stringContaining("Sas Mode is ON (until HH:MM). For the operator's authorized request"),
 	]);
 });
 

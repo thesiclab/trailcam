@@ -25,6 +25,8 @@ Press **Ctrl+Alt+W** or enter `/window` (or `/approvals window`) to request the 
 
 Set optional `sasStatus` in `site.json` to the credential status socket (absolute path, `/run/trailcam-credential-status/status.sock` on a host with the [credential indicator](https://github.com/thesiclab/item17#optional-credential-indicator-for-trailcam-or-omp)). The main agent's conversation then gets one line whenever Sas Mode turns on or off, whatever turned it (`/sas`, the phone, the timed stop): **Sas Mode is ON (until 18:21)** or **Sas Mode is OFF**. A session that starts while Sas Mode is on gets the ON line. The line never starts a turn; during a turn it arrives at the next step.
 
+The ON notice tells the agent to use existing Sas capabilities for the operator's authorized request and report any remaining blocker. It does not change what Sas Mode grants.
+
 ## The access map
 
 Set optional `access` in `site.json` and the extension keeps `access.md` for the main agent: what it can do right now, generated from the live system and never written by hand. For each door, vault item and action it says what it is, the access kind and the account it acts as, the exact command to use, its tier, and whether it works now or what unblocks it (the window, a touch). It also says what Sas Mode adds and blocks, and which sources it could not read.
