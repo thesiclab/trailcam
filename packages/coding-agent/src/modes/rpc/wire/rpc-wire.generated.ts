@@ -703,11 +703,18 @@ export interface PromoteQueuedMessageResult {
 	promoted: boolean;
 }
 
+export interface MessageReplyTarget {
+	id: string;
+	excerpt: string;
+	at: number;
+}
+
 /** Queued user content withdrawn from the queue, as the editor would restore it. */
 export interface RestoredQueuedMessage {
 	text: string;
 	richText?: unknown;
 	images?: ImageContent[];
+	replyTo?: MessageReplyTarget;
 	audios?: AudioContent[];
 }
 
@@ -1872,7 +1879,7 @@ export interface LiveStartParams {
 }
 
 export interface LiveStartResult {
-	voice: string;
+	voice?: string;
 }
 
 export interface LiveConnectParams {
@@ -1882,8 +1889,8 @@ export interface LiveConnectParams {
 }
 
 export interface LiveConnectResult {
-	voice: string;
 	sdpAnswer: string;
+	voice?: string;
 }
 
 export interface LiveMuteParams {

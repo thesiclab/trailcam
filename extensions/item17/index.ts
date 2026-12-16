@@ -382,9 +382,11 @@ export default async function item17(
 			label: "Access note",
 			description:
 				"Record a finding about your own access in the access map (access.md), as a line marked learned under one thing, e.g. door:cloudflare or vault:udm-route. Use it when an access attempt fails or works in a way the map does not say. Never put a secret in the line.",
-			parameters: pi.zod.object({
-				thing: pi.zod.string().describe("The key in brackets after a heading of access.md, e.g. door:cloudflare"),
-				line: pi.zod.string().describe("The finding, one short line"),
+			parameters: pi.typebox.Type.Object({
+				thing: pi.typebox.Type.String({
+					description: "The key in brackets after a heading of access.md, e.g. door:cloudflare",
+				}),
+				line: pi.typebox.Type.String({ description: "The finding, one short line" }),
 			}),
 			async execute(_id: string, params: { thing: string; line: string }) {
 				const error = access

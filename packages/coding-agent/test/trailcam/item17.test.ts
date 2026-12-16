@@ -177,7 +177,7 @@ test("Sas preflight avoids a touch for a mode conflict or a length over the site
 	const credential = { id: "desk-credential-00001", policy: "desk-touch" };
 	const m = monitor(
 		origin,
-		{ setStatus() {}, notify: line => notices.push(line) },
+		{ setStatus() {}, setCornerCards() {}, notify: line => notices.push(line) },
 		async (_origin, op) => {
 			if (op === "reviews") return { ...snapshot(), ok: true, v: 1 };
 			calls.push(op);

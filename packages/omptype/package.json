@@ -1,6 +1,6 @@
 {
 	"name": "@oh-my-pi/omptype",
-	"version": "19.6.1",
+	"version": "19.7.0",
 	"description": "ArkType-compatible runtime schema validation with lazy JIT compilation",
 	"keywords": [
 		"arktype",

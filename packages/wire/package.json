@@ -1,6 +1,6 @@
 {
 	"name": "@oh-my-pi/pi-wire",
-	"version": "19.6.1",
+	"version": "19.7.0",
 	"description": "Shared wire protocol types for omp packages",
 	"keywords": [
 		"collab",

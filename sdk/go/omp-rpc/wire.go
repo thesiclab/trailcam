@@ -3117,12 +3117,36 @@ func (v *PromoteQueuedMessageResult) decodeFrom(raw map[string]json.RawMessage) 
 	return nil
 }
 
+type MessageReplyTarget struct {
+	ID      string  `json:"id"`
+	Excerpt string  `json:"excerpt"`
+	At      float64 `json:"at"`
+}
+
+func (v *MessageReplyTarget) UnmarshalJSON(data []byte) error {
+	return decodeWith(data, "MessageReplyTarget", v.decodeFrom)
+}
+
+func (v *MessageReplyTarget) decodeFrom(raw map[string]json.RawMessage) error {
+	var out MessageReplyTarget
+	d := fieldDecoder{raw: raw, owner: "MessageReplyTarget"}
+	d.required("id", &out.ID)
+	d.required("excerpt", &out.Excerpt)
+	d.required("at", &out.At)
+	if d.err != nil {
+		return d.err
+	}
+	*v = out
+	return nil
+}
+
 // Queued user content withdrawn from the queue, as the editor would restore it.
 type RestoredQueuedMessage struct {
-	Text     string          `json:"text"`
-	RichText json.RawMessage `json:"richText,omitempty"`
-	Images   []ImageContent  `json:"images,omitempty"`
-	Audios   []AudioContent  `json:"audios,omitempty"`
+	Text     string              `json:"text"`
+	RichText json.RawMessage     `json:"richText,omitempty"`
+	Images   []ImageContent      `json:"images,omitempty"`
+	ReplyTo  *MessageReplyTarget `json:"replyTo,omitempty"`
+	Audios   []AudioContent      `json:"audios,omitempty"`
 }
 
 func (v *RestoredQueuedMessage) UnmarshalJSON(data []byte) error {
@@ -3135,6 +3159,7 @@ func (v *RestoredQueuedMessage) decodeFrom(raw map[string]json.RawMessage) error
 	d.required("text", &out.Text)
 	d.optional("richText", &out.RichText)
 	d.optional("images", &out.Images)
+	d.optional("replyTo", &out.ReplyTo)
 	d.optional("audios", &out.Audios)
 	if d.err != nil {
 		return d.err
@@ -7916,7 +7941,7 @@ func (v *CancelSubagentResult) decodeFrom(raw map[string]json.RawMessage) error 
 }
 
 type LiveStartResult struct {
-	Voice string `json:"voice"`
+	Voice *string `json:"voice,omitempty"`
 }
 
 func (v *LiveStartResult) UnmarshalJSON(data []byte) error {
@@ -7926,7 +7951,7 @@ func (v *LiveStartResult) UnmarshalJSON(data []byte) error {
 func (v *LiveStartResult) decodeFrom(raw map[string]json.RawMessage) error {
 	var out LiveStartResult
 	d := fieldDecoder{raw: raw, owner: "LiveStartResult"}
-	d.required("voice", &out.Voice)
+	d.optional("voice", &out.Voice)
 	if d.err != nil {
 		return d.err
 	}
@@ -7935,8 +7960,8 @@ func (v *LiveStartResult) decodeFrom(raw map[string]json.RawMessage) error {
 }
 
 type LiveConnectResult struct {
-	Voice     string `json:"voice"`
-	SdpAnswer string `json:"sdpAnswer"`
+	SdpAnswer string  `json:"sdpAnswer"`
+	Voice     *string `json:"voice,omitempty"`
 }
 
 func (v *LiveConnectResult) UnmarshalJSON(data []byte) error {
@@ -7946,8 +7971,8 @@ func (v *LiveConnectResult) UnmarshalJSON(data []byte) error {
 func (v *LiveConnectResult) decodeFrom(raw map[string]json.RawMessage) error {
 	var out LiveConnectResult
 	d := fieldDecoder{raw: raw, owner: "LiveConnectResult"}
-	d.required("voice", &out.Voice)
 	d.required("sdpAnswer", &out.SdpAnswer)
+	d.optional("voice", &out.Voice)
 	if d.err != nil {
 		return d.err
 	}
@@ -8643,8 +8668,8 @@ type LiveStartCommand struct {
 	Instructions *string `json:"instructions,omitempty"`
 }
 
-// LiveStart sends "live_start": Start a live voice session bound to this session; returns the voice in use.
-func (c Commands) LiveStart(ctx context.Context, p LiveStartCommand) (string, error) {
+// LiveStart sends "live_start": Start a live voice session bound to this session; returns the voice requested, absent when the account's selected voice is used.
+func (c Commands) LiveStart(ctx context.Context, p LiveStartCommand) (*string, error) {
 	var out LiveStartResult
 	err := c.call(ctx, "live_start", p, 0, &out)
 	return out.Voice, err
