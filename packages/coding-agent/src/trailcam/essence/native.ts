@@ -286,6 +286,7 @@ export function nativeEssenceExtension(
 		let runtime: LearningRuntime | undefined;
 		let checks: NativeChecks | undefined;
 		let lifecycle = 0;
+		let shuttingDown = false;
 		const memory = new MemoryRuntime(() => new EssenceProfile(home, getActiveProfile(), cwd), client, owners);
 		// Essence turns itself on with the first chat model; startup without one waits for the first prompt.
 		let awaitingModel = false;
@@ -301,6 +302,16 @@ export function nativeEssenceExtension(
 		});
 		const settings = () => findScopedSettings() ?? pi.pi.settings;
 		const builtins = interactive && persistent ? new EssenceBuiltins(pi, settings, home, now) : undefined;
+		pi.on("session_shutdown", async (_event, ctx) => {
+			shuttingDown = true;
+			lifecycle++;
+			const stopped = checks?.shutdown();
+			builtins?.reset();
+			reminding = undefined;
+			runtime?.capture(ctx, "SessionEnd");
+			runtime?.stop(true);
+			await stopped;
+		});
 		if (interactive && persistent) memory.register(pi);
 		const checkSettings = (engine: Description) =>
 			engine.capabilities.check === 1 ? { enabled: true, owners: owners.auto(["Stop"]) } : undefined;
@@ -443,8 +454,8 @@ export function nativeEssenceExtension(
 			ctx.ui.notify("Essence is off. Your files are kept; /essence turns it back on.", "info");
 		}
 		async function run(ctx: ExtensionContext, startup: boolean, command: string) {
+			if (shuttingDown || !interactive || ctx.agent.kind !== "main" || !ctx.hasUI || ctx.mode !== "tui") return;
 			const activation = lifecycle;
-			if (!interactive || ctx.agent.kind !== "main" || !ctx.hasUI || ctx.mode !== "tui") return;
 			ctx = hostEssenceContext(ctx);
 			if (!persistent || !ctx.sessionManager.getSessionFile()) {
 				if (!startup) ctx.ui.notify("Essence: no session persistence. No store is read or bound.", "info");
@@ -714,15 +725,6 @@ export function nativeEssenceExtension(
 					"warning",
 				);
 			}
-		});
-		pi.on("session_shutdown", async (_event, ctx) => {
-			lifecycle++;
-			builtins?.reset();
-			reminding = undefined;
-			runtime?.capture(ctx, "SessionEnd");
-			runtime?.stop(true);
-			checks?.activate();
-			await checks?.interrupt();
 		});
 		pi.on("session_tree", (_event, ctx) => {
 			runtime?.branchChanged(ctx);

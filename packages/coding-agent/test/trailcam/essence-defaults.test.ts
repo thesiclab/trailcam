@@ -4,12 +4,14 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { Settings } from "../../src/config/settings";
 import type { ExtensionAPI, ExtensionContext, SendMessageHandler } from "../../src/extensibility/extensions/types";
+import type { SessionStopEvent } from "../../src/extensibility/shared-events";
 import { getPrivateChatReference } from "../../src/session/private-chat-reference";
 import type { SessionEntry } from "../../src/session/session-entries";
+import { createClaudeHookExtension } from "../../src/trailcam/essence";
 import { EssenceClient } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
-import { hookScripts, LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { identityDraft, noName, questions } from "../../src/trailcam/essence/interview";
+import { hookScripts, LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { essenceOnNotice, nativeEssenceExtension, reminderText } from "../../src/trailcam/essence/native";
 import {
 	cfgEssenceNudgeAgainKb,
@@ -51,8 +53,11 @@ afterEach(() => fs.rmSync(temp, { recursive: true, force: true }));
 function harness(
 	options: {
 		companion?: boolean;
+		check?: boolean;
+		listChecks?: () => Promise<unknown>;
 		answer?: string;
 		hooks?: [string, string][];
+		stopHook?: string;
 		browse?: boolean;
 		identity?: string;
 		/** The notice is never answered, like a session that froze or quit on it. */
@@ -74,7 +79,12 @@ function harness(
 				packageVersion: "3.8.0",
 				protocol: { major: 1, minor: 0 },
 				storeFormats: { read: [1], write: [1] },
-				capabilities: { store: 1, context: 1, ...(options.browse && { browse: 1 }) },
+				capabilities: {
+					store: 1,
+					context: 1,
+					...(options.browse && { browse: 1 }),
+					...(options.check && { check: 1 }),
+				},
 			};
 		else if (req.op === "store.create") {
 			fs.mkdirSync(req.args.path as string, { mode: 0o700 });
@@ -89,6 +99,7 @@ function harness(
 				migrationRequired: true,
 				documents: { portrait: 1, landscapes: 0, months: 0 },
 			};
+		else if (req.op === "check.list") result = (await options.listChecks?.()) ?? { baseHash: "a".repeat(64), rules: [] };
 		else if (req.op === "browse.read")
 			result = { id: "portrait", text: stored, baseHash: "a".repeat(64), nextCursor: null };
 		else if (req.op === "browse.edit") {
@@ -124,6 +135,7 @@ function harness(
 		on: (name: string, f: Function) => listeners.set(name, [...(listeners.get(name) ?? []), f]),
 		pi: { settings },
 		sendMessage,
+		logger: { info() {} },
 		registerCommand(_name: string, options: { handler: Function }) {
 			command = options.handler;
 		},
@@ -133,6 +145,16 @@ function harness(
 	} as unknown as ExtensionAPI;
 	let clock = 0;
 	nativeEssenceExtension(cwd, true, true, client, owners, home, () => clock)(pi);
+	if (options.stopHook) {
+		const hook = { type: "command", command: options.stopHook };
+		const token = owners.declare("Stop", hook.command, hook.command)!;
+		const imported = createClaudeHookExtension(
+			{ Stop: [{ hooks: [hook] }] },
+			{ PATH: process.env.PATH },
+			{ enabled: new WeakMap([[hook, () => owners.compatibility(token)]]) },
+		);
+		imported!(pi);
+	}
 	const notices: string[] = [];
 	const dialogs: string[] = [];
 	const shown = Promise.withResolvers<void>();
@@ -256,6 +278,102 @@ test("the first chat model turns everything on and says so once", async () => {
 	// Later sessions are quiet.
 	await h.start();
 	expect(h.dialogs).toHaveLength(1);
+});
+
+test("a final Stop delivered during shutdown does not run an imported hook replaced by native checks", async () => {
+	const h = harness({
+		browse: true,
+		check: true,
+		stopHook: "IFS= read -r payload; printf '%s\\n' \"$payload\" >> stops.jsonl",
+	});
+	await h.turnOn();
+	await h.skipped;
+	const stop = (text: string) =>
+		h.fire("agent_end", { messages: [{ role: "assistant", content: [{ type: "text", text }] }] });
+	await stop("Before switching.");
+	const log = path.join(cwd, "stops.jsonl");
+	const before = fs.readFileSync(log);
+	expect(Bun.JSONL.parse(before.toString("utf8"))).toEqual([
+		expect.objectContaining({ hook_event_name: "Stop", last_assistant_message: "Before switching." }),
+	]);
+	h.replies.push("Checks", "Choose Stop owner…", "Essence hook: replace with native");
+	await h.essence("");
+
+	// session_shutdown bypasses queued agent_end delivery in the extension runner.
+	await h.fire("session_shutdown");
+	await stop("Final reply.");
+	expect(fs.readFileSync(log)).toEqual(before);
+});
+
+function stopEvent(sessionId: string, timestamp: number, signal: AbortSignal, text: string): SessionStopEvent {
+	return {
+		type: "session_stop",
+		session_id: sessionId,
+		session_file: path.join(temp, `${sessionId}.jsonl`),
+		turn_id: timestamp,
+		signal,
+		stop_hook_active: false,
+		messages: [{ role: "user", attribution: "user", timestamp, content: "Summarize the field notes." }],
+		last_assistant_message: { role: "assistant", stopReason: "stop", content: [{ type: "text", text }] },
+	} as SessionStopEvent;
+}
+
+test("native Stop does not request a correction after shutdown but runs in a new session", async () => {
+	const h = harness({ check: true });
+	await h.turnOn();
+	const signal = new AbortController().signal;
+	const stop = (sessionId: string, timestamp: number) =>
+		stopEvent(sessionId, timestamp, signal, "The trail is open. Good night!");
+	const correction = expect.objectContaining({
+		continue: true,
+		additionalContext: expect.stringContaining('"id":"sign-off"'),
+	});
+	const first = stop("original", 1);
+	expect(await h.fire("session_stop", first)).toEqual([correction]);
+	await h.fire("session_stop", { ...first, stop_hook_active: true });
+	const before = h.profile.read();
+	expect(before).toMatchObject({ checks: { last: { id: "sign-off", outcome: "completed" } } });
+
+	// Shutdown handlers are still draining; the stop signal has not been aborted.
+	const shutdown = h.fire("session_shutdown");
+	expect(await h.fire("session_stop", stop("original", 2))).toEqual([undefined]);
+	await shutdown;
+	expect(h.profile.read()).toEqual(before);
+
+	const next = harness({ check: true });
+	next.ctx.model = model;
+	await next.start();
+	const fresh = stop("new", 3);
+	expect(await next.fire("session_stop", fresh)).toEqual([correction]);
+	await next.fire("session_stop", { ...fresh, stop_hook_active: true });
+});
+
+test("shutdown invalidates a native check already awaiting the companion", async () => {
+	const started = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	const h = harness({
+		check: true,
+		listChecks: async () => {
+			started.resolve();
+			await release.promise;
+			return { baseHash: "a".repeat(64), rules: [{ id: "trail", reason: "Label the trail.", enabled: true }] };
+		},
+	});
+	await h.turnOn();
+	const before = h.profile.read();
+	const event = stopEvent("original", 1, new AbortController().signal, "The trail is open.");
+	const work = h.fire("session_stop", event);
+	await Promise.race([
+		started.promise,
+		work.then(() => {
+			throw new Error("Native check settled before listing companion rules");
+		}),
+	]);
+	await h.fire("session_shutdown");
+	release.resolve();
+	expect(await work).toEqual([undefined]);
+	expect(h.ops).not.toContain("check.evaluate");
+	expect(h.profile.read()).toEqual(before);
 });
 
 test("a notice left unanswered shows on the next launch, and an answered one never again", async () => {
