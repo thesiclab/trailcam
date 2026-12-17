@@ -1592,12 +1592,22 @@ export class InputController {
 		return { text, images, imageLinks, richText };
 	}
 
+	/** Room addressing is only interpreted in unscoped main-composer input. */
 	#routeRoomDraft(
 		text: string,
 		richText: readonly RichTextPart[] | undefined,
 		hasMedia: boolean,
 	): "local" | "shared" | "both" | "rejected" | undefined {
-		if (this.ctx.approvalOwnsComposer || this.ctx.collabGuest) return undefined;
+		if (
+			this.ctx.approvalOwnsComposer ||
+			this.ctx.collabGuest ||
+			this.ctx.focusedAgentId ||
+			this.ctx.isBtwFocused ||
+			this.ctx.tangentFocus !== undefined ||
+			this.ctx.composer.replyTarget.peek()
+		) {
+			return undefined;
+		}
 		return routeRoomDraft(this.ctx.sessionManager, text, richText, hasMedia, message => this.ctx.showError(message));
 	}
 
@@ -1653,10 +1663,7 @@ export class InputController {
 				richText = [text];
 			}
 			const replyTo = composer.replyTarget.peek();
-			const roomRoute =
-				replyTo || this.ctx.isBtwFocused || this.ctx.tangentFocus !== undefined || this.ctx.focusedAgentId
-					? undefined
-					: this.#routeRoomDraft(text, richText, hasPendingImages);
+			const roomRoute = this.#routeRoomDraft(text, richText, hasPendingImages);
 			if (roomRoute === "rejected") {
 				// Enter already reset the text, but the submitted attachment slots are still live.
 				composer.setRichText(document);
@@ -1682,40 +1689,9 @@ export class InputController {
 			const btwQuestion = parseBtwShortcutInput(text);
 			if (btwQuestion) text = `/btw ${btwQuestion}`;
 
-			// A `/btw` note the composer talks to takes plain drafts as its follow-ups (an empty
-			// Enter does nothing); commands and shell drafts run as usual.
-			if (
-				this.ctx.isBtwFocused &&
-				!text.startsWith("/") &&
-				!text.startsWith("!") &&
-				parsePythonCommandInput(text) === undefined
-			) {
-				if (text || richText?.length)
-					await this.#submitBtwFollowUp(
-						richTextToLlmText(richText ?? text, { obfuscator: this.ctx.session.obfuscator }),
-						richText,
-						inputImages,
-						inputImageLinks,
-					);
-				return;
-			}
-
-			// A tangent the composer talks to takes plain drafts as the user's messages to it (an empty
-			// Enter does nothing); commands and shell drafts run as usual.
-			if (
-				this.ctx.tangentFocus !== undefined &&
-				!text.startsWith("/") &&
-				!text.startsWith("!") &&
-				parsePythonCommandInput(text) === undefined
-			) {
-				if (!text && !hasPendingImages && !richText?.length) return;
-				this.#clearDraft(text, richText);
-				try {
-					await this.ctx.submitTangentMessage(text, inputImages, richText);
-				} catch (error) {
-					restoreDetachedDraft(this.ctx.composer, richText ?? text, inputImages, inputImageLinks);
-					this.ctx.showError(error instanceof Error ? error.message : String(error));
-				}
+			const sideConversation = this.#focusedSideConversation(text);
+			if (sideConversation) {
+				await this.#submitSideConversation(sideConversation, { ...captured, text, richText });
 				return;
 			}
 
@@ -2192,16 +2168,31 @@ export class InputController {
 		return true;
 	}
 
-	/** Sends a draft (and its attachments) to the focused `/btw` note's topic; gives it back when none started. */
-	async #submitBtwFollowUp(
-		text: string,
-		richText?: readonly RichTextPart[],
-		images?: ImageContent[],
-		imageLinks?: (string | undefined)[],
-	): Promise<void> {
-		this.#clearDraft();
-		if (await this.ctx.submitBtwFollowUp(text, images)) return;
-		restoreDetachedDraft(this.ctx.composer, richText ?? text, images, imageLinks);
+	/** Plain drafts go to the focused side conversation; commands keep their normal routing. */
+	#focusedSideConversation(text: string): "btw" | "tangent" | undefined {
+		const target = this.ctx.isBtwFocused ? "btw" : this.ctx.tangentFocus !== undefined ? "tangent" : undefined;
+		if (!target || text.startsWith("/") || text.startsWith("!") || parsePythonCommandInput(text)) return undefined;
+		return target;
+	}
+
+	async #submitSideConversation(target: "btw" | "tangent", draft: CapturedDraft): Promise<void> {
+		const { text, richText, images, imageLinks, audios } = draft;
+		if (target === "btw") {
+			if (!text && !richText?.length) return;
+			this.#clearDraft();
+			const question = richTextToLlmText(richText ?? text, { obfuscator: this.ctx.session.obfuscator });
+			if (await this.ctx.submitBtwFollowUp(question, images)) return;
+			restoreDetachedDraft(this.ctx.composer, richText ?? text, images, imageLinks);
+			return;
+		}
+		if (!text && !images?.length && !audios?.length && !richText?.length) return;
+		this.#clearDraft(text, richText);
+		try {
+			await this.ctx.submitTangentMessage(text, images, richText);
+		} catch (error) {
+			restoreDetachedDraft(this.ctx.composer, richText ?? text, images, imageLinks);
+			this.ctx.showError(error instanceof Error ? error.message : String(error));
+		}
 	}
 
 	/** Put back a submission the editor reset on Enter, unless a newer draft took its place. */
@@ -2944,6 +2935,12 @@ export class InputController {
 		if (replyTo) {
 			this.#clearDraft();
 			await this.#submitReply(replyTo, captured, "followUp");
+			return;
+		}
+
+		const sideConversation = this.#focusedSideConversation(text);
+		if (sideConversation) {
+			await this.#submitSideConversation(sideConversation, captured);
 			return;
 		}
 

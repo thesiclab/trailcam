@@ -21,11 +21,16 @@ export function routeRoomDraft(
 ): "local" | "shared" | "both" | "rejected" | undefined {
 	const room = rooms.get(session);
 	if (!room) return undefined;
-	const lead = richText?.[0];
-	if (lead !== undefined && typeof lead !== "string" && lead.type !== "md") return undefined;
-	const address = addressPattern.exec((typeof lead === "object" ? lead.data : (lead ?? text)).trimStart());
-	const alias = address?.[1]?.toLowerCase();
-	if (alias === room.config.localAlias) return "local";
+	const lead = richText?.find(part =>
+		typeof part === "string" ? part.trim() : part.type !== "md" || part.data.trim(),
+	);
+	// The composer already projects unwrapped paste text. Use it only to recognize
+	// a room address; the chip still fails the text-only gate below.
+	const leadingPaste = typeof lead === "object" && lead.type === "paste" && !lead.wrapped;
+	if (lead !== undefined && typeof lead !== "string" && lead.type !== "md" && !leadingPaste) return undefined;
+	const addressText = typeof lead === "string" ? lead : lead?.type === "md" ? lead.data : text;
+	const alias = addressPattern.exec(addressText.trimStart())?.[1]?.toLowerCase();
+	if (alias === room.config.localAlias) return leadingPaste ? undefined : "local";
 	if (alias !== "both" && alias !== room.config.peerAlias) return undefined;
 
 	// Room sharing takes literal text only. Never expand a file path, media, a secret chip or a paste chip here.

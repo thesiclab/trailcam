@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { RoomConversation } from "../../src/trailcam/room/conversation";
 import type { RoomModelInput } from "../../src/trailcam/room/local";
+import { MAX_TEXT_BYTES } from "../../src/trailcam/room/transport";
 
 const inboundToken = "i".repeat(64);
 const outboundToken = "o".repeat(64);
@@ -89,49 +90,55 @@ test("reset aborts an isolated reply and keeps late peer data out of new turns",
 	room.close();
 });
 
-test("Hermes's question reaches the isolated model with its full opening and the current user prompt", async () => {
-	const prompt = `${"Compare the choices. ".repeat(20)}Use the cheaper one.`;
-	const opening = `${"Here is the comparison. ".repeat(20)}A is dearer; B is cheaper. ${outboundToken}`;
-	const question = "Which of these should we use?";
-	const calls: string[] = [];
-	const inputs: RoomModelInput[] = [];
-	const room = new RoomConversation(
-		{
-			localAlias: "local",
-			peerAlias: "hermes",
-			listenPort: 8766,
-			inboundToken,
-			peer: { url: "http://127.0.0.1:9900/", token: outboundToken },
-		},
-		() => {},
-		async input => {
-			inputs.push(structuredClone(input));
-			return input.peerOpening?.includes("B is cheaper.") && input.sharedPrompt?.endsWith("Use the cheaper one.")
-				? "Use B."
-				: "Not enough context.";
-		},
-		async (_peer, text) => {
-			calls.push(text);
-			return { text: calls.length === 1 ? `${opening}\nQUESTION: ${question}` : "B it is.\nQUESTION: Why?" };
-		},
-	);
-	try {
-		await room.send("both", prompt);
-		expect(calls).toHaveLength(2);
-		expect(calls[1]).toEndWith("Use B.");
-		expect(inputs).toEqual([
+const peerQuestion = "Which of these should we use?";
+const peerQuestionSuffix = `\nQUESTION: ${peerQuestion}`;
+for (const openingBytes of [13_000, MAX_TEXT_BYTES - Buffer.byteLength(peerQuestionSuffix)]) {
+	test(`Hermes's question retains its ${openingBytes}-byte opening and the current user prompt`, async () => {
+		const prompt = `${"Compare the choices. ".repeat(20)}Use the cheaper one.`;
+		const choice = "A is dearer; B is cheaper.";
+		const placeholder = "$$SEC1$$";
+		const tail = ` ${choice} ${placeholder}`;
+		const opening = "Comparison. ".padEnd(openingBytes - tail.length, "Comparison. ") + tail;
+		const calls: string[] = [];
+		const inputs: RoomModelInput[] = [];
+		const room = new RoomConversation(
 			{
-				purpose: "peer-question",
-				history: [],
-				sharedPrompt: prompt,
-				peerText: question,
-				peerOpening: opening.replace(outboundToken, "[REDACTED]"),
+				localAlias: "local",
+				peerAlias: "hermes",
+				listenPort: 8766,
+				inboundToken,
+				peer: { url: "http://127.0.0.1:9900/", token: outboundToken },
 			},
-		]);
-	} finally {
-		room.close();
-	}
-});
+			() => {},
+			async input => {
+				inputs.push(structuredClone(input));
+				return input.peerOpening?.endsWith(`${choice} [REDACTED]`) && input.sharedPrompt === prompt
+					? "Use B."
+					: "Not enough context.";
+			},
+			async (_peer, text) => {
+				calls.push(text);
+				return { text: calls.length === 1 ? opening + peerQuestionSuffix : "B it is.\nQUESTION: Why?" };
+			},
+		);
+		try {
+			await room.send("both", prompt);
+			expect(calls).toHaveLength(2);
+			expect(calls[1]).toEndWith("Use B.");
+			expect(inputs).toEqual([
+				{
+					purpose: "peer-question",
+					history: [],
+					sharedPrompt: prompt,
+					peerText: peerQuestion,
+					peerOpening: opening.replace(placeholder, "[REDACTED]"),
+				},
+			]);
+		} finally {
+			room.close();
+		}
+	});
+}
 
 test("an answer to a local question reaches the isolated model with the full exchange, not its recap", async () => {
 	const prompt = `${"Pick a deployment plan. ".repeat(20)}Avoid downtime.`;

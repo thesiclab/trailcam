@@ -5,7 +5,7 @@ export type RoomPeer = { url: string; token: string };
 
 const VERSION = "1.0";
 const TEXT_TYPE = "text/plain";
-const MAX_TEXT_BYTES = 16 * 1024;
+export const MAX_TEXT_BYTES = 16 * 1024;
 const MAX_BODY_BYTES = 128 * 1024;
 const CALL_TIMEOUT_MS = 90_000;
 const READ_TIMEOUT_MS = 5_000;

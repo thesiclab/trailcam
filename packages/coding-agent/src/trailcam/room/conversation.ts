@@ -79,16 +79,13 @@ export class RoomConversation {
 	}
 
 	#clean(text: string): string {
-		return shorten(
-			redactMemorySecrets(
-				sanitizeText(text)
-					.replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")
-					.replaceAll(this.config.inboundToken, "[REDACTED]")
-					.replaceAll(this.config.peer.token, "[REDACTED]")
-					.replace(/\$\$SEC(?:\d+|:[^$]+)\$\$/g, "[REDACTED]"),
-			).trim(),
-			ROOM_TEXT_LIMIT,
-		);
+		return redactMemorySecrets(
+			sanitizeText(text)
+				.replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")
+				.replaceAll(this.config.inboundToken, "[REDACTED]")
+				.replaceAll(this.config.peer.token, "[REDACTED]")
+				.replace(/\$\$SEC(?:\d+|:[^$]+)\$\$/g, "[REDACTED]"),
+		).trim();
 	}
 
 	async #run<T>(fn: (signal: AbortSignal) => Promise<T>, upstream?: AbortSignal): Promise<T> {
@@ -114,7 +111,7 @@ export class RoomConversation {
 	}
 
 	async #local(input: RoomModelInput, signal: AbortSignal): Promise<string> {
-		const answer = this.#clean(await this.answerLocal(input, signal));
+		const answer = shorten(this.#clean(await this.answerLocal(input, signal)), ROOM_TEXT_LIMIT);
 		signal.throwIfAborted();
 		if (!answer) throw new Error("Empty local reply.");
 		return answer;
@@ -126,6 +123,7 @@ export class RoomConversation {
 		const result = await this.requestPeer(this.config.peer, text, lane.id, signal);
 		signal.throwIfAborted();
 		lane.id = result.contextId ?? lane.id;
+		// Transport bounds the raw reply. Do not truncate sanitized text and lose a trailing question.
 		const answer = this.#clean(result.text);
 		if (!answer) throw new Error("Empty peer reply.");
 		lane.needsRecap = false;
@@ -149,7 +147,7 @@ export class RoomConversation {
 		const local = `@${this.config.localAlias}`;
 		const peer = `@${this.config.peerAlias}`;
 		return this.#run(async turn => {
-			const peerText = this.#clean(text);
+			const peerText = shorten(this.#clean(text), ROOM_TEXT_LIMIT);
 			if (!peerText) throw new Error("No room text.");
 			const history = this.#inbound.get(contextId) ?? [];
 			this.write(`${peer} → ${local} · inbound A2A`, peerText);
@@ -174,7 +172,7 @@ export class RoomConversation {
 		const local = `@${this.config.localAlias}`;
 		const peer = `@${this.config.peerAlias}`;
 		await this.#run(async signal => {
-			const sharedPrompt = this.#clean(text);
+			const sharedPrompt = shorten(this.#clean(text), ROOM_TEXT_LIMIT);
 			if (!sharedPrompt) return this.write("No room text.");
 			this.write(`You → ${target === "both" ? `${local} + ${peer}` : peer}`, sharedPrompt);
 			if (target === "both") this.write(`${local} · answering in local chat; that reply is not relayed.`);

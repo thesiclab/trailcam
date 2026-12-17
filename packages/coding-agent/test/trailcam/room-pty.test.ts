@@ -211,9 +211,20 @@ test.skipIf(process.platform === "win32")(
 			);
 			await reserved.stop(true);
 			await command("/room on", "Room on: @desk, @hermes, @both.");
-			terminal.write("\x1b[200~Keep PrivatePrompt here\x1b[201~");
-			await seen("PrivatePrompt here");
-			await command("", "Private paste accepted.");
+			const paste = (prefix: string) =>
+				`\x1b[200~${prefix}\n${Array(11).fill("Collapsed paste content.").join("\n")}\x1b[201~`;
+			const textOnly = "Room messages are text-only.";
+			for (const alias of ["hermes", "both"]) {
+				await command(paste(`@${alias} Do not send this chip.`), textOnly);
+				const from = text().length;
+				// A second rejection proves Enter restored the chip, not plain expanded text.
+				terminal.write("\x1b[13;5u");
+				await seen(textOnly, from);
+				terminal.write("\x15"); // Remove the retained chip with the normal line-edit key.
+			}
+			await command(paste("Keep PrivatePrompt here"), "Private paste accepted.");
+			expect(calls.filter(call => JSON.stringify(call.messages).includes("Do not send this chip."))).toHaveLength(0);
+			expect(deliveries).toEqual([]);
 			terminal.write("\x1b[200~@desk OnlyLocal @notes.txt please.\x1b[201~");
 			await seen("OnlyLocal");
 			await command("", "Explicit local reply.");

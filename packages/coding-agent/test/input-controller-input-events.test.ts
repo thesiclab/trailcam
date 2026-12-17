@@ -843,6 +843,55 @@ describe("room composer routing", () => {
 		expect(h.prompt).toHaveBeenCalledWith(draft, expect.objectContaining({ streamingBehavior: behavior }));
 		expect(persist.mock.calls).toEqual([[draft]]);
 	});
+
+	it.each([
+		[ENTER, "btw", "@hermes"],
+		[FOLLOW_UP, "btw", "@hermes"],
+		[ENTER, "tangent", "@both"],
+		[FOLLOW_UP, "tangent", "@both"],
+	] as const)("keeps %s in the focused %s even when the draft starts with %s", async (key, focus, address) => {
+		const h = await createHarness(() => {});
+		const submitBtwFollowUp = vi.fn(async (_text: string) => true);
+		const submitTangentMessage = vi.fn(async (_text: string) => {});
+		Object.assign(h.ctx, {
+			isBtwFocused: focus === "btw",
+			tangentFocus: focus === "tangent" ? "side-conversation" : undefined,
+			submitBtwFollowUp,
+			submitTangentMessage,
+		});
+		const draft = `${address} is part of this private conversation`;
+		const delivered: string[] = [];
+		vi.spyOn(room, "routeRoomDraft").mockImplementation((_session, text) => {
+			delivered.push(text);
+			return address === "@both" ? "both" : "shared";
+		});
+		h.editor.setText(draft);
+		await h.pressSubmit(key);
+
+		expect(delivered).toEqual([]);
+		expect(h.prompt).not.toHaveBeenCalled();
+		expect(h.editor.text()).toBe("");
+		if (focus === "btw") {
+			expect(submitBtwFollowUp.mock.calls.map(([text]) => text)).toEqual([draft]);
+			expect(submitTangentMessage).not.toHaveBeenCalled();
+		} else {
+			expect(submitTangentMessage.mock.calls.map(([text]) => text)).toEqual([draft]);
+			expect(submitBtwFollowUp).not.toHaveBeenCalled();
+		}
+	});
+
+	it.each([
+		[ENTER, "steer"],
+		[FOLLOW_UP, "followUp"],
+	] as const)("submits ordinary main chat on %s when the room is off", async (key, behavior) => {
+		const h = await createHarness(() => {});
+		h.editor.setText("Keep this in the main conversation.");
+		await h.pressSubmit(key);
+		expect(h.prompt).toHaveBeenCalledWith(
+			"Keep this in the main conversation.",
+			expect.objectContaining({ streamingBehavior: behavior }),
+		);
+	});
 });
 
 describe("private room commands", () => {
