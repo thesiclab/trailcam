@@ -1,5 +1,10 @@
 auth "ollama" {
+<<<<<<< a0262d72de288ddea304e8769ab422a8b838475b
 	name "Ollama (address)"
+=======
+	name "Ollama (Local OpenAI-compatible)"
+	connected-name "Ollama"
+>>>>>>> e79d8af59aee0a1b441c2d7f725d0681f1780918
 	login "api-key" {
 		auth-url "https://github.com/ollama/ollama/blob/main/docs/api.md"
 		instructions "Optional: paste an Ollama API key/token for authenticated hosts. Leave empty for local no-auth mode."
