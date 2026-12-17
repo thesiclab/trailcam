@@ -54,6 +54,7 @@ import { parseSlashCommand } from "../../slash-commands/helpers/parse";
 import { parseConfiguredThinkingLevel } from "../../thinking/levels";
 import { isTinyLocalModelKey } from "../../tiny/models";
 import { tinyTitleClient } from "../../tiny/title-client";
+import { cancelRoomDraftExchange, routeRoomDraft } from "../../trailcam/room";
 import { resolveReadPath } from "../../tools/path-utils";
 import { vocalizer } from "../../tts/vocalizer";
 import { type AttachmentLoad, collapsesPaste } from "../../ui/composer/attachments";
@@ -146,6 +147,7 @@ const REMOTE_CLIPBOARD_STATUS =
  *   code) — all can contain OAuth code=/state= params.
  * - /join <link> carries a 32-byte room key and optional write token.
  * - /mcp add --token <token> carries a bearer token.
+ * - /room never accepts secrets; don't save arguments accidentally pasted there.
  *
  * The command name is extracted the same way as parseSlashCommand() — splitting
  * on the earliest whitespace or colon — so /login:?code=... is correctly matched.
@@ -165,6 +167,7 @@ export function shouldSkipHistory(slashText: string): boolean {
 	// /join <link> — the link carries the 32-byte room key and write token.
 	if (name === "join" && hasArgs) return true;
 	if (name === "secrets" && hasArgs) return true;
+	if (name === "room" && hasArgs) return true;
 	if (name === "mcp") {
 		const args = body.slice(sep + 1).trim();
 		return args.startsWith("add") && /--token\s/.test(args);
@@ -1310,6 +1313,8 @@ export class InputController {
 		} else if (this.ctx.cancelAsk()) {
 			// No turn whose interrupt would cancel it (an extension command's or `agent_end` handler's ask).
 			this.ctx.lastEscapeTime = 0;
+		} else if (!this.ctx.approvalOwnsComposer && cancelRoomDraftExchange(this.ctx.sessionManager)) {
+			this.ctx.lastEscapeTime = 0;
 		} else if (this.ctx.composer.text().trim()) {
 			// Esc must not destroy an in-progress draft.
 			this.ctx.lastEscapeTime = 0;
@@ -1580,6 +1585,11 @@ export class InputController {
 		return { text, images, imageLinks, richText };
 	}
 
+	#routeRoomDraft(text: string, richText: readonly RichTextPart[] | undefined, hasMedia: boolean) {
+		if (this.ctx.approvalOwnsComposer || this.ctx.collabGuest) return undefined;
+		return routeRoomDraft(this.ctx.sessionManager, text, richText, hasMedia, message => this.ctx.showError(message));
+	}
+
 	setupEditorSubmitHandler(): void {
 		const submit = async (raw: string, document: readonly RichTextPart[]) => {
 			const submittedText = raw;
@@ -1653,9 +1663,12 @@ export class InputController {
 				return;
 			}
 
+			const roomRoute = this.ctx.focusedAgentId ? undefined : this.#routeRoomDraft(text, richText, hasPendingImages);
+			if (roomRoute === "shared") return;
+
 			// A draft that starts with an agent's mention goes to that agent as the user's message,
 			// without moving the view (a parked agent revives).
-			const address = draftAddress(text);
+			const address = roomRoute === undefined ? draftAddress(text) : undefined;
 			if (address && !this.ctx.approvalOwnsComposer && this.ctx.isAddressable(address.id)) {
 				const body = text.slice(address.bodyFrom).trim();
 				// A bare address sends nothing: keep it for the message to come.
@@ -2879,6 +2892,7 @@ export class InputController {
 		// Detach before the first await: another Ctrl+Enter cannot submit the
 		// same draft, and later typing belongs to the next submission.
 		this.#clearDraft();
+		if (this.#routeRoomDraft(text, richText, Boolean(images?.length || audios?.length)) === "shared") return;
 		// The conversation this was sent in; a queued `/compact` must not land in another one.
 		const origin = conversationPosition(this.ctx.sessionManager);
 		// Until this submission reaches the session (`prompt()` admits it synchronously) or finishes

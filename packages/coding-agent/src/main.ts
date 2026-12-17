@@ -164,6 +164,7 @@ import { kiosk } from "./trailcam/kiosk";
 import { notify as trailcamNotify } from "./trailcam/notify";
 import { activateEssence } from "./trailcam/essence/setup";
 import { duplicateInstallReport, findTrailcamInstalls } from "./trailcam/installs";
+import { room } from "./trailcam/room";
 import { untrusted } from "./trailcam/trust-banner";
 import { startTrailcamUpdateChecks } from "./trailcam/update-notice";
 import { formatTrailcamVersion, TRAILCAM_VERSION } from "./trailcam/version";
@@ -2211,6 +2212,7 @@ export async function runRootCommand(
 			const env = getLaunchShellEnv();
 			const essence = env && activateEssence(launchCwd, env, isInteractive, !parsedArgs.noSession);
 			startupTopLevelExtensions = [bridge, doctor, inbox, kiosk, untrusted, trailcamNotify];
+			if (isInteractive) startupTopLevelExtensions.push(room);
 			if (essence) startupTopLevelExtensions.push(essence);
 			if (env) {
 				const imported = await importedHooks(launchCwd, getAgentDir(), env, startupWarning);

@@ -12,6 +12,7 @@ describe("shouldSkipHistory — security filter for slash command history", () =
 		"/join omp://share/abc123def456...",
 		"/join omp:abc123def456...",
 		"/mcp add myserver --url http://x --token sk-secret123",
+		"/room unexpected-secret-paste",
 	])("skips %j, which can carry a secret", input => {
 		expect(shouldSkipHistory(input)).toBe(true);
 	});

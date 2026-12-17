@@ -156,6 +156,12 @@ function customMessageSignature(message: CustomMessage | HookMessage): string {
 		const hash = Bun.hash(typeof body === "string" ? body : JSON.stringify(body));
 		return `${role}:${customType}:${timestamp}:${JSON.stringify([details?.from, details?.to])}:${hash}`;
 	}
+	if (role === "custom" && message.excludeFromContext === true) {
+		// Display-only rows can arrive in one tick and share a timestamp. Replayed rows
+		// have the same content; different rows from that batch must all be drawn.
+		const hash = Bun.hash(typeof message.content === "string" ? message.content : JSON.stringify(message.content));
+		return `${role}:${customType}:${timestamp}:${hash}`;
+	}
 	return `${role}:${customType}:${timestamp}`;
 }
 

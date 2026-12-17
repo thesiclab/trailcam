@@ -18,6 +18,7 @@ Trailcam needs Bun on `PATH`. See [trailcam.sh](https://trailcam.sh) for other i
 - [**Built-in guards**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/guards.md): Secret guard, output redaction, the [classic GitHub token block](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/item17.md#github-tokens), and the [access map](https://github.com/thesiclab/trailcam/blob/main/extensions/item17/README.md#the-access-map). The agent says what it can and cannot do now and records changes to its access.
 - [**Essence**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/essence.md): The portrait, landscapes, and sketchbook carry memory across sessions. On by default when the Essence companion is installed.
 - **Bridge and inbox**: Talk to the running session from Open WebUI on your phone with [`/bridge`](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/bridge.md). Use [`/inbox`](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/inbox.md) to bring screenshots and files from a Telegram inbox into the session.
+- [**Hermes room**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/room.md): Pair your personal Hermes agent with the terminal, address either agent or both, and see the shared replies in Trailcam.
 
 ## Build the tarball
 
