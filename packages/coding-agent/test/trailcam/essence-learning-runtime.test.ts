@@ -11,7 +11,7 @@ import { LearningRuntime } from "../../src/trailcam/essence/learning";
 import { learnAfterBind, learningOffText } from "../../src/trailcam/essence/native";
 import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { runSynthesis } from "../../src/trailcam/essence/learning-provider";
-import { LearningQueue } from "../../src/trailcam/essence/learning-queue";
+import { LearningQueue, MAX_JOURNAL_ENTRIES } from "../../src/trailcam/essence/learning-queue";
 import { onLearningFailed } from "../../src/trailcam/needs-you";
 
 const engine = {
@@ -37,6 +37,7 @@ let idle: boolean,
 	saved: Extract<Consent, { mode: "fresh" }>;
 let recorded: Set<string>, approvalFails: boolean;
 let failResponse: boolean;
+let onPrepare: (() => void) | undefined;
 let replyVersion: number,
 	landscapeItems: unknown[],
 	prepareArgs: Record<string, unknown>[],
@@ -80,6 +81,7 @@ beforeEach(async () => {
 	fitsTargets = Infinity;
 	recordReply = undefined;
 	replyEdits = undefined;
+	onPrepare = undefined;
 	prepared = Promise.withResolvers<void>();
 	idle = false;
 	persistent = true;
@@ -184,6 +186,7 @@ beforeEach(async () => {
 					if (Array.isArray(r.args.targets) && r.args.targets.length > fitsTargets)
 						return { v: 1, id: r.id, ok: false, error: { code: "invalid_request", message: "too large" } };
 					prepared.resolve();
+					onPrepare?.();
 					result = {
 						snapshotId: "snap",
 						system: "Quoted data only",
@@ -306,6 +309,91 @@ test("a queued range with a revoked grant never reaches a provider", async () =>
 	expect(bodies).toEqual([]);
 	expect(calls).toEqual([]);
 });
+
+test("capture reports the journal entry limit without exposing paths or sending work", async () => {
+	await enable();
+	const sample = entries[0];
+	const added = Array.from({ length: MAX_JOURNAL_ENTRIES }, (_, i) => ({
+		...sample,
+		id: `m${i + 1}`,
+		parentId: `m${i}`,
+	}));
+	entries.push(...added);
+	fs.appendFileSync(session, added.map(entry => JSON.stringify(entry) + "\n").join(""));
+	runtime.capture(ctx, "PreCompact");
+	idle = true;
+	await runtime.drainIdle();
+	expect(calls).toEqual([]);
+	expect(bodies).toEqual([]);
+	expect(notices).toEqual([
+		"Essence: learning capture stopped: the session journal has too many entries for learning. Start a new session to continue learning.",
+	]);
+});
+
+test.each(["initial read", "dispatch", "after send"] as const)(
+	"a record limit during %s keeps the range failed without automatically retrying it",
+	async phase => {
+		await enable();
+		append("Authorized before the journal hit a limit");
+		runtime.capture(ctx, "PreCompact");
+		const size = fs.statSync(session).size;
+		const oversized = () => append("x".repeat(2 * 1024 * 1024));
+		const hold = Promise.withResolvers<void>();
+		if (phase === "initial read") oversized();
+		else if (phase === "dispatch") onPrepare = oversized;
+		else delay = hold.promise;
+		idle = true;
+		const drain = runtime.drainIdle();
+		if (phase === "after send") {
+			try {
+				await received.promise;
+				oversized();
+			} finally {
+				hold.resolve();
+			}
+		}
+		await drain;
+		const sent = phase === "after send";
+		expect(calls).toEqual(phase === "initial read" ? [] : ["proposal.status", "proposal.prepare"]);
+		expect(bodies).toHaveLength(sent ? 1 : 0);
+		expect(notices).toEqual([
+			`Essence: learning stopped: a session journal record exceeds the size limit for learning. ${
+				sent
+					? "The request may already have reached the provider and will not be sent again."
+					: "No synthesis request was sent. Retry the range from /essence → Learning."
+			}`,
+		]);
+		const q = new LearningQueue(dir(), profile.learningKey());
+		const [work] = q.list("epoch-one", "failed");
+		expect(work.sent).toBe(Number(sent));
+		expect(q.quarantined("epoch-one", work.storeId, work.profileId)).toEqual([]);
+		fs.truncateSync(session, size);
+		entries.pop();
+		onPrepare = undefined;
+		await runtime.drainIdle();
+		expect(bodies).toHaveLength(sent ? 1 : 0);
+		await runtime.retry(ctx, saved);
+		await runtime.drainIdle();
+		expect(bodies).toHaveLength(1);
+		expect(calls.filter(op => op === "proposal.record")).toHaveLength(sent ? 0 : 1);
+	},
+);
+
+test("a journal over the scan budget has its own safe processing notice", async () => {
+	await enable();
+	append("An earlier queued range");
+	runtime.capture(ctx, "PreCompact");
+	// A sparse file crosses the byte budget without allocating or scanning the whole fixture.
+	fs.truncateSync(session, 128 * 1024 * 1024 + 1);
+	idle = true;
+	await runtime.drainIdle();
+	expect(calls).toEqual([]);
+	expect(bodies).toEqual([]);
+	expect(notices).toEqual([
+		"Essence: learning stopped: the session journal exceeds the byte limit for learning. No synthesis request was sent. Retry the range from /essence → Learning.",
+	]);
+});
+
 test("a revocation holding the profile lock wins over a prepared but unsent range", async () => {
 	await enable();
 	append("Do not send once revoked.");
@@ -409,7 +497,7 @@ test("retry recovers an already recorded automatic proposal without another POST
 	]);
 });
 
-test.each(["rewrite", "replacement", "malformed"])(
+test.each(["rewrite", "replacement", "malformed", "branch"])(
 	"a journal %s after capture quarantines work, not the chat journal",
 	async kind => {
 		await enable();
@@ -422,6 +510,9 @@ test.each(["rewrite", "replacement", "malformed"])(
 		if (kind === "replacement") {
 			fs.writeFileSync(`${session}.next`, original, { mode: 0o600 });
 			fs.renameSync(`${session}.next`, session);
+		} else if (kind === "branch") {
+			const fork = { ...entries.at(-1)!, id: "fork", parentId: entries[0].id };
+			fs.appendFileSync(session, JSON.stringify(fork) + "\n");
 		} else fs.writeFileSync(session, kind === "rewrite" ? changed : original + "{\n");
 		const onDisk = fs.readFileSync(session, "utf8");
 		idle = true;
@@ -432,8 +523,113 @@ test.each(["rewrite", "replacement", "malformed"])(
 		expect(fs.readFileSync(session, "utf8")).toBe(onDisk);
 		const q = new LearningQueue(dir(), profile.learningKey());
 		expect(q.counts("epoch-one")).toEqual([{ state: "quarantined", reason: null, count: 1 }]);
+		ctx.ui.confirm = async () => {
+			throw new Error("Unsafe range offered for retry");
+		};
+		await runtime.retry(ctx, saved);
+		expect(notices.at(-1)).toBe("Essence: quarantined range could not be verified. No retry was queued.");
+		expect(q.next("epoch-one")).toBeNull();
+		expect(calls).toEqual([]);
+		expect(bodies).toEqual([]);
 	},
 );
+
+/** Simulate an older build quarantining a sealed, unsent row after a prior manual retry. */
+function legacyQuarantine(q: LearningQueue) {
+	runtime.capture(ctx, "PreCompact");
+	q.finish(q.next("epoch-one")!, "ready", "unavailable");
+	q.retry(q.list("epoch-one", "failed")[0]);
+	q.finish(q.next("epoch-one")!, "ready", "invalid_source");
+}
+
+test("a legacy unsent quarantine is recovered only after the verified destination is confirmed", async () => {
+	await enable();
+	const entry = {
+		type: "message",
+		id: "tool-turn",
+		timestamp: header.timestamp,
+		parentId: entries.at(-1)?.id ?? null,
+		message: {
+			role: "assistant",
+			timestamp: 0,
+			stopReason: "toolUse",
+			content: [
+				{ type: "text", text: "Private intermediate prose." },
+				{ type: "toolCall", id: "c1", name: "bash", arguments: { command: "status token=synthetic-test-token" } },
+			],
+		},
+	} as unknown as SessionEntry;
+	fs.appendFileSync(session, JSON.stringify(entry) + "\n");
+	entries.push(entry);
+	const q = new LearningQueue(dir(), profile.learningKey());
+	legacyQuarantine(q);
+	idle = true;
+	await runtime.drainIdle();
+	expect(calls).toEqual([]);
+	idle = false;
+	let confirmed = false;
+	ctx.ui.confirm = async (title, description) => {
+		expect(title).toMatch(/^Retry verified range #\d+\?$/);
+		expect(description).toContain("Destination: fixture/example. This range was not sent.");
+		return confirmed;
+	};
+	await runtime.menu(ctx, saved, engine);
+	expect(q.next("epoch-one")).toBeNull();
+	confirmed = true;
+	await runtime.menu(ctx, saved, engine);
+	expect(notices.at(-1)).toBe("Range queued for retry when learning is active.");
+	expect(calls).toEqual([]);
+	expect(bodies).toEqual([]);
+	idle = true;
+	await runtime.drainIdle();
+	expect(calls).toEqual(["proposal.status", "proposal.prepare", "proposal.record"]);
+	expect(bodies).toHaveLength(1);
+	expect(prepareArgs[0].messages).toEqual([{ role: "assistant", text: "[tool] bash: status [redacted]" }]);
+	expect(bodies[0]).not.toContain("synthetic-test-token");
+	expect(bodies[0]).not.toContain("Private intermediate prose");
+});
+
+test.each(["journal", "cancellation", "consent"] as const)(
+	"changing %s while confirming a verified quarantine does not requeue it",
+	async changed => {
+		await enable();
+		append("Queued but quarantined");
+		const q = new LearningQueue(dir(), profile.learningKey());
+		legacyQuarantine(q);
+		ctx.ui.confirm = async () => {
+			if (changed === "journal")
+				fs.writeFileSync(session, fs.readFileSync(session, "utf8").replace("Queued but quarantined", "Changed"));
+			else if (changed === "cancellation") new LearningQueue(dir(), profile.learningKey()).cancel("epoch-one");
+			else await profile.save(saved, { mode: "off" });
+			return true;
+		};
+		await runtime.retry(ctx, saved);
+		expect(notices.at(-1)).toContain("No retry was queued.");
+		idle = true;
+		await runtime.drainIdle();
+		expect(q.next("epoch-one")).toBeNull();
+		expect(calls).toEqual([]);
+		expect(bodies).toEqual([]);
+	},
+);
+
+test("verified quarantine recovery still rechecks the proof at the dispatch boundary", async () => {
+	await enable();
+	append("Original authorized text");
+	const q = new LearningQueue(dir(), profile.learningKey());
+	legacyQuarantine(q);
+	await runtime.retry(ctx, saved);
+	onPrepare = () =>
+		fs.writeFileSync(session, fs.readFileSync(session, "utf8").replace("Original authorized text", "Changed"));
+	idle = true;
+	await runtime.drainIdle();
+	expect(calls).toEqual(["proposal.status", "proposal.prepare"]);
+	expect(bodies).toEqual([]);
+	expect(notices.at(-1)).toBe("Essence: invalid_source");
+	expect(q.next("epoch-one")).toBeNull();
+	expect(q.counts("epoch-one")).toEqual([{ state: "quarantined", reason: null, count: 1 }]);
+});
+
 test("trusted imports require an explicit owner per event without disabling unrelated hooks", () => {
 	const receipt = owners.declare("SessionEnd", "trusted/1", "first")!,
 		other = owners.declare("SessionEnd", "trusted/2", "other")!;

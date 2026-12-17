@@ -44,6 +44,8 @@ When two learning ranges in a row fail or are refused, `/notify` sends one `lear
 
 Use **Pause** to stop capture and dispatch, **Preview next range** to inspect the exact outbound JSON without contacting the provider or refreshing credentials (a key command still runs once, as for chat), or **Cancel queued ranges** to discard work. Retry can send unsent work; for a possibly sent request it only checks for a recorded proposal and recovers a pending automatic approval. Neither cancellation nor disconnect can recall an already sent request. Unsafe work is quarantined without changing the chat journal.
 
+Learning notices distinguish journal size, record size, entry count, and verification time limits. When a limit stops an unsent queued range, you can retry it manually. If capture itself reached a size or entry limit, start a new session to continue learning; retry cannot recover text that was never queued.
+
 ## Browse memory
 
 Use `/essence browse` to open the portrait, a landscape, a stroke, a brush or a sketchbook month. Use the arrow keys to scroll a document and `n` or `p` to move between pages. `l` opens a linked description. Trailcam displays strokes and brushes as text; it never runs them.
@@ -81,6 +83,8 @@ For a persisted session, `<session-file>.essence-hooks` holds the private Claude
 ## Review and checks
 
 Open **Changes → Learned changes** to see each proposal’s source range, model, reason and exact edits. Approve or reject from the diff; Escape leaves it pending. **Undo history** previews the reverse edit. Undo refuses to overwrite later edits and never resends the original range. To retry a failed or unconfirmed synthesis, use **Retry failed learning…**, choose the range and confirm the destination.
+
+An older version may have quarantined a range without sending it when it hit a journal limit. In **/essence → Learning → Retry failed or interrupted range** (or **Changes → Retry failed learning…**), choose the row marked **check eligibility (quarantined)**. Trailcam offers a destination confirmation only after it verifies that the original range still matches the journal and the current learning consent. Nothing is sent by the eligibility check. Trailcam checks the journal again before dispatch; changed, unavailable, or possibly sent quarantined ranges cannot be resent.
 
 **Checks** start on. Each rule shows its reason and any examples; turn individual rules or the master switch off in this menu. A trusted imported Stop hook that runs only scripts the Essence companion ships is replaced by the native owner; any other Stop hook keeps running. **Choose Stop owner…** shows the script each hook runs. A native rule can request one correction at main-session settlement. The original answer may already be on screen. Interrupting stops the correction; the last fired rule and its outcome appear in `/essence`.
 

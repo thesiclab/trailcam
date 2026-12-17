@@ -5,7 +5,7 @@ import type { ExtensionContext } from "../../extensibility/extensions/types";
 import type { ModelRegistry } from "../../config/model-registry";
 import { type Description, EssenceError, type EssenceClient } from "./client";
 import { type Consent, type EssenceProfile, storeIdentity } from "./consent";
-import { learningSession, readLearningRange, SessionFloor } from "./learning-journal";
+import { JournalLimitError, learningSession, readLearningRange, SessionFloor } from "./learning-journal";
 import { type CaptureEvent, type LearningGrant, LearningOwners } from "./learning-owners";
 import {
 	type LearningPayload,
@@ -111,6 +111,20 @@ function sameGrant(value: Consent | undefined, store: string, g: LearningGrant) 
 		storeIdentity(store) === g.storeId
 	);
 }
+const journalLimitText: Record<JournalLimitError["code"], string> = {
+	journal_bytes: "the session journal exceeds the byte limit for learning",
+	record_bytes: "a session journal record exceeds the size limit for learning",
+	journal_entries: "the session journal has too many entries for learning",
+	journal_timeout: "checking the session journal reached the time limit for learning",
+};
+function captureFailure(error: unknown): string {
+	if (!(error instanceof JournalLimitError)) return "Essence: capture_failed";
+	const next =
+		error.code === "journal_timeout"
+			? "Continue chatting, or start a new session."
+			: "Start a new session to continue learning.";
+	return `Essence: learning capture stopped: ${journalLimitText[error.code]}. ${next}`;
+}
 /** A key from a command: resolved like a chat request's, fingerprinted by place rather than value. */
 function commandKey(registry: ModelRegistry, provider: string): boolean {
 	return (
@@ -161,8 +175,8 @@ export class LearningRuntime {
 		this.#previews.clear();
 		try {
 			a.floor = new SessionFloor(ctx.sessionManager, a.queue.captureGeneration(a.grant.revision));
-		} catch {
-			ctx.ui.notify("Essence: capture_failed", "warning");
+		} catch (error) {
+			ctx.ui.notify(captureFailure(error), "warning");
 		}
 	}
 	async start(ctx: ExtensionContext, saved: Consent | undefined, engine: Description) {
@@ -231,8 +245,8 @@ export class LearningRuntime {
 				a.grant.revision,
 				a.queue.key,
 			);
-		} catch {
-			ctx.ui.notify("Essence: capture_failed", "warning");
+		} catch (error) {
+			ctx.ui.notify(captureFailure(error), "warning");
 		}
 	}
 	/** Catch manual/bridge compaction without registering a before-compaction policy hook. */
@@ -319,6 +333,7 @@ export class LearningRuntime {
 	}
 	async #process(a: Active, w: Work, preview: boolean): Promise<void> {
 		let attempt: Work | undefined;
+		let dispatchCheck: { error: unknown } | undefined;
 		const { grant: g, store: path, queue: q, ctx, abort } = a;
 		const valid = () =>
 			this.#active === a &&
@@ -491,9 +506,9 @@ export class LearningRuntime {
 									try {
 										await readLearningRange(w, q.key, abort.signal);
 									} catch (err) {
-										if (!abort.signal.aborted && q.finish(w, "ready", "invalid_source"))
-											ctx.ui.notify("Essence: invalid_source", "warning");
-										throw err;
+										// The adapter normalizes claim errors. Retain the journal result for the queue.
+										dispatchCheck = { error: err };
+										return resolve(false);
 									}
 									if (!ctx.isIdle() || ctx.hasPendingMessages()) return resolve(false);
 									if (!valid() || !(attempt = q.attempt(w))) return resolve(false);
@@ -567,7 +582,9 @@ export class LearningRuntime {
 				},
 				{ signal: abort.signal },
 			);
-		} catch (e) {
+		} catch (err) {
+			const e = dispatchCheck ? dispatchCheck.error : err;
+			const limit = !abort.signal.aborted && e instanceof JournalLimitError ? e : undefined;
 			const reason = abort.signal.aborted
 				? "consent_changed"
 				: e instanceof SynthesisError
@@ -576,10 +593,19 @@ export class LearningRuntime {
 						? e.code === "refused"
 							? "refused"
 							: "unavailable"
-						: "invalid_source";
+						: limit
+							? "unavailable" // Keep the persisted failure readable by previous Trailcam versions.
+							: "invalid_source";
 			// A refusal's message is a fixed companion reason, such as "scan: added text looks planted (new-host)".
-			const line =
-				reason === "unavailable"
+			const line = limit
+				? `Essence: learning stopped: ${journalLimitText[limit.code]}. ${
+						attempt
+							? "The request may already have reached the provider and will not be sent again."
+							: preview
+								? "No synthesis request was sent."
+								: "No synthesis request was sent. Retry the range from /essence → Learning."
+					}`
+				: reason === "unavailable"
 					? "Essence: synthesis unavailable; no further request sent."
 					: reason === "refused" && e instanceof EssenceError
 						? `Essence: ${e.message}`.replace(/[\p{Cc}\p{Cf}]/gu, "�")
@@ -620,45 +646,78 @@ export class LearningRuntime {
 			ctx.ui.notify("No active learning consent for this store. No range was sent.", "info");
 			return;
 		}
-		const { grant, queue } = current;
-		const candidates = (["failed", "attempted"] as const).flatMap(state =>
-			queue.list(grant.revision, state).map(work => ({
+		const { grant, queue, abort } = current;
+		const valid = () =>
+			epoch === this.#epoch &&
+			current === this.#active &&
+			!abort.signal.aborted &&
+			sameGrant(this.profile.read(), current.store, grant) &&
+			this.owners.matches(grant);
+		const changed = "The range or consent changed. No retry was queued.";
+		const checkQuarantine = async (work: Work): Promise<string | undefined> => {
+			if (
+				!valid() ||
+				(!this.owners.native("PreCompact") && !this.owners.native("SessionEnd")) ||
+				!queue.current(work, "quarantined")
+			)
+				return changed;
+			try {
+				await readLearningRange(work, queue.key, abort.signal);
+			} catch (error) {
+				if (abort.signal.aborted) return changed;
+				return error instanceof JournalLimitError
+					? `Essence: could not verify the quarantined range: ${journalLimitText[error.code]}. No retry was queued.`
+					: "Essence: quarantined range could not be verified. No retry was queued.";
+			}
+			if (!valid() || !queue.current(work, "quarantined")) return changed;
+		};
+		const choices = <S extends "failed" | "attempted" | "quarantined">(state: S, rows: Work[]) =>
+			rows.map(work => ({
 				work,
 				state,
-				label: `#${work.id} · ${work.sent ? "delivery unconfirmed" : "failed"} · ${work.sessionId} / ${work.branchId} · ${work.start}–${work.end}`.replace(
+				label: `#${work.id} · ${state === "quarantined" ? "check eligibility (quarantined)" : work.sent ? "delivery unconfirmed" : "failed"} · ${work.sessionId} / ${work.branchId} · ${work.start}–${work.end}`.replace(
 					/[\p{Cc}\p{Cf}]/gu,
 					"�",
 				),
-			})),
-		);
-		if (!candidates.length) return ctx.ui.notify("No failed or unconfirmed ranges to retry.", "info");
-		const selection = await ctx.ui.select("Which learning range should be retried?", [
+			}));
+		const candidates = [
+			...(["failed", "attempted"] as const).flatMap(state => choices(state, queue.list(grant.revision, state))),
+			...choices("quarantined", queue.quarantined(grant.revision, grant.storeId, this.profile.name)),
+		];
+		if (!candidates.length) return ctx.ui.notify("No ranges to retry or check for eligibility.", "info");
+		const selection = await ctx.ui.select("Retry a learning range or check its eligibility", [
 			...candidates.map(c => c.label),
 			"Back",
 		]);
 		const chosen = candidates.find(c => c.label === selection);
+		if (chosen?.state === "quarantined") {
+			const reason = await checkQuarantine(chosen.work);
+			if (reason) return ctx.ui.notify(reason, "warning");
+		}
 		if (
 			!chosen ||
 			!(await ctx.ui.confirm(
-				`Retry ${chosen.label}?`,
+				chosen.state === "quarantined" ? `Retry verified range #${chosen.work.id}?` : `Retry ${chosen.label}?`,
 				chosen.work.sent
 					? `Destination: ${grant.provider}/${grant.id}. This request may already have reached the provider. Trailcam checks the companion for a recorded proposal and never sends it again.`
 					: `Destination: ${grant.provider}/${grant.id}. This range was not sent. It is queued to send once while learning is active.`,
 			))
 		)
 			return;
-		const settled = await withFileLock(this.profile.file, async () => {
-			if (
-				epoch !== this.#epoch ||
-				current !== this.#active ||
-				!sameGrant(this.profile.read(), current.store, grant) ||
-				!this.owners.matches(grant) ||
-				!queue.active(grant.revision)
-			)
-				return false;
-			return chosen.work.sent ? this.#recover(current, chosen.work, chosen.state) : queue.retry(chosen.work);
+		const reason = await withFileLock(this.profile.file, async () => {
+			if (!valid() || !queue.active(grant.revision)) return changed;
+			if (chosen.state === "quarantined") {
+				const reason = await checkQuarantine(chosen.work);
+				if (reason) return reason;
+				if (!queue.retry(chosen.work, "quarantined")) return changed;
+			} else {
+				const settled = chosen.work.sent
+					? await this.#recover(current, chosen.work, chosen.state)
+					: queue.retry(chosen.work);
+				if (!settled) return changed;
+			}
 		});
-		if (!settled) return ctx.ui.notify("The range or consent changed. No retry was queued.", "warning");
+		if (reason) return ctx.ui.notify(reason, "warning");
 		if (chosen.work.sent) ctx.ui.notify("Range checked with the companion. Nothing was sent again.", "info");
 		else ctx.ui.notify("Range queued for retry when learning is active.", "info");
 		this.schedule();
