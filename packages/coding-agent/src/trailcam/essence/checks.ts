@@ -73,6 +73,7 @@ export function onNewCheckInput(pi: ExtensionAPI, current: () => NativeChecks | 
 export class NativeChecks {
 	#active?: string;
 	#choices?: string;
+	#closed = false;
 	#generation = 0;
 	#lastUser?: { session: string; timestamp: number };
 	#pending?: {
@@ -88,6 +89,7 @@ export class NativeChecks {
 		readonly settings: Settings,
 	) {}
 	activate(saved?: Consent, engine?: Description) {
+		if (this.#closed) return;
 		const active = saved?.mode === "fresh" && engine?.capabilities.check === 1 && saved.checks?.enabled;
 		this.#active = active ? saved.path : undefined;
 		this.#choices = active ? JSON.stringify(saved.checks!.owners) : undefined;
@@ -152,6 +154,11 @@ export class NativeChecks {
 		);
 		ui.notify(`${line(item.id)} ${set.enabled ? "enabled" : "disabled"}.`, "info");
 	}
+	shutdown() {
+		// A queued agent_end may still reach the imported hook. Keep its Stop owner in force.
+		this.#closed = true;
+		return this.interrupt();
+	}
 	interrupt() {
 		this.#generation++;
 		return this.finish("interrupted");
@@ -169,6 +176,7 @@ export class NativeChecks {
 		});
 	}
 	async settle(e: SessionStopEvent, ui: Pick<ExtensionUIContext, "notify">) {
+		if (this.#closed) return;
 		const generation = this.#generation;
 		if (e.stop_hook_active) {
 			const last = e.last_assistant_message;
@@ -225,7 +233,7 @@ export class NativeChecks {
 		if (e.signal.aborted || generation !== this.#generation) return;
 		const f =
 			evaluateBuiltinChecks(reply, userText, cfgEssenceBuiltinOff.get(this.settings)) ??
-			(await this.#evaluateCompanion(saved, reply, userText, e.signal));
+			(await this.#evaluateCompanion(saved, reply, userText, e.signal, generation));
 		if (!f || e.signal.aborted || generation !== this.#generation) return;
 		// Saving the request compares the exact consent generation again under the profile lock.
 		const last: Fired = {
@@ -259,10 +267,11 @@ export class NativeChecks {
 			additionalContext: `Revise the preceding answer once to address this local style check. Do not take external actions. Check: ${JSON.stringify({ id: last.id, reason: last.reason })}`,
 		};
 	}
-	async #evaluateCompanion(saved: Bound, reply: string, userText: string, signal: AbortSignal) {
-		const list = rules(await this.client.request("check.list", { path: saved.path }));
-		const enabledIds = list.items.filter(r => r.enabled).map(r => r.id);
-		if (!enabledIds.length || signal.aborted) return;
+	async #evaluateCompanion(saved: Bound, reply: string, userText: string, signal: AbortSignal, generation: number) {
+		const listed = await this.client.request("check.list", { path: saved.path });
+		if (signal.aborted || generation !== this.#generation) return;
+		const enabledIds = rules(listed).items.filter(r => r.enabled).map(r => r.id);
+		if (!enabledIds.length) return;
 		const result = await boundCall(this.profile, saved, this.client, "check.evaluate", {
 			enabledIds,
 			reply,

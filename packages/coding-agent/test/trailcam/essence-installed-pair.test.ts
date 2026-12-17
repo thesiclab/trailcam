@@ -268,7 +268,7 @@ describe.skipIf(!installed)(
 										hooks: [
 											{
 												type: "command",
-												command: 'printf "stop\\n" >> "$HOME/compat-stops"',
+												command: 'IFS= read -r payload; printf "%s\\n" "$payload" >> "$HOME/compat-stops"',
 											},
 										],
 									},
@@ -342,17 +342,22 @@ describe.skipIf(!installed)(
 				await s.see(jot);
 				s.key("\x1b");
 				await s.pick("Essence • Sketchbook", "Back");
-				// The imported Stop hook runs after the reply shows; wait for one line per chat turn so a late
-				// line from the last turn is not counted as a Stop after the owner changes.
-				if (imported)
-					await eventually(
-						() => (f.document(fired).exists() ? f.file("read", fired).split("\n").filter(Boolean).length : 0),
-						lines => lines === f.byModel("chat").length - hookTurns,
+				// The hook runs after the reply shows. Wait for all pre-switch records, and identify each
+				// by its fixture reply so a failure reports which turn dispatched imported Stop.
+				let compatBefore = "";
+				if (imported) {
+					const replies = f
+						.byModel("chat")
+						.slice(hookTurns)
+						.map(call => `${f.chatLine} ${f.calls.indexOf(call) + 1}.`);
+					compatBefore = await eventually(
+						() => (f.document(fired).exists() ? f.file("read", fired) : ""),
+						log => log.endsWith("\n") && log.split("\n").length === replies.length + 1,
 						"Imported Stop hook did not run once per turn",
 					);
-				const compatBefore = imported ? f.file("read", fired) : "";
-				if (imported) {
-					expect(compatBefore).toContain("stop");
+					expect(Bun.JSONL.parse(compatBefore)).toEqual(
+						replies.map(reply => expect.objectContaining({ hook_event_name: "Stop", last_assistant_message: reply })),
+					);
 					// Checks start on; an imported Stop hook that does not name Essence waits for an explicit owner.
 					await menu(s, "Checks");
 					await s.see("Stop owner: conflict");
