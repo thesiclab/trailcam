@@ -5,6 +5,7 @@ import {
 	type CrewCapacity,
 	type DispatchResult,
 	type MainSessionRequest,
+	freshGithubRead,
 	mergeReady,
 	type Observation,
 	type ObservationRef,
@@ -22,7 +23,6 @@ const CREW_ID = /^[a-zA-Z0-9_.-]{1,160}$/;
 const CREW_MODEL = /^openai-codex\/[A-Za-z0-9_./-]+$/;
 const CREW_PENDING = /^(pm-[a-f0-9]{24})~(default|openai-codex\/[A-Za-z0-9_./-]+)$/;
 const PR_FIELDS = "headRefOid,reviewDecision,reviews,mergeable,isDraft,state,mergeCommit,baseRefName";
-const MERGE_METHODS = { squash: "--squash", merge: "--merge", rebase: "--rebase" } as const;
 
 function localPath(value: string | undefined): value is string {
 	return !!value && path.isAbsolute(value) && path.normalize(value) === value && !/[\x00-\x1f\x7f]/.test(value);
@@ -44,10 +44,18 @@ function crewLabel(request: MainSessionRequest): string {
 }
 
 export class NativeHandoffObservations {
-	constructor(private readonly run: NativeHandoffRunner) {}
+	constructor(
+		private readonly run: NativeHandoffRunner,
+		private readonly now: () => number = Date.now,
+	) {}
 
 	/** Durable exact selector, not proof of acceptance. An effort pin requires the final broker receipt. */
 	launchReference(request: MainSessionRequest): ObservationRef | undefined {
+		if (request.kind === "check" || request.kind === "review" || request.kind === "merge") {
+			const { resource, revision } = request.target;
+			if (PR.test(resource) && revision && SHA.test(revision)) return { source: "github", id: resource };
+			return;
+		}
 		if (request.kind !== "build" && request.kind !== "fix") return;
 		const intent = request.modelIntent;
 		if (intent && (intent.effort !== "inherit" || !CREW_MODEL.test(intent.model))) return;
@@ -68,37 +76,32 @@ export class NativeHandoffObservations {
 		return { boss: parseJson(boss.stdout), slots };
 	}
 
-	/** Re-read GitHub after any interactive approval wait, before confirming the native start. */
+	/** Re-read GitHub after interactive approval and before committing to track an external merge. */
 	async revalidateMerge(request: MainSessionRequest): Promise<void> {
+		if (request.kind !== "merge" || !request.mergeBase || !this.launchReference(request)) {
+			throw new Error("Merge tracking requires an exact GitHub PR, head, and approved destination");
+		}
 		const observation = await this.observe({ source: "github", id: request.target.resource });
 		if (!mergeReady(observation, request.target, request.mergeBase)) {
-			throw new Error("PR head, destination, checks or approval changed before merge");
+			throw new Error("PR head, destination, checks or approval changed before merge tracking");
 		}
 	}
 
-	/** Protected mutation entry. Call only inside the interactive queue dispatch guard. */
+	/** Start the approved Crew action or register an exact GitHub tracker. */
 	async dispatch(request: MainSessionRequest): Promise<DispatchResult> {
 		const { kind, target } = request;
-		if (
-			(kind === "check" || kind === "review" || kind === "merge") &&
-			PR.test(target.resource) &&
-			target.revision &&
-			SHA.test(target.revision)
-		) {
-			const ref: ObservationRef = { source: "github", id: target.resource };
+		const github = kind === "check" || kind === "review" || kind === "merge";
+		if (github) {
+			const ref = this.launchReference(request);
+			if (!ref) return { status: "rejected", detail: "GitHub tracking requires an exact PR and head" };
 			if (kind !== "merge") return { status: "accepted", ref };
-			const strategy = request.mergeMethod ? MERGE_METHODS[request.mergeMethod] : undefined;
-			const result = await this.run("gh", [
-				"pr",
-				"merge",
-				target.resource,
-				"--match-head-commit",
-				target.revision,
-				...(strategy ? [strategy] : []),
-			]);
-			return result.status === 0
-				? { status: "accepted", ref }
-				: { status: "unknown", detail: "GitHub did not confirm the merge request; inspect the original PR", ref };
+			if (!request.mergeBase) return { status: "rejected", detail: "Merge requires an approved destination" };
+			const method = request.mergeMethod ? ` (${request.mergeMethod})` : "";
+			return {
+				status: "waiting",
+				ref,
+				detail: `Waiting for ${request.owner} to merge ${ref.id} at ${target.revision} into ${request.mergeBase}${method}; Project Manager did not start a merge.`,
+			};
 		}
 		if (kind !== "build" && kind !== "fix") {
 			return {
@@ -114,7 +117,7 @@ export class NativeHandoffObservations {
 		) {
 			return {
 				status: "rejected",
-				detail: "Crew requires an authorized local checkout, exact commit, and spec path",
+				detail: "Crew requires an authorized local checkout, exact commit, and approved spec snapshot",
 			};
 		}
 		const intent = request.modelIntent;
@@ -238,19 +241,35 @@ export class NativeHandoffObservations {
 			};
 		}
 		if (ref.source !== "github" || !PR.test(ref.id)) return;
+		const observedAt = this.now();
 		const read = () => this.run("gh", ["pr", "view", ref.id, "--json", PR_FIELDS]);
 		const before = await read();
 		if (before.status !== 0) return;
 		const first = parseJson(before.stdout);
-		if (!isRecord(first) || typeof first.headRefOid !== "string" || !SHA.test(first.headRefOid)) return;
+		if (
+			!isRecord(first) ||
+			typeof first.headRefOid !== "string" ||
+			!SHA.test(first.headRefOid) ||
+			typeof first.baseRefName !== "string" ||
+			!first.baseRefName
+		)
+			return;
 		const check = await this.run("gh", ["pr", "checks", ref.id, "--required", "--json", "bucket"]);
 		const result = await read();
 		if (result.status !== 0) return;
 		const row = parseJson(result.stdout);
-		if (!isRecord(row) || typeof row.headRefOid !== "string" || !SHA.test(row.headRefOid)) return;
-		const head = row.headRefOid;
+		if (
+			!isRecord(row) ||
+			typeof row.headRefOid !== "string" ||
+			!SHA.test(row.headRefOid) ||
+			typeof row.baseRefName !== "string" ||
+			!row.baseRefName
+		)
+			return;
+		const { headRefOid: head, baseRefName: base } = row;
 		const checks = parseJson(check.stdout);
-		const current = first.headRefOid === head;
+		const current =
+			first.headRefOid === head && first.baseRefName === base && freshGithubRead(observedAt, this.now());
 		const green =
 			current &&
 			check.status === 0 &&
@@ -282,41 +301,53 @@ export class NativeHandoffObservations {
 		const approved =
 			current && row.reviewDecision === "APPROVED" && [...latestReviews.values()].some(item => item.approved);
 		const merged =
+			current &&
 			row.state === "MERGED" &&
 			isRecord(row.mergeCommit) &&
 			typeof row.mergeCommit.oid === "string" &&
-			SHA.test(row.mergeCommit.oid) &&
-			typeof row.baseRefName === "string" &&
-			row.baseRefName.length > 0;
-		const atTargetBase = !context?.step.mergeBase || row.baseRefName === context.step.mergeBase;
-		const kind = context?.step.kind;
+			SHA.test(row.mergeCommit.oid);
+		const step = context?.step;
+		const kind = step?.kind;
+		const exact = step?.target.resource === ref.id && step.target.revision === head;
+		const atTargetBase = !!step?.mergeBase && base === step.mergeBase;
 		const state =
-			(kind === "check" && green) || (kind === "review" && approved) || (kind === "merge" && merged && atTargetBase)
-				? "succeeded"
-				: (kind === "check" && red) || row.state === "CLOSED"
-					? "failed"
-					: "running";
+			!current || (step && !exact)
+				? "unknown"
+				: (kind === "check" && green) ||
+					  (kind === "review" && approved) ||
+					  (kind === "merge" && merged && atTargetBase)
+					? "succeeded"
+					: (kind === "check" && red) || row.state === "CLOSED" || (kind === "merge" && merged && !atTargetBase)
+						? "failed"
+						: "running";
 		const proof: Observation["proof"] =
 			state === "succeeded"
 				? kind === "check"
 					? { kind: "required-ci" }
-					: kind === "merge" && typeof row.baseRefName === "string"
-						? { kind: "merge-to-base", base: row.baseRefName }
+					: kind === "merge"
+						? { kind: "merge-to-base", base }
 						: undefined
 				: undefined;
+		let detail = `GitHub PR: ${row.state}; required checks ${green ? "passed" : red ? "failed" : "not confirmed"}`;
+		if (!current) detail = "GitHub PR head or destination changed during verification, or the read expired";
+		else if (kind === "merge") {
+			if (merged && isRecord(row.mergeCommit)) {
+				detail = `GitHub reports merge ${row.mergeCommit.oid} into ${base}`;
+				if (!atTargetBase) detail += `, not the approved destination ${step?.mergeBase ?? "(missing)"}`;
+			} else if (state === "running") {
+				detail = `Waiting for ${step?.owner} to merge the approved head into ${step?.mergeBase}; current destination is ${base}`;
+			}
+		}
 		return {
-			id: `${head}:${state}:${row.reviewDecision}:${row.mergeable}:${row.isDraft}`,
+			id: `${head}:${base}:${state}:${row.reviewDecision}:${row.mergeable}:${row.isDraft}`,
 			ref,
-			observedAt: Date.now(),
+			observedAt,
 			state,
 			proof,
-			detail:
-				state === "succeeded" && kind === "merge" && isRecord(row.mergeCommit)
-					? `GitHub confirms merge ${row.mergeCommit.oid} into ${row.baseRefName}`
-					: `GitHub PR: ${row.state}; required checks ${green ? "passed" : red ? "failed" : "not confirmed"}`,
+			detail,
 			pr: {
 				head,
-				base: typeof row.baseRefName === "string" ? row.baseRefName : undefined,
+				base,
 				checks: green ? "passed" : red ? "failed" : "pending",
 				review: approved
 					? "approved"

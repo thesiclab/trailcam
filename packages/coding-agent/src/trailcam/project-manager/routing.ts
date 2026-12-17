@@ -4,6 +4,8 @@ import type { OperatorCommand } from "./domain";
 // IDs are safe to type, display and embed in host-generated handoff records.
 export const projectManagerId = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
 const pmPrefix = /^(\/pm(?=[:\s]|$)[:\s]*|@pm(?=\s|$)\s*)/i;
+// Dedicated mode catches prose, not local composer commands. `$HOME` is still prose.
+const localPrefix = /^(?:[/@!?]|->|=>|\${1,2}(?=[ \t\n\r]|$))/;
 
 export type ProjectManagerInput = { kind: "command" | "message"; text: string } | { kind: "invalid" };
 
@@ -16,7 +18,7 @@ export function projectManagerInput(
 ): ProjectManagerInput | undefined {
 	const input = text.trim();
 	const prefix = pmPrefix.exec(input)?.[0];
-	if (!prefix && (!dedicated || /^[/@!?]/.test(input) || !input)) return undefined;
+	if (!prefix && (!dedicated || localPrefix.test(input) || !input)) return undefined;
 	if (hasMedia || rich?.some(part => typeof part !== "string" && part.type !== "md")) return { kind: "invalid" };
 	return { kind: prefix?.startsWith("/") ? "command" : "message", text: input.slice(prefix?.length ?? 0) };
 }

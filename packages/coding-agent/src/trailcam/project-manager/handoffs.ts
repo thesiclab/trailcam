@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { isRecord } from "@oh-my-pi/pi-utils";
 import type { ProjectObservation, ProjectRequest, ProjectReservation, ProjectStep } from "./domain";
-import type { ProjectSession, ProjectStore } from "./store";
+import { ProjectQueueRevisionError, type ProjectSession, type ProjectStore } from "./store";
 import type { WorkBoardOwner, WorkBoardPort, WorkBoardRow } from "./work-board";
 
 export type HelperKind = "interview" | "landing" | "assistant";
@@ -18,6 +18,7 @@ export interface Observation {
 	state: "running" | "unknown" | "succeeded" | "failed";
 	detail: string;
 	proof?: ProjectObservation["proof"];
+	reportReady?: true;
 	nextCheckAt?: string;
 	failureOwner?: string;
 	receipt?: { requestId: string; stepId: string; deliveredTo: string; acknowledged: boolean };
@@ -52,6 +53,7 @@ export interface MainSessionRequest {
 
 export type DispatchResult =
 	| { status: "accepted"; ref: ObservationRef; model?: string; effort?: string }
+	| { status: "waiting"; ref: ObservationRef; detail: string }
 	| { status: "rejected"; detail: string }
 	| { status: "unknown"; detail: string; ref?: ObservationRef };
 
@@ -85,6 +87,71 @@ export interface HandoffPorts {
 const REF = /^(native|crew|github|manual):(.+)$/;
 const CHECK_INTERVAL = 15 * 60_000;
 const CREW_FRESHNESS = 60_000;
+const GITHUB_FRESHNESS = 60_000;
+
+export function freshGithubRead(startedAt: number, now = Date.now()): boolean {
+	const age = now - startedAt;
+	return Number.isFinite(age) && age >= -1000 && age <= GITHUB_FRESHNESS;
+}
+
+function active(step: ProjectStep): boolean {
+	return step.state === "launching" || step.state === "running" || step.state === "unknown";
+}
+
+function currentHead(request: ProjectRequest, step: ProjectStep): string | undefined {
+	return (
+		request.currentTargets?.find(target => target.resource === step.target.resource)?.revision ?? step.target.revision
+	);
+}
+
+function githubTracker(step: ProjectStep): boolean {
+	return step.kind === "check" || step.kind === "review" || step.kind === "merge";
+}
+
+function staleReadOnlyTracker(request: ProjectRequest, step: ProjectStep, ref: ObservationRef): boolean {
+	return (
+		ref.source === "github" &&
+		(step.kind === "check" || step.kind === "review") &&
+		currentHead(request, step) !== step.target.revision
+	);
+}
+
+function githubProofMatches(observation: Observation | undefined, step: ProjectStep): boolean {
+	const pr = observation?.pr;
+	if (
+		observation?.state !== "succeeded" ||
+		!freshGithubRead(observation.observedAt) ||
+		!pr?.base ||
+		pr.head !== step.target.revision ||
+		(step.observedBase && step.observedBase !== pr.base)
+	)
+		return false;
+	switch (step.kind) {
+		case "check":
+			return pr.checks === "passed" && observation.proof?.kind === "required-ci";
+		case "review":
+			return pr.review === "approved" && pr.approval?.head === pr.head && pr.approval.valid;
+		case "merge":
+			return (
+				!!step.mergeBase &&
+				pr.base === step.mergeBase &&
+				observation.proof?.kind === "merge-to-base" &&
+				observation.proof.base === step.mergeBase
+			);
+		default:
+			return false;
+	}
+}
+
+function checkAt(step: ProjectStep): number | undefined {
+	const time = step.trigger.checkAt && Date.parse(step.trigger.checkAt);
+	return typeof time === "number" && Number.isFinite(time) ? time : undefined;
+}
+
+function observationRef(reference: string | undefined): ObservationRef | undefined {
+	const ref = reference ? decodeObservationRef(reference) : undefined;
+	return ref?.source === "manual" ? undefined : ref;
+}
 
 export function encodeObservationRef(ref: ObservationRef): string {
 	return `${ref.source}:${ref.id}`;
@@ -125,23 +192,27 @@ export function crewFreeSlots(capacity: CrewCapacity, now: number): number {
 export function mergeReady(
 	observation: Observation | undefined,
 	target: ProjectStep["target"],
-	base?: string,
+	base: string | undefined,
 ): boolean {
-	if (!observation || observation.ref.source !== "github" || observation.ref.id !== target.resource) return false;
-	const age = Date.now() - observation.observedAt;
+	if (
+		!observation ||
+		observation.state === "unknown" ||
+		observation.ref.source !== "github" ||
+		observation.ref.id !== target.resource
+	)
+		return false;
 	const pr = observation.pr;
 	return (
 		!!pr &&
-		Number.isFinite(age) &&
-		age >= -1000 &&
-		age <= CREW_FRESHNESS &&
+		freshGithubRead(observation.observedAt) &&
 		!!target.revision &&
 		pr.head === target.revision &&
 		pr.checks === "passed" &&
 		pr.review === "approved" &&
 		pr.mergeable &&
 		!pr.draft &&
-		(!base || pr.base === base) &&
+		!!base &&
+		pr.base === base &&
 		pr.approval?.head === pr.head &&
 		pr.approval.valid
 	);
@@ -151,6 +222,7 @@ export interface HandoffReconciliation {
 	ready: { requestId: string; stepId: string }[];
 	notices: ProgressNotice[];
 	waiting: { requestId: string; question: string }[];
+	nextCheckAt?: number;
 }
 
 export class ProjectHandoffs {
@@ -173,6 +245,12 @@ export class ProjectHandoffs {
 		let modelIntent: ModelIntent | undefined;
 		try {
 			if (step.kind === "build" || step.kind === "fix") {
+				if (
+					step.crewSpec &&
+					!request.grants.some(grant => grant.stepId === step.id && !grant.revokedAt && grant.crewSpecSnapshot)
+				) {
+					return { status: "rejected", detail: "An approved Crew spec snapshot is required" };
+				}
 				const capacity = await this.ports.crewCapacity?.();
 				if (!capacity || crewFreeSlots(capacity, Date.now()) === 0)
 					return { status: "rejected", detail: "No verified free Crew slot" };
@@ -181,16 +259,26 @@ export class ProjectHandoffs {
 				modelIntent = await this.ports.resolveModel?.("task");
 			}
 			if (step.kind === "merge") {
+				if (!step.mergeBase) return { status: "rejected", detail: "Merge requires an approved destination" };
 				const ref: ObservationRef = { source: "github", id: step.target.resource };
-				const current = await this.ports.observe(ref, { request, step });
-				const pr = current?.ref.source === ref.source && current.ref.id === ref.id ? current.pr : undefined;
-				if (pr?.head && pr.head !== step.target.revision && this.ports.isInteractive()) {
-					await this.session.updateTarget({ requestId, target: { resource: ref.id, revision: pr.head } });
+				const current = await this.#read(request, step, ref);
+				const head = current?.pr?.head;
+				if (
+					head &&
+					head !== step.target.revision &&
+					currentHead(request, step) === step.target.revision &&
+					this.ports.isInteractive()
+				) {
+					await this.session.updateTarget(
+						{ requestId, target: { resource: ref.id, revision: head } },
+						snapshot.revision,
+					);
 				}
 				if (!mergeReady(current, step.target, step.mergeBase)) {
 					return {
 						status: "rejected",
-						detail: "Current PR head, required checks, mergeability, and approval must all be confirmed",
+						detail:
+							"Current PR head, approved destination, required checks, mergeability, and approval must all be confirmed",
 					};
 				}
 			}
@@ -202,6 +290,13 @@ export class ProjectHandoffs {
 					reservation,
 					async (reservedRequest, reservedStep) => {
 						if (!this.ports.isInteractive()) throw new Error("The interactive session closed");
+						const crewSpec = reservedRequest.grants.find(
+							grant => grant.stepId === reservedStep.id && !grant.revokedAt,
+						)?.crewSpecSnapshot;
+						if (reservedStep.crewSpec && !crewSpec) {
+							outcome = { status: "rejected", detail: "An approved Crew spec snapshot is required" };
+							return { notStarted: true as const };
+						}
 						outcome = await this.ports.dispatch(
 							{
 								requestId: reservedRequest.id,
@@ -213,7 +308,7 @@ export class ProjectHandoffs {
 								trigger: reservedStep.trigger,
 								proof: reservedStep.proof,
 								failure: reservedStep.failure,
-								crewSpec: reservedStep.crewSpec,
+								crewSpec,
 								mergeMethod: reservedStep.mergeMethod,
 								mergeBase: reservedStep.mergeBase,
 								helperKind: reservedStep.helperKind,
@@ -225,6 +320,7 @@ export class ProjectHandoffs {
 						if (outcome.status === "unknown" && outcome.ref) {
 							return { reference: encodeObservationRef(outcome.ref), unknown: true as const };
 						}
+						if (outcome.status === "waiting") return { reference: encodeObservationRef(outcome.ref) };
 						if (outcome.status !== "accepted") throw new Error(outcome.detail);
 						if (
 							modelIntent &&
@@ -252,6 +348,43 @@ export class ProjectHandoffs {
 		}
 	}
 
+	/** Verify closeout proof against the source, then let the queue atomically apply at this revision. */
+	async verifyForClose(requestId: string): Promise<number> {
+		if (!this.ports.isInteractive()) throw new Error("An interactive main session is required");
+		const snapshot = await this.#snapshot();
+		const request = snapshot.requests.find(item => item.id === requestId);
+		if (!request || request.status !== "open") throw new Error(`Request ${requestId} is not open`);
+		const checks = await Promise.all(
+			request.steps
+				.filter(
+					step =>
+						step.state === "succeeded" &&
+						!step.supersededBy &&
+						githubTracker(step) &&
+						(step.target.resource.startsWith("https://github.com/") || step.lastVerified?.source === "github"),
+				)
+				.map(async step => {
+					const ref = observationRef(step.reference);
+					if (
+						ref?.source !== "github" ||
+						ref.id !== step.target.resource ||
+						currentHead(request, step) !== step.target.revision
+					)
+						return { step, ref: undefined, observation: undefined };
+					return { step, ref, observation: await this.#read(request, step, ref) };
+				}),
+		);
+		if (!this.ports.isInteractive()) throw new Error("The interactive session closed");
+		for (const { step, ref, observation } of checks) {
+			if (ref && step.observedBase && githubProofMatches(observation, step)) continue;
+			if (ref) await this.#check(request, step, ref, observation, Date.now(), undefined, snapshot.revision, []);
+			throw new Error(
+				`Fresh GitHub proof unavailable or changed for ${requestId}/${step.id}; refresh before closing`,
+			);
+		}
+		return snapshot.revision;
+	}
+
 	reconcile(options: { now?: number; reopen?: boolean; syncBoard?: boolean } = {}): Promise<HandoffReconciliation> {
 		const result = this.#reconciliation.then(() => this.#reconcile(options));
 		this.#reconciliation = result.then(
@@ -264,69 +397,149 @@ export class ProjectHandoffs {
 	async #reconcile({ now = Date.now(), reopen = false, syncBoard = false }): Promise<HandoffReconciliation> {
 		const result: HandoffReconciliation = { ready: [], waiting: [], notices: [] };
 		if (!this.ports.isInteractive()) return result;
-		const snapshot = await this.store.snapshot();
-		for (const request of snapshot.requests) {
-			for (const step of request.steps) {
+		let snapshot = await this.#snapshot();
+		const requests = snapshot.requests;
+		for (const original of requests) {
+			for (const originalStep of original.steps) {
 				if (!this.ports.isInteractive()) return result;
+				const request = snapshot.requests.find(item => item.id === original.id)!;
+				const step = request.steps.find(item => item.id === originalStep.id)!;
 				const events = snapshot.events.filter(event => event.requestId === request.id && event.stepId === step.id);
-				const reference = step.reference ?? events.find(event => event.source === "launch")?.reference;
-				const ref = reference && decodeObservationRef(reference);
-				if (!ref || (step.state !== "running" && step.state !== "unknown" && step.state !== "launching")) {
-					if (step.state === "succeeded" || step.state === "failed") {
-						for (const event of events) await this.session.acknowledgeEvent(event.id);
-					}
-					continue;
-				}
+				const launch = !step.reference ? events.find(event => event.source === "launch") : undefined;
+				const reference = step.reference ?? launch?.reference;
+				const ref = observationRef(reference);
 				const event = events.find(item => item.reference === reference);
-				if (!reopen && !event && (!step.trigger.checkAt || Date.parse(step.trigger.checkAt) > now)) continue;
-				await this.#check(request, step, ref, now, step.reference ? undefined : event?.id, result.notices);
-				if (!this.ports.isInteractive()) return result;
-				for (const entry of events) {
-					if (step.reference || entry.reference !== reference) await this.session.acknowledgeEvent(entry.id);
+				const refresh = reopen && request.status === "open" && step.state === "succeeded" && githubTracker(step);
+				const tracked =
+					ref &&
+					!step.supersededBy &&
+					!staleReadOnlyTracker(request, step, ref) &&
+					(ref.source !== "github" || ref.id === step.target.resource) &&
+					(active(step) || (refresh && ref.source === "github"));
+				if (!tracked && !events.length) continue;
+				if (!tracked) {
+					if (active(step) && !step.supersededBy && !ref && !launch) continue;
+					for (const entry of events) await this.session.acknowledgeEvent(entry.id);
+				} else {
+					if (!reopen && !event && (step.reportReady || (checkAt(step) ?? now) > now)) continue;
+					const observation = await this.#read(request, step, ref);
+					if (!this.ports.isInteractive()) return result;
+					try {
+						await this.#check(
+							request,
+							step,
+							ref,
+							observation,
+							now,
+							launch?.id,
+							snapshot.revision,
+							result.notices,
+						);
+					} catch (error) {
+						if (!(error instanceof ProjectQueueRevisionError) || reopen) throw error;
+						// A later snapshot superseded this read. Do not write it or consume its wakeup.
+						snapshot = await this.store.snapshot();
+						continue;
+					}
+					for (const entry of events) if (entry.id !== launch?.id) await this.session.acknowledgeEvent(entry.id);
 				}
+				snapshot = await this.store.snapshot();
 			}
 		}
-		const updated = await this.store.snapshot();
 		if (!this.ports.isInteractive()) return result;
 		result.ready = await this.session.ready();
+		const updated = await this.store.snapshot();
+		if (!this.ports.isInteractive()) return result;
 		for (const request of updated.requests) {
 			if (request.status !== "open") continue;
+			for (const step of request.steps) {
+				if (!active(step) || step.supersededBy || step.reportReady) continue;
+				const reference =
+					step.reference ??
+					updated.events.find(
+						event => event.requestId === request.id && event.stepId === step.id && event.source === "launch",
+					)?.reference;
+				const ref = observationRef(reference);
+				if (
+					!ref ||
+					(ref.source === "github" && ref.id !== step.target.resource) ||
+					staleReadOnlyTracker(request, step, ref)
+				)
+					continue;
+				const due = checkAt(step) ?? now;
+				const next = due > now ? due : now + CHECK_INTERVAL;
+				result.nextCheckAt = Math.min(result.nextCheckAt ?? next, next);
+			}
 			for (const question of request.questions) {
 				if (!question.answer) result.waiting.push({ requestId: request.id, question: question.prompt });
 			}
 		}
 		if (result.notices.length && this.ports.isInteractive()) this.ports.report?.(result.notices);
 		if (syncBoard && this.ports.isInteractive() && this.ports.board) {
-			await this.ports.board.sync(this.#rows(updated.requests), () => this.ports.isInteractive());
+			await this.ports.board.sync(this.#rows(updated.requests), () => this.ports.isInteractive(), updated.revision);
 		}
 		return result;
+	}
+
+	async #snapshot() {
+		const snapshot = await this.store.snapshot();
+		if (!snapshot.requests.some(request => request.steps.some(step => step.state === "launching"))) return snapshot;
+		// Recover any dead lease before taking a revision to compare after the source read.
+		await this.session.ready();
+		return this.store.snapshot();
+	}
+
+	async #read(request: ProjectRequest, step: ProjectStep, ref: ObservationRef): Promise<Observation | undefined> {
+		try {
+			const observation = await this.ports.observe(ref, { request, step });
+			if (
+				observation?.ref.id === ref.id &&
+				observation.ref.source === ref.source &&
+				(ref.source !== "github" || freshGithubRead(observation.observedAt))
+			)
+				return observation;
+		} catch {
+			// An unavailable source is not evidence that the original action failed.
+		}
 	}
 
 	async #check(
 		request: ProjectRequest,
 		step: ProjectStep,
 		ref: ObservationRef,
+		observation: Observation | undefined,
 		now: number,
 		eventId: string | undefined,
+		revision: number,
 		notices: ProgressNotice[],
 	): Promise<void> {
-		let observation: Observation | undefined;
-		try {
-			observation = await this.ports.observe(ref, { request, step });
-		} catch {
-			// The source being unavailable is not evidence that the job failed.
-		}
-		if (!this.ports.isInteractive()) return;
-		if (observation && (observation.ref.id !== ref.id || observation.ref.source !== ref.source))
-			observation = undefined;
-		if (observation?.pr?.head && step.target.revision && observation.pr.head !== step.target.revision) {
-			if (request.status === "open") {
-				await this.session.updateTarget({
+		const github = ref.source === "github" && githubTracker(step);
+		if (github && observation && !freshGithubRead(observation.observedAt)) observation = undefined;
+		const refresh = github && step.state === "succeeded";
+		const pr = github ? observation?.pr : undefined;
+		if (
+			pr?.head &&
+			pr.head !== step.target.revision &&
+			request.status === "open" &&
+			currentHead(request, step) === step.target.revision
+		) {
+			await this.session.updateTarget(
+				{
 					requestId: request.id,
-					target: { resource: step.target.resource, revision: observation.pr.head },
-				});
-			}
-			observation = undefined;
+					target: { resource: step.target.resource, revision: pr.head },
+				},
+				revision,
+			);
+			notices.push({
+				requestId: request.id,
+				stepId: step.id,
+				state: "unknown",
+				owner: step.owner,
+				detail: `GitHub now reports head ${pr.head}; evidence for ${step.target.revision} does not cover it`,
+				next: step.trigger.event,
+			});
+			// Do not attach new-head proof to this step or infer what happened to an original merge.
+			return;
 		}
 		const receipt = observation?.receipt;
 		const missingReceipt =
@@ -336,15 +549,35 @@ export class ProjectHandoffs {
 				receipt.requestId !== request.id ||
 				receipt.stepId !== step.id ||
 				receipt.deliveredTo !== step.owner);
-		const state = missingReceipt ? "unknown" : (observation?.state ?? "unknown");
-		const detail = missingReceipt
-			? "Helper ended; delivery and receipt are not confirmed"
+		const reportReady = step.kind === "helper" && (missingReceipt || observation?.reportReady) ? true : undefined;
+		let state = missingReceipt ? "running" : (observation?.state ?? "unknown");
+		let detail = missingReceipt
+			? "Helper report is ready; delivery and receipt are not confirmed"
 			: (observation?.detail ??
 				(ref.source === "crew"
 					? `No verified result for Crew run ${ref.id.split("~", 1)[0]}; check the original, do not restart`
 					: "No verified result from the original run"));
-		const checkDue = step.trigger.checkAt ? Date.parse(step.trigger.checkAt) : now;
-		const nextCheckAt = observation?.nextCheckAt ?? new Date(Math.max(now, checkDue) + CHECK_INTERVAL).toISOString();
+		if (github) {
+			const exact = !!pr?.base && pr.head === step.target.revision;
+			const baseChanged = exact && step.observedBase && step.observedBase !== pr.base && state !== "unknown";
+			if (refresh && step.observedBase && githubProofMatches(observation, step)) return;
+			if (!exact || (state === "succeeded" && !githubProofMatches(observation, step))) state = "unknown";
+			if (baseChanged || (refresh && exact && state === "running" && step.kind !== "merge")) {
+				state = step.kind === "merge" && state !== "failed" ? "unknown" : "failed";
+				detail = baseChanged
+					? `GitHub destination changed from ${step.observedBase} to ${pr?.base}; original proof no longer applies`
+					: "GitHub no longer confirms the previously successful result";
+			} else if (refresh && state !== "failed") {
+				state = "unknown";
+				detail = `Cannot revalidate previous GitHub proof: ${detail}`;
+			}
+		}
+		const checkDue = checkAt(step) ?? now;
+		const supplied = observation?.nextCheckAt && Date.parse(observation.nextCheckAt);
+		const nextCheckAt =
+			typeof supplied === "number" && Number.isFinite(supplied) && supplied > now
+				? new Date(supplied).toISOString()
+				: new Date(now + CHECK_INTERVAL).toISOString();
 		const owner = state === "failed" ? (observation?.failureOwner ?? step.owner) : step.owner;
 		const next =
 			state === "failed"
@@ -359,35 +592,44 @@ export class ProjectHandoffs {
 					? { kind: "helper-receipt" }
 					: observation?.proof
 				: undefined;
-		const changed = await this.session.observe({
-			id: createHash("sha256")
-				.update(
-					JSON.stringify([
-						request.id,
-						step.id,
-						ref.source,
-						ref.id,
-						observation?.id ?? checkDue,
-						state,
-						state === "running" || state === "unknown" ? checkDue : undefined,
-					]),
-				)
-				.digest("hex"),
-			requestId: request.id,
-			stepId: step.id,
-			eventId: observation || step.reference ? eventId : undefined,
-			source: ref.source,
-			target: step.target,
-			reference: encodeObservationRef(ref),
-			summary: detail,
-			outcome: state,
-			proof,
-			trigger:
-				state === "running" || state === "unknown"
-					? { event: step.trigger.event, checkAt: nextCheckAt }
-					: undefined,
-			owner,
-		});
+		const changed = await this.session.observe(
+			{
+				id: createHash("sha256")
+					.update(
+						JSON.stringify([
+							request.id,
+							step.id,
+							ref.source,
+							ref.id,
+							observation?.id ?? checkDue,
+							state,
+							refresh ? step.lastVerified?.verifiedAt : undefined,
+							github && state !== step.state ? revision : undefined,
+							reportReady,
+							state === "running" || state === "unknown" ? checkDue : undefined,
+						]),
+					)
+					.digest("hex"),
+				requestId: request.id,
+				stepId: step.id,
+				eventId,
+				source: ref.source,
+				target: step.target,
+				reference: encodeObservationRef(ref),
+				summary: detail,
+				outcome: state,
+				proof,
+				reportReady,
+				refresh: refresh ? true : undefined,
+				observedBase: state === "succeeded" ? pr?.base : undefined,
+				trigger:
+					!reportReady && (state === "running" || state === "unknown")
+						? { event: step.trigger.event, checkAt: nextCheckAt }
+						: undefined,
+				owner,
+			},
+			github ? revision : undefined,
+		);
 		const periodic = state === "running" && now >= Date.parse(step.lastVerified?.verifiedAt ?? "") + CHECK_INTERVAL;
 		if (
 			changed &&

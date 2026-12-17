@@ -135,6 +135,7 @@ describe("private Project Manager queue", () => {
 				id,
 				step("merge", {
 					kind: "merge",
+					mergeBase: "main",
 					target: { ...head, resource: `${head.resource}/${id}` },
 					requires: ["build"],
 				}),
@@ -305,6 +306,182 @@ describe("private Project Manager queue", () => {
 		expect((await store.snapshot()).requests[0]?.status).toBe("completed");
 	});
 
+	it("rejects old target and evidence writes after another terminal verifies a newer head", async () => {
+		const session = open();
+		const peer = open(new ProjectStore(profile));
+		const requestId = "fresh";
+		await session.apply({ type: "create", request: request(requestId) });
+		const old = (await store.snapshot()).revision;
+		const target = { ...proofTarget, revision: "head-c" };
+		await peer.updateTarget({ requestId, target }, old);
+		await plan(peer, requestId, step("verify-c", { target }), true);
+		await proveDesktop(peer, requestId, "verify-c", target.revision);
+		await expect(session.updateTarget({ requestId, target: { ...target, revision: "head-b" } }, old)).rejects.toThrow(
+			"queue changed",
+		);
+		await expect(
+			session.observe(
+				{
+					id: "out-of-order-read",
+					requestId,
+					stepId: "verify-c",
+					target,
+					source: "desktop",
+					reference: "native-log-head-c",
+					summary: "An obsolete read of the same target",
+					outcome: "succeeded",
+					criteria: ["works"],
+				},
+				old,
+			),
+		).rejects.toThrow("queue changed");
+		const complete = { type: "complete", requestId, reason: "Fresh proof" } as const;
+		await expect(session.apply(complete, old)).rejects.toThrow("queue changed");
+		const fresh = await store.snapshot();
+		expect(fresh.requests[0]).toMatchObject({
+			currentTargets: [target],
+			criteria: [{ evidence: { target, summary: "Verified all specialists in the desktop app" } }],
+		});
+		expect(fresh.requests[0].grants[0].revokedAt).toBeUndefined();
+		await session.apply(complete, fresh.revision);
+	});
+
+	it("does not commit part of an invalid batch of grants or revocations", async () => {
+		const session = open();
+		const peer = open(new ProjectStore(profile));
+		const requestId = "batch";
+		await session.apply({ type: "create", request: request(requestId) });
+		await plan(session, requestId, step("first"));
+		await plan(session, requestId, step("later", { target: { resource: "other-check" } }));
+		const first = { type: "grant", requestId, stepId: "first" } as const;
+		const later = { type: "grant", requestId, stepId: "later" } as const;
+		const revision = (await store.snapshot()).revision;
+		await expect(session.operator([first, { ...first, stepId: "missing" }], revision)).rejects.toThrow(
+			"Unknown project step",
+		);
+		expect(await peer.ready()).toEqual([]);
+		await session.operator([first, later], revision);
+		await expect(
+			session.operator([
+				{ ...first, type: "revoke" },
+				{ ...first, type: "revoke", stepId: "missing" },
+				{ ...later, type: "revoke" },
+			]),
+		).rejects.toThrow("Unknown project step");
+		expect(await peer.ready()).toEqual([
+			{ requestId, stepId: "first" },
+			{ requestId, stepId: "later" },
+		]);
+	});
+
+	it("guards the start of external work without holding the lock for its result", async () => {
+		const session = open();
+		const peer = open(new ProjectStore(profile));
+		const requestId = "board";
+		await session.apply({ type: "create", request: request(requestId) });
+		const before = (await store.snapshot()).revision;
+		await peer.operator({ type: "board", requestId, workBoard: { ticket: "ticket-one" } });
+		let starts = 0;
+		const start = async () => {
+			starts++;
+			await peer.operator({ type: "board", requestId });
+			return "external result";
+		};
+		await expect(session.withRevision(before, start)).rejects.toThrow("queue changed");
+		const current = (await store.snapshot()).revision;
+		expect(await session.withRevision(current, start)).toBe("external result");
+		expect(starts).toBe(1);
+		expect((await store.snapshot()).requests[0].workBoard).toBeUndefined();
+	});
+
+	it("replaces obsolete check and review trackers but never an uncertain write", async () => {
+		const session = open();
+		const requestId = "original";
+		const target = { resource: "https://example.invalid/owner/repo/pull/1", revision: "head-a" };
+		const next = { ...target, revision: "head-b" };
+		const allowedKinds = ["check", "review", "merge"] as const;
+		await session.apply({ type: "create", request: request(requestId, { allowedKinds: [...allowedKinds] }) });
+		for (const kind of allowedKinds) {
+			const input = step(kind, { kind, target, ...(kind === "merge" ? { mergeBase: "main" } : {}) });
+			await plan(session, requestId, input, true);
+			const reservation = await session.reserve({ requestId, stepId: kind });
+			await session.dispatch(reservation, () => ({ reference: `original-${kind}`, unknown: true }));
+		}
+		await session.updateTarget({ requestId, target: next });
+		await plan(session, requestId, step("fresh-check", { kind: "check", target: next, supersedes: "check" }), true);
+		await session.reserve({ requestId, stepId: "fresh-check" });
+		await expect(
+			plan(
+				session,
+				requestId,
+				step("new-merge", { kind: "merge", target: next, mergeBase: "main", supersedes: "merge" }),
+			),
+		).rejects.toThrow("verify its outcome first");
+
+		const another = "independent";
+		await session.apply({ type: "create", request: request(another, { allowedKinds: [...allowedKinds] }) });
+		await plan(session, another, step("fresh-review", { kind: "review", target: next }), true);
+		await session.reserve({ requestId: another, stepId: "fresh-review" });
+		await plan(session, another, step("new-merge", { kind: "merge", target: next, mergeBase: "main" }), true);
+		await expect(session.reserve({ requestId: another, stepId: "new-merge" })).rejects.toThrow(
+			"already covers this action",
+		);
+		expect(
+			await session.observe({
+				id: "stale-check-result",
+				requestId,
+				stepId: "check",
+				target,
+				source: "github",
+				reference: "original-check",
+				summary: "Late result from the old head",
+				outcome: "succeeded",
+			}),
+		).toBe(false);
+	});
+
+	it("retracts only a GitHub tracker's own criterion credit when its proof disappears", async () => {
+		const session = open();
+		const requestId = "reverify";
+		const input = request(requestId, { allowedKinds: ["check", "verify"] });
+		input.criteria.push({
+			id: "ci",
+			description: "Required checks pass",
+			proof: { description: "GitHub-required checks", source: "github", target: proofTarget, kind: "required-ci" },
+		});
+		await session.apply({ type: "create", request: input });
+		await plan(session, requestId, step("desktop"));
+		await proveDesktop(session, requestId, "desktop");
+		await plan(session, requestId, step("ci", { kind: "check" }), true);
+		const address = { requestId, stepId: "ci" };
+		const reference = "github:check-pr";
+		await session.dispatch(await session.reserve(address), () => ({ reference }));
+		const read = { ...address, target: proofTarget, source: "github", reference };
+		await session.observe({
+			...read,
+			id: "first-check",
+			summary: "Required CI passed",
+			outcome: "succeeded",
+			proof: { kind: "required-ci" },
+			observedBase: "main",
+		});
+		const before = await store.snapshot();
+		expect(before.requests[0].steps[1].observedBase).toBe("main");
+		await session.observe(
+			{ ...read, id: "refresh-check", summary: "Required CI no longer verified", outcome: "unknown", refresh: true },
+			before.revision,
+		);
+		const refreshed = (await store.snapshot()).requests[0];
+		expect(refreshed.criteria[0].evidence?.source).toBe("desktop");
+		expect(refreshed.criteria[1].evidence).toBeUndefined();
+		expect(refreshed.steps[1]).toMatchObject({ state: "unknown", observedBase: "main" });
+		expect(refreshed.steps[1].lastVerified).toBeUndefined();
+		expect(refreshed.lastVerified?.source).toBe("desktop");
+		await expect(session.apply({ type: "complete", requestId, reason: "Stale CI" })).rejects.toThrow(
+			"Missing verified proof: ci",
+		);
+	});
+
 	it("credits native merge proof only for the explicitly recorded destination", async () => {
 		const session = open();
 		const target = { resource: "https://example.invalid/owner/repo/pull/1", revision: "head-verified" };
@@ -327,6 +504,12 @@ describe("private Project Manager queue", () => {
 				],
 			}),
 		});
+		await expect(plan(session, "landing", step("no-base", { kind: "merge", target }))).rejects.toThrow(
+			"Merge base must be nonempty text",
+		);
+		await expect(plan(session, "landing", step("blank", { kind: "merge", target, mergeBase: "  " }))).rejects.toThrow(
+			"Merge base must be nonempty text",
+		);
 		await plan(session, "landing", step("merge", { kind: "merge", target, mergeBase: "main" }), true);
 		const address = { requestId: "landing", stepId: "merge" };
 		const reservation = await session.reserve(address);
@@ -345,12 +528,14 @@ describe("private Project Manager queue", () => {
 		await expect(
 			session.observe({ ...observation, proof: { kind: "merge-to-base", base: "staging" } }),
 		).rejects.toThrow("does not satisfy proof");
-		await session.observe({
-			...observation,
-			id: "different-base",
-			criteria: undefined,
-			proof: { kind: "merge-to-base", base: "staging" },
-		});
+		await expect(
+			session.observe({
+				...observation,
+				id: "different-base",
+				criteria: undefined,
+				proof: { kind: "merge-to-base", base: "staging" },
+			}),
+		).rejects.toThrow("does not satisfy proof");
 		expect((await store.snapshot()).requests[0]?.criteria[0]?.evidence).toBeUndefined();
 		await session.observe({ ...observation, criteria: undefined, proof: { kind: "merge-to-base", base: "main" } });
 		await session.apply({ type: "complete", requestId: "landing", reason: "Merged to the requested base" });
@@ -360,7 +545,7 @@ describe("private Project Manager queue", () => {
 		});
 	});
 
-	it("atomically budgets five helpers while keeping Crew and panels independent", async () => {
+	it("budgets five running helpers, freeing a slot for a report that still awaits receipt", async () => {
 		const session = open();
 		const peer = open(new ProjectStore(profile));
 		await session.apply({
@@ -391,10 +576,34 @@ describe("private Project Manager queue", () => {
 		expect(freeLanes.map(item => item.stepId)).toEqual(["panel", "crew"]);
 		await peer.reserve({ requestId: "helpers", stepId: "panel" });
 		await peer.reserve({ requestId: "helpers", stepId: "crew" });
-		const released = occupied[0].value;
-		const owner = Number(released.stepId.split("-")[1]) % 2 === 0 ? session : peer;
-		expect(await owner.release(released)).toBe(true);
+		const finished = occupied[0].value;
+		const owner = Number(finished.stepId.split("-")[1]) % 2 === 0 ? session : peer;
+		const reference = "native:helper-with-report";
+		await owner.dispatch(finished, () => ({ reference }));
+		const report = {
+			requestId: "helpers",
+			stepId: finished.stepId,
+			source: "native",
+			target: { resource: `helper-task-${finished.stepId.split("-")[1]}` },
+			reference,
+			summary: "Helper report ready for the named recipient",
+		};
+		await peer.observe({ ...report, id: "report", outcome: "running", reportReady: true });
+		expect(await session.observe({ ...report, id: "late", outcome: "unknown" })).toBe(false);
 		await peer.reserve(refused);
+		const lookup = async () => (await store.snapshot()).requests[0].steps.find(item => item.id === finished.stepId);
+		expect(await lookup()).toMatchObject({ state: "running", reportReady: true });
+		const dependent = { requestId: "helpers", stepId: "after-report" };
+		await plan(
+			peer,
+			dependent.requestId,
+			step(dependent.stepId, { kind: "panel", target: { resource: "follow-up" }, requires: [finished.stepId] }),
+			true,
+		);
+		await expect(peer.reserve(dependent)).rejects.toThrow(`Waiting for step ${finished.stepId}`);
+		await session.observe({ ...report, id: "receipt", outcome: "succeeded", proof: { kind: "helper-receipt" } });
+		expect((await lookup())?.reportReady).toBeUndefined();
+		await peer.reserve(dependent);
 	});
 
 	it("preserves quiet and ambiguous launches rather than duplicating them under a new step ID", async () => {
@@ -455,14 +664,26 @@ describe("private Project Manager queue", () => {
 		const pending = (await peerStore.snapshot()).events[0];
 		expect(pending).toMatchObject({ stepId: "helper", reference: "late-native-reference", source: "launch" });
 		await expect(peerStore.recordEvent({ ...pending, id: "fake-launch" })).rejects.toThrow("Reserved source");
-		await peer.observe({
-			id: "exact-helper-completion",
-			eventId: pending.id,
+		const evidence = {
 			requestId: "late",
 			stepId: "helper",
 			source: "native-helper",
 			target: proofTarget,
-			reference: "late-native-reference",
+			reference: pending.reference,
+		};
+		await peer.observe({
+			...evidence,
+			id: "pending-helper-verification",
+			eventId: pending.id,
+			summary: "The exact reference is known but the source is unavailable",
+			outcome: "unknown",
+		});
+		const unresolved = await store.snapshot();
+		expect(unresolved.events).toEqual([]);
+		expect(unresolved.requests[0].steps[0]).toMatchObject({ state: "unknown", reference: pending.reference });
+		await peer.observe({
+			...evidence,
+			id: "exact-helper-completion",
 			summary: "The exact helper completed",
 			outcome: "succeeded",
 		});
@@ -494,10 +715,13 @@ describe("private Project Manager queue", () => {
 			answer: "Review later",
 		});
 		await expect(session.reserve(address)).rejects.toThrow("Builder to receive");
-		await session.apply({ type: "receive-answer", requestId: "runner", questionId: "approve-runner" });
+		const ack = { type: "receive-answer", requestId: "runner", questionId: "approve-runner" } as const;
+		await session.apply({ ...ack, answer: "Review later" });
 		await expect(session.reserve(address)).rejects.toThrow("Approval not given");
 		await session.operator({ type: "answer", requestId: "runner", questionId: "approve-runner", answer: "Yes" });
-		await session.apply({ type: "receive-answer", requestId: "runner", questionId: "approve-runner" });
+		await expect(session.apply({ ...ack, answer: "Review later" })).rejects.toThrow("Answer changed");
+		await expect(session.reserve(address)).rejects.toThrow("Builder to receive");
+		await session.apply({ ...ack, answer: "Yes" });
 		const ticket = await session.reserve(address);
 		await session.dispatch(ticket, () => ({ reference: "runner-build-output" }));
 		await session.observe({
@@ -524,12 +748,14 @@ describe("private Project Manager queue", () => {
 		);
 	});
 
-	it("rechecks a deferred native approval under the final start guard and consumes it once", async () => {
+	it("rejects deferred approval after Crew authority is revoked and regranted with a different snapshot", async () => {
 		const session = open();
 		const operator = open(new ProjectStore(profile));
 		await session.apply({ type: "create", request: request("guard", { allowedKinds: ["build"] }) });
-		await plan(session, "guard", step("build", { kind: "build" }), true);
+		await plan(session, "guard", step("build", { kind: "build", crewSpec: "original-spec" }));
 		const address = { requestId: "guard", stepId: "build" };
+		await expect(operator.operator({ type: "grant", ...address })).rejects.toThrow("private spec snapshot");
+		await operator.operator({ type: "grant", ...address, crewSpecSnapshot: "private-old-spec" });
 		const prepared = Promise.withResolvers<void>();
 		const approved = Promise.withResolvers<void>();
 		let starts = 0;
@@ -546,14 +772,14 @@ describe("private Project Manager queue", () => {
 		await prepared.promise;
 		try {
 			await operator.operator({ type: "revoke", ...address });
+			await operator.operator({ type: "grant", ...address, crewSpecSnapshot: "private-new-spec" });
 		} finally {
 			approved.resolve();
-			await expect(launch).rejects.toThrow("not authorized");
+			await expect(launch).rejects.toThrow("reservation is no longer active");
 		}
 		expect((await store.snapshot()).requests[0]?.steps[0]?.state).toBe("planned");
 		expect(starts).toBe(0);
 
-		await operator.operator({ type: "grant", ...address });
 		const declined = await session.reserve(address);
 		await session.dispatch(declined, () => ({ notStarted: true }), { deferred: true });
 		const accepted = await session.reserve(address);
@@ -561,7 +787,8 @@ describe("private Project Manager queue", () => {
 		const receipt = Promise.withResolvers<{ reference: string }>();
 		const pending = session.dispatch(
 			accepted,
-			async () => {
+			async request => {
+				expect(request.grants.find(grant => !grant.revokedAt)?.crewSpecSnapshot).toBe("private-new-spec");
 				const whenReady = () =>
 					session.confirmDispatch(
 						accepted,

@@ -1,7 +1,7 @@
-import { randomUUID } from "node:crypto";
-import { lstatSync, mkdirSync } from "node:fs";
-import { lstat, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { createHash, randomUUID } from "node:crypto";
+import { constants, lstatSync, mkdirSync } from "node:fs";
+import { lstat, open, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { isRecord } from "@oh-my-pi/pi-utils";
 import { trustedDirectory } from "../essence/trusted-path";
 import type { ProjectStepAddress } from "./domain";
@@ -16,7 +16,10 @@ export interface NativeProjectHelper {
 
 const nativeId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-export function privateProjectArtifactDirectory(profileDir: string, name: "drafts" | "helper-results"): string {
+export function privateProjectArtifactDirectory(
+	profileDir: string,
+	name: "drafts" | "helper-results" | "crew-specs",
+): string {
 	const directory = join(profileDir, "project-manager", name);
 	mkdirSync(directory, { recursive: true, mode: 0o700 });
 	const stat = lstatSync(directory);
@@ -29,6 +32,41 @@ export function privateProjectArtifactDirectory(profileDir: string, name: "draft
 		throw new Error("The Project Manager artifact directory is not private.");
 	}
 	return directory;
+}
+
+/** Copy what the operator will review, never reopen the original for dispatch. */
+export async function stageCrewSpec(profileDir: string, source: string) {
+	if (
+		!isAbsolute(source) ||
+		resolve(source) !== source ||
+		/[\x00-\x1f\x7f]/.test(source) ||
+		!trustedDirectory(dirname(source))
+	) {
+		throw new Error("Crew spec must be an absolute file path in a trusted directory, with no symlink components.");
+	}
+	const file = await open(source, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+	let bytes: Buffer;
+	try {
+		const stat = await file.stat();
+		if (!stat.isFile()) throw new Error("Crew spec must be a regular file.");
+		if (stat.size > 32_000) throw new Error("Crew spec exceeds 32,000 bytes.");
+		const buffer = Buffer.allocUnsafe(stat.size + 1);
+		let offset = 0;
+		while (offset < buffer.length) {
+			const { bytesRead } = await file.read(buffer, offset, buffer.length - offset, offset);
+			if (bytesRead === 0) break;
+			offset += bytesRead;
+		}
+		if (offset !== stat.size) throw new Error("Crew spec changed size during review preparation.");
+		bytes = buffer.subarray(0, offset);
+	} finally {
+		await file.close();
+	}
+	const body = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+	const digest = createHash("sha256").update(bytes).digest("hex");
+	const path = join(privateProjectArtifactDirectory(profileDir, "crew-specs"), `${randomUUID()}.txt`);
+	await writeFile(path, bytes, { flag: "wx", mode: 0o400 });
+	return { path, source, digest, body };
 }
 
 /** The producer is the native task runner. A feeder event does not write or authenticate this receipt. */

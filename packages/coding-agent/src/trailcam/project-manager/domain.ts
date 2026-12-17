@@ -66,6 +66,7 @@ export interface ProjectQuestion {
 export interface ProjectGrant {
 	stepId: string;
 	authorizedAt: string;
+	crewSpecSnapshot?: string;
 	revokedAt?: string;
 }
 
@@ -83,7 +84,7 @@ export interface ProjectStepInput {
 	crewSpec?: string;
 	mergeMethod?: "squash" | "merge" | "rebase";
 	mergeBase?: string;
-	/** Replace a definitively failed step or a step for a prior revision whose outcome is known. */
+	/** Replace settled work or an obsolete read-only PR tracker. */
 	supersedes?: string;
 }
 
@@ -91,6 +92,10 @@ export interface ProjectStep extends ProjectStepInput {
 	requires: string[];
 	dedupeKey: string;
 	state: ProjectStepState;
+	/** The helper finished, but its report has not been acknowledged. */
+	reportReady?: true;
+	/** Destination verified by the latest successful PR observation. */
+	observedBase?: string;
 	reference?: string;
 	lastVerified?: ProjectEvidence;
 	supersededBy?: string;
@@ -143,6 +148,10 @@ export interface ProjectObservation {
 	reference: string;
 	summary: string;
 	outcome: "running" | "unknown" | "succeeded" | "failed";
+	reportReady?: true;
+	/** Reverify live GitHub truth, including a previously successful tracker. */
+	refresh?: true;
+	observedBase?: string;
 	criteria?: string[];
 	proof?: ProjectNativeProof;
 	owner?: string;
@@ -153,12 +162,13 @@ export type ProjectCommand =
 	| { type: "create"; request: ProjectRequestInput }
 	| { type: "plan"; requestId: string; step: ProjectStepInput }
 	| { type: "ask"; requestId: string; question: Omit<ProjectQuestion, "answer" | "received"> }
-	| { type: "receive-answer"; requestId: string; questionId: string }
+	| { type: "receive-answer"; requestId: string; questionId: string; answer: string }
 	| { type: "track"; requestId: string; owner: string; trigger: ProjectTrigger }
 	| { type: "complete"; requestId: string; reason: string };
 
 export type OperatorCommand =
-	| { type: "grant" | "revoke"; requestId: string; stepId: string }
+	| { type: "grant"; requestId: string; stepId: string; crewSpecSnapshot?: string }
+	| { type: "revoke"; requestId: string; stepId: string }
 	| { type: "hold"; requestId: string; reason?: string }
 	| { type: "focus"; requestIds?: string[] }
 	| { type: "prioritize"; requestId: string; before?: string }
@@ -252,12 +262,26 @@ function matches(a: ProjectTarget, b: ProjectTarget): boolean {
 	return a.resource === b.resource && a.revision === b.revision;
 }
 
-function currentTarget(request: StoredRequest, original: ProjectTarget): ProjectTarget {
-	return request.targets.find(entry => entry.resource === original.resource) ?? original;
+export function currentProjectTarget(request: ProjectRequest | StoredRequest, original: ProjectTarget): ProjectTarget {
+	const targets = "targets" in request ? request.targets : request.currentTargets;
+	return targets?.find(entry => entry.resource === original.resource) ?? original;
 }
 
 function stale(request: StoredRequest, step: ProjectStep): boolean {
-	return step.target.revision !== undefined && !matches(step.target, currentTarget(request, step.target));
+	return step.target.revision !== undefined && !matches(step.target, currentProjectTarget(request, step.target));
+}
+
+function readonlyPrTracker(step: ProjectStep): boolean {
+	return step.kind === "check" || step.kind === "review";
+}
+
+function mergeBaseFor(step: Pick<ProjectStepInput, "kind" | "target" | "mergeBase">): string | undefined {
+	if (step.kind !== "merge") {
+		if (step.mergeBase !== undefined) throw new Error("Only merge steps can name a merge base");
+		return undefined;
+	}
+	if (!step.target.revision) throw new Error("Merge must name the exact PR head");
+	return text(step.mergeBase, "Merge base");
 }
 
 export function getRequest(state: QueueState, id: string): StoredRequest {
@@ -298,6 +322,7 @@ function readyIgnoringPriority(
 	if (request.hold || (state.focus && !state.focus.includes(request.id)))
 		throw new Error(`Request ${request.id} is held`);
 	if (step.supersededBy) throw new Error(`Step ${step.id} was superseded by ${step.supersededBy}`);
+	mergeBaseFor(step);
 	if (stale(request, step)) throw new Error(`Step ${step.id} is for a stale target revision`);
 	for (const dependency of request.dependencies) {
 		if (getRequest(state, dependency).status !== "completed") throw new Error(`Waiting for request ${dependency}`);
@@ -341,7 +366,7 @@ function lane(kind: ProjectStepKind): string {
 function conflictingStep(state: QueueState, step: StoredStep): StoredStep | undefined {
 	for (const request of state.requests) {
 		for (const other of request.steps) {
-			if (other === step || other.supersededBy) continue;
+			if (other === step || other.supersededBy || (readonlyPrTracker(other) && stale(request, other))) continue;
 			const sameTarget = other.kind === step.kind && other.target.resource === step.target.resource;
 			const sameKey = other.dedupeKey === step.dedupeKey;
 			if (
@@ -377,7 +402,9 @@ export function assertDispatchable(state: QueueState, request: StoredRequest, st
 export function activeHelpers(state: QueueState): number {
 	let count = 0;
 	for (const request of state.requests) {
-		for (const step of request.steps) if (step.kind === "helper" && activeStates.includes(step.state)) count++;
+		for (const step of request.steps) {
+			if (step.kind === "helper" && !step.reportReady && activeStates.includes(step.state)) count++;
+		}
 	}
 	return count;
 }
@@ -437,7 +464,6 @@ export function applyCommand(state: QueueState, command: ProjectCommand): boolea
 			if (!request.allowedKinds.includes(input.kind))
 				throw new Error(`Step kind ${input.kind} is outside this request's scope`);
 			const stepTarget = target(input.target);
-			if (input.kind === "merge" && !stepTarget.revision) throw new Error("Merge must name the exact PR head");
 			const helperKind = input.kind === "helper" ? (input.helperKind ?? "assistant") : undefined;
 			if (
 				(input.helperKind !== undefined && !helperKind) ||
@@ -455,17 +481,17 @@ export function applyCommand(state: QueueState, command: ProjectCommand): boolea
 			) {
 				throw new Error("Invalid merge method for this step");
 			}
-			const mergeBase = input.mergeBase === undefined ? undefined : text(input.mergeBase, "Merge base");
-			if (mergeBase && input.kind !== "merge") throw new Error("Only merge steps can name a merge base");
+			const mergeBase = mergeBaseFor(input);
 			const requires = list(input.requires ?? [], "Step dependencies");
 			for (const dependency of requires) getStep(request, dependency);
 			const previous = input.supersedes ? getStep(request, input.supersedes) : undefined;
 			if (previous) {
-				if (
-					previous.supersededBy ||
-					(previous.state !== "failed" &&
-						!((previous.state === "planned" || previous.state === "succeeded") && stale(request, previous)))
-				) {
+				const replaceableStale =
+					stale(request, previous) &&
+					(previous.state === "planned" ||
+						previous.state === "succeeded" ||
+						(readonlyPrTracker(previous) && matches(stepTarget, currentProjectTarget(request, previous.target))));
+				if (previous.supersededBy || (previous.state !== "failed" && !replaceableStale)) {
 					throw new Error(`Step ${previous.id} cannot be replaced; verify its outcome first`);
 				}
 				if (previous.kind !== input.kind || previous.target.resource !== stepTarget.resource) {
@@ -540,6 +566,7 @@ export function applyCommand(state: QueueState, command: ProjectCommand): boolea
 		case "receive-answer": {
 			const item = question(request, command.questionId);
 			if (!item.answer) throw new Error(`Question ${item.id} has no answer`);
+			if (command.answer !== item.answer) throw new Error(`Answer changed for question ${item.id}; read it again`);
 			if (item.received) return false;
 			item.received = true;
 			return true;
@@ -582,15 +609,33 @@ export function applyOperator(state: QueueState, command: OperatorCommand): bool
 			) {
 				throw new Error(`Step ${step.id} already started or ended`);
 			}
-			if (command.type === "grant" && stale(request, step))
-				throw new Error(`Step ${step.id} is for a stale target revision`);
+			if (command.type === "grant") {
+				mergeBaseFor(step);
+				if (stale(request, step)) throw new Error(`Step ${step.id} is for a stale target revision`);
+			}
 			const grant = request.grants.find(item => item.stepId === step.id && !item.revokedAt);
 			if (command.type === "grant") {
 				if (grant) return false;
-				request.grants.push({ stepId: step.id, authorizedAt: new Date().toISOString() });
+				const snapshot = command.crewSpecSnapshot;
+				if (step.kind === "build" || step.kind === "fix") {
+					if (step.crewSpec && snapshot === undefined)
+						throw new Error("Crew grant requires a private spec snapshot");
+				} else if (snapshot !== undefined) {
+					throw new Error("Only Crew grants can bind a build spec snapshot");
+				}
+				request.grants.push({
+					stepId: step.id,
+					authorizedAt: new Date().toISOString(),
+					...(snapshot === undefined ? {} : { crewSpecSnapshot: text(snapshot, "Crew spec snapshot") }),
+				});
 			} else {
 				if (!grant) return false;
 				grant.revokedAt = new Date().toISOString();
+				// Approval in flight was for the revoked grant, not any later reauthorization.
+				if (step.launch) {
+					step.state = "planned";
+					step.launch = undefined;
+				}
 			}
 			return true;
 		}
@@ -671,19 +716,34 @@ export function updateTarget(request: StoredRequest, value: ProjectTarget): bool
 		}
 	}
 	if (request.lastVerified?.target.resource === next.resource && !matches(request.lastVerified.target, next)) {
-		request.lastVerified = undefined;
-		for (const step of request.steps) {
-			const evidence = step.lastVerified;
-			if (
-				evidence &&
-				matches(evidence.target, currentTarget(request, evidence.target)) &&
-				(!request.lastVerified || evidence.verifiedAt >= request.lastVerified.verifiedAt)
-			) {
-				request.lastVerified = evidence;
-			}
-		}
+		request.lastVerified = latestEvidence(request);
 	}
 	return true;
+}
+
+function sameEvidence(a: ProjectEvidence | undefined, b: ProjectEvidence): boolean {
+	return (
+		a !== undefined &&
+		a.source === b.source &&
+		a.reference === b.reference &&
+		a.verifiedAt === b.verifiedAt &&
+		matches(a.target, b.target)
+	);
+}
+
+function latestEvidence(request: StoredRequest): ProjectEvidence | undefined {
+	let latest: ProjectEvidence | undefined;
+	for (const { lastVerified: evidence, supersededBy } of request.steps) {
+		if (
+			!supersededBy &&
+			evidence &&
+			matches(evidence.target, currentProjectTarget(request, evidence.target)) &&
+			(!latest || evidence.verifiedAt >= latest.verifiedAt)
+		) {
+			latest = evidence;
+		}
+	}
+	return latest;
 }
 
 export function recordObservation(
@@ -706,6 +766,12 @@ export function recordObservation(
 	const proof = nativeProof(observation.proof?.kind, observation.proof?.base);
 	if (proof && !proofSteps[proof.kind].includes(step.kind))
 		throw new Error("Native proof is for a different kind of step");
+	if (observation.reportReady && (step.kind !== "helper" || observation.outcome !== "running")) {
+		throw new Error("Only a finished helper awaiting receipt can report a ready result");
+	}
+	if (observation.refresh && (source !== "github" || (!readonlyPrTracker(step) && step.kind !== "merge"))) {
+		throw new Error("Only GitHub check, review or merge observations can refresh verified evidence");
+	}
 	const event =
 		observation.eventId === undefined ? undefined : state.events.find(item => item.event.id === observation.eventId);
 	if (
@@ -717,14 +783,26 @@ export function recordObservation(
 	) {
 		throw new Error("Observation does not match the event's request, step and reference");
 	}
-	// A separate session may have verified completion after this adapter read the run.
+	// A late read cannot regress a settled step or a report known to have arrived.
 	const terminal = terminalStates.includes(step.state) && step.reference === reference;
-	if (step.observations.includes(id) || (terminal && (step.state !== observation.outcome || event?.acknowledged))) {
+	const helperReceipt = observation.outcome === "succeeded" && proof?.kind === "helper-receipt";
+	if (
+		step.supersededBy ||
+		step.observations.includes(id) ||
+		(step.reportReady && !observation.reportReady && !helperReceipt) ||
+		(terminal && !observation.refresh && (step.state !== observation.outcome || event?.acknowledged))
+	) {
 		if (!event || event.acknowledged) return "ignored";
 		event.acknowledged = true;
 		return "acknowledged";
 	}
 	if (event?.acknowledged) throw new Error("Event was already reconciled");
+	if (step.kind === "merge" && observation.outcome === "succeeded") {
+		const base = mergeBaseFor(step);
+		if (proof?.kind !== "merge-to-base" || proof.base !== base) {
+			throw new Error("Merge does not satisfy proof for its approved base");
+		}
+	}
 	if (step.state === "launching" && !step.launch?.confirmed)
 		throw new Error("The native launch has not been confirmed");
 	if (step.state === "planned" && localKinds.includes(step.kind)) {
@@ -739,7 +817,11 @@ export function recordObservation(
 	) {
 		// The operator already performed the action; no native launch is inferred.
 		readyIgnoringPriority(state, request, step, true, false);
-	} else if (!["launching", "running", "unknown"].includes(step.state) && step.state !== observation.outcome) {
+	} else if (
+		!["launching", "running", "unknown"].includes(step.state) &&
+		step.state !== observation.outcome &&
+		!(observation.refresh && terminal)
+	) {
 		throw new Error(`Cannot observe a ${step.state} step as ${observation.outcome}`);
 	}
 	const evidence: ProjectEvidence = {
@@ -750,10 +832,17 @@ export function recordObservation(
 		verifiedAt: new Date().toISOString(),
 		proof,
 	};
-	const canCredit = observation.outcome === "succeeded" && request.status === "open";
+	const current = !stale(request, step);
+	const canCredit = observation.outcome === "succeeded" && request.status === "open" && current;
+	const prior = observation.refresh ? step.lastVerified : undefined;
+	if (prior) {
+		for (const criterion of request.criteria) {
+			if (sameEvidence(criterion.evidence, prior)) criterion.evidence = undefined;
+		}
+	}
 	const matchesProof = (criterion: ProjectCriterion) =>
 		criterion.proof.source === source &&
-		matches(currentTarget(request, criterion.proof.target), observedTarget) &&
+		matches(currentProjectTarget(request, criterion.proof.target), observedTarget) &&
 		criterion.proof.kind === proof?.kind &&
 		(proof?.kind !== "merge-to-base" || (criterion.proof.base && criterion.proof.base === proof.base));
 	if (observation.criteria === undefined) {
@@ -774,18 +863,25 @@ export function recordObservation(
 		}
 	}
 	step.state = observation.outcome;
-	if (observation.outcome !== "unknown") step.reference = reference;
-	step.lastVerified = observation.outcome === "unknown" ? step.lastVerified : evidence;
+	if (observation.outcome !== "unknown" || event?.event.source === "launch") step.reference = reference;
+	step.reportReady = observation.reportReady;
+	if (observation.outcome !== "unknown") step.lastVerified = evidence;
+	else if (observation.refresh) step.lastVerified = undefined;
+	if (observation.outcome === "succeeded" && observation.observedBase !== undefined) {
+		step.observedBase = observation.observedBase;
+	}
 	if (
-		observedTarget.revision === currentTarget(request, observedTarget).revision &&
+		observedTarget.revision === currentProjectTarget(request, observedTarget).revision &&
 		observation.outcome !== "unknown"
 	) {
 		request.lastVerified = evidence;
+	} else if (prior && sameEvidence(request.lastVerified, prior)) {
+		request.lastVerified = latestEvidence(request);
 	}
 	if (observation.owner !== undefined) step.owner = text(observation.owner, "Step owner");
 	if (observation.trigger !== undefined) step.trigger = trigger(observation.trigger);
 	else if (observation.outcome === "failed") step.trigger = { event: step.failure };
-	if (request.status === "open") {
+	if (request.status === "open" && current) {
 		request.owner = step.owner;
 		request.trigger = step.trigger;
 	}

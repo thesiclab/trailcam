@@ -59,6 +59,17 @@ const DEFAULT_CHECK_MS = 15 * 60 * 1_000;
 const QUEUE_FILE = "queue.json";
 const LAUNCH_SOURCE = "launch";
 
+export class ProjectQueueRevisionError extends Error {
+	constructor() {
+		super("Project Manager queue changed; refresh and try again");
+		this.name = "ProjectQueueRevisionError";
+	}
+}
+
+function assertRevision(state: QueueState, revision: number | undefined): void {
+	if (revision !== undefined && state.revision !== revision) throw new ProjectQueueRevisionError();
+}
+
 export type ProjectLaunch =
 	| {
 			reference: string;
@@ -70,9 +81,11 @@ export type ProjectLaunch =
 /** Only the native interactive main-session integration may hold this capability. */
 export interface ProjectSession {
 	close(): void;
-	apply(command: ProjectCommand): Promise<void>;
+	apply(command: ProjectCommand, expectedRevision?: number): Promise<void>;
 	/** Trusted terminal input only; never expose this operation as a model tool. */
-	operator(command: OperatorCommand): Promise<void>;
+	operator(command: OperatorCommand | readonly OperatorCommand[], expectedRevision?: number): Promise<void>;
+	/** Start under the current revision guard, then wait for the result outside the queue lock. */
+	withRevision<T>(revision: number, start: () => Promise<T>): Promise<T>;
 	ready(): Promise<ProjectStepAddress[]>;
 	reserve(address: ProjectStepAddress): Promise<ProjectReservation>;
 	release(reservation: ProjectReservation): Promise<boolean>;
@@ -88,8 +101,8 @@ export interface ProjectSession {
 		start: () => T | Promise<T>,
 		options?: { reference?: string },
 	): Promise<T>;
-	observe(observation: ProjectObservation): Promise<boolean>;
-	updateTarget(update: { requestId: string; target: ProjectTarget }): Promise<boolean>;
+	observe(observation: ProjectObservation, expectedRevision?: number): Promise<boolean>;
+	updateTarget(update: { requestId: string; target: ProjectTarget }, expectedRevision?: number): Promise<boolean>;
 	acknowledgeEvent(eventId: string): Promise<boolean>;
 }
 
@@ -234,14 +247,27 @@ export class ProjectStore {
 					fs.rmSync(`${leasePath}.lock`, { force: true });
 				}
 			},
-			apply: command =>
+			apply: (command, expectedRevision) =>
 				interactive((state, save) => {
+					assertRevision(state, expectedRevision);
 					if (applyCommand(state, command)) save();
 				}),
-			operator: command =>
+			operator: (command, expectedRevision) =>
 				interactive((state, save) => {
-					if (applyOperator(state, command)) save();
+					assertRevision(state, expectedRevision);
+					let changed = false;
+					for (const operation of "type" in command ? [command] : command) {
+						if (applyOperator(state, operation)) changed = true;
+					}
+					if (changed) save();
 				}),
+			withRevision: async <T>(revision: number, start: () => Promise<T>): Promise<T> => {
+				const { attempt } = await interactive(state => {
+					assertRevision(state, revision);
+					return { attempt: start() };
+				});
+				return attempt;
+			},
 			ready: () =>
 				interactive(state => {
 					const ready: ProjectStepAddress[] = [];
@@ -372,14 +398,16 @@ export class ProjectStore {
 				});
 				return attempt;
 			},
-			observe: observation =>
+			observe: (observation, expectedRevision) =>
 				interactive((state, save) => {
+					assertRevision(state, expectedRevision);
 					const result = recordObservation(state, observation);
 					if (result !== "ignored") save();
 					return result === "verified";
 				}),
-			updateTarget: update =>
+			updateTarget: async (update, expectedRevision = this.#read().revision) =>
 				interactive((state, save) => {
+					assertRevision(state, expectedRevision);
 					const changed = updateTarget(getRequest(state, update.requestId), update.target);
 					if (changed) save();
 					return changed;

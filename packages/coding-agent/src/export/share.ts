@@ -93,9 +93,60 @@ export interface ShareSessionResult {
 	sealedBytes: number;
 }
 
+const PRIVATE_PM_CUSTOM_TYPES: Record<string, true> = {
+	"trailcam-project-manager": true,
+	"trailcam-project-manager-event": true,
+	"trailcam-project-manager-handoff": true,
+};
+const PRIVATE_PM_TOOLS: Record<string, true> = {
+	project_manager: true,
+	project_manager_handoff: true,
+};
+
+/** Keep the branch and compaction anchors, but none of the private row's payload. */
+function omittedShareEntry({ id, parentId, timestamp, activeLeafId }: SessionEntry): SessionEntry {
+	return { type: "custom", customType: "share-omitted", id, parentId, timestamp, activeLeafId };
+}
+
+function omitPrivateProjectManagerEntry(entry: SessionEntry): SessionEntry {
+	if (
+		(entry.type === "custom_message" || entry.type === "custom") &&
+		Object.hasOwn(PRIVATE_PM_CUSTOM_TYPES, entry.customType)
+	) {
+		return omittedShareEntry(entry);
+	}
+	if (entry.type !== "message") return entry;
+	const { message } = entry;
+	if (
+		((message.role === "custom" || message.role === "hookMessage") &&
+			Object.hasOwn(PRIVATE_PM_CUSTOM_TYPES, message.customType)) ||
+		(message.role === "toolResult" && Object.hasOwn(PRIVATE_PM_TOOLS, message.toolName))
+	) {
+		return omittedShareEntry(entry);
+	}
+	if (message.role !== "assistant") return entry;
+	const isPrivateCall = (block: AssistantMessage["content"][number]) =>
+		block.type === "toolCall" && Object.hasOwn(PRIVATE_PM_TOOLS, block.name);
+	if (!message.content.some(isPrivateCall)) return entry;
+	// Mixed responses can still contain ordinary tool calls. Provider replay and
+	// reasoning blocks may carry the omitted PM call's original arguments.
+	const content = message.content.filter(
+		block => block.type !== "thinking" && block.type !== "redactedThinking" && !isPrivateCall(block),
+	);
+	return content.length
+		? { ...entry, message: { ...message, content, providerPayload: undefined, toolCallAbortMessages: undefined } }
+		: omittedShareEntry(entry);
+}
+
 /** Build the snapshot that gets sealed and uploaded, redacted when an obfuscator is provided. */
 export function buildShareSnapshot(sm: SessionManager, options?: ShareSessionOptions): SessionData {
 	const data = buildSessionData(sm, options?.state);
+	let entries: SessionEntry[] | undefined;
+	for (const [index, entry] of data.entries.entries()) {
+		const shared = omitPrivateProjectManagerEntry(entry);
+		if (shared !== entry) (entries ??= data.entries.slice())[index] = shared;
+	}
+	if (entries) data.entries = entries;
 	return options?.obfuscator?.hasSecrets() ? redactSessionDataForShare(options.obfuscator, data) : data;
 }
 

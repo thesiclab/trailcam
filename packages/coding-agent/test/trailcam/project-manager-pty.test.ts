@@ -3,6 +3,7 @@ import * as path from "node:path";
 import { expect, test } from "bun:test";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
+import { projectManagerInput } from "../../src/trailcam/project-manager/routing";
 
 const launcher = path.resolve(import.meta.dir, "../../../../trailcam");
 const wasm = loadModuleSync(Bun.resolveSync("kitty-vt-wasm/kitty-vt.wasm", import.meta.dir));
@@ -25,8 +26,9 @@ function reply(model: string, delta: object, finish = "stop") {
 	});
 }
 
-async function chat(home: string, cwd: string, turns: [string, string][]) {
-	await fs.mkdir(cwd);
+async function chat(home: string, cwd: string, turns: [string, string | string[], string?][]) {
+	const sessions = path.join(cwd, "sessions");
+	await fs.mkdir(sessions, { recursive: true });
 	const columns = 200;
 	using vt = KittyTerminal.createSync({ columns, rows: 42, wasm });
 	let changed = Promise.withResolvers<void>();
@@ -42,7 +44,7 @@ async function chat(home: string, cwd: string, turns: [string, string][]) {
 			changed = Promise.withResolvers<void>();
 		},
 	});
-	const proc = Bun.spawn([launcher, "--offline", "--no-title", "--no-lsp"], {
+	const proc = Bun.spawn([launcher, "--offline", "--no-title", "--no-lsp", "--session-dir", sessions], {
 		cwd,
 		terminal,
 		timeout: 12_000,
@@ -68,18 +70,43 @@ async function chat(home: string, cwd: string, turns: [string, string][]) {
 	}
 	try {
 		await see("main-chat");
-		for (const [line, expected] of turns) {
-			terminal.write(`${line}\r`);
-			await see(expected);
+		for (const [line, expected, key = "\r"] of turns) {
+			terminal.write(`${line}${key}`);
+			for (const text of typeof expected === "string" ? [expected] : expected) await see(text);
 		}
 	} finally {
 		proc.kill();
 		await proc.exited;
 	}
+	const transcripts = [];
+	for await (const file of new Bun.Glob("*.jsonl").scan({ cwd: sessions, absolute: true })) {
+		transcripts.push(await Bun.file(file).text());
+	}
+	return transcripts.join("\n");
 }
 
+test.each([
+	"$ print(1)",
+	"$$\tprint(2)",
+	"!! echo local",
+	"! echo local",
+	"? a side question",
+	"-> after this",
+	"=> after this",
+])("leaves local composer command %j outside dedicated PM routing", text => {
+	expect(projectManagerInput(text, undefined, false, true)).toBeUndefined();
+});
+
+test("keeps dollar-prefixed prose and explicitly addressed messages in the PM conversation", () => {
+	expect(projectManagerInput("$HOME docs", undefined, false, true)).toEqual({ kind: "message", text: "$HOME docs" });
+	expect(projectManagerInput("@pm $ print(1)", undefined, false, true)).toEqual({
+		kind: "message",
+		text: "$ print(1)",
+	});
+});
+
 test.skipIf(process.platform === "win32")(
-	"direct and dedicated PM turns share a queue across workdirs without forwarding a private main turn",
+	"shows private PM turns and multiline status locally without saving them to the main transcript",
 	async () => {
 		using tmp = TempDir.createSync("trailcam-pm-pty-");
 		const home = tmp.join("home");
@@ -103,6 +130,25 @@ test.skipIf(process.platform === "win32")(
 				if (user.includes("What is 17 times 23?")) return reply(body.model, { content: "391" });
 				calls.push(body);
 				if (body.model === "main-chat") {
+					if (user.includes("ConsultPM") && !user.includes("MainAgain")) {
+						if (body.messages.some(message => message.role === "tool")) {
+							return reply(body.model, { content: "Main finished its consultation." });
+						}
+						return reply(
+							body.model,
+							{
+								tool_calls: [
+									{
+										index: 0,
+										id: "call_project_manager",
+										type: "function",
+										function: { name: "project_manager", arguments: "{}" },
+									},
+								],
+							},
+							"tool_calls",
+						);
+					}
 					return reply(body.model, { content: user.includes("MainAgain") ? "Back at main." : "Private reply." });
 				}
 				if (user.includes("AskFromDesk")) return reply(body.model, { content: "Dedicated PM reply." });
@@ -189,18 +235,37 @@ test.skipIf(process.platform === "win32")(
 				retry: { enabled: false },
 			}),
 		);
-		await chat(home, tmp.join("first"), [
+		const transcript = await chat(home, tmp.join("first"), [
 			["PrivateMainOnly", "Private reply."],
 			["@pm Spec only for our orchard", "Spec saved."],
-			["/pm open", "Project Manager · /pm back"],
+			["/pm open", ["Project Manager · /pm back", "Criterion spec: Draft spec. Proof:"]],
+			["!! printf 'Local%sExecuted\\n' Bash", "LocalBashExecuted", "\x1b[13;5u"],
 			["AskFromDesk", "Dedicated PM reply."],
 			["/pm back", "Returned to main conversation."],
 			["/pm hold orchard Await editorial review", "Queue updated."],
+			["ConsultPM", ["held: Await editorial review", "Main finished its consultation."]],
 			["MainAgain", "Back at main."],
 		]);
 		const coordinator = calls.filter(call => call.model === "desk-coordinator");
 		expect(JSON.stringify(coordinator)).toContain("Spec only for our orchard");
 		expect(JSON.stringify(coordinator)).not.toContain("PrivateMainOnly");
+		const modelCalls = JSON.stringify(calls);
+		expect(modelCalls).not.toContain("LocalBashExecuted");
+		expect(modelCalls).not.toContain("Local%sExecuted");
+		const mainCalls = JSON.stringify(calls.filter(call => call.model === "main-chat"));
+		expect(mainCalls).toContain("Project Manager output displayed in the local terminal.");
+		expect(transcript).toContain("PrivateMainOnly");
+		for (const privateText of [
+			"Spec only for our orchard",
+			"Spec saved.",
+			"AskFromDesk",
+			"Dedicated PM reply.",
+			"Orchard proposal",
+			"Await editorial review",
+		]) {
+			expect(transcript).not.toContain(privateText);
+			expect(mainCalls).not.toContain(privateText);
+		}
 		expect(calls.some(call => call.model === "helper-model")).toBe(false);
 		const names = coordinator[0]!.tools?.map(tool => tool.function?.name);
 		expect(names).toContain("pm_snapshot");

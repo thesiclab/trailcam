@@ -12,7 +12,7 @@ export type WorkBoardRow =
 
 export interface WorkBoardPort {
 	/** All currently eligible manual rows; automatic feeds are not inputs or targets. */
-	sync(rows: readonly WorkBoardRow[], isInteractive: () => boolean): Promise<void>;
+	sync(rows: readonly WorkBoardRow[], isInteractive: () => boolean, revision: number): Promise<void>;
 }
 
 export type InflightCommand = { file?: string } & (
@@ -60,17 +60,20 @@ export class InflightWorkBoard implements WorkBoardPort {
 
 	constructor(
 		namespace: string,
-		private readonly invoke: (command: InflightCommand) => Promise<{ status: number; stdout: string }>,
+		private readonly invoke: (
+			command: InflightCommand,
+			revision: number,
+		) => Promise<{ status: number; stdout: string }>,
 		private readonly testFile?: string,
 		private readonly redact?: (text: string) => string,
 	) {
 		this.#prefix = `[pm:${hash(namespace, 16)}:`;
 	}
 
-	async sync(rows: readonly WorkBoardRow[], isInteractive: () => boolean): Promise<void> {
+	async sync(rows: readonly WorkBoardRow[], isInteractive: () => boolean, revision: number): Promise<void> {
 		if (!isInteractive()) return;
 		const desired = new Map(rows.map(row => [`${this.#prefix}${hash(row.key, 24)}]`, row]));
-		const located = await this.#show();
+		const located = await this.#show(revision);
 		// Validate every candidate before mutating anything. Inflight also rejects a selector
 		// if an unrelated row copied the token, so the subsequent write cannot become broader.
 		const existing = new Map<string, LocatedRow>();
@@ -80,7 +83,7 @@ export class InflightWorkBoard implements WorkBoardPort {
 		}
 		const change = async (command: InflightCommand): Promise<boolean> => {
 			if (!isInteractive()) return false;
-			const result = await this.invoke({ ...command, file: this.testFile });
+			const result = await this.invoke({ ...command, file: this.testFile }, revision);
 			if (result.status !== 0) throw new Error(`Work board ${command.verb} was not confirmed`);
 			return true;
 		};
@@ -92,8 +95,11 @@ export class InflightWorkBoard implements WorkBoardPort {
 				if (!(await change({ verb: "finish", marker }))) return;
 				continue;
 			}
-			if (row.kind === "W" && wanted?.state === "waiting") continue;
-			if (row.kind === "R" && wanted?.state === "running") continue;
+			if (
+				((row.kind === "W" && wanted?.state === "waiting") || (row.kind === "R" && wanted?.state === "running")) &&
+				row.line === this.#text(marker, wanted.text)
+			)
+				continue;
 			if (!(await change({ verb: "drop", marker }))) return;
 			existing.delete(marker);
 		}
@@ -118,18 +124,20 @@ export class InflightWorkBoard implements WorkBoardPort {
 		return `${marker} ${truncate(safe, 220) || "Work request"}`;
 	}
 
-	async #show(): Promise<LocatedRow[]> {
-		const result = await this.invoke({ verb: "show", file: this.testFile });
+	async #show(revision: number): Promise<LocatedRow[]> {
+		const result = await this.invoke({ verb: "show", file: this.testFile }, revision);
 		if (result.status !== 0 || !/^In flight \(.+\): newest block /m.test(result.stdout)) {
 			throw new Error("Work board could not be read");
 		}
 		const rows: LocatedRow[] = [];
 		for (const match of result.stdout.matchAll(/^  ([WRF])\. (?:\d\d:\d\d |--:-- )?(.*)$/gm)) {
-			const line = match[2];
+			const kind = match[1] as LocatedRow["kind"];
+			// `inflight show` appends its own owner annotation to running labels.
+			const line = kind === "R" ? match[2].replace(/ {2}\[(?:owner |no owner: )[^\]]*\]$/, "") : match[2];
 			const marker = line.toLowerCase().match(MARKER)?.[0];
 			if (!marker?.startsWith(this.#prefix)) continue;
 			if (!line.startsWith(`${marker} `)) throw new Error("Ambiguous PM work board selector");
-			rows.push({ kind: match[1] as LocatedRow["kind"], marker, line });
+			rows.push({ kind, marker, line });
 		}
 		return rows;
 	}

@@ -55,7 +55,7 @@ import { parseConfiguredThinkingLevel } from "../../thinking/levels";
 import { isTinyLocalModelKey } from "../../tiny/models";
 import { tinyTitleClient } from "../../tiny/title-client";
 import { routeProjectManagerInput } from "../../trailcam/project-manager";
-import { projectManagerInput, type ProjectManagerInput } from "../../trailcam/project-manager/routing";
+import { projectManagerInput } from "../../trailcam/project-manager/routing";
 import { cancelRoomDraftExchange, routeRoomDraft } from "../../trailcam/room";
 import { resolveReadPath } from "../../tools/path-utils";
 import { vocalizer } from "../../tts/vocalizer";
@@ -1595,11 +1595,7 @@ export class InputController {
 	}
 
 	/** PM control is admitted only from an unscoped local composer draft. */
-	#projectManagerDraft(
-		text: string,
-		rich: readonly RichTextPart[] | undefined,
-		hasMedia: boolean,
-	): { input: ProjectManagerInput; submit: (input: ProjectManagerInput) => void } | undefined {
+	#projectManagerDraft(text: string, rich: readonly RichTextPart[] | undefined, hasMedia: boolean) {
 		if (
 			this.ctx.approvalOwnsComposer ||
 			this.ctx.collabGuest ||
@@ -1611,8 +1607,7 @@ export class InputController {
 		)
 			return undefined;
 		const route = routeProjectManagerInput(this.ctx.sessionManager);
-		const input = route && projectManagerInput(text, rich, hasMedia, route.dedicated);
-		if (input) return { input, submit: route.submit };
+		if (route) return { ...route, input: projectManagerInput(text, rich, hasMedia, route.dedicated) };
 	}
 
 	/** Room addressing is only interpreted in unscoped main-composer input. */
@@ -1687,7 +1682,7 @@ export class InputController {
 			}
 			const replyTo = composer.replyTarget.peek();
 			const pm = this.#projectManagerDraft(captured.text, captured.richText, hasPendingImages);
-			if (pm) {
+			if (pm?.input) {
 				if (pm.input.kind === "invalid") composer.setRichText(document);
 				else this.#dropSubmittedPending([...composer.pendingImages], [...composer.pendingAudios]);
 				agentMesh()?.noteUserInput();
@@ -2957,10 +2952,22 @@ export class InputController {
 		const audios = captured.audios;
 		if (!text && !images && !audios && !richText?.length) return;
 		const pm = this.#projectManagerDraft(text, richText, Boolean(images?.length || audios?.length));
-		if (pm) {
+		if (pm?.input) {
 			if (pm.input.kind !== "invalid") this.#clearDraft();
 			agentMesh()?.noteUserInput();
 			pm.submit(pm.input);
+			return;
+		}
+		// These sigils execute on Enter rather than enqueueing text. In dedicated
+		// mode the follow-up key must not send local commands to either model.
+		if (
+			pm?.dedicated &&
+			(text.startsWith("!") ||
+				parsePythonCommandInput(text)?.code ||
+				parseBtwShortcutInput(text) ||
+				parseQueueShorthand(text) !== undefined)
+		) {
+			composer.submit();
 			return;
 		}
 		const roomArgs = privateRoomCommandArgs(text);
