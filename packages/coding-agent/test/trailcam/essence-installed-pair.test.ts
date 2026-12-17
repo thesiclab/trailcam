@@ -20,6 +20,8 @@ const reason = "Replace the tangled label.";
 const consentFile = (f: Pair, name: string) =>
 	f.document(path.join(path.dirname(f.store(name)), "essence-consent.json"));
 
+const portraitIdentity = (text: string) => text.match(/^### 1\. IDENTITY\s*([\s\S]*?)^### 2\./m)?.[1]?.trim();
+
 /**
  * Essence is on by default: the first session with a chat model creates the profile's private store, grants learning
  * to that chat model (applied automatically), turns on chat context and checks, and says so once. Setup sends nothing.
@@ -31,9 +33,8 @@ async function fresh(f: Pair, name = profile, keepLearning = true) {
 	await screen.pick(notice, "Got it");
 	const portrait = path.join(f.store(name), "portrait.md");
 	await eventually(() => f.document(portrait).exists(), Boolean, "Fresh portrait was not created");
-	// A neutral section has no identity until the person gives it one. Template comments aren't identity.
-	const text = f.file("read", portrait).replace(/<!--[\s\S]*?-->/g, "");
-	expect(text.match(/### 1\. IDENTITY\s*([\s\S]*?)### 2\./)?.[1]?.trim()).toBe("");
+	const text = f.file("read", portrait);
+	expect(portraitIdentity(text)).toMatch(/^I am Mabus\./);
 	expect(consentFile(f, name).json().consent).toMatchObject({
 		mode: "fresh",
 		path: f.store(name),
@@ -163,7 +164,18 @@ describe.skipIf(!installed)(
 			await using f = new Pair();
 			let s = await fresh(f);
 			expect(f.calls).toEqual([]);
+			const root = f.store(profile);
+			const before = await f.wire<{ text: string; baseHash: string }>(root, "browse.read", { id: "portrait" });
+			const identity = portraitIdentity(before.text)!;
+			const portraitFile = path.join(root, "portrait.md");
+			expect(before.baseHash).toMatch(/^[a-f0-9]{64}$/);
+			expect(f.file("read", `${portraitFile}.sha256`).split(/\s+/)[0]).toBe(f.file("sha256", portraitFile));
+			expect([...before.text.matchAll(/^### (\d+)\. /gm)].map(m => Number(m[1]))).toEqual(
+				Array.from({ length: 11 }, (_, i) => i + 1),
+			);
 			await say(f, s, "Observe the early purple comet.");
+			expect(JSON.stringify(f.byModel("chat")[0]!.body)).toContain("I am Mabus.");
+			expect(JSON.stringify(f.byModel("chat")[0]!.body)).not.toContain("### 5. LESSONS");
 			await learning(f, s);
 			expect(f.byModel("learn")).toEqual([]);
 			const privateTool = "Cinnabar reference card 71";
@@ -204,6 +216,12 @@ describe.skipIf(!installed)(
 			await review(s, "approve");
 			await accepted(f, p);
 			expect(await portrait.text()).toContain(preference);
+			const learned = await f.wire<{ text: string; baseHash: string }>(root, "browse.read", { id: "portrait" });
+			expect(learned.baseHash).not.toBe(before.baseHash);
+			expect(portraitIdentity(learned.text)).toBe(identity);
+			// The resumed chat accepts keys immediately, with no second Essence notice.
+			await say(f, s, "Check the changed memory.");
+			expect(s.text()).not.toContain(notice);
 			const count = f.calls.length;
 			await append(s, jot);
 			expect(f.calls).toHaveLength(count);
@@ -232,6 +250,63 @@ describe.skipIf(!installed)(
 				expect(upgraded.calls).toEqual([]);
 			}
 		}, 90_000);
+
+		test("a real Mabus portrait can be customized, renamed with confirmation, and carried into the next turn", async () => {
+			await using f = new Pair();
+			const s = await fresh(f, profile, false);
+			const portrait = path.join(f.store(profile), "portrait.md");
+			const before = f.file("sha256", portrait);
+			await s.command("/essence interview");
+			await s.see("Identity interview · 1 of 10");
+			s.key("\x1b");
+			await s.see("Identity interview cancelled.");
+			expect(f.file("sha256", portrait)).toBe(before);
+
+			await s.command("/essence interview");
+			for (let i = 1; i <= 7; i++) {
+				await s.see(`Identity interview · ${i} of 10`);
+				s.key("\r");
+			}
+			await s.see("A yes-man");
+			s.key("\r");
+			await s.see("Done");
+			// Checked rows have no cursor glyph; move from the first row to Done.
+			s.key("\x1b[B".repeat(5));
+			s.key("\r");
+			for (let i = 9; i <= 10; i++) {
+				await s.see(`Identity interview · ${i} of 10`);
+				s.key("\r");
+			}
+			await s.pick("Your agent's Identity", "Save");
+			await s.see("Saved your agent's Identity.");
+			const interviewed = portraitIdentity(f.file("read", portrait))!;
+			expect(interviewed).toStartWith("I am Mabus. I am your tool.");
+			expect(f.calls).toEqual([]);
+
+			await say(f, s, "Hello, Kestrel.");
+			expect(f.file("read", portrait)).toContain(interviewed);
+
+			const renamed = interviewed.replace("I am Mabus.", "I'm Kestrel, named by you on 2026-04-02.");
+			f.nextIdentity = renamed;
+			await s.command("Please adopt the name Kestrel.");
+			await s.see("Save this as your Essence Identity?");
+			await s.see("I'm Kestrel, named by you on 2026-04-02.");
+			await s.pick("Save this as your Essence Identity?", "Yes");
+			await eventually(
+				() => portraitIdentity(f.file("read", portrait)),
+				text => text === renamed,
+				"The confirmed rename was not written to the portrait",
+			);
+			await eventually(
+				() => f.byModel("chat"),
+				calls => calls.length === 3,
+				"Rename tool turn did not complete",
+			);
+			await s.see(`${f.chatLine} ${f.calls.length}.`);
+			await say(f, s, "What is your current name?");
+			expect(JSON.stringify(f.byModel("chat").at(-1)!.body)).toContain("I'm Kestrel, named by you");
+			await s.quit();
+		}, 60_000);
 
 		test.each([false, true])(
 			"2. resume + compact reload selected memory; exactly one corrective turn (imported Stop: %s)",
@@ -356,7 +431,9 @@ describe.skipIf(!installed)(
 						"Imported Stop hook did not run once per turn",
 					);
 					expect(Bun.JSONL.parse(compatBefore)).toEqual(
-						replies.map(reply => expect.objectContaining({ hook_event_name: "Stop", last_assistant_message: reply })),
+						replies.map(reply =>
+							expect.objectContaining({ hook_event_name: "Stop", last_assistant_message: reply }),
+						),
 					);
 					// Checks start on; an imported Stop hook that does not name Essence waits for an explicit owner.
 					await menu(s, "Checks");

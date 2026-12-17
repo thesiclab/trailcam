@@ -19,10 +19,12 @@ const portraitPages = [
 let pageTwoHash = "b".repeat(64);
 let confirmed = true;
 let home: string;
+let onConfirm: ((text: string) => void) | undefined;
 beforeEach(() => {
 	home = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "trailcam-tools-")));
 	pageTwoHash = "b".repeat(64);
 	confirmed = true;
+	onConfirm = undefined;
 });
 afterEach(() => fs.rmSync(home, { recursive: true, force: true }));
 
@@ -96,6 +98,8 @@ async function setup(policy: "automatic" | "review") {
 			"proposal.record": { proposalId: "p1", status: "pending" },
 			"proposal.approve": { proposalId: "p1", status: "approved" },
 		};
+		if (req.op === "browse.edit" && req.args.baseHash !== pageTwoHash)
+			return { v: 1, id: req.id, ok: false, error: { code: "conflict", message: "changed" } };
 		if (!(req.op in results)) throw new Error(`unexpected ${req.op}`);
 		return { v: 1, id: req.id, ok: true, result: results[req.op] };
 	});
@@ -121,7 +125,13 @@ async function setup(policy: "automatic" | "review") {
 		hasUI: true,
 		mode: "tui",
 		model,
-		ui: { notify() {}, confirm: async () => confirmed },
+		ui: {
+			notify() {},
+			confirm: async (_title: string, text: string) => {
+				onConfirm?.(text);
+				return confirmed;
+			},
+		},
 		sessionManager,
 	} as unknown as ExtensionContext;
 	new MemoryRuntime(() => profile, client, new LearningOwners()).register(pi);
@@ -225,7 +235,7 @@ test("own-store writes never prompt in any approval mode, stay write-tier, and s
 	expect(writes.map(tool => tool.name)).toEqual(["essence_note", "essence_propose", "essence_identity"]);
 });
 
-test("an interview's Identity is saved only after the person confirms the exact text", async () => {
+test("an explicit rename saves only the exact confirmed Identity and refuses a newer revision", async () => {
 	const h = await setup("automatic");
 	await h.listeners.get("session_start")!({}, h.ctx);
 	await h.prompt();
@@ -235,12 +245,23 @@ test("an interview's Identity is saved only after the person confirms the exact 
 	expect(await h.output("essence_identity", { text: "I am Juniper's agent." })).toContain("did not save");
 	expect(h.requests.map(r => r.op)).not.toContain("browse.edit");
 	confirmed = true;
-	expect(await h.output("essence_identity", { text: "I am Juniper's agent.\nI keep it short." })).toContain("Saved");
+	const identity = "I'm Juniper, named by you on 2026-04-02.\nI keep it short.";
+	onConfirm = shown => expect(shown).toBe(identity);
+	expect(await h.output("essence_identity", { text: identity })).toContain("Saved");
 	const edit = h.requests.find(r => r.op === "browse.edit")!;
 	expect(edit.args).toMatchObject({ id: "portrait", baseHash: "b".repeat(64) });
 	expect(edit.args.text).toBe(
-		"## Essence Portrait\r\n\r\n### 1. IDENTITY\r\n\r\nI am Juniper's agent.\r\nI keep it short.\r\n\r\n### 2. COMMUNICATION\r\n- Short answers.\r\n",
+		`## Essence Portrait\r\n\r\n### 1. IDENTITY\r\n\r\n${identity.replaceAll("\n", "\r\n")}\r\n\r\n### 2. COMMUNICATION\r\n- Short answers.\r\n`,
 	);
+	onConfirm = () => {
+		pageTwoHash = "d".repeat(64);
+	};
+	await expect(h.call("essence_identity", { text: "I am." })).rejects.toThrow(
+		expect.objectContaining({ code: "conflict" }),
+	);
+	onConfirm = () => {
+		throw new Error("Must not ask to confirm a mixed revision");
+	};
 	// A portrait that changed between pages is never written from a mixed read.
 	pageTwoHash = "d".repeat(64);
 	await expect(h.call("essence_identity", { text: "I am." })).rejects.toThrow(

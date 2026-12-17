@@ -46,7 +46,7 @@ export class Content {
 	constructor(
 		private client: EssenceClient,
 		private path: string,
-		private lockFile: string,
+		private lockFile: string | undefined,
 		private check: (write: boolean) => void,
 	) {}
 	private async call(op: Operation, args: Record<string, unknown>, write = false) {
@@ -56,7 +56,7 @@ export class Content {
 			this.check(false);
 			return obj(value);
 		};
-		return write ? withFileLock(this.lockFile, invoke) : invoke();
+		return write && this.lockFile ? withFileLock(this.lockFile, invoke) : invoke();
 	}
 	async list(kind: Kind, cursor: number) {
 		const res = await this.call("browse.list", { kind, cursor });
@@ -188,20 +188,8 @@ export class Content {
 		const approved = await this.call("proposal.approve", { proposalId: recorded.proposalId }, true);
 		return typeof approved.status === "string" ? approved.status : invalid();
 	}
-	/** True when the portrait's Identity section holds nothing but its heading and template comments. */
-	async identityEmpty() {
-		const { text } = await this.read("portrait", 0);
-		const one = /^### 1\.[^\n]*\n/m.exec(text);
-		const two = /^### 2\./m.exec(text);
-		// An Identity longer than the first page is not empty.
-		if (!one || !two || two.index < one.index) return false;
-		return !text
-			.slice(one.index + one[0].length, two.index)
-			.replace(/<!--[\s\S]*?(?:-->|$)/g, "")
-			.trim();
-	}
-	/** Replace the Identity section's body, against the exact portrait revision it was read from. */
-	async writeIdentity(identity: string) {
+	/** Read a single exact portrait revision, even when the companion paginates it. */
+	async readPortrait() {
 		let raw = "",
 			hash: string | undefined,
 			cursor = 0;
@@ -216,15 +204,28 @@ export class Content {
 			if (following === null) break;
 			cursor = following;
 		}
+		return { raw, hash: hash! };
+	}
+	async editPortrait(baseHash: string, text: string) {
+		const res = await this.call("browse.edit", { id: "portrait", baseHash, text }, true);
+		if (res.id !== "portrait") invalid();
+		digest(res.baseHash);
+	}
+	/** Open an Identity edit before asking the user, never rebase a confirmed draft over newer text. */
+	async identityEdit() {
+		const { raw, hash } = await this.readPortrait();
 		const heads = [...raw.matchAll(/^### (\d+)\. [^\r\n]*(\r?\n|$)/gm)];
 		const one = heads.find(h => h[1] === "1");
 		const two = heads.find(h => h[1] === "2");
 		if (!one || !two || two.index < one.index) throw new Error("The portrait's section headings are out of order.");
 		const nl = one[2] || "\n";
-		const body = identity.trim().replace(/\r?\n/g, nl);
-		const text = `${raw.slice(0, one.index + one[0].length)}${nl}${body}${nl}${nl}${raw.slice(two.index)}`;
-		const res = await this.call("browse.edit", { id: "portrait", baseHash: hash, text }, true);
-		if (res.id !== "portrait") invalid();
-		digest(res.baseHash);
+		return {
+			body: raw.slice(one.index + one[0].length, two.index),
+			save: (identity: string) => {
+				const body = identity.trim().replace(/\r?\n/g, nl);
+				const text = `${raw.slice(0, one.index + one[0].length)}${nl}${body}${nl}${nl}${raw.slice(two.index)}`;
+				return this.editPortrait(hash, text);
+			},
+		};
 	}
 }

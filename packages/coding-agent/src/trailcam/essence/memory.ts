@@ -4,7 +4,7 @@ import { withPrivateDialog } from "../../modes/controllers/private-dialog";
 import type { BeforeAgentStartEvent, ExtensionAPI, ExtensionContext } from "../../extensibility/extensions/types";
 import { browse, openDocument, pickDocument } from "./browser";
 import { type Description, EssenceClient, EssenceError } from "./client";
-import type { Consent, EssenceProfile } from "./consent";
+import { type Consent, type EssenceProfile, storeIdentity } from "./consent";
 import { budget, Content, display, kindOf, type LoadEvent } from "./content";
 import type { LearningOwners } from "./learning-owners";
 import { learningSession } from "./learning-journal";
@@ -78,12 +78,15 @@ export class MemoryRuntime {
 		private profile: () => EssenceProfile,
 		private client: EssenceClient,
 		private owners: LearningOwners,
+		private canShare = () => true,
 	) {}
-	store(bound: Bound, writable: boolean) {
+	store(bound: Bound, writable: boolean, expectedIdentity?: string) {
 		const profile = this.profile(),
 			expected = receipt(bound);
 		return new Content(this.client, bound.path, profile.file, writing => {
 			if (receipt(profile.read()) !== expected) throw new Error("Binding changed. Reopen /essence.");
+			if (expectedIdentity !== undefined && storeIdentity(bound.path) !== expectedIdentity)
+				throw new EssenceError("conflict");
 			if (writing && !writable) throw new Error("This binding is read-only.");
 		});
 	}
@@ -193,15 +196,21 @@ export class MemoryRuntime {
 			engine.capabilities.recentSketches === 1 ? sketchBudget : 0,
 		);
 	}
-	/** Save the agent's Identity; the very next request's memory carries it (#249). */
-	async writeIdentity(bound: Bound, identity: string) {
-		await this.store(bound, true).writeIdentity(identity);
-		const writes = ++this.#identityWrites;
-		const state = this.#loaded;
-		// Nothing loaded yet, or another binding: the load that comes reads the saved Identity.
-		if (!state || state.receipt !== receipt(bound)) return;
-		const core = await this.core(bound, state.engine, "switch");
-		if (this.#loaded === state && writes === this.#identityWrites) state.core = core;
+	/** Open an edit against this binding and portrait revision, refreshing chat memory only after a save. */
+	async identityEdit(bound: Bound) {
+		const store = this.store(bound, true, storeIdentity(bound.path));
+		const { body, save } = await store.identityEdit();
+		return {
+			body,
+			save: async (text: string) => {
+				await save(text);
+				const writes = ++this.#identityWrites;
+				const state = this.#loaded;
+				if (!state || state.receipt !== receipt(bound)) return;
+				const core = await this.core(bound, state.engine, "switch");
+				if (this.#loaded === state && writes === this.#identityWrites) state.core = core;
+			},
+		};
 	}
 	register(pi: ExtensionAPI) {
 		const [read, note, propose, identity] = essenceTools(ctx => this.access(ctx));
@@ -291,11 +300,12 @@ export class MemoryRuntime {
 			profileId: this.profile().name,
 			sessionId: ctx.sessionManager.getSessionId(),
 			model: { provider: model.provider, id: model.id },
-			writeIdentity: identity => this.writeIdentity(bound, identity),
+			identityEdit: () => this.identityEdit(bound),
 		};
 	}
 	/** True when memory is attached to the current model's requests; tools and instructions follow the same gate. */
 	attached(ctx: ExtensionContext): boolean {
+		if (!this.canShare()) return false;
 		const state = this.#loaded;
 		const bound = this.bound(ctx);
 		return (

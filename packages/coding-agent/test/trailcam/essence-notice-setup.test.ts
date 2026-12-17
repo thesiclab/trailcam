@@ -16,7 +16,7 @@ import { TempDir } from "@oh-my-pi/pi-utils";
 import { initTheme } from "../../src/ui/theme/service";
 import { createModeTerminal, type ModeTerminal } from "../helpers/mode-terminal";
 
-const choices = ["Start the interview: tell me who your agent should be (10 questions)", "Got it", "Turn Essence off"];
+const choices = ["Got it", "Turn Essence off"];
 
 function scene(id: string): SetupScene {
 	return {
@@ -79,7 +79,6 @@ const screenHas = (text: string) => term.screen().some(row => row.includes(text)
 it.each([
 	["Enter", "\r", choices[0]],
 	["Down, Enter", "\x1b[B\r", choices[1]],
-	["Down, Down, Enter", "\x1b[B\x1b[B\r", choices[2]],
 	["Esc", "\x1b", undefined],
 ])("the Essence notice opened under setup answers %s once setup closes", async (_name, keys, expected) => {
 	await mode.init({ suppressWelcomeIntro: true });
