@@ -54,6 +54,8 @@ import { parseSlashCommand } from "../../slash-commands/helpers/parse";
 import { parseConfiguredThinkingLevel } from "../../thinking/levels";
 import { isTinyLocalModelKey } from "../../tiny/models";
 import { tinyTitleClient } from "../../tiny/title-client";
+import { routeProjectManagerInput } from "../../trailcam/project-manager";
+import { projectManagerInput, type ProjectManagerInput } from "../../trailcam/project-manager/routing";
 import { cancelRoomDraftExchange, routeRoomDraft } from "../../trailcam/room";
 import { resolveReadPath } from "../../tools/path-utils";
 import { vocalizer } from "../../tts/vocalizer";
@@ -1592,6 +1594,27 @@ export class InputController {
 		return { text, images, imageLinks, richText };
 	}
 
+	/** PM control is admitted only from an unscoped local composer draft. */
+	#projectManagerDraft(
+		text: string,
+		rich: readonly RichTextPart[] | undefined,
+		hasMedia: boolean,
+	): { input: ProjectManagerInput; submit: (input: ProjectManagerInput) => void } | undefined {
+		if (
+			this.ctx.approvalOwnsComposer ||
+			this.ctx.collabGuest ||
+			this.ctx.collabHost ||
+			this.ctx.focusedAgentId ||
+			this.ctx.isBtwFocused ||
+			this.ctx.tangentFocus !== undefined ||
+			this.ctx.composer.replyTarget.peek()
+		)
+			return undefined;
+		const route = routeProjectManagerInput(this.ctx.sessionManager);
+		const input = route && projectManagerInput(text, rich, hasMedia, route.dedicated);
+		if (input) return { input, submit: route.submit };
+	}
+
 	/** Room addressing is only interpreted in unscoped main-composer input. */
 	#routeRoomDraft(
 		text: string,
@@ -1663,6 +1686,14 @@ export class InputController {
 				richText = [text];
 			}
 			const replyTo = composer.replyTarget.peek();
+			const pm = this.#projectManagerDraft(captured.text, captured.richText, hasPendingImages);
+			if (pm) {
+				if (pm.input.kind === "invalid") composer.setRichText(document);
+				else this.#dropSubmittedPending([...composer.pendingImages], [...composer.pendingAudios]);
+				agentMesh()?.noteUserInput();
+				pm.submit(pm.input);
+				return;
+			}
 			const roomRoute = this.#routeRoomDraft(text, richText, hasPendingImages);
 			if (roomRoute === "rejected") {
 				// Enter already reset the text, but the submitted attachment slots are still live.
@@ -2925,6 +2956,13 @@ export class InputController {
 		let { text, richText, images, imageLinks } = captured;
 		const audios = captured.audios;
 		if (!text && !images && !audios && !richText?.length) return;
+		const pm = this.#projectManagerDraft(text, richText, Boolean(images?.length || audios?.length));
+		if (pm) {
+			if (pm.input.kind !== "invalid") this.#clearDraft();
+			agentMesh()?.noteUserInput();
+			pm.submit(pm.input);
+			return;
+		}
 		const roomArgs = privateRoomCommandArgs(text);
 		if (roomArgs !== undefined) {
 			this.#clearDraft();

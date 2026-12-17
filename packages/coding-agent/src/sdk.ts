@@ -352,7 +352,7 @@ import { AgentOutputManager } from "./task/output-manager";
 import { wrapStreamFnWithProviderConcurrency } from "./task/provider-concurrency";
 import { sessionDelegationBias } from "./task/prompt-policy";
 import { spawnRootSessionId } from "./task/root-session";
-import { isScoutSpawnable } from "./task/spawn-policy";
+import { isScoutSpawnable, spawnDenial } from "./task/spawn-policy";
 import { isMainThread } from "./thread/identity";
 import type { StructuredSubagentSchemaMode } from "./task/task-details";
 import {
@@ -403,6 +403,9 @@ import {
 } from "./tools/tool-commands";
 import { ToolConversationState } from "./tools/tool-state";
 import { WriteTool } from "./tools/write";
+import type { BashToolDetails } from "./tools/details/bash";
+import { type ProjectManagerHost, projectManagerHosts, runProjectHelper } from "./trailcam/project-manager/native";
+import { projectManagerProfile } from "./trailcam/project-manager/settings";
 import {
 	createModelJobCaptionWriter,
 	createModelJobWidgetAuthor,
@@ -6228,6 +6231,108 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			showsTitle: options.showsTitle === true && !isSubagentSession,
 		});
 		hasSession = true;
+		if (
+			!isSubagentSession &&
+			options.hasUI &&
+			options.topLevelExtensions?.length &&
+			projectManagerProfile(settings)
+		) {
+			const hostSession = session;
+			const approvedNativeTool = async (
+				name: "bash" | "task",
+				args: Record<string, unknown>,
+				signal: AbortSignal | undefined,
+				start?: () => Promise<AgentToolResult>,
+				confirm?: ProjectManagerHost["confirm"],
+			): Promise<AgentToolResult> => {
+				if (hostSession.isDisposed || hostSession.getPlanModeState()?.enabled) {
+					throw new Error("Project Manager actions require a live main session outside plan mode.");
+				}
+				const native = nativeToolsByName.get(name);
+				const mounted = toolSession.toolCommands?.mountedNames.has(name);
+				if (!native || (!activeToolNames.has(name) && !mounted))
+					throw new Error(`The native ${name} tool is disabled.`);
+				// Use the ordinary approval/interception wrapper. If an input hook revises the
+				// exact command/assignment or tries to substitute secrets, fail closed.
+				const bound = new Proxy(native, {
+					get(target, key) {
+						if (key === "execute") {
+							const execute: AgentTool["execute"] = (id, effective, actionSignal, onUpdate, context) => {
+								if (!Bun.deepEquals(effective, args))
+									throw new Error("A policy hook changed the exact Project Manager action.");
+								if (start) return start();
+								const run = () => target.execute(id, effective, actionSignal, onUpdate, context);
+								return confirm ? confirm(run) : run();
+							};
+							return execute;
+						}
+						const value = Reflect.get(target, key, target);
+						return typeof value === "function" ? value.bind(target) : value;
+					},
+				});
+				return new ExtensionToolWrapper(bound, extensionRunner).execute(
+					`pm-${Snowflake.next()}`,
+					args,
+					signal,
+					undefined,
+					{ ...toolContextStore.getContext(), programmatic: true },
+				);
+			};
+			const pmHost = {
+				settings,
+				session: hostSession,
+				async command(
+					name: "crew" | "gh" | "inflight",
+					argv: readonly string[],
+					signal?: AbortSignal,
+					confirm?: ProjectManagerHost["confirm"],
+				) {
+					if (argv.some(arg => /[\0\r\n]/.test(arg))) throw new Error("Invalid Project Manager action argument.");
+					const command = `${name} ${argv.map(arg => `'${arg.replaceAll("'", "'\\''")}'`).join(" ")}`;
+					const result = await approvedNativeTool("bash", { command }, signal, undefined, confirm);
+					let details = result.details as BashToolDetails | undefined;
+					let stdout = result.content.flatMap(part => (part.type === "text" ? [part.text] : [])).join("\n");
+					let status = details?.exitCode ?? (result.isError ? 1 : 0);
+					if (details?.async?.state === "running") {
+						const jobId = details.async.jobId;
+						const job = toolSession.asyncJobManager?.getJob(jobId);
+						if (!job) throw new Error(`The original native job proc://${jobId} is unavailable; do not restart.`);
+						await job.promise;
+						details = job.latestDetails as BashToolDetails | undefined;
+						stdout = job.resultText ?? job.errorText ?? "";
+						status = details?.exitCode ?? (job.status === "completed" ? 0 : 1);
+						if (job.status === "cancelled" || !stdout)
+							throw new Error(`No complete receipt from proc://${jobId}; do not restart.`);
+					}
+					if (details?.timedOut || details?.backgroundJobs?.length || details?.outputIncomplete) {
+						throw new Error(
+							"The original command did not return a complete receipt. Check the same run; do not restart.",
+						);
+					}
+					return { status, stdout: stdout.replace(/(?:\s*\n\[(?:took \d+(?:\.\d+)?s|exit code \d+)\])+\s*$/, "") };
+				},
+				helper(kind: string, assignment: string, signal: AbortSignal, start: () => Promise<AgentToolResult>) {
+					const denial = spawnDenial(toolSession, "task");
+					if (denial || cfgTaskDisabledAgents.get(settings).includes("task")) {
+						throw new Error(denial ?? "The operator disabled the task agent.");
+					}
+					return approvedNativeTool(
+						"task",
+						{ agent: "task", task: assignment, name: `PM-${kind}` },
+						signal,
+						start,
+					);
+				},
+				startHelper: (kind, assignment, signal, onRunning) =>
+					runProjectHelper(toolSession, kind, assignment, signal, onRunning),
+				stop: undefined as (() => void) | undefined,
+			} satisfies ProjectManagerHost;
+			projectManagerHosts.set(sessionManager, pmHost);
+			hostSession.addDisposer(() => {
+				pmHost.stop?.();
+				projectManagerHosts.delete(sessionManager);
+			});
+		}
 		session.captureInitialToolSignature();
 		// The session now owns its cost gate; the interactive TUI starts compression after its first frame.
 		if (options.deferHintCompression !== true) session.startHintCompression();

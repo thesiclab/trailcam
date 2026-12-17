@@ -33,6 +33,8 @@ export type ModelRole =
 	| "tiny"
 	| "memory"
 	| "task"
+	| "project-manager"
+	| "crew-builder"
 	| "advisor"
 	| "widget"
 	| "image"
@@ -51,6 +53,8 @@ export const MODEL_ROLE_IDS: ModelRole[] = [
 	"tiny",
 	"memory",
 	"task",
+	"project-manager",
+	"crew-builder",
 	"advisor",
 	"widget",
 	"image",

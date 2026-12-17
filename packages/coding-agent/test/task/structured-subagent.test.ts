@@ -26,6 +26,7 @@ import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry
 import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
 import * as sdkModule from "@oh-my-pi/pi-coding-agent/sdk";
 
+import { getBundledAgent } from "@oh-my-pi/pi-coding-agent/task/agents";
 import * as discoveryModule from "@oh-my-pi/pi-coding-agent/task/discovery";
 import { createEvalCustomTools } from "@oh-my-pi/pi-coding-agent/task/eval-tools";
 import * as executorModule from "@oh-my-pi/pi-coding-agent/task/executor";
@@ -447,6 +448,33 @@ describe("structured subagent dispatch", () => {
 			"Invalid strict caller output schema: boolean false schema rejects all outputs",
 		);
 		expect(dispatch).not.toHaveBeenCalled();
+	});
+
+	it("dispatches ordinary helpers with the task model and effort, independent of PM and Crew", async () => {
+		mockDiscovery(getBundledAgent("task")!);
+		const childSession = session({
+			config: {
+				modelRoles: {
+					task: "anthropic/claude-sonnet-4-6:low",
+					"project-manager": "openai-codex/gpt-6.3-astra:xhigh",
+					"crew-builder": "openai-codex/gpt-6.2-sol:medium",
+				},
+			},
+		});
+		const dispatched = captureDispatch();
+		const run = () => settle({ session: childSession, agent: "task" });
+		await run();
+		childSession.settings.setModelRole("project-manager", "openai-codex/gpt-6.2-sol:low");
+		childSession.settings.setModelRole("crew-builder", "openai-codex/gpt-6.3-astra:high");
+		await run();
+		childSession.settings.setModelRole("task", "openai-codex/gpt-6.3-astra:medium");
+		await run();
+
+		expect(dispatched.map(({ modelRole, modelOverride }) => [modelRole, modelOverride])).toEqual([
+			["task", ["anthropic/claude-sonnet-4-6:low"]],
+			["task", ["anthropic/claude-sonnet-4-6:low"]],
+			["task", ["openai-codex/gpt-6.3-astra:medium"]],
+		]);
 	});
 
 	it("lets before_subagent_spawn reroute a dispatch keeping its role, or block it before leasing", async () => {

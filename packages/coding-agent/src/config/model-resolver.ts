@@ -1360,6 +1360,7 @@ function hasOwnKey<T extends object>(value: T, key: PropertyKey): key is keyof T
 
 /** Built-in priority patterns for a role, following {@link ROLE_PRIORITY_ALIAS}. */
 export function rolePriorityDefaults(role: string): string[] {
+	if (role === "project-manager") return ["openai-codex/gpt-6.3-astra:xhigh"];
 	const alias = hasOwnKey(ROLE_PRIORITY_ALIAS, role) ? ROLE_PRIORITY_ALIAS[role] : undefined;
 	const key = alias ?? role;
 	const defaults = roleDefaultModels();
