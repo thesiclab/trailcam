@@ -158,7 +158,7 @@ export function createTerminalDriver(
 	const base: OutputSink = options.sink ?? stream!;
 	// Hosts reset bracketed paste (iTerm2's state toggle, tmux panes): re-assert it with output.
 	const sink: OutputSink = {
-		write: data => base.write(half.input?.rearmsPaste ? `\x1b[?2004h${data}` : data),
+		write: (data, options) => base.write(half.input?.rearmsPaste ? `\x1b[?2004h${data}` : data, options),
 		flush: () => base.flush(),
 	};
 	const port: TerminalPort = { write: data => sink.write(data) };
@@ -252,6 +252,9 @@ export function createTerminalDriver(
 	};
 	// Frames skipped while the terminal is not draining wait for its drain, then repaint.
 	let deferred = false;
+	// Independent of deferred frames: a submitted frame's bytes can also be in flight. Input can
+	// write its own control sequences, so don't sample the unrelated backlog when a click arrives.
+	let frameDraining = false;
 	let restoredNow = false;
 	let pendingNativeClose = "";
 	const backlogged = (): boolean => {
@@ -482,6 +485,7 @@ export function createTerminalDriver(
 			restoredNow = false;
 			pendingNativeClose = "";
 			sessionEpoch++;
+			frameDraining = false;
 			stream?.asyncWrites?.();
 			// Keep foreign fd-1/fd-2 writes off the viewport while we own the terminal; a failing output means
 			// it is gone. The private stream re-reads its size before the input half (whose SIGWINCH listener
@@ -549,16 +553,27 @@ export function createTerminalDriver(
 			}
 		},
 		present: (frame: FramePlan) => {
-			if (!backlogged()) return writer.present(frame);
+			if (!backlogged()) {
+				const written = writer.present(frame);
+				if (!frameDraining && writer.frameCurrent && stream && stream.pending() > 0) {
+					frameDraining = true;
+					const epoch = sessionEpoch;
+					stream.onDrain(() => {
+						if (epoch === sessionEpoch) frameDraining = false;
+					});
+				}
+				return written;
+			}
 			// Skipped for the backlog; the last one is still written when the driver stops (a shutdown flush).
 			writer.hold(frame);
 			return undefined;
 		},
+		frameCurrent: () => running && writer.frameCurrent && !frameDraining,
 		viewportRow: row => writer.viewportRow(row),
 		replaysOnResize: () => writer.replaysOnWidthChange(),
-		writeRaw: (data: string) => {
+		writeRaw: (data, options) => {
 			if (!running) return;
-			writer.writeRaw(data);
+			writer.writeRaw(data, options);
 			// A surface close the queue has not drained yet is replayed if teardown drops the queue; register
 			// after the write so an idle queue does not report it drained before it was queued.
 			if (stream && data.startsWith(TSP_CLOSE_PREFIX)) {

@@ -202,7 +202,12 @@ import { hasSpotlightOriginal } from "./view-model/overlays/spotlight-sheet";
 import { vocalizer } from "../tts/vocalizer";
 
 import type { StartupChangelogSelection } from "../utils/changelog";
-import { copyToClipboard, readTextFromClipboard } from "../utils/clipboard";
+import {
+	copyToClipboard,
+	copyToClipboardWithDelivery,
+	isClipboardTerminalLocal,
+	readTextFromClipboard,
+} from "../utils/clipboard";
 import { resolveSessionMediaPath } from "../utils/media-file";
 import type { EventBus } from "../utils/event-bus";
 import { reportTextView } from "./controllers/command-views";
@@ -1527,7 +1532,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	mcpManager?: MCPManager;
 	readonly #toolUiContextSetter: (uiContext: ExtensionUIContext, hasUI: boolean) => void;
 	#fireworks: OverlayHandle | undefined;
-	#replyJumpNotice: OverlayHandle | undefined;
+	#transcriptNotice: OverlayHandle | undefined;
 	readonly #btwController: BtwController;
 	readonly #tanCommandController: TanCommandController;
 	readonly #omfgController: OmfgController;
@@ -1952,7 +1957,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			onAssistantAction: (act, message, copyText) => this.#onTranscriptAction(act, message, copyText),
 			canReply: () => this.#selectorController.canReply(),
 			onReply: (sessionId, entryId) => this.#selectorController.replyToEntry(sessionId, entryId),
-			showStatus: message => this.#showReplyJumpNotice(message),
+			showStatus: message => this.#showTranscriptNotice(message),
 			messages: this.#messageEnv,
 		});
 		// Transcript images without a file of their own link to a blob copy of their bytes.
@@ -2422,6 +2427,26 @@ export class InteractiveMode implements InteractiveModeContext {
 				this.showModelSelector({ temporaryOnly: true });
 				return;
 			case "copy-answer":
+				if (copyText) {
+					void copyToClipboardWithDelivery(copyText, {
+						terminalOnly: !isClipboardTerminalLocal(),
+						passthrough: true,
+					}).then(
+						delivery => {
+							const notice =
+								delivery === "native"
+									? "Copied to clipboard"
+									: delivery === "terminal"
+										? "Copy requested from terminal"
+										: "Failed to copy: clipboard unavailable";
+							if (!this.shell.native()) this.#showTranscriptNotice(notice);
+							else if (delivery === "unavailable") this.showWarning(notice);
+							else this.showStatus(notice, delivery === "native" ? feedback.receipt : feedback.hint);
+						},
+						(error: unknown) => this.#showTranscriptNotice(`Failed to copy: ${errorMessage(error)}`),
+					);
+				}
+				return;
 			case "copy-error":
 			case "copy-request":
 				if (copyText) void this.#copyToClipboardWithStatus(copyText);
@@ -6927,7 +6952,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#uiHelpers.discardParkedView();
 		this.#eventController.dispose();
 		this.#fireworks?.close();
-		this.#replyJumpNotice?.close();
+		this.#transcriptNotice?.close();
 		this.statusLine.dispose();
 		this.unsubscribe?.();
 		this.#cleanupUnsubscribe?.();
@@ -7600,23 +7625,23 @@ export class InteractiveMode implements InteractiveModeContext {
 	}
 
 	/** Keep the status outside the transcript so it cannot move the reading position. */
-	#showReplyJumpNotice(message: string): void {
-		this.#replyJumpNotice?.close();
+	#showTranscriptNotice(message: string): void {
+		this.#transcriptNotice?.close();
 		const notice = this.shell.overlays.show(
 			() =>
 				this.shell.native()
 					? jsx(StatusNotice, { message })
-					: jsx("text", { text: message, wrap: "none", truncate: "end", term: { anchor: "top" } }),
+					: jsx("text", { text: `[${message}]`, wrap: "none", truncate: "end", term: { anchor: "top" } }),
 			{
 				focus: false,
 				onClose: () => {
 					clearTimeout(timer);
-					this.#replyJumpNotice = undefined;
+					this.#transcriptNotice = undefined;
 				},
 			},
 		);
 		const timer = setTimeout(() => notice.close(), 2400);
-		this.#replyJumpNotice = notice;
+		this.#transcriptNotice = notice;
 	}
 
 	showError(message: string): void {

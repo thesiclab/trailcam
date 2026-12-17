@@ -19,9 +19,14 @@ function displayRichText(
 	if (!text.includes("$")) return text;
 	const rich = richTextFromProviderText(text, obfuscator, resolver);
 	if (!streaming) return rich;
-	// A delta can also end at the first `$` of the closing delimiter.
-	const stripPending = (value: string): string =>
-		stripPendingSecretPlaceholderSuffix(stripPendingSecretPlaceholderSuffix(value));
+	// Markdown display trims the source before masking. Use that same suffix boundary
+	// for source consumers too, but keep their original whitespace when nothing is pending.
+	const stripPending = (value: string): string => {
+		const trimmed = value.trimEnd();
+		// A delta can end at the first `$` of the closing delimiter.
+		const safe = stripPendingSecretPlaceholderSuffix(stripPendingSecretPlaceholderSuffix(trimmed));
+		return safe === trimmed ? value : safe;
+	};
 	if (typeof rich === "string") return stripPending(rich);
 	// The closing delimiter of a complete token isn't a pending opener. Only inspect the prose
 	// after the final atom, never the source which still contains the original token.

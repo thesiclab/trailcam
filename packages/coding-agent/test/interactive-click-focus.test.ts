@@ -581,7 +581,7 @@ describe("inline click-to-focus geometry", () => {
 		appendReply("answer that scrolls away");
 		scrollPastReply();
 		await startReplyTest();
-		expect(term.scrollback().join("\n")).toMatch(/answer that scrolls away[^\n]*\n[^\n]*↩ reply/);
+		expect(term.scrollback().join("\n")).toMatch(/answer that scrolls away[^\n]*\n[^\n]*\/copy[^\n]*\n[^\n]*↩ reply/);
 	});
 
 	it("adds reply links to the live optimistic prompt and streamed answer once journaled", async () => {

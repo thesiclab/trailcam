@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { Buffer } from "node:buffer";
 import { copyToClipboard } from "@oh-my-pi/pi-coding-agent/utils/clipboard";
 import * as natives from "@oh-my-pi/pi-natives/clipboard";
+import { TempDir } from "@oh-my-pi/pi-utils/temp";
 import { type ActiveTerminalHarness, startActiveTerminal } from "../helpers/active-terminal";
 import { usePlatformEnv } from "../helpers/ucodingagen14";
 
@@ -52,6 +53,29 @@ describe("copyToClipboard OSC 52 routing", () => {
 				data("text/html", html.slice(3072)) +
 				"\x1b]5522;type=wdata\x07",
 		]);
+	});
+
+	it("delivers a multi-envelope Screen clipboard write without adding any clipboard bytes to the debug log", async () => {
+		await using dir = await TempDir.create("omp-clipboard-log-");
+		const log = dir.join("writes.log");
+		harness = await startActiveTerminal({ env: { TERM: "screen", STY: "test", PI_TUI_WRITE_LOG: log } });
+		try {
+			const before = await Bun.file(log).text();
+			const text = "private clipboard content ".repeat(80);
+			const html = `<b>${text}</b>`;
+
+			await copyToClipboard(text, { terminalOnly: true, passthrough: true, html });
+
+			const envelopes = harness.routed.join("").matchAll(/\x1bP(.*?)\x1b\\/gs);
+			const chunks = Array.from(envelopes, match => match[1]);
+			expect(chunks.length).toBeGreaterThan(1);
+			const delivered = chunks.join("");
+			expect(delivered).toStartWith(osc52(text));
+			expect(delivered).toContain(`${Buffer.from(html).toString("base64")}\x07`);
+			expect(await Bun.file(log).text()).toBe(before);
+		} finally {
+			await harness.stop();
+		}
 	});
 
 	it("writes only to the terminal for a remote transcript selection", async () => {

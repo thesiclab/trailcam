@@ -9,7 +9,7 @@ const fixture = join(import.meta.dir, "../fixtures/transcript-copy-frame.tsx");
 // Real driver, mouse reports, keyboard binding and OSC 52. The outer terminal is a byte sink,
 // not the developer's terminal. Every tmux operation names a socket created for this test.
 test.skipIf(!tmux || process.platform === "win32")(
-	"tmux forwards a framed transcript drag and its exact clipboard bytes",
+	"tmux forwards a framed transcript click and drag with their distinct clipboard bytes",
 	async () => {
 		const home = await mkdtemp(join(tmpdir(), "trailcam-copy-"));
 		const socket = join(home, "tmux.sock");
@@ -92,6 +92,8 @@ test.skipIf(!tmux || process.platform === "win32")(
 				const first = point("printf '%s");
 				const end = point("END", true);
 				const drag = (a: string, b: string) => `\x1b[<0;${a}M\x1b[<32;${b}M\x1b[<0;${b}m`;
+				const button = point("Copy");
+				await copy(`\x1b[<0;${button}M\x1b[<0;${button}m`, env.TRAILCAM_COPY_FIXTURE);
 				await copy(drag(first, `${width - 1};${end.split(";")[1]}`), command);
 				await copy("\x1bc", command); // app-owned keyboard copy, after copy on release
 				await copy(drag(point("END"), point("BEGIN", true)), command.slice(command.indexOf("BEGIN") + 4, -2));

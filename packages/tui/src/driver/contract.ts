@@ -8,6 +8,11 @@
 import type { KeyEvent, PasteEvent } from "../events";
 import type { EmojiSupport } from "../theme/contract";
 
+export interface TerminalWriteOptions {
+	/** Keep these bytes out of the terminal's debug write log. */
+	readonly sensitive?: boolean;
+}
+
 /** A mouse report (SGR), in screen cells (0-based). */
 export interface MouseEvent {
 	readonly row: number;
@@ -128,10 +133,12 @@ export interface TerminalDriver {
 	stop(): Promise<void>;
 	/** Show a frame; returns the history id it wrote, if any (the acknowledgement). */
 	present(frame: FramePlan): number | undefined;
+	/** Whether the latest offered frame was written and no queued output can still precede it. */
+	frameCurrent?(): boolean;
 	/** Screen row mapped into the displayed viewport; null outside it or when its anchor is unknown. Omitted by screen-origin drivers. */
 	viewportRow?(screenRow: number): number | null;
 	/** Write raw bytes (protocol messages, images); bypasses frame diffing. */
-	writeRaw(data: string): void;
+	writeRaw(data: string, options?: TerminalWriteOptions): void;
 	onInput(listener: (event: InputEvent) => void): () => void;
 	onResize(listener: (columns: number, rows: number) => void): () => void;
 	/** Capabilities changed (late probe replies, appearance switch). */

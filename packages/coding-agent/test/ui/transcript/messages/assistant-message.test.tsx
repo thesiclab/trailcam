@@ -7,6 +7,7 @@ import { driverImages } from "@oh-my-pi/pi-tui/term/backend";
 import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
 import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
 import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { legacyTextToRichText } from "../../../../src/atoms";
 import { SecretObfuscator } from "../../../../src/secrets/obfuscator";
 import { SILENT_ABORT_MARKER, USER_INTERRUPT_LABEL } from "../../../../src/session/messages";
@@ -402,6 +403,127 @@ test("assistant Markdown masks placeholders in prose and inline code in both ren
 	expect(stripEscapes(rows)).toContain("#deploy-token");
 	expect(rows).not.toContain("C2FFE");
 	expect(rows).not.toContain("never-shown-secret-value");
+});
+
+test("Copy keeps source Markdown bytes and masks provider labels without copying other content", async () => {
+	await using ui = await nativeShell();
+	const obfuscator = new SecretObfuscator([], "K".repeat(43));
+	const token = obfuscator.registerNamedSecret("deploy-token", "never-shown-secret-value");
+	const source = `\n**Heading** and [notes](notes.md)  \r\n\r\n\`\`\`sh\n\tprintf '%s' ${token}  \n\n\`\`\`\n`;
+	const copied: (string | undefined)[] = [];
+	ui.shell.transcript.append(() => (
+		<AssistantMessageBlock
+			model={{
+				message: assistant(
+					[
+						{ type: "text", text: source },
+						{ type: "thinking", thinking: "Private deliberation" },
+						{ type: "toolCall", id: "call", name: "bash", arguments: { command: "private input" } },
+						{ type: "text", text: "\x1b[31m*Unshown original text*\x1b[0m" },
+					],
+					10,
+				),
+				obfuscator: () => obfuscator,
+				linkTargets: new Map([["notes.md", "file:///work/notes.md"]]),
+				textRenderers: [({ text }) => text.replace("Unshown original text", "Done")],
+				onAction: (_act, text) => copied.push(text),
+			}}
+		/>
+	));
+	ui.click("icon", "copy");
+	const icon = currentTheme().symbols.symbol("chip.secret");
+	expect(copied).toEqual([`${source.replace(token, icon ? `${icon} #deploy-token` : "#deploy-token")}\n\n*Done*`]);
+});
+
+test("Copy drops hidden comments and paste controls without altering literal code or line endings", async () => {
+	await using ui = await nativeShell();
+	const source = [
+		"<!-- key: hidden -->",
+		"Intro<!-- inline --> text: `<!-- key: hidden -->`.",
+		"",
+		"```xml",
+		"<!-- key: hidden -->",
+		"```",
+		"",
+		"\t<!-- key: hidden -->",
+		"",
+		"> nested **with<!-- nested hidden --> text**",
+		"",
+		"\x1b[31mred\x1b[0m\tword\x00\x07\x08\x7f\x85\x9b\r! $$SEC123$$ end\x1b",
+	].join("\r\n");
+	let copied: string | undefined;
+	ui.shell.transcript.append(() => (
+		<AssistantMessageBlock
+			model={{
+				message: assistant([{ type: "text", text: source }], 10),
+				onAction: (_act, text) => {
+					copied = text;
+				},
+			}}
+		/>
+	));
+	ui.click("icon", "copy");
+	expect(copied).toBe(
+		[
+			"Intro text: `<!-- key: hidden -->`.",
+			"",
+			"```xml",
+			"<!-- key: hidden -->",
+			"```",
+			"",
+			"\t<!-- key: hidden -->",
+			"",
+			"> nested **with text**",
+			"",
+			"red\tword!   end",
+		].join("\r\n"),
+	);
+});
+
+test.each([
+	["table", "| A | B |\n| --- | --- |\n| shown | row |\n", "| withheld | ta"],
+	["embed", "Visible prose.\n", '<img src="https://example.invalid/unfinished'],
+	["secret", "Visible  \r\n\r\n\tprose  ", "$$FRIENDLY_ABC12$ \t\r\n"],
+])("Copy of a native streaming reply omits the incomplete %s tail", async (_kind, visible, tail) => {
+	await using ui = await nativeShell();
+	let copied: string | undefined;
+	ui.shell.transcript.append(() => (
+		<AssistantMessageBlock
+			model={{
+				message: assistant([{ type: "text", text: visible + tail }], 10),
+				transient: true,
+				renderEmbeds: true,
+				onAction: (_act, text) => {
+					copied = text;
+				},
+			}}
+		/>
+	));
+	expect(ui.node("md", "t0").p.text).toContain(visible.trim());
+	expect(ui.node("md", "t0").p.text).not.toContain(tail.trim());
+	ui.click("icon", "copy");
+	expect(copied).toBe(visible);
+});
+
+test("thinking, an extracted reaction and an incomplete secret token do not expose Copy", () => {
+	const model = {
+		message: assistant(
+			[
+				{ type: "thinking", thinking: "Private deliberation" },
+				{ type: "text", text: "👍 " },
+				{ type: "text", text: "<!-- no reply -->\n\n$$C2FFE$ \t\r\n" },
+			],
+			10,
+		),
+		transient: true,
+		onAction: () => {
+			throw new Error("Non-answer dispatched copy");
+		},
+	};
+	const node = single(<AssistantMessageBlock model={model} />);
+	const { hits } = paintNode(staticEnvironment(loadThemeSync("dark")), node, 60);
+	expect(hits?.some(hit => hit.act === "copy-answer") ?? false).toBe(false);
+	node.handlers.onAction?.("copy-answer", { type: "action", key: "", act: "copy-answer", mods: [] });
 });
 
 test("Tern appends consecutive reasoning summaries to one live timeline and settles their combined time", async () => {

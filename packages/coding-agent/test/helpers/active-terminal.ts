@@ -1,4 +1,8 @@
-import { type ProcessDriverTest, startProcessDriver } from "@oh-my-pi/pi-tui/testing/process-driver";
+import {
+	type ProcessDriverTest,
+	type ProcessDriverTestOptions,
+	startProcessDriver,
+} from "@oh-my-pi/pi-tui/testing/process-driver";
 
 export interface ActiveTerminalHarness {
 	/** Chunks that took the running driver's ordered output path. */
@@ -19,7 +23,7 @@ export interface ActiveTerminalHarness {
  * `vi.restoreAllMocks()` running before `dispose()` cannot release writes to
  * the real terminal.
  */
-export async function startActiveTerminal(): Promise<ActiveTerminalHarness> {
+export async function startActiveTerminal(options?: ProcessDriverTestOptions): Promise<ActiveTerminalHarness> {
 	const direct: string[] = [];
 	const stdoutWrite = Object.getOwnPropertyDescriptor(process.stdout, "write");
 	const stdoutIsTty = Object.getOwnPropertyDescriptor(process.stdout, "isTTY");
@@ -44,7 +48,7 @@ export async function startActiveTerminal(): Promise<ActiveTerminalHarness> {
 
 	let term: ProcessDriverTest;
 	try {
-		term = await startProcessDriver();
+		term = await startProcessDriver(options);
 	} catch (err) {
 		restoreStdout();
 		throw err;

@@ -13,6 +13,7 @@
  * ```
  */
 import { createTerminalDriver, type ProcessTerminalDriver, type TerminalDriverOptions } from "../driver";
+import { streamSink } from "../driver/output/sink";
 import { Emitter, MemoryStdin } from "./memory-terminal";
 
 /** The emoji width probe: a cursor report on each side of a U+FE0F sample. */
@@ -49,13 +50,16 @@ export async function startProcessDriver(
 ): Promise<ProcessDriverTest> {
 	const stdin = new MemoryStdin();
 	const output: string[] = [];
+	const logPath = options.env?.PI_TUI_WRITE_LOG;
 	const driver = createTerminalDriver({
 		env: {},
 		platform: "darwin",
 		conpty: false,
 		tmux: () => null,
 		...options,
-		sink: { write: data => void output.push(data), flush: () => Promise.resolve() },
+		sink: logPath
+			? streamSink({ write: data => (output.push(data), true), once: () => {} }, { logPath })
+			: { write: data => void output.push(data), flush: () => Promise.resolve() },
 		stdin,
 		stdout: new MemoryStdout(),
 		events: new Emitter(),
