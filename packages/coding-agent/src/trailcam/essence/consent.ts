@@ -191,11 +191,12 @@ export class EssenceProfile {
 	/**
 	 * Recheck consent under the profile lock before touching the store or committing a choice.
 	 * `consent` may be a function when prepare decides part of it (a migration's id).
+	 * `prepare` may return the identity of a store it just created, to pin the new binding.
 	 */
 	async save(
 		previous: Consent | undefined,
 		consent: Consent | (() => Consent),
-		prepare?: () => Promise<void>,
+		prepare?: () => Promise<void | string>,
 		approvedIdentity?: string,
 	) {
 		this.#parents(true);
@@ -203,10 +204,11 @@ export class EssenceProfile {
 			const current = this.#settings();
 			if (JSON.stringify(current?.consent) !== JSON.stringify(previous))
 				throw new Error("Profile consent changed in another session. Open /essence again.");
-			await prepare?.();
+			const preparedIdentity = await prepare?.();
 			const next = typeof consent === "function" ? consent() : consent;
 			const identity = next.mode === "off" ? undefined : storeIdentity(next.path);
 			const expected =
+				preparedIdentity ??
 				approvedIdentity ??
 				(next.mode !== "off" && previous && previous.mode !== "off" && next.path === previous.path
 					? current?.identity

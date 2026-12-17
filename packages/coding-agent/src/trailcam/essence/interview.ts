@@ -148,8 +148,17 @@ export interface Answer {
 	picks: string[];
 	other?: string;
 }
-/** The first line of a new Identity; the Essence instructions tell the agent to replace it once it is named. */
-export const noName = "I have no name yet. When you call me by a name, I will write it here.";
+/** The first line of a new, unnamed Identity. */
+export const noName = "I have no name yet. If you ask me to adopt one, I will confirm it with you first.";
+
+function recordedName(body: string) {
+	const prose = body.replace(/<!--[\s\S]*?-->/g, "").trimStart();
+	// Only the starter or an explicit naming sentence, not arbitrary first-person prose.
+	return (
+		/(?:^|\n|[.!?][ \t]+)(I['’]m [^\r\n]+?, named by you on \d{4}-\d{2}-\d{2}\.)(?=\s|$)/u.exec(prose)?.[1] ??
+		(/^I am Mabus\.(?=\s|$)/u.test(prose) ? "I am Mabus." : undefined)
+	);
+}
 const otherRow = "Other: type my own answer";
 const doneRow = "Done";
 export const saveRow = "Save";
@@ -166,9 +175,9 @@ function sentence(question: Question, answer: Answer) {
 }
 
 /** The Identity section body for a finished interview: plain first-person sentences, no model involved. */
-export function identityDraft(answers: Answer[]) {
+export function identityDraft(answers: Answer[], name = noName) {
 	const s = answers.map((answer, i) => sentence(questions[i], answer));
-	return [[noName, s[0], s[1]], [s[2], s[3], s[4], s[5]], [s[6], s[7], s[8]], [s[9]]]
+	return [[name, s[0], s[1]], [s[2], s[3], s[4], s[5]], [s[6], s[7], s[8]], [s[9]]]
 		.map(paragraph => paragraph.join(" "))
 		.join("\n\n");
 }
@@ -228,14 +237,14 @@ async function ask(ui: InterviewUI, n: number, question: Question): Promise<Answ
  * Run the fixed interview on Trailcam's own screens, show the drafted Identity with Save, Edit and Cancel, then
  * save it with `save`. Esc on any screen cancels and saves nothing. Returns whether an Identity was saved.
  */
-export async function identityInterview(ui: InterviewUI, save: (identity: string) => Promise<void>) {
+export async function identityInterview(ui: InterviewUI, current: string, save: (identity: string) => Promise<void>) {
 	const answers: Answer[] = [];
 	for (const [n, question] of questions.entries()) {
 		const answer = await ask(ui, n, question);
 		if (!answer) return cancelled(ui);
 		answers.push(answer);
 	}
-	let draft = identityDraft(answers);
+	let draft = identityDraft(answers, recordedName(current));
 	for (;;) {
 		const choice = await ui.select(`Your agent's Identity\n\n${draft}`, [saveRow, editRow, cancelRow]);
 		if (choice === saveRow) break;

@@ -177,6 +177,7 @@ export class Pair {
 	readonly #pins = new Map<string, { fd: number; identity: string }>();
 	readonly #writes: string[];
 	nextRead?: string;
+	nextIdentity?: string;
 	badProposal = false;
 	chatLine = "Observation saved";
 	constructor(legacy = false) {
@@ -296,10 +297,16 @@ export class Pair {
 					let answer = `${this.chatLine} ${sequence}.`;
 					if (body.model === "summary") answer = "The reader discussed a diagram.";
 					if (route.endsWith("/v1/messages")) {
+						const identity = this.nextIdentity;
 						const readPath = this.nextRead;
-						this.nextRead = undefined;
-						const readTool = (body.tools as { name: string }[] | undefined)?.find(t => /^_?read$/i.test(t.name));
-						if (readPath && !readTool) throw Error("Installed chat did not offer read");
+						this.nextIdentity = this.nextRead = undefined;
+						const tools = body.tools as { name: string }[] | undefined;
+						const tool = identity
+							? tools?.find(t => /^_?essence_identity$/i.test(t.name))
+							: readPath
+								? tools?.find(t => /^_?read$/i.test(t.name))
+								: undefined;
+						if ((identity || readPath) && !tool) throw Error("Installed chat did not offer the requested tool");
 						const events = [
 							{
 								type: "message_start",
@@ -317,11 +324,11 @@ export class Pair {
 							{
 								type: "content_block_start",
 								index: 0,
-								content_block: readPath
+								content_block: tool
 									? {
 											type: "tool_use",
-											id: "toolu_reference",
-											name: readTool!.name,
+											id: `toolu_essence_${sequence}`,
+											name: tool.name,
 											input: {},
 										}
 									: { type: "text", text: "" },
@@ -329,13 +336,12 @@ export class Pair {
 							{
 								type: "content_block_delta",
 								index: 0,
-								delta: readPath
+								delta: tool
 									? {
 											type: "input_json_delta",
-											partial_json: JSON.stringify({
-												path: readPath,
-												i: "Reading fixture reference",
-											}),
+											partial_json: JSON.stringify(
+												identity ? { text: identity } : { path: readPath, i: "Reading fixture reference" },
+											),
 										}
 									: { type: "text_delta", text: answer },
 							},
@@ -343,7 +349,7 @@ export class Pair {
 							{
 								type: "message_delta",
 								delta: {
-									stop_reason: readPath ? "tool_use" : "end_turn",
+									stop_reason: tool ? "tool_use" : "end_turn",
 									stop_sequence: null,
 								},
 								usage: { output_tokens: 12 },

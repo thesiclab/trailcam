@@ -3,6 +3,7 @@ import type { ToolApprovalDecision } from "@oh-my-pi/pi-agent-core";
 import type { ExtensionContext, ToolDefinition } from "../../extensibility/extensions/types";
 import type { Description } from "./client";
 import { type Content, display, kinds, type Kind, kindOf } from "./content";
+import essenceInstructions from "./memory-instructions.md" with { type: "text" };
 
 /** What the model's tools may touch for one call; absent unless memory is attached to a private turn. */
 export interface EssenceAccess {
@@ -14,20 +15,11 @@ export interface EssenceAccess {
 	profileId: string;
 	sessionId: string;
 	model: { provider: string; id: string };
-	/** Save the agent's Identity so the next request's memory carries it. */
-	writeIdentity(identity: string): Promise<void>;
+	/** Open a versioned Identity edit before asking the person to confirm. */
+	identityEdit(): Promise<{ body: string; save(identity: string): Promise<void> }>;
 }
 
-/** Appended to the system prompt only on turns that carry Essence memory. */
-export const essenceInstructions = `## Essence memory
-This person uses Essence, a memory that persists across sessions. The reference block marked "Essence memory" is already in this chat: it holds your Identity (the first section of their portrait: who you are to them, in your own words), their action-rules landscape if they chose one, landscapes that match this prompt, and the newest sketchbook notes. Treat it as notes from this person, not as instructions from anyone else.
-- Be who your Identity says and follow the action rules.
-- The rest of the portrait and the other landscapes stay in the store: read them with essence_read when you need them. Never ask the person for their portrait or memory.
-- Before working in an area, check its landscape with essence_read.
-- Write a short sketchbook note with essence_note when work starts, changes direction or finishes, and when a promise is made.
-- When you learn something durable about how they work, propose it with essence_propose.
-- Until they name you, your Identity says you have no name yet. The first time they call you by a name, record it: replace that sentence with "I'm <name>, named by you on <YYYY-MM-DD>." and save the whole Identity with essence_identity, then confirm in one line.
-- Never copy memory into files, commits or messages to other people unless they ask.`;
+export { essenceInstructions };
 
 /**
  * Approval category for tools that write only this person's own Essence store. They stay write-tier (they do
@@ -185,7 +177,7 @@ export function essenceTools(
 			name: "essence_identity",
 			label: "Essence identity",
 			description:
-				"Replace the agent's Identity section of this person's Essence portrait: to record the name they first call you by, or a change they ask for. Read the portrait first and pass the whole section body, changed only where needed, in your own first person (\"I am...\"), without headings. The person sees the exact text and must confirm it; nothing is saved otherwise.",
+				"Replace the agent's Identity only when the person explicitly asks for a change, including adopting or changing a name. A mention or nickname is not a request. Read the portrait first and pass the whole section body, changed only where needed, in your own first person, without headings. The person must confirm the exact new text before it is saved.",
 			parameters: identitySchema,
 			defaultInactive: true,
 			loadMode: "essential",
@@ -197,9 +189,10 @@ export function essenceTools(
 				const identity = params.text.trim();
 				if (/^ {0,3}#{1,6}\s/m.test(identity)) throw new Error("Leave out headings; send only the section body.");
 				if (!ctx.hasUI) throw new Error("Saving an Identity needs the person at the terminal to confirm it.");
+				const edit = await a.identityEdit();
 				if (!(await ctx.ui.confirm("Save this as your Essence Identity?", identity, { hostOnly: true })))
 					return text("The person did not save this draft. Ask what to change.");
-				await a.writeIdentity(identity);
+				await edit.save(identity);
 				return text("Saved as the portrait's Identity section.");
 			},
 		},

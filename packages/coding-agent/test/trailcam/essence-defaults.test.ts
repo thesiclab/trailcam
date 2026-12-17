@@ -10,9 +10,9 @@ import type { SessionEntry } from "../../src/session/session-entries";
 import { createClaudeHookExtension } from "../../src/trailcam/essence";
 import { EssenceClient } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
-import { identityDraft, noName, questions } from "../../src/trailcam/essence/interview";
+import { identityDraft, questions } from "../../src/trailcam/essence/interview";
 import { hookScripts, LearningOwners } from "../../src/trailcam/essence/learning-owners";
-import { essenceOnNotice, nativeEssenceExtension, reminderText } from "../../src/trailcam/essence/native";
+import { essenceOnNotice, nativeEssenceExtension } from "../../src/trailcam/essence/native";
 import {
 	cfgEssenceNudgeAgainKb,
 	cfgEssenceNudgeFirstKb,
@@ -32,6 +32,7 @@ const model = {
 	baseUrl: "http://127.0.0.1:1/v1",
 } as unknown as NonNullable<ExtensionContext["model"]>;
 const portrait = "## Essence Portrait\n\n### 1. IDENTITY\n\n<!-- Who the agent is. -->\n\n### 2. COMMUNICATION\n";
+const hash = (text: string) => new Bun.CryptoHasher("sha256").update(text).digest("hex");
 /** Ollama set through /login, as discovery reports gpt-oss:20b. */
 const ollama = {
 	provider: "ollama",
@@ -58,10 +59,12 @@ function harness(
 		answer?: string;
 		hooks?: [string, string][];
 		stopHook?: string;
-		browse?: boolean;
 		identity?: string;
-		/** The notice is never answered, like a session that froze or quit on it. */
-		unanswered?: boolean;
+		protocol?: number;
+		persistent?: boolean;
+		create?: (staging: string) => Promise<void> | void;
+		select?: (title: string) => Promise<Reply> | Reply;
+		inspect?: { kind: string; format: number; writable: boolean; migrationRequired: boolean };
 	} = {},
 ) {
 	// Taken in order by every select, input and editor; when empty, selects answer `answer`.
@@ -74,23 +77,24 @@ function harness(
 		if (options.companion === false) throw new Error("companion missing");
 		let result: unknown;
 		const store = { kind: "native", format: 1, writable: true, migrationRequired: false };
+		const documents = { portrait: 1, landscapes: 0, months: 0 };
 		if (req.op === "describe")
 			result = {
-				packageVersion: "3.8.0",
-				protocol: { major: 1, minor: 0 },
+				packageVersion: "3.9.1",
+				protocol: { major: options.protocol ?? 1, minor: 0 },
 				storeFormats: { read: [1], write: [1] },
 				capabilities: {
 					store: 1,
 					context: 1,
-					...(options.browse && { browse: 1 }),
+					browse: 1,
 					...(options.check && { check: 1 }),
 				},
 			};
 		else if (req.op === "store.create") {
 			fs.mkdirSync(req.args.path as string, { mode: 0o700 });
-			result = { ...store, documents: { portrait: 1, landscapes: 0, months: 0 } };
-		} else if (req.op === "store.inspect")
-			result = { ...store, documents: { portrait: 1, landscapes: 0, months: 0 } };
+			await options.create?.(req.args.path as string);
+			result = { ...store, documents };
+		} else if (req.op === "store.inspect") result = { ...(options.inspect ?? store), documents };
 		else if (req.op === "store.undoMigration")
 			result = {
 				kind: "legacy",
@@ -99,12 +103,15 @@ function harness(
 				migrationRequired: true,
 				documents: { portrait: 1, landscapes: 0, months: 0 },
 			};
-		else if (req.op === "check.list") result = (await options.listChecks?.()) ?? { baseHash: "a".repeat(64), rules: [] };
+		else if (req.op === "check.list")
+			result = (await options.listChecks?.()) ?? { baseHash: "a".repeat(64), rules: [] };
 		else if (req.op === "browse.read")
-			result = { id: "portrait", text: stored, baseHash: "a".repeat(64), nextCursor: null };
+			result = { id: "portrait", text: stored, baseHash: hash(stored), nextCursor: null };
 		else if (req.op === "browse.edit") {
+			if (req.args.baseHash !== hash(stored))
+				return { v: 1, id: req.id, ok: false, error: { code: "conflict", message: "changed" } };
 			stored = req.args.text as string;
-			result = { id: "portrait", baseHash: "b".repeat(64) };
+			result = { id: "portrait", baseHash: hash(stored) };
 		} else if (req.op === "context.select")
 			// Like the companion: the portrait's Identity section, flagged partial because the rest stays local.
 			result = {
@@ -144,7 +151,7 @@ function harness(
 		async setActiveTools() {},
 	} as unknown as ExtensionAPI;
 	let clock = 0;
-	nativeEssenceExtension(cwd, true, true, client, owners, home, () => clock)(pi);
+	nativeEssenceExtension(cwd, true, options.persistent ?? true, client, owners, home, () => clock)(pi);
 	if (options.stopHook) {
 		const hook = { type: "command", command: options.stopHook };
 		const token = owners.declare("Stop", hook.command, hook.command)!;
@@ -159,8 +166,6 @@ function harness(
 	const dialogs: string[] = [];
 	const shown = Promise.withResolvers<void>();
 	const off = Promise.withResolvers<void>();
-	const skipped = Promise.withResolvers<void>();
-	const cancelled = Promise.withResolvers<void>();
 	const ctx = {
 		agent: { kind: "main", id: "Main", name: "main", depth: 0 },
 		hasUI: true,
@@ -173,14 +178,13 @@ function harness(
 			notify: (message: string) => {
 				notices.push(message);
 				if (message.startsWith("Essence is off")) off.resolve();
-				if (message.startsWith("Your agent may discover")) skipped.resolve();
-				if (message.startsWith("Identity interview cancelled")) cancelled.resolve();
 			},
 			select: async (title: string) => {
 				dialogs.push(title);
 				shown.resolve();
 				if (replies.length) return replies.shift();
-				return options.unanswered ? new Promise(() => {}) : (options.answer ?? "Got it");
+				if (options.select) return options.select(title);
+				return options.answer ?? "Got it";
 			},
 			input: async () => replies.shift(),
 			confirm: async () => true,
@@ -209,14 +213,11 @@ function harness(
 		await fire("session_start");
 		await fire("before_agent_start", { reason: "prompt", prompt: "hello", systemPrompt: [] });
 	};
-	/** One turn that ends after `hours` of use on the fake clock. */
-	const use = async (hours: number) => {
-		clock += hours * 3_600_000;
-		await fire("agent_end", { willContinue: false });
-	};
 	const essence = (args: string) => command!(args, ctx);
 	/** A first chat model turns Essence on and the notice is answered. */
 	const turnOn = async () => {
+		// Older tests exercise an existing private store; only the installed-pair fixture has the pristine template.
+		fs.mkdirSync(profile.freshPath, { recursive: true, mode: 0o700 });
 		ctx.model = model;
 		await fire("session_start");
 		await shown.promise;
@@ -227,7 +228,6 @@ function harness(
 		fire,
 		start,
 		turnOn,
-		use,
 		settings,
 		history,
 		hidden,
@@ -246,21 +246,21 @@ function harness(
 		drafts,
 		/** The portrait as the store now holds it. */
 		portrait: () => stored,
+		replacePortrait: (text: string) => {
+			stored = text;
+		},
 		shown: shown.promise,
 		off: off.promise,
-		/** "Got it" was answered and its follow-up shown. */
-		skipped: skipped.promise,
-		/** An interview was cancelled and said so. */
-		cancelled: cancelled.promise,
 	};
 }
 
-test("the first chat model turns everything on and says so once", async () => {
-	const h = harness({ hooks: [["Stop", "bun ~/.claude/essence/hooks/stop-check.ts"]], identity: "who I am" });
+test("a pre-existing unbound portrait is preserved when the first chat model becomes available", async () => {
+	const h = harness({ identity: "who I am" });
 	await h.start();
 	// No model yet: nothing is created, bound or announced.
 	expect(fs.existsSync(path.dirname(h.profile.file))).toBe(false);
 	expect(h.dialogs).toEqual([]);
+	fs.mkdirSync(h.profile.freshPath, { recursive: true, mode: 0o700 });
 	h.ctx.model = model;
 	await h.fire("before_agent_start", { reason: "prompt", prompt: "hello", systemPrompt: [] });
 	await h.shown;
@@ -272,7 +272,7 @@ test("the first chat model turns everything on and says so once", async () => {
 	});
 	expect(fs.statSync(h.profile.freshPath).isDirectory()).toBe(true);
 	expect(h.dialogs).toEqual([essenceOnNotice(false)]);
-	expect(essenceOnNotice(false)).toContain("turn it off any time: /essence");
+	expect(h.ops).not.toContain("browse.edit");
 	// The prompt that triggered setup already carries the memory.
 	expect(getPrivateChatReference(h.ctx.sessionManager)?.read()).toContain("who I am");
 	// Later sessions are quiet.
@@ -282,12 +282,10 @@ test("the first chat model turns everything on and says so once", async () => {
 
 test("a final Stop delivered during shutdown does not run an imported hook replaced by native checks", async () => {
 	const h = harness({
-		browse: true,
 		check: true,
 		stopHook: "IFS= read -r payload; printf '%s\\n' \"$payload\" >> stops.jsonl",
 	});
 	await h.turnOn();
-	await h.skipped;
 	const stop = (text: string) =>
 		h.fire("agent_end", { messages: [{ role: "assistant", content: [{ type: "text", text }] }] });
 	await stop("Before switching.");
@@ -376,28 +374,47 @@ test("shutdown invalidates a native check already awaiting the companion", async
 	expect(h.profile.read()).toEqual(before);
 });
 
-test("a notice left unanswered shows on the next launch, and an answered one never again", async () => {
-	// The first launch turns Essence on and quits on the notice; the consent outlives a reinstall.
-	const first = harness({ browse: true, unanswered: true });
+test("startup does not block on the notice; Esc leaves it available until acknowledgement", async () => {
+	const answer = Promise.withResolvers<undefined>();
+	const first = harness({ select: () => answer.promise });
+	fs.mkdirSync(first.profile.freshPath, { recursive: true, mode: 0o700 });
 	first.ctx.model = model;
 	await first.fire("session_start");
 	await first.shown;
 	expect(first.profile.read()?.mode).toBe("fresh");
-	const next = harness({ browse: true });
+	const prompt = first.fire("before_agent_start", { reason: "prompt", prompt: "hello", systemPrompt: [] });
+	answer.resolve(undefined);
+	await prompt;
+	const next = harness();
 	next.ctx.model = model;
 	await next.start();
 	expect(next.dialogs).toEqual([essenceOnNotice(false)]);
-	// "Got it" is answered: its follow-up comes after the answer is saved.
-	await next.skipped;
-	const later = harness({ browse: true });
+	const later = harness();
 	later.ctx.model = model;
 	await later.start();
 	expect(later.dialogs).toEqual([]);
 });
 
+test("a provider request cannot read the portrait while the notice still offers Off", async () => {
+	const answer = Promise.withResolvers<string>();
+	const h = harness({ select: () => answer.promise, identity: "Private portrait contents." });
+	fs.mkdirSync(h.profile.freshPath, { recursive: true, mode: 0o700 });
+	await h.profile.save(undefined, { mode: "fresh", path: h.profile.freshPath, scope: "personal", learning: false });
+	h.ctx.model = ollama;
+	await h.fire("session_start");
+	await h.shown;
+	const reference = getPrivateChatReference(h.ctx.sessionManager);
+	expect(reference).toBeDefined();
+	expect(reference?.read()).toBeUndefined();
+	answer.resolve("Got it");
+	await h.fire("before_agent_start", { reason: "prompt", prompt: "hello", systemPrompt: [] });
+	expect(reference?.read()).toContain("Private portrait contents.");
+});
+
 test("the notice's off switch turns Essence off and keeps the files", async () => {
 	const h = harness({ answer: "Turn Essence off" });
 	h.ctx.model = model;
+	fs.mkdirSync(h.profile.freshPath, { recursive: true, mode: 0o700 });
 	await h.fire("session_start");
 	await h.off;
 	expect(h.profile.read()).toEqual({ mode: "off" });
@@ -415,6 +432,138 @@ test("without a companion nothing is set up and nothing is said", async () => {
 	expect(fs.existsSync(path.dirname(h.profile.file))).toBe(false);
 	expect(h.notices).toEqual([]);
 	expect(h.dialogs).toEqual([]);
+});
+
+test.each(["", "I am a custom Identity."])("first /essence preserves the existing portrait: %p", async identity => {
+	const h = harness({ identity });
+	fs.mkdirSync(h.profile.freshPath, { recursive: true, mode: 0o700 });
+	h.ctx.model = model;
+	await h.essence("");
+	expect(h.profile.read()).toMatchObject({ path: h.profile.freshPath, mode: "fresh" });
+	expect(h.ops).not.toContain("store.create");
+	expect(h.ops).not.toContain("browse.edit");
+});
+
+test.each(["read-only", "legacy", "empty"])("an unbound %s directory is not replaced or activated", async kind => {
+	const h = harness({
+		inspect: {
+			kind: kind === "read-only" ? "native" : kind,
+			format: kind === "legacy" ? 0 : 1,
+			writable: false,
+			migrationRequired: kind === "legacy",
+		},
+	});
+	fs.mkdirSync(h.profile.freshPath, { recursive: true, mode: 0o700 });
+	h.ctx.model = model;
+	await h.start();
+	expect(h.profile.read()).toBeUndefined();
+	expect(h.ops).not.toContain("store.create");
+	expect(h.ops).not.toContain("browse.edit");
+});
+
+test.each(["incompatible", "nonpersistent"])("a %s session creates no portrait or notice", async kind => {
+	const h = harness(kind === "incompatible" ? { protocol: 2 } : { persistent: false });
+	h.ctx.model = model;
+	await h.start();
+	expect(fs.existsSync(path.dirname(h.profile.file))).toBe(false);
+	expect(h.dialogs).toEqual([]);
+});
+
+test("re-enabling a prior off choice creates a blank store, not Mabus", async () => {
+	const h = harness();
+	await h.profile.save(undefined, { mode: "off" });
+	h.ctx.model = model;
+	await h.start();
+	expect(h.ops).toEqual([]);
+	h.replies.push("Turn Essence on");
+	await h.essence("");
+	expect(h.profile.read()).toMatchObject({ mode: "fresh" });
+	expect(h.ops).toContain("store.create");
+	expect(h.ops).not.toContain("browse.edit");
+});
+
+test("a changed initial portrait is kept in staging and not bound or edited", async () => {
+	let staged: string | undefined;
+	const h = harness({
+		identity: "I am the concurrent edit.",
+		create: store => {
+			staged = store;
+			fs.writeFileSync(path.join(store, "portrait.md"), h.portrait());
+		},
+	});
+	h.ctx.model = model;
+	await h.start();
+	expect(h.profile.read()).toBeUndefined();
+	expect(fs.existsSync(h.profile.freshPath)).toBe(false);
+	expect(fs.readFileSync(path.join(staged!, "portrait.md"), "utf8")).toContain("I am the concurrent edit.");
+	expect(h.ops).not.toContain("browse.edit");
+	expect(h.notices.at(-1)).toContain(`The new portrait is not pristine. It was kept unbound at ${staged}.`);
+});
+
+test("a directory arriving during creation wins, even if empty; it is not adopted", async () => {
+	let replacement: bigint | undefined;
+	const h = harness({
+		create: () => {
+			fs.mkdirSync(h.profile.freshPath, { mode: 0o700 });
+			replacement = fs.statSync(h.profile.freshPath, { bigint: true }).ino;
+		},
+	});
+	await h.profile.save(undefined, { mode: "off" });
+	h.ctx.model = model;
+	h.replies.push("Turn Essence on");
+	await h.essence("");
+	expect(h.profile.read()).toEqual({ mode: "off" });
+	expect(fs.statSync(h.profile.freshPath, { bigint: true }).ino).toBe(replacement!);
+	expect(h.notices.at(-1)).toContain("The store changed");
+	// A pre-existing path must not get a second write attempt on startup.
+	await h.start();
+	expect(h.ops.filter(op => op === "store.create")).toHaveLength(1);
+});
+
+test("an interrupted publish needs an explicit binding rather than adopting the competing store on relaunch", async () => {
+	const h = harness();
+	const root = path.dirname(h.profile.freshPath);
+	fs.mkdirSync(path.join(root, ".essence-new-competing", "essence-store"), { recursive: true, mode: 0o700 });
+	fs.mkdirSync(h.profile.freshPath, { mode: 0o700 });
+	h.ctx.model = model;
+	await h.start();
+	expect(h.profile.read()).toBeUndefined();
+	expect(h.ops).not.toContain("store.inspect");
+	expect(h.dialogs).toEqual([]);
+	h.replies.push("Cancel");
+	await h.essence("");
+	expect(h.dialogs.at(-1)).toContain("Essence • Choose a store");
+	expect(h.profile.read()).toBeUndefined();
+});
+
+test("two sessions racing to turn Essence back on do not create or bind twice", async () => {
+	const creating = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	const choosing = Promise.withResolvers<void>();
+	const first = harness({
+		create: async () => {
+			creating.resolve();
+			await release.promise;
+		},
+	});
+	const second = harness({
+		select: () => {
+			choosing.resolve();
+			return "Turn Essence on";
+		},
+	});
+	await first.profile.save(undefined, { mode: "off" });
+	first.ctx.model = second.ctx.model = model;
+	first.replies.push("Turn Essence on");
+	const winner = first.essence("");
+	await creating.promise;
+	const contender = second.essence("");
+	await choosing.promise;
+	release.resolve();
+	await Promise.all([winner, contender]);
+	expect(first.profile.read()).toMatchObject({ mode: "fresh", path: first.profile.freshPath });
+	expect(second.ops).not.toContain("store.create");
+	expect(second.notices.at(-1)).toContain("Profile consent changed in another session");
 });
 
 test.each(["missing", "match", "mismatch"])("startup portrait checksum: %s", async variant => {
@@ -613,7 +762,7 @@ const other = "Other: type my own answer";
 const firstChoices = questions.flatMap(q => (q.multi ? [q.choices[0].label, "Done"] : [q.choices[0].label]));
 
 test("the interview asks all 10 questions and saves the Identity drafted from the answers", async () => {
-	const h = harness({ browse: true });
+	const h = harness({ identity: "I am Mabus." });
 	await h.turnOn();
 	h.replies.push(
 		"A counterpart",
@@ -638,7 +787,7 @@ test("the interview asks all 10 questions and saves the Identity drafted from th
 	);
 	await h.essence("interview");
 	const identity = [
-		`${noName} I am your counterpart. How I talk to you: "like a mate, no corporate speak".`,
+		'I am Mabus. I am your counterpart. How I talk to you: "like a mate, no corporate speak".',
 		"When you ask me to do something I think is a mistake, I say why once, then do it your way. When I don't know something, I say so and suggest how to find out. When I get something wrong, I say it short: what I got wrong, why, and the fix. I do the obvious next steps on my own.",
 		'What I hold hardest is getting it right. I must never become a yes-man, a loose cannon or "a bot". I want to be known for good work.',
 		"When you're having a rough day, I check in once, then get back to work.",
@@ -651,12 +800,11 @@ test("the interview asks all 10 questions and saves the Identity drafted from th
 	expect(h.notices.at(-1)).toContain("Saved your agent's Identity.");
 });
 
-test("the notice starts the interview, and Esc on a question saves nothing", async () => {
-	const h = harness({ browse: true });
-	h.replies.push("Start the interview: tell me who your agent should be (10 questions)", "A tool", undefined);
-	h.ctx.model = model;
-	await h.fire("session_start");
-	await h.cancelled;
+test("Esc on a manual interview question saves nothing", async () => {
+	const h = harness();
+	await h.turnOn();
+	h.replies.push("A tool", undefined);
+	await h.essence("interview");
 	expect(h.dialogs.slice(1)).toEqual([
 		"Identity interview · 1 of 10\nWhat am I to you?",
 		"Identity interview · 2 of 10\nHow should I talk to you?",
@@ -665,7 +813,7 @@ test("the notice starts the interview, and Esc on a question saves nothing", asy
 });
 
 test.each([undefined, "Cancel"])("%p on the draft saves nothing", async reply => {
-	const h = harness({ browse: true });
+	const h = harness();
 	await h.turnOn();
 	h.replies.push(...firstChoices, reply);
 	await h.essence("interview");
@@ -675,7 +823,7 @@ test.each([undefined, "Cancel"])("%p on the draft saves nothing", async reply =>
 });
 
 test("Edit opens the editor, then the same three choices come back with the edited text", async () => {
-	const h = harness({ browse: true });
+	const h = harness();
 	await h.turnOn();
 	const first = identityDraft(questions.map(q => ({ picks: [q.choices[0].label] })));
 	h.replies.push(
@@ -704,10 +852,9 @@ test("Edit opens the editor, then the same three choices come back with the edit
 });
 
 test("a saved Identity is in the very next turn's memory for Ollama, with no portrait notice", async () => {
-	const h = harness({ browse: true });
+	const h = harness();
 	h.ctx.model = ollama;
-	await h.fire("session_start");
-	await h.shown;
+	fs.mkdirSync(h.profile.freshPath, { recursive: true, mode: 0o700 });
 	await h.start();
 	expect(getPrivateChatReference(h.ctx.sessionManager)?.read()).toContain("<!-- Who the agent is. -->");
 	h.replies.push(...firstChoices, "Save");
@@ -720,54 +867,30 @@ test("a saved Identity is in the very next turn's memory for Ollama, with no por
 	expect(h.notices.filter(n => n.includes("not included in full"))).toEqual([]);
 });
 
-test("skipping shows Dan's text, then an empty Identity is reminded every 2 hours of use", async () => {
-	const h = harness({ browse: true });
-	h.ctx.model = model;
-	await h.fire("session_start");
-	await h.shown;
-	await h.start();
-	expect(h.notices).toContain(
-		"Your agent may discover your Essence on its own. If you do not want Essence, uninstall the feature.",
+test("a manual interview keeps a confirmed name and refuses to overwrite an edit made while the draft is open", async () => {
+	const name = "I'm Juniper, named by you on 2026-04-02.";
+	const h = harness({ identity: `I make technical tradeoffs clear. ${name}` });
+	await h.turnOn();
+	h.replies.push(...firstChoices, "Save");
+	await h.essence("interview");
+	expect(h.portrait()).toContain(name);
+	const newer = portrait.replace("<!-- Who the agent is. -->", "I am a newer Identity.");
+	h.replies.push(
+		...firstChoices,
+		"Edit",
+		() => {
+			h.replacePortrait(newer);
+			return "I am an older draft.";
+		},
+		"Save",
 	);
-	const reminders = () => h.notices.filter(n => n === reminderText).length;
-	await h.use(1.5);
-	expect(reminders()).toBe(0);
-	await h.use(0.5);
-	expect(reminders()).toBe(1);
-	expect(reminderText).toContain("/essence interview");
-	await h.use(1);
-	expect(reminders()).toBe(1);
-	// Hours of use carry over to the next session.
-	await h.start();
-	await h.use(1);
-	expect(reminders()).toBe(2);
-});
-
-test("/essence reminders off stops the reminder, and on brings it back", async () => {
-	const h = harness({ browse: true });
-	h.ctx.model = model;
-	await h.fire("session_start");
-	await h.shown;
-	await h.essence("reminders off");
-	await h.use(5);
-	expect(h.notices.filter(n => n === reminderText)).toHaveLength(0);
-	await h.essence("reminders on");
-	await h.use(2);
-	expect(h.notices.filter(n => n === reminderText)).toHaveLength(1);
-});
-
-test("a finished interview is never reminded", async () => {
-	const h = harness({ browse: true, identity: "I am Alex's agent." });
-	h.ctx.model = model;
-	await h.fire("session_start");
-	await h.shown;
-	await h.use(2);
-	await h.use(2);
-	expect(h.notices.filter(n => n === reminderText)).toHaveLength(0);
+	await h.essence("interview");
+	expect(h.portrait()).toBe(newer);
+	expect(h.notices.at(-1)).toContain("The store changed");
 });
 
 test("a hooks-made store: rereads at start, comes back after off and on, and its migration undoes", async () => {
-	const h = harness({ browse: true });
+	const h = harness();
 	const store = path.join(home, ".claude/essence");
 	hooksMadeStore(store);
 	const migrationId = "0123456789abcdef0123456789abcdef";
