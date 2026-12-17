@@ -334,6 +334,7 @@ export class LearningRuntime {
 	async #process(a: Active, w: Work, preview: boolean): Promise<void> {
 		let attempt: Work | undefined;
 		let dispatchCheck: { error: unknown } | undefined;
+		let stage = "consent";
 		const { grant: g, store: path, queue: q, ctx, abort } = a;
 		const valid = () =>
 			this.#active === a &&
@@ -343,7 +344,9 @@ export class LearningRuntime {
 		try {
 			if (!valid() || w.storeId !== g.storeId || w.profileId !== this.profile.name)
 				throw new SynthesisError("consent_changed");
+			stage = "source verification";
 			const branch = await readLearningRange(w, q.key, abort.signal);
+			stage = "proposal.status";
 			const source = bodySource(w, w);
 			const state = await this.client.request(
 				"proposal.status",
@@ -362,12 +365,14 @@ export class LearningRuntime {
 							if (!valid() || !q.current(w, "ready")) return;
 							if (state.status === "pending" && g.policy === "automatic") {
 								if (!validLearningId(state.proposalId)) throw new SynthesisError("unavailable");
+								stage = "proposal.approve";
 								await this.client.request(
 									"proposal.approve",
 									{ path, proposalId: state.proposalId },
 									abort.signal,
 								);
 							}
+							stage = "queue";
 							q.finish(w, "ready");
 						},
 						{ signal: abort.signal },
@@ -376,6 +381,7 @@ export class LearningRuntime {
 			}
 			let intervals: [number, number][] = [[w.start, w.end]];
 			if (state.status === "overlap") {
+				stage = "proposal.cursors";
 				const { profileId, sessionId, branchId } = w;
 				const rs = await this.client.request(
 					"proposal.cursors",
@@ -424,6 +430,7 @@ export class LearningRuntime {
 				if (intervals.length === 1 && intervals[0][0] === w.start && intervals[0][1] === w.end)
 					throw new SynthesisError("conflict");
 			} else if (state.status !== "unseen") throw new SynthesisError("unavailable");
+			stage = "queue";
 			const slices: LearningSlice[] = [];
 			for (const [from, to] of intervals) for (const s of learningSlices(branch, from, to)) slices.push(s);
 			const s = slices[0];
@@ -436,17 +443,14 @@ export class LearningRuntime {
 				if (!preview) q.finish(w, "ready", s.reason);
 				return;
 			}
+			stage = "model";
 			const model = ctx.modelRegistry.find(g.provider, g.id);
-			if (
-				!g.route ||
-				!model ||
-				model.id !== g.id ||
-				model.provider !== g.provider ||
-				!supportsSynthesisModel(model) ||
-				model.baseUrl !== g.baseUrl ||
-				new URL(model.baseUrl).origin !== g.origin
-			)
+			if (!model || model.id !== g.id || model.provider !== g.provider || !supportsSynthesisModel(model))
 				throw new SynthesisError("unavailable");
+			stage = "route";
+			if (!g.route || model.baseUrl !== g.baseUrl || new URL(model.baseUrl).origin !== g.origin)
+				throw new SynthesisError("unavailable");
+			stage = "credential";
 			const key = await ctx.modelRegistry.peekApiKey(model);
 			if (!key) throw new SynthesisError("unavailable");
 			if (!valid()) throw new SynthesisError("consent_changed");
@@ -458,7 +462,9 @@ export class LearningRuntime {
 			};
 			let p: unknown;
 			if (a.grammar === 2) {
+				stage = "browse.list";
 				const plans = targetPlans(await this.#landscapes(path, s.messages, abort.signal));
+				stage = "proposal.prepare";
 				for (const [i, targets] of plans.entries()) {
 					const next = { ...base, targets, schemaVersion: 2 };
 					try {
@@ -470,7 +476,10 @@ export class LearningRuntime {
 						if (!(e instanceof EssenceError && e.code === "invalid_request") || i === plans.length - 1) throw e;
 					}
 				}
-			} else p = await this.client.request("proposal.prepare", { ...base, messages: s.messages }, abort.signal);
+			} else {
+				stage = "proposal.prepare";
+				p = await this.client.request("proposal.prepare", { ...base, messages: s.messages }, abort.signal);
+			}
 			if (
 				!isRecord(p) ||
 				!validLearningId(p.snapshotId) ||
@@ -478,6 +487,9 @@ export class LearningRuntime {
 				typeof p.prompt !== "string"
 			)
 				throw new SynthesisError("unavailable");
+			stage = "credential";
+			const keyByCommand = commandKey(ctx.modelRegistry, model.provider);
+			stage = "wire";
 			const token = JSON.stringify(range),
 				expected = this.#previews.get(token);
 			if (!preview && expected && expected.snapshot !== p.snapshotId) throw new SynthesisError("conflict");
@@ -491,11 +503,12 @@ export class LearningRuntime {
 				route: g.route,
 				expected: preview ? undefined : expected?.payload,
 				schemaVersion: a.grammar,
-				commandKey: commandKey(ctx.modelRegistry, model.provider),
+				commandKey: keyByCommand,
 				claim: preview
 					? undefined
 					: send => {
 							const { promise, resolve, reject } = Promise.withResolvers<Response | false>();
+							stage = "dispatch claim";
 							void withFileLock(
 								this.profile.file,
 								async () => {
@@ -513,6 +526,7 @@ export class LearningRuntime {
 									if (!ctx.isIdle() || ctx.hasPendingMessages()) return resolve(false);
 									if (!valid() || !(attempt = q.attempt(w))) return resolve(false);
 									// The durable attempted state precedes the only permitted transmission.
+									stage = "provider";
 									resolve(send());
 								},
 								{ signal: abort.signal },
@@ -521,6 +535,7 @@ export class LearningRuntime {
 						},
 			});
 			if (result.kind === "preview") {
+				stage = "preview";
 				if (!valid()) return;
 				this.#previews.clear();
 				this.#previews.set(token, {
@@ -535,11 +550,14 @@ export class LearningRuntime {
 			}
 			const owned = attempt;
 			if (!owned) throw new SynthesisError("consent_changed");
+			stage = "proposal.record";
 			await withFileLock(
 				this.profile.file,
 				async () => {
 					if (!valid() || !q.current(owned)) throw new SynthesisError("consent_changed");
+					stage = "record re-verification";
 					await readLearningRange(owned, q.key, abort.signal);
+					stage = "proposal.record";
 					if (!valid() || !q.current(owned)) throw new SynthesisError("consent_changed");
 					const r = await this.client.request(
 						"proposal.record",
@@ -556,7 +574,8 @@ export class LearningRuntime {
 						!["pending", "approved", "rejected"].some(s => s === r.status)
 					)
 						throw new SynthesisError("unavailable");
-					if (r.status === "pending" && g.policy === "automatic" && valid() && q.current(owned))
+					if (r.status === "pending" && g.policy === "automatic" && valid() && q.current(owned)) {
+						stage = "proposal.approve";
 						await this.client.request(
 							"proposal.approve",
 							{
@@ -565,6 +584,8 @@ export class LearningRuntime {
 							},
 							abort.signal,
 						);
+					}
+					stage = "queue";
 					q.finish(owned, "attempted");
 					this.#previews.delete(token);
 					this.#streak = 0;
@@ -584,32 +605,32 @@ export class LearningRuntime {
 			);
 		} catch (err) {
 			const e = dispatchCheck ? dispatchCheck.error : err;
-			const limit = !abort.signal.aborted && e instanceof JournalLimitError ? e : undefined;
+			if (dispatchCheck) stage = "dispatch re-verification";
+			else if (e instanceof SynthesisError && e.stage && stage !== "dispatch claim") stage = e.stage;
+			const sourceCheck = !!dispatchCheck || stage === "source verification" || stage === "record re-verification";
+			const limit = sourceCheck && !abort.signal.aborted && e instanceof JournalLimitError ? e : undefined;
 			const reason = abort.signal.aborted
 				? "consent_changed"
 				: e instanceof SynthesisError
 					? e.code
-					: e instanceof EssenceError
-						? e.code === "refused"
-							? "refused"
-							: "unavailable"
-						: limit
-							? "unavailable" // Keep the persisted failure readable by previous Trailcam versions.
-							: "invalid_source";
-			// A refusal's message is a fixed companion reason, such as "scan: added text looks planted (new-host)".
-			const line = limit
-				? `Essence: learning stopped: ${journalLimitText[limit.code]}. ${
-						attempt
-							? "The request may already have reached the provider and will not be sent again."
-							: preview
-								? "No synthesis request was sent."
-								: "No synthesis request was sent. Retry the range from /essence → Learning."
-					}`
-				: reason === "unavailable"
-					? "Essence: synthesis unavailable; no further request sent."
-					: reason === "refused" && e instanceof EssenceError
-						? `Essence: ${e.message}`.replace(/[\p{Cc}\p{Cf}]/gu, "�")
-						: `Essence: ${reason}`;
+					: e instanceof EssenceError && e.code === "refused"
+						? "refused"
+						: sourceCheck && !limit
+							? "invalid_source"
+							: "unavailable";
+			const sent = (attempt ?? w).sent;
+			const code = limit?.code ?? (reason !== "consent_changed" && e instanceof EssenceError ? e.code : reason);
+			const delivery = sent
+				? "The request may already have reached the provider and will not be sent again."
+				: "No synthesis request was sent.";
+			// The companion client retains only fixed, checked refusal messages.
+			const detail = limit
+				? ` Learning stopped: ${journalLimitText[limit.code]}.`
+				: reason === "refused" && e instanceof EssenceError
+					? ` ${e.message}`.replace(/[\p{Cc}\p{Cf}]/gu, "�")
+					: "";
+			const retry = limit && !sent && !preview ? " Retry the range from /essence → Learning." : "";
+			const line = `Essence: ${stage} (${code}).${detail} ${delivery}${retry}`;
 			if (preview || q.finish(attempt ?? w, attempt ? "attempted" : "ready", reason)) {
 				ctx.ui.notify(line, "warning");
 				if (!preview) this.#failed(reason, line);
@@ -654,11 +675,13 @@ export class LearningRuntime {
 			sameGrant(this.profile.read(), current.store, grant) &&
 			this.owners.matches(grant);
 		const changed = "The range or consent changed. No retry was queued.";
-		const checkQuarantine = async (work: Work): Promise<string | undefined> => {
+		const checkUnsent = async (work: Work, state: "failed" | "quarantined"): Promise<string | undefined> => {
 			if (
 				!valid() ||
+				work.storeId !== grant.storeId ||
+				work.profileId !== this.profile.name ||
 				(!this.owners.native("PreCompact") && !this.owners.native("SessionEnd")) ||
-				!queue.current(work, "quarantined")
+				!queue.current(work, state)
 			)
 				return changed;
 			try {
@@ -666,10 +689,10 @@ export class LearningRuntime {
 			} catch (error) {
 				if (abort.signal.aborted) return changed;
 				return error instanceof JournalLimitError
-					? `Essence: could not verify the quarantined range: ${journalLimitText[error.code]}. No retry was queued.`
-					: "Essence: quarantined range could not be verified. No retry was queued.";
+					? `Essence: could not verify the ${state} range: ${journalLimitText[error.code]}. No retry was queued.`
+					: `Essence: ${state} range could not be verified. No retry was queued.`;
 			}
-			if (!valid() || !queue.current(work, "quarantined")) return changed;
+			if (!valid() || !queue.current(work, state)) return changed;
 		};
 		const choices = <S extends "failed" | "attempted" | "quarantined">(state: S, rows: Work[]) =>
 			rows.map(work => ({
@@ -690,8 +713,8 @@ export class LearningRuntime {
 			"Back",
 		]);
 		const chosen = candidates.find(c => c.label === selection);
-		if (chosen?.state === "quarantined") {
-			const reason = await checkQuarantine(chosen.work);
+		if (chosen && (chosen.state === "quarantined" || (chosen.state === "failed" && !chosen.work.sent))) {
+			const reason = await checkUnsent(chosen.work, chosen.state);
 			if (reason) return ctx.ui.notify(reason, "warning");
 		}
 		if (
@@ -706,15 +729,12 @@ export class LearningRuntime {
 			return;
 		const reason = await withFileLock(this.profile.file, async () => {
 			if (!valid() || !queue.active(grant.revision)) return changed;
-			if (chosen.state === "quarantined") {
-				const reason = await checkQuarantine(chosen.work);
+			if (chosen.state === "quarantined" || (chosen.state === "failed" && !chosen.work.sent)) {
+				const reason = await checkUnsent(chosen.work, chosen.state);
 				if (reason) return reason;
-				if (!queue.retry(chosen.work, "quarantined")) return changed;
-			} else {
-				const settled = chosen.work.sent
-					? await this.#recover(current, chosen.work, chosen.state)
-					: queue.retry(chosen.work);
-				if (!settled) return changed;
+				if (!queue.retry(chosen.work, chosen.state)) return changed;
+			} else if (!(await this.#recover(current, chosen.work, chosen.state))) {
+				return changed;
 			}
 		});
 		if (reason) return ctx.ui.notify(reason, "warning");

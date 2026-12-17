@@ -43,7 +43,9 @@ let replyVersion: number,
 	prepareArgs: Record<string, unknown>[],
 	fitsTargets: number,
 	recordReply: (() => unknown) | undefined,
-	replyEdits: ((prompt: { targets: { documentId: string; baseHash: string }[] }) => unknown[]) | undefined;
+	replyEdits:
+		| ((prompt: { targets: { documentId: string; baseHash: string; sectionId?: string }[] }) => unknown[])
+		| undefined;
 function append(content: string, synthetic = false) {
 	const entry: SessionEntry = {
 		type: "message",
@@ -356,8 +358,14 @@ test.each(["initial read", "dispatch", "after send"] as const)(
 		const sent = phase === "after send";
 		expect(calls).toEqual(phase === "initial read" ? [] : ["proposal.status", "proposal.prepare"]);
 		expect(bodies).toHaveLength(sent ? 1 : 0);
+		const stage =
+			phase === "initial read"
+				? "source verification"
+				: phase === "dispatch"
+					? "dispatch re-verification"
+					: "record re-verification";
 		expect(notices).toEqual([
-			`Essence: learning stopped: a session journal record exceeds the size limit for learning. ${
+			`Essence: ${stage} (record_bytes). Learning stopped: a session journal record exceeds the size limit for learning. ${
 				sent
 					? "The request may already have reached the provider and will not be sent again."
 					: "No synthesis request was sent. Retry the range from /essence → Learning."
@@ -372,10 +380,16 @@ test.each(["initial read", "dispatch", "after send"] as const)(
 		onPrepare = undefined;
 		await runtime.drainIdle();
 		expect(bodies).toHaveLength(sent ? 1 : 0);
+		ctx.ui.confirm = async (_, description) => {
+			expect(description).toContain("Destination: fixture/example.");
+			expect(description).toContain(sent ? "may already have reached the provider" : "This range was not sent.");
+			return true;
+		};
 		await runtime.retry(ctx, saved);
 		await runtime.drainIdle();
 		expect(bodies).toHaveLength(1);
 		expect(calls.filter(op => op === "proposal.record")).toHaveLength(sent ? 0 : 1);
+		expect(profile.read()).toEqual(saved);
 	},
 );
 
@@ -390,7 +404,7 @@ test("a journal over the scan budget has its own safe processing notice", async 
 	expect(calls).toEqual([]);
 	expect(bodies).toEqual([]);
 	expect(notices).toEqual([
-		"Essence: learning stopped: the session journal exceeds the byte limit for learning. No synthesis request was sent. Retry the range from /essence → Learning.",
+		"Essence: source verification (journal_bytes). Learning stopped: the session journal exceeds the byte limit for learning. No synthesis request was sent. Retry the range from /essence → Learning.",
 	]);
 });
 
@@ -415,6 +429,7 @@ test("a revocation holding the profile lock wins over a prepared but unsent rang
 	await Promise.all([revoke, drain]);
 	expect(calls).toEqual(["proposal.status", "proposal.prepare"]);
 	expect(bodies).toEqual([]);
+	expect(notices).toEqual(["Essence: dispatch claim (consent_changed). No synthesis request was sent."]);
 });
 test("revocation while a provider is responding prevents recording or applying the late answer", async () => {
 	await enable();
@@ -432,6 +447,10 @@ test("revocation while a provider is responding prevents recording or applying t
 	}
 	await drain;
 	expect(calls).toEqual(["proposal.status", "proposal.prepare"]);
+	expect(bodies).toHaveLength(1);
+	expect(notices).toEqual([
+		"Essence: proposal.record (consent_changed). The request may already have reached the provider and will not be sent again.",
+	]);
 	const q = new LearningQueue(dir(), profile.learningKey());
 	expect(q.counts("epoch-one")).toEqual([{ state: "failed", reason: "consent_changed", count: 1 }]);
 });
@@ -476,6 +495,9 @@ test("retry recovers an already recorded automatic proposal without another POST
 	idle = true;
 	await runtime.drainIdle();
 	expect(calls).toEqual(["proposal.status", "proposal.prepare"]);
+	expect(notices.at(-1)).toBe(
+		"Essence: provider (provider_failure). The request may already have reached the provider and will not be sent again.",
+	);
 	failResponse = false;
 	append("Record before the process stops");
 	runtime.capture(ctx, "PreCompact");
@@ -483,6 +505,9 @@ test("retry recovers an already recorded automatic proposal without another POST
 	idle = true;
 	await runtime.drainIdle();
 	expect(calls.slice(2)).toEqual(["proposal.status", "proposal.prepare", "proposal.record", "proposal.approve"]);
+	expect(notices.at(-1)).toBe(
+		"Essence: proposal.approve (io_error). The request may already have reached the provider and will not be sent again.",
+	);
 	runtime.stop();
 	approvalFails = false;
 	await runtime.start(ctx, saved, engine);
@@ -519,7 +544,7 @@ test.each(["rewrite", "replacement", "malformed", "branch"])(
 		await runtime.drainIdle();
 		expect(bodies).toEqual([]);
 		expect(calls).toEqual([]);
-		expect(notices).toEqual(["Essence: invalid_source"]);
+		expect(notices).toEqual(["Essence: source verification (invalid_source). No synthesis request was sent."]);
 		expect(fs.readFileSync(session, "utf8")).toBe(onDisk);
 		const q = new LearningQueue(dir(), profile.learningKey());
 		expect(q.counts("epoch-one")).toEqual([{ state: "quarantined", reason: null, count: 1 }]);
@@ -533,6 +558,67 @@ test.each(["rewrite", "replacement", "malformed", "branch"])(
 		expect(bodies).toEqual([]);
 	},
 );
+
+test.each(["before confirmation", "during confirmation", "during dispatch"])(
+	"an unsent failed range with a journal rewrite %s is not sent",
+	async when => {
+		const peek = ctx.modelRegistry.peekApiKey;
+		ctx.modelRegistry.peekApiKey = async () => {
+			throw new Error(`Could not resolve private fixture credential at ${session}`);
+		};
+		await enable();
+		append("Original authorized text");
+		runtime.capture(ctx, "PreCompact");
+		idle = true;
+		await runtime.drainIdle();
+		expect(notices).toEqual(["Essence: credential (unavailable). No synthesis request was sent."]);
+		const q = new LearningQueue(dir(), profile.learningKey());
+		expect(q.counts("epoch-one")).toEqual([{ state: "failed", reason: "unavailable", count: 1 }]);
+		ctx.modelRegistry.peekApiKey = peek;
+		idle = false;
+		const rewrite = () => {
+			fs.writeFileSync(session, fs.readFileSync(session, "utf8").replace("Original authorized text", "Changed"));
+		};
+		let confirmed = false;
+		ctx.ui.confirm = async (_title, description) => {
+			confirmed = true;
+			expect(description).toContain("Destination: fixture/example. This range was not sent.");
+			if (when === "during confirmation") rewrite();
+			return true;
+		};
+		if (when === "before confirmation") rewrite();
+		if (when === "during dispatch") onPrepare = rewrite;
+		await runtime.retry(ctx, saved);
+		expect(confirmed).toBe(when !== "before confirmation");
+		idle = true;
+		await runtime.drainIdle();
+		if (when === "during dispatch") {
+			expect(calls).toEqual(["proposal.status", "proposal.status", "proposal.prepare"]);
+			expect(notices.at(-1)).toBe("Essence: dispatch re-verification (invalid_source). No synthesis request was sent.");
+			expect(q.counts("epoch-one")).toEqual([{ state: "quarantined", reason: null, count: 1 }]);
+		} else {
+			expect(calls).toEqual(["proposal.status"]);
+			expect(notices.at(-1)).toBe("Essence: failed range could not be verified. No retry was queued.");
+			expect(q.counts("epoch-one")).toEqual([{ state: "failed", reason: "unavailable", count: 1 }]);
+		}
+		expect(bodies).toEqual([]);
+	},
+);
+
+test("recording failure reports the companion code but not private details", async () => {
+	await enable();
+	append("A synthetic learning turn");
+	runtime.capture(ctx, "PreCompact");
+	recordReply = () => ({ ok: false, error: { code: "io_error", message: `Cannot write ${session}` } });
+	idle = true;
+	await runtime.drainIdle();
+	expect(bodies).toHaveLength(1);
+	expect(notices).toEqual([
+		"Essence: proposal.record (io_error). The request may already have reached the provider and will not be sent again.",
+	]);
+	const q = new LearningQueue(dir(), profile.learningKey());
+	expect(q.list("epoch-one", "failed").map(w => w.sent)).toEqual([1]);
+});
 
 /** Simulate an older build quarantining a sealed, unsent row after a prior manual retry. */
 function legacyQuarantine(q: LearningQueue) {
@@ -625,7 +711,7 @@ test("verified quarantine recovery still rechecks the proof at the dispatch boun
 	await runtime.drainIdle();
 	expect(calls).toEqual(["proposal.status", "proposal.prepare"]);
 	expect(bodies).toEqual([]);
-	expect(notices.at(-1)).toBe("Essence: invalid_source");
+	expect(notices.at(-1)).toBe("Essence: dispatch re-verification (invalid_source). No synthesis request was sent.");
 	expect(q.next("epoch-one")).toBeNull();
 	expect(q.counts("epoch-one")).toEqual([{ state: "quarantined", reason: null, count: 1 }]);
 });
@@ -655,8 +741,9 @@ test("trusted imports require an explicit owner per event without disabling unre
 // Point at the companion checkout to exercise an unreleased pair, without installing it.
 const companion = process.env.ESSENCE_TEST_COMPANION;
 test.skipIf(!companion)(
-	"the selected provider and real v1 companion record only the new range for review",
+	"the real companion and selected provider preserve NEL in only the new range and approve it automatically",
 	async () => {
+		let preparedPrompt: string | undefined;
 		const client = new EssenceClient(async request => {
 			const child = Bun.spawn(["/usr/bin/python3", "-I", "-S", "-B", companion!], {
 				cwd: root,
@@ -666,6 +753,7 @@ test.skipIf(!companion)(
 				stderr: "ignore",
 			});
 			const output = await new Response(child.stdout).json();
+			if (request.op === "proposal.prepare" && output.ok) preparedPrompt = output.result.prompt;
 			expect(await child.exited).toBe(0);
 			return output;
 		});
@@ -676,15 +764,39 @@ test.skipIf(!companion)(
 		saved = {
 			...saved,
 			path: store,
-			learning: { ...saved.learning, storeId: `${ino.dev}:${ino.ino}` },
+			learning: { ...saved.learning, storeId: `${ino.dev}:${ino.ino}`, policy: "automatic" },
 		};
 		runtime = new LearningRuntime(profile, client, owners);
 		await profile.save(profile.read(), saved);
 		const described = await client.describe();
 		replyVersion = (described.capabilities.synthesis ?? 0) >= 2 ? 2 : 1;
+		replyEdits = prompt => {
+			const target =
+				prompt.targets.find(t => t.documentId === "portrait" && t.sectionId === "communication") ??
+				prompt.targets.find(t => t.documentId === "portrait")!;
+			return [
+				{
+					documentId: "portrait",
+					sectionId: target.sectionId ?? "communication",
+					baseHash: target.baseHash,
+					append: "Prefers short summaries.",
+					reason: "The person requested this.",
+				},
+			];
+		};
 		await runtime.start(ctx, saved, described);
-		append("I prefer short summaries.");
+		const text = "I prefer short summaries.\u0085Please keep them brief.";
+		append(text);
 		runtime.capture(ctx, "SessionEnd");
+		let preview: string | undefined;
+		ctx.ui.select = async () => "Preview next range";
+		ctx.ui.editor = async (title, body) => {
+			expect(title).toContain(`${server.url.origin}/v1/chat/completions`);
+			preview = body;
+			return undefined;
+		};
+		await runtime.menu(ctx, saved, described);
+		expect(bodies).toEqual([]);
 		idle = true;
 		await runtime.drainIdle();
 		const source = {
@@ -696,8 +808,17 @@ test.skipIf(!companion)(
 			firstId: "m1",
 			lastId: "m1",
 		};
-		expect(await client.request("proposal.status", { path: store, source })).toMatchObject({ status: "pending" });
+		expect(notices).toEqual([]);
+		expect(await client.request("proposal.status", { path: store, source })).toMatchObject({ status: "approved" });
+		expect(await Bun.file(path.join(store, "portrait.md")).text()).toContain("- Prefers short summaries.");
 		expect(bodies).toHaveLength(1);
+		expect(bodies[0]).toBe(preview);
+		const request = JSON.parse(bodies[0]);
+		expect(request.model).toBe("example");
+		const prompt = request.messages.at(-1).content;
+		expect(preparedPrompt).toContain("\u0085");
+		expect(prompt).toContain("\\u0085");
+		expect(JSON.parse(prompt).messages).toEqual([{ role: "user", text }]);
 		expect(bodies[0]).not.toContain("Earlier conversation.");
 	},
 );
@@ -864,12 +985,9 @@ test("two refused ranges in a row show the reason and send one learning-failed n
 	} finally {
 		off();
 	}
-	expect(notices).toEqual(
-		Array(3).fill("Essence: The proposal was refused: scan: added text looks planted (new-host)."),
-	);
-	expect(notes).toEqual([
-		"Essence: The proposal was refused: scan: added text looks planted (new-host). (2 learning ranges in a row failed)",
-	]);
+	const line = "Essence: proposal.record (refused). The proposal was refused: scan: added text looks planted (new-host). The request may already have reached the provider and will not be sent again.";
+	expect(notices).toEqual(Array(3).fill(line));
+	expect(notes).toEqual([`${line} (2 learning ranges in a row failed)`]);
 });
 
 test.skipIf(!companion)("grammar 2 with the real companion updates a landscape whose trigger appears", async () => {

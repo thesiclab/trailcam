@@ -104,6 +104,8 @@ const nestedFields = {
 const MAX_REQUEST_BYTES = 512 * 1024;
 const MAX_RESPONSE_BYTES = 256 * 1024;
 const MAX_WIRE_MS = 30_000;
+const RAW_FORBIDDEN = /[\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u;
+const RAW_FORBIDDEN_GLOBAL = new RegExp(RAW_FORBIDDEN, "gu");
 const deviceId = new Bun.CryptoHasher("sha256").update(crypto.randomUUID()).digest("hex");
 
 function endpointFor(model: Model<Api>, apiKey: string): string {
@@ -120,7 +122,7 @@ function endpointFor(model: Model<Api>, apiKey: string): string {
 		case "ollama-chat":
 			return new URL(`${base.replace(/\/api$/, "")}/api/chat`).href;
 		default:
-			throw new SynthesisError("unavailable");
+			throw new SynthesisError("unavailable", "route");
 	}
 }
 
@@ -191,7 +193,10 @@ export interface LearningPayload {
 }
 export type LearningResult = { kind: "preview"; payload: LearningPayload } | { kind: "output"; output: string };
 export class SynthesisError extends Error {
-	constructor(readonly code: "invalid_output" | "provider_failure" | "consent_changed" | "unavailable" | "conflict") {
+	constructor(
+		readonly code: "invalid_output" | "provider_failure" | "consent_changed" | "unavailable" | "conflict",
+		readonly stage?: "model" | "prepare" | "route" | "wire" | "provider",
+	) {
 		// Codes are stable notices, never provider errors or credential-bearing URLs/headers.
 		super(code);
 	}
@@ -223,19 +228,25 @@ const GRAMMAR = {
  * before a socket opens. Dispatch uses this same boundary, rejects redirects and permits at most one POST. */
 export async function runSynthesis(model: Model<Api>, apiKey: string, call: LearningCall): Promise<LearningResult> {
 	if (!supportsSynthesisModel(model) || model.provider !== call.provider || model.id !== call.model || !apiKey)
-		throw new SynthesisError("unavailable");
+		throw new SynthesisError("unavailable", "model");
 	const grammar = call.schemaVersion ?? 1;
 	const limits = GRAMMAR[grammar];
 	if (Buffer.byteLength(call.system) + Buffer.byteLength(call.prompt) > limits.prompt)
-		throw new SynthesisError("unavailable");
+		throw new SynthesisError("unavailable", "prepare");
 	let prepared: unknown;
 	try {
 		prepared = JSON.parse(call.prompt);
 	} catch {
-		throw new SynthesisError("unavailable");
+		throw new SynthesisError("unavailable", "prepare");
 	}
 	if (!isRecord(prepared) || typeof prepared.requestHash !== "string" || !/^[0-9a-f]{32}$/.test(prepared.requestHash))
-		throw new SynthesisError("unavailable");
+		throw new SynthesisError("unavailable", "prepare");
+	// The grammar limits the companion's original JSON. Escape only within that valid JSON, without
+	// reprinting values or changing the hash. The adapter's separate wire cap includes this expansion.
+	const prompt = call.prompt.replaceAll(
+		RAW_FORBIDDEN_GLOBAL,
+		char => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
+	);
 	const cancel = new AbortController();
 	const signal = AbortSignal.any([call.signal, cancel.signal, AbortSignal.timeout(MAX_WIRE_MS)]);
 	const endpoint = endpointFor(model, apiKey);
@@ -245,7 +256,7 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 		(call.route &&
 			(call.route.api !== model.api || call.route.endpoint !== endpoint || call.route.wireModel !== wireModel))
 	)
-		throw new SynthesisError("unavailable");
+		throw new SynthesisError("unavailable", "route");
 	// An isolated auxiliary request, with no chat session/device identity lookup.
 	// Keep its body deterministic across preview and submission for this payload.
 	const anthropicOAuth = model.api === "anthropic-messages" && (model.isOAuth ?? isAnthropicOAuthToken(apiKey));
@@ -256,14 +267,14 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 	let payload: LearningPayload | undefined;
 	const preview = call.claim ? undefined : Promise.withResolvers<LearningResult>();
 	let refused: SynthesisError | undefined;
-	function refuse(code: SynthesisError["code"]): never {
-		refused = new SynthesisError(code);
+	function refuse(code: SynthesisError["code"], stage: SynthesisError["stage"] = "wire"): never {
+		refused = new SynthesisError(code, stage);
 		cancel.abort();
 		throw refused;
 	}
 	const gate: FetchImpl = async (input, init) => {
 		signal.throwIfAborted();
-		if (payload) refuse("provider_failure");
+		if (payload) refuse("provider_failure", "provider");
 		const url = new URL(input instanceof Request ? input.url : String(input));
 		if (
 			!supportsSynthesisModel(model) ||
@@ -272,7 +283,7 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 			(init?.method ?? (input instanceof Request ? input.method : "GET")) !== "POST" ||
 			(init && "proxy" in init && init.proxy)
 		)
-			refuse("unavailable");
+			refuse("unavailable", "route");
 		const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
 		if (
 			headers.has("content-encoding") ||
@@ -293,7 +304,7 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 			if (!bounded || bounded.truncated) refuse("unavailable");
 			bytes = bounded.bytes;
 		} else refuse("unavailable");
-		if (payload) refuse("provider_failure");
+		if (payload) refuse("provider_failure", "provider");
 		let text: string;
 		let value: unknown;
 		try {
@@ -303,7 +314,7 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 			refuse("unavailable");
 		}
 		if (
-			/[\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(text) ||
+			RAW_FORBIDDEN.test(text) ||
 			!isRecord(value) ||
 			value.model !== wireModel ||
 			value.stream !== true ||
@@ -352,7 +363,7 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 			else headerHash.update(JSON.stringify(pair));
 		}
 		const route = { api: model.api, endpoint, wireModel, headerHash: headerHash.digest("hex") };
-		if (call.route && route.headerHash !== call.route.headerHash) refuse("unavailable");
+		if (call.route && route.headerHash !== call.route.headerHash) refuse("unavailable", "route");
 		signal.throwIfAborted();
 		payload = { endpoint, body: text, route };
 		const claim = call.claim;
@@ -367,7 +378,7 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 			signal.throwIfAborted();
 			started = true;
 			return responseBytes(url, headers, bytes, signal).catch(err =>
-				refuse(err instanceof SynthesisError ? err.code : "provider_failure"),
+				refuse(err instanceof SynthesisError ? err.code : "provider_failure", "provider"),
 			);
 		});
 		if (!response) refuse("consent_changed");
@@ -378,7 +389,7 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 			model.api === "openai-responses" ? { ...model, preferWebsockets: false } : model,
 			{
 				systemPrompt: [call.system],
-				messages: [{ role: "user", content: call.prompt, timestamp: 0 }],
+				messages: [{ role: "user", content: prompt, timestamp: 0 }],
 				tools: [],
 			},
 			{
@@ -405,10 +416,10 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 			const next = await untilAborted(signal, () => events.next());
 			if (next.done) break;
 			const e = next.value;
-			if (e.type === "error") throw refused ?? new SynthesisError("provider_failure");
+			if (e.type === "error") throw refused ?? new SynthesisError("provider_failure", payload ? "provider" : "wire");
 			if (e.type === "thinking_delta" || e.type === "text_delta") bytes += Buffer.byteLength(e.delta);
 			if (bytes > limits.output || e.type.startsWith("toolcall_") || e.type === "image_end")
-				refuse("invalid_output");
+				refuse("invalid_output", "provider");
 			if (e.type !== "done") continue;
 			if (
 				!payload ||
@@ -416,17 +427,17 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 				e.reason !== "stop" ||
 				e.message.content.some(p => p.type !== "text" && p.type !== "thinking" && p.type !== "redactedThinking")
 			)
-				refuse("invalid_output");
+				refuse("invalid_output", "provider");
 			const output = e.message.content
 				.filter(p => p.type === "text")
 				.map(p => p.text)
 				.join("");
-			if (Buffer.byteLength(output) > limits.output) refuse("invalid_output");
+			if (Buffer.byteLength(output) > limits.output) refuse("invalid_output", "provider");
 			let parsed: unknown;
 			try {
 				parsed = JSON.parse(output);
 			} catch {
-				refuse("invalid_output");
+				refuse("invalid_output", "provider");
 			}
 			if (
 				!isRecord(parsed) ||
@@ -437,10 +448,10 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 				("suggestions" in parsed ? grammar === 1 || !Array.isArray(parsed.suggestions) : false) ||
 				Object.keys(parsed).length < 3
 			)
-				refuse("invalid_output");
+				refuse("invalid_output", "provider");
 			return { kind: "output", output };
 		}
-		throw new SynthesisError("provider_failure");
+		throw new SynthesisError("provider_failure", payload ? "provider" : "wire");
 	};
 	try {
 		return await (preview ? Promise.race([preview.promise, consume()]) : consume());
@@ -449,7 +460,9 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 			refused ??
 			(call.claim && err instanceof SynthesisError
 				? err
-				: new SynthesisError(call.claim && payload ? "provider_failure" : "unavailable"))
+				: call.claim && payload
+					? new SynthesisError("provider_failure", "provider")
+					: new SynthesisError("unavailable", "wire"))
 		);
 	} finally {
 		cancel.abort();
