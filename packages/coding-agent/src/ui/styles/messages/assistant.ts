@@ -353,7 +353,8 @@ function paintAssistant(node: UiNode, cx: PaintContext): Block {
 				const left = hint && !inline ? Math.min(col, cx.width - caption.length) : col;
 				const suffix = inline ? theme.fg("dim", `${hint ? "  " : " · "}${text}`) : "";
 				rows.push(`${" ".repeat(left)}${button}${suffix}`);
-				if (clickable) hits.push({ row, col, width: buttonWidth, height: 1, node: copy, act: action, onRelease: true });
+				if (clickable)
+					hits.push({ row, col, width: buttonWidth, height: 1, node: copy, act: action, onRelease: true });
 				// Keep the action itself out of ordinary drag/keyboard selection.
 				if (!inline) (copyRows ??= [])[row] = { col, text: "", join: "" };
 				else (copyRows ??= [])[row] = { col: textCol, text };

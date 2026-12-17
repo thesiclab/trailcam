@@ -101,9 +101,19 @@ it("rejects release-only clicks on a newer fullscreen hit map that output backpr
 	const surface = createSurface(() => ({
 		main: () =>
 			newer() ? (
-				<canvas key="new" role="test.release-hit" paint={() => ["new reply"]} onAction={() => selected.push("new")} />
+				<canvas
+					key="new"
+					role="test.release-hit"
+					paint={() => ["new reply"]}
+					onAction={() => selected.push("new")}
+				/>
 			) : (
-				<canvas key="old" role="test.release-hit" paint={() => ["old reply"]} onAction={() => selected.push("old")} />
+				<canvas
+					key="old"
+					role="test.release-hit"
+					paint={() => ["old reply"]}
+					onAction={() => selected.push("old")}
+				/>
 			),
 	}));
 	const host = await startHost({
