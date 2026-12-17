@@ -22,7 +22,14 @@ import { stripControl } from "../sanitize";
 import { stripEscapes, tokens as ansiTokens } from "../ansi";
 import { type CopyRow, tabOffsets, WrappedCopyLine } from "../copy-rows";
 import { padTo, pieces, replaceTabs, spaces, TAB_WIDTH, truncate, visibleWidth, widthEpoch, wrap } from "../width";
-import { FORMATTING_TAGS, type InlineContext, type InlineEnvironment, PLAIN_CONTEXT, renderInline } from "./inline";
+import {
+	FORMATTING_TAGS,
+	type InlineContext,
+	type InlineEnvironment,
+	isInlineComment,
+	PLAIN_CONTEXT,
+	renderInline,
+} from "./inline";
 import {
 	DIRECTIVES,
 	type DirectiveName,
@@ -37,6 +44,7 @@ import {
 	type Token,
 	type Tokens,
 	type TokensList,
+	walkMarkdownTokens,
 } from "./lexer";
 import { type DiffLine, diffSections, isDiffLanguage } from "./diff-fence";
 import { EXTENSION_LINK_ID, extensionLinkTest } from "./links";
@@ -223,7 +231,7 @@ function proseContext(theme: Theme, tokens: string | undefined): InlineContext {
 /** Tokens that draw nothing and take no separator. */
 function isBlank(token: Token): boolean {
 	if (token.type === "space" || token.type === "checkbox") return true;
-	if (token.type === "html") return /^\s*(?:<!--[\s\S]*?-->\s*)+$/.test((token as Tokens.HTML).raw);
+	if (token.type === "html") return COMMENT_BLOCK.test(token.raw);
 	return false;
 }
 
@@ -298,6 +306,72 @@ function renderBlock(r: Renderer, token: Token, width: number, ctx: InlineContex
 }
 
 const HTML_TAG = /<\/?([a-z][a-z0-9]*)\b[^>]*>/gi;
+const COMMENT_BLOCK = /^\s*(?:<!--[\s\S]*?-->\s*)+$/;
+const HTML_BLOCK_BREAK = /\n[ \t]*\n/;
+const HTML_QUOTE = /^<blockquote\b[^>]*>([\s\S]*)<\/blockquote>$/i;
+
+function hasLiteralHtml(raw: string): boolean {
+	for (const match of raw.matchAll(HTML_TAG)) {
+		if (!FORMATTING_TAGS[match[1]!.toLowerCase()]) return true;
+	}
+	return false;
+}
+
+/** Copy the visible source without reserializing Markdown or losing its original whitespace. */
+export function stripMarkdownComments(source: string): string {
+	if (!source.includes("<!--") || !source.includes("-->")) return source;
+	// The lexer normalizes tabs and CRLF and strips container prefixes. Tag openers inside
+	// the comment so its token can still identify the original occurrence, even in a list
+	// or quote or when an identical literal occurs earlier in a code block.
+	let marker = "\uE0000:";
+	for (let nonce = 1; source.includes(marker); nonce++) marker = `\uE000${nonce}:`;
+	const ids = new RegExp(`${marker}(\\d+):`, "g");
+	const starts: number[] = [];
+	const tagged = source.replace(/<!--/g, (open: string, at: number) => `${open}${marker}${starts.push(at) - 1}:`);
+	const ends: number[] = [];
+	const hide = (raw: string): void => {
+		for (const match of raw.matchAll(ids)) {
+			const id = Number(match[1]);
+			const close = source.indexOf("-->", starts[id]! + 4);
+			if (close !== -1) ends[id] = close + 3;
+		}
+	};
+	const visit = (token: Token): void => {
+		if (token.type !== "html") return;
+		const html = token as Tokens.HTML;
+		if (!html.block) {
+			if (isInlineComment(html.raw)) hide(html.raw);
+			return;
+		}
+		if (COMMENT_BLOCK.test(html.raw)) hide(html.raw);
+		else visitHtml(html.raw);
+	};
+	const visitHtml = (raw: string): void => {
+		const blank = HTML_BLOCK_BREAK.exec(raw);
+		if (blank) {
+			visitHtml(raw.slice(0, blank.index));
+			walkMarkdownTokens(lexMarkdown(raw.slice(blank.index + blank[0].length)), visit);
+		} else if (!hasLiteralHtml(raw)) {
+			const trimmed = raw.trim();
+			walkMarkdownTokens(lexInline(HTML_QUOTE.exec(trimmed)?.[1]?.trim() ?? trimmed), visit);
+		}
+	};
+	walkMarkdownTokens(lexMarkdown(tagged), visit);
+	let from = 0;
+	let result = "";
+	for (const [id, end] of ends.entries()) {
+		const start = starts[id]!;
+		if (end === undefined || start < from) continue;
+		const lineStart = source.lastIndexOf("\n", start - 1) + 1;
+		const newline = source.indexOf("\n", end);
+		const lineEnd = newline < 0 ? source.length : newline + 1;
+		const standalone =
+			/^[ \t]*$/.test(source.slice(lineStart, start)) && /^[ \t\r\n]*$/.test(source.slice(end, lineEnd));
+		result += source.slice(from, standalone ? lineStart : start);
+		from = standalone ? lineEnd : end;
+	}
+	return from === 0 ? source : result + source.slice(from);
+}
 
 /**
  * An HTML block: built only from formatting tags (lists, paragraphs, breaks,
@@ -306,18 +380,16 @@ const HTML_TAG = /<\/?([a-z][a-z0-9]*)\b[^>]*>/gi;
  */
 function renderHtmlBlock(r: Renderer, raw: string, width: number, ctx: InlineContext): Row[] {
 	// The lexer can run an HTML block on past a blank line; what follows it is Markdown again.
-	const blank = /\n[ \t]*\n/.exec(raw);
+	const blank = HTML_BLOCK_BREAK.exec(raw);
 	if (blank) {
 		const head = renderHtmlBlock(r, raw.slice(0, blank.index), width, ctx);
 		const rest = renderBlocks(r, lexMarkdown(raw.slice(blank.index + blank[0].length)), width, ctx, false);
 		return head.length > 0 && rest.length > 0 ? [...head, "", ...rest] : [...head, ...rest];
 	}
-	for (const match of raw.matchAll(HTML_TAG)) {
-		if (!FORMATTING_TAGS[match[1]!.toLowerCase()]) return wrap(ctx.text(raw), width);
-	}
+	if (hasLiteralHtml(raw)) return wrap(ctx.text(raw), width);
 	const trimmed = raw.trim();
 	if (/^<hr\s*\/?>$/i.test(trimmed)) return [renderRule(r, undefined, width)];
-	const quote = /^<blockquote\b[^>]*>([\s\S]*)<\/blockquote>$/i.exec(trimmed);
+	const quote = HTML_QUOTE.exec(trimmed);
 	if (quote) {
 		const { styles, options } = r;
 		const border = styles.quoteBorder(`${options.theme.symbols.symbol("md.quoteBorder") || "▏"} `);

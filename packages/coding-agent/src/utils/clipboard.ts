@@ -196,7 +196,10 @@ function copyThroughTerminal(
 	const driver = options?.passthrough ? activeTerminalDriver() : null;
 	const wrapped = driver?.passthrough(osc) ?? osc;
 	// tmux may accept OSC 52 into its paste buffer even when passthrough is disabled.
-	writeTerminalSequence(wrapped !== osc && driver?.capabilities.multiplexer === "tmux" ? osc + wrapped : wrapped);
+	// Redact the whole write: Screen can split a payload across DCS envelopes.
+	writeTerminalSequence(wrapped !== osc && driver?.capabilities.multiplexer === "tmux" ? osc + wrapped : wrapped, {
+		sensitive: true,
+	});
 	return true;
 }
 

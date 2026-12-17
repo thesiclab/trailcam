@@ -99,7 +99,7 @@ export function hotkeyGroups(keybindings: KeybindingsManager, extensions: readon
 					keys: [act("app.transcript.top"), { text: " / " }, act("app.transcript.bottom")],
 					action: "Transcript start / end and follow (fullscreen screen)",
 				},
-				{ keys: [act("app.transcript.search")], action: "Find text in the fullscreen transcript" },
+				{ keys: [act("app.transcript.search")], action: "Find text (opens the transcript reader in inline mode)" },
 				{ keys: [act("app.transcript.copySelection")], action: "Copy selected fullscreen transcript text" },
 				{ keys: [act("app.thinking.cycle")], action: "Cycle thinking level" },
 				{ keys: [act("app.model.cycleForward")], action: "Cycle role models (slow/default/smol)" },

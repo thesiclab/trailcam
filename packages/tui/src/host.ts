@@ -194,8 +194,9 @@ export interface Host {
 	/**
 	 * Set the terminal's mouse reporting (the driver's `setMouse`). Turning it off also forgets
 	 * the hovered hit, whose band no report would clear anymore.
+	 * An explicit overlay override takes precedence over temporary reader reporting.
 	 */
-	setMouse(tracking: MouseTracking): void;
+	setMouse(tracking: MouseTracking, overlay?: MouseTracking): void;
 	/**
 	 * Scroll the fullscreen transcript window (a page, a line, its start or end, or a row count);
 	 * the end follows the tail again. False when no such window is on screen (inline mode, a
@@ -443,7 +444,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
 			dispatch: event => backend.dispatch(event),
 			feature: name => connection.hasFeature(name),
 			checkoutShown: () => connection.checkout(),
-			setMouse: tracking => driver.setMouse(tracking),
+			setMouse: (tracking, overlay) => driver.setMouse(overlay ?? tracking),
 			scroll: () => false,
 			revealTranscript: (_node, nativeNode) => {
 				const target = nativeNode();
@@ -472,12 +473,16 @@ export async function startHost(options: HostOptions): Promise<Host> {
 
 	const termRenderer = (): Renderer => {
 		let mouse: MouseTracking = "off";
+		let overlayMouse: MouseTracking | undefined;
+		const mouseReporting = signal(false);
 		let inlineReader = false;
 		const syncMouse = () => {
-			driver.setMouse(
-				inlineReader && mouse !== "any" ? "drag" : mouse,
-				inlineReader || options.screen?.() === "fullscreen",
-			);
+			const fullscreen = options.screen?.() === "fullscreen";
+			const reader = inlineReader && !fullscreen;
+			const tracking = overlayMouse ?? (reader && mouse !== "any" ? "drag" : mouse);
+			driver.setMouse(tracking, reader || fullscreen);
+			mouseReporting.set(tracking !== "off");
+			if (tracking === "off") backend.clearHover();
 		};
 		options.beforeTerminalRenderer?.();
 		const presenting = tapFrames(driver, frame => {
@@ -501,6 +506,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
 				inlineReader = open;
 				syncMouse();
 			},
+			mouseReporting,
 			...(options.sidePane ? { sidePane: options.sidePane } : {}),
 			...(options.isPrompt ? { isPrompt: options.isPrompt } : {}),
 			...(options.copySelection ? { copySelection: options.copySelection } : {}),
@@ -537,10 +543,10 @@ export async function startHost(options: HostOptions): Promise<Host> {
 			checkoutShown: () => false,
 			requestFrame: () => backend.requestRender(),
 			presentNow: () => backend.presentPending(),
-			setMouse(tracking) {
+			setMouse(tracking, overlay) {
 				mouse = tracking;
+				overlayMouse = overlay;
 				syncMouse();
-				if (tracking === "off") backend.clearHover();
 			},
 			scroll: by => backend.scroll(by),
 			revealTranscript: node => backend.revealTranscript(node),
@@ -558,7 +564,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
 					// A fullscreen session that never wrote history has nothing to redraw on the normal
 					// screen (a reset would clear it at exit): its next frame paints the alternate screen whole.
 					const fullscreen = options.screen?.() === "fullscreen";
-					if (fullscreen) driver.setMouse(mouse, true);
+					syncMouse();
 					if (!fullscreen || backend.wroteHistory) driver.resetDisplay();
 					backend.start();
 				}
@@ -604,7 +610,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
 			changeListeners.add(listener);
 			return () => changeListeners.delete(listener);
 		},
-		setMouse: tracking => renderer.setMouse(tracking),
+		setMouse: (tracking, overlay) => renderer.setMouse(tracking, overlay),
 		scroll: by => renderer.scroll(by),
 		revealTranscript: (node, nativeNode) => renderer.revealTranscript(node, nativeNode),
 		openSearch: () => renderer.openSearch(),

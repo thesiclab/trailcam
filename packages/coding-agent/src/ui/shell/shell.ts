@@ -262,7 +262,7 @@ export class Shell {
 						: inline === "any"
 							? "any"
 							: "drag";
-				host.setMouse(this.overlays.mouse() ?? tracking);
+				host.setMouse(tracking, this.overlays.mouse());
 			});
 			return dispose;
 		});

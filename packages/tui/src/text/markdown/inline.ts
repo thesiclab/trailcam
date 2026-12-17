@@ -127,6 +127,11 @@ interface Tag {
 const TAG = /^<(\/?)([a-z][a-z0-9]*)\b([^>]*)>$/i;
 const COMMENT = /^<!--[\s\S]*?-->$/;
 
+/** Whether an inline HTML token draws nothing. */
+export function isInlineComment(raw: string): boolean {
+	return COMMENT.test(raw.trim());
+}
+
 /** Tags drawn as structure (breaks, lists, paragraphs, code); any other tag shows as written. */
 export const FORMATTING_TAGS: Readonly<Record<string, true>> = {
 	br: true,
@@ -222,7 +227,7 @@ export function renderInline(
 		if (token.type === "html") {
 			const raw = (token as Tokens.HTML).raw;
 			const tag = parseTag(raw);
-			if (COMMENT.test(raw.trim())) {
+			if (isInlineComment(raw)) {
 				afterBreak = breakBefore;
 				continue;
 			}

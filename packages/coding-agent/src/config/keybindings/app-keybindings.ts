@@ -247,7 +247,7 @@ export const KEYBINDINGS = {
 	},
 	"app.transcript.search": {
 		defaultKeys: "alt+/",
-		description: "Find text in the fullscreen transcript",
+		description: "Find text in the transcript (opens the reader in inline mode)",
 	},
 	"app.transcript.selectLeft": {
 		defaultKeys: [],

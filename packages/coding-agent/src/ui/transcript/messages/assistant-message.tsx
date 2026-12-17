@@ -48,7 +48,11 @@ import {
 	untrack,
 } from "@oh-my-pi/pi-tui";
 import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { holdPartialTableRow, speculativeStreamingSource } from "@oh-my-pi/pi-tui/text/markdown/index";
+import {
+	holdPartialTableRow,
+	speculativeStreamingSource,
+	stripMarkdownComments,
+} from "@oh-my-pi/pi-tui/text/markdown/index";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { formatDuration, formatNumber, logger } from "@oh-my-pi/pi-utils";
 import type { TspSpan, TspTone } from "@oh-my-pi/pi-wire";
@@ -296,6 +300,14 @@ interface ThinkingRun {
 	extensions?: Extract<Part, { kind: "thinkingExtension" }>[];
 }
 
+/** Clipboard text may keep tabs, LF, and CRLF, but never terminal control characters. */
+function clipboardText(text: string): string {
+	if (text.includes("\x1b")) text = stripEscapes(text);
+	return text.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]|\r(?!\n)/g, "");
+}
+
+const UNRESOLVED_SECRET_REFERENCE = /\$\$SEC[1-9]\d*\$\$/g;
+
 function hasVisibleText(content: AssistantMessage["content"][number]): boolean {
 	return content.type === "text" && canonicalizeMessage(content.text) !== "";
 }
@@ -448,6 +460,9 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 				block => hasVisibleText(block) || (block.type === "thinking" && thinkingText(block, proseOnly)),
 			) ?? -1,
 	);
+	const renderEmbeds = computed(() => flag(model.renderEmbeds, false));
+	const holdEmbed = (text: string, live: boolean): string =>
+		live && nativeRendering() && renderEmbeds() ? holdPartialEmbed(text) : text;
 	const renderedText = computed(() => {
 		const current = reply();
 		const renderers = read(model.textRenderers) ?? [];
@@ -483,7 +498,7 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 		const native = nativeRendering();
 		// Tern draws a reply's ```svg fences itself, as vectors in its own palette and fonts, streaming or settled.
 		const renderSvg = !native && flag(model.renderSvg, false) && showFigureImages();
-		const renderEmbeds = flag(model.renderEmbeds, false);
+		const embeds = renderEmbeds();
 		const charts = flag(model.tableCharts, false) && showFigureImages();
 		const tail = finalized ? undefined : thinkingTail(answer);
 		const links = read(model.linkTargets);
@@ -609,17 +624,17 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 					}
 				};
 				if (providerTextView(rendered, obfuscator, streaming, wireRefs)) {
-					markdown(rendered, streaming, false, true);
+					markdown(holdEmbed(rendered, streaming), streaming, false, true);
 					continue;
 				}
-				const candidate = mightHaveFigures(rendered, renderSvg, renderEmbeds);
+				const candidate = mightHaveFigures(rendered, renderSvg, embeds);
 				// A terminal keeps a streaming reply one run: its figures would commit placeholders to scrollback.
 				if (!candidate || (live && !native)) {
 					markdown(rendered, streaming, candidate);
 					continue;
 				}
-				const text = streaming && renderEmbeds ? holdPartialEmbed(rendered) : rendered;
-				const figures = figureSegments(text, { charts: false, showImages, renderSvg, renderEmbeds });
+				const text = holdEmbed(rendered, streaming);
+				const figures = figureSegments(text, { charts: false, showImages, renderSvg, renderEmbeds: embeds });
 				if (figures.every(figure => figure.kind === "md")) {
 					if (text.trim()) markdown(text, streaming);
 					continue;
@@ -696,8 +711,15 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 	});
 
 	// Copy the visible Markdown of this segment before wrapping, figures or link resolution.
-	const copySource = (text: string, live: boolean): string =>
-		stripEscapes(providerDisplayText(stripEscapes(text), model.obfuscator?.(), live, model.wireRefs?.()));
+	const copySource = (text: string, live: boolean): string => {
+		const visible = holdEmbed(text, live);
+		const source = live && nativeRendering() ? holdPartialTableRow(visible) : visible;
+		let clean = stripMarkdownComments(clipboardText(source));
+		if (clean.includes("$$SEC")) clean = clean.replace(UNRESOLVED_SECRET_REFERENCE, " ");
+		const masked = providerDisplayText(clean, model.obfuscator?.(), live, model.wireRefs?.());
+		const safe = masked === clean ? clean : clipboardText(masked);
+		return safe.includes("$$SEC") ? safe.replace(UNRESOLVED_SECRET_REFERENCE, " ") : safe;
+	};
 	const copyable = computed(() => {
 		if (!model.onAction || !flag(model.actions, true) || flag(model.rewound, false)) return false;
 		const rendered = renderedText();

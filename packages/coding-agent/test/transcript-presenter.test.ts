@@ -548,6 +548,7 @@ describe("extension transcript presenters", () => {
 		await term.settle();
 		expect(term.scrollback().join("\n")).toContain("Earlier inline source");
 		expect(screen()).not.toContain("Earlier inline source");
+		expect(term.scrollback().some(row => /^\s*\/copy\b/.test(row))).toBe(true);
 		term.feed("\x1b/");
 		await term.waitFor(rows => rows.some(row => row.includes("ctrl+enter keep")), 1200);
 		term.type("Earlier inline source");

@@ -11,7 +11,7 @@
 import * as postmortem from "@oh-my-pi/pi-utils/postmortem";
 import { releaseTerminalOutput } from "@oh-my-pi/pi-utils/terminal-output-guard";
 import { type DetectedTerminal, detectTerminal } from "./caps/detect";
-import type { TerminalCapabilities } from "./contract";
+import type { TerminalCapabilities, TerminalWriteOptions } from "./contract";
 import type { ProcessTerminalDriver } from "./index";
 import type { TerminalIdentity, TerminalStdinListenerMap } from "./io";
 import { sendNotification, type TerminalNotification } from "./notify";
@@ -81,10 +81,10 @@ export function terminalCapabilities(): TerminalCapabilities {
  * caller). A worker thread cannot reach the main thread's driver and would
  * write around its frames, so off the main thread nothing is written.
  */
-export function writeTerminalSequence(data: string): void {
+export function writeTerminalSequence(data: string, options?: TerminalWriteOptions): void {
 	if (!Bun.isMainThread) return;
 	if (active) {
-		active.writeRaw(data);
+		active.writeRaw(data, options);
 		return;
 	}
 	// An `error` listener keeps EPIPE/EIO on a closed stdout from crashing the process.

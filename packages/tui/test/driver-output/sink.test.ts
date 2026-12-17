@@ -5,6 +5,7 @@ import * as path from "node:path";
 import { STREAM_RESET } from "@oh-my-pi/pi-tui/driver/output/ansi";
 import { CONPTY_CHUNK_BYTES, chunkForConPTY, streamSink } from "@oh-my-pi/pi-tui/driver/output/sink";
 import { encodeTsp } from "@oh-my-pi/pi-tui/native/apc";
+import { TempDir } from "@oh-my-pi/pi-utils/temp";
 import { KittyTerminal } from "kitty-vt-wasm";
 
 function fakeStream() {
@@ -56,6 +57,26 @@ describe("streamSink", () => {
 			expect(fs.readFileSync(log, "utf8")).toBe("a\x1b]52;c;<8 bytes>\x07b");
 		} finally {
 			fs.rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
+	it.each([false, true])("skips sensitive writes without changing tty=%s delivery", async tty => {
+		using dir = TempDir.createSync("pi-ui-sink-");
+		const log = dir.join("writes.log");
+		const out = dir.join("terminal.bin");
+		const fd = tty ? fs.openSync(out, "w") : undefined;
+		try {
+			const { writes, stream } = fakeStream();
+			const sink = streamSink({ ...stream, isTTY: tty, fd }, { logPath: log });
+			const clipboard = "\x1bP\x1b]52;c;Y2xpcGJv\x1b\\\x1bPYXJk\x07\x1b\\";
+			sink.write("before");
+			sink.write(clipboard, { sensitive: true });
+			sink.write("after");
+			await sink.flush();
+			expect(tty ? fs.readFileSync(out, "utf8") : writes.join("")).toBe(`before${clipboard}after`);
+			expect(fs.readFileSync(log, "utf8")).toBe("beforeafter");
+		} finally {
+			if (fd !== undefined) fs.closeSync(fd);
 		}
 	});
 

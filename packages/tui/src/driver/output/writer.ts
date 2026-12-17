@@ -23,7 +23,7 @@
  */
 import { logger } from "@oh-my-pi/pi-utils";
 import { widthEpoch } from "../../text/width";
-import type { FramePlan } from "../contract";
+import type { FramePlan, TerminalWriteOptions } from "../contract";
 import { alternatePlacement, rasterDamage } from "../images/viewport";
 import type { ScreenSwitch } from "../io";
 import {
@@ -65,7 +65,7 @@ export interface OutputSink {
 	 * the terminal is gone: the writer stops for good (nothing is written or
 	 * acknowledged after a failed write) and rethrows.
 	 */
-	write(data: string): void;
+	write(data: string, options?: TerminalWriteOptions): void;
 	/** Resolves once everything written so far reached the terminal. */
 	flush(): Promise<void>;
 }
@@ -251,6 +251,8 @@ export class FrameWriter {
 	#altNormalized = new Map<string, NormalizedRow>();
 	#altNormalizedWidth = 0;
 	#altNormalizedEpoch = widthEpoch();
+	/** The last offered frame was drawn at its intended geometry, not held or borrowed. */
+	#frameCurrent = false;
 
 	/** The next inline frame clears screen and scrollback first (display reset, rebuild). */
 	#pendingClear = false;
@@ -307,6 +309,10 @@ export class FrameWriter {
 		return this.#rows;
 	}
 
+	get frameCurrent(): boolean {
+		return this.#started && this.#frameCurrent;
+	}
+
 	/** Map a pointer report into the frame actually on screen, never guessing an unknown inline anchor. */
 	viewportRow(screenRow: number): number | null {
 		if (!this.#started || screenRow < 0 || screenRow >= this.#rows) return null;
@@ -336,6 +342,7 @@ export class FrameWriter {
 	start(cursor?: { readonly row: number; readonly col: number } | null, deferShellLine = false): void {
 		this.#epoch++;
 		this.#started = true;
+		this.#frameCurrent = false;
 		this.#unflushedLeaveAlt = "";
 		this.#stoppedRestore = null;
 		this.#shown = [];
@@ -379,10 +386,14 @@ export class FrameWriter {
 	 * or under a fullscreen frame (the batch stays pending and is offered again).
 	 */
 	present(frame: FramePlan): number | undefined {
+		this.#frameCurrent = false;
 		if (!this.#started) return undefined;
 		if (frame.fullscreen) {
 			this.#deferred = undefined;
-			if (!this.#anchoring) this.#paintAlternate(frame.fullscreen, frame.cursor, "", true);
+			if (!this.#anchoring) {
+				this.#paintAlternate(frame.fullscreen, frame.cursor, "", true);
+				this.#frameCurrent = true;
+			}
 			return undefined;
 		}
 		this.#deferred = frame;
@@ -407,7 +418,9 @@ export class FrameWriter {
 			return undefined;
 		}
 		this.#deferred = undefined;
-		return this.#paintInline(frame, prefix);
+		const written = this.#paintInline(frame, prefix);
+		this.#frameCurrent = true;
+		return written;
 	}
 
 	/**
@@ -416,6 +429,7 @@ export class FrameWriter {
 	 * the writer stops, so a shutdown flush is not lost.
 	 */
 	hold(frame: FramePlan): void {
+		this.#frameCurrent = false;
 		if (this.#started) this.#deferred = frame.fullscreen ? undefined : frame;
 	}
 
@@ -426,8 +440,8 @@ export class FrameWriter {
 	}
 
 	/** Write bytes that bypass frame diffing (protocol messages). */
-	writeRaw(data: string): void {
-		if (data) this.#send(data);
+	writeRaw(data: string, options?: TerminalWriteOptions): void {
+		if (data) this.#send(data, options);
 	}
 
 	/**
@@ -436,6 +450,7 @@ export class FrameWriter {
 	 */
 	resetDisplay(): void {
 		if (this.#alt) this.#altShown = null;
+		this.#frameCurrent = false;
 		if (this.#alt && this.#fullscreen && !this.#inlineWritten) {
 			// Only fullscreen frames so far: the normal screen holds nothing of ours to clear or replay.
 			this.#options.onInvalidate?.("repaint");
@@ -455,6 +470,7 @@ export class FrameWriter {
 		const before = { columns: this.#columns, rows: this.#rows };
 		this.#columns = columns;
 		this.#rows = rows;
+		this.#frameCurrent = false;
 		if (!this.#started) return;
 		if (this.#alt) this.#altShown = null;
 		if (this.#expectEcho && !this.#resize && columns === before.columns && Math.abs(rows - before.rows) === 1) {
@@ -613,9 +629,9 @@ export class FrameWriter {
 	}
 
 	/** Write to the sink; a failed write stops the writer for good (fail-stop: no retry, no acknowledgement). */
-	#send(data: string): void {
+	#send(data: string, options?: TerminalWriteOptions): void {
 		try {
-			this.#sink.write(data);
+			this.#sink.write(data, options);
 			if (this.#watchLeaveAlt) {
 				// A delivered leave must not be replayed later (it would pop the Kitty keyboard stack twice).
 				this.#watchLeaveAlt = false;

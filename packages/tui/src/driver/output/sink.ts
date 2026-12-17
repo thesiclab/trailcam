@@ -21,7 +21,7 @@ export interface StreamSinkOptions {
 	 * write makes conhost misplace its viewport).
 	 */
 	readonly conpty?: () => boolean;
-	/** Append every write to this file (debugging; `PI_TUI_WRITE_LOG`). OSC 52 clipboard payloads are logged by length only. */
+	/** Debug write log (`PI_TUI_WRITE_LOG`). Sensitive writes are skipped; other OSC 52 payloads are logged by length only. */
 	readonly logPath?: string;
 	/** Called when an asynchronous fd write fails fatally (e.g. `EPIPE`/`EIO`/`EBADF`). */
 	readonly onError?: (error: unknown) => void;
@@ -214,13 +214,13 @@ export function streamSink(stream: TtyStream = process.stdout, options: StreamSi
 
 	if (!useAsyncFd) {
 		return {
-			write(data) {
+			write(data, options) {
 				if (data.length > CONPTY_CHUNK_BYTES / 4 && conpty?.()) {
 					for (const chunk of chunkForConPTY(data)) stream.write(chunk);
 				} else {
 					stream.write(data);
 				}
-				if (logPath) appendWriteLog(logPath, data);
+				if (logPath && !options?.sensitive) appendWriteLog(logPath, data);
 			},
 			flush() {
 				const { promise, resolve } = Promise.withResolvers<void>();
@@ -468,9 +468,9 @@ export function streamSink(stream: TtyStream = process.stdout, options: StreamSi
 		return result;
 	};
 	return {
-		write(data) {
+		write(data, options) {
 			if (writeError !== undefined) throw writeError;
-			if (logPath) appendWriteLog(logPath, data);
+			if (logPath && !options?.sensitive) appendWriteLog(logPath, data);
 			if (data.length === 0) return;
 			const chunks = data.length > CONPTY_CHUNK_BYTES / 4 && conpty?.() ? chunkForConPTY(data) : [data];
 			if (!useAsyncFd) {

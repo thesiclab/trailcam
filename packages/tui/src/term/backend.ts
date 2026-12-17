@@ -182,8 +182,10 @@ export interface TermBackendOptions {
 	readonly images?: PaintImages;
 	/** Where the session draws (may change at runtime: frames follow it). Default `inline`. */
 	readonly screen?: Accessor<ScreenMode>;
-	/** Enable pointer reporting for the temporary reader without changing the inline mouse setting. */
+	/** Request temporary reader pointer reporting; the host's overlay mouse override still applies. */
 	readonly onInlineReader?: (open: boolean) => void;
+	/** Whether the terminal is reporting mouse events now; absent when the driver supplies them directly. */
+	readonly mouseReporting?: Accessor<boolean>;
 	readonly sidePane?: (columns: number) => FullscreenSidePane | undefined;
 	/** Copy plain transcript text through the host's clipboard service. */
 	readonly copySelection?: (text: string) => void;
@@ -619,6 +621,7 @@ export class TermBackend {
 			reduceMotion: options.reduceMotion ?? (() => false),
 			spinnerInterval: () => read(options.spinnerInterval ?? DEFAULT_SPINNER_INTERVAL_MS),
 			hover: this.#hover,
+			...(options.mouseReporting ? { mouseReporting: options.mouseReporting } : {}),
 			hyperlinks,
 			...(allowTextSizing ? { textSizing: () => allowTextSizing() && terminalTextSizing() } : {}),
 			...(options.images ? { images: options.images } : {}),
@@ -1909,7 +1912,9 @@ export class TermBackend {
 			if (!event.focused) this.clearHover();
 		} else if (
 			event.type === "mouse" &&
-			(!this.#pointerFocused || (this.#window && !this.#readingInline && this.#options.screen?.() !== "fullscreen"))
+			(!this.#pointerFocused ||
+				this.#options.mouseReporting?.() === false ||
+				(this.#window && !this.#readingInline && this.#options.screen?.() !== "fullscreen"))
 		)
 			return;
 		if (!this.#searchInput(event) && !(intercept && this.#options.intercept?.(event))) this.#onInput(event);
@@ -1972,14 +1977,15 @@ export class TermBackend {
 			this.#window?.wheel && (!this.#hitLayer?.length || this.#searchable()) ? this.#pointer : undefined;
 		const pressed = this.#pressedAction;
 		this.#pressedAction = undefined;
-		// Let an ordinary selection start here, but resolve a click before its release can copy a range.
+		// Resolve a click before the same release can copy a selection, but only against drawn hits.
 		const release =
 			pressed &&
 			mouse.action === "release" &&
 			(mouse.button === "left" || mouse.button === "none") &&
 			!mouse.mods.length &&
 			pressed.row === viewportRow &&
-			pressed.col === mouse.col;
+			pressed.col === mouse.col &&
+			this.#driver.frameCurrent?.() !== false;
 		if (!release && pointer?.capture(mouse, viewportRow)) return;
 		const cover =
 			(pointer || pressed || !this.#window) &&
@@ -2008,7 +2014,8 @@ export class TermBackend {
 					return;
 				}
 				if (mouse.action === "press" && mouse.button === "left" && !mouse.mods.length) {
-					this.#pressedAction = { node: hit.node, act: hit.act, row: viewportRow, col: mouse.col };
+					if (this.#driver.frameCurrent?.() !== false)
+						this.#pressedAction = { node: hit.node, act: hit.act, row: viewportRow, col: mouse.col };
 					if (!cover) pointer?.input(mouse, viewportRow);
 					return;
 				}

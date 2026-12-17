@@ -121,7 +121,8 @@ function sameBlock(a: Block, b: Block): boolean {
 					x.row !== y.row ||
 					x.col !== y.col ||
 					x.width !== y.width ||
-					x.height !== y.height)
+					x.height !== y.height ||
+					x.onRelease !== y.onRelease)
 			)
 				return false;
 		}
@@ -153,6 +154,8 @@ export interface PaintContext {
 	 * pointer tracking (`setMouse("any")`).
 	 */
 	hovered(node: UiNode): PointerHover | undefined;
+	/** Whether the terminal reports mouse events (absent in standalone paints). */
+	readonly mouseReporting?: boolean;
 	/** Decorative motion is off (blink, fade, pulse, sweeps): such kinds draw their still frame. */
 	readonly reduceMotion: boolean;
 	/** Milliseconds per spinner frame; 0 draws spinners still (see `spinnerIndex`). */
@@ -276,6 +279,7 @@ export interface PaintEnvironment {
 	readonly images?: PaintImages;
 	/** The hit under the pointer; absent: no pointer tracking. */
 	readonly hover?: Accessor<PointerHover | null>;
+	readonly mouseReporting?: Accessor<boolean>;
 }
 
 const kCache = Symbol("pi-tui.term.paint-cache");
@@ -363,6 +367,9 @@ function createContext(env: PaintEnvironment, width: number, height: number | un
 		hovered: node => {
 			const hover = env.hover?.();
 			return hover && hover.node === node ? hover : undefined;
+		},
+		get mouseReporting() {
+			return env.mouseReporting?.();
 		},
 		get reduceMotion() {
 			return env.reduceMotion();

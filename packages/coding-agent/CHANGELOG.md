@@ -76,6 +76,7 @@
 ### Fixed
 
 - Project Manager recognizes completed Crew pipelines and can verify the original run after reopening without starting it again ([#383](https://github.com/thesiclab/trailcam/issues/383)).
+- **Copy reply** skips hidden Markdown comments and unfinished rows or embeds in live native replies, while keeping literal code and its spacing ([#385](https://github.com/thesiclab/trailcam/issues/385)).
 - Imported Stop hooks replaced by native Essence checks stay off when you quit after the final reply ([#377](https://github.com/thesiclab/trailcam/issues/377)).
 - **Hide Secrets** set to **on** masks credentials in tool output before it reaches the model, including on custom and gateway providers. Imported Claude Code `PostToolUse` hooks can replace the output the model sees ([#336](https://github.com/thesiclab/trailcam/issues/336)).
 - Trailcam uses Kitty keyboard shortcuts when the terminal confirms support and no longer sends unsupported keyboard, program-status, or icon protocol commands to unknown terminals.
