@@ -27,6 +27,7 @@ test.skipIf(process.platform === "win32")(
 		const dir = path.join(home, ".trailcam", "agent");
 		const models = [
 			{ id: "room-model", name: "room-model", contextWindow: 65536, maxTokens: 2048, reasoning: false },
+			{ id: "switched-model", name: "switched-model", contextWindow: 65536, maxTokens: 2048, reasoning: false },
 		];
 		const deliveries: { text: string; contextId?: string }[] = [];
 		const calls: ModelRequest[] = [];
@@ -64,7 +65,8 @@ test.skipIf(process.platform === "win32")(
 					answer = newest.includes("ReverseCase") ? "Reverse context continued." : "Reverse context missing.";
 				} else if (newest.includes("ReverseReset")) {
 					answer = newest.includes("ReverseCase") ? "Old reverse context leaked." : "Reverse context reset.";
-				} else if (newest.includes("ReverseCase")) answer = "Real local A2A answer.";
+				} else if (newest.includes("ReverseSwitch")) answer = `A2A answered on ${body.model}.`;
+				else if (newest.includes("ReverseCase")) answer = "Real local A2A answer.";
 				else if (newest.includes("OnlyLocal")) answer = "Explicit local reply.";
 				else if (newest.includes("OfflineCase")) answer = "Local reply despite peer outage.";
 				else if (newest.includes("AfterRoom")) answer = "Normal chat still available.";
@@ -96,6 +98,7 @@ test.skipIf(process.platform === "win32")(
 					answer = "Hermes final receipt.\nQUESTION: Do not relay again?";
 				else if (text.includes("LocalAsks")) answer = "Hermes reading.";
 				else if (text.includes("Which size?")) answer = "Hermes bounded answer.";
+				else if (text === "RetryDraft") answer = "Retained room draft delivered.";
 				else if (text.includes("SlowCase")) {
 					reachedSlow.resolve();
 					await releaseSlow.promise;
@@ -201,6 +204,7 @@ test.skipIf(process.platform === "win32")(
 				JSON.stringify({
 					...config,
 					localAlias: "desk",
+					trustedLoopback: true,
 					listenPort,
 					peer: { url: hermes.url.href, token: outbound },
 				}),
@@ -250,7 +254,12 @@ test.skipIf(process.platform === "win32")(
 			expect(deliveries[4]?.contextId).toBe(deliveries[2]?.contextId);
 			expect(deliveries).toHaveLength(6);
 
-			const sendReverse = async (token: string, message: string) =>
+			const sendReverse = async (
+				token: string,
+				message: string,
+				messageId: string = crypto.randomUUID(),
+				contextId = "acceptance-context",
+			) =>
 				fetch(url, {
 					method: "POST",
 					headers: { "content-type": "application/json", "a2a-version": "1.0", authorization: `Bearer ${token}` },
@@ -261,8 +270,8 @@ test.skipIf(process.platform === "win32")(
 						params: {
 							message: {
 								role: "ROLE_USER",
-								messageId: crypto.randomUUID(),
-								contextId: "acceptance-context",
+								messageId,
+								contextId,
 								parts: [{ text: message }],
 							},
 						},
@@ -296,6 +305,17 @@ test.skipIf(process.platform === "win32")(
 			expect(JSON.stringify(deliveries)).not.toMatch(
 				/PrivatePrompt|OnlyLocal|ReverseCase|PRIVATE_FILE_CONTENT|Private context local answer/,
 			);
+			await command("/model loopback/switched-model", "Session-only model: loopback/switched-model.");
+			const switched = await sendReverse(
+				config.inboundToken,
+				"ReverseSwitch: which model is active?",
+				undefined,
+				"new-model-context",
+			);
+			expect(await switched.text()).toContain("A2A answered on switched-model.");
+			const switchedCall = calls.at(-1)!;
+			expect(switchedCall.tools ?? []).toEqual([]);
+			expect(JSON.stringify(switchedCall.messages)).not.toMatch(/PrivatePrompt|OnlyLocal|PRIVATE_FILE_CONTENT/);
 
 			online = false;
 			const beforeOffline = text().length;
@@ -309,14 +329,25 @@ test.skipIf(process.platform === "win32")(
 					throw new Error("Terminal exited before the slow call.");
 				}),
 			]);
-			await command("/room cancel", "Room exchange cancelled.");
+			const busyMessageId = "reverse-during-outbound";
+			const retryPrompt = "ReverseSwitch: retry when free.";
+			const busy = await sendReverse(config.inboundToken, retryPrompt, busyMessageId, "new-model-context");
+			expect(await busy.json()).toMatchObject({ error: { code: -32054, message: expect.stringContaining("busy") } });
+			await command("@hermes RetryDraft", "Room is busy.");
+			const beforeCancel = text().length;
+			terminal.write("\x1b");
+			await seen("Room exchange cancelled.", beforeCancel);
 			releaseSlow.resolve();
+			await command("", "Retained room draft delivered.");
+			expect(deliveries.filter(delivery => delivery.text === "RetryDraft")).toHaveLength(1);
 			await command("AfterRoom", "Normal chat still available.");
 			const normal = calls.filter(call => JSON.stringify(call.messages).includes("AfterRoom")).at(-1)!;
 			expect(normal.tools?.length).toBeGreaterThan(0);
 			expect(JSON.stringify(normal.messages)).not.toMatch(
 				/ReverseCase|Hermes-only reply|Local bounded answer|Which scope/,
 			);
+			const retried = await sendReverse(config.inboundToken, retryPrompt, busyMessageId, "new-model-context");
+			expect(await retried.text()).toContain("A2A answered on switched-model.");
 
 			terminal.write("@hermes SwitchCase\r");
 			await Promise.race([

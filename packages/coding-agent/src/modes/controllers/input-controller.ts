@@ -175,6 +175,13 @@ export function shouldSkipHistory(slashText: string): boolean {
 	return false;
 }
 
+/** Sensitive room commands must never fall through from command dispatch to model input. */
+function privateRoomCommandArgs(text: string): string | undefined {
+	if (!shouldSkipHistory(text)) return undefined;
+	const command = parseSlashCommand(text);
+	return command?.name === "room" ? command.args : undefined;
+}
+
 /** An image-accepting prompt in the composer's place (see `InteractiveModeContext.promptPasteTarget`). */
 type PromptPasteTarget = NonNullable<InteractiveModeContext["promptPasteTarget"]>;
 
@@ -1585,30 +1592,58 @@ export class InputController {
 		return { text, images, imageLinks, richText };
 	}
 
-	#routeRoomDraft(text: string, richText: readonly RichTextPart[] | undefined, hasMedia: boolean) {
+	#routeRoomDraft(
+		text: string,
+		richText: readonly RichTextPart[] | undefined,
+		hasMedia: boolean,
+	): "local" | "shared" | "both" | "rejected" | undefined {
 		if (this.ctx.approvalOwnsComposer || this.ctx.collabGuest) return undefined;
 		return routeRoomDraft(this.ctx.sessionManager, text, richText, hasMedia, message => this.ctx.showError(message));
+	}
+
+	async #runPrivateRoomCommand(args: string): Promise<void> {
+		if (this.ctx.approvalOwnsComposer) {
+			this.ctx.showStatus("/room is unavailable during an approval");
+			return;
+		}
+		if (this.ctx.focusedAgentId) {
+			this.#showMainSessionRequired();
+			return;
+		}
+		if (this.ctx.collabGuest) {
+			this.ctx.showStatus("/room is host-only during a collab session");
+			return;
+		}
+		const { session } = this.ctx;
+		try {
+			if (session.hasPendingDeferredExtensions) await session.loadDeferredExtensions();
+			const runner = session.extensionRunner;
+			const command = runner?.getCommand("room");
+			if (!runner || !command) {
+				this.ctx.showStatus("/room is unavailable");
+				return;
+			}
+			// Dispatch the registered handler directly: prompt() would send the text to the model if
+			// the room extension was no longer registered when the prompt was admitted.
+			const ctx = runner.createCommandContext(command.extensionPath);
+			await runner.runScoped(() => command.handler(args, ctx));
+		} catch {
+			this.ctx.showError("Could not run /room");
+		}
 	}
 
 	setupEditorSubmitHandler(): void {
 		const submit = async (raw: string, document: readonly RichTextPart[]) => {
 			const submittedText = raw;
-			const submittedImages = [...this.ctx.composer.pendingImages];
-			const submittedAudios = [...this.ctx.composer.pendingAudios];
+			const composer = this.ctx.composer;
 			const captured = this.#captureDraft(raw.trim(), document);
 			let { text, richText, images: inputImages, imageLinks: inputImageLinks } = captured;
 			const inputAudios = captured.audios;
-			this.#dropSubmittedPending(submittedImages, submittedAudios);
-			// The composer resets its text before calling onSubmit, so this is normally empty;
-			// different editor text after an await below is a newer draft.
-			const draftText = this.ctx.composer.text();
 			const armed = this.#armedBareCommand;
 			this.#armedBareCommand = undefined;
 			const armedBareCommand =
 				armed && armed.sessionId === this.ctx.sessionManager.getSessionId() ? armed.text : undefined;
 			const hasPendingImages = Boolean(inputImages?.length || inputAudios?.length);
-			// The user is at the keyboard: peers this instance is talking to get a fresh wake budget.
-			if (text || hasPendingImages || richText?.length) agentMesh()?.noteUserInput();
 			if (
 				(!isSettingsInitialized() || cfgEmojiAutocomplete.get(settings)) &&
 				text &&
@@ -1617,7 +1652,28 @@ export class InputController {
 				text = expandEmoticons(text);
 				richText = [text];
 			}
-			const replyTo = this.ctx.composer.replyTarget.peek();
+			const replyTo = composer.replyTarget.peek();
+			const roomRoute =
+				replyTo || this.ctx.isBtwFocused || this.ctx.tangentFocus !== undefined || this.ctx.focusedAgentId
+					? undefined
+					: this.#routeRoomDraft(text, richText, hasPendingImages);
+			if (roomRoute === "rejected") {
+				// Enter already reset the text, but the submitted attachment slots are still live.
+				composer.setRichText(document);
+				return;
+			}
+			const submittedImages = [...composer.pendingImages];
+			this.#dropSubmittedPending(submittedImages, composer.pendingAudios);
+			// Different editor text after an await below is a newer draft.
+			const draftText = composer.text();
+			// The user is at the keyboard: peers this instance is talking to get a fresh wake budget.
+			if (text || hasPendingImages || richText?.length) agentMesh()?.noteUserInput();
+			if (roomRoute === "shared") return;
+			const roomArgs = privateRoomCommandArgs(text);
+			if (roomArgs !== undefined) {
+				await this.#runPrivateRoomCommand(roomArgs);
+				return;
+			}
 			if (replyTo) {
 				await this.#submitReply(replyTo, { ...captured, text, richText }, "steer");
 				return;
@@ -1662,9 +1718,6 @@ export class InputController {
 				}
 				return;
 			}
-
-			const roomRoute = this.ctx.focusedAgentId ? undefined : this.#routeRoomDraft(text, richText, hasPendingImages);
-			if (roomRoute === "shared") return;
 
 			// A draft that starts with an agent's mention goes to that agent as the user's message,
 			// without moving the view (a parked agent revives).
@@ -1765,6 +1818,11 @@ export class InputController {
 			}
 
 			if (!text && !hasInputImages && !richText?.length) return;
+			const transformedRoomArgs = privateRoomCommandArgs(text);
+			if (transformedRoomArgs !== undefined) {
+				await this.#runPrivateRoomCommand(transformedRoomArgs);
+				return;
+			}
 
 			const queueBody = parseQueueShorthand(text);
 			if (queueBody !== undefined) {
@@ -2876,6 +2934,12 @@ export class InputController {
 		let { text, richText, images, imageLinks } = captured;
 		const audios = captured.audios;
 		if (!text && !images && !audios && !richText?.length) return;
+		const roomArgs = privateRoomCommandArgs(text);
+		if (roomArgs !== undefined) {
+			this.#clearDraft();
+			await this.#runPrivateRoomCommand(roomArgs);
+			return;
+		}
 		const replyTo = composer.replyTarget.peek();
 		if (replyTo) {
 			this.#clearDraft();
@@ -2889,10 +2953,12 @@ export class InputController {
 			return;
 		}
 
+		const roomRoute = this.#routeRoomDraft(text, richText, Boolean(images?.length || audios?.length));
+		if (roomRoute === "rejected") return;
 		// Detach before the first await: another Ctrl+Enter cannot submit the
 		// same draft, and later typing belongs to the next submission.
 		this.#clearDraft();
-		if (this.#routeRoomDraft(text, richText, Boolean(images?.length || audios?.length)) === "shared") return;
+		if (roomRoute === "shared") return;
 		// The conversation this was sent in; a queued `/compact` must not land in another one.
 		const origin = conversationPosition(this.ctx.sessionManager);
 		// Until this submission reaches the session (`prompt()` admits it synchronously) or finishes
@@ -2942,6 +3008,12 @@ export class InputController {
 		admitted: () => void,
 		audios?: AudioContent[],
 	): Promise<void> {
+		const roomArgs = privateRoomCommandArgs(text);
+		if (roomArgs !== undefined) {
+			await this.#runPrivateRoomCommand(roomArgs);
+			return;
+		}
+
 		// Ctrl+Enter detached the draft before the first await, so a side command
 		// has no editor state left to release; a render failure hands it back.
 		const restoreSideDraft = {
@@ -3015,8 +3087,8 @@ export class InputController {
 			this.ctx.showError(error instanceof Error ? error.message : String(error));
 		};
 
+		if (!shouldSkipHistory(text)) this.ctx.composer.addToHistory(text, richText);
 		if (this.ctx.session.isStreaming) {
-			this.ctx.composer.addToHistory(text, richText);
 			try {
 				await this.ctx.withLocalSubmission(
 					text,
@@ -3040,7 +3112,6 @@ export class InputController {
 		}
 
 		// Not streaming — just submit normally
-		this.ctx.composer.addToHistory(text, richText);
 		try {
 			await this.ctx.withLocalSubmission(
 				text,

@@ -15,8 +15,25 @@ test("pairing setup preserves tokens and requires separate credentials", async (
 	expect(await Bun.file(file).json()).toEqual(config);
 	await fs.writeFile(file, JSON.stringify({ ...config, peer: { ...config.peer, token: config.inboundToken } }));
 	await expect(loadRoomConfig(file)).rejects.toThrow("Set two different bearer tokens");
-	await fs.writeFile(file, JSON.stringify({ ...config, peer: { ...config.peer, token: outbound } }));
+	const paired = { ...config, peer: { ...config.peer, token: outbound } };
+	await fs.writeFile(file, JSON.stringify(paired));
+	await expect(loadRoomConfig(file)).rejects.toThrow("trustedLoopback");
+	await fs.writeFile(file, JSON.stringify({ ...paired, trustedLoopback: true }));
 	expect((await loadRoomConfig(file)).peer.url).toBe("http://127.0.0.1:9900/");
+});
+
+test("a private HTTPS peer still needs explicit trust for the reverse HTTP listener", async () => {
+	using tmp = TempDir.createSync("trailcam-room-trust-");
+	const file = tmp.join("room.json");
+	await setupRoomConfig(file);
+	const config = await Bun.file(file).json();
+	config.peer = { url: "https://hermes.example.test/", token: outbound };
+	for (const trustedLoopback of [undefined, "true", false]) {
+		await fs.writeFile(file, JSON.stringify({ ...config, trustedLoopback }));
+		await expect(loadRoomConfig(file)).rejects.toThrow("trustedLoopback");
+	}
+	await fs.writeFile(file, JSON.stringify({ ...config, trustedLoopback: true }));
+	expect((await loadRoomConfig(file)).peer.url).toBe(config.peer.url);
 });
 
 test.skipIf(process.platform === "win32")("pairing refuses credentials readable by other users", async () => {

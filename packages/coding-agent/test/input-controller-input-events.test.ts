@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import type { ImageContent, TextContent } from "@oh-my-pi/pi-ai";
+import type { AudioContent, ImageContent, TextContent } from "@oh-my-pi/pi-ai";
 import type { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { ExtensionRuntime, loadExtensionFromFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
@@ -14,8 +14,9 @@ import type { PromptOptions } from "@oh-my-pi/pi-coding-agent/session/agent-sess
 import type { BlobPutOptions, BlobPutResult } from "@oh-my-pi/pi-coding-agent/session/blob-store";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
 import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import { createEssenceExtension } from "../src/trailcam/essence";
 import { TempDir } from "@oh-my-pi/pi-utils";
+import { createEssenceExtension } from "../src/trailcam/essence";
+import * as room from "../src/trailcam/room";
 import { createInputContext, draftParts, type Gate, gate } from "./helpers/tcodingagen16";
 
 const ENTER = "enter";
@@ -730,5 +731,175 @@ describe("interactive native input ingress", () => {
 		expect(h.generatedMessages).toEqual(["handler-generated work"]);
 		expect(downstream).not.toHaveBeenCalled();
 		expect(h.prompt).not.toHaveBeenCalled();
+	});
+});
+
+describe("rejected room draft limits", () => {
+	it.each([ENTER, FOLLOW_UP])("keeps the address or oversized text after %s rejects it", async key => {
+		const input = vi.fn();
+		const h = await createHarness(pi => pi.on("input", input));
+		const persist = vi.fn();
+		h.editor.setHistory([], persist);
+		const missing = "@both";
+		const oversized = `@both ${"x".repeat(12_001)}`;
+		vi.spyOn(room, "routeRoomDraft").mockImplementation((_session, text, _rich, _media, notify) => {
+			if (text !== missing && text !== oversized) return undefined;
+			notify(text === missing ? "Type a message after @both." : "Room text exceeds 12,000 bytes.");
+			return "rejected";
+		});
+
+		for (const draft of [missing, oversized]) {
+			h.editor.setText(draft);
+			await h.pressSubmit(key);
+			expect(h.editor.text()).toBe(draft);
+		}
+		expect(h.ctx.showError).toHaveBeenCalledTimes(2);
+		expect(input).not.toHaveBeenCalled();
+		expect(h.prompt).not.toHaveBeenCalled();
+		expect(persist).not.toHaveBeenCalled();
+	});
+});
+
+describe("room composer routing", () => {
+	it.each([ENTER, FOLLOW_UP])("keeps a rejected %s draft editable with its image, audio and paste chip", async key => {
+		const input = vi.fn();
+		const h = await createHarness(pi => pi.on("input", input));
+		const persist = vi.fn();
+		h.editor.setHistory([], persist);
+		h.draftWithImage("@hermes inspect [Image #1]");
+		const audio: AudioContent = { type: "audio", mimeType: "audio/mpeg", data: "Y2xpcA==" };
+		h.editor.attachAudio(audio, { link: "local://clip.mp3" });
+		h.editor.insertTextAttachment("collapsed notes\nincluding a second line");
+		const document = h.editor.richText();
+		const text = h.editor.text();
+		vi.spyOn(room, "routeRoomDraft").mockImplementation((_session, draft, _rich, _media, notify) => {
+			if (!draft.startsWith("@hermes ")) return undefined;
+			notify("Room messages are text-only.");
+			return "rejected";
+		});
+
+		await h.pressSubmit(key);
+		await h.pressSubmit(key);
+		expect(h.ctx.showError).toHaveBeenLastCalledWith("Room messages are text-only.");
+		expect(h.editor.text()).toBe(text);
+		expect(h.editor.richText()).toEqual(document);
+		expect(h.editor.pendingImages).toEqual([originalImage]);
+		expect(h.editor.pendingImageLinks).toEqual(["local://original.png"]);
+		expect(h.editor.pendingAudios).toEqual([audio]);
+		expect(h.editor.pendingAudioLinks).toEqual(["local://clip.mp3"]);
+		expect(input).not.toHaveBeenCalled();
+		expect(h.prompt).not.toHaveBeenCalled();
+		expect(persist).not.toHaveBeenCalled();
+	});
+
+	it.each([ENTER, FOLLOW_UP])("can retry a rejected %s draft once the room accepts it", async key => {
+		const input = vi.fn();
+		const h = await createHarness(pi => pi.on("input", input));
+		const persist = vi.fn();
+		h.editor.setHistory([], persist);
+		const draft = "@hermes wait for the previous exchange";
+		let busy = true;
+		const delivered: string[] = [];
+		vi.spyOn(room, "routeRoomDraft").mockImplementation((_session, text, _rich, _media, notify) => {
+			if (!text.startsWith("@hermes ")) return undefined;
+			if (busy) {
+				notify("Room is busy.");
+				return "rejected";
+			}
+			delivered.push(text);
+			return "shared";
+		});
+		h.editor.setText(draft);
+		await h.pressSubmit(key);
+		expect(h.editor.text()).toBe(draft);
+		expect(delivered).toEqual([]);
+
+		busy = false;
+		await h.pressSubmit(key);
+		if (key === ENTER) await h.pressSubmit(key);
+		else h.press(key); // An empty Ctrl+Enter may be ignored by the keybinding.
+		expect(h.editor.text()).toBe("");
+		expect(delivered).toEqual([draft]);
+		expect(input).not.toHaveBeenCalled();
+		expect(h.prompt).not.toHaveBeenCalled();
+		expect(persist).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		[ENTER, "steer"],
+		[FOLLOW_UP, "followUp"],
+	] as const)("sends an accepted @both draft as normal local input with %s", async (key, behavior) => {
+		const input = vi.fn();
+		const h = await createHarness(pi => pi.on("input", input));
+		const persist = vi.fn();
+		h.editor.setHistory([], persist);
+		const draft = "@both inspect the result";
+		vi.spyOn(room, "routeRoomDraft").mockImplementation((_session, text) => (text === draft ? "both" : undefined));
+		h.editor.setText(draft);
+		await h.pressSubmit(key);
+		expect(h.editor.text()).toBe("");
+		expect(input).toHaveBeenCalledTimes(1);
+		expect(h.prompt).toHaveBeenCalledTimes(1);
+		expect(h.prompt).toHaveBeenCalledWith(draft, expect.objectContaining({ streamingBehavior: behavior }));
+		expect(persist.mock.calls).toEqual([[draft]]);
+	});
+});
+
+describe("private room commands", () => {
+	it.each([
+		[ENTER, false, "/room example-private-argument"],
+		[FOLLOW_UP, false, "/room example-private-argument"],
+		[FOLLOW_UP, true, "/room example-private-argument"],
+		[FOLLOW_UP, true, "/room:example-private-argument"],
+		[FOLLOW_UP, true, "/room\texample-private-argument"],
+	] as const)("dispatches %s as a private command (streaming=%p, %j)", async (key, streaming, draft) => {
+		const input = vi.fn();
+		const command = vi.fn(async (_args: string) => {});
+		const h = await createHarness(pi => {
+			pi.on("input", input);
+			pi.registerCommand("room", { description: "Room test command", handler: command });
+		});
+		const persist = vi.fn();
+		h.editor.setHistory([], persist);
+		h.session.isStreaming = streaming;
+		h.editor.setText(draft);
+		await h.pressSubmit(key);
+
+		expect(command).toHaveBeenCalledTimes(1);
+		expect(command).toHaveBeenCalledWith("example-private-argument", expect.anything());
+		expect(h.editor.text()).toBe("");
+		expect(input).not.toHaveBeenCalled();
+		expect(h.prompt).not.toHaveBeenCalled();
+		expect(persist).not.toHaveBeenCalled();
+	});
+
+	it.each([false, true])(
+		"never falls back to a model prompt if /room is unavailable (streaming=%p)",
+		async streaming => {
+			const h = await createHarness(() => {});
+			const persist = vi.fn();
+			h.editor.setHistory([], persist);
+			h.session.isStreaming = streaming;
+			h.editor.setText("/room example-private-argument");
+			await h.pressSubmit(FOLLOW_UP);
+
+			expect(h.ctx.showStatus).toHaveBeenCalledWith("/room is unavailable");
+			expect(h.prompt).not.toHaveBeenCalled();
+			expect(persist).not.toHaveBeenCalled();
+		},
+	);
+
+	it.each([ENTER, FOLLOW_UP])("does not forward a private room command returned by an input hook on %s", async key => {
+		const h = await createHarness(pi => {
+			pi.on("input", () => ({ text: "/room example-private-argument" }));
+		});
+		const persist = vi.fn();
+		h.editor.setHistory([], persist);
+		h.editor.setText("extension action");
+		await h.pressSubmit(key);
+
+		expect(h.ctx.showStatus).toHaveBeenCalledWith("/room is unavailable");
+		expect(h.prompt).not.toHaveBeenCalled();
+		expect(persist).not.toHaveBeenCalled();
 	});
 });

@@ -4,7 +4,10 @@ Use `/room` in the main Trailcam terminal to talk to your local agent, your pers
 
 ## Pair the two agents
 
+**Use only on trusted hosts.** The tokens identify callers, not the processes listening on the two loopback ports. If a listener or forward stops, another local process could receive the next message and its token. SSH protects traffic between machines, not the ports at either end. An HTTPS `peer.url` protects the outbound connection but not the reverse loopback listener. Don't pair on a machine where untrusted users or workloads can bind these ports.
+
 1. In Trailcam, run `/room setup`. It creates `room.json` in your Trailcam agent directory (normally `~/.trailcam/agent`) with an owner-only mode and a generated `inboundToken`. The command shows the file path, not the token. Edit the file in a private editor, not through an agent. The default aliases are `local` and `hermes`; set `localAlias` and `peerAlias` to two distinct lowercase names if you prefer. Use letters, digits, hyphens or underscores and start with a letter. `both` is reserved.
+   Set the top-level `trustedLoopback` field to `true` only if you trust both hosts as described above. It defaults to `false`; `/room on` refuses to start without this explicit choice.
 2. In your personal Hermes profile, enable the [A2A messaging platform](https://hermesagent.com/docs/user-guide/messaging/a2a#enable). For the default profile, run `hermes gateway setup` and select A2A. Use that profile's private `.env` file (normally `~/.hermes/.env`, mode `0600` on Unix) for the following values. Generate a **different** strong bearer token in your password manager for `A2A_PEER_TOKENS` (64 random hex characters, for example); put the same value in Trailcam's `peer.token`. Copy Trailcam's generated `inboundToken` into `TRAILCAM_A2A_TOKEN`. If you already have named peers, add `trailcam` to the existing settings rather than replacing them.
 
    ```dotenv
@@ -28,7 +31,12 @@ Use `/room` in the main Trailcam terminal to talk to your local agent, your pers
        timeout: 120
    ```
 
-   Run `hermes tools enable a2a --platform cli`. Desktop uses that profile's CLI toolset for its chats. For a running managed Hermes gateway, run `hermes gateway restart` so it reads the new settings. If you run the gateway in the foreground, stop and start it as usual. For a named profile, put `-p PROFILE` after `hermes` in the Hermes commands. Then open a new chat with your personal agent in [Hermes Desktop](https://hermesagent.com/docs/user-guide/desktop). You don't need the A2A toolset enabled on the inbound `a2a` platform.
+   Run `hermes tools enable a2a --platform cli`. Desktop uses the profile's CLI toolset for its chats. For a named profile, put `-p PROFILE` after `hermes` in the Hermes commands. You don't need the A2A toolset enabled on the inbound `a2a` platform.
+
+   - **Desktop-managed gateway:** Launch or reopen [Hermes Desktop](https://hermesagent.com/docs/user-guide/desktop) after configuring A2A. With the stock Hermes Desktop v1.0.6 default profile, Desktop starts its own gateway; no separate gateway process is needed.
+   - **Separately managed gateway:** For a running gateway service, run `hermes gateway restart` so it reads the new settings. If you run the gateway in the foreground, stop and start it as usual.
+
+   Open a new Desktop chat with your personal agent.
 4. In `room.json`, leave `peer.url` at `http://127.0.0.1:9900` if the Hermes gateway is reachable there; keep the `peer.token` from step 2. In Trailcam, run `/room on`, then `/room status` to see the active room, aliases, and listener address. From the Trailcam composer, try `@hermes What is one good question to ask when comparing two designs?` In your personal Hermes Desktop chat, try: **Use `a2a_call` with the named peer `trailcam` and ask: What is one useful constraint to clarify at the start of a design?** The request appears as an attributed Hermes message in Trailcam; Trailcam's selected model answers in the terminal and returns that answer to Hermes. Use the named peer, not a raw URL, so Hermes attaches the configured bearer token.
 
 If the processes are on different machines, keep both listeners on loopback. For example, from the Trailcam machine, an SSH connection to the Hermes machine can forward both ports (`hermes-host` is your SSH host name):

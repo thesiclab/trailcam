@@ -19,7 +19,8 @@ const tokenPattern = /^[A-Za-z0-9_-]{32,256}$/;
 
 export async function setupRoomConfig(file: string): Promise<boolean> {
 	await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
-	const config: RoomConfig = {
+	const config = {
+		trustedLoopback: false,
 		localAlias: "local",
 		peerAlias: "hermes",
 		listenPort: 8766,
@@ -111,6 +112,12 @@ export async function loadRoomConfig(file: string): Promise<RoomConfig> {
 	) {
 		throw new RoomConfigError(
 			"peer.url must be a numeric loopback HTTP or a private HTTPS A2A endpoint, without credentials, query or fragment.",
+		);
+	}
+	// Even with an HTTPS peer, stock Hermes calls our loopback HTTP listener in reverse.
+	if (data.trustedLoopback !== true) {
+		throw new RoomConfigError(
+			"Room off: loopback HTTP does not authenticate the listening process. Set trustedLoopback to true only on trusted hosts. See trailcam://room.md.",
 		);
 	}
 	return { localAlias, peerAlias, listenPort, inboundToken, peer: { url: url.href, token: peer.token } };

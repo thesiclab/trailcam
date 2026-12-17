@@ -215,9 +215,10 @@ export function listenPeer(options: {
 	port: number;
 	token: string;
 	name: string;
+	isBusy?: () => boolean;
 	receive: (text: string, contextId: string, signal: AbortSignal) => Promise<string>;
 }): { url: string; stop(): void } {
-	const { hostname, port, token, name, receive } = options;
+	const { hostname, port, token, name, isBusy, receive } = options;
 	if (!isLoopback(hostname)) throw new Error("The room A2A listener must bind to a numeric loopback address.");
 	if (!bearerToken.test(token) || name.includes(token)) throw new Error("A valid room A2A bearer token is required.");
 	const expected = Buffer.from(`Bearer ${token}`);
@@ -318,6 +319,8 @@ export function listenPeer(options: {
 				if (delivered.size >= MAX_MESSAGES)
 					return rpcError(requestId, -32051, "Room message limit reached; reopen the room.");
 				if (connected.aborted) return rpcError(requestId, -32052, "Room request canceled.");
+				if (isBusy?.())
+					return rpcError(requestId, -32054, "The room is busy with another exchange. Try again when it is free.");
 				delivered.add(input.messageId);
 				const deadline = AbortSignal.timeout(CALL_TIMEOUT_MS);
 				const signal = AbortSignal.any([connected, deadline]);

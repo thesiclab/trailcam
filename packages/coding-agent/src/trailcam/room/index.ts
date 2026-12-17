@@ -18,7 +18,7 @@ export function routeRoomDraft(
 	richText: readonly RichTextPart[] | undefined,
 	hasMedia: boolean,
 	notify: (message: string) => void,
-): "local" | "shared" | "both" | undefined {
+): "local" | "shared" | "both" | "rejected" | undefined {
 	const room = rooms.get(session);
 	if (!room) return undefined;
 	const lead = richText?.[0];
@@ -31,7 +31,7 @@ export function routeRoomDraft(
 	// Room sharing takes literal text only. Never expand a file path, media, a secret chip or a paste chip here.
 	if (hasMedia || richText?.some(part => typeof part !== "string" && part.type !== "md")) {
 		notify("Room messages are text-only. Remove attachments or chips, or send this to the local agent instead.");
-		return "shared";
+		return "rejected";
 	}
 	const body = text.trimStart().replace(addressPattern, "").trim();
 	if (!body) notify(`Type a message after @${alias}.`);
@@ -42,9 +42,9 @@ export function routeRoomDraft(
 		void room.send(alias === "both" ? "both" : "peer", body).catch(() => {
 			// The conversation reports cancellation, timeout and peer/model failures with attribution.
 		});
-		if (alias === "both") return "both";
+		return alias === "both" ? "both" : "shared";
 	}
-	return "shared";
+	return "rejected";
 }
 
 export function cancelRoomDraftExchange(session: ExtensionContext["sessionManager"]): boolean {
@@ -150,13 +150,20 @@ export function room(pi: ExtensionAPI): void {
 							excludeFromContext: true,
 						});
 					},
-					(input, signal) => answerRoom(ctx, config.localAlias, input, signal),
+					(input, signal) =>
+						answerRoom(
+							{ model: ctx.models.current(), modelRegistry: ctx.modelRegistry },
+							config.localAlias,
+							input,
+							signal,
+						),
 				);
 				const listener = listenPeer({
 					hostname: "127.0.0.1",
 					port: config.listenPort,
 					token: config.inboundToken,
 					name: config.localAlias,
+					isBusy: () => conversation.busy,
 					receive: (text, contextId, signal) => conversation.receive(text, contextId, signal),
 				});
 				rooms.set(ctx.sessionManager, conversation);

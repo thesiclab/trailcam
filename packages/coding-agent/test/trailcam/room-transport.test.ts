@@ -8,8 +8,8 @@ afterEach(() => {
 	for (const socket of sockets.splice(0)) socket.stop();
 });
 
-function openRoom(receive: Parameters<typeof listenPeer>[0]["receive"]) {
-	const room = listenPeer({ hostname: "127.0.0.1", port: 0, token, name: "Local room", receive });
+function openRoom(receive: Parameters<typeof listenPeer>[0]["receive"], isBusy?: () => boolean) {
+	const room = listenPeer({ hostname: "127.0.0.1", port: 0, token, name: "Local room", receive, isBusy });
 	sockets.push(room);
 	return room;
 }
@@ -127,6 +127,36 @@ test("the room refuses missing or wrong credentials, duplicate message IDs, atta
 	});
 	const duplicate = await (await post(room.url, request("valid", "different-context"))).json();
 	expect(duplicate).toMatchObject({ error: { message: expect.stringContaining("not delivered again") } });
+	expect(delivered).toEqual(["A question"]);
+});
+
+test("an outbound exchange refuses reverse delivery without consuming the message ID", async () => {
+	const delivered: string[] = [];
+	let outboundBusy = true;
+	const room = openRoom(
+		async text => {
+			delivered.push(text);
+			return "Local answer";
+		},
+		() => outboundBusy,
+	);
+	const turn = request("reverse-turn");
+
+	expect(await (await post(room.url, turn)).json()).toMatchObject({
+		id: turn.id,
+		error: { message: expect.stringContaining("busy with another exchange") },
+	});
+	expect(delivered).toEqual([]);
+
+	outboundBusy = false;
+	expect(await (await post(room.url, turn)).json()).toMatchObject({
+		id: turn.id,
+		result: { message: { parts: [{ text: "Local answer" }] } },
+	});
+	expect(await (await post(room.url, turn)).json()).toMatchObject({
+		id: turn.id,
+		error: { message: expect.stringContaining("not delivered again") },
+	});
 	expect(delivered).toEqual(["A question"]);
 });
 

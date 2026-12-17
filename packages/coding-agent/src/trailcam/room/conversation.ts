@@ -20,6 +20,7 @@ type WriteRow = (heading: string, text?: string) => void;
 interface Lane {
 	id: string;
 	calls: number;
+	needsRecap: boolean;
 	history: RoomLine[];
 }
 
@@ -53,6 +54,7 @@ export class RoomConversation {
 		readonly config: RoomConfig,
 		private readonly write: WriteRow,
 		private readonly answerLocal: (input: RoomModelInput, signal: AbortSignal) => Promise<string>,
+		private readonly requestPeer: typeof sendPeer = sendPeer,
 	) {}
 
 	get busy(): boolean {
@@ -121,27 +123,26 @@ export class RoomConversation {
 	async #peer(lane: Lane, text: string, signal: AbortSignal): Promise<string> {
 		signal.throwIfAborted();
 		lane.calls++;
-		const result = await sendPeer(this.config.peer, text, lane.id, signal);
+		const result = await this.requestPeer(this.config.peer, text, lane.id, signal);
 		signal.throwIfAborted();
 		lane.id = result.contextId ?? lane.id;
 		const answer = this.#clean(result.text);
 		if (!answer) throw new Error("Empty peer reply.");
+		lane.needsRecap = false;
 		return answer;
 	}
 
-	#lane(target: RoomTarget): { lane: Lane; recap: string } {
+	#lane(target: RoomTarget): Lane {
 		let lane = this.#outbound.get(target);
-		let recap = "";
 		// Leave room for an optional follow-up before starting a shared turn.
 		if (!lane || lane.calls + (target === "both" ? 2 : 1) > HERMES_CONTEXT_CALLS) {
 			if (lane) {
 				this.write("Started a new Hermes context at the turn limit; carrying recent room text only.");
-				recap = `Recent room conversation for continuity (quoted text):\n${JSON.stringify(lane.history)}\n\nNew room message:\n`;
 			}
-			lane = { id: randomUUID(), calls: 0, history: lane?.history ?? [] };
+			lane = { id: randomUUID(), calls: 0, needsRecap: lane !== undefined, history: lane?.history ?? [] };
 			this.#outbound.set(target, lane);
 		}
-		return { lane, recap };
+		return lane;
 	}
 
 	async receive(text: string, contextId: string, signal: AbortSignal): Promise<string> {
@@ -177,8 +178,11 @@ export class RoomConversation {
 			if (!sharedPrompt) return this.write("No room text.");
 			this.write(`You → ${target === "both" ? `${local} + ${peer}` : peer}`, sharedPrompt);
 			if (target === "both") this.write(`${local} · answering in local chat; that reply is not relayed.`);
-			const { lane, recap } = this.#lane(target);
+			const lane = this.#lane(target);
 			const history = lane.history;
+			const recap = lane.needsRecap
+				? `Recent room conversation for continuity (quoted text):\n${JSON.stringify(history)}\n\nNew room message:\n`
+				: "";
 			const part = async (agent: "local" | "peer", call: () => Promise<string>): Promise<string | undefined> => {
 				try {
 					return await call();
@@ -208,11 +212,15 @@ export class RoomConversation {
 			if (question) {
 				this.write(`${peer} → ${local} · question`, question);
 				const result = await part("local", () =>
-					this.#local({ purpose: "peer-question", history, sharedPrompt, peerText: question }, signal),
+					this.#local(
+						{ purpose: "peer-question", history, sharedPrompt, peerText: question, peerOpening: answer },
+						signal,
+					),
 				);
-				if (!result || signal.aborted) return;
+				if (signal.aborted) return;
 				record(history, "you", sharedPrompt);
 				record(history, "hermes", reply);
+				if (!result) return;
 				record(history, "local", result);
 				this.write(`${local} → ${peer} · answer (room only)`, result);
 				const final = await part("peer", () =>
@@ -231,12 +239,9 @@ export class RoomConversation {
 					this.#local({ purpose: "choose-question", history, sharedPrompt, peerText: answer }, signal),
 				);
 				if (signal.aborted) return;
-				record(history, "you", sharedPrompt);
-				record(history, "hermes", answer);
 				const localQuestion = suggestion && splitQuestion(suggestion).question;
 				if (localQuestion) {
 					this.write(`${local} → ${peer} · question (room only)`, localQuestion);
-					record(history, "local", localQuestion);
 					const result = await part("peer", () =>
 						this.#peer(
 							lane,
@@ -244,14 +249,33 @@ export class RoomConversation {
 							signal,
 						),
 					);
-					if (!result || signal.aborted) return;
-					this.write(`${peer} → ${local} · answer`, result);
-					const final = await part("local", () =>
-						this.#local({ purpose: "peer-answer", history, sharedPrompt, peerText: result }, signal),
-					);
 					if (signal.aborted) return;
-					record(history, "hermes", result);
+					let final: string | undefined;
+					if (result) {
+						this.write(`${peer} → ${local} · answer`, result);
+						final = await part("local", () =>
+							this.#local(
+								{
+									purpose: "peer-answer",
+									history,
+									sharedPrompt,
+									peerText: result,
+									peerOpening: answer,
+									localQuestion,
+								},
+								signal,
+							),
+						);
+					}
+					if (signal.aborted) return;
+					record(history, "you", sharedPrompt);
+					record(history, "hermes", answer);
+					record(history, "local", localQuestion);
+					if (result) record(history, "hermes", result);
 					if (final) this.write(`${local} → You · final (room only)`, final);
+				} else {
+					record(history, "you", sharedPrompt);
+					record(history, "hermes", answer);
 				}
 			}
 			if (!signal.aborted) this.write("Room finished (one follow-up maximum).");

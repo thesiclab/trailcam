@@ -1,23 +1,13 @@
 import { expect, test } from "bun:test";
 import { RoomConversation } from "../../src/trailcam/room/conversation";
 import type { RoomModelInput } from "../../src/trailcam/room/local";
-import { listenPeer } from "../../src/trailcam/room/transport";
 
 const inboundToken = "i".repeat(64);
 const outboundToken = "o".repeat(64);
 
-test("outbound rollover keeps recent text from only the addressed conversation", async () => {
-	const delivered: { text: string; context: string }[] = [];
-	const remote = listenPeer({
-		hostname: "127.0.0.1",
-		port: 0,
-		name: "hermes",
-		token: outboundToken,
-		async receive(text, context) {
-			delivered.push({ text, context });
-			return "A reply from Hermes.";
-		},
-	});
+test("an offline rollover preserves only the addressed recap until the next successful turn", async () => {
+	const delivered: { text: string; context?: string }[] = [];
+	let online = true;
 	const rows: string[] = [];
 	const room = new RoomConversation(
 		{
@@ -25,22 +15,39 @@ test("outbound rollover keeps recent text from only the addressed conversation",
 			peerAlias: "hermes",
 			listenPort: 8766,
 			inboundToken,
-			peer: { url: remote.url, token: outboundToken },
+			peer: { url: "http://127.0.0.1:9900/", token: outboundToken },
 		},
 		heading => rows.push(heading),
 		async () => "NONE",
+		async (_peer, text, context) => {
+			delivered.push({ text, context });
+			if (!online) throw new Error("Hermes is offline.");
+			return { text: "A reply from Hermes." };
+		},
 	);
 	try {
 		await room.send("both", "Shared lane only.");
 		await room.receive("Inbound lane only.", "desktop", new AbortController().signal);
 		for (let i = 0; i < 5; i++) await room.send("peer", `Direct lane message ${i}.`);
+		online = false;
+		await room.send("peer", "Failed rollover message.");
+		expect(delivered).toHaveLength(7);
+		expect(rows.some(row => row.includes("offline"))).toBe(true);
+		online = true;
 		await room.send("peer", "What about after that?");
 		const direct = delivered.slice(1);
 		expect(new Set(direct.slice(0, 5).map(item => item.context)).size).toBe(1);
 		expect(direct[0]?.context).not.toBe(delivered[0]?.context);
 		expect(direct[5]?.context).not.toBe(direct[4]?.context);
+		expect(direct[6]?.context).toBe(direct[5]?.context);
 		expect(direct[5]?.text).toContain("Direct lane message 4.");
-		expect(direct[5]?.text).not.toMatch(/Direct lane message 0|Shared lane only|Inbound lane only/);
+		expect(direct[6]?.text).toContain("Direct lane message 4.");
+		expect(direct[6]?.text).toContain("What about after that?");
+		expect(direct[6]?.text).not.toMatch(
+			/Failed rollover message|Direct lane message 0|Shared lane only|Inbound lane only/,
+		);
+		await room.send("peer", "Same context after recovery.");
+		expect(delivered.at(-1)).toEqual({ text: "Same context after recovery.", context: direct[6]?.context });
 		expect(rows.some(row => row.includes("turn limit"))).toBe(true);
 		room.reset();
 		await room.send("peer", "Clean slate.");
@@ -48,7 +55,6 @@ test("outbound rollover keeps recent text from only the addressed conversation",
 		expect(delivered.at(-1)?.text).toBe("Clean slate.");
 	} finally {
 		room.close();
-		remote.stop();
 	}
 });
 
@@ -81,4 +87,108 @@ test("reset aborts an isolated reply and keeps late peer data out of new turns",
 	await expect(room.receive("New question.", "desktop", signal)).resolves.toBe("New answer.");
 	expect(input[1]).not.toContain("Old question");
 	room.close();
+});
+
+test("Hermes's question reaches the isolated model with its full opening and the current user prompt", async () => {
+	const prompt = `${"Compare the choices. ".repeat(20)}Use the cheaper one.`;
+	const opening = `${"Here is the comparison. ".repeat(20)}A is dearer; B is cheaper. ${outboundToken}`;
+	const question = "Which of these should we use?";
+	const calls: string[] = [];
+	const inputs: RoomModelInput[] = [];
+	const room = new RoomConversation(
+		{
+			localAlias: "local",
+			peerAlias: "hermes",
+			listenPort: 8766,
+			inboundToken,
+			peer: { url: "http://127.0.0.1:9900/", token: outboundToken },
+		},
+		() => {},
+		async input => {
+			inputs.push(structuredClone(input));
+			return input.peerOpening?.includes("B is cheaper.") && input.sharedPrompt?.endsWith("Use the cheaper one.")
+				? "Use B."
+				: "Not enough context.";
+		},
+		async (_peer, text) => {
+			calls.push(text);
+			return { text: calls.length === 1 ? `${opening}\nQUESTION: ${question}` : "B it is.\nQUESTION: Why?" };
+		},
+	);
+	try {
+		await room.send("both", prompt);
+		expect(calls).toHaveLength(2);
+		expect(calls[1]).toEndWith("Use B.");
+		expect(inputs).toEqual([
+			{
+				purpose: "peer-question",
+				history: [],
+				sharedPrompt: prompt,
+				peerText: question,
+				peerOpening: opening.replace(outboundToken, "[REDACTED]"),
+			},
+		]);
+	} finally {
+		room.close();
+	}
+});
+
+test("an answer to a local question reaches the isolated model with the full exchange, not its recap", async () => {
+	const prompt = `${"Pick a deployment plan. ".repeat(20)}Avoid downtime.`;
+	const opening = `${"There are two deployment plans. ".repeat(15)}Only green can be rolled back.`;
+	const question = `${"Check the regional deployment restrictions. ".repeat(12)}Can green run in the west?`;
+	const answer = `${"The rollout policy permits exceptions. ".repeat(12)}Yes. ${inboundToken}`;
+	const calls: string[] = [];
+	const rows: string[] = [];
+	const inputs: RoomModelInput[] = [];
+	const room = new RoomConversation(
+		{
+			localAlias: "local",
+			peerAlias: "hermes",
+			listenPort: 8766,
+			inboundToken,
+			peer: { url: "http://127.0.0.1:9900/", token: outboundToken },
+		},
+		(_heading, text) => {
+			if (text) rows.push(text);
+		},
+		async input => {
+			inputs.push(structuredClone(input));
+			if (input.purpose === "inbound") return "Private to the other room lane.";
+			if (input.purpose === "choose-question") {
+				return input.sharedPrompt === prompt ? `QUESTION: ${question}` : "NONE";
+			}
+			return input.localQuestion?.endsWith("Can green run in the west?") &&
+				input.peerOpening?.endsWith("Only green can be rolled back.") &&
+				input.peerText?.endsWith("Yes. [REDACTED]")
+				? "Deploy green in the west."
+				: "Not enough context.";
+		},
+		async (_peer, text) => {
+			calls.push(text);
+			return { text: calls.length === 1 ? "Earlier Hermes reply." : calls.length === 2 ? opening : answer };
+		},
+	);
+	try {
+		const earlier = "Earlier user prompt.";
+		await room.send("both", earlier);
+		await room.receive("Other room lane.", "desktop", new AbortController().signal);
+		await room.send("both", prompt);
+		expect(calls).toHaveLength(3);
+		expect(calls[2]).toEndWith(question);
+		expect(rows.at(-1)).toBe("Deploy green in the west.");
+		expect(inputs.at(-1)).toEqual({
+			purpose: "peer-answer",
+			history: [
+				{ from: "you", text: earlier },
+				{ from: "hermes", text: "Earlier Hermes reply." },
+			],
+			sharedPrompt: prompt,
+			peerText: answer.replace(inboundToken, "[REDACTED]"),
+			peerOpening: opening,
+			localQuestion: question,
+		});
+	} finally {
+		room.close();
+	}
 });

@@ -29,7 +29,7 @@ import { AgentLifecycleManager } from "../registry/agent-lifecycle";
 import { sendOperatorMessage } from "../registry/agent-chat";
 import { type AgentRef, AgentRegistry } from "../registry/agent-registry";
 import type { AgentSessionEvent } from "../session/agent-session";
-import { toWireEvent } from "../session/loop-end-wire";
+import { toWireEvent, type WireSessionEvent } from "../session/loop-end-wire";
 import { privateTurnId, observeCollabGuests } from "../session/collab-private-turn";
 import { stripImagesFromMessage, USER_INTERRUPT_LABEL } from "../session/messages";
 import type { SessionEntry as StoredSessionEntry } from "../session/session-entries";
@@ -129,11 +129,32 @@ const COLLAB_BUS_CHANNELS = [
 	TASK_SUBAGENT_PROGRESS_CHANNEL,
 ] as const satisfies readonly BusChannel[];
 
+function isLocalRoomMessage(message: { role: string; customType?: string }): boolean {
+	return message.role === "custom" && message.customType === "trailcam-room";
+}
+
+function withoutLocalRoomMessages(event: WireSessionEvent): WireSessionEvent | undefined {
+	switch (event.type) {
+		case "message_start":
+		case "message_update":
+		case "message_end":
+		case "turn_end":
+			return isLocalRoomMessage(event.message) ? undefined : event;
+		case "agent_end":
+			if (event.messages.some(isLocalRoomMessage)) {
+				return { ...event, messages: event.messages.filter(message => !isLocalRoomMessage(message)) };
+			}
+	}
+	return event;
+}
+
 function isWireAgentEvent(event: AgentSessionEvent): event is AgentSessionEvent & WireAgentEvent {
 	return event.type in WIRE_AGENT_EVENT_TYPES;
 }
 
 function isWireSessionEntry(entry: StoredSessionEntry): entry is StoredSessionEntry & WireSessionEntry {
+	if (entry.type === "custom_message" && entry.customType === "trailcam-room") return false;
+	if (entry.type === "message" && isLocalRoomMessage(entry.message)) return false;
 	return entry.type in WIRE_SESSION_ENTRY_TYPES;
 }
 
@@ -666,8 +687,12 @@ export class CollabHost {
 		// The local registry work below is independent of this.
 		this.#unsubscribe = this.#ctx.session.subscribe(event => {
 			// Guests speak the per-loop `agent_end` wire shape (see loop-end-wire.ts).
-			const wireEvent = toWireEvent(event);
-			if (isWireAgentEvent(wireEvent) && !(wireEvent.type === "notice" && wireEvent.source === "private-chat")) {
+			const wireEvent = withoutLocalRoomMessages(toWireEvent(event));
+			if (
+				wireEvent &&
+				isWireAgentEvent(wireEvent) &&
+				!(wireEvent.type === "notice" && wireEvent.source === "private-chat")
+			) {
 				if (this.#hasPrivateEntries && wireEvent.type === "auto_compaction_end")
 					this.#broadcastEvent({ ...wireEvent, result: undefined, errorMessage: undefined });
 				else if (this.#hasPrivateEntries && wireEvent.type === "agent_end") {
@@ -1661,7 +1686,8 @@ export class CollabHost {
 		const reply = (text: string, newSize: number, error?: string, file?: TranscriptFileIdentity) =>
 			this.#send({ t: "transcript", reqId, text, newSize, error, file }, fromPeer);
 		const ref = AgentRegistry.global().get(agentId);
-		// Main transcripts are shared only through the projected snapshot/entry feed, never raw byte ranges.
+		// Room dialogue is recorded by the interactive main session; share that
+		// transcript only through the projected snapshot/entry feed, never raw byte ranges.
 		if (this.#hasPrivateEntries || !ref?.sessionFile || ref.kind !== "sub") {
 			reply("", fromByte, "no transcript available");
 			return;
