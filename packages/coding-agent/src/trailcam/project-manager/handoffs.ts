@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { isRecord } from "@oh-my-pi/pi-utils";
-import type { ProjectObservation, ProjectRequest, ProjectReservation, ProjectStep } from "./domain";
+import type { CrewPipelineReceipt, ProjectObservation, ProjectRequest, ProjectReservation, ProjectStep } from "./domain";
 import { ProjectQueueRevisionError, type ProjectSession, type ProjectStore } from "./store";
 import type { WorkBoardOwner, WorkBoardPort, WorkBoardRow } from "./work-board";
 
@@ -52,10 +52,10 @@ export interface MainSessionRequest {
 }
 
 export type DispatchResult =
-	| { status: "accepted"; ref: ObservationRef; model?: string; effort?: string }
+	| { status: "accepted"; ref: ObservationRef; model?: string; effort?: string; crewReceipt?: CrewPipelineReceipt }
 	| { status: "waiting"; ref: ObservationRef; detail: string }
 	| { status: "rejected"; detail: string }
-	| { status: "unknown"; detail: string; ref?: ObservationRef };
+	| { status: "unknown"; detail: string; ref?: ObservationRef; quarantine?: true; crewReceipt?: CrewPipelineReceipt };
 
 export interface CrewCapacity {
 	boss: unknown;
@@ -318,7 +318,12 @@ export class ProjectHandoffs {
 						);
 						if (outcome.status === "rejected") return { notStarted: true as const };
 						if (outcome.status === "unknown" && outcome.ref) {
-							return { reference: encodeObservationRef(outcome.ref), unknown: true as const };
+							return {
+								reference: encodeObservationRef(outcome.ref),
+								unknown: true as const,
+								quarantine: outcome.quarantine,
+								crewReceipt: outcome.crewReceipt,
+							};
 						}
 						if (outcome.status === "waiting") return { reference: encodeObservationRef(outcome.ref) };
 						if (outcome.status !== "accepted") throw new Error(outcome.detail);
@@ -327,14 +332,14 @@ export class ProjectHandoffs {
 							(outcome.model !== modelIntent.model ||
 								(modelIntent.effort !== "inherit" && outcome.effort !== modelIntent.effort))
 						) {
-							const reference = `audit:${encodeObservationRef(outcome.ref)}`;
+							const reference = encodeObservationRef(outcome.ref);
 							outcome = {
 								status: "unknown",
 								detail: "Launch model or effort was not verified; inspect the original before continuing",
 							};
-							return { reference, unknown: true as const };
+							return { reference, unknown: true as const, quarantine: true as const };
 						}
-						return { reference: encodeObservationRef(outcome.ref) };
+						return { reference: encodeObservationRef(outcome.ref), crewReceipt: outcome.crewReceipt };
 					},
 					this.ports.deferredDispatch ? { deferred: true } : undefined,
 				);
@@ -421,6 +426,9 @@ export class ProjectHandoffs {
 					if (active(step) && !step.supersededBy && !ref && !launch) continue;
 					for (const entry of events) await this.session.acknowledgeEvent(entry.id);
 				} else {
+					// A live Crew launch must settle its stdout audit before disk-only reconciliation.
+					// #snapshot already transitions launches that lost their lease to unknown.
+					if (ref.source === "crew" && step.state === "launching") continue;
 					if (!reopen && !event && (step.reportReady || (checkAt(step) ?? now) > now)) continue;
 					const observation = await this.#read(request, step, ref);
 					if (!this.ports.isInteractive()) return result;
@@ -628,7 +636,7 @@ export class ProjectHandoffs {
 						: undefined,
 				owner,
 			},
-			github ? revision : undefined,
+			github || ref.source === "crew" ? revision : undefined,
 		);
 		const periodic = state === "running" && now >= Date.parse(step.lastVerified?.verifiedAt ?? "") + CHECK_INTERVAL;
 		if (

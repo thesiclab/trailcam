@@ -1,6 +1,11 @@
 import { createHash } from "node:crypto";
+import type { Stats } from "node:fs";
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
 import * as path from "node:path";
 import { isRecord } from "@oh-my-pi/pi-utils";
+import { trustedDirectory } from "../essence/trusted-path";
+import type { CrewPipelineReceipt } from "./domain";
 import {
 	type CrewCapacity,
 	type DispatchResult,
@@ -12,16 +17,24 @@ import {
 	type ObserveContext,
 } from "./handoffs";
 
-export type NativeHandoffRunner = (
-	tool: "crew" | "gh",
-	argv: readonly string[],
-) => Promise<{ status: number; stdout: string }>;
+interface NativeHandoffResult {
+	status: number;
+	stdout: string;
+}
+
+export type NativeHandoffRunner = (tool: "crew" | "gh", argv: readonly string[]) => Promise<NativeHandoffResult>;
 
 const PR = /^https:\/\/github\.com\/[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+\/pull\/[1-9]\d{0,9}$/;
 const SHA = /^[a-f0-9]{40}$/;
-const CREW_ID = /^[a-zA-Z0-9_.-]{1,160}$/;
 const CREW_MODEL = /^openai-codex\/[A-Za-z0-9_./-]+$/;
-const CREW_PENDING = /^(pm-[a-f0-9]{24})~(default|openai-codex\/[A-Za-z0-9_./-]+)$/;
+const CREW_PENDING = /^(pm-[a-f0-9]{24})~pipeline~(default|openai-codex\/[A-Za-z0-9_./-]+)$/;
+const PIPELINE_SUFFIX = /^-\d{8}-\d{6}-[a-z0-9_]{8}$/;
+const BUILDER_SUFFIX = /^-\d{8}-\d{6}-crew-b\d+-\d+$/;
+const RUN_UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
+const SHA256 = /^[a-f0-9]{64}$/;
+const MAX_STATE_BYTES = 1024 * 1024;
+const MAX_PATCH_BYTES = 64 * 1024 * 1024;
+const LOG_TAIL_BYTES = 16 * 1024;
 const PR_FIELDS = "headRefOid,reviewDecision,reviews,mergeable,isDraft,state,mergeCommit,baseRefName";
 
 function localPath(value: string | undefined): value is string {
@@ -36,6 +49,59 @@ function parseJson(stdout: string): unknown {
 	}
 }
 
+function lastLine(stdout: string): string {
+	const end = stdout.trimEnd();
+	return end.slice(end.lastIndexOf("\n") + 1);
+}
+
+function sha(value: unknown): value is string {
+	return typeof value === "string" && SHA.test(value);
+}
+
+function sameFile(before: Stats, after: Stats): boolean {
+	return (
+		before.dev === after.dev &&
+		before.ino === after.ino &&
+		before.size === after.size &&
+		before.ctimeMs === after.ctimeMs
+	);
+}
+
+/** This is a local native producer trust boundary, not a reader for model-supplied artifacts. */
+function owned(stat: Stats, uid: number): boolean {
+	return stat.uid === uid && (stat.mode & 0o022) === 0;
+}
+
+async function readCrewFile(file: string, uid: number, limit: number, mode?: number, tail = false) {
+	const handle = await fs.open(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
+	try {
+		const stat = await handle.stat();
+		if (!stat.isFile() || stat.nlink !== 1 || !owned(stat, uid) || (mode !== undefined && (stat.mode & 0o7777) !== mode))
+			return;
+		if (!stat.size || (!tail && stat.size > limit)) return;
+		const start = tail ? Math.max(0, stat.size - limit) : 0;
+		const bytes = Buffer.allocUnsafe(stat.size - start);
+		for (let offset = 0; offset < bytes.length; ) {
+			const { bytesRead } = await handle.read(bytes, offset, bytes.length - offset, start + offset);
+			if (!bytesRead) return;
+			offset += bytesRead;
+		}
+		if (!sameFile(stat, await fs.lstat(file))) return;
+		if (start !== 0) {
+			const firstNewline = bytes.indexOf(10);
+			if (firstNewline === -1) return;
+			return { bytes: bytes.subarray(firstNewline + 1), stat };
+		}
+		return { bytes, stat };
+	} finally {
+		await handle.close();
+	}
+}
+
+function pipelineStatus(status: unknown): status is CrewPipelineReceipt["status"] {
+	return status === "reviewed" || status === "fixed" || status === "skipped";
+}
+
 function crewLabel(request: MainSessionRequest): string {
 	return `pm-${createHash("sha256")
 		.update(JSON.stringify([request.requestId, request.stepId, request.reservationId]))
@@ -47,6 +113,7 @@ export class NativeHandoffObservations {
 	constructor(
 		private readonly run: NativeHandoffRunner,
 		private readonly now: () => number = Date.now,
+		private readonly buildsRoot?: string,
 	) {}
 
 	/** Durable exact selector, not proof of acceptance. An effort pin requires the final broker receipt. */
@@ -58,8 +125,9 @@ export class NativeHandoffObservations {
 		}
 		if (request.kind !== "build" && request.kind !== "fix") return;
 		const intent = request.modelIntent;
-		if (intent && (intent.effort !== "inherit" || !CREW_MODEL.test(intent.model))) return;
-		return { source: "crew", id: `${crewLabel(request)}~${intent?.model ?? "default"}` };
+		if (intent && (intent.role !== "crew-builder" || intent.effort !== "inherit" || !CREW_MODEL.test(intent.model)))
+			return;
+		return { source: "crew", id: `${crewLabel(request)}~pipeline~${intent?.model ?? "default"}` };
 	}
 
 	async crewCapacity(): Promise<CrewCapacity> {
@@ -143,101 +211,221 @@ export class NativeHandoffObservations {
 		}
 		const label = crewLabel(request);
 		const provisional = this.launchReference(request);
-		const result = await this.run("crew", [
-			"build",
-			"--model",
-			"codex",
-			"--src",
-			target.resource,
-			"--ref",
-			target.revision,
-			"--spec",
-			request.crewSpec,
-			"--name",
-			label,
-			...flags,
-		]);
-		const receipt =
-			/^exit=(\d+) model=([A-Za-z0-9_./-]+)(?: effort=([a-z]+))? commit=([a-f0-9]{40}) patch=.* files=\d+ applies=[^ ]+ summary=.* dir=(.+)$/.exec(
-				result.stdout.trimEnd().split("\n").at(-1) ?? "",
-			);
-		const buildId = receipt && path.basename(receipt[5]);
-		if (
-			!receipt ||
-			!buildId ||
-			!CREW_ID.test(buildId) ||
-			!buildId.startsWith(`${label}-`) ||
-			receipt[4] !== target.revision ||
-			Number(receipt[1]) !== result.status ||
-			(intent && (receipt[2] !== intent.model || (intent.effort !== "inherit" && receipt[3] !== intent.effort)))
-		) {
-			return {
-				status: "unknown",
-				detail: `Crew receipt not confirmed for ${label}; inspect the original run, do not retry`,
-				ref: provisional,
-			};
+		const unknown: DispatchResult = {
+			status: "unknown",
+			detail: `Crew pipeline receipt not confirmed for ${label}; inspect the original run, do not retry`,
+			ref: provisional,
+			// A returned command that disagrees with its durable receipt is not a lost host.
+			// Don't let a later disk-only read erase the failed acceptance audit.
+			quarantine: provisional ? true : undefined,
+		};
+		let result: NativeHandoffResult;
+		try {
+			result = await this.run("crew", [
+				"build",
+				"--model",
+				"codex",
+				"--src",
+				target.resource,
+				"--ref",
+				target.revision,
+				"--spec",
+				request.crewSpec,
+				"--name",
+				label,
+				...flags,
+			]);
+		} catch {
+			// A returned tool failure is not an abruptly lost host.
+			return unknown;
 		}
+		const receipt = parseJson(lastLine(result.stdout));
+		if (
+			!provisional ||
+			result.status !== 0 ||
+			!isRecord(receipt) ||
+			!pipelineStatus(receipt.status) ||
+			receipt.exit !== result.status ||
+			typeof receipt.receipt !== "string"
+		)
+			return unknown;
+		const root = this.buildsRoot ?? path.join(os.userInfo().homedir, "builds");
+		const folder = path.basename(path.dirname(receipt.receipt));
+		if (
+			!folder.startsWith(label) ||
+			!PIPELINE_SUFFIX.test(folder.slice(label.length)) ||
+			receipt.receipt !== path.join(root, folder, "pipeline.md")
+		)
+			return unknown;
+		const audit = { folder, status: receipt.status };
+		const evidence = await this.#pipeline(label, intent?.model, target.resource, target.revision, audit);
+		if (!evidence) return { ...unknown, quarantine: undefined, crewReceipt: audit };
 		return {
 			status: "accepted",
-			ref: provisional ?? { source: "crew", id: buildId },
-			model: receipt[2],
-			effort: receipt[3],
+			ref: provisional,
+			model: evidence.model,
+			crewReceipt: { ...audit, proof: evidence.id },
 		};
 	}
 
-	async observe(ref: ObservationRef, context?: ObserveContext): Promise<Observation | undefined> {
-		const pendingCrew = ref.source === "crew" ? CREW_PENDING.exec(ref.id) : null;
-		if (ref.source === "crew" && (pendingCrew || CREW_ID.test(ref.id))) {
-			const result = await this.run("crew", ["boss", "status"]);
-			if (result.status !== 0) return;
-			const boss = parseJson(result.stdout);
-			if (!isRecord(boss) || boss.version !== 1 || !Array.isArray(boss.builds)) return;
-			const rows = boss.builds.filter(
-				row => isRecord(row) && (pendingCrew ? row.label === pendingCrew[1] : row.build_id === ref.id),
-			);
-			if (rows.length !== 1) return;
-			const row = rows[0];
-			if (pendingCrew) {
+	async #pipeline(
+		label: string,
+		requestedModel: string | undefined,
+		source: string,
+		revision: string,
+		receipt?: CrewPipelineReceipt,
+	) {
+		try {
+			const uid = process.getuid?.();
+			const root = this.buildsRoot ?? path.join(os.userInfo().homedir, "builds");
+			if (uid === undefined || !localPath(root) || !trustedDirectory(root)) return;
+			const rootStat = await fs.lstat(root);
+			if (!rootStat.isDirectory() || !owned(rootStat, uid)) return;
+			let name: string | undefined;
+			for (const entry of await fs.readdir(root)) {
 				if (
-					!context?.step.target.revision ||
-					typeof row.build_id !== "string" ||
-					!CREW_ID.test(row.build_id) ||
-					!row.build_id.startsWith(`${pendingCrew[1]}-`)
+					entry.length !== label.length + 25 ||
+					!entry.startsWith(label) ||
+					!PIPELINE_SUFFIX.test(entry.slice(label.length))
 				)
-					return;
-				const status = await this.run("crew", ["status", row.build_id]);
-				if (status.status !== 0) return;
-				const fields = status.stdout.split("\n", 9);
-				const model = fields[4]?.startsWith("model: ") ? fields[4].slice(7) : "";
-				if (
-					fields[1] !== `label: ${pendingCrew[1]}` ||
-					!CREW_MODEL.test(model) ||
-					(pendingCrew[2] !== "default" && model !== pendingCrew[2]) ||
-					fields[5] !== `src: ${context.step.target.resource}` ||
-					fields[7] !== `commit: ${context.step.target.revision}`
-				)
-					return;
+					continue;
+				if (name !== undefined) return;
+				name = entry;
 			}
-			if (typeof row.tracker_state !== "string" || typeof row.tracker_state_at !== "string") return;
-			const confirmed = row.state === "terminal";
-			const state =
-				confirmed && ["landed", "reviewing", "pr-open", "merged"].includes(row.tracker_state)
-					? "succeeded"
-					: confirmed && ["failed", "interrupted", "set-aside"].includes(row.tracker_state)
-						? "failed"
-						: row.state === "active"
-							? "running"
-							: "unknown";
+			if (!name || (receipt && receipt.folder !== name)) return;
+			const directory = path.join(root, name);
+			const dir = await fs.lstat(directory);
+			if (!dir.isDirectory() || dir.uid !== uid || (dir.mode & 0o7777) !== 0o700) return;
+			const stateFile = path.join(directory, "pipeline.json");
+			const state = await readCrewFile(stateFile, uid, MAX_STATE_BYTES, 0o600);
+			if (!state) return;
+			const row = parseJson(state.bytes.toString("utf8"));
+			// Only the native account's atomic state and fixed sibling files can establish completion.
+			if (
+				!isRecord(row) ||
+				row.schema !== 1 ||
+				row.receipt !== directory ||
+				typeof row.lane !== "string" ||
+				!row.lane ||
+				typeof row.run !== "string" ||
+				!RUN_UUID.test(row.run) ||
+				row.branch !== `crew/${row.run}` ||
+				row.source !== source ||
+				row.project !== `local:${source}` ||
+				row.ref !== revision ||
+				row.base !== revision ||
+				!pipelineStatus(row.status) ||
+				(receipt && receipt.status !== row.status) ||
+				!sha(row.build) ||
+				!sha(row.final) ||
+				(row.fix !== undefined && !sha(row.fix)) ||
+				typeof row.patch !== "string" ||
+				!SHA256.test(row.patch) ||
+				!Array.isArray(row.blocking) ||
+				!Array.isArray(row.undecided) ||
+				row.undecided.length !== 0 ||
+				!Array.isArray(row.issues) ||
+				typeof row.build_output !== "string"
+			)
+				return;
+			if (row.status === "skipped") {
+				if (row.review !== "skipped" || !isRecord(row.rounds) || Object.keys(row.rounds).length) return;
+			} else if (
+				row.review !== "reviewed" ||
+				!isRecord(row.rounds) ||
+				![row.rounds.C, row.rounds.S].every(
+					value => typeof value === "number" && Number.isSafeInteger(value) && value > 0,
+				)
+			) {
+				return;
+			}
+			if (row.status === "fixed") {
+				if (!row.blocking.length || row.fix !== row.final || row.final === row.build) return;
+			} else if (row.blocking.length || row.fix !== undefined || row.final !== row.build) return;
+			const output = row.build_output;
+			const builder = path.basename(output);
+			if (
+				!localPath(output) ||
+				output !== path.join(root, builder) ||
+				!builder.startsWith(name) ||
+				!BUILDER_SUFFIX.test(builder.slice(name.length)) ||
+				(await fs.realpath(source)) !== source ||
+				!(await fs.lstat(source)).isDirectory()
+			)
+				return;
+			const builderDir = await fs.lstat(output);
+			const markdown = await fs.lstat(path.join(directory, "pipeline.md"));
+			if (!builderDir.isDirectory() || !owned(builderDir, uid) || !markdown.isFile() || !owned(markdown, uid)) return;
+			const log = await readCrewFile(path.join(directory, "build.log"), uid, LOG_TAIL_BYTES, undefined, true);
+			if (!log) return;
+			const line = lastLine(log.bytes.toString("utf8"));
+			const build =
+				/^exit=0 model=(\S+) commit=(\S+) patch=(.*) files=\d+ applies=yes summary=(.*) dir=(.*)$/.exec(line);
+			if (
+				!build ||
+				!CREW_MODEL.test(build[1]) ||
+				(requestedModel && build[1] !== requestedModel) ||
+				build[2] !== revision ||
+				build[3] !== path.join(output, "patch.diff") ||
+				build[4] !== path.join(output, "summary.md") ||
+				build[5] !== output
+			)
+				return;
+			const patchFile = path.join(directory, "patch.diff");
+			const patch = await readCrewFile(patchFile, uid, MAX_PATCH_BYTES);
+			if (!patch || createHash("sha256").update(patch.bytes).digest("hex") !== row.patch) return;
+			if (
+				!sameFile(state.stat, await fs.lstat(stateFile)) ||
+				!sameFile(patch.stat, await fs.lstat(patchFile)) ||
+				!sameFile(dir, await fs.lstat(directory))
+			)
+				return;
+			const liveRoot = await fs.lstat(root);
+			if (liveRoot.dev !== rootStat.dev || liveRoot.ino !== rootStat.ino || !owned(liveRoot, uid)) return;
+			const id = createHash("sha256")
+				.update(JSON.stringify([name, row.run, source, revision, row.status, row.build, row.final, row.patch, line]))
+				.digest("hex");
+			if (receipt?.proof && receipt.proof !== id) return;
+			return { id, status: row.status, model: build[1] };
+		} catch {
+			// Missing, changing or inaccessible local evidence cannot say the job failed.
+			return undefined;
+		}
+	}
+
+	async observe(ref: ObservationRef, context?: ObserveContext): Promise<Observation | undefined> {
+		if (ref.source === "crew") {
+			const pending = CREW_PENDING.exec(ref.id);
+			// Raw builder references (including those from older launches) cannot prove a pipeline.
+			if (!pending || !context || context.request.status !== "open") return;
+			const { step, request } = context;
+			const { resource, revision } = step.target;
+			const current = request.currentTargets?.find(target => target.resource === resource);
+			if (
+				(step.state !== "running" && step.state !== "unknown") ||
+				(step.kind !== "build" && step.kind !== "fix") ||
+				step.supersededBy ||
+				step.reference !== `crew:${ref.id}` ||
+				!localPath(resource) ||
+				!sha(revision) ||
+				(current && current.revision !== revision)
+			)
+				return;
+			const evidence = await this.#pipeline(
+				pending[1],
+				pending[2] === "default" ? undefined : pending[2],
+				resource,
+				revision,
+				step.crewReceipt,
+			);
+			if (!evidence) return;
 			return {
-				id: `${row.tracker_state_at}:${state}`,
+				id: evidence.id,
 				ref,
-				observedAt: Date.now(),
-				state,
-				proof: state === "succeeded" ? { kind: "crew-build" } : undefined,
-				detail:
-					state === "unknown"
-						? "Crew Boss cannot confirm this build's progress"
-						: `Crew tracker: ${row.tracker_state}`,
+				observedAt: this.now(),
+				state: "succeeded",
+				proof: { kind: "crew-build" },
+				detail: `Crew pipeline ${evidence.status}`,
 			};
 		}
 		if (ref.source !== "github" || !PR.test(ref.id)) return;
