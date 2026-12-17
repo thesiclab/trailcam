@@ -527,6 +527,8 @@ export interface InteractiveModeContext {
 	showEditorAreaDialog(factory: () => JSXNode, options?: OverlayOptions): OverlayHandle;
 	/** Whether a dialog holds the composer's place. */
 	editorAreaDialogOpen(): boolean;
+	/** Open Trailcam's local tutorial if chat is available. */
+	startTutorial?(options?: { requireEmptyDraft?: boolean }): boolean;
 	/** Show a pin change already written to the pins file; supersedes any in-flight pins-file reload. */
 	applySessionPin(sessionId: string, pinned: boolean): void;
 	syncComposerShape(): void;

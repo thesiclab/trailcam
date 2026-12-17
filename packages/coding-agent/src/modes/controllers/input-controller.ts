@@ -162,6 +162,7 @@ export function shouldSkipHistory(slashText: string): boolean {
 	const firstColon = body.indexOf(":");
 	const sep = firstWs === -1 ? firstColon : firstColon === -1 ? firstWs : Math.min(firstWs, firstColon);
 	const name = sep === -1 ? body : body.slice(0, sep);
+	if (name === "tutorial") return true;
 	const hasArgs = sep !== -1;
 	// /login <anything> — parseCallbackInput() accepts redirect URLs, query
 	// strings (?code=...), and raw auth codes, all of which carry secrets.
@@ -1667,6 +1668,16 @@ export class InputController {
 			const captured = this.#captureDraft(raw.trim(), document);
 			let { text, richText, images: inputImages, imageLinks: inputImageLinks } = captured;
 			const inputAudios = captured.audios;
+			// The local tour command must not reach input hooks or room forwarding.
+			if (parseSlashCommand(text)?.name === "tutorial") {
+				if (inputImages?.length || inputAudios?.length) {
+					composer.setRichText(document);
+					this.ctx.showWarning("Pick /tutorial from the slash menu to keep your attachments.");
+				} else {
+					await executeBuiltinSlashCommand(text, { ctx: this.ctx, draftDetached: true });
+				}
+				return;
+			}
 			const armed = this.#armedBareCommand;
 			this.#armedBareCommand = undefined;
 			const armedBareCommand =
@@ -2268,8 +2279,8 @@ export class InputController {
 		const focused = this.ctx.focusedAgentId && !this.ctx.approvalOwnsComposer;
 		try {
 			const result = await executeInlineBuiltinSlashCommand(name, argument, this.ctx, focused ? "focused" : "main");
-			if (result === true) commandUsage.record(name);
-			else if (focused) this.#showMainSessionRequired();
+			if (result === true && name !== "tutorial") commandUsage.record(name);
+			else if (result !== true && focused) this.#showMainSessionRequired();
 		} catch (error) {
 			this.ctx.showError(error instanceof Error ? error.message : String(error));
 		}
@@ -2951,6 +2962,10 @@ export class InputController {
 		let { text, richText, images, imageLinks } = captured;
 		const audios = captured.audios;
 		if (!text && !images && !audios && !richText?.length) return;
+		if (parseSlashCommand(text)?.name === "tutorial") {
+			composer.submit();
+			return;
+		}
 		const pm = this.#projectManagerDraft(text, richText, Boolean(images?.length || audios?.length));
 		if (pm?.input) {
 			if (pm.input.kind !== "invalid") this.#clearDraft();
@@ -4085,7 +4100,7 @@ export class InputController {
 		}
 		const parsedName = parseSlashCommand(text)?.name;
 		const builtin = parsedName ? lookupBuiltinSlashCommand(parsedName) : undefined;
-		if (builtin) commandUsage.record(builtin.name);
+		if (builtin && builtin.name !== "tutorial") commandUsage.record(builtin.name);
 	}
 
 	createAutocompleteProvider(commands: SlashCommand[], basePath: string): AutocompleteProvider {

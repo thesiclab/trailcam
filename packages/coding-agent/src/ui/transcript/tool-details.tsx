@@ -48,11 +48,14 @@ export class ToolDetails {
 	#maxOffset = 0;
 	#top?: ReadingRow;
 	#reading = false;
+	readonly #practice = signal<Activity | undefined>(undefined);
 
-	constructor(main: Accessor<readonly UiNode[]>) {
+	constructor(main?: Accessor<readonly UiNode[]>) {
 		this.#entries = computed(() => {
+			const practice = this.#practice();
+			if (practice) return [practice];
 			const out: Activity[] = [];
-			for (const block of main())
+			for (const block of main?.() ?? [])
 				for (const row of block.children()) {
 					const entry = this.#activity.get(row);
 					if (entry?.visible()) out.push(entry);
@@ -70,6 +73,11 @@ export class ToolDetails {
 			ordered[ordered.length - 1] = entries[at]!;
 			return ordered;
 		});
+	}
+
+	/** A local result in a separate view, without mounting a chat tool call. */
+	showPracticeResult(name: string, detail: UiNode): void {
+		this.#practice.set({ id: () => name, detail, name, visible: () => true });
 	}
 
 	row(call: ToolCall, id: Accessor<string>, detail: UiNode, full: Accessor<boolean>, reply?: JSXNode): JSXNode {

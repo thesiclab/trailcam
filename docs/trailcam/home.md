@@ -51,6 +51,12 @@ It lists what it found: the Trailcam home (`~/.trailcam`, or your `PI_CONFIG_DIR
 
 After a yes, each folder is renamed to `<folder>.old-<YYYYmmdd-HHMM>`, not deleted, and the packages are removed last. Trailcam then prints the moved folders, one `rm -rf` line to delete them when you are sure, and how to undo: move them back and reinstall. It does not run as root, and it stops without changing anything if one of those folders is a symlink to a place outside your home.
 
+## Interactive tour
+
+On the first plain terminal launch with a new profile and no incoming prompt, Trailcam offers a built-in tour after startup questions. It doesn't interrupt an existing draft or run on resumes. Pick `/tutorial` from the slash menu in idle chat to replay it.
+
+Count tracks in a tiny built-in field log and press **F6** to toggle Tool details. Then try a guard check and a practice approval that grants no access. No model or memory companion is needed, and the tour doesn't change files, memory, or chat history. Choose **Skip Chapter** to move on, or use **Skip Tour** or **Esc** to return straight to chat.
+
 ## Default look
 
 Every Trailcam session opens fullscreen with a split screen: chat on the left and tool details on the right, with framed messages and concise activity. It keeps your selected colors and terminal background. Until the conversation has content, the chat side shows the full start screen: the trail-camera photo with the TRAILCAM wordmark, a startup tip and the stamp row. The first message, or resuming a session that has messages, shrinks it to the one-line stamp masthead. `startup.quiet: true` hides it. On wide screens the tool details pane shows from launch, with "Tool calls show here" until the first call; F6 hides or shows it. On narrow screens, use F6 to switch between chat and details. Set `display.splitToolDetails: false` for a single pane or `display.messageFrames: false` for unframed messages. An explicit `tui.screen: inline` disables the implicit split. Saved settings, `--config` overlays and CLI overrides win; Trailcam does not write these defaults to disk.

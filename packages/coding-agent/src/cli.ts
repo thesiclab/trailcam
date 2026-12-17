@@ -73,6 +73,7 @@ import { listenForPerfWindows } from "./perf/thread-listener";
 import { prepareAcpTerminalAuthArgs } from "./modes/acp/terminal-auth";
 import { stopPendingStartupComposer } from "./modes/startup-frame";
 import { initializeTrailcamHome } from "./trailcam/import-omp";
+import { isFreshTutorialProfile, isPlainTutorialLaunch, withTutorialLaunch } from "./trailcam/tutorial-launch";
 import { formatTrailcamVersion, TRAILCAM_VERSION } from "./trailcam/version";
 import { startParentWatchdog } from "./subprocess/parent-watchdog";
 import type * as SessionLeaseClient from "./session/lease-client";
@@ -655,17 +656,6 @@ export async function runCli(argv: string[]): Promise<void> {
 	const localMaintenance =
 		route === "doctor" || route === "import" || route === "import-omp" || route === "update" || route === "uninstall";
 	const interactiveRoute = route === "launch" || route === "join" || route === "setup";
-	if (
-		isTrailcamEntry &&
-		interactiveRoute &&
-		resolvedArgv[0] !== "--smoke-test" &&
-		!resolved.argv.some(
-			arg => arg === "--help" || arg === "-h" || arg === "--version" || arg === "-v" || arg === "--license",
-		)
-	) {
-		const terminal = process.stdin.isTTY === true && process.stdout.isTTY === true;
-		await initializeTrailcamHome(terminal && canRestartFromTerminal(resolvedArgv));
-	}
 
 	if (
 		process.platform === "win32" &&
@@ -681,6 +671,20 @@ export async function runCli(argv: string[]): Promise<void> {
 		cmd.push(...argv);
 		process.exitCode = await superviseRestarts(cmd, getProgramResumeToken());
 		return;
+	}
+	let freshTutorialLaunch = false;
+	if (
+		isTrailcamEntry &&
+		interactiveRoute &&
+		resolvedArgv[0] !== "--smoke-test" &&
+		!resolved.argv.some(
+			arg => arg === "--help" || arg === "-h" || arg === "--version" || arg === "-v" || arg === "--license",
+		)
+	) {
+		const terminal = process.stdin.isTTY === true && process.stdout.isTTY === true;
+		freshTutorialLaunch =
+			isPlainTutorialLaunch(isProcessEntry, terminal, resolved.argv) && (await isFreshTutorialProfile());
+		await initializeTrailcamHome(terminal && canRestartFromTerminal(resolvedArgv));
 	}
 
 	// The user waits on this process (startup, typing, redraws), not on its
@@ -733,13 +737,15 @@ export async function runCli(argv: string[]): Promise<void> {
 	try {
 		const { run } = await import("@oh-my-pi/pi-utils/cli");
 		runningCommand = route;
-		await run({
-			bin: isTrailcamEntry ? "trailcam" : APP_NAME,
-			version: TRAILCAM_VERSION,
-			argv: resolved.argv,
-			commands,
-			metadataHelp: showHelp,
-		});
+		await withTutorialLaunch(freshTutorialLaunch, () =>
+			run({
+				bin: isTrailcamEntry ? "trailcam" : APP_NAME,
+				version: TRAILCAM_VERSION,
+				argv: resolved.argv,
+				commands,
+				metadataHelp: showHelp,
+			}),
+		);
 	} finally {
 		stopStartupComposer?.();
 	}

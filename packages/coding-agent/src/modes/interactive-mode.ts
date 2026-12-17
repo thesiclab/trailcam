@@ -530,6 +530,7 @@ import { StartupChangelog } from "../ui/transcript/messages/changelog";
 import { NoticeLine, StatusNotice } from "../ui/transcript/messages/notices";
 import { applyFileLinkSetting } from "../utils/file-links";
 import { openPath } from "../utils/open";
+import { startTrailcamTutorial, type TrailcamTutorial } from "../trailcam/tutorial";
 import { AppFrame } from "./interactive/frame";
 import { SessionStatusLine } from "./interactive/status-line";
 import type { MessageFaceEnv } from "./interactive/messages";
@@ -833,6 +834,7 @@ export class InteractiveMode implements InteractiveModeContext {
 
 	/** Shell, composer, welcome card and dock models (adopted from the CLI's prepaint when it built one). */
 	readonly #details: ToolDetails;
+	readonly #tutorial = signal<TrailcamTutorial | undefined>(undefined);
 	readonly #frame: AppFrame;
 	get shell(): Shell {
 		return this.#frame.shell;
@@ -1916,10 +1918,14 @@ export class InteractiveMode implements InteractiveModeContext {
 			},
 		};
 		this.#details = new ToolDetails(this.shell.transcript.nodes);
-		this.shell.sidePane.set(columns => (this.splitToolDetails ? this.#details.pane(columns) : undefined));
+		this.shell.sidePane.set(columns => {
+			const tutorial = this.#tutorial();
+			return tutorial ? tutorial.pane(columns) : this.splitToolDetails ? this.#details.pane(columns) : undefined;
+		});
 		this.#eventBusUnsubscribers.push(
 			this.shell.addGlobalKeyHandler(
 				key =>
+					!this.#tutorial.peek() &&
 					this.splitToolDetails &&
 					!this.shell.overlays.nodes().length &&
 					this.#details.key(key, this.shell.size().columns),
@@ -2284,7 +2290,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#frame.spinnerInterval.set(motion.spinnerInterval);
 		this.#frame.reduceMotion.set(!motion.effects);
 		this.#frame.splitDetails.set(this.splitToolDetails);
-		this.#frame.screen.set(this.splitToolDetails ? "fullscreen" : cfgTuiScreen.get(this.settings));
+		this.#syncTutorialScreen();
 		this.#frame.copyOnSelect.set(cfgTuiCopyOnSelect.get(this.settings));
 		this.#frame.wheelLines.set(cfgTuiWheelLines.get(this.settings));
 		this.#frame.scrollbar.set(cfgTuiScrollbar.get(this.settings));
@@ -2293,6 +2299,12 @@ export class InteractiveMode implements InteractiveModeContext {
 		const hyperlinks = cfgTuiHyperlinks.get(this.settings);
 		this.#frame.hyperlinks.set(hyperlinks === "off" ? false : hyperlinks === "always" ? true : undefined);
 		this.#frame.textSizing.set(cfgTuiTextSizing.get(this.settings));
+	}
+
+	#syncTutorialScreen(): void {
+		this.#frame.screen.set(
+			this.#tutorial() || this.splitToolDetails ? "fullscreen" : cfgTuiScreen.get(this.settings),
+		);
 	}
 
 	/** Follow the started host: terminal appearance, mouse, link routing, the tray, frame settings. */
@@ -2333,7 +2345,8 @@ export class InteractiveMode implements InteractiveModeContext {
 			host.driver.onCapabilities(updateFigureCell),
 			followTerminal(host.driver),
 			host.onFrame(frame => {
-				const privateDialog = this.#privatePlanReview || this.#extensionUiController.privateDialogActive;
+				const privateDialog =
+					!!this.#tutorial.peek() || this.#privatePlanReview || this.#extensionUiController.privateDialogActive;
 				// Keep private rows out of snapshots, recording seeds and the first public frame's outgoing history.
 				this.#lastFrame = privateDialog
 					? { ...frame, history: [], viewport: ["[Private host dialog]"], cursor: null }
@@ -2837,6 +2850,43 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.syncIdleMaintenanceView();
 		this.syncComposerState();
 		this.#scheduleStartupBackground(options.startupBackgroundWork);
+	}
+
+	startTutorial(options?: { requireEmptyDraft?: boolean }): boolean {
+		const { shell, composer } = this;
+		if (
+			!this.isInitialized ||
+			this.#isShuttingDown ||
+			shell.overlays.open() ||
+			this.editorAreaDialogOpen() ||
+			this.approvalOwnsComposer ||
+			this.collabGuest ||
+			this.viewSession !== this.session ||
+			this.#isAutoSubmitBlocked() ||
+			this.loopModeEnabled ||
+			this.goalModeEnabled ||
+			this.#pendingSubmittedInput !== undefined ||
+			shell.focused() !== composer.field ||
+			(options?.requireEmptyDraft &&
+				(composer.text().length ||
+					composer.waitingForAttachments() ||
+					composer.pendingImages.length ||
+					composer.pendingAudios.length))
+		) {
+			return false;
+		}
+		this.#tutorial.set(
+			startTrailcamTutorial(
+				shell,
+				(view, dialogOptions) => this.showEditorAreaDialog(view, dialogOptions),
+				() => {
+					this.#tutorial.set(undefined);
+					this.#syncTutorialScreen();
+				},
+			),
+		);
+		this.#syncTutorialScreen();
+		return true;
 	}
 
 	/** Dispatch each early Enter only while its settled launch destination still owns input. */
@@ -6826,6 +6876,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	}
 
 	stop(): void {
+		this.#tutorial.peek()?.close();
 		this.#cancelStartupBackground?.();
 		this.#frame.releaseStartupInput();
 		// Latch the title and program status first: the cleanup below (dialogs releasing their blocked-status
