@@ -92,6 +92,50 @@ test("preview is offline and byte-identical to the one authorized, tool-free POS
 	expect(request.tools ?? []).toEqual([]);
 	expect(request.messages.map((m: { content: string }) => m.content)).toEqual(["System text", call.prompt]);
 });
+
+test("preview and dispatch escape raw characters only inside prepared JSON", async () => {
+	const { model, call } = input();
+	const excerpt = "café\u007f\u0085\u009f\u202a\u202e\u2066\u2069\\u0085";
+	call.prompt = JSON.stringify({ requestHash, excerpt });
+	const preview = await runSynthesis(model, "fixture", call);
+	if (preview.kind !== "preview") throw new Error("expected preview");
+	expect(preview.payload.endpoint).toBe(`${server.url.origin}/v1/chat/completions`);
+	expect(preview.payload.route).toMatchObject({ endpoint: preview.payload.endpoint, wireModel: model.id });
+	expect(bodies).toEqual([]);
+	await runSynthesis(model, "fixture", {
+		...call,
+		route: preview.payload.route,
+		expected: preview.payload,
+		claim: send => send(),
+	});
+	expect(paths).toEqual(["/v1/chat/completions"]);
+	expect(bodies).toEqual([preview.payload.body]);
+	const [system, user] = JSON.parse(bodies[0]).messages;
+	expect(system.content).toBe(call.system);
+	expect(JSON.parse(user.content)).toEqual({ requestHash, excerpt });
+	await expect(runSynthesis(model, "fixture", { ...call, system: "System\u0085text" })).rejects.toMatchObject({
+		code: "unavailable",
+		stage: "wire",
+	});
+	expect(bodies).toHaveLength(1);
+});
+
+test("prepared bytes and expanded wire bytes have separate limits", async () => {
+	const { model, call } = input();
+	const prompt = (size: number) => JSON.stringify({ requestHash, excerpt: "\u0085".repeat(size) });
+	const preview = await runSynthesis(model, "fixture", { ...call, prompt: prompt(20_000) });
+	if (preview.kind !== "preview") throw new Error("expected preview");
+	expect(Buffer.byteLength(preview.payload.body)).toBeGreaterThan(65_536);
+	await expect(runSynthesis(model, "fixture", { ...call, prompt: prompt(33_000) })).rejects.toMatchObject({
+		code: "unavailable",
+		stage: "prepare",
+	});
+	await expect(
+		runSynthesis(model, "fixture", { ...call, schemaVersion: 2, prompt: prompt(80_000) }),
+	).rejects.toMatchObject({ code: "unavailable", stage: "wire" });
+	expect(bodies).toEqual([]);
+});
+
 test("an otherwise valid empty response for another request is rejected", async () => {
 	const { model, call } = input();
 	parts = [
