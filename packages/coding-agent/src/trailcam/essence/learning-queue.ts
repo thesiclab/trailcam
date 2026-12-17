@@ -336,7 +336,8 @@ export class LearningQueue {
 						: w.reason === null) &&
 				(w.state !== "ready" || w.sent === 0) &&
 				(w.state !== "attempted" || w.sent === 1);
-			if (!valid && integer(w.id, 1)) db.run("UPDATE work SET state='quarantined',reason=NULL WHERE id=?", [w.id]);
+			if (!valid && w.state !== "quarantined" && integer(w.id, 1))
+				db.run("UPDATE work SET state='quarantined',reason=NULL WHERE id=?", [w.id]);
 			return valid;
 		});
 	}
@@ -413,6 +414,16 @@ export class LearningQueue {
 			);
 		});
 	}
+	/** Only an eligibility check may use these rows; structural validity is not journal proof. */
+	quarantined(revision: string, storeId: string, profileId: string): Work[] {
+		return this.#access(db =>
+			this.#rows(
+				db,
+				"revision=? AND storeId=? AND profileId=? AND state='quarantined' AND reason IS NULL AND sent=0",
+				[revision, storeId, profileId],
+			),
+		);
+	}
 	split(work: Work, intervals: readonly LearningInterval[]): void {
 		this.#access(db => {
 			if (!this.#transition(db, work, "ready", "done")) return;
@@ -435,7 +446,7 @@ export class LearningQueue {
 	#transition(db: Database, w: Work, from: State, to: State, reason: Failure | Hold | null = null): boolean {
 		return (
 			db.run(
-				"UPDATE work SET state=?,reason=?,version=version+1,sent=CASE WHEN ?='attempted' THEN 1 ELSE sent END WHERE id=? AND version=? AND revision=? AND state=? AND sent=? AND storeId=? AND profileId=? AND sessionId=? AND branchId=? AND locator=? AND sourceId=? AND start=? AND end=? AND firstId=? AND lastId=? AND proof=? AND EXISTS(SELECT 1 FROM control WHERE revision=? AND paused=0)",
+				"UPDATE work SET state=?,reason=?,version=version+1,sent=CASE WHEN ?='attempted' THEN 1 ELSE sent END WHERE id=? AND version=? AND revision=? AND state=? AND sent=? AND storeId=? AND profileId=? AND sessionId=? AND branchId=? AND locator=? AND sourceId=? AND start=? AND end=? AND firstId=? AND lastId=? AND proof=? AND (state!='quarantined' OR reason IS NULL) AND EXISTS(SELECT 1 FROM control WHERE revision=? AND paused=0)",
 				[
 					to,
 					reason,
@@ -466,12 +477,12 @@ export class LearningQueue {
 			? { ...w, sent: 1, version: w.version + 1 }
 			: undefined;
 	}
-	current(w: Work, state: "attempted" | "failed" | "ready" = "attempted"): boolean {
+	current(w: Work, state: "attempted" | "failed" | "ready" | "quarantined" = "attempted"): boolean {
 		return this.#access(
 			db =>
 				!!db
 					.query(
-						"SELECT 1 FROM work JOIN control ON control.revision=work.revision WHERE id=? AND version=? AND work.revision=? AND state=? AND sent=? AND storeId=? AND profileId=? AND sessionId=? AND branchId=? AND locator=? AND sourceId=? AND start=? AND end=? AND firstId=? AND lastId=? AND proof=? AND paused=0",
+						"SELECT 1 FROM work JOIN control ON control.revision=work.revision WHERE id=? AND version=? AND work.revision=? AND state=? AND sent=? AND storeId=? AND profileId=? AND sessionId=? AND branchId=? AND locator=? AND sourceId=? AND start=? AND end=? AND firstId=? AND lastId=? AND proof=? AND (state!='quarantined' OR reason IS NULL) AND paused=0",
 					)
 					.get(
 						w.id,
@@ -508,20 +519,24 @@ export class LearningQueue {
 		this.#access(db => {
 			db.run("UPDATE control SET paused=?, generation=generation+1 WHERE revision=?", [Number(paused), revision]);
 			if (paused)
-				db.run("UPDATE work SET version=version+1 WHERE revision=? AND state IN ('ready','attempted')", [revision]);
+				db.run(
+					"UPDATE work SET version=version+1 WHERE revision=? AND (state IN ('ready','attempted') OR (state='quarantined' AND sent=0))",
+					[revision],
+				);
 		});
 	}
 	cancel(revision: string): number {
 		return this.#access(
 			db =>
 				db.run(
-					"UPDATE work SET state='cancelled',reason=NULL,version=version+1 WHERE revision=? AND state IN ('ready','attempted','failed')",
+					"UPDATE work SET state='cancelled',reason=NULL,version=version+1 WHERE revision=? AND (state IN ('ready','attempted','failed') OR (state='quarantined' AND sent=0))",
 					[revision],
 				).changes,
 		);
 	}
-	retry(w: Work): boolean {
-		return w.sent === 0 && this.#access(db => this.#transition(db, w, "failed", "ready", "explicit_retry"));
+	/** A caller retrying a quarantine must have just re-proved this exact row against its journal. */
+	retry(w: Work, from: "failed" | "quarantined" = "failed"): boolean {
+		return w.sent === 0 && this.#access(db => this.#transition(db, w, from, "ready", "explicit_retry"));
 	}
 	counts(revision: string): { state: string; reason: string | null; count: number }[] {
 		return this.#access(db =>

@@ -123,3 +123,45 @@ test("a capture made before another process paused and resumed is not admitted",
 	q.enqueue(ref, idAt);
 	expect(other.next("r")?.firstId).toBe("a");
 });
+
+test("only an unsent quarantine in the active scope can be requeued, using its current version", () => {
+	const q = new LearningQueue(root, key),
+		other = new LearningQueue(root, key);
+	q.bind("r");
+	q.enqueue(ref, idAt);
+	q.finish(q.next("r")!, "ready", "invalid_source");
+	q.enqueue({ ...ref, branchId: "sent" }, idAt);
+	const sent = q.attempt(q.next("r")!)!;
+	q.finish(sent, "attempted", "invalid_source");
+	const candidates = q.quarantined("r", "s", "p");
+	expect(candidates.map(w => w.branchId)).toEqual(["main"]);
+	const [stale] = candidates;
+	expect(q.quarantined("r", "wrong-store", "p")).toEqual([]);
+	expect(q.quarantined("r", "s", "wrong-profile")).toEqual([]);
+	expect(q.quarantined("wrong-revision", "s", "p")).toEqual([]);
+	expect(q.retry(sent, "quarantined")).toBeFalse();
+	expect(q.next("r")).toBeNull();
+	other.pause("r", true);
+	other.pause("r", false);
+	expect(q.retry(stale, "quarantined")).toBeFalse();
+	const [verified] = q.quarantined("r", "s", "p");
+	expect(q.retry(verified, "quarantined")).toBeTrue();
+	expect(other.retry(verified, "quarantined")).toBeFalse();
+	q.enqueue({ ...ref, start: 1, end: 2, firstId: "b", lastId: "c" }, idAt);
+	expect(q.list("r").map(w => [w.start, w.end])).toEqual([
+		[0, 1],
+		[2, 2],
+	]);
+});
+
+test("cancel discards an unsent quarantine even if its eligibility was already checked", () => {
+	const q = new LearningQueue(root, key);
+	q.bind("r");
+	q.enqueue(ref, idAt);
+	q.finish(q.next("r")!, "ready", "invalid_source");
+	const [verified] = q.quarantined("r", "s", "p");
+	new LearningQueue(root, key).cancel("r");
+	expect(q.retry(verified, "quarantined")).toBeFalse();
+	expect(q.quarantined("r", "s", "p")).toEqual([]);
+	expect(q.next("r")).toBeNull();
+});
