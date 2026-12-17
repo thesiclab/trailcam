@@ -81,6 +81,24 @@ describe("HTML export Markdown", () => {
 		expect(document.querySelector("#entry-string em")?.textContent).toBe("Done");
 	});
 
+	test("shows persisted room dialogue as literal multiline text when the viewer opens", () => {
+		const content = 'Room · peer\n**literal** <em>sample</em> & "quotes"';
+		const entry = {
+			type: "custom_message",
+			customType: "trailcam-room",
+			id: "room",
+			parentId: null,
+			timestamp: "2026-01-01T00:00:00Z",
+			display: true,
+			excludeFromContext: true,
+			content,
+		};
+		const { document } = renderExportViewer([entry], entry.id);
+		const row = document.getElementById("entry-room")!;
+		expect(row.textContent).toContain(content);
+		expect(row.querySelector("em, strong")).toBeNull();
+	});
+
 	test("relabels stored compactions, handoffs and legacy idle markers in both the tree and transcript", () => {
 		const details = { method: "spotlight", trigger: "cold-resume", tokensBefore: 900, tokensAfter: 500 };
 		const timestamp = "2026-01-01T00:00:00.000Z";

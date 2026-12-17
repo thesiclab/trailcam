@@ -1347,9 +1347,20 @@
           </div>`;
 			}
 			if (entry.type === "custom_message" && entry.display) {
+				const content =
+					entry.customType === "trailcam-room"
+						? `<div class="room-message-text">${escapeHtml(
+								typeof entry.content === "string"
+									? entry.content
+									: entry.content
+											.filter(block => block.type === "text")
+											.map(block => block.text)
+											.join("\n"),
+							)}</div>`
+						: renderMessageContent(entry.content);
 				return `<div class="hook-message" id="${entryId}">${tsHtml}
             <div class="hook-type">[${escapeHtml(action || entry.customType)}]</div>
-            ${renderMessageContent(entry.content)}
+            ${content}
           </div>`;
 			}
 

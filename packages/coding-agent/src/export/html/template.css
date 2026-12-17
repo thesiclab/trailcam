@@ -1173,6 +1173,11 @@ omp-tool-view.tool-execution {
 	margin-bottom: 2px;
 }
 
+.room-message-text {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
 /* Error */
 .error-text {
 	color: var(--error);
