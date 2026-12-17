@@ -100,6 +100,7 @@ import {
 import type { MCPManager } from "./mcp";
 import { cfgMcpAllowedServers } from "./mcp/settings";
 import type { InteractiveMode } from "./modes/interactive-mode";
+import { captureStartupPrivateDialogs } from "./modes/controllers/private-dialog";
 import { offerForeignConfigMigration, pendingForeignConfigMigration } from "./modes/foreign-config-migration";
 import { formatSessionContinuationNotice } from "./modes/persistence-failure";
 import { claimRpcInput } from "./modes/rpc/rpc-input";
@@ -168,6 +169,7 @@ import { projectManagerExtension } from "./trailcam/project-manager";
 import { projectManagerProfile } from "./trailcam/project-manager/settings";
 import { room } from "./trailcam/room";
 import { untrusted } from "./trailcam/trust-banner";
+import { isFreshTutorialLaunch } from "./trailcam/tutorial-launch";
 import { startTrailcamUpdateChecks } from "./trailcam/update-notice";
 import { formatTrailcamVersion, TRAILCAM_VERSION } from "./trailcam/version";
 import type { LspStartupServerInfo } from "./tools";
@@ -796,22 +798,36 @@ async function runInteractiveMode(
 			});
 		}
 
-		await logger.time("InteractiveMode.init", () =>
-			mode.init({
-				suppressWelcomeIntro: resuming || setupScenes.length > 0,
-				clearInitialTerminalHistory: true,
-				autoStartCollab: joinLink === undefined,
-				deferStartupSubmissions: true,
-				startupBackgroundWork: startDeferredStartupWork && (() => startDeferredStartupWork(mode)),
-				// Setup scenes, the startup worktree question and the foreign-config offer wait on
-				// the user before any prompt runs, so they keep the boot `idle`.
-				startupRun:
-					setupScenes.length === 0 &&
-					foreignConfigTools.length === 0 &&
-					!(offersStartupWorktree && mode.mayAskForStartupWorktree()) &&
-					(startupGoal !== undefined || initialMessage !== undefined || initialMessages.length > 0),
-			}),
-		);
+		const automaticTutorial =
+			isFreshTutorialLaunch() &&
+			!resuming &&
+			!forceSetupWizard &&
+			joinLink === undefined &&
+			startupRestore === undefined &&
+			startupGoal === undefined &&
+			initialMessage === undefined &&
+			!initialMessages.length &&
+			!initialImages?.length &&
+			!initialAudios?.length;
+		const init = () =>
+			logger.time("InteractiveMode.init", () =>
+				mode.init({
+					suppressWelcomeIntro: resuming || setupScenes.length > 0,
+					clearInitialTerminalHistory: true,
+					autoStartCollab: joinLink === undefined,
+					deferStartupSubmissions: true,
+					startupBackgroundWork: startDeferredStartupWork && (() => startDeferredStartupWork(mode)),
+					// Setup scenes, the startup worktree question and the foreign-config offer wait on
+					// the user before any prompt runs, so they keep the boot `idle`.
+					startupRun:
+						setupScenes.length === 0 &&
+						foreignConfigTools.length === 0 &&
+						!(offersStartupWorktree && mode.mayAskForStartupWorktree()) &&
+						(startupGoal !== undefined || initialMessage !== undefined || initialMessages.length > 0),
+				}),
+			);
+		const waitForPrivateDialogs = automaticTutorial ? await captureStartupPrivateDialogs(init) : undefined;
+		if (!waitForPrivateDialogs) await init();
 
 		if (setupWizard && setupScenes.length > 0) await setupWizard.runSetupWizard(mode, setupScenes);
 
@@ -869,7 +885,10 @@ async function runInteractiveMode(
 		}
 		// Guest mutations stay gated through setup dialogs and replay; only a successful startup opens the room.
 		mode.collabController.startupComplete();
+		if (waitForPrivateDialogs && workspaceReady) await waitForPrivateDialogs();
+		const offerTutorial = automaticTutorial && workspaceReady && !mode.composer.hasStartupSubmissions();
 		mode.releaseStartupSubmissions(workspaceReady && (joinLink === undefined || !!mode.collabGuest));
+		if (offerTutorial) mode.startTutorial({ requireEmptyDraft: true });
 	} catch (error) {
 		// Init publishes before startup dialogs: withdraw the room before restoring the terminal.
 		try {

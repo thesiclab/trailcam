@@ -4,6 +4,7 @@ import { COLLAB_GUEST_ALLOWED_COMMANDS } from "../collab/guest";
 import { reportTextView } from "../modes/controllers/command-views";
 import type { InteractiveModeContext } from "../modes/types";
 import { isLocalAgentSession } from "../session/agent-session-handle";
+import { isTrailcamEntry } from "../trailcam/environment";
 import { BUILTIN_COLLABORATION_SLASH_COMMANDS } from "./builtin-collaboration";
 import { BUILTIN_COMMIT_SLASH_COMMANDS } from "./builtin-commit";
 import {
@@ -48,6 +49,27 @@ export interface TuiBuiltinSlashCommand
 	getAutocompleteDescription?: () => string | undefined;
 }
 
+const tutorial: SlashCommandSpec = {
+	name: "tutorial",
+	description: "Replay the Trailcam tour",
+	inline: true,
+	handleTui: (command, runtime) => {
+		// Don't replace a newer draft or consume one still owned by the composer.
+		if (runtime.input?.images?.length || runtime.input?.imageLinks?.length) {
+			restoreDetachedDraft(
+				runtime.ctx.composer,
+				runtime.input.richText ?? command.text,
+				runtime.input.images,
+				runtime.input.imageLinks,
+			);
+			runtime.ctx.showWarning("Pick /tutorial from the slash menu to keep your attachments.");
+			return;
+		}
+		clearSubmittedText(runtime);
+		if (!runtime.ctx.startTutorial?.()) runtime.ctx.showStatus("Open idle chat before starting /tutorial.");
+	},
+};
+
 const BUILTIN_SLASH_COMMAND_REGISTRY: ReadonlyArray<SlashCommandSpec> = [
 	...BUILTIN_MODE_SLASH_COMMANDS,
 	...BUILTIN_COLLABORATION_SLASH_COMMANDS,
@@ -57,6 +79,7 @@ const BUILTIN_SLASH_COMMAND_REGISTRY: ReadonlyArray<SlashCommandSpec> = [
 	...BUILTIN_MARKETPLACE_SLASH_COMMANDS,
 	...BUILTIN_SKILLS_SLASH_COMMANDS,
 	...BUILTIN_CONTROL_SLASH_COMMANDS,
+	...(isTrailcamEntry ? [tutorial] : []),
 ];
 
 const BUILTIN_SLASH_COMMAND_LOOKUP = new Map<string, SlashCommandSpec>();

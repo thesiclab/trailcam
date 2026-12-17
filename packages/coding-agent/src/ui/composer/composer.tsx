@@ -2885,6 +2885,11 @@ export class Composer {
 		this.setDisableSubmit(true);
 	}
 
+	/** Early Enter can leave the visible draft empty while a submission still waits to dispatch. */
+	hasStartupSubmissions(): boolean {
+		return !!this.#startupSubmissions?.length;
+	}
+
 	async releaseStartupSubmissions(canDispatch: () => Promise<boolean>): Promise<void> {
 		const queued = this.#startupSubmissions;
 		if (!queued) return;

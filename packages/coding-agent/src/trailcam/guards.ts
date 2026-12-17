@@ -65,7 +65,7 @@ function credentialPrefix(value: unknown): string | undefined {
 const configFile =
 	/^(?:\.eslintrc.*|eslint\.config\.(?:js|mjs|ts|cjs)|\.prettierrc.*|prettier\.config\.(?:js|cjs)|tsconfig.*\.json|pyproject\.toml|ruff\.toml|biome\.json|commitlint\.config\..*|\.pre-commit-config\.ya?ml)$/;
 
-function isProtectedFile(target: string): boolean {
+export function isProtectedFile(target: string): boolean {
 	return /(?:^|[\\/])\.husky[\\/]/.test(target) || configFile.test(path.win32.basename(target));
 }
 
