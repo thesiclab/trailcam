@@ -1,7 +1,6 @@
 /** @jsxImportSource @oh-my-pi/pi-tui */
 import { afterEach, expect, it } from "bun:test";
 import { signal } from "@oh-my-pi/pi-tui";
-import type { ScreenMode } from "@oh-my-pi/pi-tui/term/backend";
 import { cellGrid } from "@oh-my-pi/pi-tui/testing/cells";
 import { createTestTerminal, type TestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
 
@@ -78,50 +77,49 @@ it("finds rendered phrases across rows, cycles and rescans as output arrives, th
 	expect(draft()).toBe("query! stays here");
 });
 
-it("accepts an offscreen match without leaking its shortcut, but never captures inline or a modal sheet's input", () => {
-	const modal = signal(false);
-	const mode = signal<ScreenMode>("inline");
-	const routed: string[] = [];
-	const t = (term = createTestTerminal(
-		() => ({
-			main: <rows lines={["found", "1", "2", "3", "4", "5", "6", "7", "last"]} />,
-			dock: <rows lines={["draft"]} />,
-			layer: () =>
-				modal() ? (
-					<overlay modal>
-						<rows lines={["modal"]} />
-					</overlay>
-				) : null,
-		}),
-		{
-			screen: mode,
-			columns: 30,
-			rows: 5,
-			onKey: key => {
-				routed.push(key.id);
-				return true;
+it.each(["inline", "fullscreen"] as const)(
+	"accepts an offscreen %s match but never captures a modal sheet's input",
+	mode => {
+		const modal = signal(false);
+		const routed: string[] = [];
+		const t = (term = createTestTerminal(
+			() => ({
+				main: <rows lines={["found", "1", "2", "3", "4", "5", "6", "7", "last"]} />,
+				dock: <rows lines={["draft"]} />,
+				layer: () =>
+					modal() ? (
+						<overlay modal>
+							<rows lines={["modal"]} />
+						</overlay>
+					) : null,
+			}),
+			{
+				screen: () => mode,
+				columns: 30,
+				rows: 5,
+				onKey: key => {
+					routed.push(key.id);
+					return true;
+				},
 			},
-		},
-	));
-	expect(t.backend.openSearch()).toBe(false);
-	mode.set("fullscreen");
-	t.render();
-	expect(t.backend.openSearch()).toBe(true);
-	t.paste("found");
-	t.press("ctrl+enter");
-	expect(t.screen()[0]).toContain("found");
-	expect(t.screen().at(-1)).toBe("draft");
-	expect(routed).toEqual([]);
-	t.backend.scroll("end");
-	t.render();
-	expect(t.backend.openSearch()).toBe(true);
-	t.paste("found");
-	// The modal is already live even though its first frame has not painted yet.
-	modal.set(true);
-	t.press("escape");
-	expect(t.backend.openSearch()).toBe(false);
-	expect(routed).toEqual(["escape"]);
-	modal.set(false);
-	t.render();
-	expect(t.backend.following).toBe(true);
-});
+		));
+		expect(t.backend.openSearch()).toBe(true);
+		t.paste("found");
+		t.press("ctrl+enter");
+		expect(t.screen()[0]).toContain("found");
+		expect(t.screen().at(-1)).toBe("draft");
+		expect(routed).toEqual([]);
+		t.backend.scroll("end");
+		t.render();
+		expect(t.backend.openSearch()).toBe(true);
+		t.paste("found");
+		// The modal is already live even though its first frame has not painted yet.
+		modal.set(true);
+		t.press("escape");
+		expect(t.backend.openSearch()).toBe(false);
+		expect(routed).toEqual(["escape"]);
+		modal.set(false);
+		t.render();
+		expect(t.backend.following).toBe(true);
+	},
+);

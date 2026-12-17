@@ -37,7 +37,7 @@ import {
 	takeExtensionLinks,
 } from "@oh-my-pi/pi-tui/text/markdown/index";
 import { type CopyRow, placeCopyRows } from "@oh-my-pi/pi-tui/text/copy-rows";
-import { replaceTabs, wrap } from "@oh-my-pi/pi-tui/text/width";
+import { replaceTabs, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
 import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
 import { formatNumber } from "@oh-my-pi/pi-utils";
 import type { RichTextTermChip } from "../../../atoms";
@@ -337,7 +337,23 @@ function paintAssistant(node: UiNode, cx: PaintContext): Block {
 			pulse();
 			const label = child.children().find(c => c.key() === "text");
 			const text = label ? propsOf<{ text: string }>(label).text : undefined;
-			if (text) rows.push("", ...paddedText(theme.fg("dim", text), cx.width));
+			const copy = child.children().find(c => c.key() === "copy");
+			const labelText = cx.width >= 4 ? "Copy" : "⧉";
+			const buttonWidth = labelText.length;
+			const col = Math.min(terminalPaddingX(), cx.width - buttonWidth);
+			if (copy && col >= 0) {
+				const row = rows.length;
+				const action = "copy-answer";
+				const button = theme.fg(cx.hovered(copy)?.act === action ? "accent" : "muted", labelText);
+				const suffix = text && ` · ${text}`;
+				const inline = suffix && col + buttonWidth + visibleWidth(suffix) <= cx.width;
+				rows.push(`${" ".repeat(col)}${button}${inline ? theme.fg("dim", suffix) : ""}`);
+				hits.push({ row, col, width: buttonWidth, height: 1, node: copy, act: action, onRelease: true });
+				// Keep the action itself out of ordinary drag/keyboard selection.
+				if (!inline) (copyRows ??= [])[row] = { col, text: "", join: "" };
+				else (copyRows ??= [])[row] = { col: col + buttonWidth + 3, text };
+				if (text && !inline) rows.push(...paddedText(theme.fg("dim", text), cx.width));
+			} else if (text) rows.push("", ...paddedText(theme.fg("dim", text), cx.width));
 		} else if (role.startsWith("omp.marker.") || key === "reply-quote") {
 			pulse();
 			const block = cx.paint(child, cx.width);

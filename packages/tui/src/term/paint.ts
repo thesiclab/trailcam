@@ -37,6 +37,8 @@ export interface Hit {
 	readonly item?: string;
 	/** The action a click runs (buttons). */
 	readonly act?: string;
+	/** Run an action only after an unmodified press and release on the same hit, without dragging. */
+	readonly onRelease?: boolean;
 }
 
 /** What a painter returns: rows (none wider than the width it got), plus cursor and hit regions. */

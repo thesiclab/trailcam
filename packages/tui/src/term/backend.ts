@@ -182,6 +182,8 @@ export interface TermBackendOptions {
 	readonly images?: PaintImages;
 	/** Where the session draws (may change at runtime: frames follow it). Default `inline`. */
 	readonly screen?: Accessor<ScreenMode>;
+	/** Enable pointer reporting for the temporary reader without changing the inline mouse setting. */
+	readonly onInlineReader?: (open: boolean) => void;
 	readonly sidePane?: (columns: number) => FullscreenSidePane | undefined;
 	/** Copy plain transcript text through the host's clipboard service. */
 	readonly copySelection?: (text: string) => void;
@@ -561,6 +563,7 @@ export class TermBackend {
 	#unpin = false;
 	#nextHistoryId = 1;
 	#hits: { readonly hit: Hit; readonly top: number; readonly left: number }[] = [];
+	#pressedAction: { node: UiNode; act: string; row: number; col: number } | undefined;
 	/** Layer stack these hits were painted for; queued reports cannot click through a newly opened modal. */
 	#hitLayer: readonly UiNode[] | undefined;
 	/** The driver lost history: the next frame replays the committed ledger. */
@@ -633,7 +636,10 @@ export class TermBackend {
 		if (this.#committed.size > 0 || this.#emitted.size > 0) this.#requestReplay();
 		this.#unsubscribe.push(
 			this.#driver.onInput(event => this.#routeInput(event, true)),
-			this.#driver.onResize(() => this.requestRender()),
+			this.#driver.onResize(() => {
+				this.#pressedAction = undefined;
+				this.requestRender();
+			}),
 			this.#driver.onCapabilities(capabilities => {
 				this.#hyperlinks.set(capabilities.hyperlinks);
 				this.#textSizing.set(capabilities.textSizing);
@@ -658,6 +664,8 @@ export class TermBackend {
 	stop(): void {
 		if (!this.#running) return;
 		this.#running = false;
+		this.#pressedAction = undefined;
+		this.#leaveInlineReading();
 		this.#leavePointerWindow();
 		this.#closeSearch();
 		clearTimeout(this.#frame);
@@ -723,6 +731,7 @@ export class TermBackend {
 	scroll(by: TranscriptScroll): boolean {
 		const view = this.#window;
 		if (!this.#running || !view) return false;
+		this.#pressedAction = undefined;
 		if (by === "end" && this.#leaveInlineReading()) return true;
 		const page = Math.max(1, view.rows - 1);
 		if (by === "previous-prompt" || by === "next-prompt") {
@@ -766,7 +775,11 @@ export class TermBackend {
 	/** Jump by block identity, including rows that already went into inline scrollback. */
 	revealTranscript(node: UiNode): boolean {
 		if (!this.#running) return false;
-		this.#readingInline = this.#options.screen?.() !== "fullscreen";
+		this.#pressedAction = undefined;
+		if (this.#options.screen?.() !== "fullscreen" && !this.#readingInline) {
+			this.#readingInline = true;
+			this.#options.onInlineReader?.(true);
+		}
 		this.#revealTarget = node;
 		this.requestRender();
 		return true;
@@ -775,6 +788,8 @@ export class TermBackend {
 	#leaveInlineReading(): boolean {
 		if (!this.#readingInline) return false;
 		this.#readingInline = false;
+		this.#options.onInlineReader?.(false);
+		this.clearHover();
 		this.#revealTarget = undefined;
 		this.requestRender();
 		return true;
@@ -782,7 +797,13 @@ export class TermBackend {
 
 	/** Open a terminal-local transcript search without moving focus or editing the composer's draft. */
 	openSearch(): boolean {
-		if (!this.#running || !this.#window || !this.#searchable()) return false;
+		if (!this.#running) return false;
+		if (!this.#window) {
+			if (this.#options.screen?.() === "fullscreen") return false;
+			const last = this.#surface.main().at(-1);
+			if (!last || this.#searchBlocked() || !this.revealTranscript(last)) return false;
+		}
+		if (!this.#searchable()) return false;
 		if (!this.#search) {
 			this.#pointer?.reset();
 			this.#search = new TranscriptSearch(this.#anchor, this.#surface.focused(), this.#env, field =>
@@ -796,7 +817,11 @@ export class TermBackend {
 	#searchable(): boolean {
 		if (!this.#readingInline && this.#options.screen?.() !== "fullscreen") return false;
 		if (this.#search && this.#search.owner !== this.#surface.focused()) return false;
-		return !this.#surface
+		return !this.#searchBlocked();
+	}
+
+	#searchBlocked(): boolean {
+		return this.#surface
 			.layer()
 			.some(
 				node =>
@@ -1135,7 +1160,10 @@ export class TermBackend {
 
 		// The shutdown flush writes the transcript inline: transient layers are no part of it.
 		const layer = flush ? [] : this.#surface.layer();
-		if (this.#hitLayer !== layer) this.#pointer?.blur();
+		if (this.#hitLayer !== layer) {
+			this.#pressedAction = undefined;
+			this.#pointer?.blur();
+		}
 		this.#pointerCovers.length = 0;
 		this.#hitLayer = layer;
 		/** Draw a layer over `rows`; `term.transcriptInset` puts it inside the chat pane instead of the whole screen. */
@@ -1169,14 +1197,13 @@ export class TermBackend {
 				anchor === "top-right"
 					? Math.max(0, paneCols - overlayCols)
 					: Math.max(0, Math.floor((paneCols - overlayCols) / 2));
-			if (this.#window)
-				this.#pointerCovers.push({
-					top,
-					bottom: top + block.rows.length,
-					left,
-					right: left + overlayCols,
-					firstHit: hits.length,
-				});
+			this.#pointerCovers.push({
+				top,
+				bottom: top + block.rows.length,
+				left,
+				right: left + overlayCols,
+				firstHit: hits.length,
+			});
 			const fullscreenSession = !flush && screen === "fullscreen";
 			const restore =
 				fullscreenSession && this.#options.images
@@ -1642,6 +1669,7 @@ export class TermBackend {
 	}
 
 	#leavePointerWindow(): void {
+		if (this.#window) this.#pressedAction = undefined;
 		this.#window = undefined;
 		this.#pointer?.reset();
 		this.#pointer = undefined;
@@ -1878,14 +1906,14 @@ export class TermBackend {
 		if (event.type === "focus") {
 			// A focus-in can arrive over a page or during a live screen-mode switch.
 			this.#pointerFocused = event.focused;
-			if (!event.focused && this.#window) this.clearHover();
+			if (!event.focused) this.clearHover();
 		} else if (
 			event.type === "mouse" &&
-			this.#window &&
-			(!this.#pointerFocused || (!this.#readingInline && this.#options.screen?.() !== "fullscreen"))
+			(!this.#pointerFocused || (this.#window && !this.#readingInline && this.#options.screen?.() !== "fullscreen"))
 		)
 			return;
 		if (!this.#searchInput(event) && !(intercept && this.#options.intercept?.(event))) this.#onInput(event);
+		else if (event.type === "mouse") this.#pressedAction = undefined;
 	}
 
 	#onInput(event: InputEvent): void {
@@ -1912,7 +1940,14 @@ export class TermBackend {
 	}
 
 	#onKey(key: KeyEvent): void {
-		if (key.kind !== "release" && widgetKeyMatches(key, "select.cancel") && this.#leaveInlineReading()) return;
+		if (
+			this.#readingInline &&
+			key.kind !== "release" &&
+			widgetKeyMatches(key, "select.cancel") &&
+			!this.#searchBlocked() &&
+			this.#leaveInlineReading()
+		)
+			return;
 		const focused = this.#surface.focused();
 		const path = focused ? pathTo(this.#regions(), focused) : [];
 		if (bubbleKey(path, key)) return;
@@ -1935,9 +1970,19 @@ export class TermBackend {
 		}
 		const pointer =
 			this.#window?.wheel && (!this.#hitLayer?.length || this.#searchable()) ? this.#pointer : undefined;
-		if (pointer?.capture(mouse, viewportRow)) return;
+		const pressed = this.#pressedAction;
+		this.#pressedAction = undefined;
+		// Let an ordinary selection start here, but resolve a click before its release can copy a range.
+		const release =
+			pressed &&
+			mouse.action === "release" &&
+			(mouse.button === "left" || mouse.button === "none") &&
+			!mouse.mods.length &&
+			pressed.row === viewportRow &&
+			pressed.col === mouse.col;
+		if (!release && pointer?.capture(mouse, viewportRow)) return;
 		const cover =
-			pointer &&
+			(pointer || pressed || !this.#window) &&
 			this.#pointerCovers.findLast(
 				rect =>
 					viewportRow >= rect.top && viewportRow < rect.bottom && mouse.col >= rect.left && mouse.col < rect.right,
@@ -1956,6 +2001,19 @@ export class TermBackend {
 			if (row < 0 || col < 0 || row >= hit.height || col >= hit.width) continue;
 			const path = pathTo(this.#regions(), hit.node);
 			if (path.length === 0) continue;
+			if (hit.onRelease && hit.act) {
+				if (release && hit.node === pressed.node && hit.act === pressed.act) {
+					pointer?.reset();
+					bubbleEvent(path, { type: "action", key: keypathOf(path), act: hit.act, mods: mouse.mods });
+					return;
+				}
+				if (mouse.action === "press" && mouse.button === "left" && !mouse.mods.length) {
+					this.#pressedAction = { node: hit.node, act: hit.act, row: viewportRow, col: mouse.col };
+					if (!cover) pointer?.input(mouse, viewportRow);
+					return;
+				}
+				break;
+			}
 			const widget = widgetFor(hit.node);
 			if (widget?.mouse?.(hit.node, mouse, { row, col }, this.#widgetContext(path), hit)) {
 				if (mouse.action === "press" && mouse.button === "left") pointer?.reset();
@@ -1973,7 +2031,7 @@ export class TermBackend {
 			}
 		}
 		if (pointer && !cover) {
-			pointer.input(mouse, viewportRow);
+			if (!release || !pointer.capture(mouse, viewportRow)) pointer.input(mouse, viewportRow);
 		}
 	}
 
@@ -1999,6 +2057,7 @@ export class TermBackend {
 
 	/** Forget the hit under the pointer (pointer tracking went off: no report would ever clear it). */
 	clearHover(): void {
+		this.#pressedAction = undefined;
 		if (this.#pointer?.blur()) this.requestRender();
 		if (this.#hover.peek() !== null) this.#hover.set(null);
 	}

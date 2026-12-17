@@ -472,6 +472,13 @@ export async function startHost(options: HostOptions): Promise<Host> {
 
 	const termRenderer = (): Renderer => {
 		let mouse: MouseTracking = "off";
+		let inlineReader = false;
+		const syncMouse = () => {
+			driver.setMouse(
+				inlineReader && mouse !== "any" ? "drag" : mouse,
+				inlineReader || options.screen?.() === "fullscreen",
+			);
+		};
 		options.beforeTerminalRenderer?.();
 		const presenting = tapFrames(driver, frame => {
 			for (const listener of frameListeners) listener(frame);
@@ -490,6 +497,10 @@ export async function startHost(options: HostOptions): Promise<Host> {
 			...(options.spinnerInterval === undefined ? {} : { spinnerInterval: options.spinnerInterval }),
 			...(options.reduceMotion ? { reduceMotion: options.reduceMotion } : {}),
 			...(options.screen ? { screen: options.screen } : {}),
+			onInlineReader: open => {
+				inlineReader = open;
+				syncMouse();
+			},
 			...(options.sidePane ? { sidePane: options.sidePane } : {}),
 			...(options.isPrompt ? { isPrompt: options.isPrompt } : {}),
 			...(options.copySelection ? { copySelection: options.copySelection } : {}),
@@ -528,7 +539,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
 			presentNow: () => backend.presentPending(),
 			setMouse(tracking) {
 				mouse = tracking;
-				driver.setMouse(tracking, options.screen?.() === "fullscreen");
+				syncMouse();
 				if (tracking === "off") backend.clearHover();
 			},
 			scroll: by => backend.scroll(by),

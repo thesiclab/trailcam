@@ -47,6 +47,7 @@ import {
 	signal,
 	untrack,
 } from "@oh-my-pi/pi-tui";
+import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
 import { holdPartialTableRow, speculativeStreamingSource } from "@oh-my-pi/pi-tui/text/markdown/index";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { formatDuration, formatNumber, logger } from "@oh-my-pi/pi-utils";
@@ -439,6 +440,33 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 			flag(model.showImages, true) &&
 			(nativeRendering() || model.figureCell === undefined || read(model.figureCell) !== undefined),
 	);
+	const streaming = computed(() => !flag(model.finalized, false) && flag(model.transient, false));
+	const proseOnly = model.proseOnlyThinking ?? true;
+	const streamTail = computed(
+		() =>
+			reply()?.displayed.content.findLastIndex(
+				block => hasVisibleText(block) || (block.type === "thinking" && thinkingText(block, proseOnly)),
+			) ?? -1,
+	);
+	const renderedText = computed(() => {
+		const current = reply();
+		const renderers = read(model.textRenderers) ?? [];
+		if (!current || !renderers.length) return undefined;
+		const offset = model.contentOffset ?? 0;
+		const tail = streaming() ? streamTail() : -1;
+		let view: AssistantMessage | undefined;
+		return current.displayed.content.map((block, i) =>
+			block.type === "text" && canonicalizeMessage(block.text)
+				? renderAssistantText(
+						renderers,
+						(view ??= structuredClone(current.raw)),
+						offset + i,
+						block.text,
+						i === tail,
+					)
+				: undefined,
+		);
+	});
 	const parts = computed((): ReadonlyMap<string, Part> => {
 		const out = new Map<string, Part>();
 		chartPicks();
@@ -448,7 +476,7 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 		const obfuscator = model.obfuscator?.();
 		const wireRefs = model.wireRefs?.();
 		const finalized = flag(model.finalized, false);
-		const live = !finalized && flag(model.transient, false);
+		const live = streaming();
 		const hide = flag(model.hideThinking, false);
 		const expand = flag(model.expandThinking, false);
 		const showImages = flag(model.showImages, true);
@@ -459,27 +487,21 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 		const charts = flag(model.tableCharts, false) && showFigureImages();
 		const tail = finalized ? undefined : thinkingTail(answer);
 		const links = read(model.linkTargets);
-		const proseOnly = model.proseOnlyThinking ?? true;
-		let tailIndex = -1;
-		let lastVisible = -1;
-		for (let i = displayed.content.length - 1; i >= 0; i--) {
+		const tailIndex = streamTail();
+		let lastVisible = tailIndex;
+		for (let i = displayed.content.length - 1; showImages && i > tailIndex; i--) {
 			const content = displayed.content[i]!;
-			if (hasVisibleText(content) || (content.type === "thinking" && thinkingText(content, proseOnly))) {
-				tailIndex = i;
-				if (lastVisible < 0) lastVisible = i;
-				break;
-			}
-			if (lastVisible < 0 && content.type === "image" && content.data && content.mimeType && showImages) {
+			if (content.type === "image" && content.data && content.mimeType) {
 				lastVisible = i;
+				break;
 			}
 		}
 		const liveThought = live && tail !== undefined ? tailIndex : -1;
 		const toggles = toggled();
 		const tokens = answer.usage.reasoningTokens ?? answer.usage.output;
-		const textRenderers = read(model.textRenderers) ?? [];
+		const renderedBlocks = renderedText();
 		const thinkingRenderers = read(model.thinkingRenderers) ?? [];
 		const offset = model.contentOffset ?? 0;
-		let view: AssistantMessage | undefined;
 		let thinkingIndex = 0;
 		let run: ThinkingRun | undefined;
 		const finishThinking = () => {
@@ -514,16 +536,7 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 			if (content.type === "text" && !canonicalizeMessage(content.text)) continue;
 			if (content.type !== "thinking") finishThinking();
 			if (content.type === "text") {
-				const rendered =
-					textRenderers.length > 0
-						? renderAssistantText(
-								textRenderers,
-								(view ??= structuredClone(current.raw)),
-								offset + i,
-								content.text,
-								streaming,
-							)
-						: content.text;
+				const rendered = renderedBlocks?.[i] ?? content.text;
 				let count = 0;
 				const slot = (): string => (count++ === 0 ? `t${i}` : `t${i}.${count - 1}`);
 				const setText = (raw: string, part: Extract<Part, { kind: "text" }>): void => {
@@ -682,7 +695,20 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 		if (read(model.toolResultMedia)?.size) untrack(revise);
 	});
 
-	const answered = (): boolean => reply()?.answer.content.some(hasVisibleText) ?? false;
+	// Copy the visible Markdown of this segment before wrapping, figures or link resolution.
+	const copySource = (text: string, live: boolean): string =>
+		stripEscapes(providerDisplayText(stripEscapes(text), model.obfuscator?.(), live, model.wireRefs?.()));
+	const copyable = computed(() => {
+		if (!model.onAction || !flag(model.actions, true) || flag(model.rewound, false)) return false;
+		const rendered = renderedText();
+		const tail = streaming() ? streamTail() : -1;
+		return (
+			reply()?.displayed.content.some(
+				(block, i) =>
+					block.type === "text" && canonicalizeMessage(copySource(rendered?.[i] ?? block.text, i === tail)) !== "",
+			) ?? false
+		);
+	});
 	const requestFold = cardExpansion(model.requestExpanded ?? false);
 	const showsContent = (): boolean =>
 		reply()?.answer.content.some(
@@ -722,7 +748,7 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 			}}
 			actions={() => {
 				const at = reply()?.answer.timestamp;
-				return usage() && answered() && at !== undefined && !rewound() && actions()
+				return usage() && copyable() && at !== undefined
 					? {
 							hold: turnHoldEntries("assistant", {
 								id: "copy-answer",
@@ -744,14 +770,14 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 					const trace = read(model.request);
 					if (trace) model.onAction?.(act, requestDiagnostics(trace));
 				} else if (act === "copy-answer") {
-					const obfuscator = model.obfuscator?.();
-					const wireRefs = model.wireRefs?.();
-					const streaming = flag(model.transient, false);
-					const blocks = reply()?.answer.content.flatMap(block =>
-						block.type === "text" && hasVisibleText(block)
-							? [providerDisplayText(block.text.trim(), obfuscator, streaming, wireRefs)]
-							: [],
-					);
+					if (event.mods.length || !copyable()) return;
+					const rendered = renderedText();
+					const tail = streaming() ? streamTail() : -1;
+					const blocks = reply()?.displayed.content.flatMap((block, i) => {
+						if (block.type !== "text") return [];
+						const source = copySource(rendered?.[i] ?? block.text, i === tail);
+						return canonicalizeMessage(source) ? [source] : [];
+					});
 					if (blocks?.length) model.onAction?.(act, blocks.join("\n\n"));
 				} else model.onAction?.(act);
 			}}
@@ -811,9 +837,8 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 			{() => rewound() && <badge key="rewound" text="↺ rewound" tone="muted" role="omp.assistant.rewound-tag" />}
 			{() => {
 				const summary = usage();
-				if (!summary) return undefined;
-				const copy = answered() && actions();
-				const line = formatTurnUsage(summary, read(model.usageItems));
+				const copy = copyable();
+				const line = summary && formatTurnUsage(summary, read(model.usageItems));
 				if (!line && !copy) return undefined;
 				const message = reply()?.raw;
 				const facts = line && message && requestFacts(message);

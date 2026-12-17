@@ -20,7 +20,13 @@ import { ExtensionRuntime, loadExtensionFromFactory } from "@oh-my-pi/pi-coding-
 import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
 import { cfgExtensionTranscriptPresenters } from "@oh-my-pi/pi-coding-agent/extensibility/settings";
 import { InteractiveMode } from "@oh-my-pi/pi-coding-agent/modes/interactive-mode";
-import { cfgDisplayMessageFrames, cfgDisplaySplitToolDetails, cfgDisplayToolActivity } from "../src/modes/settings";
+import {
+	cfgDisplayMessageFrames,
+	cfgDisplaySplitToolDetails,
+	cfgDisplayToolActivity,
+	cfgTuiCopyOnSelect,
+	cfgTuiMouse,
+} from "../src/modes/settings";
 import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
 import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
@@ -479,6 +485,145 @@ describe("extension transcript presenters", () => {
 		}
 	});
 
+	it("copies the earlier viewport-tall reply in a resized split, only on a clean click", async () => {
+		const copied = vi.spyOn(clipboard, "copyToClipboardWithDelivery").mockResolvedValue("native");
+		cfgDisplayMessageFrames.set(mode.settings, true);
+		cfgDisplaySplitToolDetails.set(mode.settings, true);
+		cfgTuiCopyOnSelect.set(mode.settings, false);
+		const source = `**Earlier reply**\n\n\`\`\`sh\n${"\tprintf 'one  two'  \n".repeat(40)}\n\`\`\`\n`;
+		appendReply(source, 1);
+		appendCall("read", "context", { path: "context.txt" }, "Selection context", 2);
+		appendReply("**Later neighbor**", 4);
+		await startRendered();
+		const button = (last = false) => {
+			const rows = term.screen();
+			const at = last
+				? rows.findLastIndex(row => /│\s*Copy\b/.test(row))
+				: rows.findIndex(row => /│\s*Copy\b/.test(row));
+			expect(at).toBeGreaterThanOrEqual(0);
+			return { x: rows[at]!.indexOf("Copy") + 1, y: at + 1 };
+		};
+		const report = (code: number, x: number, y: number, end = "M") => `\x1b[<${code};${x};${y}${end}`;
+		for (const width of [120, 101, 79]) {
+			term.resize(width, 32);
+			await term.waitFor(
+				rows =>
+					rows.some(row => row.includes("Later neighbor")) &&
+					rows[0]?.indexOf("│Tool details") === (width < 96 ? -1 : Math.ceil(width / 2)),
+			);
+			const { x, y } = button();
+			const later = button(true);
+			expect(y).toBeLessThan(later.y);
+			const side = width - 3;
+			for (const [description, sequence] of [
+				["release alone", report(0, x, y, "m")],
+				["other pane", report(0, side, y) + report(0, side, y, "m")],
+				["modified click", report(16, x, y) + report(16, x, y, "m")],
+				["release over a different reply", report(0, x, y) + report(0, later.x, later.y, "m")],
+				[
+					"drag back to the same cell",
+					report(0, x, y) + report(32, x + 1, y + 1) + report(32, x, y) + report(0, x, y, "m"),
+				],
+			] as const) {
+				term.feed(sequence);
+				await term.settle();
+				expect(copied.mock.calls, `${width}: ${description}`).toEqual([]);
+			}
+			term.feed(report(0, x, y));
+			await term.settle();
+			expect(copied).not.toHaveBeenCalled();
+			term.feed(report(0, x, y, "m"));
+			await term.settle();
+			expect(copied.mock.calls.map(call => call[0])).toEqual([source]);
+			copied.mockClear();
+		}
+	});
+
+	it("uses the inline transcript reader to copy an older reply without changing terminal history", async () => {
+		const copied = vi.spyOn(clipboard, "copyToClipboardWithDelivery").mockResolvedValue("terminal");
+		appendReply("**Earlier inline source**", 1);
+		appendReply("Filler paragraph\n\n".repeat(48), 2);
+		appendReply("Latest inline source", 3);
+		await startRendered();
+		await term.settle();
+		expect(term.scrollback().join("\n")).toContain("Earlier inline source");
+		expect(screen()).not.toContain("Earlier inline source");
+		term.feed("\x1b/");
+		await term.waitFor(rows => rows.some(row => row.includes("ctrl+enter keep")), 1200);
+		term.type("Earlier inline source");
+		await term.waitFor(rows => rows.some(row => /Earlier inline source.*?1/.test(row)), 1200);
+		term.feed("\x1b[13;5u");
+		await term.waitFor(
+			rows =>
+				rows.some(row => row.includes("Earlier inline source")) &&
+				!rows.some(row => row.includes("ctrl+enter keep")),
+			1200,
+		);
+		const rows = term.screen();
+		const y = rows.findIndex(row => /^\s*Copy\b/.test(row));
+		expect(y).toBeGreaterThanOrEqual(0);
+		const at = `${rows[y]!.indexOf("Copy") + 1};${y + 1}`;
+		term.feed(`\x1b[<0;${at}M\x1b[<0;${at}m`);
+		await term.waitFor(lines => lines.some(row => row.includes("Copy requested from terminal")));
+		expect(copied.mock.calls.map(call => call[0])).toEqual(["**Earlier inline source**"]);
+		term.press("escape");
+		await term.settle();
+		expect(term.scrollback().join("\n")).toContain("Earlier inline source");
+		expect(screen()).not.toContain("Earlier inline source");
+	});
+
+	it("copies fresh inline text from the live viewport when inline mouse capture is enabled", async () => {
+		const copied = vi.spyOn(clipboard, "copyToClipboardWithDelivery").mockResolvedValue("terminal");
+		cfgTuiMouse.set(mode.settings, true);
+		await start();
+		const view = mode.presentAssistant();
+		view.transient.set(true);
+		view.message.set(assistant([{ type: "text", text: "**Live reply**" }], "stop", 1));
+		await term.waitFor(rows => rows.some(row => /^\s*Copy\b/.test(row)));
+		const rows = term.screen();
+		const y = rows.findIndex(row => /^\s*Copy\b/.test(row));
+		const at = `${rows[y]!.indexOf("Copy") + 1};${y + 1}`;
+		term.feed(`\x1b[<0;${at}M`);
+		await term.settle();
+		expect(copied).not.toHaveBeenCalled();
+		term.feed(`\x1b[<0;${at}m`);
+		await term.settle();
+		expect(copied.mock.calls.map(call => call[0])).toEqual(["**Live reply**"]);
+	});
+
+	it("keeps Copy scoped to the visible segment on either side of a tool call", async () => {
+		const copied = vi.spyOn(clipboard, "copyToClipboardWithDelivery").mockResolvedValue("native");
+		session.sessionManager.appendMessage(
+			assistant(
+				[
+					{ type: "text", text: "**Before the tool**" },
+					{ type: "toolCall", id: "middle", name: "bash", arguments: { command: "private input" } },
+					{ type: "text", text: "*After the tool*" },
+				],
+				"toolUse",
+				1,
+			),
+		);
+		session.sessionManager.appendMessage({
+			role: "toolResult",
+			toolCallId: "middle",
+			toolName: "bash",
+			content: [{ type: "text", text: "Tool output" }],
+			isError: false,
+			timestamp: 2,
+		});
+		cfgDisplaySplitToolDetails.set(mode.settings, true);
+		await startRendered();
+		await term.waitFor(rows => rows.filter(row => /^\s*Copy\b/.test(row)).length === 2);
+		for (const [i, row] of term.screen().entries()) {
+			if (!/^\s*Copy\b/.test(row)) continue;
+			const at = `${row.indexOf("Copy") + 1};${i + 1}`;
+			term.feed(`\x1b[<0;${at}M\x1b[<0;${at}m`);
+		}
+		await term.settle();
+		expect(copied.mock.calls.map(call => call[0])).toEqual(["**Before the tool**", "*After the tool*"]);
+	});
+
 	/** Terminal history then the viewport. */
 	const buffer = () => term.text();
 	/** The transcript's tool cards. */
@@ -513,7 +658,7 @@ describe("extension transcript presenters", () => {
 
 	it("copies a reply’s displayed narration and paragraphs, excluding private thinking", async () => {
 		cfgDisplayMessageFrames.set(mode.settings, true);
-		const copied = vi.spyOn(clipboard, "copyToClipboard").mockResolvedValue(undefined);
+		const copied = vi.spyOn(clipboard, "copyToClipboardWithDelivery").mockResolvedValue("native");
 		const view = mode.presentAssistant(
 			assistant(
 				[
@@ -528,7 +673,27 @@ describe("extension transcript presenters", () => {
 		view.turnUsage.set({ elapsedMs: 50, input: 1, output: 2, cost: 0 });
 		await using ui = await nativeShell(mode.shell);
 		ui.click("icon", "copy");
-		expect(copied).toHaveBeenCalledWith("Checking the config\n\nThe config is valid.");
+		expect(copied.mock.calls.map(call => call[0])).toEqual(["Checking the config\n\nThe config is valid."]);
+	});
+
+	it.each([
+		["native", "Copied to clipboard"],
+		["unavailable", "Failed to copy: clipboard unavailable"],
+	] as const)("reports the actual %s clipboard outcome", async (delivery, feedback) => {
+		const done = Promise.withResolvers<typeof delivery>();
+		vi.spyOn(clipboard, "copyToClipboardWithDelivery").mockReturnValue(done.promise);
+		appendReply("Reply to copy", 1);
+		cfgDisplaySplitToolDetails.set(mode.settings, true);
+		await startRendered();
+		await term.waitFor(rows => rows.some(row => row.includes("Copy")));
+		const rows = term.screen();
+		const y = rows.findIndex(row => row.includes("Copy"));
+		const at = `${rows[y]!.indexOf("Copy") + 1};${y + 1}`;
+		term.feed(`\x1b[<0;${at}M\x1b[<0;${at}m`);
+		await term.settle();
+		expect(screen()).not.toContain(feedback);
+		done.resolve(delivery);
+		await term.waitFor(lines => lines.some(row => row.includes(feedback)));
 	});
 
 	it("opens and folds a settled skill’s lazy prompt via its published native disclosure", async () => {
