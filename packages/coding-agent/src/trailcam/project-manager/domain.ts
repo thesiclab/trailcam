@@ -88,6 +88,12 @@ export interface ProjectStepInput {
 	supersedes?: string;
 }
 
+export interface CrewPipelineReceipt {
+	folder: string;
+	status: "reviewed" | "fixed" | "skipped";
+	proof?: string;
+}
+
 export interface ProjectStep extends ProjectStepInput {
 	requires: string[];
 	dedupeKey: string;
@@ -97,6 +103,8 @@ export interface ProjectStep extends ProjectStepInput {
 	/** Destination verified by the latest successful PR observation. */
 	observedBase?: string;
 	reference?: string;
+	/** Exact terminal result reported by the original Crew command, not completion evidence. */
+	crewReceipt?: CrewPipelineReceipt;
 	lastVerified?: ProjectEvidence;
 	supersededBy?: string;
 }

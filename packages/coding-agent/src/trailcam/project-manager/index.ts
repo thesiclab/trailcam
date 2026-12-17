@@ -603,6 +603,7 @@ class ProjectManager {
 					const provisional = adapters.launchReference(request);
 					return this.#queue.confirmDispatch(reservation, start, {
 						reference: provisional && encodeObservationRef(provisional),
+						audit: true,
 					});
 				}),
 			);

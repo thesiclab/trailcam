@@ -75,6 +75,9 @@ export type ProjectLaunch =
 			reference: string;
 			/** The target reference is known, but native acceptance was not verified. */
 			unknown?: true;
+			/** Known mismatch, distinct from losing the host before it returns. */
+			quarantine?: true;
+			crewReceipt?: ProjectStep["crewReceipt"];
 	  }
 	| { notStarted: true };
 
@@ -99,7 +102,7 @@ export interface ProjectSession {
 	confirmDispatch<T>(
 		reservation: ProjectReservation,
 		start: () => T | Promise<T>,
-		options?: { reference?: string },
+		options?: { reference?: string; audit?: true },
 	): Promise<T>;
 	observe(observation: ProjectObservation, expectedRevision?: number): Promise<boolean>;
 	updateTarget(update: { requestId: string; target: ProjectTarget }, expectedRevision?: number): Promise<boolean>;
@@ -163,7 +166,14 @@ export class ProjectStore {
 		const leasePath = this.#leasePath(sessionId);
 		let lease: FileLockHandle | undefined;
 		let closed = false;
-		const confirmed = new Map<string, string | undefined>();
+		const confirmed = new Map<string, { reference?: string; audit?: true }>();
+		let activeAudits = 0;
+		const releaseLease = () => {
+			if (!lease) return;
+			lease.release();
+			lease = undefined;
+			fs.rmSync(`${leasePath}.lock`, { force: true });
+		};
 		const assertOpen = () => {
 			if (closed) throw new Error("Project Manager interactive session is closed");
 		};
@@ -208,9 +218,13 @@ export class ProjectStore {
 					save();
 					return undefined;
 				}
-				if (closed) return { reference: step.reference ?? receipt?.reference ?? reservation.token };
+				if (closed && !receipt?.quarantine && !receipt?.crewReceipt)
+					return { reference: step.reference ?? receipt?.reference ?? reservation.token };
 				step.launch = undefined;
-				if (receipt) step.reference = receipt.reference;
+				if (receipt) {
+					step.reference = receipt.quarantine ? `audit:${receipt.reference}` : receipt.reference;
+					step.crewReceipt = receipt.crewReceipt;
+				}
 				if (receipt && !receipt.unknown) {
 					step.state = "running";
 				} else {
@@ -241,11 +255,8 @@ export class ProjectStore {
 		return {
 			close: () => {
 				closed = true;
-				if (lease) {
-					lease.release();
-					lease = undefined;
-					fs.rmSync(`${leasePath}.lock`, { force: true });
-				}
+				// A graceful close must not look like process loss while the original audit can return.
+				if (!activeAudits) releaseLease();
 			},
 			apply: (command, expectedRevision) =>
 				interactive((state, save) => {
@@ -353,7 +364,7 @@ export class ProjectStore {
 							) {
 								throw new Error("Project Manager launch did not return an exact reference");
 							}
-							const expected = confirmed.get(reservation.token);
+							const expected = confirmed.get(reservation.token)?.reference;
 							if (expected && result.reference !== expected) {
 								throw new Error(
 									"Native launch receipt differs from the reserved reference; check the original launch",
@@ -367,13 +378,14 @@ export class ProjectStore {
 					await settleLaunch(reservation, result);
 					return result;
 				} finally {
+					if (confirmed.get(reservation.token)?.audit && --activeAudits === 0 && closed) releaseLease();
 					confirmed.delete(reservation.token);
 				}
 			},
 			confirmDispatch: async <T>(
 				reservation: ProjectReservation,
 				start: () => T | Promise<T>,
-				options?: { reference?: string },
+				options?: { reference?: string; audit?: true },
 			): Promise<T> => {
 				const { attempt } = await interactive((state, save) => {
 					const request = getRequest(state, reservation.requestId);
@@ -389,7 +401,8 @@ export class ProjectStore {
 					}
 					step.reference = reference;
 					commitStart(request, step, save);
-					confirmed.set(reservation.token, reference);
+					if (options?.audit) activeAudits++;
+					confirmed.set(reservation.token, { reference, audit: options?.audit });
 					try {
 						return { attempt: Promise.resolve(start()) };
 					} catch (error) {

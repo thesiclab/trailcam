@@ -1,7 +1,19 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+	chmodSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	renameSync,
+	rmSync,
+	symlinkSync,
+	truncateSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
 	crewFreeSlots,
 	encodeObservationRef,
@@ -10,7 +22,10 @@ import {
 	type Observation,
 	ProjectHandoffs,
 } from "../../src/trailcam/project-manager/handoffs";
-import { NativeHandoffObservations } from "../../src/trailcam/project-manager/native-observations";
+import {
+	NativeHandoffObservations,
+	type NativeHandoffRunner,
+} from "../../src/trailcam/project-manager/native-observations";
 import { ProjectStore, type ProjectSession, type ProjectStepInput } from "../../src/trailcam/project-manager/store";
 import {
 	inflightArgs,
@@ -41,6 +56,106 @@ function fixture() {
 	const session = store.openSession();
 	sessions.push(session);
 	return { dir, store, session };
+}
+
+const CREW_INTENT = {
+	role: "crew-builder",
+	model: "openai-codex/example",
+	effort: "inherit",
+	args: ["--model-id", "openai-codex/example"],
+} as const;
+const CREW_PATCH = "diff --git a/change b/change\n--- a/change\n+++ b/change\n@@ -1 +1 @@\n-before\n+after\n";
+
+function crewFixture(dir: string) {
+	const root = join(dir, "builds");
+	const source = join(dir, "repo with spaces");
+	mkdirSync(root, { mode: 0o700 });
+	mkdirSync(source, { mode: 0o700 });
+	return { root, target: { resource: source, revision: HEAD } };
+}
+
+function writePipeline(root: string, argv: readonly string[], status = "reviewed", nonce = "w7_4kz0g") {
+	const label = argv[argv.indexOf("--name") + 1];
+	const name = `${label}-20270102-120000-${nonce}`;
+	const directory = join(root, name);
+	const output = join(root, `${name}-20270102-120001-crew-b1-1234`);
+	const receipt = join(directory, "pipeline.md");
+	const patch = join(directory, "patch.diff");
+	const log = join(directory, "build.log");
+	const file = join(directory, "pipeline.json");
+	const source = argv[argv.indexOf("--src") + 1];
+	const ref = argv[argv.indexOf("--ref") + 1];
+	const run = "76ec64ab-fda0-4cff-8fbf-b0df5f715b6e";
+	const state = {
+		schema: 1,
+		receipt: directory,
+		lane: "fixture-lane",
+		run,
+		source,
+		ref,
+		base: ref,
+		project: `local:${source}`,
+		branch: `crew/${run}`,
+		status,
+		build: NEW_HEAD,
+		final: status === "fixed" ? THIRD_HEAD : NEW_HEAD,
+		fix: status === "fixed" ? THIRD_HEAD : undefined,
+		patch: createHash("sha256").update(CREW_PATCH).digest("hex"),
+		review: status === "skipped" ? "skipped" : "reviewed",
+		rounds: status === "skipped" ? {} : { C: 1, S: 1 },
+		blocking: status === "fixed" ? ["C:F1"] : [],
+		undecided: [],
+		issues: [],
+		build_output: output,
+	};
+	mkdirSync(directory, { mode: 0o700 });
+	mkdirSync(output, { mode: 0o700 });
+	writeFileSync(receipt, "Private pipeline report; not a proof parser input", { mode: 0o600 });
+	writeFileSync(patch, CREW_PATCH, { mode: 0o600 });
+	const buildLine = `exit=0 model=${CREW_INTENT.model} commit=${ref} patch=${join(output, "patch.diff")} files=1 applies=yes summary=${join(output, "summary.md")} dir=${output}`;
+	writeFileSync(log, `builder output\n${buildLine}\n`, { mode: 0o600 });
+	const writeState = (overrides?: Record<string, unknown>) => {
+		writeFileSync(`${file}.tmp`, JSON.stringify({ ...state, ...overrides }), { mode: 0o600 });
+		renameSync(`${file}.tmp`, file);
+	};
+	writeState();
+	return { directory, output, receipt, patch, log, file, buildLine, writeState };
+}
+
+function pipelineResult(receipt: string | null, status = "reviewed", exit = 0) {
+	return { status: exit, stdout: `pipeline output\n${JSON.stringify({ status, exit, receipt })}\n` };
+}
+
+async function planCrew(session: ProjectSession, id: string, target: MainSessionRequest["target"], dir: string) {
+	await request(session, id);
+	const spec = join(dir, "spec.md");
+	writeFileSync(spec, "Approved task", { mode: 0o400 });
+	await plan(session, id, { id: "build", kind: "build", target, crewSpec: spec }, spec);
+	await plan(session, id, { id: "next", kind: "push", requires: ["build"] });
+}
+
+function crewPorts(session: ProjectSession, root: string, run: NativeHandoffRunner): HandoffPorts {
+	const adapter = new NativeHandoffObservations(run, undefined, root);
+	return {
+		isInteractive: () => true,
+		crewCapacity: async () => bossCapacity(),
+		resolveModel: () => CREW_INTENT,
+		observe: (ref, context) => adapter.observe(ref, context),
+		deferredDispatch: true,
+		dispatch: async (action, reservation) => {
+			const ref = adapter.launchReference(action);
+			if (!reservation) throw new Error("Missing Crew reservation");
+			const protectedAdapter = new NativeHandoffObservations(
+				(tool, argv) => session.confirmDispatch(reservation, () => run(tool, argv), {
+					reference: ref && encodeObservationRef(ref),
+					audit: true,
+				}),
+				undefined,
+				root,
+			);
+			return protectedAdapter.dispatch(action);
+		},
+	};
 }
 
 async function request(session: ProjectSession, id: string): Promise<void> {
@@ -405,7 +520,7 @@ test("five finished reports do not occupy helper slots or satisfy receipt prereq
 	expect((await assigned.request("helpers", "six")).status).toBe("accepted");
 });
 
-test("Crew status does not treat unreadable or occupied slots as free; launch pins verified model", async () => {
+test("Crew status does not treat unreadable or occupied slots as free", () => {
 	const capacity = bossCapacity();
 	expect(crewFreeSlots(capacity, Date.now())).toBe(2);
 	expect(
@@ -417,51 +532,45 @@ test("Crew status does not treat unreadable or occupied slots as free; launch pi
 			Date.now(),
 		),
 	).toBe(1);
+});
+
+test("Crew pipeline never claims an unaudited effort or changes the approved flags", async () => {
+	const { dir } = fixture();
+	const { root, target } = crewFixture(dir);
 	const launches: string[][] = [];
-	const intent = {
-		role: "crew-builder",
-		model: "openai-codex/example",
-		effort: "inherit",
-		args: ["--model-id", "openai-codex/example"],
-	} as const;
-	const adapter = new NativeHandoffObservations(async (_tool, argv) => {
-		launches.push([...argv]);
-		const label = argv[argv.indexOf("--name") + 1];
-		const effort = argv.includes("--effort") ? ` effort=${argv[argv.indexOf("--effort") + 1]}` : "";
-		return {
-			status: 0,
-			stdout: `exit=0 model=${intent.model}${effort} commit=${HEAD} patch=/fixture/patch.diff files=1 applies=yes summary=/fixture/summary.md dir=/fixture/${label}-run\n`,
-		};
-	});
+	const adapter = new NativeHandoffObservations(
+		async (_tool, argv) => {
+			launches.push([...argv]);
+			return pipelineResult(writePipeline(root, argv).receipt);
+		},
+		undefined,
+		root,
+	);
 	const build: MainSessionRequest = {
 		requestId: "test",
 		stepId: "build",
 		reservationId: "one",
 		kind: "build",
-		target: { resource: "/fixture/repo", revision: HEAD },
-		crewSpec: "/fixture/spec.md",
+		target,
+		crewSpec: join(dir, "spec.md"),
 		owner: "main",
 		trigger: { event: "Crew tracker" },
 		proof: "Patch",
 		failure: "Inspect logs",
 	};
-	expect((await adapter.dispatch({ ...build, modelIntent: { ...intent, effort: "xhigh" } })).status).toBe("rejected");
+	const pinned = { ...CREW_INTENT, effort: "xhigh", args: [...CREW_INTENT.args, "--effort", "xhigh"] };
+	expect((await adapter.dispatch({ ...build, modelIntent: { ...CREW_INTENT, effort: "xhigh" } })).status).toBe(
+		"rejected",
+	);
 	expect(launches).toEqual([]);
-	expect(await adapter.dispatch({ ...build, modelIntent: intent })).toMatchObject({
-		status: "accepted",
-		model: intent.model,
-	});
-	expect(launches[0].slice(-2)).toEqual(["--model-id", intent.model]);
-	const pinned = { ...intent, effort: "xhigh", args: [...intent.args, "--effort", "xhigh"] };
-	expect(await adapter.dispatch({ ...build, modelIntent: pinned })).toMatchObject({
-		status: "accepted",
-		effort: "xhigh",
-	});
-	expect(launches[1].slice(-4)).toEqual(["--model-id", intent.model, "--effort", "xhigh"]);
+	expect(adapter.launchReference({ ...build, modelIntent: pinned })).toBeUndefined();
+	expect(await adapter.dispatch({ ...build, modelIntent: pinned })).toMatchObject({ status: "unknown", ref: undefined });
+	expect(launches[0].slice(-4)).toEqual(["--model-id", CREW_INTENT.model, "--effort", "xhigh"]);
 });
 
 test("Crew dispatch uses only the active grant's approved spec snapshot", async () => {
 	const { dir, store, session } = fixture();
+	const { root } = crewFixture(dir);
 	await request(session, "pinned");
 	await request(session, "not-approved");
 	const original = join(dir, "plan.md");
@@ -495,14 +604,14 @@ test("Crew dispatch uses only the active grant's approved spec snapshot", async 
 	});
 	writeFileSync(original, "unreviewed replacement");
 	let launched = "";
-	const adapter = new NativeHandoffObservations(async (_tool, argv) => {
-		const label = argv[argv.indexOf("--name") + 1];
-		launched = readFileSync(argv[argv.indexOf("--spec") + 1], "utf8");
-		return {
-			status: 0,
-			stdout: `exit=0 model=openai-codex/example commit=${HEAD} patch=/fixture/patch.diff files=1 applies=yes summary=/fixture/summary.md dir=/fixture/${label}-run\n`,
-		};
-	});
+	const adapter = new NativeHandoffObservations(
+		async (_tool, argv) => {
+			launched = readFileSync(argv[argv.indexOf("--spec") + 1], "utf8");
+			return pipelineResult(writePipeline(root, argv).receipt);
+		},
+		undefined,
+		root,
+	);
 	const handoffs = new ProjectHandoffs(store, session, {
 		isInteractive: () => true,
 		observe: async () => undefined,
@@ -518,96 +627,303 @@ test("Crew dispatch uses only the active grant's approved spec snapshot", async 
 	expect(launched).toBe("reviewed assignment");
 });
 
-test("reopening can verify the original Crew run before the launching shell returns", async () => {
-	const { store, session } = fixture();
-	await request(session, "before-receipt");
-	await plan(session, "before-receipt", {
-		id: "build",
-		kind: "build",
-		target: { resource: "/fixture/repo", revision: HEAD },
-	});
-	const released = Promise.withResolvers<void>();
-	const started = Promise.withResolvers<Observation["ref"]>();
-	let trackedModel = "openai-codex/wrong";
-	let label = "";
-	const adapter = new NativeHandoffObservations(async (_tool, argv) => {
-		const buildId = `${label}-run`;
-		if (argv[0] === "boss") {
-			return {
-				status: 0,
-				stdout: JSON.stringify({
-					version: 1,
-					builds: [
-						{
-							label,
-							build_id: buildId,
-							state: "terminal",
-							tracker_state: "landed",
-							tracker_state_at: new Date(NOW).toISOString(),
-						},
-					],
-				}),
-			};
-		}
-		expect(argv).toEqual(["status", buildId]);
-		return {
-			status: 0,
-			stdout: [
-				`folder: /fixture/${buildId}`,
-				`label: ${label}`,
-				"state: landed",
-				"spec title: Fixture",
-				`model: ${trackedModel}`,
-				"src: /fixture/repo",
-				`ref: ${HEAD}`,
-				`commit: ${HEAD}`,
-				"max-time: (default)",
-			].join("\n"),
-		};
-	});
-	const model = "openai-codex/exact";
-	let live = true;
-	const ports: HandoffPorts = {
-		isInteractive: () => live,
-		crewCapacity: async () => bossCapacity(),
-		resolveModel: () => ({ role: "crew-builder", model, effort: "inherit" }),
-		observe: (ref, context) => adapter.observe(ref, context),
-		deferredDispatch: true,
-		dispatch: async (action, reservation) => {
-			const ref = adapter.launchReference(action);
-			if (!ref || !reservation) throw new Error("A Crew launch must have a provisional reference");
-			return session.confirmDispatch(
-				reservation,
-				async () => {
-					label = ref.id.split("~")[0];
-					started.resolve(ref);
-					await released.promise;
-					return { status: "accepted" as const, ref, model };
-				},
-				{ reference: encodeObservationRef(ref) },
-			);
-		},
-	};
-	const launch = new ProjectHandoffs(store, session, ports).request("before-receipt", "build");
-	const first = await Promise.race([started.promise, launch]);
-	if (!("source" in first)) throw new Error("Native launch did not start");
-	live = false;
-	session.close();
-	const reopened = store.openSession();
-	sessions.push(reopened);
-	live = true;
+test.each(["reviewed", "fixed", "skipped"])("Crew %s completion unlocks the dependent step once", async status => {
+	const { dir, store, session } = fixture();
+	const { root, target } = crewFixture(dir);
+	await planCrew(session, "pipeline", target, dir);
+	let launches = 0;
+	const handoffs = new ProjectHandoffs(
+		store,
+		session,
+		crewPorts(session, root, async (tool, argv) => {
+			expect(tool).toBe("crew");
+			expect(argv.slice(0, 9)).toEqual([
+				"build", "--model", "codex", "--src", target.resource, "--ref", HEAD, "--spec", join(dir, "spec.md"),
+			]);
+			expect(argv.slice(11)).toEqual([...CREW_INTENT.args]);
+			launches++;
+			return pipelineResult(writePipeline(root, argv, status).receipt, status);
+		}),
+	);
+	expect(await handoffs.request("pipeline", "build")).toMatchObject({ status: "accepted", model: CREW_INTENT.model });
+	const settled = await handoffs.reconcile({ reopen: true });
+	expect(settled.notices.map(notice => notice.state)).toEqual(["succeeded"]);
+	expect(settled.ready).toEqual([{ requestId: "pipeline", stepId: "next" }]);
+	expect((await handoffs.reconcile({ reopen: true })).notices).toEqual([]);
+	expect(await handoffs.request("pipeline", "build")).toMatchObject({ status: "rejected" });
+	expect(launches).toBe(1);
+});
+
+test("reopening verifies only the original pipeline after the launching process dies", async () => {
+	const { dir, store, session } = fixture();
+	const { root, target } = crewFixture(dir);
+	await planCrew(session, "interrupted", target, dir);
+	const dirUrl = new URL("../../src/trailcam/project-manager/", import.meta.url);
+	const script = `
+		import { ProjectStore } from ${JSON.stringify(fileURLToPath(new URL("store.ts", dirUrl)))};
+		import { NativeHandoffObservations } from ${JSON.stringify(fileURLToPath(new URL("native-observations.ts", dirUrl)))};
+		const session = new ProjectStore(${JSON.stringify(dir)}).openSession();
+		const reservation = await session.reserve({requestId: "interrupted", stepId: "build"});
+		const intent = ${JSON.stringify(CREW_INTENT)};
+		const adapter = new NativeHandoffObservations(async () => { throw new Error("No external Crew call"); });
+		const ref = adapter.launchReference({ ...reservation, reservationId: reservation.token, kind: "build", modelIntent: intent });
+		await session.dispatch(reservation, () => session.confirmDispatch(reservation, async () => {
+			console.log(ref.id);
+			await Bun.stdin.text();
+			return {reference: "crew:" + ref.id};
+		}, {reference: "crew:" + ref.id, audit: true}), {deferred: true});
+	`;
+	const worker = Bun.spawn([process.execPath, "-e", script], { stdin: "pipe", stdout: "pipe", stderr: "inherit" });
 	try {
-		const resumed = new ProjectHandoffs(store, reopened, ports);
-		expect((await resumed.reconcile({ reopen: true })).notices.every(notice => notice.state !== "succeeded")).toBe(
-			true,
-		);
-		trackedModel = model;
+		const { value } = await worker.stdout.getReader().read();
+		if (!value) throw new Error("Fixture host did not start");
+		const id = new TextDecoder().decode(value).trim();
+		const [label] = id.split("~");
+		const argv = ["--src", target.resource, "--ref", HEAD, "--name", label];
+		writePipeline(root, ["--src", target.resource, "--ref", HEAD, "--name", `pm-${"f".repeat(24)}`]);
+		const pipeline = writePipeline(root, argv, "running");
+		let replays = 0;
+		const reopened = store.openSession();
+		sessions.push(reopened);
+		const resumed = new ProjectHandoffs(store, reopened, crewPorts(reopened, root, async () => {
+			replays++;
+			throw new Error("Cannot launch a replacement");
+		}));
+		pipeline.writeState({ status: "reviewed" });
+		expect((await resumed.reconcile({ reopen: true })).ready).toEqual([]);
+		expect((await store.snapshot()).requests[0].steps[0].state).toBe("launching");
+		pipeline.writeState({ status: "running" });
+		worker.kill(9);
+		await worker.exited;
+		expect((await resumed.reconcile({ reopen: true })).ready).toEqual([]);
+		expect((await store.snapshot()).requests[0].steps[0].state).toBe("unknown");
+		pipeline.writeState({ status: "reviewed" });
 		expect((await resumed.reconcile({ reopen: true })).notices.map(notice => notice.state)).toEqual(["succeeded"]);
-		expect((await store.snapshot()).requests[0].steps[0].reference).toBe(encodeObservationRef(first));
+		expect((await store.snapshot()).requests[0].steps[0].reference).toBe(`crew:${id}`);
+		expect(await resumed.request("interrupted", "build")).toMatchObject({ status: "rejected" });
+		expect(replays).toBe(0);
 	} finally {
-		released.resolve();
-		await launch;
+		worker.kill(9);
+		await worker.exited;
 	}
+});
+
+test("graceful close keeps a still-live Crew stdout audit ineligible for proof", async () => {
+	const { dir, store, session } = fixture();
+	const { root, target } = crewFixture(dir);
+	await planCrew(session, "closing", target, dir);
+	const staged = Promise.withResolvers<void>();
+	const finish = Promise.withResolvers<void>();
+	const runner: NativeHandoffRunner = async (_tool, argv) => {
+		writePipeline(root, argv);
+		staged.resolve();
+		await finish.promise;
+		throw new Error("Native tool rejected the incomplete stdout");
+	};
+	const running = new ProjectHandoffs(store, session, crewPorts(session, root, runner)).request("closing", "build");
+	await Promise.race([staged.promise, running.then(() => { throw new Error("No Crew start"); })]);
+	try {
+		session.close();
+		const reopened = store.openSession();
+		sessions.push(reopened);
+		const resumed = new ProjectHandoffs(store, reopened, crewPorts(reopened, root, runner));
+		expect((await resumed.reconcile({ reopen: true })).ready).toEqual([]);
+		expect((await store.snapshot()).requests[0].steps[0].state).toBe("launching");
+		finish.resolve();
+		expect(await running).toMatchObject({ status: "unknown" });
+		expect((await resumed.reconcile({ reopen: true })).ready).toEqual([]);
+		expect((await store.snapshot()).requests[0].steps[0].reference).toStartWith("audit:crew:");
+	} finally {
+		finish.resolve();
+		await running;
+	}
+});
+
+test("unavailable receipt evidence can later verify only the exact returned pipeline", async () => {
+	const { dir, store, session } = fixture();
+	const { root, target } = crewFixture(dir);
+	await planCrew(session, "retry-read", target, dir);
+	let pendingFile: string | undefined;
+	let launches = 0;
+	const handoffs = new ProjectHandoffs(store, session, crewPorts(session, root, async (_tool, argv) => {
+		launches++;
+		const pipeline = writePipeline(root, argv);
+		pendingFile = pipeline.log;
+		renameSync(pipeline.log, `${pipeline.log}.later`);
+		return pipelineResult(pipeline.receipt);
+	}));
+	expect(await handoffs.request("retry-read", "build")).toMatchObject({ status: "unknown" });
+	expect((await handoffs.reconcile({ reopen: true })).ready).toEqual([]);
+	if (!pendingFile) throw new Error("Missing fixture log");
+	renameSync(`${pendingFile}.later`, pendingFile);
+	expect((await handoffs.reconcile({ reopen: true })).ready).toEqual([{ requestId: "retry-read", stepId: "next" }]);
+	expect(launches).toBe(1);
+});
+
+test.each([
+	"wrong source",
+	"wrong ref",
+	"wrong base",
+	"wrong model",
+	"wrong builder base",
+	"wrong branch",
+	"wrong directory",
+	"wrong builder label",
+	"running",
+	"needs-decision",
+	"failed",
+	"invalid JSON",
+	"incomplete review",
+	"wrong digest",
+	"replaced patch",
+	"empty patch",
+	"oversized patch",
+	"symlink patch",
+	"unsafe state",
+	"unsafe directory",
+	"multiple matches",
+	"stale queued target",
+	"replaced pipeline identity",
+])("reconciliation leaves %s unknown and never relaunches", async failure => {
+	const { dir, store, session } = fixture();
+	const { root, target } = crewFixture(dir);
+	await planCrew(session, "unverified", target, dir);
+	let launches = 0;
+	let rewrite: ((overrides: Record<string, unknown>) => void) | undefined;
+	const acceptedLaunch = failure === "replaced pipeline identity" || failure === "stale queued target";
+	const handoffs = new ProjectHandoffs(
+		store,
+		session,
+		crewPorts(session, root, async (_tool, argv) => {
+			launches++;
+			const written = writePipeline(root, argv);
+			rewrite = written.writeState;
+			switch (failure) {
+				case "wrong source":
+					written.writeState({ source: dir, project: `local:${dir}` });
+					break;
+				case "wrong ref":
+					written.writeState({ ref: NEW_HEAD });
+					break;
+				case "wrong base":
+					written.writeState({ base: NEW_HEAD });
+					break;
+				case "wrong model":
+					writeFileSync(written.log, written.buildLine.replace(CREW_INTENT.model, "openai-codex/wrong"));
+					break;
+				case "wrong builder base":
+					writeFileSync(written.log, written.buildLine.replace(`commit=${HEAD}`, `commit=${NEW_HEAD}`));
+					break;
+				case "wrong branch":
+					written.writeState({ branch: "crew/wrong" });
+					break;
+				case "wrong directory":
+					written.writeState({ receipt: written.receipt });
+					break;
+				case "wrong builder label":
+					written.writeState({ build_output: join(root, "other-20270102-120001-crew-b1-1234") });
+					break;
+				case "running":
+				case "needs-decision":
+				case "failed":
+					written.writeState({ status: failure });
+					break;
+				case "invalid JSON":
+					writeFileSync(written.file, '{"schema":1,');
+					break;
+				case "incomplete review":
+					written.writeState({ rounds: { C: 0 } });
+					break;
+				case "wrong digest":
+					written.writeState({ patch: "0".repeat(64) });
+					break;
+				case "replaced patch":
+					writeFileSync(written.patch, CREW_PATCH.replace("after", "other"));
+					break;
+				case "empty patch":
+					truncateSync(written.patch, 0);
+					written.writeState({ patch: createHash("sha256").digest("hex") });
+					break;
+				case "oversized patch":
+					truncateSync(written.patch, 64 * 1024 * 1024 + 1);
+					break;
+				case "symlink patch":
+					renameSync(written.patch, `${written.patch}.old`);
+					symlinkSync(`${written.patch}.old`, written.patch);
+					break;
+				case "unsafe state":
+					chmodSync(written.file, 0o622);
+					break;
+				case "unsafe directory":
+					chmodSync(written.directory, 0o770);
+					break;
+				case "multiple matches":
+					writePipeline(root, argv, "reviewed", "5678abcd");
+					break;
+			}
+			return pipelineResult(written.receipt);
+		}),
+	);
+	expect((await handoffs.request("unverified", "build")).status).toBe(acceptedLaunch ? "accepted" : "unknown");
+	if (failure === "stale queued target") {
+		await session.updateTarget({ requestId: "unverified", target: { ...target, revision: NEW_HEAD } });
+	}
+	if (failure === "replaced pipeline identity") {
+		const run = "e4305ffd-aebf-4e72-a1e3-508b5eacf1e5";
+		rewrite!({ run, branch: `crew/${run}` });
+	}
+	expect((await handoffs.reconcile({ reopen: true })).ready).toEqual([]);
+	const step = (await store.snapshot()).requests[0].steps[0];
+	expect(step.state).toBe("unknown");
+	expect(step.lastVerified).toBeUndefined();
+	expect(await handoffs.request("unverified", "build")).toMatchObject({ status: "rejected" });
+	expect(launches).toBe(1);
+});
+
+test.each(["wrong path", "wrong status", "wrong exit", "needs decision", "null receipt", "raw stdout"])(
+	"a returned Crew receipt with %s cannot be credited by a later disk-only read",
+	async failure => {
+		const { dir, store, session } = fixture();
+		const { root, target } = crewFixture(dir);
+		await planCrew(session, "mismatch", target, dir);
+		let launches = 0;
+		const handoffs = new ProjectHandoffs(
+			store,
+			session,
+			crewPorts(session, root, async (_tool, argv) => {
+				launches++;
+				const pipeline = writePipeline(root, argv);
+				switch (failure) {
+					case "wrong path":
+						return pipelineResult(join(dir, "pipeline.md"));
+					case "wrong status":
+						return pipelineResult(pipeline.receipt, "skipped");
+					case "wrong exit":
+						return { ...pipelineResult(pipeline.receipt, "reviewed", 8), status: 0 };
+					case "needs decision":
+						pipeline.writeState({ status: "needs-decision" });
+						return pipelineResult(pipeline.receipt, "needs-decision", 8);
+					case "null receipt":
+						return pipelineResult(null);
+					default:
+						return { status: 0, stdout: pipeline.buildLine };
+				}
+			}),
+		);
+		expect((await handoffs.request("mismatch", "build")).status).toBe("unknown");
+		expect((await handoffs.reconcile({ reopen: true })).ready).toEqual([]);
+		expect((await store.snapshot()).requests[0].steps[0].state).toBe("unknown");
+		expect(await handoffs.request("mismatch", "build")).toMatchObject({ status: "rejected" });
+		expect(launches).toBe(1);
+	},
+);
+
+test("an exact raw inner builder reference is not pipeline proof", async () => {
+	const adapter = new NativeHandoffObservations(async () => {
+		throw new Error("Cannot consult Crew Boss for pipeline proof");
+	});
+	const id = `pm-${"1".repeat(24)}-20270102-120000-1234abcd-20270102-120001-crew-b1-1234`;
+	expect(await adapter.observe({ source: "crew", id })).toBeUndefined();
 });
 
 test("GitHub adapter rejects head change during CI read and older review on a new head", async () => {
