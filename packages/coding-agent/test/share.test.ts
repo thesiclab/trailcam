@@ -159,6 +159,77 @@ describe("sealToFit", () => {
 });
 
 describe("buildShareSnapshot", () => {
+	test.each([false, true])("omits private PM payloads from shares (secret redaction enabled: %j)", redact => {
+		const entries = [
+			entry("display", {
+				type: "custom_message",
+				customType: "trailcam-project-manager",
+				content: "private PM status",
+				details: { report: "private helper report" },
+				display: true,
+				excludeFromContext: true,
+			}),
+			entry(
+				"handoff",
+				{
+					type: "custom_message",
+					customType: "trailcam-project-manager-handoff",
+					content: "private native pickup",
+					display: false,
+				},
+				"display",
+			),
+			message(
+				"legacy",
+				{ role: "custom", customType: "trailcam-project-manager-event", content: "private PM wake reason" },
+				"handoff",
+			),
+			entry(
+				"normal",
+				{
+					type: "custom_message",
+					customType: "ordinary-display",
+					content: "ordinary excluded row",
+					display: true,
+					excludeFromContext: true,
+				},
+				"legacy",
+			),
+			assistant(
+				[
+					{ type: "thinking", thinking: "private PM reasoning" },
+					{ type: "toolCall", name: "project_manager", id: "pm-call", arguments: { prompt: "private PM prompt" } },
+					{
+						type: "toolCall",
+						name: "project_manager_handoff",
+						id: "handoff-call",
+						arguments: { handoffId: "private pickup id" },
+					},
+					{ type: "toolCall", name: "read", id: "ordinary-call", arguments: { path: "public.txt" } },
+				],
+				{ providerPayload: { raw: "private PM provider replay" } },
+			),
+			...(
+				[
+					["pm-result", "project_manager", "pm-call", "private queue result", "a1"],
+					["pickup-result", "project_manager_handoff", "handoff-call", "private pickup result", "pm-result"],
+					["ordinary-result", "read", "ordinary-call", "ordinary tool result", "pickup-result"],
+				] as const
+			).map(([id, toolName, toolCallId, text, parentId]) =>
+				message(id, { role: "toolResult", toolName, toolCallId, content: [{ type: "text", text }] }, parentId),
+			),
+		];
+		const source = JSON.stringify(entries);
+		const shared = snapshot(entries, redact ? redactor("unrelated-secret") : undefined);
+		expect(shared).not.toContain("private ");
+		expect(shared).not.toContain("project_manager");
+		expect(shared).not.toContain("trailcam-project-manager");
+		expect(shared).toContain("ordinary excluded row");
+		expect(shared).toContain("public.txt");
+		expect(shared).toContain("ordinary tool result");
+		expect(JSON.stringify(entries)).toBe(source);
+	});
+
 	test("redacts text, header paths, bookmark labels and file mentions without editing the source", () => {
 		const secret = "shareleak-ABCDE";
 		const entries = [

@@ -2135,6 +2135,17 @@ export class Settings {
 		return loaded === undefined ? undefined : structuredClone(loaded === true ? this.#global : loaded);
 	}
 
+	/** A snapshot scoped to the user profile, with no workspace, overlay or session routing settings. */
+	persistedGlobalView(): Settings {
+		const view = new Settings(
+			{ inMemory: true, cwd: this.#agentDir, agentDir: this.#agentDir },
+			{ projection: true },
+		);
+		view.#global = this.getPersistedGlobalSettings() ?? {};
+		view.#rebuildMerged();
+		return view;
+	}
+
 	/**
 	 * Raw project settings layer (`.omp/config.yml`, `.omp/settings.json`),
 	 * deep-cloned. Companion to {@link getGlobalSettings} for the legacy

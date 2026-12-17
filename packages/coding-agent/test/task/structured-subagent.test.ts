@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
+import { unregisterCustomApis } from "@oh-my-pi/pi-ai/api-registry";
+import { createMockModel, registerMockApi } from "@oh-my-pi/pi-ai/providers/mock";
 import { Effort } from "@oh-my-pi/pi-catalog/effort";
 import {
 	disableProvider,
@@ -12,6 +13,7 @@ import {
 	setDisabledProviders,
 } from "@oh-my-pi/pi-coding-agent/capability";
 import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
 import { parseModelPattern } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
 import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
@@ -26,6 +28,7 @@ import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry
 import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
 import * as sdkModule from "@oh-my-pi/pi-coding-agent/sdk";
 
+import { getBundledAgent } from "@oh-my-pi/pi-coding-agent/task/agents";
 import * as discoveryModule from "@oh-my-pi/pi-coding-agent/task/discovery";
 import { createEvalCustomTools } from "@oh-my-pi/pi-coding-agent/task/eval-tools";
 import * as executorModule from "@oh-my-pi/pi-coding-agent/task/executor";
@@ -40,7 +43,8 @@ import {
 import type { AgentDefinition } from "@oh-my-pi/pi-coding-agent/task/types";
 import type { SingleResult } from "@oh-my-pi/pi-coding-agent/task/task-details";
 import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { getProjectAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+import { runProjectHelper } from "../../src/trailcam/project-manager/native";
 import { liveAfterGc } from "../helpers/gc";
 
 import { cfgRetryModelFallback } from "@oh-my-pi/pi-coding-agent/session/settings";
@@ -448,6 +452,120 @@ describe("structured subagent dispatch", () => {
 		);
 		expect(dispatch).not.toHaveBeenCalled();
 	});
+
+	it("dispatches ordinary helpers with the task model and effort, independent of PM and Crew", async () => {
+		mockDiscovery(getBundledAgent("task")!);
+		const childSession = session({
+			config: {
+				modelRoles: {
+					task: "anthropic/claude-sonnet-4-6:low",
+					"project-manager": "openai-codex/gpt-6.3-astra:xhigh",
+					"crew-builder": "openai-codex/gpt-6.2-sol:medium",
+				},
+			},
+		});
+		const dispatched = captureDispatch();
+		const run = () => settle({ session: childSession, agent: "task" });
+		await run();
+		childSession.settings.setModelRole("project-manager", "openai-codex/gpt-6.2-sol:low");
+		childSession.settings.setModelRole("crew-builder", "openai-codex/gpt-6.3-astra:high");
+		await run();
+		childSession.settings.setModelRole("task", "openai-codex/gpt-6.3-astra:medium");
+		await run();
+
+		expect(dispatched.map(({ modelRole, modelOverride }) => [modelRole, modelOverride])).toEqual([
+			["task", ["anthropic/claude-sonnet-4-6:low"]],
+			["task", ["anthropic/claude-sonnet-4-6:low"]],
+			["task", ["openai-codex/gpt-6.3-astra:medium"]],
+		]);
+	});
+
+	it.each(["local://foreground.md", undefined])(
+		"keeps PM helper dispatch on the user model and omits the foreground plan (%s)",
+		async planPath => {
+			using dir = TempDir.createSync("omp-private-helper-");
+			const cwd = dir.join("workspace");
+			const agentDir = dir.join("profile");
+			const own = createMockModel({ id: "private-task", handler: { content: ["Private helper report."] } });
+			const other = createMockModel({ id: "workspace-task", handler: { content: ["Regular task report."] } });
+			const ownSelector = `mock/${own.id}`;
+			const otherSelector = `mock/${other.id}`;
+			const secret = "Unrelated foreground plan content.";
+			await Promise.all([
+				Bun.write(dir.join("profile", "config.yml"), JSON.stringify({ modelRoles: { task: ownSelector } })),
+				Bun.write(
+					path.join(getProjectAgentDir(cwd), "settings.json"),
+					JSON.stringify({ modelRoles: { task: otherSelector }, subagents: { model: otherSelector } }),
+				),
+			]);
+			const settings = await Settings.loadReadOnly({ cwd, agentDir });
+			expect(settings.getModelRole("task")).toBe(otherSelector);
+			const authStorage = await AuthStorage.create(":memory:");
+			const apiSource = "omp-private-helper-test";
+			authStorage.keys.setRuntime("mock", "test-key");
+			registerMockApi(apiSource);
+			try {
+				vi.spyOn(AgentRegistry, "global").mockReturnValue(new AgentRegistry());
+				const modelRegistry = new ModelRegistry(authStorage, dir.join("profile", "models.yml"));
+				vi.spyOn(modelRegistry, "getAll").mockReturnValue([own, other]);
+				vi.spyOn(modelRegistry, "getAvailable").mockReturnValue([other]);
+				mockDiscovery(getBundledAgent("task")!);
+				const handoff = vi
+					.spyOn(planHandoff, "loadOverallPlanReference")
+					.mockImplementation(async reference => ({ path: reference, content: secret }));
+				const parent = Object.assign(session({ cwd, settings }), {
+					authStorage,
+					modelRegistry,
+					getSessionFile: () => dir.join("main.jsonl"),
+					getPlanReferencePath: planPath === undefined ? undefined : () => planPath,
+					emitBeforeSubagentSpawn: async () => ({ model: otherSelector }),
+				});
+				const report = await runProjectHelper(
+					parent,
+					"assistant",
+					"Read only the assignment.",
+					new AbortController().signal,
+					() => {},
+				);
+				expect(report.exitCode, report.error ?? report.stderr).toBe(0);
+				expect(report.output).toBe("Private helper report.");
+				expect(own.calls).toHaveLength(1);
+				expect(JSON.stringify(own.calls[0]?.context)).not.toContain(secret);
+				expect(other.calls).toHaveLength(0);
+				expect(handoff).not.toHaveBeenCalled();
+				const second = await runProjectHelper(
+					parent,
+					"assistant",
+					"Read the next assignment.",
+					new AbortController().signal,
+					() => {},
+				);
+				expect(second.exitCode, second.error ?? second.stderr).toBe(0);
+				expect(second.id).not.toBe(report.id);
+
+				const regular = await settle({
+					session: parent,
+					agent: "task",
+					structured: false,
+					enableLsp: false,
+					enableIrc: false,
+				});
+				expect(regular.result.exitCode, regular.result.error ?? regular.result.stderr).toBe(0);
+				expect(regular.result.output).toBe("Regular task report.");
+				expect(handoff.mock.calls.map(([reference]) => reference)).toEqual([planPath ?? "local://PLAN.md"]);
+				expect(JSON.stringify(other.calls[0]?.context)).toContain(secret);
+
+				vi.spyOn(modelRegistry, "hasConfiguredAuth").mockImplementation(model => model.id !== own.id);
+				await expect(
+					runProjectHelper(parent, "assistant", "Do not send this.", new AbortController().signal, () => {}),
+				).rejects.toThrow("modelRoles.task");
+				expect(other.calls).toHaveLength(1);
+			} finally {
+				unregisterCustomApis(apiSource);
+				authStorage.close();
+			}
+		},
+	);
 
 	it("lets before_subagent_spawn reroute a dispatch keeping its role, or block it before leasing", async () => {
 		mockDiscovery({ ...AGENT, model: ["@definition"] });

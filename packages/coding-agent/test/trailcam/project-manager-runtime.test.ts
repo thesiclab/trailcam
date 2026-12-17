@@ -1,0 +1,719 @@
+import { expect, test, vi } from "bun:test";
+import { createHash } from "node:crypto";
+import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type {
+	ExtensionAPI,
+	ExtensionContext,
+	ExtensionHandler,
+	ToolDefinition,
+} from "../../src/extensibility/extensions/types";
+import type { SingleResult } from "../../src/task/task-details";
+import {
+	formatProjectManagerStatus,
+	projectManagerExtension,
+	routeProjectManagerInput,
+} from "../../src/trailcam/project-manager";
+import {
+	readNativeProjectHelper,
+	stageCrewSpec,
+	writeNativeProjectHelper,
+} from "../../src/trailcam/project-manager/artifacts";
+import type { ProjectRequestInput, ProjectStepInput } from "../../src/trailcam/project-manager/domain";
+import { type ProjectManagerHost, projectManagerHosts } from "../../src/trailcam/project-manager/native";
+import { parseProjectManagerOperator, projectManagerInput } from "../../src/trailcam/project-manager/routing";
+import { projectManagerProfile } from "../../src/trailcam/project-manager/settings";
+import { type ProjectSession, ProjectStore } from "../../src/trailcam/project-manager/store";
+import { InflightWorkBoard, type WorkBoardRow } from "../../src/trailcam/project-manager/work-board";
+
+const resource = { resource: "https://github.com/example/repo/pull/2", revision: "a21" };
+const trigger = { event: "Required checks arrive", checkAt: "2030-01-01T00:00:00.000Z" };
+const sha = "a".repeat(40);
+const github = { ...resource, revision: sha };
+
+function runtime(
+	dir: string,
+	options: {
+		workBoard?: boolean;
+		command?: ProjectManagerHost["command"];
+		confirm?: ExtensionContext["ui"]["confirm"];
+		helper?: ProjectManagerHost["helper"];
+		startHelper?: ProjectManagerHost["startHelper"];
+	} = {},
+) {
+	const handlers = new Map<string, ExtensionHandler<unknown>>();
+	const tools = new Map<string, ToolDefinition>();
+	const pickups = {
+		board: Promise.withResolvers<string>(),
+		dispatch: Promise.withResolvers<string>(),
+	};
+	const listeners = new Set<(message: string) => void>();
+	let sessionId = "fixture";
+	const ctx = {
+		agent: { kind: "main" },
+		mode: "tui",
+		hasUI: true,
+		modelRegistry: { getAll: () => [] },
+		sessionManager: { getSessionId: () => sessionId },
+		ui: {
+			notify: (message: string) => {
+				for (const listener of listeners) listener(message);
+			},
+			setStatus: () => {},
+			confirm: options.confirm ?? (async () => true),
+		},
+	} as unknown as ExtensionContext;
+	const host = {
+		settings: {
+			getAgentDir: () => dir,
+			getPersistedGlobalSettings: () => ({ projectManager: { enabled: true, workBoard: options.workBoard } }),
+			persistedGlobalView: () => ({ getModelRole: () => undefined }),
+		},
+		session: { isDisposed: false },
+		command:
+			options.command ??
+			(async () => {
+				throw new Error("Unexpected native command");
+			}),
+		helper: options.helper,
+		startHelper: options.startHelper,
+	} as unknown as ProjectManagerHost;
+	projectManagerHosts.set(ctx.sessionManager, host);
+	projectManagerExtension({
+		on: (name: string, handler: ExtensionHandler<unknown>) => handlers.set(name, handler),
+		registerCommand: () => {},
+		registerTool: (tool: ToolDefinition) => tools.set(tool.name, tool),
+		sendMessage: ({ details }: { details?: { type: keyof typeof pickups; handoffId: string } }) => {
+			if (details) pickups[details.type].resolve(details.handoffId);
+		},
+	} as unknown as ExtensionAPI);
+	const emit = (type: string) => handlers.get(type)?.({ type }, ctx);
+	function notice(part: string) {
+		const { resolve, promise } = Promise.withResolvers<string>();
+		const listener = (message: string) => {
+			if (!message.includes(part)) return;
+			listeners.delete(listener);
+			resolve(message);
+		};
+		listeners.add(listener);
+		return promise;
+	}
+	function submit(text: string, expectedNotice: string) {
+		const next = notice(expectedNotice);
+		routeProjectManagerInput(ctx.sessionManager)!.submit({ kind: "command", text });
+		return next;
+	}
+	return {
+		ctx,
+		emit,
+		notice,
+		submit,
+		pickups,
+		switchSession: () => {
+			sessionId = "other";
+			emit("session_switch");
+		},
+		handoff: (handoffId: string) =>
+			tools.get("project_manager_handoff")!.execute("fixture", { handoffId }, undefined, undefined, ctx),
+		close: () => {
+			emit("session_shutdown");
+			projectManagerHosts.delete(ctx.sessionManager);
+		},
+	};
+}
+
+async function createRequest(queue: ProjectSession, overrides: Partial<ProjectRequestInput> = {}) {
+	await queue.apply({
+		type: "create",
+		request: {
+			id: "R",
+			title: "Private candidate",
+			outcome: "Verify candidate",
+			exclusions: [],
+			decisionMaker: "operator",
+			owner: "PM",
+			trigger,
+			dependencies: [],
+			allowedKinds: ["verify", "check", "build", "merge", "helper"],
+			criteria: [
+				{
+					id: "proof",
+					description: "Verify exact head",
+					proof: { description: "Reviewed artifact", source: "manual", target: resource },
+				},
+			],
+			...overrides,
+		},
+	});
+}
+
+async function plan(queue: ProjectSession, step: Pick<ProjectStepInput, "id" | "kind"> & Partial<ProjectStepInput>) {
+	await queue.apply({
+		type: "plan",
+		requestId: "R",
+		step: { target: resource, owner: "operator", trigger, proof: "Exact target", failure: "Investigate", ...step },
+	});
+}
+
+async function until(condition: () => boolean) {
+	for (let count = 0; count < 100 && !condition(); count++) {
+		const { promise, resolve } = Promise.withResolvers<void>();
+		setImmediate(resolve);
+		await promise;
+	}
+	expect(condition()).toBe(true);
+}
+
+test("direct PM addresses are bounded and a dedicated conversation leaves other addresses and slash commands alone", () => {
+	expect(projectManagerInput("talk about @pm", undefined, false, false)).toBeUndefined();
+	expect(projectManagerInput("@pm-bot hi", undefined, false, true)).toBeUndefined();
+	expect(projectManagerInput("@hermes hi", undefined, false, true)).toBeUndefined();
+	expect(projectManagerInput("/room status", undefined, false, true)).toBeUndefined();
+	expect(projectManagerInput("/pms hi", undefined, false, false)).toBeUndefined();
+	expect(projectManagerInput("next step?", undefined, false, true)).toEqual({ kind: "message", text: "next step?" });
+	expect(projectManagerInput("@PM /pm grant R check", undefined, false, true)).toEqual({
+		kind: "message",
+		text: "/pm grant R check",
+	});
+	expect(
+		projectManagerInput("/pm grant R check", [{ type: "paste", n: 1, content: "/pm grant R check" }], false, false),
+	).toEqual({ kind: "invalid" });
+	expect(projectManagerInput("/pm grant R check", undefined, true, false)).toEqual({ kind: "invalid" });
+});
+
+test("operator grant and revoke batches leave all authority unchanged if a step is missing", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "trailcam-pm-batch-"));
+	const store = new ProjectStore(dir);
+	const queue = store.openSession();
+	const terminal = runtime(dir);
+	try {
+		await createRequest(queue);
+		await plan(queue, { id: "one", kind: "verify" });
+		await plan(queue, { id: "three", kind: "verify", dedupeKey: "three" });
+		terminal.emit("session_start");
+		await terminal.submit("grant R one missing three", "No such step");
+		expect((await store.snapshot()).requests[0].grants).toEqual([]);
+		await terminal.submit("grant R one three", "Queue updated");
+		const before = (await store.snapshot()).requests[0].grants;
+		await terminal.submit("revoke R one missing three", "missing");
+		expect((await store.snapshot()).requests[0].grants).toEqual(before);
+	} finally {
+		terminal.close();
+		queue.close();
+		await rm(dir, { force: true, recursive: true });
+	}
+});
+
+test("cancelled switch, fork and tree guards leave the same private PM instance available", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "trailcam-pm-transition-"));
+	const terminal = runtime(dir);
+	try {
+		terminal.emit("session_start");
+		await terminal.submit("open", "Queue is empty");
+		for (const before of ["session_before_switch", "session_before_branch", "session_before_tree"]) {
+			// A second guard vetoes the operation after the PM's pre-event has returned.
+			terminal.emit(before);
+			expect(routeProjectManagerInput(terminal.ctx.sessionManager)?.dedicated).toBe(true);
+		}
+		terminal.switchSession();
+		expect(routeProjectManagerInput(terminal.ctx.sessionManager)?.dedicated).toBe(false);
+	} finally {
+		terminal.close();
+		await rm(dir, { force: true, recursive: true });
+	}
+});
+
+test("manual verification and status use the current proof target after a PR moves", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "trailcam-pm-verify-"));
+	const store = new ProjectStore(dir);
+	const queue = store.openSession();
+	const terminal = runtime(dir);
+	try {
+		await createRequest(queue);
+		await queue.updateTarget({ requestId: "R", target: github });
+		await plan(queue, { id: "current", kind: "verify", target: github });
+		terminal.emit("session_start");
+		const status = await terminal.submit("status", "Verify exact head");
+		expect(status).toContain(`manual; ${github.resource} @ ${github.revision}`);
+		expect(status).not.toContain(`manual; ${resource.resource} @ ${resource.revision}`);
+		await terminal.submit("verify R current proof review-link Verified current head", "Verified operator evidence");
+		expect((await store.snapshot()).requests[0].criteria[0].evidence).toMatchObject({
+			reference: "review-link",
+			target: github,
+		});
+	} finally {
+		terminal.close();
+		queue.close();
+		await rm(dir, { force: true, recursive: true });
+	}
+});
+
+test("Crew grant keeps the exact locally reviewed bytes even if the source changes during approval", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "trailcam-pm-grant-"));
+	const source = join(dir, "spec.txt");
+	const original = Buffer.from("Build only the approved change.\r\n");
+	const store = new ProjectStore(dir);
+	const queue = store.openSession();
+	let shown = "";
+	const terminal = runtime(dir, {
+		confirm: async (_title, details) => {
+			shown = details;
+			await writeFile(source, "Unreviewed replacement.");
+			return true;
+		},
+	});
+	try {
+		await writeFile(source, original);
+		await createRequest(queue);
+		await plan(queue, { id: "build", kind: "build", target: { resource: dir, revision: sha }, crewSpec: source });
+		terminal.emit("session_start");
+		await terminal.submit("grant R build", "Queue updated");
+		const snapshot = (await store.snapshot()).requests[0].grants[0].crewSpecSnapshot!;
+		expect(shown).toContain(`Spec source: ${source}`);
+		expect(shown).toContain(`Frozen copy: ${snapshot}`);
+		expect(shown).toContain(createHash("sha256").update(original).digest("hex"));
+		expect(shown).toContain("Build only the approved change.");
+		expect(await readFile(snapshot)).toEqual(original);
+		expect((await stat(snapshot)).mode & 0o777).toBe(0o400);
+		expect(await readFile(source, "utf8")).toBe("Unreviewed replacement.");
+	} finally {
+		terminal.close();
+		queue.close();
+		await rm(dir, { force: true, recursive: true });
+	}
+});
+
+test("Crew spec staging refuses symlinks, directories and oversized files", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "trailcam-pm-spec-"));
+	try {
+		const source = join(dir, "large.txt");
+		const link = join(dir, "link.txt");
+		const folder = join(dir, "folder");
+		await mkdir(folder);
+		await writeFile(source, "x".repeat(32_001));
+		await symlink(source, link);
+		await expect(stageCrewSpec(dir, link)).rejects.toMatchObject({ code: "ELOOP" });
+		await expect(stageCrewSpec(dir, folder)).rejects.toThrow("regular file");
+		await expect(stageCrewSpec(dir, source)).rejects.toThrow("32,000");
+	} finally {
+		await rm(dir, { force: true, recursive: true });
+	}
+});
+
+test("approving a board mutation after another terminal opts out never publishes the old question", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "trailcam-pm-board-approval-"));
+	const store = new ProjectStore(dir);
+	const queue = store.openSession();
+	const attempted: string[] = [];
+	const published: string[] = [];
+	const terminal = runtime(dir, {
+		workBoard: true,
+		command: async (_tool, [verb, text], _signal, confirm) => {
+			if (verb === "show") return { status: 0, stdout: "In flight (/fixture): newest block now, ok\n" };
+			attempted.push(verb);
+			// Approval is still open when the other terminal stops sharing this request.
+			await queue.operator({ type: "board", requestId: "R" });
+			const start = async () => {
+				published.push(text);
+				return { content: [], details: undefined };
+			};
+			await (confirm ? confirm(start) : start());
+			return { status: 0, stdout: "" };
+		},
+	});
+	try {
+		await createRequest(queue);
+		await queue.apply({
+			type: "ask",
+			requestId: "R",
+			question: { id: "q", prompt: "Private board question?", owner: "PM" },
+		});
+		await queue.operator({ type: "board", requestId: "R", workBoard: { ticket: "TEST-1" } });
+		terminal.emit("session_start");
+		const result = await terminal.handoff(await terminal.pickups.board.promise);
+		expect(result.isError).toBe(true);
+		expect(attempted).toEqual(["wait"]);
+		expect(published).toEqual([]);
+		expect((await store.snapshot()).requests[0].workBoard).toBeUndefined();
+	} finally {
+		terminal.close();
+		queue.close();
+		await rm(dir, { force: true, recursive: true });
+	}
+});
+
+test("board ticket changes replace both waiting and running labels, not unrelated rows", async () => {
+	const lines = ["  W. Independent question", "  R. 12:00 External build  [owner agent:other]"];
+	const board = new InflightWorkBoard("test", async command => {
+		switch (command.verb) {
+			case "show":
+				return { status: 0, stdout: `In flight (/fixture): newest block now, ok\n${lines.join("\n")}\n` };
+			case "wait":
+				lines.push(`  W. ${command.text}`);
+				break;
+			case "start":
+				lines.push(`  R. 12:01 ${command.text}  [owner ${command.owner}]`);
+				break;
+			case "drop": {
+				const at = lines.findIndex(line => line.includes(command.marker));
+				if (at < 0) throw new Error("No matching row");
+				lines.splice(at, 1);
+				break;
+			}
+			default:
+				throw new Error(`Unexpected board command: ${command.verb}`);
+		}
+		return { status: 0, stdout: "" };
+	});
+	const live = () => true;
+	const rows = (ticket: string): WorkBoardRow[] => [
+		{ state: "waiting", key: "question", text: `${ticket}: Select candidate` },
+		{ state: "running", key: "build", text: `${ticket}: Build`, owner: "agent:pm" },
+	];
+	await board.sync(rows("OLD-1"), live, 1);
+	await board.sync(rows("NEW-2"), live, 2);
+	await board.sync(rows("NEW-2"), live, 2);
+	expect(lines.map(line => line.replace(/\[pm:[^\]]+\] /, ""))).toEqual([
+		"  W. Independent question",
+		"  R. 12:00 External build  [owner agent:other]",
+		"  W. NEW-2: Select candidate",
+		"  R. 12:01 NEW-2: Build  [owner agent:pm]",
+	]);
+});
+
+test("idle interactive PM checks a pending PR when due, then removes its next wake on shutdown", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "trailcam-pm-timer-"));
+	const store = new ProjectStore(dir);
+	const queue = store.openSession();
+	let checks = 0;
+	const terminal = runtime(dir, {
+		command: async (_tool, args) => {
+			if (args[1] === "checks") {
+				checks++;
+				return { status: 8, stdout: '[{"bucket":"pending"}]' };
+			}
+			return {
+				status: 0,
+				stdout: JSON.stringify({ headRefOid: sha, baseRefName: "main", isDraft: false, state: "OPEN" }),
+			};
+		},
+	});
+	vi.useFakeTimers({ now: Date.parse("2026-12-16T00:00:00Z") });
+	try {
+		await createRequest(queue);
+		await plan(queue, { id: "check", kind: "check", target: github });
+		await queue.operator({ type: "grant", requestId: "R", stepId: "check" });
+		await queue.dispatch(await queue.reserve({ requestId: "R", stepId: "check" }), () => ({
+			reference: `github:${github.resource}`,
+		}));
+		terminal.emit("session_start");
+		await until(() => checks === 1 && vi.getTimerCount() === 1);
+		const due = (await store.snapshot()).requests[0].steps[0].trigger.checkAt!;
+		vi.advanceTimersByTime(Date.parse(due) - Date.now() - 1);
+		expect(checks).toBe(1);
+		vi.advanceTimersByTime(1);
+		await until(() => checks === 2 && vi.getTimerCount() === 1);
+		terminal.close();
+		expect(vi.getTimerCount()).toBe(0);
+		vi.runOnlyPendingTimers();
+		expect(checks).toBe(2);
+	} finally {
+		terminal.close();
+		queue.close();
+		vi.useRealTimers();
+		await rm(dir, { force: true, recursive: true });
+	}
+});
+
+test("merge pickup tells the named owner to land externally and waits for GitHub proof", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "trailcam-pm-merge-"));
+	const store = new ProjectStore(dir);
+	const queue = store.openSession();
+	const actions: string[] = [];
+	let merged = false;
+	const terminal = runtime(dir, {
+		command: async (_tool, [, action]) => {
+			actions.push(action);
+			if (action === "checks") return { status: 0, stdout: '[{"bucket":"pass"}]' };
+			if (action !== "view") throw new Error(`Unexpected GitHub mutation: ${action}`);
+			return {
+				status: 0,
+				stdout: JSON.stringify({
+					headRefOid: sha,
+					baseRefName: "main",
+					isDraft: false,
+					state: merged ? "MERGED" : "OPEN",
+					mergeable: "MERGEABLE",
+					mergeCommit: merged ? { oid: "b".repeat(40) } : null,
+					reviewDecision: "APPROVED",
+					reviews: [
+						{
+							author: { login: "reviewer" },
+							submittedAt: "2026-12-01T00:00:00Z",
+							state: "APPROVED",
+							commit: { oid: sha },
+						},
+					],
+				}),
+			};
+		},
+	});
+	try {
+		await createRequest(queue, {
+			criteria: [
+				{
+					id: "landed",
+					description: "Land exact head in main",
+					proof: {
+						description: "Merged PR",
+						source: "github",
+						target: github,
+						kind: "merge-to-base",
+						base: "main",
+					},
+				},
+			],
+		});
+		await plan(queue, { id: "land", kind: "merge", target: github, owner: "Release owner", mergeBase: "main" });
+		terminal.emit("session_start");
+		await terminal.submit("grant R land", "Queue updated");
+		const waiting = terminal.notice("Project Manager did not start a merge");
+		await terminal.handoff(await terminal.pickups.dispatch.promise);
+		expect(await waiting).toContain(`Waiting for Release owner to merge ${github.resource} at ${sha} into main`);
+		const pending = (await store.snapshot()).requests[0];
+		expect(pending.steps[0]).toMatchObject({ state: "running", reference: `github:${github.resource}` });
+		expect(pending.criteria[0].evidence).toBeUndefined();
+		merged = true;
+		await terminal.submit("refresh", "GitHub reports merge");
+		expect((await store.snapshot()).requests[0].criteria[0].evidence).toMatchObject({
+			proof: { kind: "merge-to-base", base: "main" },
+		});
+		expect(actions).not.toContain("merge");
+	} finally {
+		terminal.close();
+		queue.close();
+		await rm(dir, { force: true, recursive: true });
+	}
+});
+
+test("a finished native helper shows report ready until its named owner acknowledges receipt", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "trailcam-pm-helper-"));
+	const store = new ProjectStore(dir);
+	const queue = store.openSession();
+	const result = Promise.withResolvers<SingleResult>();
+	const terminal = runtime(dir, {
+		helper: (_kind, _assignment, _signal, start) => start(),
+		startHelper: () => result.promise,
+	});
+	try {
+		await createRequest(queue, {
+			criteria: [
+				{
+					id: "delivered",
+					description: "Deliver to the spec owner",
+					proof: { description: "Helper receipt", source: "native", target: resource, kind: "helper-receipt" },
+				},
+			],
+		});
+		await plan(queue, { id: "helper", kind: "helper", owner: "Spec owner" });
+		terminal.emit("session_start");
+		await terminal.submit("grant R helper", "Queue updated");
+		const tracked = terminal.notice("tracking native:");
+		await terminal.handoff(await terminal.pickups.dispatch.promise);
+		await tracked;
+		const ready = terminal.notice("Native report available");
+		result.resolve({
+			index: 0,
+			id: "helper",
+			agent: "task",
+			agentSource: "bundled",
+			task: "Provide focused notes",
+			exitCode: 0,
+			output: "Exact private helper report",
+			stderr: "",
+			truncated: false,
+			durationMs: 1,
+			tokens: 0,
+			requests: 0,
+		});
+		await ready;
+		const pending = (await store.snapshot()).requests[0];
+		expect(pending.steps[0]).toMatchObject({ state: "running", reportReady: true });
+		expect(pending.criteria[0].evidence).toBeUndefined();
+		expect(await terminal.submit("status", "report ready; awaiting receipt")).toContain("Spec owner");
+		const delivered = terminal.notice("Native report delivered to Spec owner");
+		await terminal.submit("received R helper", "Exact private helper report");
+		await delivered;
+		const received = (await store.snapshot()).requests[0];
+		expect(received.steps[0].state).toBe("succeeded");
+		expect(received.steps[0].reportReady).toBeUndefined();
+		expect(received.criteria[0].evidence).toMatchObject({ proof: { kind: "helper-receipt" } });
+	} finally {
+		terminal.close();
+		queue.close();
+		await rm(dir, { force: true, recursive: true });
+	}
+});
+
+test("typed holds and operator answers from different conversations change one queue and its still-waiting list", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "trailcam-pm-routing-"));
+	const store = new ProjectStore(dir);
+	const terminal = store.openSession();
+	const foreground = new ProjectStore(dir).openSession();
+	try {
+		await terminal.apply({
+			type: "create",
+			request: {
+				id: "R",
+				title: "Candidate",
+				outcome: "Review current head",
+				exclusions: ["Do not merge"],
+				decisionMaker: "operator",
+				owner: "PM",
+				trigger,
+				dependencies: [],
+				allowedKinds: ["check"],
+				criteria: [
+					{
+						id: "verified",
+						description: "Pass required checks",
+						proof: { description: "Green on exact head", source: "manual", target: resource },
+					},
+				],
+			},
+		});
+		await terminal.apply({
+			type: "plan",
+			requestId: "R",
+			step: {
+				id: "check",
+				kind: "check",
+				target: resource,
+				owner: "PM",
+				trigger,
+				proof: "Exact head",
+				failure: "Inspect failed check",
+			},
+		});
+		await terminal.apply({
+			type: "ask",
+			requestId: "R",
+			question: { id: "scope", prompt: "Is this the final target?", owner: "PM", approval: true },
+		});
+		const waiting = formatProjectManagerStatus(await store.snapshot());
+		expect(waiting).toContain("Still waiting on you:");
+		expect(waiting).toContain("Green on exact head (manual; https://github.com/example/repo/pull/2 @ a21)");
+		expect(waiting).toContain("Exclusions: Do not merge");
+		for (const command of parseProjectManagerOperator("answer R scope yes") ?? []) await foreground.operator(command);
+		for (const command of parseProjectManagerOperator("hold R Wait for maintenance") ?? [])
+			await foreground.operator(command);
+		const changed = formatProjectManagerStatus(await store.snapshot());
+		expect(changed).not.toContain("Still waiting on you:");
+		expect(changed).toContain("answer recorded; waiting for receipt from PM");
+		expect(changed).toContain("held: Wait for maintenance");
+		expect(changed).toContain("not authorized");
+	} finally {
+		foreground.close();
+		terminal.close();
+		await rm(dir, { force: true, recursive: true });
+	}
+});
+
+test("workspace settings alone cannot opt in to an existing private profile", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "trailcam-pm-profile-"));
+	try {
+		const settings = {
+			getAgentDir: () => dir,
+			getPersistedGlobalSettings: () => ({}),
+			getProjectSettings: () => ({ projectManager: { enabled: true, workBoard: true } }),
+		};
+		expect(projectManagerProfile(settings)).toBeUndefined();
+		expect(
+			projectManagerProfile({
+				...settings,
+				getPersistedGlobalSettings: () => ({ projectManager: { enabled: true } }),
+			}),
+		).toEqual({ dir, workBoard: false });
+	} finally {
+		await rm(dir, { force: true, recursive: true });
+	}
+});
+
+test("a native helper result survives reopening, but a duplicate feeder event cannot supply the result", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "trailcam-pm-receipt-"));
+	const id = "3cef7d1c-835d-403c-8df6-b2061050a859";
+	const ref = { source: "native" as const, id };
+	try {
+		const store = new ProjectStore(dir);
+		const session = store.openSession();
+		try {
+			await session.apply({
+				type: "create",
+				request: {
+					id: "R",
+					title: "Request",
+					outcome: "Prepare draft",
+					exclusions: [],
+					dependencies: [],
+					owner: "PM",
+					decisionMaker: "operator",
+					trigger,
+					criteria: [
+						{
+							id: "draft",
+							description: "Draft a report",
+							proof: { description: "Private file", source: "manual", target: resource },
+						},
+					],
+				},
+			});
+			await session.apply({
+				type: "plan",
+				requestId: "R",
+				step: {
+					id: "H",
+					kind: "helper",
+					helperKind: "interview",
+					target: resource,
+					owner: "PM",
+					trigger,
+					proof: "Interview questions",
+					failure: "Check the native helper",
+				},
+			});
+		} finally {
+			session.close();
+		}
+		const event = {
+			id: "fixture-event",
+			requestId: "R",
+			stepId: "H",
+			source: "native",
+			reference: `native:${id}`,
+			summary: "Unverified report from feeder",
+		};
+		await store.recordEvent(event);
+		await store.recordEvent(event);
+		expect(await readNativeProjectHelper(dir, id)).toBeUndefined();
+		await writeNativeProjectHelper(dir, {
+			address: { requestId: "R", stepId: "H" },
+			owner: "PM",
+			output: "Observed draft result",
+			observation: {
+				id: "observed-fixture",
+				ref,
+				observedAt: 1,
+				state: "running",
+				detail: "Waiting for requested receipt",
+			},
+		});
+		expect((await new ProjectStore(dir).snapshot()).events).toHaveLength(1);
+		expect(await readNativeProjectHelper(dir, id)).toMatchObject({
+			output: "Observed draft result",
+			observation: { state: "running" },
+		});
+	} finally {
+		await rm(dir, { force: true, recursive: true });
+	}
+});

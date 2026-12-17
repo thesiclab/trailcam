@@ -63,6 +63,14 @@ export const MODEL_ROLES: Record<ModelRole, ModelRoleInfo> = {
 	tiny: { tag: "TINY", name: "Tiny", color: "dim", section: "chat", accepts: acceptsTinyOrChat },
 	memory: { tag: "MEMORY", name: "Memory", color: "dim", section: "chat", accepts: acceptsTinyOrChat },
 	task: { tag: "TASK", name: "Subtask", color: "muted", section: "chat", accepts: acceptsChat },
+	"project-manager": { tag: "PM", name: "Project Manager", color: "accent", section: "chat", accepts: acceptsChat },
+	"crew-builder": {
+		tag: "CREW",
+		name: "Crew builder",
+		color: "muted",
+		section: "chat",
+		accepts: model => model.provider === "openai-codex" && acceptsChat(model),
+	},
 	advisor: { tag: "ADVISOR", name: "Advisor", color: "accent", section: "chat", accepts: acceptsChat },
 	widget: { tag: "WIDGET", name: "Job widgets", color: "dim", section: "chat", accepts: acceptsChat },
 	image: {

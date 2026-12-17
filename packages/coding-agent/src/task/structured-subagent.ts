@@ -142,6 +142,10 @@ export interface StructuredSubagentRequest {
 	 * Not gated by `task.perCallModel`.
 	 */
 	model?: string | string[];
+	/** Exact, pre-resolved host recipient; never rewritten by normal task routing. */
+	pinnedModel?: ExecutorOptions["pinnedModel"];
+	/** Set false for private invocations that must not read the parent plan. */
+	inheritPlan?: boolean;
 	/**
 	 * Per-call `model` from the model-facing surfaces (task items, eval `agent()`
 	 * and `workpool()`): gated by `task.perCallModel`, exact-only, and limited to
@@ -501,7 +505,7 @@ export async function resolveEffectiveSubagentPolicy(
 	await request.session.settings.reloadFromDisk({
 		includeParents: request.perCallModel !== undefined,
 	});
-	request = applyTrailcamSubagentModel(request);
+	if (!request.pinnedModel) request = applyTrailcamSubagentModel(request);
 	const spawnPolicy = resolveSpawnPolicy(request.session.getSessionSpawns());
 	const agentName = request.agent?.trim() || spawnPolicy.defaultAgent;
 	const planMode = request.session.getPlanModeState?.()?.enabled === true;
@@ -602,9 +606,11 @@ export async function resolveEffectiveSubagentPolicy(
 	// from different sources: the expansion below discards the alias, and the
 	// child's inherited retry-fallback chain is keyed off the role. A per-call
 	// model is already one exact selector and stays literal, never a role alias.
-	const { patterns: modelOverride, role: modelRole } = perCallModelGrants
-		? { patterns: [(perCallSelector as string).trim()], role: undefined }
-		: resolveAgentModelSelection(modelResolution);
+	const { patterns: modelOverride, role: modelRole } = request.pinnedModel
+		? { patterns: undefined, role: undefined }
+		: perCallModelGrants
+			? { patterns: [(perCallSelector as string).trim()], role: undefined }
+			: resolveAgentModelSelection(modelResolution);
 	const isolationEnabled = cfgTaskIsolationEnabled.get(request.session.settings);
 	const isIsolated = request.isolation?.requested === true;
 	if (isIsolated && !isolationEnabled) {
@@ -675,7 +681,7 @@ async function applySpawnHook(
 	if (spawnResult?.block) {
 		throw new StructuredSubagentError("preflight", spawnResult.reason ?? "Subagent spawn blocked by extension.");
 	}
-	if (spawnResult?.model === undefined) return policy;
+	if (request.pinnedModel || spawnResult?.model === undefined) return policy;
 	const replacement = resolveConfiguredModelPatterns(spawnResult.model, request.session.settings);
 	if (replacement.length === 0) return policy;
 	return { ...policy, modelOverride: replacement, modelRoute: spawnResult.note };
@@ -782,6 +788,7 @@ function buildExecutorOptions(
 		modelOverride: policy.modelOverride,
 		modelRole: policy.modelRole,
 		modelRoute: policy.modelRoute,
+		pinnedModel: request.pinnedModel,
 		serviceTierOverride: policy.serviceTierOverride,
 		compactionThresholdOverride: policy.compactionThresholdOverride,
 		cacheRetentionOverride: policy.cacheRetentionOverride,
@@ -872,7 +879,7 @@ async function loadPlanReference(
 	request: StructuredSubagentRequest,
 	policy: EffectiveSubagentPolicy,
 ): Promise<{ path: string; content: string } | undefined> {
-	if (policy.planMode) return undefined;
+	if (request.inheritPlan === false || policy.planMode) return undefined;
 	return loadOverallPlanReference(
 		request.session.getPlanReferencePath?.() ?? "local://PLAN.md",
 		sessionLocalProtocolOptions(request.session),

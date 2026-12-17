@@ -50,6 +50,7 @@ import * as perfSettings from "../perf/settings";
 import * as auxiliaryModelPolicy from "./auxiliary-model-policy";
 import "../trailcam/essence/settings";
 import * as trailcamGuardSettings from "../trailcam/guard-settings";
+import "../trailcam/project-manager/settings";
 
 const DOMAINS: readonly Readonly<Record<string, unknown>>[] = [
 	configModelSettings,

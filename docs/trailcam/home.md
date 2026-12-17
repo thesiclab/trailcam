@@ -65,6 +65,8 @@ See [extension trust](extension-trust.md#when-something-is-not-loaded) for what 
 
 For substantial work the assistant prefers the native background `task` agent (`task.eager: preferred`), leaving chat available: it starts the background agent and returns the conversation to you. Background agents run on your main model unless you choose a task model in `/agents` (`modelRoles.task`). Set `task.eager: default` to stop preferring delegation.
 
+To track requests across workdirs, [enable the Project Manager](project-manager.md). Use `@pm` for a single request or `/pm open` for a dedicated conversation.
+
 ## Replies
 
 Completed replies end with **Still waiting on you** and only the decisions or actions you owe, or `Nothing.` Replies report results and blockers rather than each tool call. RPC and ACP hosts do not get these reply instructions.
