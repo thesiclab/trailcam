@@ -316,13 +316,12 @@ function commandMatchesNameOrAlias(cmd: CommandEntry, commandName: string): bool
 export function scoreCommandTextMatch(lowerPrefix: string, lowerTarget: string): number {
 	if (lowerPrefix.length === 0) return 1;
 	if (lowerPrefix === lowerTarget) return 1000;
-	// Flat score for every prefix match so same-prefix commands keep registry
-	// order under the stable sort. A length penalty here would rank the shorter
-	// name first (e.g. `/set` → `setup` above `settings`), silently changing the
-	// command that the sync-completion path applies on Enter.
+	// Score all leading-prefix matches equally; the completion list breaks ties.
 	if (lowerTarget.startsWith(lowerPrefix)) return 900;
 	return subsequenceMatch(lowerPrefix, lowerTarget) ? subsequenceScore(lowerPrefix, lowerTarget) : 0;
 }
+
+const slashCommandCollator = new Intl.Collator(undefined, { sensitivity: "base" });
 
 function buildSlashCommandCompletions(
 	commands: CommandEntry[],
@@ -371,7 +370,7 @@ function buildSlashCommandCompletions(
 		const description = hint ? (liveDesc ? `${hint} - ${liveDesc}` : hint) : liveDesc;
 		ranked.push({
 			score,
-			usage: commandUsage?.(name) ?? 0,
+			usage: lowerPrefix ? (commandUsage?.(name) ?? 0) : 0,
 			item: {
 				value,
 				label,
@@ -427,16 +426,15 @@ function buildSlashCommandCompletions(
 		};
 		rank(group, group.name, lowerPrefix ? scoreCommandTextMatch(lowerPrefix, group.name) : 950);
 	}
-	// Trailcam's own commands (🫈) lead, alphabetically: ahead of everything on a bare `/`, else
-	// within their score tier. The rest keep score, then usage order.
+	// Filtered results keep score, Trailcam priority, and usage before alphabetical ties.
 	const ours = (match: (typeof ranked)[number]): number => Number(match.item.iconName === "trailcam");
 	return ranked
 		.sort((a, b) => {
-			const lead = ours(b) - ours(a);
-			if (lead && !lowerPrefix) return lead;
-			if (a.score !== b.score) return b.score - a.score;
-			if (lead) return lead;
-			return ours(a) ? a.item.label.localeCompare(b.item.label) : b.usage - a.usage;
+			if (lowerPrefix) {
+				const rank = b.score - a.score || ours(b) - ours(a) || (ours(a) ? 0 : b.usage - a.usage);
+				if (rank) return rank;
+			}
+			return slashCommandCollator.compare(a.item.value, b.item.value);
 		})
 		.map(match => match.item);
 }
