@@ -4,7 +4,6 @@ import type { AssistantMessage } from "@oh-my-pi/pi-ai";
 import { AppFrame } from "../../src/modes/interactive/frame";
 import { initTheme } from "../../src/ui/theme/service";
 import { AssistantMessageBlock } from "../../src/ui/transcript/messages/assistant-message";
-import { SpeakerFrame } from "../../src/ui/transcript/messages/speaker-frame";
 import { ToolBlock } from "../../src/ui/transcript/tool-block";
 import { ToolDetails } from "../../src/ui/transcript/tool-details";
 import { copyToClipboardWithDelivery, isClipboardTerminalLocal } from "../../src/utils/clipboard";
@@ -36,19 +35,20 @@ frame.screen.set("fullscreen");
 const details = new ToolDetails(frame.shell.transcript.nodes);
 frame.shell.sidePane.set(columns => details.pane(columns));
 frame.shell.transcript.append(() => (
-	<SpeakerFrame speaker="assistant">
-		<AssistantMessageBlock
-			model={{
-				message,
-				finalized: true,
-				onAction: (act, text) => {
-					if (act === "copy-answer" && text) {
-						void copyToClipboardWithDelivery(text, { terminalOnly: true, passthrough: true });
-					}
-				},
-			}}
-		/>
-	</SpeakerFrame>
+	<AssistantMessageBlock
+		framed
+		entryId={() => "fixture-reply"}
+		model={{
+			message,
+			finalized: true,
+			turnUsage: { input: 1, output: 2, cost: 0, elapsedMs: undefined },
+			onAction: (act, text) => {
+				if (act === "copy-answer" && text) {
+					void copyToClipboardWithDelivery(text, { terminalOnly: true, passthrough: true });
+				}
+			},
+		}}
+	/>
 ));
 const call = toolCall({
 	name: "read",

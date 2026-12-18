@@ -92,7 +92,15 @@ test.skipIf(!tmux || process.platform === "win32")(
 				const first = point("printf '%s");
 				const end = point("END", true);
 				const drag = (a: string, b: string) => `\x1b[<0;${a}M\x1b[<32;${b}M\x1b[<0;${b}m`;
-				const button = point("Copy");
+				const footer = rows.findIndex(row => row.includes("⧉ copy  ↩ reply"));
+				expect(footer).toBeGreaterThan(0);
+				expect(rows[footer - 1]).toMatch(/^╰─+╯/);
+				expect(rows[footer - 2]).toMatch(/^│\s*3 tok this turn\s*│/);
+				expect(rows.some(row => /^│[^│]*(?:⧉ copy|\bCopy\b)/.test(row))).toBe(false);
+				if (process.env.TRAILCAM_CAPTURE_COPY_FRAME && width === 120) {
+					console.log(rows.slice(footer - 2, footer + 1).join("\n"));
+				}
+				const button = point("⧉ copy");
 				await copy(`\x1b[<0;${button}M\x1b[<0;${button}m`, env.TRAILCAM_COPY_FIXTURE);
 				await copy(drag(first, `${width - 1};${end.split(";")[1]}`), command);
 				await copy("\x1bc", command); // app-owned keyboard copy, after copy on release

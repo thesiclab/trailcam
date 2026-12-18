@@ -430,7 +430,7 @@ test("Copy keeps source Markdown bytes and masks provider labels without copying
 			}}
 		/>
 	));
-	ui.click("icon", "copy");
+	ui.click("button", "copy-answer");
 	const icon = currentTheme().symbols.symbol("chip.secret");
 	expect(copied).toEqual([`${source.replace(token, icon ? `${icon} #deploy-token` : "#deploy-token")}\n\n*Done*`]);
 });
@@ -462,7 +462,7 @@ test("Copy drops hidden comments and paste controls without altering literal cod
 			}}
 		/>
 	));
-	ui.click("icon", "copy");
+	ui.click("button", "copy-answer");
 	expect(copied).toBe(
 		[
 			"Intro text: `<!-- key: hidden -->`.",
@@ -501,7 +501,7 @@ test.each([
 	));
 	expect(ui.node("md", "t0").p.text).toContain(visible.trim());
 	expect(ui.node("md", "t0").p.text).not.toContain(tail.trim());
-	ui.click("icon", "copy");
+	ui.click("button", "copy-answer");
 	expect(copied).toBe(visible);
 });
 
@@ -524,6 +524,18 @@ test("thinking, an extracted reaction and an incomplete secret token do not expo
 	const { hits } = paintNode(staticEnvironment(loadThemeSync("dark")), node, 60);
 	expect(hits?.some(hit => hit.act === "copy-answer") ?? false).toBe(false);
 	node.handlers.onAction?.("copy-answer", { type: "action", key: "", act: "copy-answer", mods: [] });
+});
+
+test("a narrow assistant footer keeps Reply and drops Copy", () => {
+	const node = single(
+		<AssistantMessageBlock
+			entryId={() => "reply-id"}
+			model={{ message: assistant([{ type: "text", text: "Hi" }], 10), onAction: () => {} }}
+		/>,
+	);
+	const { rows, hits } = paintNode(staticEnvironment(loadThemeSync("dark")), node, 10);
+	expect(stripEscapes(rows.at(-1) ?? "").trim()).toBe("↩ reply");
+	expect(hits?.map(hit => hit.act)).toEqual(["reply"]);
 });
 
 test("Tern appends consecutive reasoning summaries to one live timeline and settles their combined time", async () => {

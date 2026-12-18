@@ -407,23 +407,19 @@ export class TranscriptPresenter {
 		this.#host.showStatus?.("That message is no longer available");
 	}
 
-	#withReplyLink(body: JSXNode, entryId: Accessor<string | undefined>, sessionId: string): JSXNode {
-		return (
-			<ReplyLink
-				entryId={() => {
-					const id = entryId();
-					if (id === undefined || !this.#host.canReply?.()) return undefined;
-					const manager = this.#host.viewSession.sessionManager;
-					if (manager.getSessionId() !== sessionId) return undefined;
-					return !shouldHidePrivateTurnHistory(manager) || findReplyEntry(manager.getBranchView(), id, false)
-						? id
-						: undefined;
-				}}
-				onReply={id => this.#host.onReply?.(sessionId, id)}
-			>
-				{body}
-			</ReplyLink>
-		);
+	#replyLink(entryId: Accessor<string | undefined>, sessionId: string) {
+		return {
+			entryId: () => {
+				const id = entryId();
+				if (id === undefined || !this.#host.canReply?.()) return undefined;
+				const manager = this.#host.viewSession.sessionManager;
+				if (manager.getSessionId() !== sessionId) return undefined;
+				return !shouldHidePrivateTurnHistory(manager) || findReplyEntry(manager.getBranchView(), id, false)
+					? id
+					: undefined;
+			},
+			onReply: (id: string) => this.#host.onReply?.(sessionId, id),
+		};
 	}
 
 	// ─── Assistant replies ──────────────────────────────────────────────────
@@ -627,9 +623,13 @@ export class TranscriptPresenter {
 					}
 				});
 			});
-			const reply = <AssistantMessageBlock model={model} />;
-			const body = this.#host.messageFrames?.() ? <SpeakerFrame speaker="assistant">{reply}</SpeakerFrame> : reply;
-			return replySessionId === undefined ? body : this.#withReplyLink(body, signals.replyEntryId, replySessionId);
+			return (
+				<AssistantMessageBlock
+					model={model}
+					framed={this.#host.messageFrames?.()}
+					{...(replySessionId === undefined ? {} : this.#replyLink(signals.replyEntryId, replySessionId))}
+				/>
+			);
 		};
 		const block = this.#mount(factory, { before: options?.before, jumpTarget: replySessionId !== undefined });
 		const view: AssistantView = {
@@ -731,7 +731,7 @@ export class TranscriptPresenter {
 		const replySessionId = replyEntryId && sessionId;
 		const block = this.#mount(
 			replyEntryId && replySessionId !== undefined
-				? () => this.#withReplyLink(factory(), replyEntryId, replySessionId)
+				? () => <ReplyLink {...this.#replyLink(replyEntryId, replySessionId)}>{factory()}</ReplyLink>
 				: factory,
 			{
 				before: options?.before,

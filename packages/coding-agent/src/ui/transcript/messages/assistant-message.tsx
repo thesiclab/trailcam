@@ -97,7 +97,9 @@ import type { RequestTrace } from "../../../session/request-trace";
 import { cardExpansion } from "../expansion";
 import { turnHoldEntries } from "./turn-actions";
 import { replyFooterMark } from "./reply-footer";
+import { ReplyActionRow, ReplyLink } from "./reply-link";
 import { ReplyQuote } from "./reply-quote";
+import { SpeakerFrame } from "./speaker-frame";
 import type { FleetView } from "../../fleet/types";
 
 /** Wrapped rows an error keeps while collapsed. */
@@ -158,7 +160,7 @@ export interface AssistantMessageModel {
 	readonly cacheInvalidation?: Reactive<CacheInvalidation | undefined>;
 	readonly servedModelMismatch?: Reactive<ServedModelMismatch | undefined>;
 	readonly turnUsage?: Reactive<TurnUsageSummary | undefined>;
-	/** Usage facts to draw ({@link turnUsage}'s `turn.*` ones); the turn defaults. The copy action stays either way. */
+	/** Usage facts to draw ({@link turnUsage}'s `turn.*` ones); the turn defaults. */
 	readonly usageItems?: Reactive<ReadonlySet<UsageItem>>;
 	/** The provider request the reply streams from, while the connection line follows it. */
 	readonly request?: Reactive<RequestTrace | undefined>;
@@ -383,7 +385,12 @@ function thoughtLabel(part: ThinkingPart | undefined): string {
 }
 
 /** An assistant reply. */
-export function AssistantMessageBlock(props: { model: AssistantMessageModel }): JSXNode {
+export function AssistantMessageBlock(props: {
+	model: AssistantMessageModel;
+	framed?: boolean;
+	entryId?: () => string | undefined;
+	onReply?: (id: string) => void;
+}): JSXNode {
 	const { model } = props;
 	const now = model.now ?? (() => performance.now());
 	const clocks = new Map<number, ThinkingClock>();
@@ -731,6 +738,17 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 			) ?? false
 		);
 	});
+	const copyAnswer = (): void => {
+		if (!copyable()) return;
+		const rendered = renderedText();
+		const tail = streaming() ? streamTail() : -1;
+		const blocks = reply()?.displayed.content.flatMap((block, i) => {
+			if (block.type !== "text") return [];
+			const source = copySource(rendered?.[i] ?? block.text, i === tail);
+			return canonicalizeMessage(source) ? [source] : [];
+		});
+		if (blocks?.length) model.onAction?.("copy-answer", blocks.join("\n\n"));
+	};
 	const requestFold = cardExpansion(model.requestExpanded ?? false);
 	const showsContent = (): boolean =>
 		reply()?.answer.content.some(
@@ -759,7 +777,8 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 		};
 	};
 
-	return (
+	const outside = props.framed || props.entryId !== undefined;
+	const content = (
 		<col
 			role={() => (rewound() ? "omp.assistant.rewound" : "omp.assistant")}
 			at={() => reply()?.answer.timestamp}
@@ -792,15 +811,7 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 					const trace = read(model.request);
 					if (trace) model.onAction?.(act, requestDiagnostics(trace));
 				} else if (act === "copy-answer") {
-					if (event.mods.length || !copyable()) return;
-					const rendered = renderedText();
-					const tail = streaming() ? streamTail() : -1;
-					const blocks = reply()?.displayed.content.flatMap((block, i) => {
-						if (block.type !== "text") return [];
-						const source = copySource(rendered?.[i] ?? block.text, i === tail);
-						return canonicalizeMessage(source) ? [source] : [];
-					});
-					if (blocks?.length) model.onAction?.(act, blocks.join("\n\n"));
+					if (!event.mods.length) copyAnswer();
 				} else model.onAction?.(act);
 			}}
 			onToggle={(collapsed, event) => {
@@ -859,36 +870,31 @@ export function AssistantMessageBlock(props: { model: AssistantMessageModel }): 
 			{() => rewound() && <badge key="rewound" text="↺ rewound" tone="muted" role="omp.assistant.rewound-tag" />}
 			{() => {
 				const summary = usage();
-				const copy = copyable();
 				const line = summary && formatTurnUsage(summary, read(model.usageItems));
-				if (!line && !copy) return undefined;
+				if (!line) return undefined;
 				const message = reply()?.raw;
-				const facts = line && message && requestFacts(message);
+				const facts = message && requestFacts(message);
 				return (
 					<row
 						key="turn-usage"
 						role="omp.turn.usage"
 						gap="xs"
 						align="center"
-						title={facts ? `${line.title} · ${facts}` : line?.title}
+						title={facts ? `${line.title} · ${facts}` : line.title}
 					>
-						{copy && [
-							<icon
-								key="copy"
-								name="copy"
-								role="omp.turn.copy"
-								title="Copy answer"
-								aria="Copy answer"
-								actions={{ click: "copy-answer" }}
-							/>,
-							line && <text key="dot" text="·" />,
-						]}
-						{line && <text key="text" text={line.text} />}
+						<text key="text" text={line.text} />
 					</row>
 				);
 			}}
+			{!outside && model.onAction && <ReplyActionRow copyable={copyable} onCopy={copyAnswer} />}
 		</col>
 	);
+	const body = props.framed ? <SpeakerFrame speaker="assistant">{content}</SpeakerFrame> : content;
+	return outside && (model.onAction || props.entryId) ? (
+		<ReplyLink entryId={props.entryId} onReply={props.onReply} copyable={copyable} onCopy={copyAnswer}>
+			{body}
+		</ReplyLink>
+	) : body;
 }
 
 function sameSlots(a: readonly string[], b: readonly string[]): boolean {
