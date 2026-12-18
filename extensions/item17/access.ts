@@ -162,7 +162,7 @@ export function readWindow(windowFile: string | undefined, lockupFile: string | 
 	return { open: true, until: notAfter * 1000 };
 }
 
-/** The door files `door add` installed (`<door>.json`: framework docs/doors.md v1, or a site's own door files with
+/** The door files `door add` installed (`<door>.json`: framework v2, or a site's legacy door files with
  * `users`, `routes` and `client`) and each one's probe answer. */
 function readDoors(dir: string | undefined, tool: string | undefined): Door[] | undefined {
 	if (!dir) return;
@@ -178,7 +178,7 @@ function readDoors(dir: string | undefined, tool: string | undefined): Door[] | 
 	const doors: Door[] = [];
 	for (const f of names) {
 		const d = readJson(path.join(dir, f));
-		if (d?.v !== 1) continue;
+		if (d?.v !== 1 && d?.v !== 2) continue;
 		const name = opt(d.door) ?? path.basename(f, ".json");
 		const p = readJson(path.join(dir, `${name}.probe.json`));
 		// `users` (a site's own doors): "session" and who else calls it; without it the session is the caller.

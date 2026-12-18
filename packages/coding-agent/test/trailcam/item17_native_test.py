@@ -97,6 +97,46 @@ class NativeLauncher(unittest.TestCase):
             spawn.assert_not_called()
             self.assertFalse(any(Path(testroot).iterdir()))
 
+    def test_door_and_job_commands_stage_documents_for_the_installed_native_tool(self):
+        temp_dir = tempfile.TemporaryDirectory
+        with temp_dir() as testroot, contextlib.ExitStack() as overrides:
+            overrides.enter_context(patch.object(os, 'geteuid', return_value=0))
+            overrides.enter_context(patch.dict(os.environ, SUDO_UID='1001'))
+            overrides.enter_context(patch.object(launcher.pwd, 'getpwuid', return_value=types.SimpleNamespace(pw_name='operator')))
+            overrides.enter_context(patch.object(launcher.pwd, 'getpwnam', return_value=types.SimpleNamespace(pw_uid=1001)))
+            overrides.enter_context(patch.object(os, 'chdir'))
+            overrides.enter_context(patch.object(os, 'umask'))
+            overrides.enter_context(patch.object(tempfile, 'TemporaryDirectory', side_effect=lambda **kw: temp_dir(dir=testroot)))
+            overrides.enter_context(patch('builtins.open', unittest.mock.mock_open()))
+            overrides.enter_context(patch.object(Path, 'lstat', lambda path: types.SimpleNamespace(
+                st_uid=0, st_mode=(0o100755 if path.name == 'item17-native' else 0o40755))))
+            cases = [
+                ('door-add', ['door', 'add'], [], b'{"door":"example"}'),
+                ('job-add', ['klass', 'add'], [], b'class = "example"'),
+                ('door-remove', ['door', 'remove'], ['example'], None),
+            ]
+            for mode, verb, args, data in cases:
+                with self.subTest(mode=mode):
+                    blob = len(data).to_bytes(8, 'big') + data if data is not None else b''
+                    def invoke(argv, **kwargs):
+                        self.assertEqual(argv[0], '/usr/local/lib/trailcam-fw/tools/item17-native')
+                        self.assertEqual(argv[1:3], verb)
+                        self.assertEqual(argv[4:], ['--operator', 'operator'])
+                        if data is None:
+                            self.assertEqual(argv[3], 'example')
+                        else:
+                            self.assertTrue(Path(argv[3]).is_relative_to(testroot))
+                            self.assertEqual(Path(argv[3]).read_bytes(), data)
+                        return types.SimpleNamespace(returncode=7)
+                    with (
+                        patch.object(launcher.sys, 'argv', ['', mode, '1001', *args]),
+                        patch.object(launcher.sys, 'stdin', types.SimpleNamespace(buffer=io.BytesIO(blob))),
+                        patch.object(launcher.subprocess, 'run', side_effect=invoke) as spawn,
+                        self.assertRaisesRegex(SystemExit, '^7$'),
+                    ):
+                        exec(launcher.STAGE, {})
+                    spawn.assert_called_once()
+
     def test_uninstall_needs_no_artifacts_or_network(self):
         with contextlib.ExitStack() as mocks:
             mocks.enter_context(patch.object(launcher, 'RELEASE', {'revision':'local', 'sha256':'digest'}, create=True))

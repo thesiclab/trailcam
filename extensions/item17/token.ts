@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import * as path from "node:path";
 import { absolutePath, type ShellCommand, type TokenInspector } from "./schedule";
 
@@ -20,18 +21,19 @@ export function validGitHubToken(value: unknown): value is GitHubToken {
 
 const proseTools: Record<string, true> = { echo: true, printf: true, grep: true, rg: true };
 
-export function tokenGuard(config: GitHubToken | undefined): TokenInspector {
+export function tokenGuard(config: GitHubToken | undefined, doors = "/etc/trailcam/doors"): TokenInspector {
 	const item = config?.item.toLowerCase();
+	const githubDoor = path.join(doors, "github.json");
 	const protect = config?.protect.length ? new Set(config.protect.map(file => path.resolve(file))) : undefined;
 	return {
-		commandReason: (command: ShellCommand) => tokenCommand(command, item),
+		commandReason: (command: ShellCommand) => tokenCommand(command, githubDoor, item),
 		fileReason(file: string) {
 			if (protect?.has(file)) return "This file belongs to the GitHub door and is not changed from a shell command.";
 		},
 	};
 }
 
-function tokenCommand({ name, args, words, redirects }: ShellCommand, item?: string): string | undefined {
+function tokenCommand({ name, args, words, redirects }: ShellCommand, githubDoor: string, item?: string): string | undefined {
 	if (name === "gh" && args[0]?.text === "auth") {
 		const sub = args[1]?.text;
 		if (
@@ -39,7 +41,8 @@ function tokenCommand({ name, args, words, redirects }: ShellCommand, item?: str
 			(/^(?:login|refresh|setup-git|token)$/.test(sub) ||
 				(sub === "status" && args.some(({ text }) => /^--show-token(?:=|$)/.test(text))))
 		) {
-			return `gh auth ${sub} is blocked: it would store or print a GitHub token. Use the GitHub door.`;
+			const advice = existsSync(githubDoor) ? "Use the GitHub door." : "Add a GitHub door first.";
+			return `gh auth ${sub} is blocked: it would store or print a GitHub token. ${advice}`;
 		}
 	}
 	if (!item) return;

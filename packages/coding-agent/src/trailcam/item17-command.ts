@@ -1,16 +1,32 @@
+import { resolve } from "node:path";
 import launcher from "./item17-launch.py" with { type: "text" };
 import release from "./item17-release.json";
 
 const usage =
-	"Usage: trailcam item17 prepare|install|uninstall\n  prepare    Verify release files without sudo.\n  install    Review and install the empty system credential pipe.\n  uninstall  Review and remove this native installation.\n";
+	"Usage: trailcam item17 prepare|install|uninstall\n" +
+	"       trailcam item17 door add <file|template>\n" +
+	"       trailcam item17 door remove <door>\n" +
+	"       trailcam item17 job add <manifest>\n" +
+	"       trailcam item17 wallet setup\n";
 
 export function runItem17Command(args: string[]): number {
-	const [action] = args;
+	const [action, operation, value] = args;
 	if (args.length === 1 && (action === "--help" || action === "-h")) {
 		process.stdout.write(usage);
 		return 0;
 	}
-	if (args.length !== 1 || !action || !["prepare", "install", "uninstall"].includes(action)) {
+	let command: string[];
+	if (args.length === 1 && action && ["prepare", "install", "uninstall"].includes(action)) {
+		command = [action];
+	} else if (args.length === 2 && action === "wallet" && operation === "setup") {
+		command = ["wallet-setup"];
+	} else if (args.length === 3 && value && !value.startsWith("-") && action === "door" && operation === "remove") {
+		command = ["door-remove", value];
+	} else if (args.length === 3 && value && action === "door" && operation === "add") {
+		command = ["door-add", resolve(value)];
+	} else if (args.length === 3 && value && action === "job" && operation === "add") {
+		command = ["job-add", resolve(value)];
+	} else {
 		process.stderr.write(usage);
 		return 2;
 	}
@@ -20,7 +36,7 @@ export function runItem17Command(args: string[]): number {
 	}
 	try {
 		return Bun.spawnSync(
-			["/usr/bin/python3", "-ISB", "-c", `RELEASE = ${JSON.stringify(release)}\n${launcher}`, action],
+			["/usr/bin/python3", "-ISB", "-c", `RELEASE = ${JSON.stringify(release)}\n${launcher}`, ...command],
 			{
 				cwd: "/",
 				stdin: "inherit",
