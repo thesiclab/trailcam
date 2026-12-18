@@ -21,18 +21,18 @@ test("narrowing retains hidden skills while approaching the namespace or competi
 	expect(values("/jobs")).toEqual(["skill:find-jobs"]);
 });
 
-test("growing queries rerank underlying commands, refresh usage and live text, and retain registry-order ties", async () => {
+test("growing queries rerank underlying commands, refresh usage and live text, and sort ties alphabetically", async () => {
 	let reads = 0;
 	let usage = 1;
 	const provider = new CombinedAutocompleteProvider(
 		[
-			{ name: "model" },
 			{
 				name: "other",
 				aliases: ["m", "modern"],
 				description: "Choose",
 				getAutocompleteDescription: () => `Mode: ${++reads}`,
 			},
+			{ name: "model" },
 			{ name: "action", description: "Modify settings" },
 		],
 		process.cwd(),
@@ -67,11 +67,11 @@ test("mid-prompt alias and skill proposals preserve the draft and insert a canon
 	expect(result).toEqual({
 		prefix: "/Qui",
 		items: [
-			{ value: "ultrafast", label: "ultrafast", inlineAction: { accept: "enter", run: runInline } },
 			{ value: "skill:quick-review", label: "skill:quick-review" },
+			{ value: "ultrafast", label: "ultrafast", inlineAction: { accept: "enter", run: runInline } },
 		],
 	});
-	const item = result?.items[0];
+	const item = result?.items.find(item => item.inlineAction);
 	if (!item || !result) throw new Error("Missing action proposal");
 	expect(provider.applyCompletion(lines, 1, 6, item, result.prefix)).toEqual({
 		lines: ["Earlier", "  /ultrafast untouched", "Later"],
@@ -187,7 +187,7 @@ test("usage breaks skill match ties at the start of the prompt and after /queue"
 	expect(midPrompt?.items.map(item => item.value)).toEqual([frequent, unused]);
 });
 
-test("Trailcam's 🫈 commands open the bare slash menu alphabetically and lead their score tier", () => {
+test("Trailcam commands lead their score tier in filtered results", () => {
 	const ours = (name: string) => ({ name, icon: "🫈", iconName: "trailcam" });
 	const provider = new CombinedAutocompleteProvider(
 		[
@@ -202,15 +202,20 @@ test("Trailcam's 🫈 commands open the bare slash menu alphabetically and lead 
 		{ commandUsage: name => (name === "settings" ? 9 : 0) },
 	);
 	const items = (query: string) => provider.trySyncSlashCompletion(query)?.items;
-	expect(items("/")?.slice(0, 3)).toEqual([
-		{ value: "approvals", label: "approvals", icon: "🫈", iconName: "trailcam" },
-		{ value: "sas", label: "sas", icon: "🫈", iconName: "trailcam" },
-		{ value: "window", label: "window", icon: "🫈", iconName: "trailcam" },
-	]);
 	expect(
 		items("/s")
 			?.map(item => item.value)
 			.slice(0, 3),
 	).toEqual(["sas", "settings", "skill:"]);
 	expect(items("/settings")?.[0]?.value).toBe("settings");
+});
+
+test("the bare slash menu sorts all commands together by name, ignoring case and usage", async () => {
+	const provider = new CombinedAutocompleteProvider(
+		[{ name: "Zebra", iconName: "trailcam" }, { name: "skill:sketch" }, { name: "beta" }, { name: "Alpha" }],
+		process.cwd(),
+		{ commandUsage: name => (name === "beta" ? 10 : 0) },
+	);
+	const result = await provider.getSuggestions(["/"], 0, 1);
+	expect(result?.items.map(item => item.value)).toEqual(["Alpha", "beta", "skill:", "Zebra"]);
 });
