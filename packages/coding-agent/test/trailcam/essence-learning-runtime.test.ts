@@ -485,6 +485,26 @@ test("retry during a second runtime's slow POST cannot send again or skip an unc
 	expect(calls.filter(op => op === "proposal.record")).toHaveLength(2);
 });
 
+test("a rejected provider reply leaves only its reason in the queue and warning", async () => {
+	await enable();
+	append("Learn from this range");
+	replyVersion = 2;
+	const privateText = "Provider text must not enter diagnostics";
+	replyEdits = () => [privateText];
+	runtime.capture(ctx, "PreCompact");
+	idle = true;
+	await runtime.drainIdle();
+	expect(calls).toEqual(["proposal.status", "proposal.prepare"]);
+	const q = new LearningQueue(dir(), profile.learningKey());
+	expect(q.counts("epoch-one")).toEqual([{ state: "failed", reason: "invalid_output:schema_version", count: 1 }]);
+	expect(q.list("epoch-one", "failed").map(w => w.sent)).toEqual([1]);
+	expect(notices).toEqual([
+		"Essence: provider (invalid_output:schema_version). The request may already have reached the provider and will not be sent again.",
+	]);
+	const bytes = fs.readFileSync(path.join(dir(), "essence-learning", "queue.v2.sqlite"));
+	expect(bytes.includes(Buffer.from(privateText))).toBe(false);
+});
+
 test("retry recovers an already recorded automatic proposal without another POST or record", async () => {
 	if (!saved.learning) throw new Error("missing fixture grant");
 	saved = { ...saved, learning: { ...saved.learning, policy: "automatic" } };

@@ -30,7 +30,21 @@ export interface Work extends RangeRef {
 	version: number;
 	sent: number;
 }
+const invalidOutputFailures = {
+	"invalid_output:content": true,
+	"invalid_output:encoding": true,
+	"invalid_output:finish_reason": true,
+	"invalid_output:non_json": true,
+	"invalid_output:request_hash": true,
+	"invalid_output:response_state": true,
+	"invalid_output:schema": true,
+	"invalid_output:schema_version": true,
+	"invalid_output:size": true,
+} as const;
+export type InvalidOutputFailure = keyof typeof invalidOutputFailures;
+
 export type Failure =
+	| InvalidOutputFailure
 	| "invalid_source"
 	| "message_too_large"
 	| "provider_failure"
@@ -52,6 +66,7 @@ const states: Record<State, true> = {
 	quarantined: true,
 };
 const failures: Record<Failure, true> = {
+	...invalidOutputFailures,
 	invalid_source: true,
 	message_too_large: true,
 	provider_failure: true,

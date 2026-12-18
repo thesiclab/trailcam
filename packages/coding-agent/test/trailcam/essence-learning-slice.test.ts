@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { UserMessage } from "@oh-my-pi/pi-ai";
 import type { SessionMessageEntry } from "../../src/session/session-entries";
-import { learningSlices } from "../../src/trailcam/essence/learning-slice";
+import { learningSlices, toolLine } from "../../src/trailcam/essence/learning-slice";
 
 function user(id: string, content: string, fields?: Partial<UserMessage>): SessionMessageEntry {
 	return {
@@ -97,4 +97,12 @@ test("each tool call is one short line with secrets masked; results and tool-tur
 	expect(lines[2]).toBe("The oven runs hot.");
 	expect(slice.messages[1].text).not.toContain("OUTPUT");
 	expect(slice.messages[1].text).not.toContain("Let me look.");
+});
+
+test("tool lines never split a sword emoji at the 160-code-unit cutoff", () => {
+	const prefix = "[tool] bash: ";
+	const fits = "x".repeat(158 - prefix.length) + "🗡";
+	expect(toolLine("bash", { command: `${fits}tail` })).toBe(`${prefix}${fits}...`);
+	const straddles = "x" + fits;
+	expect(toolLine("bash", { command: `${straddles}tail` })).toBe(`${prefix}x${fits.slice(0, -2)}...`);
 });

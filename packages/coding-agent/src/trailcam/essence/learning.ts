@@ -618,8 +618,10 @@ export class LearningRuntime {
 						: sourceCheck && !limit
 							? "invalid_source"
 							: "unavailable";
+			const queueReason =
+				reason === "invalid_output" && e instanceof SynthesisError ? (e.outputFailure ?? reason) : reason;
 			const sent = (attempt ?? w).sent;
-			const code = limit?.code ?? (reason !== "consent_changed" && e instanceof EssenceError ? e.code : reason);
+			const code = limit?.code ?? (reason !== "consent_changed" && e instanceof EssenceError ? e.code : queueReason);
 			const delivery = sent
 				? "The request may already have reached the provider and will not be sent again."
 				: "No synthesis request was sent.";
@@ -631,7 +633,7 @@ export class LearningRuntime {
 					: "";
 			const retry = limit && !sent && !preview ? " Retry the range from /essence → Learning." : "";
 			const line = `Essence: ${stage} (${code}).${detail} ${delivery}${retry}`;
-			if (preview || q.finish(attempt ?? w, attempt ? "attempted" : "ready", reason)) {
+			if (preview || q.finish(attempt ?? w, attempt ? "attempted" : "ready", queueReason)) {
 				ctx.ui.notify(line, "warning");
 				if (!preview) this.#failed(reason, line);
 			}
