@@ -78,6 +78,26 @@ it("uses every row above the composer for transcript text when the scrollbar sup
 });
 
 describe("fullscreen screen mode", () => {
+	for (const scrollbar of [true, false]) {
+		it(`jumps to the live output when the down arrow is clicked (scrollbar: ${scrollbar})`, () => {
+			const { term, items } = mount([block("a", 10)], { scrollbar: () => scrollbar });
+			expect(term.screen().join("\n")).not.toContain("↓");
+			scrollTo(term, 0);
+			const col = scrollbar ? 19 : 0;
+			expect(term.screen()[4]![col]).toBe("↓");
+			append(items, block("b", 2));
+			term.render();
+			expect(term.screen().join("\n")).not.toContain("b1");
+
+			term.mouse({ row: 4, col, button: "left", action: "press", mods: [] });
+			expect(term.screen()[4]).toMatch(/^b1\b/);
+			expect(term.screen().join("\n")).not.toContain("↓");
+			append(items, block("c", 1));
+			term.render();
+			expect(term.screen()[4]).toMatch(/^c0\b/);
+		});
+	}
+
 	it("pins the dock under a short transcript, writes no history, and follows the tail as blocks arrive", () => {
 		const { term, items } = mount([block("a", 2)]);
 		expect(term.fullscreen()).toBeDefined();

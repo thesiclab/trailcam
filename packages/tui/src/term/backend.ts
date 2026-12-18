@@ -92,7 +92,11 @@ export type ScreenMode = "inline" | "fullscreen";
 /** A read-only companion to the fullscreen transcript. Full width covers chat, not its composer. */
 export interface FullscreenSidePane {
 	readonly width: number;
-	rows(width: number, height: number, paint: (node: UiNode, width: number) => Block): readonly string[];
+	rows(
+		width: number,
+		height: number,
+		paint: (node: UiNode, width: number) => Block,
+	): { readonly rows: readonly string[]; readonly jump?: Cell & { run(): void } };
 	scroll(by: number): void;
 }
 
@@ -578,7 +582,8 @@ export class TermBackend {
 	#search: TranscriptSearch | undefined;
 	/** The fullscreen transcript window the last frame drew; undefined when none is on screen. */
 	#window: SessionWindow | undefined;
-	#side: { pane: FullscreenSidePane; left: number; height: number } | undefined;
+	#side: { pane: FullscreenSidePane; left: number; height: number; jump?: Cell & { run(): void } } | undefined;
+	#mainJump: Cell | undefined;
 	#index: TranscriptIndex | undefined;
 	#pointer: TranscriptPointer | undefined;
 	#pointerFocused = true;
@@ -1220,7 +1225,7 @@ export class TermBackend {
 		const fullscreenAt = layer.findLastIndex(isFullscreen);
 		const screen = this.#readingInline ? "fullscreen" : (this.#options.screen?.() ?? "inline");
 		if (this.#search && (flush || !this.#searchable())) this.#closeSearch();
-		this.#side = undefined;
+		this.#side = this.#mainJump = undefined;
 		if (fullscreenAt !== -1) {
 			this.#leavePointerWindow();
 			const block = this.#paint(layer[fullscreenAt]!, width, height);
@@ -1790,7 +1795,7 @@ export class TermBackend {
 				: undefined;
 
 		// The window: entry rows from the top down, the indicator taking its last row while anchored.
-		const indicator = below > 0 && !lane && room > 1;
+		const indicator = below > 0 && !lane && room > 0;
 		const content = indicator ? room - 1 : room;
 		const window: string[] = [];
 		for (let i = index; i < main.length && window.length < content; i++) {
@@ -1839,7 +1844,7 @@ export class TermBackend {
 			wheel,
 		};
 
-		this.#sessionPointer().update(
+		const gutterJumpRow = this.#sessionPointer().update(
 			{
 				doc,
 				top: offset,
@@ -1850,9 +1855,14 @@ export class TermBackend {
 			},
 			window,
 			this.#options.theme(),
+			below > 0 && !search,
 		);
+		if (left && !search) {
+			if (gutterJumpRow !== undefined) this.#mainJump = { row: gutterJumpRow, col: width };
+			else if (indicator) this.#mainJump = { row: room - 1, col: 0 };
+		}
 		if (pane) {
-			const details = pane.rows(screenWidth - left, room, (node, cols) => this.#paint(node, cols));
+			const { rows: details, jump } = pane.rows(screenWidth - left, room, (node, cols) => this.#paint(node, cols));
 			if (!left) {
 				hits.length = 0;
 				cursor = null;
@@ -1861,7 +1871,7 @@ export class TermBackend {
 				const prefix = left ? `${padTo(window[y]!, left)}\x1b[0m` : "";
 				window[y] = prefix + (details[y] ?? "");
 			}
-			this.#side = { pane, left, height: room };
+			this.#side = { pane, left, height: room, jump };
 		}
 		const rows = window;
 		if (search) {
@@ -1994,9 +2004,27 @@ export class TermBackend {
 					viewportRow >= rect.top && viewportRow < rect.bottom && mouse.col >= rect.left && mouse.col < rect.right,
 			);
 		const side = this.#side;
-		if (side && pointer && !cover && viewportRow < side.height && mouse.col >= side.left) {
-			pointer.wheel(mouse, side.pane.scroll);
-			return;
+		if (pointer && !cover) {
+			const inSide = side && viewportRow < side.height && mouse.col >= side.left;
+			const jump = inSide ? side.jump : this.#mainJump;
+			if (
+				jump &&
+				viewportRow === jump.row &&
+				mouse.col === jump.col + (inSide ? side.left : 0) &&
+				mouse.action === "press" &&
+				mouse.button === "left" &&
+				!mouse.mods.length &&
+				this.#driver.frameCurrent?.() !== false
+			) {
+				pointer.reset();
+				if (inSide) side.jump?.run();
+				else this.scroll("end");
+				return;
+			}
+			if (inSide) {
+				pointer.wheel(mouse, side.pane.scroll);
+				return;
+			}
 		}
 		const firstHit = cover ? cover.firstHit : 0;
 		this.#trackHover(viewportRow, mouse.col, firstHit);

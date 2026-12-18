@@ -281,7 +281,11 @@ test("frames the jobs sheet over the transcript, truncates commands, and scrolls
 		rows: height(),
 		theme: PLAIN_THEME,
 		screen: () => "fullscreen",
-		sidePane: () => ({ width: 14, rows: (_width, room) => Array.from({ length: room }, () => details), scroll() {} }),
+		sidePane: () => ({
+			width: 14,
+			rows: (_width, room) => ({ rows: Array.from({ length: room }, () => details) }),
+			scroll() {},
+		}),
 	});
 	try {
 		const chatRow = `${transcript}│${details}`;

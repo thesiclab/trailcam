@@ -144,7 +144,8 @@ export class TranscriptPointer {
 
 	constructor(readonly host: PointerHost) {}
 
-	update(view: PointerWindow, rows: string[], theme: Theme): void {
+	/** Paint the scrollbar and return the row of its jump control, if drawn. */
+	update(view: PointerWindow, rows: string[], theme: Theme, scrolledUp: boolean): number | undefined {
 		const previous = this.#view;
 		if (previous && previous.width !== view.width) this.reset();
 		this.#view = view;
@@ -170,11 +171,16 @@ export class TranscriptPointer {
 		const { start, size } = thumb(view);
 		const track = theme.fg("dim", "│");
 		const handle = theme.fg(this.#grab === undefined ? "muted" : "accent", this.#grab === undefined ? "┃" : "█");
-		for (let y = 0; y < view.rows; y++) {
+		let jumpRow: number | undefined;
+		for (let y = view.rows - 1; y >= 0; y--) {
 			// Padding a continuation row would overwrite cells occupied by the scaled heading above.
 			if (coveredCells(rows, y) > 0) continue;
-			rows[y] = withImageGutter(rows[y]!, view.width, y >= start && y < start + size ? handle : track);
+			const jump = scrolledUp && jumpRow === undefined;
+			if (jump) jumpRow = y;
+			const mark = jump ? theme.fg("accent", "↓") : y >= start && y < start + size ? handle : track;
+			rows[y] = withImageGutter(rows[y]!, view.width, mark);
 		}
+		return jumpRow;
 	}
 
 	reset(): void {
