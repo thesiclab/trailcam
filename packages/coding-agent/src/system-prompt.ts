@@ -2,6 +2,8 @@
  * System prompt construction and project context loading
  */
 
+import { constants } from "node:fs";
+import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import type { AgentTool } from "@oh-my-pi/pi-agent-core";
@@ -10,6 +12,8 @@ import { type InbandTool, renderToolInventory } from "@oh-my-pi/pi-ai/dialect";
 import type { DelegationBias } from "@oh-my-pi/pi-catalog/compat/delegation";
 import {
 	$env,
+	type CgroupLimits,
+	formatBytes,
 	getAgentDir,
 	getProjectDir,
 	hasFsCode,
@@ -17,6 +21,7 @@ import {
 	isInteractiveHost,
 	logger,
 	prompt,
+	readCgroupLimits,
 } from "@oh-my-pi/pi-utils";
 import { contextFileCapability } from "./capability/context-file";
 import { systemPromptCapability } from "./capability/system-prompt";
@@ -46,65 +51,6 @@ import { quotePosixArgument } from "./utils/shell-quote";
 import { expandTilde } from "./tools/path-utils";
 import { matchModelPattern, type ModelPatternEntry } from "./utils/model-patterns";
 import { AGENTS_MD_LIMIT, buildWorkspaceTree, type WorkspaceTree } from "./workspace-tree";
-import { combine } from "./config/registry";
-import { cfgTtsrBuiltinRules, cfgTtsrDisabledRules, cfgTtsrEnabled } from "./export/ttsr-settings";
-import {
-	cfgTuiAutoGraph,
-	cfgTuiReactions,
-	cfgTuiRenderEmbeds,
-	cfgTuiRenderMermaid,
-	cfgTuiRenderSvg,
-} from "./modes/settings";
-import { cfgSecretsEnabled } from "./secrets/settings";
-import { cfgToolsFormat } from "./session/context-settings";
-import {
-	cfgIncludeModelInPrompt,
-	cfgIncludeWorkspaceTree,
-	cfgInlineToolDescriptors,
-	cfgPersonality,
-	cfgSystemPromptTemplates,
-} from "./session/settings";
-import { cfgOvnfsPath, cfgTaskBatch, cfgTaskCrossInstance, cfgTaskEager } from "./task/settings";
-import { cfgBrowserCdpUrl, cfgBrowserRelayUrl } from "./tools/browser/settings";
-import { cfgToolsCommandDocs, cfgToolsCommandInline, cfgToolsIntentTracing, cfgVaultEnabled } from "./tools/settings";
-
-/**
- * Settings the system prompt renders from. A session rebuilds its prompt once per coalesced change, so a bulk
- * settings change rebuilds once. Settings that change the tool set, skills, memory, or workspace
- * roots rebuild through their own reconcile instead.
- */
-export const cfgSystemPromptInputs = combine({
-	personality: cfgPersonality,
-	systemPromptTemplates: cfgSystemPromptTemplates,
-	includeModelInPrompt: cfgIncludeModelInPrompt,
-	includeWorkspaceTree: cfgIncludeWorkspaceTree,
-	inlineToolDescriptors: cfgInlineToolDescriptors,
-	toolsFormat: cfgToolsFormat,
-	intentTracing: cfgToolsIntentTracing,
-	toolCommandDocs: cfgToolsCommandDocs,
-	toolCommandInline: cfgToolsCommandInline,
-	vaultEnabled: cfgVaultEnabled,
-	crossInstanceAgents: cfgTaskCrossInstance,
-	renderMermaid: cfgTuiRenderMermaid,
-	renderSvg: cfgTuiRenderSvg,
-	renderEmbeds: cfgTuiRenderEmbeds,
-	autoGraph: cfgTuiAutoGraph,
-	reactions: cfgTuiReactions,
-	// Rendered into the bash/eval/task tool descriptions (inline catalog) or read by
-	// the prompt builder (eager/batch delegation).
-	// Browser endpoint changes can enable pre-call platform safety guidance.
-	browserCdpUrl: cfgBrowserCdpUrl,
-	browserRelayUrl: cfgBrowserRelayUrl,
-	taskEager: cfgTaskEager,
-	taskBatch: cfgTaskBatch,
-	// Separate-checkout guidance names the ovnfs command.
-	ovnfsPath: cfgOvnfsPath,
-	// Rule bucketing (TTSR registrations, rulebook, always-apply) runs at rebuild time.
-	ttsrEnabled: cfgTtsrEnabled,
-	ttsrBuiltinRules: cfgTtsrBuiltinRules,
-	ttsrDisabledRules: cfgTtsrDisabledRules,
-	secretsEnabled: cfgSecretsEnabled,
-});
 
 /** Bundled personality specs, keyed by the `personality` setting value. */
 const PERSONALITY_SPECS: Record<Exclude<Personality, "none">, string> = {
@@ -232,12 +178,104 @@ function renderActiveRepoContextPrompt(activeRepoContext: ActiveRepoContext | nu
 }
 
 const SYSTEM_PROMPT_PREP_TIMEOUT_MS = 5000;
-/** Workstation facts the model needs to pick commands and paths: platform/release and CPU architecture. */
+/**
+ * Workstation facts the model needs to pick commands, paths and problem sizes: platform/release, CPU
+ * architecture, and (Linux) the cgroup limits a container enforces below the host's resources.
+ */
 function getEnvironmentInfo(): Array<{ label: string; value: string }> {
 	return [
 		{ label: "OS", value: `${os.platform()} ${os.release()}` },
 		{ label: "Arch", value: os.arch() },
+		...describeResourceLimits(
+			os.platform() === "linux" ? readCgroupLimits() : {},
+			os.totalmem(),
+			os.availableParallelism(),
+		),
 	];
+}
+
+/**
+ * Workstation entries for the cgroup `limits` below the host's memory and CPU count: inside a container
+ * `free` and `nproc` show the host's, so a model sizing a computation by them runs out of memory or crawls.
+ */
+export function describeResourceLimits(
+	limits: CgroupLimits,
+	hostMemoryBytes: number,
+	hostCpus: number,
+): Array<{ label: string; value: string }> {
+	const entries: Array<{ label: string; value: string }> = [];
+	if (limits.memoryBytes !== undefined && limits.memoryBytes < hostMemoryBytes) {
+		entries.push({
+			label: "Memory limit",
+			value: `${formatBytes(limits.memoryBytes)} (cgroup; free/meminfo show the host's ${formatBytes(hostMemoryBytes)})`,
+		});
+	}
+	if (limits.cpuCores !== undefined && limits.cpuCores < hostCpus) {
+		const cores = Number(limits.cpuCores.toFixed(2));
+		entries.push({
+			label: "CPU limit",
+			value: `${cores} ${cores === 1 ? "core" : "cores"} (cgroup quota; nproc shows ${hostCpus})`,
+		});
+	}
+	return entries;
+}
+
+/**
+ * Absolute prompt file paths named on the CLI, re-read on every prompt rebuild. Unset fields fall
+ * back to the session's literal prompt options, then to discovered SYSTEM.md / SYSTEM_TEMPLATE.md /
+ * APPEND_SYSTEM.md.
+ */
+export interface PromptFiles {
+	systemPromptFile?: string;
+	systemPromptTemplateFile?: string;
+	appendSystemPromptFile?: string;
+}
+
+function isWithinWorkspace(root: string, file: string): boolean {
+	const relative = path.relative(root, file);
+	return relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+}
+
+async function readWorkspacePrompt(root: string, file: string): Promise<string | null> {
+	try {
+		const resolved = await fs.realpath(file);
+		if (!isWithinWorkspace(root, resolved)) return null;
+		const handle = await fs.open(resolved, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+		try {
+			const opened = await handle.stat();
+			if (!opened.isFile()) return null;
+			if (process.platform === "linux") {
+				if (!isWithinWorkspace(root, await fs.realpath(`/proc/self/fd/${handle.fd}`))) return null;
+			} else {
+				const current = await fs.stat(resolved);
+				if (current.dev !== opened.dev || current.ino !== opened.ino || (await fs.realpath(resolved)) !== resolved) {
+					return null;
+				}
+			}
+			return await handle.readFile("utf8");
+		} finally {
+			await handle.close();
+		}
+	} catch (error) {
+		if (error instanceof Error && "code" in error) return null;
+		throw error;
+	}
+}
+
+/** Project (workspace files only), then user `APPEND_SYSTEM.md` with `@path` imports expanded. */
+export async function loadDiscoveredAppendSystemPrompt(): Promise<string | undefined> {
+	const cwd = getProjectDir();
+	const file = findConfigFile("APPEND_SYSTEM.md", { user: false, cwd });
+	if (file) {
+		const root = await fs.realpath(cwd);
+		const readFile = (candidate: string) =>
+			isWithinWorkspace(cwd, candidate) ? readWorkspacePrompt(root, candidate) : Promise.resolve(null);
+		const text = await readFile(file);
+		if (text !== null) return await expandAtImports(text, file, { readFile });
+	}
+	return await resolvePromptInput(findConfigFile("APPEND_SYSTEM.md", { project: false }), "append system prompt", {
+		expandAtImports: true,
+	});
 }
 
 /** Discover TITLE_SYSTEM.md file for automatic session-title prompt overrides */

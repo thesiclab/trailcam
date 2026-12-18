@@ -34,7 +34,7 @@ import {
 } from "../async";
 import type { Rule } from "../capability/rule";
 import type { EffectiveExtensionRoots } from "../capability/types";
-import { ModelRegistry } from "../config/model-registry";
+import { isAuthenticated, kNoAuth, ModelRegistry } from "../config/model-registry";
 import { formatModelSelectorValue } from "../config/model-selector";
 import { previewLine, shortenToolArgumentPaths, TRUNCATE_LENGTHS } from "../utils/render-utils";
 import { replaceTabs, truncateToWidth } from "../utils/text-width";
@@ -565,6 +565,11 @@ export interface ExecutorOptions {
 	perCallModelGrants?: PerCallModelGrants;
 	/** The dispatched model pattern is the exact selector the caller supplied, not a spawn-hook replacement. */
 	callerSelectedModel?: boolean;
+	/**
+	 * The dispatched model pattern is the selector the user tagged this `m<N>` agent with. The spawn
+	 * fails when that model is unavailable or has no usable credentials; the parent's never runs in its place.
+	 */
+	userTaggedModel?: boolean;
 	thinkingLevel?: ConfiguredThinkingLevel;
 	/** Caller-requested coarse effort (`lo`/`med`/`hi`); maps onto the resolved model's supported thinking range and wins over {@link thinkingLevel}. */
 	effort?: TaskEffort;
@@ -4978,6 +4983,8 @@ interface SubagentSessionSpec {
 /** Launch-only session inputs: a revived session restores these from its transcript or goes without. */
 interface SubagentLaunchInputs {
 	workPoolYieldItems: readonly WorkPoolYieldItem[];
+	/** Launched by a workpool: see `CreateAgentSessionOptions.workPoolWorker`. */
+	workPoolWorker: boolean;
 	resolveServiceTierByFamily?: CreateAgentSessionOptions["resolveServiceTierByFamily"];
 	onFirstChatDispatch?: () => void;
 }
@@ -5011,6 +5018,7 @@ function buildSubagentSessionOptions(
 		expectedAgentRef,
 		resolveServiceTierByFamily: launch?.resolveServiceTierByFamily,
 		onFirstChatDispatch: launch?.onFirstChatDispatch,
+		workPoolWorker: launch?.workPoolWorker,
 		// A launch prompts its assignment only after setup; a revive's turns are its IRC wakes.
 		awaitingAssignment: launch !== undefined,
 		systemPrompt: defaultPrompt => {
@@ -5521,7 +5529,7 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 	}
 
 	const settings = options.settings ?? Settings.isolated();
-	const pinnedModel = options.pinnedModel;
+	const { pinnedModel, userTaggedModel } = options;
 	// Per-agent advisor: the agent definition's `advisor` frontmatter or the
 	// `task.agentAdvisor` settings override (agent name → "on"/"off"/model
 	// pattern) pairs the spawned session with an advisor. Subagents default to
@@ -5736,7 +5744,7 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 			}
 			checkAbort();
 
-			if (options.perCallModelGrants) {
+			if (options.perCallModelGrants || userTaggedModel) {
 				await awaitAbortable(modelRegistry.awaitBackgroundRefresh());
 			}
 			const allowedProvider = cfgOffline.get(settings)
@@ -5767,15 +5775,35 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 				: await awaitAbortable(
 						resolveModelOverrideWithAuthFallback(
 							modelPatterns,
-							options.parentActiveModelPattern,
+							userTaggedModel ? undefined : options.parentActiveModelPattern,
 							modelRegistry,
 							settings,
 							id,
-							{ exactOnly: !!options.perCallModelGrants, allowedProvider },
+							{ exactOnly: !!options.perCallModelGrants || userTaggedModel, allowedProvider },
 						),
 					);
 			if (cfgOffline.get(settings) && !model) {
 				throw new Error("Offline mode: no subagent model is available on the active parent provider.");
+			}
+			if (userTaggedModel) {
+				// A tag names the model that must run, so a model that cannot is a refused spawn, not another model's run.
+				const pinned = `Agent "${agent.name}" is pinned by the user to ${modelPatterns.join(", ")}`;
+				const refused =
+					"It was not started, because a user-tagged model never runs as another model. Tell the user.";
+				if (!model) {
+					throw new Error(
+						`${pinned}, which is not an available model: its provider may be signed out or disabled. ${refused}`,
+					);
+				}
+				// A host that resolves credentials itself is the only judge of them.
+				if (!options.getApiKey) {
+					const key = await awaitAbortable(modelRegistry.getApiKey(model, id));
+					if (key !== kNoAuth && !isAuthenticated(key)) {
+						throw new Error(
+							`${pinned}, which has no usable credentials right now; \`/login ${model.provider}\` signs the provider in again. ${refused}`,
+						);
+					}
+				}
 			}
 			if (options.perCallModelGrants && !model) {
 				throw new PerCallModelError(
@@ -5816,7 +5844,7 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 								resolvedModel,
 								inheritedSubagentServiceTiers(settings, options.parentServiceTier),
 							);
-			const retryFallbackRole = pinnedModel
+			const retryFallbackRole = pinnedModel || userTaggedModel
 				? undefined
 				: installSubagentRetryFallbackChain({
 						settings: subagentSettings,
@@ -6070,16 +6098,16 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 					modelPatternDefaultFallbackChain:
 						model || modelOverride === undefined ? undefined : inheritedRetryFallbackChain,
 					thinkingLevel: effectiveThinkingLevel,
-					...(pinnedModel || perCallModelGrants || allowedProvider !== undefined
+					...(pinnedModel || userTaggedModel || perCallModelGrants || allowedProvider !== undefined
 						? {
 								assertDispatchModel: createDispatchModelGuard({
 									allowedProvider,
-									pinnedModel: pinnedModel?.model,
+									pinnedModel: userTaggedModel ? model : pinnedModel?.model,
 									perCallModelGrants,
 									modelRegistry,
 									effortCeiling: spawnEffortCeiling,
 								}),
-								...(pinnedModel || perCallModelGrants ? { disableModelFallback: true } : {}),
+								...(pinnedModel || userTaggedModel || perCallModelGrants ? { disableModelFallback: true } : {}),
 								disableServerSideFallback: true,
 							}
 						: {}),
@@ -6183,6 +6211,7 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 				sessionPromise = createAgentSession(
 					buildSubagentSessionOptions(sessionSpec, subagentSettings, sessionManager, null, mcpFollower, {
 						workPoolYieldItems: options.workPoolYieldItems ?? [],
+						workPoolWorker: options.workPoolYieldItems !== undefined,
 						// A revived session restores the tier history it persisted (including
 						// tiers a provider rejected or an extension changed since spawn); only
 						// the fresh spawn resolves the per-agent override.
@@ -6355,6 +6384,8 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 				cacheRetention: options.cacheRetentionOverride,
 				outputSchema,
 				outputSchemaMode: options.outputSchemaMode,
+				// Marks a workpool worker for its whole life, so a revival keeps its `yield` shape.
+				workPoolYieldItems: options.workPoolYieldItems && [...options.workPoolYieldItems],
 				restrictToolNames: restrictToolNames || undefined,
 				mcpServers: mcpServers && [...mcpServers],
 				// Isolated runs are never revivable (worktree merged + cleaned):

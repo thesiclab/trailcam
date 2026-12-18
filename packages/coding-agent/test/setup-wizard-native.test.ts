@@ -185,11 +185,7 @@ describe("the setup page in Tern", () => {
 	it("shows a sign-in as a sheet over the page, typed into and left with Escape", async () => {
 		await using ui = await nativeShell();
 		const done = runProviderSetupWizard(setupContext(ui.shell).ctx);
-		// The first row is a vendor group: Enter opens its sign-in methods, Enter again starts the first.
-		ui.type(ENTER);
-		await settle();
-		expect(names(region(ui.page(), "layer"))).toEqual(["picker:omp.setup.sheet"]);
-		ui.type(ENTER);
+		ui.send({ ev: "activate", sf: ui.sf, id: ui.node("picker").id, item: "deepseek" });
 		await settle();
 		expect(names(region(ui.page(), "layer"))).toEqual(["overlay:omp.overlay.login"]);
 		// Where the dialog is mounted the page keeps bare columns: the sheet is all Tern draws of it.

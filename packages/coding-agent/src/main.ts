@@ -1,11 +1,12 @@
 import * as fsSync from "node:fs";
+import * as path from "node:path";
 import * as os from "node:os";
 import * as tty from "node:tty";
 import type { ThinkingLevel } from "@oh-my-pi/pi-agent-core/thinking";
 import type { AudioContent, ImageContent, Model } from "@oh-my-pi/pi-ai";
 import { getModelPricingStatus, modelsAreEqual, routedModelsAreEqual } from "@oh-my-pi/pi-catalog/models";
 import type { ModelKind } from "@oh-my-pi/pi-catalog/types";
-import { ensureSqliteLockShim, errorMessage, isEnoent, isEnotdir, prompt } from "@oh-my-pi/pi-utils";
+import { ensureSqliteLockShim, errorMessage, hasFsCode, isEnoent, isEnotdir, prompt } from "@oh-my-pi/pi-utils";
 import { bindAgentMesh } from "./irc/mesh";
 import {
 	APP_NAME,
@@ -45,7 +46,6 @@ import aboutPrompt from "./prompts/system/trailcam-about.md" with { type: "text"
 import defaultsPrompt from "./prompts/system/trailcam-defaults.md" with { type: "text" };
 import { cfgTaskDisabledAgents, cfgTaskEager } from "./task/settings";
 import { applyStartupCwd } from "./cli/startup-cwd";
-import { findConfigFile } from "./config";
 import { cfgNoJudge, cfgNoSpotlight, cfgOffline } from "./config/auxiliary-model-policy";
 import { type HydrateStartupModelCaches, ModelRegistry } from "./config/model-registry";
 import {
@@ -146,12 +146,7 @@ import { ForkSourceNotFoundError, SessionManager, SessionMoveRefusedError } from
 import { sessionDirForCwd } from "./session/session-paths";
 import { forkIfMovedAway } from "./session/session-transfer";
 import { startParentWatchdog } from "./subprocess/parent-watchdog";
-import {
-	discoverSystemPromptOverride,
-	discoverTitleSystemPromptFile,
-	loadSystemPromptTemplateFile,
-	resolvePromptInput,
-} from "./system-prompt";
+import { discoverTitleSystemPromptFile, resolvePromptInput } from "./system-prompt";
 import type { RestoreOutcome } from "./task/restore";
 import { createTelemetryExportConfig, initTelemetryExport, isTelemetryExportEnabled } from "./telemetry-export";
 import { cfgTelemetryOtlpExportEnabled } from "./telemetry-settings";
@@ -912,15 +907,12 @@ async function runInteractiveMode(
 	if (startupRestore) {
 		await reportErrors(async () => {
 			const { turn, subagents } = await startupRestore();
+			if (subagents.length === 0) return;
 			const agents = subagents.length === 1 ? "1 subagent" : `${subagents.length} subagents`;
 			mode.showStatus(
-				turn && subagents.length > 0
+				turn
 					? `Restored: going on with the interrupted turn and ${agents}.`
-					: turn
-						? "Restored: going on with the interrupted turn."
-						: subagents.length > 0
-							? `Restored: ${agents} going on with their interrupted turns.`
-							: "Restored: nothing was left unfinished.",
+					: `Restored: ${agents} going on with their interrupted turns.`,
 			);
 		});
 	}
@@ -1508,14 +1500,19 @@ function applyStartupScopedModels(
 	if (first) options.scopedModels = toSessionScopedModels(scopedModels, activeSettings);
 }
 
-/** Apply resolved CLI/discovered prompt files without bypassing system prompt templates. */
-export function applyResolvedSystemPromptInputs(
-	options: CreateAgentSessionOptions,
-	resolvedSystemPrompt: string | undefined,
-	resolvedAppendPrompt: string | undefined,
-): void {
-	if (resolvedSystemPrompt !== undefined) options.customSystemPrompt = resolvedSystemPrompt;
-	if (resolvedAppendPrompt) options.appendSystemPrompt = resolvedAppendPrompt;
+/**
+ * A `--system-prompt`/`--append-system-prompt` value as an absolute path when it names a file at launch,
+ * so later rebuilds survive a cwd change; undefined for literal text.
+ */
+async function promptFileArg(value: string | undefined): Promise<string | undefined> {
+	if (!value || value.includes("\n")) return undefined;
+	const file = path.resolve(value);
+	try {
+		return (await fsSync.promises.stat(file)).isFile() ? file : undefined;
+	} catch (error) {
+		if (isEnoent(error) || isEnotdir(error) || hasFsCode(error, "ENAMETOOLONG")) return undefined;
+		throw error;
+	}
 }
 
 /**
@@ -1561,38 +1558,28 @@ export async function buildSessionOptions(
 		options.deadline = Date.now() + parsed.maxTime * 1000;
 	}
 
-	// Explicit prompt inputs win over discovered SYSTEM_TEMPLATE.md/SYSTEM.md.
+	// Explicit prompt inputs win over discovered SYSTEM_TEMPLATE.md/SYSTEM.md/APPEND_SYSTEM.md. Every
+	// prompt rebuild re-reads both kinds, so file edits apply mid-session (`/reload`).
 	if (parsed.systemPrompt !== undefined && parsed.systemPromptTemplate !== undefined) {
 		throw new Error("--system-prompt and --system-prompt-template cannot be combined");
 	}
-	const cwd = options.cwd;
-	const discoveredOverride =
-		parsed.systemPrompt === undefined && parsed.systemPromptTemplate === undefined
-			? await discoverSystemPromptOverride(cwd)
-			: undefined;
-	const systemPromptSource =
-		parsed.systemPrompt ?? (discoveredOverride?.kind === "text" ? discoveredOverride.path : undefined);
-	const templatePath =
-		parsed.systemPromptTemplate ?? (discoveredOverride?.kind === "template" ? discoveredOverride.path : undefined);
-	const appendPromptSource =
-		parsed.appendSystemPrompt ??
-		findConfigFile("APPEND_SYSTEM.md", { user: false }) ??
-		findConfigFile("APPEND_SYSTEM.md", { user: true });
-	const titleSystemPromptSource = discoverTitleSystemPromptFile(cwd);
-	const [resolvedSystemPrompt, resolvedAppendPrompt, titleSystemPrompt, resolvedSystemPromptTemplate] =
-		await Promise.all([
-			discoveredOverride?.kind === "text"
-				? Promise.resolve(discoveredOverride.content)
-				: resolvePromptInput(systemPromptSource, "system prompt"),
-			resolvePromptInput(appendPromptSource, "append system prompt", { expandAtImports: true }),
-			resolvePromptInput(titleSystemPromptSource, "title system prompt"),
-			// Discovered templates arrive pre-loaded; only explicit CLI paths hit the strict file loader.
-			discoveredOverride?.kind === "template" && parsed.systemPromptTemplate === undefined
-				? Promise.resolve(discoveredOverride.content)
-				: templatePath === undefined
-					? Promise.resolve(undefined)
-					: loadSystemPromptTemplateFile(templatePath),
-		]);
+	const [systemPromptFile, appendSystemPromptFile] = await Promise.all([
+		promptFileArg(parsed.systemPrompt),
+		promptFileArg(parsed.appendSystemPrompt),
+	]);
+	options.promptFiles = {
+		systemPromptFile,
+		systemPromptTemplateFile:
+			parsed.systemPromptTemplate === undefined ? undefined : path.resolve(parsed.systemPromptTemplate),
+		appendSystemPromptFile,
+	};
+	if (parsed.systemPrompt !== undefined && !systemPromptFile) options.customSystemPrompt = parsed.systemPrompt;
+	if (parsed.appendSystemPrompt !== undefined && !appendSystemPromptFile)
+		options.appendSystemPrompt = parsed.appendSystemPrompt;
+	const titleSystemPrompt = await resolvePromptInput(
+		discoverTitleSystemPromptFile(options.cwd),
+		"title system prompt",
+	);
 
 	if (sessionManager) options.sessionManager = sessionManager;
 	const agentName = parsed.agentName?.trim();
@@ -1756,19 +1743,17 @@ export async function buildSessionOptions(
 
 	applyStartupScopedModels(options, parsed, scopedModels, activeSettings, restoringSession);
 
-	applyResolvedSystemPromptInputs(options, resolvedSystemPrompt, resolvedAppendPrompt);
 	// Protocol hosts (RPC/ACP) draw their own conversation; chat and print sessions get Trailcam's product
-	// knowledge and reply defaults.
+	// knowledge and reply defaults, in addition to any user append prompt loaded by the SDK.
 	if (!isRpcMode(parsed.mode) && parsed.mode !== "acp") {
 		const taskEnabled =
 			(parsed.tools ? parsed.tools.includes("task") : !parsed.noTools) &&
 			!cfgTaskDisabledAgents.get(activeSettings).includes("task");
-		const preference = `${aboutPrompt.trim()}\n\n${prompt.render(defaultsPrompt, {
+		options.appendSystemPromptPrelude = `${aboutPrompt.trim()}\n\n${prompt.render(defaultsPrompt, {
 			delegate: taskEnabled && cfgTaskEager.get(activeSettings) !== "default",
 		})}`;
-		options.appendSystemPrompt = resolvedAppendPrompt ? `${preference}\n\n${resolvedAppendPrompt}` : preference;
 	}
-	if (resolvedSystemPromptTemplate !== undefined) options.systemPromptTemplate = resolvedSystemPromptTemplate;
+
 	// First-input titling and replan-driven title refresh both read this one field.
 	if (titleSystemPrompt) options.titleSystemPrompt = titleSystemPrompt;
 

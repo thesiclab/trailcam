@@ -89,6 +89,56 @@ async function fixture() {
 
 const offlineTest = test.skipIf(process.platform === "win32");
 
+test("the Trailcam native notice credits the locked Candle and zip releases under applicable licenses", async () => {
+	const root = path.resolve(import.meta.dir, "../..");
+	const [lockfile, notice] = await Promise.all([
+		Bun.file(path.join(root, "Cargo.lock")).text(),
+		Bun.file(path.join(root, "packages/natives/TRAILCAM-THIRD-PARTY-NOTICES.txt")).text(),
+	]);
+	const { package: crates } = Bun.TOML.parse(lockfile) as { package: { name: string; version: string }[] };
+	const credits = [...notice.matchAll(/^License: [^\n]+ \(([^\n]+)\)\nUsed by:\n((?:- [^\n]+\n)+)/gm)].flatMap(
+		([, license, packages]) =>
+			[...packages.matchAll(/^- (\S+) (\S+)/gm)].map(([, name, version]) => ({ license, name, version })),
+	);
+	const licenses = {
+		"candle-core": "Apache-2.0",
+		"candle-metal-kernels": "Apache-2.0",
+		"candle-nn": "Apache-2.0",
+		zip: "MIT",
+	};
+	for (const [name, license] of Object.entries(licenses)) {
+		const expected = crates.filter(crate => crate.name === name).map(({ version }) => ({ license, name, version }));
+		expect(credits.filter(credit => credit.name === name)).toEqual(expected);
+	}
+});
+
+offlineTest("adding a lock-only crate invalidates both committed license snapshots", async () => {
+	const f = await fixture();
+	try {
+		expect(await f.run("--write")).toEqual({ code: 0, stderr: "" });
+		const reportFile = path.join(f.root, "docs/trailcam/licenses.md");
+		const noticeFile = path.join(f.root, "THIRD-PARTY-NOTICES");
+		const oldNotices = await Bun.file(noticeFile).text();
+		await f.write("Cargo.lock", lock(consistent));
+		const crate = "cargo-cache/registry/src/index.crates.io-1949cf8c6b5b557f/regular-1.0.0";
+		await f.write(`${crate}/Cargo.toml`, '[package]\nname = "regular"\nversion = "1.0.0"\nlicense = "MIT"\n');
+		await f.write(`${crate}/LICENSE`, "Regular crate attribution");
+
+		expect((await f.run("--check")).stderr).toContain("Stale docs/trailcam/licenses.md");
+		expect(await f.run("--write")).toEqual({ code: 0, stderr: "" });
+		expect(await Bun.file(reportFile).text()).toContain("| Rust | regular | 1.0.0 | MIT | allowed");
+		const newNotices = await Bun.file(noticeFile).text();
+		expect(newNotices).toContain(`Rust: regular 1.0.0 (${SOURCE})`);
+		expect(newNotices).toContain("Regular crate attribution");
+		await f.write("THIRD-PARTY-NOTICES", oldNotices);
+		expect((await f.run("--check")).stderr).toContain("Stale THIRD-PARTY-NOTICES");
+		await f.write("THIRD-PARTY-NOTICES", newNotices);
+		expect(await f.run("--check")).toEqual({ code: 0, stderr: "" });
+	} finally {
+		await f.dispose();
+	}
+});
+
 offlineTest("release notices cover nested npm, alternate targets, and lock-only Rust crates", async () => {
 	const f = await fixture();
 	try {
