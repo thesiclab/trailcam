@@ -129,6 +129,8 @@ export interface AutocompleteItem {
 	icon?: string;
 	/** Named icon for TSP terminals (`folder`, `file`, a slash-command icon name). */
 	iconName?: string;
+	/** Listed in the Trailcam command group, independently of the icon. */
+	trailcam?: boolean;
 	/** Native detail when it differs from {@link description} (static text, parent dir). */
 	nativeDetail?: string;
 	/** Live state drawn right-aligned natively ("demo/demo", "off"). */
@@ -165,6 +167,8 @@ export interface SlashCommand {
 	icon?: string;
 	/** Named icon for TSP terminals, drawn instead of the {@link icon} glyph. */
 	iconName?: string;
+	/** Listed in the Trailcam command group, independently of the icon. */
+	trailcam?: boolean;
 	argumentHint?: string;
 	/** Whether the command consumes argument text after the command name. False means the full input stays normal prompt text once args are present. */
 	allowArgs?: boolean;
@@ -376,6 +380,7 @@ function buildSlashCommandCompletions(
 				label,
 				...(cmd.icon && { icon: cmd.icon }),
 				...(cmd.iconName && { iconName: cmd.iconName }),
+				...(cmd.trailcam && { trailcam: true }),
 				...(description && { description }),
 				...nativeCommandText(liveDesc, staticDesc, hint),
 				...(descriptionMatch && { descriptionMatch: true }),
@@ -427,7 +432,7 @@ function buildSlashCommandCompletions(
 		rank(group, group.name, lowerPrefix ? scoreCommandTextMatch(lowerPrefix, group.name) : 950);
 	}
 	// Filtered results keep score, Trailcam priority, and usage before alphabetical ties.
-	const ours = (match: (typeof ranked)[number]): number => Number(match.item.iconName === "trailcam");
+	const ours = (match: (typeof ranked)[number]): number => Number(match.item.trailcam === true);
 	return ranked
 		.sort((a, b) => {
 			if (lowerPrefix) {
