@@ -188,13 +188,14 @@ test("usage breaks skill match ties at the start of the prompt and after /queue"
 });
 
 test("Trailcam commands lead their score tier in filtered results", () => {
-	const ours = (name: string) => ({ name, icon: "🫈", iconName: "trailcam" });
+	const ours = (name: string) => ({ name, icon: "🫈", iconName: "trailcam", trailcam: true });
 	const provider = new CombinedAutocompleteProvider(
 		[
 			{ name: "agents" },
 			ours("window"),
 			{ name: "settings" },
 			ours("sas"),
+			{ name: "seppuku", icon: "🗡️", trailcam: true },
 			{ name: "skill:sketch" },
 			ours("approvals"),
 		],
@@ -205,14 +206,14 @@ test("Trailcam commands lead their score tier in filtered results", () => {
 	expect(
 		items("/s")
 			?.map(item => item.value)
-			.slice(0, 3),
-	).toEqual(["sas", "settings", "skill:"]);
+			.slice(0, 4),
+	).toEqual(["sas", "seppuku", "settings", "skill:"]);
 	expect(items("/settings")?.[0]?.value).toBe("settings");
 });
 
 test("the bare slash menu sorts all commands together by name, ignoring case and usage", async () => {
 	const provider = new CombinedAutocompleteProvider(
-		[{ name: "Zebra", iconName: "trailcam" }, { name: "skill:sketch" }, { name: "beta" }, { name: "Alpha" }],
+		[{ name: "Zebra", trailcam: true }, { name: "skill:sketch" }, { name: "beta" }, { name: "Alpha" }],
 		process.cwd(),
 		{ commandUsage: name => (name === "beta" ? 10 : 0) },
 	);
