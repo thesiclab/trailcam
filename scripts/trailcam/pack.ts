@@ -118,7 +118,6 @@ async function pack(args: readonly string[]): Promise<void> {
 			"schedule.ts",
 			"token.ts",
 			"agent-instructions.md",
-			"mcp.json",
 			"site.example.json",
 			"README.md",
 		]) {
