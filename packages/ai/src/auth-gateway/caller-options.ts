@@ -69,6 +69,8 @@ const OPTION_TIERS = {
 	kimiApiFormat: "gateway",
 	syntheticApiFormat: "gateway",
 	preferWebsockets: "gateway",
+	deltaTunnel: "gateway",
+	streamFunctionCallArguments: "gateway",
 	maxHttpAttempts: "gateway",
 	requestCompression: "gateway",
 	maxRetryDelayMs: "gateway",
@@ -99,6 +101,7 @@ const OPTION_TIERS = {
 	privateChat: "server",
 	onSseEvent: "server",
 	onProviderRetry: "server",
+	onProviderLatch: "server",
 	stallSignal: "server",
 	execHandlers: "server",
 	cursorExecHandlers: "server",
@@ -113,6 +116,8 @@ const OPTION_TIERS = {
 	textVerbosity: "server",
 	// Writes request bodies to the gateway host's disk.
 	dumpRefusals: "server",
+	// Lets text the model writes run as a tool call: the host's decision, never a caller's.
+	textToolCalls: "server",
 } as const satisfies Record<keyof SimpleStreamOptions, OptionTier>;
 
 const TIERED_KEYS = Object.entries(OPTION_TIERS) as [keyof SimpleStreamOptions, OptionTier][];

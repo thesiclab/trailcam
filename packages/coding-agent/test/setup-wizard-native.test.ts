@@ -182,6 +182,7 @@ describe("the setup page in Tern", () => {
 		expect(ui.page()).toBeUndefined();
 	}
 
+<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 	it("shows a sign-in as a sheet over the page, typed into and left with Escape", async () => {
 		await using ui = await nativeShell();
 		const done = runProviderSetupWizard(setupContext(ui.shell).ctx);
@@ -208,6 +209,8 @@ describe("the setup page in Tern", () => {
 		await done;
 	});
 
+=======
+>>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 	it("walks the first run: sign-in skipped, a chat model saved, the outro naming it, then the session", async () => {
 		await using ui = await nativeShell();
 		const { ctx, settings, events } = setupContext(ui.shell, [

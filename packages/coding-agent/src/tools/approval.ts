@@ -947,9 +947,12 @@ export async function buildApprovalPrompt(
 		...(compactBlock ? [compactBlock] : []),
 		...appendix,
 	].join("\n");
+	// A shell call's command whole, so a host can draw it as the transcript draws the call.
+	const command = tool.name === "bash" && isRecord(args) ? args.command : undefined;
 	return {
 		full: sanitizeText(full),
 		compact: sanitizeText(compact),
+		...(typeof command === "string" && command !== "" ? { shellCommand: sanitizeText(command) } : {}),
 		...(session ? { session } : {}),
 		...(grants.length > 0 ? { grants } : {}),
 	};
@@ -957,16 +960,25 @@ export async function buildApprovalPrompt(
 
 /**
  * Show `prompt` to the user: the host's approval dialog when it has one, else a select with the full
- * prompt (RPC, ACP, extension hosts). `signal` closes the prompt. Anything but an explicit approval
- * the prompt offers is `deny`.
+ * prompt (RPC, ACP, extension hosts). `signal` closes the prompt; `call` names the gated tool call for
+ * hosts that show the prompt on it. Anything but an explicit approval the prompt offers is `deny`.
  */
 export async function presentApproval(
 	ui: Pick<ExtensionUIContext, "select" | "approve">,
 	prompt: ExtensionApprovalPrompt,
 	signal?: AbortSignal,
+	call?: Pick<ApprovalRequestSubject, "toolCallId" | "parentToolCallId">,
 ): Promise<ExtensionApprovalAnswer> {
+<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 	signalNeedsYou(prompt.compact);
 	const dialogOptions = signal ? { signal } : undefined;
+=======
+	const dialogOptions = {
+		...(signal && { signal }),
+		...(call && { toolCallId: call.toolCallId }),
+		...(call?.parentToolCallId !== undefined && { parentToolCallId: call.parentToolCallId }),
+	};
+>>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 	if (ui.approve) return acceptedApprovalAnswer(prompt, await ui.approve(prompt, dialogOptions)) ?? "deny";
 	return approvalAnswerForChoice(
 		prompt,
@@ -1171,7 +1183,7 @@ export class ApprovalBroker {
 			if (!ui) return finish({ answer: "deny", by: "local" });
 			options.onDialog?.();
 			// After an extension's answer or an abort the dialog closes and returns too; that settles nothing.
-			finish({ answer: await presentApproval(ui, prompt, dialog.signal), by: "local" });
+			finish({ answer: await presentApproval(ui, prompt, dialog.signal, subject), by: "local" });
 		})().catch(error => finish(toError(error)));
 		const outcome = await promise;
 		if (signal?.aborted) throw new AbortError(signal);

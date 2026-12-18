@@ -1,7 +1,7 @@
 /** @jsxImportSource @oh-my-pi/pi-tui */
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import type { AssistantMessage, ImageContent } from "@oh-my-pi/pi-ai";
-import { isSettled, type JSXNode, signal, type UiNode } from "@oh-my-pi/pi-tui";
+import { isSettled, type JSXNode, signal } from "@oh-my-pi/pi-tui";
 import { TerminalImages } from "@oh-my-pi/pi-tui/driver/images/store";
 import { driverImages } from "@oh-my-pi/pi-tui/term/backend";
 import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
@@ -13,11 +13,16 @@ import { SecretObfuscator } from "../../../../src/secrets/obfuscator";
 import { SILENT_ABORT_MARKER, USER_INTERRUPT_LABEL } from "../../../../src/session/messages";
 import type { TurnUsageSummary } from "../../../../src/modes/view-model/overlays/usage-row";
 import type { CacheInvalidation } from "../../../../src/session/transcript/cache-invalidation-marker";
+import { LIVE_DELEGATION_MESSAGE_TYPE } from "../../../../src/session/transcript/messages";
 import type { ServedModelMismatch } from "../../../../src/session/transcript/served-model-marker";
 import { Transcript } from "../../../../src/ui/shell/transcript";
 import { figureWorkSettled } from "../../../../src/ui/transcript/figures/svg";
 import { AssistantMessageBlock, type ToolResultMedia } from "../../../../src/ui/transcript/messages/assistant-message";
+<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 import { UserMessage } from "../../../../src/ui/transcript/messages/user-message";
+=======
+import { CustomMessageBlock } from "../../../../src/ui/transcript/messages/frame";
+>>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 import { nativeShell } from "../../../helpers/native-shell";
 import { KITTY } from "../figures/harness";
 import { screenSuite, single } from "./harness";
@@ -206,6 +211,7 @@ test("a recovered turn shows a compact model and error reason without terminal f
 	}
 });
 
+<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 describe("assistant message tone", () => {
 	test("a toned reply (/live's spoken one) draws its prose in the tone, natively and in the terminal", () => {
 		const theme = loadThemeSync("dark");
@@ -306,6 +312,8 @@ describe("reply footer", () => {
 	});
 });
 
+=======
+>>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 test("an aborted reply tells the host it was interrupted, an Esc interrupt drawing no label included", () => {
 	const interrupted = (extra: Partial<AssistantMessage>) => {
 		const node = single(
@@ -377,6 +385,34 @@ test("a finished assistant SVG fence draws inline on SIXEL, not as XML", async (
 
 	renderSvg.set(false);
 	expect(view.paint()).toContain("viewBox");
+});
+
+test("live speech and delegations read as differently colored italic text in both renderers", async () => {
+	await using ui = await nativeShell();
+	const message = signal(assistant([{ type: "text", text: "I’ll check." }], 10));
+	const spoken = () => <AssistantMessageBlock model={{ message, spoken: true, transient: true }} />;
+	const delegated = () => (
+		<CustomMessageBlock
+			expanded={false}
+			message={{ customType: LIVE_DELEGATION_MESSAGE_TYPE, content: "Check the last release." }}
+		/>
+	);
+	ui.shell.transcript.append(spoken);
+	ui.shell.transcript.append(delegated);
+	expect(ui.node("text", "t0").p.spans).toEqual([{ t: "I’ll check.", s: "accent em" }]);
+	expect(ui.node("text", "request").p.spans).toEqual([
+		{ t: "Delegated to agent · ", s: "muted strong" },
+		{ t: "Check the last release.", s: "muted em" },
+	]);
+	message.set(assistant([{ type: "text", text: "I’ll check *that*." }], 10));
+	expect(ui.node("text", "t0").p.spans).toEqual([{ t: "I’ll check *that*.", s: "accent em" }]);
+	const env = staticEnvironment(loadThemeSync("dark"));
+	const speech = paintNode(env, single(spoken()), 80).rows.join("\n");
+	const handoff = paintNode(env, single(delegated()), 80).rows.join("\n");
+	expect(speech).toContain(env.theme().style("accent em", "I’ll check *that*."));
+	expect(speech).not.toContain("gpt-live");
+	expect(handoff).toContain(env.theme().style("muted em", "Check the last release."));
+	expect(handoff).toContain("Delegated to agent");
 });
 
 test("assistant Markdown masks placeholders in prose and inline code in both renderers", async () => {
