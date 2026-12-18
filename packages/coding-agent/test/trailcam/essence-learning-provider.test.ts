@@ -150,9 +150,17 @@ test("an otherwise valid empty response for another request is rejected", async 
 			finish_reason: "stop",
 		},
 	];
-	await expect(runSynthesis(model, "fixture", await dispatch(model, call))).rejects.toThrow("invalid_output");
+	await expect(runSynthesis(model, "fixture", await dispatch(model, call))).rejects.toMatchObject({
+		code: "invalid_output",
+		outputFailure: "invalid_output:request_hash",
+	});
 });
-test.each(["tool", "invalid", "oversize"])("terminates %s response without interpreting it", async kind => {
+test.each([
+	["tool", "invalid_output:content"],
+	["invalid", "invalid_output:non_json"],
+	["oversize", "invalid_output:size"],
+	["length", "invalid_output:finish_reason"],
+])("terminates %s response without interpreting it", async (kind, outputFailure) => {
 	const { model, call } = input();
 	parts =
 		kind === "tool"
@@ -174,12 +182,15 @@ test.each(["tool", "invalid", "oversize"])("terminates %s response without inter
 			: [
 					{
 						delta: {
-							content: kind === "invalid" ? "not JSON" : "x".repeat(33000),
+							content: kind === "invalid" ? "not JSON" : kind === "oversize" ? "x".repeat(33000) : proposal,
 						},
-						finish_reason: "stop",
+						finish_reason: kind === "length" ? "length" : "stop",
 					},
 				];
-	await expect(runSynthesis(model, "fixture", await dispatch(model, call))).rejects.toThrow("invalid_output");
+	await expect(runSynthesis(model, "fixture", await dispatch(model, call))).rejects.toMatchObject({
+		code: "invalid_output",
+		outputFailure,
+	});
 	expect(bodies.length).toBe(1);
 });
 
@@ -255,7 +266,12 @@ test.each(["encoded", "oversize", "stalled"])(
 			await started.promise;
 			controller.abort();
 		}
-		await expect(pending).rejects.toThrow(kind === "stalled" ? "provider_failure" : "invalid_output");
+		if (kind === "stalled") await expect(pending).rejects.toThrow("provider_failure");
+		else
+			await expect(pending).rejects.toMatchObject({
+				code: "invalid_output",
+				outputFailure: kind === "encoded" ? "invalid_output:encoding" : "invalid_output:size",
+			});
 		expect(bodies).toHaveLength(1);
 	},
 );

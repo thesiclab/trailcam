@@ -9,6 +9,7 @@ import { isRequestDebugEnabled } from "@oh-my-pi/pi-ai/utils/request-debug";
 import { isAnthropicOAuthToken } from "@oh-my-pi/pi-catalog/utils";
 import { isRecord, untilAborted } from "@oh-my-pi/pi-utils";
 import { readBoundedBody } from "@oh-my-pi/pi-utils/bounded-json";
+import type { InvalidOutputFailure } from "./learning-queue";
 
 /** Each of these built-in text adapters supports a per-call, HTTP-only transport with no agent harness. */
 const HTTP_TEXT_APIS: Record<string, true> = {
@@ -136,22 +137,19 @@ function responseBytes(url: URL, headers: Headers, body: Uint8Array, signal: Abo
 		response => {
 			const status = response.statusCode ?? 0;
 			const encoding = response.headers["content-encoding"];
-			const reject = (code: SynthesisError["code"]) => {
-				done.reject(new SynthesisError(code));
+			const reject = (failure?: InvalidOutputFailure) => {
+				done.reject(new SynthesisError(failure ? "invalid_output" : "provider_failure", "provider", failure));
 				request.destroy();
 			};
-			response.on("error", () => reject("provider_failure"));
-			if (status < 200 || status >= 300) return reject("provider_failure");
-			if (
-				(encoding !== undefined && encoding !== "identity") ||
-				Number(response.headers["content-length"]) > MAX_RESPONSE_BYTES
-			)
-				return reject("invalid_output");
+			response.on("error", () => reject());
+			if (status < 200 || status >= 300) return reject();
+			if (encoding !== undefined && encoding !== "identity") return reject("invalid_output:encoding");
+			if (Number(response.headers["content-length"]) > MAX_RESPONSE_BYTES) return reject("invalid_output:size");
 			let buffer = Buffer.allocUnsafe(16 * 1024);
 			let size = 0;
 			response.on("data", (chunk: Buffer) => {
 				const end = size + chunk.length;
-				if (end > MAX_RESPONSE_BYTES) return reject("invalid_output");
+				if (end > MAX_RESPONSE_BYTES) return reject("invalid_output:size");
 				if (end > buffer.length) {
 					const grown = Buffer.allocUnsafe(Math.min(MAX_RESPONSE_BYTES, Math.max(end, buffer.length * 2)));
 					buffer.copy(grown, 0, 0, size);
@@ -161,7 +159,7 @@ function responseBytes(url: URL, headers: Headers, body: Uint8Array, signal: Abo
 				size = end;
 			});
 			response.on("end", () => {
-				if (!response.complete || status === 204 || status === 205) return reject("provider_failure");
+				if (!response.complete || status === 204 || status === 205) return reject();
 				try {
 					const responseHeaders = new Headers();
 					for (const [name, value] of Object.entries(response.headers)) {
@@ -169,12 +167,12 @@ function responseBytes(url: URL, headers: Headers, body: Uint8Array, signal: Abo
 					}
 					done.resolve(new Response(buffer.subarray(0, size), { status, headers: responseHeaders }));
 				} catch {
-					reject("provider_failure");
+					reject();
 				}
 			});
 		},
 	);
-	request.on("error", () => done.reject(new SynthesisError("provider_failure")));
+	request.on("error", () => done.reject(new SynthesisError("provider_failure", "provider")));
 	request.end(body);
 	return done.promise;
 }
@@ -196,6 +194,7 @@ export class SynthesisError extends Error {
 	constructor(
 		readonly code: "invalid_output" | "provider_failure" | "consent_changed" | "unavailable" | "conflict",
 		readonly stage?: "model" | "prepare" | "route" | "wire" | "provider",
+		readonly outputFailure?: InvalidOutputFailure,
 	) {
 		// Codes are stable notices, never provider errors or credential-bearing URLs/headers.
 		super(code);
@@ -267,10 +266,16 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 	let payload: LearningPayload | undefined;
 	const preview = call.claim ? undefined : Promise.withResolvers<LearningResult>();
 	let refused: SynthesisError | undefined;
-	function refuse(code: SynthesisError["code"], stage: SynthesisError["stage"] = "wire"): never {
-		refused = new SynthesisError(code, stage);
+	function stop(error: SynthesisError): never {
+		refused = error;
 		cancel.abort();
-		throw refused;
+		throw error;
+	}
+	function refuse(code: SynthesisError["code"], stage: SynthesisError["stage"] = "wire"): never {
+		return stop(new SynthesisError(code, stage));
+	}
+	function rejectOutput(failure: InvalidOutputFailure): never {
+		return stop(new SynthesisError("invalid_output", "provider", failure));
 	}
 	const gate: FetchImpl = async (input, init) => {
 		signal.throwIfAborted();
@@ -378,7 +383,7 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 			signal.throwIfAborted();
 			started = true;
 			return responseBytes(url, headers, bytes, signal).catch(err =>
-				refuse(err instanceof SynthesisError ? err.code : "provider_failure", "provider"),
+				stop(err instanceof SynthesisError ? err : new SynthesisError("provider_failure", "provider")),
 			);
 		});
 		if (!response) refuse("consent_changed");
@@ -418,37 +423,33 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 			const e = next.value;
 			if (e.type === "error") throw refused ?? new SynthesisError("provider_failure", payload ? "provider" : "wire");
 			if (e.type === "thinking_delta" || e.type === "text_delta") bytes += Buffer.byteLength(e.delta);
-			if (bytes > limits.output || e.type.startsWith("toolcall_") || e.type === "image_end")
-				refuse("invalid_output", "provider");
+			if (bytes > limits.output) rejectOutput("invalid_output:size");
+			if (e.type.startsWith("toolcall_") || e.type === "image_end") rejectOutput("invalid_output:content");
 			if (e.type !== "done") continue;
-			if (
-				!payload ||
-				!call.claim ||
-				e.reason !== "stop" ||
-				e.message.content.some(p => p.type !== "text" && p.type !== "thinking" && p.type !== "redactedThinking")
-			)
-				refuse("invalid_output", "provider");
+			if (!payload || !call.claim) rejectOutput("invalid_output:response_state");
+			if (e.reason !== "stop") rejectOutput("invalid_output:finish_reason");
+			if (e.message.content.some(p => p.type !== "text" && p.type !== "thinking" && p.type !== "redactedThinking"))
+				rejectOutput("invalid_output:content");
 			const output = e.message.content
 				.filter(p => p.type === "text")
 				.map(p => p.text)
 				.join("");
-			if (Buffer.byteLength(output) > limits.output) refuse("invalid_output", "provider");
+			if (Buffer.byteLength(output) > limits.output) rejectOutput("invalid_output:size");
 			let parsed: unknown;
 			try {
 				parsed = JSON.parse(output);
 			} catch {
-				refuse("invalid_output", "provider");
+				rejectOutput("invalid_output:non_json");
 			}
+			if (!isRecord(parsed)) rejectOutput("invalid_output:schema");
+			if (parsed.schemaVersion !== grammar) rejectOutput("invalid_output:schema_version");
+			if (parsed.requestHash !== prepared.requestHash) rejectOutput("invalid_output:request_hash");
 			if (
-				!isRecord(parsed) ||
-				parsed.schemaVersion !== grammar ||
-				parsed.requestHash !== prepared.requestHash ||
 				!Array.isArray(parsed.edits) ||
 				Object.keys(parsed).some(k => !["schemaVersion", "requestHash", "edits", "suggestions"].includes(k)) ||
-				("suggestions" in parsed ? grammar === 1 || !Array.isArray(parsed.suggestions) : false) ||
-				Object.keys(parsed).length < 3
+				("suggestions" in parsed && (grammar === 1 || !Array.isArray(parsed.suggestions)))
 			)
-				refuse("invalid_output", "provider");
+				rejectOutput("invalid_output:schema");
 			return { kind: "output", output };
 		}
 		throw new SynthesisError("provider_failure", payload ? "provider" : "wire");

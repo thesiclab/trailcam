@@ -30,7 +30,9 @@ export function toolLine(name: string, args: unknown): string {
 		.find(v => typeof v === "string" && v.trim());
 	const body = typeof main === "string" ? main : JSON.stringify(a);
 	const flat = `[tool] ${name}: ${body}`.replace(SECRET_SHAPES, "[redacted]").replace(/\s+/g, " ").trim();
-	return flat.length > TOOL_LINE_CHARS ? `${flat.slice(0, TOOL_LINE_CHARS)}...` : flat;
+	if (flat.length <= TOOL_LINE_CHARS) return flat;
+	const end = (flat.codePointAt(TOOL_LINE_CHARS - 1) ?? 0) > 0xffff ? TOOL_LINE_CHARS - 1 : TOOL_LINE_CHARS;
+	return `${flat.slice(0, end)}...`;
 }
 
 /** Determine range endpoints at shutdown without assembling the slice or opening attachments. */
