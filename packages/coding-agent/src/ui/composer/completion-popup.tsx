@@ -14,10 +14,10 @@ import type { AutocompleteItem } from "./autocomplete";
 const GROUP_HEADER_KEY = "\0trailcam-header";
 const GROUP_DIVIDER_KEY = "\0trailcam-divider";
 
-/** How many leading items are Trailcam's own commands. */
+/** How many leading items belong to the Trailcam group the slash menu heads. */
 function trailcamGroupSize(items: readonly AutocompleteItem[]): number {
 	let count = 0;
-	while (count < items.length && items[count]!.iconName === "trailcam") count++;
+	while (count < items.length && items[count]!.trailcam) count++;
 	return count;
 }
 

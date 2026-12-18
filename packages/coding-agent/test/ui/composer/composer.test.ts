@@ -764,8 +764,20 @@ describe("push-to-talk mic glyph", () => {
 });
 
 describe("the slash menu's Trailcam group", () => {
-	const ours = (value: string): AutocompleteItem => ({ value, label: value, icon: "🫈", iconName: "trailcam" });
-	const all: AutocompleteItem[] = [ours("approvals"), ours("sas"), { value: "settings" }, { value: "agents" }];
+	const ours = (value: string): AutocompleteItem => ({
+		value,
+		label: value,
+		icon: "🫈",
+		iconName: "trailcam",
+		trailcam: true,
+	});
+	const all: AutocompleteItem[] = [
+		ours("approvals"),
+		ours("sas"),
+		{ value: "seppuku", label: "seppuku", icon: "🗡️", trailcam: true },
+		{ value: "settings" },
+		{ value: "agents" },
+	];
 	const typed = async (text: string) => {
 		const made = make({
 			autocomplete: {
@@ -795,16 +807,17 @@ describe("the slash menu's Trailcam group", () => {
 		const { composer, type } = await typed("/");
 		const rows = painted(composer);
 		expect(rows[0]).toBe("  🫈 Trailcam");
-		expect(rows[1]).toContain("approvals");
-		expect(rows[2]).toContain("sas");
-		expect(rows[3]).toMatch(/^ {2}─+$/);
-		expect(rows[4]).toContain("settings");
+		expect(rows[1]).toContain("🫈 approvals");
+		expect(rows[2]).toContain("🫈 sas");
+		expect(rows[3]).toContain("🗡️ seppuku");
+		expect(rows[4]).toMatch(/^ {2}─+$/);
+		expect(rows[5]).toContain("settings");
 		expect(cursorRow(composer)).toContain("approvals");
 		type("\x1b[A");
 		// Up from the first of ours wraps to the last command, never onto the header.
 		expect(cursorRow(composer)).toContain("agents");
-		type("\x1b[B", "\x1b[B");
-		expect(cursorRow(composer)).toContain("sas");
+		type("\x1b[B", "\x1b[B", "\x1b[B");
+		expect(cursorRow(composer)).toContain("seppuku");
 		type("\x1b[B");
 		// Down from the last of ours steps over the divider.
 		expect(cursorRow(composer)).toContain("settings");
@@ -814,11 +827,12 @@ describe("the slash menu's Trailcam group", () => {
 		const { composer, type } = await typed("/s");
 		expect(painted(composer)).toEqual([
 			"  🫈 Trailcam",
-			expect.stringContaining("sas"),
+			expect.stringContaining("🫈 sas"),
+			expect.stringContaining("🗡️ seppuku"),
 			expect.stringMatching(/^ {2}─+$/),
 			expect.stringContaining("settings"),
 		]);
-		type("e");
+		type("et");
 		await settle();
 		const rows = painted(composer);
 		expect(rows).toHaveLength(1);

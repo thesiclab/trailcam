@@ -4,6 +4,7 @@
 
 ### Added
 
+- Use `/seppuku` (🗡️) to have the agent apologize for a serious mistake, record a concrete vow in `~/.seppuku`, and compose a jisei. No poster is bundled; any posting requires your approval ([#404](https://github.com/thesiclab/trailcam/issues/404)).
 - [Pair a personal Hermes agent](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/room.md) with the running terminal using `/room`. Address either agent by name or use `@both` to see their replies together. Unaddressed messages stay local ([#368](https://github.com/thesiclab/trailcam/issues/368)).
 - Click a message's **Reply to** line to jump to the message it quotes ([#352](https://github.com/thesiclab/trailcam/issues/352)).
 - Click **↩ reply** on a user or assistant message to quote that exact message in the composer. Alt+Shift+R still opens the keyboard picker ([#331](https://github.com/thesiclab/trailcam/issues/331)).

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { loadSlashCommands } from "@oh-my-pi/pi-coding-agent/extensibility/slash-commands";
+import { __saveDirsForTests, setAgentDir } from "@oh-my-pi/pi-utils";
 import { useFixtureDirs } from "../helpers/tcodingagen27";
 
 const writeCommands = useFixtureDirs("omp-slash-cmd-");
@@ -21,10 +22,22 @@ test("parses argument-hint and side frontmatter; a quoted side flag stays a main
 
 test("trailcam: true frontmatter puts a command file in the Trailcam group", async () => {
 	const cwd = await writeCommands({
-		".agent/commands/flagged.md": command("trailcam: true"),
+		".agent/commands/flagged.md": command('trailcam: true\nicon: "★"'),
 		".agent/commands/plain.md": command('trailcam: "true"'),
 	});
-	const commands = await loadSlashCommands({ cwd });
-	expect(commands.find(entry => entry.name === "flagged")?.trailcam).toBe(true);
-	expect(commands.find(entry => entry.name === "plain")?.trailcam).toBeUndefined();
+	const emptyAgentDir = await writeCommands();
+	const restoreDirs = __saveDirsForTests();
+	try {
+		setAgentDir(emptyAgentDir);
+		const commands = await loadSlashCommands({ cwd });
+		expect(commands.find(entry => entry.name === "flagged")).toMatchObject({ trailcam: true, icon: "★" });
+		expect(commands.find(entry => entry.name === "plain")?.trailcam).toBeUndefined();
+		expect(commands.find(entry => entry.name === "seppuku")).toMatchObject({
+			source: "bundled",
+			trailcam: true,
+			icon: "🗡️",
+		});
+	} finally {
+		restoreDirs();
+	}
 });

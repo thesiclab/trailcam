@@ -3050,6 +3050,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		).map(cmd => ({
 			...cmd,
 			...slashIconFields(cmd.icon ?? "action"),
+			...(cmd.icon === "trailcam" && { trailcam: true }),
 		}));
 		const hookCommands: SlashCommand[] = (
 			this.session.extensionRunner?.getRegisteredCommands(BUILTIN_SLASH_COMMAND_RESERVED_NAMES) ?? []
@@ -3057,6 +3058,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			name: cmd.name,
 			description: cmd.description ?? "(hook command)",
 			...slashIconFields(cmd.icon ?? "extension"),
+			...(cmd.icon === "trailcam" && { trailcam: true }),
 			getArgumentCompletions: cmd.getArgumentCompletions,
 		}));
 		const customCommands: SlashCommand[] = this.session.customCommands.map(loaded => {
@@ -3109,7 +3111,8 @@ export class InteractiveMode implements InteractiveModeContext {
 			return {
 				name: cmd.name,
 				description: cmd.description,
-				...(cmd.trailcam ? trailcamIcon : promptIcon),
+				...(cmd.icon ? { icon: cmd.icon } : cmd.trailcam ? trailcamIcon : promptIcon),
+				...(cmd.trailcam && { trailcam: true }),
 				argumentHint,
 				getInlineHint: argumentHint ? buildStaticInlineHint(argumentHint) : undefined,
 			};
