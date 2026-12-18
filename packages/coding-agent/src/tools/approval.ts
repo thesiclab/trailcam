@@ -969,16 +969,12 @@ export async function presentApproval(
 	signal?: AbortSignal,
 	call?: Pick<ApprovalRequestSubject, "toolCallId" | "parentToolCallId">,
 ): Promise<ExtensionApprovalAnswer> {
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 	signalNeedsYou(prompt.compact);
-	const dialogOptions = signal ? { signal } : undefined;
-=======
 	const dialogOptions = {
 		...(signal && { signal }),
 		...(call && { toolCallId: call.toolCallId }),
 		...(call?.parentToolCallId !== undefined && { parentToolCallId: call.parentToolCallId }),
 	};
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 	if (ui.approve) return acceptedApprovalAnswer(prompt, await ui.approve(prompt, dialogOptions)) ?? "deny";
 	return approvalAnswerForChoice(
 		prompt,

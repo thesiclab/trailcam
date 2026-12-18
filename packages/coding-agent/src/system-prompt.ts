@@ -2,6 +2,8 @@
  * System prompt construction and project context loading
  */
 
+import { constants } from "node:fs";
+import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import type { AgentTool } from "@oh-my-pi/pi-agent-core";
@@ -229,11 +231,51 @@ export interface PromptFiles {
 	appendSystemPromptFile?: string;
 }
 
-/** Project, then user `APPEND_SYSTEM.md` with `@path` imports expanded; undefined when neither exists. */
+function isWithinWorkspace(root: string, file: string): boolean {
+	const relative = path.relative(root, file);
+	return relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+}
+
+async function readWorkspacePrompt(root: string, file: string): Promise<string | null> {
+	try {
+		const resolved = await fs.realpath(file);
+		if (!isWithinWorkspace(root, resolved)) return null;
+		const handle = await fs.open(resolved, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+		try {
+			const opened = await handle.stat();
+			if (!opened.isFile()) return null;
+			if (process.platform === "linux") {
+				if (!isWithinWorkspace(root, await fs.realpath(`/proc/self/fd/${handle.fd}`))) return null;
+			} else {
+				const current = await fs.stat(resolved);
+				if (current.dev !== opened.dev || current.ino !== opened.ino || (await fs.realpath(resolved)) !== resolved) {
+					return null;
+				}
+			}
+			return await handle.readFile("utf8");
+		} finally {
+			await handle.close();
+		}
+	} catch (error) {
+		if (error instanceof Error && "code" in error) return null;
+		throw error;
+	}
+}
+
+/** Project (workspace files only), then user `APPEND_SYSTEM.md` with `@path` imports expanded. */
 export async function loadDiscoveredAppendSystemPrompt(): Promise<string | undefined> {
-	const file =
-		findConfigFile("APPEND_SYSTEM.md", { user: false }) ?? findConfigFile("APPEND_SYSTEM.md", { user: true });
-	return await resolvePromptInput(file, "append system prompt", { expandAtImports: true });
+	const cwd = getProjectDir();
+	const file = findConfigFile("APPEND_SYSTEM.md", { user: false, cwd });
+	if (file) {
+		const root = await fs.realpath(cwd);
+		const readFile = (candidate: string) =>
+			isWithinWorkspace(cwd, candidate) ? readWorkspacePrompt(root, candidate) : Promise.resolve(null);
+		const text = await readFile(file);
+		if (text !== null) return await expandAtImports(text, file, { readFile });
+	}
+	return await resolvePromptInput(findConfigFile("APPEND_SYSTEM.md", { project: false }), "append system prompt", {
+		expandAtImports: true,
+	});
 }
 
 /** Discover TITLE_SYSTEM.md file for automatic session-title prompt overrides */

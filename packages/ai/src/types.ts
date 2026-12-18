@@ -606,13 +606,11 @@ export type OpenAIResponseInclude =
 export type DiscardedAttemptReason = "empty-completion" | "provider-error";
 
 export interface StreamOptions {
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 	/** Main-chat-only reference. The HTTP transport resolves it after verifying the wire route. */
 	privateChat?: {
 		read(provider: string, model: string, baseUrl: string, wireModel: string): string | undefined;
 		omit(reason: string): void;
 	};
-=======
 	/**
 	 * Whether a tool call the model writes as text runs, for models the
 	 * catalog gives a text-call grammar. On unless `false`. Not sound: a call
@@ -621,7 +619,6 @@ export interface StreamOptions {
 	 * tool call and nothing runs.
 	 */
 	textToolCalls?: boolean;
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 	temperature?: number;
 	topP?: number;
 	topK?: number;

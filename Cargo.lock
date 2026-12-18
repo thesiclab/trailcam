@@ -7008,7 +7008,7 @@ dependencies = [
  "font-types",
  "once_cell",
  "smallvec",
- "yoke 0.8.4",
+ "yoke",
 ]
 
 [[package]]
@@ -7858,7 +7858,7 @@ dependencies = [
  "once_cell",
  "read-fonts 0.46.0",
  "smallvec",
- "yoke 0.8.4",
+ "yoke",
 ]
 
 [[package]]

@@ -4,7 +4,7 @@
  * in order, keyed by content index so streamed deltas reach a native terminal
  * as appends to the same node.
  *
- * - A `label` heads the turn as a badge in its tone (`/live`'s spoken reply).
+ * - A voice model's spoken reply is accented italic plain text, not Markdown.
  * - Text is `md`; the block being written carries `stream: true` until the
  *   reply settles. Relative links are handed to native terminals resolved
  *   (once the block closes). A settled reply's ```svg fences become rasters
@@ -48,17 +48,13 @@ import {
 	signal,
 	untrack,
 } from "@oh-my-pi/pi-tui";
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
 import {
 	holdPartialTableRow,
 	speculativeStreamingSource,
 	stripMarkdownComments,
 } from "@oh-my-pi/pi-tui/text/markdown/index";
-=======
-import { holdPartialTableRow, speculativeStreamingSource } from "@oh-my-pi/pi-tui/text/markdown/index";
 import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { formatDuration, formatNumber, logger } from "@oh-my-pi/pi-utils";
 import type { TspSpan } from "@oh-my-pi/pi-wire";
@@ -192,13 +188,9 @@ export interface AssistantMessageModel {
 	readonly thinkingRenderers?: Reactive<readonly AssistantThinkingRenderer[]>;
 	/** Index in the full reply of this segment's first block (a segment drawn after a tool call). */
 	readonly contentOffset?: number;
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 	/** The first visible text of the answer is in this post-tool segment. */
 	readonly replyMarkerAtStart?: boolean;
-	/** The session's fleet: names of its agents and jobs in the prose are live chips (`md` marks). */
-=======
 	/** The session's fleet: `agent://<id>` / `proc://<id>` references in the prose are live chips (`md` marks). */
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 	readonly fleet?: FleetView;
 }
 
@@ -569,25 +561,12 @@ export function AssistantMessageBlock(props: {
 			if (content.type === "text" && !canonicalizeMessage(content.text)) continue;
 			if (content.type !== "thinking") finishThinking();
 			if (content.type === "text") {
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 				const rendered = renderedBlocks?.[i] ?? content.text;
-=======
-				const rendered =
-					textRenderers.length > 0
-						? renderAssistantText(
-								textRenderers,
-								(view ??= structuredClone(current.raw)),
-								offset + i,
-								content.text,
-								streaming,
-							)
-						: content.text;
 				if (model.spoken) {
 					const text = providerDisplayText(rendered.trim(), obfuscator, streaming, wireRefs);
 					out.set(`t${i}`, { kind: "spoken", text: replaceTabs(text) });
 					continue;
 				}
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 				let count = 0;
 				const slot = (): string => (count++ === 0 ? `t${i}` : `t${i}.${count - 1}`);
 				const setText = (raw: string, part: Extract<Part, { kind: "text" }>): void => {

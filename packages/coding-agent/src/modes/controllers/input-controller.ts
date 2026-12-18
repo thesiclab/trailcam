@@ -344,7 +344,6 @@ function containsNode(root: UiNode, node: UiNode): boolean {
 	return false;
 }
 
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 interface CapturedDraft {
 	text: string;
 	richText?: readonly RichTextPart[];
@@ -352,7 +351,8 @@ interface CapturedDraft {
 	imageLinks?: (string | undefined)[];
 	audios?: AudioContent[];
 	audioLinks?: (string | undefined)[];
-=======
+}
+
 /** Clipboard reads an {@link InputController} pastes from. */
 interface ClipboardReads {
 	readImage: typeof readImageFromClipboard;
@@ -360,7 +360,6 @@ interface ClipboardReads {
 	readMacFileUrls?: typeof readMacFileUrlsFromClipboard;
 	/** False when the readable clipboard is not the terminal's (SSH); omitted means local. */
 	isTerminalLocal?: typeof isClipboardTerminalLocal;
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 }
 
 export class InputController {
@@ -1804,36 +1803,9 @@ export class InputController {
 			const btwQuestion = parseBtwShortcutInput(text);
 			if (btwQuestion) text = `/btw ${btwQuestion}`;
 
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
-			const sideConversation = this.#focusedSideConversation(text);
+			const sideConversation = this.#focusedSideConversation(text, richText);
 			if (sideConversation) {
-				await this.#submitSideConversation(sideConversation, { ...captured, text, richText });
-=======
-			// A `/btw` note the composer talks to takes plain drafts as its follow-ups (an empty
-			// Enter does nothing); commands and shell drafts run as usual.
-			if (this.ctx.isBtwFocused && !text.startsWith("/") && !isCommandDraft(text, richText)) {
-				if (text || richText?.length)
-					await this.#submitBtwFollowUp(
-						richTextToLlmText(richText ?? text, { obfuscator: this.ctx.session.obfuscator }),
-						richText,
-						inputImages,
-						inputImageLinks,
-					);
-				return;
-			}
-
-			// A tangent the composer talks to takes plain drafts as the user's messages to it (an empty
-			// Enter does nothing); commands and shell drafts run as usual.
-			if (this.ctx.tangentFocus !== undefined && !text.startsWith("/") && !isCommandDraft(text, richText)) {
-				if (!text && !hasPendingImages && !richText?.length) return;
-				this.#clearDraft(text, richText);
-				try {
-					await this.ctx.submitTangentMessage(text, inputImages, richText);
-				} catch (error) {
-					restoreDetachedDraft(this.ctx.composer, richText ?? text, inputImages, inputImageLinks);
-					this.ctx.showError(error instanceof Error ? error.message : String(error));
-				}
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
+				await this.#submitSideConversation(sideConversation, { ...captured, text, richText }, true);
 				return;
 			}
 
@@ -2329,28 +2301,31 @@ export class InputController {
 	}
 
 	/** Plain drafts go to the focused side conversation; commands keep their normal routing. */
-	#focusedSideConversation(text: string): "btw" | "tangent" | undefined {
+	#focusedSideConversation(text: string, richText: RichText | undefined): "btw" | "tangent" | undefined {
 		const target = this.ctx.isBtwFocused ? "btw" : this.ctx.tangentFocus !== undefined ? "tangent" : undefined;
-		if (!target || text.startsWith("/") || text.startsWith("!") || parsePythonCommandInput(text)) return undefined;
+		if (!target || text.startsWith("/") || isCommandDraft(text, richText)) return undefined;
 		return target;
 	}
 
-	async #submitSideConversation(target: "btw" | "tangent", draft: CapturedDraft): Promise<void> {
-		const { text, richText, images, imageLinks, audios } = draft;
-		if (target === "btw") {
-			if (!text && !richText?.length) return;
-			this.#clearDraft();
-			const question = richTextToLlmText(richText ?? text, { obfuscator: this.ctx.session.obfuscator });
-			if (await this.ctx.submitBtwFollowUp(question, images)) return;
-			restoreDetachedDraft(this.ctx.composer, richText ?? text, images, imageLinks);
+	async #submitSideConversation(target: "btw" | "tangent", draft: CapturedDraft, detached = false): Promise<void> {
+		const { text, richText, images, audios } = draft;
+		if (!text && !images?.length && !audios?.length && !richText?.length) return;
+		if (audios?.length) {
+			if (detached) this.#restoreCapturedDraft(draft);
+			this.ctx.showWarning("Side conversations don’t take audio attachments; remove the audio to send this draft");
 			return;
 		}
-		if (!text && !images?.length && !audios?.length && !richText?.length) return;
+		if (target === "btw") {
+			this.#clearDraft();
+			const question = richTextToLlmText(richText ?? text, { obfuscator: this.ctx.session.obfuscator });
+			if (!(await this.ctx.submitBtwFollowUp(question, images))) this.#restoreCapturedDraft(draft);
+			return;
+		}
 		this.#clearDraft(text, richText);
 		try {
 			await this.ctx.submitTangentMessage(text, images, richText);
 		} catch (error) {
-			restoreDetachedDraft(this.ctx.composer, richText ?? text, images, imageLinks);
+			this.#restoreCapturedDraft(draft);
 			this.ctx.showError(error instanceof Error ? error.message : String(error));
 		}
 	}
@@ -2602,23 +2577,14 @@ export class InputController {
 			this.ctx.showStatus(`Press ${actionKey("app.exit", this.ctx.keybindings)} again to exit`, feedback.hint);
 			return true;
 		}
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
-		this.ctx.showHookConfirm("Exit Trailcam?", "This ends the session and its running work.").then(
-			confirmed => {
-				if (confirmed) void this.ctx.shutdown();
-			},
-			error => logger.warn("Exit confirmation failed; staying in the session", { error: String(error) }),
-		);
-=======
 		this.ctx
-			.showHookConfirm("Exit omp?", "This ends the session and its running work.", undefined, { kind: "user" })
+			.showHookConfirm("Exit Trailcam?", "This ends the session and its running work.", undefined, { kind: "user" })
 			.then(
 				confirmed => {
 					if (confirmed) void this.ctx.shutdown();
 				},
 				error => logger.warn("Exit confirmation failed; staying in the session", { error: String(error) }),
 			);
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 		return true;
 	}
 
@@ -3015,9 +2981,32 @@ export class InputController {
 		}
 	}
 
+	/** Return a detached draft ahead of any new text, shifting both kinds of attachment slots. */
+	#restoreCapturedDraft(draft: CapturedDraft): void {
+		const { text, richText, images, imageLinks, audios, audioLinks } = draft;
+		const { composer } = this.ctx;
+		if (!audios?.length && !composer.pendingAudios.length) {
+			restoreDetachedDraft(composer, richText ?? text, images, imageLinks);
+			return;
+		}
+		const current = composer.richText();
+		const restored = shiftAudioAtoms(
+			shiftImageAtoms(richText ?? text, composer.pendingImages.length, images?.length ?? 0),
+			composer.pendingAudios.length,
+			audios?.length ?? 0,
+		);
+		composer.setRichText(
+			[restored, restored.length && current.length ? "\n\n" : "", current],
+			[...composer.pendingImages, ...(images ?? [])],
+			[...composer.pendingImageLinks, ...(imageLinks ?? [])],
+			[...composer.pendingAudios, ...(audios ?? [])],
+			[...composer.pendingAudioLinks, ...(audioLinks ?? [])],
+		);
+	}
+
 	/** Submit a reply as literal chat, never as a local command. */
 	async #submitReply(replyTo: MessageReplyTarget, draft: CapturedDraft, mode: "steer" | "followUp"): Promise<void> {
-		const { text, richText, images, imageLinks, audios, audioLinks } = draft;
+		const { text, richText, images, audios } = draft;
 		if (!text && !images?.length && !audios?.length && !richText?.length) return;
 		const target = this.ctx.viewSession;
 		const manager = target.sessionManager;
@@ -3025,25 +3014,6 @@ export class InputController {
 		const entry = findReplyEntry(manager.getBranchView(), replyTo.id, includePrivate);
 		const composer = this.ctx.composer;
 		composer.clearReply();
-		const restore = () => {
-			if (!audios?.length && !composer.pendingAudios.length) {
-				restoreDetachedDraft(composer, richText ?? text, images, imageLinks);
-				return;
-			}
-			const current = composer.richText();
-			const restored = shiftAudioAtoms(
-				shiftImageAtoms(richText ?? text, composer.pendingImages.length, images?.length ?? 0),
-				composer.pendingAudios.length,
-				audios?.length ?? 0,
-			);
-			composer.setRichText(
-				[restored, restored.length && current.length ? "\n\n" : "", current],
-				[...composer.pendingImages, ...(images ?? [])],
-				[...composer.pendingImageLinks, ...(images?.map((_, i) => imageLinks?.[i]) ?? [])],
-				[...composer.pendingAudios, ...(audios ?? [])],
-				[...composer.pendingAudioLinks, ...(audioLinks ?? [])],
-			);
-		};
 		if (
 			!entry ||
 			!isMessageReplyTarget(entry, includePrivate) ||
@@ -3052,7 +3022,7 @@ export class InputController {
 			this.ctx.tangentFocus !== undefined ||
 			this.ctx.collabGuest
 		) {
-			restore();
+			this.#restoreCapturedDraft(draft);
 			this.ctx.showStatus("That message is no longer available to reply to");
 			return;
 		}
@@ -3083,7 +3053,7 @@ export class InputController {
 			) {
 				composer.replyTarget.set(replyTo);
 			}
-			restore();
+			this.#restoreCapturedDraft(draft);
 			this.ctx.showError(error instanceof Error ? error.message : String(error));
 		}
 		this.ctx.updatePendingMessagesDisplay();
@@ -3133,7 +3103,7 @@ export class InputController {
 			return;
 		}
 
-		const sideConversation = this.#focusedSideConversation(text);
+		const sideConversation = this.#focusedSideConversation(text, richText);
 		if (sideConversation) {
 			await this.#submitSideConversation(sideConversation, captured);
 			return;

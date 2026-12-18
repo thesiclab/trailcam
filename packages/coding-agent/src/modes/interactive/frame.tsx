@@ -36,16 +36,13 @@ import { setTerminalSymbolPreset } from "../../ui/theme/service";
 import type { Keybinding } from "../../config/keybindings/app-keybindings";
 import { getKeybindings } from "../../config/keybindings/keybindings";
 import { configuredProviderIcon, PROVIDER_ICON_SIDE, ternLogo } from "../../config/provider-icons";
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 import chalk from "@oh-my-pi/pi-utils/chalk";
 import {
 	credentialStatusInstalled,
 	formatCredentialBadge,
 	watchCredentialBadge,
 } from "../../ui/status/credential-badge";
-=======
 import type { ComposerBarItem } from "../../config/status-line-schema";
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 import { Composer, ComposerChips } from "../../ui/composer";
 import { editInEditorLive, getTernEditorCommand } from "../../utils/external-editor";
 import {
@@ -407,25 +404,22 @@ export class AppFrame {
 		const shown = (this.#barLine = signal(statusLine));
 		const view: StatusLineView = {
 			settings: () => shown().settings(),
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
-			facts: () => {
-				const facts = shown().facts();
-				// The shelf lists agents; unrelated jobs keep their badge and live widget.
-				return facts.subagents && this.splitDetails() && this.hud.subagents.entries().length
-					? { ...facts, subagents: 0 }
-					: facts;
-			},
-=======
 			// The context line marks the compaction the composer queued for the next send; the terminal
 			// bar names the draft's mode.
 			facts: computed(() => {
 				const facts = shown().facts();
 				const pendingCompaction = this.composer.pendingCompaction();
 				const draft = this.composer.draftMode();
-				if (!pendingCompaction && !draft) return facts;
-				return { ...facts, ...(pendingCompaction ? { pendingCompaction } : {}), ...(draft ? { draft } : {}) };
+				// The shelf lists agents; unrelated jobs keep their badge and live widget.
+				const shelved = facts.subagents && this.splitDetails() && this.hud.subagents.entries().length;
+				if (!pendingCompaction && !draft && !shelved) return facts;
+				return {
+					...facts,
+					...(shelved ? { subagents: 0 } : {}),
+					...(pendingCompaction ? { pendingCompaction } : {}),
+					...(draft ? { draft } : {}),
+				};
 			}),
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 		};
 		const placement = computed(() => shapePlacement(composerShape(this.#shape()), this.composer.completing()));
 		const status = StatusContent({ model: this.hud.status });
@@ -790,7 +784,6 @@ export class AppFrame {
 			.set(() => (this.shell.native() ? undefined : <ComposerChips composer={this.composer} />));
 		dock
 			.slot("editorGap")
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 			.set(
 				() => () =>
 					this.splitDetails() &&
@@ -798,22 +791,11 @@ export class AppFrame {
 					(this.workShelf.active() || this.workShelf.summary()) ? undefined : (
 						<EditorGap
 							widgets={hud.widgets}
-							statusOccupied={() =>
-								(!this.#fixedActivity() && hud.status.occupied()) || hud.jobs.visible().length > 0
-							}
+							statusOccupied={() => (!this.#fixedActivity() && hud.status.occupied()) || hud.jobs.occupied()}
 							band={() => composerShape(this.#shape()).id === "band"}
 						/>
 					),
 			);
-=======
-			.set(() => (
-				<EditorGap
-					widgets={hud.widgets}
-					statusOccupied={() => hud.status.occupied() || hud.jobs.occupied()}
-					band={() => composerShape(this.#shape()).id === "band"}
-				/>
-			));
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 		dock.slot("widgetsAbove").set(() => <HookWidgets model={hud.widgets} placement="aboveEditor" />);
 		dock.slot("widgetsBelow").set(() => <HookWidgets model={hud.widgets} placement="belowEditor" />);
 		dock.slot("composer").set(() => (

@@ -1,15 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, spyOn } from "bun:test";
+import { symlink } from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { clearCache as clearFsCache } from "@oh-my-pi/pi-coding-agent/capability/fs";
+import { parseArgs } from "@oh-my-pi/pi-coding-agent/cli/args";
+import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { buildSessionOptions } from "@oh-my-pi/pi-coding-agent/main";
 import {
 	type BuildSystemPromptOptions,
 	buildSystemPrompt,
 	discoverSystemPromptOverride,
-	loadDiscoveredAppendSystemPrompt,
 	resolvePromptInput,
 } from "@oh-my-pi/pi-coding-agent/system-prompt";
 import { __resetDirsFromEnvForTests, CONFIG_DIR_NAME, getProjectDir, setProjectDir, TempDir } from "@oh-my-pi/pi-utils";
+import { LeanSessionKit } from "./helpers/sdk-lean-session";
 import { restoreEnvValue } from "./helpers/settings-test-state";
 
 // Issue #17261: `@path` imports in APPEND_SYSTEM.md and SYSTEM.md were inserted verbatim.
@@ -76,25 +80,39 @@ describe("system prompt file @-imports", () => {
 		expect(text).not.toContain("@~/shared/style.md");
 	});
 
-	it("expands imports in a discovered APPEND_SYSTEM.md on the CLI session path", async () => {
-		await Bun.write(path.join(cwd, CONFIG_DIR_NAME, "APPEND_SYSTEM.md"), "@~/shared/style.md\n@../docs/testing.md\n");
+	it("only expands workspace imports in an automatically discovered append prompt", async () => {
+		await Bun.write(
+			path.join(cwd, CONFIG_DIR_NAME, "APPEND_SYSTEM.md"),
+			"@~/shared/style.md\n@../../home/shared/style.md\n@../docs/testing.md\n",
+		);
+		await symlink(path.join(home, "shared"), path.join(cwd, "docs", "external"), "junction");
+		await Bun.write(path.join(cwd, "docs", "testing.md"), "Project testing rule.\n@external/style.md");
 		const originalProjectDir = getProjectDir();
 		// APPEND_SYSTEM.md discovery reads the process project dir, not `--cwd`.
 		setProjectDir(cwd);
 		try {
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
-			const args = parseArgs(["--cwd", cwd]);
+			await using kit = new LeanSessionKit("omp-cli-append-imports-", { keys: ["openai"] });
+			const settings = Settings.isolated();
 			const sessionOptions = await buildSessionOptions(
-				args,
+				parseArgs(["--cwd", cwd]),
 				[],
-				SessionManager.inMemory(cwd),
-				modelRegistry,
+				undefined,
+				kit.modelRegistry,
 				settings,
 			);
-			expect(sessionOptions.appendSystemPrompt).toEndWith("\n\nShared style rule.\nProject testing rule.\n");
-=======
-			expect(await loadDiscoveredAppendSystemPrompt()).toBe("Shared style rule.\nProject testing rule.\n");
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
+			const session = await kit.start({ ...sessionOptions, settings });
+			const initial = session.systemPrompt.join("\n\n");
+			expect(initial).toContain("## About Trailcam");
+			expect(initial).toContain("Project testing rule.");
+			expect(initial).not.toContain("Shared style rule.");
+
+			await Bun.write(path.join(cwd, "docs", "testing.md"), "Updated testing rule.");
+			await session.foldHead();
+			const reloaded = session.systemPrompt.join("\n\n");
+			expect(reloaded).toContain("## About Trailcam");
+			expect(reloaded).toContain("Updated testing rule.");
+			expect(reloaded).not.toContain("Shared style rule.");
+			expect(reloaded).not.toContain("Project testing rule.");
 		} finally {
 			setProjectDir(originalProjectDir);
 		}

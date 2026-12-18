@@ -3,12 +3,8 @@ import type { AutocompleteItem, SlashCommand } from "../autocomplete/autocomplet
 import { COLLAB_GUEST_ALLOWED_COMMANDS } from "../collab/guest";
 import { reportTextView } from "../modes/controllers/command-views";
 import type { InteractiveModeContext } from "../modes/types";
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
-import { isLocalAgentSession } from "../session/agent-session-handle";
-import { isTrailcamEntry } from "../trailcam/environment";
-=======
 import type { AgentSession } from "../session/agent-session";
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
+import { isTrailcamEntry } from "../trailcam/environment";
 import { BUILTIN_COLLABORATION_SLASH_COMMANDS } from "./builtin-collaboration";
 import { BUILTIN_COMMIT_SLASH_COMMANDS } from "./builtin-commit";
 import {

@@ -842,7 +842,7 @@ function buildExecutorOptions(
 			policy.modelOverride?.length === 1 &&
 			policy.modelOverride[0] === request.perCallModel.trim(),
 		// An operator override, a per-call model or a spawn-hook reroute replaces the tag's selector and lifts the pin.
-		pinnedModel:
+		userTaggedModel:
 			policy.taggedModel !== undefined &&
 			policy.perCallModelGrants === undefined &&
 			policy.modelOverride?.length === 1 &&

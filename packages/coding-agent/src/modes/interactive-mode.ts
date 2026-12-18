@@ -30,11 +30,8 @@ import { flattenRichText, type RichText, type RichTextPart, type TspText } from 
 import { legacyTextToRichText, obfuscateRichText, richTextToPlainCopy, shiftImageAtoms } from "../atoms";
 import {
 	$env,
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
-	APP_NAME,
-=======
 	$flag,
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
+	APP_NAME,
 	errorMessage,
 	formatDuration,
 	formatNumber,
@@ -1552,16 +1549,13 @@ export class InteractiveMode implements InteractiveModeContext {
 	mcpManager?: MCPManager;
 	readonly #toolUiContextSetter: (uiContext: ExtensionUIContext, hasUI: boolean) => void;
 	#fireworks: OverlayHandle | undefined;
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 	#transcriptNotice: OverlayHandle | undefined;
-=======
 	/** Wrapped report load in flight (startup offer or `/wrapped`); aborted on replacement and `stop()`. */
 	#wrappedLoad: AbortController | undefined;
 	/** Re-checks idleness for a ready startup offer. */
 	#wrappedOfferTimer: NodeJS.Timeout | undefined;
 	/** The open Wrapped offer or presentation (closing it stops the music); closed by `stop()`. */
 	#wrappedOverlay: OverlayHandle | undefined;
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 	readonly #btwController: BtwController;
 	readonly #tanCommandController: TanCommandController;
 	readonly #omfgController: OmfgController;

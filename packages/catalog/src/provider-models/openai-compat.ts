@@ -143,21 +143,24 @@ function toInputCapabilities(value: unknown): ("text" | "image")[] {
  * registries never observe each other's payloads, ETags, or in-flight requests.
  */
 interface CatalogSession {
+	url: string;
 	inflight: Promise<unknown> | null;
 	payload: unknown;
 	etag: string | null;
 	hasPayload: boolean;
 }
 
-const defaultCatalogSession: CatalogSession = { inflight: null, payload: undefined, etag: null, hasPayload: false };
+let defaultCatalogSession: CatalogSession | undefined;
 const catalogSessionsByFetch = new WeakMap<FetchImpl, CatalogSession>();
 
-function getCatalogSession(fetchImpl: FetchImpl | undefined): CatalogSession {
-	if (!fetchImpl) return defaultCatalogSession;
-	const existing = catalogSessionsByFetch.get(fetchImpl);
-	if (existing) return existing;
-	const created: CatalogSession = { inflight: null, payload: undefined, etag: null, hasPayload: false };
-	catalogSessionsByFetch.set(fetchImpl, created);
+function getCatalogSession(fetchImpl: FetchImpl | undefined): CatalogSession | undefined {
+	const url = (process.env.PI_MODELS_CATALOG_URL ?? MODELS_DEV_URL).trim();
+	if (!url) return undefined;
+	const existing = fetchImpl ? catalogSessionsByFetch.get(fetchImpl) : defaultCatalogSession;
+	if (existing?.url === url) return existing;
+	const created: CatalogSession = { url, inflight: null, payload: undefined, etag: null, hasPayload: false };
+	if (fetchImpl) catalogSessionsByFetch.set(fetchImpl, created);
+	else defaultCatalogSession = created;
 	return created;
 }
 
@@ -179,20 +182,22 @@ function waitForCatalogRequest<T>(request: Promise<T>, signal?: AbortSignal): Pr
  */
 export function fetchWellKnownModels(fetchImpl?: FetchImpl, signal?: AbortSignal): Promise<unknown> {
 	const session = getCatalogSession(fetchImpl);
-	return fetchRevalidatedWellKnownModels(fetchImpl, signal).catch(error => {
+	if (!session) return Promise.resolve(undefined);
+	return fetchRevalidatedWellKnownModels(session, fetchImpl, signal).catch(error => {
 		if (session.hasPayload) return session.payload;
 		throw error;
 	});
 }
 
-function fetchRevalidatedWellKnownModels(fetchImpl?: FetchImpl, signal?: AbortSignal): Promise<unknown> {
-	const url = (process.env.PI_MODELS_CATALOG_URL ?? MODELS_DEV_URL).trim();
-	if (!url) return Promise.resolve(undefined);
-	const session = getCatalogSession(fetchImpl);
+function fetchRevalidatedWellKnownModels(
+	session: CatalogSession,
+	fetchImpl?: FetchImpl,
+	signal?: AbortSignal,
+): Promise<unknown> {
 	if (!session.inflight) {
 		session.inflight = withOpenAICompatibleDiscoveryTimeout(
 			DEFAULT_OPENAI_COMPATIBLE_DISCOVERY_TIMEOUT_MS,
-			transportSignal => fetchCatalogPayload(url, fetchImpl ?? discoveryFetch(), session, transportSignal),
+			transportSignal => fetchCatalogPayload(fetchImpl ?? discoveryFetch(), session, transportSignal),
 		).finally(() => {
 			session.inflight = null;
 		});
@@ -204,7 +209,11 @@ function fetchRevalidatedWellKnownModelsWithTimeout(
 	fetchImpl?: FetchImpl,
 	timeoutMs = DEFAULT_OPENAI_COMPATIBLE_DISCOVERY_TIMEOUT_MS,
 ): Promise<unknown> {
-	return withOpenAICompatibleDiscoveryTimeout(timeoutMs, signal => fetchRevalidatedWellKnownModels(fetchImpl, signal));
+	const session = getCatalogSession(fetchImpl);
+	if (!session) return Promise.resolve(undefined);
+	return withOpenAICompatibleDiscoveryTimeout(timeoutMs, signal =>
+		fetchRevalidatedWellKnownModels(session, fetchImpl, signal),
+	);
 }
 
 /**
@@ -212,27 +221,28 @@ function fetchRevalidatedWellKnownModelsWithTimeout(
  * earlier session kept; downloads the catalog when neither is current.
  */
 async function fetchCatalogPayload(
-	url: string,
 	fetchImpl: FetchImpl,
 	session: CatalogSession,
 	signal?: AbortSignal,
 ): Promise<unknown> {
 	if (session.hasPayload) {
-		const response = await requestCatalog(fetchImpl, { etag: session.etag, signal });
+		const response = await requestCatalog(session.url, fetchImpl, { etag: session.etag, signal });
 		return response.status === 304 ? session.payload : acceptCatalog(session, response);
 	}
-	const copy = await readCatalogCopy();
-	const response = await requestCatalog(fetchImpl, { etag: copy?.etag, sessionStart: true, signal });
+	// The on-disk copy belongs to the default endpoint: an override must not share its validator or body.
+	const copy = session.url === MODELS_DEV_URL ? await readCatalogCopy() : undefined;
+	const response = await requestCatalog(session.url, fetchImpl, { etag: copy?.etag, sessionStart: true, signal });
 	if (response.status !== 304 || !copy) return acceptCatalog(session, response);
 	try {
 		return keepCatalog(session, await decodeCatalog(copy.body), copy.etag);
 	} catch (error) {
 		logger.debug("models catalog copy unusable; downloading it again", { error: String(error) });
-		return acceptCatalog(session, await requestCatalog(fetchImpl, { signal }));
+		return acceptCatalog(session, await requestCatalog(session.url, fetchImpl, { signal }));
 	}
 }
 
 function requestCatalog(
+	url: string,
 	fetchImpl: FetchImpl,
 	options: { etag?: string | null; sessionStart?: boolean; signal?: AbortSignal },
 ): Promise<Response> {
@@ -240,24 +250,18 @@ function requestCatalog(
 		Accept: "application/zstd, application/json",
 		"User-Agent": USER_AGENT,
 	};
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
-	if (session.hasPayload && session.etag) headers["If-None-Match"] = session.etag;
-	const response = await fetchImpl(url, { method: "GET", headers, signal });
-	if (response.status === 304 && session.hasPayload) return session.payload;
-=======
 	if (options.etag) headers["If-None-Match"] = options.etag;
 	if (options.sessionStart) headers[CATALOG_SESSION_HEADER] = "new";
-	return fetchImpl(MODELS_DEV_URL, { method: "GET", headers, signal: options.signal });
+	return fetchImpl(url, { method: "GET", headers, signal: options.signal });
 }
 
 /** Decodes a full catalog response and keeps it for the session and, given an ETag, for later sessions. */
 async function acceptCatalog(session: CatalogSession, response: Response): Promise<unknown> {
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 	if (!response.ok) throw new Error(`models catalog fetch failed: ${response.status}`);
 	const body = new Uint8Array(await response.arrayBuffer());
 	const payload = await decodeCatalog(body);
 	const etag = response.headers.get("etag");
-	if (etag) await writeCatalogCopy({ etag, body });
+	if (etag && session.url === MODELS_DEV_URL) await writeCatalogCopy({ etag, body });
 	return keepCatalog(session, payload, etag);
 }
 

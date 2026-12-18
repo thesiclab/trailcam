@@ -569,7 +569,7 @@ export interface ExecutorOptions {
 	 * The dispatched model pattern is the selector the user tagged this `m<N>` agent with. The spawn
 	 * fails when that model is unavailable or has no usable credentials; the parent's never runs in its place.
 	 */
-	pinnedModel?: boolean;
+	userTaggedModel?: boolean;
 	thinkingLevel?: ConfiguredThinkingLevel;
 	/** Caller-requested coarse effort (`lo`/`med`/`hi`); maps onto the resolved model's supported thinking range and wins over {@link thinkingLevel}. */
 	effort?: TaskEffort;
@@ -5529,7 +5529,7 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 	}
 
 	const settings = options.settings ?? Settings.isolated();
-	const pinnedModel = options.pinnedModel;
+	const { pinnedModel, userTaggedModel } = options;
 	// Per-agent advisor: the agent definition's `advisor` frontmatter or the
 	// `task.agentAdvisor` settings override (agent name → "on"/"off"/model
 	// pattern) pairs the spawned session with an advisor. Subagents default to
@@ -5744,7 +5744,7 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 			}
 			checkAbort();
 
-			if (options.perCallModelGrants || options.pinnedModel) {
+			if (options.perCallModelGrants || userTaggedModel) {
 				await awaitAbortable(modelRegistry.awaitBackgroundRefresh());
 			}
 			const allowedProvider = cfgOffline.get(settings)
@@ -5770,35 +5770,22 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 				explicitThinkingLevel,
 				authFallbackUsed,
 				warning: modelResolutionWarning,
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 			} = pinnedModel
 				? { ...pinnedModel, explicitThinkingLevel: true, authFallbackUsed: false, warning: undefined }
 				: await awaitAbortable(
 						resolveModelOverrideWithAuthFallback(
 							modelPatterns,
-							options.parentActiveModelPattern,
+							userTaggedModel ? undefined : options.parentActiveModelPattern,
 							modelRegistry,
 							settings,
 							id,
-							{ exactOnly: !!options.perCallModelGrants, allowedProvider },
+							{ exactOnly: !!options.perCallModelGrants || userTaggedModel, allowedProvider },
 						),
 					);
-=======
-			} = await awaitAbortable(
-				resolveModelOverrideWithAuthFallback(
-					modelPatterns,
-					options.pinnedModel ? undefined : options.parentActiveModelPattern,
-					modelRegistry,
-					settings,
-					id,
-					{ exactOnly: !!options.perCallModelGrants, allowedProvider },
-				),
-			);
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 			if (cfgOffline.get(settings) && !model) {
 				throw new Error("Offline mode: no subagent model is available on the active parent provider.");
 			}
-			if (options.pinnedModel) {
+			if (userTaggedModel) {
 				// A tag names the model that must run, so a model that cannot is a refused spawn, not another model's run.
 				const pinned = `Agent "${agent.name}" is pinned by the user to ${modelPatterns.join(", ")}`;
 				const refused =
@@ -5857,7 +5844,7 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 								resolvedModel,
 								inheritedSubagentServiceTiers(settings, options.parentServiceTier),
 							);
-			const retryFallbackRole = pinnedModel
+			const retryFallbackRole = pinnedModel || userTaggedModel
 				? undefined
 				: installSubagentRetryFallbackChain({
 						settings: subagentSettings,
@@ -6111,16 +6098,16 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 					modelPatternDefaultFallbackChain:
 						model || modelOverride === undefined ? undefined : inheritedRetryFallbackChain,
 					thinkingLevel: effectiveThinkingLevel,
-					...(pinnedModel || perCallModelGrants || allowedProvider !== undefined
+					...(pinnedModel || userTaggedModel || perCallModelGrants || allowedProvider !== undefined
 						? {
 								assertDispatchModel: createDispatchModelGuard({
 									allowedProvider,
-									pinnedModel: pinnedModel?.model,
+									pinnedModel: userTaggedModel ? model : pinnedModel?.model,
 									perCallModelGrants,
 									modelRegistry,
 									effortCeiling: spawnEffortCeiling,
 								}),
-								...(pinnedModel || perCallModelGrants ? { disableModelFallback: true } : {}),
+								...(pinnedModel || userTaggedModel || perCallModelGrants ? { disableModelFallback: true } : {}),
 								disableServerSideFallback: true,
 							}
 						: {}),

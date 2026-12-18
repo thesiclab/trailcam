@@ -19,12 +19,8 @@
  * - The live connection line (`omp.assistant.request`): a spinner frame and
  *   its `term` head, then its details, each span in its theme color, after a
  *   blank row.
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
- * - The turn's usage footer (`omp.turn.usage`).
-=======
  * - The turn's usage footer (`omp.turn.usage`): an accent clock, then its
  *   text dim, right under the reply; the copy action stays native.
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
  * - Markers draw as dividers; the rewound tag is native-only.
  * - While a block streams, the rows before it and its finished head are
  *   reported stable.
@@ -350,12 +346,6 @@ function paintAssistant(node: UiNode, cx: PaintContext): Block {
 			pulse();
 			const label = child.children().find(c => c.key() === "text");
 			const text = label ? propsOf<{ text: string }>(label).text : undefined;
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
-			if (text) rows.push("", ...paddedText(theme.fg("dim", text), cx.width));
-		} else if (key === "reply-link") {
-			actions = child;
-		} else if (role.startsWith("omp.marker.") || key === "reply-quote") {
-=======
 			if (text)
 				rows.push(
 					...paddedText(
@@ -363,8 +353,9 @@ function paintAssistant(node: UiNode, cx: PaintContext): Block {
 						cx.width,
 					),
 				);
-		} else if (role.startsWith("omp.marker.")) {
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
+		} else if (key === "reply-link") {
+			actions = child;
+		} else if (role.startsWith("omp.marker.") || key === "reply-quote") {
 			pulse();
 			const block = cx.paint(child, cx.width);
 			for (const hit of block.hits ?? []) hits.push({ ...hit, row: rows.length + hit.row });

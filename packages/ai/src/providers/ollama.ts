@@ -484,7 +484,6 @@ const streamOllamaOnce = (
 			callsRun: callGrammar?.runs,
 			context,
 		});
-		let healedToolCallEmitted = false;
 		const endActiveTextBlock = (): void => {
 			if (activeTextIndex === undefined) return;
 			endTextBlock(stream, output, activeTextIndex);
@@ -552,7 +551,6 @@ const streamOllamaOnce = (
 				partial: output,
 			});
 			endToolCallBlock(stream, output, index);
-			healedToolCallEmitted = true;
 			if (!firstTokenTime) firstTokenTime = performance.now();
 		};
 		/**
@@ -680,29 +678,14 @@ const streamOllamaOnce = (
 						}
 					}
 				}
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 				if (chunk.done === true) {
 					completed = true;
-					if (streamMarkupHealing) {
-						for (const event of streamMarkupHealing.flushEvents()) {
-							emitHealingEvent(event);
-						}
-						drainHealedToolCalls();
-					}
-=======
-				if (chunk.done) {
 					finishHealing();
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 					endActiveThinkingBlock();
 					endActiveTextBlock();
-					for (const index of activeToolIndices) {
-						endToolCallBlock(stream, output, index);
-					}
+					for (const index of activeToolIndices) endToolCallBlock(stream, output, index);
 					activeToolIndices.clear();
 					output.stopReason = mapDoneReason(chunk.done_reason, output);
-					if (healedToolCallEmitted && output.stopReason === "stop") {
-						output.stopReason = "toolUse";
-					}
 					// Ollama reports prompt cache splits as prompt_eval_cached_count
 					// (cached) vs prompt_eval_count (total; cached + uncached =
 					// total). Map cached → cacheRead, uncached → input so
@@ -717,26 +700,13 @@ const streamOllamaOnce = (
 					calculateCost(model, output.usage, output.timestamp);
 				}
 			}
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 			if (!completed) {
 				throw new AIError.ProviderResponseError("Ollama response ended without a terminal record", {
 					provider: model.provider,
 					kind: "incomplete-stream",
 				});
 			}
-			if (streamMarkupHealing) {
-				for (const event of streamMarkupHealing.flushEvents()) {
-					emitHealingEvent(event);
-				}
-				drainHealedToolCalls();
-				if (healedToolCallEmitted && output.stopReason === "stop") {
-					output.stopReason = "toolUse";
-				}
-			}
-=======
 			finishHealing();
-			if (healedToolCallEmitted && output.stopReason === "stop") output.stopReason = "toolUse";
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 			endActiveThinkingBlock();
 			endActiveTextBlock();
 			for (const index of activeToolIndices) endToolCallBlock(stream, output, index);

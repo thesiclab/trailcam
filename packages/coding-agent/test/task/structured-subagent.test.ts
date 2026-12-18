@@ -416,7 +416,7 @@ describe("structured subagent dispatch", () => {
 		await spawnTagged({}, GPT);
 		await settle();
 
-		expect(dispatched.map(options => options.pinnedModel)).toEqual([true, false, false, false]);
+		expect(dispatched.map(options => options.userTaggedModel)).toEqual([true, false, false, false]);
 	});
 
 	it("holds the parent on an inline child until it settles, but not on a detached one", async () => {

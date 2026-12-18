@@ -42,16 +42,12 @@ import { withCredentialRedaction } from "@oh-my-pi/pi-ai/providers/transform-mes
 import { sendsImageInputOnWire } from "@oh-my-pi/pi-ai/providers/vision-guard";
 import { serviceTierFamily } from "@oh-my-pi/pi-ai/types";
 import { syncOpenAIResponsesHistoryTexts } from "@oh-my-pi/pi-ai/utils";
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 import {
 	isSideRequestStart,
 	markPerCallContextMessage,
 	markSideRequestStart,
 } from "@oh-my-pi/pi-ai/utils/block-symbols";
-=======
-import { markSideRequestStart } from "@oh-my-pi/pi-ai/utils/block-symbols";
 import { writesToolCallsAsText } from "@oh-my-pi/pi-ai/utils/stream-markup-healing";
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 import { FALLBACK_DIALECT, preferredDialect } from "@oh-my-pi/pi-catalog/identity";
 import { $env, isInteractiveHost } from "@oh-my-pi/pi-utils/env";
 import { getAgentDir, getHistoryDbPath, getModelDbPath, getProjectDir } from "@oh-my-pi/pi-utils/dirs";
@@ -883,6 +879,8 @@ export interface CreateAgentSessionOptions {
 	customSystemPrompt?: string;
 	/** Already-loaded text appended through the bundled system prompt templates. */
 	appendSystemPrompt?: string;
+	/** Host-provided text before the user's literal, file-backed or discovered append prompt. */
+	appendSystemPromptPrelude?: string;
 	/**
 	 * Prompt files re-read on every prompt rebuild, so edits apply mid-session; each set field takes the
 	 * place of its literal counterpart above. A file that later fails to read keeps its last loaded text.
@@ -5096,7 +5094,12 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 								: undefined,
 					])
 				: [];
-			const appendPrompt = composeAppendPrompt(appendParts, fileAppend ?? options.appendSystemPrompt);
+			const userAppend = fileAppend ?? options.appendSystemPrompt;
+			const prelude = options.appendSystemPromptPrelude;
+			const appendPrompt = composeAppendPrompt(
+				appendParts,
+				prelude && userAppend ? `${prelude}\n\n${userAppend}` : prelude ?? userAppend,
+			);
 			// Owned/in-band tool dialects (non-native) require the full functions-
 			// namespace catalog; native tool calling lets the compact name list suffice.
 			const nativeTools =
@@ -6374,7 +6377,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			showsTitle: options.showsTitle === true && !isSubagentSession,
 		});
 		hasSession = true;
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 		if (
 			!isSubagentSession &&
 			options.hasUI &&
@@ -6477,10 +6479,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				projectManagerHosts.delete(sessionManager);
 			});
 		}
-		session.captureInitialToolSignature();
-=======
 		session.seedHeadSignature();
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 		// The session now owns its cost gate; the interactive TUI starts compression after its first frame.
 		if (options.deferHintCompression !== true) session.startHintCompression();
 		credentialNoticeSession = session;

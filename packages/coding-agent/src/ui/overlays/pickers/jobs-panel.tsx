@@ -338,13 +338,9 @@ export function JobsPanel(props: JobsPanelProps): JSXNode {
 			source.close();
 			return true;
 		}
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 		const id = selectKeyId(key);
 		switch (id) {
-=======
-		switch (selectKeyId(key)) {
 			case "left":
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 			case "up":
 				move(-1);
 				return true;

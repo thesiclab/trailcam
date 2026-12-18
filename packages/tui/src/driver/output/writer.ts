@@ -32,13 +32,9 @@
  */
 import { logger } from "@oh-my-pi/pi-utils";
 import { widthEpoch } from "../../text/width";
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
-import type { FramePlan, TerminalWriteOptions } from "../contract";
-=======
-import type { FramePlan, HistoryBatch } from "../contract";
+import type { FramePlan, HistoryBatch, TerminalWriteOptions } from "../contract";
 import { dropCutImages, RESERVED_ROW } from "../images/anchor";
 import { kittyReferences } from "../images/kitty";
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 import { alternatePlacement, rasterDamage } from "../images/viewport";
 import type { ScreenSwitch } from "../io";
 import {

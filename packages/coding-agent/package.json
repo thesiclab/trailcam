@@ -603,6 +603,7 @@
 		"yaml": "catalog:"
 	},
 	"devDependencies": {
+		"@babel/traverse": "catalog:",
 		"@types/bun": "catalog:",
 		"kitty-vt-wasm": "catalog:",
 		"resedit": "3.1.1"

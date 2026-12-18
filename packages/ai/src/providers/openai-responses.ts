@@ -836,15 +836,12 @@ const streamOpenAIResponsesOnce = (
 			const resolvedBaseUrl = (baseUrl ?? "https://api.openai.com/v1").replace(/\/+$/, "");
 			const requestUrl = `${resolvedBaseUrl}/responses`;
 			let transportSessions = providerSessionState?.transports;
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
-			attemptContext.mode ??=
-				!options?.privateChat && resolveResponsesWebSocketPreference(model, options?.preferWebsockets)
-=======
 			// A Stencil speed belongs to one generation, not a Responses WebSocket handshake.
 			// Its own delta tunnel carries this HTTP header separately on every turn.
 			attemptContext.mode ??=
-				model.provider !== "stencil" && resolveResponsesWebSocketPreference(model, options?.preferWebsockets)
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
+				!options?.privateChat &&
+				model.provider !== "stencil" &&
+				resolveResponsesWebSocketPreference(model, options?.preferWebsockets)
 					? "websocket"
 					: "sse";
 			const idleTimeoutMs =

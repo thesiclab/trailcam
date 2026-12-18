@@ -289,7 +289,7 @@ function namespacePrelude(
 			});
 		},
 		summary,
-		javascript: `${namespaceJavascript.trim()}(${JSON.stringify({ name: namespace.name, methods, groups })});\n`,
+		javascript: `${namespaceJavascript.trim().replace(/;$/, "")}(${JSON.stringify({ name: namespace.name, methods, groups })});\n`,
 		// Names and methods are `[a-z0-9_]` identifiers and registry keys, so the JSON is a valid Python literal.
 		python: `${namespacePython.trim()}\n\n${namespace.name} = _omp_mcp_namespace(${JSON.stringify(namespace.name)}, ${JSON.stringify(methods)}, ${JSON.stringify(groups)})\ndel _omp_mcp_namespace\n`,
 		exports: [namespace.name],

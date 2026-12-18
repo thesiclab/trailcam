@@ -181,16 +181,12 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 		if (drafting()) navigated.set(false);
 	});
 	const current = () => (drafting() && !navigated() && !strict ? "deny" : selected());
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
-	const onceLabel = options.actionLabel ?? (grants.length > 0 ? "Approve Once" : "Approve");
-=======
 	// Drawn natively (Tern), Approve Once and Deny are the buttons and only the other scopes are
 	// rows: the highlight runs down the rows, then Approve, then Deny.
 	const native = () => nativeSupports("button");
 	const extras = ids.filter(id => id !== "once" && id !== "deny");
 	const nativeOrder = [...extras, "once", "deny"];
-	const onceLabel = grants.length > 0 ? "Approve Once" : "Approve";
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
+	const onceLabel = options.actionLabel ?? (grants.length > 0 ? "Approve Once" : "Approve");
 	const expandKey = actionKeyId("app.tools.expand", "ctrl+o");
 	const labelOf = (id: string): string => {
 		if (id === "remember") {
@@ -498,14 +494,18 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 				<ActionButton
 					id="deny"
 					label="Deny"
-					title={`Deny this call  ${keyTitle(actionKeyId("tui.select.cancel", "escape"))}`}
+					title={
+						options.onDismiss
+							? "Review denial"
+							: `Deny this call  ${keyTitle(actionKeyId("tui.select.cancel", "escape"))}`
+					}
 					tone={() => (current() === "deny" ? "error" : undefined)}
-					keys={cancelKbd()}
+					keys={options.onDismiss ? undefined : cancelKbd()}
 				/>
 				<ActionButton
 					id="approve"
 					label={onceLabel}
-					title={`Approve this call  ${keyTitle(appApproveKeys()[0] ?? "ctrl+enter")}`}
+					title={`${options.actionLabel ?? "Approve this call"}  ${keyTitle(appApproveKeys()[0] ?? "ctrl+enter")}`}
 					tone={() => (current() === "once" ? "accent" : undefined)}
 					keys={kbdOf(appApproveKeys()[0] ?? "ctrl+enter")}
 				/>

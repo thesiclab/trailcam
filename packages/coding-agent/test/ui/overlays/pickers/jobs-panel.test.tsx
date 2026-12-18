@@ -3,13 +3,9 @@ import { expect, test } from "bun:test";
 import { createRoot, resolveChildren, signal, type UiNode } from "@oh-my-pi/pi-tui";
 import { bubbleEvent, bubbleKey, pathTo } from "@oh-my-pi/pi-tui/dispatch";
 import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
-import { describeTree } from "@oh-my-pi/pi-tui/testing/corpus";
 import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
 import { sliceColumns, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
 import { PLAIN_THEME } from "@oh-my-pi/pi-tui/theme/plain";
-=======
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import {
 	JOBS_SHEET,
@@ -116,7 +112,7 @@ const GROUPED_JOBS: JobsPanelSnapshot = {
 
 const TABS_PATH = "bar/tabs";
 
-function withGroupedJobs(check: (root: UiNode, list: () => UiNode, cancelled: string[]) => void): void {
+function withGroupedJobs(check: (root: UiNode, tabs: () => UiNode, cancelled: string[]) => void): void {
 	createRoot(dispose => {
 		try {
 			const cancelled: string[] = [];
@@ -153,18 +149,17 @@ test("moves selection across a painted heading and cancels a tab without selecti
 
 		bubbleKey([root], keyFromRaw("\x1b[B"));
 		expect(selectedRow()).toBe(`> ${last} running  bash 7.0s  check diff`);
+		bubbleKey([root], keyFromRaw("\x1b[D"));
+		expect(selectedRow()).toBe(`> ${last} running  bash 1.0s  sort ledger`);
+		bubbleKey([root], keyFromRaw("\x1b[C"));
+		expect(selectedRow()).toBe(`> ${last} running  bash 7.0s  check diff`);
 
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
-		expect(bubbleEvent(pathTo([root], list()), { type: "activate", key: LIST_PATH, item: "main" })).toBe(true);
-		expect(selectedRow()).toBe("> running  bash 10.0s  run suite");
-=======
 		const strip = pathTo([root], tabs());
 		bubbleEvent(strip, { type: "action", key: TABS_PATH, act: "close-tab", value: "main", mods: [] });
 		expect(cancelled).toEqual(["main"]);
-		expect(groupRows()[2]).toBe(`> ${last} running  bash 7.0s  check diff`);
+		expect(selectedRow()).toBe(`> ${last} running  bash 7.0s  check diff`);
 		expect(bubbleEvent(strip, { type: "select", key: TABS_PATH, item: "main" })).toBe(true);
-		expect(groupRows()[3]).toBe("> running  bash 10.0s  run suite");
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
+		expect(selectedRow()).toBe("> running  bash 10.0s  run suite");
 		bubbleKey([root], keyFromRaw("x"));
 		expect(cancelled).toEqual(["main", "main"]);
 	});

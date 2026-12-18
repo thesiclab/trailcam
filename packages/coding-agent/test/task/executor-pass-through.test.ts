@@ -481,7 +481,7 @@ describe("runSubprocess user-tagged model agents", () => {
 	const spawnTagged = (available: Model[], taggedKey: string | undefined) =>
 		spawnWith({
 			agent: { ...taskAgent, name: "m1", model: [selectorOf(sonnet())] },
-			pinnedModel: true,
+			userTaggedModel: true,
 			parentActiveModelPattern: selectorOf(sol()),
 			modelRegistry: fakeModelRegistry(available, async model =>
 				model.provider === "anthropic" ? taggedKey : "test-key",

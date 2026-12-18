@@ -6,11 +6,7 @@ import type { ThinkingLevel } from "@oh-my-pi/pi-agent-core/thinking";
 import type { AudioContent, ImageContent, Model } from "@oh-my-pi/pi-ai";
 import { getModelPricingStatus, modelsAreEqual, routedModelsAreEqual } from "@oh-my-pi/pi-catalog/models";
 import type { ModelKind } from "@oh-my-pi/pi-catalog/types";
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
-import { ensureSqliteLockShim, errorMessage, isEnoent, isEnotdir, prompt } from "@oh-my-pi/pi-utils";
-=======
-import { ensureSqliteLockShim, errorMessage, hasFsCode, isEnoent, isEnotdir } from "@oh-my-pi/pi-utils";
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
+import { ensureSqliteLockShim, errorMessage, hasFsCode, isEnoent, isEnotdir, prompt } from "@oh-my-pi/pi-utils";
 import { bindAgentMesh } from "./irc/mesh";
 import {
 	APP_NAME,
@@ -50,11 +46,6 @@ import aboutPrompt from "./prompts/system/trailcam-about.md" with { type: "text"
 import defaultsPrompt from "./prompts/system/trailcam-defaults.md" with { type: "text" };
 import { cfgTaskDisabledAgents, cfgTaskEager } from "./task/settings";
 import { applyStartupCwd } from "./cli/startup-cwd";
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
-import { findConfigFile } from "./config";
-=======
-import { isSourceCheckout, managedInstallName } from "./cli/managed-install";
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 import { cfgNoJudge, cfgNoSpotlight, cfgOffline } from "./config/auxiliary-model-policy";
 import { type HydrateStartupModelCaches, ModelRegistry } from "./config/model-registry";
 import {
@@ -1752,22 +1743,17 @@ export async function buildSessionOptions(
 
 	applyStartupScopedModels(options, parsed, scopedModels, activeSettings, restoringSession);
 
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
-	applyResolvedSystemPromptInputs(options, resolvedSystemPrompt, resolvedAppendPrompt);
 	// Protocol hosts (RPC/ACP) draw their own conversation; chat and print sessions get Trailcam's product
-	// knowledge and reply defaults.
+	// knowledge and reply defaults, in addition to any user append prompt loaded by the SDK.
 	if (!isRpcMode(parsed.mode) && parsed.mode !== "acp") {
 		const taskEnabled =
 			(parsed.tools ? parsed.tools.includes("task") : !parsed.noTools) &&
 			!cfgTaskDisabledAgents.get(activeSettings).includes("task");
-		const preference = `${aboutPrompt.trim()}\n\n${prompt.render(defaultsPrompt, {
+		options.appendSystemPromptPrelude = `${aboutPrompt.trim()}\n\n${prompt.render(defaultsPrompt, {
 			delegate: taskEnabled && cfgTaskEager.get(activeSettings) !== "default",
 		})}`;
-		options.appendSystemPrompt = resolvedAppendPrompt ? `${preference}\n\n${resolvedAppendPrompt}` : preference;
 	}
-	if (resolvedSystemPromptTemplate !== undefined) options.systemPromptTemplate = resolvedSystemPromptTemplate;
-=======
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
+
 	// First-input titling and replan-driven title refresh both read this one field.
 	if (titleSystemPrompt) options.titleSystemPrompt = titleSystemPrompt;
 

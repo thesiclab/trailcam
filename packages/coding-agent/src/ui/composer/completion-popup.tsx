@@ -10,6 +10,17 @@ import type { PopupItemTerm, PopupTerm } from "../styles/composer/popup";
 import "../styles/composer/popup";
 import type { AutocompleteItem } from "./autocomplete";
 
+/** Keys of the slash menu's Trailcam group rows; a NUL never appears in a command value. */
+const GROUP_HEADER_KEY = "\0trailcam-header";
+const GROUP_DIVIDER_KEY = "\0trailcam-divider";
+
+/** How many leading items are Trailcam's own commands. */
+function trailcamGroupSize(items: readonly AutocompleteItem[]): number {
+	let count = 0;
+	while (count < items.length && items[count]!.iconName === "trailcam") count++;
+	return count;
+}
+
 /** `text` as one plain line: control sequences dropped, whitespace runs collapsed. */
 export function plainLine(text: string): string {
 	return flattenLine(stripControl(text));
@@ -24,6 +35,8 @@ export interface CompletionPopupProps {
 	readonly caret: string;
 	readonly maxLines: number;
 	readonly term: PopupTerm;
+	/** Give leading Trailcam slash commands a nonselectable header and divider. */
+	readonly groupTrailcam?: boolean;
 	/** A click on a row: complete it, as Tab does. */
 	onPick(index: number): void;
 	/**
@@ -43,6 +56,21 @@ export function CompletionPopup(props: CompletionPopupProps): JSXNode {
 		const index = items.findIndex(item => item.value === value);
 		if (index !== -1) (props.onRun ?? props.onPick)(index);
 	};
+	// The grouping rows are disabled and outside `items`, so keyboard navigation skips them.
+	const ours = props.groupTrailcam ? trailcamGroupSize(items) : 0;
+	const headerGlyph = ours > 0 ? items[0]!.icon : undefined;
+	const groupHeader = ours > 0 && (
+		<item
+			key={GROUP_HEADER_KEY}
+			disabled
+			icon="trailcam"
+			label={[{ s: "muted", t: "Trailcam" }]}
+			term={{ kind: "header", label: headerGlyph ? `${headerGlyph} Trailcam` : "Trailcam", detail: "" }}
+		/>
+	);
+	const groupDivider = ours > 0 && ours < items.length && (
+		<item key={GROUP_DIVIDER_KEY} disabled label="" term={{ kind: "divider", label: "", detail: "" }} />
+	);
 	return (
 		<overlay key="complete" role="omp.autocomplete" anchor={{ caret: props.caret }} term={props.term}>
 			<col role="omp.select">
@@ -54,7 +82,8 @@ export function CompletionPopup(props: CompletionPopupProps): JSXNode {
 					onSelect={pick}
 					onActivate={run}
 				>
-					{items.map(item => {
+					{groupHeader}
+					{items.map((item, index) => {
 						const rowLabel = item.label ?? item.value;
 						const label = plainLine(rowLabel);
 						const glyph = item.icon && plainLine(item.icon);
@@ -71,7 +100,7 @@ export function CompletionPopup(props: CompletionPopupProps): JSXNode {
 						if (glyph && !item.iconName) spans.unshift({ s: "muted", t: `${glyph} ` });
 						const detail = plainLine(item.nativeDetail ?? item.description ?? "");
 						const state = item.state ? plainLine(item.state) : "";
-						return (
+						return [
 							<item
 								key={item.value}
 								icon={item.iconName || undefined}
@@ -79,8 +108,9 @@ export function CompletionPopup(props: CompletionPopupProps): JSXNode {
 								term={term}
 								detail={detail ? [{ s: "muted", t: detail }] : undefined}
 								value={state ? [{ s: "muted", t: state }] : undefined}
-							/>
-						);
+							/>,
+							index === ours - 1 && groupDivider,
+						];
 					})}
 				</list>
 			</col>

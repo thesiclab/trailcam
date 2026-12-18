@@ -13,10 +13,6 @@
  *
  * Terminal look: `src/ui/styles/status/status-line.ts`.
  */
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
-import { type Accessor, computed, For, Index, type JSXNode, Show, type UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-=======
 import {
 	type Accessor,
 	computed,
@@ -27,8 +23,7 @@ import {
 	Show,
 	type UiNode,
 } from "@oh-my-pi/pi-tui";
-import type { PaintContext } from "@oh-my-pi/pi-tui/term/paint";
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
+import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
 import { sparkline } from "@oh-my-pi/pi-tui/term/painters/chart";
 import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
 import type { TspSpan, TspTone } from "@oh-my-pi/pi-wire";

@@ -1165,9 +1165,7 @@ function streamSimpleDispatch<TApi extends Api>(
 	context: Context,
 	requestOptions: SimpleStreamOptions,
 ): AssistantMessageEventStream {
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 	requestOptions = verifiedChatOptions(model, requestOptions);
-=======
 	// Cursor's tool calls and results travel outside the request (see `streamUnguarded`).
 	if (model.api === "cursor-agent") return streamSimpleRoute(model, context, requestOptions);
 	// Some routes below heal reasoning without passing through `streamUnguarded`.
@@ -1179,7 +1177,6 @@ function streamSimpleRoute<TApi extends Api>(
 	context: Context,
 	requestOptions: SimpleStreamOptions,
 ): AssistantMessageEventStream {
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 	// Pi-native transport short-circuits the per-provider dispatch entirely:
 	// the gateway resolves provider + credential server-side, so we don't
 	// need an `apiKey` from `getEnvApiKey` here — `options.apiKey` carries

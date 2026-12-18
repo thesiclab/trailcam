@@ -763,7 +763,6 @@ describe("push-to-talk mic glyph", () => {
 	});
 });
 
-<<<<<<< 1c25726473053d28fb46a1b0a2841e7dbad70df1
 describe("the slash menu's Trailcam group", () => {
 	const ours = (value: string): AutocompleteItem => ({ value, label: value, icon: "🫈", iconName: "trailcam" });
 	const all: AutocompleteItem[] = [ours("approvals"), ours("sas"), { value: "settings" }, { value: "agents" }];
@@ -824,7 +823,9 @@ describe("the slash menu's Trailcam group", () => {
 		const rows = painted(composer);
 		expect(rows).toHaveLength(1);
 		expect(rows[0]).toContain("settings");
-=======
+	});
+});
+
 describe("push-to-talk where Tern reports holds", () => {
 	function hosted(options: ComposerOptions = {}, keys: readonly string[] = ["space"]) {
 		const made = make(options);
@@ -894,6 +895,5 @@ describe("push-to-talk where Tern reports holds", () => {
 		expect(listed()).toBeUndefined();
 		const off = hosted({}, []);
 		expect(off.listed()).toBeUndefined();
->>>>>>> e3b95344b3f24c7bbe42c9e482b05419cd337a00
 	});
 });
