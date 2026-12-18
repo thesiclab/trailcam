@@ -156,8 +156,7 @@ export class ToolDetails {
 				return true;
 			}
 			case "f9":
-				this.#reading = false;
-				this.#pin.set(undefined);
+				this.#followLive();
 				this.#openNarrow.set(true);
 				this.#hideWide.set(false);
 				return true;
@@ -170,6 +169,11 @@ export class ToolDetails {
 				return false;
 		}
 	}
+
+	readonly #followLive = (): void => {
+		this.#reading = false;
+		this.#pin.set(undefined);
+	};
 
 	readonly #scroll = (by: number): void => {
 		if (this.#top) {
@@ -194,18 +198,20 @@ export class ToolDetails {
 	}
 
 	readonly #rows: FullscreenSidePane["rows"] = (columns, height, paint) => {
-		if (!height) return [];
+		if (!height) return { rows: [] };
 		const width = Math.max(1, columns - 1);
 		const entries = this.#entries();
 		const selected = this.#pin();
 		const pin = selected && entries.find(entry => entry.id === selected);
 		const rows = [""];
 		const room = Math.max(0, height - 2);
+		let scrolledUp = false;
 		if (pin) {
 			this.#top = undefined;
 			const body = paint(pin.detail, width).rows;
 			this.#maxOffset = Math.max(0, body.length - room);
 			const start = Math.min(this.#maxOffset, this.#offset());
+			scrolledUp = room > 0 && start < this.#maxOffset;
 			rows.push(...body.slice(start, start + room));
 		} else if (!entries.length) {
 			if (room) rows.push("Tool calls show here");
@@ -242,20 +248,22 @@ export class ToolDetails {
 				if (i === last && row === lines.length) this.#reading = false;
 				row = 0;
 			}
+			scrolledUp = this.#reading;
 		}
-		rows[0] = truncate(
-			pin
-				? `Pinned: ${pin.name} · F9 Follow live`
-				: !entries.length
-					? "Tool details"
-					: this.#reading
-						? "Tool details · F9 Follow live"
-						: "Tool details · Following live",
-			width,
-		);
+		const title = pin
+			? `Pinned: ${pin.name} · F9 Follow live`
+			: !entries.length
+				? "Tool details"
+				: this.#reading
+					? "Tool details · F9 Follow live"
+					: "Tool details · Following live";
+		rows[0] = scrolledUp ? `↓ ${truncate(title, Math.max(0, width - 2))}` : truncate(title, width);
 		dropCutImages(rows, 1);
 		while (rows.length < height - 1) rows.push("");
 		if (height > 1) rows.push(truncate("F6 view · F7/F8 call · F9 live · Shift+Pg scroll", width));
-		return rows.map(row => (columns > 1 ? `│${truncate(row, width, "")}` : "│"));
+		return {
+			rows: rows.map((row, i) => (columns > 1 ? `│${truncate(row, width, "")}` : i === 0 && scrolledUp ? "↓" : "│")),
+			...(scrolledUp ? { jump: { row: 0, col: columns > 1 ? 1 : 0, run: this.#followLive } } : {}),
+		};
 	};
 }

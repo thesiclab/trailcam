@@ -84,8 +84,36 @@ test.skipIf(process.platform !== "linux")(
 			await until(() => rowOf("Result 34") >= 0 && rowOf("1 completed") < 0);
 			terminal.write("saved draft");
 			await until(() => rowOf("saved draft") >= 0);
-			// Read older chat while details follow the tail. A right-wheel event must not move chat.
-			terminal.write("\x1b[<64;5;3M".repeat(32));
+			const chatArrow = () => screen().findIndex(line => line[59] === "↓");
+			const detailArrow = () => screen()[0]?.[61] === "↓";
+			const click = (col: number, row: number) =>
+				terminal.write(`\x1b[<0;${col + 1};${row + 1}M\x1b[<0;${col + 1};${row + 1}m`);
+			const scrollChatUp = () => terminal.write("\x1b[<64;5;3M".repeat(32));
+			const scrollDetailsUp = () => terminal.write("\x1b[<64;90;3M".repeat(400));
+			expect(chatArrow()).toBe(-1);
+			expect(detailArrow()).toBe(false);
+			scrollChatUp();
+			await until(() => rowOf("Chat 0") >= 0 && chatArrow() >= 0);
+			expect(detailArrow()).toBe(false);
+			scrollDetailsUp();
+			await until(() => rowOf("Result 0") >= 0 && detailArrow());
+			click(59, chatArrow());
+			await until(() => rowOf("Chat 34") >= 0 && chatArrow() === -1);
+			expect(detailArrow()).toBe(true);
+			expect(rowOf("Result 0")).toBeGreaterThanOrEqual(0);
+			scrollChatUp();
+			await until(() => rowOf("Chat 0") >= 0 && chatArrow() >= 0);
+			click(61, 0);
+			await until(() => rowOf("Result 34") >= 0 && !detailArrow());
+			expect(chatArrow()).toBeGreaterThanOrEqual(0);
+			expect(rowOf("Chat 0")).toBeGreaterThanOrEqual(0);
+			terminal.write("\x1b[1;5F"); // Ctrl+End jumps chat to the latest row.
+			await until(() => rowOf("Chat 34") >= 0 && chatArrow() === -1);
+			scrollDetailsUp();
+			await until(() => rowOf("Result 0") >= 0 && detailArrow());
+			terminal.write("\x1b[20~"); // F9 resumes live tool details.
+			await until(() => rowOf("Result 34") >= 0 && !detailArrow());
+			scrollChatUp();
 			await until(() => rowOf("Chat 0") >= 0);
 			// Exclude the scrollbar thumb: recording a failed reply changes the document's length.
 			const left = () =>
@@ -93,7 +121,7 @@ test.skipIf(process.platform !== "linux")(
 					.slice(0, rowOf("F6 view"))
 					.map(line => line.slice(0, 59));
 			const anchored = left();
-			terminal.write("\x1b[<64;90;3M".repeat(400));
+			scrollDetailsUp();
 			await until(() => rowOf("Result 0") >= 0);
 			expect(left()).toEqual(anchored);
 			const layout = () => [rowOf("F6 view"), rowOf("saved draft"), rowOf("Result 0")];
@@ -189,8 +217,11 @@ test.skipIf(process.platform !== "linux")(
 			expect(rowOf("Credentials locked")).toBe(-1);
 			expect(rowOf("Sas Mode")).toBe(-1);
 			expect(rowOf("saved draft")).toBe(narrowDraft);
-			terminal.write("\x1b[17~"); // F6 swaps the narrow top view without moving the shelf.
-			await until(() => rowOf("Tool details") >= 0 && rowOf("Agent · Cedar") >= 0);
+			// F9 opened the narrow details view. F6 swaps the top view without moving the shelf.
+			expect(screen()[0]).toMatch(/^│↓ Tool details/);
+			click(1, 0);
+			await until(() => rowOf("Result 34") >= 0 && screen()[0]?.startsWith("│Tool details · Following live"));
+			expect(rowOf("Agent · Cedar")).toBeGreaterThanOrEqual(0);
 			expect(rowOf("saved draft")).toBe(narrowDraft);
 			terminal.write("\x1b[17~");
 			await until(() => rowOf("Tool details") < 0 && rowOf("Chat 0") >= 0);
