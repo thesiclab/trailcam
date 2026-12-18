@@ -144,23 +144,31 @@ export class Content {
 		return { documents, omitted };
 	}
 	/**
-	 * Record one portrait append through the learned-changes journal, so review and undo cover it.
+	 * Record one append through the learned-changes journal, so review and undo cover it.
 	 * `approve` applies it at once, like automatic synthesis; otherwise it waits in Changes.
 	 */
 	async propose(
 		source: Record<string, string | number>,
 		model: { provider: string; id: string },
-		section: string,
+		targetAddress: string | { documentId: string; heading?: string },
 		append: string,
 		reason: string,
 		approve: boolean,
 	) {
-		const targets = [{ documentId: "portrait", sectionId: section }];
+		const portrait = typeof targetAddress === "string";
+		const address = portrait
+			? { documentId: "portrait", sectionId: targetAddress }
+			: { documentId: targetAddress.documentId };
+		const heading = portrait ? undefined : targetAddress.heading;
+		const targets = [address];
+		const grammar = portrait ? {} : { schemaVersion: 2 };
 		const prepared = await this.call("proposal.prepare", {
 			source,
 			model,
 			targets,
 			messages: [{ role: "assistant", text: `${append}\n\nReason: ${reason}` }],
+			...grammar,
+			...(!portrait && { includeTargetText: false }),
 		});
 		if (typeof prepared.snapshotId !== "string" || typeof prepared.prompt !== "string") invalid();
 		let prompt: Record<string, unknown>;
@@ -170,17 +178,17 @@ export class Content {
 			invalid();
 		}
 		const target = Array.isArray(prompt.targets)
-			? prompt.targets.map(obj).find(t => t.sectionId === section)
+			? prompt.targets.map(obj).find(t => t.documentId === address.documentId && t.sectionId === address.sectionId)
 			: undefined;
 		if (typeof prompt.requestHash !== "string" || typeof target?.baseHash !== "string") invalid();
 		const output = JSON.stringify({
-			schemaVersion: 1,
+			schemaVersion: portrait ? 1 : 2,
 			requestHash: prompt.requestHash,
-			edits: [{ documentId: "portrait", sectionId: section, baseHash: target.baseHash, append, reason }],
+			edits: [{ ...address, ...(heading !== undefined && { heading }), baseHash: target.baseHash, append, reason }],
 		});
 		const recorded = await this.call(
 			"proposal.record",
-			{ source, model, targets, snapshotId: prepared.snapshotId, output },
+			{ source, model, targets, snapshotId: prepared.snapshotId, output, ...grammar },
 			true,
 		);
 		if (typeof recorded.proposalId !== "string" || typeof recorded.status !== "string") invalid();

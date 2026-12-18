@@ -50,9 +50,11 @@ const identitySchema = type({
 	text: type("1 <= string <= 8000").describe("the whole Identity section body, first person, no headings"),
 });
 const proposeSchema = type({
-	section: type("'communication' | 'active-context' | 'lessons' | 'episodes' | 'voice' | 'context-history'").describe(
-		"portrait section to append to",
+	"section?": type("'communication' | 'active-context' | 'lessons' | 'episodes' | 'voice' | 'context-history'").describe(
+		"portrait section to append to, instead of a landscape",
 	),
+	"landscape?": type("1 <= string <= 170").describe("existing landscape document ID (landscape:<slug>)"),
+	"heading?": type("1 <= string <= 768").describe("exact Markdown heading line, e.g. ## Now; omit for end of landscape"),
 	text: type("1 <= string <= 700").describe("one new observation in plain prose"),
 	reason: type("1 <= string <= 180").describe("why, in plain prose"),
 });
@@ -138,7 +140,7 @@ export function essenceTools(
 			name: "essence_propose",
 			label: "Essence propose",
 			description:
-				"Propose one durable observation to append to a section of this person's Essence portrait, with a short reason. It goes through Essence's learned changes: with automatic learning it applies at once; either way the person can review and undo it in /essence → Changes. Write plain prose: no links, commands, file names or markup.",
+				"Propose one durable observation to append to a portrait section or an existing landscape. A landscape may use one exact Markdown heading, otherwise append at the end. With automatic learning it applies at once; otherwise it waits for review in /essence → Changes, where applied changes can also be undone. Write plain prose: no links, commands, file names or markup.",
 			parameters: proposeSchema,
 			defaultInactive: true,
 			loadMode: "essential",
@@ -147,7 +149,25 @@ export function essenceTools(
 				const a = open(access, ctx);
 				if (!a.writable || a.engine.capabilities.proposal !== 1)
 					throw new Error("This Essence store does not take proposals.");
-				if (!sections.includes(params.section)) throw new Error("Choose one of the listed portrait sections.");
+				let address: string | { documentId: string; heading?: string };
+				let label: string;
+				if (params.landscape !== undefined) {
+					if (
+						params.section !== undefined ||
+						!/^landscape:[\w.-]+$/u.test(params.landscape) ||
+						params.landscape === "landscape:new"
+					)
+						throw new Error("Choose one existing landscape instead of a portrait section.");
+					if (a.engine.capabilities.landscapeAppend !== 1 || (a.engine.capabilities.synthesis ?? 0) < 2)
+						throw new Error("This Essence companion only takes portrait proposals.");
+					address = { documentId: params.landscape, ...(params.heading !== undefined && { heading: params.heading }) };
+					label = params.heading === undefined ? params.landscape : `${params.landscape} / ${params.heading}`;
+				} else {
+					if (!params.section || !sections.includes(params.section) || params.heading !== undefined)
+						throw new Error("Choose one of the listed portrait sections without a landscape heading.");
+					address = params.section;
+					label = `the portrait's ${params.section} section`;
+				}
 				// Each call is its own one-entry source, so it never overlaps a synthesized session range.
 				const at = Date.now();
 				const status = await a.store.propose(
@@ -161,15 +181,15 @@ export function essenceTools(
 						end: at,
 					},
 					a.model,
-					params.section,
+					address,
 					params.text.trim(),
 					params.reason.trim(),
 					a.automatic,
 				);
 				return text(
 					status === "approved"
-						? `Added to the portrait's ${params.section} section. The person can undo it in /essence → Changes.`
-						: `Proposed for the portrait's ${params.section} section; it waits for review in /essence → Changes.`,
+						? `Added to ${label}. The person can undo it in /essence → Changes.`
+						: `Proposed for ${label}; it waits for review in /essence → Changes.`,
 				);
 			},
 		},

@@ -106,14 +106,14 @@ function delta(input: unknown, reverse: boolean): string[] {
 		requireWire(
 			isRecord(c) &&
 				typeof c.documentId === "string" &&
-				typeof c.sectionId === "string" &&
+				(c.sectionId === undefined || typeof c.sectionId === "string") &&
 				typeof c.before === "string" &&
 				typeof c.after === "string" &&
 				typeof c.reason === "string",
 		);
 		const [before, after] = reverse ? [c.after, c.before] : [c.before, c.after];
 		return [
-			`Target: ${line(c.documentId)} / ${line(c.sectionId)}`,
+			`Target: ${line(c.documentId)}${c.sectionId === undefined ? "" : ` / ${line(c.sectionId)}`}`,
 			`Reason: ${line(c.reason)}`,
 			...(before ? before.split("\n").map(s => `− ${line(s)}`) : []),
 			...(after ? after.split("\n").map(s => `+ ${line(s)}`) : []),

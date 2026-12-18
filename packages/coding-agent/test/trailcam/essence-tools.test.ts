@@ -28,7 +28,7 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(home, { recursive: true, force: true }));
 
-async function setup(policy: "automatic" | "review") {
+async function setup(policy: "automatic" | "review", landscapeAppend = false) {
 	const profile = new EssenceProfile(home, "notes", join(home, "project"));
 	fs.mkdirSync(profile.freshPath, { recursive: true, mode: 0o700 });
 	await profile.save(undefined, { mode: "fresh", scope: "personal", learning: false, path: profile.freshPath });
@@ -57,7 +57,11 @@ async function setup(policy: "automatic" | "review") {
 				packageVersion: "3.8.0",
 				protocol: { major: 1, minor: 0 },
 				storeFormats: { read: [1], write: [1] },
-				capabilities: { store: 1, context: 1, browse: 1, sketch: 1, proposal: 1, synthesis: 1, history: 1 },
+				capabilities: {
+					store: 1, context: 1, browse: 1, sketch: 1, proposal: 1, history: 1,
+					synthesis: landscapeAppend ? 2 : 1,
+					...(landscapeAppend && { landscapeAppend: 1 }),
+				},
 			},
 			"store.inspect": {
 				kind: "native",
@@ -89,7 +93,7 @@ async function setup(policy: "automatic" | "review") {
 					requestHash: "h",
 					targets: [
 						{
-							sectionId: (req.args.targets as { sectionId: string }[] | undefined)?.[0]?.sectionId,
+							...(req.args.targets as { documentId: string; sectionId?: string }[] | undefined)?.[0],
 							baseHash: "base",
 						},
 					],
@@ -220,7 +224,34 @@ test("with review-first learning a proposal waits in Changes", async () => {
 		await h.output("essence_propose", { section: "voice", text: "Writes plainly.", reason: "Observed." }),
 	).toContain("waits for review");
 	expect(h.requests.map(r => r.op)).not.toContain("proposal.approve");
+	await expect(h.call("essence_propose", { landscape: "landscape:orchard", text: "Prune in March.", reason: "Observed." }))
+		.rejects.toThrow("only takes portrait proposals");
 	endCollabTurn(h.sessionManager);
+});
+
+test("a capable companion receives a landscape heading proposal for review, not immediate application", async () => {
+	const h = await setup("review", true);
+	await h.listeners.get("session_start")!({}, h.ctx);
+	await h.prompt();
+	beginCollabTurn(h.sessionManager);
+	try {
+		const landscape = "landscape:orchard";
+		const heading = "## Spring";
+		const text = "Prune in March.";
+		const reason = "Observed.";
+		expect(await h.output("essence_propose", { landscape, heading, text, reason })).toContain(
+			"landscape:orchard / ## Spring; it waits for review",
+		);
+		const prepare = h.requests.find(r => r.op === "proposal.prepare")!;
+		expect(prepare.args).toMatchObject({ schemaVersion: 2, includeTargetText: false, targets: [{ documentId: landscape }] });
+		const record = h.requests.find(r => r.op === "proposal.record")!;
+		expect(JSON.parse(record.args.output as string).edits).toEqual([
+			{ documentId: landscape, heading, baseHash: "base", append: text, reason },
+		]);
+		expect(h.requests.map(r => r.op)).not.toContain("proposal.approve");
+	} finally {
+		endCollabTurn(h.sessionManager);
+	}
 });
 
 test("own-store writes never prompt in any approval mode, stay write-tier, and still yield to a user deny", () => {

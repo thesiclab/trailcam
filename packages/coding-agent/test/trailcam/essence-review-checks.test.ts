@@ -148,6 +148,26 @@ for (const [key, op, status] of [
 		expect(user.notices).toContain(`Change ${status}.`);
 	});
 }
+test("a landscape without a section can be reviewed and approved", async () => {
+	const user = operator("Learned changes", "a");
+	const client = companion(r => {
+		if (r.op === "proposal.list") return { items: [row], nextOffset: null };
+		if (r.op === "proposal.review")
+			return {
+				...row,
+				changes: [{ documentId: "landscape:orchard", before: "", after: "Prune in March.", reason: "Observed." }],
+			};
+		expect(r.op).toBe("proposal.approve");
+		expect(user.text()).toContain("Target: landscape:orchard");
+		expect(user.text()).toContain("+ Prune in March.");
+		return { proposalId: row.proposalId, status: "approved" };
+	});
+	await reviewChanges(user.ui, profile, bound, client, engine, async () => {
+		throw Error();
+	});
+	expect(user.notices).toContain("Change approved.");
+});
+
 test("stale undo preview never retries, and reports the conflict rather than success", async () => {
 	const user = operator("Undo history", "u"),
 		ops: string[] = [];
