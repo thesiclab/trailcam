@@ -154,9 +154,7 @@ describe("the Agent Hub's transcript viewer in Tern", () => {
 		// The reply: an agent-attributed assignment starts no turn clock, so the usage line has no duration.
 		const usageRow = ui.node("row", "turn-usage");
 		expect(usageRow.p.title).toBe("This turn: 1,078 tokens (1,000 in · 78 out)");
-		const copy = ui.get(usageRow.c[0]!);
-		expect(copy.p.role).toBe("omp.turn.copy");
-		ui.send({ ev: "action", sf: ui.sf, id: copy.id, act: "copy-answer" });
+		ui.click("button", "copy-answer");
 		expect(acted.replies).toEqual([["copy-answer", "Hello from the worker."]]);
 	});
 

@@ -498,10 +498,11 @@ describe("extension transcript presenters", () => {
 		const button = (last = false) => {
 			const rows = term.screen();
 			const at = last
-				? rows.findLastIndex(row => /│\s*Copy\b/.test(row))
-				: rows.findIndex(row => /│\s*Copy\b/.test(row));
-			expect(at).toBeGreaterThanOrEqual(0);
-			return { x: rows[at]!.indexOf("Copy") + 1, y: at + 1 };
+				? rows.findLastIndex(row => /^\s*⧉ copy\b/.test(row))
+				: rows.findIndex(row => /^\s*⧉ copy\b/.test(row));
+			expect(at).toBeGreaterThan(0);
+			expect(rows[at - 1]).toMatch(/^╰─+╯/);
+			return { x: rows[at]!.indexOf("⧉") + 1, y: at + 1 };
 		};
 		const report = (code: number, x: number, y: number, end = "M") => `\x1b[<${code};${x};${y}${end}`;
 		for (const width of [120, 101, 79]) {
@@ -511,13 +512,14 @@ describe("extension transcript presenters", () => {
 					rows.some(row => row.includes("Later neighbor")) &&
 					rows[0]?.indexOf("│Tool details") === (width < 96 ? -1 : Math.ceil(width / 2)),
 			);
+			await term.settle();
 			const { x, y } = button();
 			const later = button(true);
 			expect(y).toBeLessThan(later.y);
-			const side = width - 3;
+			const outside = width >= 96 ? width - 3 : 1;
 			for (const [description, sequence] of [
 				["release alone", report(0, x, y, "m")],
-				["other pane", report(0, side, y) + report(0, side, y, "m")],
+				["outside the action", report(0, outside, y) + report(0, outside, y, "m")],
 				["modified click", report(16, x, y) + report(16, x, y, "m")],
 				["release over a different reply", report(0, x, y) + report(0, later.x, later.y, "m")],
 				[
@@ -534,7 +536,7 @@ describe("extension transcript presenters", () => {
 			expect(copied).not.toHaveBeenCalled();
 			term.feed(report(0, x, y, "m"));
 			await term.settle();
-			expect(copied.mock.calls.map(call => call[0])).toEqual([source]);
+			expect(copied.mock.calls.map(call => call[0]), `${width}: click at ${x},${y}`).toEqual([source]);
 			copied.mockClear();
 		}
 	});
@@ -561,9 +563,9 @@ describe("extension transcript presenters", () => {
 			1200,
 		);
 		const rows = term.screen();
-		const y = rows.findIndex(row => /^\s*Copy\b/.test(row));
+		const y = rows.findIndex(row => /^\s*⧉ copy\b/.test(row));
 		expect(y).toBeGreaterThanOrEqual(0);
-		const at = `${rows[y]!.indexOf("Copy") + 1};${y + 1}`;
+		const at = `${rows[y]!.indexOf("⧉") + 1};${y + 1}`;
 		term.feed(`\x1b[<0;${at}M\x1b[<0;${at}m`);
 		await term.waitFor(lines => lines.some(row => row.includes("Copy requested from terminal")));
 		expect(copied.mock.calls.map(call => call[0])).toEqual(["**Earlier inline source**"]);
@@ -580,10 +582,10 @@ describe("extension transcript presenters", () => {
 		const view = mode.presentAssistant();
 		view.transient.set(true);
 		view.message.set(assistant([{ type: "text", text: "**Live reply**" }], "stop", 1));
-		await term.waitFor(rows => rows.some(row => /^\s*Copy\b/.test(row)));
+		await term.waitFor(rows => rows.some(row => /^\s*⧉ copy\b/.test(row)));
 		const rows = term.screen();
-		const y = rows.findIndex(row => /^\s*Copy\b/.test(row));
-		const at = `${rows[y]!.indexOf("Copy") + 1};${y + 1}`;
+		const y = rows.findIndex(row => /^\s*⧉ copy\b/.test(row));
+		const at = `${rows[y]!.indexOf("⧉") + 1};${y + 1}`;
 		term.feed(`\x1b[<0;${at}M`);
 		await term.settle();
 		expect(copied).not.toHaveBeenCalled();
@@ -615,10 +617,10 @@ describe("extension transcript presenters", () => {
 		});
 		cfgDisplaySplitToolDetails.set(mode.settings, true);
 		await startRendered();
-		await term.waitFor(rows => rows.filter(row => /^\s*Copy\b/.test(row)).length === 2);
+		await term.waitFor(rows => rows.filter(row => /^\s*⧉ copy\b/.test(row)).length === 2);
 		for (const [i, row] of term.screen().entries()) {
-			if (!/^\s*Copy\b/.test(row)) continue;
-			const at = `${row.indexOf("Copy") + 1};${i + 1}`;
+			if (!/^\s*⧉ copy\b/.test(row)) continue;
+			const at = `${row.indexOf("⧉") + 1};${i + 1}`;
 			term.feed(`\x1b[<0;${at}M\x1b[<0;${at}m`);
 		}
 		await term.settle();
@@ -673,7 +675,7 @@ describe("extension transcript presenters", () => {
 		);
 		view.turnUsage.set({ elapsedMs: 50, input: 1, output: 2, cost: 0 });
 		await using ui = await nativeShell(mode.shell);
-		ui.click("icon", "copy");
+		ui.click("button", "copy-answer");
 		expect(copied.mock.calls.map(call => call[0])).toEqual(["Checking the config\n\nThe config is valid."]);
 	});
 
@@ -686,10 +688,10 @@ describe("extension transcript presenters", () => {
 		appendReply("Reply to copy", 1);
 		cfgDisplaySplitToolDetails.set(mode.settings, true);
 		await startRendered();
-		await term.waitFor(rows => rows.some(row => row.includes("Copy")));
+		await term.waitFor(rows => rows.some(row => row.includes("⧉ copy")));
 		const rows = term.screen();
-		const y = rows.findIndex(row => row.includes("Copy"));
-		const at = `${rows[y]!.indexOf("Copy") + 1};${y + 1}`;
+		const y = rows.findIndex(row => row.includes("⧉ copy"));
+		const at = `${rows[y]!.indexOf("⧉") + 1};${y + 1}`;
 		term.feed(`\x1b[<0;${at}M\x1b[<0;${at}m`);
 		await term.settle();
 		expect(screen()).not.toContain(feedback);
