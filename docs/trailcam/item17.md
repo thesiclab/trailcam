@@ -24,13 +24,53 @@ This works with either package manager; it prepares missing files first. Read th
 
 Use a trusted Trailcam executable and Bun installation, from your normal login shell; do not invoke this administrative command through a project package runner, a project-controlled `PATH`, or a Bun preload. A compromised CLI, shell or interpreter can replace an elevation prompt before verification starts. The native installer downloads public assets directly, without reading proxy credentials.
 
-A fresh pipe starts with no upstreams, service credentials or jobs. The receive-only status socket has no authority to grant or extend privileges. Without a configured authority, the footer says **Status unavailable**. Only a fresh observation may show **Credentials locked** or a Sas Mode countdown. For an existing authority see [the credential indicator](https://github.com/thesiclab/item17#optional-credential-indicator-for-trailcam-or-omp). The separate [operator extension](../../extensions/item17/README.md) is not required. Its example MCP definition is not activated.
+A fresh pipe starts with no upstreams, service credentials or jobs. The receive-only status socket has no authority to grant or extend privileges. Without a configured authority, the footer says **Status unavailable**. Only a fresh observation may show **Credentials locked** or a Sas Mode countdown. For an existing authority see [the credential indicator](https://github.com/thesiclab/item17#optional-credential-indicator-for-trailcam-or-omp). The separate [operator extension](../../extensions/item17/README.md) is not required. No MCP servers are bundled.
 
-## First service and removal
+## Add a door, then a job
 
-Start with one job, one operation and one destination. Follow the framework's [Telegram notifier guide](https://github.com/thesiclab/item17/blob/main/docs/trailcam-native.md#first-service-telegram-notifier) with the installed root-owned tool in `/usr/local/lib/trailcam-fw`. Keep the bot token in your vault (for example Proton Pass) and enter it at the hidden sealing prompt; the job never receives it. The offline TEST exercises the grant without messaging a real chat.
+Start with one operation and one destination. This example uses a public example page and no credential. Save `example.json`:
 
-To remove the native pipe, run `trailcam item17 uninstall` from a terminal. It uses the installed root-owned removal tool; neither a network connection nor the download cache is required. Reverse any class enrollment and remove its seals using their recorded undos first. Removing the CLI package alone does not uninstall system services. Removing the pipe does not revoke a bot token upstream, remove Trailcam or reset the system sealing key.
+```json
+{
+  "v": 2,
+  "door": "example",
+  "service": "Example page",
+  "account": "public",
+  "upstream": "https://example.com",
+  "auth": {"type": "none"},
+  "users": ["jobs"],
+  "rows": [
+    {"id": "example-read", "methods": ["GET"], "path": {"exact": "/"}, "tier": "free"}
+  ],
+  "test": {"method": "GET", "path": "/", "expect": 200}
+}
+```
+
+Run `trailcam item17 door add example.json`. If you use a door template, fill it out and save it as JSON first; there is no bundled template registry.
+
+Save `example.toml` with an unused job UID in your site's range:
+
+```toml
+schema = 1
+class = "example-read"
+uid = 20123
+description = "Read the example page"
+command = ["/usr/local/lib/trailcam-fw/tools/gw", "example", "GET", "/"]
+enabled = false
+
+[routes.example]
+rows = ["example-read"]
+```
+
+Run `trailcam item17 job add example.toml`. Both commands ask for sudo and show the native plan before you answer **y**. The job grant is limited to the chosen row. The installation runs its TEST but leaves this example disabled. For a real service, provision the seal separately; put only its name in the door, never the credential in either file.
+
+## Optional wallet
+
+Run `trailcam item17 wallet setup` after the native install. This runs the wallet installer from the same verified framework release. Provision the required signer configuration and seals as described in the [wallet add-on guide](https://github.com/thesiclab/item17/tree/main/addons/wallet), and review the install plan before answering **y**. Wallet is not installed by `trailcam item17 install`.
+
+## Remove
+
+Undo any wallet setup and job enrollment first, using the installers' recorded undo steps. Review and confirm `trailcam item17 door remove example` to remove the example door. Remove any associated seals separately. Then run `trailcam item17 uninstall` from a terminal. It uses the installed root-owned tool and needs neither network nor download cache. Removing the CLI package alone does not uninstall system services; removing the pipe does not revoke upstream credentials or reset the system sealing key.
 
 ## Unattended jobs and long-running processes
 
@@ -44,7 +84,7 @@ The extension protects its own `site.json`, `~/.trailcam/agent/access.md` and an
 
 ## GitHub tokens
 
-Use the GitHub door; the extension blocks `gh auth login`, `refresh`, `setup-git`, `token` and `status --show-token`. Plain `gh auth status` is allowed. In `site.json`, optional `githubToken` names a classic token's vault `item` (not the secret) and lists the door files to `protect` by absolute path. Shell commands that refer to the item or change a protected file are blocked; quoted prose and here-document bodies may mention the item.
+Add a GitHub door first if your site does not have one. The extension blocks `gh auth login`, `refresh`, `setup-git`, `token` and `status --show-token`. Plain `gh auth status` is allowed. In `site.json`, optional `githubToken` names a classic token's vault `item` (not the secret) and lists the door files to `protect` by absolute path. Shell commands that refer to the item or change a protected file are blocked; quoted prose and here-document bodies may mention the item.
 
 ## Release order for maintainers
 

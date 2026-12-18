@@ -3,14 +3,14 @@
 The [optional native installer](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/item17.md) sets up an empty Item 17 pipe on a supported host. It does not enroll hardware, configure a site authority or load this extension. If your site already runs Item 17, choose a harness below; do not install a second pipe.
 
 - **Trailcam:** follow the steps below. The interactive session displays requests; the framework still verifies every approval.
-- **Claude Code:** do not load this extension. Use the site's managed Claude `PreToolUse` hooks and configure the site's `mabus-mcp` stdio servers in Claude's `mcpServers`. The extension's `mcp.json` shows the entry shape.
+- **Claude Code:** do not load this extension. Use the site's managed Claude `PreToolUse` hooks and any approved MCP clients configured by the site.
 - **No harness:** install neither integration. Existing Item 17 job identities, gate and operator approval page do not depend on Trailcam or Claude Code.
 
 ## Set up the operator session
 
 1. Copy this directory from the Trailcam checkout or npm package to a private directory **outside your projects and outside automatically discovered extension directories**. For example, use `$HOME/.local/share/trailcam-item17`. Use the extension from the same release as the CLI.
 2. Copy `site.example.json` to `site.json`. Set `approvalOrigin` to the exact trusted HTTPS origin (no trailing slash). If the host does not resolve the approval name, set optional `approvalAddress` to the site's verified tailnet IP. This selects only the connection address: TLS must still verify the origin's certificate. Set optional `signers` to the approval service's `signers.json` (absolute path). `guard` is the administrator-controlled `PreToolUse` guard: an absolute executable followed by fixed arguments, not a shell command. On the approval host, set optional `agentDoor` to the adapter's agent door socket (absolute path) to cancel waiting requests from the terminal. Never put credentials here.
-3. In the copy's `mcp.json`, point `command` at the site's installed Item 17 stdio client (`mabus-mcp`). Include only the fixed server arguments enabled at your site. The example selects `cloudflare`. The client owns mint/refresh, the gate socket and its fixed gateway route. If the site uses different socket paths, select its matching client. Do not add upstream URLs, bearer headers, secrets or a direct fallback. Remove duplicate direct definitions for these servers. Set `mcp.shared: false` in the operator profile (YAML: `mcp: { shared: false }`), so the client runs in the operator session's scope, not a shared daemon's.
+3. No MCP servers are bundled. If your site provides one, install its door and use the site's matching client. Set `mcp.shared: false` in the operator profile so that the client runs in the operator session's scope.
 4. Review the copy and run `trailcam trust "$HOME/.local/share/trailcam-item17"` from the project. Start one operator TUI with `trailcam --extension "$HOME/.local/share/trailcam-item17"`. Check `/mcp` for the configured server and `/approvals` for the window state. After changing the extension, review and trust its new fingerprint.
 
 ## Answer a request
@@ -83,7 +83,7 @@ Set optional `installed` to absolute file paths or patterns such as `/etc/exampl
 
 ## GitHub tokens
 
-Use the GitHub door instead of `gh auth login`, `refresh`, `setup-git`, `token` or `status --show-token`. Plain `gh auth status` still works. Optional `githubToken` has an `item` (the vault item's name, not its secret) and `protect` (absolute paths to GitHub door files). The extension blocks shell commands that refer to the item, except quoted prose and here-document bodies, and shell writes to the protected paths.
+Add a GitHub door first if your site doesn't have one. The extension blocks `gh auth login`, `refresh`, `setup-git`, `token` and `status --show-token`; plain `gh auth status` still works. Optional `githubToken` has an `item` (the vault item's name, not its secret) and `protect` (absolute paths to GitHub door files). The extension blocks shell commands that refer to the item, except quoted prose and here-document bodies, and shell writes to the protected paths.
 
 ## Offline check
 

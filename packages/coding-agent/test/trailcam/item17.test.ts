@@ -1,3 +1,4 @@
+import * as zod from "@oh-my-pi/omptype/zod";
 import { expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
@@ -313,7 +314,10 @@ const installerReason =
 const tokenReason = "The classic GitHub token is used only through its door command; never read it into a shell.";
 const doorFileReason = "This file belongs to the GitHub door and is not changed from a shell command.";
 
-async function item17Hooks(config?: Record<string, unknown>, sample?: (socket: string) => Promise<string>) {
+async function item17Hooks(
+	config?: Record<string, unknown> | ((cwd: string) => Record<string, unknown>),
+	sample?: (socket: string) => Promise<string>,
+) {
 	const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "item17-hooks-"));
 	const siteFile = path.join(cwd, "site.json");
 	const listeners = new Map<string, (event: object, ctx: ExtensionContext) => unknown>();
@@ -322,6 +326,8 @@ async function item17Hooks(config?: Record<string, unknown>, sample?: (socket: s
 		on: (name: string, handler: (event: object, ctx: ExtensionContext) => unknown) => listeners.set(name, handler),
 		registerCommand() {},
 		registerShortcut() {},
+		registerTool() {},
+		zod,
 		getAllTools: () => [{ name: "mcp__test__alias", mcpServerName: "test", mcpToolName: "create_schedule" }],
 		sendMessage: (...args: unknown[]) => sent.push(args),
 	} as unknown as ExtensionAPI;
@@ -330,7 +336,11 @@ async function item17Hooks(config?: Record<string, unknown>, sample?: (socket: s
 		if (config)
 			await Bun.write(
 				siteFile,
-				JSON.stringify({ approvalOrigin: origin, guard: ["/bin/sh", "-c", "cat >/dev/null"], ...config }),
+				JSON.stringify({
+					approvalOrigin: origin,
+					guard: ["/bin/sh", "-c", "cat >/dev/null"],
+					...(typeof config === "function" ? config(cwd) : config),
+				}),
 			);
 		await item17(pi, { siteFile, sample });
 	} catch (err) {
@@ -472,7 +482,9 @@ test("Item 17 protects installed paths and live config until a valid Sas Mode re
 });
 
 test("GitHub authentication and configured classic token access go through the door", async () => {
-	await using defaultSite = await item17Hooks({});
+	await using defaultSite = await item17Hooks(cwd => ({
+		access: { file: path.join(cwd, "access.md"), doors: cwd },
+	}));
 	for (const [command, sub] of [
 		["gh auth token", "token"],
 		["gh auth login", "login"],
@@ -482,10 +494,15 @@ test("GitHub authentication and configured classic token access go through the d
 	]) {
 		expect(await defaultSite.bash(command), command).toEqual({
 			block: true,
-			reason: `gh auth ${sub} is blocked: it would store or print a GitHub token. Use the GitHub door.`,
+			reason: `gh auth ${sub} is blocked: it would store or print a GitHub token. Add a GitHub door first.`,
 		});
 	}
 	expect(await defaultSite.bash("gh auth status")).toBeUndefined();
+	await Bun.write(path.join(path.dirname(defaultSite.siteFile), "github.json"), '{"v":2,"door":"github"}');
+	expect(await defaultSite.bash("gh auth token")).toEqual({
+		block: true,
+		reason: "gh auth token is blocked: it would store or print a GitHub token. Use the GitHub door.",
+	});
 	await using configured = await item17Hooks({ githubToken: { item: "item-name", protect: ["/etc/example-door"] } });
 	for (const command of ['vault read "ITEM-NAME"', "cat < /tmp/item-name", "cat <<< 'item-name'", "echo item-name"])
 		expect(await configured.bash(command), command).toEqual({ block: true, reason: tokenReason });

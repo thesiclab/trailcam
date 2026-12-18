@@ -81,7 +81,7 @@ async function loadSite(siteFile: string, home: string): Promise<Site | undefine
 		return {
 			...s,
 			installed: installedMatcher(s.installed ?? [], [siteFile, path.join(home, ".trailcam/agent/access.md")]),
-			inspectToken: tokenGuard(s.githubToken),
+			inspectToken: tokenGuard(s.githubToken, s.access?.doors),
 		};
 	} catch {
 		return;

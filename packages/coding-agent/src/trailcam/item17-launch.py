@@ -108,29 +108,42 @@ import hashlib, os, pwd, stat, subprocess, sys, tempfile
 from pathlib import Path
 os.umask(0o077)
 os.chdir('/')
-mode, expected_uid = sys.argv[1:]
+mode, expected_uid, *args = sys.argv[1:]
 uid = int(os.environ.get('SUDO_UID', '0'))
-if mode not in ('install', 'uninstall') or os.geteuid() != 0 or not uid or uid != int(expected_uid):
+if mode not in ('install', 'uninstall', 'door-add', 'door-remove', 'job-add', 'wallet-setup') or os.geteuid() != 0 or not uid or uid != int(expected_uid):
     sys.exit('invalid native install identity')
 operator = pwd.getpwuid(uid).pw_name
 if pwd.getpwnam(operator).pw_uid != uid:
     sys.exit('operator identity changed')
 env = {'PATH':'/usr/sbin:/usr/bin:/sbin:/bin', 'HOME':'/root', 'LC_ALL':'C'}
-def framework(base, args):
+def run(base, entry, args):
     with open('/dev/tty', 'r+b', buffering=0) as tty:
-        return subprocess.run([str(base / 'tools/item17-native'), mode, '--operator', operator, *args],
+        return subprocess.run([str(base / entry), *args, '--operator', operator],
                               cwd=base, stdin=tty, stdout=tty, stderr=tty, env=env, umask=0o022).returncode
-if mode == 'uninstall':
-    base = Path('/usr/local/lib/trailcam-fw')
-    entry = base / 'tools/item17-native'
+
+installed = Path('/usr/local/lib/trailcam-fw')
+native = 'tools/item17-native'
+if mode != 'install':
+    entry = installed / native
     for path in (*reversed(entry.parents), entry):
         st = path.lstat()
         if st.st_uid != 0 or st.st_mode & 0o022 or not (stat.S_ISREG(st.st_mode) if path == entry else stat.S_ISDIR(st.st_mode)):
-            sys.exit('untrusted installed native entry; use the recorded root undo instead')
-    sys.exit(framework(base, []))
+            sys.exit('untrusted installed native entry; install Item 17 or use the recorded root undo')
+if mode == 'uninstall':
+    sys.exit(run(installed, native, ['uninstall']))
+if mode == 'door-remove':
+    sys.exit(run(installed, native, ['door', 'remove', args[0]]))
+
 with tempfile.TemporaryDirectory(prefix='trailcam-item17-', dir='/var/lib') as temp:
     base = Path(temp)
-    for name, digest, limit in [('source.tar', fw, 32 << 20), ('gateway', agw, 128 << 20)]:
+    if mode in ('door-add', 'job-add'):
+        payload = base / ('door.json' if mode == 'door-add' else 'job.toml')
+        artifacts = [(payload.name, None, 1 << 20)]
+    else:
+        artifacts = [('source.tar', fw, 32 << 20)]
+        if mode == 'install':
+            artifacts.append(('gateway', agw, 128 << 20))
+    for name, digest, limit in artifacts:
         size = int.from_bytes(sys.stdin.buffer.read(8), 'big')
         if not 0 < size <= limit:
             sys.exit('invalid artifact size')
@@ -139,20 +152,24 @@ with tempfile.TemporaryDirectory(prefix='trailcam-item17-', dir='/var/lib') as t
             while size:
                 block = sys.stdin.buffer.read(min(size, 1 << 20))
                 if not block: sys.exit('truncated artifact')
-                h.update(block); dst.write(block); size -= len(block)
-        if h.hexdigest() != digest:
+                if digest is not None: h.update(block)
+                dst.write(block); size -= len(block)
+        if digest is not None and h.hexdigest() != digest:
             sys.exit('staged release digest mismatch; nothing installed')
     if sys.stdin.buffer.read(1): sys.exit('unexpected trailing data')
+    if mode in ('door-add', 'job-add'):
+        sys.exit(run(installed, native, ['door' if mode == 'door-add' else 'klass', 'add', str(payload)]))
     subprocess.run(['/usr/bin/tar', '--no-same-owner', '--no-same-permissions', '-xf', str(base / 'source.tar'), '-C', temp], check=True, env=env, umask=0o022)
+    if mode == 'wallet-setup':
+        addon = base / 'framework/addons/wallet'
+        sys.exit(run(addon, 'install.sh', ['install']))
     (base / 'gateway').chmod(0o700)
-    sys.exit(framework(base / 'framework', ['--gateway', str(base / 'gateway')]))
+    sys.exit(run(base / 'framework', native, ['install', '--gateway', str(base / 'gateway')]))
 '''
 
 
-def launch(mode):
-    if mode not in ('prepare', 'install', 'uninstall'):
-        raise ValueError('usage: trailcam item17 prepare|install|uninstall')
-    if mode != 'uninstall':
+def launch(mode, value=None):
+    if mode in ('prepare', 'install'):
         supported()
     if os.geteuid() == 0:
         raise ValueError('run as your own user, not as root')
@@ -166,28 +183,42 @@ def launch(mode):
                 raise ValueError('a controlling terminal is required')
     with ExitStack() as opened:
         paths = []
-        if mode != 'uninstall':
-            for key, item in ((revision, source), ('agentgateway-v1.7.0', GATEWAY)):
-                cache = opened.enter_context(cache_dir(user.pw_dir, '.cache', 'trailcam', 'item17', key))
-                paths.append(prepare(cache, item))
+        if mode in ('prepare', 'install', 'wallet-setup'):
+            cache = opened.enter_context(cache_dir(user.pw_dir, '.cache', 'trailcam', 'item17', revision))
+            paths.append(prepare(cache, source))
+        if mode in ('prepare', 'install'):
+            cache = opened.enter_context(cache_dir(user.pw_dir, '.cache', 'trailcam', 'item17', 'agentgateway-v1.7.0'))
+            paths.append(prepare(cache, GATEWAY))
+        if mode in ('door-add', 'job-add'):
+            document = opened.enter_context(open_artifact(Path(value)))
+            if not 0 < os.fstat(document.fileno()).st_size <= 1 << 20:
+                raise ValueError('door and job files must be nonempty and at most 1 MiB')
+            return elevate(mode, revision, digest, (), document=document)
         if mode == 'prepare':
             print('Verified Item 17. No system changes. To install: trailcam item17 install')
             return 0
+        if mode == 'door-remove':
+            return elevate(mode, revision, digest, paths, value)
         return elevate(mode, revision, digest, paths)
 
 
-def elevate(mode, revision, digest, paths):
-    print(f'Item 17 install (release {revision}, SHA-256 {digest}).' if mode == 'install' else
-          'Item 17 uninstall (using the installed, root-owned tool).', flush=True)
-    print('Install adds dedicated service users, mint, gate, isolated agentgateway and the status reader. '
-          'No upstreams or keys are enrolled.' if mode == 'install' else
-          'Uninstall reverses this native installation only; remove its classes and seals first.', flush=True)
-    print('The reviewed root installer will show paths and units, ask y/N, save undo, then run TEST.', flush=True)
+def elevate(mode, revision, digest, paths, *args, document=None):
+    if mode == 'install':
+        print(f'Item 17 install (release {revision}, SHA-256 {digest}).', flush=True)
+        print('Install adds dedicated service users, mint, gate, isolated agentgateway and the status reader. '
+              'No upstreams or keys are enrolled.', flush=True)
+    elif mode == 'uninstall':
+        print('Uninstall reverses this native installation only; remove its classes and seals first.', flush=True)
+    print('Review the plan before answering y/N.', flush=True)
     program = f'fw, agw = {digest!r}, {GATEWAY[2]!r}\n' + STAGE
-    cmd = ['/usr/bin/sudo', '--', '/usr/bin/python3', '-ISB', '-c', program, mode, str(os.getuid())]
+    cmd = ['/usr/bin/sudo', '--', '/usr/bin/python3', '-ISB', '-c', program, mode, str(os.getuid()), *args]
     with subprocess.Popen(cmd, stdin=subprocess.PIPE, cwd='/') as proc:
         try:
             with proc.stdin as stream:
+                if document is not None:
+                    size = os.fstat(document.fileno()).st_size
+                    stream.write(size.to_bytes(8, 'big'))
+                    shutil.copyfileobj(document, stream, 1 << 20)
                 for path in paths:
                     with open_artifact(path) as src:
                         stream.write(os.fstat(src.fileno()).st_size.to_bytes(8, 'big'))
