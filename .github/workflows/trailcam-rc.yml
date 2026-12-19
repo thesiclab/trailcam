@@ -45,6 +45,23 @@ jobs:
               fi
               commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$REF" --jq .sha)
               printf 'commit=%s\nversion=%s\n' "$commit" "${VERSION%-rc.*}" >> "$GITHUB_OUTPUT"
+         - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+           with:
+              persist-credentials: false
+         - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+           with:
+              node-version: "24"
+              package-manager-cache: false
+         - name: Check release changelog
+           env:
+              GH_TOKEN: ${{ github.token }}
+              COMMIT: ${{ steps.check.outputs.commit }}
+              VERSION: ${{ steps.check.outputs.version }}
+           run: |
+              gh api -H 'Accept: application/vnd.github.raw+json' \
+                "repos/$GITHUB_REPOSITORY/contents/packages/coding-agent/CHANGELOG.md?ref=$COMMIT" \
+                > "$RUNNER_TEMP/trailcam-rc-changelog.md"
+              node scripts/trailcam/release-version.ts --check-changelog "$VERSION" < "$RUNNER_TEMP/trailcam-rc-changelog.md"
 
    build:
       needs: check
