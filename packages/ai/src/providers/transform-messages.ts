@@ -646,7 +646,6 @@ const DIRECT_REPLAY_APIS: Record<KnownApi, boolean> = {
 	"ollama-chat": true,
 	"apple-foundation-models": true,
 	"cursor-agent": false,
-	"factory-droid-agent": false,
 	"gitlab-duo-agent": false,
 	"devin-agent": false,
 	"antigravity-acp": false,
