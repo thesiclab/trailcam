@@ -56,7 +56,7 @@
 
 ### Changed
 
-- Synced with Oh My Pi v19.6.1.
+- Synced with Oh My Pi v19.8.2 ([#401](https://github.com/thesiclab/trailcam/pull/401)).
 - The nightly is a GitHub prerelease instead of the npm `nightly` tag: each night `main` merged with the newest Oh My Pi release, published only when the merge is clean and CI and the release build pass, installed with `npm i -g https://github.com/thesiclab/trailcam/releases/download/nightly/trailcam-nightly.tgz`. A conflict opens the PR `upstream: Oh My Pi vX.Y.Z` instead ([#246](https://github.com/thesiclab/trailcam/issues/246)).
 - Trailcam checks for a new release at every interactive launch, in the background, and every 30 minutes while the session runs, instead of once a day. A new release shows in the current session right away, once per version, with the command to update: `trailcam update`. It still never installs anything; the same switches turn it off ([#237](https://github.com/thesiclab/trailcam/issues/237)).
 - First launch and `/setup` open straight on setup step 1. Oh My Pi's starfield splash ("press ⏎ to skip") is gone, and with it the `startup.showSplash` setting ([#236](https://github.com/thesiclab/trailcam/issues/236)).
@@ -76,6 +76,7 @@
 
 ### Fixed
 
+- Essence learning no longer splits Unicode surrogate pairs when shortening tool-call lines. Rejected replies show a fixed reason without storing the provider's reply ([#412](https://github.com/thesiclab/trailcam/pull/412)).
 - Project Manager recognizes completed Crew pipelines and can verify the original run after reopening without starting it again ([#383](https://github.com/thesiclab/trailcam/issues/383)).
 - **Copy reply** skips hidden Markdown comments and unfinished rows or embeds in live native replies, while keeping literal code and its spacing ([#385](https://github.com/thesiclab/trailcam/issues/385)).
 - Imported Stop hooks replaced by native Essence checks stay off when you quit after the final reply ([#377](https://github.com/thesiclab/trailcam/issues/377)).
