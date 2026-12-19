@@ -2,9 +2,15 @@
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-19
+
+This release includes the changes from the unpublished 2.0.1 release and the patches that followed it.
+
 ### Added
 
-- Use `/seppuku` (🗡️) to have the agent apologize for a serious mistake, record a concrete vow in `~/.seppuku`, and compose a jisei. No poster is bundled; any posting requires your approval ([#404](https://github.com/thesiclab/trailcam/issues/404)).
+- Use `/seppuku` (🗡️) to have the agent apologize for a serious mistake, record a concrete vow in `~/.seppuku`, and compose a jisei. No poster is bundled; any posting requires your approval ([#410](https://github.com/thesiclab/trailcam/pull/410)).
+- Review and undo Essence landscape appends alongside other learned changes. Older companions can still propose portrait changes ([#408](https://github.com/thesiclab/trailcam/pull/408)).
+- Jump back to live output from either pane using its scrollback arrow ([#409](https://github.com/thesiclab/trailcam/pull/409)).
 - [Pair a personal Hermes agent](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/room.md) with the running terminal using `/room`. Address either agent by name or use `@both` to see their replies together. Unaddressed messages stay local ([#368](https://github.com/thesiclab/trailcam/issues/368)).
 - Click a message's **Reply to** line to jump to the message it quotes ([#352](https://github.com/thesiclab/trailcam/issues/352)).
 - Click **↩ reply** on a user or assistant message to quote that exact message in the composer. Alt+Shift+R still opens the keyboard picker ([#331](https://github.com/thesiclab/trailcam/issues/331)).
@@ -57,6 +63,8 @@
 ### Changed
 
 - Synced with Oh My Pi v19.8.2 ([#401](https://github.com/thesiclab/trailcam/pull/401)).
+- `trailcam item17 install` uses the Item 17 v0.2.1 native build ([#403](https://github.com/thesiclab/trailcam/pull/403)).
+- Removed the CodeQL workflows from Trailcam CI ([#416](https://github.com/thesiclab/trailcam/pull/416)).
 - The nightly is a GitHub prerelease instead of the npm `nightly` tag: each night `main` merged with the newest Oh My Pi release, published only when the merge is clean and CI and the release build pass, installed with `npm i -g https://github.com/thesiclab/trailcam/releases/download/nightly/trailcam-nightly.tgz`. A conflict opens the PR `upstream: Oh My Pi vX.Y.Z` instead ([#246](https://github.com/thesiclab/trailcam/issues/246)).
 - Trailcam checks for a new release at every interactive launch, in the background, and every 30 minutes while the session runs, instead of once a day. A new release shows in the current session right away, once per version, with the command to update: `trailcam update`. It still never installs anything; the same switches turn it off ([#237](https://github.com/thesiclab/trailcam/issues/237)).
 - First launch and `/setup` open straight on setup step 1. Oh My Pi's starfield splash ("press ⏎ to skip") is gone, and with it the `startup.showSplash` setting ([#236](https://github.com/thesiclab/trailcam/issues/236)).
@@ -105,6 +113,7 @@
 - Longstep keeps its input border the same color when the mode, reasoning level, session name or focus changes ([#57](https://github.com/thesiclab/trailcam/issues/57)).
 - With Item 17 on, the agent can message its subagents again: the guard allows `write` to `agent://` URLs and still refuses other URL-addressed writes ([#159](https://github.com/thesiclab/trailcam/issues/159)).
 - With Item 17 on, the agent can cancel its own session's jobs, agents and services: the guard allows an empty `write` to `proc://<id>/kill` and still refuses every other URL-addressed write ([#287](https://github.com/thesiclab/trailcam/issues/287)).
+
 ## [19.8.2] - 2026-12-18
 
 ### Added

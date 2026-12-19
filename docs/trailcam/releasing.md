@@ -38,6 +38,7 @@ Only publishing a stable (non-prerelease) GitHub release starts the npm publish.
 ## Stable releases (`latest`)
 
 1. Bump `trailcam.version.json` to the next stable `X.Y.Z` in a PR and merge it. Leave upstream package versions intact.
+   The version-bump PR must move the entries under `## [Unreleased]` into a dated `## [X.Y.Z] - YYYY-MM-DD` section, leaving `Unreleased` empty.
 2. Build and test a release candidate at that merged commit. After Dan approves, publish the GitHub release tagged `vX.Y.Z` at the same commit. Do not mark it as a prerelease.
 3. **Publish Trailcam to npm** looks for the highest-numbered published `vX.Y.Z-rc.N` at that exact commit that has `trailcam-X.Y.Z.tgz`. It verifies `SHA256SUMS` and publishes those bytes with npm OIDC and provenance. If no matching RC tarball exists, it runs the usual build and release checks instead. A matching RC with missing or invalid checksums fails the release rather than rebuilding.
 4. After npm publish succeeds, [**Attach the npm tarball to a Trailcam release**](../../.github/workflows/trailcam-release-assets.yml) attaches the same workflow artifact and its `SHA256SUMS`, and adds the install line to the notes. It does not wait for the npm registry; if only attachment fails, rerun that job while the artifact is still retained.
