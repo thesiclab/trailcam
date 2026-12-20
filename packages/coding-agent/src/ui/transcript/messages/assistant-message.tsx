@@ -168,6 +168,8 @@ export interface AssistantMessageModel {
 	readonly request?: Reactive<RequestTrace | undefined>;
 	/** Show the connection line's details (the transcript-wide expand). */
 	readonly requestExpanded?: Reactive<boolean>;
+	/** Wait (ms) before the connection line shows (`display.requestStatusDelaySeconds`); undefined: a minute. */
+	readonly requestDelayMs?: Reactive<number>;
 	/** A TTSR rule rewound this partial answer. */
 	readonly rewound?: Reactive<boolean>;
 	/** Whether a host handles transcript actions (controls are only shown when one does). */
@@ -507,8 +509,13 @@ export function AssistantMessageBlock(props: {
 		const showImages = flag(model.showImages, true);
 		const native = nativeRendering();
 		// Tern draws a reply's ```svg fences itself, as vectors in its own palette and fonts, streaming or settled.
+<<<<<<< 4e951ea3124e9b6dfd4042f9969b1f383a7bb611
 		const renderSvg = !native && flag(model.renderSvg, false) && showFigureImages();
 		const embeds = renderEmbeds();
+=======
+		const renderSvg = !native && flag(model.renderSvg, false) && showImages;
+		const renderEmbeds = flag(model.renderEmbeds, false);
+>>>>>>> d2bc257862d32a378efb5d776714949235aa3153
 		const charts = flag(model.tableCharts, false) && showFigureImages();
 		const tail = finalized ? undefined : thinkingTail(answer);
 		const links = read(model.linkTargets);
@@ -659,6 +666,8 @@ export function AssistantMessageBlock(props: {
 					const picture = native && figure.kind === "embed" && parseEmbed(figure.html)?.kind === "img";
 					if (!picture) pictures = undefined;
 					if (figure.kind === "md") markdown(figure.text, streaming && at === figures.length - 1);
+					else if (figure.kind === "svg" && !showFigureImages())
+						markdown("SVG figure · `/copy` for source", false);
 					else if (picture) {
 						if (pictures) pictures.push(figure.html);
 						else out.set(`embeds:${slot()}`, { kind: "embeds", html: (pictures = [figure.html]) });
@@ -861,6 +870,7 @@ export function AssistantMessageBlock(props: {
 				finalized={() => flag(model.finalized, false)}
 				expanded={requestFold.expanded}
 				actions={actions}
+				delayMs={() => read(model.requestDelayMs)}
 			/>
 			{() => {
 				const info = read(model.servedModelMismatch);

@@ -9,6 +9,7 @@ import type {
 	UserMessage,
 } from "@oh-my-pi/pi-ai";
 import { prompt } from "@oh-my-pi/pi-utils";
+import { isExcludedFromContext } from "../message-context";
 import type { AgentMessage } from "../types";
 import type { SessionEntry } from "./entries";
 import type { IdleCompactionInfo } from "./idle";
@@ -351,7 +352,7 @@ export function defaultConvertToLlm(messages: AgentMessage[]): Message[] {
  */
 export function getMessageFromEntry(entry: SessionEntry): AgentMessage | undefined {
 	if (entry.type === "message") {
-		return entry.message;
+		return isExcludedFromContext(entry.message) ? undefined : entry.message;
 	}
 	if (entry.type === "custom_message" && !entry.excludeFromContext) {
 		return createCustomMessage(
