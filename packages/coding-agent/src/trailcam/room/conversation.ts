@@ -82,8 +82,6 @@ export class RoomConversation {
 		return redactMemorySecrets(
 			sanitizeText(text)
 				.replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")
-				.replaceAll(this.config.inboundToken, "[REDACTED]")
-				.replaceAll(this.config.peer.token, "[REDACTED]")
 				.replace(/\$\$SEC(?:\d+|:[^$]+)\$\$/g, "[REDACTED]"),
 		).trim();
 	}

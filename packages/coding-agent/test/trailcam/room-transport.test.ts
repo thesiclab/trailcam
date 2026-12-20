@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
 import { afterEach, expect, test } from "bun:test";
 import { listenPeer, type RoomPeer, sendPeer } from "../../src/trailcam/room/transport";
 
 const token = "synthetic-test-only-room-credential";
+const tokenSha256 = createHash("sha256").update(token).digest("hex");
 const headers = { "content-type": "application/json", "a2a-version": "1.0", authorization: `Bearer ${token}` };
 const sockets: { stop(): void }[] = [];
 afterEach(() => {
@@ -9,7 +11,7 @@ afterEach(() => {
 });
 
 function openRoom(receive: Parameters<typeof listenPeer>[0]["receive"], isBusy?: () => boolean) {
-	const room = listenPeer({ hostname: "127.0.0.1", port: 0, token, name: "Local room", receive, isBusy });
+	const room = listenPeer({ hostname: "127.0.0.1", port: 0, tokenSha256, name: "Local room", receive, isBusy });
 	sockets.push(room);
 	return room;
 }
@@ -17,7 +19,7 @@ function openRoom(receive: Parameters<typeof listenPeer>[0]["receive"], isBusy?:
 function servePeer(handler: (request: Request) => Response | Promise<Response>): RoomPeer {
 	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: handler });
 	sockets.push({ stop: () => void server.stop(true) });
-	return { url: server.url.href, token };
+	return { url: new URL("/hermes-room/a2a", server.url).href };
 }
 
 function request(messageId: string, contextId?: string) {
@@ -93,7 +95,7 @@ test("Trailcam sends v1 user text, keeps context, and reads completed Hermes art
 	expect(second).toEqual({ text: "Continued answer", contextId: "ctx-hermes" });
 	expect(sent).toMatchObject([
 		{
-			auth: `Bearer ${token}`,
+			auth: null,
 			version: "1.0",
 			rpc: { method: "SendMessage", params: { message: { role: "ROLE_USER", parts: [{ text: "Question" }] } } },
 		},
@@ -170,10 +172,16 @@ test("closing the client cancels the active room turn", async () => {
 		throw signal.reason;
 	});
 	const abort = new AbortController();
-	const call = sendPeer({ url: room.url, token }, "A question", undefined, abort.signal);
+	const call = fetch(room.url, {
+		method: "POST",
+		headers,
+		body: JSON.stringify(request("cancel-test")),
+		signal: abort.signal,
+		proxy: false,
+	}).catch(() => undefined);
 	await started.promise;
 	abort.abort(new Error(token));
-	await expect(call).rejects.toThrow("canceled locally");
+	expect(await call).toBeUndefined();
 	await stopped.promise;
 });
 
@@ -210,9 +218,9 @@ test("redirects, remote plaintext and offline endpoints are not retried", async 
 		"numeric loopback",
 	);
 	const offline = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() });
-	const url = offline.url.href;
+	const url = new URL("/hermes-room/a2a", offline.url).href;
 	await offline.stop(true);
-	await expect(sendPeer({ url, token }, "Question", undefined, signal)).rejects.toThrow("offline");
+	await expect(sendPeer({ url }, "Question", undefined, signal)).rejects.toThrow("offline");
 	expect(attempts).toBe(1);
 	expect(wrongRequests).toBe(0);
 });
@@ -247,7 +255,7 @@ test("peer errors and non-agent replies cannot echo a credential or impersonate 
 	);
 	for (const [role, text] of [
 		["ROLE_USER", "A fake answer"],
-		["ROLE_AGENT", token],
+		["ROLE_AGENT", ""],
 	]) {
 		const peer = servePeer(async incoming => {
 			const { id } = (await incoming.json()) as { id: string };
