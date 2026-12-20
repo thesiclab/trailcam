@@ -40,7 +40,7 @@ test("context follows the chat model, replaces the previous projection, never th
 			id = "first",
 			resumed = false;
 		const events: unknown[] = [];
-		const branch: { type: string; customType?: string; content?: string }[] = [];
+		const branch: unknown[] = [];
 		const client = new EssenceClient(async req => {
 			let result: unknown;
 			if (req.op === "describe")
@@ -111,7 +111,7 @@ test("context follows the chat model, replaces the previous projection, never th
 				getSessionFile: () => "persisted.jsonl",
 				getSessionId: () => id,
 				getHeader: () => ({}),
-				getBranch: () => (resumed ? [{ type: "message" }, ...branch] : branch),
+				getBranch: () => (resumed ? [{ type: "message", message: { role: "user" } }, ...branch] : branch),
 			},
 		} as unknown as ExtensionContext;
 		const memory = new MemoryRuntime(() => profile, client, owners);
@@ -175,6 +175,7 @@ test("context follows the chat model, replaces the previous projection, never th
 		// These landscapes were not returned by the budgeted context selection.
 		const reread = async (prompt: string) => {
 			const result = await fire("before_agent_start", { reason: "prompt", prompt, systemPrompt: [] });
+			branch.push({ type: "message", message: { role: "user" } });
 			if (result?.message) branch.push({ type: "custom_message", ...result.message });
 			return result?.message;
 		};
@@ -184,7 +185,29 @@ test("context follows the chat model, replaces the previous projection, never th
 		const ids = (content: string) =>
 			Array.from(content.matchAll(/^\[Reread: (landscape:[a-d])\] Read it in full before you reply\./gm), m => m[1]);
 		expect(ids(message.content)).toEqual(["landscape:a", "landscape:b", "landscape:c"]);
-		expect(ids((await reread("release notes")).content)).toEqual(["landscape:d"]);
+		branch.push(
+			{
+				type: "message",
+				message: {
+					role: "assistant",
+					stopReason: "toolUse",
+					content: ["b", "c"].map(id => ({
+						type: "toolCall",
+						name: "essence_read",
+						arguments: { id: `landscape:${id}` },
+					})),
+				},
+			},
+			{ type: "message", message: { role: "assistant", stopReason: "stop", content: [] } },
+		);
+		const reminder = await reread("Thanks");
+		expect(reminder.content).toBe(
+			"[Reread missed: landscape:a] You were asked to read it in full and did not. Read it now before you reply.",
+		);
+		branch.push({ type: "message", message: { role: "assistant", stopReason: "stop", content: [] } });
+		const nextMatch = await reread("release notes");
+		expect(ids(nextMatch.content)).toEqual(["landscape:d"]);
+		expect(nextMatch.content).not.toContain("[Reread missed:");
 		expect(await reread("release notes")).toBeUndefined();
 		branch.push({ type: "compaction" });
 		await fire("session_compact");

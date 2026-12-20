@@ -303,18 +303,47 @@ export class MemoryRuntime {
 		if (this.#loaded === state) return reread;
 	}
 	private async landscapeRereads(store: Content, query: string, ctx: ExtensionContext) {
-		// Count delivered notices, not preparations that can be abandoned or retried.
+		// Use delivered notices and recorded tool calls, not preparations that may be retried.
 		const seen = new Set<string>();
+		const reminded = new Set<string>();
+		const read = new Set<string>();
+		const lines: string[] = [];
+		let replied = false;
 		const branch = ctx.sessionManager.getBranch();
 		for (let i = branch.length - 1; i >= 0; i--) {
 			const entry = branch[i]!;
 			if (entry.type === "compaction") break;
+			if (entry.type === "message") {
+				const { message } = entry;
+				if (message.role === "user") {
+					replied = false;
+					read.clear();
+				} else if (message.role === "assistant") {
+					replied ||= message.stopReason === "stop" || message.stopReason === "length";
+					for (const part of message.content) {
+						if (part.type === "toolCall" && part.name === "essence_read" && typeof part.arguments.id === "string")
+							read.add(part.arguments.id);
+					}
+				}
+				continue;
+			}
 			if (entry.type !== "custom_message" || entry.customType !== rereadType || typeof entry.content !== "string")
 				continue;
-			for (const match of entry.content.matchAll(/^\[Reread: (landscape:[\w.-]+)\] Read it in full\b/gm))
-				seen.add(match[1]!);
+			for (const match of entry.content.matchAll(
+				/^\[Reread( missed)?: (landscape:[\w.-]+)\] (?:Read it in full before you reply\.|You were asked to read it in full and did not\.)/gm,
+			)) {
+				const id = match[2]!;
+				if (match[1]) {
+					reminded.add(id);
+				} else {
+					seen.add(id);
+					if (replied && !read.has(id) && !reminded.has(id) && lines.length < landscapeRereadLimit) {
+						lines.push(prompt.render(notes, { missed: id }).trim());
+						reminded.add(id);
+					}
+				}
+			}
 		}
-		const lines: string[] = [];
 		try {
 			let cursor: number | null = 0;
 			while (cursor !== null && lines.length < landscapeRereadLimit) {
