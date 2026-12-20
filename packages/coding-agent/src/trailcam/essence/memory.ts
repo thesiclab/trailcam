@@ -1,3 +1,4 @@
+import * as prompt from "@oh-my-pi/pi-utils/prompt";
 import { privateChatBaseUrl, setPrivateChatReference } from "../../session/private-chat-reference";
 import { privateTurnId } from "../../session/collab-private-turn";
 import { withPrivateDialog } from "../../modes/controllers/private-dialog";
@@ -8,6 +9,7 @@ import { type Consent, type EssenceProfile, storeIdentity } from "./consent";
 import { budget, Content, display, kindOf, type LoadEvent } from "./content";
 import type { LearningOwners } from "./learning-owners";
 import { learningSession } from "./learning-journal";
+import notes from "./session-notes.md" with { type: "text" };
 import { type EssenceAccess, essenceInstructions, essenceTools } from "./tools";
 
 function receipt(bound?: Consent) {
@@ -46,6 +48,8 @@ function destination(model: ExtensionContext["model"]): Destination | undefined 
 // 16 KiB of reference text per prompt: identity + action rules, newest sketches, prompt-matched landscapes, headers.
 const coreBudget = 12_288;
 const sketchBudget = 3_072;
+const landscapeRereadLimit = 3;
+const rereadType = "essence-reread";
 const menuNames = {
 	browse: "Browse memory",
 	sketch: "Sketchbook",
@@ -239,10 +243,14 @@ export class MemoryRuntime {
 		});
 		pi.on("before_agent_start", (event, ctx) =>
 			withPrivateDialog(async () => {
-				await this.prepare(event, ctx);
+				const reread = await this.prepare(event, ctx);
 				const on = this.attached(ctx);
 				await this.#tools?.(on);
-				return on ? { systemPrompt: [...event.systemPrompt, essenceInstructions] } : undefined;
+				if (!on) return;
+				return {
+					systemPrompt: [...event.systemPrompt, essenceInstructions],
+					...(reread && { message: { customType: rereadType, content: reread, display: false, attribution: "agent" } }),
+				};
 			}),
 		);
 	}
@@ -277,14 +285,61 @@ export class MemoryRuntime {
 		if (!state) return;
 		state.match = undefined;
 		if (event.reason !== "prompt" || !event.prompt.trim()) return;
-		try {
-			if (state.receipt !== receipt(bound) || state.session !== ctx.sessionManager.getSessionId()) return;
-			// Four bytes per scalar in UTF-8; bound the copy even for a very long pasted prompt.
-			const query = event.prompt.slice(0, 16_000).toWellFormed();
-			state.match = await this.store(bound, false).select("input", budget - coreBudget - 1024, undefined, query);
-		} catch (e) {
-			ctx.ui.notify(`Essence matches: ${display(e instanceof Error ? e.message : "unavailable")}`, "warning");
+		if (state.receipt !== receipt(bound) || state.session !== ctx.sessionManager.getSessionId()) return;
+		const store = this.store(bound, false);
+		const match = async () => {
+			try {
+				// Four bytes per scalar in UTF-8; bound the copy even for a very long pasted prompt.
+				const query = event.prompt.slice(0, 16_000).toWellFormed();
+				state.match = await store.select("input", budget - coreBudget - 1024, undefined, query);
+			} catch (e) {
+				ctx.ui.notify(`Essence matches: ${display(e instanceof Error ? e.message : "unavailable")}`, "warning");
+			}
+		};
+		const [, reread] = await Promise.all([
+			match(),
+			state.engine.capabilities.browse === 1 ? this.landscapeRereads(store, event.prompt, ctx) : undefined,
+		]);
+		if (this.#loaded === state) return reread;
+	}
+	private async landscapeRereads(store: Content, query: string, ctx: ExtensionContext) {
+		// Count delivered notices, not preparations that can be abandoned or retried.
+		const seen = new Set<string>();
+		const branch = ctx.sessionManager.getBranch();
+		for (let i = branch.length - 1; i >= 0; i--) {
+			const entry = branch[i]!;
+			if (entry.type === "compaction") break;
+			if (entry.type !== "custom_message" || entry.customType !== rereadType || typeof entry.content !== "string")
+				continue;
+			for (const match of entry.content.matchAll(/^\[Reread: (landscape:[\w.-]+)\] Read it in full\b/gm))
+				seen.add(match[1]!);
 		}
+		const lines: string[] = [];
+		try {
+			let cursor: number | null = 0;
+			while (cursor !== null && lines.length < landscapeRereadLimit) {
+				const page = await store.list("landscape", cursor);
+				for (const { id, triggers } of page.items) {
+					if (
+						seen.has(id) ||
+						!triggers?.some(trigger => {
+							const phrase = trigger.trim();
+							if (!phrase) return false;
+							const word = "[\\p{L}\\p{M}\\p{N}_]";
+							return new RegExp(`(?<!${word})${RegExp.escape(phrase)}(?!${word})`, "iu").test(query);
+						})
+					)
+						continue;
+					seen.add(id);
+					lines.push(prompt.render(notes, { landscape: id }).trim());
+					if (lines.length === landscapeRereadLimit) break;
+				}
+				cursor = page.next;
+			}
+		} catch (e) {
+			ctx.ui.notify(`Essence reread: ${display(e instanceof Error ? e.message : "unavailable")}`, "warning");
+		}
+		return lines.length ? lines.join("\n") : undefined;
 	}
 	/** Store access for the model's tools: only while memory is attached to a private turn (#111: no collab guest). */
 	access(ctx: ExtensionContext): EssenceAccess | undefined {

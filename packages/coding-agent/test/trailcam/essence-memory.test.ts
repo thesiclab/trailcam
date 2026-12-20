@@ -40,6 +40,7 @@ test("context follows the chat model, replaces the previous projection, never th
 			id = "first",
 			resumed = false;
 		const events: unknown[] = [];
+		const branch: { type: string; customType?: string; content?: string }[] = [];
 		const client = new EssenceClient(async req => {
 			let result: unknown;
 			if (req.op === "describe")
@@ -47,7 +48,7 @@ test("context follows the chat model, replaces the previous projection, never th
 					packageVersion: "3.8.0",
 					protocol: { major: 1, minor: 0 },
 					storeFormats: { read: [1], write: [1] },
-					capabilities: { store: 1, context: 1, recentSketches: 1 },
+					capabilities: { store: 1, context: 1, recentSketches: 1, browse: 1 },
 				};
 			else if (req.op === "store.inspect")
 				result = {
@@ -80,6 +81,16 @@ test("context follows the chat model, replaces the previous projection, never th
 								],
 					omittedIds: [],
 				};
+			} else if (req.op === "browse.list") {
+				const cursor = req.args.cursor;
+				result = {
+					items: (cursor === 0 ? ["a", "b"] : ["c", "d"]).map(id => ({
+						id: `landscape:${id}`,
+						title: id,
+						triggers: ["release notes"],
+					})),
+					nextCursor: cursor === 0 ? 2 : null,
+				};
 			} else throw Error("unexpected operation");
 			return { v: 1, id: req.id, ok: true, result };
 		});
@@ -100,7 +111,7 @@ test("context follows the chat model, replaces the previous projection, never th
 				getSessionFile: () => "persisted.jsonl",
 				getSessionId: () => id,
 				getHeader: () => ({}),
-				getBranch: () => (resumed ? [{ type: "message" }] : []),
+				getBranch: () => (resumed ? [{ type: "message" }, ...branch] : branch),
 			},
 		} as unknown as ExtensionContext;
 		const memory = new MemoryRuntime(() => profile, client, owners);
@@ -161,8 +172,25 @@ test("context follows the chat model, replaces the previous projection, never th
 		expect(profile.read()).toMatchObject({ mode: "fresh", context: {} });
 		expect(events.at(-1)).toBe("switch");
 		expect(projection()).not.toContain("selected rule");
-		// Turning Essence off stops the projection on the next provider request.
+		// These landscapes were not returned by the budgeted context selection.
+		const reread = async (prompt: string) => {
+			const result = await fire("before_agent_start", { reason: "prompt", prompt, systemPrompt: [] });
+			if (result?.message) branch.push({ type: "custom_message", ...result.message });
+			return result?.message;
+		};
+		expect(await reread("prerelease notes and release notepad")).toBeUndefined();
+		const message = await reread("Check the RELEASE NOTES, please");
+		expect(message).toMatchObject({ customType: "essence-reread", display: false, attribution: "agent" });
+		const ids = (content: string) =>
+			Array.from(content.matchAll(/^\[Reread: (landscape:[a-d])\] Read it in full before you reply\./gm), m => m[1]);
+		expect(ids(message.content)).toEqual(["landscape:a", "landscape:b", "landscape:c"]);
+		expect(ids((await reread("release notes")).content)).toEqual(["landscape:d"]);
+		expect(await reread("release notes")).toBeUndefined();
+		branch.push({ type: "compaction" });
+		await fire("session_compact");
+		expect(ids((await reread("release notes")).content)).toEqual(["landscape:a", "landscape:b", "landscape:c"]);
 		await profile.save(profile.read(), { mode: "off" });
+		expect(await reread("release notes")).toBeUndefined();
 		expect(projection()).toBeUndefined();
 	} finally {
 		fs.rmSync(home, { recursive: true, force: true });
