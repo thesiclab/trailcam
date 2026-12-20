@@ -11,20 +11,22 @@ import {
 	writeSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 
 const bootstrapRelease = "v0.3.0";
 const bootstrapUrl = `https://github.com/thesiclab/item17/releases/download/${bootstrapRelease}/install-item17.sh`;
 const blurb =
-	"Item 17 keeps keys out of the agent's hands. It limits jobs to the access you grant and requires approval for restricted actions. It runs on Linux with systemd only.\n";
+	"Item 17 keeps keys out of the agent's hands. It limits jobs to the access you grant and requires approval for restricted actions. It runs on Linux with systemd only.";
 
 function paths(home: string, env: NodeJS.ProcessEnv) {
-	const config = env.XDG_CONFIG_HOME || join(home, ".config");
-	const state = env.XDG_STATE_HOME || join(home, ".local/state");
+	const config = env.XDG_CONFIG_HOME ?? "";
+	const state = env.XDG_STATE_HOME ?? "";
+	const configHome = isAbsolute(config) ? config : join(home, ".config");
+	const stateHome = isAbsolute(state) ? state : join(home, ".local/state");
 	return {
-		client: join(config, "item17/clients/trailcam.json"),
-		warning: join(state, "item17/unsecured-keys.json"),
-		declined: join(state, "trailcam/item17-declined"),
+		client: join(configHome, "item17/clients/trailcam.json"),
+		warning: join(stateHome, "item17/unsecured-keys.json"),
+		declined: join(stateHome, "trailcam/item17-declined"),
 		cli: join(home, ".local/bin/item17"),
 	};
 }
@@ -85,6 +87,27 @@ function confirm(prompt: string): boolean | undefined {
 	}
 }
 
+function readHostPresence(cli: string, env: NodeJS.ProcessEnv): boolean | undefined {
+	try {
+		const status = Bun.spawnSync([cli, "status", "--json"], {
+			cwd: "/",
+			stdin: "ignore",
+			stdout: "pipe",
+			stderr: "ignore",
+			timeout: 5_000,
+			env,
+		});
+		if (status.exitCode !== 0) return undefined;
+		const state = JSON.parse(status.stdout.toString());
+		if (state?.schema !== 1 || typeof state.installed !== "boolean" || !state.components) return undefined;
+		// The core refuses incomplete installations; never offer to overwrite one.
+		return state.installed || Object.values(state.components).some(Boolean);
+	} catch {
+		// Older commands may not support status --json at all.
+		return undefined;
+	}
+}
+
 function inherited(argv: string[], env = process.env): number {
 	return Bun.spawnSync(argv, { stdin: "inherit", stdout: "inherit", stderr: "inherit", cwd: "/", env }).exitCode;
 }
@@ -107,7 +130,7 @@ function bootstrap(): number {
 			"-o",
 			script,
 		]);
-		return downloaded === 0 ? inherited(["/bin/bash", script]) : downloaded;
+		return downloaded === 0 ? inherited(["/bin/bash", script, "--client", "trailcam"]) : downloaded;
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
@@ -149,39 +172,25 @@ export function runItem17Install({
 		if (!supportsItem17()) return automatic ? 0 : fail("Requires Linux with systemd running as PID 1.");
 		if (!interactive) return fail("Run trailcam item17 install from a terminal.");
 		if (process.getuid?.() === 0) return automatic ? 0 : fail("Run as your normal user, not root.");
-		let cli = Bun.which("item17", { PATH: env.PATH, cwd: "/" }) ?? Bun.which(local.cli);
-		let hostPresent = false;
-		if (cli) {
-			const status = Bun.spawnSync([cli, "status", "--json"], {
-				cwd: "/",
-				stdin: "ignore",
-				stdout: "pipe",
-				stderr: "ignore",
-				timeout: 5_000,
-				env,
-			});
-			const state = status.exitCode === 0 ? JSON.parse(status.stdout.toString()) : undefined;
-			if (state?.schema !== 1 || typeof state.installed !== "boolean" || !state.components) {
-				return fail("Could not read status from item17. Check that the Item 17 CLI is up to date.");
-			}
-			// The core refuses incomplete installations; never offer to overwrite one.
-			hostPresent = state.installed || Object.values(state.components).some(Boolean);
+		let cli = Bun.which("item17", { PATH: env.PATH, cwd: "/" });
+		let hostPresent = cli ? readHostPresence(cli, env) : undefined;
+		if (hostPresent === undefined) {
+			const fallback = Bun.which(local.cli);
+			hostPresent = fallback && fallback !== cli ? readHostPresence(fallback, env) : undefined;
+			cli = hostPresent === undefined ? null : fallback;
 		}
-		if (!hostPresent) {
-			const accepted = ask(`${blurb}Install Item 17? [y/N] `);
+		if (hostPresent) {
+			report(blurb);
+		} else {
+			const accepted = ask(`${blurb}\nInstall Item 17? [y/N] `);
 			if (accepted === undefined) return automatic ? 0 : 3;
 			if (!accepted) return decline();
 		}
-		if (!cli) {
-			const code = installCli();
-			if (code === 3) return decline();
-			if (code !== 0) return fail("Bootstrap failed. To retry, run trailcam item17 install.");
-			cli = Bun.which(local.cli);
-			if (!cli) return fail(`Bootstrap did not install ${local.cli}.`);
-		}
-		// Core chooses the scope and, on fresh installs only, scans and offers migration.
-		const code = inherited([cli, "install", "--client", "trailcam"], env);
-		return code === 3 ? decline() : code;
+		// Bootstrap runs setup itself before keeping the CLI. Do not run setup a second time.
+		const code = cli ? inherited([cli, "install", "--client", "trailcam"], env) : installCli();
+		if (code === 3) return decline();
+		if (!cli && code !== 0) return fail("Bootstrap failed. To retry, run trailcam item17 install.");
+		return code;
 	} catch {
 		return fail("Setup could not finish. To retry, run trailcam item17 install.");
 	}

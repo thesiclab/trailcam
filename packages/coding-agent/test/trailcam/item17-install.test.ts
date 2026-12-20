@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { item17StartupWarning, runItem17Install } from "../../src/trailcam/item17-install";
@@ -9,6 +9,7 @@ let env: NodeJS.ProcessEnv;
 let log: string;
 let cli: string;
 let prompt: string;
+let output: string[];
 let bootstraps: number;
 
 beforeEach(() => {
@@ -24,6 +25,7 @@ beforeEach(() => {
 		ITEM17_TEST_LOG: log,
 	};
 	prompt = "";
+	output = [];
 	bootstraps = 0;
 });
 
@@ -42,11 +44,27 @@ if [ "$*" = 'status --json' ]; then
 fi
 [ "$*" = 'install --client trailcam' ] || exit 92
 ${installed ? "echo client-only" : "echo full-install"} >> "$ITEM17_TEST_LOG"
-/bin/mkdir -p "$XDG_CONFIG_HOME/item17/clients"
-echo '{"schema":1,"client":"trailcam"}' > "$XDG_CONFIG_HOME/item17/clients/trailcam.json"
+case "$XDG_CONFIG_HOME" in /*) config="$XDG_CONFIG_HOME";; *) config="$HOME/.config";; esac
+/bin/mkdir -p "$config/item17/clients"
+echo '{"schema":1,"client":"trailcam"}' > "$config/item17/clients/trailcam.json"
 `,
 		{ mode: 0o700 },
 	);
+}
+
+function placeLegacyCli() {
+	const bin = join(home, "legacy-bin");
+	mkdirSync(bin);
+	writeFileSync(
+		join(bin, "item17"),
+		`#!/bin/sh
+[ "$*" = 'status --json' ] || exit 92
+echo legacy-status >> "$ITEM17_TEST_LOG"
+exit 2
+`,
+		{ mode: 0o700 },
+	);
+	env.PATH = bin;
 }
 
 function run(accepted: boolean, automatic = true, interactive = true) {
@@ -56,13 +74,15 @@ function run(accepted: boolean, automatic = true, interactive = true) {
 		home,
 		env,
 		supportsItem17: () => true,
+		report: text => output.push(text),
 		ask: text => {
 			prompt += text;
 			return accepted;
 		},
 		installCli: () => {
 			bootstraps++;
-			fakeCore(false);
+			fakeCore(true);
+			appendFileSync(log, "full-install\n");
 			return 0;
 		},
 	});
@@ -78,6 +98,10 @@ test("a preinstalled host only sets up the client", () => {
 	expect(calls()).toEqual(["status", "client-only"]);
 	expect(bootstraps).toBe(0);
 	expect(prompt).toBe("");
+	expect(output).toHaveLength(1);
+	expect(output[0]).toContain("keys out of the agent's hands");
+	expect(output[0]).toContain("requires approval for restricted actions");
+	expect(output[0]).toContain("Linux with systemd only");
 	// The client is now set up; a second launch does not rerun setup.
 	expect(run(false)).toBe(0);
 	expect(calls()).toEqual(["status", "client-only"]);
@@ -88,6 +112,22 @@ test("accepting on a host without a CLI bootstraps and hands off full setup", ()
 	expect(prompt).toContain("Linux with systemd only");
 	expect(bootstraps).toBe(1);
 	expect(calls()).toEqual(["full-install"]);
+});
+
+test("an old item17 on PATH falls back to a compatible user-local CLI", () => {
+	placeLegacyCli();
+	fakeCore(true);
+	expect(run(false)).toBe(0);
+	expect(calls()).toEqual(["legacy-status", "status", "client-only"]);
+	expect(bootstraps).toBe(0);
+});
+
+test("an old item17 on PATH does not prevent offering the bootstrap", () => {
+	placeLegacyCli();
+	expect(run(true)).toBe(0);
+	expect(prompt).toContain("Install Item 17? [y/N]");
+	expect(bootstraps).toBe(1);
+	expect(calls()).toEqual(["legacy-status", "full-install"]);
 });
 
 test("declining does not install or nag, but the explicit command can still install later", () => {
@@ -110,6 +150,19 @@ test("a noninteractive install does not prompt or set a decline", () => {
 	expect(bootstraps).toBe(0);
 	expect(run(true)).toBe(0);
 	expect(bootstraps).toBe(1);
+});
+
+test("relative XDG directories are ignored for both client detection and warnings", () => {
+	env.XDG_CONFIG_HOME = "custom-config";
+	env.XDG_STATE_HOME = "custom-state";
+	fakeCore(true);
+	expect(run(false)).toBe(0);
+	const state = join(home, ".local/state/item17/unsecured-keys.json");
+	mkdirSync(dirname(state), { recursive: true });
+	writeFileSync(state, '{"schema":1,"state":"unsecured","count":1}');
+	expect(item17StartupWarning(home, env)).toContain("Keys remain unsecured");
+	expect(run(true)).toBe(0);
+	expect(calls()).toEqual(["status", "client-only"]);
 });
 
 test("startup warns only for a connected client until Item 17 reports clear", () => {
