@@ -2,9 +2,16 @@
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-20
+
 ### Changed
 
-- Morgan line notes, `morgan-say` sends and their receipts show as dismissible cards in a popup at the middle of the right edge instead of in the chat. The agent still receives them unchanged.
+- Morgan line notes, `morgan-say` sends and their receipts show as dismissible cards in a popup at the middle of the right edge instead of in the chat. The agent still receives them unchanged ([#421](https://github.com/thesiclab/trailcam/pull/421)).
+
+### Fixed
+
+- `/room` no longer keeps your Hermes agent's tokens in `room.json`. Requests to the agent go through the Item 17 `hermes-room` door, which attaches the token, and `room.json` keeps only a fingerprint of the token the agent uses to reach Trailcam. A `room.json` that still holds a token is refused: set up the door first, as described in [room.md](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/room.md) ([#420](https://github.com/thesiclab/trailcam/pull/420)).
+- With Essence attached, prompts that match landscape triggers ask the agent to read those landscapes in full, even when they are too large to include automatically. If the agent skips a read, the next prompt reminds it once ([#419](https://github.com/thesiclab/trailcam/pull/419)).
 
 ## [2.0.2] - 2026-12-19
 
@@ -85,7 +92,6 @@ This release includes the changes from the unpublished 2.0.1 release and the pat
 - Replies highlight the standalone “Still waiting on you” heading without changing the action below it or the copied text ([#48](https://github.com/thesiclab/trailcam/issues/48)).
 - Typing `/` lists Trailcam's own commands first, alphabetically, each with 🫈; `/import` now shows 🫈 too ([#179](https://github.com/thesiclab/trailcam/issues/179)).
 - The `/` menu heads Trailcam's commands with `🫈 Trailcam` and closes the group with a line; neither row can be selected. A command file joins the group with `trailcam: true` in its frontmatter ([#242](https://github.com/thesiclab/trailcam/issues/242)).
-- With Essence attached, prompts that match landscape triggers ask the agent to read those landscapes in full, even when they are too large to include automatically. If the agent skips a read, the next prompt reminds it once.
 
 ### Fixed
 
