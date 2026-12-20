@@ -554,6 +554,7 @@ import { startTrailcamTutorial, type TrailcamTutorial } from "../trailcam/tutori
 import { AppFrame } from "./interactive/frame";
 import { SessionStatusLine } from "./interactive/status-line";
 import type { MessageFaceEnv } from "./interactive/messages";
+import { MorganLineCards } from "./interactive/morgan-line";
 import { type DisplayFlags, TranscriptPresenter } from "./interactive/transcript";
 import { TranscriptReplica } from "./interactive/transcript-replica";
 import { WorkingRows } from "./interactive/working";
@@ -1988,6 +1989,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			onReply: (sessionId, entryId) => this.#selectorController.replyToEntry(sessionId, entryId),
 			showStatus: message => this.#showTranscriptNotice(message),
 			messages: this.#messageEnv,
+			morganLine: new MorganLineCards(this.shell),
 		});
 		// Transcript images without a file of their own link to a blob copy of their bytes.
 		this.#disposeImageBlobWriter = setImageBlobWriter((data, options) =>

@@ -68,6 +68,7 @@ import type { BlockOptions, Shell, TranscriptBlock, ViewList } from "../../ui/sh
 import { holdSettle, mountNode } from "../../ui/shell";
 import { type ExecRun, ExecRunBlock } from "../../ui/transcript/exec-run";
 import type { FleetView } from "../../ui/fleet/types";
+import type { MorganLineCards } from "./morgan-line";
 import { cardExpansion } from "../../ui/transcript/expansion";
 import { PresentedBlock, presentedMode } from "../../ui/transcript/figures/presented-block";
 import { SpotlightNotice } from "../../ui/transcript/figures/spotlight";
@@ -168,6 +169,8 @@ export interface PresenterHost {
 	readonly fleet?: FleetView;
 	/** What message faces read (prompts, custom messages, summaries). */
 	readonly messages: MessageFaceEnv;
+	/** The chat view's Morgan-line popup: the blocks it takes draw there, not in the transcript. */
+	readonly morganLine?: MorganLineCards;
 }
 
 const kToolMatch = Symbol("omp.toolMatch");
@@ -668,6 +671,7 @@ export class TranscriptPresenter {
 			readonly replyEntryId?: string;
 		},
 	): TranscriptBlock | undefined {
+		if (this.#host.morganLine?.takeMessage(message)) return undefined;
 		const transcript = this.#host.shell.transcript;
 		if (transcript.repairing && !options?.live && !options?.before) {
 			const block = transcript.reuse(messageKey(message), candidate => {
@@ -950,9 +954,9 @@ export class TranscriptPresenter {
 				const value = display.showImages();
 				untrack(() => call.setShowImages(value));
 			});
-			const answer = computed(() => {
+			const answer = computed((): TranscriptPresentation => {
 				const result = call.facts.result();
-				return this.presentationOf({
+				const presented = {
 					type: "toolCall",
 					id: call.id,
 					toolName: call.name,
@@ -962,7 +966,9 @@ export class TranscriptPresenter {
 					// What omp's own card draws: a viewport-only Bash card shows its job frames as static
 					// results, so a presenter sees no partial-to-final flip when its rows reach scrollback.
 					isPartial: result === undefined || call.facts.partial(),
-				});
+				} as const;
+				if (this.#host.morganLine?.takeToolCall(presented, call.calledAt)) return "hidden";
+				return this.presentationOf(presented);
 			});
 			effect(() => {
 				const presentation = toolPresentation(answer(), details ? "detailed" : display.toolActivity());

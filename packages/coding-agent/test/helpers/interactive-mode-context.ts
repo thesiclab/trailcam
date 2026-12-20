@@ -52,6 +52,7 @@ import type { MCPManager } from "@oh-my-pi/pi-coding-agent/mcp/manager";
 import type { MCPDroppedServer } from "@oh-my-pi/pi-coding-agent/mcp/transforms";
 import type { MCPServerConnection } from "@oh-my-pi/pi-coding-agent/mcp/types";
 import { AppFrame } from "../../src/modes/interactive/frame";
+import { MorganLineCards } from "../../src/modes/interactive/morgan-line";
 import { TranscriptPresenter } from "../../src/modes/interactive/transcript";
 import { OAuthManualInputManager } from "@oh-my-pi/pi-coding-agent/modes/oauth-manual-input";
 import { cfgTerminalShowImages, type ToolActivityMode, usageItems } from "@oh-my-pi/pi-coding-agent/modes/settings";
@@ -538,6 +539,7 @@ export function createInteractiveModeContext(overrides: ContextOverrides = {}): 
 				magicKeywords: () => [],
 				onUserAction: () => {},
 			},
+			morganLine: new MorganLineCards(shell),
 		});
 		return transcriptPresenter;
 	};
