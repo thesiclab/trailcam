@@ -85,6 +85,7 @@ This release includes the changes from the unpublished 2.0.1 release and the pat
 - Replies highlight the standalone “Still waiting on you” heading without changing the action below it or the copied text ([#48](https://github.com/thesiclab/trailcam/issues/48)).
 - Typing `/` lists Trailcam's own commands first, alphabetically, each with 🫈; `/import` now shows 🫈 too ([#179](https://github.com/thesiclab/trailcam/issues/179)).
 - The `/` menu heads Trailcam's commands with `🫈 Trailcam` and closes the group with a line; neither row can be selected. A command file joins the group with `trailcam: true` in its frontmatter ([#242](https://github.com/thesiclab/trailcam/issues/242)).
+- With Essence attached, prompts that match landscape triggers ask the agent to read those landscapes in full, even when they are too large to include automatically. If the agent skips a read, the next prompt reminds it once.
 
 ### Fixed
 
