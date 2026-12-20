@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Secret scan checks the commits introduced by each pull request or push to `main` instead of reporting unrelated findings from repository history.
+
 ## [2.0.3] - 2026-12-20
 
 ### Changed
