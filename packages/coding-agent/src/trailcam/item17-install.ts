@@ -13,8 +13,8 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 
-const bootstrapRelease = "v0.3.0";
-const bootstrapUrl = `https://github.com/thesiclab/item17/releases/download/${bootstrapRelease}/install-item17.sh`;
+const bootstrapUrl = "https://github.com/thesiclab/item17/releases/download/v0.3.0/install-item17.sh";
+const bootstrapSha256 = "769784c6d4fdaa90d025fbdb216a3ff8567719039b8dea4e4d0a69258b3c9d26";
 const blurb =
 	"Item 17 keeps keys out of the agent's hands. It limits jobs to the access you grant and requires approval for restricted actions. It runs on Linux with systemd only.";
 
@@ -112,25 +112,33 @@ function inherited(argv: string[], env = process.env): number {
 	return Bun.spawnSync(argv, { stdin: "inherit", stdout: "inherit", stderr: "inherit", cwd: "/", env }).exitCode;
 }
 
-function bootstrap(): number {
+function bootstrap(env: NodeJS.ProcessEnv, report: (message: string) => void): number {
 	const dir = mkdtempSync(join(tmpdir(), "trailcam-item17-"));
 	try {
 		const script = join(dir, "install-item17.sh");
-		const downloaded = inherited([
-			"curl",
-			"--disable",
-			"--proto",
-			"=https",
-			"--proto-redir",
-			"=https",
-			"--max-time",
-			"60",
-			"-fsSL",
-			bootstrapUrl,
-			"-o",
-			script,
-		]);
-		return downloaded === 0 ? inherited(["/bin/bash", script, "--client", "trailcam"]) : downloaded;
+		const downloaded = inherited(
+			[
+				"curl",
+				"--disable",
+				"--proto",
+				"=https",
+				"--proto-redir",
+				"=https",
+				"--max-time",
+				"60",
+				"-fsSL",
+				bootstrapUrl,
+				"-o",
+				script,
+			],
+			env,
+		);
+		if (downloaded !== 0) return downloaded;
+		if (new Bun.CryptoHasher("sha256").update(readFileSync(script)).digest("hex") !== bootstrapSha256) {
+			report("Item 17: Bootstrap checksum mismatch; the download was not run.");
+			return 1;
+		}
+		return inherited(["/bin/bash", script, "--client", "trailcam"], env);
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
@@ -143,7 +151,7 @@ interface InstallOptions {
 	interactive?: boolean;
 	supportsItem17?: () => boolean;
 	ask?: typeof confirm;
-	installCli?: typeof bootstrap;
+	installCli?: () => number;
 	report?: (message: string) => void;
 }
 
@@ -154,8 +162,8 @@ export function runItem17Install({
 	interactive = process.stdin.isTTY === true && process.stdout.isTTY === true,
 	supportsItem17 = supported,
 	ask = confirm,
-	installCli = bootstrap,
 	report = message => process.stderr.write(`${message}\n`),
+	installCli = () => bootstrap(env, report),
 }: InstallOptions): number {
 	const local = paths(home, env);
 	if (automatic && (!interactive || existsSync(local.declined) || connected(local.client))) return 0;
@@ -189,7 +197,6 @@ export function runItem17Install({
 		// Bootstrap runs setup itself before keeping the CLI. Do not run setup a second time.
 		const code = cli ? inherited([cli, "install", "--client", "trailcam"], env) : installCli();
 		if (code === 3) return decline();
-		if (!cli && code !== 0) return fail("Bootstrap failed. To retry, run trailcam item17 install.");
 		return code;
 	} catch {
 		return fail("Setup could not finish. To retry, run trailcam item17 install.");

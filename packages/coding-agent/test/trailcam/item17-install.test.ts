@@ -114,6 +114,33 @@ test("accepting on a host without a CLI bootstraps and hands off full setup", ()
 	expect(calls()).toEqual(["full-install"]);
 });
 
+test("a downloaded bootstrap with the wrong checksum is never executed", () => {
+	const bin = join(home, "fake-bin");
+	mkdirSync(bin);
+	env.PATH = bin;
+	writeFileSync(
+		join(bin, "curl"),
+		`#!/bin/sh
+for output do :; done
+printf '%s\\n' 'echo executed >> "$ITEM17_TEST_LOG"' > "$output"
+`,
+		{ mode: 0o700 },
+	);
+	expect(
+		runItem17Install({
+			automatic: true,
+			interactive: true,
+			home,
+			env,
+			supportsItem17: () => true,
+			ask: () => true,
+			report: text => output.push(text),
+		}),
+	).toBe(1);
+	expect(output[0]).toContain("Bootstrap checksum mismatch");
+	expect(calls()).not.toContain("executed");
+});
+
 test("an old item17 on PATH falls back to a compatible user-local CLI", () => {
 	placeLegacyCli();
 	fakeCore(true);
