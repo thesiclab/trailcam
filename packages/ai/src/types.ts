@@ -1652,8 +1652,8 @@ export interface UserMessage {
 	role: "user";
 	content: string | UserContentBlock[];
 	replyTo?: MessageReplyTarget;
-	/** An emoji-only reply with no image attachments. */
-	reaction?: true;
+	/** An emoji-only reply with no attachments, with an explicit meaning for bare thumbs on assistant messages. */
+	reaction?: true | "agree-all" | "disagree";
 	/** Structured prompt; projected to provider content only at the request boundary. */
 	richText?: readonly RichTextPart[];
 	/** Original sender and body of a parent-agent IRC steer, for transcript presentation only. */
