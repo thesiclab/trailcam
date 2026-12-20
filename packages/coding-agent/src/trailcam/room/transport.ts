@@ -1,7 +1,7 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { isRecord } from "@oh-my-pi/pi-utils";
 
-export type RoomPeer = { url: string; token: string };
+export type RoomPeer = { url: string };
 
 const VERSION = "1.0";
 const TEXT_TYPE = "text/plain";
@@ -17,27 +17,24 @@ function isLoopback(host: string): boolean {
 	return host === "127.0.0.1" || host === "[::1]" || host === "::1";
 }
 
-function canShare(text: string, token: string): boolean {
-	return Buffer.byteLength(text) <= MAX_TEXT_BYTES && text.trim().length > 0 && !text.includes(token);
+function canShare(text: string): boolean {
+	return Buffer.byteLength(text) <= MAX_TEXT_BYTES && text.trim().length > 0;
 }
 
-function checkEndpoint(peer: RoomPeer): URL {
-	if (!bearerToken.test(peer.token)) throw new Error("A valid Hermes A2A bearer token is required.");
-	const endpoint = URL.parse(peer.url);
+export function roomDoorEndpoint(url: string): URL | undefined {
+	const endpoint = URL.parse(url);
 	if (
-		!endpoint ||
-		endpoint.username ||
-		endpoint.password ||
-		endpoint.search ||
-		endpoint.hash ||
-		endpoint.href.includes(peer.token) ||
-		(endpoint.protocol !== "https:" && !(endpoint.protocol === "http:" && isLoopback(endpoint.hostname)))
+		endpoint?.protocol === "http:" &&
+		isLoopback(endpoint.hostname) &&
+		endpoint.port &&
+		endpoint.pathname === "/hermes-room/a2a" &&
+		!endpoint.username &&
+		!endpoint.password &&
+		!endpoint.search &&
+		!endpoint.hash
 	) {
-		throw new Error(
-			"Use an HTTPS or numeric loopback HTTP endpoint for Hermes A2A, without URL credentials or parameters.",
-		);
+		return endpoint;
 	}
-	return endpoint;
 }
 
 function message(role: "ROLE_USER" | "ROLE_AGENT", text: string, messageId: string, contextId?: string) {
@@ -101,10 +98,10 @@ export async function sendPeer(
 	contextId: string | undefined,
 	signal: AbortSignal,
 ): Promise<{ text: string; contextId?: string }> {
-	const endpoint = checkEndpoint(peer);
-	if (!canShare(text, peer.token))
-		throw new Error("The room message is empty, too long, or contains the pairing token.");
-	if (contextId !== undefined && (!safeId.test(contextId) || contextId.includes(peer.token))) {
+	const endpoint = roomDoorEndpoint(peer.url);
+	if (!endpoint) throw new Error("Use a numeric loopback HTTP Item 17 room door.");
+	if (!canShare(text)) throw new Error("The room message is empty or too long.");
+	if (contextId !== undefined && !safeId.test(contextId)) {
 		throw new Error("Invalid Hermes A2A context ID.");
 	}
 	const id = crypto.randomUUID();
@@ -122,7 +119,6 @@ export async function sendPeer(
 			headers: {
 				"content-type": "application/json",
 				"a2a-version": VERSION,
-				authorization: `Bearer ${peer.token}`,
 			},
 			body: JSON.stringify({
 				jsonrpc: "2.0",
@@ -134,7 +130,6 @@ export async function sendPeer(
 			redirect: "manual",
 			proxy: false,
 			keepalive: false,
-			tls: { rejectUnauthorized: true },
 		});
 	} catch {
 		checkCancellation();
@@ -185,9 +180,9 @@ export async function sendPeer(
 	} else {
 		answer = agentText(reply);
 	}
-	if (!canShare(answer, peer.token)) throw new Error("Hermes did not return a shareable text reply.");
+	if (!canShare(answer)) throw new Error("Hermes did not return a shareable text reply.");
 	const next = reply.contextId;
-	if (next !== undefined && (typeof next !== "string" || !safeId.test(next) || next.includes(peer.token))) {
+	if (next !== undefined && (typeof next !== "string" || !safeId.test(next))) {
 		throw new Error("Hermes returned an invalid A2A context ID.");
 	}
 	return { text: answer, contextId: next ?? contextId };
@@ -213,15 +208,15 @@ async function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
 export function listenPeer(options: {
 	hostname: string;
 	port: number;
-	token: string;
+	tokenSha256: string;
 	name: string;
 	isBusy?: () => boolean;
 	receive: (text: string, contextId: string, signal: AbortSignal) => Promise<string>;
 }): { url: string; stop(): void } {
-	const { hostname, port, token, name, isBusy, receive } = options;
+	const { hostname, port, tokenSha256, name, isBusy, receive } = options;
 	if (!isLoopback(hostname)) throw new Error("The room A2A listener must bind to a numeric loopback address.");
-	if (!bearerToken.test(token) || name.includes(token)) throw new Error("A valid room A2A bearer token is required.");
-	const expected = Buffer.from(`Bearer ${token}`);
+	if (!/^[a-f0-9]{64}$/.test(tokenSha256)) throw new Error("A valid room A2A bearer digest is required.");
+	const expected = Buffer.from(tokenSha256, "hex");
 	const lifetime = new AbortController();
 	// Do not evict old IDs while this room is open: a resend must never become another turn.
 	const delivered = new Set<string>();
@@ -235,8 +230,9 @@ export function listenPeer(options: {
 		development: false,
 		maxRequestBodySize: MAX_BODY_BYTES,
 		async fetch(request, server) {
-			const auth = Buffer.from(request.headers.get("authorization") ?? "");
-			if (auth.length !== expected.length || !timingSafeEqual(auth, expected)) {
+			const auth = request.headers.get("authorization");
+			const token = auth?.startsWith("Bearer ") ? auth.slice(7) : "";
+			if (!bearerToken.test(token) || !timingSafeEqual(createHash("sha256").update(token).digest(), expected)) {
 				return new Response(null, { status: 401, headers: { "www-authenticate": "Bearer" } });
 			}
 			if (request.headers.has("origin")) return new Response(null, { status: 403 });
@@ -307,7 +303,8 @@ export function listenPeer(options: {
 				const text = textParts(input);
 				const context = input.contextId === undefined ? crypto.randomUUID() : input.contextId;
 				if (
-					!canShare(text, token) ||
+					!canShare(text) ||
+					text.includes(token) ||
 					typeof context !== "string" ||
 					!safeId.test(context) ||
 					context.includes(token)
@@ -328,7 +325,7 @@ export function listenPeer(options: {
 				try {
 					work = receive(text, context, signal);
 					const answer = await abortable(work, signal);
-					if (canShare(answer, token)) {
+					if (canShare(answer) && !answer.includes(token)) {
 						return Response.json({
 							jsonrpc: "2.0",
 							id: requestId,

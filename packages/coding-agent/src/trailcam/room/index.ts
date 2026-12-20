@@ -166,7 +166,7 @@ export function room(pi: ExtensionAPI): void {
 				const listener = listenPeer({
 					hostname: "127.0.0.1",
 					port: config.listenPort,
-					token: config.inboundToken,
+					tokenSha256: config.inboundTokenSha256,
 					name: config.localAlias,
 					isBusy: () => conversation.busy,
 					receive: (text, contextId, signal) => conversation.receive(text, contextId, signal),

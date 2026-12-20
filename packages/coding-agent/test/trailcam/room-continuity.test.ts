@@ -3,8 +3,8 @@ import { RoomConversation } from "../../src/trailcam/room/conversation";
 import type { RoomModelInput } from "../../src/trailcam/room/local";
 import { MAX_TEXT_BYTES } from "../../src/trailcam/room/transport";
 
-const inboundToken = "i".repeat(64);
-const outboundToken = "o".repeat(64);
+const inboundTokenSha256 = "a".repeat(64);
+const injectedSecretRef = "$$SEC1$$";
 
 test("an offline rollover preserves only the addressed recap until the next successful turn", async () => {
 	const delivered: { text: string; context?: string }[] = [];
@@ -15,8 +15,8 @@ test("an offline rollover preserves only the addressed recap until the next succ
 			localAlias: "local",
 			peerAlias: "hermes",
 			listenPort: 8766,
-			inboundToken,
-			peer: { url: "http://127.0.0.1:9900/", token: outboundToken },
+			inboundTokenSha256,
+			peer: { url: "http://127.0.0.1:15181/hermes-room/a2a" },
 		},
 		heading => rows.push(heading),
 		async () => "NONE",
@@ -68,8 +68,8 @@ test("reset aborts an isolated reply and keeps late peer data out of new turns",
 			localAlias: "local",
 			peerAlias: "hermes",
 			listenPort: 8766,
-			inboundToken,
-			peer: { url: "http://127.0.0.1:9900/", token: outboundToken },
+			inboundTokenSha256,
+			peer: { url: "http://127.0.0.1:15181/hermes-room/a2a" },
 		},
 		(heading, text) => rows.push(`${heading}\n${text ?? ""}`),
 		async (turn: RoomModelInput) => {
@@ -78,13 +78,13 @@ test("reset aborts an isolated reply and keeps late peer data out of new turns",
 		},
 	);
 	const signal = new AbortController().signal;
-	const pending = room.receive(`Old question includes ${outboundToken}`, "desktop", signal);
+	const pending = room.receive(`Old question includes ${injectedSecretRef}`, "desktop", signal);
 	room.reset();
 	release.resolve("Late answer.");
 	await expect(pending).rejects.toThrow();
 	expect(rows.join("\n")).not.toContain("Late answer.");
 	expect(input[0]).toContain("[REDACTED]");
-	expect(input[0]).not.toContain(outboundToken);
+	expect(input[0]).not.toContain(injectedSecretRef);
 	await expect(room.receive("New question.", "desktop", signal)).resolves.toBe("New answer.");
 	expect(input[1]).not.toContain("Old question");
 	room.close();
@@ -106,8 +106,8 @@ for (const openingBytes of [13_000, MAX_TEXT_BYTES - Buffer.byteLength(peerQuest
 				localAlias: "local",
 				peerAlias: "hermes",
 				listenPort: 8766,
-				inboundToken,
-				peer: { url: "http://127.0.0.1:9900/", token: outboundToken },
+				inboundTokenSha256,
+				peer: { url: "http://127.0.0.1:15181/hermes-room/a2a" },
 			},
 			() => {},
 			async input => {
@@ -144,7 +144,7 @@ test("an answer to a local question reaches the isolated model with the full exc
 	const prompt = `${"Pick a deployment plan. ".repeat(20)}Avoid downtime.`;
 	const opening = `${"There are two deployment plans. ".repeat(15)}Only green can be rolled back.`;
 	const question = `${"Check the regional deployment restrictions. ".repeat(12)}Can green run in the west?`;
-	const answer = `${"The rollout policy permits exceptions. ".repeat(12)}Yes. ${inboundToken}`;
+	const answer = `${"The rollout policy permits exceptions. ".repeat(12)}Yes. ${injectedSecretRef}`;
 	const calls: string[] = [];
 	const rows: string[] = [];
 	const inputs: RoomModelInput[] = [];
@@ -153,8 +153,8 @@ test("an answer to a local question reaches the isolated model with the full exc
 			localAlias: "local",
 			peerAlias: "hermes",
 			listenPort: 8766,
-			inboundToken,
-			peer: { url: "http://127.0.0.1:9900/", token: outboundToken },
+			inboundTokenSha256,
+			peer: { url: "http://127.0.0.1:15181/hermes-room/a2a" },
 		},
 		(_heading, text) => {
 			if (text) rows.push(text);
@@ -191,7 +191,7 @@ test("an answer to a local question reaches the isolated model with the full exc
 				{ from: "hermes", text: "Earlier Hermes reply." },
 			],
 			sharedPrompt: prompt,
-			peerText: answer.replace(inboundToken, "[REDACTED]"),
+			peerText: answer.replace(injectedSecretRef, "[REDACTED]"),
 			peerOpening: opening,
 			localQuestion: question,
 		});

@@ -1,21 +1,20 @@
-import { randomBytes } from "node:crypto";
 import { constants } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { getAgentDir, isEexist, isEnoent, isRecord } from "@oh-my-pi/pi-utils";
-import type { RoomPeer } from "./transport";
+import { roomDoorEndpoint, type RoomPeer } from "./transport";
 
 export interface RoomConfig {
 	localAlias: string;
 	peerAlias: string;
 	listenPort: number;
-	inboundToken: string;
+	inboundTokenSha256: string;
 	peer: RoomPeer;
 }
 
 export const roomConfigPath = () => path.join(getAgentDir(), "room.json");
 const aliasPattern = /^[a-z][a-z0-9_-]{0,31}$/;
-const tokenPattern = /^[A-Za-z0-9_-]{32,256}$/;
+const digestPattern = /^[a-f0-9]{64}$/;
 
 export async function setupRoomConfig(file: string): Promise<boolean> {
 	await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
@@ -24,8 +23,8 @@ export async function setupRoomConfig(file: string): Promise<boolean> {
 		localAlias: "local",
 		peerAlias: "hermes",
 		listenPort: 8766,
-		inboundToken: randomBytes(32).toString("hex"),
-		peer: { url: "http://127.0.0.1:9900", token: "" },
+		inboundTokenSha256: "",
+		peer: { url: "http://127.0.0.1:15181/hermes-room/a2a" },
 	};
 	try {
 		await fs.writeFile(file, `${JSON.stringify(config, null, "\t")}\n`, { flag: "wx", mode: 0o600 });
@@ -66,7 +65,10 @@ export async function loadRoomConfig(file: string): Promise<RoomConfig> {
 		);
 	}
 	if (!isRecord(data) || !isRecord(data.peer)) throw new RoomConfigError("Invalid room.json. See trailcam://room.md.");
-	const { localAlias, peerAlias, listenPort, inboundToken, peer } = data;
+	const { localAlias, peerAlias, listenPort, inboundTokenSha256, peer } = data;
+	if ("inboundToken" in data || "token" in peer) {
+		throw new RoomConfigError("Room configuration must not contain plaintext bearer tokens. See trailcam://room.md.");
+	}
 	if (
 		typeof localAlias !== "string" ||
 		!aliasPattern.test(localAlias) ||
@@ -83,42 +85,18 @@ export async function loadRoomConfig(file: string): Promise<RoomConfig> {
 	if (typeof listenPort !== "number" || !Number.isInteger(listenPort) || listenPort < 1024 || listenPort > 65535) {
 		throw new RoomConfigError("listenPort must be between 1024 and 65535.");
 	}
-	if (
-		typeof inboundToken !== "string" ||
-		!tokenPattern.test(inboundToken) ||
-		typeof peer.token !== "string" ||
-		!tokenPattern.test(peer.token) ||
-		inboundToken === peer.token
-	) {
-		throw new RoomConfigError(
-			"Set two different bearer tokens (32–256 letters, numbers, hyphens or underscores) in room.json.",
-		);
+	if (typeof inboundTokenSha256 !== "string" || !digestPattern.test(inboundTokenSha256)) {
+		throw new RoomConfigError("Set inboundTokenSha256 to the lowercase SHA-256 digest of the inbound bearer.");
 	}
-	let url: URL | undefined;
-	try {
-		if (typeof peer.url === "string") url = new URL(peer.url);
-	} catch {
-		// Never print a URL supplied in the config (it may accidentally contain a secret).
+	const url = typeof peer.url === "string" ? roomDoorEndpoint(peer.url) : undefined;
+	if (!url) {
+		throw new RoomConfigError("peer.url must be a numeric loopback HTTP Item 17 room door (/hermes-room/a2a).");
 	}
-	if (
-		!url ||
-		url.username ||
-		url.password ||
-		url.search ||
-		url.hash ||
-		url.href.includes(inboundToken) ||
-		url.href.includes(peer.token) ||
-		(url.protocol !== "https:" && (url.protocol !== "http:" || !["127.0.0.1", "[::1]"].includes(url.hostname)))
-	) {
-		throw new RoomConfigError(
-			"peer.url must be a numeric loopback HTTP or a private HTTPS A2A endpoint, without credentials, query or fragment.",
-		);
-	}
-	// Even with an HTTPS peer, stock Hermes calls our loopback HTTP listener in reverse.
+	// Stock Hermes calls our loopback HTTP listener in reverse.
 	if (data.trustedLoopback !== true) {
 		throw new RoomConfigError(
 			"Room off: loopback HTTP does not authenticate the listening process. Set trustedLoopback to true only on trusted hosts. See trailcam://room.md.",
 		);
 	}
-	return { localAlias, peerAlias, listenPort, inboundToken, peer: { url: url.href, token: peer.token } };
+	return { localAlias, peerAlias, listenPort, inboundTokenSha256, peer: { url: url.href } };
 }
