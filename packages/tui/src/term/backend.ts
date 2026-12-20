@@ -339,8 +339,8 @@ function overlayWidth(node: UiNode, columns: number): number {
 }
 
 /**
- * The screen edge a layer node holds to (`top`, `bottom`, `top-right`, else
- * centered): its `anchor`, or the terminal-only `term.anchor` for sheets whose
+ * The screen edge a layer node holds to (`top`, `bottom`, `top-right`, `right`
+ * at mid-height, else centered): its `anchor`, or the terminal-only `term.anchor` for sheets whose
  * terminal look sits elsewhere than Tern puts them.
  */
 function layerAnchor(node: UiNode): string {
@@ -1202,7 +1202,7 @@ export class TermBackend {
 						? Math.max(0, rows.length - block.rows.length)
 						: Math.max(0, Math.floor((rows.length - block.rows.length) / 2));
 			const left =
-				anchor === "top-right"
+				anchor === "top-right" || anchor === "right"
 					? Math.max(0, paneCols - overlayCols)
 					: Math.max(0, Math.floor((paneCols - overlayCols) / 2));
 			this.#pointerCovers.push({

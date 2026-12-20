@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Morgan line notes, `morgan-say` sends and their receipts show as dismissible cards in a popup at the middle of the right edge instead of in the chat. The agent still receives them unchanged.
+
 ## [2.0.2] - 2026-12-19
 
 This release includes the changes from the unpublished 2.0.1 release and the patches that followed it.
