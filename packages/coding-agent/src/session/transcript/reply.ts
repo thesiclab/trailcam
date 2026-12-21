@@ -76,6 +76,28 @@ export function messageReplyTarget(
 	return { id: entry.id, excerpt: line.slice(0, end), at: message.timestamp };
 }
 
+/** Resolve the compact display of an explicit reply, including replies to a referenced call. */
+export function replyQuoteTarget(entry: SessionMessageEntryLike, includePrivate: boolean): MessageReplyTarget | undefined {
+	if (entry.message.role === "toolResult") {
+		if (!includePrivate && entry.privateTurn) return undefined;
+		return { id: entry.id, excerpt: entry.message.toolName, at: entry.message.timestamp };
+	}
+	return messageReplyTarget(entry, includePrivate);
+}
+
+/** Revalidate a draft's target on send, dequeue, or failed submission. */
+export function findDraftReplyEntry(
+	branch: readonly SessionEntry[],
+	target: MessageReplyTarget,
+	includePrivate: boolean,
+): SessionMessageEntryLike | undefined {
+	const entry = findReplyEntry(branch, target.id, includePrivate);
+	if (!entry) return undefined;
+	const valid =
+		target.toolCall === undefined ? isMessageReplyTarget(entry, includePrivate) : entry.message.role === "toolResult";
+	return valid ? entry : undefined;
+}
+
 /** Resolve only on the current side of the most recent conversation reset. */
 export function findReplyEntry(
 	branch: readonly SessionEntry[],

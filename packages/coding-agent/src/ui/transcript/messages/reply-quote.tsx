@@ -27,7 +27,7 @@ export function ReplyQuote(props: {
 			truncate="end"
 			lines={1}
 			{...(props.onClear && {
-				title: "Cancel reply (Escape)",
+				title: "Remove quote (Escape)",
 				actions: { click: "clear-reply" },
 				onAction: (act: string) => {
 					if (act === "clear-reply") props.onClear?.();
@@ -53,9 +53,9 @@ defineRolePainter("text", ROLE, (node, cx) => {
 	const width = visibleWidth(row);
 	return {
 		rows: [row],
-		...(actions?.click === JUMP &&
+		...(actions?.click &&
 			width > 0 && {
-				hits: [{ node, row: 0, col: 0, width, height: 1, act: JUMP }],
+				hits: [{ node, row: 0, col: 0, width, height: 1, act: actions.click }],
 			}),
 	};
 });

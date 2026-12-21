@@ -3607,7 +3607,13 @@ export class Composer {
 				{addressPart}
 				{() => {
 					const target = this.replyTarget();
-					return target && <ReplyQuote target={target} label="Replying to" onClear={() => this.clearReply()} />;
+					return target && (
+						<ReplyQuote
+							target={target}
+							label={target.toolCall === undefined ? "Replying to" : "Referencing"}
+							onClear={() => this.clearReply()}
+						/>
+					);
 				}}
 				{() => this.#slots().chips}
 				<row key="line" role="omp.composer.line" align="start" gap="sm">
