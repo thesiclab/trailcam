@@ -326,12 +326,15 @@ function mountSixel(factory: () => JSXNode) {
 
 const img = (alt: string, data = PNG_1X1) => `<img src="data:image/png;base64,${data}" alt="${alt}">`;
 
-test("a finished assistant SVG fence draws inline on SIXEL, not as XML", async () => {
+test("a finished assistant SVG fence draws inline on SIXEL and keeps its source copy action", async () => {
 	const finalized = signal(false);
 	const renderSvg = signal(true);
-	const text = "Before\n\n```svg\n<svg viewBox='0 0 80 32'><rect width='80' height='32'/></svg>\n```\n\nAfter";
+	const svg = "<svg\tviewBox='0 0 80 32'><rect width='80' height='32'/></svg>";
+	const text = `Before\n\n\`\`\`svg\n${svg}\n\`\`\`\n\nAfter`;
 	const message = assistant([{ type: "text", text }], 2);
-	const view = mountSixel(() => <AssistantMessageBlock model={{ message, transient: true, finalized, renderSvg }} />);
+	const view = mountSixel(() => (
+		<AssistantMessageBlock model={{ message, transient: true, finalized, renderSvg, onAction: () => {} }} />
+	));
 	const streaming = view.frame();
 	// The visible code is replaced at completion, so it cannot already be in scrollback.
 	expect(streaming.rows.join("\n")).toContain("viewBox");
@@ -346,9 +349,14 @@ test("a finished assistant SVG fence draws inline on SIXEL, not as XML", async (
 	const rows = view.paint();
 	expect(rows).not.toContain("viewBox");
 	expect(rows).toMatch(/Before[\s\S]*\x1bP[\d;]*q[\s\S]*After/);
+	const drawn = view.frame();
+	const rasterCopy = drawn.hits?.find(hit => hit.act === "copy-code");
+	expect(rasterCopy?.value).toBe(svg);
+	expect(drawn.rows[rasterCopy!.row]).toContain("copy");
 
 	renderSvg.set(false);
 	expect(view.paint()).toContain("viewBox");
+	expect(view.frame().hits?.find(hit => hit.act === "copy-code")?.value).toBe(svg);
 });
 
 test("live speech and delegations read as differently colored italic text in both renderers", async () => {

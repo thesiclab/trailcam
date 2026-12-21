@@ -16,6 +16,7 @@ test.skipIf(!tmux || process.platform === "win32")(
 		const config = join(home, "tmux.conf");
 		const command = `printf '%s\\n'   BEGIN ${"x".repeat(123)}  END`;
 		const body = `${command}\n\n\t  printf 'a\\b'  \\\n    finish`;
+		const second = "  printf 'only second'  \n\n\tprintf 'λ'";
 		const env = {
 			HOME: home,
 			PI_CONFIG_DIR: home,
@@ -23,7 +24,7 @@ test.skipIf(!tmux || process.platform === "win32")(
 			TERM: "xterm-256color",
 			LANG: "C.UTF-8",
 			SSH_TTY: "/dev/pts/fixture",
-			TRAILCAM_COPY_FIXTURE: `\`\`\`sh\n${body}\n\`\`\``,
+			TRAILCAM_COPY_FIXTURE: `\`\`\`sh\n${body}\n\`\`\`\n\nBetween blocks.\n\n~~~bash\n${second}\n~~~`,
 		};
 		const mux = [tmux!, "-S", socket, "-f", config];
 		const run = (...args: string[]) => Bun.spawnSync([...mux, ...args], { env, cwd: home, stderr: "pipe" });
@@ -80,7 +81,7 @@ test.skipIf(!tmux || process.platform === "win32")(
 					return (
 						rows[0]?.indexOf("│Tool details") === Math.ceil(width / 2) &&
 						rows.some(row => row.slice(Math.ceil(width / 2)).includes("Selection context")) &&
-						rows.some(row => row.includes("finish"))
+						rows.some(row => row.includes("only second"))
 					);
 				}, `split transcript at ${width} columns`);
 				const rows = screen();
@@ -95,13 +96,22 @@ test.skipIf(!tmux || process.platform === "win32")(
 				const footer = rows.findIndex(row => row.includes("⧉ copy  ↩ reply"));
 				expect(footer).toBeGreaterThan(0);
 				expect(rows[footer - 1]).toMatch(/^╰─+╯/);
-				expect(rows[footer - 2]).toMatch(/^│\s*3 tok this turn\s*│/);
-				expect(rows.some(row => /^│[^│]*(?:⧉ copy|\bCopy\b)/.test(row))).toBe(false);
+				expect(rows[footer - 2]).toMatch(/^│\s*(?:⏱\s*)?3 tok this turn\s*│/);
+				expect(rows.slice(0, footer).filter(row => row.includes("⧉ copy"))).toHaveLength(2);
 				if (process.env.TRAILCAM_CAPTURE_COPY_FRAME && width === 120) {
 					console.log(rows.slice(footer - 2, footer + 1).join("\n"));
 				}
-				const button = point("⧉ copy");
-				await copy(`\x1b[<0;${button}M\x1b[<0;${button}m`, env.TRAILCAM_COPY_FIXTURE);
+				for (const [heading, expected] of [
+					["```sh  ", body],
+					["```bash  ", second],
+					["⧉ copy  ↩ reply", env.TRAILCAM_COPY_FIXTURE],
+				] as const) {
+					const row = rows.findIndex(row => row.includes(heading));
+					expect(row).toBeGreaterThanOrEqual(0);
+					const x = rows[row]!.indexOf("⧉ copy") + 1;
+					const button = `${x};${row + 1}`;
+					await copy(`\x1b[<0;${button}M\x1b[<0;${button}m`, expected);
+				}
 				await copy(drag(first, `${width - 1};${end.split(";")[1]}`), command);
 				await copy("\x1bc", command); // app-owned keyboard copy, after copy on release
 				await copy(drag(point("END"), point("BEGIN", true)), command.slice(command.indexOf("BEGIN") + 4, -2));

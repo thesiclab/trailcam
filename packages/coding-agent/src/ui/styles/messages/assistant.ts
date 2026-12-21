@@ -33,6 +33,7 @@ import { spinnerFrame } from "@oh-my-pi/pi-tui/term/painters/spinner";
 import { routedLinkSchemes } from "@oh-my-pi/pi-tui/term/painters/md";
 import {
 	type MarkdownLook,
+	type MarkdownOptions,
 	markdownLook,
 	renderMarkdownFrame,
 	takeExtensionLinks,
@@ -68,6 +69,7 @@ interface ProseTerm {
 	chips?: readonly RichTextTermChip[];
 	links?: ReadonlyMap<string, string>;
 	deferFigures?: boolean;
+	copyCode?: boolean;
 }
 
 interface SectionTerm {
@@ -127,6 +129,7 @@ interface MarkdownNode extends UiNode {
 		textStyle: string | undefined;
 		schemes: readonly string[] | undefined;
 		look: MarkdownLook;
+		codeCopy: MarkdownOptions["codeCopy"];
 		frame: ReplyFrame;
 	};
 }
@@ -146,6 +149,7 @@ function markdownRows(child: MarkdownNode, cx: PaintContext, thinking: boolean):
 	const schemes = thinking ? undefined : routedLinkSchemes();
 	const look = markdownLook();
 	const links = thinking ? undefined : term.links;
+	const codeCopy = !thinking && term.copyCode ? (cx.mouseReporting === false ? "hint" : "button") : undefined;
 	// A host link resolver can change its targets in place.
 	const cacheable = !props.stream && !links?.size;
 	if (cacheable) {
@@ -159,15 +163,17 @@ function markdownRows(child: MarkdownNode, cx: PaintContext, thinking: boolean):
 			last.hyperlinks === hyperlinks &&
 			last.textStyle === textStyle &&
 			last.schemes === schemes &&
-			last.look === look
+			last.look === look &&
+			last.codeCopy === codeCopy
 		)
 			return last.frame;
 	}
-	let frame: ReplyFrame = renderMarkdownFrame(source, width, {
+	const rendered = renderMarkdownFrame(source, width, {
 		copyRows: true,
 		theme,
 		paddingX,
 		codeIndent: thinking ? undefined : 0,
+		codeCopy,
 		textStyle,
 		stream: props.stream === true,
 		hyperlinks,
@@ -179,17 +185,27 @@ function markdownRows(child: MarkdownNode, cx: PaintContext, thinking: boolean):
 			: undefined,
 		linkSchemes: schemes?.length ? schemes : undefined,
 	});
+	const hits: Hit[] = [];
+	for (const { row, col, width, text } of rendered.codeCopies ?? []) {
+		hits.push({ row, col, width, height: 1, node: child, act: "copy-code", value: text, onRelease: true });
+	}
+	let rows = rendered.rows;
 	if (schemes?.length) {
-		const hits: Hit[] = [];
-		const rows = frame.rows.map((line, row) => {
+		rows = rows.map((line, row) => {
 			const taken = takeExtensionLinks(line);
 			for (const link of taken.links)
 				hits.push({ row, col: link.start, width: link.end - link.start, height: 1, node: child, item: link.href });
 			return taken.row;
 		});
-		frame = { ...frame, rows, ...(hits.length > 0 ? { hits } : {}) };
 	}
-	if (cacheable) child[kCompleted] = { source, width, theme, paddingX, hyperlinks, textStyle, schemes, look, frame };
+	const frame: ReplyFrame = {
+		rows,
+		stable: rendered.stable,
+		copyRows: rendered.copyRows,
+		...(hits.length && { hits }),
+	};
+	if (cacheable)
+		child[kCompleted] = { source, width, theme, paddingX, hyperlinks, textStyle, schemes, look, codeCopy, frame };
 	return frame;
 }
 
@@ -278,6 +294,7 @@ function paintAssistant(node: UiNode, cx: PaintContext): Block {
 			if (figure.rows.length > 0) {
 				if (rendered) rows.push("");
 				if (figure.copyRows) placeCopyRows((copyRows ??= []), figure.copyRows, rows.length);
+				for (const hit of figure.hits ?? []) hits.push({ ...hit, row: rows.length + hit.row });
 				rows.push(...figure.rows);
 				rendered = true;
 				afterFigure = true;

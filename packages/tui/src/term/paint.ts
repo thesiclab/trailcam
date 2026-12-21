@@ -37,6 +37,8 @@ export interface Hit {
 	readonly item?: string;
 	/** The action a click runs (buttons). */
 	readonly act?: string;
+	/** The value supplied to an action, where multiple hits on one node share an action. */
+	readonly value?: string;
 	/** Run an action only after an unmodified press and release on the same hit, without dragging. */
 	readonly onRelease?: boolean;
 }

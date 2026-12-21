@@ -247,6 +247,34 @@ describe("styles", () => {
 	});
 });
 
+describe("code block copy controls", () => {
+	const code = "  echo hi  \n\n\tпривет";
+	const source = `\`\`\`sh\n${code}\n\`\`\`\n\n~~~\nsecond\n~~~\n\n    indented`;
+	it("places one real hit on each fence, with its body rather than the drawn rows", () => {
+		for (const codeFrame of [false, true]) {
+			const rendered = renderMarkdownFrame(source, 32, { theme, codeCopy: "button", codeFrame, copyRows: true });
+			expect(rendered.codeCopies?.map(hit => hit.text)).toEqual([code, "second"]);
+			for (const hit of rendered.codeCopies!) {
+				const row = plainRows([rendered.rows[hit.row]!])[0]!;
+				expect(row.slice(hit.col, hit.col + hit.width)).toBe("⧉ copy");
+				expect(rendered.copyRows?.[hit.row]?.text).not.toContain("copy");
+			}
+		}
+	});
+
+	it("keeps only the code's own whitespace in a fenced list item and quote", () => {
+		const nested = "- list item\n  ```sh\n  \tkeep tabs\n  ```\n\n> ~~~sh\n> \tkeep those too\n> ~~~";
+		const rendered = renderMarkdownFrame(nested, 50, { theme, codeCopy: "button", copyRows: true });
+		expect(rendered.codeCopies?.map(hit => hit.text)).toEqual(["\tkeep tabs", "\tkeep those too"]);
+	});
+
+	it("uses the keyboard hint instead of a hit with mouse reporting off", () => {
+		const rendered = renderMarkdownFrame(source, 32, { theme, codeCopy: "hint", copyRows: true });
+		expect(plainRows(rendered.rows).filter(row => row.includes("/copy"))).toEqual(["```sh  /copy", "```  /copy"]);
+		expect(rendered.codeCopies).toBeUndefined();
+	});
+});
+
 describe("code frame", () => {
 	const frame = { codeFrame: true };
 

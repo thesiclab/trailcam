@@ -153,6 +153,8 @@ export class SvgRaster {
 export type FigureTerm = {
 	/** The figure's Markdown source, drawn where the raster cannot be (figures inside Markdown). */
 	readonly code?: string;
+	/** The original SVG source, when its fence exposes a copy action. */
+	readonly copyCode?: string;
 };
 
 /** The raster of a ready figure as an `image` node. */

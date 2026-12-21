@@ -11,8 +11,19 @@
  *
  * Terminal look: `src/ui/styles/figures/figure.ts` (`omp.figures`).
  */
-import { computed, effect, For, type JSXNode, type Reactive, read, Show, untrack } from "@oh-my-pi/pi-tui";
-import { lexMarkdown, linkDefinitions } from "@oh-my-pi/pi-tui/text/markdown/lexer";
+import {
+	type Accessor,
+	computed,
+	effect,
+	For,
+	type JSXNode,
+	type Reactive,
+	read,
+	Show,
+	untrack,
+} from "@oh-my-pi/pi-tui";
+import { linkDefinitions } from "@oh-my-pi/pi-tui/text/markdown/lexer";
+import { lexDisplayMarkdown } from "@oh-my-pi/pi-tui/text/markdown/render";
 import { type EmbedHost, EmbedFigure, parseEmbed } from "./embed";
 import { fenced, type FigureOptions, RasterImage, SvgRaster } from "./svg-figure";
 import type { FigureTerm } from "./svg-figure";
@@ -78,7 +89,7 @@ export function figureSegments(
 		segments.push({ kind: "embed", html: html.trim() });
 		return true;
 	};
-	const tokens = lexMarkdown(text);
+	const tokens = lexDisplayMarkdown(text);
 	// Reference links can use definitions on either side of a figure.
 	const definitions = linkDefinitions(tokens);
 	for (const token of tokens) {
@@ -149,7 +160,11 @@ function keyOf(segment: Segment): string {
 
 /** An SVG fence of a reply: its raster once drawn, its code until then (and wherever it cannot be drawn). */
 export function SvgFence(
-	props: { readonly source: Reactive<string>; readonly nodeKey?: string } & FigureOptions,
+	props: {
+		readonly source: Reactive<string>;
+		readonly nodeKey?: string;
+		readonly copyCode?: Accessor<boolean>;
+	} & FigureOptions,
 ): JSXNode {
 	const raster = new SvgRaster(props);
 	const code = computed(() => fenced("svg", read(props.source)));
@@ -159,8 +174,8 @@ export function SvgFence(
 	});
 	return () => {
 		const state = raster.state();
-		if (state.status !== "ready") return <md key={props.nodeKey} role="omp.figure.code" text={code} />;
-		const term: FigureTerm = { code: code() };
+		const term: FigureTerm = { code: code(), copyCode: props.copyCode?.() ? read(props.source) : undefined };
+		if (state.status !== "ready") return <md key={props.nodeKey} role="omp.figure.code" text={code} term={term} />;
 		return untrack(() => (
 			<RasterImage raster={state.raster} role="omp.figure.svg" nodeKey={props.nodeKey} term={term} />
 		));
