@@ -51,7 +51,7 @@ function TurnBlocks(props: {
 					richText,
 					images: imageContent(message.content),
 					replyTo: message.replyTo,
-					isReaction: message.reaction === true,
+					isReaction: Boolean(message.reaction),
 					promptZones: false,
 				}}
 			/>

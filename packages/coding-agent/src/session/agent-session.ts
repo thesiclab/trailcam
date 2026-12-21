@@ -11446,13 +11446,24 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 
 		const promptAttribution = options?.attribution ?? (options?.synthetic ? "agent" : "user");
 		const replyTo = options?.synthetic ? undefined : options?.replyTo;
-		const reply = replyTo && {
-			replyTo,
-			...(replyTo.toolCall === undefined &&
-				!options?.images?.length &&
-				!options?.audios?.length &&
-				isEmojiOnly(expandedText) && { reaction: true as const }),
-		};
+		let reaction: UserMessage["reaction"];
+		if (
+			replyTo &&
+			replyTo.toolCall === undefined &&
+			!options?.images?.length &&
+			!options?.audios?.length &&
+			isEmojiOnly(expandedText)
+		) {
+			reaction = true;
+			const emoji = expandedText.trim();
+			if (promptAttribution === "user" && (emoji === "👍" || emoji === "👎")) {
+				const target = this.sessionManager.getEntry(replyTo.id);
+				if (target?.type === "message" && target.message.role === "assistant") {
+					reaction = emoji === "👍" ? "agree-all" : "disagree";
+				}
+			}
+		}
+		const reply = replyTo && { replyTo, ...(reaction && { reaction }) };
 
 		// If streaming, queue via steer()/followUp()/aside based on option
 		if (this.isStreaming) {

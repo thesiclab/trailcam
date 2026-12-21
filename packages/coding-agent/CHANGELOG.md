@@ -12,6 +12,10 @@
 - Secret scan checks the commits introduced by each pull request or push to `main` instead of reporting unrelated findings from repository history.
 - Replies skip the empty “Still waiting on you” footer when no tools were used and you owe no decision or action ([#367](https://github.com/thesiclab/trailcam/issues/367)).
 
+### Changed
+
+- Reply to an assistant message with 👍 to approve every item, or 👎 to pause every item and have the agent ask which one you disagree with. Use **↩ reply** or **Alt+Shift+R**, then enter the emoji or type `:thumbsup:` or `:thumbsdown:` ([#426](https://github.com/thesiclab/trailcam/issues/426)).
+
 ## [2.0.3] - 2026-12-20
 
 ### Changed
