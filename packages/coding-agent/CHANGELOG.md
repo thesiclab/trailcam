@@ -5,6 +5,7 @@
 ### Added
 
 - Click **⧉ copy** next to an assistant code block's language to copy just that block, or use **/copy** when mouse reporting is off ([#399](https://github.com/thesiclab/trailcam/issues/399)).
+- Use Reference on a tool call, or press F10 with its details pinned, to quote the call and output in your next message, including errors and guard refusals ([#432](https://github.com/thesiclab/trailcam/issues/432)).
 
 ### Fixed
 

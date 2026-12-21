@@ -232,7 +232,8 @@ function projectReplyContent(
 	reaction: UserMessage["reaction"],
 ): UserMessage["content"] {
 	const time = new Date(target.at).toISOString().slice(11, 16);
-	const marker = `[${reaction ? "reaction" : "reply"} to ${target.id} at ${time}: ${JSON.stringify(target.excerpt)}]`;
+	const quote = JSON.stringify(target.toolCall ?? target.excerpt);
+	const marker = `[${reaction ? "reaction" : "reply"} to ${target.id} at ${time}: ${quote}]`;
 	const prefix = `${marker}${reaction ? " " : "\n"}`;
 	if (typeof content === "string") return prefix + (reaction ? content.trim() : content);
 	const first = content[0];

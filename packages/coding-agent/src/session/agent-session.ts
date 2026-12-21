@@ -11448,7 +11448,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		const replyTo = options?.synthetic ? undefined : options?.replyTo;
 		const reply = replyTo && {
 			replyTo,
-			...(!options?.images?.length &&
+			...(replyTo.toolCall === undefined &&
+				!options?.images?.length &&
 				!options?.audios?.length &&
 				isEmojiOnly(expandedText) && { reaction: true as const }),
 		};

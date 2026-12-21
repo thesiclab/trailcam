@@ -149,7 +149,7 @@ import { type AiuTotals, sessionAiu } from "../session/aiu-billing";
 import { formatScheduledStatus, scheduledStatusRefreshMs } from "../session/scheduled-prompts";
 import type { TranscriptEntryLike } from "../session/transcript/transcript-entry";
 import { shouldHidePrivateTurnHistory } from "../session/collab-private-turn";
-import { findReplyEntry } from "../session/transcript/reply";
+import { findDraftReplyEntry } from "../session/transcript/reply";
 import {
 	type BashExecutionMessage,
 	type PythonExecutionMessage,
@@ -1987,6 +1987,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			onAssistantAction: (act, message, copyText) => this.#onTranscriptAction(act, message, copyText),
 			canReply: () => this.#selectorController.canReply(),
 			onReply: (sessionId, entryId) => this.#selectorController.replyToEntry(sessionId, entryId),
+			onReferenceTool: (sessionId, callId) => this.#selectorController.referenceToolCall(sessionId, callId),
 			showStatus: message => this.#showTranscriptNotice(message),
 			messages: this.#messageEnv,
 			morganLine: new MorganLineCards(this.shell),
@@ -3968,9 +3969,9 @@ export class InteractiveMode implements InteractiveModeContext {
 			if (
 				prompt.replyTo &&
 				!this.composer.replyTarget.peek() &&
-				findReplyEntry(
+				findDraftReplyEntry(
 					this.sessionManager.getBranchView(),
-					prompt.replyTo.id,
+					prompt.replyTo,
 					!shouldHidePrivateTurnHistory(this.sessionManager),
 				)
 			) {
