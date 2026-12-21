@@ -5,6 +5,7 @@
 ### Fixed
 
 - Secret scan checks the commits introduced by each pull request or push to `main` instead of reporting unrelated findings from repository history.
+- Replies skip the empty “Still waiting on you” footer when no tools were used and you owe no decision or action ([#367](https://github.com/thesiclab/trailcam/issues/367)).
 
 ## [2.0.3] - 2026-12-20
 
