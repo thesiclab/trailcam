@@ -735,8 +735,9 @@ export function AssistantMessageBlock(props: {
 		const safe = masked === clean ? clean : clipboardText(masked);
 		return safe.includes("$$SEC") ? safe.replace(UNRESOLVED_SECRET_REFERENCE, " ") : safe;
 	};
+	const copyActions = () => !!model.onAction && flag(model.actions, true) && !flag(model.rewound, false);
 	const copyable = computed(() => {
-		if (!model.onAction || !flag(model.actions, true) || flag(model.rewound, false)) return false;
+		if (!copyActions()) return false;
 		const rendered = renderedText();
 		const tail = streaming() ? streamTail() : -1;
 		return (
@@ -820,6 +821,11 @@ export function AssistantMessageBlock(props: {
 					if (trace) model.onAction?.(act, requestDiagnostics(trace));
 				} else if (act === "copy-answer") {
 					if (!event.mods.length) copyAnswer();
+				} else if (act === "copy-code") {
+					if (copyActions() && !event.mods.length && event.value !== undefined) {
+						const text = clipboardText(event.value).replace(UNRESOLVED_SECRET_REFERENCE, " ");
+						model.onAction?.("copy-answer", text);
+					}
 				} else model.onAction?.(act);
 			}}
 			onToggle={(collapsed, event) => {
@@ -852,6 +858,7 @@ export function AssistantMessageBlock(props: {
 						rate={() => read(model.thinkingRate) ?? 0}
 						thinkingRenderers={() => read(model.thinkingRenderers) ?? []}
 						fleet={model.fleet}
+						copyCode={copyActions}
 					/>
 				)}
 			</For>
@@ -949,6 +956,7 @@ function ReplyPart(props: {
 	rate: () => number;
 	thinkingRenderers: () => readonly AssistantThinkingRenderer[];
 	fleet: FleetView | undefined;
+	copyCode: () => boolean;
 }): JSXNode {
 	const initial = untrack(props.part);
 	const kind = initial?.kind;
@@ -991,6 +999,7 @@ function ReplyPart(props: {
 					chips: text()?.termChips,
 					links: text()?.links,
 					deferFigures: text()?.deferFigures,
+					copyCode: props.copyCode(),
 				})}
 			/>
 		);
@@ -1020,6 +1029,7 @@ function ReplyPart(props: {
 			<SvgFence
 				source={source}
 				nodeKey={slot}
+				copyCode={props.copyCode}
 				cell={props.figureCell}
 				maxRows={props.figureRows}
 				theme={currentTheme}

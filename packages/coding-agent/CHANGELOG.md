@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Click **⧉ copy** next to an assistant code block's language to copy just that block, or use **/copy** when mouse reporting is off ([#399](https://github.com/thesiclab/trailcam/issues/399)).
+
 ### Fixed
 
 - Secret scan checks the commits introduced by each pull request or push to `main` instead of reporting unrelated findings from repository history.

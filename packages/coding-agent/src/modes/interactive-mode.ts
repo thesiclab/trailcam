@@ -2461,7 +2461,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				this.showModelSelector({ temporaryOnly: true });
 				return;
 			case "copy-answer":
-				if (copyText) {
+				if (copyText !== undefined) {
 					void copyToClipboardWithDelivery(copyText, {
 						terminalOnly: !isClipboardTerminalLocal(),
 						passthrough: true,

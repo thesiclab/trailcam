@@ -569,7 +569,7 @@ export class TermBackend {
 	#unpin = false;
 	#nextHistoryId = 1;
 	#hits: { readonly hit: Hit; readonly top: number; readonly left: number }[] = [];
-	#pressedAction: { node: UiNode; act: string; row: number; col: number } | undefined;
+	#pressedAction: { node: UiNode; act: string; value: string | undefined; row: number; col: number } | undefined;
 	/** Layer stack these hits were painted for; queued reports cannot click through a newly opened modal. */
 	#hitLayer: readonly UiNode[] | undefined;
 	/** The driver lost history: the next frame replays the committed ledger. */
@@ -2040,14 +2040,26 @@ export class TermBackend {
 			const path = pathTo(this.#regions(), hit.node);
 			if (path.length === 0) continue;
 			if (hit.onRelease && hit.act) {
-				if (release && hit.node === pressed.node && hit.act === pressed.act) {
+				if (release && hit.node === pressed.node && hit.act === pressed.act && hit.value === pressed.value) {
 					pointer?.reset();
-					bubbleEvent(path, { type: "action", key: keypathOf(path), act: hit.act, mods: mouse.mods });
+					bubbleEvent(path, {
+						type: "action",
+						key: keypathOf(path),
+						act: hit.act,
+						value: hit.value,
+						mods: mouse.mods,
+					});
 					return;
 				}
 				if (mouse.action === "press" && mouse.button === "left" && !mouse.mods.length) {
 					if (this.#driver.frameCurrent?.() !== false)
-						this.#pressedAction = { node: hit.node, act: hit.act, row: viewportRow, col: mouse.col };
+						this.#pressedAction = {
+							node: hit.node,
+							act: hit.act,
+							value: hit.value,
+							row: viewportRow,
+							col: mouse.col,
+						};
 					if (!cover) pointer?.input(mouse, viewportRow);
 					return;
 				}
@@ -2060,7 +2072,13 @@ export class TermBackend {
 			}
 			if (mouse.action === "press" && mouse.button === "left" && hit.act) {
 				pointer?.reset();
-				bubbleEvent(path, { type: "action", key: keypathOf(path), act: hit.act, mods: mouse.mods });
+				bubbleEvent(path, {
+					type: "action",
+					key: keypathOf(path),
+					act: hit.act,
+					value: hit.value,
+					mods: mouse.mods,
+				});
 				return;
 			}
 			if (mouse.action === "press" && mouse.button === "left" && hit.item !== undefined) {
