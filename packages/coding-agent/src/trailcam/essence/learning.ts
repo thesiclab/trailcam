@@ -365,15 +365,11 @@ export class LearningRuntime {
 								);
 							}
 							stage = "queue";
-							if (q.finish(w, "ready"))
-								showOutcome(
-									ctx,
-									...(state.status === "rejected"
-										? (["refused", "you rejected this range before"] as const)
-										: state.status === "approved" || g.policy === "automatic"
-											? (["saved", "this range was already learned"] as const)
-											: (["proposed", "this range waits for review in /essence → Changes"] as const)),
-								);
+							if (!q.finish(w, "ready")) return;
+							if (state.status === "rejected") showOutcome(ctx, "refused", "you rejected this range before");
+							else if (state.status === "approved" || g.policy === "automatic")
+								showOutcome(ctx, "saved", "this range was already learned");
+							else showOutcome(ctx, "proposed", "this range waits for review in /essence → Changes");
 						},
 						{ signal: abort.signal },
 					);
