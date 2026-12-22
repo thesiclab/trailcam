@@ -73,6 +73,7 @@ import { isTranscriptEntry, type TranscriptEntry } from "../../session/session-c
 import { isUserRequestEntry } from "../../session/transcript/transcript-entry";
 import { shouldHidePrivateTurnHistory } from "../../session/collab-private-turn";
 import { findReplyEntry, messageReplyTarget } from "../../session/transcript/reply";
+import { findToolExchange, toolCallReplyTarget } from "../../session/transcript/tool-reply";
 import { jobResults } from "../../session/transcript/tool-execution";
 import type { TurnAct, TurnMessage } from "../../session/transcript/transcript-actions";
 import type { SessionEntry, SessionTreeNode } from "../../session/session-entries";
@@ -2007,6 +2008,20 @@ export class SelectorController {
 		}
 		this.ctx.composer.replyTarget.set(target);
 		this.focusActiveEditorArea();
+	}
+
+	referenceToolCall(sessionId: string, callId: string): boolean {
+		if (!this.canReply()) return false;
+		const manager = this.ctx.viewSession.sessionManager;
+		if (manager.getSessionId() !== sessionId) return false;
+		const exchange = findToolExchange(manager.getBranchView(), { callId }, !shouldHidePrivateTurnHistory(manager));
+		if (!exchange) {
+			this.ctx.showStatus("That tool call is no longer available to reference");
+			return false;
+		}
+		this.ctx.composer.replyTarget.set(toolCallReplyTarget(exchange));
+		this.focusActiveEditorArea();
+		return true;
 	}
 
 	showReplySelector(): void {

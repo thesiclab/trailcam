@@ -46,7 +46,7 @@ import type { RequestTrace } from "../../session/request-trace";
 import type { BashExecutionMessage, PythonExecutionMessage } from "../../session/transcript/messages";
 import type { ToolActivityMode } from "../settings";
 import { collabGuestConnected, shouldHidePrivateTurnHistory } from "../../session/collab-private-turn";
-import { findReplyEntry, messageReplyTarget } from "../../session/transcript/reply";
+import { findReplyEntry, replyQuoteTarget } from "../../session/transcript/reply";
 import { messageBlock, readTranscriptPresentation } from "../../session/transcript/transcript-presentation";
 import { capturePage } from "../../tools/browser/page-shot";
 import { type SpotlightDetails, spotlightDetails } from "../../tools/details/spotlight";
@@ -164,6 +164,7 @@ export interface PresenterHost {
 	onAssistantAction?(act: string, message: AssistantMessage | undefined, copyText?: string): void;
 	readonly canReply?: Accessor<boolean>;
 	onReply?(sessionId: string, entryId: string): void;
+	onReferenceTool?(sessionId: string, callId: string): void;
 	showStatus?(message: string): void;
 	/** The session's fleet: task rows unfold as threads, prose references to its items become chips. */
 	readonly fleet?: FleetView;
@@ -398,9 +399,12 @@ export class TranscriptPresenter {
 		const manager = this.#host.viewSession.sessionManager;
 		if (manager.getSessionId() !== sessionId) return;
 		const transcript = this.#host.shell.transcript;
-		if (findReplyEntry(manager.getBranchView(), id, !collabGuestConnected(manager))) {
+		const source = findReplyEntry(manager.getBranchView(), id, !collabGuestConnected(manager));
+		if (source) {
+			const toolCallId = source.message.role === "toolResult" ? source.message.toolCallId : undefined;
 			const block = transcript.blocks().find(candidate => {
 				const entry = this.transcriptEntry(candidate);
+				if (toolCallId !== undefined) return entry?.kind === "tool" && entry.tool.call?.id === toolCallId;
 				const entryId =
 					entry?.kind === "assistant" ? entry.view.replyEntryId : this.#userReplyEntries.get(candidate);
 				return entryId?.peek() === id;
@@ -533,7 +537,7 @@ export class TranscriptPresenter {
 			resolveReplyTarget: id => {
 				const includePrivate = !shouldHidePrivateTurnHistory(sessionManager);
 				const entry = findReplyEntry(sessionManager.getBranchView(), id, includePrivate);
-				return entry && messageReplyTarget(entry, includePrivate);
+				return entry && replyQuoteTarget(entry, includePrivate);
 			},
 			onJumpToReply: this.#host.showStatus && (id => this.#jumpToReply(sessionId, id)),
 			transient: signals.transient,
@@ -850,7 +854,7 @@ export class TranscriptPresenter {
 			}
 		}
 
-		const mounted = this.#presentCard(spec, builtIn, before);
+		const mounted = this.#presentCard(spec, builtIn, before, kind === "tool");
 		const call = mounted.call;
 		const label = spec.tool?.label;
 		const hooks = spec.tool as Partial<LegacyToolRenderer> | undefined;
@@ -903,6 +907,7 @@ export class TranscriptPresenter {
 		spec: ToolCallSpec,
 		builtIn: boolean,
 		before: TranscriptBlock | undefined,
+		referenceable: boolean,
 	): PendingTool & { readonly call: ToolCall } {
 		const { display } = this.#host;
 		const renderer = builtIn ? undefined : legacyRenderer(spec.tool);
@@ -936,7 +941,15 @@ export class TranscriptPresenter {
 		// (its result dated by history) does not hold (a rebuild would pin the transcript behind it).
 		const striking = spec.name === "todo" ? signal(false) : undefined;
 		const details = this.#host.details?.();
+		const sessionId = this.#host.viewSession.sessionManager.getSessionId();
 		const activityId = () => call.id;
+		const onReference = referenceable ? this.#host.onReferenceTool : undefined;
+		const reference = onReference
+			? {
+					available: () => !!call.facts.result() && !call.facts.partial() && this.#host.canReply?.() === true,
+					run: () => onReference(sessionId, call.id),
+				}
+			: undefined;
 		let strikeEnd: Timer | undefined;
 		const factory = () => {
 			// The call is made outside the block's scope: it goes when the block does.
@@ -986,7 +999,7 @@ export class TranscriptPresenter {
 			};
 			if (details) {
 				const detail = (<ToolBlock call={call} />) as UiNode;
-				return details.row(call, activityId, detail, () => call.facts.presentation() === "full");
+				return details.row(call, activityId, detail, () => call.facts.presentation() === "full", reference);
 			}
 			return [<ToolBlock call={call} />, notice];
 		};

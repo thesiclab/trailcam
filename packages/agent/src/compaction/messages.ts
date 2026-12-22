@@ -232,12 +232,19 @@ function projectReplyContent(
 	reaction: UserMessage["reaction"],
 ): UserMessage["content"] {
 	const time = new Date(target.at).toISOString().slice(11, 16);
-	const marker = `[${reaction ? "reaction" : "reply"} to ${target.id} at ${time}: ${JSON.stringify(target.excerpt)}]`;
+	const quote = JSON.stringify(target.toolCall ?? target.excerpt);
+	const marker = `[${reaction ? "reaction" : "reply"} to ${target.id} at ${time}: ${quote}]`;
 	const prefix = `${marker}${reaction ? " " : "\n"}`;
-	if (typeof content === "string") return prefix + (reaction ? content.trim() : content);
+	const instruction =
+		reaction === "agree-all"
+			? "\nI agree with everything in that message. Treat this as yes to every recommendation, question, and plan. Proceed with every item."
+			: reaction === "disagree"
+				? "\nI disagree with at least one item in that message. Ask me which item I disagree with. Do not proceed with any item in that message until I answer."
+				: "";
+	if (typeof content === "string") return prefix + (reaction ? content.trim() + instruction : content);
 	const first = content[0];
 	return first?.type === "text"
-		? [{ ...first, text: prefix + (reaction ? first.text.trim() : first.text) }, ...content.slice(1)]
+		? [{ ...first, text: prefix + (reaction ? first.text.trim() + instruction : first.text) }, ...content.slice(1)]
 		: [{ type: "text", text: prefix }, ...content];
 }
 

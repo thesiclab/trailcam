@@ -304,7 +304,7 @@ export function UserMessage(props: { model: UserMessageModel }): JSXNode {
 			{model.replyTo && (
 				<ReplyQuote
 					target={model.replyTo}
-					label={model.isReaction ? "Reaction to" : "Reply to"}
+					label={model.replyTo.toolCall !== undefined ? "Reference" : model.isReaction ? "Reaction to" : "Reply to"}
 					onJump={model.onJumpToReply}
 				/>
 			)}

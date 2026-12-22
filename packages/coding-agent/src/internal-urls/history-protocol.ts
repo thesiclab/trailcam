@@ -19,18 +19,21 @@
  *   complete by default; `?detail=`, `?budget=`, `?turns=` compact or narrow it
  * - history://current/full - Full, caller-bound current branch history (experimental);
  *   bare history://current reads the same unless an agent is named `current`. With
- *   `?detail=`, `?budget=` or `?turns=` either reads as a `history://<id>` transcript.
+ *   `?detail=`, `?budget=`, or `?turns=` either reads as a `history://<id>` transcript.
+ * - history://current/tool/<entryId> - One recorded tool call and result on the caller's current branch.
  */
 import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
 import type { AssistantMessage, Model } from "@oh-my-pi/pi-ai";
 import { LRUCache } from "@oh-my-pi/pi-utils/lru";
 import { isRecord } from "@oh-my-pi/pi-utils";
-import { PROVIDER_REFUSAL_CUSTOM_TYPE } from "../session/provider-refusal";
 import { readerIncludesThinking, textWithoutThinking } from "@oh-my-pi/snapcompact";
 import type { AgentRef } from "../registry/agent-registry";
 import { type AgentSessionHandle, isAgentViewSession } from "../session/agent-session-handle";
 import { AgentRegistry } from "../registry/agent-registry";
 import { ensurePersistedRoster } from "../registry/persisted-agents";
+import { shouldHidePrivateTurnHistory } from "../session/collab-private-turn";
+import { PROVIDER_REFUSAL_CUSTOM_TYPE } from "../session/provider-refusal";
+import { findToolExchange, quoteToolExchange } from "../session/transcript/tool-reply";
 import {
 	renderTranscriptMessages,
 	TRANSCRIPT_KINDS,
@@ -217,6 +220,11 @@ function currentRoute(url: InternalUrl): "full" | "bare" | undefined {
 		);
 	}
 	return "full";
+}
+
+function currentToolEntry(url: InternalUrl): string | undefined {
+	if ((url.rawHost || url.hostname).toLowerCase() !== "current" || url.hash) return undefined;
+	return /^\/tool\/([\w.-]+)$/.exec(url.pathname)?.[1];
 }
 
 /** Humanize a last-activity timestamp as `Ns/Nm/Nh/Nd ago`. */
@@ -536,6 +544,7 @@ export class HistoryProtocolHandler implements ProtocolHandler {
 	 * do live agents without a session file and unknown ids.
 	 */
 	async locate(url: InternalUrl, context?: ResolveContext): Promise<string | null> {
+		if (currentToolEntry(url)) return null;
 		const current = currentRoute(url);
 		if (current === "full") return null;
 		const agentId = url.rawHost || url.hostname;
@@ -627,6 +636,19 @@ export class HistoryProtocolHandler implements ProtocolHandler {
 		};
 	}
 	async resolve(url: InternalUrl, context?: ResolveContext): Promise<InternalResource> {
+		const entryId = currentToolEntry(url);
+		if (entryId) {
+			const session = context?.session;
+			const manager = session?.sessionManager;
+			const owner = session?.getSessionId?.();
+			if (!owner || manager?.getSessionId?.() !== owner || session?.isDisposed?.()) {
+				throw new Error("Tool call history requires its owning session");
+			}
+			const includePrivate = !shouldHidePrivateTurnHistory(manager as { getSessionId(): string });
+			const exchange = findToolExchange(manager.getBranch(), { entryId }, includePrivate);
+			if (!exchange) throw new Error("That tool call is no longer available on this branch");
+			return { url: url.href, content: quoteToolExchange(exchange, false), contentType: "text/plain" };
+		}
 		const current = currentRoute(url);
 		if (current === "full") return this.#resolveCurrentFull(url, context);
 		const agentId = url.rawHost || url.hostname;

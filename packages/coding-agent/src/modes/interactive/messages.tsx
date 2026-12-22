@@ -367,7 +367,7 @@ function promptFace(
 					timestamp: message.timestamp,
 					replyTo: message.replyTo,
 					onJumpToReply: options?.onJumpToReply,
-					isReaction: message.reaction === true,
+					isReaction: Boolean(message.reaction),
 					hour12: env.hour12,
 					reaction,
 					actions: env.actions,

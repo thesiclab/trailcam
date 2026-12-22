@@ -2,9 +2,21 @@
 
 ## [Unreleased]
 
+## [2.0.4] - 2026-12-21
+
+### Added
+
+- Click **⧉ copy** next to an assistant code block's language to copy just that block, or use **/copy** when mouse reporting is off ([#399](https://github.com/thesiclab/trailcam/issues/399)).
+- Use Reference on a tool call, or press F10 with its details pinned, to quote the call and output in your next message, including errors and guard refusals ([#432](https://github.com/thesiclab/trailcam/issues/432)).
+
+### Changed
+
+- Reply to an assistant message with 👍 to approve every item, or 👎 to pause every item and have the agent ask which one you disagree with. Use **↩ reply** or **Alt+Shift+R**, then enter the emoji or type `:thumbsup:` or `:thumbsdown:` ([#426](https://github.com/thesiclab/trailcam/issues/426)).
+
 ### Fixed
 
-- Secret scan checks the commits introduced by each pull request or push to `main` instead of reporting unrelated findings from repository history.
+- Secret scan checks the commits introduced by each pull request or push to `main` instead of reporting unrelated findings from repository history ([#428](https://github.com/thesiclab/trailcam/pull/428)).
+- Replies skip the empty “Still waiting on you” footer when no tools were used and you owe no decision or action ([#367](https://github.com/thesiclab/trailcam/issues/367)).
 
 ## [2.0.3] - 2026-12-20
 

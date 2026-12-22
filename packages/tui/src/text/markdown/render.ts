@@ -115,13 +115,24 @@ export interface MarkdownOptions {
 	 * copying the whole block yields the hairlines, not the fence markdown.
 	 */
 	readonly codeFrame?: boolean;
+	/** Show a fenced block's copy control, or `/copy` when mouse reporting is off. */
+	readonly codeCopy?: "button" | "hint";
 }
+
+interface CodeCopySpan {
+	readonly col: number;
+	readonly width: number;
+	readonly text: string;
+}
+
+const CODE_COPY_LABEL = "⧉ copy";
 
 /** A line before/after decoration. Literal fence rows bypass list, quote and outer padding. */
 interface MappedRow {
 	readonly drawn: string;
 	readonly literal?: boolean;
 	readonly copy?: CopyRow;
+	readonly codeCopies?: readonly CodeCopySpan[];
 }
 type Row = string | MappedRow;
 
@@ -129,9 +140,20 @@ function decorate(row: Row, prefix: string, style?: (s: string) => string): Row 
 	if (typeof row !== "string" && row.literal) return row;
 	const body = typeof row === "string" ? row : row.drawn;
 	const drawn = prefix + (style ? style(body) : body);
-	return typeof row === "string" || !row.copy
-		? drawn
-		: { drawn, copy: { ...row.copy, col: row.copy.col + visibleWidth(prefix) } };
+	return typeof row === "string" ? drawn : moveRow(row, drawn, visibleWidth(prefix));
+}
+
+/** Carry selections and code controls through containers that add a left inset. */
+function moveRow(row: Row, drawn: string, inset: number): Row {
+	if (typeof row === "string") return drawn;
+	const { copy, codeCopies } = row;
+	return {
+		drawn,
+		...(copy && { copy: inset ? { ...copy, col: copy.col + inset } : copy }),
+		...(codeCopies && {
+			codeCopies: inset ? codeCopies.map(span => ({ ...span, col: span.col + inset })) : codeCopies,
+		}),
+	};
 }
 
 /**
@@ -558,9 +580,9 @@ function renderColumns(
 	const inColumn = boxedRenderer(r);
 	const titled = panels.some(panel => panel.member.title !== "");
 	const cells = panels.map((panel, index) => {
-		const rows: string[] = [];
+		const rows: Row[] = [];
 		if (titled) rows.push(...wrap(panelHead(r, panel, index) ?? "", columnWidth));
-		for (const row of renderBlocks(inColumn, panel.blocks, columnWidth, ctx, false)) rows.push(rowText(row));
+		rows.push(...renderBlocks(inColumn, panel.blocks, columnWidth, ctx, false));
 		return rows;
 	});
 	return sideBySide(cells, columnWidth);
@@ -577,15 +599,21 @@ function rowText(row: Row): string {
 }
 
 /** Rows of `cells` side by side, each but the last padded to `cellWidth` and its styles ended, {@link COLUMN_GUTTER} apart. */
-function sideBySide(cells: readonly (readonly string[])[], cellWidth: number): string[] {
+function sideBySide(cells: readonly (readonly Row[])[], cellWidth: number): Row[] {
 	let height = 0;
 	for (const rows of cells) height = Math.max(height, rows.length);
 	const gutter = spaces(COLUMN_GUTTER);
-	const out: string[] = [];
+	const out: Row[] = [];
 	for (let line = 0; line < height; line++) {
 		let row = "";
+		let codeCopies: CodeCopySpan[] | undefined;
 		cells.forEach((rows, index) => {
-			const text = rows[line] ?? "";
+			const cell = rows[line] ?? "";
+			const text = rowText(cell);
+			if (typeof cell !== "string" && cell.codeCopies) {
+				const inset = index * (cellWidth + COLUMN_GUTTER);
+				for (const span of cell.codeCopies) (codeCopies ??= []).push({ ...span, col: span.col + inset });
+			}
 			if (index === cells.length - 1) {
 				row += text;
 				return;
@@ -593,7 +621,7 @@ function sideBySide(cells: readonly (readonly string[])[], cellWidth: number): s
 			const fitted = padTo(text, cellWidth);
 			row += (fitted.includes("\x1b") ? fitted + SGR_RESET : fitted) + gutter;
 		});
-		out.push(row);
+		out.push(codeCopies ? { drawn: row, codeCopies } : row);
 	}
 	return out;
 }
@@ -622,9 +650,9 @@ function renderCards(
 	const titleStyle = (text: string): string => styles.tone("accent", styles.bold(text));
 	let natural = MIN_CARD_WIDTH;
 	const cards = panels.map(panel => {
-		const body = renderBlocks(inColumn, panel.blocks, Math.max(1, limit - 4), ctx, false).map(rowText);
+		const body = renderBlocks(inColumn, panel.blocks, Math.max(1, limit - 4), ctx, false);
 		const title = panel.member.title ? styledInline(r, panel.member.titleTokens, titleStyle) : "";
-		for (const row of body) natural = Math.max(natural, visibleWidth(row) + 4);
+		for (const row of body) natural = Math.max(natural, visibleWidth(rowText(row)) + 4);
 		if (title) natural = Math.max(natural, visibleWidth(title) + 6);
 		return { title, body };
 	});
@@ -651,9 +679,9 @@ function renderCards(
 function cardBox(
 	r: Renderer,
 	title: string,
-	rows: readonly string[],
+	rows: readonly Row[],
 	width: number,
-): { top: string; body: string[]; blank: string; bottom: string } {
+): { top: string; body: Row[]; blank: string; bottom: string } {
 	const { styles, options } = r;
 	const box = options.theme.symbols.box;
 	const span = Math.max(0, width - 2);
@@ -672,7 +700,7 @@ function cardBox(
 	}
 	return {
 		top,
-		body: rows.map(line),
+		body: rows.map(row => moveRow(row, line(rowText(row)), 2)),
 		blank: line(""),
 		bottom: styles.dim(`${box.bottomLeft}${box.horizontal.repeat(span)}${box.bottomRight}`),
 	};
@@ -1007,12 +1035,52 @@ function frameBar(theme: Theme, width: number, lang?: string): string {
 	return `${dash.repeat(2)} ${label} ${dash.repeat(width - 4 - visibleWidth(label))}`;
 }
 
+/** The opening row with an adjacent control; its label is not part of text selection. */
+function codeCopyHeader(
+	r: Renderer,
+	token: Tokens.Code,
+	width: number,
+	label: string | undefined,
+	framed: boolean,
+	literal: boolean,
+): MappedRow | undefined {
+	const mode = r.options.codeCopy;
+	if (!mode || token.codeBlockStyle === "indented" || (r.options.stream && !isClosedFence(token))) return;
+	const button = mode === "button" ? CODE_COPY_LABEL : "/copy";
+	const buttonWidth = visibleWidth(button);
+	const prefix = framed ? (r.options.theme.symbols.preset === "ascii" ? "--" : "╌╌") : "```";
+	const prefixWidth = visibleWidth(prefix);
+	if (width < prefixWidth + 2 + buttonWidth) return;
+	const gap = framed ? " " : "";
+	const room = width - prefixWidth - 2 - buttonWidth - gap.length;
+	const lang = room > 0 && label ? stripControl(label) : "";
+	const header = lang ? prefix + gap + truncate(lang, room, "…") : prefix;
+	const col = visibleWidth(header) + 2;
+	const tail = framed && width - col - buttonWidth > 1 ? ` ${prefix[0]!.repeat(width - col - buttonWidth - 1)}` : "";
+	return {
+		drawn: r.styles.codeBorder(header) + "  " + r.styles.dim(button) + r.styles.codeBorder(tail),
+		literal,
+		copy: { col: 0, text: header },
+		...(mode === "button" && { codeCopies: [{ col, width: buttonWidth, text: token.text }] }),
+	};
+}
+
 function renderCode(r: Renderer, token: Tokens.Code, width: number): Row[] {
 	const { styles, options } = r;
 	const lang = fenceLanguage(token);
+	const indent = options.codeIndent ?? 2;
+	const framed = options.codeFrame === true;
+	const fenceWidth = indent > 0 ? width : r.fullWidth;
+	// Cap the hairlines so wide terminals do not get a full-width row that reflows in history on resize.
+	const barWidth = Math.min(fenceWidth, MAX_RULE);
 	if (lang === "mermaid" && options.mermaid !== false) {
 		const art = mermaidRows(token.text, width, options.theme);
-		if (art) return art.map(row => (visibleWidth(row) > width ? truncate(row, width, "") : row));
+		if (art) {
+			const header = codeCopyHeader(r, token, framed ? barWidth : fenceWidth, lang, framed, indent === 0);
+			const rows: Row[] = header ? [header] : [];
+			for (const row of art) rows.push(visibleWidth(row) > width ? truncate(row, width, "") : row);
+			return rows;
+		}
 	}
 	const code = replaceTabs(token.text);
 	const verbatim = code === token.text ? undefined : token.text.split("\n");
@@ -1032,20 +1100,24 @@ function renderCode(r: Renderer, token: Tokens.Code, width: number): Row[] {
 	}
 	// A diff's frame names the file it changes.
 	const label = diff ? (diff[0]?.path ?? "diff") : lang;
-	const indent = options.codeIndent ?? 2;
 	// A literal body takes its fence rows to column 0 with it, so the block stays aligned.
 	const border = (text: string): Row[] =>
 		indent > 0
 			? wrap(styles.codeBorder(text), width)
 			: wrap(styles.codeBorder(text), r.fullWidth).map(drawn => ({ drawn, literal: true }));
-	// A frame's hairlines span what the fence rows would (the container's width, or the full row for a literal body),
-	// capped like a thematic break so wide terminals do not get a full-width row that reflows in history on resize.
-	const barWidth = Math.min(indent > 0 ? width : r.fullWidth, MAX_RULE);
-	const framed = options.codeFrame === true;
 	const named = diff?.[0]?.path;
-	const out: Row[] = border(
-		framed ? frameBar(options.theme, barWidth, label) : `\`\`\`${lang ?? ""}${named ? ` ${named}` : ""}`,
+	const unframedLabel = `${lang ?? ""}${named ? ` ${named}` : ""}`;
+	const header = codeCopyHeader(
+		r,
+		token,
+		framed ? barWidth : fenceWidth,
+		framed ? label : unframedLabel,
+		framed,
+		indent === 0,
 	);
+	const out: Row[] = header
+		? [header]
+		: border(framed ? frameBar(options.theme, barWidth, label) : `\`\`\`${unframedLabel}`);
 	const fence = r.fence?.token === token ? r.fence : undefined;
 	const mayHaveUrl = options.hyperlinks === true && code.includes("://");
 	const pad = spaces(indent);
@@ -1376,10 +1448,47 @@ function growingTable(tokens: readonly Token[]): Renderer["growing"] {
 	return cell >= 0 ? { table, cell } : undefined;
 }
 
+/** Container tokens strip the Markdown prefix from every line; their code is a suffix of the physical lines. */
+function restoreNestedCodeTabs(
+	parent: Token,
+	expanded: string,
+	raw: string,
+	original: (offset: number) => number,
+	start: number,
+	end: number,
+): void {
+	let cursor = start;
+	walkMarkdownTokens([parent], token => {
+		if (token.type !== "code" || token.codeBlockStyle === "indented" || !token.text) return;
+		const openerEnd = token.raw.indexOf("\n");
+		if (openerEnd < 0) return;
+		const opener = token.raw.slice(0, openerEnd);
+		const lines = token.text.split("\n");
+		for (let at = expanded.indexOf(opener, cursor); at >= 0 && at < end; at = expanded.indexOf(opener, at + 1)) {
+			let lineStart = at + opener.length;
+			if (expanded[lineStart++] !== "\n") continue;
+			const body: string[] = [];
+			for (const line of lines) {
+				const next = expanded.indexOf("\n", lineStart);
+				const lineEnd = next < 0 ? end : Math.min(next, end);
+				const content = lineEnd - line.length;
+				if (content < lineStart || !expanded.startsWith(line, content)) break;
+				const restored = raw.slice(original(content), original(lineEnd));
+				body.push(replaceTabs(restored) === line ? restored : line);
+				lineStart = lineEnd + 1;
+			}
+			if (body.length !== lines.length) continue;
+			token.text = body.join("\n");
+			cursor = lineStart;
+			break;
+		}
+	});
+}
+
 /** Parse at the display tab width, retaining verbatim tabs in text and code. Token raws also
  * key the render cache: two identically drawn lines need not have the same clipboard bytes.
  */
-function lexDisplayMarkdown(source: string): TokensList {
+export function lexDisplayMarkdown(source: string): TokensList {
 	if (!source.includes("\t")) return lexMarkdown(source);
 	const raw = source.replace(/\r\n?/g, "\n");
 	const expanded = replaceTabs(raw);
@@ -1412,8 +1521,11 @@ function lexDisplayMarkdown(source: string): TokensList {
 			code.text = raw.slice(original(first), original(first + code.text.length));
 		}
 		token.raw = raw.slice(original(start), original(at));
-		if (token.raw.includes("\t") && token.type === "paragraph")
-			restoreInline((token as Tokens.Paragraph).tokens, start, at);
+		if (token.raw.includes("\t")) {
+			if (token.type === "paragraph") restoreInline((token as Tokens.Paragraph).tokens, start, at);
+			else if (token.type === "list" || token.type === "blockquote" || isDirective(token))
+				restoreNestedCodeTabs(token, expanded, raw, original, start, at);
+		}
 	}
 	return tokens;
 }
@@ -1432,9 +1544,7 @@ function padRows(rows: readonly Row[], width: number, paddingX: number): Row[] {
 		const line = (literal ? "" : left) + (typeof row === "string" ? row : row.drawn);
 		const free = width - visibleWidth(line);
 		const drawn = free >= 0 ? line + spaces(free) : truncate(line, width, "");
-		return typeof row !== "string" && row.copy
-			? { drawn, copy: { ...row.copy, col: row.copy.col + (literal ? 0 : paddingX) } }
-			: drawn;
+		return moveRow(row, drawn, literal ? 0 : paddingX);
 	});
 }
 
@@ -1442,6 +1552,7 @@ function padRows(rows: readonly Row[], width: number, paddingX: number): Row[] {
 export interface MarkdownFrame {
 	readonly rows: readonly string[];
 	readonly copyRows?: readonly (CopyRow | undefined)[];
+	readonly codeCopies?: readonly (CodeCopySpan & { readonly row: number })[];
 	/** Leading rows that stay as they are however the source grows (append-only output may retire them). */
 	readonly stable: number;
 }
@@ -1547,6 +1658,7 @@ function blockKey(width: number, options: MarkdownOptions, links: string): strin
 		options.textSizing ?? false,
 		options.mermaid ?? true,
 		options.codeFrame ?? false,
+		options.codeCopy ?? "",
 		options.textStyle ?? "",
 		options.codeIndent ?? 2,
 		options.copyRows ?? false,
@@ -1697,12 +1809,16 @@ function withHostLook(options: MarkdownOptions): MarkdownOptions {
 function finishFrame(rows: readonly Row[], stable: number): MarkdownFrame {
 	if (rows.every(row => typeof row === "string")) return { rows, stable };
 	let copyRows: (CopyRow | undefined)[] | undefined;
+	let codeCopies: (CodeCopySpan & { row: number })[] | undefined;
 	const display = rows.map((row, i) => {
 		if (typeof row === "string") return row;
 		if (row.copy) (copyRows ??= [])[i] = row.copy;
+		if (row.codeCopies) {
+			for (const span of row.codeCopies) (codeCopies ??= []).push({ ...span, row: i });
+		}
 		return row.drawn;
 	});
-	return { rows: display, stable, copyRows };
+	return { rows: display, stable, copyRows, codeCopies };
 }
 
 /**

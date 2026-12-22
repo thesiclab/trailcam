@@ -612,7 +612,7 @@ export class AgentTranscriptViewerModel {
 						timestamp: message.timestamp,
 						liveSteered: message.liveSteered === true,
 						replyTo: message.replyTo,
-						isReaction: message.reaction === true,
+						isReaction: Boolean(message.reaction),
 						images,
 					});
 					break;

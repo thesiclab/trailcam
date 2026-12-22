@@ -149,7 +149,7 @@ import { type AiuTotals, sessionAiu } from "../session/aiu-billing";
 import { formatScheduledStatus, scheduledStatusRefreshMs } from "../session/scheduled-prompts";
 import type { TranscriptEntryLike } from "../session/transcript/transcript-entry";
 import { shouldHidePrivateTurnHistory } from "../session/collab-private-turn";
-import { findReplyEntry } from "../session/transcript/reply";
+import { findDraftReplyEntry } from "../session/transcript/reply";
 import {
 	type BashExecutionMessage,
 	type PythonExecutionMessage,
@@ -1962,10 +1962,12 @@ export class InteractiveMode implements InteractiveModeContext {
 				key =>
 					!this.#tutorial.peek() &&
 					this.splitToolDetails &&
-					!this.shell.overlays.nodes().length &&
+					!this.shell.overlays.ownsKeyboard() &&
 					this.#details.key(key, this.shell.size().columns),
 			),
 		);
+		const morganLine = new MorganLineCards(this.shell, this.settings);
+		this.#eventBusUnsubscribers.push(() => morganLine.dispose());
 		this.#presenter = new TranscriptPresenter({
 			shell: this.shell,
 			get viewSession() {
@@ -1987,9 +1989,12 @@ export class InteractiveMode implements InteractiveModeContext {
 			onAssistantAction: (act, message, copyText) => this.#onTranscriptAction(act, message, copyText),
 			canReply: () => this.#selectorController.canReply(),
 			onReply: (sessionId, entryId) => this.#selectorController.replyToEntry(sessionId, entryId),
+			onReferenceTool: (sessionId, callId) => {
+				if (this.#selectorController.referenceToolCall(sessionId, callId)) this.#details.followLive();
+			},
 			showStatus: message => this.#showTranscriptNotice(message),
 			messages: this.#messageEnv,
-			morganLine: new MorganLineCards(this.shell),
+			morganLine,
 		});
 		// Transcript images without a file of their own link to a blob copy of their bytes.
 		this.#disposeImageBlobWriter = setImageBlobWriter((data, options) =>
@@ -2461,7 +2466,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				this.showModelSelector({ temporaryOnly: true });
 				return;
 			case "copy-answer":
-				if (copyText) {
+				if (copyText !== undefined) {
 					void copyToClipboardWithDelivery(copyText, {
 						terminalOnly: !isClipboardTerminalLocal(),
 						passthrough: true,
@@ -3968,9 +3973,9 @@ export class InteractiveMode implements InteractiveModeContext {
 			if (
 				prompt.replyTo &&
 				!this.composer.replyTarget.peek() &&
-				findReplyEntry(
+				findDraftReplyEntry(
 					this.sessionManager.getBranchView(),
-					prompt.replyTo.id,
+					prompt.replyTo,
 					!shouldHidePrivateTurnHistory(this.sessionManager),
 				)
 			) {

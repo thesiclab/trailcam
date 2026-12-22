@@ -303,7 +303,20 @@ describe("AgentSession message pipeline", () => {
 		return { session, sessionManager };
 	}
 
-	it("replays a queued reaction with its exact target after reload and compaction", async () => {
+	it.each([
+		[
+			"👍",
+			"agree-all",
+			"\nI agree with everything in that message. Treat this as yes to every recommendation, question, and plan. Proceed with every item.",
+		],
+		[
+			"👎",
+			"disagree",
+			"\nI disagree with at least one item in that message. Ask me which item I disagree with. Do not proceed with any item in that message until I answer.",
+		],
+		["👍🏽", true, ""],
+		["🎉", true, ""],
+	] as const)("replays queued reaction %s with its exact target", async (emoji, reaction, meaning) => {
 		const tempDir = TempDir.createSync("pi-reply-persistence-");
 		cleanups.push(() => tempDir.removeSync());
 		const sessionDir = tempDir.join("sessions");
@@ -316,17 +329,17 @@ describe("AgentSession message pipeline", () => {
 		const { session } = await sdkSession(model, { sessionManager: manager, cwd: tempDir.path() });
 		session.agent.setOnBeforeYield(async () => {
 			session.agent.setOnBeforeYield(undefined);
-			await session.prompt("👍🏽", { replyTo, streamingBehavior: "steer" });
+			await session.prompt(emoji, { replyTo, streamingBehavior: "steer" });
 		});
 		await session.prompt("Please continue");
 		await session.waitForIdle();
-		const marker = `[reaction to ${id} at 08:07: "Earlier answer"] 👍🏽`;
+		const marker = `[reaction to ${id} at 08:07: "Earlier answer"] ${emoji}${meaning}`;
 		const sent = scripted.contexts.at(-1)?.messages.findLast(message => message.role === "user");
 		expect(getConvertedUserText(sent)).toBe(marker);
 
 		const entry = manager.getEntries().findLast(entry => entry.type === "message" && entry.message.role === "user");
 		if (entry?.type !== "message") throw new Error("Expected the reply in the session journal");
-		const storedReply = { replyTo, reaction: true, content: [{ type: "text", text: "👍🏽" }] };
+		const storedReply = { replyTo, reaction, content: [{ type: "text", text: emoji }] };
 		expect(entry.message).toMatchObject(storedReply);
 		await manager.flush();
 		const file = manager.getSessionFile()!;
@@ -341,6 +354,21 @@ describe("AgentSession message pipeline", () => {
 		expect(rebuilt.some(message => message.timestamp === at)).toBe(false);
 		const kept = convertToLlm(rebuilt).findLast(message => message.role === "user");
 		expect(getConvertedUserText(kept)).toBe(marker);
+	});
+
+	it("keeps thumbs on user messages as ordinary reactions", async () => {
+		const scripted = scriptedApi();
+		const { session, sessionManager } = await sdkSession(localModel(scripted.api));
+		await session.prompt("Earlier question");
+		const entry = sessionManager.getEntries().find(row => row.type === "message" && row.message.role === "user");
+		if (entry?.type !== "message") throw new Error("Expected a user reply target");
+		const replyTo = { id: entry.id, excerpt: "Earlier question", at: entry.message.timestamp };
+		for (const emoji of ["👍", "👎"]) {
+			await session.prompt(emoji, { replyTo });
+			const sent = scripted.contexts.at(-1)?.messages.findLast(message => message.role === "user");
+			const time = new Date(replyTo.at).toISOString().slice(11, 16);
+			expect(getConvertedUserText(sent)).toBe(`[reaction to ${entry.id} at ${time}: "Earlier question"] ${emoji}`);
+		}
 	});
 
 	it("submits emoji with an image as a regular reply, not a reaction", async () => {

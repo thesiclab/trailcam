@@ -1636,22 +1636,24 @@ export interface ProviderInputTransformation {
 	[key: string]: unknown;
 }
 
-/** Snapshot of the session message being replied to. */
+/** Snapshot of the session entry being replied to. */
 export interface MessageReplyTarget {
-	/** Session entry ID of the target message. */
+	/** Session entry ID of the target message or tool result. */
 	id: string;
-	/** First line of the target message, at most 80 characters. */
+	/** One-line preview shown in the composer and transcript. */
 	excerpt: string;
-	/** Target message timestamp in milliseconds. */
+	/** Target timestamp in milliseconds. */
 	at: number;
+	/** Bounded quotation of the call and result when the target is a tool result. */
+	toolCall?: string;
 }
 
 export interface UserMessage {
 	role: "user";
 	content: string | UserContentBlock[];
 	replyTo?: MessageReplyTarget;
-	/** An emoji-only reply with no image attachments. */
-	reaction?: true;
+	/** An emoji-only reply with no attachments, with an explicit meaning for bare thumbs on assistant messages. */
+	reaction?: true | "agree-all" | "disagree";
 	/** Structured prompt; projected to provider content only at the request boundary. */
 	richText?: readonly RichTextPart[];
 	/** Original sender and body of a parent-agent IRC steer, for transcript presentation only. */

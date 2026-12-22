@@ -43,7 +43,7 @@ import type { DequeuedMessage, PromptFollowUp, RestoredQueuedMessage } from "../
 import { USER_INTERRUPT_LABEL } from "../../session/messages";
 import { cfgHideThinkingBlock } from "../../session/settings";
 import { shouldHidePrivateTurnHistory } from "../../session/collab-private-turn";
-import { findReplyEntry, isMessageReplyTarget } from "../../session/transcript/reply";
+import { findDraftReplyEntry } from "../../session/transcript/reply";
 import {
 	executeBuiltinSlashCommand,
 	executeInlineBuiltinSlashCommand,
@@ -3011,19 +3011,22 @@ export class InputController {
 		const target = this.ctx.viewSession;
 		const manager = target.sessionManager;
 		const includePrivate = !shouldHidePrivateTurnHistory(manager);
-		const entry = findReplyEntry(manager.getBranchView(), replyTo.id, includePrivate);
+		const entry = findDraftReplyEntry(manager.getBranchView(), replyTo, includePrivate);
 		const composer = this.ctx.composer;
 		composer.clearReply();
 		if (
 			!entry ||
-			!isMessageReplyTarget(entry, includePrivate) ||
 			this.ctx.approvalOwnsComposer ||
 			this.ctx.isBtwFocused ||
 			this.ctx.tangentFocus !== undefined ||
 			this.ctx.collabGuest
 		) {
 			this.#restoreCapturedDraft(draft);
-			this.ctx.showStatus("That message is no longer available to reply to");
+			this.ctx.showStatus(
+				replyTo.toolCall === undefined
+					? "That message is no longer available to reply to"
+					: "That tool call is no longer available to reference",
+			);
 			return;
 		}
 		this.ctx.flushPendingExecRuns();
@@ -3049,7 +3052,7 @@ export class InputController {
 				!composer.pendingImages.length &&
 				!composer.pendingAudios.length &&
 				!composer.replyTarget.peek() &&
-				findReplyEntry(manager.getBranchView(), replyTo.id, !shouldHidePrivateTurnHistory(manager))
+				findDraftReplyEntry(manager.getBranchView(), replyTo, !shouldHidePrivateTurnHistory(manager))
 			) {
 				composer.replyTarget.set(replyTo);
 			}
@@ -3454,8 +3457,7 @@ export class InputController {
 		) {
 			const manager = this.ctx.viewSession.sessionManager;
 			const includePrivate = !shouldHidePrivateTurnHistory(manager);
-			const target = findReplyEntry(manager.getBranchView(), replyTo.id, includePrivate);
-			if (target && isMessageReplyTarget(target, includePrivate)) composer.replyTarget.set(replyTo);
+			if (findDraftReplyEntry(manager.getBranchView(), replyTo, includePrivate)) composer.replyTarget.set(replyTo);
 		}
 		composer.setRichText(combined, images, links, audios, audioLinks);
 		this.ctx.updatePendingMessagesDisplay();

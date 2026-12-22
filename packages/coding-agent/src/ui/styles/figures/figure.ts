@@ -45,13 +45,28 @@ function figureRoom(cx: PaintContext, rows?: number): PaintContext {
 }
 
 /** Markdown with the standard horizontal padding. */
-function paddedMarkdown(cx: PaintContext, text: string): Block {
-	return renderMarkdownFrame(text, cx.width, {
+function paddedMarkdown(node: UiNode, cx: PaintContext, text: string, copyCode?: string): Block {
+	const rendered = renderMarkdownFrame(text, cx.width, {
+		codeCopy: copyCode === undefined ? undefined : cx.mouseReporting === false ? "hint" : "button",
 		copyRows: true,
 		theme: cx.theme,
 		paddingX: terminalPaddingX(),
 		hyperlinks: cx.hyperlinks,
 	});
+	return {
+		rows: rendered.rows,
+		copyRows: rendered.copyRows,
+		hits: rendered.codeCopies?.map(({ row, col, width }) => ({
+			row,
+			col,
+			width,
+			height: 1,
+			node,
+			act: "copy-code",
+			value: copyCode,
+			onRelease: true,
+		})),
+	};
 }
 
 function drawable(node: UiNode, cx: PaintContext): boolean {
@@ -61,9 +76,15 @@ function drawable(node: UiNode, cx: PaintContext): boolean {
 defineRolePainter("image", "omp.figure", (node, cx) => paintImage(node, figureRoom(cx)));
 
 defineRolePainter("image", "omp.figure.svg", (node, cx): Block => {
-	if (drawable(node, cx)) return paintImage(node, figureRoom(cx));
-	const code = termOf<FigureTerm>(node).code;
-	return code ? paddedMarkdown(cx, code) : EMPTY_BLOCK;
+	const { code, copyCode } = termOf<FigureTerm>(node);
+	if (drawable(node, cx)) {
+		const image = paintImage(node, figureRoom(cx));
+		if (copyCode === undefined) return image;
+		// The raster stands in for the body; it still needs the source fence's heading and action.
+		const heading = paddedMarkdown(node, cx, "```svg\n```", copyCode);
+		return stack([{ ...heading, rows: heading.rows.slice(0, 1) }, image], 0);
+	}
+	return code ? paddedMarkdown(node, cx, code, copyCode) : EMPTY_BLOCK;
 });
 
 defineRolePainter("image", "omp.figure.chart", (node, cx): Block => {
@@ -74,7 +95,7 @@ defineRolePainter("image", "omp.figure.chart", (node, cx): Block => {
 
 defineRolePainter("md", "omp.figure.code", (node, cx) => {
 	const text = propsOf<{ text: string }>(node).text ?? "";
-	return text.trim() ? paddedMarkdown(cx, text) : EMPTY_BLOCK;
+	return text.trim() ? paddedMarkdown(node, cx, text, termOf<FigureTerm>(node).copyCode) : EMPTY_BLOCK;
 });
 
 defineRolePainter("text", "omp.figure.pending", (node, cx) => {

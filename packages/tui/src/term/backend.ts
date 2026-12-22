@@ -89,14 +89,16 @@ const SMOOTH_TICK_MS = 1000 / 20;
  */
 export type ScreenMode = "inline" | "fullscreen";
 
-/** A read-only companion to the fullscreen transcript. Full width covers chat, not its composer. */
+type SidePaneAction = Cell & { readonly width: number; run(): void };
+
+/** A companion to the fullscreen transcript. Full width covers chat, not its composer. */
 export interface FullscreenSidePane {
 	readonly width: number;
 	rows(
 		width: number,
 		height: number,
 		paint: (node: UiNode, width: number) => Block,
-	): { readonly rows: readonly string[]; readonly jump?: Cell & { run(): void } };
+	): { readonly rows: readonly string[]; readonly actions?: readonly SidePaneAction[] };
 	scroll(by: number): void;
 }
 
@@ -569,7 +571,7 @@ export class TermBackend {
 	#unpin = false;
 	#nextHistoryId = 1;
 	#hits: { readonly hit: Hit; readonly top: number; readonly left: number }[] = [];
-	#pressedAction: { node: UiNode; act: string; row: number; col: number } | undefined;
+	#pressedAction: { node: UiNode; act: string; value: string | undefined; row: number; col: number } | undefined;
 	/** Layer stack these hits were painted for; queued reports cannot click through a newly opened modal. */
 	#hitLayer: readonly UiNode[] | undefined;
 	/** The driver lost history: the next frame replays the committed ledger. */
@@ -582,7 +584,7 @@ export class TermBackend {
 	#search: TranscriptSearch | undefined;
 	/** The fullscreen transcript window the last frame drew; undefined when none is on screen. */
 	#window: SessionWindow | undefined;
-	#side: { pane: FullscreenSidePane; left: number; height: number; jump?: Cell & { run(): void } } | undefined;
+	#side: { pane: FullscreenSidePane; left: number; height: number; actions?: readonly SidePaneAction[] } | undefined;
 	#mainJump: Cell | undefined;
 	#index: TranscriptIndex | undefined;
 	#pointer: TranscriptPointer | undefined;
@@ -1866,7 +1868,7 @@ export class TermBackend {
 			else if (indicator) this.#mainJump = { row: room - 1, col: 0 };
 		}
 		if (pane) {
-			const { rows: details, jump } = pane.rows(screenWidth - left, room, (node, cols) => this.#paint(node, cols));
+			const { rows: details, actions } = pane.rows(screenWidth - left, room, (node, cols) => this.#paint(node, cols));
 			if (!left) {
 				hits.length = 0;
 				cursor = null;
@@ -1875,7 +1877,7 @@ export class TermBackend {
 				const prefix = left ? `${padTo(window[y]!, left)}\x1b[0m` : "";
 				window[y] = prefix + (details[y] ?? "");
 			}
-			this.#side = { pane, left, height: room, jump };
+			this.#side = { pane, left, height: room, actions };
 		}
 		const rows = window;
 		if (search) {
@@ -2010,20 +2012,27 @@ export class TermBackend {
 		const side = this.#side;
 		if (pointer && !cover) {
 			const inSide = side && viewportRow < side.height && mouse.col >= side.left;
-			const jump = inSide ? side.jump : this.#mainJump;
 			if (
-				jump &&
-				viewportRow === jump.row &&
-				mouse.col === jump.col + (inSide ? side.left : 0) &&
 				mouse.action === "press" &&
 				mouse.button === "left" &&
 				!mouse.mods.length &&
 				this.#driver.frameCurrent?.() !== false
 			) {
-				pointer.reset();
-				if (inSide) side.jump?.run();
-				else this.scroll("end");
-				return;
+				if (inSide) {
+					const col = mouse.col - side.left;
+					const action = side.actions?.find(
+						hit => viewportRow === hit.row && col >= hit.col && col < hit.col + hit.width,
+					);
+					if (action) {
+						pointer.reset();
+						action.run();
+						return;
+					}
+				} else if (viewportRow === this.#mainJump?.row && mouse.col === this.#mainJump.col) {
+					pointer.reset();
+					this.scroll("end");
+					return;
+				}
 			}
 			if (inSide) {
 				pointer.wheel(mouse, side.pane.scroll);
@@ -2040,14 +2049,26 @@ export class TermBackend {
 			const path = pathTo(this.#regions(), hit.node);
 			if (path.length === 0) continue;
 			if (hit.onRelease && hit.act) {
-				if (release && hit.node === pressed.node && hit.act === pressed.act) {
+				if (release && hit.node === pressed.node && hit.act === pressed.act && hit.value === pressed.value) {
 					pointer?.reset();
-					bubbleEvent(path, { type: "action", key: keypathOf(path), act: hit.act, mods: mouse.mods });
+					bubbleEvent(path, {
+						type: "action",
+						key: keypathOf(path),
+						act: hit.act,
+						value: hit.value,
+						mods: mouse.mods,
+					});
 					return;
 				}
 				if (mouse.action === "press" && mouse.button === "left" && !mouse.mods.length) {
 					if (this.#driver.frameCurrent?.() !== false)
-						this.#pressedAction = { node: hit.node, act: hit.act, row: viewportRow, col: mouse.col };
+						this.#pressedAction = {
+							node: hit.node,
+							act: hit.act,
+							value: hit.value,
+							row: viewportRow,
+							col: mouse.col,
+						};
 					if (!cover) pointer?.input(mouse, viewportRow);
 					return;
 				}
@@ -2060,7 +2081,13 @@ export class TermBackend {
 			}
 			if (mouse.action === "press" && mouse.button === "left" && hit.act) {
 				pointer?.reset();
-				bubbleEvent(path, { type: "action", key: keypathOf(path), act: hit.act, mods: mouse.mods });
+				bubbleEvent(path, {
+					type: "action",
+					key: keypathOf(path),
+					act: hit.act,
+					value: hit.value,
+					mods: mouse.mods,
+				});
 				return;
 			}
 			if (mouse.action === "press" && mouse.button === "left" && hit.item !== undefined) {

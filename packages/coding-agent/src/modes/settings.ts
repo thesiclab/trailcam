@@ -1149,6 +1149,29 @@ export const cfgDisplayShellVisualization = register({
 	},
 });
 
+export const cfgDisplayMorganCardTimeout = register({
+	id: "display.morganCardTimeoutSeconds",
+	type: "number",
+	default: 5,
+	validate: raw => {
+		if (raw === undefined || raw === null) return;
+		if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 0 || raw * 1000 > 2_147_483_647)
+			throw new Error("Morgan card timeout must be a non-negative number of seconds (up to 2147483.647)");
+	},
+	ui: {
+		tab: "appearance",
+		group: "Display",
+		label: "Morgan Card Timeout",
+		description: "Seconds before each new Morgan card closes (0 keeps the card until you dismiss it)",
+		options: [
+			{ value: "0", label: "Until dismissed" },
+			{ value: "3", label: "3 seconds" },
+			{ value: "5", label: "5 seconds", description: "Default." },
+			{ value: "10", label: "10 seconds" },
+		],
+	},
+});
+
 export const cfgDisplayAdvisorCollapsedLines = register({
 	id: "display.advisorCollapsedLines",
 	type: "number",

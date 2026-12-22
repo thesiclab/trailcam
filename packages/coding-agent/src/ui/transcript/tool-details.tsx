@@ -3,15 +3,24 @@ import { type Accessor, computed, type JSXNode, type KeyEvent, signal, type UiNo
 import { dropCutImages } from "@oh-my-pi/pi-tui/driver/images/anchor";
 import type { FullscreenSidePane } from "@oh-my-pi/pi-tui/term/backend";
 import { defineRolePainter, EMPTY_BLOCK } from "@oh-my-pi/pi-tui/term/paint";
-import { truncate } from "@oh-my-pi/pi-tui/text/width";
+import { padTo, truncate } from "@oh-my-pi/pi-tui/text/width";
 import { termOf } from "../styles/messages/fill";
 import { conciseLine, type ToolCall } from "./tool-block";
+
+const REFERENCE = "[Reference]";
+const PANE_REFERENCE = "[Reference · F10]";
+
+interface ReferenceAction {
+	readonly available: Accessor<boolean>;
+	run(): void;
+}
 
 interface Activity {
 	readonly id: Accessor<string>;
 	readonly detail: UiNode;
 	readonly name: string;
 	readonly visible: Accessor<boolean>;
+	readonly reference?: ReferenceAction;
 }
 
 interface ReadingRow {
@@ -19,19 +28,25 @@ interface ReadingRow {
 	row: number;
 }
 
-// Only this row is a pointer target. A click pins it without focusing a widget or expanding chat.
+// The summary pins the call; its Reference affordance attaches it without stealing the draft.
 defineRolePainter("col", "trailcam.activity", (node, cx) => {
 	const child = node.children()[0];
 	if (!child) return EMPTY_BLOCK;
-	const selected = termOf<{ pinned: boolean }>(node).pinned;
-	const room = Math.max(1, cx.width - 2);
+	const { pinned, reference } = termOf<{ pinned: boolean; reference?: boolean }>(node);
+	const showReference = reference && cx.width >= REFERENCE.length + 12;
+	const summaryWidth = showReference ? cx.width - REFERENCE.length - 1 : cx.width;
+	const room = Math.max(1, summaryWidth - 2);
 	const row = cx.paint(child, room).rows.find(line => Bun.stripANSI(line).trim());
-	return row === undefined
-		? EMPTY_BLOCK
-		: {
-				rows: [truncate(`${selected ? "▸ " : "  "}${row}`, cx.width)],
-				hits: [{ node, act: "pin", row: 0, col: 0, width: cx.width, height: 1 }],
-			};
+	if (row === undefined) return EMPTY_BLOCK;
+	const summary = truncate(`${pinned ? "▸ " : "  "}${row}`, summaryWidth);
+	const hits = [{ node, act: "pin", row: 0, col: 0, width: showReference ? summaryWidth + 1 : cx.width, height: 1 }];
+	if (showReference) {
+		hits.push({ node, act: "reference", row: 0, col: summaryWidth + 1, width: REFERENCE.length, height: 1 });
+	}
+	return {
+		rows: [showReference ? `${padTo(summary, summaryWidth + 1)}${cx.theme.fg("dim", REFERENCE)}` : summary],
+		hits,
+	};
 });
 
 /** One view of the mounted calls, not a second event log. Rebuilds, removals and session switches
@@ -80,10 +95,16 @@ export class ToolDetails {
 		this.#practice.set({ id: () => name, detail, name, visible: () => true });
 	}
 
-	row(call: ToolCall, id: Accessor<string>, detail: UiNode, full: Accessor<boolean>, reply?: JSXNode): JSXNode {
+	row(
+		call: ToolCall,
+		id: Accessor<string>,
+		detail: UiNode,
+		full: Accessor<boolean>,
+		reference?: ReferenceAction,
+	): JSXNode {
 		const facts = call.facts;
 		const visible = computed(() => !detail.props().hidden);
-		const entry: Activity = { id, detail, name: call.name, visible };
+		const entry: Activity = { id, detail, name: call.name, visible, reference };
 		// Extension-shaped compact output supplies its own summary. Do not recover an intent or
 		// arguments that the presenter chose not to display.
 		const concise = (
@@ -105,23 +126,18 @@ export class ToolDetails {
 		const row = (
 			<col
 				role="trailcam.activity"
-				term={() => ({ pinned: this.#pin() === id })}
+				term={() => ({ pinned: this.#pin() === id, reference: reference?.available() })}
 				hidden={() => !visible()}
-				onAction={() => this.#select(entry)}
+				onAction={act => {
+					if (act === "pin") this.#select(entry);
+					else if (act === "reference" && reference?.available()) reference.run();
+				}}
 			>
 				{() => (full() ? concise : detail)}
 			</col>
 		) as UiNode;
-		const block = reply
-			? ((
-					<col>
-						{() => (full() ? reply : undefined)}
-						{row}
-					</col>
-				) as UiNode)
-			: row;
-		this.#activity.set(block, entry);
-		return block;
+		this.#activity.set(row, entry);
+		return row;
 	}
 
 	#select(entry: Activity): void {
@@ -156,10 +172,18 @@ export class ToolDetails {
 				return true;
 			}
 			case "f9":
-				this.#followLive();
+				this.followLive();
 				this.#openNarrow.set(true);
 				this.#hideWide.set(false);
 				return true;
+			case "f10": {
+				if (columns < 96 ? !this.#openNarrow.peek() : this.#hideWide.peek()) return false;
+				const pin = this.#pin.peek();
+				const reference = pin && this.#entries().find(entry => entry.id === pin)?.reference;
+				if (!reference?.available()) return false;
+				reference.run();
+				return true;
+			}
 			case "shift+pageUp":
 			case "shift+pageDown":
 				if (!this.#pin.peek() || (columns < 96 ? !this.#openNarrow.peek() : this.#hideWide.peek())) return false;
@@ -170,7 +194,7 @@ export class ToolDetails {
 		}
 	}
 
-	readonly #followLive = (): void => {
+	readonly followLive = (): void => {
 		this.#reading = false;
 		this.#pin.set(undefined);
 	};
@@ -260,10 +284,17 @@ export class ToolDetails {
 		rows[0] = scrolledUp ? `↓ ${truncate(title, Math.max(0, width - 2))}` : truncate(title, width);
 		dropCutImages(rows, 1);
 		while (rows.length < height - 1) rows.push("");
-		if (height > 1) rows.push(truncate("F6 view · F7/F8 call · F9 live · Shift+Pg scroll", width));
+		const reference = pin && pin.reference;
+		const showReference = height > 1 && width >= PANE_REFERENCE.length && reference?.available();
+		const navigation = "F6 view · F7/F8 call · F9 live · Shift+Pg scroll";
+		if (height > 1) rows.push(truncate(showReference ? `${PANE_REFERENCE} · ${navigation}` : navigation, width));
+		let actions = scrolledUp ? [{ row: 0, col: columns > 1 ? 1 : 0, width: 1, run: this.followLive }] : undefined;
+		if (showReference) {
+			(actions ??= []).push({ row: height - 1, col: 1, width: PANE_REFERENCE.length, run: reference.run });
+		}
 		return {
 			rows: rows.map((row, i) => (columns > 1 ? `│${truncate(row, width, "")}` : i === 0 && scrolledUp ? "↓" : "│")),
-			...(scrolledUp ? { jump: { row: 0, col: columns > 1 ? 1 : 0, run: this.#followLive } } : {}),
+			actions,
 		};
 	};
 }
