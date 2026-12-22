@@ -2,6 +2,7 @@ import * as http from "node:http";
 import * as https from "node:https";
 import { getCustomApi } from "@oh-my-pi/pi-ai/api-registry";
 import type { Api, FetchImpl, Model } from "@oh-my-pi/pi-ai";
+import { Tokenizer } from "@oh-my-pi/pi-agent-core";
 import { getProviderHooks } from "@oh-my-pi/pi-ai/provider-hooks";
 import { getProviderDefinition } from "@oh-my-pi/pi-ai/registry";
 import { stream } from "@oh-my-pi/pi-ai/stream";
@@ -76,13 +77,13 @@ export function synthesisRejection(model: Model<Api>): string | undefined {
 
 // A closed vocabulary: new adapter/gateway request controls require an explicit review here.
 const fields = new Set(
-	"model stream messages system input instructions tools tool_choice max_tokens max_completion_tokens max_output_tokens stream_options store reasoning reasoning_effort enable_thinking think thinking thinking_budget chat_template_kwargs output_config include text options keep_alive parallel_tool_calls metadata temperature top_p top_k min_p frequency_penalty presence_penalty stop seed verbosity".split(
+	"model stream messages system input instructions tools tool_choice max_tokens max_completion_tokens max_output_tokens stream_options store reasoning reasoning_effort enable_thinking think thinking thinking_budget chat_template_kwargs output_config include text options keep_alive parallel_tool_calls preserve_thinking metadata temperature top_p top_k min_p frequency_penalty presence_penalty stop seed verbosity".split(
 		" ",
 	),
 );
 const nestedFields = {
 	metadata: ["user_id"],
-	chat_template_kwargs: ["reasoning_effort", "enable_thinking", "thinking_basis"],
+	chat_template_kwargs: ["reasoning_effort", "enable_thinking", "thinking_basis", "preserve_thinking"],
 	options: [
 		"num_predict",
 		"temperature",
@@ -104,7 +105,20 @@ const nestedFields = {
 };
 const MAX_REQUEST_BYTES = 512 * 1024;
 const MAX_RESPONSE_BYTES = 256 * 1024;
-const MAX_WIRE_MS = 30_000;
+/** A local model can need a cold load plus a long answer; learning runs in the background. */
+const MAX_WIRE_MS = 180_000;
+/** Tokens kept free for the answer when a prompt is fitted to the model's context window. */
+const ANSWER_TOKENS = 4096;
+let tokenizer: Tokenizer | undefined;
+
+/** Whether the prompt fits the model's context window. Ollama silently drops the start of an oversized prompt,
+ * so the answer loses the request hash and schema. o200k counts within 1% of gpt-oss's own count. */
+export function fitsContext(model: Model<Api>, system: string, prompt: string): boolean {
+	tokenizer ??= new Tokenizer();
+	return (
+		tokenizer.countTokens(system) + tokenizer.countTokens(prompt) + ANSWER_TOKENS <= (model.contextWindow ?? Infinity)
+	);
+}
 const RAW_FORBIDDEN = /[\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u;
 const RAW_FORBIDDEN_GLOBAL = new RegExp(RAW_FORBIDDEN, "gu");
 const deviceId = new Bun.CryptoHasher("sha256").update(crypto.randomUUID()).digest("hex");
@@ -193,7 +207,7 @@ export type LearningResult = { kind: "preview"; payload: LearningPayload } | { k
 export class SynthesisError extends Error {
 	constructor(
 		readonly code: "invalid_output" | "provider_failure" | "consent_changed" | "unavailable" | "conflict",
-		readonly stage?: "model" | "prepare" | "route" | "wire" | "provider",
+		readonly stage?: "model" | "prepare" | "context" | "route" | "wire" | "provider" | "timeout",
 		readonly outputFailure?: InvalidOutputFailure,
 	) {
 		// Codes are stable notices, never provider errors or credential-bearing URLs/headers.
@@ -216,6 +230,8 @@ export interface LearningCall {
 	/** The key comes from a command (an Item 17 door, a password manager, a key file) and may be re-minted:
 	 * the route fingerprints which header carries it, not its value. Every other header still counts. */
 	commandKey?: boolean;
+	/** Whole-call limit, from the POST to the last token; defaults to MAX_WIRE_MS. */
+	timeoutMs?: number;
 }
 /** Contract limits per grammar: system + prompt bytes, answer bytes and the model's output tokens. */
 const GRAMMAR = {
@@ -232,6 +248,7 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 	const limits = GRAMMAR[grammar];
 	if (Buffer.byteLength(call.system) + Buffer.byteLength(call.prompt) > limits.prompt)
 		throw new SynthesisError("unavailable", "prepare");
+	if (!fitsContext(model, call.system, call.prompt)) throw new SynthesisError("unavailable", "context");
 	let prepared: unknown;
 	try {
 		prepared = JSON.parse(call.prompt);
@@ -247,7 +264,8 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 		char => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
 	);
 	const cancel = new AbortController();
-	const signal = AbortSignal.any([call.signal, cancel.signal, AbortSignal.timeout(MAX_WIRE_MS)]);
+	const timeout = AbortSignal.timeout(call.timeoutMs ?? MAX_WIRE_MS);
+	const signal = AbortSignal.any([call.signal, cancel.signal, timeout]);
 	const endpoint = endpointFor(model, apiKey);
 	const wireModel = model.api === "ollama-chat" ? model.id : (model.requestModelId ?? model.id);
 	if (
@@ -356,6 +374,8 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 		headers.delete("content-length");
 		const headerHash = new Bun.CryptoHasher("sha256");
 		for (const pair of headers) {
+			// The client version changes with every Trailcam release; it never selects a tenant or credential.
+			if (pair[0] === "user-agent") continue;
 			// This adapter overwrites these correlation-only headers for each auxiliary request.
 			if (
 				anthropicOAuth &&
@@ -457,6 +477,8 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 	try {
 		return await (preview ? Promise.race([preview.promise, consume()]) : consume());
 	} catch (err) {
+		if (timeout.aborted && !call.signal.aborted)
+			throw new SynthesisError(payload && call.claim ? "provider_failure" : "unavailable", "timeout");
 		throw (
 			refused ??
 			(call.claim && err instanceof SynthesisError

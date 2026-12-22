@@ -7,7 +7,7 @@ import type { SessionEntry, SessionHeader, SessionMessageEntry } from "../../src
 import type { ReadonlySessionManager } from "../../src/session/session-manager";
 import { serializeTitleSlot } from "../../src/session/session-title-slot";
 import { JournalLimitError, readLearningRange, SessionFloor } from "../../src/trailcam/essence/learning-journal";
-import { LearningQueue, MAX_JOURNAL_ENTRIES, type Work } from "../../src/trailcam/essence/learning-queue";
+import { LearningQueue, type Work } from "../../src/trailcam/essence/learning-queue";
 import { type LearningMessage, learningSlices } from "../../src/trailcam/essence/learning-slice";
 
 const revision = "journal-test";
@@ -174,14 +174,9 @@ test("full record and snapshot limits are distinguished from integrity failures"
 	const oversized = read(w);
 	await expect(oversized).rejects.toBeInstanceOf(JournalLimitError);
 	await expect(oversized).rejects.toMatchObject({ code: "record_bytes" });
-
-	// A sparse file makes the scan-work cap deterministic without writing that much data.
-	fs.truncateSync(j.locator, 128 * MiB + 1);
-	expect(() => j.capture(floor)).toThrow("journal_bytes");
-	await expect(read(w)).rejects.toMatchObject({ code: "journal_bytes" });
 });
 
-test("capture and replay report a valid graph growing beyond the ordinal limit", async () => {
+test("capture and replay keep working past 32,768 entries, reading only what was appended", async () => {
 	const j = journal();
 	const floor = j.floor();
 	j.append(user("first", null, "Learn this"));
@@ -189,7 +184,7 @@ test("capture and replay report a valid graph growing beyond the ordinal limit",
 	const [w] = j.queue.list(revision);
 	let parentId = "first";
 	let records = "";
-	for (let i = 1; i < MAX_JOURNAL_ENTRIES; i++) {
+	for (let i = 1; i < 40_000; i++) {
 		const id = `entry-${i}`;
 		const entry: SessionEntry = { type: "custom", customType: "marker", id, parentId, timestamp };
 		j.entries.push(entry);
@@ -198,9 +193,38 @@ test("capture and replay report a valid graph growing beyond the ordinal limit",
 	}
 	fs.appendFileSync(j.locator, records);
 	expect((await read(w))[w.start].id).toBe("first");
-	j.append(user("one-too-many", parentId, "Later decision"));
-	expect(() => j.capture(floor)).toThrow(JournalLimitError);
-	await expect(read(w)).rejects.toMatchObject({ code: "journal_entries" });
+	j.append(user("later", parentId, "Later decision"));
+	j.capture(floor);
+	const later = j.queue.list(revision).at(-1)!;
+	expect([later.start, later.firstId]).toEqual([40_000, "later"]);
+	expect((await read(later))[later.end].id).toBe("later");
+	expect((await read(w))[w.start].id).toBe("first");
+});
+
+test("a reused journal index still catches a rewrite, a truncation or a replaced last record", async () => {
+	const j = journal();
+	const floor = j.floor();
+	const a = j.append(user("first", null, "Original decision"));
+	const tool = j.append(result("tool", a.id, "Output that is never sent"));
+	j.capture(floor);
+	const [w] = j.queue.list(revision);
+	expect((await read(w))[w.start].id).toBe("first");
+	const original = fs.readFileSync(j.locator);
+	// Same length, same last record: the range itself is re-read and its proof checked.
+	fs.writeFileSync(j.locator, original.toString().replace("Original decision", "Modified decision"));
+	await expect(read(w)).rejects.toThrow("invalid_source");
+	fs.writeFileSync(j.locator, original);
+	expect((await read(w))[w.start].id).toBe("first");
+	// The last indexed record changed: the whole journal is scanned again and the dangling parent is found.
+	fs.writeFileSync(
+		j.locator,
+		original.toString().replace(record(tool), record({ ...tool, parentId: "gone" }).replace("never", "NEVER")),
+	);
+	await expect(read(w)).rejects.toThrow("invalid_source");
+	fs.writeFileSync(j.locator, original);
+	expect((await read(w))[w.start].id).toBe("first");
+	fs.truncateSync(j.locator, original.length - 10);
+	await expect(read(w)).rejects.toThrow("invalid_source");
 });
 
 test("replay rejects changed visible text and non-visible ordinals, and honors the replayed active leaf", async () => {

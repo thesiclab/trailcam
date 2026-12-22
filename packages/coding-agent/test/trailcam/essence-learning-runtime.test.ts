@@ -11,7 +11,7 @@ import { LearningRuntime } from "../../src/trailcam/essence/learning";
 import { learnAfterBind, learningOffText } from "../../src/trailcam/essence/native";
 import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { runSynthesis } from "../../src/trailcam/essence/learning-provider";
-import { LearningQueue, MAX_JOURNAL_ENTRIES } from "../../src/trailcam/essence/learning-queue";
+import { LearningQueue } from "../../src/trailcam/essence/learning-queue";
 import { onLearningFailed } from "../../src/trailcam/needs-you";
 
 const engine = {
@@ -42,6 +42,7 @@ let replyVersion: number,
 	landscapeItems: unknown[],
 	prepareArgs: Record<string, unknown>[],
 	fitsTargets: number,
+	targetPadding: number,
 	recordReply: (() => unknown) | undefined,
 	replyEdits:
 		| ((prompt: { targets: { documentId: string; baseHash: string; sectionId?: string }[] }) => unknown[])
@@ -81,6 +82,7 @@ beforeEach(async () => {
 	landscapeItems = [];
 	prepareArgs = [];
 	fitsTargets = Infinity;
+	targetPadding = 0;
 	recordReply = undefined;
 	replyEdits = undefined;
 	onPrepare = undefined;
@@ -195,6 +197,7 @@ beforeEach(async () => {
 						prompt: JSON.stringify({
 							requestHash: "a".repeat(32),
 							messages: r.args.messages,
+							padding: " x".repeat(targetPadding * (Array.isArray(r.args.targets) ? r.args.targets.length : 0)),
 						}),
 					};
 					break;
@@ -312,26 +315,6 @@ test("a queued range with a revoked grant never reaches a provider", async () =>
 	expect(calls).toEqual([]);
 });
 
-test("capture reports the journal entry limit without exposing paths or sending work", async () => {
-	await enable();
-	const sample = entries[0];
-	const added = Array.from({ length: MAX_JOURNAL_ENTRIES }, (_, i) => ({
-		...sample,
-		id: `m${i + 1}`,
-		parentId: `m${i}`,
-	}));
-	entries.push(...added);
-	fs.appendFileSync(session, added.map(entry => JSON.stringify(entry) + "\n").join(""));
-	runtime.capture(ctx, "PreCompact");
-	idle = true;
-	await runtime.drainIdle();
-	expect(calls).toEqual([]);
-	expect(bodies).toEqual([]);
-	expect(notices).toEqual([
-		"Essence: learning capture stopped: the session journal has too many entries for learning. Start a new session to continue learning.",
-	]);
-});
-
 test.each(["initial read", "dispatch", "after send"] as const)(
 	"a record limit during %s keeps the range failed without automatically retrying it",
 	async phase => {
@@ -393,19 +376,41 @@ test.each(["initial read", "dispatch", "after send"] as const)(
 	},
 );
 
-test("a journal over the scan budget has its own safe processing notice", async () => {
+test("a prompt larger than the model's context window is not sent, keeps its stage, and can be retried", async () => {
+	const fixture = ctx.modelRegistry.find("fixture", "example")!;
+	// Ollama keeps only the end of an oversized prompt, so the answer loses the request hash.
+	ctx.modelRegistry.find = () => ({ ...fixture, contextWindow: 4100 });
 	await enable();
-	append("An earlier queued range");
+	append("Learn this once it fits.");
 	runtime.capture(ctx, "PreCompact");
-	// A sparse file crosses the byte budget without allocating or scanning the whole fixture.
-	fs.truncateSync(session, 128 * 1024 * 1024 + 1);
 	idle = true;
 	await runtime.drainIdle();
-	expect(calls).toEqual([]);
 	expect(bodies).toEqual([]);
 	expect(notices).toEqual([
-		"Essence: source verification (journal_bytes). Learning stopped: the session journal exceeds the byte limit for learning. No synthesis request was sent. Retry the range from /essence → Learning.",
+		"Essence: context (unavailable). The prompt is larger than the model's context window; raise the model's num_ctx or contextWindow. No synthesis request was sent. Retry the range from /essence → Learning.",
 	]);
+	const q = new LearningQueue(dir(), profile.learningKey());
+	expect(q.counts("epoch-one")).toEqual([{ state: "failed", reason: "unavailable@context", count: 1 }]);
+	ctx.modelRegistry.find = () => fixture;
+	await runtime.retry(ctx, saved);
+	await runtime.drainIdle();
+	expect(bodies).toHaveLength(1);
+	expect(calls.filter(op => op === "proposal.record")).toHaveLength(1);
+});
+
+test("grammar 2 drops portrait sections until the prompt fits the model's context window", async () => {
+	const fixture = ctx.modelRegistry.find("fixture", "example")!;
+	ctx.modelRegistry.find = () => ({ ...fixture, contextWindow: 4096 + 2000 });
+	targetPadding = 1000;
+	await enable2();
+	append("Keep replies short.");
+	runtime.capture(ctx, "PreCompact");
+	idle = true;
+	await runtime.drainIdle();
+	// About 1000 tokens per target: only the two-section plan fits.
+	expect(prepareArgs.map(a => (a.targets as unknown[]).length)).toEqual([11, 5, 2]);
+	expect(bodies).toHaveLength(1);
+	expect(notices).toEqual([]);
 });
 
 test("a revocation holding the profile lock wins over a prepared but unsent range", async () => {
@@ -452,7 +457,7 @@ test("revocation while a provider is responding prevents recording or applying t
 		"Essence: proposal.record (consent_changed). The request may already have reached the provider and will not be sent again.",
 	]);
 	const q = new LearningQueue(dir(), profile.learningKey());
-	expect(q.counts("epoch-one")).toEqual([{ state: "failed", reason: "consent_changed", count: 1 }]);
+	expect(q.counts("epoch-one")).toEqual([{ state: "failed", reason: "consent_changed@proposal.record", count: 1 }]);
 });
 
 test("retry during a second runtime's slow POST cannot send again or skip an uncaptured turn", async () => {
@@ -496,7 +501,9 @@ test("a rejected provider reply leaves only its reason in the queue and warning"
 	await runtime.drainIdle();
 	expect(calls).toEqual(["proposal.status", "proposal.prepare"]);
 	const q = new LearningQueue(dir(), profile.learningKey());
-	expect(q.counts("epoch-one")).toEqual([{ state: "failed", reason: "invalid_output:schema_version", count: 1 }]);
+	expect(q.counts("epoch-one")).toEqual([
+		{ state: "failed", reason: "invalid_output:schema_version@provider", count: 1 },
+	]);
 	expect(q.list("epoch-one", "failed").map(w => w.sent)).toEqual([1]);
 	expect(notices).toEqual([
 		"Essence: provider (invalid_output:schema_version). The request may already have reached the provider and will not be sent again.",
@@ -538,7 +545,7 @@ test("retry recovers an already recorded automatic proposal without another POST
 	const q = new LearningQueue(dir(), profile.learningKey());
 	expect(q.counts("epoch-one")).toEqual([
 		{ state: "done", reason: null, count: 1 },
-		{ state: "failed", reason: "provider_failure", count: 1 },
+		{ state: "failed", reason: "provider_failure@provider", count: 1 },
 	]);
 });
 
@@ -591,9 +598,11 @@ test.each(["before confirmation", "during confirmation", "during dispatch"])(
 		runtime.capture(ctx, "PreCompact");
 		idle = true;
 		await runtime.drainIdle();
-		expect(notices).toEqual(["Essence: credential (unavailable). No synthesis request was sent."]);
+		expect(notices).toEqual([
+			"Essence: credential (unavailable). No synthesis request was sent. Retry the range from /essence → Learning.",
+		]);
 		const q = new LearningQueue(dir(), profile.learningKey());
-		expect(q.counts("epoch-one")).toEqual([{ state: "failed", reason: "unavailable", count: 1 }]);
+		expect(q.counts("epoch-one")).toEqual([{ state: "failed", reason: "unavailable@credential", count: 1 }]);
 		ctx.modelRegistry.peekApiKey = peek;
 		idle = false;
 		const rewrite = () => {
@@ -619,7 +628,7 @@ test.each(["before confirmation", "during confirmation", "during dispatch"])(
 		} else {
 			expect(calls).toEqual(["proposal.status"]);
 			expect(notices.at(-1)).toBe("Essence: failed range could not be verified. No retry was queued.");
-			expect(q.counts("epoch-one")).toEqual([{ state: "failed", reason: "unavailable", count: 1 }]);
+			expect(q.counts("epoch-one")).toEqual([{ state: "failed", reason: "unavailable@credential", count: 1 }]);
 		}
 		expect(bodies).toEqual([]);
 	},

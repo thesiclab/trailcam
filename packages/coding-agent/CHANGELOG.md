@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Essence learning keeps working in very long sessions: there is no session size or entry limit any more, and each check reads only what was added since the last one.
+- Essence learning no longer stops after a Trailcam upgrade: the client version no longer counts toward the learning route.
+- Essence learning fits each request to the model's context window instead of sending a prompt a local model cuts, and waits up to 3 minutes for a local model.
+- A failed learning range shows the stage it failed in, and any range that was never sent can be retried.
+
 ## [2.0.5] - 2026-12-22
 
 ### Added
