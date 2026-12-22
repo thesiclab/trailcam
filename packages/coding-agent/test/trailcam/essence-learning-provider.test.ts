@@ -380,3 +380,70 @@ test("a prompt over the model's context window is refused before anything is sen
 	).resolves.toMatchObject({ kind: "preview" });
 	expect(bodies).toEqual([]);
 });
+
+test("a Claude model is offered for learning and its glyph-encoded request and answer round-trip", async () => {
+	const { model: fixture, call } = input();
+	const model = buildModel({
+		...fixture,
+		api: "anthropic-messages",
+		provider: "anthropic",
+		id: "claude-opus-5-5",
+		compat: undefined,
+		isOAuth: true,
+	});
+	expect(model.requiresGlyphTokenization).toBeTrue();
+	expect(supportsSynthesisModel(model)).toBeTrue();
+	const answer = JSON.stringify({
+		schemaVersion: 1,
+		requestHash,
+		edits: [{ append: "Status line \u27e6Ue0a0\u27e7 main" }],
+	});
+	reply = () =>
+		new Response(
+			[
+				{
+					type: "message_start",
+					message: {
+						id: "m",
+						type: "message",
+						role: "assistant",
+						model: model.id,
+						content: [],
+						stop_reason: null,
+						usage: { input_tokens: 1, output_tokens: 0 },
+					},
+				},
+				{ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+				{ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: answer } },
+				{ type: "content_block_stop", index: 0 },
+				{ type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 1 } },
+				{ type: "message_stop" },
+			]
+				.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`)
+				.join(""),
+			{ headers: { "content-type": "text/event-stream" } },
+		);
+	const glyphCall = {
+		...call,
+		provider: model.provider,
+		model: model.id,
+		prompt: JSON.stringify({ requestHash, excerpt: "Status line \ue0a0 main" }),
+	};
+	const preview = await runSynthesis(model, "fixture", glyphCall);
+	if (preview.kind !== "preview") throw new Error("expected preview");
+	// The preview is the wire body: the private-use character travels as its token, never raw.
+	expect(preview.payload.body).toContain("\u27e6Ue0a0\u27e7");
+	expect(preview.payload.body).not.toContain("\ue0a0");
+	await expect(
+		runSynthesis(model, "fixture", {
+			...glyphCall,
+			route: preview.payload.route,
+			expected: preview.payload,
+			claim: send => send(),
+		}),
+	).resolves.toEqual({
+		kind: "output",
+		output: JSON.stringify({ schemaVersion: 1, requestHash, edits: [{ append: "Status line \ue0a0 main" }] }),
+	});
+	expect(bodies).toEqual([preview.payload.body]);
+});

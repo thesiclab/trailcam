@@ -4,12 +4,16 @@
  *
  *   bun scripts/essence-learning-e2e.ts --companion <essence-protocol.py> --base-url http://host:11434/v1 \
  *     --model gpt-oss:20b [--context 32768] [--mb 210] [--no-reasoning]
+ *   bun scripts/essence-learning-e2e.ts --companion <essence-protocol.py> --provider anthropic --model claude-opus-5-5
+ * With --provider, the model and its login come from Trailcam's own configuration.
  */
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import { ModelRegistry } from "../src/config/model-registry";
+import { discoverSessionAuthStorage } from "../src/session/auth-broker-config";
 import type { ExtensionContext } from "../src/extensibility/extensions/types";
 import type { SessionEntry, SessionHeader } from "../src/session/session-entries";
 import { EssenceClient } from "../src/trailcam/essence/client";
@@ -28,9 +32,11 @@ const { values: opt } = parseArgs({
 		context: { type: "string", default: "32768" },
 		mb: { type: "string", default: "210" },
 		"no-reasoning": { type: "boolean", default: false },
+		provider: { type: "string" },
 	},
 });
-if (!opt.companion || !opt["base-url"]) throw new Error("--companion and --base-url are required");
+if (!opt.companion || !(opt["base-url"] || opt.provider))
+	throw new Error("--companion and --base-url or --provider are required");
 const companion = opt.companion;
 const log = (...a: unknown[]) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
@@ -115,19 +121,24 @@ const client = new EssenceClient(async request => {
 const store = path.join(root, "store");
 await client.create(store, "personal");
 const blank = fs.readFileSync(path.join(store, "portrait.md"), "utf8").split("\n");
-const model = buildModel({
-	api: "openai-completions",
-	provider: "ollama",
-	id: opt.model,
-	name: opt.model,
-	baseUrl: opt["base-url"],
-	input: ["text"],
-	reasoning: !opt["no-reasoning"],
-	contextWindow: Number(opt.context),
-	maxTokens: 16_384,
-	cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-});
-const key = "N/A";
+const registry = opt.provider ? new ModelRegistry(await discoverSessionAuthStorage()) : undefined;
+const model = registry
+	? registry.find(opt.provider!, opt.model!)
+	: buildModel({
+			api: "openai-completions",
+			provider: "ollama",
+			id: opt.model,
+			name: opt.model,
+			baseUrl: opt["base-url"]!,
+			input: ["text"],
+			reasoning: !opt["no-reasoning"],
+			contextWindow: Number(opt.context),
+			maxTokens: 16_384,
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		});
+if (!model) throw new Error(`no model ${opt.provider}/${opt.model}`);
+const key = registry ? await registry.peekApiKey(model) : "N/A";
+if (!key) throw new Error(`no login for ${model.provider}`);
 const probe = await runSynthesis(model, key, {
 	provider: model.provider,
 	model: model.id,
@@ -220,7 +231,11 @@ log("companion status:", JSON.stringify(status));
 const portrait = fs.readFileSync(path.join(store, "portrait.md"), "utf8");
 const learned = portrait.split("\n").filter(l => l.startsWith("- ") && !blank.includes(l));
 log(`portrait bullets learned: ${learned.length}`);
-for (const l of learned) log("  ", l.slice(0, 160));
+for (const l of learned)
+	log(
+		"  ",
+		l.slice(0, 160).replace(/[\ue000-\uf8ff]/gu, c => `<U+${c.codePointAt(0)!.toString(16)}>`),
+	);
 runtime.stop();
 const ok = learned.length > 0;
 log(ok ? "PASS: learned end to end" : "FAIL: nothing was learned");

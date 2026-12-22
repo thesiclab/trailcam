@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Essence learning can use Claude models, with an API key or your Claude login.
 - Essence learning keeps working in very long sessions: there is no session size or entry limit any more, and each check reads only what was added since the last one.
 - Essence learning no longer stops after a Trailcam upgrade: the client version no longer counts toward the learning route.
 - Essence learning fits each request to the model's context window instead of sending a prompt a local model cuts, and waits up to 3 minutes for a local model.
