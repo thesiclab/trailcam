@@ -41,6 +41,7 @@ const listPages = 4;
 const readSchema = type({
 	"id?": type("string").describe("portrait, landscape:<slug>, stroke:<slug>, brush:<slug> or month:YYYY-MM"),
 	"query?": type("string").describe("for a month: keep only lines containing this text"),
+	"section?": type("string").describe("a heading exactly as essence_search shows it: read just that section"),
 	"cursor?": type("number.integer >= 0").describe("the next cursor returned by the previous page"),
 });
 const searchSchema = type({
@@ -113,6 +114,25 @@ export function essenceTools(
 					return text(lines.join("\n"));
 				}
 				if (!kindOf(params.id)) throw new Error(`Unknown Essence document id: ${display(params.id)}.`);
+				if (params.section !== undefined) {
+					if (a.engine.capabilities.sectionRead !== 1)
+						throw new Error("This Essence companion cannot open one section. Read the whole document.");
+					const heading = params.section.trim();
+					const found = await a.store.section(params.id, heading);
+					if (!found.length) return text(`[${params.id}] No section “${display(heading)}”.`);
+					return text(
+						[
+							...(found.length > 1
+								? [`[${params.id}] ${found.length} sections are headed “${display(heading)}”; here is each.`]
+								: []),
+							...found.flatMap(s => [
+								`[${params.id} § line ${s.line}]`,
+								s.text,
+								`(${s.truncated ? "section continues" : "end of section"}; whole file from here: cursor ${s.cursor})`,
+							]),
+						].join("\n"),
+					);
+				}
 				const page = await a.store.read(params.id, params.cursor ?? 0, params.query || undefined);
 				return text(
 					[
@@ -139,7 +159,13 @@ export function essenceTools(
 					throw new Error("This Essence companion cannot search memory. Use essence_read.");
 				const query = params.query.trim();
 				if (!query || /[\r\n]/.test(query)) throw new Error("Search for one word or phrase on a single line.");
-				return text(searchText(query, await a.store.search(query, params.cursor ?? 0)));
+				return text(
+					searchText(
+						query,
+						await a.store.search(query, params.cursor ?? 0),
+						a.engine.capabilities.sectionRead === 1,
+					),
+				);
 			},
 		},
 		{

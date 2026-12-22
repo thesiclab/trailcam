@@ -1,6 +1,6 @@
 import { decodeKey } from "@oh-my-pi/pi-tui/driver/input/keys";
 import type { ExtensionUIContext } from "../../extensibility/extensions/types";
-import { type Content, display, type Kind, kindOf, kinds, searchText } from "./content";
+import { type Content, display, type Kind, kindOf, kinds, type Match, searchText } from "./content";
 
 const back = "Back";
 const next = "Next page";
@@ -78,28 +78,71 @@ function pager(
 	);
 }
 
+/** One match's section (or the whole file when it has no heading), then on `f` the whole file from there. */
+async function openMatch(ui: ExtensionUIContext, content: Content, writable: boolean, m: Match) {
+	if (m.section === null) return openDocument(ui, content, m.id, writable);
+	const found = await content.section(m.id, m.section);
+	const where = `${m.id} § ${display(m.section).replace(/\s/gu, " ")}`;
+	if (!found.length) {
+		ui.notify(`No section ${where} any more. Opening the whole file.`, "info");
+		return openDocument(ui, content, m.id, writable);
+	}
+	let s = found[0];
+	if (found.length > 1) {
+		const labels = found.map(f => `line ${f.line}`);
+		const picked = await ui.select(`Essence • ${found.length} sections are headed ${where}`, [...labels, back]);
+		s = found[labels.indexOf(picked ?? "")];
+	}
+	if (!s) return;
+	const key = await pager(
+		ui,
+		`${where} · line ${s.line}`,
+		s.truncated ? "Only the first page of this section is shown." : "",
+		"↑↓ scroll · f whole file · Esc back",
+		s.text,
+		key => key === "f",
+	);
+	if (key === "f") await openDocument(ui, content, m.id, writable, s.cursor);
+}
+
 /** Search all memory and page through exact quotes. Matches stay local: nothing is sent to a model. */
-export async function searchMemory(ui: ExtensionUIContext, content: Content) {
+export async function searchMemory(ui: ExtensionUIContext, content: Content, openable = false, writable = false) {
 	let query = (await ui.input("Search memory • a word or phrase"))?.trim();
 	while (query) {
 		const cursors = [0];
 		for (;;) {
 			const page = await content.search(query, cursors.at(-1)!);
+			const open = openable && page.items.length > 0;
 			const key = await pager(
 				ui,
 				`Search memory · page ${cursors.length}`,
 				`Search: ${display(query).replace(/\s/gu, " ")}`,
 				[
 					"↑↓ scroll",
+					...(open ? ["o open a section"] : []),
 					...(page.next !== null ? ["n next"] : []),
 					...(cursors.length > 1 ? ["p previous"] : []),
 					"/ new search",
 					"Esc back",
 				].join(" · "),
 				searchText(query, page),
-				key => (key === "n" && page.next !== null) || (key === "p" && cursors.length > 1) || key === "/",
+				key =>
+					(key === "o" && open) ||
+					(key === "n" && page.next !== null) ||
+					(key === "p" && cursors.length > 1) ||
+					key === "/",
 			);
-			if (key === "n") cursors.push(page.next!);
+			if (key === "o") {
+				const places = new Map<string, Match>();
+				for (const m of page.items) {
+					const label = m.section === null ? m.file : `${m.file} § ${m.section}`;
+					if (!places.has(label)) places.set(label, m);
+				}
+				const labels = [...places.keys()].map(l => display(l).replace(/\s/gu, " "));
+				const picked = await ui.select("Essence • Open a section", [...labels, back]);
+				const m = [...places.values()][labels.indexOf(picked ?? "")];
+				if (m) await openMatch(ui, content, writable, m);
+			} else if (key === "n") cursors.push(page.next!);
 			else if (key === "p") cursors.pop();
 			else if (key === "/") break;
 			else return;
@@ -108,9 +151,16 @@ export async function searchMemory(ui: ExtensionUIContext, content: Content) {
 	}
 }
 
-export async function openDocument(ui: ExtensionUIContext, content: Content, id: string, writable: boolean) {
+/** `start`: a byte cursor to begin at, such as a section's heading; `p` still pages back to there. */
+export async function openDocument(
+	ui: ExtensionUIContext,
+	content: Content,
+	id: string,
+	writable: boolean,
+	start = 0,
+) {
 	const parent: string[] = [];
-	let cursors = [0],
+	let cursors = [start],
 		query: string | undefined,
 		base: string | undefined;
 	for (;;) {

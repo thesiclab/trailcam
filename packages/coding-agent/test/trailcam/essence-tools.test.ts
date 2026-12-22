@@ -28,7 +28,7 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(home, { recursive: true, force: true }));
 
-async function setup(policy: "automatic" | "review", landscapeAppend = false, localSearch = false) {
+async function setup(policy: "automatic" | "review", landscapeAppend = false, localSearch = false, sectionRead = false) {
 	const profile = new EssenceProfile(home, "notes", join(home, "project"));
 	fs.mkdirSync(profile.freshPath, { recursive: true, mode: 0o700 });
 	await profile.save(undefined, { mode: "fresh", scope: "personal", learning: false, path: profile.freshPath });
@@ -62,6 +62,7 @@ async function setup(policy: "automatic" | "review", landscapeAppend = false, lo
 					synthesis: landscapeAppend ? 2 : 1,
 					...(landscapeAppend && { landscapeAppend: 1 }),
 					...(localSearch && { localSearch: 1 }),
+					...(sectionRead && { sectionRead: 1 }),
 				},
 			},
 			"store.inspect": {
@@ -80,7 +81,20 @@ async function setup(policy: "automatic" | "review", landscapeAppend = false, lo
 				nextCursor: null,
 			},
 			"browse.read":
-				req.args.id === "portrait"
+				req.args.section !== undefined
+					? {
+							id: req.args.id,
+							section: req.args.section,
+							sections:
+								req.args.section === "Now"
+									? [
+											{ line: 4, cursor: 30, text: "## Now\nThe deadline is Friday.\n", truncated: false },
+											{ line: 9, cursor: 80, text: "## Now\nDeadline moved to Monday.\n", truncated: true },
+										]
+									: [],
+							baseHash: "a".repeat(64),
+						}
+					: req.args.id === "portrait"
 					? req.args.cursor === 0
 						? { id: "portrait", text: portraitPages[0], baseHash: "b".repeat(64), nextCursor: 7 }
 						: { id: "portrait", text: portraitPages[1], baseHash: pageTwoHash, nextCursor: null }
@@ -293,6 +307,53 @@ test("search quotes every match by file and section, says when nothing matches, 
 		expect(h.requests.find(r => r.op === "browse.search")!.args).toEqual({ query: "deadline", path: expect.any(String) });
 		expect(await h.output("essence_search", { query: "kumquat", cursor: 0 })).toBe("No memory matches “kumquat”.");
 		await expect(h.call("essence_search", { query: "two\nlines" })).rejects.toThrow("single line");
+	} finally {
+		endCollabTurn(h.sessionManager);
+	}
+});
+
+test("a search names how to open each section, and essence_read opens every section with that heading", async () => {
+	const h = await setup("automatic", false, true, true);
+	await h.listeners.get("session_start")!({}, h.ctx);
+	await h.prompt();
+	beginCollabTurn(h.sessionManager);
+	try {
+		const found = await h.output("essence_search", { query: "deadline" });
+		expect(found).toContain("landscapes/orchard.md § Now\n  open: essence_read id landscape:orchard, section “Now”\n");
+		expect(await h.output("essence_read", { id: "landscape:orchard", section: " Now " })).toBe(
+			[
+				"[landscape:orchard] 2 sections are headed “Now”; here is each.",
+				"[landscape:orchard § line 4]",
+				"## Now\nThe deadline is Friday.\n",
+				"(end of section; whole file from here: cursor 30)",
+				"[landscape:orchard § line 9]",
+				"## Now\nDeadline moved to Monday.\n",
+				"(section continues; whole file from here: cursor 80)",
+			].join("\n"),
+		);
+		expect(h.requests.find(r => r.args.section !== undefined)!.args).toEqual({
+			id: "landscape:orchard",
+			section: "Now",
+			path: expect.any(String),
+		});
+		expect(await h.output("essence_read", { id: "landscape:orchard", section: "Later" })).toBe(
+			"[landscape:orchard] No section “Later”.",
+		);
+	} finally {
+		endCollabTurn(h.sessionManager);
+	}
+});
+
+test("without sectionRead the search names no section to open and essence_read says to read the whole document", async () => {
+	const h = await setup("automatic", false, true);
+	await h.listeners.get("session_start")!({}, h.ctx);
+	await h.prompt();
+	beginCollabTurn(h.sessionManager);
+	try {
+		expect(await h.output("essence_search", { query: "deadline" })).not.toContain("open:");
+		await expect(h.call("essence_read", { id: "landscape:orchard", section: "Now" })).rejects.toThrow(
+			"Read the whole document",
+		);
 	} finally {
 		endCollabTurn(h.sessionManager);
 	}

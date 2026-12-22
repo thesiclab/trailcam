@@ -22,6 +22,8 @@ export type Item = { id: string; title: string; triggers?: string[] };
 /** One matching line, quoted exactly (≤240 characters) with where it is. */
 export type Match = { id: string; file: string; line: number; section: string | null; quote: string; truncated: boolean };
 export type SearchPage = { items: Match[]; next: number | null; status: "matches" | "no_match" | "end" };
+/** One section with the asked heading: its heading's line, one page of text, and where the whole file goes on. */
+export type Section = { line: number; cursor: number; text: string; truncated: boolean };
 export const budget = 16_384;
 export function invalid(): never {
 	throw new EssenceError("transport");
@@ -50,8 +52,9 @@ const flat = (s: string) => display(s).replace(/\s/gu, " ");
 /**
  * One search page as plain text for the model and the reader: exact quotes grouped by file and section.
  * Every match is listed, so notes that disagree all appear; nothing is picked or summarized.
+ * `openable`: the companion opens a section by heading (`sectionRead` v1), so each group says how.
  */
-export function searchText(query: string, page: SearchPage): string {
+export function searchText(query: string, page: SearchPage, openable = false): string {
 	const q = flat(query);
 	if (page.status === "no_match") return `No memory matches “${q}”.`;
 	if (page.status === "end") return `No more matches for “${q}”.`;
@@ -65,6 +68,8 @@ export function searchText(query: string, page: SearchPage): string {
 	const lines = [`Exact quotes for “${q}”, by file and section:`];
 	for (const [where, matches] of groups) {
 		lines.push("", where);
+		const { id, section } = matches[0]!;
+		if (openable) lines.push(`  open: essence_read id ${id}${section === null ? "" : `, section “${flat(section)}”`}`);
 		for (const m of matches) lines.push(`  line ${m.line}: ${flat(m.quote)}${m.truncated ? " [shortened]" : ""}`);
 	}
 	if (groups.size > 1) lines.push("", `Found in ${groups.size} places. They may disagree: give each one, do not pick.`);
@@ -132,6 +137,26 @@ export class Content {
 		});
 		if ((status === "matches") !== items.length > 0) invalid();
 		return { items, next: next(res.nextCursor, cursor), status };
+	}
+	/** Every section of `id` whose heading reads `heading`, as search reports it (companion `sectionRead` v1). */
+	async section(id: string, heading: string): Promise<Section[]> {
+		const res = await this.call("browse.read", { id, section: heading });
+		if (res.id !== id || !Array.isArray(res.sections)) invalid();
+		return res.sections.map((v): Section => {
+			const { line, cursor, text, truncated } = obj(v);
+			if (
+				typeof line !== "number" ||
+				!Number.isSafeInteger(line) ||
+				line < 1 ||
+				typeof cursor !== "number" ||
+				!Number.isSafeInteger(cursor) ||
+				cursor < 0 ||
+				typeof text !== "string" ||
+				typeof truncated !== "boolean"
+			)
+				invalid();
+			return { line, cursor, text: display(text), truncated };
+		});
 	}
 	async read(id: string, cursor: number, query?: string) {
 		const res = await this.call("browse.read", {
