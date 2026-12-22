@@ -21,6 +21,7 @@ import type { Api, Model } from "@oh-my-pi/pi-ai";
 import { type FailureStage, LearningQueue, validLearningId, type Work } from "./learning-queue";
 import { type LearningInterval, type LearningMessage, type LearningSlice, learningSlices } from "./learning-slice";
 import { signalLearningFailed } from "../needs-you";
+import { recordedOutcome, showOutcome } from "./outcome";
 
 /** Portrait sections a grammar 2 run may edit (never section 1), and the fallbacks when targets do not fit. */
 const SECTIONS = [
@@ -364,7 +365,15 @@ export class LearningRuntime {
 								);
 							}
 							stage = "queue";
-							q.finish(w, "ready");
+							if (q.finish(w, "ready"))
+								showOutcome(
+									ctx,
+									...(state.status === "rejected"
+										? (["refused", "you rejected this range before"] as const)
+										: state.status === "approved" || g.policy === "automatic"
+											? (["saved", "this range was already learned"] as const)
+											: (["proposed", "this range waits for review in /essence → Changes"] as const)),
+								);
 						},
 						{ signal: abort.signal },
 					);
@@ -431,7 +440,8 @@ export class LearningRuntime {
 			}
 			if (!s) return;
 			if ("reason" in s) {
-				if (!preview) q.finish(w, "ready", s.reason);
+				if (!preview && q.finish(w, "ready", s.reason))
+					showOutcome(ctx, "nothing to learn", "a message was too large to learn from");
 				return;
 			}
 			stage = "model";
@@ -568,6 +578,7 @@ export class LearningRuntime {
 						!["pending", "approved", "rejected"].some(s => s === r.status)
 					)
 						throw new SynthesisError("unavailable");
+					let status = r.status;
 					if (r.status === "pending" && g.policy === "automatic" && valid() && q.current(owned)) {
 						stage = "proposal.approve";
 						await this.client.request(
@@ -578,9 +589,11 @@ export class LearningRuntime {
 							},
 							abort.signal,
 						);
+						status = "approved";
 					}
 					stage = "queue";
 					q.finish(owned, "attempted");
+					showOutcome(ctx, ...recordedOutcome(result.output, r.skipped, String(status)));
 					this.#previews.delete(token);
 					this.#streak = 0;
 					const problems = Array.isArray(r.warnings) ? r.warnings.filter(isRecord) : [];
@@ -638,6 +651,8 @@ export class LearningRuntime {
 			const line = `Essence: ${stage} (${code}).${detail} ${delivery}${retry}`;
 			if (preview || q.finish(attempt ?? w, attempt ? "attempted" : "ready", queueReason, stage)) {
 				ctx.ui.notify(line, "warning");
+				// The same reason@stage the queue records for this range, e.g. unavailable@context.
+				if (!preview) showOutcome(ctx, reason === "refused" ? "refused" : "failed", `${queueReason}@${stage}`);
 				if (!preview) this.#failed(reason, line);
 			}
 		}
