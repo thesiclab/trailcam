@@ -30,34 +30,23 @@ import { flattenRichText, type RichText, type RichTextPart, type TspText } from 
 import { legacyTextToRichText, obfuscateRichText, richTextToPlainCopy, shiftImageAtoms } from "../atoms";
 import {
 	$env,
+<<<<<<< 5ef6a252004dbd130fa4c33fc3240e2e9534b501
 	$flag,
 	APP_NAME,
+=======
+>>>>>>> c6884ae630a67e6ab7d59ebdab70db0f51e171da
 	errorMessage,
 	formatDuration,
 	formatNumber,
 	getActiveProfile,
 	getProjectDir,
 	isEnoent,
-	isInteractiveHost,
 	logger,
 	postmortem,
 	prompt,
 	sanitizeText,
 	setProjectDir,
 } from "@oh-my-pi/pi-utils";
-import type { WrappedReport } from "@oh-my-pi/omp-stats/shared-types";
-import { loadWrappedReport } from "../stats/activity-client";
-import { showWrappedOffer } from "../ui/overlays/panels/wrapped";
-import {
-	claimWrappedOffer,
-	defaultWrappedYear,
-	isWrappedEligible,
-	notEnoughActivityMessage,
-	spendWrappedOffer,
-	wrappedOfferClaimed,
-	wrappedSeasonYear,
-} from "../wrapped/offer";
-import { playWrapped } from "../wrapped/play";
 import chalk from "@oh-my-pi/pi-utils/chalk";
 
 import { requestSupervisedRestart } from "../cli/restart-supervisor";
@@ -175,7 +164,6 @@ import {
 import type { SessionWorktree } from "../worktree/backend";
 import { BUILTIN_SLASH_COMMAND_RESERVED_NAMES, buildTuiBuiltinSlashCommands } from "../slash-commands/builtin-registry";
 import { buildStaticInlineHint } from "../slash-commands/builtin-completions";
-import { formatCoarseDuration } from "./view-model/chrome/format";
 import { type DictationTarget, MicCursor, type SttCallbacks, STTController, type SttState } from "../stt";
 import type { SpaceHoldHandler } from "../config/keybindings/space-hold";
 
@@ -186,7 +174,7 @@ import {
 	resolveConfiguredThinkingLevel,
 } from "../thinking/levels";
 
-import { isMCPToolName } from "../tools/builtin-names";
+import { enterPlanTools, leavePlanTools, type PlanToolSnapshot, snapshotPlanTools } from "../plan-mode/plan-tools";
 import type { LspStartupServerInfo } from "../tools";
 import { listPlanFiles, readPlanFile, resolvePlanFilePath } from "../plan-mode/plan-files";
 import { resolveToCwd } from "../tools/path-utils";
@@ -363,8 +351,12 @@ import {
 	cfgDisplayCacheMissMarker,
 	cfgDisplayCollapseCompacted,
 	cfgDisplayPinnedAgents,
+<<<<<<< 5ef6a252004dbd130fa4c33fc3240e2e9534b501
 	cfgDisplayMessageFrames,
 	cfgDisplaySplitToolDetails,
+=======
+	cfgDisplayRequestStatusDelaySeconds,
+>>>>>>> c6884ae630a67e6ab7d59ebdab70db0f51e171da
 	cfgDisplayShellVisualization,
 	cfgDisplayStepSummaries,
 	cfgDisplayUsageEnabled,
@@ -460,6 +452,14 @@ import {
 import { renderGuidedGoalInterview } from "../goals/guided-interview";
 import { cfgGoalContinuationModes, cfgGoalEnabled } from "../goals/settings";
 import { type GoalModeState, goalContinuationActivity, goalFromModeData } from "../goals/state";
+import {
+	formatGoalDetails,
+	GOAL_ALREADY_ACTIVE,
+	GOAL_RESUME_FIRST,
+	type GoalSubcommand,
+	parseGoalBudget,
+	parseGoalSubcommand,
+} from "../slash-commands/helpers/goal";
 import { cfgPlanDefaultOnStartup, cfgPlanEnabled } from "../plan-mode/settings";
 import { cfgStreamRedactPatterns } from "../stream/settings";
 import { cfgSttEnabled } from "../stt/settings";
@@ -584,6 +584,7 @@ const cfgLiveUiSettings = combine({
 	"tui.vimStartMode": cfgTuiVimStartMode,
 	"display.pinnedAgents": cfgDisplayPinnedAgents,
 	"display.subagentLivePreview": cfgDisplaySubagentLivePreview,
+	"task.showResolvedModelBadge": cfgTaskShowResolvedModelBadge,
 	"compaction.idleEnabled": cfgCompactionIdleEnabled,
 	"compaction.idleThresholdTokens": cfgCompactionIdleThresholdTokens,
 	"compaction.idleMethodOrder": cfgCompactionIdleMethodOrder,
@@ -615,6 +616,7 @@ const cfgLiveUiSettings = combine({
 	"display.stepSummaries": cfgDisplayStepSummaries,
 	"display.usage.enabled": cfgDisplayUsageEnabled,
 	"display.usage.items": cfgDisplayUsageItems,
+	"display.requestStatusDelaySeconds": cfgDisplayRequestStatusDelaySeconds,
 	"tui.colorfulMarkdown": cfgTuiColorfulMarkdown,
 	"tui.showLinkUrl": cfgTuiShowLinkUrl,
 	"tui.renderMermaid": cfgTuiRenderMermaid,
@@ -659,8 +661,6 @@ const STILL_CLOSING_DELAY_MS = 3_000;
 /** Status-line row of the `/schedule`d prompts' countdown. */
 const SCHEDULED_PROMPTS_STATUS_KEY = "omp.schedule";
 const STARTUP_BACKGROUND_QUIET_MS = 150;
-/** How often a ready Wrapped offer re-checks for an idle session. */
-const WRAPPED_OFFER_RETRY_MS = 2_000;
 const STARTUP_BACKGROUND_MAX_DELAY_MS = 1_000;
 const JUDGMENT_BATCH_PROGRESS_RETAIN_MS = 1_000;
 /** A transcript action naming an agent to view (a live task card's agent row). */
@@ -705,11 +705,6 @@ export function computeFigureMaxRows(terminalRows: number): number {
 	return figureMaxRows(terminalRows - EDITOR_MIN_RENDERED_ROWS);
 }
 
-type GoalSubcommand = "set" | "show" | "pause" | "resume" | "drop" | "budget";
-
-const GOAL_SUBCOMMANDS = new Set<GoalSubcommand>(["set", "show", "pause", "resume", "drop", "budget"]);
-const GOAL_ALREADY_ACTIVE = "Goal mode is already active. Use /goal to manage it, or /goal drop to start over.";
-const GOAL_RESUME_FIRST = "Resume the current goal first, or drop it before setting a new objective.";
 const PLAN_KEEP_CONTEXT_DISABLE_THRESHOLD_PERCENT = 95;
 const PLAN_SAVE_TITLE_LINE_LIMIT = 6;
 
@@ -738,21 +733,6 @@ function planSaveTitleExcerpt(planContent: string): string {
 		.filter(Boolean)
 		.slice(0, PLAN_SAVE_TITLE_LINE_LIMIT)
 		.join("\n");
-}
-
-function parseGoalSubcommand(args: string): {
-	sub: GoalSubcommand | undefined;
-	rest: string;
-} {
-	const trimmed = args.trim();
-	if (!trimmed) return { sub: undefined, rest: "" };
-	const match = /^(\S+)(?:\s+([\s\S]*))?$/.exec(trimmed);
-	if (!match) return { sub: undefined, rest: trimmed };
-	const first = match[1].toLowerCase();
-	if (GOAL_SUBCOMMANDS.has(first as GoalSubcommand)) {
-		return { sub: first as GoalSubcommand, rest: match[2]?.trim() ?? "" };
-	}
-	return { sub: undefined, rest: trimmed };
 }
 
 function formatContextTokenCount(value: number): string {
@@ -894,6 +874,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		mcpMarkdown: signal(false),
 		readPreview: signal(true),
 		usageItems: signal<ReadonlySet<UsageItem>>(new Set(DEFAULT_USAGE_ITEMS)),
+		requestDelayMs: signal(cfgDisplayRequestStatusDelaySeconds.default * 1000),
 	};
 
 	isInitialized = false;
@@ -1059,7 +1040,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	/** Feed the native HUD pills: running agents and background jobs (the jobs a running agent owns count as its). */
 	#syncHudPills(): void {
 		const pills = this.hud.pills;
-		const showAgents = cfgDisplayPinnedAgents.get(settings) !== "off";
+		const showAgents = cfgDisplayPinnedAgents.get(this.settings) !== "off";
 		pills.showAgents.set(showAgents);
 		pills.agentsRunning.set(showAgents ? this.#runningSubagentCount : 0);
 		pills.agentsInSession.set(showAgents ? this.#inspectableSubagentCount : 0);
@@ -1131,6 +1112,8 @@ export class InteractiveMode implements InteractiveModeContext {
 			this.#hudPillsSyncQueued = false;
 			this.#syncHudPills();
 			if (this.#trayShown()) this.#scheduleTraySync();
+			// A tangent's running note lives in the transcript, even if Tern has turned the tray off.
+			else if (this.hud.tangents.cards.peek().length) this.#tangents.refresh();
 		});
 	}
 
@@ -1178,7 +1161,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				this.#tray.act("fleet.open", ref);
 				return;
 			case "agent.steer":
-				this.#steerAgent(ref);
+				this.#steerAgents([ref]);
 				return;
 			case "agent.fold":
 				this.#fleet.fold(ref);
@@ -1188,11 +1171,21 @@ export class InteractiveMode implements InteractiveModeContext {
 		}
 	}
 
-	/** Steer agent `id` (a thread's or card's Steer): address the draft to it and put the keys there. */
-	#steerAgent(id: string): void {
-		if (!this.isAddressable(id)) return;
-		this.composer.addressTo(id);
+	/** Address one draft to the selected agents without leaving the current view. */
+	#steerAgents(ids: readonly string[]): void {
+		const recipients = ids.filter(id => this.isAddressable(id));
+		if (recipients.length === 0) return;
+		this.composer.addressTo(recipients);
 		this.#selectorController.focusActiveEditorArea();
+	}
+
+	/** The model picker acts only on live child session handles, not on transcripts or the root. */
+	#trayModelSession(id: string): AgentViewSession | undefined {
+		if (this.collabGuest) return undefined;
+		const ref = AgentRegistry.global().get(id);
+		return ref?.kind === "sub" && ref.status !== "aborted" && ref.session && isAgentViewSession(ref.session)
+			? ref.session
+			: undefined;
 	}
 
 	/** Whether a native host advertising `tray` draws this session. */
@@ -1465,7 +1458,14 @@ export class InteractiveMode implements InteractiveModeContext {
 	}
 	/** Leaving restored the local transcript while the guest held it, so its blocks re-ask the presenters. */
 	setCollabGuest(guest: CollabGuestLink | undefined): void {
+<<<<<<< 5ef6a252004dbd130fa4c33fc3240e2e9534b501
 		this.#collabGuest.set(guest);
+=======
+		this.#collabGuest = guest;
+		// The host runs every turn of a joined room: this process sends none while it is a guest. Marked
+		// from the claim on, so the host's scheduled prompts the replica switch re-arms can never fire.
+		this.session.setCollabReplica(guest !== undefined);
+>>>>>>> c6884ae630a67e6ab7d59ebdab70db0f51e171da
 		if (!guest) this.#syncTranscriptPresenters();
 	}
 	#streamPublisher: StreamPublisher | undefined;
@@ -1492,7 +1492,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	#headerBlocks: TranscriptBlock[] = [];
 	/** The theme load failure last warned about, so a repeated fallback does not warn again. */
 	#warnedThemeLoadError: string | undefined;
-	#planModePreviousToolPresentation: { enabled: string[]; mounted: string[]; registered: string[] } | undefined;
+	#planModePreviousToolPresentation: PlanToolSnapshot | undefined;
 	/** Goal mode owns the `goal` tool in the live roster; exit strips only that tool. */
 	#goalToolAddedByMode = false;
 	// From `/guided-goal` kickoff until the interview ends; while set, short replies like "c" are answers.
@@ -1550,6 +1550,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	mcpManager?: MCPManager;
 	readonly #toolUiContextSetter: (uiContext: ExtensionUIContext, hasUI: boolean) => void;
 	#fireworks: OverlayHandle | undefined;
+<<<<<<< 5ef6a252004dbd130fa4c33fc3240e2e9534b501
 	#transcriptNotice: OverlayHandle | undefined;
 	/** Wrapped report load in flight (startup offer or `/wrapped`); aborted on replacement and `stop()`. */
 	#wrappedLoad: AbortController | undefined;
@@ -1557,6 +1558,8 @@ export class InteractiveMode implements InteractiveModeContext {
 	#wrappedOfferTimer: NodeJS.Timeout | undefined;
 	/** The open Wrapped offer or presentation (closing it stops the music); closed by `stop()`. */
 	#wrappedOverlay: OverlayHandle | undefined;
+=======
+>>>>>>> c6884ae630a67e6ab7d59ebdab70db0f51e171da
 	readonly #btwController: BtwController;
 	readonly #tanCommandController: TanCommandController;
 	readonly #omfgController: OmfgController;
@@ -1666,7 +1669,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		});
 	}
 	isAddressable(id: string): boolean {
-		if (this.collabGuest || id === MAIN_AGENT_ID || id === this.focusedAgentId) return false;
+		if (this.collabGuest || id === MAIN_AGENT_ID) return false;
 		const ref = AgentRegistry.global().get(id);
 		return ref !== undefined && ref.kind === "sub";
 	}
@@ -1723,6 +1726,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#pinnedHudOverride = undefined;
 		this.#renderSubagentList();
 		this.#syncHudPills();
+		if (this.#trayShown()) this.#syncTray();
 	}
 
 	clearTransientSessionUi(options?: { viewOnly?: boolean; sessionReplaced?: boolean }): void {
@@ -2014,8 +2018,9 @@ export class InteractiveMode implements InteractiveModeContext {
 						manager: this.session.asyncJobManager,
 						snapshot: () => this.session.getAsyncJobSnapshot({ recentLimit: Number.POSITIVE_INFINITY }),
 						irc: IrcBus.existing(),
-						showAgents: cfgDisplayPinnedAgents.get(settings) !== "off",
+						showAgents: cfgDisplayPinnedAgents.get(this.settings) !== "off",
 						canFocus: this.collabGuest === undefined,
+						canSwitchModel: id => this.#trayModelSession(id) !== undefined,
 						reviving: this.#trayReviving,
 					});
 				},
@@ -2026,7 +2031,14 @@ export class InteractiveMode implements InteractiveModeContext {
 				showAgentHub: () => this.showAgentHub(),
 				showJobsSheet: selected => this.showJobsSheet(selected),
 				sheetJobs: () => new Set(this.#jobsSheetSessions().flatMap(session => this.#sheetJobIds(session))),
-				steer: id => this.#steerAgent(id),
+				steer: ids => this.#steerAgents(ids),
+				switchModel: ids => {
+					const targets = ids.flatMap(id => {
+						const session = this.#trayModelSession(id);
+						return session ? [{ id, session }] : [];
+					});
+					this.#selectorController.showAgentModelPicker(targets);
+				},
 				stopTurn: id => this.#stopTrayTurn(id),
 				killAgent: id => this.#killTrayAgent(id),
 				retryAgent: (id, why) => this.#retryTrayAgent(id, why),
@@ -2409,9 +2421,10 @@ export class InteractiveMode implements InteractiveModeContext {
 			untrack(() => this.shell.host?.replayHistory());
 		});
 		this.shell.setInlineMouse(this.#mouseCapture ? "any" : "off");
-		// Tern routes link clicks itself: follow it as it comes and goes.
+		// Tern routes link clicks back once it lists `links`: follow it as it comes and goes.
 		this.#effect(() => {
 			this.shell.native();
+			this.shell.host?.feature("links");
 			untrack(() => this.syncExtensionLinks());
 		});
 		// Tern draws the tray itself, and drops `tray` from its features while it cannot (its Agents tray
@@ -2539,7 +2552,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	}
 
 	#togglePinnedHudExpanded(): void {
-		const expanded = this.#pinnedHudOverride ?? cfgDisplayPinnedAgents.get(settings) === "full";
+		const expanded = this.#pinnedHudOverride ?? cfgDisplayPinnedAgents.get(this.settings) === "full";
 		this.#pinnedHudOverride = !expanded;
 		this.#renderSubagentList();
 	}
@@ -2695,7 +2708,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		// Resuming from `/pause` repaints so elapsed markers catch up immediately.
 		this.#eventBusUnsubscribers.push(
 			agentPauseGate.onChange(() => {
-				if (!cfgDisplaySubagentLivePreview.get(settings)) return;
+				if (!cfgDisplaySubagentLivePreview.get(this.settings)) return;
 				this.#renderSubagentList();
 			}),
 		);
@@ -3028,9 +3041,6 @@ export class InteractiveMode implements InteractiveModeContext {
 			this.statusLine.finishStartup();
 			this.#predictStatusForNextLaunch();
 			work?.();
-			// Only main's interactive entrypoint hands over startup work; `omp render` and other
-			// headless constructions of this mode never offer Wrapped.
-			if (work) this.#startWrappedOffer();
 			this.composer.warmAutocomplete();
 			this.session.prewarmModelConnection();
 			if (!$env.PI_NO_TITLE && !this.sessionManager.getSessionName()) this.#inputController.prewarmTinyTitleModel();
@@ -4050,6 +4060,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		display.mcpMarkdown.set(cfgMcpRenderMarkdownResults.get(this.settings));
 		display.readPreview.set(cfgReadToolResultPreview.get(this.settings));
 		display.usageItems.set(usageItems(this.settings));
+		display.requestDelayMs.set(cfgDisplayRequestStatusDelaySeconds.get(this.settings) * 1000);
 		setMarkdownLook({
 			colorful: cfgTuiColorfulMarkdown.get(this.settings),
 			mermaid: cfgTuiRenderMermaid.get(this.settings),
@@ -4078,7 +4089,11 @@ export class InteractiveMode implements InteractiveModeContext {
 		if (any("spelling.autocomplete")) this.#wordCompletion.setMethod(cfgSpellingAutocomplete.get(this.settings));
 		if (anyPrefixed("tui.vim")) this.#applyVimModeSetting();
 		if (any("display.pinnedAgents")) this.applyPinnedAgentsSetting();
+<<<<<<< 5ef6a252004dbd130fa4c33fc3240e2e9534b501
 		if (any("display.subagentLivePreview", "display.splitToolDetails")) this.#renderSubagentList();
+=======
+		else if (any("display.subagentLivePreview", "task.showResolvedModelBadge")) this.#renderSubagentList();
+>>>>>>> c6884ae630a67e6ab7d59ebdab70db0f51e171da
 		const composerPrediction = this.#eventController.composerPrediction;
 		if (
 			(any("composer.predictions") && !next["composer.predictions"]) ||
@@ -4119,7 +4134,15 @@ export class InteractiveMode implements InteractiveModeContext {
 			this.toolOutputExpanded = false;
 			resetDisplay = true;
 		}
-		if (any("terminal.showImages", "display.shellVisualization", "display.usage.enabled", "display.usage.items")) {
+		if (
+			any(
+				"terminal.showImages",
+				"display.shellVisualization",
+				"display.usage.enabled",
+				"display.usage.items",
+				"display.requestStatusDelaySeconds",
+			)
+		) {
 			this.#syncTranscriptDisplaySettings();
 		}
 		if (any("tui.autoGraph")) {
@@ -4234,10 +4257,14 @@ export class InteractiveMode implements InteractiveModeContext {
 		return changed;
 	}
 
-	/** Schemes are registered, Tern does not route clicks itself, and a hint key or `tui.mouse` can pick links. */
+	/**
+	 * Schemes are registered, and either Tern routes their clicks back (its `links` feature) or, in a
+	 * plain terminal, a hint key or `tui.mouse` can pick links.
+	 */
 	#extensionLinkClicksAvailable(): boolean {
 		const schemes = this.viewSession.extensionRunner?.getLinkSchemes() ?? [];
-		if (schemes.length === 0 || this.shell.native()) return false;
+		if (schemes.length === 0) return false;
+		if (this.shell.native()) return this.shell.host?.feature("links") === true;
 		return this.#mouseCapture || this.keybindings.keysFor("app.links.hint").length > 0;
 	}
 
@@ -4757,10 +4784,18 @@ export class InteractiveMode implements InteractiveModeContext {
 	/** Anchored HUD of in-flight subagents, driven by observer-registry change events. */
 	#renderSubagentList(): void {
 		const hud = this.hud.subagents;
+<<<<<<< 5ef6a252004dbd130fa4c33fc3240e2e9534b501
 		const mode = cfgDisplayPinnedAgents.get(settings);
 		const shelf = this.splitToolDetails;
 		const sessions = mode === "off" && !shelf ? [] : this.#observerRegistry.getSessions();
 		const entries = subagentEntries(sessions, cfgTaskShowResolvedModelBadge.get(settings));
+=======
+		const mode = cfgDisplayPinnedAgents.get(this.settings);
+		const entries =
+			mode === "off"
+				? []
+				: subagentEntries(this.#observerRegistry.getSessions(), cfgTaskShowResolvedModelBadge.get(this.settings));
+>>>>>>> c6884ae630a67e6ab7d59ebdab70db0f51e171da
 		batch(() => {
 			if (shelf) {
 				const root = this.collabGuest ? undefined : this.sessionManager.getSessionFile();
@@ -4771,7 +4806,12 @@ export class InteractiveMode implements InteractiveModeContext {
 			}
 			hud.entries.set(entries);
 			hud.expanded.set(this.#pinnedHudOverride ?? mode === "full");
+<<<<<<< 5ef6a252004dbd130fa4c33fc3240e2e9534b501
 			hud.livePreview.set(cfgDisplaySubagentLivePreview.get(settings) && !agentPauseGate.paused);
+=======
+			hud.livePreview.set(cfgDisplaySubagentLivePreview.get(this.settings) && !agentPauseGate.paused);
+			hud.hubKey.set(actionKey("app.agents.hub", this.keybindings) || undefined);
+>>>>>>> c6884ae630a67e6ab7d59ebdab70db0f51e171da
 		});
 	}
 
@@ -4925,10 +4965,10 @@ export class InteractiveMode implements InteractiveModeContext {
 	}): Promise<void> {
 		if (this.planModeEnabled) {
 			const previousModel = this.#planModePreviousModelState;
-			this.session.setPlanModeState(undefined);
 			try {
 				await this.#restorePrePlanToolPresentation();
 			} finally {
+				this.session.setPlanModeState(undefined);
 				this.session.setPlanProposalHandler?.(null);
 				this.planModeEnabled = false;
 				this.planModePlanFilePath = undefined;
@@ -5019,8 +5059,9 @@ export class InteractiveMode implements InteractiveModeContext {
 			// The initial active tool set never includes "goal": re-add it for this goal.
 			if (restored?.goal) {
 				const enabledTools = this.session.getEnabledToolNames();
-				if (!enabledTools.includes("goal")) this.#goalToolAddedByMode = true;
-				await this.session.setActiveToolsByName([...new Set([...enabledTools, "goal"])]);
+				const added = !enabledTools.includes("goal");
+				if (added) this.#goalToolAddedByMode = true;
+				await this.session.setActiveToolsByName([...new Set([...enabledTools, "goal"])], { modeSwitch: added });
 			}
 			this.#updateGoalModeStatus();
 			return;
@@ -5091,40 +5132,32 @@ export class InteractiveMode implements InteractiveModeContext {
 		}
 
 		const planFilePath = options?.planFilePath ?? (await this.#getPlanFilePath());
-		const previousTools = this.session.getEnabledToolNames();
-		const previousMountedTools = this.session.getMountedToolCommandNames();
-		// The plan is drafted with `write`: activate it only as the built-in (#3165); an extension `write` would
-		// break plan mode's read-only guard, so it is dropped (#14030).
-		const builtInWrite = this.session.hasBuiltInTool("write");
-		if (!builtInWrite && previousTools.includes("write")) {
+		// The plan is drafted with the built-in `write` (#3165); an extension `write` would break plan mode's
+		// read-only guard, so it is dropped (#14030).
+		if (!this.session.hasBuiltInTool("write") && this.session.getEnabledToolNames().includes("write")) {
 			this.showWarning("Plan mode: the `write` tool is provided by an extension and stays disabled while planning.");
 		}
-		const uniquePlanTools = [
-			...new Set([...previousTools.filter(name => name !== "write"), ...(builtInWrite ? ["write"] : [])]),
-		];
 
-		this.#planModePreviousToolPresentation = {
-			enabled: previousTools.filter(name => !isMCPToolName(name)),
-			mounted: previousMountedTools.filter(name => !isMCPToolName(name)),
-			registered: this.session.getAllToolNames(),
-		};
 		this.planModePlanFilePath = planFilePath;
 		this.planModeEnabled = true;
 		// The system prompt changes: suppress the predictable cache-miss marker on the next turn.
 		this.lastAssistantUsage = undefined;
-
-		// Plan mode state lands before the tool partition (it decides how `propose` is presented).
-		const previousPlanModeState = this.session.getPlanModeState();
-		this.session.setPlanModeState({
-			enabled: true,
-			planFilePath,
-			workflow: options?.workflow ?? "parallel",
-			reentry: this.#planModeHasEntered,
-		});
+		// Recorded before the switch, so a teardown racing it still has the selection to restore.
+		const snapshot = snapshotPlanTools(this.session);
+		this.#planModePreviousToolPresentation = snapshot;
 		try {
-			await this.session.setActiveToolsByName(uniquePlanTools);
+			await enterPlanTools(
+				this.session,
+				{
+					enabled: true,
+					planFilePath,
+					workflow: options?.workflow ?? "parallel",
+					reentry: this.#planModeHasEntered,
+				},
+				snapshot,
+			);
 		} catch (error) {
-			this.session.setPlanModeState(previousPlanModeState);
+			this.#planModePreviousToolPresentation = undefined;
 			this.planModeEnabled = false;
 			throw error;
 		}
@@ -5165,11 +5198,11 @@ export class InteractiveMode implements InteractiveModeContext {
 		}
 	}
 
+	/** Restores the tools plan mode replaced and clears plan state; a failed restore keeps both. */
 	async #restorePrePlanToolPresentation(): Promise<void> {
 		const previous = this.#planModePreviousToolPresentation;
-		if (previous) {
-			await this.session.restoreNonMCPToolPresentation(previous.enabled, previous.mounted, previous.registered);
-		}
+		if (previous) await leavePlanTools(this.session, previous);
+		else this.session.setPlanModeState(undefined);
 	}
 
 	async #exitPlanMode(): Promise<void> {
@@ -5194,7 +5227,6 @@ export class InteractiveMode implements InteractiveModeContext {
 		const planModeModelState = this.session.model
 			? { model: this.session.model, thinkingLevel: this.session.configuredThinkingLevel() }
 			: undefined;
-		this.session.setPlanModeState(undefined);
 		try {
 			await this.#restorePrePlanToolPresentation();
 			if (this.#planModePreviousModelState && !approval?.deferModelRestore) {
@@ -5268,7 +5300,7 @@ export class InteractiveMode implements InteractiveModeContext {
 						objective: options.objective ?? "",
 						tokenBudget: options.tokenBudget,
 					});
-			await this.session.setActiveToolsByName(goalTools);
+			await this.session.setActiveToolsByName(goalTools, { modeSwitch: !enabledTools.includes("goal") });
 		} catch (error) {
 			this.#goalToolAddedByMode = ownedGoalTool;
 			// The journaled goal must not stay active without its tool, or every later entry is refused.
@@ -5766,11 +5798,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			reviewOwner: object;
 		},
 	): Promise<boolean> {
-		const previousPresentation = this.#planModePreviousToolPresentation ?? {
-			enabled: this.session.getEnabledToolNames().filter(name => !isMCPToolName(name)),
-			mounted: this.session.getMountedToolCommandNames().filter(name => !isMCPToolName(name)),
-			registered: this.session.getAllToolNames(),
-		};
+		const previousPresentation = this.#planModePreviousToolPresentation ?? snapshotPlanTools(this.session);
 
 		// Silence the abort the compaction transition raises; the `finally` clears the flag on every outcome.
 		if (options.compactBeforeExecute) this.session.markPlanInternalAbortPending();
@@ -6184,15 +6212,10 @@ export class InteractiveMode implements InteractiveModeContext {
 			this.showStatus("Goal is already complete.");
 			return;
 		}
-		const trimmed = rawBudget.trim().toLowerCase();
-		let nextBudget: number | undefined;
-		if (trimmed !== "off") {
-			const parsed = Number.parseInt(trimmed, 10);
-			if (!Number.isInteger(parsed) || parsed <= 0) {
-				this.showError("Goal budget must be a positive integer or `off`.");
-				return;
-			}
-			nextBudget = parsed;
+		const nextBudget = parseGoalBudget(rawBudget);
+		if (typeof nextBudget === "object") {
+			this.showError(nextBudget.error);
+			return;
 		}
 		await this.session.goalRuntime.onBudgetMutated(nextBudget);
 		this.#resetGoalContinuationSuppression();
@@ -6258,10 +6281,11 @@ export class InteractiveMode implements InteractiveModeContext {
 			}
 
 			// Expose the goal tool so the interview can end with `goal create`; exit drops only the tool this added.
+			// A mode switch: the kickoff request must declare it even while the prompt cache is warm.
 			const enabledTools = this.session.getEnabledToolNames();
 			if (!enabledTools.includes("goal")) {
 				this.#goalToolAddedByMode = true;
-				await this.session.setActiveToolsByName([...enabledTools, "goal"]);
+				await this.session.setActiveToolsByName([...enabledTools, "goal"], { modeSwitch: true });
 			}
 			this.#guidedGoalInterviewActive = true;
 
@@ -6338,23 +6362,11 @@ export class InteractiveMode implements InteractiveModeContext {
 
 	#showGoalDetails(): void {
 		const state = this.session.getGoalModeState();
-		const goal = state?.goal;
-		if (!goal) {
+		if (!state?.goal) {
 			this.showStatus("No goal set.");
 			return;
 		}
-		const used = goal.tokensUsed.toLocaleString();
-		const budgetLine =
-			goal.tokenBudget !== undefined
-				? `${used} / ${goal.tokenBudget.toLocaleString()} (${Math.max(0, goal.tokenBudget - goal.tokensUsed).toLocaleString()} left)`
-				: `${used} (no budget)`;
-		const lines = [
-			`Objective: ${goal.objective}`,
-			`Status: ${goal.status}${state?.enabled ? "" : " (paused)"}`,
-			`Tokens: ${budgetLine}`,
-			`Time spent: ${formatCoarseDuration(goal.timeUsedSeconds * 1000)}`,
-		];
-		this.showStatus(lines.join("\n"));
+		this.showStatus(formatGoalDetails(state));
 	}
 
 	async #promptGoalBudgetEdit(): Promise<void> {
@@ -6946,11 +6958,6 @@ export class InteractiveMode implements InteractiveModeContext {
 	stop(): void {
 		this.#tutorial.peek()?.close();
 		this.#cancelStartupBackground?.();
-		this.#wrappedLoad?.abort();
-		this.#wrappedLoad = undefined;
-		clearTimeout(this.#wrappedOfferTimer);
-		this.#wrappedOfferTimer = undefined;
-		this.#closeWrapped();
 		this.#frame.releaseStartupInput();
 		// Latch the title and program status first: the cleanup below (dialogs releasing their blocked-status
 		// hold, working rows clearing) would otherwise publish run states into a terminal being handed back.
@@ -7969,107 +7976,6 @@ export class InteractiveMode implements InteractiveModeContext {
 		return this.#commandController.handleUsageCommand(reports);
 	}
 
-	/** `/wrapped [year]`: load `year`'s recap (default: the season's year, else this year) and present it. */
-	async handleWrappedCommand(year: number | undefined): Promise<void> {
-		const now = new Date();
-		const target = year ?? defaultWrappedYear(now);
-		const load = this.#beginWrappedLoad();
-		const loading = loadWrappedReport(target, load.signal);
-		this.showStatus(`Wrapping up your ${target} in omp…`, { key: "wrapped", until: loading });
-		let report: WrappedReport | null;
-		try {
-			report = await loading;
-		} catch (error) {
-			if (!load.signal.aborted) this.showError(`omp Wrapped failed: ${errorMessage(error)}`);
-			return;
-		} finally {
-			if (this.#wrappedLoad === load) this.#wrappedLoad = undefined;
-		}
-		if (load.signal.aborted) return;
-		if (!report || !isWrappedEligible(report)) {
-			this.showStatus(notEnoughActivityMessage(target));
-			return;
-		}
-		const storage = this.settings.getStorage();
-		if (storage) spendWrappedOffer(storage, target, now);
-		this.#playWrapped(report);
-	}
-
-	/**
-	 * Startup offer of the season's Wrapped, once per year across omp processes: only for an
-	 * interactive host (not print/RPC/ACP) on a real terminal or Tern, outside CI. Unclaimed
-	 * years load the report on the stats worker; an eligible one waits for an idle session.
-	 */
-	#startWrappedOffer(): void {
-		if (!isInteractiveHost() || $flag("CI")) return;
-		if (!this.shell.native() && !(process.stdin.isTTY && process.stdout.isTTY)) return;
-		const year = wrappedSeasonYear(new Date());
-		const storage = this.settings.getStorage();
-		if (year === undefined || !storage || wrappedOfferClaimed(storage, year)) return;
-		const load = this.#beginWrappedLoad();
-		loadWrappedReport(year, load.signal).then(
-			report => {
-				if (this.#wrappedLoad === load) this.#wrappedLoad = undefined;
-				if (!load.signal.aborted && report && isWrappedEligible(report)) this.#offerWrappedWhenIdle(report);
-			},
-			(error: unknown) => {
-				if (this.#wrappedLoad === load) this.#wrappedLoad = undefined;
-				if (!load.signal.aborted) logger.warn("omp Wrapped report failed", { year, error: String(error) });
-			},
-		);
-	}
-
-	/** Abort any Wrapped load in flight (and a pending offer) and start a new one. */
-	#beginWrappedLoad(): AbortController {
-		this.#wrappedLoad?.abort();
-		clearTimeout(this.#wrappedOfferTimer);
-		this.#wrappedOfferTimer = undefined;
-		const load = new AbortController();
-		this.#wrappedLoad = load;
-		return load;
-	}
-
-	/**
-	 * Show the startup offer once the session is idle — no run streaming, no overlay open, the
-	 * composer focused and empty — re-checking every {@link WRAPPED_OFFER_RETRY_MS} while busy.
-	 * The claim happens only here, so of several omp windows exactly one shows it.
-	 */
-	#offerWrappedWhenIdle(report: WrappedReport): void {
-		this.#wrappedOfferTimer = undefined;
-		if (this.session.isDisposed) return;
-		const idle =
-			!this.session.isStreaming &&
-			!this.shell.overlays.open() &&
-			this.shell.focused() === this.composer.field &&
-			untrack(this.composer.text).trim() === "";
-		if (!idle) {
-			this.#wrappedOfferTimer = setTimeout(() => this.#offerWrappedWhenIdle(report), WRAPPED_OFFER_RETRY_MS).unref();
-			return;
-		}
-		const storage = this.settings.getStorage();
-		if (!storage || !claimWrappedOffer(storage, report.year)) return;
-		this.#wrappedOverlay = showWrappedOffer(this.shell, report, {
-			onAccept: () => this.#playWrapped(report),
-			onDecline: () => logger.debug("omp Wrapped offer declined", { year: report.year }),
-		});
-	}
-
-	/** Present `report` with the keygen music, which stops when the presentation closes. */
-	#playWrapped(report: WrappedReport): void {
-		this.#closeWrapped();
-		const overlay = playWrapped(this.shell, report, () => {
-			if (this.#wrappedOverlay === overlay) this.#wrappedOverlay = undefined;
-		});
-		this.#wrappedOverlay = overlay;
-	}
-
-	/** Close the Wrapped offer or presentation (and with it the music). */
-	#closeWrapped(): void {
-		const overlay = this.#wrappedOverlay;
-		this.#wrappedOverlay = undefined;
-		if (overlay && !overlay.closed) overlay.close();
-	}
-
 	async handleChangelogCommand(args = ""): Promise<void> {
 		await this.#commandController.handleChangelogCommand(args);
 	}
@@ -8363,7 +8269,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		}
 		// On a tray host the key goes into the tray (or nothing); with its agents off it opens the hub.
 		if (options?.trayFirst && this.#trayShown()) {
-			if (this.hud.tray.focusTray() || cfgDisplayPinnedAgents.get(settings) !== "off") return;
+			if (this.hud.tray.focusTray() || cfgDisplayPinnedAgents.get(this.settings) !== "off") return;
 		}
 		this.#selectorController.showAgentHub(this.#observerRegistry, options, {
 			prompt: (act, prompt) => this.#onPromptAction(act, prompt),
@@ -8650,6 +8556,10 @@ export class InteractiveMode implements InteractiveModeContext {
 
 	handleBtwInjectKey(): boolean {
 		return this.#btwController.handleInject();
+	}
+
+	handleBtwFoldKey(): boolean {
+		return this.#btwController.handleFoldKey();
 	}
 
 	async handleBtwBranch(

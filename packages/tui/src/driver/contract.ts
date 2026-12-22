@@ -140,7 +140,13 @@ export interface TerminalDriver {
 	/** Screen row mapped into the displayed viewport; null outside it or when its anchor is unknown. Omitted by screen-origin drivers. */
 	viewportRow?(screenRow: number): number | null;
 	/** Write raw bytes (protocol messages, images); bypasses frame diffing. */
+<<<<<<< 5ef6a252004dbd130fa4c33fc3240e2e9534b501
 	writeRaw(data: string, options?: TerminalWriteOptions): void;
+=======
+	writeRaw(data: string): void;
+	/** If output is backlogged, call `resume` once it drains and return true. Otherwise return false. */
+	deferOutput?(resume: () => void): boolean;
+>>>>>>> c6884ae630a67e6ab7d59ebdab70db0f51e171da
 	onInput(listener: (event: InputEvent) => void): () => void;
 	onResize(listener: (columns: number, rows: number) => void): () => void;
 	/** Capabilities changed (late probe replies, appearance switch). */
