@@ -14,7 +14,7 @@ import { LearningRuntime } from "../../src/trailcam/essence/learning";
 import { cfgEssenceBuiltinOff } from "../../src/trailcam/essence/settings";
 import { LearningQueue } from "../../src/trailcam/essence/learning-queue";
 import type { ExtensionContext } from "../../src/extensibility/extensions/types";
-import { recoverOwnedChange, reviewChanges, type Bound } from "../../src/trailcam/essence/review";
+import { recoverOwnedChange, reviewChanges, sourceConversation, type Bound } from "../../src/trailcam/essence/review";
 import { SessionManager } from "../../src/session/session-manager";
 import { stubTool, useSessionHarness } from "../helpers/agent-session-9";
 
@@ -133,9 +133,12 @@ for (const [key, op, status] of [
 				"july-session / main",
 				"3–5 (first → last)",
 				"offline/neutral",
-				"Outcome: pending",
+				"Outcome: pending (proposed)",
+				"What was learned, and why:",
+				"Reason: Requested brevity.",
 				"portrait / communication",
 				"+ - Short replies.",
+				"Source conversation: no longer on disk.",
 			])
 				expect(user.text()).toContain(s);
 			decided = true;
@@ -148,6 +151,49 @@ for (const [key, op, status] of [
 		expect(user.notices).toContain(`Change ${status}.`);
 	});
 }
+test("the source conversation is the exact range on its branch while the session file still holds it", async () => {
+	const sessions = path.join(root, "sessions");
+	fs.mkdirSync(path.join(sessions, "--project--"), { recursive: true });
+	const message = (id: string, parentId: string | null, role: "user" | "assistant", text: string) => ({
+		type: "message",
+		id,
+		parentId,
+		timestamp: new Date(0).toISOString(),
+		message:
+			role === "user"
+				? { role, attribution: "user", content: text, timestamp: 0 }
+				: { role, stopReason: "stop", content: [{ type: "text", text }], timestamp: 0 },
+	});
+	const lines = [
+		{ type: "session", version: 3, id: "july-session", cwd: root, timestamp: new Date(0).toISOString() },
+		message("a", null, "user", "Earlier, outside the range."),
+		message("first", "a", "user", "Please keep replies short."),
+		message("mid", "first", "assistant", "Understood."),
+		message("other", "first", "assistant", "A sibling branch, never shown."),
+		message("last", "mid", "user", "Thanks."),
+	];
+	fs.writeFileSync(
+		path.join(sessions, "--project--", "2026-07-01T00-00-00-000Z_july-session.jsonl"),
+		lines.map(l => JSON.stringify(l)).join("\n") + "\n",
+	);
+	const origin = { sessionId: "july-session", branchId: "main", firstId: "first", lastId: "last", length: 3 };
+	expect(await sourceConversation(origin, sessions)).toEqual([
+		"Source conversation (read from this computer):",
+		"You: Please keep replies short.",
+		"Agent: Understood.",
+		"You: Thanks.",
+	]);
+	// The range no longer matches what is on disk (a different length or first entry): never show a near miss.
+	expect(await sourceConversation({ ...origin, length: 2 }, sessions)).toEqual([
+		"Source conversation: no longer on disk.",
+	]);
+	expect(await sourceConversation({ ...origin, sessionId: "gone" }, sessions)).toEqual([
+		"Source conversation: no longer on disk.",
+	]);
+	expect(await sourceConversation({ ...origin, branchId: "model-tool" }, sessions)).toEqual([
+		"Source conversation: the model proposed this itself with essence_propose; there is no range.",
+	]);
+});
 test("a landscape without a section can be reviewed and approved", async () => {
 	const user = operator("Learned changes", "a");
 	const client = companion(r => {
