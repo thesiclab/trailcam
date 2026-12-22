@@ -164,7 +164,8 @@ test.skipIf(!cli || process.platform === "win32")(
 			await fixture("brushes/gauge.md", "# Gauge\n\nDescription only\n");
 			await fixture(
 				"sketchbook/2024-02.md",
-				"# February field notes\n" + "Ordinary row\n".repeat(1500) + "Needle in the orchard\n",
+				// The newest sketch lines go to chat (recentSketches); an older line deep in the month never does.
+				"# February field notes\nNeedle in the orchard\n" + "Ordinary row\n".repeat(1500),
 			);
 			terminal.write(down + enter);
 			await step("Orchard · landscape:orchard", enter);

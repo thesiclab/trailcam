@@ -391,7 +391,8 @@ describe.skipIf(!installed)(
 					expect(body).toContain(id);
 					expect(body).toContain("Keep a silver compass");
 					expect(body).not.toContain("Unrelated brass telescope");
-					expect(body).not.toContain(jot);
+					// Essence 3.10.0 (recentSketches) sends the newest sketchbook lines with chat context.
+					expect(body).toContain(jot);
 				};
 				await say(f, s, "What do we need today?");
 				assertMemory();
