@@ -34,7 +34,6 @@ export function sentRanges(queueFile: string): SentRange[] {
 export interface CatchUpGrant {
 	storeId: string;
 	revision: string;
-	policy: "review" | "automatic";
 }
 
 export interface CatchUpPlan {
@@ -65,8 +64,6 @@ export async function planCatchUp(options: {
 	sent: SentRange[];
 }): Promise<CatchUpPlan> {
 	const { client, store, grant, profileId, sent } = options;
-	if (grant.policy !== "review")
-		throw new Error("Set learning to Review first, so every caught-up change waits for you.");
 	const plan: CatchUpPlan = { sent: [], ranges: [] };
 	for (const range of sent) plan.sent.push({ range, status: await status(client, store, range) });
 	for (const locator of options.sessions) {

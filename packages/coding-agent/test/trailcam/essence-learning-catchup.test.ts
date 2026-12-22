@@ -9,14 +9,12 @@ import { readLearningRange } from "../../src/trailcam/essence/learning-journal";
 import { LearningQueue } from "../../src/trailcam/essence/learning-queue";
 
 const key = "f".repeat(64);
-const grant = { storeId: "store", revision: "catch-up", policy: "review" as const };
+const grant = { storeId: "store", revision: "catch-up" };
 let root: string;
 let locator: string;
 let statuses: Map<string, string>;
-let asked: string[];
 const client = new EssenceClient(async r => {
 	const s = r.args.source as SentRange;
-	asked.push(`${s.start}-${s.end}`);
 	return { v: 1, id: r.id, ok: true, result: { status: statuses.get(`${s.start}-${s.end}`) ?? "unseen" } };
 });
 
@@ -24,7 +22,6 @@ beforeEach(() => {
 	root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "tc-learning-catchup-")));
 	locator = path.join(root, "session.jsonl");
 	statuses = new Map();
-	asked = [];
 	const header: SessionHeader = {
 		type: "session",
 		id: "s1",
@@ -49,11 +46,11 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
-const plan = (sent: SentRange[], policy: "review" | "automatic" = "review") =>
+const plan = (sent: SentRange[]) =>
 	planCatchUp({
 		client,
 		store: root,
-		grant: { ...grant, policy },
+		grant,
 		profileId: "default",
 		key,
 		sessions: [locator],
@@ -83,11 +80,6 @@ test("catch-up queues only missed, unseen ranges after the cutoff and never rese
 	// The queued proof is the one live learning checks before it sends.
 	const entries = await readLearningRange(work, key, new AbortController().signal);
 	expect(entries[10].id).toBe("e10");
-});
-
-test("catch-up refuses a grant that would apply changes without review", async () => {
-	await expect(plan([], "automatic")).rejects.toThrow("Review first");
-	expect(asked).toEqual([]);
 });
 
 test("possibly sent ranges are read from an old queue before re-consent clears it", () => {

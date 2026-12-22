@@ -1,15 +1,15 @@
 /**
- * Queue Essence learning ranges missed since a cutoff, for review. Run with Trailcam closed.
+ * Queue Essence learning ranges missed since a cutoff. Run with Trailcam closed.
  *
  * 1. Before re-consent, save the possibly sent ranges (re-consent clears the old queue):
  *      bun scripts/essence-learning-catchup.ts --export-sent ~/essence-sent.json
- * 2. In Trailcam, /essence → Learning → Change learning consent, with "Review first". Quit Trailcam.
+ * 2. In Trailcam, /essence → Learning → Change learning consent. Quit Trailcam.
  * 3. Plan, confirm, queue:
  *      bun scripts/essence-learning-catchup.ts --companion <essence-protocol.py> --sent ~/essence-sent.json \
  *        --since 2026-12-14T04:50:00Z SESSION.jsonl...
- * 4. Start Trailcam: learning sends the ranges on idle; review each change in /essence → Learned changes.
+ * 4. Start Trailcam: learning sends the ranges on idle, with the grant's policy.
  *
- * Undo: /essence → Learning → Cancel queued ranges drops everything not yet sent; Undo history reverts an approved change.
+ * Undo: /essence → Learning → Cancel queued ranges drops everything not yet sent; /essence → Changes undoes a saved change.
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -78,10 +78,9 @@ const tally = (xs: { status: string }[]) =>
 		.join(", ") || "none";
 console.log(`Possibly sent ranges, never queued again: ${tally(plan.sent)}.`);
 console.log(`Missed ranges: ${tally(plan.ranges)}. Only "unseen" ones are queued.`);
-const todo = plan.ranges.filter(r => r.status === "unseen").length;
 console.log(
-	`About ${Math.ceil((todo * 10) / 60)} minutes of learning with a local model; each change waits for review.`,
+	`${plan.ranges.filter(r => r.status === "unseen").length} ranges will be sent to ${grant.provider}/${grant.id}.`,
 );
-console.log("Undo: /essence → Learning → Cancel queued ranges.");
+console.log("Undo: /essence → Learning → Cancel queued ranges, or undo a saved change in /essence → Changes.");
 if (prompt("Queue them? [y/N]")?.trim().toLowerCase() !== "y") process.exit(1);
 console.log(`Queued ${applyCatchUp(queue, plan)} ranges. Start Trailcam to learn them.`);
