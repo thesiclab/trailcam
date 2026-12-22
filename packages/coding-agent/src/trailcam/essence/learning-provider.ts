@@ -67,7 +67,6 @@ export function synthesisRejection(model: Model<Api>): string | undefined {
 		return "gateway routing or extra body";
 	if (!Object.hasOwn(HTTP_TEXT_APIS, model.api) || getCustomApi(model.api)) return `unsupported API ${model.api}`;
 	if (model.provider === "gitlab-duo" || model.provider === "google-vertex") return "unsupported provider";
-	if (model.requiresGlyphTokenization) return "needs glyph tokenization";
 	if (model.resolveHeaders) return "custom headers or authHeader";
 	if (process.env.NODE_EXTRA_CA_CERTS || process.env.CLAUDE_CODE_CLIENT_CERT || process.env.CLAUDE_CODE_CLIENT_KEY)
 		return "custom CA or client certificate";
@@ -77,7 +76,7 @@ export function synthesisRejection(model: Model<Api>): string | undefined {
 
 // A closed vocabulary: new adapter/gateway request controls require an explicit review here.
 const fields = new Set(
-	"model stream messages system input instructions tools tool_choice max_tokens max_completion_tokens max_output_tokens stream_options store reasoning reasoning_effort enable_thinking think thinking thinking_budget chat_template_kwargs output_config include text options keep_alive parallel_tool_calls preserve_thinking metadata temperature top_p top_k min_p frequency_penalty presence_penalty stop seed verbosity".split(
+	"model stream messages system input instructions tools tool_choice max_tokens max_completion_tokens max_output_tokens stream_options store reasoning reasoning_effort enable_thinking think thinking thinking_budget chat_template_kwargs output_config include text options keep_alive parallel_tool_calls preserve_thinking context_management metadata temperature top_p top_k min_p frequency_penalty presence_penalty stop seed verbosity".split(
 		" ",
 	),
 );
@@ -100,7 +99,8 @@ const nestedFields = {
 	output_config: ["effort"],
 	reasoning: ["effort", "summary"],
 	text: ["verbosity"],
-	thinking: ["type", "budget_tokens", "display"],
+	thinking: ["type", "budget_tokens", "display", "block_binding"],
+	context_management: ["edits"],
 	stream_options: ["include_usage", "include_obfuscation"],
 };
 const MAX_REQUEST_BYTES = 512 * 1024;
@@ -365,7 +365,14 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 							!allowed.includes(k) ||
 							(v !== null &&
 								typeof v === "object" &&
-								!(k === "stop" && Array.isArray(v) && v.every(s => typeof s === "string"))),
+								!(k === "stop" && Array.isArray(v) && v.every(s => typeof s === "string")) &&
+								// Claude: drop stale thinking blocks; nothing here selects tools or adds text.
+								!(k === "block_binding" && isRecord(v) && Object.values(v).every(s => typeof s === "string")) &&
+								!(
+									k === "edits" &&
+									Array.isArray(v) &&
+									v.every(e => isRecord(e) && Object.values(e).every(s => typeof s === "string"))
+								)),
 					))
 			)
 				refuse("unavailable");
