@@ -92,6 +92,8 @@ jobs:
            run: bun test packages/coding-agent/test/update-cli.test.ts packages/coding-agent/test/trailcam/uninstall.test.ts packages/coding-agent/test/trailcam/update.test.ts
          - name: Test Morgan cards in a terminal
            run: bun test packages/coding-agent/test/trailcam/morgan-line-pty.test.ts packages/coding-agent/test/trailcam/morgan-card-keep-pty.test.ts
+         - name: Test Item 17 doors in a terminal
+           run: bun test packages/coding-agent/test/trailcam/item17-doors-pty.test.ts
          - name: Save Rust build cache
            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.rust-cache.outputs.cache-hit != 'true'
            uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

@@ -22,6 +22,8 @@ The receive-only status socket cannot grant privileges. Without a configured aut
 
 ## Add a door, then a job
 
+Type `/doors` to list enrolled doors and see their service and status. Choose **Add a door**, pick a template, and fill in its non-secret fields. Item 17 takes over the terminal for the hidden key prompt and the install plan. Select an existing door to review and confirm its removal. To add or remove a door in a paired setup, run `/doors` on the Item 17 host.
+
 Start with one operation and one destination. This example uses a public example page and no credential. Save `example.json`:
 
 ```json

@@ -13,8 +13,8 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 
-const bootstrapUrl = "https://github.com/thesiclab/item17/releases/download/v0.3.0/install-item17.sh";
-const bootstrapSha256 = "769784c6d4fdaa90d025fbdb216a3ff8567719039b8dea4e4d0a69258b3c9d26";
+const bootstrapUrl = "https://github.com/thesiclab/item17/releases/download/v0.3.1/install-item17.sh";
+const bootstrapSha256 = "c5373303d60b2c251d0cefbc41297a08c463a84212e32224495f75bf6b9cd0d7";
 const blurb =
 	"Item 17 keeps keys out of the agent's hands. It limits jobs to the access you grant and requires approval for restricted actions. It runs on x86-64 Linux with systemd only.";
 

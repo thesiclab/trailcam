@@ -5,6 +5,7 @@ import { reportTextView } from "../modes/controllers/command-views";
 import type { InteractiveModeContext } from "../modes/types";
 import type { AgentSession } from "../session/agent-session";
 import { isTrailcamEntry } from "../trailcam/environment";
+import { showItem17Doors } from "../trailcam/item17-doors";
 import { BUILTIN_COLLABORATION_SLASH_COMMANDS } from "./builtin-collaboration";
 import { BUILTIN_COMMIT_SLASH_COMMANDS } from "./builtin-commit";
 import {
@@ -71,6 +72,15 @@ const tutorial: SlashCommandSpec = {
 	},
 };
 
+const doors: SlashCommandSpec = {
+	name: "doors",
+	description: "List, add, or remove Item 17 doors",
+	handleTui: async (_command, runtime) => {
+		clearSubmittedText(runtime);
+		await showItem17Doors(runtime.ctx);
+	},
+};
+
 const BUILTIN_SLASH_COMMAND_REGISTRY: ReadonlyArray<SlashCommandSpec> = [
 	...BUILTIN_MODE_SLASH_COMMANDS,
 	...BUILTIN_COLLABORATION_SLASH_COMMANDS,
@@ -80,7 +90,7 @@ const BUILTIN_SLASH_COMMAND_REGISTRY: ReadonlyArray<SlashCommandSpec> = [
 	...BUILTIN_MARKETPLACE_SLASH_COMMANDS,
 	...BUILTIN_SKILLS_SLASH_COMMANDS,
 	...BUILTIN_CONTROL_SLASH_COMMANDS,
-	...(isTrailcamEntry ? [tutorial] : []),
+	...(isTrailcamEntry ? [tutorial, doors] : []),
 ];
 
 const BUILTIN_SLASH_COMMAND_LOOKUP = new Map<string, SlashCommandSpec>();
