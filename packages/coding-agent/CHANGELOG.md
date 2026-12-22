@@ -4,10 +4,10 @@
 
 ### Added
 
-- Start a message with **remember this** to save your exact words to Essence memory at once, with no model call. The learning card says it was saved, and **/essence → Changes** can undo it. Needs Essence 3.11.0 ([#461](https://github.com/thesiclab/trailcam/issues/461)).
+- Start a message with **remember this** to save your exact words to Essence memory at once, with no model call. The learning card says it was saved, and **/essence → Changes** can undo it. Needs Essence 3.11.1 ([#461](https://github.com/thesiclab/trailcam/issues/461)).
 - Essence learning takes portrait facts only from your own words: each fact quotes one sentence of one of your messages, and Essence checks the quote and writes the line itself ([#461](https://github.com/thesiclab/trailcam/issues/461)).
 - Each learned fact is labelled **change**, **correction** or **ambiguous**, in the learning card and in **/essence → Changes**. With automatic learning, changes and corrections save by themselves; ambiguous facts, and facts that contradict one still waiting for review, wait for you ([#461](https://github.com/thesiclab/trailcam/issues/461)).
-- In **Search memory**, press `o` to open a match's section, then `f` for the whole file from there. The model can do the same: `essence_search` says how to open each section with `essence_read`. Needs Essence 3.11.0 or later ([#459](https://github.com/thesiclab/trailcam/issues/459)).
+- In **Search memory**, press `o` to open a match's section, then `f` for the whole file from there. The model can do the same: `essence_search` says how to open each section with `essence_read`. Needs Essence 3.11.1 or later ([#459](https://github.com/thesiclab/trailcam/issues/459)).
 
 ### Fixed
 
@@ -15,7 +15,7 @@
 
 ### Changed
 
-- Trailcam now pins the Essence 3.11.0 companion ([#461](https://github.com/thesiclab/trailcam/issues/461)).
+- Trailcam now pins the Essence 3.11.1 companion ([#461](https://github.com/thesiclab/trailcam/issues/461)).
 
 ## [2.0.6] - 2026-12-22
 
