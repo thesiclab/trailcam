@@ -1,10 +1,15 @@
 import { decodeKey } from "@oh-my-pi/pi-tui/driver/input/keys";
 import { isRecord } from "@oh-my-pi/pi-utils";
 import { withFileLock } from "@oh-my-pi/pi-utils/file-lock";
+import * as path from "node:path";
 import type { ExtensionUIContext } from "../../extensibility/extensions/types";
+import type { SessionEntry } from "../../session/session-entries";
+import { findSessionFiles } from "../../session/session-listing";
+import { loadEntriesFromFile } from "../../session/session-loader";
 import { wrapTextWithAnsi } from "../../utils/text-width";
 import { EssenceError, type Description, type EssenceClient, type Operation } from "./client";
 import { storeIdentity, type Consent, type EssenceProfile } from "./consent";
+import { visibleMessage } from "./learning-slice";
 
 export type Bound = Exclude<Consent, { mode: "off" }>;
 export const line = (s: string) => s.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, "�");
@@ -70,6 +75,14 @@ export async function recoverOwnedChange(
 	requireWire(isRecord(result) && typeof result.recovered === "boolean");
 	return true;
 }
+/** Where a learned change came from: `length` entries on one branch, from `firstId` through `lastId`. */
+export interface LearnedSource {
+	sessionId: string;
+	branchId: string;
+	firstId: string;
+	lastId: string;
+	length: number;
+}
 function summary(item: unknown, profileId: string) {
 	requireWire(
 		isRecord(item) &&
@@ -97,7 +110,43 @@ function summary(item: unknown, profileId: string) {
 		source: `${line(s.sessionId)} / ${line(s.branchId)}`,
 		range: `${s.start}–${s.end} (${line(s.firstId)} → ${line(s.lastId)})`,
 		model: `${line(m.provider)}/${line(m.id)}`,
+		origin: {
+			sessionId: s.sessionId,
+			branchId: s.branchId,
+			firstId: s.firstId,
+			lastId: s.lastId,
+			length: Number(s.end) - Number(s.start) + 1,
+		} satisfies LearnedSource,
 	};
+}
+const outcomes: Record<string, string> = { approved: "saved", pending: "proposed", rejected: "refused" };
+const SHOWN_CHARS = 2000;
+/**
+ * The conversation a change was learned from, read locally from its session file while that file still holds
+ * the exact range (the entries from `firstId` up to `lastId` on one branch). Never sent anywhere.
+ */
+export async function sourceConversation(o: LearnedSource, sessionsRoot?: string): Promise<string[]> {
+	if (o.branchId === "model-tool")
+		return ["Source conversation: the model proposed this itself with essence_propose; there is no range."];
+	const missing = ["Source conversation: no longer on disk."];
+	const file = (await findSessionFiles(o.sessionId, sessionsRoot)).find(f =>
+		path.basename(f).endsWith(`_${o.sessionId}.jsonl`),
+	);
+	if (!file || o.length < 1) return missing;
+	const byId = new Map<string, SessionEntry>();
+	for (const entry of await loadEntriesFromFile(file)) if (entry.type !== "session") byId.set(entry.id, entry);
+	const range: SessionEntry[] = [];
+	for (let e = byId.get(o.lastId); e && range.length < o.length; e = e.parentId ? byId.get(e.parentId) : undefined)
+		range.push(e);
+	if (range.length !== o.length || range.at(-1)?.id !== o.firstId) return missing;
+	const lines = ["Source conversation (read from this computer):"];
+	for (const entry of range.reverse()) {
+		const m = visibleMessage(entry);
+		if (!m) continue;
+		const text = m.text.length > SHOWN_CHARS ? `${m.text.slice(0, SHOWN_CHARS)}…` : m.text;
+		lines.push(...`${m.role === "user" ? "You" : "Agent"}: ${text}`.split("\n").map(line));
+	}
+	return lines;
 }
 function delta(input: unknown, reverse: boolean): string[] {
 	requireWire(Array.isArray(input));
@@ -254,9 +303,11 @@ export async function reviewChanges(
 					`Source: ${s.source}`,
 					`Range: ${s.range}`,
 					`Model: ${s.model}`,
-					`Outcome: ${history ? item.kind : s.status}`,
+					`Outcome: ${history ? item.kind : `${s.status} (${outcomes[s.status]})`}`,
 					"",
+					"What was learned, and why:",
 					...delta(r.changes, history && item.kind === "undo"),
+					...(await sourceConversation(s.origin)),
 				],
 				preview ? "preview" : !history && s.status === "pending" ? "pending" : "read",
 			);
