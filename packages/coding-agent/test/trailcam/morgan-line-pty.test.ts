@@ -50,6 +50,7 @@ test.skipIf(process.platform !== "linux")(
 				JSON.stringify({
 					modelRoles: { default: "loopback/morgan-test" },
 					composer: { predictions: false },
+					display: { morganCardTimeoutSeconds: 0 },
 					startup: { checkUpdate: false, setupWizard: false },
 					tui: { mouse: true },
 				}),

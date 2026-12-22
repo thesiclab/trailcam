@@ -7,9 +7,11 @@ import * as fs from "node:fs";
 import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
 import { jsx, signal } from "@oh-my-pi/pi-tui";
 import type { TspSpan, TspTone } from "@oh-my-pi/pi-wire";
+import type { Settings } from "../../config/settings";
 import { sanitizeDisplayText } from "../../extensibility/inventory/display-text";
 import { tokenizeShellSegments } from "../../tools/shell-tokenize";
 import type { OverlayHandle, Shell } from "../../ui/shell";
+import { cfgDisplayMorganCardTimeout } from "../settings";
 import "../../ui/styles/panels/morgan-card";
 
 /** The first line of every Morgan-line turn; the notice file's path follows on the next line. */
@@ -138,14 +140,25 @@ function cardNode(card: MorganCard) {
 /** See the module docs. One per chat view; transcripts that draw history elsewhere keep these blocks. */
 export class MorganLineCards {
 	readonly #shell: Pick<Shell, "overlays" | "size">;
-	/** Every card seen, oldest first (a rebuild replays history: a key seen again updates in place). */
-	readonly #cards = new Map<string, MorganCard>();
+	readonly #settings: Settings;
+	/** Cards not yet dismissed, oldest first (a rebuild can update, but not revive, a card). */
+	readonly #cards = new Map<string, { card: MorganCard; timer?: Timer }>();
 	readonly #dismissed = new Set<string>();
 	readonly #shown = signal<readonly MorganCard[]>([]);
 	#overlay: OverlayHandle | undefined;
+	#disposed = false;
 
-	constructor(shell: Pick<Shell, "overlays" | "size">) {
+	constructor(shell: Pick<Shell, "overlays" | "size">, settings: Settings) {
 		this.#shell = shell;
+		this.#settings = settings;
+	}
+
+	dispose(): void {
+		this.#disposed = true;
+		for (const { timer } of this.#cards.values()) clearTimeout(timer);
+		this.#cards.clear();
+		this.#dismissed.clear();
+		this.#sync();
 	}
 
 	/** The cards on screen, oldest first. */
@@ -204,7 +217,7 @@ export class MorganLineCards {
 			key: `tool:${call.id}`,
 			kind: "outgoing",
 			sender: "mabus",
-			at: this.#cards.get(`tool:${call.id}`)?.at ?? at,
+			at: this.#cards.get(`tool:${call.id}`)?.card.at ?? at,
 			text: sanitizeDisplayText(note),
 			state: queued ? `queued ${queued.slice(0, 8)}` : call.result ? "sent" : "sending",
 		});
@@ -212,6 +225,7 @@ export class MorganLineCards {
 	}
 
 	dismiss(key: string): void {
+		clearTimeout(this.#cards.get(key)?.timer);
 		this.#dismissed.add(key);
 		this.#cards.delete(key);
 		this.#sync();
@@ -220,14 +234,22 @@ export class MorganLineCards {
 	/** Cards are taken while the transcript draws (inside its computations): they land after it. */
 	#later(card: MorganCard): void {
 		queueMicrotask(() => {
-			if (this.#dismissed.has(card.key) || Bun.deepEquals(this.#cards.get(card.key), card)) return;
-			this.#cards.set(card.key, card);
+			if (this.#disposed || this.#dismissed.has(card.key)) return;
+			const current = this.#cards.get(card.key);
+			if (current) {
+				if (Bun.deepEquals(current.card, card)) return;
+				current.card = card;
+			} else {
+				const seconds = cfgDisplayMorganCardTimeout.get(this.#settings);
+				const timer = seconds > 0 ? setTimeout(() => this.dismiss(card.key), seconds * 1000).unref() : undefined;
+				this.#cards.set(card.key, { card, timer });
+			}
 			this.#sync();
 		});
 	}
 
 	#sync(): void {
-		const shown = [...this.#cards.values()].slice(-SHOWN);
+		const shown = Array.from(this.#cards.values(), ({ card }) => card).slice(-SHOWN);
 		this.#shown.set(shown);
 		if (shown.length === 0) {
 			this.#overlay?.close();

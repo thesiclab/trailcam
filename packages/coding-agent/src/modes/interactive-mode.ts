@@ -1966,6 +1966,8 @@ export class InteractiveMode implements InteractiveModeContext {
 					this.#details.key(key, this.shell.size().columns),
 			),
 		);
+		const morganLine = new MorganLineCards(this.shell, this.settings);
+		this.#eventBusUnsubscribers.push(() => morganLine.dispose());
 		this.#presenter = new TranscriptPresenter({
 			shell: this.shell,
 			get viewSession() {
@@ -1990,7 +1992,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			onReferenceTool: (sessionId, callId) => this.#selectorController.referenceToolCall(sessionId, callId),
 			showStatus: message => this.#showTranscriptNotice(message),
 			messages: this.#messageEnv,
-			morganLine: new MorganLineCards(this.shell),
+			morganLine,
 		});
 		// Transcript images without a file of their own link to a blob copy of their bytes.
 		this.#disposeImageBlobWriter = setImageBlobWriter((data, options) =>
