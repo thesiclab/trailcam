@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.0.6] - 2026-12-22
+
 ### Fixed
 
 - Essence learning can use Claude models, with an API key or your Claude login.
@@ -15,13 +17,12 @@
 - **Search memory** in `/essence` (or `/essence search`) finds a word or phrase in the portrait, landscapes and sketchbook and quotes each matching line with its file and section. Notes that disagree are all shown; no match says so. The model gets the same search as `essence_search`. Needs Essence 3.10.0 or later ([#444](https://github.com/thesiclab/trailcam/issues/444)).
 - After each learning run, a small card at the top right says whether it was **saved**, **proposed**, **refused**, **failed** or had **nothing to learn**, and why. It never takes focus and goes at your next key press or after 30 seconds ([#444](https://github.com/thesiclab/trailcam/issues/444)).
 - **/essence → Changes → Learned changes** shows each change's outcome, what was learned and why, and, while that chat is still on this computer, the part of the conversation it was learned from. Otherwise it says the source is no longer on disk ([#444](https://github.com/thesiclab/trailcam/issues/444)).
+- `/doors` lists your Item 17 doors with their service and status, and adds one from a template or removes one. Item 17 asks for the key itself, so Trailcam never sees it. Needs Item 17 0.3.1 or later ([#430](https://github.com/thesiclab/trailcam/issues/430)).
+- Click **👍** or **👎** next to **↩ reply** on an assistant message to send that reaction to it, the same as replying with the emoji. Text you are typing stays in the composer ([#454](https://github.com/thesiclab/trailcam/issues/454)).
 
 ### Changed
 
 - Trailcam now pins the Essence 3.10.0 companion, which adds memory search and sends the newest sketchbook lines with chat context ([#444](https://github.com/thesiclab/trailcam/issues/444)).
-### Added
-
-- Click **👍** or **👎** next to **↩ reply** on an assistant message to send that reaction to it, the same as replying with the emoji. Text you are typing stays in the composer ([#454](https://github.com/thesiclab/trailcam/issues/454)).
 
 ## [2.0.5] - 2026-12-22
 
