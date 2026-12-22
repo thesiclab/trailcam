@@ -1,4 +1,4 @@
-import type { TspCardProps, TspTone } from "@oh-my-pi/pi-wire";
+import type { TspCardProps, TspCommonProps } from "@oh-my-pi/pi-wire";
 import { defineRolePainter, EMPTY_BLOCK } from "@oh-my-pi/pi-tui/term/paint";
 import { borderOf, boxRows } from "@oh-my-pi/pi-tui/term/painters/card";
 import { offsetBlock, styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
@@ -8,16 +8,20 @@ import { offsetBlock, styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
 defineRolePainter("card", "trailcam.morgan-card", (node, cx) => {
 	const child = node.children()[0];
 	if (!child || cx.width < 4) return EMPTY_BLOCK;
-	const props = node.props() as TspCardProps & { tone?: TspTone };
+	const props = node.props() as TspCardProps & TspCommonProps;
 	const body = cx.paint(child, cx.width - 4);
-	return {
-		rows: boxRows(
-			cx.theme,
-			body.rows,
-			cx.width,
-			styledText(cx.theme, props.head),
-			borderOf(props.tone, props.status),
-		),
-		...offsetBlock(body, 1, 2),
-	};
+	const rows = boxRows(
+		cx.theme,
+		body.rows,
+		cx.width,
+		styledText(cx.theme, props.head),
+		borderOf(props.tone, props.status),
+	);
+	const inner = offsetBlock(body, 1, 2);
+	const act = props.actions?.click;
+	// The whole card is the click target; the body's own hits (the dismiss button) come later and win.
+	const hits = act
+		? [{ row: 0, col: 0, width: cx.width, height: rows.length, node, act }, ...(inner.hits ?? [])]
+		: inner.hits;
+	return { rows, ...inner, hits };
 });

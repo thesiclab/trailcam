@@ -33,6 +33,8 @@ export interface MorganCard {
 	readonly at: number;
 	readonly text: string;
 	readonly state?: string;
+	/** Clicked: stays until dismissed. */
+	readonly kept?: boolean;
 }
 
 /** The tool-call facts a send is read from (a transcript `toolCall` block). */
@@ -108,11 +110,15 @@ function cardNode(card: MorganCard) {
 	const head: TspSpan[] = [
 		{ t: card.sender, s: "strong" },
 		{ t: `  ${new Date(card.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`, s: "dim" },
+		...(card.kept ? [{ t: "  kept", s: "accent" }] : []),
 	];
 	return jsx("card", {
 		key: card.key,
 		role: "trailcam.morgan-card",
 		head,
+		// A click on the card body (not its dismiss button) keeps it open; a kept card still takes the click.
+		...(card.kept ? {} : { title: "Click to keep this card open" }),
+		actions: { click: `keep:${card.key}` },
 		...(TONE[card.kind] ? { tone: TONE[card.kind] } : {}),
 		children: jsx("col", {
 			gap: "none",
@@ -142,7 +148,7 @@ export class MorganLineCards {
 	readonly #shell: Pick<Shell, "overlays" | "size">;
 	readonly #settings: Settings;
 	/** Cards not yet dismissed, oldest first (a rebuild can update, but not revive, a card). */
-	readonly #cards = new Map<string, { card: MorganCard; timer?: Timer }>();
+	readonly #cards = new Map<string, { card: MorganCard; timer?: Timer; kept?: boolean }>();
 	readonly #dismissed = new Set<string>();
 	readonly #shown = signal<readonly MorganCard[]>([]);
 	#overlay: OverlayHandle | undefined;
@@ -224,6 +230,16 @@ export class MorganLineCards {
 		return true;
 	}
 
+	/** Stop `key`'s timer: the card stays until dismissed, through later updates. */
+	keep(key: string): void {
+		const entry = this.#cards.get(key);
+		if (!entry || entry.kept) return;
+		clearTimeout(entry.timer);
+		entry.timer = undefined;
+		entry.kept = true;
+		this.#sync();
+	}
+
 	dismiss(key: string): void {
 		clearTimeout(this.#cards.get(key)?.timer);
 		this.#dismissed.add(key);
@@ -249,7 +265,9 @@ export class MorganLineCards {
 	}
 
 	#sync(): void {
-		const shown = Array.from(this.#cards.values(), ({ card }) => card).slice(-SHOWN);
+		const shown = Array.from(this.#cards.values(), ({ card, kept }) => (kept ? { ...card, kept } : card)).slice(
+			-SHOWN,
+		);
 		this.#shown.set(shown);
 		if (shown.length === 0) {
 			this.#overlay?.close();
@@ -267,6 +285,7 @@ export class MorganLineCards {
 					term: () => ({ anchor: "right", width: popupWidth(this.#shell.size().columns) }),
 					onAction: (act: string) => {
 						if (act.startsWith("dismiss:")) this.dismiss(act.slice("dismiss:".length));
+						else if (act.startsWith("keep:")) this.keep(act.slice("keep:".length));
 					},
 					children: jsx("col", { gap: "none", children: () => this.#shown().map(cardNode) }),
 				}),
