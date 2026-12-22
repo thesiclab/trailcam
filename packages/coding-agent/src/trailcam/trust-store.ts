@@ -203,6 +203,8 @@ export interface HostLookups {
 	uid: number | undefined;
 	lstat(file: string): Pick<fs.Stats, "uid" | "mode" | "isFile" | "isDirectory">;
 	writable(file: string): boolean;
+	/** Linux `/proc/self/uid_map`, or undefined when it cannot be read. */
+	uidMap(): string | undefined;
 }
 
 const host: HostLookups = {
@@ -217,14 +219,25 @@ const host: HostLookups = {
 			return false;
 		}
 	},
+	uidMap: () => {
+		try {
+			return fs.readFileSync("/proc/self/uid_map", "utf8");
+		} catch {
+			return undefined;
+		}
+	},
 };
 
 /**
  * Only root can change `canonical`: a non-symlinked regular file and every ancestor
  * directory are owned by root, not group or other writable, and not writable by us.
+ * On Linux only in the host's own user namespace: elsewhere uid 0 can map to a subuid we control.
  */
 function adminManaged(canonical: string, lookups: HostLookups): boolean {
 	if (lookups.platform === "win32" || lookups.uid === undefined || lookups.uid === 0) return false;
+	if (lookups.platform === "linux" && lookups.uidMap()?.trim().split(/\s+/).join(" ") !== "0 0 4294967295") {
+		return false;
+	}
 	try {
 		const stat = lookups.lstat(canonical);
 		if (!stat.isFile() || stat.uid !== 0 || stat.mode & 0o022 || lookups.writable(canonical)) return false;

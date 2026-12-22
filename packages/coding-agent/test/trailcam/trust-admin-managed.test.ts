@@ -21,25 +21,35 @@ afterEach(async () => {
 	await fs.rm(root, { recursive: true, force: true });
 });
 
-/** Simulate ownership without root: every path is root-owned 0755/0444 unless overridden. */
+/**
+ * Simulate ownership without root, in the host's user namespace: `file` (and any path in
+ * `files`) is a root-owned 0444 file, every other path a root-owned 0755 directory, unless overridden.
+ * A path in `links` is a symlink with no write bits (as `lchmod` can leave one), so only its type refuses it.
+ */
 function lookups(
 	overrides: {
-		uid?: number;
+		platform?: NodeJS.Platform;
+		uid?: number | undefined;
+		uidMap?: string | undefined;
 		owners?: Record<string, number>;
 		modes?: Record<string, number>;
 		writable?: string[];
+		links?: string[];
+		files?: string[];
 	} = {},
 ): HostLookups {
 	return {
-		platform: "linux",
-		uid: overrides.uid ?? 1001,
+		platform: overrides.platform ?? "linux",
+		uid: "uid" in overrides ? overrides.uid : 1001,
+		uidMap: () => ("uidMap" in overrides ? overrides.uidMap : "         0          0 4294967295\n"),
 		lstat: target => {
-			const directory = target !== file;
+			const link = overrides.links?.includes(target) ?? false;
+			const regular = !link && (target === file || (overrides.files?.includes(target) ?? false));
 			return {
 				uid: overrides.owners?.[target] ?? 0,
-				mode: overrides.modes?.[target] ?? (directory ? 0o40755 : 0o100444),
-				isFile: () => !directory,
-				isDirectory: () => directory,
+				mode: overrides.modes?.[target] ?? (link ? 0o120555 : regular ? 0o100444 : 0o40755),
+				isFile: () => regular,
+				isDirectory: () => !link && !regular,
 			};
 		},
 		writable: target => overrides.writable?.includes(target) ?? false,
@@ -73,6 +83,40 @@ test("a root file the user can write (for example through an ACL) is refused", (
 
 test("running as root does not get the rule", () => {
 	expect(matchesApproval(approval, file, false, lookups({ uid: 0 }))).toBe(false);
+});
+
+test("inside another user namespace, or with an unreadable uid_map, the rule does not apply", () => {
+	expect(matchesApproval(approval, file, false, lookups({ uidMap: "0 1000 1\n" }))).toBe(false);
+	expect(matchesApproval(approval, file, false, lookups({ uidMap: undefined }))).toBe(false);
+});
+
+test("outside Linux the rule does not read a uid_map", () => {
+	expect(matchesApproval(approval, file, false, lookups({ platform: "darwin", uidMap: undefined }))).toBe(true);
+});
+
+test("on Windows, or without a uid, the rule does not apply", () => {
+	expect(matchesApproval(approval, file, false, lookups({ platform: "win32" }))).toBe(false);
+	expect(matchesApproval(approval, file, false, lookups({ uid: undefined }))).toBe(false);
+});
+
+test("a root file with a group- or other-write bit is refused", () => {
+	expect(matchesApproval(approval, file, false, lookups({ modes: { [file]: 0o100464 } }))).toBe(false);
+	expect(matchesApproval(approval, file, false, lookups({ modes: { [file]: 0o100446 } }))).toBe(false);
+});
+
+test("a symlink at the approved path, or a symlinked ancestor, is refused", () => {
+	expect(matchesApproval(approval, file, false, lookups({ links: [file] }))).toBe(false);
+	expect(matchesApproval(approval, file, false, lookups({ links: [path.dirname(file)] }))).toBe(false);
+});
+
+test("a directory approval over a changed root-managed directory is still fingerprinted and refused", async () => {
+	const dir = path.dirname(file);
+	await Bun.write(file, "export const version = 1;");
+	const folder: Approval = { path: dir, ...fingerprint(dir) };
+	await Bun.write(file, "export const version = 2;");
+	expect(matchesApproval(folder, file, false, lookups())).toBe(false);
+	// Even where the approved path itself passes the ownership checks, the directory flag alone refuses.
+	expect(matchesApproval(folder, dir, false, lookups({ files: [dir] }))).toBe(false);
 });
 
 test("a project source does not get the rule", () => {
