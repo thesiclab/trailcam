@@ -18,6 +18,7 @@ import { type SlashCommand, slashCommandCapability } from "../capability/slash-c
 import type { LoadContext, LoadResult } from "../capability/types";
 import { settings } from "../config/settings";
 import { cfgCommandsEnableClaudeProject } from "../extensibility/settings";
+<<<<<<< 5ef6a252004dbd130fa4c33fc3240e2e9534b501
 import { calculateDepth, createSourceMeta, expandEnvVarsDeep, loadFilesFromDir, scanSkillsFromDir } from "./helpers";
 import {
 	importedCommands,
@@ -25,6 +26,16 @@ import {
 	importedServers,
 	importedSkills,
 } from "../trailcam/claude-import/discovery";
+=======
+import {
+	calculateDepth,
+	createSourceMeta,
+	expandEnvVarsDeep,
+	getProjectWalkDirs,
+	loadFilesFromDir,
+	scanSkillsFromDir,
+} from "./helpers";
+>>>>>>> c6884ae630a67e6ab7d59ebdab70db0f51e171da
 
 const PROVIDER_ID = "claude";
 const DISPLAY_NAME = "Claude Code";
@@ -103,23 +114,9 @@ async function loadContextFiles(ctx: LoadContext): Promise<LoadResult<ContextFil
 async function loadSkills(ctx: LoadContext): Promise<LoadResult<Skill>> {
 	// Walk up from cwd finding .claude/skills/ in ancestors. Skip $HOME:
 	// `~/.claude` is Claude Code's user config, not a project directory.
-	const projectScans: Promise<LoadResult<Skill>>[] = [];
-	let current = ctx.cwd;
-	while (true) {
-		if (current !== ctx.home) {
-			projectScans.push(
-				scanSkillsFromDir(ctx, {
-					dir: path.join(current, CONFIG_DIR, "skills"),
-					providerId: PROVIDER_ID,
-					level: "project",
-				}),
-			);
-		}
-		if (current === (ctx.repoRoot ?? ctx.home)) break;
-		const parent = path.dirname(current);
-		if (parent === current) break; // filesystem root
-		current = parent;
-	}
+	const projectScans = getProjectWalkDirs(ctx).map(dir =>
+		scanSkillsFromDir(ctx, { dir: path.join(dir, CONFIG_DIR, "skills"), providerId: PROVIDER_ID, level: "project" }),
+	);
 
 	const items: Skill[] = [];
 	const warnings: string[] = [];

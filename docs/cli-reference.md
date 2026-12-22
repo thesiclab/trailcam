@@ -265,6 +265,9 @@ messages arrive in `message_end`, and opaque provider replay payloads are omitte
 Terminal turn failures produce a nonzero exit status in both text and JSON modes.
 A run stopped by `--max-cost` exits with status `3`: the cap message goes to
 stderr (a `cost-gate` notice in JSON mode) and no answer is printed.
+In JSON mode a transient provider error retries the turn even after text
+streamed: an assistant `message_end` with `stopReason: "error"` followed by
+`auto_retry_start`, on an attempt without tool calls, is discarded and replayed.
 
 #### Structured output (`--output-schema`)
 

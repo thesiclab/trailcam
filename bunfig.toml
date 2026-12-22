@@ -13,14 +13,17 @@ saveTextLockfile = true
 ".lark" = "text"
 
 [test]
-# bun test does NOT honor .gitignore; prune robomp's repo clones and
-# scratch dirs so a root-level `bun test` doesn't walk into them.
+# Keep the shell's PI_CONFIG_FILES overlays out of test processes (packages/coding-agent/test/preload.ts).
+preload = ["./packages/coding-agent/test/preload.ts"]
+# bun test does NOT honor .gitignore; prune build outputs and scratch
+# dirs so a root-level `bun test` doesn't walk into them.
 #
 # `bazel-*` are Bazel's convenience symlinks, and `bazel-oh-my-pi` points at
 # the workspace root itself: without this the scanner recurses through that
 # loop, exhausts file descriptors, and every test that pipes a child process's
 # stdio fails with empty output or EPIPE.
 pathIgnorePatterns = [
+<<<<<<< 5ef6a252004dbd130fa4c33fc3240e2e9534b501
 	"**/node_modules/**",
 	"**/.git/**",
 	"**/target/**",
@@ -35,6 +38,21 @@ pathIgnorePatterns = [
 	".worktrees/**",
 	"bazel-*/**",
 	"**/bazel-out/**",
+=======
+  "**/node_modules/**",
+  "**/.git/**",
+  "**/target/**",
+  "**/dist/**",
+  "python/**",
+  "sdk/**",
+  "docs/**",
+  "runs/**",
+  "packages/metaharness/adapters/scope/tasks/**",
+  ".wt/**",
+  ".worktrees/**",
+  "bazel-*/**",
+  "**/bazel-out/**",
+>>>>>>> c6884ae630a67e6ab7d59ebdab70db0f51e171da
 ]
 
 [run]
