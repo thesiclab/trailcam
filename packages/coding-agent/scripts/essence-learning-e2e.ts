@@ -3,7 +3,7 @@
  * Writes only under a fresh temporary directory: a synthetic session journal, a throwaway profile and store.
  *
  *   bun scripts/essence-learning-e2e.ts --companion <essence-protocol.py> --base-url http://host:11434/v1 \
- *     --model gpt-oss:20b [--context 32768] [--mb 210]
+ *     --model gpt-oss:20b [--context 32768] [--mb 210] [--no-reasoning]
  */
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -27,6 +27,7 @@ const { values: opt } = parseArgs({
 		model: { type: "string", default: "gpt-oss:20b" },
 		context: { type: "string", default: "32768" },
 		mb: { type: "string", default: "210" },
+		"no-reasoning": { type: "boolean", default: false },
 	},
 });
 if (!opt.companion || !opt["base-url"]) throw new Error("--companion and --base-url are required");
@@ -121,7 +122,7 @@ const model = buildModel({
 	name: opt.model,
 	baseUrl: opt["base-url"],
 	input: ["text"],
-	reasoning: true,
+	reasoning: !opt["no-reasoning"],
 	contextWindow: Number(opt.context),
 	maxTokens: 16_384,
 	cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },

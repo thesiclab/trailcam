@@ -77,13 +77,13 @@ export function synthesisRejection(model: Model<Api>): string | undefined {
 
 // A closed vocabulary: new adapter/gateway request controls require an explicit review here.
 const fields = new Set(
-	"model stream messages system input instructions tools tool_choice max_tokens max_completion_tokens max_output_tokens stream_options store reasoning reasoning_effort enable_thinking think thinking thinking_budget chat_template_kwargs output_config include text options keep_alive parallel_tool_calls metadata temperature top_p top_k min_p frequency_penalty presence_penalty stop seed verbosity".split(
+	"model stream messages system input instructions tools tool_choice max_tokens max_completion_tokens max_output_tokens stream_options store reasoning reasoning_effort enable_thinking think thinking thinking_budget chat_template_kwargs output_config include text options keep_alive parallel_tool_calls preserve_thinking metadata temperature top_p top_k min_p frequency_penalty presence_penalty stop seed verbosity".split(
 		" ",
 	),
 );
 const nestedFields = {
 	metadata: ["user_id"],
-	chat_template_kwargs: ["reasoning_effort", "enable_thinking", "thinking_basis"],
+	chat_template_kwargs: ["reasoning_effort", "enable_thinking", "thinking_basis", "preserve_thinking"],
 	options: [
 		"num_predict",
 		"temperature",
