@@ -165,3 +165,22 @@ test("cancel discards an unsent quarantine even if its eligibility was already c
 	expect(q.quarantined("r", "s", "p")).toEqual([]);
 	expect(q.next("r")).toBeNull();
 });
+
+test("a failure keeps its stage, an unsent failure can be retried, and learned ranges do not pile up", () => {
+	const q = new LearningQueue(root, key);
+	q.bind("r");
+	q.enqueue(ref, idAt);
+	expect(q.finish(q.next("r")!, "ready", "unavailable", "route")).toBeTrue();
+	expect(q.counts("r")).toEqual([{ state: "failed", reason: "unavailable@route", count: 1 }]);
+	const [failed] = q.list("r", "failed");
+	expect(q.retry(failed)).toBeTrue();
+	expect(q.finish(q.next("r")!, "ready")).toBeTrue();
+	for (let i = 2; i < 6; i++) {
+		q.enqueue({ ...ref, start: i, end: i, firstId: `e${i}`, lastId: `e${i}`, proof: "c".repeat(64) }, () => `e${i}`);
+		expect(q.finish(q.next("r")!, "ready")).toBeTrue();
+	}
+	expect(q.counts("r")).toEqual([{ state: "done", reason: null, count: 1 }]);
+	// Capture still resumes after the furthest learned ordinal.
+	q.enqueue({ ...ref, start: 4, end: 6, firstId: "e4", lastId: "e6", proof: "c".repeat(192) }, i => `e${i}`);
+	expect(q.list("r").map(w => [w.start, w.end])).toEqual([[6, 6]]);
+});

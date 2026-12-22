@@ -8,7 +8,6 @@ import { writeFileAtomicallySync } from "../../utils/atomic-file";
 import type { LearningInterval } from "./learning-slice";
 import { trustedDirectory } from "./trusted-path";
 
-export const MAX_JOURNAL_ENTRIES = 32_768;
 export const MAX_LEARNING_SPAN = 512;
 const MAX_QUEUE_BYTES = 8 * 1024 * 1024;
 const MAX_WORK = 2048;
@@ -53,6 +52,32 @@ export type Failure =
 	| "conflict"
 	| "unavailable"
 	| "refused";
+/** Where a run failed, kept with its failure so a failed row says why: `unavailable@route`. */
+const failureStages = {
+	consent: true,
+	"source verification": true,
+	"proposal.status": true,
+	"proposal.approve": true,
+	"proposal.cursors": true,
+	queue: true,
+	model: true,
+	route: true,
+	credential: true,
+	"browse.list": true,
+	"proposal.prepare": true,
+	context: true,
+	prepare: true,
+	wire: true,
+	timeout: true,
+	"dispatch claim": true,
+	"dispatch re-verification": true,
+	provider: true,
+	preview: true,
+	"proposal.record": true,
+	"record re-verification": true,
+} as const;
+export type FailureStage = keyof typeof failureStages;
+type FailureReason = Failure | `${Failure}@${FailureStage}`;
 type State = "ready" | "attempted" | "failed" | "done" | "cancelled" | "quarantined";
 /** A ready row with a reason keeps the bounds it was given: it never absorbs later captures. */
 type Hold = "bounded" | "explicit_retry";
@@ -76,6 +101,13 @@ const failures: Record<Failure, true> = {
 	unavailable: true,
 	refused: true,
 };
+function failureReason(reason: unknown): reason is FailureReason {
+	if (typeof reason !== "string") return false;
+	const at = reason.indexOf("@");
+	return at < 0
+		? Object.hasOwn(failures, reason)
+		: Object.hasOwn(failures, reason.slice(0, at)) && Object.hasOwn(failureStages, reason.slice(at + 1));
+}
 const schema = {
 	control:
 		"CREATE TABLE control(singleton INTEGER PRIMARY KEY CHECK(singleton=1), revision TEXT NOT NULL, paused INTEGER NOT NULL, generation INTEGER NOT NULL) STRICT",
@@ -101,8 +133,8 @@ function validRef(r: RangeRef): boolean {
 		path.isAbsolute(r.locator) &&
 		path.normalize(r.locator) === r.locator &&
 		r.locator.endsWith(".jsonl") &&
-		integer(r.start, 0, MAX_JOURNAL_ENTRIES - 1) &&
-		integer(r.end, r.start, MAX_JOURNAL_ENTRIES - 1) &&
+		integer(r.start, 0) &&
+		integer(r.end, r.start) &&
 		r.end - r.start < MAX_LEARNING_SPAN &&
 		(r.start !== r.end || r.firstId === r.lastId) &&
 		typeof r.proof === "string" &&
@@ -333,7 +365,7 @@ export class LearningQueue {
 	}
 	#rows(db: Database, where: string, args: string[], limit = MAX_WORK): Work[] {
 		const rows = db
-			.query<Work & { state: State; reason: Failure | Hold | null }, string[]>(
+			.query<Work & { state: State; reason: FailureReason | Hold | null }, string[]>(
 				`SELECT ${cols},state,reason FROM work WHERE ${where} ORDER BY id LIMIT ${limit}`,
 			)
 			.all(...args);
@@ -345,7 +377,7 @@ export class LearningQueue {
 				(w.sent === 0 || w.sent === 1) &&
 				Object.hasOwn(states, w.state) &&
 				(w.state === "failed"
-					? w.reason !== null && Object.hasOwn(failures, w.reason)
+					? failureReason(w.reason)
 					: w.state === "ready"
 						? w.reason === null || Object.hasOwn(holds, w.reason)
 						: w.reason === null) &&
@@ -439,6 +471,13 @@ export class LearningQueue {
 			),
 		);
 	}
+	/** Done rows only mark how far a stream was captured: keep the furthest one, so a long session's
+	 * learned ranges (each with its proof) do not fill the queue. Cancelled rows keep their sent marks. */
+	#prune(db: Database): void {
+		db.run(
+			"DELETE FROM work WHERE state='done' AND EXISTS(SELECT 1 FROM work o WHERE o.revision=work.revision AND o.storeId=work.storeId AND o.profileId=work.profileId AND o.sessionId=work.sessionId AND o.branchId=work.branchId AND (o.end>work.end OR (o.end=work.end AND o.id>work.id)))",
+		);
+	}
 	split(work: Work, intervals: readonly LearningInterval[]): void {
 		this.#access(db => {
 			if (!this.#transition(db, work, "ready", "done")) return;
@@ -456,9 +495,10 @@ export class LearningQueue {
 					"bounded",
 				);
 			}
+			this.#prune(db);
 		});
 	}
-	#transition(db: Database, w: Work, from: State, to: State, reason: Failure | Hold | null = null): boolean {
+	#transition(db: Database, w: Work, from: State, to: State, reason: FailureReason | Hold | null = null): boolean {
 		return (
 			db.run(
 				"UPDATE work SET state=?,reason=?,version=version+1,sent=CASE WHEN ?='attempted' THEN 1 ELSE sent END WHERE id=? AND version=? AND revision=? AND state=? AND sent=? AND storeId=? AND profileId=? AND sessionId=? AND branchId=? AND locator=? AND sourceId=? AND start=? AND end=? AND firstId=? AND lastId=? AND proof=? AND (state!='quarantined' OR reason IS NULL) AND EXISTS(SELECT 1 FROM control WHERE revision=? AND paused=0)",
@@ -519,16 +559,19 @@ export class LearningQueue {
 					),
 		);
 	}
-	finish(w: Work, from: "ready" | "attempted" | "failed", reason?: Failure): boolean {
-		return this.#access(db =>
-			this.#transition(
+	/** A failure keeps the stage it happened in, when known; an invalid source is quarantined instead. */
+	finish(w: Work, from: "ready" | "attempted" | "failed", reason?: Failure, stage?: FailureStage): boolean {
+		return this.#access(db => {
+			const done = this.#transition(
 				db,
 				w,
 				from,
 				reason === "invalid_source" ? "quarantined" : reason ? "failed" : "done",
-				reason === "invalid_source" ? null : reason,
-			),
-		);
+				reason === "invalid_source" || !reason ? null : stage ? `${reason}@${stage}` : reason,
+			);
+			if (done && !reason) this.#prune(db);
+			return done;
+		});
 	}
 	pause(revision: string, paused: boolean): void {
 		this.#access(db => {
@@ -562,7 +605,7 @@ export class LearningQueue {
 				.all(revision)
 				.map(r =>
 					Object.hasOwn(states, r.state) &&
-					(r.reason === null || Object.hasOwn(failures, r.reason) || Object.hasOwn(holds, r.reason))
+					(r.reason === null || failureReason(r.reason) || Object.hasOwn(holds, r.reason))
 						? r
 						: { state: "invalid_queue", reason: null, count: r.count },
 				),

@@ -11,7 +11,6 @@ import type { ReadonlySessionManager } from "../../session/session-manager";
 import { parseTitleSlotLine } from "../../session/session-title-slot";
 import {
 	type LearningQueue,
-	MAX_JOURNAL_ENTRIES,
 	MAX_LEARNING_SPAN,
 	validLearningId,
 	type RangeRef,
@@ -20,11 +19,8 @@ import {
 import { eligible, visibleMessage } from "./learning-slice";
 import { trustedDirectory } from "./trusted-path";
 
-// Bound the snapshot scan independently of the amount of data retained for a single range.
-const MAX_SCAN_BYTES = 128 * 1024 * 1024;
 const MAX_RANGE_BYTES = 16 * 1024 * 1024;
 const MAX_RECORD_BYTES = 2 * 1024 * 1024;
-const JOURNAL_MS = 1500;
 const forkTriggers = ["fork", "rewind", "retry", "edit", "transfer"];
 const entryTypes: Record<string, true> = {
 	message: true,
@@ -46,7 +42,7 @@ const entryTypes: Record<string, true> = {
 };
 
 export class JournalLimitError extends Error {
-	constructor(readonly code: "journal_bytes" | "record_bytes" | "journal_entries" | "journal_timeout") {
+	constructor(readonly code: "journal_bytes" | "record_bytes") {
 		super(code);
 		this.name = "JournalLimitError";
 	}
@@ -61,14 +57,6 @@ function checkSource(st: fs.BigIntStats): string {
 	if (!st.isFile() || st.nlink !== 1n || st.uid !== BigInt(process.getuid!()) || (st.mode & 0o022n) !== 0n)
 		throw new Error("invalid_source");
 	return `${st.dev}:${st.ino}`;
-}
-
-function checkJournalSize(st: fs.BigIntStats): void {
-	if (st.size > BigInt(MAX_SCAN_BYTES)) throw new JournalLimitError("journal_bytes");
-}
-
-function checkDeadline(deadline: number): void {
-	if (performance.now() >= deadline) throw new JournalLimitError("journal_timeout");
 }
 
 function tag(key: string, ref: RangeRef, ordinal: number, entry: SessionEntry): string {
@@ -120,20 +108,14 @@ export class SessionFloor {
 			(!from || entries[from - 1]?.id === this.#tail) &&
 			entries.length > from
 		) {
-			const deadline = performance.now() + JOURNAL_MS;
-			if (entries.length > MAX_JOURNAL_ENTRIES) throw new JournalLimitError("journal_entries");
 			if (entries.some(e => e.type === "session_init")) return;
 			if (!trustedDirectory(path.dirname(locator))) throw new Error("invalid_source");
 			const source = fs.lstatSync(locator, { bigint: true });
 			const sourceId = checkSource(source);
-			// Don't admit work that the bounded reader cannot scan, or let one huge source dominate capture.
-			checkJournalSize(source);
 			const branch = manager.getBranch();
-			if (branch.length > MAX_JOURNAL_ENTRIES) throw new JournalLimitError("journal_entries");
 			const firstChild = new Map<string | null, string>();
 			const fresh = new Set<string>();
 			for (let i = 0; i < entries.length; i++) {
-				checkDeadline(deadline);
 				const { id, parentId } = entries[i];
 				if (!firstChild.has(parentId)) firstChild.set(parentId, id);
 				if (i >= from) fresh.add(id);
@@ -141,7 +123,6 @@ export class SessionFloor {
 			const branchId = branch.findLast(e => firstChild.get(e.parentId) !== e.id)?.id ?? "main";
 			const sessionId = manager.getSessionId();
 			for (let i = 0; i < branch.length;) {
-				checkDeadline(deadline);
 				if (!fresh.has(branch[i].id)) {
 					i++;
 					continue;
@@ -150,7 +131,6 @@ export class SessionFloor {
 				let start = i,
 					end = -1;
 				while (i < through && i < branch.length && fresh.has(branch[i].id)) {
-					checkDeadline(deadline);
 					if (eligible(branch[i])) {
 						if (end < 0) start = i;
 						end = i;
@@ -172,11 +152,7 @@ export class SessionFloor {
 					lastId: branch[end].id,
 					proof: "",
 				};
-				for (let n = start; n <= end; n++) {
-					checkDeadline(deadline);
-					ref.proof += tag(key, ref, n, branch[n]);
-				}
-				checkDeadline(deadline);
+				for (let n = start; n <= end; n++) ref.proof += tag(key, ref, n, branch[n]);
 				queue.enqueue(ref, n => branch[n].id, generation);
 			}
 		}
@@ -228,24 +204,53 @@ function validateMessage(value: unknown): void {
 
 /** Prepare only from an identity-checked descriptor, never by reopening a checked path. No journal is modified. */
 export async function readLearningRange(w: Work, key: string, signal: AbortSignal): Promise<SessionEntry[]> {
-	const deadline = performance.now() + JOURNAL_MS;
-	const timeout = AbortSignal.timeout(JOURNAL_MS);
-	const bounded = AbortSignal.any([signal, timeout]);
-	try {
-		return await untilAborted(bounded, () => readRange(w, key, bounded, deadline));
-	} catch (err) {
-		if (timeout.aborted && !signal.aborted) throw new JournalLimitError("journal_timeout");
-		throw err;
-	}
+	return untilAborted(signal, () => readRange(w, key, signal));
 }
 
 interface JournalNode {
 	parent: string | null;
 	depth: number;
 	branch: string;
-	/** Byte offset and length are needed only at the requested ordinals. */
 	offset: number;
 	length: number;
+}
+
+/** The validated graph of one append-only journal up to `offset`, so each read scans only new records. */
+interface JournalIndex {
+	sessionId: string;
+	/** With the source id (device and inode), tells a reused inode from the journal that was indexed. */
+	born: bigint;
+	/** Bytes validated so far; always the end of a complete record. */
+	offset: number;
+	lines: number;
+	header: boolean;
+	leaf: string | null;
+	nodes: Map<string, JournalNode>;
+	firstChild: Set<string | null>;
+	/** The last validated record, re-read before reuse: a rewritten or truncated journal is scanned again. */
+	last: { offset: number; length: number; hash: string } | undefined;
+}
+/** By source identity. A read takes its index out and puts it back only after a complete, verified scan. */
+const journalIndexes = new Map<string, JournalIndex>();
+const MAX_INDEXES = 8;
+
+async function readAt(fd: fs.promises.FileHandle, buffer: Buffer, length: number, offset: number): Promise<Buffer> {
+	let read = 0;
+	while (read < length) {
+		const { bytesRead } = await fd.read(buffer, read, length - read, offset + read);
+		if (!bytesRead) throw new Error("invalid_source");
+		read += bytesRead;
+	}
+	return buffer.subarray(0, length);
+}
+/** Take the cached index (no other read can share it) when this journal only grew since it was built. */
+async function reusableIndex(fd: fs.promises.FileHandle, w: Work, st: fs.BigIntStats, buffer: Buffer) {
+	const index = journalIndexes.get(w.sourceId);
+	journalIndexes.delete(w.sourceId);
+	if (!index || index.sessionId !== w.sessionId || index.born !== st.birthtimeNs || st.size < index.offset) return;
+	const last = index.last && (await readAt(fd, buffer, index.last.length, index.last.offset));
+	if (last && new Bun.CryptoHasher("sha256").update(last).digest("hex") !== index.last?.hash) return;
+	return index;
 }
 
 /** Keep genuine entries and their ordinals, but do not retain tool results' out-of-slice payloads. */
@@ -257,11 +262,8 @@ function retainedRecordBytes(entry: SessionEntry, lineLength: number): number {
 	return Buffer.byteLength(JSON.stringify(entry));
 }
 
-async function readRange(w: Work, key: string, signal: AbortSignal, deadline: number): Promise<SessionEntry[]> {
-	const check = () => {
-		signal.throwIfAborted();
-		checkDeadline(deadline);
-	};
+async function readRange(w: Work, key: string, signal: AbortSignal): Promise<SessionEntry[]> {
+	const check = () => signal.throwIfAborted();
 	if (!trustedDirectory(path.dirname(w.locator))) throw new Error("invalid_source");
 	check();
 	const fd = await fs.promises.open(
@@ -273,17 +275,24 @@ async function readRange(w: Work, key: string, signal: AbortSignal, deadline: nu
 		check();
 		const before = await fd.stat({ bigint: true });
 		if (checkSource(before) !== w.sourceId) throw new Error("invalid_source");
-		checkJournalSize(before);
 		const size = Number(before.size);
 		const buffer = Buffer.allocUnsafe(Math.min(size, MAX_RECORD_BYTES + 1));
 		const decoder = new TextDecoder("utf-8", { fatal: true });
-		const parents = new Map<string, JournalNode>();
-		const firstChild = new Set<string | null>();
-		let header = false,
-			leaf: string | null = null,
-			lines = 0,
+		const index: JournalIndex = (await reusableIndex(fd, w, before, buffer)) ?? {
+			sessionId: w.sessionId,
+			born: before.birthtimeNs,
+			offset: 0,
+			lines: 0,
+			header: false,
+			leaf: null,
+			nodes: new Map(),
+			firstChild: new Set(),
+			last: undefined,
+		};
+		const { nodes: parents, firstChild } = index;
+		let { header, leaf, lines, offset } = index,
 			length = 0,
-			offset = 0;
+			last = index.last;
 		while (offset < size) {
 			check();
 			const { bytesRead } = await fd.read(
@@ -304,6 +313,7 @@ async function readRange(w: Work, key: string, signal: AbortSignal, deadline: nu
 				const lineOffset = offset - length + start;
 				const lineLength = end - start;
 				const line = decoder.decode(data.subarray(start, end));
+				last = { offset: lineOffset, length: lineLength + 1, hash: "" };
 				start = search = end + 1;
 				const e: unknown = JSON.parse(line);
 				if (!isRecord(e)) throw new Error("invalid_source");
@@ -336,19 +346,12 @@ async function readRange(w: Work, key: string, signal: AbortSignal, deadline: nu
 				)
 					throw new Error("invalid_source");
 				if (e.type === "message") validateMessage(e.message);
-				if (parents.size >= MAX_JOURNAL_ENTRIES) throw new JournalLimitError("journal_entries");
 				const entry = e as unknown as SessionEntry;
 				const parent = entry.parentId === null ? undefined : parents.get(entry.parentId);
 				const depth = (parent?.depth ?? -1) + 1;
 				const branch = firstChild.has(entry.parentId) ? entry.id : (parent?.branch ?? "main");
 				firstChild.add(entry.parentId);
-				parents.set(entry.id, {
-					parent: entry.parentId,
-					depth,
-					branch,
-					offset: depth >= w.start && depth <= w.end ? lineOffset : -1,
-					length: lineLength,
-				});
+				parents.set(entry.id, { parent: entry.parentId, depth, branch, offset: lineOffset, length: lineLength });
 				leaf = sessionEntryLeafId(entry);
 			}
 			if (start) buffer.copyWithin(0, start, length);
@@ -356,6 +359,10 @@ async function readRange(w: Work, key: string, signal: AbortSignal, deadline: nu
 			if (length > MAX_RECORD_BYTES) throw new JournalLimitError("record_bytes");
 		}
 		if (length !== 0 || !header) throw new Error("invalid_source");
+		if (last && !last.hash)
+			last.hash = new Bun.CryptoHasher("sha256")
+				.update(await readAt(fd, buffer, last.length, last.offset))
+				.digest("hex");
 		const active = leaf === null ? undefined : parents.get(leaf);
 		if (!active || active.branch !== w.branchId || active.depth < w.end) throw new Error("invalid_source");
 
@@ -368,15 +375,8 @@ async function readRange(w: Work, key: string, signal: AbortSignal, deadline: nu
 			if (node.depth <= w.end) {
 				if ((node.depth === w.end && cursor !== w.lastId) || (node.depth === w.start && cursor !== w.firstId))
 					throw new Error("invalid_source");
-				let read = 0;
-				while (read < node.length) {
-					check();
-					const { bytesRead } = await fd.read(buffer, read, node.length - read, node.offset + read);
-					if (!bytesRead) throw new Error("invalid_source");
-					read += bytesRead;
-				}
+				const entry: SessionEntry = JSON.parse(decoder.decode(await readAt(fd, buffer, node.length, node.offset)));
 				check();
-				const entry: SessionEntry = JSON.parse(decoder.decode(buffer.subarray(0, node.length)));
 				if (
 					entry.id !== cursor ||
 					tag(key, w, node.depth, entry) !==
@@ -403,6 +403,9 @@ async function readRange(w: Work, key: string, signal: AbortSignal, deadline: nu
 			after.ctimeNs !== named.ctimeNs
 		)
 			throw new Error("invalid_source");
+		Object.assign(index, { offset, lines, header, leaf, last });
+		if (journalIndexes.size >= MAX_INDEXES) journalIndexes.delete(journalIndexes.keys().next().value!);
+		journalIndexes.set(w.sourceId, index);
 	} finally {
 		await fd.close();
 	}

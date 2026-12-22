@@ -50,7 +50,7 @@ When two learning ranges in a row fail or are refused, `/notify` sends one `lear
 
 Use **Pause** to stop capture and dispatch, **Preview next range** to inspect the exact outbound JSON without contacting the provider or refreshing credentials (a key command still runs once, as for chat), or **Cancel queued ranges** to discard work. Retry can send unsent work; for a possibly sent request it only checks for a recorded proposal and recovers a pending automatic approval. Neither cancellation nor disconnect can recall an already sent request. Unsafe work is quarantined without changing the chat journal.
 
-Learning notices distinguish journal size, record size, entry count, and verification time limits. When a limit stops an unsent queued range, you can retry it manually. If capture itself reached a size or entry limit, start a new session to continue learning; retry cannot recover text that was never queued.
+Learning works in sessions of any length: Trailcam keeps an index of each session journal it has verified and reads only what was appended since. A single journal record over 2 MiB stops learning for its range. Each failed range keeps the stage it failed in, such as `unavailable@route` or `unavailable@context`, and **Retry** can queue any range that was never sent. Learning fits each request to the model's context window and drops portrait sections until it fits; for an Ollama model, set the model's `contextWindow` in `models.yml` to the `num_ctx` it runs with, because Ollama silently cuts a longer prompt.
 
 ## Browse memory
 

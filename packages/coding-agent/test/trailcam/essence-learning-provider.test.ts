@@ -131,7 +131,7 @@ test("prepared bytes and expanded wire bytes have separate limits", async () => 
 		stage: "prepare",
 	});
 	await expect(
-		runSynthesis(model, "fixture", { ...call, schemaVersion: 2, prompt: prompt(80_000) }),
+		runSynthesis({ ...model, contextWindow: 1_000_000 }, "fixture", { ...call, schemaVersion: 2, prompt: prompt(80_000) }),
 	).rejects.toMatchObject({ code: "unavailable", stage: "wire" });
 	expect(bodies).toEqual([]);
 });
@@ -338,4 +338,41 @@ test("plain http is accepted only for loopback and private LAN addresses, never 
 			),
 		).toBeFalse();
 	expect(supportsSynthesisModel(at("http://192.168.1.2/v1", { resolveHeaders: async () => ({}) }))).toBeFalse();
+});
+
+test("a Trailcam upgrade that changes only the User-Agent keeps the learning route", async () => {
+	const { model, call } = input();
+	const before = await runSynthesis({ ...model, headers: { "User-Agent": "trailcam/19.6.1" } }, "fixture", call);
+	if (before.kind !== "preview") throw new Error("expected preview");
+	const upgraded = { ...model, headers: { "User-Agent": "trailcam/19.8.2" } };
+	await expect(
+		runSynthesis(upgraded, "fixture", { ...call, route: before.payload.route, claim: send => send() }),
+	).resolves.toEqual({ kind: "output", output: proposal });
+	const tenant = { ...upgraded, headers: { ...upgraded.headers, "OpenAI-Organization": "other-tenant" } };
+	await expect(
+		runSynthesis(tenant, "fixture", { ...call, route: before.payload.route, claim: send => send() }),
+	).rejects.toMatchObject({ code: "unavailable", stage: "route" });
+	expect(bodies).toHaveLength(1);
+});
+
+test("a model that does not finish in time fails with its own timeout stage", async () => {
+	const { model, call } = input();
+	reply = () => new Response(new ReadableStream({}), { headers: { "content-type": "text/event-stream" } });
+	await expect(
+		runSynthesis(model, "fixture", { ...(await dispatch(model, call)), timeoutMs: 200 }),
+	).rejects.toMatchObject({ code: "provider_failure", stage: "timeout" });
+	expect(bodies).toHaveLength(1);
+});
+
+test("a prompt over the model's context window is refused before anything is sent", async () => {
+	const { model, call } = input();
+	const prompt = JSON.stringify({ requestHash, excerpt: "word ".repeat(13_000) });
+	await expect(runSynthesis(model, "fixture", { ...call, prompt })).rejects.toMatchObject({
+		code: "unavailable",
+		stage: "context",
+	});
+	await expect(
+		runSynthesis({ ...model, contextWindow: 32_768 }, "fixture", { ...call, prompt }),
+	).resolves.toMatchObject({ kind: "preview" });
+	expect(bodies).toEqual([]);
 });

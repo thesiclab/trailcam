@@ -8,6 +8,7 @@ import { type Consent, type EssenceProfile, storeIdentity } from "./consent";
 import { JournalLimitError, learningSession, readLearningRange, SessionFloor } from "./learning-journal";
 import { type CaptureEvent, type LearningGrant, LearningOwners } from "./learning-owners";
 import {
+	fitsContext,
 	type LearningPayload,
 	runSynthesis,
 	supportsSynthesisModel,
@@ -17,7 +18,7 @@ import {
 	unencryptedLan,
 } from "./learning-provider";
 import type { Api, Model } from "@oh-my-pi/pi-ai";
-import { LearningQueue, validLearningId, type Work } from "./learning-queue";
+import { type FailureStage, LearningQueue, validLearningId, type Work } from "./learning-queue";
 import { type LearningInterval, type LearningMessage, type LearningSlice, learningSlices } from "./learning-slice";
 import { signalLearningFailed } from "../needs-you";
 
@@ -114,17 +115,7 @@ function sameGrant(value: Consent | undefined, store: string, g: LearningGrant) 
 const journalLimitText: Record<JournalLimitError["code"], string> = {
 	journal_bytes: "the session journal exceeds the byte limit for learning",
 	record_bytes: "a session journal record exceeds the size limit for learning",
-	journal_entries: "the session journal has too many entries for learning",
-	journal_timeout: "checking the session journal reached the time limit for learning",
 };
-function captureFailure(error: unknown): string {
-	if (!(error instanceof JournalLimitError)) return "Essence: capture_failed";
-	const next =
-		error.code === "journal_timeout"
-			? "Continue chatting, or start a new session."
-			: "Start a new session to continue learning.";
-	return `Essence: learning capture stopped: ${journalLimitText[error.code]}. ${next}`;
-}
 /** A key from a command: resolved like a chat request's, fingerprinted by place rather than value. */
 function commandKey(registry: ModelRegistry, provider: string): boolean {
 	return (
@@ -175,8 +166,8 @@ export class LearningRuntime {
 		this.#previews.clear();
 		try {
 			a.floor = new SessionFloor(ctx.sessionManager, a.queue.captureGeneration(a.grant.revision));
-		} catch (error) {
-			ctx.ui.notify(captureFailure(error), "warning");
+		} catch {
+			ctx.ui.notify("Essence: capture_failed", "warning");
 		}
 	}
 	async start(ctx: ExtensionContext, saved: Consent | undefined, engine: Description) {
@@ -245,8 +236,8 @@ export class LearningRuntime {
 				a.grant.revision,
 				a.queue.key,
 			);
-		} catch (error) {
-			ctx.ui.notify(captureFailure(error), "warning");
+		} catch {
+			ctx.ui.notify("Essence: capture_failed", "warning");
 		}
 	}
 	/** Catch manual/bridge compaction without registering a before-compaction policy hook. */
@@ -334,7 +325,7 @@ export class LearningRuntime {
 	async #process(a: Active, w: Work, preview: boolean): Promise<void> {
 		let attempt: Work | undefined;
 		let dispatchCheck: { error: unknown } | undefined;
-		let stage = "consent";
+		let stage: FailureStage = "consent";
 		const { grant: g, store: path, queue: q, ctx, abort } = a;
 		const valid = () =>
 			this.#active === a &&
@@ -470,11 +461,14 @@ export class LearningRuntime {
 					try {
 						p = await this.client.request("proposal.prepare", { ...next, messages: s.messages }, abort.signal);
 						base = next;
-						break;
 					} catch (e) {
 						// Too large for the prompt: drop targets and ask again; never send a cut target.
 						if (!(e instanceof EssenceError && e.code === "invalid_request") || i === plans.length - 1) throw e;
+						continue;
 					}
+					// The model's context window is the real limit: a local model drops what does not fit.
+					if (!isRecord(p) || typeof p.system !== "string" || typeof p.prompt !== "string") break;
+					if (fitsContext(model, p.system, p.prompt)) break;
 				}
 			} else {
 				stage = "proposal.prepare";
@@ -630,10 +624,16 @@ export class LearningRuntime {
 				? ` Learning stopped: ${journalLimitText[limit.code]}.`
 				: reason === "refused" && e instanceof EssenceError
 					? ` ${e.message}`.replace(/[\p{Cc}\p{Cf}]/gu, "�")
+					: stage === "context"
+						? " The prompt is larger than the model's context window; raise the model's num_ctx or contextWindow."
+						: "";
+			// Every unsent failure stays retryable from the menu; an invalid source is quarantined instead.
+			const retry =
+				!sent && !preview && reason !== "consent_changed" && reason !== "invalid_source"
+					? " Retry the range from /essence → Learning."
 					: "";
-			const retry = limit && !sent && !preview ? " Retry the range from /essence → Learning." : "";
 			const line = `Essence: ${stage} (${code}).${detail} ${delivery}${retry}`;
-			if (preview || q.finish(attempt ?? w, attempt ? "attempted" : "ready", queueReason)) {
+			if (preview || q.finish(attempt ?? w, attempt ? "attempted" : "ready", queueReason, stage)) {
 				ctx.ui.notify(line, "warning");
 				if (!preview) this.#failed(reason, line);
 			}
