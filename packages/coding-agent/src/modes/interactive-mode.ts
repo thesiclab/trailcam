@@ -1962,7 +1962,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				key =>
 					!this.#tutorial.peek() &&
 					this.splitToolDetails &&
-					!this.shell.overlays.nodes().length &&
+					!this.shell.overlays.ownsKeyboard() &&
 					this.#details.key(key, this.shell.size().columns),
 			),
 		);
@@ -1987,7 +1987,9 @@ export class InteractiveMode implements InteractiveModeContext {
 			onAssistantAction: (act, message, copyText) => this.#onTranscriptAction(act, message, copyText),
 			canReply: () => this.#selectorController.canReply(),
 			onReply: (sessionId, entryId) => this.#selectorController.replyToEntry(sessionId, entryId),
-			onReferenceTool: (sessionId, callId) => this.#selectorController.referenceToolCall(sessionId, callId),
+			onReferenceTool: (sessionId, callId) => {
+				if (this.#selectorController.referenceToolCall(sessionId, callId)) this.#details.followLive();
+			},
 			showStatus: message => this.#showTranscriptNotice(message),
 			messages: this.#messageEnv,
 			morganLine: new MorganLineCards(this.shell),

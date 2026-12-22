@@ -2010,17 +2010,18 @@ export class SelectorController {
 		this.focusActiveEditorArea();
 	}
 
-	referenceToolCall(sessionId: string, callId: string): void {
-		if (!this.canReply()) return;
+	referenceToolCall(sessionId: string, callId: string): boolean {
+		if (!this.canReply()) return false;
 		const manager = this.ctx.viewSession.sessionManager;
-		if (manager.getSessionId() !== sessionId) return;
+		if (manager.getSessionId() !== sessionId) return false;
 		const exchange = findToolExchange(manager.getBranchView(), { callId }, !shouldHidePrivateTurnHistory(manager));
 		if (!exchange) {
 			this.ctx.showStatus("That tool call is no longer available to reference");
-			return;
+			return false;
 		}
 		this.ctx.composer.replyTarget.set(toolCallReplyTarget(exchange));
 		this.focusActiveEditorArea();
+		return true;
 	}
 
 	showReplySelector(): void {
