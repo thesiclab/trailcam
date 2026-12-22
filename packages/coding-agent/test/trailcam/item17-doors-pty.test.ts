@@ -53,7 +53,7 @@ case "$1 $2" in
     [[ $3 == tracker && -t 0 && -t 1 && -t 2 ]]
     printf 'Confirm removal? [y/N] ' >/dev/tty
     IFS= read -r answer </dev/tty
-    [[ $answer == y ]] || exit 3
+    case $answer in y) ;; n) exit 3 ;; *) printf 'Fixture removal failed\\n' >&2; exit 1 ;; esac
     printf 'removed %s\\n' "$3" >> "$ITEM17_TEST_CALLS" ;;
   *) exit 2 ;;
 esac
@@ -155,13 +155,23 @@ esac
 			expect(await Bun.file(calls).text()).toBe("doors\nadd\ntracker\n--set\naccount=My workspace\n");
 			expect(output).not.toContain(sample);
 
-			for (const [answer, result] of [["n", "removal cancelled"], ["y", "tracker removed"]]) {
+			for (const [answer, result] of [
+				["n", "removal cancelled"],
+				["x", "could not remove the door (exit 1)"],
+				["y", "tracker removed"],
+			]) {
 				const start = output.length;
 				terminal.write("/doors\r");
 				await see("Add a door");
 				terminal.write("\x1b[B\r");
 				await see("Confirm removal? [y/N]", () => output.slice(start));
 				terminal.write(`${answer}\r`);
+				if (answer === "x") {
+					// The failure stays readable until Enter; only then does the TUI redraw.
+					await see("Press Enter to return to Trailcam.", () => output.slice(start));
+					expect(output.slice(start)).toContain("Fixture removal failed");
+					terminal.write("\r");
+				}
 				await see(result);
 				if (answer === "n") expect(await Bun.file(calls).text()).not.toContain("removed");
 			}

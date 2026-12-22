@@ -128,10 +128,18 @@ export async function showItem17Doors(ctx: DoorUI): Promise<void> {
 			if (!args) return;
 
 			// Item 17 owns the hidden key prompt and the removal confirmation. Never pipe its output.
-			const code = await ctx.suspend(
-				() =>
-					Bun.spawn([cli, ...args], { cwd: "/", stdin: "inherit", stdout: "inherit", stderr: "inherit" }).exited,
-			);
+			const code = await ctx.suspend(async () => {
+				const terminal = { cwd: "/", stdin: "inherit", stdout: "inherit", stderr: "inherit" } as const;
+				const exit = await Bun.spawn([cli, ...args], terminal).exited;
+				// Keep Item 17's error on screen until the operator has read it; the TUI redraw would erase it.
+				if (exit !== 0 && exit !== 3) {
+					await Bun.spawn(
+						["/bin/sh", "-c", "printf 'Press Enter to return to Trailcam. '; IFS= read -r _ || true"],
+						terminal,
+					).exited;
+				}
+				return exit;
+			});
 			const adding = args[1] === "add";
 			if (code === 0) ctx.showStatus(`Item 17 door ${sanitizeText(args[2]!)} ${adding ? "added" : "removed"}.`);
 			else if (code === 3) ctx.showStatus(`Item 17 door ${adding ? "setup" : "removal"} cancelled.`);
