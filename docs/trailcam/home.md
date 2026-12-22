@@ -63,6 +63,8 @@ Every Trailcam session opens fullscreen with a split screen: chat on the left an
 
 Thinking summaries stay hidden both while a reply streams and after it finishes. Press Ctrl+T to show them, or set `hideThinkingBlock: false` in your config. This changes only the display, not how much the model reasons.
 
+Morgan line cards close individually after 5 seconds. Change **Morgan Card Timeout** under **Appearance → Display**, or set `display.morganCardTimeoutSeconds` in `config.yml` to a custom time in seconds. Set it to `0` to keep cards open until you click **Dismiss**. Closing a card only hides the popup; the agent still receives the note unchanged.
+
 ## Approvals and background work
 
 Routine tool prompts default to `yolo`. This does not pass `--auto-approve`, grant trust to project files, change explicit tool policies or answer external approval gates. Set `tools.approvalMode` or pass `--approval-mode always-ask` to keep routine prompts on.

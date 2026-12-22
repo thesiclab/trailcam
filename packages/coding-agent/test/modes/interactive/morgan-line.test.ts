@@ -1,10 +1,12 @@
 /** The Morgan line draws in its right-edge popup, not the chat, and the model reads the same messages. */
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
+import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
 import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { TempDir } from "@oh-my-pi/pi-utils";
+import { Settings } from "../../../src/config/settings";
 import { MORGAN_LINE_PREFIX } from "../../../src/modes/interactive/morgan-line";
 import { convertToLlm } from "../../../src/session/messages";
 import { initTheme } from "../../../src/ui/theme/service";
@@ -14,12 +16,110 @@ const restoreTheme = currentTheme();
 beforeAll(() => initTheme());
 afterAll(() => setCurrentTheme(restoreTheme));
 
+function notice(text: string, timestamp: number): AgentMessage {
+	return {
+		role: "custom",
+		customType: "morgan-line",
+		content: `${MORGAN_LINE_PREFIX}\n${text}`,
+		display: true,
+		details: undefined,
+		timestamp,
+	};
+}
+
 describe("the Morgan line popup", () => {
 	let tempDir: TempDir;
 	beforeEach(() => {
 		tempDir = TempDir.createSync("pi-morgan-line-");
 	});
-	afterEach(() => tempDir.removeSync());
+	afterEach(() => {
+		vi.useRealTimers();
+		tempDir.removeSync();
+	});
+
+	it("gives each card five seconds, without changing its note or reviving an expired card", async () => {
+		vi.useFakeTimers();
+		const ctx = createInteractiveModeContext({ settings: Settings.isolated() });
+		const term = attachTerminal(ctx);
+		const first = notice("First timeout note", 1);
+		const second = notice("Second timeout note", 2);
+		const before = convertToLlm([first, second]);
+		ctx.presentMessage(first);
+		await Promise.resolve();
+		vi.advanceTimersByTime(2000);
+		ctx.presentMessage(second);
+		await Promise.resolve();
+
+		vi.advanceTimersByTime(2999);
+		term.render();
+		expect(term.screen().join("\n")).toContain("First timeout note");
+		expect(term.screen().join("\n")).toContain("Second timeout note");
+		vi.advanceTimersByTime(1);
+		ctx.presentMessage(first); // A replay must not create another popup.
+		await Promise.resolve();
+		term.render();
+		expect(term.screen().join("\n")).not.toContain("First timeout note");
+		expect(term.screen().join("\n")).toContain("Second timeout note");
+
+		vi.advanceTimersByTime(2000);
+		term.render();
+		expect(term.screen().join("\n")).not.toContain("Second timeout note");
+		expect(convertToLlm([first, second])).toEqual(before);
+	});
+
+	it.each([
+		{ seconds: 1.25, wait: 1250, remains: false },
+		{ seconds: 0, wait: 60_000, remains: true },
+	])("uses a timeout setting of $seconds seconds", async ({ seconds, wait, remains }) => {
+		vi.useFakeTimers();
+		const ctx = createInteractiveModeContext({
+			settings: Settings.isolated({ display: { morganCardTimeoutSeconds: seconds } }),
+		});
+		const term = attachTerminal(ctx);
+		ctx.presentMessage(notice("Configured timeout note", 1));
+		await Promise.resolve();
+
+		vi.advanceTimersByTime(wait - 1);
+		term.render();
+		expect(term.screen().join("\n")).toContain("Configured timeout note");
+		vi.advanceTimersByTime(1);
+		term.render();
+		expect(term.screen().join("\n").includes("Configured timeout note")).toBe(remains);
+	});
+
+	it("dismisses a card by click before its timer fires without shortening another card's lifetime", async () => {
+		vi.useFakeTimers();
+		const ctx = createInteractiveModeContext({ settings: Settings.isolated() });
+		const term = attachTerminal(ctx);
+		const first = notice("Manually dismissed note", 1);
+		const second = notice("Later timeout note", 2);
+		const before = convertToLlm([first, second]);
+		ctx.presentMessage(first);
+		await Promise.resolve();
+		vi.advanceTimersByTime(1000);
+		ctx.presentMessage(second);
+		await Promise.resolve();
+		term.render();
+
+		const dismiss = "[ dismiss ]";
+		const screen = term.screen();
+		const row = screen.findIndex(line => line.includes(dismiss));
+		expect(row).toBeGreaterThanOrEqual(0);
+		const line = screen[row]!;
+		const col = visibleWidth(line.slice(0, line.indexOf(dismiss)));
+		term.mouse({ row, col, button: "left", action: "press", mods: [] });
+		term.mouse({ row, col, button: "left", action: "release", mods: [] });
+		term.render();
+		expect(term.screen().join("\n")).not.toContain("Manually dismissed note");
+
+		vi.advanceTimersByTime(4000);
+		term.render();
+		expect(term.screen().join("\n")).toContain("Later timeout note");
+		vi.advanceTimersByTime(1000);
+		term.render();
+		expect(term.screen().join("\n")).not.toContain("Later timeout note");
+		expect(convertToLlm([first, second])).toEqual(before);
+	});
 
 	it("shows a notice, a send and its receipt as cards and leaves the chat and the model input as they were", async () => {
 		const notices = path.join(tempDir.path(), "morgan-line", "notices");

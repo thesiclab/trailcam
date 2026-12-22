@@ -539,7 +539,7 @@ export function createInteractiveModeContext(overrides: ContextOverrides = {}): 
 				magicKeywords: () => [],
 				onUserAction: () => {},
 			},
-			morganLine: new MorganLineCards(shell),
+			morganLine: new MorganLineCards(shell, contextSettings),
 		});
 		return transcriptPresenter;
 	};
