@@ -9,13 +9,7 @@ import {
 } from "../../session/session-entries";
 import type { ReadonlySessionManager } from "../../session/session-manager";
 import { parseTitleSlotLine } from "../../session/session-title-slot";
-import {
-	type LearningQueue,
-	MAX_LEARNING_SPAN,
-	validLearningId,
-	type RangeRef,
-	type Work,
-} from "./learning-queue";
+import { type LearningQueue, MAX_LEARNING_SPAN, validLearningId, type RangeRef, type Work } from "./learning-queue";
 import { eligible, visibleMessage } from "./learning-slice";
 import { trustedDirectory } from "./trusted-path";
 
@@ -109,57 +103,78 @@ export class SessionFloor {
 			entries.length > from
 		) {
 			if (entries.some(e => e.type === "session_init")) return;
-			if (!trustedDirectory(path.dirname(locator))) throw new Error("invalid_source");
-			const source = fs.lstatSync(locator, { bigint: true });
-			const sourceId = checkSource(source);
-			const branch = manager.getBranch();
-			const firstChild = new Map<string | null, string>();
 			const fresh = new Set<string>();
-			for (let i = 0; i < entries.length; i++) {
-				const { id, parentId } = entries[i];
-				if (!firstChild.has(parentId)) firstChild.set(parentId, id);
-				if (i >= from) fresh.add(id);
-			}
-			const branchId = branch.findLast(e => firstChild.get(e.parentId) !== e.id)?.id ?? "main";
-			const sessionId = manager.getSessionId();
-			for (let i = 0; i < branch.length;) {
-				if (!fresh.has(branch[i].id)) {
-					i++;
-					continue;
-				}
-				const through = i + MAX_LEARNING_SPAN;
-				let start = i,
-					end = -1;
-				while (i < through && i < branch.length && fresh.has(branch[i].id)) {
-					if (eligible(branch[i])) {
-						if (end < 0) start = i;
-						end = i;
-					}
-					i++;
-				}
-				if (end < 0) continue;
-				const ref = {
-					locator,
-					sourceId,
-					storeId,
-					profileId,
-					sessionId,
-					branchId,
-					revision,
-					start,
-					end,
-					firstId: branch[start].id,
-					lastId: branch[end].id,
-					proof: "",
-				};
-				for (let n = start; n <= end; n++) ref.proof += tag(key, ref, n, branch[n]);
+			for (let i = from; i < entries.length; i++) fresh.add(entries[i].id);
+			const branch = manager.getBranch();
+			for (const ref of learningRanges(
+				{ locator, sessionId: manager.getSessionId(), entries, branch },
+				(_, entry) => fresh.has(entry.id),
+				{ storeId, profileId, revision, key },
+			))
 				queue.enqueue(ref, n => branch[n].id, generation);
-			}
 		}
 		this.#count = entries.length;
 		this.#tail = entries.at(-1)?.id;
 		this.#generation = generation;
 	}
+}
+
+export interface JournalBranch {
+	locator: string;
+	sessionId: string;
+	/** Every entry of the journal, in file order. */
+	entries: readonly SessionEntry[];
+	/** The active branch, root first; positions are learning ordinals. */
+	branch: readonly SessionEntry[];
+}
+
+/** Each run of admitted active-branch entries that holds learnable text, at most MAX_LEARNING_SPAN long, with its proofs. */
+export function learningRanges(
+	journal: JournalBranch,
+	admit: (ordinal: number, entry: SessionEntry) => boolean,
+	grant: { storeId: string; profileId: string; revision: string; key: string },
+): RangeRef[] {
+	const { locator, entries, branch } = journal;
+	if (!trustedDirectory(path.dirname(locator))) throw new Error("invalid_source");
+	const sourceId = checkSource(fs.lstatSync(locator, { bigint: true }));
+	const firstChild = new Map<string | null, string>();
+	for (const { id, parentId } of entries) if (!firstChild.has(parentId)) firstChild.set(parentId, id);
+	const branchId = branch.findLast(e => firstChild.get(e.parentId) !== e.id)?.id ?? "main";
+	const ranges: RangeRef[] = [];
+	for (let i = 0; i < branch.length;) {
+		if (!admit(i, branch[i])) {
+			i++;
+			continue;
+		}
+		const through = i + MAX_LEARNING_SPAN;
+		let start = i,
+			end = -1;
+		while (i < through && i < branch.length && admit(i, branch[i])) {
+			if (eligible(branch[i])) {
+				if (end < 0) start = i;
+				end = i;
+			}
+			i++;
+		}
+		if (end < 0) continue;
+		const ref = {
+			locator,
+			sourceId,
+			storeId: grant.storeId,
+			profileId: grant.profileId,
+			sessionId: journal.sessionId,
+			branchId,
+			revision: grant.revision,
+			start,
+			end,
+			firstId: branch[start].id,
+			lastId: branch[end].id,
+			proof: "",
+		};
+		for (let n = start; n <= end; n++) ref.proof += tag(grant.key, ref, n, branch[n]);
+		ranges.push(ref);
+	}
+	return ranges;
 }
 
 function validateMessage(value: unknown): void {
