@@ -16,6 +16,8 @@ import {
 	type Approval,
 	canonicalPath,
 	fingerprint,
+	followsAdminUpdates,
+	type HostLookups,
 	isProjectPath,
 	matchesApproval,
 	readApprovals,
@@ -135,6 +137,7 @@ interface TrustInputs {
 	trustOff: boolean;
 	item17Loaded?: boolean;
 	walk: () => Promise<readonly DoctorSource[]>;
+	lookups?: HostLookups;
 }
 
 async function storeOwner(uid: number): Promise<string> {
@@ -205,6 +208,7 @@ export async function checkDoctorTrust({
 	trustOff,
 	item17Loaded,
 	walk,
+	lookups,
 }: TrustInputs): Promise<DoctorResult[]> {
 	const results: DoctorResult[] = [];
 	let approvals: Approval[] | undefined;
@@ -255,7 +259,13 @@ export async function checkDoctorTrust({
 	if (approvals) {
 		for (const source of unique.values()) {
 			const project = source.project === true;
-			if (approvals.some(entry => matchesApproval(entry, source.path, project))) continue;
+			const match = approvals.find(entry => matchesApproval(entry, source.path, project, lookups));
+			if (match) {
+				if (followsAdminUpdates(match, source.path, project, lookups)) {
+					results.push(ok(`${source.path} is approved and follows administrator updates`));
+				}
+				continue;
+			}
 			const previous = approvals.find(entry => entry.path === source.path);
 			const prefix = owner ? `sudo -u ${shellArg(owner)} ` : "";
 			const fix = `${prefix}trailcam trust ${project ? "--project " : ""}${shellArg(source.path)}`;
@@ -277,7 +287,8 @@ export async function checkDoctorTrust({
 				);
 			}
 		}
-		if (!results.length) results.push(ok("No pending extension trust approvals"));
+		if (!results.some(result => result.status === "PROBLEM"))
+			results.push(ok("No pending extension trust approvals"));
 	}
 	const itemDirs = [...unique.values()].filter(source => source.item17);
 	if (!itemDirs.length) results.push(off("Item 17 is not installed"));
