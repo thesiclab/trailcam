@@ -7,7 +7,7 @@ import { TRAILCAM_PACKAGE } from "../version";
 import { untrustedPackage } from "./trusted-path";
 
 export const ESSENCE_PACKAGE = "@thesiclab/essence";
-export const ESSENCE_VERSION = "3.10.0";
+export const ESSENCE_VERSION = "3.11.0";
 const ENTRY = "scripts/essence-protocol.py";
 const LIMIT = 1024 * 1024;
 const reasons = {
@@ -69,7 +69,8 @@ export type Operation =
 	| "check.set"
 	| "check.evaluate"
 	| "proposal.status"
-	| "proposal.cursors";
+	| "proposal.cursors"
+	| "learning.remember";
 export interface WireRequest {
 	v: number;
 	id: string;

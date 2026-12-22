@@ -9,7 +9,7 @@ import { EssenceClient, type Operation } from "../../src/trailcam/essence/client
 import { type Consent, EssenceProfile } from "../../src/trailcam/essence/consent";
 import { LearningRuntime } from "../../src/trailcam/essence/learning";
 import { learnAfterBind, learningOffText } from "../../src/trailcam/essence/native";
-import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
+import { type LearningGrant, LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { runSynthesis } from "../../src/trailcam/essence/learning-provider";
 import { LearningQueue } from "../../src/trailcam/essence/learning-queue";
 import { onLearningFailed } from "../../src/trailcam/needs-you";
@@ -35,7 +35,10 @@ let idle: boolean,
 	received: PromiseWithResolvers<void>,
 	prepared: PromiseWithResolvers<void>,
 	saved: Extract<Consent, { mode: "fresh" }>;
-let recorded: Set<string>, approvalFails: boolean;
+let recorded: Set<string>,
+	approvalFails: boolean,
+	remembered: Record<string, unknown>[],
+	recordArgs: Record<string, unknown>[];
 let failResponse: boolean;
 let onPrepare: (() => void) | undefined;
 let replyVersion: number,
@@ -77,6 +80,8 @@ beforeEach(async () => {
 	received = Promise.withResolvers<void>();
 	recorded = new Set();
 	approvalFails = false;
+	remembered = [];
+	recordArgs = [];
 	failResponse = false;
 	replyVersion = 1;
 	landscapeItems = [];
@@ -201,7 +206,12 @@ beforeEach(async () => {
 						}),
 					};
 					break;
+				case "learning.remember":
+					remembered.push(r.args);
+					result = { saved: 1, refused: 0 };
+					break;
 				case "proposal.record":
+					recordArgs.push(r.args);
 					if (recordReply) return { v: 1, id: r.id, ...(recordReply() as object) };
 					if (recorded.has(source)) throw new Error("duplicate proposal");
 					recorded.add(source);
@@ -623,7 +633,9 @@ test.each(["before confirmation", "during confirmation", "during dispatch"])(
 		await runtime.drainIdle();
 		if (when === "during dispatch") {
 			expect(calls).toEqual(["proposal.status", "proposal.status", "proposal.prepare"]);
-			expect(notices.at(-1)).toBe("Essence: dispatch re-verification (invalid_source). No synthesis request was sent.");
+			expect(notices.at(-1)).toBe(
+				"Essence: dispatch re-verification (invalid_source). No synthesis request was sent.",
+			);
 			expect(q.counts("epoch-one")).toEqual([{ state: "quarantined", reason: null, count: 1 }]);
 		} else {
 			expect(calls).toEqual(["proposal.status"]);
@@ -977,6 +989,56 @@ test("grammar 2 drops targets until the prompt fits, and records with the target
 	expect(calls.at(-1)).toBe("proposal.record");
 	expect(notices).toEqual([]);
 });
+const engineFacts = { ...engine2, capabilities: { ...engine2.capabilities, facts: 1 } };
+test("with Essence 3.11.0, remember this saves without a model and a range of waiting facts is not approved", async () => {
+	recordReply = () => ({
+		ok: true,
+		result: { proposalId: "p", status: "pending", held: true, facts: [{ label: "ambiguous", held: true }] },
+	});
+	replyVersion = 2;
+	const automatic: Consent = { ...saved, learning: { ...(saved.learning as LearningGrant), policy: "automatic" } };
+	await profile.save(profile.read(), automatic);
+	await runtime.start(ctx, automatic, engineFacts);
+	append("Remember this: the deploy key lives in vault Orchard.");
+	append("Maybe the demo moves to Tuesday.");
+	runtime.capture(ctx, "PreCompact");
+	idle = true;
+	await runtime.drainIdle();
+	expect(notices).toEqual([]);
+	expect(remembered).toEqual([
+		{
+			path: saved.path,
+			entries: [
+				{
+					source: {
+						profileId: "test",
+						sessionId: "one",
+						branchId: "main",
+						firstId: "m1",
+						lastId: "m1",
+						start: 1,
+						end: 1,
+					},
+					text: "Remember this: the deploy key lives in vault Orchard.",
+				},
+			],
+		},
+	]);
+	expect(prepareArgs[0]!.facts).toBeTrue();
+	expect(recordArgs[0]!.messages).toEqual(prepareArgs[0]!.messages);
+	// The range's only fact is ambiguous: it waits for review even with automatic learning.
+	expect(calls).not.toContain("proposal.approve");
+});
+test("an older companion gets no remember this call and no facts run", async () => {
+	await enable2();
+	append("Remember this: the deploy key lives in vault Orchard.");
+	runtime.capture(ctx, "PreCompact");
+	idle = true;
+	await runtime.drainIdle();
+	expect(remembered).toEqual([]);
+	expect(prepareArgs[0]!.facts).toBeUndefined();
+	expect(recordArgs[0]!.messages).toBeUndefined();
+});
 test("landscape check warnings on a recorded proposal are shown", async () => {
 	recordReply = () => ({
 		ok: true,
@@ -1014,7 +1076,8 @@ test("two refused ranges in a row show the reason and send one learning-failed n
 	} finally {
 		off();
 	}
-	const line = "Essence: proposal.record (refused). The proposal was refused: scan: added text looks planted (new-host). The request may already have reached the provider and will not be sent again.";
+	const line =
+		"Essence: proposal.record (refused). The proposal was refused: scan: added text looks planted (new-host). The request may already have reached the provider and will not be sent again.";
 	expect(notices).toEqual(Array(3).fill(line));
 	expect(notes).toEqual([`${line} (2 learning ranges in a row failed)`]);
 });

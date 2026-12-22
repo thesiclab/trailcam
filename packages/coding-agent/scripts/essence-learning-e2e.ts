@@ -1,5 +1,7 @@
 /**
  * End-to-end check of Essence learning on a very long synthetic session, with the real companion and a real model.
+ * The learnable tail holds a "remember this", a clear preference, a correction, an ambiguous statement and an
+ * agent reply that repeats attached memory (a sketchbook note); --mb 0 skips the long history.
  * Writes only under a fresh temporary directory: a synthetic session journal, a throwaway profile and store.
  *
  *   bun scripts/essence-learning-e2e.ts --companion <essence-protocol.py> --base-url http://host:11434/v1 \
@@ -95,12 +97,20 @@ while (fs.fstatSync(fd).size < target - 3 * output.length) {
 	assistant("The build passed.");
 }
 const floorAt = entries.length;
+// The memory attached to the turn: a sketchbook note the agent repeats below. It must not be learned again.
+const attached = "The staging database is rebuilt every Sunday night from the Friday backup.";
+user("Remember this: the release key for the orchard app lives in the vault named Orchard Keys.");
+assistant("Saved: the release key lives in the vault named Orchard Keys.");
 user("From now on, keep every reply to three lines or fewer and end with a numbered list of what you need from me.");
 assistant("Understood: three lines at most, then a numbered list of what I need from you.");
-user("Never merge a pull request unless CI is green first. A red merge burned us last week.");
+user("Correction: our production region is eu-west-1, not us-east-1 as I told you before.");
+assistant("Got it, eu-west-1.");
+user("I might move the team standup to the afternoon, or maybe not.");
+assistant("Okay, tell me when you decide.");
+user("What happens to staging this week?");
 assistant("", "gh pr checks 41");
 result(output);
-assistant("CI is red on #41, so I will not merge it.");
+assistant(`From your notes: ${attached} CI is red on #41, so I will not merge it.`);
 fs.closeSync(fd);
 log(
 	`session ${(fs.statSync(session).size / 1024 / 1024).toFixed(1)} MiB, ${entries.length} entries, learnable from ${floorAt}`,
@@ -120,6 +130,7 @@ const client = new EssenceClient(async request => {
 });
 const store = path.join(root, "store");
 await client.create(store, "personal");
+await client.request("sketch.append", { path: store, text: attached });
 const blank = fs.readFileSync(path.join(store, "portrait.md"), "utf8").split("\n");
 const registry = opt.provider ? new ModelRegistry(await discoverSessionAuthStorage()) : undefined;
 const model = registry
@@ -184,6 +195,8 @@ const ctx = {
 	hasPendingMessages: () => false,
 	ui: {
 		notify: (s: string) => (notices.push(s), log("notice:", s)),
+		setCornerCards: (_key: string, cards?: { text: string }[]) => cards && log("card:", cards[0]!.text),
+		onTerminalInput: () => () => {},
 		select: async () => undefined,
 		confirm: async () => false,
 	},
@@ -236,8 +249,24 @@ for (const l of learned)
 		"  ",
 		l.slice(0, 160).replace(/[\ue000-\uf8ff]/gu, c => `<U+${c.codePointAt(0)!.toString(16)}>`),
 	);
+const list = await client.request("proposal.list", { path: store, profileId: profile.name, limit: 50 });
+for (const item of (list as { items: Record<string, unknown>[] }).items) {
+	const review = (await client.request("proposal.review", { path: store, proposalId: item.proposalId })) as {
+		changes: { documentId: string; sectionId?: string; after: string }[];
+	};
+	log(
+		`proposal ${item.status} ${JSON.stringify(item.labels ?? [])} ${JSON.stringify((item.source as { branchId: string }).branchId)}`,
+	);
+	for (const c of review.changes) log("   ", `${c.documentId}/${c.sectionId ?? ""}:`, c.after.slice(0, 160));
+}
+const landscapes = path.join(store, "landscapes");
+for (const name of fs.existsSync(landscapes) ? fs.readdirSync(landscapes) : []) {
+	const text = fs.readFileSync(path.join(landscapes, name), "utf8");
+	log(`landscape ${name}${text.includes("Sunday night") ? " REPEATS ATTACHED MEMORY" : ""}`);
+}
+if (portrait.includes("Sunday night")) log("FAIL: the portrait learned the attached memory");
 runtime.stop();
-const ok = learned.length > 0;
+const ok = learned.length > 0 && !portrait.includes("Sunday night");
 log(ok ? "PASS: learned end to end" : "FAIL: nothing was learned");
 fs.rmSync(root, { recursive: true, force: true });
 process.exit(ok ? 0 : 1);

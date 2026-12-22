@@ -64,6 +64,7 @@ const failureStages = {
 	route: true,
 	credential: true,
 	"browse.list": true,
+	"learning.remember": true,
 	"proposal.prepare": true,
 	context: true,
 	prepare: true,
