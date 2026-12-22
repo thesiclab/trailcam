@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- An approved extension file that only an administrator can change (owned by root, in root-owned folders you cannot write) keeps loading after the administrator updates it, instead of asking you to run `trailcam trust` again; `trailcam doctor` notes that it follows administrator updates ([#463](https://github.com/thesiclab/trailcam/issues/463)).
+
 ### Added
 
 - Start a message with **remember this** to save your exact words to Essence memory at once, with no model call. The learning card says it was saved, and **/essence → Changes** can undo it. Needs Essence 3.11.1 ([#461](https://github.com/thesiclab/trailcam/issues/461)).

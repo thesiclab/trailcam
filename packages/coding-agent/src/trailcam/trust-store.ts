@@ -197,9 +197,69 @@ export function approvalCoversPath(entry: Approval, canonical: string): boolean 
 	return entry.directory ? contains(entry.path, canonical) : entry.path === canonical;
 }
 
-export function matchesApproval(entry: Approval, canonical: string, project: boolean): boolean {
+/** The process and file lookups behind the administrator-managed rule; tests inject them. */
+export interface HostLookups {
+	platform: NodeJS.Platform;
+	uid: number | undefined;
+	lstat(file: string): Pick<fs.Stats, "uid" | "mode" | "isFile" | "isDirectory">;
+	writable(file: string): boolean;
+	/** Linux `/proc/self/uid_map`, or undefined when it cannot be read. */
+	uidMap(): string | undefined;
+}
+
+const host: HostLookups = {
+	platform: process.platform,
+	uid: process.getuid?.(),
+	lstat: file => fs.lstatSync(file),
+	writable: file => {
+		try {
+			fs.accessSync(file, fs.constants.W_OK);
+			return true;
+		} catch {
+			return false;
+		}
+	},
+	uidMap: () => {
+		try {
+			return fs.readFileSync("/proc/self/uid_map", "utf8");
+		} catch {
+			return undefined;
+		}
+	},
+};
+
+/**
+ * Only root can change `canonical`: a non-symlinked regular file and every ancestor
+ * directory are owned by root, not group or other writable, and not writable by us.
+ * On Linux only in the host's own user namespace: elsewhere uid 0 can map to a subuid we control.
+ */
+function adminManaged(canonical: string, lookups: HostLookups): boolean {
+	if (lookups.platform === "win32" || lookups.uid === undefined || lookups.uid === 0) return false;
+	if (lookups.platform === "linux" && lookups.uidMap()?.trim().split(/\s+/).join(" ") !== "0 0 4294967295") {
+		return false;
+	}
+	try {
+		const stat = lookups.lstat(canonical);
+		if (!stat.isFile() || stat.uid !== 0 || stat.mode & 0o022 || lookups.writable(canonical)) return false;
+		for (let dir = path.dirname(canonical); ; dir = path.dirname(dir)) {
+			const entry = lookups.lstat(dir);
+			if (!entry.isDirectory() || entry.uid !== 0 || entry.mode & 0o022 || lookups.writable(dir)) return false;
+			if (dir === path.dirname(dir)) return true;
+		}
+	} catch {
+		return false;
+	}
+}
+
+/** A user-level file approval that stays valid across content changes, because only an administrator can make them. */
+export function followsAdminUpdates(entry: Approval, canonical: string, project: boolean, lookups = host): boolean {
+	return !project && !entry.directory && entry.path === canonical && adminManaged(canonical, lookups);
+}
+
+export function matchesApproval(entry: Approval, canonical: string, project: boolean, lookups = host): boolean {
 	if (project && !entry.project) return false;
 	if (!approvalCoversPath(entry, canonical)) return false;
+	if (followsAdminUpdates(entry, canonical, project, lookups)) return true;
 	try {
 		// A directory fingerprint rejects every internal link; only its
 		// actual contents, never a target outside the root, are covered.
