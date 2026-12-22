@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- On x86-64 Linux with systemd, Trailcam offers optional Item 17 setup at the first interactive setup or launch. The [Item 17 v0.3.0 installer](https://github.com/thesiclab/item17/releases/tag/v0.3.0) shows its plan and makes the host changes, then scans for keys and offers to move them. If Item 17 is already installed, only the Trailcam client is connected. Answer no and Trailcam doesn't ask again; run `trailcam item17 install` later. Once connected, Trailcam warns at startup while keys remain unsecured ([#423](https://github.com/thesiclab/trailcam/issues/423)).
+
+### Removed
+
+- `trailcam item17 prepare`. `trailcam item17 install` now uses the shared Item 17 installer instead of Trailcam's own copy ([#423](https://github.com/thesiclab/trailcam/issues/423)).
+
 ## [2.0.4] - 2026-12-21
 
 ### Added
@@ -70,7 +78,7 @@ This release includes the changes from the unpublished 2.0.1 release and the pat
 - `trailcam uninstall` shows what Trailcam put on the machine, asks y/N, moves the Trailcam home, the Essence store and Trailcam's XDG folders aside to `<folder>.old-<time>`, then removes the npm or Bun global package. It prints the `rm -rf` line and how to undo; `--yes` skips the question ([#223](https://github.com/thesiclab/trailcam/issues/223)).
 - `/login` → **Ollama (address)** connects Ollama on this or another machine: type the address and an optional key for a proxy, and Trailcam checks `<address>/api/tags`, saves the address as the `ollama` provider in `models.yml` and lists the models, which show in the model picker at once and on later launches. Nothing is saved when Ollama does not answer; an empty address cancels. First-run setup and `trailcam login ollama` offer the same choice ([#215](https://github.com/thesiclab/trailcam/issues/215)).
 - `/kiosk on <directory>` restores **Running now** and **Just finished** for Trailcam sub-agents and background shell jobs. The feed updates on start and finish and shows short labels and exit status, never shell commands, prompts or output. `/kiosk tickets <PREFIX...>` still limits the feed to selected work ([#185](https://github.com/thesiclab/trailcam/issues/185), [#356](https://github.com/thesiclab/trailcam/issues/356)).
-- Trailcam offers optional Item 17 setup on first interactive launch on Linux with systemd. Existing Item 17 installs only need the Trailcam client. Fresh installs scan for keys and offer to move them; connected clients warn at startup while keys remain unsecured. You can decline and run `trailcam item17 install` later.
+- On Linux x64 with systemd, `trailcam item17 install` can install a separate, initially empty credential pipe. Normal installs and first launch leave it off.
 - An opt-in Item 17 extension shows pending touch requests in the active Trailcam session and connects MCP through the site's gate ([#12](https://github.com/thesiclab/trailcam/issues/12)).
 - `trailcam --version` reports the Trailcam release and upstream build; interactive startup can show an opt-out daily npm update notice ([#16](https://github.com/thesiclab/trailcam/issues/16)).
 - `/essence` shows a profile’s local store and lets you connect or disconnect it. First-run setup requires a compatible companion and an interactive choice; learning starts off ([#96](https://github.com/thesiclab/trailcam/issues/96)).

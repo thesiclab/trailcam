@@ -101,7 +101,7 @@ test("a preinstalled host only sets up the client", () => {
 	expect(output).toHaveLength(1);
 	expect(output[0]).toContain("keys out of the agent's hands");
 	expect(output[0]).toContain("requires approval for restricted actions");
-	expect(output[0]).toContain("Linux with systemd only");
+	expect(output[0]).toContain("x86-64 Linux with systemd only");
 	// The client is now set up; a second launch does not rerun setup.
 	expect(run(false)).toBe(0);
 	expect(calls()).toEqual(["status", "client-only"]);
@@ -109,7 +109,7 @@ test("a preinstalled host only sets up the client", () => {
 
 test("accepting on a host without a CLI bootstraps and hands off full setup", () => {
 	expect(run(true)).toBe(0);
-	expect(prompt).toContain("Linux with systemd only");
+	expect(prompt).toContain("x86-64 Linux with systemd only");
 	expect(bootstraps).toBe(1);
 	expect(calls()).toEqual(["full-install"]);
 });

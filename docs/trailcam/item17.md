@@ -1,6 +1,6 @@
 # Item 17 in Trailcam
 
-Item 17 keeps service credentials out of the agent's hands. It limits enrolled jobs to the access you grant and requires your approval for restricted actions. It runs only on Linux with systemd. Trailcam runs without it on other platforms.
+Item 17 keeps service credentials out of the agent's hands. It limits enrolled jobs to the access you grant and requires your approval for restricted actions. It runs only on x86-64 Linux with systemd. Trailcam runs without it on other platforms.
 
 ## Install
 

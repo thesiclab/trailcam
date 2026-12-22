@@ -16,7 +16,7 @@ import { dirname, isAbsolute, join } from "node:path";
 const bootstrapUrl = "https://github.com/thesiclab/item17/releases/download/v0.3.0/install-item17.sh";
 const bootstrapSha256 = "769784c6d4fdaa90d025fbdb216a3ff8567719039b8dea4e4d0a69258b3c9d26";
 const blurb =
-	"Item 17 keeps keys out of the agent's hands. It limits jobs to the access you grant and requires approval for restricted actions. It runs on Linux with systemd only.";
+	"Item 17 keeps keys out of the agent's hands. It limits jobs to the access you grant and requires approval for restricted actions. It runs on x86-64 Linux with systemd only.";
 
 function paths(home: string, env: NodeJS.ProcessEnv) {
 	const config = env.XDG_CONFIG_HOME ?? "";
@@ -34,7 +34,9 @@ function paths(home: string, env: NodeJS.ProcessEnv) {
 function readObject(path: string): Record<string, unknown> | undefined {
 	try {
 		const value: unknown = JSON.parse(readFileSync(path, "utf8"));
-		return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
+		return value && typeof value === "object" && !Array.isArray(value)
+			? (value as Record<string, unknown>)
+			: undefined;
 	} catch {
 		return undefined;
 	}
@@ -64,8 +66,10 @@ export function item17StartupWarning(home = homedir(), env = process.env): strin
 }
 
 function supported(): boolean {
+	// The pinned bootstrap installs only on x86-64.
 	return (
 		process.platform === "linux" &&
+		process.arch === "x64" &&
 		existsSync("/run/systemd/system") &&
 		readFileSync("/proc/1/comm", "utf8").trim() === "systemd"
 	);
@@ -177,7 +181,7 @@ export function runItem17Install({
 		return automatic ? 0 : 3;
 	};
 	try {
-		if (!supportsItem17()) return automatic ? 0 : fail("Requires Linux with systemd running as PID 1.");
+		if (!supportsItem17()) return automatic ? 0 : fail("Requires x86-64 Linux with systemd running as PID 1.");
 		if (!interactive) return fail("Run trailcam item17 install from a terminal.");
 		if (process.getuid?.() === 0) return automatic ? 0 : fail("Run as your normal user, not root.");
 		let cli = Bun.which("item17", { PATH: env.PATH, cwd: "/" });
