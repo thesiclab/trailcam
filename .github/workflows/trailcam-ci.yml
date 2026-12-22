@@ -84,6 +84,10 @@ jobs:
            run: bun --cwd=packages/coding-agent run gen:bundle --trailcam
          - name: Smoke-test CLI entrypoints
            run: bun run ci:test:smoke
+         - name: Test Item 17 setup
+           run: |
+              bun test packages/coding-agent/test/trailcam/item17-install.test.ts
+              python3 -B packages/coding-agent/test/trailcam/item17_native_test.py
          - name: Test updater and uninstall
            run: bun test packages/coding-agent/test/update-cli.test.ts packages/coding-agent/test/trailcam/uninstall.test.ts packages/coding-agent/test/trailcam/update.test.ts
          - name: Test Morgan cards in a terminal

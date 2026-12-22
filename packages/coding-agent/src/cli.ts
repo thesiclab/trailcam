@@ -74,6 +74,7 @@ import { listenForPerfWindows } from "./perf/thread-listener";
 import { prepareAcpTerminalAuthArgs } from "./modes/acp/terminal-auth";
 import { stopPendingStartupComposer } from "./modes/startup-frame";
 import { initializeTrailcamHome } from "./trailcam/import-omp";
+import { item17StartupWarning, runItem17Install } from "./trailcam/item17-install";
 import { isFreshTutorialProfile, isPlainTutorialLaunch, withTutorialLaunch } from "./trailcam/tutorial-launch";
 import { formatTrailcamVersion, TRAILCAM_VERSION } from "./trailcam/version";
 import { startParentWatchdog } from "./subprocess/parent-watchdog";
@@ -691,9 +692,16 @@ export async function runCli(argv: string[]): Promise<void> {
 		)
 	) {
 		const terminal = process.stdin.isTTY === true && process.stdout.isTTY === true;
+		const opensUi = terminal && canRestartFromTerminal(resolvedArgv);
+		if (isProcessEntry && opensUi && (route === "launch" || (route === "setup" && resolved.argv.length === 1))) {
+			runItem17Install({ automatic: true });
+		} else if (isProcessEntry && !opensUi && route === "launch") {
+			const warning = item17StartupWarning();
+			if (warning) process.stderr.write(`${warning}\n`);
+		}
 		freshTutorialLaunch =
 			isPlainTutorialLaunch(isProcessEntry, terminal, resolved.argv) && (await isFreshTutorialProfile());
-		await initializeTrailcamHome(terminal && canRestartFromTerminal(resolvedArgv));
+		await initializeTrailcamHome(opensUi);
 	}
 
 	// The user waits on this process (startup, typing, redraws), not on its

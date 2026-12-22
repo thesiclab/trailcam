@@ -42,6 +42,7 @@ import { KeybindingsManager } from "./config/keybindings/keybindings";
 import { formatKeyHint } from "./ui/keys/hints";
 import type { SessionPickerOptions } from "./modes/view-model/apps/session-picker";
 import { isTrailcamEntry } from "./trailcam/environment";
+import { item17StartupWarning } from "./trailcam/item17-install";
 import aboutPrompt from "./prompts/system/trailcam-about.md" with { type: "text" };
 import defaultsPrompt from "./prompts/system/trailcam-defaults.md" with { type: "text" };
 import { cfgTaskDisabledAgents, cfgTaskEager } from "./task/settings";
@@ -840,6 +841,11 @@ async function runInteractiveMode(
 			// Two copies on PATH: updates can land on the one the shell does not run.
 			const duplicates = duplicateInstallReport(findTrailcamInstalls());
 			if (duplicates) mode.showWarning(duplicates);
+		}
+
+		if (isTrailcamEntry) {
+			const warning = item17StartupWarning();
+			if (warning) mode.showWarning(warning);
 		}
 
 		const advisorConfigWarnings = session.getAdvisorConfigWarnings();

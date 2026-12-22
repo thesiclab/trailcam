@@ -1,9 +1,10 @@
 import { resolve } from "node:path";
+import { runItem17Install } from "./item17-install";
 import launcher from "./item17-launch.py" with { type: "text" };
 import release from "./item17-release.json";
 
 const usage =
-	"Usage: trailcam item17 prepare|install|uninstall\n" +
+	"Usage: trailcam item17 install|uninstall\n" +
 	"       trailcam item17 door add <file|template>\n" +
 	"       trailcam item17 door remove <door>\n" +
 	"       trailcam item17 job add <manifest>\n" +
@@ -15,8 +16,11 @@ export function runItem17Command(args: string[]): number {
 		process.stdout.write(usage);
 		return 0;
 	}
+	if (args.length === 1 && (action === "install" || action === "offer")) {
+		return runItem17Install({ automatic: action === "offer" });
+	}
 	let command: string[];
-	if (args.length === 1 && action && ["prepare", "install", "uninstall"].includes(action)) {
+	if (args.length === 1 && action === "uninstall") {
 		command = [action];
 	} else if (args.length === 2 && action === "wallet" && operation === "setup") {
 		command = ["wallet-setup"];
@@ -46,7 +50,7 @@ export function runItem17Command(args: string[]): number {
 		).exitCode;
 	} catch (error) {
 		console.error(
-			"Cannot start the Item 17 installer (requires /usr/bin/python3):",
+			"Cannot start the Item 17 administration command (requires /usr/bin/python3):",
 			error instanceof Error ? error.message : String(error),
 		);
 		return 1;

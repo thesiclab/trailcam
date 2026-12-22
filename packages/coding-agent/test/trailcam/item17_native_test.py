@@ -38,24 +38,6 @@ class NativeLauncher(unittest.TestCase):
             self.assertEqual(cached.read_bytes(), b'damaged')
             self.assertEqual(list(cache.iterdir()), [cached])
 
-    def test_prepare_seals_nothing_and_never_invokes_sudo(self):
-        source, binary = b'framework release', b'gateway'
-        sha = lambda payload: hashlib.sha256(payload).hexdigest()
-        with tempfile.TemporaryDirectory() as home, contextlib.ExitStack() as mocks:
-            mocks.enter_context(patch.object(launcher, 'supported'))
-            mocks.enter_context(patch.object(os, 'geteuid', return_value=1001))
-            mocks.enter_context(patch.object(launcher.pwd, 'getpwuid', return_value=types.SimpleNamespace(pw_dir=home)))
-            mocks.enter_context(patch.object(launcher, 'GATEWAY', ('agw', 'https://example.org/agentgateway', sha(binary), 9)))
-            mocks.enter_context(patch.object(launcher, 'RELEASE', {'revision': 'test-release', 'sha256': sha(source)}, create=True))
-            real_prepare = launcher.prepare
-            def fetch(url, timeout):
-                return Artifact(binary if url.endswith('agentgateway') else source)
-            mocks.enter_context(patch.object(launcher, 'prepare', side_effect=lambda cache, item: real_prepare(cache, item, fetch)))
-            sudo = mocks.enter_context(patch.object(launcher.subprocess, 'Popen'))
-            self.assertEqual(launcher.launch('prepare'), 0)
-            sudo.assert_not_called()
-            self.assertEqual({p.read_bytes() for p in Path(home).rglob('*') if p.is_file()}, {source, binary})
-
     def test_symlinked_cache_directory_and_fifo_artifact_are_rejected(self):
         with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as target:
             cache = Path(home) / '.cache'
@@ -90,10 +72,12 @@ class NativeLauncher(unittest.TestCase):
             overrides.enter_context(patch.object(os, 'umask'))
             overrides.enter_context(patch.object(tempfile, 'TemporaryDirectory', side_effect=lambda **kw: temp_dir(dir=testroot)))
             overrides.enter_context(patch.object(launcher.sys, 'stdin', types.SimpleNamespace(buffer=io.BytesIO(len(data).to_bytes(8, 'big') + data))))
-            overrides.enter_context(patch.object(launcher.sys, 'argv', ['', 'install', '1001']))
+            overrides.enter_context(patch.object(launcher.sys, 'argv', ['', 'wallet-setup', '1001']))
+            overrides.enter_context(patch.object(Path, 'lstat', lambda path: types.SimpleNamespace(
+                st_uid=0, st_mode=(0o100755 if path.name == 'item17-native' else 0o40755))))
             spawn = overrides.enter_context(patch.object(launcher.subprocess, 'run'))
             with self.assertRaisesRegex(SystemExit, 'digest mismatch'):
-                exec(launcher.STAGE, {'fw': digest, 'agw': digest})
+                exec(launcher.STAGE, {'fw': digest})
             spawn.assert_not_called()
             self.assertFalse(any(Path(testroot).iterdir()))
 
@@ -157,17 +141,11 @@ class NativeLauncher(unittest.TestCase):
             mocks.enter_context(patch.object(os, 'geteuid', return_value=0))
             mocks.enter_context(patch.object(os, 'umask'))
             mocks.enter_context(patch.object(os, 'chdir'))
-            mocks.enter_context(patch.object(launcher.sys, 'argv', ['', 'install', '1002']))
+            mocks.enter_context(patch.object(launcher.sys, 'argv', ['', 'wallet-setup', '1002']))
             stage = mocks.enter_context(patch.object(tempfile, 'TemporaryDirectory'))
             with self.assertRaisesRegex(SystemExit, 'invalid native install identity'):
                 exec(launcher.STAGE, {})
             stage.assert_not_called()
-
-    def test_unsupported_host_stops_before_cache_or_elevation(self):
-        with patch.object(launcher.platform, 'machine', return_value='aarch64'), patch.object(launcher, 'prepare') as prepare:
-            with self.assertRaisesRegex(ValueError, 'Linux x64'):
-                launcher.launch('install')
-            prepare.assert_not_called()
 
 
 if __name__ == '__main__':
