@@ -76,7 +76,13 @@ function supported(): boolean {
 }
 
 function confirm(prompt: string): boolean | undefined {
-	const tty = openSync("/dev/tty", "r+");
+	let tty: number;
+	try {
+		tty = openSync("/dev/tty", "r+");
+	} catch {
+		// No controlling terminal (a PTY without a session): treat as no answer.
+		return undefined;
+	}
 	try {
 		writeSync(tty, prompt);
 		const byte = Buffer.alloc(1);
