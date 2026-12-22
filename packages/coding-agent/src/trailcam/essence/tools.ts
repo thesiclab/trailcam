@@ -2,7 +2,7 @@ import { type } from "@oh-my-pi/omptype";
 import type { ToolApprovalDecision } from "@oh-my-pi/pi-agent-core";
 import type { ExtensionContext, ToolDefinition } from "../../extensibility/extensions/types";
 import type { Description } from "./client";
-import { type Content, display, kinds, type Kind, kindOf } from "./content";
+import { type Content, display, kinds, type Kind, kindOf, searchText } from "./content";
 import essenceInstructions from "./memory-instructions.md" with { type: "text" };
 
 /** What the model's tools may touch for one call; absent unless memory is attached to a private turn. */
@@ -43,6 +43,10 @@ const readSchema = type({
 	"query?": type("string").describe("for a month: keep only lines containing this text"),
 	"cursor?": type("number.integer >= 0").describe("the next cursor returned by the previous page"),
 });
+const searchSchema = type({
+	query: type("1 <= string <= 160").describe("a word or phrase on one line; whole words, any case, never a pattern"),
+	"cursor?": type("number.integer >= 0").describe("the next cursor returned by the previous page"),
+});
 const noteSchema = type({
 	text: type("1 <= string <= 2000").describe("one plain-prose note"),
 });
@@ -72,6 +76,7 @@ export function essenceTools(
 	access: (ctx: ExtensionContext) => EssenceAccess | undefined,
 ): [
 	ToolDefinition<typeof readSchema>,
+	ToolDefinition<typeof searchSchema>,
 	ToolDefinition<typeof noteSchema>,
 	ToolDefinition<typeof proposeSchema>,
 	ToolDefinition<typeof identitySchema>,
@@ -117,6 +122,24 @@ export function essenceTools(
 						page.next === null ? "(end)" : `(more: cursor ${page.next})`,
 					].join("\n"),
 				);
+			},
+		},
+		{
+			name: "essence_search",
+			label: "Essence search",
+			description:
+				"Search this person's Essence memory (portrait, landscapes and sketchbook) for a word or phrase. Returns exact quoted lines with file, line and section; pass the returned cursor for more. Quote what it returns. When nothing matches, say so. When matches disagree, give every one with its place; never pick one.",
+			parameters: searchSchema,
+			defaultInactive: true,
+			loadMode: "essential",
+			approval: "read",
+			async execute(_id, params, _signal, _update, ctx) {
+				const a = open(access, ctx);
+				if (a.engine.capabilities.localSearch !== 1)
+					throw new Error("This Essence companion cannot search memory. Use essence_read.");
+				const query = params.query.trim();
+				if (!query || /[\r\n]/.test(query)) throw new Error("Search for one word or phrase on a single line.");
+				return text(searchText(query, await a.store.search(query, params.cursor ?? 0)));
 			},
 		},
 		{

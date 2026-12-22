@@ -14,10 +14,14 @@ export type ContentOperation =
 	| "browse.read"
 	| "browse.edit"
 	| "browse.triggers"
+	| "browse.search"
 	| "sketch.append"
 	| "context.select";
 export type LoadEvent = "start" | "resume" | "switch" | "compact" | "input";
 export type Item = { id: string; title: string; triggers?: string[] };
+/** One matching line, quoted exactly (≤240 characters) with where it is. */
+export type Match = { id: string; file: string; line: number; section: string | null; quote: string; truncated: boolean };
+export type SearchPage = { items: Match[]; next: number | null; status: "matches" | "no_match" | "end" };
 export const budget = 16_384;
 export function invalid(): never {
 	throw new EssenceError("transport");
@@ -41,6 +45,31 @@ function digest(v: unknown) {
 }
 export function display(s: string) {
 	return s.replace(/\r\n/g, "\n").replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, c => (c === "\n" || c === "\t" ? c : "�"));
+}
+const flat = (s: string) => display(s).replace(/\s/gu, " ");
+/**
+ * One search page as plain text for the model and the reader: exact quotes grouped by file and section.
+ * Every match is listed, so notes that disagree all appear; nothing is picked or summarized.
+ */
+export function searchText(query: string, page: SearchPage): string {
+	const q = flat(query);
+	if (page.status === "no_match") return `No memory matches “${q}”.`;
+	if (page.status === "end") return `No more matches for “${q}”.`;
+	const groups = new Map<string, Match[]>();
+	for (const m of page.items) {
+		const where = m.section === null ? flat(m.file) : `${flat(m.file)} § ${flat(m.section)}`;
+		const group = groups.get(where);
+		if (group) group.push(m);
+		else groups.set(where, [m]);
+	}
+	const lines = [`Exact quotes for “${q}”, by file and section:`];
+	for (const [where, matches] of groups) {
+		lines.push("", where);
+		for (const m of matches) lines.push(`  line ${m.line}: ${flat(m.quote)}${m.truncated ? " [shortened]" : ""}`);
+	}
+	if (groups.size > 1) lines.push("", `Found in ${groups.size} places. They may disagree: give each one, do not pick.`);
+	if (page.next !== null) lines.push("", `(more: cursor ${page.next})`);
+	return lines.join("\n");
 }
 export class Content {
 	constructor(
@@ -76,6 +105,33 @@ export class Content {
 			};
 		});
 		return { items, next: next(res.nextCursor, cursor) };
+	}
+	/** Whole-word, case-insensitive search of the portrait, landscapes and sketchbook (companion `localSearch` v1). */
+	async search(query: string, cursor: number): Promise<SearchPage> {
+		const res = await this.call("browse.search", { query, ...(cursor && { cursor }) });
+		const status = res.status;
+		if (
+			!Array.isArray(res.items) ||
+			res.items.length > 12 ||
+			(status !== "matches" && status !== "no_match" && status !== "end")
+		)
+			invalid();
+		const items = res.items.map((v): Match => {
+			const { id, file, line, section, quote, truncated } = obj(v);
+			if (
+				typeof file !== "string" ||
+				typeof line !== "number" ||
+				!Number.isSafeInteger(line) ||
+				line < 1 ||
+				(section !== null && typeof section !== "string") ||
+				typeof quote !== "string" ||
+				typeof truncated !== "boolean"
+			)
+				invalid();
+			return { id: identifier(id), file, line, section, quote, truncated };
+		});
+		if ((status === "matches") !== items.length > 0) invalid();
+		return { items, next: next(res.nextCursor, cursor), status };
 	}
 	async read(id: string, cursor: number, query?: string) {
 		const res = await this.call("browse.read", {

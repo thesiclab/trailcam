@@ -3,7 +3,7 @@ import { privateChatBaseUrl, setPrivateChatReference } from "../../session/priva
 import { privateTurnId } from "../../session/collab-private-turn";
 import { withPrivateDialog } from "../../modes/controllers/private-dialog";
 import type { BeforeAgentStartEvent, ExtensionAPI, ExtensionContext } from "../../extensibility/extensions/types";
-import { browse, openDocument, pickDocument } from "./browser";
+import { browse, openDocument, pickDocument, searchMemory } from "./browser";
 import { type Description, EssenceClient, EssenceError } from "./client";
 import { type Consent, type EssenceProfile, storeIdentity } from "./consent";
 import { budget, Content, display, kindOf, type LoadEvent } from "./content";
@@ -52,6 +52,7 @@ const landscapeRereadLimit = 3;
 const rereadType = "essence-reread";
 const menuNames = {
 	browse: "Browse memory",
+	search: "Search memory",
 	sketch: "Sketchbook",
 	context: "Chat context",
 } as const;
@@ -217,14 +218,15 @@ export class MemoryRuntime {
 		};
 	}
 	register(pi: ExtensionAPI) {
-		const [read, note, propose, identity] = essenceTools(ctx => this.access(ctx));
-		pi.registerTool(read);
-		pi.registerTool(note);
-		pi.registerTool(propose);
-		pi.registerTool(identity);
-		const names = [read.name, note.name, propose.name, identity.name];
+		const tools = essenceTools(ctx => this.access(ctx));
+		for (const tool of tools) pi.registerTool(tool);
+		const all = tools.map(tool => tool.name);
 		// The tools exist only while memory is attached, so a chat without Essence never sees them.
+		// Search needs a companion with localSearch v1 (Essence 3.10.0).
 		this.#tools = async on => {
+			const names = on
+				? all.filter(name => name !== "essence_search" || this.#loaded?.engine.capabilities.localSearch === 1)
+				: all;
 			const active = pi.getActiveTools();
 			if (on && !names.every(name => active.includes(name)))
 				await pi.setActiveTools([...new Set([...active, ...names])]);
@@ -421,13 +423,19 @@ export class MemoryRuntime {
 		}
 		return content;
 	}
-	options() {
-		return Object.values(menuNames);
+	options(engine: Description) {
+		return Object.values(menuNames).filter(name => name !== menuNames.search || engine.capabilities.localSearch === 1);
 	}
 	async menu(action: string, ctx: ExtensionContext, bound: Bound, engine: Description, writable: boolean) {
 		const cmd = (Object.keys(menuNames) as MemoryCommand[]).find(k => menuNames[k] === action || k === action);
 		if (!cmd) return false;
 		const store = this.store(bound, writable);
+		if (cmd === "search") {
+			if (engine.capabilities.localSearch !== 1)
+				throw new Error("Searching memory requires a companion with localSearch v1 (Essence 3.10.0 or later).");
+			await searchMemory(ctx.ui, store);
+			return true;
+		}
 		if (cmd !== "context") {
 			if (engine.capabilities.browse !== 1) throw new Error("Browsing requires companion browse v1.");
 			const append = writable && engine.capabilities.sketch === 1;
