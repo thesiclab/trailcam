@@ -3004,8 +3004,22 @@ export class InputController {
 		);
 	}
 
-	/** Submit a reply as literal chat, never as a local command. */
-	async #submitReply(replyTo: MessageReplyTarget, draft: CapturedDraft, mode: "steer" | "followUp"): Promise<void> {
+	/** Reply to `replyTo` with a bare thumb, as typing it in a reply does, leaving the composer's draft alone. */
+	async reactTo(replyTo: MessageReplyTarget, thumb: string): Promise<void> {
+		agentMesh()?.noteUserInput();
+		await this.#submitReply(replyTo, { text: thumb, richText: [thumb] }, "steer", false);
+	}
+
+	/**
+	 * Submit a reply as literal chat, never as a local command. A draft `fromComposer` takes the composer's
+	 * reply target with it, joins its history, and comes back to the composer when it cannot be sent.
+	 */
+	async #submitReply(
+		replyTo: MessageReplyTarget,
+		draft: CapturedDraft,
+		mode: "steer" | "followUp",
+		fromComposer = true,
+	): Promise<void> {
 		const { text, richText, images, audios } = draft;
 		if (!text && !images?.length && !audios?.length && !richText?.length) return;
 		const target = this.ctx.viewSession;
@@ -3013,7 +3027,7 @@ export class InputController {
 		const includePrivate = !shouldHidePrivateTurnHistory(manager);
 		const entry = findDraftReplyEntry(manager.getBranchView(), replyTo, includePrivate);
 		const composer = this.ctx.composer;
-		composer.clearReply();
+		if (fromComposer) composer.clearReply();
 		if (
 			!entry ||
 			this.ctx.approvalOwnsComposer ||
@@ -3021,7 +3035,7 @@ export class InputController {
 			this.ctx.tangentFocus !== undefined ||
 			this.ctx.collabGuest
 		) {
-			this.#restoreCapturedDraft(draft);
+			if (fromComposer) this.#restoreCapturedDraft(draft);
 			this.ctx.showStatus(
 				replyTo.toolCall === undefined
 					? "That message is no longer available to reply to"
@@ -3030,7 +3044,7 @@ export class InputController {
 			return;
 		}
 		this.ctx.flushPendingExecRuns();
-		composer.addToHistory(text, richText);
+		if (fromComposer) composer.addToHistory(text, richText);
 		try {
 			await this.ctx.withLocalSubmission(
 				text,
@@ -3047,6 +3061,7 @@ export class InputController {
 			);
 		} catch (error) {
 			if (
+				fromComposer &&
 				this.ctx.viewSession === target &&
 				!composer.text() &&
 				!composer.pendingImages.length &&
@@ -3056,7 +3071,7 @@ export class InputController {
 			) {
 				composer.replyTarget.set(replyTo);
 			}
-			this.#restoreCapturedDraft(draft);
+			if (fromComposer) this.#restoreCapturedDraft(draft);
 			this.ctx.showError(error instanceof Error ? error.message : String(error));
 		}
 		this.ctx.updatePendingMessagesDisplay();

@@ -19,6 +19,9 @@
 ### Changed
 
 - Trailcam now pins the Essence 3.10.0 companion, which adds memory search and sends the newest sketchbook lines with chat context ([#444](https://github.com/thesiclab/trailcam/issues/444)).
+### Added
+
+- Click **👍** or **👎** next to **↩ reply** on an assistant message to send that reaction to it, the same as replying with the emoji. Text you are typing stays in the composer ([#454](https://github.com/thesiclab/trailcam/issues/454)).
 
 ## [2.0.5] - 2026-12-22
 
