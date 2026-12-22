@@ -95,7 +95,9 @@ assistant("", "gh pr checks 41");
 result(output);
 assistant("CI is red on #41, so I will not merge it.");
 fs.closeSync(fd);
-log(`session ${(fs.statSync(session).size / 1024 / 1024).toFixed(1)} MiB, ${entries.length} entries, learnable from ${floorAt}`);
+log(
+	`session ${(fs.statSync(session).size / 1024 / 1024).toFixed(1)} MiB, ${entries.length} entries, learnable from ${floorAt}`,
+);
 
 const client = new EssenceClient(async request => {
 	const child = Bun.spawn(["/usr/bin/python3", "-I", "-S", "-B", companion], {
@@ -168,7 +170,11 @@ const ctx = {
 	},
 	isIdle: () => true,
 	hasPendingMessages: () => false,
-	ui: { notify: (s: string) => (notices.push(s), log("notice:", s)), select: async () => undefined, confirm: async () => false },
+	ui: {
+		notify: (s: string) => (notices.push(s), log("notice:", s)),
+		select: async () => undefined,
+		confirm: async () => false,
+	},
 	modelRegistry: {
 		find: () => model,
 		getAvailable: () => [model],
@@ -199,11 +205,19 @@ const revision = saved.learning ? saved.learning.revision : "";
 log("queue:", JSON.stringify(queue.counts(revision)));
 const status = await client.request("proposal.status", {
 	path: store,
-	source: { profileId: profile.name, sessionId: header.id, branchId: "main", start: work.start, end: work.end, firstId: work.firstId, lastId: work.lastId },
+	source: {
+		profileId: profile.name,
+		sessionId: header.id,
+		branchId: "main",
+		start: work.start,
+		end: work.end,
+		firstId: work.firstId,
+		lastId: work.lastId,
+	},
 });
 log("companion status:", JSON.stringify(status));
 const portrait = fs.readFileSync(path.join(store, "portrait.md"), "utf8");
-const learned = portrait.split("\n").filter(l => /^- /.test(l) && !blank.includes(l));
+const learned = portrait.split("\n").filter(l => l.startsWith("- ") && !blank.includes(l));
 log(`portrait bullets learned: ${learned.length}`);
 for (const l of learned) log("  ", l.slice(0, 160));
 runtime.stop();

@@ -174,7 +174,6 @@ test("full record and snapshot limits are distinguished from integrity failures"
 	const oversized = read(w);
 	await expect(oversized).rejects.toBeInstanceOf(JournalLimitError);
 	await expect(oversized).rejects.toMatchObject({ code: "record_bytes" });
-
 });
 
 test("capture and replay keep working past 32,768 entries, reading only what was appended", async () => {

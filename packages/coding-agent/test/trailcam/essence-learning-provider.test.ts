@@ -131,7 +131,11 @@ test("prepared bytes and expanded wire bytes have separate limits", async () => 
 		stage: "prepare",
 	});
 	await expect(
-		runSynthesis({ ...model, contextWindow: 1_000_000 }, "fixture", { ...call, schemaVersion: 2, prompt: prompt(80_000) }),
+		runSynthesis({ ...model, contextWindow: 1_000_000 }, "fixture", {
+			...call,
+			schemaVersion: 2,
+			prompt: prompt(80_000),
+		}),
 	).rejects.toMatchObject({ code: "unavailable", stage: "wire" });
 	expect(bodies).toEqual([]);
 });

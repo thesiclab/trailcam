@@ -600,8 +600,11 @@ export class LearningRuntime {
 		} catch (err) {
 			const e = dispatchCheck ? dispatchCheck.error : err;
 			if (dispatchCheck) stage = "dispatch re-verification";
-			else if (e instanceof SynthesisError && e.stage && stage !== "dispatch claim") stage = e.stage;
-			const sourceCheck = !!dispatchCheck || stage === "source verification" || stage === "record re-verification";
+			// Stages set inside the claim and record callbacks are invisible to control-flow narrowing.
+			else if (e instanceof SynthesisError && e.stage && (stage as FailureStage) !== "dispatch claim")
+				stage = e.stage;
+			const sourceCheck =
+				!!dispatchCheck || stage === "source verification" || (stage as FailureStage) === "record re-verification";
 			const limit = sourceCheck && !abort.signal.aborted && e instanceof JournalLimitError ? e : undefined;
 			const reason = abort.signal.aborted
 				? "consent_changed"

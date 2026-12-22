@@ -115,7 +115,9 @@ let tokenizer: Tokenizer | undefined;
  * so the answer loses the request hash and schema. o200k counts within 1% of gpt-oss's own count. */
 export function fitsContext(model: Model<Api>, system: string, prompt: string): boolean {
 	tokenizer ??= new Tokenizer();
-	return tokenizer.countTokens(system) + tokenizer.countTokens(prompt) + ANSWER_TOKENS <= model.contextWindow;
+	return (
+		tokenizer.countTokens(system) + tokenizer.countTokens(prompt) + ANSWER_TOKENS <= (model.contextWindow ?? Infinity)
+	);
 }
 const RAW_FORBIDDEN = /[\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u;
 const RAW_FORBIDDEN_GLOBAL = new RegExp(RAW_FORBIDDEN, "gu");
