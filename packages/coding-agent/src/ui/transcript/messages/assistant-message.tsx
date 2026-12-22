@@ -99,7 +99,7 @@ import type { RequestTrace } from "../../../session/request-trace";
 import { cardExpansion } from "../expansion";
 import { turnHoldEntries } from "./turn-actions";
 import { replyFooterMark } from "./reply-footer";
-import { ReplyActionRow, ReplyLink } from "./reply-link";
+import { ReplyActionRow, ReplyLink, type Thumb } from "./reply-link";
 import { ReplyQuote } from "./reply-quote";
 import { SpeakerFrame } from "./speaker-frame";
 import type { FleetView } from "../../fleet/types";
@@ -393,6 +393,7 @@ export function AssistantMessageBlock(props: {
 	framed?: boolean;
 	entryId?: () => string | undefined;
 	onReply?: (id: string) => void;
+	onReact?: (id: string, thumb: Thumb) => void;
 }): JSXNode {
 	const { model } = props;
 	const now = model.now ?? (() => performance.now());
@@ -905,10 +906,18 @@ export function AssistantMessageBlock(props: {
 	);
 	const body = props.framed ? <SpeakerFrame speaker="assistant">{content}</SpeakerFrame> : content;
 	return outside && (model.onAction || props.entryId) ? (
-		<ReplyLink entryId={props.entryId} onReply={props.onReply} copyable={copyable} onCopy={copyAnswer}>
+		<ReplyLink
+			entryId={props.entryId}
+			onReply={props.onReply}
+			onReact={props.onReact}
+			copyable={copyable}
+			onCopy={copyAnswer}
+		>
 			{body}
 		</ReplyLink>
-	) : body;
+	) : (
+		body
+	);
 }
 
 function sameSlots(a: readonly string[], b: readonly string[]): boolean {

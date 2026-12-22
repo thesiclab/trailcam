@@ -1989,6 +1989,10 @@ export class InteractiveMode implements InteractiveModeContext {
 			onAssistantAction: (act, message, copyText) => this.#onTranscriptAction(act, message, copyText),
 			canReply: () => this.#selectorController.canReply(),
 			onReply: (sessionId, entryId) => this.#selectorController.replyToEntry(sessionId, entryId),
+			onReact: (sessionId, entryId, thumb) => {
+				const target = this.#selectorController.replyTargetOf(sessionId, entryId);
+				if (target) void this.#inputController.reactTo(target, thumb);
+			},
 			onReferenceTool: (sessionId, callId) => {
 				if (this.#selectorController.referenceToolCall(sessionId, callId)) this.#details.followLive();
 			},

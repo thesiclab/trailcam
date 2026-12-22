@@ -534,10 +534,11 @@ test("thinking, an extracted reaction and an incomplete secret token do not expo
 	node.handlers.onAction?.("copy-answer", { type: "action", key: "", act: "copy-answer", mods: [] });
 });
 
-test("a narrow assistant footer keeps Reply and drops Copy", () => {
+test("a narrow assistant footer keeps Reply and drops Copy and the thumbs", () => {
 	const node = single(
 		<AssistantMessageBlock
 			entryId={() => "reply-id"}
+			onReact={() => {}}
 			model={{ message: assistant([{ type: "text", text: "Hi" }], 10), onAction: () => {} }}
 		/>,
 	);

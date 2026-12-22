@@ -85,7 +85,7 @@ import type { ServedModelMismatch } from "../../session/transcript/served-model-
 import type { TurnUsageSummary } from "../view-model/overlays/usage-row";
 import { providerDisplayData } from "../../ui/transcript/provider-text";
 import { ThinkingRateMeter } from "../../session/transcript/thinking-speed";
-import { ReplyLink } from "../../ui/transcript/messages/reply-link";
+import { ReplyLink, type Thumb } from "../../ui/transcript/messages/reply-link";
 import type { ToolDetails } from "../../ui/transcript/tool-details";
 import { SpeakerFrame } from "../../ui/transcript/messages/speaker-frame";
 import type { UiNode } from "@oh-my-pi/pi-tui";
@@ -164,6 +164,8 @@ export interface PresenterHost {
 	onAssistantAction?(act: string, message: AssistantMessage | undefined, copyText?: string): void;
 	readonly canReply?: Accessor<boolean>;
 	onReply?(sessionId: string, entryId: string): void;
+	/** Reply to an assistant message with a bare 👍 or 👎 (its thumb buttons). */
+	onReact?(sessionId: string, entryId: string, thumb: Thumb): void;
 	onReferenceTool?(sessionId: string, callId: string): void;
 	showStatus?(message: string): void;
 	/** The session's fleet: task rows unfold as threads, prose references to its items become chips. */
@@ -635,6 +637,11 @@ export class TranscriptPresenter {
 					model={model}
 					framed={this.#host.messageFrames?.()}
 					{...(replySessionId === undefined ? {} : this.#replyLink(signals.replyEntryId, replySessionId))}
+					onReact={
+						replySessionId === undefined || !this.#host.onReact
+							? undefined
+							: (id, thumb) => this.#host.onReact?.(replySessionId, id, thumb)
+					}
 				/>
 			);
 		};

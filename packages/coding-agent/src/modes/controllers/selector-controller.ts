@@ -1,5 +1,5 @@
 import { type AgentMessage, type AgentToolResult, ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { Model, UsageReport } from "@oh-my-pi/pi-ai";
+import type { MessageReplyTarget, Model, UsageReport } from "@oh-my-pi/pi-ai";
 import { LoginCancelledError } from "@oh-my-pi/pi-ai/error";
 import * as path from "node:path";
 import * as vcs from "@oh-my-pi/pi-natives/vcs";
@@ -1995,17 +1995,21 @@ export class SelectorController {
 		);
 	}
 
-	replyToEntry(sessionId: string, id: string): void {
-		if (!this.canReply()) return;
+	/** What a reply to the viewed session's message `id` quotes; a status says so when it is gone. */
+	replyTargetOf(sessionId: string, id: string): MessageReplyTarget | undefined {
+		if (!this.canReply()) return undefined;
 		const manager = this.ctx.viewSession.sessionManager;
-		if (manager.getSessionId() !== sessionId) return;
+		if (manager.getSessionId() !== sessionId) return undefined;
 		const includePrivate = !shouldHidePrivateTurnHistory(manager);
 		const entry = findReplyEntry(manager.getBranchView(), id, includePrivate);
 		const target = entry && messageReplyTarget(entry, includePrivate);
-		if (!target) {
-			this.ctx.showStatus("That message is no longer available to reply to");
-			return;
-		}
+		if (!target) this.ctx.showStatus("That message is no longer available to reply to");
+		return target;
+	}
+
+	replyToEntry(sessionId: string, id: string): void {
+		const target = this.replyTargetOf(sessionId, id);
+		if (!target) return;
 		this.ctx.composer.replyTarget.set(target);
 		this.focusActiveEditorArea();
 	}
