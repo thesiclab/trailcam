@@ -218,14 +218,18 @@ export class MemoryRuntime {
 		};
 	}
 	register(pi: ExtensionAPI) {
-		const tools = essenceTools(ctx => this.access(ctx));
-		for (const tool of tools) pi.registerTool(tool);
-		const all = tools.map(tool => tool.name);
+		const [read, search, note, propose, identity] = essenceTools(ctx => this.access(ctx));
+		pi.registerTool(read);
+		pi.registerTool(search);
+		pi.registerTool(note);
+		pi.registerTool(propose);
+		pi.registerTool(identity);
+		const all = [read.name, search.name, note.name, propose.name, identity.name];
 		// The tools exist only while memory is attached, so a chat without Essence never sees them.
 		// Search needs a companion with localSearch v1 (Essence 3.10.0).
 		this.#tools = async on => {
 			const names = on
-				? all.filter(name => name !== "essence_search" || this.#loaded?.engine.capabilities.localSearch === 1)
+				? all.filter(name => name !== search.name || this.#loaded?.engine.capabilities.localSearch === 1)
 				: all;
 			const active = pi.getActiveTools();
 			if (on && !names.every(name => active.includes(name)))
