@@ -41,6 +41,8 @@ async function readCatalogue<T>(cli: string, kind: "list" | "templates", termina
 	});
 	const [text, code] = await Promise.all([proc.stdout.text(), proc.exited]);
 	const label = kind === "list" ? "list doors" : "read door templates";
+	// Exit 2 is an unknown command: Item 17 before the doors commands.
+	if (code === 2) throw new Error("This Item 17 version can't manage doors. Update Item 17 to use /doors.");
 	if (code !== 0) throw new Error(`Could not ${label}. Check your Item 17 CLI.`);
 	try {
 		const doc = JSON.parse(text);
@@ -127,7 +129,8 @@ export async function showItem17Doors(ctx: DoorUI): Promise<void> {
 
 			// Item 17 owns the hidden key prompt and the removal confirmation. Never pipe its output.
 			const code = await ctx.suspend(
-				() => Bun.spawn([cli, ...args], { cwd: "/", stdin: "inherit", stdout: "inherit", stderr: "inherit" }).exited,
+				() =>
+					Bun.spawn([cli, ...args], { cwd: "/", stdin: "inherit", stdout: "inherit", stderr: "inherit" }).exited,
 			);
 			const adding = args[1] === "add";
 			if (code === 0) ctx.showStatus(`Item 17 door ${sanitizeText(args[2]!)} ${adding ? "added" : "removed"}.`);
