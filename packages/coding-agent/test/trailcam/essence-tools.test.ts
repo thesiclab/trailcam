@@ -28,7 +28,7 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(home, { recursive: true, force: true }));
 
-async function setup(policy: "automatic" | "review", landscapeAppend = false) {
+async function setup(policy: "automatic" | "review", landscapeAppend = false, localSearch = false) {
 	const profile = new EssenceProfile(home, "notes", join(home, "project"));
 	fs.mkdirSync(profile.freshPath, { recursive: true, mode: 0o700 });
 	await profile.save(undefined, { mode: "fresh", scope: "personal", learning: false, path: profile.freshPath });
@@ -61,6 +61,7 @@ async function setup(policy: "automatic" | "review", landscapeAppend = false) {
 					store: 1, context: 1, browse: 1, sketch: 1, proposal: 1, history: 1,
 					synthesis: landscapeAppend ? 2 : 1,
 					...(landscapeAppend && { landscapeAppend: 1 }),
+					...(localSearch && { localSearch: 1 }),
 				},
 			},
 			"store.inspect": {
@@ -85,6 +86,18 @@ async function setup(policy: "automatic" | "review", landscapeAppend = false) {
 						: { id: "portrait", text: portraitPages[1], baseHash: pageTwoHash, nextCursor: null }
 					: { id: req.args.id, text: "Prune in March.", baseHash: "a".repeat(64), nextCursor: null },
 			"browse.edit": { id: "portrait", baseHash: "c".repeat(64) },
+			"browse.search":
+				req.args.query === "deadline"
+					? {
+							items: [
+								{ id: "portrait", file: "portrait.md", line: 9, section: "2. COMMUNICATION", sectionLine: 7, quote: "- Deadline is Friday.", truncated: false },
+								{ id: "landscape:orchard", file: "landscapes/orchard.md", line: 4, section: "Now", sectionLine: 3, quote: "Deadline moved to Monday.", truncated: false },
+								{ id: "landscape:orchard", file: "landscapes/orchard.md", line: 6, section: "Now", sectionLine: 3, quote: "…the deadline is firm", truncated: true },
+							],
+							nextCursor: 12,
+							status: "matches",
+						}
+					: { items: [], nextCursor: null, status: "no_match" },
 			"sketch.append": { id: "month:2026-12" },
 			"proposal.prepare": {
 				snapshotId: "snap",
@@ -254,10 +267,49 @@ test("a capable companion receives a landscape heading proposal for review, not 
 	}
 });
 
+test("search quotes every match by file and section, says when nothing matches, and needs localSearch", async () => {
+	const h = await setup("automatic", false, true);
+	await h.listeners.get("session_start")!({}, h.ctx);
+	await h.prompt();
+	expect(h.active()).toContain("essence_search");
+	beginCollabTurn(h.sessionManager);
+	try {
+		expect(await h.output("essence_search", { query: " deadline " })).toBe(
+			[
+				"Exact quotes for “deadline”, by file and section:",
+				"",
+				"portrait.md § 2. COMMUNICATION",
+				"  line 9: - Deadline is Friday.",
+				"",
+				"landscapes/orchard.md § Now",
+				"  line 4: Deadline moved to Monday.",
+				"  line 6: …the deadline is firm [shortened]",
+				"",
+				"Found in 2 places. They may disagree: give each one, do not pick.",
+				"",
+				"(more: cursor 12)",
+			].join("\n"),
+		);
+		expect(h.requests.find(r => r.op === "browse.search")!.args).toEqual({ query: "deadline", path: expect.any(String) });
+		expect(await h.output("essence_search", { query: "kumquat", cursor: 0 })).toBe("No memory matches “kumquat”.");
+		await expect(h.call("essence_search", { query: "two\nlines" })).rejects.toThrow("single line");
+	} finally {
+		endCollabTurn(h.sessionManager);
+	}
+});
+
+test("a companion without localSearch never offers the search tool", async () => {
+	const h = await setup("automatic");
+	await h.listeners.get("session_start")!({}, h.ctx);
+	await h.prompt();
+	expect(h.active()).not.toContain("essence_search");
+});
+
 test("own-store writes never prompt in any approval mode, stay write-tier, and still yield to a user deny", () => {
-	const [read, ...writes] = essenceTools(() => undefined);
+	const [read, search, ...writes] = essenceTools(() => undefined);
 	for (const mode of ["always-ask", "always-ask-cached", "write", "yolo"] as const) {
 		expect(resolveApproval(read, {}, mode).policy).toBe("allow");
+		expect(resolveApproval(search, { query: "x" }, mode).policy).toBe("allow");
 		for (const tool of writes) {
 			expect(resolveApproval(tool, { text: "x" }, mode)).toMatchObject({ policy: "allow", tier: "write" });
 			expect(resolveApproval(tool, { text: "x" }, mode, { [tool.name]: "deny" }).policy).toBe("deny");

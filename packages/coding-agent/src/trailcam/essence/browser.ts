@@ -1,6 +1,6 @@
 import { decodeKey } from "@oh-my-pi/pi-tui/driver/input/keys";
 import type { ExtensionUIContext } from "../../extensibility/extensions/types";
-import { type Content, display, type Kind, kindOf, kinds } from "./content";
+import { type Content, display, type Kind, kindOf, kinds, searchText } from "./content";
 
 const back = "Back";
 const next = "Next page";
@@ -20,6 +20,91 @@ export async function pickDocument(ui: ExtensionUIContext, content: Content, kin
 		if (selected === next && page.next !== null) cursors.push(page.next);
 		else if (selected === prev) cursors.pop();
 		else return page.items[names.indexOf(selected)]?.id;
+	}
+}
+
+/** A local fullscreen pager: scrolls `body`, returns an accepted key or `back`. */
+function pager(
+	ui: ExtensionUIContext,
+	title: string,
+	summary: string,
+	actions: string,
+	body: string,
+	accept: (key: string) => boolean,
+) {
+	return ui.custom<string>(
+		(host, theme, _bindings, done) => {
+			let top = 0,
+				cols = 0,
+				rows: string[] = [],
+				height = 1;
+			return {
+				render(width) {
+					if (cols !== width) {
+						cols = width;
+						rows = Bun.wrapAnsi(body, Math.max(1, width), {
+							hard: true,
+							trim: false,
+						}).split("\n");
+					}
+					const header = [theme.bold(`Essence • ${title}`), ...(summary ? [summary] : []), actions, ""];
+					height = Math.max(1, host.size().rows - header.length - 2);
+					top = Math.max(0, Math.min(top, rows.length - height));
+					return [...header, ...rows.slice(top, top + height)];
+				},
+				handleInput(raw) {
+					const key = decodeKey(raw, {
+						kitty: true,
+						backspaceIsCtrl: false,
+					})?.id;
+					if (!key) return;
+					if (key === "escape" || key === "q") return done(back);
+					if (accept(key)) return done(key);
+					if (["j", "down", "k", "up", "space", "pageDown", "pageUp"].includes(key)) {
+						top +=
+							key === "j" || key === "down"
+								? 1
+								: key === "k" || key === "up"
+									? -1
+									: key === "pageUp"
+										? -height
+										: height;
+						host.requestRender();
+					}
+				},
+			};
+		},
+		{ overlay: true, fullscreen: true },
+	);
+}
+
+/** Search all memory and page through exact quotes. Matches stay local: nothing is sent to a model. */
+export async function searchMemory(ui: ExtensionUIContext, content: Content) {
+	let query = (await ui.input("Search memory • a word or phrase"))?.trim();
+	while (query) {
+		const cursors = [0];
+		for (;;) {
+			const page = await content.search(query, cursors.at(-1)!);
+			const key = await pager(
+				ui,
+				`Search memory · page ${cursors.length}`,
+				`Search: ${display(query).replace(/\s/gu, " ")}`,
+				[
+					"↑↓ scroll",
+					...(page.next !== null ? ["n next"] : []),
+					...(cursors.length > 1 ? ["p previous"] : []),
+					"/ new search",
+					"Esc back",
+				].join(" · "),
+				searchText(query, page),
+				key => (key === "n" && page.next !== null) || (key === "p" && cursors.length > 1) || key === "/",
+			);
+			if (key === "n") cursors.push(page.next!);
+			else if (key === "p") cursors.pop();
+			else if (key === "/") break;
+			else return;
+		}
+		query = (await ui.input("Search memory • a word or phrase"))?.trim();
 	}
 }
 
@@ -51,56 +136,18 @@ export async function openDocument(ui: ExtensionUIContext, content: Content, id:
 			"Esc back",
 		].join(" · ");
 		const body = page.text || (query ? "No matching lines on this page." : "(empty)");
-		const key = await ui.custom<string>(
-			(host, theme, _bindings, done) => {
-				let top = 0,
-					cols = 0,
-					rows: string[] = [],
-					height = 1;
-				return {
-					render(width) {
-						if (cols !== width) {
-							cols = width;
-							rows = Bun.wrapAnsi(body, Math.max(1, width), {
-								hard: true,
-								trim: false,
-							}).split("\n");
-						}
-						const header = [theme.bold(`Essence • ${title}`), ...(summary ? [summary] : []), actions, ""];
-						height = Math.max(1, host.size().rows - header.length - 2);
-						top = Math.max(0, Math.min(top, rows.length - height));
-						return [...header, ...rows.slice(top, top + height)];
-					},
-					handleInput(raw) {
-						const key = decodeKey(raw, {
-							kitty: true,
-							backspaceIsCtrl: false,
-						})?.id;
-						if (!key) return;
-						if (key === "escape" || key === "q") return done(back);
-						if (
-							(key === "n" && page.next !== null) ||
-							(key === "p" && cursors.length > 1) ||
-							(key === "/" && kind === "month") ||
-							(key === "l" && links.length) ||
-							(key === "t" && editable)
-						)
-							return done(key);
-						if (["j", "down", "k", "up", "space", "pageDown", "pageUp"].includes(key)) {
-							top +=
-								key === "j" || key === "down"
-									? 1
-									: key === "k" || key === "up"
-										? -1
-										: key === "pageUp"
-											? -height
-											: height;
-							host.requestRender();
-						}
-					},
-				};
-			},
-			{ overlay: true, fullscreen: true },
+		const key = await pager(
+			ui,
+			title,
+			summary,
+			actions,
+			body,
+			key =>
+				(key === "n" && page.next !== null) ||
+				(key === "p" && cursors.length > 1) ||
+				(key === "/" && kind === "month") ||
+				(key === "l" && links.length > 0) ||
+				(key === "t" && editable),
 		);
 		if (key === "n") {
 			cursors.push(page.next!);

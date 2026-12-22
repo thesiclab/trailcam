@@ -509,7 +509,7 @@ export function nativeEssenceExtension(
 				const options = [
 					...(writable ? ["Learning"] : []),
 					...(interviewable ? [interview] : []),
-					...(readable ? memory.options() : []),
+					...(readable ? memory.options(engine) : []),
 					"Changes",
 					"Checks",
 					"Change store",
@@ -571,7 +571,7 @@ export function nativeEssenceExtension(
 				if (command)
 					throw new Error(
 						readable
-							? "Use /essence browse, sketch, context or interview."
+							? "Use /essence browse, search, sketch, context or interview."
 							: "Reconnect a compatible store with /essence.",
 					);
 				if (action === turnOff) return await turnEssenceOff(ctx, profile, saved);
@@ -699,7 +699,7 @@ export function nativeEssenceExtension(
 			void open(ctx, true);
 		});
 		pi.registerCommand("essence", {
-			description: "Essence settings, browse, sketch, context or interview",
+			description: "Essence settings, browse, search, sketch, context or interview",
 			icon: "trailcam",
 			handler: (args, ctx) => open(ctx, false, args.trim()),
 		});
