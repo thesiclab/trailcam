@@ -15,6 +15,10 @@
 - After each learning run, a small card at the top right says whether it was **saved**, **proposed**, **refused**, **failed** or had **nothing to learn**, and why. It never takes focus and goes at your next key press or after 30 seconds ([#444](https://github.com/thesiclab/trailcam/issues/444)).
 - **/essence → Changes → Learned changes** shows each change's outcome, what was learned and why, and, while that chat is still on this computer, the part of the conversation it was learned from. Otherwise it says the source is no longer on disk ([#444](https://github.com/thesiclab/trailcam/issues/444)).
 
+### Changed
+
+- Trailcam now pins the Essence 3.10.0 companion, which adds memory search and sends the newest sketchbook lines with chat context ([#444](https://github.com/thesiclab/trailcam/issues/444)).
+
 ## [2.0.5] - 2026-12-22
 
 ### Added
