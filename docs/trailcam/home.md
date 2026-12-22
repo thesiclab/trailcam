@@ -63,7 +63,7 @@ Every Trailcam session opens fullscreen with a split screen: chat on the left an
 
 Thinking summaries stay hidden both while a reply streams and after it finishes. Press Ctrl+T to show them, or set `hideThinkingBlock: false` in your config. This changes only the display, not how much the model reasons.
 
-Morgan line cards close individually after 5 seconds. Change **Morgan Card Timeout** under **Appearance → Display**, or set `display.morganCardTimeoutSeconds` in `config.yml` to a custom time in seconds. Set it to `0` to keep cards open until you click **Dismiss**. Closing a card only hides the popup; the agent still receives the note unchanged.
+Morgan line cards close individually after 5 seconds. Change **Morgan Card Timeout** under **Appearance → Display**, or set `display.morganCardTimeoutSeconds` in `config.yml` to a custom time in seconds. Set it to `0` to keep cards open until you click **Dismiss**. To keep one card open, click anywhere on it except **dismiss**: it shows **kept** and stays until you dismiss it, even when its delivery state changes. Other cards still close on their own timers, and typing stays in the composer. Closing a card only hides the popup; the agent still receives the note unchanged.
 
 ## Approvals and background work
 
