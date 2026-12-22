@@ -58,7 +58,7 @@ Learning works in sessions of any length: Trailcam keeps an index of each sessio
 
 Use `/essence browse` to open the portrait, a landscape, a stroke, a brush or a sketchbook month. Use the arrow keys to scroll a document and `n` or `p` to move between pages. `l` opens a linked description. Trailcam displays strokes and brushes as text; it never runs them.
 
-`/essence search` (**Search memory** in `/essence`) searches the portrait, landscapes and sketchbook for a word or phrase: whole words, any case, never a pattern. Results quote each matching line exactly, grouped by file and section, with its line number. Every match is shown, so notes that disagree appear side by side. If nothing matches, it says so. Search needs Essence 3.10.0 or later and sends nothing to a provider.
+`/essence search` (**Search memory** in `/essence`) searches the portrait, landscapes and sketchbook for a word or phrase: whole words, any case, never a pattern. Results quote each matching line exactly, grouped by file and section, with its line number. Every match is shown, so notes that disagree appear side by side. If nothing matches, it says so. Search needs Essence 3.10.0 or later and sends nothing to a provider. With Essence 3.11.0 or later, press `o` to open a match's section (a heading shared by several sections lets you choose by line), then `f` to read the whole file from that heading.
 
 In a writable landscape, press `t` to edit its triggers, one per line. If the landscape changes while the editor is open, reopen it and edit the new version. `/essence sketch` opens the monthly archive or appends a timestamped note to the current month. Press `/` inside a month to search that month. Neither browsing nor appending sends text to a provider.
 
@@ -66,7 +66,7 @@ Memory reaches chat by default. Trailcam loads the portrait's identity, an optio
 
 An Ollama address you entered yourself (`OLLAMA_HOST`, `OLLAMA_BASE_URL`, or the `ollama` provider in `models.yml` that `/login` saves) counts as verified, plain http on your LAN included; any other provider Trailcam cannot verify still gets no memory.
 
-On turns that carry memory, Trailcam gives the model `essence_read` to browse memory, `essence_search` to find exact quotes (Essence 3.10.0 or later), `essence_note` to append to the sketchbook, `essence_propose` to propose a plain-prose addition to the portrait, and `essence_identity` to replace the Identity at your request. Proposals apply at once with automatic learning and can be reviewed and undone in **Changes**. Identity changes always require your exact-text confirmation. You can block a tool with `tools.approval.<tool>: deny`. The tools refuse while a collab guest is connected or when the chat model's destination cannot be verified.
+On turns that carry memory, Trailcam gives the model `essence_read` to browse memory, `essence_search` to find exact quotes (Essence 3.10.0 or later; with 3.11.0, `essence_read` opens a match's section by its heading), `essence_note` to append to the sketchbook, `essence_propose` to propose a plain-prose addition to the portrait, and `essence_identity` to replace the Identity at your request. Proposals apply at once with automatic learning and can be reviewed and undone in **Changes**. Identity changes always require your exact-text confirmation. You can block a tool with `tools.approval.<tool>: deny`. The tools refuse while a collab guest is connected or when the chat model's destination cannot be verified.
 
 ## Setup and opt-out
 

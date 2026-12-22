@@ -437,7 +437,7 @@ export class MemoryRuntime {
 		if (cmd === "search") {
 			if (engine.capabilities.localSearch !== 1)
 				throw new Error("Searching memory requires a companion with localSearch v1 (Essence 3.10.0 or later).");
-			await searchMemory(ctx.ui, store);
+			await searchMemory(ctx.ui, store, engine.capabilities.sectionRead === 1, writable);
 			return true;
 		}
 		if (cmd !== "context") {

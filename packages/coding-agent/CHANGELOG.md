@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- In **Search memory**, press `o` to open a match's section, then `f` for the whole file from there. The model can do the same: `essence_search` says how to open each section with `essence_read`. Needs Essence 3.11.0 or later ([#459](https://github.com/thesiclab/trailcam/issues/459)).
+
 ## [2.0.6] - 2026-12-22
 
 ### Fixed
