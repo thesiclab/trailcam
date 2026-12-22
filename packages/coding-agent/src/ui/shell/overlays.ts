@@ -84,6 +84,19 @@ export class Overlays {
 	/** Whether any overlay is open (reactive). */
 	readonly open: Accessor<boolean> = () => this.#list.entries().length > 0;
 
+	/** Whether a layer owns the keyboard, as opposed to a passive card or toast. */
+	ownsKeyboard(): boolean {
+		const focused = this.#focus.focused();
+		return this.#list
+			.peek()
+			.some(
+				entry =>
+					entry.blockUnderlyingFocus ||
+					isModalOverlay(entry.node) ||
+					(focused !== null && (focused === entry.node || within(focused, entry.node))),
+			);
+	}
+
 	constructor(focus: FocusHost) {
 		this.#focus = focus;
 	}

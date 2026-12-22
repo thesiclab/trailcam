@@ -95,7 +95,13 @@ export class ToolDetails {
 		this.#practice.set({ id: () => name, detail, name, visible: () => true });
 	}
 
-	row(call: ToolCall, id: Accessor<string>, detail: UiNode, full: Accessor<boolean>, reference?: ReferenceAction): JSXNode {
+	row(
+		call: ToolCall,
+		id: Accessor<string>,
+		detail: UiNode,
+		full: Accessor<boolean>,
+		reference?: ReferenceAction,
+	): JSXNode {
 		const facts = call.facts;
 		const visible = computed(() => !detail.props().hidden);
 		const entry: Activity = { id, detail, name: call.name, visible, reference };
@@ -166,7 +172,7 @@ export class ToolDetails {
 				return true;
 			}
 			case "f9":
-				this.#followLive();
+				this.followLive();
 				this.#openNarrow.set(true);
 				this.#hideWide.set(false);
 				return true;
@@ -188,7 +194,7 @@ export class ToolDetails {
 		}
 	}
 
-	readonly #followLive = (): void => {
+	readonly followLive = (): void => {
 		this.#reading = false;
 		this.#pin.set(undefined);
 	};
@@ -282,7 +288,7 @@ export class ToolDetails {
 		const showReference = height > 1 && width >= PANE_REFERENCE.length && reference?.available();
 		const navigation = "F6 view · F7/F8 call · F9 live · Shift+Pg scroll";
 		if (height > 1) rows.push(truncate(showReference ? `${PANE_REFERENCE} · ${navigation}` : navigation, width));
-		let actions = scrolledUp ? [{ row: 0, col: columns > 1 ? 1 : 0, width: 1, run: this.#followLive }] : undefined;
+		let actions = scrolledUp ? [{ row: 0, col: columns > 1 ? 1 : 0, width: 1, run: this.followLive }] : undefined;
 		if (showReference) {
 			(actions ??= []).push({ row: height - 1, col: 1, width: PANE_REFERENCE.length, run: reference.run });
 		}
