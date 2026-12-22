@@ -19,7 +19,14 @@ import {
 } from "./learning-provider";
 import type { Api, Model } from "@oh-my-pi/pi-ai";
 import { type FailureStage, LearningQueue, validLearningId, type Work } from "./learning-queue";
-import { type LearningInterval, type LearningMessage, type LearningSlice, learningSlices } from "./learning-slice";
+import {
+	type LearningInterval,
+	type LearningMessage,
+	type LearningSlice,
+	learningSlices,
+	visibleMessage,
+} from "./learning-slice";
+import type { SessionEntry } from "../../session/session-entries";
 import { signalLearningFailed } from "../needs-you";
 import { recordedOutcome, showOutcome } from "./outcome";
 
@@ -41,6 +48,8 @@ const SMALLER = [
 	["communication", "lessons"],
 ];
 const MAX_LANDSCAPES = 6;
+/** Only a quick check: the companion decides with the same rule (Essence essence_facts.REMEMBER). */
+const REMEMBER = /^remember this(?:[ \t]*:|[ \t]*\r?\n)/i;
 type Target = { documentId: string; sectionId?: string };
 /** Failed or refused ranges in a row before `/notify` gets one learning-failed note (once per streak). */
 const STREAK = 2;
@@ -131,6 +140,8 @@ const lanNote = (baseUrl: string) =>
 type Active = {
 	store: string;
 	grammar: 1 | 2;
+	/** Companion facts: 1 (Essence 3.11.0): quoted facts with labels, remember this, no learning from echoed memory. */
+	facts: boolean;
 	grant: LearningGrant;
 	queue: LearningQueue;
 	floor: SessionFloor;
@@ -202,6 +213,7 @@ export class LearningRuntime {
 			this.#active = {
 				store: saved.path,
 				grammar: grammarOf(engine),
+				facts: grammarOf(engine) === 2 && engine.capabilities.facts === 1,
 				grant,
 				queue,
 				ctx,
@@ -307,7 +319,7 @@ export class LearningRuntime {
 			);
 			return true;
 		}
-		if (state.status === "pending" && g.policy === "automatic") {
+		if (state.status === "pending" && g.policy === "automatic" && state.held !== true) {
 			if (!validLearningId(state.proposalId)) throw new SynthesisError("unavailable");
 			abort.signal.throwIfAborted();
 			if (
@@ -355,7 +367,9 @@ export class LearningRuntime {
 						this.profile.file,
 						async () => {
 							if (!valid() || !q.current(w, "ready")) return;
-							if (state.status === "pending" && g.policy === "automatic") {
+							// A range whose facts all wait (an ambiguous fact) is never approved by itself.
+							const held = state.held === true;
+							if (state.status === "pending" && g.policy === "automatic" && !held) {
 								if (!validLearningId(state.proposalId)) throw new SynthesisError("unavailable");
 								stage = "proposal.approve";
 								await this.client.request(
@@ -367,7 +381,7 @@ export class LearningRuntime {
 							stage = "queue";
 							if (!q.finish(w, "ready")) return;
 							if (state.status === "rejected") showOutcome(ctx, "refused", "you rejected this range before");
-							else if (state.status === "approved" || g.policy === "automatic")
+							else if (state.status === "approved" || (g.policy === "automatic" && !held))
 								showOutcome(ctx, "saved", "this range was already learned");
 							else showOutcome(ctx, "proposed", "this range waits for review in /essence → Changes");
 						},
@@ -440,6 +454,12 @@ export class LearningRuntime {
 					showOutcome(ctx, "nothing to learn", "a message was too large to learn from");
 				return;
 			}
+			let remembered = 0;
+			if (a.facts && !preview) {
+				// "Remember this" saves the person's exact words now, with no model; the model never sees them.
+				stage = "learning.remember";
+				remembered = await this.#remember(a, w, branch, s);
+			}
 			stage = "model";
 			const model = ctx.modelRegistry.find(g.provider, g.id);
 			if (!model || model.id !== g.id || model.provider !== g.provider || !supportsSynthesisModel(model))
@@ -463,7 +483,7 @@ export class LearningRuntime {
 				const plans = targetPlans(await this.#landscapes(path, s.messages, abort.signal));
 				stage = "proposal.prepare";
 				for (const [i, targets] of plans.entries()) {
-					const next = { ...base, targets, schemaVersion: 2 };
+					const next = { ...base, targets, schemaVersion: 2, ...(a.facts && { facts: true }) };
 					try {
 						p = await this.client.request("proposal.prepare", { ...next, messages: s.messages }, abort.signal);
 						base = next;
@@ -503,6 +523,7 @@ export class LearningRuntime {
 				route: g.route,
 				expected: preview ? undefined : expected?.payload,
 				schemaVersion: a.grammar,
+				facts: a.facts,
 				commandKey: keyByCommand,
 				claim: preview
 					? undefined
@@ -565,6 +586,8 @@ export class LearningRuntime {
 							...base,
 							snapshotId: p.snapshotId,
 							output: result.output,
+							// A facts run checks each quote against the very messages it was prepared from.
+							...(a.facts && { messages: s.messages }),
 						},
 						abort.signal,
 					);
@@ -575,7 +598,14 @@ export class LearningRuntime {
 					)
 						throw new SynthesisError("unavailable");
 					let status = r.status;
-					if (r.status === "pending" && g.policy === "automatic" && valid() && q.current(owned)) {
+					// Facts that all wait for review (ambiguous, or contradicting a waiting fact) stay pending.
+					if (
+						r.status === "pending" &&
+						g.policy === "automatic" &&
+						r.held !== true &&
+						valid() &&
+						q.current(owned)
+					) {
 						stage = "proposal.approve";
 						await this.client.request(
 							"proposal.approve",
@@ -589,7 +619,7 @@ export class LearningRuntime {
 					}
 					stage = "queue";
 					q.finish(owned, "attempted");
-					showOutcome(ctx, ...recordedOutcome(result.output, r.skipped, String(status)));
+					showOutcome(ctx, ...recordedOutcome(result.output, r, String(status), remembered));
 					this.#previews.delete(token);
 					this.#streak = 0;
 					const problems = Array.isArray(r.warnings) ? r.warnings.filter(isRecord) : [];
@@ -652,6 +682,22 @@ export class LearningRuntime {
 				if (!preview) this.#failed(reason, line);
 			}
 		}
+	}
+	/** Save the range's "remember this" messages, each as its own one-entry source, so it is never saved twice. */
+	async #remember(a: Active, w: Work, branch: readonly SessionEntry[], s: LearningInterval): Promise<number> {
+		const entries = [];
+		for (let i = s.start; i <= s.end; i++) {
+			const m = visibleMessage(branch[i]);
+			if (m?.role === "user" && REMEMBER.test(m.text))
+				entries.push({
+					source: bodySource(w, { start: i, end: i, firstId: branch[i].id, lastId: branch[i].id }),
+					text: m.text,
+				});
+		}
+		if (!entries.length) return 0;
+		const r = await this.client.request("learning.remember", { path: a.store, entries }, a.abort.signal);
+		if (!isRecord(r) || typeof r.saved !== "number") throw new SynthesisError("unavailable");
+		return r.saved;
 	}
 	/** Landscapes whose triggers appear in the range, read through the companion's browse list. */
 	async #landscapes(path: string, messages: readonly LearningMessage[], signal: AbortSignal): Promise<string[]> {

@@ -227,6 +227,8 @@ export interface LearningCall {
 	route?: SynthesisRoute;
 	/** Companion grammar: 2 adds landscapes, surgical edits and suggestions, with larger limits. */
 	schemaVersion?: 1 | 2;
+	/** A facts run (companion facts: 1): the answer may carry quoted facts. */
+	facts?: boolean;
 	/** The key comes from a command (an Item 17 door, a password manager, a key file) and may be re-minted:
 	 * the route fingerprints which header carries it, not its value. Every other header still counts. */
 	commandKey?: boolean;
@@ -473,7 +475,12 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 			if (parsed.requestHash !== prepared.requestHash) rejectOutput("invalid_output:request_hash");
 			if (
 				!Array.isArray(parsed.edits) ||
-				Object.keys(parsed).some(k => !["schemaVersion", "requestHash", "edits", "suggestions"].includes(k)) ||
+				Object.keys(parsed).some(
+					k =>
+						!["schemaVersion", "requestHash", "edits", "suggestions", ...(call.facts ? ["facts"] : [])].includes(
+							k,
+						),
+				) ||
 				("suggestions" in parsed && (grammar === 1 || !Array.isArray(parsed.suggestions)))
 			)
 				rejectOutput("invalid_output:schema");

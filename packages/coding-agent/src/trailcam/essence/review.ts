@@ -104,9 +104,12 @@ function summary(item: unknown, profileId: string) {
 			typeof m.provider === "string" &&
 			typeof m.id === "string",
 	);
+	// Essence 3.11.0: each learned fact's label (change, correction or ambiguous).
+	const labels = Array.isArray(item.labels) ? item.labels.filter(l => typeof l === "string").map(line) : [];
 	return {
 		id: item.proposalId,
 		status: String(item.status),
+		labels: labels.length ? ` · ${labels.join(", ")}` : "",
 		source: `${line(s.sessionId)} / ${line(s.branchId)}`,
 		range: `${s.start}–${s.end} (${line(s.firstId)} → ${line(s.lastId)})`,
 		model: `${line(m.provider)}/${line(m.id)}`,
@@ -272,7 +275,7 @@ export async function reviewChanges(
 					s,
 					tx: raw.transactionId,
 					kind: raw.kind,
-					label: `${offset + index + 1}. ${history ? raw.kind : s.status} · ${s.source} · ${s.model}`,
+					label: `${offset + index + 1}. ${history ? raw.kind : s.status}${s.labels} · ${s.source} · ${s.model}`,
 				};
 			});
 			const selected = await ui.select(`Essence • ${section}${items.length ? "" : " — none yet"}`, [
@@ -303,7 +306,7 @@ export async function reviewChanges(
 					`Source: ${s.source}`,
 					`Range: ${s.range}`,
 					`Model: ${s.model}`,
-					`Outcome: ${history ? item.kind : `${s.status} (${outcomes[s.status]})`}`,
+					`Outcome: ${history ? item.kind : `${s.status} (${outcomes[s.status]})`}${item.s.labels}`,
 					"",
 					"What was learned, and why:",
 					...delta(r.changes, history && item.kind === "undo"),

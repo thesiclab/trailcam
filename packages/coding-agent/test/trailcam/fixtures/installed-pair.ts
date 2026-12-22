@@ -11,7 +11,7 @@ export const installed = Boolean(process.env.TEST_TRAILCAM_BIN && process.env.TE
 export const legacyReceipt = process.env.TEST_ESSENCE_LEGACY_RECEIPT;
 if (process.env.TEST_PAIR_RELEASE === "1" && (!installed || !legacyReceipt))
 	throw Error("Release acceptance requires TEST_TRAILCAM_BIN, TEST_ESSENCE_ENTRY and TEST_ESSENCE_LEGACY_RECEIPT");
-export const preference = "The reader prefers almond colored diagrams.";
+export const preference = "I prefer almond colored diagrams, not blue ones.";
 export const jot = "Fold the solar atlas before departure.";
 
 export async function eventually<T>(observe: () => T | Promise<T>, ok: (v: T) => boolean, label: string) {
@@ -365,26 +365,46 @@ export class Pair {
 						const content = body.messages.at(-1)?.content;
 						const prompt = JSON.parse(
 							typeof content === "string" ? content : (content as { text: string }[])[0]!.text,
-						) as { requestHash: string; targets: Target[] };
+						) as { requestHash: string; targets: Target[]; messages: { role: string; text: string }[] };
 						if (!/^[0-9a-f]{32}$/.test(prompt.requestHash)) throw Error("Missing synthesis request binding");
 						const t = prompt.targets.find(t => t.sectionId === "communication");
 						if (!t) throw Error("Missing communication target");
+						// Facts runs (Essence 3.11+): the portrait learns only a whole sentence quoted from a user message.
+						const facts = JSON.stringify(body.messages.slice(0, -1)).includes("facts: durable facts");
+						const message = prompt.messages.findLastIndex(m => m.role === "user");
 						answer = this.badProposal
 							? "malformed response"
-							: JSON.stringify({
-									// Grammar 1 targets carry an excerpt; grammar 2 (Essence 3.9+) carries the whole text.
-									schemaVersion: "excerpt" in t ? 1 : 2,
-									requestHash: prompt.requestHash,
-									edits: [
-										{
-											documentId: t.documentId,
-											sectionId: t.sectionId,
-											baseHash: t.baseHash,
-											append: preference,
-											reason: "The reader corrected the diagram style.",
-										},
-									],
-								});
+							: facts
+								? JSON.stringify({
+										schemaVersion: 2,
+										requestHash: prompt.requestHash,
+										facts: [
+											{
+												message,
+												sectionId: t.sectionId,
+												kind: "correction",
+												span: prompt.messages[message]!.text.trim()
+													.split(/(?<=[.!?:;])\s+/)
+													.at(-1),
+												conflicts: null,
+											},
+										],
+										edits: [],
+									})
+								: JSON.stringify({
+										// Grammar 1 targets carry an excerpt; grammar 2 (Essence 3.9+) carries the whole text.
+										schemaVersion: "excerpt" in t ? 1 : 2,
+										requestHash: prompt.requestHash,
+										edits: [
+											{
+												documentId: t.documentId,
+												sectionId: t.sectionId,
+												baseHash: t.baseHash,
+												append: preference,
+												reason: "The reader corrected the diagram style.",
+											},
+										],
+									});
 					}
 					const chunk = {
 						id: "fixture",

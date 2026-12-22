@@ -98,7 +98,7 @@ async function capture(f: Pair, s: Screen, line: string, submit = () => say(f, s
 	expect(JSON.stringify(body.messages)).toContain(line);
 	return next;
 }
-async function inspectReview(s: Screen, recoverInterrupted = false) {
+async function inspectReview(s: Screen, recoverInterrupted = false, line = preference) {
 	await menu(s, "Changes");
 	if (recoverInterrupted) await s.pick("Recover interrupted change?", "Yes");
 	await s.pick("Essence • Changes", "Learned changes");
@@ -106,15 +106,15 @@ async function inspectReview(s: Screen, recoverInterrupted = false) {
 	const diff = await s.see("a Approve");
 	expect(diff).toContain("Target: portrait / communication");
 	expect(diff).toContain("fixture/learn");
-	expect(diff).toContain(`+ - ${preference}`);
+	expect(diff).toContain(`+ - ${line}`);
 	expect(diff).toContain("Range:");
 }
 async function applyReview(s: Screen, action: "approve" | "reject") {
 	s.key(action === "approve" ? "a" : "r");
 	await s.see(`Change ${action === "approve" ? "approved" : "rejected"}.`);
 }
-async function review(s: Screen, action: "approve" | "reject") {
-	await inspectReview(s);
+async function review(s: Screen, action: "approve" | "reject", line = preference) {
+	await inspectReview(s, false, line);
 	await applyReview(s, action);
 }
 async function append(s: Screen, note: string) {
@@ -483,7 +483,7 @@ describe.skipIf(!installed)(
 			const rejected = "Use violet instead of red for the first drawing.";
 			s = await capture(f, s, rejected);
 			const first = await f.pending(profile);
-			await review(s, "reject");
+			await review(s, "reject", rejected);
 			expect(await doc.text()).toBe(original);
 			expect(await f.cursors(first.source)).toEqual({
 				accepted: [],
