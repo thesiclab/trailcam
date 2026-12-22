@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [2.0.5] - 2026-12-22
+
+### Added
+
+- On x86-64 Linux with systemd, Trailcam offers optional Item 17 setup at the first interactive setup or launch. The [Item 17 v0.3.0 installer](https://github.com/thesiclab/item17/releases/tag/v0.3.0) shows its plan and makes the host changes, then scans for keys and offers to move them. If Item 17 is already installed, only the Trailcam client is connected. Answer no and Trailcam doesn't ask again; run `trailcam item17 install` later. Once connected, Trailcam warns at startup while keys remain unsecured ([#423](https://github.com/thesiclab/trailcam/issues/423)).
+- Click a Morgan line card anywhere except **dismiss** to keep it open. It shows **kept** and stays until you dismiss it; other cards still close on their own timers ([#441](https://github.com/thesiclab/trailcam/issues/441)).
+
+### Removed
+
+- `trailcam item17 prepare`. `trailcam item17 install` now uses the shared Item 17 installer instead of Trailcam's own copy ([#423](https://github.com/thesiclab/trailcam/issues/423)).
+
 ## [2.0.4] - 2026-12-21
 
 ### Added
