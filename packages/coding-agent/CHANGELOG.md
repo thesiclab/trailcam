@@ -8,6 +8,9 @@
 - Essence learning no longer stops after a Trailcam upgrade: the client version no longer counts toward the learning route.
 - Essence learning fits each request to the model's context window instead of sending a prompt a local model cuts, and waits up to 3 minutes for a local model.
 - A failed learning range shows the stage it failed in, and any range that was never sent can be retried.
+### Added
+
+- **Search memory** in `/essence` (or `/essence search`) finds a word or phrase in the portrait, landscapes and sketchbook and quotes each matching line with its file and section. Notes that disagree are all shown; no match says so. The model gets the same search as `essence_search`. Needs Essence 3.10.0 or later ([#444](https://github.com/thesiclab/trailcam/issues/444)).
 
 ## [2.0.5] - 2026-12-22
 
