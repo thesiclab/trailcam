@@ -21,7 +21,7 @@ export function presentKeyedRow(host: Pick<ReplayTarget, "present" | "shell">, k
 }
 
 /** Mount or retain a usage row. A late step caption changes only the row recording that particular request. */
-export function presentUsageRow(host: Pick<ReplayTarget, "present" | "shell">, props: UsageRowProps): void {
+export function presentUsageRow(host: Pick<ReplayTarget, "present" | "shell">, props: UsageRowProps): TranscriptBlock {
 	const key = `usage:${props.timestamp ?? ""}`;
 	const transcript = host.shell.transcript;
 	const same = (block: UsageBlock) => {
@@ -35,7 +35,8 @@ export function presentUsageRow(host: Pick<ReplayTarget, "present" | "shell">, p
 			Bun.deepEquals(old.usage, props.usage)
 		);
 	};
-	if (transcript.reuse(key, same)) return;
+	const kept = transcript.reuse(key, same);
+	if (kept) return kept;
 	const block: UsageBlock = host.present(() => (
 		<col>
 			<UsageRow {...props} />
@@ -43,6 +44,7 @@ export function presentUsageRow(host: Pick<ReplayTarget, "present" | "shell">, p
 	));
 	block[usageInputs] = props;
 	transcript.remember(block, () => key);
+	return block;
 }
 
 /** The idle recap line. */

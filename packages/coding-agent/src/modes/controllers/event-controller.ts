@@ -93,6 +93,7 @@ import { requestUsage, TurnUsageTally } from "../view-model/overlays/usage-row";
 import { isWarpCliAgentProtocolActive } from "../warp-events";
 import { ComposerPredictionController } from "./composer-prediction-controller";
 import { presentKeyedRow, presentUsageRow, recapBlock } from "./event-blocks";
+import { RejectedReplyTracker } from "./rejected-reply";
 import { usageMetrics } from "../../ui/overlays/panels/usage-row";
 import type { WaitRun } from "../../ui/tools/wait";
 import { StreamingRevealController } from "./streaming-reveal";
@@ -110,6 +111,8 @@ export interface ParkedAnchors {
 	readonly todo: PendingTool | undefined;
 	/** The turn's clock and partial totals. */
 	readonly turnUsage: TurnUsageTally;
+	/** The reply a Stop check rejected, while its correction is awaited. */
+	readonly rejectedReply: RejectedReplyTracker;
 	readonly backgroundCallIds: readonly string[];
 	/** Omit these blocks (and their pending handles): the focus restore redraws the request or live reply. */
 	readonly transientBlocks: ReadonlySet<TranscriptBlock>;
@@ -372,6 +375,7 @@ export class EventController {
 	#previewPending = new Map<string, PromiseWithResolvers<void>>();
 	/** The running turn's clock and token and cost totals: the footer under its last answer, each request's Δ. */
 	#turnUsage = new TurnUsageTally();
+	#rejectedReply = new RejectedReplyTracker();
 	/** When the last completed run ended; stale turn clocks are dropped against it. */
 	#lastAgentEndAt: number | undefined = undefined;
 	// Count of visible assistant content blocks (rendered non-empty text/thinking)
@@ -1741,6 +1745,7 @@ export class EventController {
 		this.#readToolCallAssistantComponents.clear();
 		this.#lastAssistantComponent = undefined;
 		this.#turnUsage.reset();
+		this.#rejectedReply = new RejectedReplyTracker();
 		this.#lastAgentEndAt = undefined;
 		this.#stepCaption = undefined;
 		this.#pinnedErrorComponent = undefined;
@@ -1951,6 +1956,8 @@ export class EventController {
 				// Streaming is excluded so live-turn rendering is unchanged.
 				return;
 			}
+			// Also for an agent message `irc_message` already drew: a replay observes it here.
+			this.#rejectedReply.observe(event.message);
 			const signature = customMessageSignature(event.message);
 			if (this.#renderedCustomMessages.has(signature)) {
 				return;
@@ -1993,6 +2000,7 @@ export class EventController {
 			vocalizer.clear();
 			// A user-attributed prompt starts the turn's clock; an advisor's redirect does not.
 			this.#turnUsage.observe(event.message);
+			this.#rejectedReply.observe(event.message);
 			const userText = textContent(event.message.content);
 			const imageBlocks =
 				typeof event.message.content === "string"
@@ -2048,6 +2056,7 @@ export class EventController {
 			// prompt's anchor so its rows don't inherit the old turn's span.
 			// A deliberate operator action (`.`, `c` continue shortcut) is the turn's own prompt.
 			this.#turnUsage.observe(event.message);
+			this.#rejectedReply.observe(event.message);
 		} else if (event.message.role === "fileMention") {
 			this.#resetReadGroup();
 			this.ctx.addMessageToChat(event.message);
@@ -2328,10 +2337,13 @@ export class EventController {
 		this.#displaceableTodo = undefined;
 		const turnUsage = this.#turnUsage;
 		this.#turnUsage = new TurnUsageTally();
+		const rejectedReply = this.#rejectedReply;
+		this.#rejectedReply = new RejectedReplyTracker();
 		this.#streamBlocks = new Set();
 		return {
 			todo,
 			turnUsage,
+			rejectedReply,
 			backgroundCallIds: [...this.#backgroundCallIds],
 			transientBlocks,
 			readArgs,
@@ -2345,6 +2357,7 @@ export class EventController {
 	 */
 	restoreParkedAnchors(anchors: ParkedAnchors): void {
 		this.inheritTurnUsage(anchors.turnUsage);
+		this.inheritRejectedReply(anchors.rejectedReply);
 		if (this.ctx.viewSession.isStreaming) {
 			this.inheritDisplaceableTodo(anchors.todo);
 			this.#readToolCallArgs = anchors.readArgs;
@@ -2368,6 +2381,11 @@ export class EventController {
 	 */
 	inheritTurnUsage(tally: TurnUsageTally): void {
 		this.#turnUsage = tally;
+	}
+
+	/** Adopt a rebuild's rejected-reply state, whose blocks are the rebuilt ones. */
+	inheritRejectedReply(tracker: RejectedReplyTracker): void {
+		this.#rejectedReply = tracker;
 	}
 
 	/**
@@ -2877,6 +2895,7 @@ export class EventController {
 				});
 			}
 			this.#lastAssistantComponent = lastAssistant;
+			const replyBlocks = [streaming.block];
 			const turnUsage = this.#turnUsage.add(event.message);
 			if (turnUsage) lastAssistant.turnUsage.set(turnUsage);
 			const request = assistantUsageIsBilled(event.message.usage)
@@ -2892,10 +2911,11 @@ export class EventController {
 					// A usage row below a waiting poll closes its displacement window: the poll stays as history.
 					this.#resolveDisplaceablePoll();
 					const summary = signal<string | undefined>(undefined);
-					presentUsageRow(this.ctx, { ...request, summary });
+					replyBlocks.push(presentUsageRow(this.ctx, { ...request, summary }));
 					this.#stepCaption = { timestamp: event.message.timestamp, summary };
 				}
 			}
+			this.#rejectedReply.reply(event.message, replyBlocks, this.ctx.shell.transcript);
 			if (displayMessage === event.message) this.ctx.transcriptBlocks.set(event.message, streaming.block);
 			this.ctx.streaming = undefined;
 			this.ctx.streamingMessage = undefined;

@@ -62,6 +62,7 @@ import { previewLine, TRUNCATE_LENGTHS } from "../../utils/render-utils";
 import type { IrcExpiryReplay, ParkedAnchors, ParkedIrcExpiry } from "../controllers/event-controller";
 import { decodeStreamedToolArgs, streamingStringKeysForTool } from "../controllers/tool-args-reveal";
 import { presentKeyedRow, presentUsageRow, recapBlock } from "../controllers/event-blocks";
+import { includesCorrection, RejectedReplyTracker } from "../controllers/rejected-reply";
 import { usageMetrics } from "../../ui/overlays/panels/usage-row";
 import { extractVisibleAssistantText } from "../rpc/rpc-live";
 import {
@@ -314,6 +315,7 @@ interface ReplayContinuation {
 	addedEntries: readonly SessionEntry[];
 	/** The turn's clock and partial totals, carried across passes. */
 	readonly turnUsage: TurnUsageTally;
+	readonly rejectedReply: RejectedReplyTracker;
 	todo: PendingTool | undefined;
 	readonly backgroundCallIds: Set<string>;
 	readonly readArgs: Map<string, Record<string, unknown>>;
@@ -632,6 +634,9 @@ export class UiHelpers {
 		// a run gets the turn's totals, and with them the native footer under its
 		// answer (`⧉ · 12.4s · 19K tok this turn`) whose Copy copies the answer.
 		const turnUsage = resume?.turnUsage ?? new TurnUsageTally();
+		const rejectedReply = resume?.rejectedReply ?? new RejectedReplyTracker();
+		/** The last reply's blocks; its deferred usage row joins them. */
+		let replyBlocks: TranscriptBlock[] = [];
 		// A clipped replay can open partway through a run: until a run starts in view, the tally would
 		// cover only the replayed part, so that run gets no totals.
 		let runStartUnseen = sessionContext.clipped === true;
@@ -647,7 +652,7 @@ export class UiHelpers {
 				resolveWaitingPoll();
 				const { timestamp } = request;
 				const summary = timestamp === undefined ? undefined : stepSummaries?.get(timestamp);
-				presentUsageRow(ctx, { ...request, summary });
+				replyBlocks.push(presentUsageRow(ctx, { ...request, summary }));
 			}
 			pendingUsage = undefined;
 			pendingReadUsageCallIds = undefined;
@@ -882,6 +887,8 @@ export class UiHelpers {
 						jsx(StrippedToolCalls, { count: strippedToolCalls, visible: () => ctx.toolActivity !== "hidden" }),
 					);
 				}
+				replyBlocks = [assistant.block];
+				rejectedReply.reply(message, replyBlocks, transcript);
 				const turnSummary = turnUsage.add(message);
 				const lastAssistant = lastSegment ?? assistant;
 				lastAssistant.replyEntryId.set(
@@ -1029,6 +1036,7 @@ export class UiHelpers {
 				// A turn's prompt (see TurnUsageTally.observe) starts its clock, as live; a run starting in view
 				// is counted whole.
 				if (turnUsage.observe(message)) runStartUnseen = false;
+				rejectedReply.observe(message);
 				if (!waitingPoll || !joinNotify(waitingPoll, message, transcript)) {
 					if ((message.role === "custom" && message.display) || message.role === "hookMessage") closeWaitingPoll();
 					if (irc && (message.role === "custom" || message.role === "hookMessage"))
@@ -1060,6 +1068,7 @@ export class UiHelpers {
 		// The tally carries the turn's clock; an idle rebuild hands no clock on to the next run.
 		if (!resume && !ctx.viewSession.isStreaming) turnUsage.dropStaleStart(Number.POSITIVE_INFINITY);
 		if (!resume) ctx.eventController?.inheritTurnUsage(turnUsage);
+		if (!resume) ctx.eventController?.inheritRejectedReply(rejectedReply);
 		// Re-register parked background cards with the controller: focus attach
 		// resets its background ids before replaying, and a background job keeps
 		// running while the main session sits idle (#10447).
@@ -1185,7 +1194,11 @@ export class UiHelpers {
 	#truncateAt(message: AgentMessage, context: SessionContext): boolean {
 		const ctx = this.ctx;
 		const cut = ctx.transcriptBlocks.get(message);
-		if (!cut || !ctx.shell.transcript.blocks().includes(cut)) return false;
+		const blocks = ctx.shell.transcript.blocks();
+		const index = cut ? blocks.indexOf(cut) : -1;
+		if (!cut || index < 0) return false;
+		// Without its correction a rejected reply shows again: only a replay draws it.
+		if (includesCorrection(blocks.slice(index))) return false;
 		if (!ctx.shell.transcript.truncate(cut, { replay: false })) return false;
 		// Reseed the cache-invalidation baseline from the surviving transcript
 		// (mirrors the replay path's billed-usage rule).
@@ -1289,6 +1302,7 @@ export class UiHelpers {
 			end: context.messages.length,
 			addedEntries: [],
 			turnUsage: anchors.turnUsage,
+			rejectedReply: anchors.rejectedReply,
 			todo: anchors.todo,
 			backgroundCallIds: new Set(anchors.backgroundCallIds),
 			readArgs: anchors.readArgs,

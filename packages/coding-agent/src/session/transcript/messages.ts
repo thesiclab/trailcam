@@ -412,6 +412,24 @@ export function isUserTurnInitiator(message: CustomMessage): boolean {
 	);
 }
 
+/** Hidden message continuing a run whose `session_stop` handler asked for more; {@link ReplyRejectionDetails} when it refused the reply. */
+export const SESSION_STOP_CONTINUATION_MESSAGE_TYPE = "session-stop-continuation";
+
+/** Message carrying the reason an imported Stop hook blocked a reply; see {@link ReplyRejectionDetails}. */
+export const STOP_HOOK_MESSAGE_TYPE = "essence-hooks:stop";
+
+export interface ReplyRejectionDetails {
+	/** Timestamp of the assistant message the Stop check judged: later replies may precede a slow check's message. */
+	rejectedReply: number;
+}
+
+/** Timestamp of the reply `message` rejects; undefined when it rejects none or, saved by an older version, does not say. */
+export function rejectedReplyOf(message: CustomMessage): number | undefined {
+	if (message.customType !== STOP_HOOK_MESSAGE_TYPE && message.customType !== SESSION_STOP_CONTINUATION_MESSAGE_TYPE)
+		return undefined;
+	return (message.details as ReplyRejectionDetails | undefined)?.rejectedReply;
+}
+
 /** Advisor note severities, weakest first; ranks severity thresholds such as `advisor.continueSeverity`. */
 export const ADVISOR_SEVERITIES = ["nit", "concern", "blocker"] as const;
 

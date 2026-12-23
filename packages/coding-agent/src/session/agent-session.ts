@@ -556,6 +556,7 @@ import {
 	USER_INTERRUPT_LABEL,
 	VIBE_MODE_CONTEXT_MESSAGE_TYPE,
 } from "./messages";
+import { type ReplyRejectionDetails, SESSION_STOP_CONTINUATION_MESSAGE_TYPE } from "./transcript/messages";
 import { ModelControls, type ModelControlsHost } from "./model-controls";
 import {
 	isPrewalkPlanNudge,
@@ -7403,11 +7404,13 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	}
 
 	#clearPendingSessionStopContinuations(): void {
-		if (!this.#pendingNextTurnMessages.some(message => message.customType === "session-stop-continuation")) {
+		if (
+			!this.#pendingNextTurnMessages.some(message => message.customType === SESSION_STOP_CONTINUATION_MESSAGE_TYPE)
+		) {
 			return;
 		}
 		this.#pendingNextTurnMessages = this.#pendingNextTurnMessages.filter(
-			message => message.customType !== "session-stop-continuation",
+			message => message.customType !== SESSION_STOP_CONTINUATION_MESSAGE_TYPE,
 		);
 	}
 
@@ -7637,12 +7640,17 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				sent = true;
 			});
 		}
+		const rejected = result?.decision === "block" || result?.textOnly === true;
 		this.#queueHiddenNextTurnMessage(
 			{
 				role: "custom",
-				customType: "session-stop-continuation",
+				customType: SESSION_STOP_CONTINUATION_MESSAGE_TYPE,
 				content: additionalContext,
 				display: false,
+				details:
+					rejected && lastAssistantMessage
+						? ({ rejectedReply: lastAssistantMessage.timestamp } satisfies ReplyRejectionDetails)
+						: undefined,
 				attribution: "agent",
 				timestamp: Date.now(),
 			},

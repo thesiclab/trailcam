@@ -185,6 +185,7 @@ describe("InteractiveMode.showStatus", () => {
 				resetTranscriptAnchors: () => {},
 				takeDisplaceableComponents: () => [],
 				inheritTurnUsage: () => {},
+				inheritRejectedReply: () => {},
 				dispatchMainEvent: async () => {},
 				reconcileMainRun: () => {},
 				reconcileHostViewActivity: async () => {},

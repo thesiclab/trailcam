@@ -231,6 +231,22 @@ test("Stop runs once for a reply that waits on background work, and not for an a
 	]);
 });
 
+test("a Stop hook that blocks names the reply it judged", async () => {
+	const runtime = bind(
+		createClaudeHookExtension(
+			{ Stop: [{ hooks: [{ type: "command", command: "echo 'Say why.' >&2; exit 2" }] }] },
+			env,
+			{ project: cwd },
+		),
+	);
+	await runtime.start();
+	const reply = { role: "assistant", timestamp: 7, content: [{ type: "text", text: "Done." }] };
+	await runtime.emit("agent_end", { messages: [{ role: "user", content: "Build it." }, reply] });
+	expect(runtime.messages).toMatchObject([
+		{ message: { customType: "essence-hooks:stop", content: "Say why.", details: { rejectedReply: 7 } } },
+	]);
+});
+
 test("a denied prompt reports its reason instead of adding hidden context or forwarding input", async () => {
 	await fs.mkdir(data, { mode: 0o700 });
 	await writeHooks("UserPromptSubmit", [
