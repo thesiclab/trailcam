@@ -1,8 +1,18 @@
 import { parseTextSignature } from "@oh-my-pi/pi-ai/providers/openai-shared";
 import { isRecord } from "@oh-my-pi/pi-utils";
 import type { Settings } from "../../config/settings";
-import type { ExtensionAPI, ExtensionUIContext } from "../../extensibility/extensions/types";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { expandTilde } from "@oh-my-pi/pi-utils/path";
+import type {
+	ExtensionAPI,
+	ExtensionUIContext,
+	ToolCallEvent,
+	ToolResultEvent,
+} from "../../extensibility/extensions/types";
 import type { SessionStopEvent } from "../../extensibility/shared-events";
+import { AgentRegistry, type AgentRegistryApi } from "../../registry/agent-registry";
+import { sanitizeAgentId } from "../../task/name-generator";
 import { evaluateBuiltinChecks, listBuiltinChecks } from "./builtin-checks";
 import type { Description, EssenceClient } from "./client";
 import type { Consent, EssenceProfile } from "./consent";
@@ -10,7 +20,7 @@ import type { LearningOwners, OwnerChoice } from "./learning-owners";
 import { boundCall, line, requireWire, type Bound } from "./review";
 import { cfgEssenceBuiltinOff } from "./settings";
 
-type Outcome = "requested" | "completed" | "interrupted" | "failed";
+type Outcome = "requested" | "completed" | "interrupted" | "failed" | "blocked";
 type Fired = { token: string; id: string; reason: string; outcome: Outcome };
 export type CheckSettings = {
 	enabled: boolean;
@@ -30,7 +40,7 @@ export function validChecks(v: unknown): v is CheckSettings {
 				typeof v.last.token === "string" &&
 				typeof v.last.id === "string" &&
 				typeof v.last.reason === "string" &&
-				["requested", "completed", "failed", "interrupted"].includes(String(v.last.outcome))))
+				["requested", "completed", "failed", "interrupted", "blocked"].includes(String(v.last.outcome))))
 	);
 }
 function rules(v: unknown) {
@@ -55,6 +65,13 @@ function rules(v: unknown) {
 		}),
 	};
 }
+/** Markdown files a task names that exist: the briefs an agent works from. */
+function briefs(text: string, cwd: string) {
+	return [...text.matchAll(/(?<![\w.~/-])(?:~|\.{0,2})?\/?(?:[\w.-]+\/)*[\w.-]+\.md(?![\w/-])/g)].flatMap(([p]) => {
+		const file = path.resolve(cwd, expandTilde(p));
+		return fs.statSync(file, { throwIfNoEntry: false })?.isFile() ? [file] : [];
+	});
+}
 export function checkStatus(saved: Bound) {
 	const last = saved.checks?.last;
 	return `Checks: ${saved.checks?.enabled ? "on" : "off"} · Last fired: ${last ? `${line(last.id)} — ${line(last.reason)} (${last.outcome})` : "none"}`;
@@ -73,6 +90,9 @@ export function onNewCheckInput(pi: ExtensionAPI, current: () => NativeChecks | 
 export class NativeChecks {
 	#active?: string;
 	#choices?: string;
+	/** The companion ships hooks that read host facts (Essence `hooks: 1`). */
+	#hooks = false;
+	#briefs = new Map<string, Set<string>>();
 	#closed = false;
 	#generation = 0;
 	#lastUser?: { session: string; timestamp: number };
@@ -87,12 +107,16 @@ export class NativeChecks {
 		readonly client: EssenceClient,
 		readonly owners: LearningOwners,
 		readonly settings: Settings,
+		/** When this process started: a reply that claims a restart is checked against it. */
+		readonly started = performance.timeOrigin,
+		readonly agents: Pick<AgentRegistryApi, "list"> = AgentRegistry.global(),
 	) {}
 	activate(saved?: Consent, engine?: Description) {
 		if (this.#closed) return;
 		const active = saved?.mode === "fresh" && engine?.capabilities.check === 1 && saved.checks?.enabled;
 		this.#active = active ? saved.path : undefined;
 		this.#choices = active ? JSON.stringify(saved.checks!.owners) : undefined;
+		this.#hooks = !!active && engine.capabilities.hooks === 1;
 		this.owners.activateEvents(["Stop"], active ? saved.checks!.owners : undefined);
 	}
 	async menu(ui: ExtensionUIContext, saved: Bound, engine: Description) {
@@ -231,9 +255,12 @@ export class NativeChecks {
 			return;
 		}
 		if (e.signal.aborted || generation !== this.#generation) return;
+		// The companion's restart-claim hook needs to know whether this process started after the previous reply.
+		const before = e.messages.slice(0, e.messages.lastIndexOf(user)).findLast(m => m.role === "assistant");
+		const facts = this.#hooks && before ? { restarted: this.started > before.timestamp } : undefined;
 		const f =
 			evaluateBuiltinChecks(reply, userText, cfgEssenceBuiltinOff.get(this.settings)) ??
-			(await this.#evaluateCompanion(saved, reply, userText, e.signal, generation));
+			(await this.#evaluateCompanion(saved, reply, userText, e.signal, generation, facts));
 		if (!f || e.signal.aborted || generation !== this.#generation) return;
 		// Saving the request compares the exact consent generation again under the profile lock.
 		const last: Fired = {
@@ -267,15 +294,78 @@ export class NativeChecks {
 			additionalContext: `Revise the preceding answer once to address this local style check. Do not take external actions. Check: ${JSON.stringify({ id: last.id, reason: last.reason })}`,
 		};
 	}
-	async #evaluateCompanion(saved: Bound, reply: string, userText: string, signal: AbortSignal, generation: number) {
+	/**
+	 * The spawn guard: refuse a `task` call that starts an agent on the name or brief file of one this agent started
+	 * that is still running, or that names one twice. The companion is asked only when something matches, and decides.
+	 */
+	async spawn(event: ToolCallEvent, parent: string, cwd: string) {
+		if (event.toolName !== "task" || !this.#active || !this.#hooks) return;
+		const input = event.input as Record<string, unknown>;
+		const context = typeof input.context === "string" ? input.context : "";
+		const keys = (Array.isArray(input.tasks) ? input.tasks : [input]).flatMap(item => {
+			if (!isRecord(item)) return [];
+			const name = typeof item.name === "string" ? sanitizeAgentId(item.name)?.toLowerCase() : undefined;
+			return [...new Set([...(name ? [name] : []), ...briefs(`${context}\n${JSON.stringify(item)}`, cwd)])];
+		});
+		const twice = keys.find((key, i) => keys.indexOf(key) !== i);
+		const running = this.agents
+			.list()
+			.filter(r => r.status === "running" && r.kind === "sub" && (r.parentId ?? parent) === parent);
+		const held = [...new Set(keys)].flatMap(key => {
+			const ref = running.find(
+				r => r.id.split(".").pop()!.toLowerCase().replace(/-\d+$/, "") === key || this.#briefs.get(r.id)?.has(key),
+			);
+			return ref ? [{ key, agent: ref.id }] : [];
+		});
+		if (!twice && !held.length) return;
+		const saved = this.profile.read();
+		if (saved?.mode !== "fresh" || saved.path !== this.#active || !saved.checks?.enabled) return;
+		const result = await boundCall(this.profile, saved, this.client, "hook.evaluate", {
+			id: "spawn-guard",
+			facts: twice ? { twice } : { held },
+		});
+		requireWire(isRecord(result));
+		if (result.fired === null) return;
+		const f = result.fired;
+		requireWire(isRecord(f) && f.id === "spawn-guard" && typeof f.reason === "string" && f.reason.length <= 2048);
+		await this.profile.save(saved, {
+			...saved,
+			checks: {
+				...saved.checks,
+				last: { id: f.id, reason: f.reason, token: crypto.randomUUID(), outcome: "blocked" },
+			},
+		});
+		return { block: true, reason: f.reason };
+	}
+	/** Remember which brief files each agent this session started works from. */
+	spawned(event: ToolResultEvent, cwd: string) {
+		if (event.toolName !== "task" || !this.#hooks || !isRecord(event.details)) return;
+		const { progress } = event.details;
+		if (!Array.isArray(progress)) return;
+		for (const p of progress) {
+			if (isRecord(p) && typeof p.id === "string" && typeof p.assignment === "string")
+				this.#briefs.set(p.id, new Set(briefs(p.assignment, cwd)));
+		}
+	}
+	async #evaluateCompanion(
+		saved: Bound,
+		reply: string,
+		userText: string,
+		signal: AbortSignal,
+		generation: number,
+		facts?: { restarted: boolean },
+	) {
 		const listed = await this.client.request("check.list", { path: saved.path });
 		if (signal.aborted || generation !== this.#generation) return;
-		const enabledIds = rules(listed).items.filter(r => r.enabled).map(r => r.id);
+		const enabledIds = rules(listed)
+			.items.filter(r => r.enabled)
+			.map(r => r.id);
 		if (!enabledIds.length) return;
 		const result = await boundCall(this.profile, saved, this.client, "check.evaluate", {
 			enabledIds,
 			reply,
 			userText,
+			...(facts && { facts }),
 		});
 		requireWire(isRecord(result));
 		if (result.fired === null) return;

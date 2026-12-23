@@ -68,6 +68,7 @@ export type Operation =
 	| "check.list"
 	| "check.set"
 	| "check.evaluate"
+	| "hook.evaluate"
 	| "proposal.status"
 	| "proposal.cursors"
 	| "learning.remember";

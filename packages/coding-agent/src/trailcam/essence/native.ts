@@ -662,6 +662,20 @@ export function nativeEssenceExtension(
 			if (!event.willContinue) return checks?.finish("failed");
 		});
 		onNewCheckInput(pi, () => checks);
+		pi.on("tool_result", (event, ctx) => {
+			if (ctx.agent.kind === "main") checks?.spawned(event, ctx.cwd);
+		});
+		pi.on("tool_call", async (event, ctx) => {
+			if (ctx.agent.kind !== "main") return;
+			try {
+				return await checks?.spawn(event, ctx.agent.id, ctx.cwd);
+			} catch (error) {
+				ctx.ui.notify(
+					`Essence check skipped: ${clean(error instanceof Error ? error.message : "Unavailable.")}`,
+					"warning",
+				);
+			}
+		});
 		pi.on("session_stop", async (event, ctx) => {
 			runtime?.schedule();
 			if (

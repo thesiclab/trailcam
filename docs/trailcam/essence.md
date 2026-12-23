@@ -111,6 +111,10 @@ An older version may have quarantined a range without sending it when it hit a j
 
 The **Checks** menu marks four local rules as **(built-in)**. They run before your own rules: `sign-off` catches an uninvited goodbye; `lesser-road` catches an unrequested shortcut; `dry-run-line` asks for the script to preview its plan and ask y/N itself; `unsourced-settings` asks for a source link or an unchecked label. Code and quotations are ignored, except by `dry-run-line`, which looks for the command in code blocks too. Use the menu or set `essence.checks.builtinOff` to a list of IDs to turn individual built-ins off (default `[]`). The master switch controls both sets of rules.
 
+### Shipped hooks
+
+With a companion that ships hooks (Essence `hooks: 1`), the **Checks** menu also lists rules every person gets, on until you turn them off: `restart-claim` catches a reply that says Trailcam restarted when this process ran through since the previous reply; `spawn-guard` refuses a new agent while an agent this session started on the same name or brief file is still running, and the agent is told why. Trailcam passes the facts (process start time, running agents and the `.md` briefs they were given); the companion decides. A refused spawn appears as **Last fired** with the outcome `blocked`.
+
 Your own rules live in `checks.json` in the store folder and are read by the companion. The file contains a `rules` array. Each rule has an `id`, a `break` pattern, a `reason`, and optionally a `fine_if_person_said` exception pattern and a list of `examples`. The Checks menu controls those rules separately from the built-ins.
 
 ```json
