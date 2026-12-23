@@ -11,6 +11,7 @@ import { EssenceClient, type WireRequest } from "../../src/trailcam/essence/clie
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
 import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import type { Bound } from "../../src/trailcam/essence/review";
+import { cfgEssenceBuiltinOff } from "../../src/trailcam/essence/settings";
 
 const engine = {
 	packageVersion: "fixture",
@@ -149,4 +150,41 @@ test("spawn-guard blocks a second agent on the same brief and one brief named tw
 test("spawn-guard switched off does not fire", async () => {
 	const rules = checks(companion(false), 0, [{ id: "Builder", kind: "sub", status: "running", parentId: "Main" }]);
 	expect(await rules.spawn(spawn({ name: "Builder", task: "t" }), "Main", root)).toBeUndefined();
+});
+
+test("one Checks list shows built-ins, shipped hooks and the person's rules, each with its own switch", async () => {
+	const settings = Settings.isolated();
+	const switched: unknown[] = [];
+	const client = new EssenceClient(async r => {
+		if (r.op === "check.set") switched.push(r.args);
+		const result =
+			r.op === "check.list"
+				? {
+						baseHash: "x",
+						rules: [
+							{ id: "restart-claim", enabled: true, reason: "No restart.", shipped: true },
+							{ id: "no-recap", enabled: false, reason: "Skip recaps." },
+						],
+					}
+				: { id: "restart-claim", enabled: false, baseHash: "y" };
+		return { v: 1, id: r.id, ok: true, result };
+	});
+	const rules = new NativeChecks(profile, client, new LearningOwners(), settings);
+	rules.activate(bound, engine);
+	let shown: string[] = [];
+	const pick = (wanted: string) =>
+		({
+			notify: () => {},
+			select: async (_title: string, options: string[]) => {
+				if (!shown.length) shown = options;
+				return options.find(o => o.endsWith(wanted)) ?? "Turn rule off";
+			},
+		}) as unknown as ExtensionUIContext;
+	await rules.menu(pick("restart-claim (hook)"), bound, engine);
+	expect(shown).toEqual(
+		expect.arrayContaining(["1. On · sign-off (built-in)", "5. On · restart-claim (hook)", "6. Off · no-recap"]),
+	);
+	expect(switched).toEqual([{ path: bound.path, id: "restart-claim", enabled: false, baseHash: "x" }]);
+	await rules.menu(pick("sign-off (built-in)"), bound, engine);
+	expect(cfgEssenceBuiltinOff.get(settings)).toEqual(["sign-off"]);
 });

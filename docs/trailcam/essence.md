@@ -113,9 +113,9 @@ The **Checks** menu marks four local rules as **(built-in)**. They run before yo
 
 ### Shipped hooks
 
-With a companion that ships hooks (Essence `hooks: 1`), the **Checks** menu also lists rules every person gets, on until you turn them off: `restart-claim` catches a reply that says Trailcam restarted when this process ran through since the previous reply; `spawn-guard` refuses a new agent while an agent this session started on the same name or brief file is still running, and the agent is told why. Trailcam passes the facts (process start time, running agents and the `.md` briefs they were given); the companion decides. A refused spawn appears as **Last fired** with the outcome `blocked`.
+With a companion that ships hooks (Essence `hooks: 1`), the **Checks** menu also lists rules every person gets, marked **(hook)** and on until you turn them off: `restart-claim` catches a reply that says Trailcam restarted when this process ran through since the previous reply; `spawn-guard` refuses a new agent while an agent this session started on the same name or brief file is still running, and the agent is told why. Trailcam passes the facts (process start time, running agents and the `.md` briefs they were given); the companion decides. A refused spawn appears as **Last fired** with the outcome `blocked`.
 
-Your own rules live in `checks.json` in the store folder and are read by the companion. The file contains a `rules` array. Each rule has an `id`, a `break` pattern, a `reason`, and optionally a `fine_if_person_said` exception pattern and a list of `examples`. The Checks menu controls those rules separately from the built-ins.
+Your own rules live in `checks.json` in the store folder and are read by the companion. The file contains a `rules` array. Each rule has an `id`, a `break` pattern, a `reason`, and optionally a `fine_if_person_said` exception pattern and a list of `examples`. All of them appear in the one **Checks** list, each with its own switch: built-ins are saved in `essence.checks.builtinOff`, hooks and your own rules in the store.
 
 ```json
 {
