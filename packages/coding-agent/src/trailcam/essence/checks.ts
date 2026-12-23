@@ -44,7 +44,8 @@ export function validChecks(v: unknown): v is CheckSettings {
 	);
 }
 function rules(v: unknown) {
-	requireWire(isRecord(v) && Array.isArray(v.rules) && v.rules.length <= 64 && typeof v.baseHash === "string");
+	// The person's own rules (up to 64) and the hooks the companion ships.
+	requireWire(isRecord(v) && Array.isArray(v.rules) && v.rules.length <= 128 && typeof v.baseHash === "string");
 	return {
 		baseHash: v.baseHash,
 		items: v.rules.map((r: unknown) => {
@@ -61,6 +62,7 @@ function rules(v: unknown) {
 				reason: r.reason,
 				enabled: r.enabled,
 				examples: (r.examples ?? []) as string[],
+				shipped: r.shipped === true,
 			};
 		}),
 	};
@@ -126,7 +128,8 @@ export class NativeChecks {
 		const items = [...listBuiltinChecks(cfgEssenceBuiltinOff.get(this.settings)), ...list.items];
 		const master = settings.enabled ? "Turn all checks off" : "Enable native checks…";
 		const labels = items.map(
-			(r, i) => `${i + 1}. ${r.enabled ? "On" : "Off"} · ${line(r.id)}${"builtin" in r ? " (built-in)" : ""}`,
+			(r, i) =>
+				`${i + 1}. ${r.enabled ? "On" : "Off"} · ${line(r.id)}${"builtin" in r ? " (built-in)" : r.shipped ? " (hook)" : ""}`,
 		);
 		const choice = await ui.select(
 			[
