@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { join } from "node:path";
 import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
 import type { Model } from "@oh-my-pi/pi-ai";
 import type { Settings } from "../../config/settings";
@@ -51,6 +52,13 @@ export interface ProjectManagerHost {
 
 export const projectManagerHosts = new WeakMap<ExtensionContext["sessionManager"], ProjectManagerHost>();
 
+/**
+ * Private working folder for the coordinator and its helpers. Never the profile itself: profile files such as
+ * the Claude Code import receipt must stay outside a session's project.
+ */
+export const projectManagerWorkDir = (settings: Pick<Settings, "getAgentDir">): string =>
+	join(settings.getAgentDir(), "project-manager");
+
 /** Keep these helpers on the native task role, not on the coordinator or builder role. */
 export async function runProjectHelper(
 	parent: ToolSession,
@@ -76,7 +84,7 @@ export async function runProjectHelper(
 		source: "bundled",
 	};
 	const session: ToolSession = Object.assign(Object.create(parent), {
-		cwd: settings.getAgentDir(),
+		cwd: projectManagerWorkDir(settings),
 		settings,
 		getApiKey: undefined,
 		getPlanModeState: undefined,
@@ -135,7 +143,7 @@ export function projectManagerSessionOptions(
 ) {
 	const { session, settings } = host;
 	return {
-		cwd: settings.getAgentDir(),
+		cwd: projectManagerWorkDir(settings),
 		agentDir: settings.getAgentDir(),
 		settings: settings.persistedGlobalView(),
 		model,
@@ -143,7 +151,7 @@ export function projectManagerSessionOptions(
 		systemPrompt,
 		modelRegistry: session.modelRegistry,
 		credentialSourceSessionId: session.agent.sessionId,
-		sessionManager: SessionManager.inMemory(settings.getAgentDir()),
+		sessionManager: SessionManager.inMemory(projectManagerWorkDir(settings)),
 		agentId: `ProjectManager-${randomUUID()}`,
 		agentDisplayName: "Project Manager",
 		toolNames: tools.map(tool => tool.name),

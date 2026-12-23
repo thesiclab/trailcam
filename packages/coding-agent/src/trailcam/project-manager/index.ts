@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { type } from "@oh-my-pi/omptype";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import { logger, sanitizeText } from "@oh-my-pi/pi-utils";
 import type {
 	ExtensionAPI,
 	ExtensionContext,
@@ -12,6 +12,7 @@ import type {
 import { createAgentSession } from "../../sdk";
 import { redactCredentialPatterns } from "../../secrets/patterns";
 import type { AgentSession } from "../../session/agent-session";
+import { projectAssistantReply } from "../../session/transcript/reply";
 import type { SingleResult } from "../../task/task-details";
 import {
 	type NativeProjectHelper,
@@ -245,6 +246,13 @@ class ProjectManager {
 		if (this.live) this.ctx.ui.notify(`Project Manager · ${safe(this.ctx.redactJobLabel?.(text) ?? text)}`, "info");
 	}
 
+	/** Show a failed request and keep its message in the log, so it is findable without the terminal. */
+	fail(error: unknown, fallback: string): void {
+		const message = error instanceof Error ? error.message : fallback;
+		logger.warn("Project Manager request failed", { error: safe(message) });
+		this.show(message);
+	}
+
 	async status(): Promise<string> {
 		return formatProjectManagerStatus(await this.#store.snapshot());
 	}
@@ -376,9 +384,12 @@ class ProjectManager {
 			await session.waitForIdle();
 			const reply = session.messages.slice(start).findLast(message => message.role === "assistant");
 			if (reply?.role !== "assistant" || reply.stopReason === "error" || reply.stopReason === "aborted") {
+				if (reply?.role === "assistant" && reply.errorMessage)
+					logger.warn("Project Manager model error", { error: safe(reply.errorMessage) });
 				throw new Error("The Project Manager model did not finish. Check its assigned model and provider.");
 			}
-			return safe(reply.content.flatMap(part => (part.type === "text" ? [part.text] : [])).join("\n"));
+			const { content } = projectAssistantReply(reply).message;
+			return safe(content.flatMap(part => (part.type === "text" ? [part.text] : [])).join("\n"));
 		});
 		this.#turns = turn.catch(() => undefined);
 		return turn;
@@ -481,7 +492,7 @@ class ProjectManager {
 				}
 			}
 		} catch (error) {
-			if (this.live) this.show(error instanceof Error ? error.message : "Could not reconcile the queue.");
+			if (this.live) this.fail(error, "Could not reconcile the queue.");
 		} finally {
 			this.#waking = false;
 			if (this.#pendingWake && this.live) this.wake();
@@ -845,9 +856,7 @@ export function routeProjectManagerInput(manager: ExtensionContext["sessionManag
 	return {
 		dedicated: runtime.dedicated,
 		submit: (input: ProjectManagerInput) => {
-			void runtime
-				.input(input)
-				.catch(error => runtime.show(error instanceof Error ? error.message : "Project Manager request failed."));
+			void runtime.input(input).catch(error => runtime.fail(error, "Project Manager request failed."));
 		},
 	};
 }
@@ -905,7 +914,7 @@ export const projectManagerExtension: ExtensionFactory = pi => {
 				);
 				return pmText("Project Manager output displayed in the local terminal.");
 			} catch (error) {
-				runtime.show(error instanceof Error ? error.message : "Project Manager request failed.");
+				runtime.fail(error, "Project Manager request failed.");
 				return pmText("Project Manager request failed; see the local terminal.", true);
 			}
 		},
@@ -924,7 +933,7 @@ export const projectManagerExtension: ExtensionFactory = pi => {
 			try {
 				return pmText(await runtime.execute(params.handoffId));
 			} catch (error) {
-				runtime.show(error instanceof Error ? error.message : "Project Manager handoff failed.");
+				runtime.fail(error, "Project Manager handoff failed.");
 				return pmText("Project Manager handoff was not confirmed; see the local terminal.", true);
 			}
 		},

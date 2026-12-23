@@ -6,6 +6,10 @@
 
 - `trailcam item17 install` now installs Item 17 v0.4.0, which adds setup in the browser on a desktop and agent mail between Hermes agents, and refreshes a v0.3.x host in place.
 
+### Fixed
+
+- The Project Manager answers again after `trailcam import claude-code`. It showed only "Import receipts must be outside the project." Its replies no longer start with a stray `<reply-to id="…"/>` tag, and a failed Project Manager request is now also written to the log ([#477](https://github.com/thesiclab/trailcam/issues/477)).
+
 ## [2.0.7] - 2026-12-22
 
 ### Fixed
