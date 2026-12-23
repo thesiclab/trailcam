@@ -6,7 +6,7 @@ Item 17 keeps service credentials out of the agent's hands. It limits enrolled j
 
 The interactive [Trailcam installer](https://trailcam.sh/install) offers Item 17 after installing Trailcam. If you install with npm or Bun directly, the first interactive setup or launch offers it instead. Unattended package installs and `--yes` on the web installer do not authorize Item 17 setup.
 
-If Item 17 is already installed, Trailcam offers to connect only its client. That leaves host services and keys alone. Otherwise, read Item 17's plan before answering **y**. After the full installation, Item 17 scans for keys and offers to move supported keys into its credential store. The scan shows locations and types, not key values.
+If Item 17 is already installed, Trailcam offers to connect only its client. That leaves host services and keys alone. Otherwise, read Item 17's plan before answering **y**. From an Item 17 release that has the setup page, a desktop session opens that plan and the following steps in your browser, and the system password window asks for admin rights; without a desktop they stay in the terminal. After the full installation, Item 17 scans for keys and offers to move supported keys into its credential store. The scan shows locations and types, not key values.
 
 You can decline setup and install later as your normal user:
 
