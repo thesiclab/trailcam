@@ -8,6 +8,7 @@ An advisor does not approve actions or mutate primary session state directly. It
 
 - [`src/advisor/runtime.ts`](../packages/coding-agent/src/advisor/runtime.ts)
 - [`src/advisor/advise-tool.ts`](../packages/coding-agent/src/advisor/advise-tool.ts)
+- [`src/advisor/behaviors.ts`](../packages/coding-agent/src/advisor/behaviors.ts) — behavior list, catches, and the review between sessions
 - [`src/advisor/emission-guard.ts`](../packages/coding-agent/src/advisor/emission-guard.ts)
 - [`src/advisor/watchdog.ts`](../packages/coding-agent/src/advisor/watchdog.ts)
 - [`src/advisor/config.ts`](../packages/coding-agent/src/advisor/config.ts)
@@ -196,6 +197,38 @@ Each advisor has its own `AdvisorEmissionGuard` (`src/advisor/emission-guard.ts`
 Acknowledgments distinguish acceptance, conditional deferral, duplicates, noise, and budget suppression. Acceptance means the host accepted the note for primary delivery, not that the primary model consumed it. Deferred acceptance warns that a higher-severity finding from the same review may displace the note. A rejected note receives no delivery promise; the advisor should not rephrase rejected findings to evade the guard.
 
 The guard's full state — dedupe history and per-update gate — clears on every advisor reset (compaction, session switch, `/new`), so a re-primed reviewer can re-raise issues it already raised against the rewritten transcript.
+
+## Behavior catches
+
+Ordinary advice is for the agent to weigh. A **catch** is different: the advisor saw a behavior from your list, tags its note with that behavior's ID (`B1: twelve reads and no file written`), and the agent cannot carry on until it answers. Catches work in the main session and in [advised subagents](#subagents), and need no setting beyond the advisor itself.
+
+The agent answers with a line in its reply that starts with one of:
+
+- `B1 fix:` and what it changes
+- `B1 wrong:` and why the catch is wrong
+
+Until then every tool call is refused with the catch as the reason. A final reply that ignores the catch is sent back once; if the next one ignores it too, the run ends rather than looping. The agent may answer and make the fix in the same message.
+
+### The list
+
+The list is a plain file you can edit, one `B<number>: text` per line: `~/.trailcam/agent/advisor/behaviors.md`. Without that file the shipped list applies:
+
+```text
+B1: lots of reading with nothing built, when asked to build
+B2: redoing something already done
+B3: finishing a hard job without writing down how
+B4: trying the same failed fix again
+B5: adding things the user did not ask for
+B6: asking the user something already answered
+```
+
+An empty file turns catches off. A file with any other text in it is ignored with a warning in the log, and the shipped list applies. Edits apply to the next session.
+
+### Review between sessions
+
+Trailcam logs each catch, the agent's answer, and your follow-up messages to `catches.jsonl` in the same folder. The next main session with the advisor on reviews that log once, before the advisor's first review, and rewrites the list: a catch that was wrong gets narrower wording, and a correction from you that the list misses becomes a new behavior. A notice names the file when the list changed. Reviewed entries move to `catches-reviewed.jsonl`.
+
+The review runs on the model of the `advisor` role, like the default advisor, so `modelRoles.advisor` is the one setting for both. If the model fails, takes longer than two minutes, or does not reply with a list, the current list stays and the log waits for the next session.
 
 ## Catch-up with `advisor.syncBacklog`
 

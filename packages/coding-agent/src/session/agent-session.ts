@@ -6827,7 +6827,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			// A capped empty stop still has stopReason "stop"; built-in reminders
 			// must not restart it after recovery has declared the turn terminal.
 			if (msg.stopReason !== "error" && emptyOutputRecovery !== "terminal") {
-				if (this.#enforceRewindBeforeYield()) {
+				if (this.#enforceRewindBeforeYield() || this.#holdForBehaviorCatch(msg)) {
 					endLoop({ continuing: true });
 					return;
 				}
@@ -7318,6 +7318,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				reason: "A text-only continuation cannot execute tools.",
 			};
 		}
+		const held = this.#advisors.holdToolCall(ctx.assistantMessage);
+		if (held) return { block: true, reason: held };
 		const runner = this.#extensionRunner;
 		runner?.markLoopToolCall?.(ctx.toolCall.id, ctx.tool.name);
 		const ttsrResult = await this.#ttsr.beforeToolCall(ctx);
@@ -16301,6 +16303,20 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			source: "checkpoint-rewind-reminder",
 			generation: this.#promptGeneration,
 		});
+		return true;
+	}
+
+	/** Send the agent back once when its final reply leaves an advisor behavior catch unanswered. */
+	#holdForBehaviorCatch(reply: AssistantMessage): boolean {
+		const reason = this.#advisors.holdFinalReply(reply);
+		if (!reason) return false;
+		this.agent.appendMessage({
+			role: "developer",
+			content: [{ type: "text", text: `<system-warning>\n${reason}\n</system-warning>` }],
+			attribution: "agent",
+			timestamp: Date.now(),
+		});
+		this.#scheduleAgentContinue({ source: "advisor-behavior-catch", generation: this.#promptGeneration });
 		return true;
 	}
 
