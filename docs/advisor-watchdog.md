@@ -207,7 +207,14 @@ The agent answers with a line in its reply that starts with one of:
 - `B1 fix:` and what it changes
 - `B1 wrong:` and why the catch is wrong
 
-Until then every tool call is refused with the catch as the reason. A final reply that ignores the catch is sent back once; if the next one ignores it too, the run ends rather than looping. The agent may answer and make the fix in the same message.
+Until then its tool calls are refused with the catch as the reason. The agent may answer and make the fix in the same message. A final reply that ignores the catch is sent back once, and a catch can also arrive after the final reply; both times the agent is told to write the answer line and its whole final reply again in one message, because only the last message is delivered.
+
+The hold has limits:
+
+- After three refused messages without an answer the catch is dropped and logged as unanswered.
+- Your next message overrides every catch raised before it.
+- `yield` (a subagent's result), `ask` (a question to you) and cancelling a job are never refused.
+- After `B1 wrong:`, or a catch that was dropped unanswered, B1 is not raised again until you write.
 
 ### The list
 
@@ -222,13 +229,15 @@ B5: adding things the user did not ask for
 B6: asking the user something already answered
 ```
 
-An empty file turns catches off. A file with any other text in it is ignored with a warning in the log, and the shipped list applies. Edits apply to the next session.
+An empty file turns catches off, and nothing is logged. A file with any other text in it, such as a heading, is ignored with a warning in the log: the shipped list applies and the file is left as it is. Edits apply to the next session.
 
 ### Review between sessions
 
-Trailcam logs each catch, the agent's answer, and your follow-up messages to `catches.jsonl` in the same folder. The next main session with the advisor on reviews that log once, before the advisor's first review, and rewrites the list: a catch that was wrong gets narrower wording, and a correction from you that the list misses becomes a new behavior. A notice names the file when the list changed. Reviewed entries move to `catches-reviewed.jsonl`.
+Trailcam logs each catch, the agent's answer, and the follow-up messages you type to `catches.jsonl` in the same folder, readable only by you. Only text typed in Trailcam's own composer counts as yours: pasted blocks, skill files, command templates, guests of a shared session, extensions, and messages sent through print mode, RPC or ACP are not logged. The log keeps the newest entries, up to 256 KB.
 
-The review runs on the model of the `advisor` role, like the default advisor, so `modelRoles.advisor` is the one setting for both. If the model fails, takes longer than two minutes, or does not reply with a list, the current list stays and the log waits for the next session.
+The next main session with the advisor on reviews that log once, before the advisor's first review, and rewrites the list: a catch that was wrong gets narrower wording, and a correction from you that the list misses becomes a new behavior. The review never removes a behavior; delete the line yourself. A notice shows each added and changed line, also in print mode's text output. Reviewed entries are then deleted from the log.
+
+The review runs on the model of the `advisor` role, like the default advisor, so `modelRoles.advisor` is the one setting for both, and the logged text of all your projects goes to that model's provider. If the model fails, takes longer than two minutes, or replies without a complete list, the current list stays and the log waits for the next session.
 
 ## Catch-up with `advisor.syncBacklog`
 

@@ -41,15 +41,17 @@ import { completeSimple, isUsageLimitOutcome, resolveModelServiceTier, streamSim
 import * as AIError from "@oh-my-pi/pi-ai/error";
 import { extractProviderRetryHint } from "@oh-my-pi/pi-ai/utils/retry-after";
 import { modelsAreEqual } from "@oh-my-pi/pi-catalog/models";
-import { extractHttpStatusFromError, logger, prompt, untilAborted } from "@oh-my-pi/pi-utils";
+import { extractHttpStatusFromError, logger, prompt, sanitizeText, untilAborted } from "@oh-my-pi/pi-utils";
 import type { AdvisorConfig } from "../advisor/advisor-config-types";
 import {
+	BEHAVIOR_LIST_NOTICE_SOURCE,
 	type Behavior,
 	BehaviorCatches,
 	BehaviorLog,
 	type BehaviorEvent,
 	behaviorPaths,
 	clipLogText,
+	describeListChanges,
 	formatBehaviorsPrompt,
 	loadBehaviors,
 	synthesizeBehaviors,
@@ -623,6 +625,8 @@ export interface SessionAdvisorsHost {
 	sessionId(): string;
 	/** Put an advisor's provider session under the primary session's account pools. */
 	restrictOAuthAccounts(providerSessionId: string): void;
+	/** What the owner typed for `message` in this session's composer; undefined for every other message. */
+	ownerText(message: AgentMessage): string | undefined;
 	/** Whether the owning session is the top-level main session or a spawned subagent (`"main"` when omitted). */
 	agentKind?(): "main" | "sub";
 }
@@ -869,15 +873,33 @@ export class SessionAdvisors {
 		}
 	}
 
-	/** Why a tool call requested by `message` is refused: a behavior catch is still unanswered. */
-	holdToolCall(message: AssistantMessage): string | undefined {
+	/** Why a tool call requested by `message` is refused: a behavior catch is still unanswered. `exempt` calls always run. */
+	holdToolCall(message: AssistantMessage, exempt: () => boolean): string | undefined {
+		if (this.#catches.size === 0) return undefined;
+		this.#dropOverriddenCatches();
 		this.#answerCatches(message);
-		return this.#catches.holdReason();
+		if (this.#catches.size === 0 || exempt()) return undefined;
+		for (const behavior of this.#catches.expire(message)) {
+			this.#logBehavior({ kind: "unanswered", agent: this.#sessionKind(), behavior });
+		}
+		return this.#catches.refuse(message);
 	}
 
 	/** Why the agent may not stop on `reply` yet: it leaves a behavior catch unanswered. */
 	holdFinalReply(reply: AssistantMessage): string | undefined {
+		this.#dropOverriddenCatches();
 		return this.#catches.holdFinalReply(reply);
+	}
+
+	/** Resolves once the catch log is on disk. */
+	behaviorLogFlushed(): Promise<void> | undefined {
+		return this.#behaviorLog?.flushed();
+	}
+
+	/** The user's newer word overrides every catch raised before it. */
+	#dropOverriddenCatches(): void {
+		const owner = lastPrimaryUserMessage(this.#host.agent.state.messages);
+		if (owner) this.#catches.ownerWrote(owner.timestamp);
 	}
 
 	#answerCatches(message: AssistantMessage): void {
@@ -886,19 +908,15 @@ export class SessionAdvisors {
 		}
 	}
 
-	/** Log what the owner wrote after the agent had worked: where corrections are. */
+	/** Log what the owner typed after the agent had worked: where corrections are. */
 	#logOwnerFollowUp(messages: readonly AgentMessage[]): void {
 		if (this.#sessionKind() !== "main") return;
 		const owner = lastPrimaryUserMessage(messages);
 		if (!owner || owner.timestamp <= this.#lastOwnerMessageAt) return;
 		this.#lastOwnerMessageAt = owner.timestamp;
 		if (messages.slice(0, messages.indexOf(owner)).every(message => message.role !== "assistant")) return;
-		const content = "content" in owner ? owner.content : "";
-		const text =
-			typeof content === "string"
-				? content
-				: content.map(part => (part.type === "text" ? part.text : "")).join("\n");
-		if (text.trim()) this.#logBehavior({ kind: "owner", text });
+		const text = this.#host.ownerText(owner);
+		if (text) this.#logBehavior({ kind: "owner", text });
 	}
 
 	#sessionKind(): "main" | "sub" {
@@ -906,15 +924,13 @@ export class SessionAdvisors {
 	}
 
 	#logBehavior(entry: BehaviorEvent): void {
-		if (!this.#behaviorLog) return;
+		if (!this.#behaviorLog || this.#behaviors.length === 0) return;
 		const obfuscator = this.#host.obfuscator();
 		const clean = (text: string) => clipLogText(obfuscator?.obfuscate(text) ?? text);
 		const stamp = { time: new Date().toISOString(), session: this.#host.sessionManager.getSessionId() };
-		this.#behaviorLog.append(
-			entry.kind === "catch"
-				? { ...entry, ...stamp, note: clean(entry.note) }
-				: { ...entry, ...stamp, text: clean(entry.text) },
-		);
+		if (entry.kind === "catch") this.#behaviorLog.append({ ...entry, ...stamp, note: clean(entry.note) });
+		else if (entry.kind === "unanswered") this.#behaviorLog.append({ ...entry, ...stamp });
+		else this.#behaviorLog.append({ ...entry, ...stamp, text: clean(entry.text) });
 	}
 
 	#setBehaviors(behaviors: Behavior[]): void {
@@ -943,17 +959,22 @@ export class SessionAdvisors {
 				complete: (systemPrompt, input) => this.#completeOnAdvisorModel(systemPrompt, input),
 			});
 			if (result.status === "rejected") {
-				logger.warn("advisor behavior synthesis returned no valid list; keeping the current one", {
+				logger.warn("advisor behavior synthesis returned no complete list; keeping the current one", {
 					reply: clipLogText(result.reply),
+				});
+			} else if (result.status === "skipped" && result.reason === "invalid-list") {
+				logger.warn("advisor behavior list is not one `B<n>: text` per line; it is not reviewed", {
+					file: behaviorPaths(configDir).list,
 				});
 			}
 			if (result.status !== "updated") return;
 			this.#setBehaviors(result.after);
-			if (JSON.stringify(result.before) !== JSON.stringify(result.after)) {
+			const changes = describeListChanges(result.before, result.after);
+			if (changes.length > 0) {
 				this.#host.emitNotice(
 					"info",
-					`Advisor updated its behavior list: ${behaviorPaths(configDir).list}`,
-					"advisor",
+					sanitizeText(`Advisor changed ${behaviorPaths(configDir).list}\n${changes.join("\n")}`),
+					BEHAVIOR_LIST_NOTICE_SOURCE,
 				);
 			}
 		} catch (err) {
@@ -973,7 +994,12 @@ export class SessionAdvisors {
 			concreteThinkingLevel(selection.thinkingLevel) ?? automaticThinkingLevel(model, ThinkingLevel.Medium),
 		);
 		const sessionId = this.#advisorProviderSessionId("");
-		const journal = journalCompletion(this.#host.sessionManager, { purpose: "advisor:behaviors", role: "advisor" });
+		// Usage only: the input quotes other sessions, which must not end up in this one's file.
+		const journal = journalCompletion(this.#host.sessionManager, {
+			purpose: "advisor:behaviors",
+			role: "advisor",
+			usageOnly: true,
+		});
 		const stream = await (this.#advisorStreamFn ?? streamSimple)(
 			model,
 			{ systemPrompt: [systemPrompt], messages: [{ role: "user", content: input, timestamp: Date.now() }] },
@@ -985,7 +1011,7 @@ export class SessionAdvisors {
 			},
 		);
 		const message = await stream.result();
-		journal?.(message, input);
+		journal?.(message);
 		if (message.stopReason !== "stop") throw new Error(message.errorMessage ?? `stopped on ${message.stopReason}`);
 		return message.content.map(part => (part.type === "text" ? part.text : "")).join("");
 	}
@@ -2102,7 +2128,8 @@ export class SessionAdvisors {
 	 * emitted, so a deferred flush replays the backlog without re-filtering.
 	 *
 	 * A note tagged with a `behavior` ID opens a catch: from here on the agent is
-	 * held until it answers, whatever channel delivers the note.
+	 * held until it answers, whatever channel delivers the note. One the agent
+	 * already called wrong is dropped until the user writes again.
 	 */
 	#routeAdvice(
 		advisor: ActiveAdvisor,
@@ -2112,6 +2139,7 @@ export class SessionAdvisors {
 		behavior?: string,
 	): void {
 		if (behavior) {
+			this.#dropOverriddenCatches();
 			if (!this.#catches.open(behavior, note)) return;
 			this.#logBehavior({ kind: "catch", agent: this.#sessionKind(), behavior, note });
 		}
@@ -2196,9 +2224,12 @@ export class SessionAdvisors {
 				n.turnsAgo = this.#advisorPrimaryTurnsCompleted - n.turn;
 			}
 		}
+		// The guidance lets the agent ignore a note silently, which a catch does not.
 		const showGuidance =
-			this.#advisorBoundaryGuidanceLastTurn === undefined ||
-			this.#advisorPrimaryTurnsCompleted - this.#advisorBoundaryGuidanceLastTurn >= ADVISOR_BOUNDARY_GUIDANCE_TURNS;
+			!notes.some(n => n.behavior) &&
+			(this.#advisorBoundaryGuidanceLastTurn === undefined ||
+				this.#advisorPrimaryTurnsCompleted - this.#advisorBoundaryGuidanceLastTurn >=
+					ADVISOR_BOUNDARY_GUIDANCE_TURNS);
 		if (showGuidance) this.#advisorBoundaryGuidanceLastTurn = this.#advisorPrimaryTurnsCompleted;
 		const batch = formatAdvisorBatchContent(notes, { currentTurn: this.#advisorPrimaryTurnsCompleted });
 		const content = showGuidance ? `${ADVISOR_BOUNDARY_GUIDANCE}\n${batch}` : batch;

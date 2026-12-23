@@ -698,6 +698,19 @@ export * from "./agent-session-types";
 export type { AdvisorStats, AdvisorStatusOverviewEntry, PerAdvisorStat } from "./session-advisors";
 
 const SESSION_STOP_CONTINUATION_CAP = 8;
+
+/**
+ * What the owner typed in a submitted composer document: no pastes, secrets or
+ * attachments, and the command line rather than the template it expands to. Only
+ * the composer submits a document; text from extensions, guests, scripts and
+ * other agents has none and is not the owner's.
+ */
+function typedDocumentText(richText: readonly RichTextPart[] | undefined): string | undefined {
+	const text = richText
+		?.map(part => (typeof part === "string" ? part : part.type === "md" ? part.data : " "))
+		.join("");
+	return text?.trim() || undefined;
+}
 /** Hidden notice carrying image descriptions that settled after their images were sent. */
 const IMAGE_DESCRIPTION_NOTICE_MESSAGE_TYPE = "image-description-notice";
 /** Assistant thinking+reply words a deferred auto-title waits for before retitling from context. */
@@ -1365,6 +1378,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	 * command.
 	 */
 	readonly #queuedMessageRawText = new WeakMap<AgentMessage, string>();
+	/** What the owner typed in the composer, by the user message it became. See {@link typedDocumentText}. */
+	readonly #ownerText = new WeakMap<AgentMessage, string>();
 
 	// Event subscription state
 	#unsubscribeAgent?: () => void;
@@ -3678,6 +3693,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			createCodexCompactionContext: createMaintenanceCodexCompactionContext,
 			sessionId: () => this.sessionId,
 			restrictOAuthAccounts: providerSessionId => this.#accountPoolScope?.restrict(providerSessionId),
+			ownerText: message => this.#ownerText.get(message),
 			agentKind: () => this.#agentKind,
 			getJudge: (purpose, settingsOverride) => this.#extensionRunner?.getJudge(purpose, settingsOverride),
 		};
@@ -7300,6 +7316,15 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		}
 		return this.#ttsr.afterToolCall(ctx);
 	}
+
+	/** Calls no advisor catch may refuse: a subagent's result, a question to the user, and cancelling a job. */
+	#runsWhileHeld({ tool, args }: BeforeToolCallContext): boolean {
+		if (tool.name === "yield" || tool.name === "ask") return true;
+		if (tool.name !== "write" || typeof args.path !== "string") return false;
+		const target = InternalUrlRouter.instance().writeTarget(args.path);
+		return target?.spec.write?.cancels?.(target.url) === true;
+	}
+
 	/**
 	 * Emits the extension `tool_call` event for a loop-dispatched call at
 	 * arg-prep time — before access scheduling, `tool_execution_start`,
@@ -7318,7 +7343,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				reason: "A text-only continuation cannot execute tools.",
 			};
 		}
-		const held = this.#advisors.holdToolCall(ctx.assistantMessage);
+		const held = this.#advisors.holdToolCall(ctx.assistantMessage, () => this.#runsWhileHeld(ctx));
 		if (held) return { block: true, reason: held };
 		const runner = this.#extensionRunner;
 		runner?.markLoopToolCall?.(ctx.toolCall.id, ctx.tool.name);
@@ -8927,6 +8952,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			this.#releaseOwnedComputerSessions(this.#eval.getKernelOwnerId()),
 			this.#disconnectOwnedMcp(),
 			advisorRecorderClosed,
+			this.#advisors.behaviorLogFlushed(),
 			hindsightState?.flushRetainQueue() ?? Promise.resolve(),
 			this.#disposeMnemopi(mnemopiState, options.mnemopiConsolidateTimeoutMs),
 			sharpshooterFlushed,
@@ -11455,6 +11481,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		if (options?.userInitiated ?? !options?.synthetic) this.#noteUserTurn();
 
 		const promptAttribution = options?.attribution ?? (options?.synthetic ? "agent" : "user");
+		const ownerText =
+			options?.synthetic || promptAttribution !== "user" ? undefined : typedDocumentText(options?.richText);
 		const replyTo = options?.synthetic ? undefined : options?.replyTo;
 		let reaction: UserMessage["reaction"];
 		if (
@@ -11493,6 +11521,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				attribution: promptAttribution,
 				prependMessages: prependNotices,
 				rawText: typedText,
+				ownerText,
 				audios: options?.audios,
 				onPromptQueued: options?.onPromptQueued,
 				onPromptAdmitted: onPromptQueuedAdmitted,
@@ -11575,6 +11604,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				attribution: promptAttribution,
 				prependMessages: prependNotices,
 				rawText: typedText,
+				ownerText,
 				audios: options?.audios,
 				preprocessed: { images: normalizedImages },
 				preparedInput: input,
@@ -11613,6 +11643,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				};
 
 		if (this.activeVoiceCall) markDuringLiveCall(message);
+		if (ownerText) this.#ownerText.set(message, ownerText);
 
 		const preludeMessages: AgentMessage[] = [];
 		if (eagerTodoPrelude) {
@@ -12744,6 +12775,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			richText: expanded.richText,
 			audios: options?.audios,
 			rawText: text,
+			ownerText: options?.attribution === "agent" ? undefined : typedDocumentText(options?.richText),
 			onPromptQueued: options?.onPromptQueued,
 		});
 		const tracked = preparing.then(
@@ -12811,6 +12843,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				richText: expanded.richText,
 				audios: options?.audios,
 				rawText: text,
+				ownerText: options?.attribution === "agent" ? undefined : typedDocumentText(options?.richText),
 				onPromptQueued: options?.onPromptQueued,
 			});
 			return;
@@ -12985,6 +13018,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			 * no interleaving drain can race it.
 			 */
 			requireActiveRun?: boolean;
+			/** What the owner typed, when this comes from the composer; see {@link typedDocumentText}. */
+			ownerText?: string;
 			/**
 			 * `joinActiveTurn` admission: never schedule the idle queue drain —
 			 * the live run owns delivery (its loop polls the steering queue at
@@ -13086,6 +13121,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			};
 			if (this.activeVoiceCall) markDuringLiveCall(userMessage);
 			this.#queuedMessageRawText.set(userMessage, rawText);
+			if (options?.ownerText) this.#ownerText.set(userMessage, options.ownerText);
 			records.push(userMessage);
 			this.#irc.queueAside(records);
 			options?.onPromptAdmitted?.();
@@ -13108,6 +13144,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			richText,
 			options?.reply,
 		);
+		if (options?.ownerText) this.#ownerText.set(queued.at(-1)!, options.ownerText);
 		options?.onPromptQueued?.(queued);
 		options?.onPromptAdmitted?.();
 		// joinActiveTurn admission must never start an autonomous turn: the
