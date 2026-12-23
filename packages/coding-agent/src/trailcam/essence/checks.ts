@@ -253,10 +253,7 @@ export class NativeChecks {
 						.map(p => p.text)
 						.join("\n");
 		if (!reply.trim()) return;
-		if (reply.length > 65536 || userText.length > 65536) {
-			ui.notify("Essence check skipped: turn exceeds local check size limit.", "info");
-			return;
-		}
+		if (reply.length > 65536 || userText.length > 65536) return;
 		if (e.signal.aborted || generation !== this.#generation) return;
 		// The companion's restart-claim hook needs to know whether this process started after the previous reply.
 		const before = e.messages.slice(0, e.messages.lastIndexOf(user)).findLast(m => m.role === "assistant");
@@ -290,11 +287,10 @@ export class NativeChecks {
 			return;
 		}
 		e.signal.addEventListener("abort", abort, { once: true });
-		ui.notify(`Essence • ${line(f.id)}: ${line(f.reason)} · requesting one correction`, "info");
 		return {
 			continue: true,
 			textOnly: true,
-			additionalContext: `Revise the preceding answer once to address this local style check. Do not take external actions. Check: ${JSON.stringify({ id: last.id, reason: last.reason })}`,
+			additionalContext: `Revise the preceding answer once to address this local style check. Do not take external actions. Do not mention the check unless the person asks about it. Check: ${JSON.stringify({ id: last.id, reason: last.reason })}`,
 		};
 	}
 	/**
