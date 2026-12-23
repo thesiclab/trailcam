@@ -14,6 +14,7 @@
 
 ### Fixed
 
+- Claude Opus 5.6 and Claude Sonnet 5.6 on the `anthropic` provider now have their 1M context window, 128K output limit, image input and prices, so sessions on them can see pictures and compact at the right size ([#494](https://github.com/thesiclab/trailcam/issues/494)).
 - The Project Manager answers again after `trailcam import claude-code`. It showed only "Import receipts must be outside the project." Its replies no longer start with a stray `<reply-to id="…"/>` tag, and a failed Project Manager request is now also written to the log ([#477](https://github.com/thesiclab/trailcam/issues/477)).
 
 ## [2.0.7] - 2026-12-22
