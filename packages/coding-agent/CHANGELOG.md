@@ -2,28 +2,27 @@
 
 ## [Unreleased]
 
+## [2.0.7] - 2026-12-22
+
 ### Fixed
 
 - An approved extension file that only an administrator can change (owned by root, in root-owned folders you cannot write) keeps loading after the administrator updates it, instead of asking you to run `trailcam trust` again; `trailcam doctor` notes that it follows administrator updates ([#463](https://github.com/thesiclab/trailcam/issues/463)).
+- Essence learning no longer learns memory the agent was handed as if it were new: a sentence the agent repeated from attached memory is left out. Landscapes still learn from the agent's replies ([#461](https://github.com/thesiclab/trailcam/issues/461)).
 
 ### Added
 
 - Each message you type carries a hidden Essence reminder: the rule broken last first, then every check and hook that is on. No model call ([#471](https://github.com/thesiclab/trailcam/issues/471)).
 - A check or hook that fires no longer shows a notice, and the agent is not told to say it was caught; **Last fired** in `/essence` still shows it ([#469](https://github.com/thesiclab/trailcam/issues/469)).
 - **/essence → Checks** is one list of every check and hook, each with its own switch: built-ins, hooks marked **(hook)**, and your own rules. Your `essence.checks.builtinOff` choices are kept ([#467](https://github.com/thesiclab/trailcam/issues/467)).
-- Two Essence hooks every person gets, on by default and switched off in **/essence → Checks**: `restart-claim` catches a reply that claims Trailcam restarted when it did not; `spawn-guard` refuses a second agent on the name or brief of one still running. Needs an Essence companion with hooks ([#465](https://github.com/thesiclab/trailcam/issues/465)).
+- Two Essence hooks every person gets, on by default and switched off in **/essence → Checks**: `restart-claim` catches a reply that claims Trailcam restarted when it did not; `spawn-guard` refuses a second agent on the name or brief of one still running. Needs Essence 3.12.0 ([#465](https://github.com/thesiclab/trailcam/issues/465)).
 - Start a message with **remember this** to save your exact words to Essence memory at once, with no model call. The learning card says it was saved, and **/essence → Changes** can undo it. Needs Essence 3.11.1 ([#461](https://github.com/thesiclab/trailcam/issues/461)).
 - Essence learning takes portrait facts only from your own words: each fact quotes one sentence of one of your messages, and Essence checks the quote and writes the line itself ([#461](https://github.com/thesiclab/trailcam/issues/461)).
 - Each learned fact is labelled **change**, **correction** or **ambiguous**, in the learning card and in **/essence → Changes**. With automatic learning, changes and corrections save by themselves; ambiguous facts, and facts that contradict one still waiting for review, wait for you ([#461](https://github.com/thesiclab/trailcam/issues/461)).
 - In **Search memory**, press `o` to open a match's section, then `f` for the whole file from there. The model can do the same: `essence_search` says how to open each section with `essence_read`. Needs Essence 3.11.1 or later ([#459](https://github.com/thesiclab/trailcam/issues/459)).
 
-### Fixed
-
-- Essence learning no longer learns memory the agent was handed as if it were new: a sentence the agent repeated from attached memory is left out. Landscapes still learn from the agent's replies ([#461](https://github.com/thesiclab/trailcam/issues/461)).
-
 ### Changed
 
-- Trailcam now pins the Essence 3.11.1 companion ([#461](https://github.com/thesiclab/trailcam/issues/461)).
+- Trailcam now pins the Essence 3.12.0 companion, which adds the `restart-claim` and `spawn-guard` hooks ([#465](https://github.com/thesiclab/trailcam/issues/465)).
 
 ## [2.0.6] - 2026-12-22
 
