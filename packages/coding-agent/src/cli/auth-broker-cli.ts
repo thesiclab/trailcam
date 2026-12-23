@@ -54,7 +54,7 @@ import {
 } from "../session/auth-broker-config";
 import { pickIndex, pickOAuthProvider, runTerminalOAuthLogin } from "./oauth-terminal";
 import { untilShutdownSignal } from "./shutdown-signal";
-import { generateToken, printTokenFile, readTokenFile, writeTokenFile } from "./token-file";
+import { ensureTokenFile, printTokenFile } from "./token-file";
 
 export type AuthBrokerAction = "serve" | "token" | "login" | "logout" | "status" | "import" | "migrate" | "list";
 
@@ -94,14 +94,6 @@ const ACTIONS: readonly AuthBrokerAction[] = [
 
 function getTokenFilePath(): string {
 	return path.join(getConfigRootDir(), "auth-broker.token");
-}
-
-async function ensureToken(): Promise<string> {
-	const existing = await readTokenFile(getTokenFilePath());
-	if (existing) return existing;
-	const token = generateToken();
-	await writeTokenFile(getTokenFilePath(), token);
-	return token;
 }
 
 /**
@@ -151,7 +143,7 @@ async function runServe(flags: AuthBrokerCommandArgs["flags"]): Promise<void> {
 	postmortem.exitCleanlyOnStopSignals();
 
 	const bind = flags.bind ?? DEFAULT_AUTH_BROKER_BIND;
-	const token = await ensureToken();
+	const token = await ensureTokenFile(getTokenFilePath());
 	applyUnpausedProviders(await resolveEffectiveSettings());
 	const store = await openLocalAuthCredentialStore();
 	const storage = createBrokerAuthStorage(store);
@@ -780,7 +772,7 @@ export async function runAuthBrokerCommand(cmd: AuthBrokerCommandArgs): Promise<
 			await runServe(cmd.flags);
 			return;
 		case "token":
-			await printTokenFile(getTokenFilePath(), ensureToken, cmd.flags);
+			await printTokenFile(getTokenFilePath(), cmd.flags);
 			return;
 		case "login":
 			await runLogin(cmd.flags);

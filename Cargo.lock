@@ -5683,15 +5683,13 @@ dependencies = [
 
 [[package]]
 name = "omp-ast"
-version = "19.8.2"
+version = "19.8.11"
 dependencies = [
  "anyhow",
  "ast-grep-core",
- "async-trait",
  "futures",
  "omp-vfs",
  "omp-xfs",
- "parking_lot",
  "phf 0.14.0",
  "serde",
  "tokio",
@@ -5724,7 +5722,7 @@ dependencies = [
 
 [[package]]
 name = "omp-builtins"
-version = "19.8.2"
+version = "19.8.11"
 dependencies = [
  "anyhow",
  "ast-grep-config",
@@ -5818,14 +5816,14 @@ dependencies = [
 
 [[package]]
 name = "omp-diff"
-version = "19.8.2"
+version = "19.8.11"
 dependencies = [
  "xutf",
 ]
 
 [[package]]
 name = "omp-edit"
-version = "19.8.2"
+version = "19.8.11"
 dependencies = [
  "async-trait",
  "omp-ast",
@@ -5845,7 +5843,7 @@ dependencies = [
 
 [[package]]
 name = "omp-iso"
-version = "19.8.2"
+version = "19.8.11"
 dependencies = [
  "async-trait",
  "libc",
@@ -5858,7 +5856,7 @@ dependencies = [
 
 [[package]]
 name = "omp-natives"
-version = "19.8.2"
+version = "19.8.11"
 dependencies = [
  "aho-corasick",
  "anyhow",
@@ -5943,7 +5941,7 @@ dependencies = [
 
 [[package]]
 name = "omp-predict"
-version = "19.8.2"
+version = "19.8.11"
 dependencies = [
  "anyhow",
  "candle-core",
@@ -5961,7 +5959,7 @@ dependencies = [
 
 [[package]]
 name = "omp-shell"
-version = "19.8.2"
+version = "19.8.11"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -5999,7 +5997,7 @@ dependencies = [
 
 [[package]]
 name = "omp-vcs"
-version = "19.8.2"
+version = "19.8.11"
 dependencies = [
  "futures",
  "gix",
@@ -6017,7 +6015,7 @@ dependencies = [
 
 [[package]]
 name = "omp-vfs"
-version = "19.8.2"
+version = "19.8.11"
 dependencies = [
  "async-trait",
  "libc",
@@ -6031,7 +6029,7 @@ dependencies = [
 
 [[package]]
 name = "omp-voice"
-version = "19.8.2"
+version = "19.8.11"
 dependencies = [
  "async-trait",
  "bytes",
@@ -6049,7 +6047,7 @@ dependencies = [
 
 [[package]]
 name = "omp-web"
-version = "19.8.2"
+version = "19.8.11"
 dependencies = [
  "base64 0.23.1",
  "encoding_rs",
@@ -6067,7 +6065,7 @@ dependencies = [
 
 [[package]]
 name = "omp-xfs"
-version = "19.8.2"
+version = "19.8.11"
 dependencies = [
  "async-trait",
  "flume",

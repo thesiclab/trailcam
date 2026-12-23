@@ -827,6 +827,7 @@ async function runInteractiveMode(
 
 		if (setupWizard && setupScenes.length > 0) await setupWizard.runSetupWizard(mode, setupScenes);
 
+<<<<<<< 34a41d25cd597ece2ce9bab347c38bdbe5443b56
 		await logger.time("InteractiveMode.renderInitialMessages", () =>
 			mode.renderInitialMessages({ preserveExistingChat: true }),
 		);
@@ -846,6 +847,30 @@ async function runInteractiveMode(
 		if (isTrailcamEntry) {
 			const warning = item17StartupWarning();
 			if (warning) mode.showWarning(warning);
+=======
+		const checkedVersionPromise = versionCheckPromise.catch(() => undefined);
+		try {
+			await logger.time("InteractiveMode.renderInitialMessages", () =>
+				mode.renderInitialMessages({ preserveExistingChat: true }),
+			);
+		} finally {
+			// The resumed transcript is drawn: a pane Tern woke from hibernation shows it in place of the frozen one.
+			mode.shell.host?.releaseFirstFrame();
+		}
+		const notifyNewVersion = (newVersion: string): void => {
+			if (cfgStartupCheckUpdate.get(settings)) mode.showNewVersionNotification(newVersion);
+		};
+		if (cfgUpdateAuto.get(settings)) {
+			const { runAutoUpdate } = require("./cli/auto-update") as typeof AutoUpdate;
+			void runAutoUpdate(checkedVersionPromise, {
+				show: update => mode.showVersionUpdate(update),
+				notify: notifyNewVersion,
+			});
+		} else {
+			checkedVersionPromise.then(newVersion => {
+				if (newVersion) notifyNewVersion(newVersion);
+			});
+>>>>>>> 6259f6795b7c0f28665ff973957047270044e850
 		}
 
 		const advisorConfigWarnings = session.getAdvisorConfigWarnings();
@@ -1468,6 +1493,7 @@ function applyStartupScopedModels(
 					options.rebindModelAfterDiscovery = true;
 					if (!parsed.thinking && rememberedSpec.explicitThinkingLevel && rememberedSpec.thinkingLevel) {
 						options.thinkingLevel = rememberedSpec.thinkingLevel;
+						options.thinkingLevelFromSettings = true;
 					}
 				}
 			}
@@ -1479,6 +1505,7 @@ function applyStartupScopedModels(
 				options.model = first.model;
 				options.rebindModelAfterDiscovery = true;
 			}
+			if (options.model) options.modelFromSettings = true;
 		} else if (cliScope) {
 			// A CLI scope that matched nothing yet names extension/discovery models: defer the choice to
 			// the SDK's post-extension `modelPattern` resolution (#6694, #9220).
@@ -1501,6 +1528,7 @@ function applyStartupScopedModels(
 		!restoringSession
 	) {
 		options.thinkingLevel = startScoped.thinkingLevel;
+		options.thinkingLevelFromSettings = true;
 	}
 
 	if (first) options.scopedModels = toSessionScopedModels(scopedModels, activeSettings);
