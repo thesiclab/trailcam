@@ -112,6 +112,10 @@ test.skipIf(process.platform === "win32")(
 		const home = tmp.join("home");
 		const dir = path.join(home, ".trailcam", "agent");
 		await fs.mkdir(dir, { recursive: true, mode: 0o700 });
+		// A profile that has run `trailcam import claude-code` holds its receipt; the coordinator must still open.
+		await fs.writeFile(path.join(dir, "claude-code-import.json"), JSON.stringify({ version: 1, projects: {} }), {
+			mode: 0o600,
+		});
 		const models = ["main-chat", "desk-coordinator", "helper-model"].map(id => ({
 			id,
 			name: id,
