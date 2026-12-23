@@ -68,7 +68,7 @@ function checks(client: EssenceClient, started: number, agents: Partial<AgentRef
 	rules.activate(bound, engine);
 	return rules;
 }
-function claim(text = "I'm back. The build passes."): SessionStopEvent {
+function claim(text = "I'm back. The build passes.", asked = 2000, replied = asked + 100): SessionStopEvent {
 	return {
 		type: "session_stop",
 		session_id: "one",
@@ -79,9 +79,14 @@ function claim(text = "I'm back. The build passes."): SessionStopEvent {
 		messages: [
 			{ role: "user", timestamp: 500, attribution: "user", content: "Build it." },
 			{ role: "assistant", timestamp: 1000, stopReason: "stop", content: [{ type: "text", text: "Building." }] },
-			{ role: "user", timestamp: 2000, attribution: "user", content: "Status?" },
+			{ role: "user", timestamp: asked, attribution: "user", content: "Status?" },
 		],
-		last_assistant_message: { role: "assistant", stopReason: "stop", content: [{ type: "text", text }] },
+		last_assistant_message: {
+			role: "assistant",
+			timestamp: replied,
+			stopReason: "stop",
+			content: [{ type: "text", text }],
+		},
 	} as SessionStopEvent;
 }
 const spawn = (input: Record<string, unknown>) =>
@@ -150,6 +155,138 @@ test("spawn-guard blocks a second agent on the same brief and one brief named tw
 test("spawn-guard switched off does not fire", async () => {
 	const rules = checks(companion(false), 0, [{ id: "Builder", kind: "sub", status: "running", parentId: "Main" }]);
 	expect(await rules.spawn(spawn({ name: "Builder", task: "t" }), "Main", root)).toBeUndefined();
+});
+
+/** A companion that lists the newer hooks as given and fires each on the fact the host passes it. */
+function newer(listed: Record<string, boolean>) {
+	return new EssenceClient(async r => {
+		requests.push(r);
+		const facts = (r.args.facts ?? {}) as Record<string, unknown>;
+		const hit = (id: string, on: unknown) => ({ fired: on ? { id, reason: `${id} broken.` } : null });
+		const result =
+			r.op === "check.list"
+				? {
+						baseHash: "x",
+						rules: Object.entries(listed).map(([id, enabled]) => ({ id, enabled, reason: id, shipped: true })),
+					}
+				: r.op === "check.evaluate"
+					? hit("unfinished-work", facts.ended)
+					: hit(String(r.args.id), /repo delete|tea/.test(String(facts.command ?? facts.document)));
+		return { v: 1, id: r.id, ok: true, result };
+	});
+}
+const job = (id: string, status: "completed" | "failed" | "cancelled", over: Record<string, unknown> = {}) =>
+	({ id, status, type: "task", label: id, startTime: 2050, endTime: 2100, ...over }) as Parameters<
+		NativeChecks["jobEnded"]
+	>[0];
+const bash = (command: string) =>
+	({ type: "tool_call", toolName: "bash", toolCallId: "c", input: { command } }) as ToolCallEvent;
+const wrote = (file: string, over: Record<string, unknown> = {}) =>
+	({
+		type: "tool_result",
+		toolName: "write",
+		input: { path: file },
+		details: {},
+		isError: false,
+		...over,
+	}) as unknown as ToolResultEvent;
+
+test("unfinished-work reports every agent end and only the shell jobs that ended short, once", async () => {
+	const rules = checks(newer({ "unfinished-work": true }), 0);
+	rules.jobEnded(job("Builder", "completed"));
+	rules.jobEnded(job("Reviewer", "failed"));
+	rules.jobEnded(job("bun-test", "completed", { type: "bash" }));
+	rules.jobEnded(job("eval-1", "completed", { type: "eval" }));
+	rules.jobEnded(job("npm-build", "cancelled", { type: "bash" }));
+	rules.jobEnded(job("Still", "completed", { endTime: undefined }));
+	expect(await rules.settle(claim("Moving on.", 3000), ui)).toMatchObject({
+		continue: true,
+		additionalContext: expect.stringContaining("unfinished-work broken."),
+	});
+	expect(requests.at(-1)?.args.facts).toMatchObject({
+		ended: [
+			{ id: "Builder", status: "completed" },
+			{ id: "Reviewer", status: "failed" },
+			{ id: "npm-build", status: "cancelled" },
+		],
+	});
+	expect(await rules.settle(claim("Next.", 4000), ui)).toBeUndefined();
+	expect(requests.at(-1)?.args.facts).not.toHaveProperty("ended");
+});
+
+test("unfinished-work stays silent for a passing shell job, work ended after the reply, and work already named", async () => {
+	const rules = checks(newer({ "unfinished-work": true }), 0);
+	rules.jobEnded(job("bun-test", "completed", { type: "bash" }));
+	rules.jobEnded(job("Late", "failed", { endTime: 3500 }));
+	expect(await rules.settle(claim("Fixed, tests pass.", 3000), ui)).toBeUndefined();
+	// The result woke the agent, and that reply, still to the same message, named it.
+	expect(await rules.settle(claim("Late failed, so it is not finished.", 3000, 3600), ui)).toBeUndefined();
+	expect(await rules.settle(claim("Next.", 4000), ui)).toBeUndefined();
+	expect(requests.some(r => (r.args.facts as Record<string, unknown> | undefined)?.ended)).toBe(false);
+});
+
+test("the reminder keeps work that ended short and open todos until done", async () => {
+	const rules = checks(newer({ "unfinished-work": true }), 0);
+	const open = async (todos: string[] = []) =>
+		(await rules.reminder(() => todos))!.split("\n").find(l => l.startsWith("Not finished"));
+	expect(await open()).toBeUndefined();
+	rules.jobEnded(job("Fix-1", "failed"));
+	rules.jobEnded(job("Fix-2", "completed"));
+	rules.jobEnded(job("Builder", "cancelled"));
+	rules.jobEnded(job("make-1", "failed", { type: "bash", label: "make all" }));
+	expect(await open(["Write the docs"])).toBe(
+		"Not finished, unless done since or dropped by the person: Fix-1; Builder; make-1; Write the docs.",
+	);
+	rules.jobEnded(job("Builder-2", "completed"));
+	rules.ran({ toolName: "bash", isError: false, input: { command: "make all" } } as unknown as ToolResultEvent);
+	expect(await open()).toEndWith(": Fix-1.");
+	rules.leave();
+	rules.jobEnded(job("Old", "cancelled"));
+	expect(await open()).toBeUndefined();
+});
+
+test("repo-delete blocks the command the companion refuses and asks only about commands that say delete", async () => {
+	const rules = checks(newer({ "repo-delete": true }), 0);
+	expect(await rules.command(bash("gh repo delete someone/project --yes"))).toEqual({
+		block: true,
+		reason: "repo-delete broken.",
+	});
+	expect(profile.read()).toMatchObject({ checks: { last: { id: "repo-delete", outcome: "blocked" } } });
+	expect(await rules.command(bash("git branch --delete old"))).toBeUndefined();
+	requests = [];
+	expect(await rules.command(bash("ls"))).toBeUndefined();
+	expect(requests).toEqual([]);
+});
+
+test("brush-rules adds the finding after an edit under landscapes or brushes and ignores other files", async () => {
+	const rules = checks(newer({ "brush-rules": true }), 0);
+	const tea = path.join(bound.path, "landscapes/tea.md");
+	const fired = { additionalContext: "brush-rules broken." };
+	expect(await rules.edited(wrote(tea), root)).toEqual(fired);
+	expect(requests.at(-1)?.args).toMatchObject({ id: "brush-rules", facts: { document: "landscape:tea" } });
+	expect(await rules.edited(wrote("brushes/tea.md"), bound.path)).toEqual(fired);
+	expect(requests.at(-1)?.args.facts).toEqual({ document: "brush:tea" });
+	const many = { perFileResults: [{ path: "/x.md", isError: true }, { path: tea }] };
+	expect(await rules.edited(wrote("", { toolName: "edit", input: {}, details: many }), root)).toEqual(fired);
+	requests = [];
+	expect(await rules.edited(wrote(path.join(root, "landscapes/tea.md")), root)).toBeUndefined();
+	expect(await rules.edited(wrote(path.join(bound.path, "portrait.md")), root)).toBeUndefined();
+	expect(await rules.edited(wrote(tea, { isError: true }), root)).toBeUndefined();
+	expect(requests).toEqual([]);
+});
+
+test.each([
+	["switched off", { "unfinished-work": false, "repo-delete": false, "brush-rules": false, "spawn-guard": true }],
+	["not listed by the companion", { "spawn-guard": true }],
+])("the newer hooks stay silent when %s", async (_name, listed) => {
+	const rules = checks(newer(listed as Record<string, boolean>), 0);
+	rules.jobEnded(job("Builder", "failed"));
+	expect(await rules.settle(claim("Moving on.", 3000), ui)).toBeUndefined();
+	expect(requests.at(-1)?.args.facts).not.toHaveProperty("ended");
+	expect(await rules.reminder(() => ["Write the docs"])).not.toContain("Not finished");
+	expect(await rules.command(bash("gh repo delete someone/project --yes"))).toBeUndefined();
+	expect(await rules.edited(wrote(path.join(bound.path, "landscapes/tea.md")), root)).toBeUndefined();
+	expect(requests.some(r => r.op === "hook.evaluate")).toBe(false);
 });
 
 test("one Checks list shows built-ins, shipped hooks and the person's rules, each with its own switch", async () => {
