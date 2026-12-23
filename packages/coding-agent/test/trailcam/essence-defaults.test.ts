@@ -8,6 +8,7 @@ import type { SessionStopEvent } from "../../src/extensibility/shared-events";
 import { getPrivateChatReference } from "../../src/session/private-chat-reference";
 import type { SessionEntry } from "../../src/session/session-entries";
 import { createClaudeHookExtension } from "../../src/trailcam/essence";
+import type { BackgroundJobListener } from "../../src/async/job-manager";
 import { EssenceClient } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
 import { identityDraft, questions } from "../../src/trailcam/essence/interview";
@@ -55,6 +56,8 @@ function harness(
 	options: {
 		companion?: boolean;
 		check?: boolean;
+		/** The companion ships hooks that read host facts. */
+		shipped?: boolean;
 		listChecks?: () => Promise<unknown>;
 		answer?: string;
 		hooks?: [string, string][];
@@ -88,6 +91,7 @@ function harness(
 					context: 1,
 					browse: 1,
 					...(options.check && { check: 1 }),
+					...(options.shipped && { hooks: 1 }),
 				},
 			};
 		else if (req.op === "store.create") {
@@ -164,6 +168,7 @@ function harness(
 	}
 	const notices: string[] = [];
 	const dialogs: string[] = [];
+	const jobListeners: BackgroundJobListener[] = [];
 	const shown = Promise.withResolvers<void>();
 	const off = Promise.withResolvers<void>();
 	const ctx = {
@@ -174,6 +179,10 @@ function harness(
 		mode: "tui",
 		model: undefined as ExtensionContext["model"],
 		modelRegistry: {},
+		watchBackgroundJobs: (listener: BackgroundJobListener) => {
+			jobListeners.push(listener);
+			return () => {};
+		},
 		ui: {
 			notify: (message: string) => {
 				notices.push(message);
@@ -238,6 +247,7 @@ function harness(
 			contextPercent = percent;
 		},
 		essence,
+		jobListeners,
 		ops,
 		notices,
 		dialogs,
@@ -278,6 +288,33 @@ test("a pre-existing unbound portrait is preserved when the first chat model bec
 	// Later sessions are quiet.
 	await h.start();
 	expect(h.dialogs).toHaveLength(1);
+});
+
+test.each(["session_clear", "session_branch"])("%s drops the background work of the context it left", async event => {
+	const h = harness({
+		check: true,
+		shipped: true,
+		listChecks: async () => ({
+			baseHash: "a".repeat(64),
+			rules: [{ id: "unfinished-work", enabled: true, reason: "Name it.", shipped: true }],
+		}),
+	});
+	await h.turnOn();
+	const reminder = async () => {
+		await h.fire("input", { source: "interactive" });
+		return JSON.stringify(await h.fire("before_agent_start", { reason: "prompt", prompt: "go", systemPrompt: [] }));
+	};
+	const job = { id: "Builder", type: "task", status: "cancelled", label: "Builder", startTime: 1, endTime: 2 };
+	const end = () => {
+		for (const listener of h.jobListeners) listener(job as Parameters<BackgroundJobListener>[0], false);
+	};
+	end();
+	expect(await reminder()).toContain("Builder");
+	await h.fire(event, { reason: "branch" });
+	// A cancelled job can finish unwinding after the event.
+	end();
+	expect(await reminder()).toContain("Rules on:");
+	expect(await reminder()).not.toContain("Builder");
 });
 
 test("a final Stop delivered during shutdown does not run an imported hook replaced by native checks", async () => {

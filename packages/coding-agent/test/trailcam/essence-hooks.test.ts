@@ -258,6 +258,30 @@ test("repo-delete blocks the command the companion refuses and asks only about c
 	expect(requests).toEqual([]);
 });
 
+test("a refused command reaches the agent once and is neither saved nor repeated in the reminder", async () => {
+	const command = "gh repo delete acme/private-name --yes";
+	const client = new EssenceClient(async r => {
+		const result =
+			r.op === "check.list"
+				? { baseHash: "x", rules: [{ id: "repo-delete", enabled: true, reason: "No.", shipped: true }] }
+				: { fired: { id: "repo-delete", reason: `Blocked: ${command}` } };
+		return { v: 1, id: r.id, ok: true, result };
+	});
+	const rules = checks(client, 0);
+	expect(await rules.command(bash(command))).toEqual({ block: true, reason: `Blocked: ${command}` });
+	expect(fs.readFileSync(profile.file, "utf8")).not.toContain("private-name");
+	const reminder = await rules.reminder();
+	expect(reminder).toContain("Broken last: repo-delete: ");
+	expect(reminder).not.toContain("private-name");
+});
+
+test("an unreadable store raises nothing after a tool that does not edit files", async () => {
+	const rules = checks(newer({ "brush-rules": true }), 0);
+	fs.rmSync(bound.path, { recursive: true });
+	expect(await rules.edited(wrote("/x.md", { toolName: "read" }), root)).toBeUndefined();
+	expect(await rules.edited(wrote("/x.md", { toolName: "bash" }), root)).toBeUndefined();
+});
+
 test("brush-rules adds the finding after an edit under landscapes or brushes and ignores other files", async () => {
 	const rules = checks(newer({ "brush-rules": true }), 0);
 	const tea = path.join(bound.path, "landscapes/tea.md");

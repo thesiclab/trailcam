@@ -738,6 +738,9 @@ export function nativeEssenceExtension(
 		pi.on("session_before_switch", (_event, ctx) => {
 			runtime?.capture(ctx, "SessionEnd");
 		});
+		// Both cancel the agent's background work, which the new context never saw.
+		pi.on("session_clear", () => checks?.leave());
+		pi.on("session_branch", () => checks?.leave());
 		pi.on("session_switch", async (event, ctx) => {
 			lifecycle++;
 			// A fork keeps its background work running.

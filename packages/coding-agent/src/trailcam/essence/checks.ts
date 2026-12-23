@@ -39,6 +39,12 @@ export type CheckSettings = {
 type Checked = Extract<Bound, { mode: "fresh" }> & { checks: CheckSettings };
 /** A rule or hook as the companion lists it. */
 type Rule = { id: string; reason: string; enabled: boolean; examples: string[]; shipped: boolean };
+/** What is saved and reminded when an action hook fires. The companion's reason can quote the command or a file. */
+const ACTION_SAVED = {
+	"spawn-guard": "An agent was already working on this.",
+	"repo-delete": "A command that would delete a GitHub repository was blocked.",
+	"brush-rules": "An edit broke the brush rules.",
+};
 /** Work reported to the companion at once: its facts are limited to 16 KB. */
 const ENDED_LIMIT = 64;
 export function validChecks(v: unknown): v is CheckSettings {
@@ -100,7 +106,6 @@ function finalText(msg: AssistantMessage) {
 }
 /** The landscapes and brushes of `store` that a finished edit or write changed. */
 function editedDocuments(event: ToolResultEvent, cwd: string, store: string) {
-	if (event.isError || (event.toolName !== "edit" && event.toolName !== "write")) return [];
 	const details: Record<string, unknown> = isRecord(event.details) ? event.details : {};
 	const files = Array.isArray(details.perFileResults)
 		? details.perFileResults.flatMap(f => (isRecord(f) && !f.isError ? [f.path] : []))
@@ -384,7 +389,7 @@ export class NativeChecks {
 	}
 	/** The brush-rules hook: what an edit or write to a landscape or brush of the bound store broke. */
 	async edited(event: ToolResultEvent, cwd: string) {
-		if (!this.#hooks) return;
+		if (!this.#hooks || event.isError || (event.toolName !== "edit" && event.toolName !== "write")) return;
 		const saved = this.#bound();
 		if (!saved) return;
 		const documents = editedDocuments(event, cwd, saved.path);
@@ -445,22 +450,29 @@ export class NativeChecks {
 		this.#listed ??= rules(await this.client.request("check.list", { path: saved.path })).items;
 		return this.#listed.some(r => r.id === id && r.shipped && r.enabled);
 	}
-	/** Ask one shipped action hook; a finding is recorded as the last fired check and its reason returned. */
-	async #evaluateAction(saved: Checked, id: string, facts: Record<string, unknown>, outcome: Outcome) {
+	/** Ask one shipped action hook; a finding is recorded in fixed words and the companion's reason returned. */
+	async #evaluateAction(
+		saved: Checked,
+		id: keyof typeof ACTION_SAVED,
+		facts: Record<string, unknown>,
+		outcome: Outcome,
+	) {
 		const result = await boundCall(this.profile, saved, this.client, "hook.evaluate", { id, facts });
 		requireWire(isRecord(result));
 		if (result.fired === null) return;
 		const f = result.fired;
 		requireWire(isRecord(f) && f.id === id && typeof f.reason === "string" && f.reason.length <= 2048);
-		const { reason } = f;
 		await this.profile
 			.save(saved, {
 				...saved,
-				checks: { ...saved.checks, last: { id, reason, token: crypto.randomUUID(), outcome } },
+				checks: {
+					...saved.checks,
+					last: { id, reason: ACTION_SAVED[id], token: crypto.randomUUID(), outcome },
+				},
 			})
 			// Parallel calls race to record theirs; losing that must not let a refused action through.
 			.catch(() => undefined);
-		return reason;
+		return f.reason;
 	}
 	/**
 	 * The hidden reminder sent with each typed message: the rule broken last, then every rule and hook that is on.
