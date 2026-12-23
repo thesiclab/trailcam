@@ -447,6 +447,28 @@ describe("AgentSession concurrent prompt guard", () => {
 		if (text) expect(mentions(mock.calls[1]?.context.messages, text)).toBe(true);
 	});
 
+	it.each([
+		{ name: "a block", result: { decision: "block" }, names: true },
+		{
+			name: "a text-only correction",
+			result: { continue: true, textOnly: true, additionalContext: "Revise." },
+			names: true,
+		},
+		{ name: "a request for more work", result: { continue: true, additionalContext: "Go on." }, names: false },
+	])("session_stop continuation names the judged reply only for a rejection: $name", async ({ result, names }) => {
+		let stops = 0;
+		const extensionRunner = fakeRunner("session_stop", {
+			emitSessionStop: vi.fn(() => Promise.resolve(++stops === 1 ? result : undefined)),
+		});
+		const s = start({ agent: mockAgent(doneModel()), extensionRunner });
+		await run(s);
+		const { messages } = s.agent.state;
+		const at = messages.findIndex(m => m.role === "custom" && m.customType === "session-stop-continuation");
+		const continuation = messages[at];
+		if (continuation?.role !== "custom") throw new Error("No continuation");
+		expect(continuation.details).toEqual(names ? { rejectedReply: messages[at - 1]!.timestamp } : undefined);
+	});
+
 	it("reports streaming while a tool is still executing", async () => {
 		const started = Promise.withResolvers<void>();
 		const release = Promise.withResolvers<void>();

@@ -1956,6 +1956,8 @@ export class EventController {
 				// Streaming is excluded so live-turn rendering is unchanged.
 				return;
 			}
+			// Also for an agent message `irc_message` already drew: a replay observes it here.
+			this.#rejectedReply.observe(event.message);
 			const signature = customMessageSignature(event.message);
 			if (this.#renderedCustomMessages.has(signature)) {
 				return;
@@ -1964,7 +1966,6 @@ export class EventController {
 			this.#resetReadGroup();
 			// A directly-invoked `/skill:` or writable-collab custom prompt starts the turn's clock.
 			this.#turnUsage.observe(event.message);
-			this.#rejectedReply.observe(event.message);
 			const taskJobToast = this.ctx.shell.native() ? nativeTaskJobToast(event.message) : undefined;
 			if (
 				event.message.role === "custom" &&

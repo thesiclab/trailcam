@@ -62,7 +62,7 @@ import { previewLine, TRUNCATE_LENGTHS } from "../../utils/render-utils";
 import type { IrcExpiryReplay, ParkedAnchors, ParkedIrcExpiry } from "../controllers/event-controller";
 import { decodeStreamedToolArgs, streamingStringKeysForTool } from "../controllers/tool-args-reveal";
 import { presentKeyedRow, presentUsageRow, recapBlock } from "../controllers/event-blocks";
-import { RejectedReplyTracker } from "../controllers/rejected-reply";
+import { includesCorrection, RejectedReplyTracker } from "../controllers/rejected-reply";
 import { usageMetrics } from "../../ui/overlays/panels/usage-row";
 import { extractVisibleAssistantText } from "../rpc/rpc-live";
 import {
@@ -1194,7 +1194,11 @@ export class UiHelpers {
 	#truncateAt(message: AgentMessage, context: SessionContext): boolean {
 		const ctx = this.ctx;
 		const cut = ctx.transcriptBlocks.get(message);
-		if (!cut || !ctx.shell.transcript.blocks().includes(cut)) return false;
+		const blocks = ctx.shell.transcript.blocks();
+		const index = cut ? blocks.indexOf(cut) : -1;
+		if (!cut || index < 0) return false;
+		// Without its correction a rejected reply shows again: only a replay draws it.
+		if (includesCorrection(blocks.slice(index))) return false;
 		if (!ctx.shell.transcript.truncate(cut, { replay: false })) return false;
 		// Reseed the cache-invalidation baseline from the surviving transcript
 		// (mirrors the replay path's billed-usage rule).

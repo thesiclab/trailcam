@@ -30,7 +30,7 @@ it("takes a rejected reply out of terminal scrollback once its correction is dra
 		customType: "session-stop-continuation",
 		content: "Revise.",
 		display: false,
-		details: { rejected: true },
+		details: { rejectedReply: rejected.timestamp },
 		timestamp: 2,
 	};
 	await feed(mode.eventController, { type: "message_start", message: rejection }, ...reply(correction));

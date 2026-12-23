@@ -4,7 +4,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { ExtensionContext, ExtensionFactory } from "../../extensibility/extensions/types";
-import { STOP_HOOK_MESSAGE_TYPE } from "../../session/transcript/messages";
+import { type ReplyRejectionDetails, STOP_HOOK_MESSAGE_TYPE } from "../../session/transcript/messages";
 import { canonicalPath, isProjectPath, launchHome } from "../trust-store";
 import { runHookCommand } from "./command";
 import { claudeToolInput, claudeToolName, createTranscriptProjection, visibleText } from "./transcript";
@@ -389,7 +389,12 @@ export function createClaudeHookExtension(
 			if (reason && !active && !current.correcting) {
 				current.correcting = true;
 				pi.sendMessage(
-					{ customType: STOP_HOOK_MESSAGE_TYPE, content: reason, display: true },
+					{
+						customType: STOP_HOOK_MESSAGE_TYPE,
+						content: reason,
+						display: true,
+						details: last && ({ rejectedReply: last.timestamp } satisfies ReplyRejectionDetails),
+					},
 					{ deliverAs: "followUp", triggerTurn: true },
 				);
 			} else if (boundary?.role === "custom") {

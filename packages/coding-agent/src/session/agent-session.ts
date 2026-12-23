@@ -556,7 +556,7 @@ import {
 	USER_INTERRUPT_LABEL,
 	VIBE_MODE_CONTEXT_MESSAGE_TYPE,
 } from "./messages";
-import { SESSION_STOP_CONTINUATION_MESSAGE_TYPE, type SessionStopContinuationDetails } from "./transcript/messages";
+import { type ReplyRejectionDetails, SESSION_STOP_CONTINUATION_MESSAGE_TYPE } from "./transcript/messages";
 import { ModelControls, type ModelControlsHost } from "./model-controls";
 import {
 	isPrewalkPlanNudge,
@@ -7640,15 +7640,17 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				sent = true;
 			});
 		}
+		const rejected = result?.decision === "block" || result?.textOnly === true;
 		this.#queueHiddenNextTurnMessage(
 			{
 				role: "custom",
 				customType: SESSION_STOP_CONTINUATION_MESSAGE_TYPE,
 				content: additionalContext,
 				display: false,
-				details: {
-					rejected: result?.decision === "block" || result?.textOnly === true,
-				} satisfies SessionStopContinuationDetails,
+				details:
+					rejected && lastAssistantMessage
+						? ({ rejectedReply: lastAssistantMessage.timestamp } satisfies ReplyRejectionDetails)
+						: undefined,
 				attribution: "agent",
 				timestamp: Date.now(),
 			},

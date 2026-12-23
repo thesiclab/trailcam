@@ -5,7 +5,7 @@
 ### Changed
 
 - `trailcam item17 install` now installs Item 17 v0.4.0, which adds setup in the browser on a desktop and agent mail between Hermes agents, and refreshes a v0.3.x host in place.
-- When a check or Stop hook rejects a reply and the agent corrects it, you see only the corrected reply, also after resuming the session. If no correction arrives, the original stays. The session file keeps both ([#483](https://github.com/thesiclab/trailcam/issues/483)).
+- When a check or Stop hook rejects a reply and the agent corrects it, you see only the corrected reply, also after resuming the session. If no correction arrives, or another message reaches the agent first, the original stays. The session file keeps both; sessions saved by earlier versions still show both ([#483](https://github.com/thesiclab/trailcam/issues/483)).
 
 ### Fixed
 
