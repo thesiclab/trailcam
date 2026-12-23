@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Three more Essence hooks, on by default and switched off in **/essence → Checks**: `unfinished-work` makes a reply name agents and jobs that failed or were cancelled, and keeps unfinished work and open todo items in the hidden reminder; `repo-delete` stops a shell command that would delete a GitHub repository unless you allow its owner; `brush-rules` tells the agent when an edit to a landscape or brush breaks your brush rules. Needs a companion newer than Essence 3.12.0; with 3.12.0 nothing changes ([#485](https://github.com/thesiclab/trailcam/issues/485)).
+
 ### Changed
 
 - `trailcam item17 install` now installs Item 17 v0.4.0, which adds setup in the browser on a desktop and agent mail between Hermes agents, and refreshes a v0.3.x host in place.
