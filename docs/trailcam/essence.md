@@ -121,7 +121,7 @@ With a companion that ships hooks (Essence `hooks: 1`), the **Checks** menu also
 
 A companion newer than Essence 3.12.0 adds three more. Trailcam uses each one only when the companion lists it and it is on:
 
-- `unfinished-work`: a reply must name work the agent started that has ended since, and say what is finished and what is not. Trailcam reports every background agent that ended; a shell or eval job only when it failed or was cancelled. Work that ended short and open todo items stay on a **Not finished** line in the hidden reminder until the same agent or command completes, the todo item is closed, or you leave the session.
+- `unfinished-work`: a reply must name background work the agent started that has failed or was cancelled since. The hook does not judge what the reply says about it. Trailcam tells the companion about every background agent that ended; about a shell or eval job only when it failed or was cancelled. Work that ended short and open todo items stay on a **Not finished** line in the hidden reminder until the same agent or command completes, the todo item is closed, or you leave the session.
 - `repo-delete`: a shell command that would delete a GitHub repository does not run, and the agent is told why. To allow an owner, write `{"allowed_owners": ["owner-name"]}` to `repo-delete.json` in the store folder.
 - `brush-rules`: after an edit or write to a file in the store's `landscapes/` or `brushes/` folder, the agent is told when it breaks a rule in the store's `brush-rules.json`. Without that file there are no rules.
 
