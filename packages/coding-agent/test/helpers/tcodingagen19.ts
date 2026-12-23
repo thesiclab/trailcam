@@ -35,6 +35,8 @@ export interface ModeHarnessOptions {
 	/** Hand the mode a fresh `EventBus` (exposed as `eventBus`). */
 	eventBus?: boolean;
 	setToolUIContext?: (uiContext: ExtensionUIContext, hasUI: boolean) => void;
+	/** Overrides passed to `Settings.init({ inMemory: true, cwd: dir, overrides })`. */
+	settingsOverrides?: Record<string, unknown>;
 	/** Run after global settings init, before the session is built. */
 	setup?: (env: { dir: string; authStorage: AuthStorage }) => void | Promise<void>;
 }
@@ -57,7 +59,11 @@ export async function createModeHarness(options: ModeHarnessOptions = {}): Promi
 	resetSettingsForTest();
 	const tempDir = TempDir.createSync("pi-mode-harness-");
 	const dir = tempDir.path();
+<<<<<<< 34a41d25cd597ece2ce9bab347c38bdbe5443b56
 	withUpstreamLook(await Settings.init({ inMemory: true, cwd: dir }));
+=======
+	await Settings.init({ inMemory: true, cwd: dir, overrides: options.settingsOverrides });
+>>>>>>> 6259f6795b7c0f28665ff973957047270044e850
 	const authStorage = await AuthStorage.create(path.join(dir, "auth.db"));
 	await options.setup?.({ dir, authStorage });
 	const modelRegistry = new ModelRegistry(authStorage);
