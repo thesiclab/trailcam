@@ -293,7 +293,7 @@ test("a visible correction happens once; disabled and compatibility-owned checks
 	});
 	expect(await checks.settle({ ...e, stop_hook_active: true }, user.ui)).toBeUndefined();
 	expect(await checks.settle(e, user.ui)).toBeUndefined();
-	expect(user.notices.join(" ")).toContain("requesting one correction");
+	expect(user.notices).toEqual([]);
 	expect(profile.read()).toMatchObject({
 		checks: { last: { id: "sign-off", outcome: "completed" } },
 	});

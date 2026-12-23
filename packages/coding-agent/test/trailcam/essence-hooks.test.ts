@@ -188,3 +188,15 @@ test("one Checks list shows built-ins, shipped hooks and the person's rules, eac
 	await rules.menu(pick("sign-off (built-in)"), bound, engine);
 	expect(cfgEssenceBuiltinOff.get(settings)).toEqual(["sign-off"]);
 });
+
+test("a fired check shows the person nothing and leaves the agent no instruction to announce it", async () => {
+	const notices: string[] = [];
+	const quiet = { notify: (m: string) => notices.push(m) } as unknown as ExtensionUIContext;
+	const fired = await checks(companion(), 100).settle(claim(), quiet);
+	expect(fired?.additionalContext).toContain("Do not mention the check unless the person asks");
+	const signOff = await checks(companion(), 100).settle(claim("Good night!"), quiet);
+	expect(signOff?.additionalContext).toContain("sign-off");
+	expect(signOff?.additionalContext).not.toContain("caught you");
+	expect(notices).toEqual([]);
+	expect(profile.read()).toMatchObject({ checks: { last: { id: "sign-off" } } });
+});
