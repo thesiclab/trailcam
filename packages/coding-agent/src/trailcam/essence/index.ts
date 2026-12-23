@@ -202,7 +202,15 @@ export function createClaudeHookExtension(
 	return pi => {
 		const projectTranscript = createTranscriptProjection();
 		let state:
-			| { id: string; correcting: boolean; automatic: boolean; refreshed: boolean; manual?: AbortSignal }
+			| {
+					id: string;
+					correcting: boolean;
+					automatic: boolean;
+					refreshed: boolean;
+					manual?: AbortSignal;
+					/** The reply the last Stop dispatch checked. */
+					stopped?: string;
+			  }
 			| undefined;
 		function session(ctx: ExtensionContext) {
 			const id = ctx.sessionManager.getSessionId();
@@ -360,19 +368,23 @@ export function createClaudeHookExtension(
 		});
 
 		pi.on("agent_end", async (event, ctx) => {
-			if (event.willContinue) return;
+			// The reply is finished when the run ends, and also when it pauses for background jobs or
+			// child agents; an agent-owned continuation (retry, reminder, hook turn) has not finished it.
+			if (event.willContinue && !event.awaitingAsyncWork) return;
 			const current = session(ctx);
+			const last = event.messages.findLast(message => message.role === "assistant");
+			const text = visibleText(last?.content)
+				.map(part => part.text)
+				.join("\n");
+			// A run that paused for background work ends with the same reply when that work never wakes it.
+			const reply = last && JSON.stringify([last.timestamp, text]);
+			if (reply && reply === current.stopped) return;
+			current.stopped = reply;
 			const boundary = event.messages.findLast(
 				message => message.role === "user" || (message.role === "custom" && message.customType === STOP_MESSAGE),
 			);
 			const active = current.correcting || boundary?.role === "custom";
-			const last = event.messages.findLast(message => message.role === "assistant");
-			const output = await dispatch("Stop", ctx, {
-				stop_hook_active: active,
-				last_assistant_message: visibleText(last?.content)
-					.map(part => part.text)
-					.join("\n"),
-			});
+			const output = await dispatch("Stop", ctx, { stop_hook_active: active, last_assistant_message: text });
 			const reason = joinOutput(output, "block");
 			if (reason && !active && !current.correcting) {
 				current.correcting = true;
