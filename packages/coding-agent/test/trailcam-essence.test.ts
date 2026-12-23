@@ -198,6 +198,39 @@ test("command hook dispatch works without fetch and ignores HTTP hook entries", 
 	}
 });
 
+test("Stop runs once for a reply that waits on background work, and not for an agent-owned continuation", async () => {
+	const runtime = bind(
+		createClaudeHookExtension({ Stop: [{ hooks: [{ type: "command", command: "cat >> stop.jsonl" }] }] }, env, {
+			project: cwd,
+		}),
+	);
+	await runtime.start();
+	const reply = {
+		role: "assistant",
+		timestamp: 1,
+		content: [{ type: "text", text: "Started the build; I'll report back." }],
+	};
+	const messages = [{ role: "user", content: "Build it." }, reply];
+	const stops = async () =>
+		Bun.JSONL.parse(await Bun.file(path.join(cwd, "stop.jsonl")).text()) as { last_assistant_message: string }[];
+
+	await runtime.emit("agent_end", { messages, willContinue: true });
+	expect(await Bun.file(path.join(cwd, "stop.jsonl")).exists()).toBe(false);
+	// Only a background job or child agent can resume the run: the reply is finished.
+	await runtime.emit("agent_end", { messages, willContinue: true, awaitingAsyncWork: true });
+	expect(await stops()).toMatchObject([{ last_assistant_message: "Started the build; I'll report back." }]);
+	// Nothing woke the run, so it ends on the same reply.
+	await runtime.emit("agent_end", { messages });
+	expect(await stops()).toHaveLength(1);
+
+	const next = { role: "assistant", timestamp: 2, content: [{ type: "text", text: "The build passed." }] };
+	await runtime.emit("agent_end", { messages: [...messages, { role: "user", content: "Done?" }, next] });
+	expect((await stops()).map(stop => stop.last_assistant_message)).toEqual([
+		"Started the build; I'll report back.",
+		"The build passed.",
+	]);
+});
+
 test("a denied prompt reports its reason instead of adding hidden context or forwarding input", async () => {
 	await fs.mkdir(data, { mode: 0o700 });
 	await writeHooks("UserPromptSubmit", [
