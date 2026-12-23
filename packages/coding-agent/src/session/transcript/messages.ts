@@ -412,6 +412,26 @@ export function isUserTurnInitiator(message: CustomMessage): boolean {
 	);
 }
 
+/** Hidden message continuing a run whose `session_stop` handler asked for more; see {@link SessionStopContinuationDetails}. */
+export const SESSION_STOP_CONTINUATION_MESSAGE_TYPE = "session-stop-continuation";
+
+/** Message carrying the reason an imported Stop hook blocked a reply. */
+export const STOP_HOOK_MESSAGE_TYPE = "essence-hooks:stop";
+
+export interface SessionStopContinuationDetails {
+	/** The handler refused the reply before it, rather than asking for further work. */
+	rejected: boolean;
+}
+
+/** Whether `message` tells the agent that a Stop check rejected its last reply. */
+export function isReplyRejection(message: CustomMessage): boolean {
+	return (
+		message.customType === STOP_HOOK_MESSAGE_TYPE ||
+		(message.customType === SESSION_STOP_CONTINUATION_MESSAGE_TYPE &&
+			(message.details as SessionStopContinuationDetails | undefined)?.rejected === true)
+	);
+}
+
 /** Advisor note severities, weakest first; ranks severity thresholds such as `advisor.continueSeverity`. */
 export const ADVISOR_SEVERITIES = ["nit", "concern", "blocker"] as const;
 

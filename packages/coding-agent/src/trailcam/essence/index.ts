@@ -4,6 +4,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { ExtensionContext, ExtensionFactory } from "../../extensibility/extensions/types";
+import { STOP_HOOK_MESSAGE_TYPE } from "../../session/transcript/messages";
 import { canonicalPath, isProjectPath, launchHome } from "../trust-store";
 import { runHookCommand } from "./command";
 import { claudeToolInput, claudeToolName, createTranscriptProjection, visibleText } from "./transcript";
@@ -36,8 +37,6 @@ interface HookOutput {
 	context?: string;
 	toolOutput?: string;
 }
-
-const STOP_MESSAGE = "essence-hooks:stop";
 
 function record(value: unknown): Fields {
 	return value && typeof value === "object" && !Array.isArray(value) ? (value as Fields) : {};
@@ -381,7 +380,8 @@ export function createClaudeHookExtension(
 			if (reply && reply === current.stopped) return;
 			current.stopped = reply;
 			const boundary = event.messages.findLast(
-				message => message.role === "user" || (message.role === "custom" && message.customType === STOP_MESSAGE),
+				message =>
+					message.role === "user" || (message.role === "custom" && message.customType === STOP_HOOK_MESSAGE_TYPE),
 			);
 			const active = current.correcting || boundary?.role === "custom";
 			const output = await dispatch("Stop", ctx, { stop_hook_active: active, last_assistant_message: text });
@@ -389,7 +389,7 @@ export function createClaudeHookExtension(
 			if (reason && !active && !current.correcting) {
 				current.correcting = true;
 				pi.sendMessage(
-					{ customType: STOP_MESSAGE, content: reason, display: true },
+					{ customType: STOP_HOOK_MESSAGE_TYPE, content: reason, display: true },
 					{ deliverAs: "followUp", triggerTurn: true },
 				);
 			} else if (boundary?.role === "custom") {

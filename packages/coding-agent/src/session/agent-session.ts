@@ -556,6 +556,7 @@ import {
 	USER_INTERRUPT_LABEL,
 	VIBE_MODE_CONTEXT_MESSAGE_TYPE,
 } from "./messages";
+import { SESSION_STOP_CONTINUATION_MESSAGE_TYPE, type SessionStopContinuationDetails } from "./transcript/messages";
 import { ModelControls, type ModelControlsHost } from "./model-controls";
 import {
 	isPrewalkPlanNudge,
@@ -7403,11 +7404,13 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	}
 
 	#clearPendingSessionStopContinuations(): void {
-		if (!this.#pendingNextTurnMessages.some(message => message.customType === "session-stop-continuation")) {
+		if (
+			!this.#pendingNextTurnMessages.some(message => message.customType === SESSION_STOP_CONTINUATION_MESSAGE_TYPE)
+		) {
 			return;
 		}
 		this.#pendingNextTurnMessages = this.#pendingNextTurnMessages.filter(
-			message => message.customType !== "session-stop-continuation",
+			message => message.customType !== SESSION_STOP_CONTINUATION_MESSAGE_TYPE,
 		);
 	}
 
@@ -7640,9 +7643,12 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		this.#queueHiddenNextTurnMessage(
 			{
 				role: "custom",
-				customType: "session-stop-continuation",
+				customType: SESSION_STOP_CONTINUATION_MESSAGE_TYPE,
 				content: additionalContext,
 				display: false,
+				details: {
+					rejected: result?.decision === "block" || result?.textOnly === true,
+				} satisfies SessionStopContinuationDetails,
 				attribution: "agent",
 				timestamp: Date.now(),
 			},
