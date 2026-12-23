@@ -200,3 +200,24 @@ test("a fired check shows the person nothing and leaves the agent no instruction
 	expect(notices).toEqual([]);
 	expect(profile.read()).toMatchObject({ checks: { last: { id: "sign-off" } } });
 });
+
+test("the reminder names the rule broken last first, then every rule and hook that is on", async () => {
+	const settings = Settings.isolated();
+	cfgEssenceBuiltinOff.setMember(settings, "lesser-road", { member: true });
+	const rules = new NativeChecks(profile, companion(), new LearningOwners(), settings, 100, { list: () => [] });
+	rules.activate(bound, engine);
+	await rules.settle(claim(), ui);
+	const text = (await rules.reminder())!;
+	expect(text.split("\n").slice(1)).toEqual([
+		"Broken last: restart-claim: No restart.",
+		"Rules on: sign-off, dry-run-line, unsourced-settings, restart-claim.",
+	]);
+	expect(requests.filter(r => r.op === "check.list")).toHaveLength(1);
+});
+
+test("the reminder leaves out a switched-off hook and stops when checks are off", async () => {
+	const rules = checks(companion(false), 100);
+	expect(await rules.reminder()).toContain("Rules on: sign-off, lesser-road, dry-run-line, unsourced-settings.");
+	await profile.save(bound, { ...bound, checks: { enabled: false, owners: {} } });
+	expect(await rules.reminder()).toBeUndefined();
+});

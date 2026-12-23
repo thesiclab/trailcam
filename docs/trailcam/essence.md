@@ -111,6 +111,10 @@ An older version may have quarantined a range without sending it when it hit a j
 
 The **Checks** menu marks four local rules as **(built-in)**. They run before your own rules: `sign-off` catches an uninvited goodbye; `lesser-road` catches an unrequested shortcut; `dry-run-line` asks for the script to preview its plan and ask y/N itself; `unsourced-settings` asks for a source link or an unchecked label. Code and quotations are ignored, except by `dry-run-line`, which looks for the command in code blocks too. Use the menu or set `essence.checks.builtinOff` to a list of IDs to turn individual built-ins off (default `[]`). The master switch controls both sets of rules.
 
+### Reminder
+
+With checks on, each message you type carries a hidden note for the agent, next to the time stamp: the rule broken last with its reason, then the IDs of every check and hook that is on. It is not shown in the transcript, and the agent is told not to mention it unless you ask. It costs no model call; Trailcam asks the companion for the list once and then reuses the list each check already fetches.
+
 ### Shipped hooks
 
 With a companion that ships hooks (Essence `hooks: 1`), the **Checks** menu also lists rules every person gets, marked **(hook)** and on until you turn them off: `restart-claim` catches a reply that says Trailcam restarted when this process ran through since the previous reply; `spawn-guard` refuses a new agent while an agent this session started on the same name or brief file is still running, and the agent is told why. Trailcam passes the facts (process start time, running agents and the `.md` briefs they were given); the companion decides. A refused spawn appears as **Last fired** with the outcome `blocked`.

@@ -662,6 +662,19 @@ export function nativeEssenceExtension(
 			if (!event.willContinue) return checks?.finish("failed");
 		});
 		onNewCheckInput(pi, () => checks);
+		// A hidden reminder rides with every message the person types.
+		let typed = false;
+		pi.on("input", event => {
+			typed = event.source === "interactive";
+		});
+		pi.on("before_agent_start", async (event, ctx) => {
+			if (event.reason !== "prompt" || !typed) return;
+			typed = false;
+			if (ctx.agent.kind !== "main") return;
+			const content = await checks?.reminder().catch(() => undefined);
+			if (content)
+				return { message: { customType: "essence-reminder", content, display: false, attribution: "agent" } };
+		});
 		pi.on("tool_result", (event, ctx) => {
 			if (ctx.agent.kind === "main") checks?.spawned(event, ctx.cwd);
 		});

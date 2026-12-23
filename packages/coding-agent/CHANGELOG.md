@@ -8,6 +8,7 @@
 
 ### Added
 
+- Each message you type carries a hidden Essence reminder: the rule broken last first, then every check and hook that is on. No model call ([#471](https://github.com/thesiclab/trailcam/issues/471)).
 - A check or hook that fires no longer shows a notice, and the agent is not told to say it was caught; **Last fired** in `/essence` still shows it ([#469](https://github.com/thesiclab/trailcam/issues/469)).
 - **/essence → Checks** is one list of every check and hook, each with its own switch: built-ins, hooks marked **(hook)**, and your own rules. Your `essence.checks.builtinOff` choices are kept ([#467](https://github.com/thesiclab/trailcam/issues/467)).
 - Two Essence hooks every person gets, on by default and switched off in **/essence → Checks**: `restart-claim` catches a reply that claims Trailcam restarted when it did not; `spawn-guard` refuses a second agent on the name or brief of one still running. Needs an Essence companion with hooks ([#465](https://github.com/thesiclab/trailcam/issues/465)).
