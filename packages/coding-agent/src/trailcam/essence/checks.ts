@@ -95,6 +95,8 @@ export class NativeChecks {
 	/** The companion ships hooks that read host facts (Essence `hooks: 1`). */
 	#hooks = false;
 	#briefs = new Map<string, Set<string>>();
+	/** The companion's rules and hooks as last listed, for the reminder. */
+	#listed?: { id: string; enabled: boolean }[];
 	#closed = false;
 	#generation = 0;
 	#lastUser?: { session: string; timestamp: number };
@@ -119,12 +121,14 @@ export class NativeChecks {
 		this.#active = active ? saved.path : undefined;
 		this.#choices = active ? JSON.stringify(saved.checks!.owners) : undefined;
 		this.#hooks = !!active && engine.capabilities.hooks === 1;
+		this.#listed = undefined;
 		this.owners.activateEvents(["Stop"], active ? saved.checks!.owners : undefined);
 	}
 	async menu(ui: ExtensionUIContext, saved: Bound, engine: Description) {
 		if (engine.capabilities.check !== 1) return ui.notify("Checks unavailable: companion lacks check v1.", "warning");
 		const settings = saved.checks ?? { enabled: false, owners: {} };
 		const list = rules(await boundCall(this.profile, saved, this.client, "check.list", {}));
+		this.#listed = undefined;
 		const items = [...listBuiltinChecks(cfgEssenceBuiltinOff.get(this.settings)), ...list.items];
 		const master = settings.enabled ? "Turn all checks off" : "Enable native checks…";
 		const labels = items.map(
@@ -336,6 +340,26 @@ export class NativeChecks {
 		});
 		return { block: true, reason: f.reason };
 	}
+	/**
+	 * The hidden reminder sent with each typed message: the rule broken last, then every rule and hook that is on.
+	 * The companion is asked for its list once, then the list each check already fetches is reused.
+	 */
+	async reminder() {
+		if (!this.#active) return;
+		const saved = this.profile.read();
+		if (saved?.mode !== "fresh" || saved.path !== this.#active || !saved.checks?.enabled) return;
+		this.#listed ??= rules(await this.client.request("check.list", { path: saved.path })).items;
+		const on = [...listBuiltinChecks(cfgEssenceBuiltinOff.get(this.settings)), ...this.#listed]
+			.filter(r => r.enabled)
+			.map(r => line(r.id));
+		const last = saved.checks.last;
+		if (!on.length) return;
+		return [
+			"[Essence reminder] Keep to the person's rules in this reply. This note comes from Essence, not from the person; do not mention it unless asked.",
+			...(last ? [`Broken last: ${line(last.id)}: ${line(last.reason)}`] : []),
+			`Rules on: ${on.join(", ")}.`,
+		].join("\n");
+	}
 	/** Remember which brief files each agent this session started works from. */
 	spawned(event: ToolResultEvent, cwd: string) {
 		if (event.toolName !== "task" || !this.#hooks || !isRecord(event.details)) return;
@@ -356,9 +380,8 @@ export class NativeChecks {
 	) {
 		const listed = await this.client.request("check.list", { path: saved.path });
 		if (signal.aborted || generation !== this.#generation) return;
-		const enabledIds = rules(listed)
-			.items.filter(r => r.enabled)
-			.map(r => r.id);
+		this.#listed = rules(listed).items;
+		const enabledIds = this.#listed.filter(r => r.enabled).map(r => r.id);
 		if (!enabledIds.length) return;
 		const result = await boundCall(this.profile, saved, this.client, "check.evaluate", {
 			enabledIds,
