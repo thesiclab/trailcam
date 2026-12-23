@@ -165,7 +165,7 @@ describe("advisor silent review on Gemini", () => {
 			expect(bodies).toHaveLength(1);
 			expect(bodies[0]).toMatchObject({
 				systemInstruction: {
-					parts: [{ text: expect.any(String) }],
+					parts: expect.arrayContaining([{ text: expect.any(String) }]),
 				},
 				tools: [
 					{

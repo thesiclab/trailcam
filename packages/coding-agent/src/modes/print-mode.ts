@@ -9,6 +9,7 @@ import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
 import type { AudioContent, ImageContent } from "@oh-my-pi/pi-ai";
 import { presentNarrationAsAnswer } from "@oh-my-pi/pi-ai/utils/narration";
 import { $flag, isRecord, logger, postmortem, sanitizeText, stringifyJsonLine } from "@oh-my-pi/pi-utils";
+import { BEHAVIOR_LIST_NOTICE_SOURCE } from "../advisor/behaviors";
 import { getSkillSlashCommandName } from "../extensibility/skills";
 import { HINDSIGHT_NOTICE_SOURCE } from "../hindsight/state";
 import type { MCPManager } from "../mcp/manager";
@@ -499,14 +500,20 @@ async function runPrintModeCore(
 				event.source === COST_GATE_NOTICE_SOURCE ||
 				event.source === HINDSIGHT_NOTICE_SOURCE ||
 				event.source === MNEMOPI_NOTICE_SOURCE ||
-				event.source === SPOTLIGHT_NOTICE_SOURCE)
+				event.source === SPOTLIGHT_NOTICE_SOURCE ||
+				event.source === BEHAVIOR_LIST_NOTICE_SOURCE)
 		) {
 			// Text mode renders no session notices, but an automatic sign-out must not stay
 			// hidden behind a sibling account that quietly answers the prompt, a run must
 			// say when it crossed its cost thresholds, a memory failure must not pass
-			// as an answer that used memories, and Spotlight must say when it lost its
-			// credential or Cloud access and fell back to unranked cuts.
-			writeStderrLine(event.source === COST_GATE_NOTICE_SOURCE ? event.message : `Warning: ${event.message}`);
+			// as an answer that used memories, Spotlight must say when it lost its
+			// credential or Cloud access and fell back to unranked cuts, and a changed
+			// advisor behavior list steers every later session.
+			writeStderrLine(
+				event.source === COST_GATE_NOTICE_SOURCE || event.source === BEHAVIOR_LIST_NOTICE_SOURCE
+					? event.message
+					: `Warning: ${event.message}`,
+			);
 		} else if (event.type === "auto_retry_start") {
 			// Text mode shows only `Working...` while a turn runs; a turn stuck retrying
 			// (offline, an outage) must say why instead of looking like a slow answer.

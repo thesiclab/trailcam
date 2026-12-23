@@ -445,6 +445,8 @@ export interface AdvisorNote {
 	turn?: number;
 	/** Primary turns elapsed before merged-batch delivery. */
 	turnsAgo?: number;
+	/** Behavior ID this note catches (`B1`), when it is a tagged catch. */
+	behavior?: string;
 }
 
 /** Details payload on the batched `advisor` custom message rendered in the transcript. */

@@ -5,6 +5,7 @@
 ### Added
 
 - Three more Essence hooks, on by default and switched off in **/essence → Checks**: `unfinished-work` makes a reply name agents and jobs that failed or were cancelled, and keeps unfinished work and open todo items in the hidden reminder; `repo-delete` stops a shell command that would delete a GitHub repository unless you allow its owner; `brush-rules` tells the agent when an edit to a landscape or brush breaks your brush rules. Needs a companion newer than Essence 3.12.0; with 3.12.0 nothing changes ([#485](https://github.com/thesiclab/trailcam/issues/485)).
+- The advisor can catch behaviors by ID and make the agent act on them. When it tags a note with an ID from your list, such as `B1: twelve reads and no file written`, the agent's tool calls are refused until it answers `B1 fix:` or `B1 wrong:`, in the main session and in advised subagents. The hold ends after three refused messages or when you write again. The list is a file you can edit, `~/.trailcam/agent/advisor/behaviors.md`, and starts with six behaviors. Between sessions the advisor reviews its catches and the corrections you typed, improves the list, and shows you the lines it added or changed; it never removes one. Both run on the model set in `modelRoles.advisor` ([#478](https://github.com/thesiclab/trailcam/issues/478)).
 
 ### Changed
 

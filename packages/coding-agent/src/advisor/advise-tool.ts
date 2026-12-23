@@ -11,6 +11,7 @@ import type {
 } from "@oh-my-pi/pi-agent-core";
 import { escapeXmlAttribute, escapeXmlText, logger } from "@oh-my-pi/pi-utils";
 import adviseDescription from "../prompts/advisor/advise-tool.md" with { type: "text" };
+import { behaviorAnswerGuidance } from "./behaviors";
 import { AdvisorEmissionGuard, type AdvisorSuppressionReason, normalizeAdvisorNote } from "./emission-guard";
 
 const adviseSchema = type({
@@ -27,6 +28,15 @@ export interface AdviseDetails {
 	severity?: AdvisorSeverity;
 	/** Which configured advisor produced this note (omitted for the default advisor). */
 	advisor?: string;
+}
+
+/** A note that starts with a behavior ID (`B1: …`) is a catch of that behavior. */
+const BEHAVIOR_TAG = /^\s*\**(B\d+)\**\s*:/i;
+
+/** The behavior ID a note is tagged with, when `isBehavior` knows it. */
+export function behaviorTag(note: string, isBehavior: (id: string) => boolean): string | undefined {
+	const id = BEHAVIOR_TAG.exec(note)?.[1]?.toUpperCase();
+	return id && isBehavior(id) ? id : undefined;
 }
 
 /**
@@ -52,7 +62,9 @@ export function formatAdvisorBatchContent(notes: readonly AdvisorNote[], opts?: 
 				opts?.currentTurn !== undefined && n.turn !== undefined && opts.currentTurn > n.turn
 					? ` turns_ago="${opts.currentTurn - n.turn}"`
 					: "";
-			return `<advisory${who}${severity}${age} guidance="${ADVISOR_GUIDANCE}">\n${escapeXmlText(n.note)}\n</advisory>`;
+			const behavior = n.behavior ? ` behavior="${n.behavior}"` : "";
+			const guidance = n.behavior ? behaviorAnswerGuidance(n.behavior) : ADVISOR_GUIDANCE;
+			return `<advisory${who}${severity}${behavior}${age} guidance="${escapeXmlAttribute(guidance)}">\n${escapeXmlText(n.note)}\n</advisory>`;
 		})
 		.join("\n");
 }
@@ -240,10 +252,19 @@ export class AdviseTool implements AgentTool<typeof adviseSchema, AdviseDetails>
 	 *   note is emitted (live or deferred). Defaults to a stock
 	 *   {@link AdvisorEmissionGuard} (default budget
 	 *   {@link ADVISOR_DEFAULT_BUDGET_PER_UPDATE}).
+	 * @param isBehavior Whether an ID is on the owner's behavior list. A note
+	 *   tagged with one (`B1: …`) is a catch: it routes at once as a blocker,
+	 *   during the work as well as at its end, and `onAdvice` gets its ID.
 	 */
 	constructor(
-		private readonly onAdvice: (note: string, severity: AdviseDetails["severity"] | undefined, turn?: number) => void,
+		private readonly onAdvice: (
+			note: string,
+			severity: AdviseDetails["severity"] | undefined,
+			turn?: number,
+			behavior?: string,
+		) => void,
 		guard?: AdvisorEmissionGuard,
+		private readonly isBehavior: (id: string) => boolean = () => false,
 	) {
 		this.#guard = guard ?? new AdvisorEmissionGuard();
 	}
@@ -295,6 +316,8 @@ export class AdviseTool implements AgentTool<typeof adviseSchema, AdviseDetails>
 	): Promise<AgentToolResult<AdviseDetails>> {
 		// A cancelled review emits nothing: its output describes superseded work.
 		if (signal?.aborted) return this.#result(ADVISOR_ACK_CANCELLED, args);
+		const behavior = behaviorTag(args.note, this.isBehavior);
+		if (behavior) args = { ...args, severity: "blocker" };
 		const rank = advisorSeverityRank(args.severity);
 		const key = advisorNoteDedupeKey(args.note);
 		if (this.#inProgressUpdate && args.severity !== "blocker") {
@@ -332,7 +355,7 @@ export class AdviseTool implements AgentTool<typeof adviseSchema, AdviseDetails>
 		if (reservedIndex !== -1) this.#deferredNotes.splice(reservedIndex, 1);
 		const decision = this.#guard.admit(args.note, { rank, pending: false });
 		if (!decision.accepted) return this.#suppressed(args, decision.reason);
-		this.onAdvice(args.note, args.severity, this.#coveredTurn);
+		this.onAdvice(args.note, args.severity, this.#coveredTurn, behavior);
 		return this.#result(ADVISOR_ACK_SENT, args);
 	}
 

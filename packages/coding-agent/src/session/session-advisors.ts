@@ -41,8 +41,21 @@ import { completeSimple, isUsageLimitOutcome, resolveModelServiceTier, streamSim
 import * as AIError from "@oh-my-pi/pi-ai/error";
 import { extractProviderRetryHint } from "@oh-my-pi/pi-ai/utils/retry-after";
 import { modelsAreEqual } from "@oh-my-pi/pi-catalog/models";
-import { extractHttpStatusFromError, logger, prompt } from "@oh-my-pi/pi-utils";
+import { extractHttpStatusFromError, logger, prompt, sanitizeText, untilAborted } from "@oh-my-pi/pi-utils";
 import type { AdvisorConfig } from "../advisor/advisor-config-types";
+import {
+	BEHAVIOR_LIST_NOTICE_SOURCE,
+	type Behavior,
+	BehaviorCatches,
+	BehaviorLog,
+	type BehaviorEvent,
+	behaviorPaths,
+	clipLogText,
+	describeListChanges,
+	formatBehaviorsPrompt,
+	loadBehaviors,
+	synthesizeBehaviors,
+} from "../advisor/behaviors";
 import type { ExtensionAgentIdentity } from "../extensibility/extensions/types";
 import {
 	ADVISOR_SYNC_BACKLOG_MODES,
@@ -288,6 +301,10 @@ function lastPrimaryUserMessage(messages: readonly AgentMessage[]): AgentMessage
 	}
 	return undefined;
 }
+
+/** Longest wait for the behavior-list review before the conversation goes on with the current list. */
+const BEHAVIOR_SYNTHESIS_TIMEOUT_MS = 120_000;
+
 /** Advisor statistics for the advisor status command. */
 export interface AdvisorStats {
 	configured: boolean;
@@ -345,6 +362,8 @@ interface ActiveAdvisor {
 	agent: Agent;
 	runtime: AdvisorRuntime;
 	adviseTool: AdviseTool;
+	/** The system prompt without the behavior list, which can change while the advisor lives. */
+	baseSystemPrompt: string[];
 	recorder: Recorder.AdvisorTranscriptRecorder;
 	recorderClosed: Promise<void>;
 	agentUnsubscribe?: () => void;
@@ -606,6 +625,8 @@ export interface SessionAdvisorsHost {
 	sessionId(): string;
 	/** Put an advisor's provider session under the primary session's account pools. */
 	restrictOAuthAccounts(providerSessionId: string): void;
+	/** What the owner typed for `message` in this session's composer; undefined for every other message. */
+	ownerText(message: AgentMessage): string | undefined;
 	/** Whether the owning session is the top-level main session or a spawned subagent (`"main"` when omitted). */
 	agentKind?(): "main" | "sub";
 }
@@ -643,6 +664,14 @@ export class SessionAdvisors {
 	#advisorConfigs: AdvisorConfig[] | undefined;
 	#advisorConfigWarnings: string[];
 	readonly #advisorConfigDir: string | undefined;
+	/** The owner's behavior list the advisors catch by ID. */
+	#behaviors: Behavior[] = [];
+	readonly #catches = new BehaviorCatches();
+	readonly #behaviorLog: BehaviorLog | undefined;
+	/** The review of past sessions' catches, started by the first advisor review of a conversation, which waits for it. */
+	#behaviorSynthesis: Promise<void> | undefined;
+	/** Timestamp of the newest owner message already considered for the catch log. */
+	#lastOwnerMessageAt = 0;
 	#advisorStatuses = new Map<string, { name: string; status: AdvisorRuntimeStatus; unavailableModel?: string }>();
 	#advisorProviderSessionIds = new Map<string, string>();
 	#advisorCosts = new Map<string, number>();
@@ -714,6 +743,7 @@ export class SessionAdvisors {
 		this.#advisorConfigs = options.configs;
 		this.#advisorConfigWarnings = options.configWarnings ?? [];
 		this.#advisorConfigDir = options.configDir;
+		this.#behaviorLog = options.configDir ? new BehaviorLog(options.configDir) : undefined;
 		this.#advisorStreamFn = options.streamFn;
 		this.#createTransformProviderContext = options.createTransformProviderContext;
 		if (this.#advisorEnabled) this.#buildAdvisorRuntime();
@@ -730,6 +760,11 @@ export class SessionAdvisors {
 		// Delivery state follows primary boundaries even when review cadence skips a callback.
 		this.#advisorPrimaryWillContinue = willContinue === true;
 		this.#advisorPrimaryTurnsCompleted++;
+		if (this.#advisors.length > 0) {
+			const reply = messages.findLast((message): message is AssistantMessage => message.role === "assistant");
+			if (reply) this.#answerCatches(reply);
+			this.#logOwnerFollowUp(messages);
+		}
 		// Marks the terminal-boundary window (flush + catch-up wait) for
 		// #routeAdvice: the loop still reports isStreaming here, but the turn IS
 		// final, so non-blocker notes must preserve instead of steering a fresh
@@ -836,6 +871,149 @@ export class SessionAdvisors {
 			// `advisor.continueSeverity` may still request a continuation.
 			if (!terminalBoundary) this.#terminalUnwindActive = false;
 		}
+	}
+
+	/** Why a tool call requested by `message` is refused: a behavior catch is still unanswered. `exempt` calls always run. */
+	holdToolCall(message: AssistantMessage, exempt: () => boolean): string | undefined {
+		if (this.#catches.size === 0) return undefined;
+		this.#dropOverriddenCatches();
+		this.#answerCatches(message);
+		if (this.#catches.size === 0 || exempt()) return undefined;
+		for (const behavior of this.#catches.expire(message)) {
+			this.#logBehavior({ kind: "unanswered", agent: this.#sessionKind(), behavior });
+		}
+		return this.#catches.refuse(message);
+	}
+
+	/** Why the agent may not stop on `reply` yet: it leaves a behavior catch unanswered. */
+	holdFinalReply(reply: AssistantMessage): string | undefined {
+		this.#dropOverriddenCatches();
+		return this.#catches.holdFinalReply(reply);
+	}
+
+	/** Resolves once the catch log is on disk. */
+	behaviorLogFlushed(): Promise<void> | undefined {
+		return this.#behaviorLog?.flushed();
+	}
+
+	/** The user's newer word overrides every catch raised before it. */
+	#dropOverriddenCatches(): void {
+		const owner = lastPrimaryUserMessage(this.#host.agent.state.messages);
+		if (owner) this.#catches.ownerWrote(owner.timestamp);
+	}
+
+	#answerCatches(message: AssistantMessage): void {
+		for (const answer of this.#catches.answer(message)) {
+			this.#logBehavior({ kind: "answer", agent: this.#sessionKind(), ...answer });
+		}
+	}
+
+	/** Log what the owner typed after the agent had worked: where corrections are. */
+	#logOwnerFollowUp(messages: readonly AgentMessage[]): void {
+		if (this.#sessionKind() !== "main") return;
+		const owner = lastPrimaryUserMessage(messages);
+		if (!owner || owner.timestamp <= this.#lastOwnerMessageAt) return;
+		this.#lastOwnerMessageAt = owner.timestamp;
+		if (messages.slice(0, messages.indexOf(owner)).every(message => message.role !== "assistant")) return;
+		const text = this.#host.ownerText(owner);
+		if (text) this.#logBehavior({ kind: "owner", text });
+	}
+
+	#sessionKind(): "main" | "sub" {
+		return this.#host.agentKind?.() ?? "main";
+	}
+
+	#logBehavior(entry: BehaviorEvent): void {
+		if (!this.#behaviorLog || this.#behaviors.length === 0) return;
+		const obfuscator = this.#host.obfuscator();
+		const clean = (text: string) => clipLogText(obfuscator?.obfuscate(text) ?? text);
+		const stamp = { time: new Date().toISOString(), session: this.#host.sessionManager.getSessionId() };
+		if (entry.kind === "catch") this.#behaviorLog.append({ ...entry, ...stamp, note: clean(entry.note) });
+		else if (entry.kind === "unanswered") this.#behaviorLog.append({ ...entry, ...stamp });
+		else this.#behaviorLog.append({ ...entry, ...stamp, text: clean(entry.text) });
+	}
+
+	#setBehaviors(behaviors: Behavior[]): void {
+		this.#behaviors = behaviors;
+		for (const advisor of this.#advisors) {
+			advisor.agent.setSystemPrompt(this.#withBehaviors(advisor.baseSystemPrompt));
+		}
+	}
+
+	#withBehaviors(systemPrompt: string[]): string[] {
+		const behaviors = formatBehaviorsPrompt(this.#behaviors);
+		return behaviors ? [...systemPrompt, behaviors] : systemPrompt;
+	}
+
+	/**
+	 * Review past sessions' catches and corrections on the `advisor` role's model
+	 * and take over the improved list. A failure keeps the current list and log.
+	 */
+	async #synthesizeBehaviors(): Promise<void> {
+		const configDir = this.#advisorConfigDir;
+		if (!configDir || this.#sessionKind() !== "main") return;
+		try {
+			const result = await synthesizeBehaviors({
+				configDir,
+				currentSession: this.#host.sessionManager.getSessionId(),
+				complete: (systemPrompt, input) => this.#completeOnAdvisorModel(systemPrompt, input),
+			});
+			if (result.status === "rejected") {
+				logger.warn("advisor behavior synthesis returned no complete list; keeping the current one", {
+					reply: clipLogText(result.reply),
+				});
+			} else if (result.status === "skipped" && result.reason === "invalid-list") {
+				logger.warn("advisor behavior list is not one `B<n>: text` per line; it is not reviewed", {
+					file: behaviorPaths(configDir).list,
+				});
+			}
+			if (result.status !== "updated") return;
+			this.#setBehaviors(result.after);
+			const changes = describeListChanges(result.before, result.after);
+			if (changes.length > 0) {
+				this.#host.emitNotice(
+					"info",
+					sanitizeText(`Advisor changed ${behaviorPaths(configDir).list}\n${changes.join("\n")}`),
+					BEHAVIOR_LIST_NOTICE_SOURCE,
+				);
+			}
+		} catch (err) {
+			logger.warn("advisor behavior synthesis failed; keeping the current list", { err: String(err) });
+		}
+	}
+
+	async #completeOnAdvisorModel(systemPrompt: string, input: string): Promise<string> {
+		const selection = resolveAdvisorRoleSelection(this.#host.settings, this.#host.modelRegistry.getAvailable());
+		if (!selection) throw new Error("No model is assigned to the advisor role");
+		const { model } = selection;
+		if (cfgOffline.get(this.#host.settings) && model.provider !== this.#host.agent.state.model?.provider) {
+			throw new Error("Advisor model is outside the active provider under --offline.");
+		}
+		const level = resolveThinkingLevelForModel(
+			model,
+			concreteThinkingLevel(selection.thinkingLevel) ?? automaticThinkingLevel(model, ThinkingLevel.Medium),
+		);
+		const sessionId = this.#advisorProviderSessionId("");
+		// Usage only: the input quotes other sessions, which must not end up in this one's file.
+		const journal = journalCompletion(this.#host.sessionManager, {
+			purpose: "advisor:behaviors",
+			role: "advisor",
+			usageOnly: true,
+		});
+		const stream = await (this.#advisorStreamFn ?? streamSimple)(
+			model,
+			{ systemPrompt: [systemPrompt], messages: [{ role: "user", content: input, timestamp: Date.now() }] },
+			{
+				apiKey: this.#host.modelRegistry.resolver(model, sessionId),
+				sessionId,
+				reasoning: toReasoningEffort(level),
+				signal: AbortSignal.timeout(BEHAVIOR_SYNTHESIS_TIMEOUT_MS),
+			},
+		);
+		const message = await stream.result();
+		journal?.(message);
+		if (message.stopReason !== "stop") throw new Error(message.errorMessage ?? `stopped on ${message.stopReason}`);
+		return message.content.map(part => (part.type === "text" ? part.text : "")).join("");
 	}
 
 	/** Rebuilds live advisors when role assignments alter their resolved runtime inputs. */
@@ -1167,7 +1345,10 @@ export class SessionAdvisors {
 		if (!preserveCost) {
 			this.#advisorCosts.clear();
 			this.#advisorSubscriptionSlugs.clear();
+			this.#behaviorSynthesis = undefined;
+			if (this.#advisors.length > 0) this.#setBehaviors(loadBehaviors(this.#advisorConfigDir));
 		}
+		this.#catches.clear();
 		// Mute the recorder across the re-prime: AdvisorRuntime.reset() aborts the advisor
 		// loop, and that abort can emit an `aborted` message_end we must not attribute to
 		// either session's transcript. Detach, reset, then re-attach the live agent's feed.
@@ -1408,6 +1589,7 @@ export class SessionAdvisors {
 		// below confirms `running` for successfully built advisors.
 		this.#advisorStatuses.clear();
 		const descriptors = this.#resolveAdvisorRuntimeDescriptors(emitWarnings);
+		if (descriptors.length > 0) this.#behaviors = loadBehaviors(this.#advisorConfigDir);
 
 		// Advisor service tier (`tier.advisor`): "none" (default) runs the advisor
 		// on standard processing; "inherit" tracks the session's live per-family
@@ -1440,16 +1622,17 @@ export class SessionAdvisors {
 			// accepted notes and acknowledges truthfully. No separate accept wrapper.
 			const emissionGuard = new AdvisorEmissionGuard({ budgetPerUpdate });
 			const adviseTool = new AdviseTool(
-				(note, severity, turn) => this.#routeAdvice(advisorRef, note, severity, turn),
+				(note, severity, turn, behavior) => this.#routeAdvice(advisorRef, note, severity, turn, behavior),
 				emissionGuard,
+				id => this.#behaviors.some(behavior => behavior.id === id),
 			);
 
-			const systemPrompt = [prompt.render(advisorSystemPrompt, { max_notes_per_update: budgetPerUpdate })];
-			if (this.#advisorContextPrompt) systemPrompt.push(this.#advisorContextPrompt);
-			if (this.#advisorMemoryPrompt) systemPrompt.push(this.#advisorMemoryPrompt);
-			if (this.#advisorWatchdogPrompt) systemPrompt.push(this.#advisorWatchdogPrompt);
-			if (this.#advisorSharedInstructions) systemPrompt.push(this.#advisorSharedInstructions);
-			if (config.instructions?.trim()) systemPrompt.push(config.instructions.trim());
+			const baseSystemPrompt = [prompt.render(advisorSystemPrompt, { max_notes_per_update: budgetPerUpdate })];
+			if (this.#advisorContextPrompt) baseSystemPrompt.push(this.#advisorContextPrompt);
+			if (this.#advisorMemoryPrompt) baseSystemPrompt.push(this.#advisorMemoryPrompt);
+			if (this.#advisorWatchdogPrompt) baseSystemPrompt.push(this.#advisorWatchdogPrompt);
+			if (this.#advisorSharedInstructions) baseSystemPrompt.push(this.#advisorSharedInstructions);
+			if (config.instructions?.trim()) baseSystemPrompt.push(config.instructions.trim());
 
 			// The default roster additionally gets `recall` when the active memory
 			// backend built it (MemoryRecallTool.createIf — hindsight/mnemopi only;
@@ -1585,7 +1768,7 @@ export class SessionAdvisors {
 			};
 			const advisorAgent = new Agent({
 				initialState: {
-					systemPrompt,
+					systemPrompt: this.#withBehaviors(baseSystemPrompt),
 					model: advisorModel,
 					thinkingLevel: toReasoningEffort(advisorThinkingLevel),
 					tools: advisorLoopTools,
@@ -1770,7 +1953,12 @@ export class SessionAdvisors {
 			);
 			const runtime = new AdvisorRuntime(advisorAgentFacade, {
 				snapshotMessages: () => this.#host.agent.state.messages,
-				maintainContext: (incoming, signal) => this.#maintainAdvisorContext(advisorRef, incoming, signal),
+				maintainContext: async (incoming, signal) => {
+					// The first review of a conversation starts with the list improved from past sessions.
+					this.#behaviorSynthesis ??= this.#synthesizeBehaviors();
+					await untilAborted(signal, this.#behaviorSynthesis);
+					return this.#maintainAdvisorContext(advisorRef, incoming, signal);
+				},
 				obfuscator: this.#host.obfuscator(),
 				// The advisor reads the transcript as text, where an image is only `[image]`: any description is
 				// better, so made ones always stand in, and new ones are made when the advisor or the primary
@@ -1865,6 +2053,7 @@ export class SessionAdvisors {
 				agent: advisorAgent,
 				runtime,
 				adviseTool,
+				baseSystemPrompt,
 				resetToolState: slate?.resetState,
 				releaseToolState: slate?.release,
 				recorder,
@@ -1937,8 +2126,23 @@ export class SessionAdvisors {
 	 * on resume); a live-streaming turn is steered in directly. Never re-runs
 	 * admission — the note cleared the emission guard inside AdviseTool when it was
 	 * emitted, so a deferred flush replays the backlog without re-filtering.
+	 *
+	 * A note tagged with a `behavior` ID opens a catch: from here on the agent is
+	 * held until it answers, whatever channel delivers the note. One the agent
+	 * already called wrong is dropped until the user writes again.
 	 */
-	#routeAdvice(advisor: ActiveAdvisor, note: string, severity?: AdvisorSeverity, turn?: number): void {
+	#routeAdvice(
+		advisor: ActiveAdvisor,
+		note: string,
+		severity?: AdvisorSeverity,
+		turn?: number,
+		behavior?: string,
+	): void {
+		if (behavior) {
+			this.#dropOverriddenCatches();
+			if (!this.#catches.open(behavior, note)) return;
+			this.#logBehavior({ kind: "catch", agent: this.#sessionKind(), behavior, note });
+		}
 		// The implicit single ("default") advisor stamps no source name, so its
 		// agent-facing `<advisory>` bytes stay identical to the pre-multi-advisor path.
 		const source = advisor.slug ? advisor.name : undefined;
@@ -1957,10 +2161,11 @@ export class SessionAdvisors {
 				severity,
 				advisor: source,
 				turn: turn ?? this.#advisorPrimaryTurnsCompleted,
+				behavior,
 			});
 			return;
 		}
-		const notes: AdvisorNote[] = [{ note, severity, advisor: source }];
+		const notes: AdvisorNote[] = [{ note, severity, advisor: source, behavior }];
 		const terminalAnswerNoQueuedWork = this.#hasTerminalTextAnswerWithoutQueuedWork();
 		// A note that lands after the boundary window closed (catch-up off, or a
 		// review slower than its wait) gets exactly what the merged boundary flush
@@ -2019,9 +2224,12 @@ export class SessionAdvisors {
 				n.turnsAgo = this.#advisorPrimaryTurnsCompleted - n.turn;
 			}
 		}
+		// The guidance lets the agent ignore a note silently, which a catch does not.
 		const showGuidance =
-			this.#advisorBoundaryGuidanceLastTurn === undefined ||
-			this.#advisorPrimaryTurnsCompleted - this.#advisorBoundaryGuidanceLastTurn >= ADVISOR_BOUNDARY_GUIDANCE_TURNS;
+			!notes.some(n => n.behavior) &&
+			(this.#advisorBoundaryGuidanceLastTurn === undefined ||
+				this.#advisorPrimaryTurnsCompleted - this.#advisorBoundaryGuidanceLastTurn >=
+					ADVISOR_BOUNDARY_GUIDANCE_TURNS);
 		if (showGuidance) this.#advisorBoundaryGuidanceLastTurn = this.#advisorPrimaryTurnsCompleted;
 		const batch = formatAdvisorBatchContent(notes, { currentTurn: this.#advisorPrimaryTurnsCompleted });
 		const content = showGuidance ? `${ADVISOR_BOUNDARY_GUIDANCE}\n${batch}` : batch;
@@ -3128,6 +3336,7 @@ export class SessionAdvisors {
 			return this.#buildAdvisorRuntime(true);
 		}
 		this.#stopAdvisorRuntime();
+		this.#catches.clear();
 		return false;
 	}
 
