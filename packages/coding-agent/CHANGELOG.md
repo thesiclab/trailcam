@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `trailcam item17 install` now installs Item 17 v0.4.0, which adds setup in the browser on a desktop and agent mail between Hermes agents, and refreshes a v0.3.x host in place.
+
 ## [2.0.7] - 2026-12-22
 
 ### Fixed
