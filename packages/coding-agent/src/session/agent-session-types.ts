@@ -40,7 +40,7 @@ import type { TtsrManager } from "../export/ttsr";
 import type { LoadedCustomCommand } from "../extensibility/custom-commands";
 import type { CustomTool } from "../extensibility/custom-tools/types";
 import type { ExtensionRunner, PreparedExtension } from "../extensibility/extensions";
-import type { MCPLoadResult } from "../mcp";
+import type { MCPLoadResult, MCPManagerApi } from "../mcp";
 import type { CacheWarmer } from "./cache-warmer";
 import type { ContextUsage } from "../extensibility/extensions/types";
 import type { MCPEvalNamespaceCatalog } from "../mcp/eval-namespaces";
@@ -59,6 +59,7 @@ import type { ToolCommandState } from "../tools/tool-commands";
 import type { CodexAutoRedeemCoordinator } from "./codex-auto-reset";
 import type { PersistentThinking } from "./persistent-thinking";
 import type { SettingsGatedToolDelta, SkillVisibilitySnapshot, SystemPromptRebuilder } from "./session-tools";
+import type { ModelInstruction } from "./model-instructions";
 import type { AdvisorToolFactory } from "./session-advisors";
 import type { CostGateApi } from "./cost-gate";
 import type { SessionManager } from "./session-manager";
@@ -253,6 +254,12 @@ export interface AgentSessionConfig {
 	scopedModelsFromSettings?: boolean;
 	/** Initial session thinking selector. */
 	thinkingLevel?: ConfiguredThinkingLevel;
+	/** `--model` (or an SDK `model`/`modelPattern`): the model a fresh transcript starts on with `modelRoleStorage: session`. */
+	launchModel?: Model;
+	/** `--preset`: the preset a fresh transcript starts on with `modelRoleStorage: session`, over `modelPreset`. */
+	launchModelPreset?: string;
+	/** `--thinking` (or an SDK `thinkingLevel`): the selector a fresh transcript starts at with `modelRoleStorage: session`. */
+	launchThinkingLevel?: ConfiguredThinkingLevel;
 	/** Hard ceiling on the session's thinking effort (e.g. a task spawn's `task.maxEffort`-capped hint); every later change, including retry-fallback recovery, is re-clamped to it. */
 	thinkingLevelCeiling?: ThinkingLevelCeiling;
 	/** Validate a candidate for a model change against the session's dispatch restrictions. */
@@ -304,6 +311,11 @@ export interface AgentSessionConfig {
 	evalToolSession?: ToolSession;
 	/** Loaded skills already discovered by the SDK. */
 	skills?: Skill[];
+	/**
+	 * Whether this session republishes its skills as the process-wide list; false for a session that binds no process
+	 * state, which never publishes it. Default: true.
+	 */
+	publishesSkills?: boolean;
 	/**
 	 * On warm revival, restore live hides and hold the committed prompt's hides until the first primary call.
 	 * Undefined means both sets start empty with no held visibility; a warm revival passes an empty snapshot instead.
@@ -416,6 +428,8 @@ export interface AgentSessionConfig {
 	convertToLlm?: (messages: AgentMessage[], model: Model | undefined) => Message[] | Promise<Message[]>;
 	/** System prompt builder that can consider tool availability. */
 	rebuildSystemPrompt?: SystemPromptRebuilder;
+	/** `model-instructions/*.md` text the prompt carries while `model` is active. */
+	modelInstructions?: (model: Model) => readonly ModelInstruction[];
 	/** Sources of the initial base prompt, as returned by `buildSystemPrompt`. */
 	systemPromptSources?: SystemPromptSources;
 	/** Tools mounted as bash commands, for `/tools` display. */
@@ -434,6 +448,8 @@ export interface AgentSessionConfig {
 	getMcpServerInstructions?: () => Map<string, string> | undefined;
 	/** Installs a host-owned MCP instructions source; see {@link AgentSession.setMcpServerInstructionsSource}. */
 	setMcpServerInstructionsSource?: (source: (() => Map<string, string> | undefined) | undefined) => void;
+	/** Installs or clears a host-owned MCP manager; see {@link AgentSession.setHostMcpManager}. */
+	setHostMcpManager?: (manager: MCPManagerApi | undefined) => void;
 	/** Time-traveling stream-rule manager. */
 	ttsrManager?: TtsrManager;
 	/** Secret obfuscator for provider and edit content. */
@@ -529,6 +545,11 @@ export interface PromptOptions {
 	richText?: readonly RichTextPart[];
 	/** Original submission time when the host has already displayed the prompt. */
 	submittedAt?: number;
+	/**
+	 * What the user typed when the caller already rewrote it (e.g. a builtin `/goal` that returned its
+	 * objective). Queued-message removal and promotion match it (default: `text`).
+	 */
+	typedText?: string;
 	/** Whether to expand file-based prompt templates (default: true). */
 	expandPromptTemplates?: boolean;
 	/**
@@ -575,6 +596,12 @@ export interface PromptOptions {
 	 * failed before admission still only settles through the returned promise.
 	 */
 	onPromptAdmitted?: () => void;
+	/**
+	 * Called synchronously, just before {@link onPromptAdmitted}, when this prompt reaches the agent: it starts
+	 * its own turn or is pushed onto a steer/follow-up/aside queue. Unlike {@link onPromptAdmitted}, never called
+	 * for a prompt that an extension, custom or subagent command handles locally.
+	 */
+	onPromptReachedAgent?: () => void;
 	/**
 	 * Called synchronously when this prompt is pushed onto the steer or
 	 * follow-up queue, just before {@link onPromptAdmitted}, with the messages it

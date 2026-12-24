@@ -44,6 +44,7 @@ function TurnBlocks(props: {
 }): JSXNode {
 	const [message, ...results] = props.messages;
 	if (message?.role === "user") {
+<<<<<<< 16d53b2df5c46dfe18eeb47aff0c194bbdcb91a6
 		const richText = message.richText ?? legacyTextToRichText(textContent(message.content, "\n"));
 		return (
 			<UserMessage
@@ -56,6 +57,10 @@ function TurnBlocks(props: {
 				}}
 			/>
 		);
+=======
+		const richText = message.richText ?? legacyTextToRichText(textContent(message.content, "\n"), { keepMath: true });
+		return <UserMessage model={{ richText, images: imageContent(message.content), promptZones: false }} />;
+>>>>>>> b5d5c0788df0edc83b960a1765eae2158de9b53e
 	}
 	if (message?.role !== "assistant") return null;
 	const expanded = untrack(props.expanded);
