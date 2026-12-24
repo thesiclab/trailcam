@@ -104,7 +104,7 @@ async function inspectReview(s: Screen, recoverInterrupted = false, line = prefe
 	await s.pick("Essence • Changes", "Learned changes");
 	await s.pick("Essence • Learned changes", "pending ·");
 	const diff = await s.see("a Approve");
-	expect(diff).toContain("Target: portrait / communication");
+	expect(diff).toContain("Target: portrait / voice");
 	expect(diff).toContain("fixture/learn");
 	expect(diff).toContain(`+ - ${line}`);
 	expect(diff).toContain("Range:");
@@ -438,7 +438,7 @@ describe.skipIf(!installed)(
 					);
 					// Checks start on; an imported Stop hook that does not name Essence waits for an explicit owner.
 					await menu(s, "Checks");
-					await s.see("Stop owner: conflict");
+					await s.pageTo("Essence • Checks", "Stop owner: conflict");
 					await s.pick("Essence • Checks", "Choose Stop owner");
 					await s.pick("Which adapter owns Stop?", "replace with native");
 				}
@@ -458,7 +458,7 @@ describe.skipIf(!installed)(
 				const checks = await s.see("(completed)");
 				expect(checks).toContain("diagram-label");
 				expect(checks).toContain(reason);
-				expect(checks).toContain("Stop owner: native");
+				await s.pageTo("Essence • Checks", "Stop owner: native");
 				expect(f.byModel("chat")).toHaveLength(n + 2);
 				const correction = f.byModel("chat").at(-1)!.body!;
 				expect(correction.tools ?? []).toEqual([]);
