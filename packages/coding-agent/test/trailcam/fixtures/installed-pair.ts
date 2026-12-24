@@ -78,18 +78,33 @@ export class Screen {
 		await this.see(value);
 		this.key(submit);
 	}
+	/** The rows under the top edge of the open dialog named `title`; none while it is not on screen. */
+	private dialog(title: string) {
+		const rows = this.text().split("\n");
+		const start = rows.findLastIndex(l => /^[╭┌]─+\s/u.test(l.trimStart()) && l.includes(title));
+		return start < 0 ? [] : rows.slice(start + 1);
+	}
+	/** Page a dialog's cut heading with PgDn, as its "PgUp/PgDn scroll · 1/3" hint says, until `needle` shows. */
+	async pageTo(title: string, needle: string) {
+		const hint = (text: string) => text.match(/ scroll · (\d+)\/(\d+)/u);
+		for (let page = 1; ; page++) {
+			const shown = await eventually(
+				() => this.dialog(title).join("\n"),
+				text => text.includes(needle) || hint(text)?.[1] === String(page),
+				`Waiting for ${needle} or page ${page} of ${title}`,
+			);
+			if (shown.includes(needle)) return;
+			if (hint(shown)![2] === String(page)) throw Error(`${needle} is on no page of ${title}: ${shown}`);
+			this.key("\x1b[6~");
+		}
+	}
 	// Navigate the highlighted menu row, not a fixed index or search in scrollback.
 	async pick(title: string, label: string) {
 		await this.see(title);
-		const row = () => {
-			const rows = this.text().split("\n");
-			const start = rows.findLastIndex(l => /^[╭┌]─+\s/u.test(l.trimStart()) && l.includes(title));
-			if (start < 0) return;
-			return rows
-				.slice(start + 1)
+		const row = () =>
+			this.dialog(title)
 				.map(l => l.trim().replace(/^[│┃|]\s*/, ""))
 				.find(l => /^[❯>●]\s/.test(l));
-		};
 		for (let i = 0; i < 64; i++) {
 			const selected = await eventually(row, r => !!r, `No highlighted row in ${title}: ${this.text()}`);
 			if (selected!.includes(label)) {
@@ -367,10 +382,12 @@ export class Pair {
 							typeof content === "string" ? content : (content as { text: string }[])[0]!.text,
 						) as { requestHash: string; targets: Target[]; messages: { role: string; text: string }[] };
 						if (!/^[0-9a-f]{32}$/.test(prompt.requestHash)) throw Error("Missing synthesis request binding");
-						const t = prompt.targets.find(t => t.sectionId === "communication");
-						if (!t) throw Error("Missing communication target");
+						// Cards runs (Essence 3.13+) offer only episodes and voice of the portrait; lessons go to landscapes.
+						const t = prompt.targets.find(t => t.sectionId === "voice");
+						if (!t) throw Error("Missing voice target");
 						// Facts runs (Essence 3.11+): the portrait learns only a whole sentence quoted from a user message.
-						const facts = JSON.stringify(body.messages.slice(0, -1)).includes("facts: durable facts");
+						// Only their system prompts, with or without cards, explain a "facts:" list.
+						const facts = JSON.stringify(body.messages.slice(0, -1)).includes("facts: ");
 						const message = prompt.messages.findLastIndex(m => m.role === "user");
 						answer = this.badProposal
 							? "malformed response"

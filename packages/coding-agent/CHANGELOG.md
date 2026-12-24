@@ -2,16 +2,19 @@
 
 ## [Unreleased]
 
+## [2.0.8] - 2026-12-24
+
 ### Added
 
-- Essence cards: each message brings the one landscape that matches best and at most five small cards, instead of an order to reread up to three landscapes. Dated lines show their age. This also applies to landscapes without cards; the first lesson about one adds a `## Cards` part to its page. Needs the Essence release with cards ([#498](https://github.com/thesiclab/trailcam/issues/498)).
+- Essence cards: each message brings the one landscape that matches best and at most five small cards, instead of an order to reread up to three landscapes. Dated lines show their age. This also applies to landscapes without cards; the first lesson about one adds a `## Cards` part to its page. Needs Essence 3.13.0 ([#498](https://github.com/thesiclab/trailcam/issues/498)).
 - A card with a `Before:` line is shown right before the agent merges a pull request, starts an agent or messages a running one: the first call stops once, and the same call then goes through ([#498](https://github.com/thesiclab/trailcam/issues/498)).
 - With cards, Essence learning files each lesson in the landscape it is about, counts a repeated one, moves a contradicted one to history, and has the agent ask you when it is unclear whether you meant a standing rule ([#498](https://github.com/thesiclab/trailcam/issues/498)).
-- Three more Essence hooks, on by default and switched off in **/essence → Checks**: `unfinished-work` makes a reply name agents and jobs that failed or were cancelled, and keeps unfinished work and open todo items in the hidden reminder; `repo-delete` stops a shell command that would delete a GitHub repository unless you allow its owner; `brush-rules` tells the agent when an edit to a landscape or brush breaks your brush rules. Needs a companion newer than Essence 3.12.0; with 3.12.0 nothing changes ([#485](https://github.com/thesiclab/trailcam/issues/485)).
+- Three more Essence hooks, on by default and switched off in **/essence → Checks**: `unfinished-work` makes a reply name agents and jobs that failed or were cancelled, and keeps unfinished work and open todo items in the hidden reminder; `repo-delete` stops a shell command that would delete a GitHub repository unless you allow its owner; `brush-rules` tells the agent when an edit to a landscape or brush breaks your brush rules. Needs Essence 3.13.0 ([#485](https://github.com/thesiclab/trailcam/issues/485)).
 - The advisor can catch behaviors by ID and make the agent act on them. When it tags a note with an ID from your list, such as `B1: twelve reads and no file written`, the agent's tool calls are refused until it answers `B1 fix:` or `B1 wrong:`, in the main session and in advised subagents. The hold ends after three refused messages or when you write again. The list is a file you can edit, `~/.trailcam/agent/advisor/behaviors.md`, and starts with six behaviors. Between sessions the advisor reviews its catches and the corrections you typed, improves the list, and shows you the lines it added or changed; it never removes one. Both run on the model set in `modelRoles.advisor` ([#478](https://github.com/thesiclab/trailcam/issues/478)).
 
 ### Changed
 
+- Trailcam now pins the Essence 3.13.0 companion, which adds cards and the `unfinished-work`, `repo-delete` and `brush-rules` hooks ([#498](https://github.com/thesiclab/trailcam/issues/498)).
 - Restart every open Trailcam session when you update. Once Essence has learned a card, a session still on the older Essence can no longer learn or undo changes in that store. No notes are lost ([#498](https://github.com/thesiclab/trailcam/issues/498)).
 - With Essence cards, `essence_propose` adds only to Episodes and Voice in the portrait, and **remember this** saves a card in the landscape it is about. When no landscape fits, the agent tells you it was not saved and asks where it belongs ([#498](https://github.com/thesiclab/trailcam/issues/498)).
 - The agent writes its own Essence Identity. While it is empty, the agent answers you and does the task first, then writes a short one by itself. Later it keeps it up to date, and saves a name you give it. Trailcam still shows you the exact text to confirm before a save ([#496](https://github.com/thesiclab/trailcam/issues/496)).
