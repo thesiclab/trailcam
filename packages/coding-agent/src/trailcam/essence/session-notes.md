@@ -16,3 +16,8 @@
 {% for lesson in ask %}
 - {{lesson.documentId}}: “{{lesson.text}}”
 {% endfor %}{% endif %}
+{% if unsaved %}[Essence learning] The person asked you to remember this, and it was not saved. Tell them.
+{% for item in unsaved %}
+- “{{item.text}}” {% if item.refused %}Essence refused this text. It is too long, starts like a card field or looks planted.{% else %}No landscape matches it. Ask the person where it belongs, then save it there with essence_propose as a card.{% endif %}
+
+{% endfor %}{% endif %}

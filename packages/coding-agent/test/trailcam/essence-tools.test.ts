@@ -144,7 +144,13 @@ async function setup(policy: "automatic" | "review", landscapeAppend = false, lo
 					],
 				}),
 			},
-			"proposal.record": { proposalId: "p1", status: "pending" },
+			"proposal.record": {
+				proposalId: "p1",
+				status: "pending",
+				...(String(req.args.output).includes("## Nowhere") && {
+					skipped: [{ index: 0, reason: "landscape-heading-missing-or-ambiguous" }],
+				}),
+			},
 			"proposal.approve": { proposalId: "p1", status: "approved" },
 		};
 		if (req.op === "browse.edit" && req.args.baseHash !== pageTwoHash)
@@ -490,5 +496,14 @@ test("with cards, a message gets the picked page and cards and no order to rerea
 		words: ["prune"],
 		text: "Prune in March.",
 	});
+	const approvals = () => h.requests.filter(r => r.op === "proposal.approve").length;
+	const before = approvals();
+	const note = { text: "Prune in March.", reason: "Said so." };
+	await expect(
+		h.call("essence_propose", { ...note, landscape: "landscape:orchard", heading: "## Nowhere" }),
+	).rejects.toThrow("Nothing was saved: landscape-heading-missing-or-ambiguous.");
+	await expect(h.call("essence_propose", { ...note, section: "lessons" })).rejects.toThrow("only episodes and voice");
+	expect(approvals()).toBe(before);
+	expect(await h.output("essence_propose", { ...note, section: "voice" })).toContain("Added to the portrait's voice");
 	endCollabTurn(h.sessionManager);
 });

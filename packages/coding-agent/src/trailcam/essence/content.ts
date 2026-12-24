@@ -329,8 +329,9 @@ export class Content {
 			true,
 		);
 		if (typeof recorded.proposalId !== "string" || typeof recorded.status !== "string") invalid();
-		if (card && Array.isArray(recorded.skipped) && recorded.skipped.length)
-			throw new Error(`The card was not saved: ${display(String(obj(recorded.skipped[0]).reason))}.`);
+		// The one edit was left out, so there is nothing to approve.
+		if (Array.isArray(recorded.skipped) && recorded.skipped.length)
+			throw new Error(`Nothing was saved: ${display(String(obj(recorded.skipped[0]).reason))}.`);
 		if (!approve || recorded.status !== "pending") return recorded.status;
 		const approved = await this.call("proposal.approve", { proposalId: recorded.proposalId }, true);
 		return typeof approved.status === "string" ? approved.status : invalid();

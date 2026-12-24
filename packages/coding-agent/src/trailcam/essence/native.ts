@@ -412,9 +412,9 @@ export function nativeEssenceExtension(
 			try {
 				const profile = new EssenceProfile(home, getActiveProfile(), cwd);
 				const saved = startup ? profile.read() : profile.readForManagement();
-				const learning = (runtime ??= new LearningRuntime(profile, client, owners, ask =>
+				const learning = (runtime ??= new LearningRuntime(profile, client, owners, note =>
 					pi.sendMessage(
-						{ customType: "essence-ask", content: prompt.render(notes, { ask }).trim(), display: false },
+						{ customType: "essence-ask", content: prompt.render(notes, note).trim(), display: false },
 						{ deliverAs: "nextTurn" },
 					),
 				));

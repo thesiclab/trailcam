@@ -32,6 +32,8 @@ export const ownEssenceWrite = {
 const unavailable = "Essence memory is not available in this chat.";
 // Portrait sections the learned-changes journal accepts appends for.
 const sections = ["communication", "active-context", "lessons", "episodes", "voice", "context-history"] as const;
+/** With cards, everything else goes to the landscape it is about. */
+const cardSections: readonly string[] = ["episodes", "voice"];
 const listed: ListedKind[] = ["landscape", "stroke", "brush", "month"];
 const listPages = 4;
 
@@ -56,7 +58,7 @@ const identitySchema = type({
 const proposeSchema = type({
 	"section?": type(
 		"'communication' | 'active-context' | 'lessons' | 'episodes' | 'voice' | 'context-history'",
-	).describe("portrait section to append to, instead of a landscape"),
+	).describe("portrait section to append to, instead of a landscape; with cards only episodes or voice"),
 	"landscape?": type("1 <= string <= 170").describe("existing landscape document ID (landscape:<slug>)"),
 	"heading?": type("1 <= string <= 768").describe(
 		"exact Markdown heading line, e.g. ## Now; omit for end of landscape",
@@ -237,6 +239,10 @@ export function essenceTools(
 				} else {
 					if (!params.section || !sections.includes(params.section) || params.heading !== undefined)
 						throw new Error("Choose one of the listed portrait sections without a landscape heading.");
+					if (cards && !cardSections.includes(params.section))
+						throw new Error(
+							"With cards, the portrait takes only episodes and voice. Save this as a card of the landscape it is about.",
+						);
 					address = params.section;
 					label = `the portrait's ${params.section} section`;
 				}

@@ -166,6 +166,11 @@ type Active = {
 	ctx: ExtensionContext;
 	abort: AbortController;
 };
+/** What the agent must take up with the person: unclear lessons, and "remember this" messages that were not saved. */
+export type LearningNote = {
+	ask?: { documentId: string; text: string }[];
+	unsaved?: { text: string; refused: boolean }[];
+};
 export class LearningRuntime {
 	#active?: Active;
 	#draining?: Promise<void>;
@@ -176,8 +181,8 @@ export class LearningRuntime {
 		readonly profile: EssenceProfile,
 		readonly client: EssenceClient,
 		readonly owners: LearningOwners,
-		/** Hands the agent the lessons it must ask the person about. */
-		readonly ask: (lessons: { documentId: string; text: string }[]) => void = () => {},
+		/** Hands the agent what it must take up with the person. */
+		readonly tell: (note: LearningNote) => void = () => {},
 	) {}
 	stop(keepEventOwner = false) {
 		this.#epoch++;
@@ -649,7 +654,7 @@ export class LearningRuntime {
 							? [{ documentId: display(item.documentId), text: display(item.text) }]
 							: [],
 					);
-					if (ask.length) this.ask(ask);
+					if (ask.length) this.tell({ ask });
 					showOutcome(ctx, ...recordedOutcome(result.output, r, String(status), remembered));
 					this.#previews.delete(token);
 					this.#streak = 0;
@@ -739,6 +744,12 @@ export class LearningRuntime {
 			a.abort.signal,
 		);
 		if (!isRecord(r) || typeof r.saved !== "number") throw new SynthesisError("unavailable");
+		const unsaved = (Array.isArray(r.unsaved) ? r.unsaved : []).flatMap(item =>
+			isRecord(item) && typeof item.text === "string"
+				? [{ text: display(item.text), refused: item.reason !== "no-landscape" }]
+				: [],
+		);
+		if (unsaved.length) this.tell({ unsaved });
 		return r.saved;
 	}
 	/** Every landscape with its triggers, read through the companion's browse list. */

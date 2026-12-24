@@ -41,6 +41,7 @@ let recorded: Set<string>,
 	recordArgs: Record<string, unknown>[];
 let failResponse: boolean;
 let asked: unknown[];
+let rememberReply: unknown;
 let onPrepare: (() => void) | undefined;
 let replyVersion: number,
 	landscapeItems: unknown[],
@@ -85,6 +86,7 @@ beforeEach(async () => {
 	recordArgs = [];
 	failResponse = false;
 	asked = [];
+	rememberReply = { saved: 1, refused: 0 };
 	replyVersion = 1;
 	landscapeItems = [];
 	prepareArgs = [];
@@ -210,7 +212,7 @@ beforeEach(async () => {
 					break;
 				case "learning.remember":
 					remembered.push(r.args);
-					result = { saved: 1, refused: 0 };
+					result = rememberReply;
 					break;
 				case "proposal.record":
 					recordArgs.push(r.args);
@@ -230,7 +232,7 @@ beforeEach(async () => {
 			return { v: 1, id: r.id, ok: true, result };
 		}),
 		owners,
-		lessons => asked.push(...lessons),
+		note => asked.push(note),
 	);
 	ctx = {
 		hasUI: true,
@@ -1070,7 +1072,13 @@ test("with cards, a run targets the matched and action-rules landscapes and hand
 		{ documentId: "landscape:rules" },
 		{ documentId: "landscape:new" },
 	]);
-	expect(asked).toEqual([lesson]);
+	expect(asked).toEqual([{ ask: [lesson] }]);
+	// "Remember this" without a place for it is never dropped silently.
+	rememberReply = { saved: 0, refused: 0, unsaved: [{ text: "always greet me first.", reason: "no-landscape" }] };
+	append("Remember this: always greet me first.");
+	runtime.capture(ctx, "PreCompact");
+	await runtime.drainIdle();
+	expect(asked.slice(1)).toContainEqual({ unsaved: [{ text: "always greet me first.", refused: false }] });
 });
 test("landscape check warnings on a recorded proposal are shown", async () => {
 	recordReply = () => ({

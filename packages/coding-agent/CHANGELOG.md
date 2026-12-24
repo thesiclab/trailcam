@@ -4,7 +4,7 @@
 
 ### Added
 
-- Essence cards: each message brings the one landscape that matches best and at most five small cards, instead of an order to reread up to three landscapes. Dated lines show their age. Needs a companion newer than Essence 3.12.0; with 3.12.0 nothing changes ([#498](https://github.com/thesiclab/trailcam/issues/498)).
+- Essence cards: each message brings the one landscape that matches best and at most five small cards, instead of an order to reread up to three landscapes. Dated lines show their age. This also applies to landscapes without cards; the first lesson about one adds a `## Cards` part to its page. Needs the Essence release with cards ([#498](https://github.com/thesiclab/trailcam/issues/498)).
 - A card with a `Before:` line is shown right before the agent merges a pull request, starts an agent or messages a running one: the first call stops once, and the same call then goes through ([#498](https://github.com/thesiclab/trailcam/issues/498)).
 - With cards, Essence learning files each lesson in the landscape it is about, counts a repeated one, moves a contradicted one to history, and has the agent ask you when it is unclear whether you meant a standing rule ([#498](https://github.com/thesiclab/trailcam/issues/498)).
 - Three more Essence hooks, on by default and switched off in **/essence → Checks**: `unfinished-work` makes a reply name agents and jobs that failed or were cancelled, and keeps unfinished work and open todo items in the hidden reminder; `repo-delete` stops a shell command that would delete a GitHub repository unless you allow its owner; `brush-rules` tells the agent when an edit to a landscape or brush breaks your brush rules. Needs a companion newer than Essence 3.12.0; with 3.12.0 nothing changes ([#485](https://github.com/thesiclab/trailcam/issues/485)).
@@ -12,6 +12,8 @@
 
 ### Changed
 
+- Restart every open Trailcam session when you update. Once Essence has learned a card, a session still on the older Essence can no longer learn or undo changes in that store. No notes are lost ([#498](https://github.com/thesiclab/trailcam/issues/498)).
+- With Essence cards, `essence_propose` adds only to Episodes and Voice in the portrait, and **remember this** saves a card in the landscape it is about. When no landscape fits, the agent tells you it was not saved and asks where it belongs ([#498](https://github.com/thesiclab/trailcam/issues/498)).
 - The agent writes its own Essence Identity. While it is empty, the agent answers you and does the task first, then writes a short one by itself. Later it keeps it up to date, and saves a name you give it. Trailcam still shows you the exact text to confirm before a save ([#496](https://github.com/thesiclab/trailcam/issues/496)).
 - `trailcam item17 install` now installs Item 17 v0.4.0, which adds setup in the browser on a desktop and agent mail between Hermes agents, and refreshes a v0.3.x host in place.
 - When a check or Stop hook rejects a reply and the agent corrects it, you see only the corrected reply, also after resuming the session. If no correction arrives, or another message reaches the agent first, the original stays. The session file keeps both; sessions saved by earlier versions still show both ([#483](https://github.com/thesiclab/trailcam/issues/483)).
