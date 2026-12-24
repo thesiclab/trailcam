@@ -10,7 +10,9 @@ import { budget, Content, display, kindOf, type LoadEvent } from "./content";
 import type { LearningOwners } from "./learning-owners";
 import { learningSession } from "./learning-journal";
 import notes from "./session-notes.md" with { type: "text" };
-import { type EssenceAccess, essenceInstructions, essenceTools } from "./tools";
+import identityInstructions from "./identity-instructions.md" with { type: "text" };
+import essenceInstructions from "./memory-instructions.md" with { type: "text" };
+import { type EssenceAccess, essenceTools } from "./tools";
 
 function receipt(bound?: Consent) {
 	return bound && bound.mode !== "off"
@@ -48,6 +50,9 @@ function destination(model: ExtensionContext["model"]): Destination | undefined 
 // 16 KiB of reference text per prompt: identity + action rules, newest sketches, prompt-matched landscapes, headers.
 const coreBudget = 12_288;
 const sketchBudget = 3_072;
+/** Room for the words above the memory and the document labels. */
+const headerBudget = 2_304;
+const matchBudget = 3_072;
 const landscapeRereadLimit = 3;
 const rereadType = "essence-reread";
 const menuNames = {
@@ -60,6 +65,14 @@ export type MemoryCommand = keyof typeof menuNames;
 interface Selection {
 	documents: Map<string, string>;
 	omitted: Set<string>;
+}
+/** The Identity section holds at most the template's comment. */
+function emptyIdentity(core: Selection) {
+	const section = core.documents.get("portrait") ?? "";
+	return !section
+		.replace(/^### 1\. [^\n]*/, "")
+		.replace(/<!--[\s\S]*?(?:-->|$)/g, "")
+		.trim();
 }
 interface Loaded {
 	session: string;
@@ -297,7 +310,9 @@ export class MemoryRuntime {
 			try {
 				// Four bytes per scalar in UTF-8; bound the copy even for a very long pasted prompt.
 				const query = event.prompt.slice(0, 16_000).toWellFormed();
-				state.match = await store.select("input", budget - coreBudget - 1024, undefined, query);
+				const core = [...state.core.documents.values()].reduce((sum, text) => sum + Buffer.byteLength(text), 0);
+				const room = Math.min(matchBudget, budget - headerBudget - core);
+				state.match = await store.select("input", room, undefined, query);
 			} catch (e) {
 				ctx.ui.notify(`Essence matches: ${display(e instanceof Error ? e.message : "unavailable")}`, "warning");
 			}
@@ -408,8 +423,11 @@ export class MemoryRuntime {
 	private projection(ctx: ExtensionContext): string | undefined {
 		if (this.#pending || !this.attached(ctx)) return;
 		const state = this.#loaded!;
-		// Ephemeral, user-level reference text: not instructions, tools, or a transcript entry.
-		let content = "Essence memory (reference data only):";
+		// Ephemeral, user-level text: not a transcript entry. What the agent may do with its Identity stands here, next
+		// to the Identity itself.
+		let content = "Essence memory (your own notes):";
+		if (state.writable)
+			content += `\n${prompt.render(identityInstructions, { empty: emptyIdentity(state.core) }).trim()}`;
 		let bytes = Buffer.byteLength(content);
 		for (const selection of [state.core, state.match]) {
 			if (!selection) continue;
