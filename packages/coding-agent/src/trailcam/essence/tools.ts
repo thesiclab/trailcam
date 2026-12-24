@@ -2,7 +2,7 @@ import { type } from "@oh-my-pi/omptype";
 import type { ToolApprovalDecision } from "@oh-my-pi/pi-agent-core";
 import type { ExtensionContext, ToolDefinition } from "../../extensibility/extensions/types";
 import type { Description } from "./client";
-import { type Content, display, kinds, type Kind, kindOf, searchText } from "./content";
+import { type Content, display, kinds, type ListedKind, kindOf, searchText } from "./content";
 
 /** What the model's tools may touch for one call; absent unless memory is attached to a private turn. */
 export interface EssenceAccess {
@@ -32,11 +32,13 @@ export const ownEssenceWrite = {
 const unavailable = "Essence memory is not available in this chat.";
 // Portrait sections the learned-changes journal accepts appends for.
 const sections = ["communication", "active-context", "lessons", "episodes", "voice", "context-history"] as const;
-const listed: Kind[] = ["landscape", "stroke", "brush", "month"];
+const listed: ListedKind[] = ["landscape", "stroke", "brush", "month"];
 const listPages = 4;
 
 const readSchema = type({
-	"id?": type("string").describe("portrait, landscape:<slug>, stroke:<slug>, brush:<slug> or month:YYYY-MM"),
+	"id?": type("string").describe(
+		"portrait, landscape:<slug>, cards:<slug>, history:<slug>, stroke:<slug>, brush:<slug> or month:YYYY-MM",
+	),
 	"query?": type("string").describe("for a month: keep only lines containing this text"),
 	"section?": type("string").describe("a heading exactly as essence_search shows it: read just that section"),
 	"cursor?": type("number.integer >= 0").describe("the next cursor returned by the previous page"),
@@ -52,11 +54,20 @@ const identitySchema = type({
 	text: type("1 <= string <= 8000").describe("the whole Identity section body, first person, no headings"),
 });
 const proposeSchema = type({
-	"section?": type("'communication' | 'active-context' | 'lessons' | 'episodes' | 'voice' | 'context-history'").describe(
-		"portrait section to append to, instead of a landscape",
-	),
+	"section?": type(
+		"'communication' | 'active-context' | 'lessons' | 'episodes' | 'voice' | 'context-history'",
+	).describe("portrait section to append to, instead of a landscape"),
 	"landscape?": type("1 <= string <= 170").describe("existing landscape document ID (landscape:<slug>)"),
-	"heading?": type("1 <= string <= 768").describe("exact Markdown heading line, e.g. ## Now; omit for end of landscape"),
+	"heading?": type("1 <= string <= 768").describe(
+		"exact Markdown heading line, e.g. ## Now; omit for end of landscape",
+	),
+	"card?": type({
+		title: type("1 <= string <= 160").describe("a few words"),
+		words: type("string")
+			.array()
+			.describe("words the person would use for it, other words for the same thing included"),
+		"replaces?": type("string").describe("exact title of the card this one contradicts or corrects"),
+	}).describe("with landscape: save the text as a small card of that landscape instead of a line"),
 	text: type("1 <= string <= 700").describe("one new observation in plain prose"),
 	reason: type("1 <= string <= 180").describe("why, in plain prose"),
 });
@@ -84,13 +95,14 @@ export function essenceTools(
 			name: "essence_read",
 			label: "Essence read",
 			description:
-				"Read your own Essence memory: your portrait (who you are), landscapes (areas of work), strokes, brushes and sketchbook. Without id, list landscapes (with their triggers), strokes, brushes and sketchbook months. With id (portrait, landscape:<slug>, stroke:<slug>, brush:<slug>, month:YYYY-MM), read one page; query keeps only matching lines of a month; pass the returned cursor for the next page.",
+				"Read your own Essence memory: your portrait (who you are), landscapes (areas of work), strokes, brushes and sketchbook. Without id, list landscapes (with their triggers), strokes, brushes and sketchbook months. With id (portrait, landscape:<slug>, cards:<slug> for a landscape's small details, history:<slug> for its replaced text, stroke:<slug>, brush:<slug>, month:YYYY-MM), read one page; query keeps only matching lines of a month; pass the returned cursor for the next page.",
 			parameters: readSchema,
 			defaultInactive: true,
 			loadMode: "essential",
 			approval: "read",
 			async execute(_id, params, _signal, _update, ctx) {
 				const a = open(access, ctx);
+				const ages = a.engine.capabilities.cards === 1;
 				if (a.engine.capabilities.browse !== 1) throw new Error("This Essence companion cannot browse memory.");
 				if (params.id === undefined) {
 					const lines: string[] = [];
@@ -115,7 +127,7 @@ export function essenceTools(
 					if (a.engine.capabilities.sectionRead !== 1)
 						throw new Error("This Essence companion cannot open one section. Read the whole document.");
 					const heading = params.section.trim();
-					const found = await a.store.section(params.id, heading);
+					const found = await a.store.section(params.id, heading, ages);
 					if (!found.length) return text(`[${params.id}] No section “${display(heading)}”.`);
 					return text(
 						[
@@ -130,7 +142,7 @@ export function essenceTools(
 						].join("\n"),
 					);
 				}
-				const page = await a.store.read(params.id, params.cursor ?? 0, params.query || undefined);
+				const page = await a.store.read(params.id, params.cursor ?? 0, params.query || undefined, ages);
 				return text(
 					[
 						`[${params.id}]`,
@@ -145,7 +157,7 @@ export function essenceTools(
 			name: "essence_search",
 			label: "Essence search",
 			description:
-				"Search your own Essence memory (portrait, landscapes and sketchbook) for a word or phrase. Returns exact quoted lines with file, line and section; pass the returned cursor for more. Quote what it returns. When nothing matches, say so. When matches disagree, give every one with its place; never pick one.",
+				"Search your own Essence memory (portrait, landscapes, cards, history and sketchbook) for a word or phrase. Returns exact quoted lines with file, line and section; pass the returned cursor for more. Quote what it returns. When nothing matches, say so. When matches disagree, give every one with its place; never pick one.",
 			parameters: searchSchema,
 			defaultInactive: true,
 			loadMode: "essential",
@@ -186,7 +198,7 @@ export function essenceTools(
 			name: "essence_propose",
 			label: "Essence propose",
 			description:
-				"Propose one durable observation to append to a portrait section or an existing landscape. A landscape may use one exact Markdown heading, otherwise append at the end. With automatic learning it applies at once; otherwise it waits for review in /essence → Changes, where applied changes can also be undone. Write plain prose: no links, commands, file names or markup.",
+				"Propose one durable observation to append to a portrait section or an existing landscape. A lesson, decision or detail goes on a card of the landscape it is about: read cards:<slug> first, and name the card it replaces. A line about the current state goes under the landscape's heading ## Now. Essence adds the date and time. With automatic learning it applies at once; otherwise it waits for review in /essence → Changes, where applied changes can also be undone. Write plain prose: no links, commands, file names or markup.",
 			parameters: proposeSchema,
 			defaultInactive: true,
 			loadMode: "essential",
@@ -197,6 +209,13 @@ export function essenceTools(
 					throw new Error("This Essence store does not take proposals.");
 				let address: string | { documentId: string; heading?: string };
 				let label: string;
+				const cards = a.engine.capabilities.cards === 1;
+				if (params.card && (!cards || params.landscape === undefined || params.heading !== undefined))
+					throw new Error(
+						cards
+							? "A card needs a landscape and no heading."
+							: "This Essence companion has no cards. Append a line instead.",
+					);
 				if (params.landscape !== undefined) {
 					if (
 						params.section !== undefined ||
@@ -206,8 +225,15 @@ export function essenceTools(
 						throw new Error("Choose one existing landscape instead of a portrait section.");
 					if (a.engine.capabilities.landscapeAppend !== 1 || (a.engine.capabilities.synthesis ?? 0) < 2)
 						throw new Error("This Essence companion only takes portrait proposals.");
-					address = { documentId: params.landscape, ...(params.heading !== undefined && { heading: params.heading }) };
-					label = params.heading === undefined ? params.landscape : `${params.landscape} / ${params.heading}`;
+					address = {
+						documentId: params.landscape,
+						...(params.heading !== undefined && { heading: params.heading }),
+					};
+					label = params.card
+						? `the cards of ${params.landscape}`
+						: params.heading === undefined
+							? params.landscape
+							: `${params.landscape} / ${params.heading}`;
 				} else {
 					if (!params.section || !sections.includes(params.section) || params.heading !== undefined)
 						throw new Error("Choose one of the listed portrait sections without a landscape heading.");
@@ -231,6 +257,8 @@ export function essenceTools(
 					params.text.trim(),
 					params.reason.trim(),
 					a.automatic,
+					cards,
+					params.card,
 				);
 				return text(
 					status === "approved"

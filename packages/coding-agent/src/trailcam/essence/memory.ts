@@ -2,11 +2,17 @@ import * as prompt from "@oh-my-pi/pi-utils/prompt";
 import { privateChatBaseUrl, setPrivateChatReference } from "../../session/private-chat-reference";
 import { privateTurnId } from "../../session/collab-private-turn";
 import { withPrivateDialog } from "../../modes/controllers/private-dialog";
-import type { BeforeAgentStartEvent, ExtensionAPI, ExtensionContext } from "../../extensibility/extensions/types";
+import type {
+	BeforeAgentStartEvent,
+	ExtensionAPI,
+	ExtensionContext,
+	ToolCallEvent,
+} from "../../extensibility/extensions/types";
+import { AgentRegistry, type AgentRegistryApi } from "../../registry/agent-registry";
 import { browse, openDocument, pickDocument, searchMemory } from "./browser";
 import { type Description, EssenceClient, EssenceError } from "./client";
 import { type Consent, type EssenceProfile, storeIdentity } from "./consent";
-import { budget, Content, display, kindOf, type LoadEvent } from "./content";
+import { budget, Content, display, kindOf, type LoadEvent, type Moment } from "./content";
 import type { LearningOwners } from "./learning-owners";
 import { learningSession } from "./learning-journal";
 import notes from "./session-notes.md" with { type: "text" };
@@ -53,6 +59,8 @@ const sketchBudget = 3_072;
 /** Room for the words above the memory and the document labels. */
 const headerBudget = 2_304;
 const matchBudget = 3_072;
+/** With cards: room for one whole landscape page and five cards. */
+const pickBudget = 20_480;
 const landscapeRereadLimit = 3;
 const rereadType = "essence-reread";
 const menuNames = {
@@ -74,6 +82,23 @@ function emptyIdentity(core: Selection) {
 		.replace(/<!--[\s\S]*?(?:-->|$)/g, "")
 		.trim();
 }
+/** The act a tool call is about, for the cards shown before it, and whom or what it is about. */
+function moment(event: ToolCallEvent, agents: Pick<AgentRegistryApi, "list">) {
+	const input = event.input as Record<string, unknown>;
+	if (event.toolName === "bash") {
+		// The companion decides whether the command merges a pull request.
+		const { command } = input;
+		if (typeof command === "string" && /merge/i.test(command)) return { action: { command }, about: command };
+	} else if (event.toolName === "task") {
+		const tasks = Array.isArray(input.tasks) ? input.tasks : [input];
+		const about = JSON.stringify(tasks.map(task => task?.name ?? task?.task));
+		return { action: { before: "build" as Moment }, about };
+	} else if (event.toolName === "write" && typeof input.path === "string") {
+		const id = /^agent:\/\/([^/?#]+)$/.exec(input.path)?.[1];
+		if (id && agents.list().some(a => a.id === id && a.kind === "sub" && a.status === "running"))
+			return { action: { before: "orders" as Moment }, about: id };
+	}
+}
 interface Loaded {
 	session: string;
 	receipt: string;
@@ -92,11 +117,14 @@ export class MemoryRuntime {
 	/** Counts Identity saves, so a load that read the store before one reads it again. */
 	#identityWrites = 0;
 	#tools?: (on: boolean) => Promise<void>;
+	/** Acts stopped once to show their cards; the next call about the same thing goes through. */
+	#stopped = new Set<string>();
 	constructor(
 		private profile: () => EssenceProfile,
 		private client: EssenceClient,
 		private owners: LearningOwners,
 		private canShare = () => true,
+		private agents: Pick<AgentRegistryApi, "list"> = AgentRegistry.global(),
 	) {}
 	store(bound: Bound, writable: boolean, expectedIdentity?: string) {
 		const profile = this.profile(),
@@ -212,6 +240,7 @@ export class MemoryRuntime {
 			bound.context?.landscape,
 			undefined,
 			engine.capabilities.recentSketches === 1 ? sketchBudget : 0,
+			engine.capabilities.cards === 1,
 		);
 	}
 	/** Open an edit against this binding and portrait revision, refreshing chat memory only after a save. */
@@ -260,6 +289,15 @@ export class MemoryRuntime {
 			this.#loaded = undefined;
 			setPrivateChatReference(ctx.sessionManager, undefined);
 		});
+		pi.on("tool_call", async (event, ctx) => {
+			if (ctx.agent.kind !== "main") return;
+			try {
+				const cards = await this.cardsBefore(event, ctx);
+				if (cards) return { block: true, reason: prompt.render(notes, { before: cards }).trim() };
+			} catch (e) {
+				ctx.ui.notify(`Essence cards: ${display(e instanceof Error ? e.message : "unavailable")}`, "warning");
+			}
+		});
 		pi.on("before_agent_start", (event, ctx) =>
 			withPrivateDialog(async () => {
 				const reread = await this.prepare(event, ctx);
@@ -268,10 +306,24 @@ export class MemoryRuntime {
 				if (!on) return;
 				return {
 					systemPrompt: [...event.systemPrompt, essenceInstructions],
-					...(reread && { message: { customType: rereadType, content: reread, display: false, attribution: "agent" } }),
+					...(reread && {
+						message: { customType: rereadType, content: reread, display: false, attribution: "agent" },
+					}),
 				};
 			}),
 		);
+	}
+	/** The cards with a `Before:` line for the act this call starts, the first time it is called. */
+	private async cardsBefore(event: ToolCallEvent, ctx: ExtensionContext) {
+		const act = moment(event, this.agents);
+		const a = act && this.access(ctx);
+		if (!a || a.engine.capabilities.cards !== 1) return;
+		const key = `${event.toolName}\n${act.about}`;
+		if (this.#stopped.delete(key)) return;
+		const cards = await a.store.before(act.action);
+		if (!cards.length) return;
+		this.#stopped.add(key);
+		return cards.join("\n\n");
 	}
 	private async prepare(event: BeforeAgentStartEvent, ctx: ExtensionContext) {
 		while (this.#pending) await this.#pending;
@@ -306,20 +358,22 @@ export class MemoryRuntime {
 		if (event.reason !== "prompt" || !event.prompt.trim()) return;
 		if (state.receipt !== receipt(bound) || state.session !== ctx.sessionManager.getSessionId()) return;
 		const store = this.store(bound, false);
+		const cards = state.engine.capabilities.cards === 1;
 		const match = async () => {
 			try {
 				// Four bytes per scalar in UTF-8; bound the copy even for a very long pasted prompt.
 				const query = event.prompt.slice(0, 16_000).toWellFormed();
 				const core = [...state.core.documents.values()].reduce((sum, text) => sum + Buffer.byteLength(text), 0);
-				const room = Math.min(matchBudget, budget - headerBudget - core);
-				state.match = await store.select("input", room, undefined, query);
+				const room = cards ? pickBudget : Math.min(matchBudget, budget - headerBudget - core);
+				state.match = await store.select("input", room, undefined, query, 0, cards);
 			} catch (e) {
 				ctx.ui.notify(`Essence matches: ${display(e instanceof Error ? e.message : "unavailable")}`, "warning");
 			}
 		};
 		const [, reread] = await Promise.all([
 			match(),
-			state.engine.capabilities.browse === 1 ? this.landscapeRereads(store, event.prompt, ctx) : undefined,
+			// An Essence without cards sends only the start of each match, so the agent is told to read them.
+			!cards && state.engine.capabilities.browse === 1 ? this.landscapeRereads(store, event.prompt, ctx) : undefined,
 		]);
 		if (this.#loaded === state) return reread;
 	}
@@ -429,13 +483,18 @@ export class MemoryRuntime {
 		if (state.writable)
 			content += `\n${prompt.render(identityInstructions, { empty: emptyIdentity(state.core) }).trim()}`;
 		let bytes = Buffer.byteLength(content);
+		const cards = state.engine.capabilities.cards === 1;
+		const limit = cards ? headerBudget + coreBudget + pickBudget : budget;
 		for (const selection of [state.core, state.match]) {
 			if (!selection) continue;
 			for (const [id, text] of selection.documents) {
-				if (selection === state.match && state.core.documents.has(id)) continue;
-				const block = `\n\n[${id}]\n${text}`;
+				const matched = selection === state.match;
+				const rest = cards && matched && selection.omitted.has(id);
+				// The action rules are above already; a page cut there is worth repeating only when it is whole here.
+				if (matched && state.core.documents.has(id) && !(cards && !rest && state.core.omitted.has(id))) continue;
+				const block = `\n\n[${id}]\n${text}${rest ? `\n${prompt.render(notes, { rest: id }).trim()}` : ""}`;
 				const blockBytes = Buffer.byteLength(block);
-				if (bytes + blockBytes > budget) {
+				if (bytes + blockBytes > limit) {
 					selection.omitted.add(id);
 					continue;
 				}
@@ -446,7 +505,9 @@ export class MemoryRuntime {
 		return content;
 	}
 	options(engine: Description) {
-		return Object.values(menuNames).filter(name => name !== menuNames.search || engine.capabilities.localSearch === 1);
+		return Object.values(menuNames).filter(
+			name => name !== menuNames.search || engine.capabilities.localSearch === 1,
+		);
 	}
 	async menu(action: string, ctx: ExtensionContext, bound: Bound, engine: Description, writable: boolean) {
 		const cmd = (Object.keys(menuNames) as MemoryCommand[]).find(k => menuNames[k] === action || k === action);

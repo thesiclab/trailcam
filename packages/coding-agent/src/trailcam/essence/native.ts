@@ -1,6 +1,7 @@
 import { withPrivateDialog } from "../../modes/controllers/private-dialog";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import * as prompt from "@oh-my-pi/pi-utils/prompt";
 import { getActiveProfile } from "@oh-my-pi/pi-utils/dirs";
 import { findScopedSettings } from "../../config/settings";
 import type { ExtensionContext, ExtensionFactory, ExtensionUIContext } from "../../extensibility/extensions/types";
@@ -17,6 +18,7 @@ import { type Consent, EssenceProfile, storeIdentity } from "./consent";
 import { identityInterview } from "./interview";
 import { EssenceBuiltins } from "./builtins";
 import { createPrivateStore, interruptedPublish } from "./starter";
+import notes from "./session-notes.md" with { type: "text" };
 
 type SetupUI = Pick<ExtensionUIContext, "select" | "input" | "confirm">;
 
@@ -410,7 +412,12 @@ export function nativeEssenceExtension(
 			try {
 				const profile = new EssenceProfile(home, getActiveProfile(), cwd);
 				const saved = startup ? profile.read() : profile.readForManagement();
-				const learning = (runtime ??= new LearningRuntime(profile, client, owners));
+				const learning = (runtime ??= new LearningRuntime(profile, client, owners, ask =>
+					pi.sendMessage(
+						{ customType: "essence-ask", content: prompt.render(notes, { ask }).trim(), display: false },
+						{ deliverAs: "nextTurn" },
+					),
+				));
 				const rules = (checks ??= new NativeChecks(profile, client, owners, settings()));
 				if (startup && saved?.mode === "off") return;
 				const chat = ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "no model selected";

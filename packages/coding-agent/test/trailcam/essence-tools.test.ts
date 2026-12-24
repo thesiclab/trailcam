@@ -6,6 +6,8 @@ import type { ExtensionAPI, ExtensionContext, ToolDefinition } from "../../src/e
 import { beginCollabTurn, endCollabTurn, observeCollabGuests } from "../../src/session/collab-private-turn";
 import { EssenceClient, type WireRequest } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
+import type { AgentRegistryApi } from "../../src/registry/agent-registry";
+import { getPrivateChatReference } from "../../src/session/private-chat-reference";
 import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { MemoryRuntime } from "../../src/trailcam/essence/memory";
 import { essenceTools } from "../../src/trailcam/essence/tools";
@@ -28,7 +30,7 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(home, { recursive: true, force: true }));
 
-async function setup(policy: "automatic" | "review", landscapeAppend = false, localSearch = false, sectionRead = false) {
+async function setup(policy: "automatic" | "review", landscapeAppend = false, localSearch = false, sectionRead = false, cards = false) {
 	const profile = new EssenceProfile(home, "notes", join(home, "project"));
 	fs.mkdirSync(profile.freshPath, { recursive: true, mode: 0o700 });
 	await profile.save(undefined, { mode: "fresh", scope: "personal", learning: false, path: profile.freshPath });
@@ -63,6 +65,7 @@ async function setup(policy: "automatic" | "review", landscapeAppend = false, lo
 					...(landscapeAppend && { landscapeAppend: 1 }),
 					...(localSearch && { localSearch: 1 }),
 					...(sectionRead && { sectionRead: 1 }),
+					...(cards && { cards: 1 }),
 				},
 			},
 			"store.inspect": {
@@ -72,7 +75,22 @@ async function setup(policy: "automatic" | "review", landscapeAppend = false, lo
 				migrationRequired: false,
 				documents: { portrait: 1, landscapes: 1, months: 1 },
 			},
-			"context.select": { items: [{ id: "portrait", text: "who I am", omitted: false }], omittedIds: [] },
+			"context.select":
+				req.args.event === "input" && req.args.cards
+					? {
+							items: [
+								{ id: "landscape:orchard", text: "# Orchard", omitted: true },
+								{ id: "cards:orchard", text: "## Pruning", omitted: false },
+							],
+							omittedIds: ["landscape:orchard"],
+						}
+					: { items: [{ id: "portrait", text: "who I am", omitted: false }], omittedIds: [] },
+			"cards.before": {
+				cards:
+					req.args.before === "orders" || String(req.args.command).startsWith("gh pr merge")
+						? [{ id: "cards:rules", text: "## Before a merge\nRead the whole diff first.\n" }]
+						: [],
+			},
 			"browse.list": {
 				items:
 					req.args.kind === "landscape"
@@ -153,6 +171,7 @@ async function setup(policy: "automatic" | "review", landscapeAppend = false, lo
 		getEntriesView: () => [],
 	};
 	const ctx = {
+		agent: { kind: "main", id: "Main" },
 		hasUI: true,
 		mode: "tui",
 		model,
@@ -165,7 +184,8 @@ async function setup(policy: "automatic" | "review", landscapeAppend = false, lo
 		},
 		sessionManager,
 	} as unknown as ExtensionContext;
-	new MemoryRuntime(() => profile, client, new LearningOwners()).register(pi);
+	const agents = { list: () => [{ id: "Builder", kind: "sub", status: "running" }] } as unknown as AgentRegistryApi;
+	new MemoryRuntime(() => profile, client, new LearningOwners(), undefined, agents).register(pi);
 	const prompt = () =>
 		listeners.get("before_agent_start")!({ reason: "prompt", prompt: "hi", systemPrompt: ["base"] }, ctx) as Promise<
 			{ systemPrompt?: string[] } | undefined
@@ -411,5 +431,64 @@ test("an explicit rename saves only the exact confirmed Identity and refuses a n
 	await expect(h.call("essence_identity", { text: "I am." })).rejects.toThrow(
 		expect.objectContaining({ code: "conflict" }),
 	);
+	endCollabTurn(h.sessionManager);
+});
+
+test("with cards, a rule stops an act once in the main session, and the same call then goes through", async () => {
+	const h = await setup("automatic", true, false, false, true);
+	await h.listeners.get("session_start")!({}, h.ctx);
+	await h.prompt();
+	beginCollabTurn(h.sessionManager);
+	const act = (toolName: string, input: object, ctx = h.ctx) => h.listeners.get("tool_call")!({ toolName, input }, ctx);
+	const merge = { command: "gh pr merge 12 --squash" };
+	expect(await act("bash", merge)).toEqual({
+		block: true,
+		reason: expect.stringContaining("[cards:rules]\n## Before a merge\nRead the whole diff first."),
+	});
+	expect(await act("bash", merge)).toBeUndefined();
+	const order = { path: "agent://Builder", content: "Stop." };
+	expect(await act("write", order)).toMatchObject({ block: true });
+	expect(await act("write", { ...order, content: "Stop, please." })).toBeUndefined();
+	// No card for this moment, no act, or not the main session: nothing happens.
+	expect(await act("task", { name: "Builder", task: "Build it." })).toBeUndefined();
+	expect(await act("write", { path: "agent://Finished", content: "Hello." })).toBeUndefined();
+	expect(await act("bash", merge, { ...h.ctx, agent: { kind: "sub", id: "Builder" } } as typeof h.ctx)).toBeUndefined();
+	expect(h.requests.filter(r => r.op === "cards.before").map(r => r.args.command ?? r.args.before)).toEqual([
+		merge.command,
+		"orders",
+		"build",
+	]);
+	endCollabTurn(h.sessionManager);
+});
+
+test("with cards, a message gets the picked page and cards and no order to reread", async () => {
+	const h = await setup("automatic", true, false, false, true);
+	await h.listeners.get("session_start")!({}, h.ctx);
+	const turn = (await h.listeners.get("before_agent_start")!(
+		{ reason: "prompt", prompt: "prune the apple tree", systemPrompt: [] },
+		h.ctx,
+	)) as { message?: unknown };
+	expect(turn.message).toBeUndefined();
+	expect(getPrivateChatReference(h.sessionManager)?.read()).toEndWith(
+		"[landscape:orchard]\n# Orchard\n[Only the start of landscape:orchard is above. Before you work in this area, read the rest with essence_read.]\n\n[cards:orchard]\n## Pruning",
+	);
+	beginCollabTurn(h.sessionManager);
+	await h.output("essence_read", { id: "cards:orchard" });
+	expect(h.requests.at(-1)?.args).toMatchObject({ id: "cards:orchard", ages: true });
+	await h.output("essence_propose", {
+		landscape: "landscape:orchard",
+		card: { title: "Pruning", words: ["prune"], replaces: "Old pruning" },
+		text: "Prune in March.",
+		reason: "Said so.",
+	});
+	const record = h.requests.find(r => r.op === "proposal.record")!;
+	expect(record.args).toMatchObject({ schemaVersion: 2, cards: true });
+	expect(JSON.parse(record.args.output as string).edits[0].card).toEqual({
+		kind: "replace",
+		old: "Old pruning",
+		title: "Pruning",
+		words: ["prune"],
+		text: "Prune in March.",
+	});
 	endCollabTurn(h.sessionManager);
 });

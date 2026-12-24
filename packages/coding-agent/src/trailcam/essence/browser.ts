@@ -1,11 +1,11 @@
 import { decodeKey } from "@oh-my-pi/pi-tui/driver/input/keys";
 import type { ExtensionUIContext } from "../../extensibility/extensions/types";
-import { type Content, display, type Kind, kindOf, kinds, type Match, searchText } from "./content";
+import { type Content, display, kindOf, kinds, type ListedKind, type Match, searchText } from "./content";
 
 const back = "Back";
 const next = "Next page";
 const prev = "Previous page";
-export async function pickDocument(ui: ExtensionUIContext, content: Content, kind: Kind) {
+export async function pickDocument(ui: ExtensionUIContext, content: Content, kind: ListedKind) {
 	const cursors = [0];
 	for (;;) {
 		const page = await content.list(kind, cursors.at(-1)!);
@@ -152,13 +152,7 @@ export async function searchMemory(ui: ExtensionUIContext, content: Content, ope
 }
 
 /** `start`: a byte cursor to begin at, such as a section's heading; `p` still pages back to there. */
-export async function openDocument(
-	ui: ExtensionUIContext,
-	content: Content,
-	id: string,
-	writable: boolean,
-	start = 0,
-) {
+export async function openDocument(ui: ExtensionUIContext, content: Content, id: string, writable: boolean, start = 0) {
 	const parent: string[] = [];
 	let cursors = [start],
 		query: string | undefined,
@@ -264,7 +258,7 @@ export async function browse(
 			id = await content.append(note);
 			ui.notify(`Sketch appended to ${id}.`, "info");
 		} else {
-			const kind = (Object.keys(kinds) as Kind[]).find(k => kinds[k] === option);
+			const kind = (Object.keys(kinds) as ListedKind[]).find(k => kinds[k] === option);
 			if (kind) id = await pickDocument(ui, content, kind);
 		}
 		if (id) await openDocument(ui, content, id, writable);
