@@ -8,7 +8,7 @@ import { EssenceClient, type WireRequest } from "../../src/trailcam/essence/clie
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
 import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { MemoryRuntime } from "../../src/trailcam/essence/memory";
-import { essenceInstructions, essenceTools } from "../../src/trailcam/essence/tools";
+import { essenceTools } from "../../src/trailcam/essence/tools";
 import { resolveApproval } from "../../src/tools/approval";
 
 const model = { provider: "openai-codex", api: "openai-codex-responses", id: "chat", baseUrl: "http://127.0.0.1:1/v1" };
@@ -184,7 +184,7 @@ test("memory turns carry the instruction block and the tools; nothing else does"
 	const h = await setup("automatic");
 	await expect(h.call("essence_read", {})).rejects.toThrow("not available");
 	await h.listeners.get("session_start")!({}, h.ctx);
-	expect(await h.prompt()).toEqual({ systemPrompt: ["base", essenceInstructions] });
+	expect(await h.prompt()).toEqual({ systemPrompt: ["base", expect.stringContaining("## Essence memory")] });
 	expect(h.active()).toEqual(["read", "essence_read", "essence_note", "essence_propose", "essence_identity"]);
 	Object.assign(h.ctx, { model: { ...model, provider: "openrouter", api: "openai-completions" } });
 	expect(await h.prompt()).toBeUndefined();

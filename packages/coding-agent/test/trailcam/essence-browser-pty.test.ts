@@ -198,7 +198,7 @@ test.skipIf(!cli || process.platform === "win32")(
 			await command("Observe the weather.");
 			await see("Local observation complete.");
 			const firstChat = requests.find(body => body.includes("Observe the weather."));
-			expect(firstChat).toContain("Essence memory (reference data only):");
+			expect(firstChat).toContain("Essence memory (your own notes):");
 			expect(firstChat).toContain("Concurrent user edit.");
 			expect(requests.join("")).not.toContain("Needle in the orchard");
 			await command("/essence context");

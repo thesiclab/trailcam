@@ -904,6 +904,22 @@ test("a saved Identity is in the very next turn's memory for Ollama, with no por
 	expect(h.notices.filter(n => n.includes("not included in full"))).toEqual([]);
 });
 
+test("the agent is told its Identity is empty only until one is saved", async () => {
+	const h = harness();
+	await h.turnOn();
+	const told = async () => {
+		await h.fire("before_agent_start", { reason: "prompt", prompt: "hi", systemPrompt: [] });
+		return getPrivateChatReference(h.ctx.sessionManager)?.read();
+	};
+	const empty = await told();
+	expect(empty).toContain("is still empty");
+	h.replies.push(...firstChoices, "Save");
+	await h.essence("interview");
+	const written = await told();
+	expect(written).toContain("Its Identity is who you are");
+	expect(written).not.toContain("still empty");
+});
+
 test("a manual interview keeps a confirmed name and refuses to overwrite an edit made while the draft is open", async () => {
 	const name = "I'm Juniper, named by you on 2026-04-02.";
 	const h = harness({ identity: `I make technical tradeoffs clear. ${name}` });
