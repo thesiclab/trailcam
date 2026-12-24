@@ -8,7 +8,11 @@ export const kinds = {
 	brush: "Brushes",
 	month: "Monthly sketches",
 } as const;
-export type Kind = keyof typeof kinds;
+/** The kinds with a list of their own; cards and history go by their landscape's name. */
+export type ListedKind = keyof typeof kinds;
+export type Kind = ListedKind | "cards" | "history";
+/** The moments a card's `Before:` line can name. */
+export type Moment = "merge" | "build" | "orders";
 export type ContentOperation =
 	| "browse.list"
 	| "browse.read"
@@ -16,11 +20,19 @@ export type ContentOperation =
 	| "browse.triggers"
 	| "browse.search"
 	| "sketch.append"
-	| "context.select";
+	| "context.select"
+	| "cards.before";
 export type LoadEvent = "start" | "resume" | "switch" | "compact" | "input";
 export type Item = { id: string; title: string; triggers?: string[] };
 /** One matching line, quoted exactly (≤240 characters) with where it is. */
-export type Match = { id: string; file: string; line: number; section: string | null; quote: string; truncated: boolean };
+export type Match = {
+	id: string;
+	file: string;
+	line: number;
+	section: string | null;
+	quote: string;
+	truncated: boolean;
+};
 export type SearchPage = { items: Match[]; next: number | null; status: "matches" | "no_match" | "end" };
 /** One section with the asked heading: its heading's line, one page of text, and where the whole file goes on. */
 export type Section = { line: number; cursor: number; text: string; truncated: boolean };
@@ -34,7 +46,7 @@ function obj(v: unknown): Record<string, unknown> {
 }
 export function kindOf(id: string): Kind | undefined {
 	if (id === "portrait") return "portrait";
-	return /^(landscape|stroke|brush|month):[\w.-]{1,160}$/u.exec(id)?.[1] as Kind | undefined;
+	return /^(landscape|stroke|brush|month|cards|history):[\w.-]{1,160}$/u.exec(id)?.[1] as Kind | undefined;
 }
 function identifier(v: unknown): string {
 	return typeof v === "string" && kindOf(v) ? v : invalid();
@@ -69,10 +81,12 @@ export function searchText(query: string, page: SearchPage, openable = false): s
 	for (const [where, matches] of groups) {
 		lines.push("", where);
 		const { id, section } = matches[0]!;
-		if (openable) lines.push(`  open: essence_read id ${id}${section === null ? "" : `, section “${flat(section)}”`}`);
+		if (openable)
+			lines.push(`  open: essence_read id ${id}${section === null ? "" : `, section “${flat(section)}”`}`);
 		for (const m of matches) lines.push(`  line ${m.line}: ${flat(m.quote)}${m.truncated ? " [shortened]" : ""}`);
 	}
-	if (groups.size > 1) lines.push("", `Found in ${groups.size} places. They may disagree: give each one, do not pick.`);
+	if (groups.size > 1)
+		lines.push("", `Found in ${groups.size} places. They may disagree: give each one, do not pick.`);
 	if (page.next !== null) lines.push("", `(more: cursor ${page.next})`);
 	return lines.join("\n");
 }
@@ -92,7 +106,7 @@ export class Content {
 		};
 		return write && this.lockFile ? withFileLock(this.lockFile, invoke) : invoke();
 	}
-	async list(kind: Kind, cursor: number) {
+	async list(kind: ListedKind, cursor: number) {
 		const res = await this.call("browse.list", { kind, cursor });
 		if (!Array.isArray(res.items)) invalid();
 		const items: Item[] = res.items.map(v => {
@@ -111,7 +125,7 @@ export class Content {
 		});
 		return { items, next: next(res.nextCursor, cursor) };
 	}
-	/** Whole-word, case-insensitive search of the portrait, landscapes and sketchbook (companion `localSearch` v1). */
+	/** Whole-word, case-insensitive search of the store's notes (companion `localSearch` v1). */
 	async search(query: string, cursor: number): Promise<SearchPage> {
 		const res = await this.call("browse.search", { query, ...(cursor && { cursor }) });
 		const status = res.status;
@@ -139,8 +153,8 @@ export class Content {
 		return { items, next: next(res.nextCursor, cursor), status };
 	}
 	/** Every section of `id` whose heading reads `heading`, as search reports it (companion `sectionRead` v1). */
-	async section(id: string, heading: string): Promise<Section[]> {
-		const res = await this.call("browse.read", { id, section: heading });
+	async section(id: string, heading: string, ages = false): Promise<Section[]> {
+		const res = await this.call("browse.read", { id, section: heading, ...(ages && { ages }) });
 		if (res.id !== id || !Array.isArray(res.sections)) invalid();
 		return res.sections.map((v): Section => {
 			const { line, cursor, text, truncated } = obj(v);
@@ -158,11 +172,13 @@ export class Content {
 			return { line, cursor, text: display(text), truncated };
 		});
 	}
-	async read(id: string, cursor: number, query?: string) {
+	/** `ages`: each dated line of a landscape or card also says how long ago it was written (companion `cards` v1). */
+	async read(id: string, cursor: number, query?: string, ages = false) {
 		const res = await this.call("browse.read", {
 			id,
 			cursor,
 			...(query && { query }),
+			...(ages && { ages }),
 		});
 		if (res.id !== id || typeof res.text !== "string") invalid();
 		const links = res.links ?? [];
@@ -187,14 +203,35 @@ export class Content {
 		const id = identifier(res.id);
 		return kindOf(id) === "month" ? id : invalid();
 	}
-	/** `sketchBytes` reserves part of `bytes` for the newest sketchbook lines (companion `recentSketches` v1). */
-	async select(event: LoadEvent, bytes: number, actionLandscape?: string, query?: string, sketchBytes = 0) {
+	/** The text of the cards to show before an action, if any. A shell command is told apart by the companion. */
+	async before(action: { before: Moment } | { command: string }) {
+		const res = await this.call("cards.before", action);
+		if (!Array.isArray(res.cards)) invalid();
+		return res.cards.map(v => {
+			const { id, text } = obj(v);
+			if (typeof text !== "string") invalid();
+			return `[${identifier(id)}]\n${display(text).trim()}`;
+		});
+	}
+	/**
+	 * `sketchBytes` reserves part of `bytes` for the newest sketchbook lines (companion `recentSketches` v1).
+	 * `cards`: on input, the one best landscape and the best few cards (companion `cards` v1).
+	 */
+	async select(
+		event: LoadEvent,
+		bytes: number,
+		actionLandscape?: string,
+		query?: string,
+		sketchBytes = 0,
+		cards = false,
+	) {
 		const res = await this.call("context.select", {
 			event,
 			budgetBytes: bytes,
 			...(actionLandscape && { actionLandscape }),
 			...(query && { query }),
 			...(sketchBytes && { sketchBytes }),
+			...(cards && { cards }),
 		});
 		if (!Array.isArray(res.items) || !Array.isArray(res.omittedIds)) invalid();
 		const omitted = new Set(res.omittedIds.map(identifier));
@@ -211,7 +248,7 @@ export class Content {
 				(month
 					? sketch || Buffer.byteLength(text) > sketchBytes
 					: event === "input"
-						? kindOf(id) !== "landscape"
+						? kindOf(id) !== "landscape" && !(cards && kindOf(id) === "cards")
 						: id !== "portrait" && id !== actionLandscape)
 			)
 				invalid();
@@ -235,6 +272,9 @@ export class Content {
 		append: string,
 		reason: string,
 		approve: boolean,
+		/** Companion `cards` v1: the change to a landscape is dated, and with `card` it is a card. */
+		cards = false,
+		card?: { title: string; words: string[]; replaces?: string },
 	) {
 		const portrait = typeof targetAddress === "string";
 		const address = portrait
@@ -242,7 +282,7 @@ export class Content {
 			: { documentId: targetAddress.documentId };
 		const heading = portrait ? undefined : targetAddress.heading;
 		const targets = [address];
-		const grammar = portrait ? {} : { schemaVersion: 2 };
+		const grammar = portrait ? {} : { schemaVersion: 2, ...(cards && { cards }) };
 		const prepared = await this.call("proposal.prepare", {
 			source,
 			model,
@@ -265,7 +305,23 @@ export class Content {
 		const output = JSON.stringify({
 			schemaVersion: portrait ? 1 : 2,
 			requestHash: prompt.requestHash,
-			edits: [{ ...address, ...(heading !== undefined && { heading }), baseHash: target.baseHash, append, reason }],
+			edits: [
+				{
+					...address,
+					baseHash: target.baseHash,
+					reason,
+					...(card
+						? {
+								card: {
+									title: card.title,
+									words: card.words,
+									text: append,
+									...(card.replaces === undefined ? { kind: "new" } : { kind: "replace", old: card.replaces }),
+								},
+							}
+						: { append, ...(heading !== undefined && { heading }) }),
+				},
+			],
 		});
 		const recorded = await this.call(
 			"proposal.record",
@@ -273,6 +329,9 @@ export class Content {
 			true,
 		);
 		if (typeof recorded.proposalId !== "string" || typeof recorded.status !== "string") invalid();
+		// The one edit was left out, so there is nothing to approve.
+		if (Array.isArray(recorded.skipped) && recorded.skipped.length)
+			throw new Error(`Nothing was saved: ${display(String(obj(recorded.skipped[0]).reason))}.`);
 		if (!approve || recorded.status !== "pending") return recorded.status;
 		const approved = await this.call("proposal.approve", { proposalId: recorded.proposalId }, true);
 		return typeof approved.status === "string" ? approved.status : invalid();

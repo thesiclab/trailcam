@@ -40,6 +40,8 @@ let recorded: Set<string>,
 	remembered: Record<string, unknown>[],
 	recordArgs: Record<string, unknown>[];
 let failResponse: boolean;
+let asked: unknown[];
+let rememberReply: unknown;
 let onPrepare: (() => void) | undefined;
 let replyVersion: number,
 	landscapeItems: unknown[],
@@ -83,6 +85,8 @@ beforeEach(async () => {
 	remembered = [];
 	recordArgs = [];
 	failResponse = false;
+	asked = [];
+	rememberReply = { saved: 1, refused: 0 };
 	replyVersion = 1;
 	landscapeItems = [];
 	prepareArgs = [];
@@ -208,7 +212,7 @@ beforeEach(async () => {
 					break;
 				case "learning.remember":
 					remembered.push(r.args);
-					result = { saved: 1, refused: 0 };
+					result = rememberReply;
 					break;
 				case "proposal.record":
 					recordArgs.push(r.args);
@@ -228,6 +232,7 @@ beforeEach(async () => {
 			return { v: 1, id: r.id, ok: true, result };
 		}),
 		owners,
+		note => asked.push(note),
 	);
 	ctx = {
 		hasUI: true,
@@ -1039,6 +1044,42 @@ test("an older companion gets no remember this call and no facts run", async () 
 	expect(prepareArgs[0]!.facts).toBeUndefined();
 	expect(recordArgs[0]!.messages).toBeUndefined();
 });
+test("with cards, a run targets the matched and action-rules landscapes and hands unclear lessons to the agent", async () => {
+	landscapeItems = [
+		{ id: "landscape:oven", triggers: ["oven"] },
+		{ id: "landscape:rules", triggers: ["manners"] },
+		{ id: "landscape:money", triggers: ["bill"] },
+	];
+	const lesson = { documentId: "landscape:rules", text: "Wanted a long answer today." };
+	recordReply = () => ({ ok: true, result: { proposalId: "p", status: "pending", ask: [lesson] } });
+	replyVersion = 2;
+	const filed = { ...saved, context: { landscape: "landscape:rules" } };
+	await profile.save(profile.read(), filed);
+	await runtime.start(ctx, filed, {
+		...engineFacts,
+		capabilities: { ...engineFacts.capabilities, cards: 1 },
+	});
+	append("The oven is fixed. Give me the long version.");
+	runtime.capture(ctx, "PreCompact");
+	idle = true;
+	await runtime.drainIdle();
+	expect(notices).toEqual([]);
+	expect(prepareArgs[0]).toMatchObject({ facts: true, cards: true, actionLandscape: "landscape:rules" });
+	expect(prepareArgs[0]!.targets).toEqual([
+		{ documentId: "portrait", sectionId: "episodes" },
+		{ documentId: "portrait", sectionId: "voice" },
+		{ documentId: "landscape:oven" },
+		{ documentId: "landscape:rules" },
+		{ documentId: "landscape:new" },
+	]);
+	expect(asked).toEqual([{ ask: [lesson] }]);
+	// "Remember this" without a place for it is never dropped silently.
+	rememberReply = { saved: 0, refused: 0, unsaved: [{ text: "always greet me first.", reason: "no-landscape" }] };
+	append("Remember this: always greet me first.");
+	runtime.capture(ctx, "PreCompact");
+	await runtime.drainIdle();
+	expect(asked.slice(1)).toContainEqual({ unsaved: [{ text: "always greet me first.", refused: false }] });
+});
 test("landscape check warnings on a recorded proposal are shown", async () => {
 	recordReply = () => ({
 		ok: true,
@@ -1134,7 +1175,8 @@ test.skipIf(!companion)("grammar 2 with the real companion updates a landscape w
 		items: { proposalId: string }[];
 	};
 	await client.request("proposal.approve", { path: store, proposalId: listed.items[0].proposalId });
-	expect(fs.readFileSync(path.join(store, "landscapes", "oven.md"), "utf8")).toEndWith(
-		"- The oven runs hot (record).\n",
+	// A companion with cards writes the date and time on the new line.
+	expect(fs.readFileSync(path.join(store, "landscapes", "oven.md"), "utf8")).toMatch(
+		/\n- (?:\d{4}-\d\d-\d\d \d\d:\d\d )?The oven runs hot \(record\)\.\n$/,
 	);
 });

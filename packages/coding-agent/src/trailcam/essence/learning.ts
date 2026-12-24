@@ -5,6 +5,7 @@ import type { ExtensionContext } from "../../extensibility/extensions/types";
 import type { ModelRegistry } from "../../config/model-registry";
 import { type Description, EssenceError, type EssenceClient } from "./client";
 import { type Consent, type EssenceProfile, storeIdentity } from "./consent";
+import { display } from "./content";
 import { JournalLimitError, learningSession, readLearningRange, SessionFloor } from "./learning-journal";
 import { type CaptureEvent, type LearningGrant, LearningOwners } from "./learning-owners";
 import {
@@ -48,6 +49,8 @@ const SMALLER = [
 	["communication", "lessons"],
 ];
 const MAX_LANDSCAPES = 6;
+/** With cards, learning files lessons in the landscapes; only these portrait sections still grow. */
+const CARD_SECTIONS = ["episodes", "voice"];
 /** Only a quick check: the companion decides with the same rule (Essence essence_facts.REMEMBER). */
 const REMEMBER = /^remember this(?:[ \t]*:|[ \t]*\r?\n)/i;
 type Target = { documentId: string; sectionId?: string };
@@ -103,6 +106,18 @@ export function matchLandscapes(items: readonly unknown[], messages: readonly Le
 		.slice(0, MAX_LANDSCAPES)
 		.map(h => h.id);
 }
+/** With cards: the matched landscapes and the action-rules landscape, fewer until the prompt fits. */
+export function cardPlans(landscapes: readonly string[], action: string | undefined): Target[][] {
+	const always = [...(action ? [{ documentId: action }] : []), { documentId: "landscape:new" }];
+	const matched = landscapes
+		.filter(id => id !== action)
+		.slice(0, MAX_LANDSCAPES - (action ? 1 : 0))
+		.map(documentId => ({ documentId }));
+	const plans: Target[][] = [];
+	for (let n = matched.length; n >= 0; n--)
+		plans.push([...portrait(CARD_SECTIONS), ...matched.slice(0, n), ...always]);
+	return [...plans, portrait(CARD_SECTIONS)];
+}
 function bodySource(work: Work, interval: LearningInterval) {
 	const { profileId, sessionId, branchId } = work;
 	const { firstId, lastId, start, end } = interval;
@@ -142,12 +157,19 @@ type Active = {
 	grammar: 1 | 2;
 	/** Companion facts: 1 (Essence 3.11.0): quoted facts with labels, remember this, no learning from echoed memory. */
 	facts: boolean;
+	/** Companion cards: 1: lessons become cards of the landscape they are about. */
+	cards: boolean;
 	grant: LearningGrant;
 	queue: LearningQueue;
 	floor: SessionFloor;
 	sessionId: string;
 	ctx: ExtensionContext;
 	abort: AbortController;
+};
+/** What the agent must take up with the person: unclear lessons, and "remember this" messages that were not saved. */
+export type LearningNote = {
+	ask?: { documentId: string; text: string }[];
+	unsaved?: { text: string; refused: boolean }[];
 };
 export class LearningRuntime {
 	#active?: Active;
@@ -159,6 +181,8 @@ export class LearningRuntime {
 		readonly profile: EssenceProfile,
 		readonly client: EssenceClient,
 		readonly owners: LearningOwners,
+		/** Hands the agent what it must take up with the person. */
+		readonly tell: (note: LearningNote) => void = () => {},
 	) {}
 	stop(keepEventOwner = false) {
 		this.#epoch++;
@@ -214,6 +238,7 @@ export class LearningRuntime {
 				store: saved.path,
 				grammar: grammarOf(engine),
 				facts: grammarOf(engine) === 2 && engine.capabilities.facts === 1,
+				cards: grammarOf(engine) === 2 && engine.capabilities.facts === 1 && engine.capabilities.cards === 1,
 				grant,
 				queue,
 				ctx,
@@ -480,10 +505,15 @@ export class LearningRuntime {
 			let p: unknown;
 			if (a.grammar === 2) {
 				stage = "browse.list";
-				const plans = targetPlans(await this.#landscapes(path, s.messages, abort.signal));
+				const landscapes = await this.#landscapes(path, abort.signal);
+				const matched = matchLandscapes(landscapes, s.messages);
+				const filing = this.#filing(a);
+				// An action-rules landscape that no longer exists must not stop every run.
+				if (!landscapes.some(l => isRecord(l) && l.id === filing.actionLandscape)) delete filing.actionLandscape;
+				const plans = a.cards ? cardPlans(matched, filing.actionLandscape) : targetPlans(matched);
 				stage = "proposal.prepare";
 				for (const [i, targets] of plans.entries()) {
-					const next = { ...base, targets, schemaVersion: 2, ...(a.facts && { facts: true }) };
+					const next = { ...base, targets, schemaVersion: 2, ...(a.facts && { facts: true }), ...filing };
 					try {
 						p = await this.client.request("proposal.prepare", { ...next, messages: s.messages }, abort.signal);
 						base = next;
@@ -619,6 +649,12 @@ export class LearningRuntime {
 					}
 					stage = "queue";
 					q.finish(owned, "attempted");
+					const ask = (Array.isArray(r.ask) ? r.ask : []).flatMap(item =>
+						isRecord(item) && typeof item.documentId === "string" && typeof item.text === "string"
+							? [{ documentId: display(item.documentId), text: display(item.text) }]
+							: [],
+					);
+					if (ask.length) this.tell({ ask });
 					showOutcome(ctx, ...recordedOutcome(result.output, r, String(status), remembered));
 					this.#previews.delete(token);
 					this.#streak = 0;
@@ -683,6 +719,13 @@ export class LearningRuntime {
 			}
 		}
 	}
+	/** What a cards run adds to a request: the store's action-rules landscape takes lessons about how the agent acts. */
+	#filing(a: Active): { cards?: true; actionLandscape?: string } {
+		if (!a.cards) return {};
+		const saved = this.profile.read();
+		const actionLandscape = saved && saved.mode !== "off" ? saved.context?.landscape : undefined;
+		return { cards: true, ...(actionLandscape && { actionLandscape }) };
+	}
 	/** Save the range's "remember this" messages, each as its own one-entry source, so it is never saved twice. */
 	async #remember(a: Active, w: Work, branch: readonly SessionEntry[], s: LearningInterval): Promise<number> {
 		const entries = [];
@@ -695,12 +738,22 @@ export class LearningRuntime {
 				});
 		}
 		if (!entries.length) return 0;
-		const r = await this.client.request("learning.remember", { path: a.store, entries }, a.abort.signal);
+		const r = await this.client.request(
+			"learning.remember",
+			{ path: a.store, entries, ...this.#filing(a) },
+			a.abort.signal,
+		);
 		if (!isRecord(r) || typeof r.saved !== "number") throw new SynthesisError("unavailable");
+		const unsaved = (Array.isArray(r.unsaved) ? r.unsaved : []).flatMap(item =>
+			isRecord(item) && typeof item.text === "string"
+				? [{ text: display(item.text), refused: item.reason !== "no-landscape" }]
+				: [],
+		);
+		if (unsaved.length) this.tell({ unsaved });
 		return r.saved;
 	}
-	/** Landscapes whose triggers appear in the range, read through the companion's browse list. */
-	async #landscapes(path: string, messages: readonly LearningMessage[], signal: AbortSignal): Promise<string[]> {
+	/** Every landscape with its triggers, read through the companion's browse list. */
+	async #landscapes(path: string, signal: AbortSignal): Promise<unknown[]> {
 		const items: unknown[] = [];
 		let cursor = 0;
 		for (let page = 0; page < 64; page++) {
@@ -714,7 +767,7 @@ export class LearningRuntime {
 			if (typeof r.nextCursor !== "number" || r.nextCursor <= cursor) break;
 			cursor = r.nextCursor;
 		}
-		return matchLandscapes(items, messages);
+		return items;
 	}
 	/** After STREAK failed or refused ranges in a row, send one `/notify` note with the latest reason. */
 	#failed(reason: string, line: string): void {

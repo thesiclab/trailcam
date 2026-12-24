@@ -57,7 +57,8 @@ export function recordedOutcome(output: string, reply: unknown, status: string, 
 	const parsed: unknown = JSON.parse(output);
 	const r = isRecord(reply) ? reply : {};
 	const edits = isRecord(parsed) && Array.isArray(parsed.edits) ? parsed.edits.length : 0;
-	const kept = edits - (Array.isArray(r.skipped) ? r.skipped.length : 0);
+	// Essence with cards: a lesson the agent must first ask about changed nothing.
+	const kept = [r.skipped, r.ask].reduce<number>((n, left) => n - (Array.isArray(left) ? left.length : 0), edits);
 	if (status === "rejected") return ["refused", "you rejected this range before"];
 	const facts = Array.isArray(r.facts) ? r.facts.filter(isRecord) : [];
 	if (!facts.length && !remembered) {

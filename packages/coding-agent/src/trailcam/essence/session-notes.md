@@ -8,3 +8,16 @@
 
 {% if shown %}Only lines 1-{{shown}} of {{total}} are shown.{% else %}No complete lines of {{total}} fit.{% endif %} Read the rest now with the read tool: {{file}} from line {{nextLine}}.{% endif %}{% endif %}
 {% if nudge %}[Essence: this session is long, about {{megabytes}} MB since the last compaction.] Before you go on, update the landscapes you worked in (rewrite open threads in place) and add a sketchbook note with essence_note while you still hold the picture. Then answer the message. This note comes from Essence, not from the person.{% endif %}
+{% if rest %}[Only the start of {{rest}} is above. Before you work in this area, read the rest with essence_read.]{% endif %}
+{% if before %}[Essence] Stopped once, before it ran, to show your own rules for this moment. Check the call against them, then send it again: the same call goes through.
+
+{{before}}{% endif %}
+{% if ask %}[Essence learning] The person said something that may be a standing rule or may have been only for that moment. Nothing was changed. Ask the person which it is, then save a standing rule with essence_propose as a card.
+{% for lesson in ask %}
+- {{lesson.documentId}}: “{{lesson.text}}”
+{% endfor %}{% endif %}
+{% if unsaved %}[Essence learning] The person asked you to remember this, and it was not saved. Tell them.
+{% for item in unsaved %}
+- “{{item.text}}” {% if item.refused %}Essence refused this text. It is too long, starts like a card field or looks planted.{% else %}No landscape matches it. Ask the person where it belongs, then save it there with essence_propose as a card.{% endif %}
+
+{% endfor %}{% endif %}
