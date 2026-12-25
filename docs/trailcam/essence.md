@@ -140,13 +140,10 @@ With checks on, each message you type carries a hidden note for the agent, next 
 
 ### Shipped hooks
 
-With a companion that ships hooks (Essence `hooks: 1`), the **Checks** menu also lists rules every person gets, marked **(hook)** and on until you turn them off: `restart-claim` catches a reply that says Trailcam restarted when this process ran through since the previous reply; `spawn-guard` refuses a new agent while an agent this session started on the same name or brief file is still running, and the agent is told why. Trailcam passes the facts (process start time, running agents and the `.md` briefs they were given); the companion decides. A refused spawn appears as **Last fired** with the outcome `blocked`.
-
-Essence 3.13.0 adds three more. Trailcam uses each one only when the companion lists it and it is on:
+With a companion that ships hooks (Essence `hooks: 1`), the **Checks** menu also lists rules every person gets, marked **(hook)** and on until you turn them off. Trailcam uses each one only when the companion lists it and it is on. The companion's `restart-claim`, `spawn-guard` and `repo-delete` are not in the menu: Trailcam has [its own](guards.md), which work without Essence.
 
 - `unfinished-work`: a reply must name background work the agent started that has failed or was cancelled since. The hook does not judge what the reply says about it. Trailcam tells the companion about every background agent that ended; about a shell or eval job only when it failed or was cancelled. Work that ended short and open todo items stay on a **Not finished** line in the hidden reminder until the same agent or command completes, the todo item is closed, or you leave the session.
-- `repo-delete`: a shell command that would delete a GitHub repository does not run, and the agent is told why. To allow an owner, write `{"allowed_owners": ["owner-name"]}` to `repo-delete.json` in the store folder.
-- `brush-rules`: after an edit or write to a file in the store's `landscapes/` or `brushes/` folder, the agent is told when it breaks a rule in the store's `brush-rules.json`. Without that file there are no rules.
+- `brush-rules`: after an edit or write to a page in the store's `landscapes/` or `brushes/` folder, the agent is told what is wrong with it: a landscape without its `Triggers:`, `Last updated:` or `Brushes:` line, a line over 600 characters that the edit wrote, or a broken rule in the store's `brush-rules.json`. `essence-brush-rules` in [`/hooks`](hooks.md) turns it off too; it runs only when both are on.
 
 Your own rules live in `checks.json` in the store folder and are read by the companion. The file contains a `rules` array. Each rule has an `id`, a `break` pattern, a `reason`, and optionally a `fine_if_person_said` exception pattern and a list of `examples`. All of them appear in the one **Checks** list, each with its own switch: built-ins are saved in `essence.checks.builtinOff`, hooks and your own rules in the store.
 

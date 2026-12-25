@@ -1,9 +1,20 @@
 # Built-in guards
 
-The guards run in the main session and in every agent it starts. Turn `secret-guard` or `config-guard` off and on with `/hooks`, or in [`hooks.yml`](hooks.md). Both start on.
+The guards run in the main session and in every agent it starts. They work with or without [Essence](essence.md). Those with a switch are turned off and on with `/hooks`, or in [`hooks.yml`](hooks.md). They start on, except `ai-credit`.
 
 - **Tool input:** Trailcam blocks tool calls that contain recognizable credentials. Read secrets from the secret store inside the command that needs them instead of putting them in the call. Its switch is `secret-guard`.
 - **Config protection:** Trailcam blocks writes and edits to common lint, formatter, type-checker, and commit-hook configs. It also checks shell commands for common ways of writing those files. Reading them is allowed, and CI workflows are not protected. Its switch is `config-guard`.
+- **Deleting repositories:** Trailcam blocks shell commands that delete a GitHub repository: `gh repo delete`, and a `DELETE` request to the repository with `gh api`, `curl` or `wget`. Deleting something inside a repository, such as a branch or a label, is allowed. A command that names no owner, or that Trailcam cannot read and that could delete a repository, is blocked too. To allow your own accounts, list them under `allow`. Its switch is `repo-delete-guard`.
+
+  ```yaml
+  trailcam:
+    repo-delete-guard:
+      allow: [my-account]
+  ```
+
+- **The same agent twice:** Trailcam blocks a `task` call that starts an agent with the name or the brief (a `.md` file the task names) of one that the same agent started and that is still running, or that uses one name or brief twice. Its switch is `spawn-guard`.
+- **False restarts:** when a reply in the main session says Trailcam restarted, and it has been running since the previous reply, the reply goes back once to be corrected. Quotes, code, tables and sentences that describe this check do not count. Its switch is `restart-claim-guard`.
+- **AI credit:** Trailcam blocks co-author lines that name an AI tool, and "Generated with" lines, in commit messages and in pull request titles and bodies. It reads text in the command, in a heredoc and in a file the command names. It starts off. Its switch is `ai-credit`.
 - **Tool output:** Trailcam replaces recognizable credentials in text results with `[redacted:<kind>]`. Hashes and ordinary text remain readable. Text parts over 2,000,000 characters are not scanned.
 - **Spawned agents:** Set `subagents.model` in Tasks settings to `provider/model-id` or `provider/model-id:level`. It applies to `task`, batch tasks, and eval's `agent()` and `workpool()`. Leave `model` and `effort` out of calls and change the setting to pick a different model. A blank setting (the default) leaves normal model selection in place.
 

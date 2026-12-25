@@ -10,10 +10,13 @@ import type {
 } from "../../extensibility/extensions/types";
 import type { EventBus } from "../../utils/event-bus";
 import { guards } from "../guards";
+import { aiCredit } from "./ai-credit";
 import { hookApproved, hookModule } from "./approval";
 import { buildRules } from "./build-rules";
 import { type HookWhen, readSwitch, type UserHook } from "./file";
 import { registerHooksMenu } from "./menu";
+import { repoDeleteGuard } from "./repo-delete-guard";
+import { restartClaimGuard } from "./restart-claim-guard";
 import {
 	commandHookExtension,
 	type HookCommand,
@@ -22,6 +25,7 @@ import {
 	hookMatcher,
 	hookTimeoutMs,
 } from "./runner";
+import { spawnGuard } from "./spawn-guard";
 import { currentHooks, type HooksState, recordFired } from "./state";
 
 const agentDirKey = "trailcam-hooks-agent-dir";
@@ -121,8 +125,15 @@ export async function bindToolHooks(cwd: string, eventBus: EventBus, runtime: Ex
 	if (typeof agentDir !== "string") return [];
 	const bind = (factory: ExtensionFactory, name: string) =>
 		loadExtensionFromFactory(factory, cwd, eventBus, runtime, name);
-	const extensions = [await bind(pi => guards(pi, agentDir), "<trailcam-guards>")];
-	extensions.push(await bind(pi => buildRules(pi, agentDir), "<trailcam-build-rules>"));
+	const extensions = [
+		await bind(pi => {
+			guards(pi, agentDir);
+			repoDeleteGuard(pi, agentDir);
+			spawnGuard(pi, agentDir);
+			aiCredit(pi, agentDir);
+		}, "<trailcam-guards>"),
+		await bind(pi => buildRules(pi, agentDir), "<trailcam-build-rules>"),
+	];
 	// Without the launch environment a project's dotenv file could choose what a hook runs.
 	const env = getLaunchShellEnv();
 	if (!env) return extensions;
@@ -153,6 +164,7 @@ export function sessionHooks(agentDir: string, env: NodeJS.ProcessEnv | undefine
 		pi.on("input", report);
 		pi.on("tool_result", report);
 		registerHooksMenu(pi, agentDir);
+		restartClaimGuard(pi, agentDir);
 		if (env) await commandHookExtension(userCommands(agentDir, env), env, { only: "session" })(pi);
 	};
 }

@@ -19,6 +19,8 @@ version: 1
 trailcam: # the hooks that ship with Trailcam
   secret-guard: on
   config-guard: off
+  repo-delete-guard:
+    allow: [my-account]
 
 hooks: # your own hooks
   - name: daily-cleanup
@@ -37,11 +39,16 @@ Under `trailcam`, a hook is `on`, `off`, or a list of its settings. Settings can
 
 ## Shipped hooks
 
-| Name           | What it does                                                               | Starts |
-| -------------- | -------------------------------------------------------------------------- | ------ |
-| `secret-guard` | Blocks passwords and keys in tool calls                                    | On     |
-| `config-guard` | Blocks edits to lint, formatter, type-check and commit-hook settings       | On     |
-| `build-rules`  | Requires a real issue before a build and a separate review before it ships | Off    |
+| Name                  | What it does                                                               | Starts                 |
+| --------------------- | -------------------------------------------------------------------------- | ---------------------- |
+| `secret-guard`        | Blocks passwords and keys in tool calls                                    | On                     |
+| `config-guard`        | Blocks edits to lint, formatter, type-check and commit-hook settings       | On                     |
+| `ai-credit`           | Blocks AI credit lines in commits and pull requests                        | Off                    |
+| `repo-delete-guard`   | Blocks deleting GitHub repositories, except in the accounts you allow      | On                     |
+| `spawn-guard`         | Blocks starting the same agent twice                                       | On                     |
+| `restart-claim-guard` | Sends back a reply that wrongly says Trailcam restarted                    | On                     |
+| `build-rules`         | Requires a real issue before a build and a separate review before it ships | Off                    |
+| `essence-brush-rules` | Checks edits to Essence's landscape and brush pages                        | On, when Essence is on |
 
 See [Built-in guards](guards.md) for what the guards check.
 

@@ -1,26 +1,19 @@
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { parseTextSignature } from "@oh-my-pi/pi-ai/providers/openai-shared";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { getAgentDir, isRecord } from "@oh-my-pi/pi-utils";
 import type { Settings } from "../../config/settings";
-import * as fs from "node:fs";
 import * as path from "node:path";
 import { expandTilde } from "@oh-my-pi/pi-utils/path";
 import { type AsyncJob, formatAsyncJobLabel } from "../../async/job-manager";
-import type {
-	ExtensionAPI,
-	ExtensionUIContext,
-	ToolCallEvent,
-	ToolResultEvent,
-} from "../../extensibility/extensions/types";
+import type { ExtensionAPI, ExtensionUIContext, ToolResultEvent } from "../../extensibility/extensions/types";
 import type { SessionStopEvent } from "../../extensibility/shared-events";
-import { AgentRegistry, type AgentRegistryApi } from "../../registry/agent-registry";
-import { sanitizeAgentId } from "../../task/name-generator";
+import { shippedHookOn } from "../hooks/shipped";
+import { recordFired } from "../hooks/state";
 import { evaluateBuiltinChecks, listBuiltinChecks } from "./builtin-checks";
 import type { Description, EssenceClient } from "./client";
 import type { Consent, EssenceProfile } from "./consent";
 import type { LearningOwners, OwnerChoice } from "./learning-owners";
 import { boundCall, line, requireWire, type Bound } from "./review";
 import { cfgEssenceBuiltinOff } from "./settings";
+import { finalText } from "./transcript";
 
 type Outcome = "requested" | "completed" | "interrupted" | "failed" | "blocked";
 type Fired = { token: string; id: string; reason: string; outcome: Outcome };
@@ -39,13 +32,15 @@ export type CheckSettings = {
 type Checked = Extract<Bound, { mode: "fresh" }> & { checks: CheckSettings };
 /** A rule or hook as the companion lists it. */
 type Rule = { id: string; reason: string; enabled: boolean; examples: string[]; shipped: boolean };
-/** What is saved and reminded when an action hook fires. The companion's reason can quote the command or a file. */
-const ACTION_SAVED = {
-	"spawn-guard": "An agent was already working on this.",
-	"repo-delete": "A command that would delete a GitHub repository was blocked.",
-	"brush-rules": "An edit broke the brush rules.",
-};
-/** Work reported to the companion at once: its facts are limited to 16 KB. */
+/** What is saved and reminded when brush-rules fires. The companion's reason can quote a page. */
+const BRUSH_SAVED = "An edit left a problem on an Essence page.";
+/** Companion hooks that Trailcam runs itself, with their switches in /hooks. */
+const OWN_GUARDS = ["restart-claim", "spawn-guard", "repo-delete"];
+/** The companion refuses facts over this many bytes. */
+const FACTS_LIMIT = 16_384;
+/** The companion reports a line longer than this when the edit wrote it. */
+const LONG_LINE = 600;
+/** Work reported to the companion at once, to stay within its facts limit. */
 const ENDED_LIMIT = 64;
 export function validChecks(v: unknown): v is CheckSettings {
 	return (
@@ -68,7 +63,7 @@ function rules(v: unknown): { baseHash: string; items: Rule[] } {
 	requireWire(isRecord(v) && Array.isArray(v.rules) && v.rules.length <= 128 && typeof v.baseHash === "string");
 	return {
 		baseHash: v.baseHash,
-		items: v.rules.map((r: unknown) => {
+		items: v.rules.flatMap((r: unknown) => {
 			requireWire(
 				isRecord(r) &&
 					typeof r.id === "string" &&
@@ -77,46 +72,61 @@ function rules(v: unknown): { baseHash: string; items: Rule[] } {
 					(r.examples === undefined ||
 						(Array.isArray(r.examples) && r.examples.every(x => typeof x === "string"))),
 			);
-			return {
-				id: r.id,
-				reason: r.reason,
-				enabled: r.enabled,
-				examples: (r.examples ?? []) as string[],
-				shipped: r.shipped === true,
-			};
+			const shipped = r.shipped === true;
+			if (shipped && OWN_GUARDS.includes(r.id)) return [];
+			return [
+				{
+					id: r.id,
+					reason: r.reason,
+					enabled: r.enabled,
+					examples: (r.examples ?? []) as string[],
+					shipped,
+				},
+			];
 		}),
 	};
 }
-/** Markdown files a task names that exist: the briefs an agent works from. */
-function briefs(text: string, cwd: string) {
-	return [...text.matchAll(/(?<![\w.~/-])(?:~|\.{0,2})?\/?(?:[\w.-]+\/)*[\w.-]+\.md(?![\w/-])/g)].flatMap(([p]) => {
-		const file = path.resolve(cwd, expandTilde(p));
-		return fs.statSync(file, { throwIfNoEntry: false })?.isFile() ? [file] : [];
-	});
-}
-function finalText(msg: AssistantMessage) {
-	return msg.content
-		.filter(
-			p =>
-				p.type === "text" &&
-				(!p.textSignature || (parseTextSignature(p.textSignature)?.phase ?? "final_answer") === "final_answer"),
-		)
-		.map(p => (p.type === "text" ? p.text : ""))
-		.join("\n");
-}
-/** The landscapes and brushes of `store` that a finished edit or write changed. */
+/** The landscapes and brushes of `store` that a finished edit or write changed, each with the lines it wrote. */
 function editedDocuments(event: ToolResultEvent, cwd: string, store: string) {
 	const details: Record<string, unknown> = isRecord(event.details) ? event.details : {};
-	const files = Array.isArray(details.perFileResults)
-		? details.perFileResults.flatMap(f => (isRecord(f) && !f.isError ? [f.path] : []))
-		: [details.resolvedPath ?? details.path ?? event.input.path];
-	const documents = files.flatMap(file => {
-		if (typeof file !== "string") return [];
-		const inside = path.relative(store, path.resolve(cwd, expandTilde(file)));
+	const files: unknown[] = Array.isArray(details.perFileResults)
+		? details.perFileResults.filter(f => isRecord(f) && !f.isError)
+		: [{ path: details.resolvedPath ?? details.path ?? event.input.path, diff: details.diff }];
+	const documents = new Map<string, string[]>();
+	for (const file of files) {
+		if (!isRecord(file) || typeof file.path !== "string") continue;
+		const inside = path.relative(store, path.resolve(cwd, expandTilde(file.path)));
 		const [, folder, slug] = /^(landscapes|brushes)\/([A-Za-z0-9][\w-]*)\.md$/.exec(inside) ?? [];
-		return slug ? [`${folder === "brushes" ? "brush" : "landscape"}:${slug}`] : [];
+		if (!slug) continue;
+		const document = `${folder === "brushes" ? "brush" : "landscape"}:${slug}`;
+		const wrote = documents.get(document) ?? [];
+		documents.set(document, wrote);
+		if (event.toolName === "write") {
+			if (typeof event.input.content === "string") wrote.push(...event.input.content.split("\n"));
+		} else if (typeof file.diff === "string") {
+			// An added line of an edit's diff is `+12|text`.
+			for (const [, text] of file.diff.matchAll(/^\+\d+\|(.*)$/gm)) wrote.push(text);
+		}
+	}
+	return documents;
+}
+/** What the companion is told about an edited page. */
+type EditFacts = { document: string; written?: string };
+/** The facts of an edited page: its long lines in full, as many as fit. */
+function editFacts(document: string, wrote: string[]): EditFacts {
+	const facts: EditFacts = { document };
+	// The companion counts JSON in which every character outside ASCII is a \uXXXX escape, plus a final newline.
+	const bytes = (value: unknown) => JSON.stringify(value).replace(/[^\0-~]/g, "\\u0000").length + 1;
+	let size = bytes({ document, written: "" });
+	const long = wrote.filter(text => {
+		if (text.length <= LONG_LINE) return false;
+		const next = size + bytes(`${text}\n`);
+		if (next >= FACTS_LIMIT) return false;
+		size = next;
+		return true;
 	});
-	return [...new Set(documents)];
+	if (long.length) facts.written = long.join("\n");
+	return facts;
 }
 export function checkStatus(saved: Bound) {
 	const last = saved.checks?.last;
@@ -138,7 +148,6 @@ export class NativeChecks {
 	#choices?: string;
 	/** The companion ships hooks that read host facts (Essence `hooks: 1`). */
 	#hooks = false;
-	#briefs = new Map<string, Set<string>>();
 	/** The companion's rules and hooks as last listed, for the reminder. */
 	#listed?: Rule[];
 	/** Background work that ended and that no reply has reported yet. */
@@ -161,9 +170,8 @@ export class NativeChecks {
 		readonly client: EssenceClient,
 		readonly owners: LearningOwners,
 		readonly settings: Settings,
-		/** When this process started: a reply that claims a restart is checked against it. */
-		readonly started = performance.timeOrigin,
-		readonly agents: Pick<AgentRegistryApi, "list"> = AgentRegistry.global(),
+		/** Where hooks.yml is, with the switch of essence-brush-rules. */
+		readonly agentDir = getAgentDir(),
 	) {}
 	activate(saved?: Consent, engine?: Description) {
 		if (this.#closed) return;
@@ -305,14 +313,10 @@ export class NativeChecks {
 		if (!reply.trim()) return;
 		if (reply.length > 65536 || userText.length > 65536) return;
 		if (e.signal.aborted || generation !== this.#generation) return;
-		// The companion's restart-claim hook needs to know whether this process started after the previous reply.
-		const before = e.messages.slice(0, e.messages.lastIndexOf(user)).findLast(m => m.role === "assistant");
-		const restarted = this.#hooks && before ? this.started > before.timestamp : undefined;
 		// Work that ended while this reply was being written is for the next one.
 		const ended = this.#ended.filter(job => job.told <= msg.timestamp).slice(0, ENDED_LIMIT);
 		const builtin = evaluateBuiltinChecks(reply, userText, cfgEssenceBuiltinOff.get(this.settings));
-		const f =
-			builtin ?? (await this.#evaluateCompanion(saved, reply, userText, e.signal, generation, restarted, ended));
+		const f = builtin ?? (await this.#evaluateCompanion(saved, reply, userText, e.signal, generation, ended));
 		if (e.signal.aborted || generation !== this.#generation) return;
 		// Another rule fires before unfinished-work is judged: the work then waits for the next reply.
 		if (!f || f.id === "unfinished-work") this.#ended = this.#ended.filter(job => !ended.includes(job));
@@ -348,58 +352,22 @@ export class NativeChecks {
 			additionalContext: `Revise the preceding answer once to address this local style check. Do not take external actions. Do not mention the check unless the person asks about it. Check: ${JSON.stringify({ id: last.id, reason: last.reason })}`,
 		};
 	}
-	/**
-	 * The spawn guard: refuse a `task` call that starts an agent on the name or brief file of one this agent started
-	 * that is still running, or that names one twice. The companion is asked only when something matches, and decides.
-	 */
-	async spawn(event: ToolCallEvent, parent: string, cwd: string) {
-		if (event.toolName !== "task" || !this.#active || !this.#hooks) return;
-		const input = event.input as Record<string, unknown>;
-		const context = typeof input.context === "string" ? input.context : "";
-		const keys = (Array.isArray(input.tasks) ? input.tasks : [input]).flatMap(item => {
-			if (!isRecord(item)) return [];
-			const name = typeof item.name === "string" ? sanitizeAgentId(item.name)?.toLowerCase() : undefined;
-			return [...new Set([...(name ? [name] : []), ...briefs(`${context}\n${JSON.stringify(item)}`, cwd)])];
-		});
-		const twice = keys.find((key, i) => keys.indexOf(key) !== i);
-		const running = this.agents
-			.list()
-			.filter(r => r.status === "running" && r.kind === "sub" && (r.parentId ?? parent) === parent);
-		const held = [...new Set(keys)].flatMap(key => {
-			const ref = running.find(
-				r => r.id.split(".").pop()!.toLowerCase().replace(/-\d+$/, "") === key || this.#briefs.get(r.id)?.has(key),
-			);
-			return ref ? [{ key, agent: ref.id }] : [];
-		});
-		if (!twice && !held.length) return;
-		const saved = this.#bound();
-		if (!saved) return;
-		const reason = await this.#evaluateAction(saved, "spawn-guard", twice ? { twice } : { held }, "blocked");
-		return reason === undefined ? undefined : { block: true, reason };
-	}
-	/** The repo-delete hook: a shell command that says "delete" runs only when the companion lets it. */
-	async command(event: ToolCallEvent) {
-		if (event.toolName !== "bash" || !this.#hooks) return;
-		const { command } = event.input;
-		if (typeof command !== "string" || !/delete/i.test(command)) return;
-		const saved = this.#bound();
-		if (!saved || !(await this.#shippedOn(saved, "repo-delete"))) return;
-		const reason = await this.#evaluateAction(saved, "repo-delete", { command }, "blocked");
-		return reason === undefined ? undefined : { block: true, reason };
-	}
-	/** The brush-rules hook: what an edit or write to a landscape or brush of the bound store broke. */
+	/** essence-brush-rules: what the companion finds wrong after an edit or write to a page of the bound store. */
 	async edited(event: ToolResultEvent, cwd: string) {
 		if (!this.#hooks || event.isError || (event.toolName !== "edit" && event.toolName !== "write")) return;
 		const saved = this.#bound();
 		if (!saved) return;
 		const documents = editedDocuments(event, cwd, saved.path);
-		if (!documents.length || !(await this.#shippedOn(saved, "brush-rules"))) return;
+		if (!documents.size || !shippedHookOn(this.agentDir, "essence-brush-rules")) return;
+		if (!(await this.#shippedOn(saved, "brush-rules"))) return;
 		const reasons = new Set<string>();
-		for (const document of documents) {
-			const reason = await this.#evaluateAction(saved, "brush-rules", { document }, "requested");
+		for (const [document, wrote] of documents) {
+			const reason = await this.#brushProblem(saved, editFacts(document, wrote));
 			if (reason !== undefined) reasons.add(reason);
 		}
-		return reasons.size ? { additionalContext: [...reasons].join("\n") } : undefined;
+		if (!reasons.size) return;
+		recordFired(this.agentDir, "essence-brush-rules");
+		return { additionalContext: [...reasons].join("\n") };
 	}
 	/**
 	 * Record background work of this session as it ends. An agent's every end is reported; a shell or eval job only
@@ -450,13 +418,9 @@ export class NativeChecks {
 		this.#listed ??= rules(await this.client.request("check.list", { path: saved.path })).items;
 		return this.#listed.some(r => r.id === id && r.shipped && r.enabled);
 	}
-	/** Ask one shipped action hook; a finding is recorded in fixed words and the companion's reason returned. */
-	async #evaluateAction(
-		saved: Checked,
-		id: keyof typeof ACTION_SAVED,
-		facts: Record<string, unknown>,
-		outcome: Outcome,
-	) {
+	/** Ask the companion about one edited page; a finding is recorded in fixed words and its reason returned. */
+	async #brushProblem(saved: Checked, facts: EditFacts) {
+		const id = "brush-rules";
 		const result = await boundCall(this.profile, saved, this.client, "hook.evaluate", { id, facts });
 		requireWire(isRecord(result));
 		if (result.fired === null) return;
@@ -467,10 +431,10 @@ export class NativeChecks {
 				...saved,
 				checks: {
 					...saved.checks,
-					last: { id, reason: ACTION_SAVED[id], token: crypto.randomUUID(), outcome },
+					last: { id, reason: BRUSH_SAVED, token: crypto.randomUUID(), outcome: "requested" },
 				},
 			})
-			// Parallel calls race to record theirs; losing that must not let a refused action through.
+			// Parallel calls race to record theirs; losing that must not lose the finding.
 			.catch(() => undefined);
 		return f.reason;
 	}
@@ -484,7 +448,7 @@ export class NativeChecks {
 		if (!saved) return;
 		const open = (await this.#shippedOn(saved, "unfinished-work")) ? [...this.#unfinished.values(), ...todos()] : [];
 		const on = [...listBuiltinChecks(cfgEssenceBuiltinOff.get(this.settings)), ...this.#listed!]
-			.filter(r => r.enabled)
+			.filter(r => r.enabled && (r.id !== "brush-rules" || shippedHookOn(this.agentDir, "essence-brush-rules")))
 			.map(r => line(r.id));
 		const last = saved.checks.last;
 		if (!on.length) return;
@@ -497,23 +461,12 @@ export class NativeChecks {
 				: []),
 		].join("\n");
 	}
-	/** Remember which brief files each agent this session started works from. */
-	spawned(event: ToolResultEvent, cwd: string) {
-		if (event.toolName !== "task" || !this.#hooks || !isRecord(event.details)) return;
-		const { progress } = event.details;
-		if (!Array.isArray(progress)) return;
-		for (const p of progress) {
-			if (isRecord(p) && typeof p.id === "string" && typeof p.assignment === "string")
-				this.#briefs.set(p.id, new Set(briefs(p.assignment, cwd)));
-		}
-	}
 	async #evaluateCompanion(
 		saved: Bound,
 		reply: string,
 		userText: string,
 		signal: AbortSignal,
 		generation: number,
-		restarted: boolean | undefined,
 		ended: Ended[],
 	) {
 		const listed = await this.client.request("check.list", { path: saved.path });
@@ -522,7 +475,6 @@ export class NativeChecks {
 		const enabledIds = this.#listed.filter(r => r.enabled).map(r => r.id);
 		if (!enabledIds.length) return;
 		const facts = {
-			...(restarted !== undefined && { restarted }),
 			...(ended.length &&
 				(await this.#shippedOn(saved, "unfinished-work")) && {
 					ended: ended.map(({ id, status }) => ({ id, status })),

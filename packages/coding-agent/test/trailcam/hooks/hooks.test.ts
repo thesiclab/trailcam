@@ -207,7 +207,7 @@ test("/hooks lists every hook with its settings and last fire, and switches keep
 			.slice(0, 2)
 			.join(" "),
 	);
-	expect(listed).toEqual(expect.arrayContaining(["On secret-guard", "Off config-guard"]));
+	expect(listed).toEqual(expect.arrayContaining(["On secret-guard", "Off config-guard", "Off ai-credit"]));
 	expect(listed.slice(-2)).toEqual(["Off own (yours)", "Back"]);
 	expect(rows.find(row => row.includes("secret-guard"))).toContain("never fired");
 	const file = await readUserHooks(dir.path());
