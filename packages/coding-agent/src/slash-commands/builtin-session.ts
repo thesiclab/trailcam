@@ -1,4 +1,5 @@
 import { clearSubmittedText, refuseImages, restoreDetachedDraft } from "./helpers/draft";
+import { appliedReport } from "../trailcam/claude-import/cli";
 import { importWhere, planClaudeImport } from "../trailcam/claude-import/plan";
 import { markdownView, reportTextView } from "../modes/controllers/command-views";
 import {
@@ -711,7 +712,8 @@ export const BUILTIN_SESSION_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> = [
 				ctx.showWarning("Usage: /import [claude-code] [--dry-run|--re-sync|--undo]");
 				return;
 			}
-			const plan = await planClaudeImport(importWhere(ctx.sessionManager.getCwd()), args.endsWith("--undo"));
+			const undo = args.endsWith("--undo");
+			const plan = await planClaudeImport(importWhere(ctx.sessionManager.getCwd()), undo);
 			const report = plan.rows.join("\n");
 			if (args.endsWith("--dry-run") || !plan.changed) {
 				ctx.showCommandReport({ title: "Claude Code import", body: () => reportTextView(report) });
@@ -720,7 +722,8 @@ export const BUILTIN_SESSION_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> = [
 			if ((await ctx.showHookSelector(report, [{ label: "Cancel" }, { label: "Apply plan" }])) !== "Apply plan")
 				return;
 			await plan.apply();
-			ctx.showStatus("Applied. Restart Trailcam to activate the import. Executables still require separate trust.");
+			const applied = appliedReport(plan.notices, undo);
+			ctx.showCommandReport({ title: "Claude Code import", body: () => reportTextView(applied) });
 		}),
 	},
 	{

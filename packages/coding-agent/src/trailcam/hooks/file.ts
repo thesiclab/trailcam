@@ -5,6 +5,7 @@ import { withFileLock } from "@oh-my-pi/pi-utils/file-lock";
 import { type Document, isMap, isNode, isScalar, LineCounter, parseDocument } from "yaml";
 import { reconcileYamlConfig } from "../../config/yaml-reconcile";
 import { writeFileAtomically } from "../../utils/atomic-file";
+import { approveSettingsEdit } from "./approval";
 
 export const hookWhens = [
 	"session-start",
@@ -163,7 +164,10 @@ export async function readUserHooks(agentDir: string): Promise<UserHooksFile> {
 	return parseUserHooks(file, await readSource(file));
 }
 
-/** Change the user's hooks file under a lock, keeping its comments. A broken file, or an edit that breaks it, throws. */
+/**
+ * Change the user's hooks file under a lock, keeping its comments. A broken file, or an edit that breaks it, throws.
+ * Only for changes the user confirmed: what `edit` changes under `trailcam` counts as approved.
+ */
 export async function editUserHooks(agentDir: string, edit: (file: UserHooksFile) => void): Promise<void> {
 	const file = hooksFilePath(agentDir);
 	await fs.mkdir(agentDir, { recursive: true });
@@ -172,7 +176,7 @@ export async function editUserHooks(agentDir: string, edit: (file: UserHooksFile
 		const next = parseUserHooks(file, source);
 		const before = structuredClone(next);
 		edit(next);
-		if (Bun.deepEquals(before, next)) return;
+		if (Bun.deepEquals(before, next)) return approveSettingsEdit(agentDir, before, edit);
 		const target: Record<string, unknown> = { version: 1 };
 		if (Object.keys(next.trailcam).length || Object.keys(before.trailcam).length) target.trailcam = next.trailcam;
 		if (next.hooks.length || before.hooks.length) target.hooks = next.hooks;
@@ -184,5 +188,6 @@ export async function editUserHooks(agentDir: string, edit: (file: UserHooksFile
 			throw error;
 		});
 		await writeFileAtomically(destination, text);
+		await approveSettingsEdit(agentDir, before, edit);
 	});
 }

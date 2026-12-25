@@ -44,7 +44,7 @@ async function open(kind: "main" | "sub" = "main") {
 	};
 	const runtime = new ExtensionRuntime();
 	Object.assign(runtime, { sendMessage: (message: { content: string }) => messages.push(message) });
-	for (const extension of await bindToolHooks(dir.path(), new EventBus(), runtime)) {
+	for (const extension of await bindToolHooks(dir.path(), new EventBus(), runtime, async () => {})) {
 		for (const [name, list] of extension.handlers) for (const handler of list) add(name, handler as Handler);
 	}
 	if (kind === "main") {
@@ -207,8 +207,9 @@ test("/hooks lists every hook with its settings and last fire, and switches keep
 			.slice(0, 2)
 			.join(" "),
 	);
-	expect(listed).toEqual(expect.arrayContaining(["On secret-guard", "Off config-guard", "Off own (yours)", "Back"]));
-	expect(rows[0]).toContain("never fired");
+	expect(listed).toEqual(expect.arrayContaining(["On secret-guard", "Off config-guard", "Off ai-credit"]));
+	expect(listed.slice(-2)).toEqual(["Off own (yours)", "Back"]);
+	expect(rows.find(row => row.includes("secret-guard"))).toContain("never fired");
 	const file = await readUserHooks(dir.path());
 	expect(file.trailcam["config-guard"]).toEqual({ note: "x", switch: "off" });
 	const text = await Bun.file(hooksFilePath(dir.path())).text();

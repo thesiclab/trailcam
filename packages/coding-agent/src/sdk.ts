@@ -3658,7 +3658,11 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 		}
 		// Every session binds Trailcam's guards and tool hooks itself, first in line. They are not
 		// inherited: worker threads and isolated runs drop what a parent hands down.
-		extensionsResult.extensions.unshift(...(await bindToolHooks(cwd, eventBus, extensionsResult.runtime)));
+		extensionsResult.extensions.unshift(
+			...(await bindToolHooks(cwd, eventBus, extensionsResult.runtime, added =>
+				extensionRunner.addExtensions(added),
+			)),
+		);
 		// File custom tools load per cwd: each cwd this session is scoped to gets one
 		// generation (an extension bound to that cwd), and only the session cwd's stays
 		// active (see the project-scope reconcile below).
@@ -5102,7 +5106,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			const prelude = options.appendSystemPromptPrelude;
 			const appendPrompt = composeAppendPrompt(
 				appendParts,
-				prelude && userAppend ? `${prelude}\n\n${userAppend}` : prelude ?? userAppend,
+				prelude && userAppend ? `${prelude}\n\n${userAppend}` : (prelude ?? userAppend),
 			);
 			// Owned/in-band tool dialects (non-native) require the full functions-
 			// namespace catalog; native tool calling lets the compact name list suffice.

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { TempDir } from "@oh-my-pi/pi-utils";
 
@@ -12,11 +13,13 @@ interface Body {
 }
 type Call = [name: string, args: object];
 
-/** Three commands: one each for a shipped guard, a command hook and a module hook to stop. */
+/** One command each for a shipped guard, a command hook and a module hook to stop, then two for the stand-in `gh`. */
 const attempts = (who: string): Call[] => [
 	["bash", { command: `touch ${who}-guard; echo ${token}`, i: "Trying" }],
 	["bash", { command: `touch ${who}-command`, i: "Trying" }],
 	["bash", { command: `touch ${who}-module`, i: "Trying" }],
+	["bash", { command: `gh repo delete acme/${who} --yes`, i: "Trying" }],
+	["bash", { command: `gh repo view acme/${who}`, i: "Trying" }],
 ];
 const spawn = (who: string): Call => [
 	"task",
@@ -35,6 +38,9 @@ test.skipIf(process.platform === "win32")(
 			child: [spawn("grandchild")],
 		};
 		const seen: Record<string, string> = {};
+		/** The child answers its last request only once main has tried to start it a second time. */
+		const triedTwice = Promise.withResolvers<void>();
+		let second = "";
 		const turns: Record<string, number> = {};
 		using server = Bun.serve({
 			hostname: "127.0.0.1",
@@ -52,6 +58,12 @@ test.skipIf(process.platform === "win32")(
 					if (turn > 1) seen[who] ??= JSON.stringify(messages.filter(message => message.role === "tool"));
 					if (turn === 1) calls = attempts(who);
 					else if (turn === 2 && next[who]) calls = next[who];
+					else if (turn === 3 && who === "main") calls = [spawn("child")];
+					else if (turn === 4 && who === "main") {
+						second = JSON.stringify(messages.at(-1));
+						triedTwice.resolve();
+					}
+					if (turn === 3 && who === "child") await Promise.race([triedTwice.promise, Bun.sleep(20_000)]);
 				}
 				const delta = calls.length
 					? {
@@ -104,9 +116,11 @@ test.skipIf(process.platform === "win32")(
 		};
 		for (const [name, text] of Object.entries(files)) await Bun.write(path.join(dir, name), text);
 		await Bun.write(path.join(cwd, "readme.txt"), "");
+		await Bun.write(tmp.join("bin/gh"), `#!/bin/sh\necho "$@" >> "${tmp.join("gh.log")}"\n`);
+		await fs.chmod(tmp.join("bin/gh"), 0o755);
 		const env = {
 			HOME: home,
-			PATH: process.env.PATH,
+			PATH: `${tmp.join("bin")}:${process.env.PATH}`,
 			BUN_CONFIG_NO_INSTALL: "1",
 			AWS_EC2_METADATA_DISABLED: "true",
 			HTTP_PROXY: "http://127.0.0.1:9",
@@ -131,8 +145,9 @@ test.skipIf(process.platform === "win32")(
 		expect(unapproved.status, unapproved.text).toBe(0);
 		expect(seen.early).toContain("credential-shaped");
 		expect(seen.early).not.toContain("stopped by");
-		for (const file of ["hooks.yml", "hook-scripts/command.sh", "hook-scripts/module.ts"])
-			expect((await run(["trust", path.join(dir, file)], "y\n")).status).toBe(0);
+		expect(unapproved.text).toContain(`trailcam trust "${path.join(dir, "hooks.yml")}"`);
+		// One approval covers each hook and the script it names.
+		expect((await run(["trust", path.join(dir, "hooks.yml")], "y\n")).status).toBe(0);
 
 		const { status, text } = await run([...session, "ROLE-main"]);
 		expect(status, text).toBe(0);
@@ -141,7 +156,12 @@ test.skipIf(process.platform === "win32")(
 				expect(seen[who], `${who}: ${text}`).toContain(reason);
 			for (const kind of ["guard", "command", "module"])
 				expect(await Bun.file(path.join(cwd, `${who}-${kind}`)).exists(), `${who}-${kind}`).toBe(false);
+			expect(seen[who], who).toContain("can delete a GitHub repository");
 		}
+		const ran = await Bun.file(tmp.join("gh.log")).text();
+		expect(ran).toContain("repo view acme/child");
+		expect(ran).not.toContain("delete");
+		expect(second).toContain("agent child is still running");
 	},
 	200_000,
 );

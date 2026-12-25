@@ -145,11 +145,17 @@ test.skipIf(!cli || process.platform === "win32")(
 			enter = "\r",
 			esc = "\x1b";
 		try {
-			// No setup questions: the first session with a model turns Essence on and says so once.
+			// The first session with a model turns Essence on and says so once.
 			await see("Essence is on.");
 			await capture("essence-on");
 			terminal.write(enter);
 			await see("Essence is on.", false);
+			// Then it asks once which model picks the memory page; filter the list down to "Off".
+			await see("Which model picks the memory page");
+			terminal.write("word ranking");
+			await see("❯ Off: word ranking alone");
+			terminal.write("\r");
+			await see("Which model picks the memory page", false);
 			const profile = join(home, ".trailcam-essence/default");
 			await command("/essence browse");
 			const store = join(profile, "essence-store");

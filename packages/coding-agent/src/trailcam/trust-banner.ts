@@ -1,7 +1,10 @@
 import type { ExtensionAPI, ExtensionContext, ExtensionUIContext } from "@oh-my-pi/pi-coding-agent";
 import { sanitizeText } from "@oh-my-pi/pi-utils/sanitize-text";
 import { quotePosixArgument } from "../utils/shell-quote";
-import { displayPath } from "./trust-store";
+import * as fs from "node:fs";
+import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
+import { askApproval } from "./hooks/ask";
+import { approve, displayPath, fingerprint } from "./trust-store";
 
 export type SkippedSource = {
 	path: string;
@@ -11,16 +14,24 @@ export type SkippedSource = {
 } & ({ sha256: string } | { error: string });
 
 const skipped = new Map<string, SkippedSource>();
+/** Skipped sources the user was not asked about yet. */
+const unasked = new Set<SkippedSource>();
+let asking = false;
 let refreshBanner: (() => void) | undefined;
 let started = false;
 let hidden = false;
 const limit = 5;
 const widgetKey = "trailcam-untrusted";
 
+const contentOf = (entry: SkippedSource) => ("sha256" in entry ? entry.sha256 : entry.error);
+
 /** Returns whether a running screen took the entry; a caller must then not write to the terminal. */
 export function recordSkipped(entry: SkippedSource): boolean {
-	if (!skipped.has(entry.path)) {
+	const known = skipped.get(entry.path);
+	if (!known || contentOf(known) !== contentOf(entry)) {
+		if (known) unasked.delete(known);
 		skipped.set(entry.path, entry);
+		unasked.add(entry);
 		refreshBanner?.();
 	}
 	return refreshBanner !== undefined;
@@ -63,7 +74,7 @@ export function bannerLines(entries: readonly SkippedSource[]): string[] {
 }
 
 function showBanner(ui: ExtensionUIContext): void {
-	if (!skipped.size) return;
+	if (!skipped.size) return ui.setWidget(widgetKey, undefined);
 	const lines = bannerLines(skippedThisLaunch());
 	// Plain string widgets are limited to ten lines; preserve all five entries and their remediation.
 	ui.setWidget(
@@ -80,10 +91,44 @@ function showBanner(ui: ExtensionUIContext): void {
 	);
 }
 
+/** Ask about each skipped source once. What the user does not approve stays in the banner. */
+async function askAboutSkipped(ui: ExtensionUIContext, refresh: () => void): Promise<void> {
+	if (asking) return;
+	asking = true;
+	try {
+		for (const entry of unasked) {
+			unasked.delete(entry);
+			const { path: file, canonical, project, reason } = entry;
+			if (!canonical || !("sha256" in entry) || !fs.existsSync(canonical)) continue;
+			try {
+				const print = fingerprint(canonical);
+				// Changed since it was skipped: the next load reports it as it is then.
+				if (print.sha256 !== entry.sha256) continue;
+				const title = [
+					`${reason === "new" ? "New" : "Changed"} extension, tool, tool-server or settings file`,
+					`File: ${displayPath(file)}`,
+					"Approve it only if you know what it does. It loads after you restart Trailcam.",
+				].join("\n");
+				if (!(await askApproval(ui, title))) continue;
+				await approve(process.cwd(), [{ path: canonical, ...print, ...(project && { project }) }]);
+				if (skipped.get(file) === entry) skipped.delete(file);
+				ui.notify(`Approved ${displayPath(file)}. Restart Trailcam to load it.`, "info");
+				refresh();
+			} catch (error) {
+				ui.notify(`Could not approve ${displayPath(file)}: ${errorMessage(error)}`, "error");
+			}
+		}
+	} finally {
+		asking = false;
+	}
+}
+
 export function untrusted(pi: ExtensionAPI): void {
 	let ui: ExtensionUIContext | undefined;
 	const refresh = (): void => {
-		if (ui && !hidden) showBanner(ui);
+		if (!ui) return;
+		if (!hidden && skipped.size) showBanner(ui);
+		void askAboutSkipped(ui, () => ui && !hidden && showBanner(ui));
 	};
 	const bind = (ctx: ExtensionContext): boolean => {
 		if (!ctx.hasUI || ctx.mode !== "tui") return false;

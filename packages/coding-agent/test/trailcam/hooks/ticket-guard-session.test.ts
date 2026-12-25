@@ -130,6 +130,16 @@ test.skipIf(process.platform === "win32")(
 			"trailcam:\n  ticket-guard:\n    repos:\n      acme/*: required\n",
 		);
 		using _server = run.server;
+		// Settings written into hooks.yml apply once the person approved them.
+		const trust = Bun.spawn([launcher, "trust", run.hooksFile], {
+			cwd: run.cwd,
+			env: run.env,
+			stdin: Buffer.from("y\n"),
+			stdout: "ignore",
+			stderr: "ignore",
+			timeout: 30_000,
+		});
+		expect(await trust.exited).toBe(0);
 		const child = Bun.spawn([launcher, ...session, "-p", "ROLE-main"], {
 			cwd: run.cwd,
 			env: run.env,

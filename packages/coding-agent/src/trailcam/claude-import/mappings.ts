@@ -2,17 +2,40 @@ import * as path from "node:path";
 import { getBundledModelSlice } from "@oh-my-pi/pi-catalog/models";
 import { isRecord } from "@oh-my-pi/pi-utils";
 import { normalizeClaudeCodeToolName } from "../../tools/builtin-names";
-import { type Decision, digest, type HookSource, type Scope } from "./store";
+import { credentialPrefix } from "../guards";
+import type { HookWhen, UserHook } from "../hooks/file";
+import type { Decision } from "./store";
 
-export const events: Record<string, string> = {
-	SessionStart: "session_start/switch/compact",
-	UserPromptSubmit: "input",
-	PreToolUse: "tool_call",
-	PostToolUse: "tool_result (success)",
-	Stop: "agent_end",
-	PreCompact: "session_before_compact",
-	SessionEnd: "session_shutdown",
+const events: Record<string, HookWhen> = {
+	SessionStart: "session-start",
+	UserPromptSubmit: "message",
+	PreToolUse: "before-tool",
+	PostToolUse: "after-tool",
+	Stop: "reply",
+	PreCompact: "before-compact",
+	SessionEnd: "session-end",
 };
+/** A Claude Code hook that Trailcam can run, before its scripts are looked at. */
+export interface ClaudeHook {
+	/** Where it is in Claude Code's settings. */
+	label: string;
+	command: string;
+	/** The hooks.yml fields that don't depend on the command. */
+	fields: Pick<UserHook, "when" | "match" | "timeout" | "if-it-fails">;
+	original: Record<string, unknown>;
+}
+/** What Claude Code's user settings hold for Trailcam. */
+export interface MappedSettings {
+	model?: string;
+	approval: Record<string, Decision>;
+	withhold: string[];
+	restricted: string[];
+	hooks: ClaudeHook[];
+	/** Shell statements that give a hook the variables Claude Code set for it. */
+	exports: string[];
+	/** The same variables as they can stand in a command: name → folder, or `${NAME}` of the launch environment. */
+	variables: Map<string, string>;
+}
 const commonTools = new Set(["Bash", "Read", "Edit", "Write", "Glob", "Grep", "WebSearch", "AskUserQuestion", "Agent"]);
 const envName = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const envRef = /^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$/;
@@ -22,7 +45,7 @@ export function modelSelector(value: unknown): string | undefined {
 	if (typeof value === "string" && getBundledModelSlice("anthropic").some(m => m.id === value))
 		return `anthropic/${value}`;
 }
-function permissions(s: Scope, raw: unknown, note: Note, home: string, cwd: string): void {
+function permissions(s: MappedSettings, raw: unknown, note: Note, home: string, cwd: string): void {
 	if (!isRecord(raw)) {
 		note("SKIP invalid permissions");
 		return;
@@ -65,7 +88,7 @@ function permissions(s: Scope, raw: unknown, note: Note, home: string, cwd: stri
 					note(`${label} → tools.restrictedFolders ${resolved} (asks for every direct file operation)`);
 				} else
 					note(
-						`SKIP ${label}: scoped ${match[1]} ${action}; a path prompt is not a deny or a command filter${decision === "allow" ? "" : "; suppress any imported blanket allow for this tool"}`,
+						`SKIP ${label}: scoped ${match[1]} ${action}; a path prompt is not a deny or a command filter${decision === "allow" ? "" : "; no imported blanket allow for this tool"}`,
 					);
 				continue;
 			}
@@ -74,144 +97,158 @@ function permissions(s: Scope, raw: unknown, note: Note, home: string, cwd: stri
 		}
 	}
 }
-export function hookToken(matcher: unknown, hook: unknown): string {
-	return digest(JSON.stringify([matcher ?? "", hook]));
-}
-export function mapSettings(
-	s: Scope,
-	data: Record<string, unknown>,
-	file: string,
+/** `value` between double quotes, also inside `${NAME:-value}`. */
+const quoted = (value: string) => value.replace(/["$`\\}]/g, "\\$&");
+
+function environment(
+	s: MappedSettings,
+	value: unknown,
 	note: Note,
-	home: string,
-	cwd: string,
+	tell: Note,
+	inClaude: (file: string) => boolean,
 ): void {
-	const source: HookSource = { file, hooks: [], env: [] };
+	if (!isRecord(value)) {
+		note("SKIP invalid env");
+		return;
+	}
+	for (const [name, val] of Object.entries(value)) {
+		if (!envName.test(name) || typeof val !== "string") {
+			note("SKIP invalid environment entry");
+			continue;
+		}
+		const from = envRef.exec(val)?.[1];
+		if (from) {
+			s.exports.push(`export ${name}="\${${from}-}"`);
+			s.variables.set(name, `\${${from}}`);
+			note(`env.${name} → set from ${from} in each imported hook`);
+		} else if (name.endsWith("_DIR") && path.isAbsolute(val)) {
+			if (/^[\w@%+:,./-]+$/.test(val)) s.variables.set(name, val);
+			if (inClaude(val)) {
+				tell(
+					`SKIP env.${name}: it points into Claude Code's folder. A hook script that reads it must be given another folder`,
+				);
+				continue;
+			}
+			s.exports.push(`export ${name}="\${${name}:-${quoted(val)}}"`);
+			note(`env.${name} → set in each imported hook, unless Trailcam starts with it`);
+		} else note(`SKIP env.${name}: values are not copied; export it before starting Trailcam if a hook needs it`);
+	}
+}
+function hooks(s: MappedSettings, value: unknown, note: Note, tell: Note): void {
+	if (!isRecord(value)) {
+		note("SKIP invalid hooks");
+		return;
+	}
+	for (const [event, groups] of Object.entries(value)) {
+		if (!Object.hasOwn(events, event)) {
+			tell(`hooks.${event} stays with Claude Code: Trailcam has no hooks for this event`);
+			continue;
+		}
+		if (!Array.isArray(groups)) {
+			note(`SKIP hooks.${event}: invalid groups`);
+			continue;
+		}
+		for (const [index, g] of groups.entries()) {
+			if (!isRecord(g) || !Array.isArray(g.hooks) || Object.keys(g).some(k => k !== "matcher" && k !== "hooks")) {
+				note(`SKIP hooks.${event}[${index}]: invalid/unsupported group`);
+				continue;
+			}
+			const pattern = g.matcher ?? "";
+			let match: string | undefined;
+			try {
+				if (typeof pattern !== "string") throw new Error();
+				if (pattern.trim() && pattern !== "*") {
+					if (event === "Stop" || event === "UserPromptSubmit") throw new Error();
+					new RegExp(pattern);
+					match = pattern;
+				}
+			} catch {
+				note(`SKIP hooks.${event}[${index}]: unsupported matcher`);
+				continue;
+			}
+			for (const [at, h] of g.hooks.entries()) {
+				const label = `hooks.${event}[${index}].hooks[${at}]`;
+				if (
+					!isRecord(h) ||
+					h.type !== "command" ||
+					typeof h.command !== "string" ||
+					!h.command.trim() ||
+					Object.keys(h).some(
+						k => !["type", "command", "timeout", "shell", "statusMessage", "onFailure"].includes(k),
+					) ||
+					(h.onFailure !== undefined && h.onFailure !== "continue" && h.onFailure !== "block") ||
+					(h.shell && h.shell !== "bash") ||
+					(h.timeout !== undefined && (typeof h.timeout !== "number" || h.timeout <= 0))
+				) {
+					tell(`SKIP ${label}: only synchronous shell commands without handler conditions/options`);
+					continue;
+				}
+				s.hooks.push({
+					label,
+					command: h.command,
+					fields: {
+						when: events[event],
+						...(match ? { match } : {}),
+						...(h.timeout === undefined ? {} : { timeout: h.timeout }),
+						...(h.onFailure === undefined ? {} : { "if-it-fails": h.onFailure }),
+					},
+					original: { event, matcher: pattern, hook: h },
+				});
+				if (h.statusMessage !== undefined) note(`SKIP ${label}.statusMessage: no hook progress display`);
+			}
+		}
+	}
+}
+/** `tell` is for what the user should also see after the import. */
+export function mapSettings(
+	data: Record<string, unknown>,
+	note: Note,
+	tell: Note,
+	where: { home: string; cwd: string; inClaude: (file: string) => boolean },
+): MappedSettings {
+	const s: MappedSettings = {
+		approval: {},
+		withhold: [],
+		restricted: [],
+		hooks: [],
+		exports: [],
+		variables: new Map(),
+	};
 	for (const [key, value] of Object.entries(data)) {
 		switch (key) {
 			case "$schema":
-				note("INFO schema metadata only");
-				break;
 			case "autoMemoryEnabled":
 			case "autoMemoryDirectory":
-				note(`${key} → memory index selection`);
 				break;
 			case "permissions":
-				permissions(s, value, note, home, cwd);
+				permissions(s, value, note, where.home, where.cwd);
 				break;
-			case "model": {
-				const selector = modelSelector(value);
-				if (selector) s.model = selector;
-				else delete s.model;
-				note(
-					s.model
-						? `model → modelRoles.default: ${s.model}`
-						: "SKIP model: dynamic or unknown model; select it in /model",
-				);
+			case "model":
+				s.model = modelSelector(value);
+				if (!s.model) note("SKIP model: dynamic or unknown model; select it in /model");
 				break;
-			}
 			case "disableAllHooks":
-				if (typeof value === "boolean") {
-					s.disableHooks = value;
-					note(`disableAllHooks → ${value}`);
-				} else note("SKIP invalid disableAllHooks");
+				if (value === true) note("SKIP hooks: they are switched off in Claude Code (disableAllHooks)");
 				break;
 			case "statusLine":
 				note("SKIP statusLine: Claude command input is not Trailcam's status-line API");
 				break;
-			case "env": {
-				if (!isRecord(value)) {
-					note("SKIP invalid env");
-					break;
-				}
-				for (const [name, val] of Object.entries(value)) {
-					if (!envName.test(name) || typeof val !== "string") {
-						note("SKIP invalid environment entry");
-						continue;
-					}
-					if (name.endsWith("_DIR") && path.isAbsolute(val)) {
-						source.env.push([name, name, digest(val)]);
-						note(
-							`env.${name} → approved hook child directory from original settings (launch override wins; value not copied)`,
-						);
-						continue;
-					}
-					const from = envRef.exec(val)?.[1] ?? name;
-					source.env.push([name, from]);
-					note(
-						`env.${name} → inherited launch variable ${from} for approved hooks; export it or use a keychain launcher. No literal or process-wide override`,
-					);
-				}
+			case "env":
+				environment(s, value, note, tell, where.inClaude);
 				break;
-			}
-			case "hooks": {
-				if (!isRecord(value)) {
-					note("SKIP invalid hooks");
-					break;
-				}
-				for (const [event, groups] of Object.entries(value)) {
-					if (!Object.hasOwn(events, event) || !Array.isArray(groups)) {
-						note(`SKIP hooks.${event}: unsupported event or invalid groups`);
-						continue;
-					}
-					for (const [group, g] of groups.entries()) {
-						if (
-							!isRecord(g) ||
-							!Array.isArray(g.hooks) ||
-							Object.keys(g).some(k => k !== "matcher" && k !== "hooks")
-						) {
-							note(`SKIP hooks.${event}[${group}]: invalid/unsupported group`);
-							continue;
-						}
-						const pattern = g.matcher ?? "";
-						try {
-							if (
-								typeof pattern !== "string" ||
-								(["Stop", "UserPromptSubmit"].includes(event) && pattern && pattern !== "*")
-							)
-								throw new Error();
-							if (pattern && pattern !== "*") new RegExp(pattern);
-						} catch {
-							note(`SKIP hooks.${event}[${group}]: unsupported matcher`);
-							continue;
-						}
-						for (const [index, h] of g.hooks.entries()) {
-							const label = `hooks.${event}[${group}].hooks[${index}]`;
-							if (
-								!isRecord(h) ||
-								h.type !== "command" ||
-								typeof h.command !== "string" ||
-								!h.command.trim() ||
-								Object.keys(h).some(
-									k => !["type", "command", "timeout", "shell", "statusMessage", "onFailure"].includes(k),
-								) ||
-								(h.onFailure !== undefined && h.onFailure !== "continue" && h.onFailure !== "block") ||
-								(h.shell && h.shell !== "bash") ||
-								(h.timeout !== undefined && (typeof h.timeout !== "number" || h.timeout <= 0))
-							) {
-								note(`SKIP ${label}: only synchronous shell commands without handler conditions/options`);
-								continue;
-							}
-							source.hooks.push({
-								event,
-								group,
-								index,
-								hash: hookToken(pattern, h),
-							});
-							note(
-								`${label} → ${events[event]}, matcher ${JSON.stringify(pattern || "*")}${h.onFailure === "block" ? "; fails closed" : ""}; requires separate trust for ${file}`,
-							);
-							if (h.statusMessage !== undefined) note(`SKIP ${label}.statusMessage: no hook progress display`);
-						}
-					}
-				}
+			case "hooks":
+				if (data.disableAllHooks !== true) hooks(s, value, note, tell);
 				break;
-			}
 			default:
 				note(`SKIP ${key}: no supported setting mapping`);
 		}
 	}
-	if (source.env.length || source.hooks.length) s.hooks.push(source);
+	for (const tool of s.withhold) if (s.approval[tool] === "allow") delete s.approval[tool];
+	return s;
 }
+/** A key given as a command option or in an address, instead of as `${NAME}`. */
+const literalKey =
+	/(?:(?<![\w-])--?|[?&])[\w-]*(?:key|token|secret|password)(?:=|\s+)(?!\$\{|-)[^\s&]+|:\/\/[^/\s@]*:(?!\$\{)[^/\s@]+@/i;
 export function serverReason(value: unknown): string | undefined {
 	if (
 		!isRecord(value) ||
@@ -247,8 +284,10 @@ export function serverReason(value: unknown): string | undefined {
 		)
 			return `use environment references in ${field}; literals are not imported`;
 	}
+	const text = [value.command, ...(Array.isArray(value.args) ? value.args : []), value.url].join(" ");
+	if (credentialPrefix(text) !== undefined || literalKey.test(text))
+		return "it holds a literal key; use an environment reference";
 }
-export function serversAt(doc: Record<string, unknown>, cwd: string, local: boolean): Record<string, unknown> {
-	const owner = local && isRecord(doc.projects) ? doc.projects[cwd] : local ? undefined : doc;
-	return isRecord(owner) && isRecord(owner.mcpServers) ? owner.mcpServers : {};
-}
+/** The `mcpServers` of a Claude Code file, or of one project in it. */
+export const serversOf = (owner: unknown): Record<string, unknown> =>
+	isRecord(owner) && isRecord(owner.mcpServers) ? owner.mcpServers : {};

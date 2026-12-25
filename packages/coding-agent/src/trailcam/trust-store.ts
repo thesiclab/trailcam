@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { isRecord } from "@oh-my-pi/pi-utils/type-guards";
 
 const READ_REGULAR = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0) | fs.constants.O_NONBLOCK;
 
@@ -12,6 +13,8 @@ interface Fingerprint {
 export interface Approval extends Fingerprint {
 	path: string;
 	project?: boolean;
+	/** On the entry for the `trailcam:` part of a hooks.yml: the approved settings themselves. */
+	settings?: Record<string, unknown>;
 }
 
 // Snapshot before the agent loads its dotenv settings. The launcher disables
@@ -85,6 +88,11 @@ function storePath(cwd: string, create = false, home = launchHome, uid = process
 	return path.join(dir, "trusted-extensions.json");
 }
 
+/** Where approvals are kept, for the launch user. */
+export function approvalStore(): string {
+	return path.join(canonicalPath(launchHome) ?? launchHome, ".trailcam", "trusted-extensions.json");
+}
+
 function isApproval(value: unknown): value is Approval {
 	return (
 		value !== null &&
@@ -97,7 +105,8 @@ function isApproval(value: unknown): value is Approval {
 		typeof value.sha256 === "string" &&
 		/^[a-f0-9]{64}$/.test(value.sha256) &&
 		(!("directory" in value) || value.directory === true) &&
-		(!("project" in value) || typeof value.project === "boolean")
+		(!("project" in value) || typeof value.project === "boolean") &&
+		(!("settings" in value) || isRecord(value.settings))
 	);
 }
 
@@ -150,6 +159,13 @@ export async function editApprovals(cwd: string, edit: (current: Approval[]) => 
 			await fs.promises.unlink(lock);
 		}
 	}
+}
+
+/** Save approvals, each in place of an earlier one for the same path. */
+export async function approve(cwd: string, approvals: readonly Approval[]): Promise<void> {
+	await editApprovals(cwd, current => [
+		...new Map([...current, ...approvals].map(entry => [entry.path, entry])).values(),
+	]);
 }
 
 function hashFile(file: string, buffer: Uint8Array): string {
@@ -268,6 +284,32 @@ export function matchesApproval(entry: Approval, canonical: string, project: boo
 	} catch {
 		return false;
 	}
+}
+
+/** A file that may run code, and what the approvals say about it as it is now. */
+export interface ReviewedFile {
+	path: string;
+	canonical: string | undefined;
+	project: boolean;
+	state: "approved" | "new" | "changed";
+}
+
+export function reviewFile(
+	approvals: readonly Approval[],
+	file: string,
+	cwd: string,
+	project = false,
+	canonical = canonicalPath(path.resolve(cwd, file)),
+): ReviewedFile {
+	const absolute = path.resolve(cwd, file);
+	const projectSource = project || isProjectPath(absolute, canonical ?? absolute, cwd);
+	const state =
+		canonical && approvals.some(entry => matchesApproval(entry, canonical, projectSource))
+			? "approved"
+			: approvals.some(entry => approvalCoversPath(entry, canonical ?? absolute))
+				? "changed"
+				: "new";
+	return { path: absolute, canonical, project: projectSource, state };
 }
 
 export function displayPath(file: string): string {

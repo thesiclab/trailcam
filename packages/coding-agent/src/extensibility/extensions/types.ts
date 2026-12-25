@@ -1901,6 +1901,15 @@ export interface AgentViewChangedEvent {
 	sessionId: string;
 }
 
+/**
+ * The person switched the main session's chat model in the interactive TUI: the model picker or hub, `/model`,
+ * `/switch`, role cycling, a model preset, or the plan-approval slider. Automatic changes (retry fallbacks, plan mode,
+ * prewalk) never fire it. `ctx.model` is the new model.
+ */
+export interface ModelSelectedEvent {
+	type: "model_selected";
+}
+
 interface ToolCallEventBase extends ToolEventIdentity {
 	type: "tool_call";
 	/** The tool's own approval targets for this input, when known. Includes edit move destinations. */
@@ -2041,7 +2050,8 @@ export type ExtensionEvent =
 	| PlanReviewRequestedEvent
 	| PlanReviewResolvedEvent
 	| ModeChangedEvent
-	| AgentViewChangedEvent;
+	| AgentViewChangedEvent
+	| ModelSelectedEvent;
 
 // ============================================================================
 // Event Results
@@ -2323,6 +2333,7 @@ export interface ExtensionAPI {
 	on(event: "plan_review_resolved", handler: ExtensionHandler<PlanReviewResolvedEvent>): void;
 	on(event: "mode_changed", handler: ExtensionHandler<ModeChangedEvent>): void;
 	on(event: "agent_view_changed", handler: ExtensionHandler<AgentViewChangedEvent>): void;
+	on(event: "model_selected", handler: ExtensionHandler<ModelSelectedEvent>): void;
 	on(event: "tool_call", handler: ExtensionHandler<ToolCallEvent, ToolCallEventResult>): void;
 	on(event: "tool_result", handler: ExtensionHandler<ToolResultEvent, ToolResultEventResult>): void;
 	on(event: "user_bash", handler: ExtensionHandler<UserBashEvent, UserBashEventResult>): void;
