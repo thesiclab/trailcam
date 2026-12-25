@@ -17,10 +17,13 @@ let hidden = false;
 const limit = 5;
 const widgetKey = "trailcam-untrusted";
 
-export function recordSkipped(entry: SkippedSource): void {
-	if (skipped.has(entry.path)) return;
-	skipped.set(entry.path, entry);
-	refreshBanner?.();
+/** Returns whether a running screen took the entry; a caller must then not write to the terminal. */
+export function recordSkipped(entry: SkippedSource): boolean {
+	if (!skipped.has(entry.path)) {
+		skipped.set(entry.path, entry);
+		refreshBanner?.();
+	}
+	return refreshBanner !== undefined;
 }
 
 export function skippedThisLaunch(): readonly SkippedSource[] {

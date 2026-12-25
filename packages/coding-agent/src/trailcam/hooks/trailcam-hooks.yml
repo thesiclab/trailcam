@@ -1,0 +1,14 @@
+# The hooks that ship with Trailcam. Only a release changes this file.
+# To switch one off or change its settings, use /hooks or your own hooks.yml.
+version: 1
+
+hooks:
+   - name: secret-guard
+     description: Blocks passwords and keys in tool calls
+     starts: on
+     settings: {}
+
+   - name: config-guard
+     description: Blocks edits to lint, formatter, type-check and commit-hook settings
+     starts: on
+     settings: {}

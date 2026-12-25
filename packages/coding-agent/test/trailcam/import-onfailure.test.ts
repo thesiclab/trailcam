@@ -3,7 +3,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { type ImportWhere, planClaudeImport } from "../../src/trailcam/claude-import/plan";
-import { createClaudeHookExtension } from "../../src/trailcam/essence";
+import { createClaudeHookExtension } from "../../src/trailcam/hooks/runner";
 
 let root: string;
 let where: ImportWhere;
