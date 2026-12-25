@@ -21,6 +21,7 @@ const FILE = /^trailcam-kiosk-[0-9a-f]{32}\.json$/;
 const DAY = 86400;
 const MAX_FINISHED = 20;
 const MAX_LABEL = 80;
+const WORK_TAG = /\[work\]/i;
 const TERMINAL: Partial<Record<string, KioskState>> = {
 	completed: "completed",
 	failed: "failed",
@@ -151,9 +152,10 @@ export class KioskFeed {
 		const description = text ? this.#safeText(text) : "";
 		const direct = description.match(this.#pattern);
 		if (direct) return [...new Set(direct)].slice(0, 4);
-		const fallback = new Set(assignment ? this.#safeText(assignment).match(this.#pattern) : undefined);
+		const instructions = assignment ? this.#safeText(assignment) : "";
+		const fallback = new Set(instructions.match(this.#pattern));
 		if (fallback.size === 1) return [...fallback]; // mixed assignment references are not proof of ownership
-		return /\[work\]/i.test(description) ? [] : undefined;
+		return WORK_TAG.test(description) || WORK_TAG.test(instructions) ? [] : undefined;
 	}
 
 	#key(id: string, kind: KioskKind): string {
@@ -179,7 +181,7 @@ export class KioskFeed {
 		this.#dirty = true;
 	}
 
-	/** Task lifecycle starts and ends; progress can supply a ticket missing from the start. */
+	/** Task lifecycle starts and ends; progress can supply a ticket or title missing from the start. */
 	event(frame: unknown, progress: boolean): void {
 		if (!isRecord(frame)) return;
 		const p = progress ? frame.progress : frame;
@@ -198,17 +200,19 @@ export class KioskFeed {
 			this.#workers.delete(p.id);
 			if (!row) return;
 			this.#finish(row, terminal, this.#clock());
-		} else if ((!progress && p.status === "started") || (progress && p.status === "running")) {
+		} else if ((!progress && p.status === "started") || (progress && (p.status === "running" || row))) {
+			// A title can land as late as the final progress frame, whose status is no longer `running`.
 			const description = typeof p.description === "string" ? p.description : undefined;
 			const assignment = typeof frame.assignment === "string" ? frame.assignment : undefined;
 			const ids = this.#work(description, assignment);
-			if (ids && !row) {
-				const label = description === assignment || description === frame.task ? undefined : description;
+			if (!ids) return;
+			const title = description === assignment || description === frame.task ? undefined : description;
+			if (!row) {
 				this.#rows.set(run.key, {
 					key: run.key,
 					kind: "worker",
 					ids,
-					label: this.#label(label, "Sub-agent"),
+					label: this.#label(title, "Sub-agent"),
 					started: run.started,
 					seen: run.started,
 					finished: null,
@@ -216,10 +220,14 @@ export class KioskFeed {
 					rc: null,
 				});
 				this.#dirty = true;
-			} else if (ids?.length && row && String(ids) !== String(row.ids)) {
-				row.ids = ids;
+			} else {
+				const label = this.#label(title, row.label);
+				const moved = ids.length > 0 && String(ids) !== String(row.ids);
+				if (!moved && label === row.label) return;
+				if (moved) row.ids = ids;
+				row.label = label;
 				this.#dirty = true;
-			} else return;
+			}
 		} else return;
 		this.#flush();
 	}
@@ -298,7 +306,7 @@ export class KioskFeed {
 	/** Readers filter on the ticket or `[work]` that admitted the entry, so the label must carry it. */
 	#tagged(label: string, ids: string[]): string {
 		if (!this.#pattern) return label;
-		if (!ids.length) return /\[work\]/i.test(label) ? label : `[work] ${label}`;
+		if (!ids.length) return WORK_TAG.test(label) ? label : `[work] ${label}`;
 		const missing = ids.filter(id => !label.includes(id));
 		return missing.length ? `${missing.join(" ")} ${label}` : label;
 	}
