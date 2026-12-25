@@ -15,6 +15,9 @@ concurrency:
 permissions:
    contents: read
 
+# Nobody reviews the merged upstream code, so no job here may save a cache that a release could restore.
+cache-mode: read
+
 jobs:
    merge:
       if: github.ref == 'refs/heads/main'

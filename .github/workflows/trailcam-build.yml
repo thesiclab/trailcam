@@ -16,6 +16,9 @@ name: Trailcam build
 permissions:
    contents: read
 
+# Release candidates can build any ref: restore caches, never save one.
+cache-mode: read
+
 jobs:
    build:
       runs-on: ubuntu-24.04
