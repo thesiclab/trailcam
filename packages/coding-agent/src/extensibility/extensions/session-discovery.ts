@@ -17,8 +17,6 @@ export interface ExtensionDiscoveryOptions {
 	additionalExtensionPaths?: string[];
 	/** Effective sources for this invocation, if already resolved. */
 	extensionRoots?: () => EffectiveExtensionRoots;
-	/** Include ambient hooks (default true). */
-	includeAmbientHooks?: boolean;
 }
 
 /**
@@ -39,7 +37,6 @@ export async function discoverSessionExtensionPaths(
 	const disabledExtensionIds = explicitOnly ? undefined : cfgDisabledExtensions.get(settings);
 	return discoverExtensionPaths(configuredPaths, cwd, disabledExtensionIds, {
 		ambient: !explicitOnly,
-		includeAmbientHooks: options.includeAmbientHooks,
 	});
 }
 
@@ -90,7 +87,7 @@ export function resolveTrustedExtensionPaths(paths: readonly string[]): string[]
 	return paths.map(filePath => requireTrustedModulePath(filePath, true));
 }
 
-/** Bind only the trusted files, never scanning sibling packages or hooks. */
+/** Bind only the trusted files, never scanning sibling packages. */
 export async function loadTrustedSessionExtensions(
 	options: Pick<ExtensionDiscoveryOptions, "additionalExtensionPaths">,
 	cwd: string,

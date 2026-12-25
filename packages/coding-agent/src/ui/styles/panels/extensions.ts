@@ -36,7 +36,6 @@ import {
 	contentData,
 	DESCRIPTION_LINES,
 	enablementLabel,
-	hookData,
 	INLINE_ARGS,
 	isDiscoveredMcpServer,
 	LIST_ITEMS,
@@ -474,19 +473,6 @@ function kindRows(
 				surface: section(theme, "Invocation", body, width),
 				contents: [],
 				preview: { heading: "Template", text: data.body },
-				config: [],
-			};
-		}
-		case "hook": {
-			const data = hookData(ext);
-			const body: string[] = [];
-			if (data.hookType) labeled(body, theme, "when", data.hookType, width);
-			if (data.tool) labeled(body, theme, "tool", data.tool, width);
-			body.push("");
-			return {
-				description: ext.description,
-				surface: section(theme, "Hook", body, width),
-				contents: [],
 				config: [],
 			};
 		}

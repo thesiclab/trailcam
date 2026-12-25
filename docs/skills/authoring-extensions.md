@@ -81,13 +81,12 @@ omp loads extension modules from these sources:
    - `<cwd>/.omp/extensions/` (the launch directory only; ancestor `.omp/extensions/` directories are not scanned, so launch from that directory or pass a parent module explicitly with `--extension`)
    - `~/.omp/agent/extensions/`
    - legacy extension paths listed in `.omp/settings.json#extensions` or `~/.omp/agent/settings.json#extensions`
-2. Discovered JavaScript/TypeScript hook factories (`hooks/pre/` and `hooks/post/`), bound through the extension runner.
-3. Enabled installed plugins under `~/.omp/plugins/node_modules` or a project plugin root — including npm, marketplace, and `omp plugin link` installs — via their `omp.extensions`/`pi.extensions` manifests.
-4. Explicit configured paths passed by the CLI (`omp --extension ./my-ext.ts`, also `-e`; `--hook` is treated as an alias) and by the `extensions:` setting in config.
+2. Enabled installed plugins under `~/.omp/plugins/node_modules` or a project plugin root — including npm, marketplace, and `omp plugin link` installs — via their `omp.extensions`/`pi.extensions` manifests.
+3. Explicit configured paths passed by the CLI (`omp --extension ./my-ext.ts`, also `-e`) and by the `extensions:` setting in config.
 
 The runtime de-duplicates by resolved absolute path — first seen wins.
 
-`--no-extensions` disables ambient discovery but still permits explicit `--extension`/`--hook` paths and their bundled capabilities. For an exact module-file allowlist, repeat `--trusted-extension /absolute/path/to/module.ts`: paths must exist and be files, ambient extension discovery is disabled, and those files are not treated as package roots for sibling capability discovery. It cannot be combined with `--extension`, `-e`, or `--hook`; a trusted-module load error aborts startup. This is discovery control, not a sandbox for extension code.
+`--no-extensions` disables ambient discovery but still permits explicit `--extension` paths and their bundled capabilities. For an exact module-file allowlist, repeat `--trusted-extension /absolute/path/to/module.ts`: paths must exist and be files, ambient extension discovery is disabled, and those files are not treated as package roots for sibling capability discovery. It cannot be combined with `--extension` or `-e`; a trusted-module load error aborts startup. This is discovery control, not a sandbox for extension code.
 
 The user directory is the active profile's agent directory: the default is `~/.omp/agent`, while `omp --profile <name>` uses `~/.omp/profiles/<name>/agent` under the default layout. `PI_CODING_AGENT_DIR` overrides the default profile's agent directory; named profiles derive their own directory instead. Initialized XDG roots can change these locations.
 
@@ -99,7 +98,7 @@ When a path points to a directory, omp resolves the entry point in this order:
 
 When scanning an `extensions/` directory, omp also loads direct `*.ts`/`*.js` files and one-level subdirectories that have `index.ts`, `index.js`, or a manifest.
 
-Extension packages can also bundle sibling capability directories. When a package is loaded through `extensions:` or `--extension`/`-e`, the `omp-plugins` provider discovers its `skills/`, `hooks/pre|post/`, `tools/`, `commands/`, `rules/`, `prompts/`, and `.mcp.json`.
+Extension packages can also bundle sibling capability directories. When a package is loaded through `extensions:` or `--extension`/`-e`, the `omp-plugins` provider discovers its `skills/`, `tools/`, `commands/`, `rules/`, `prompts/`, and `.mcp.json`.
 
 ## package.json manifest
 
@@ -251,18 +250,6 @@ pi.registerTranscriptPresenter(block => {
 
 Details: [transcript presenter](../extensions.md#transcript-presenter).
 
-## Extension vs hook — when to use which
-
-| Need                                          | Use                                                                       |
-| --------------------------------------------- | ------------------------------------------------------------------------- |
-| Tools + commands + events in one module       | **Extension** (`ExtensionAPI`)                                            |
-| Pure event interception (policy, redaction)   | **Extension** or **Hook** (both work; extension is preferred)             |
-| Legacy hook module already exists             | **Hook** (`HookAPI` from `@oh-my-pi/pi-coding-agent/extensibility/hooks`) |
-| Registering a provider, shortcut, or CLI flag | **Extension only**                                                        |
-| Shipping as a marketplace plugin              | **Extension** (use `package.json` manifest)                               |
-
-New authoring should use `ExtensionAPI`. Discovered JS/TS hook factories are loaded through this API in normal sessions; the standalone `HookRunner` remains for legacy SDK consumers. Shared event names do not imply identical result-chaining behavior in both runners.
-
 ## Debugging
 
 omp writes structured logs under the active state root's `logs/` directory (by default `~/.omp/logs/`; debug level is always on, and nothing is written to the console because that would corrupt the TUI). Records are written in batches, so a debug line can take up to a second to appear while `warn` and `error` lines are written immediately. Each filename includes the process ID, and a process creates its file only when it first logs. Tail today's default-profile logs to see extension load diagnostics:
@@ -295,5 +282,4 @@ The derived name is the filename stem (or directory name for `index.ts`-style en
 
 - `docs/extensions.md` — runtime internals and full API surface reference
 - `docs/extension-loading.md` — detailed path resolution rules
-- `docs/hooks.md` — hook subsystem internals
 - `docs/skills/examples/hello-extension/` — complete working example

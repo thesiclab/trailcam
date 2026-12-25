@@ -413,7 +413,7 @@ Discovery never reads other tools' home-directory config (`~/.claude`, `~/.codex
 | Entry kind        | Example ids                                                     | Effect                                                                                                                                                         |
 | ----------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Model providers   | `anthropic`, `openai`, `google`, `groq`, `ollama`, `openrouter` | Removes those backends from model selection, even when credentials are available. See [Providers](./providers.md).                                             |
-| Discovery sources | `native`, `claude`, `codex`, `opencode`, `agents`, `agents-md`  | Stops that source from contributing context files, MCP servers, commands, skills, hooks, tools, prompts, or settings. See [Context files](./context-files.md). |
+| Discovery sources | `native`, `claude`, `codex`, `opencode`, `agents`, `agents-md`  | Stops that source from contributing context files, MCP servers, commands, skills, tools, prompts, or settings. See [Context files](./context-files.md). |
 
 Most provider-control use cases list model provider ids. Disabling the `claude` discovery source is different from disabling the `anthropic` model provider — one stops Claude-format config discovery, the other stops the Anthropic model backend.
 

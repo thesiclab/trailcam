@@ -4,7 +4,7 @@
  * An "extension package root" is a directory configured via either
  * `extensions:` in user/project settings or the `--extension`/`-e` CLI flag
  * that points to a packaged extension on disk. The package's standard
- * sub-directories (`skills/`, `hooks/`, `tools/`, `commands/`, `rules/`,
+ * sub-directories (`skills/`, `tools/`, `commands/`, `rules/`,
  * `prompts/`, `.mcp.json`) are wired into discovery by `omp-plugins.ts`.
  *
  * CLI-provided paths are injected via {@link injectOmpExtensionCliRoots}
@@ -109,7 +109,7 @@ export function setInvocationConfiguredExtensions(paths: readonly string[], leve
 
 /**
  * Register CLI-provided extension package paths (e.g. from `--extension`/`-e`)
- * so the sub-discovery providers can find their sibling `skills/`, `hooks/`,
+ * so the sub-discovery providers can find their sibling `skills/`, `tools/`,
  * etc. Paths that do not resolve to a directory are silently dropped — file
  * entrypoints have no package sub-tree to scan.
  *
@@ -336,7 +336,7 @@ export async function listOmpExtensionRoots(ctx: LoadContext): Promise<OmpExtens
 
 /**
  * Enumerate every enabled npm/link plugin's package directory so its conventional
- * `skills/`, `hooks/`, `tools/`, `commands/`, `rules/`, `prompts/`, and
+ * `skills/`, `tools/`, `commands/`, `rules/`, `prompts/`, and
  * `.mcp.json` are wired into discovery — mirrors how `listPackageExtensionModules`
  * already feeds plugin entries to the extension factory loader.
  *

@@ -165,11 +165,11 @@ Behavior in interactive mode (`extension-ui-controller.ts`):
 - On `done(result)`: disposes the view, closes the overlay if present, restores the composer and its text, resolves the promise.
   Call `done(...)` to complete successfully; factory failures and signal cancellation reject the promise.
 
-## 2) Hook/custom-tool UI context (`HookUIContext`)
+## 2) Custom-tool UI context (`CustomToolUIContext`)
 
-`custom(factory)` in `extensibility/hooks/types.ts` takes the same factory as
+`custom(factory)` in `extensibility/custom-tools/types.ts` takes the same factory as
 `ExtensionUIContext.custom` (no options). Guard terminal-only UI with
-`pi.hasUI` when the hook may also run headless.
+`pi.hasUI` when the tool may also run headless.
 
 ## 3) Custom tool call/result renderers
 
@@ -235,10 +235,9 @@ export default function extension(pi: ExtensionAPI): void {
 - `packages/tui/src/text/width.ts` — width/truncation/wrapping/tab primitives.
 - `packages/coding-agent/src/config/keybindings/keybindings.ts` / `app-keybindings.ts` — action mapping, disk loading, widget keymap fill.
 - `packages/coding-agent/src/ui/shell/*` — the interactive shell (transcript, dock, overlays).
-- `packages/coding-agent/src/modes/controllers/extension-ui-controller.ts` — interactive mounting/unmounting for extension/hook/custom-tool UI.
+- `packages/coding-agent/src/modes/controllers/extension-ui-controller.ts` — interactive mounting/unmounting for extension/custom-tool UI.
 - `packages/coding-agent/src/ui/extensions/render-output.tsx` — turning an `ExtensionRender` into nodes (rows → `canvas`).
 - `packages/coding-agent/src/extensibility/extensions/types.ts`, `render-types.ts` — extension UI and renderer contracts.
-- `packages/coding-agent/src/extensibility/hooks/types.ts` — hook UI contract.
-- `packages/coding-agent/src/extensibility/custom-tools/types.ts` — custom tool execute/render contracts.
+- `packages/coding-agent/src/extensibility/custom-tools/types.ts` — custom tool UI and execute/render contracts.
 - `packages/coding-agent/src/ui/tools/legacy.ts` — running `renderCall`/`renderResult` hooks.
 - `packages/coding-agent/src/tools/context.ts` — tool UI context propagation (`hasUI`, `ui`).

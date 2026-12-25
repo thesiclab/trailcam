@@ -6,25 +6,25 @@ import { Agent } from "@oh-my-pi/pi-agent-core";
 import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
 import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import {
-	HookRunner,
-	type LoadedHook,
-	type SessionBeforeCompactEvent,
-	type SessionCompactEvent,
-	type SessionEvent,
-} from "@oh-my-pi/pi-coding-agent/extensibility/hooks";
+import { ExtensionRuntime, loadExtensionFromFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
+import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
+import type { ExtensionFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
+import type {
+	SessionBeforeCompactEvent,
+	SessionBeforeCompactResult,
+	SessionCompactEvent,
+} from "@oh-my-pi/pi-coding-agent/extensibility/shared-events";
 import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
 import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
 import { removeSyncWithRetries, Snowflake } from "@oh-my-pi/pi-utils";
 import { e2eApiKey } from "./utilities";
-
-type BeforeCompactResult = { cancel?: boolean; compaction?: unknown } | undefined;
 
 describe.skipIf(!e2eApiKey("ANTHROPIC_API_KEY"))("Compaction hooks", () => {
 	let session: AgentSession;
 	let tempDir: string;
-	let capturedEvents: SessionEvent[];
+	let capturedEvents: (SessionBeforeCompactEvent | SessionCompactEvent)[];
 
 	beforeEach(() => {
 		tempDir = path.join(os.tmpdir(), `omp-compaction-hooks-test-${Snowflake.next()}`);
@@ -38,41 +38,22 @@ describe.skipIf(!e2eApiKey("ANTHROPIC_API_KEY"))("Compaction hooks", () => {
 	});
 
 	function createHook(
-		name: string,
-		onBeforeCompact: (event: SessionBeforeCompactEvent) => BeforeCompactResult = () => undefined,
+		onBeforeCompact: (event: SessionBeforeCompactEvent) => SessionBeforeCompactResult | undefined = () => undefined,
 		onCompact: (event: SessionCompactEvent) => void = () => {},
-	): LoadedHook {
-		return {
-			path: name,
-			resolvedPath: `/test/${name}.ts`,
-			handlers: new Map<string, ((event: never) => Promise<unknown>)[]>([
-				[
-					"session_before_compact",
-					[
-						async (event: SessionBeforeCompactEvent) => {
-							capturedEvents.push(event);
-							return onBeforeCompact(event);
-						},
-					],
-				],
-				[
-					"session_compact",
-					[
-						async (event: SessionCompactEvent) => {
-							capturedEvents.push(event);
-							onCompact(event);
-						},
-					],
-				],
-			]),
-			messageRenderers: new Map(),
-			commands: new Map(),
-			setSendMessageHandler: () => {},
-			setAppendEntryHandler: () => {},
-		} as unknown as LoadedHook;
+	): ExtensionFactory {
+		return pi => {
+			pi.on("session_before_compact", async event => {
+				capturedEvents.push(event);
+				return onBeforeCompact(event);
+			});
+			pi.on("session_compact", async event => {
+				capturedEvents.push(event);
+				onCompact(event);
+			});
+		};
 	}
 
-	async function createSession(hooks: LoadedHook[], prompts = 1) {
+	async function createSession(hooks: ExtensionFactory[], prompts = 1) {
 		const settings = Settings.isolated();
 		const agent = new Agent({
 			getApiKey: () => e2eApiKey("ANTHROPIC_API_KEY"),
@@ -84,17 +65,16 @@ describe.skipIf(!e2eApiKey("ANTHROPIC_API_KEY"))("Compaction hooks", () => {
 		});
 		const sessionManager = SessionManager.create(tempDir, tempDir);
 		const modelRegistry = new ModelRegistry(await AuthStorage.create(path.join(tempDir, "testauth.db")));
-		const hookRunner = new HookRunner(hooks, tempDir, sessionManager, modelRegistry);
-		hookRunner.initialize({
-			getModel: () => session.model,
-			sendMessageHandler: async () => {},
-			appendEntryHandler: async () => {},
-		});
+		const runtime = new ExtensionRuntime();
+		const eventBus = new EventBus();
+		const extensions = await Promise.all(
+			hooks.map((hook, i) => loadExtensionFromFactory(hook, tempDir, eventBus, runtime, `hook-${i}`)),
+		);
 		session = new AgentSession({
 			agent,
 			sessionManager,
 			settings,
-			extensionRunner: hookRunner as never,
+			extensionRunner: new ExtensionRunner(extensions, runtime, tempDir, sessionManager, modelRegistry),
 			modelRegistry,
 		});
 		for (let i = 1; i <= prompts; i++) {
@@ -109,7 +89,6 @@ describe.skipIf(!e2eApiKey("ANTHROPIC_API_KEY"))("Compaction hooks", () => {
 		const callOrder: string[] = [];
 		const ordered = (name: string) =>
 			createHook(
-				name,
 				() => void callOrder.push(`${name}-before`),
 				() => callOrder.push(`${name}-after`),
 			);
@@ -124,14 +103,14 @@ describe.skipIf(!e2eApiKey("ANTHROPIC_API_KEY"))("Compaction hooks", () => {
 	}, 120000);
 
 	it("lets hooks cancel compaction", async () => {
-		await createSession([createHook("test-hook", () => ({ cancel: true }))]);
+		await createSession([createHook(() => ({ cancel: true }))]);
 		await expect(session.compact()).rejects.toThrow("Compaction cancelled");
 		expect(compactEvents()).toHaveLength(0);
 	}, 120000);
 
 	it("uses hook-provided compaction values verbatim", async () => {
 		const summary = "Custom summary from hook";
-		const hook = createHook("test-hook", event => ({
+		const hook = createHook(event => ({
 			compaction: { summary, firstKeptEntryId: event.preparation.firstKeptEntryId, tokensBefore: 999 },
 		}));
 		await createSession([hook], 2);
@@ -146,7 +125,7 @@ describe.skipIf(!e2eApiKey("ANTHROPIC_API_KEY"))("Compaction hooks", () => {
 	}, 120000);
 
 	it("falls back to default compaction if a hook throws", async () => {
-		const hook = createHook("throwing-hook", () => {
+		const hook = createHook(() => {
 			throw new Error("Hook intentionally throws");
 		});
 		await createSession([hook]);

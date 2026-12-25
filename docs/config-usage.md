@@ -1,6 +1,6 @@
 # Configuration Discovery and Resolution
 
-This document describes how the coding-agent resolves configuration today: which roots are scanned, how precedence works, and how resolved config is consumed by settings, skills, hooks, tools, and extensions.
+This document describes how the coding-agent resolves configuration today: which roots are scanned, how precedence works, and how resolved config is consumed by settings, skills, tools, and extensions.
 
 ## Scope
 
@@ -43,7 +43,7 @@ Key integration points:
                     │
                     ▼
           subsystem-specific consumption
-   (settings, skills, hooks, tools, extensions)
+   (settings, skills, tools, extensions)
 ```
 
 ## 1) Config roots and source order
@@ -70,7 +70,7 @@ A named profile (`omp --profile <name>`, `OMP_PROFILE`, or the legacy fallback `
 
 While a named profile is active, the status line's `pi` segment tags the brand with the profile name (`π-work`, or `⠋-work 12s` while a turn runs) so sessions from different profiles are distinguishable at a glance. The default profile shows the bare glyph. Set `statusLine.segmentOptions.pi.showProfile: false` to keep the bare glyph under every profile, for example when each profile already has its own theme.
 
-The relocation is uniform across the native provider (`builtin.ts`) and the generic `config.ts` helpers, so it covers slash commands, rules, prompts, instructions, hooks, tools, extensions, settings, skills, and MCP, plus the top-level `SYSTEM.md` / `RULES.md` / `AGENTS.md` files and runtime state (sessions, blobs, `agent.db`). A profile sees only its own OMP config, never the default profile's agent config.
+The relocation is uniform across the native provider (`builtin.ts`) and the generic `config.ts` helpers, so it covers slash commands, rules, prompts, instructions, tools, extensions, settings, skills, and MCP, plus the top-level `SYSTEM.md` / `RULES.md` / `AGENTS.md` files and runtime state (sessions, blobs, `agent.db`). A profile sees only its own OMP config, never the default profile's agent config.
 
 Keybindings are the one exception: a named profile merges the default profile's `~/.omp/agent/keybindings.*` under its own `~/.omp/profiles/<name>/agent/keybindings.*`, with the profile file overriding per binding ([#4867](https://github.com/can1357/oh-my-pi/issues/4867)). Keybindings describe the terminal/keyboard in front of the user, which doesn't change with the active profile, so user-level remaps keep working in every profile unless the profile explicitly overrides them. The inherited file is read-only for the profile process — legacy-format migration of the default profile's file only happens when the default profile itself runs.
 
@@ -100,7 +100,7 @@ Options:
 - `cwd` (default `getProjectDir()`)
 - `existingOnly` (default `false`)
 
-This API is used for directory-based config lookups (commands, hooks, tools, agents, etc.).
+This API is used for directory-based config lookups (commands, tools, agents, etc.).
 
 ## `findConfigFile(subpath, options)` / `findConfigFileWithMeta(...)`
 
@@ -246,7 +246,6 @@ Relevant keys:
 
 - skills: `name`
 - tools: `name`
-- hooks: `${type}:${tool}:${name}`
 - extension modules: `name`
 - settings: no dedup (all items preserved)
 
@@ -261,7 +260,7 @@ Native provider (`id: native`) reads native config from:
 
 ### Directory admission rules
 
-- Slash commands, directory rules, prompts, instructions, hooks, tools, extension modules, and settings use a project/user root only when the root directory exists and is non-empty.
+- Slash commands, directory rules, prompts, instructions, tools, extension modules, and settings use a project/user root only when the root directory exists and is non-empty.
 - Skills scan `<ancestor>/.omp/skills` for each ancestor from the current working directory up to the repo root/home boundary, plus `~/.omp/agent/skills`, without requiring the root `.omp` directory itself to be non-empty.
 - `SYSTEM.md`, `SYSTEM_TEMPLATE.md`, `RULES.md`, and `.omp/AGENTS.md` read user-level files directly and use the nearest non-empty ancestor `.omp` directory for project files. Project system-prompt entries load before user entries. `RULES.md` becomes an always-apply sticky rule. See [`docs/system-prompt-customization.md`](./system-prompt-customization.md) for the full `SYSTEM.md` / `APPEND_SYSTEM.md` contract.
 - MCP does not use the non-empty-root admission helper. It reads project `.omp/mcp.json` then `.omp/.mcp.json`, followed by user `mcp.json` then `.mcp.json`, directly.
@@ -274,7 +273,6 @@ Native provider (`id: native`) reads native config from:
 - Rules: `rules/*.{md,mdc}` plus top-level `RULES.md`
 - Prompts: `prompts/*.md`
 - Instructions: `instructions/*.md`
-- Hooks: `hooks/pre/*`, `hooks/post/*`
 - Tools: `tools/*.{json,md,ts,js,sh,bash,py}` and `tools/<name>/index.ts`
 - Extension modules: discovered under `extensions/` (+ legacy `settings.json.extensions` string array)
 - Settings capability: `settings.json`, then `config.yml`
@@ -312,11 +310,6 @@ Generate a session name using lowercase `<type>:<primary-objective>`.
 - Applies source toggles and filters (`ignoredSkills`, `includeSkills`, custom dirs).
 - Legacy-named toggles still exist (`skills.enablePiUser`, `skills.enablePiProject`) but they gate the native provider (`provider === "native"`).
 
-## Hooks subsystem
-
-- `discoverExtensionPaths()` (in `extensibility/extensions/loader.ts`) appends `.ts`/`.js` hook paths from the hook capability to the extension module list.
-- Those modules then load and run through the extension loader and runner, like any other extension.
-
 ## Tools subsystem
 
 - `discoverAndLoadCustomTools()` resolves tool paths from tool capability + plugin tool paths + explicit configured paths.
@@ -324,7 +317,7 @@ Generate a session name using lowercase `<type>:<primary-objective>`.
 
 ## Extensions subsystem
 
-- `discoverAndLoadExtensions()` loads native extension-module capability items, JS/TS hook factories, installed-plugin entry points, and explicit configured paths.
+- `discoverAndLoadExtensions()` loads native extension-module capability items, installed-plugin entry points, and explicit configured paths.
 - Ambient extension-module capability discovery is explicitly restricted to `provider: "native"`; foreign providers are not scanned for this step.
 
 ---

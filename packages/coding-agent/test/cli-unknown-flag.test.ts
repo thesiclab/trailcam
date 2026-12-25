@@ -7,6 +7,7 @@ describe("parseArgs — unrecognized flag tracking (#2459)", () => {
 		["bare unknown flag", ["--list-models"], ["--list-models"], []],
 		["inline value must not leak", ["--list-models=verbose", "hello"], ["--list-models"], ["hello"]],
 		["unknown short flag", ["-x", "msg"], ["-x"], ["msg"]],
+		["removed --hook option", ["--hook", "guard.ts"], ["--hook"], ["guard.ts"]],
 		["stdin marker", ["-"], [], ["-"]],
 	] as const)("%s", (_name, argv, unrecognizedFlags, messages) => {
 		expect(parseArgs([...argv])).toMatchObject({ unrecognizedFlags, messages });

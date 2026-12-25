@@ -265,14 +265,6 @@
 			"types": "./src/extensibility/extensions/*.ts",
 			"import": "./src/extensibility/extensions/*.ts"
 		},
-		"./extensibility/hooks": {
-			"types": "./src/extensibility/hooks/index.ts",
-			"import": "./src/extensibility/hooks/index.ts"
-		},
-		"./extensibility/hooks/*": {
-			"types": "./src/extensibility/hooks/*.ts",
-			"import": "./src/extensibility/hooks/*.ts"
-		},
 		"./extensibility/plugins": {
 			"types": "./src/extensibility/plugins/index.ts",
 			"import": "./src/extensibility/plugins/index.ts"

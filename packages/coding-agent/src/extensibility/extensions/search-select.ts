@@ -40,7 +40,7 @@ export interface ExtensionUISearchSource<T> {
 	debounceMs?: number;
 }
 
-/** What {@link searchSelect} needs from a UI context (`ctx.ui` of a hook or an extension). */
+/** What {@link searchSelect} needs from a UI context (`ctx.ui` of an extension or a custom command). */
 export interface SearchSelectHost {
 	searchSelect?: ExtensionUIContext["searchSelect"];
 	select(title: string, options: string[], dialogOptions?: ExtensionUIDialogOptions): Promise<string | undefined>;

@@ -8,7 +8,7 @@ Doctor is read-only. It never changes settings, approves files, installs softwar
 - **Installs:** Checks that only one `trailcam` is on `PATH`. With more than one, it names the copy your shell runs and gives the command that removes each other copy.
 - **Default model:** Checks the provider for the default model. For Ollama, it checks the configured server address. For other providers, it checks for local authentication without refreshing credentials or sending a model request.
 - **Essence:** Checks whether the installed companion is safe to run and whether Essence is on for this profile. It does not start the companion.
-- **Extension trust:** Looks for new or changed extension, hook, custom tool, and MCP sources. It checks approvals without loading their code.
+- **Extension trust:** Looks for new or changed extension, custom tool, and MCP sources. It checks approvals without loading their code.
 - **Bridge, kiosk, and inbox:** Checks the bridge address and token, the kiosk directory, and the inbox folders and owners. It never connects to the bridge.
 - **Item 17:** Checks the configured extension, its trust approval, `site.json`, and the access map (`access.md`) when `site.json` has `access`. `/doctor` also shows whether Item 17 was loaded in this session.
 

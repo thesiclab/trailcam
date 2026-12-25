@@ -2,7 +2,7 @@
  * Plugin loader - discovers and loads manifest entry points from installed plugins.
  *
  * Reads enabled plugins from the runtime config and loads their
- * tools/hooks/extensions/commands based on manifest entries and enabled features.
+ * tools/extensions/commands based on manifest entries and enabled features.
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -327,7 +327,7 @@ const PLUGIN_EXTENSION_DIRECTORY_OPTIONS = {
  *     `extensions`, then a direct index, then a one-level scan of
  *     sub-extensions — matching the pi `extensions/<name>/index.ts` convention
  *     and OMP's configured-directory (`-e`) extension loader
- *   - otherwise (tools/hooks/commands) only a direct index.{ts,js,mjs,cjs}.
+ *   - otherwise (tools/commands) only a direct index.{ts,js,mjs,cjs}.
  *     The sub-extension scan and the `omp`/`pi` `extensions` manifest are
  *     extensions-specific and must not hijack a non-extension directory entry
  *     (e.g. a `tools: "."` entry must still resolve `./index.ts`).
@@ -353,10 +353,10 @@ function resolveManifestEntryFiles(joined: string, expandDirectory: boolean): st
 }
 
 /**
- * Generic path resolver for plugin manifest entries (tools, hooks, commands, extensions).
+ * Generic path resolver for plugin manifest entries (tools, commands, extensions).
  * Handles both single-string and string[] base entries, plus feature-specific entries.
  */
-function resolvePluginPaths(plugin: InstalledPlugin, key: "tools" | "hooks" | "commands" | "extensions"): string[] {
+function resolvePluginPaths(plugin: InstalledPlugin, key: "tools" | "commands" | "extensions"): string[] {
 	const resolved: string[] = [];
 	for (const entry of resolvePluginManifestEntries(plugin, key)) {
 		if (entry.resolvedPath) {
@@ -375,7 +375,7 @@ function resolvePluginPaths(plugin: InstalledPlugin, key: "tools" | "hooks" | "c
  */
 export function resolvePluginManifestEntries(
 	plugin: InstalledPlugin,
-	key: "tools" | "hooks" | "commands" | "extensions",
+	key: "tools" | "commands" | "extensions",
 ): Array<{ entry: string; resolvedPath: string | null }> {
 	const declared: Array<{ entry: string; resolvedPath: string | null }> = [];
 	const manifest = plugin.manifest;
@@ -430,10 +430,6 @@ export function resolvePluginToolPaths(plugin: InstalledPlugin): string[] {
 	return resolvePluginPaths(plugin, "tools");
 }
 
-export function resolvePluginHookPaths(plugin: InstalledPlugin): string[] {
-	return resolvePluginPaths(plugin, "hooks");
-}
-
 export function resolvePluginCommandPaths(plugin: InstalledPlugin): string[] {
 	return resolvePluginPaths(plugin, "commands");
 }
@@ -461,20 +457,6 @@ export async function getAllPluginToolPaths(cwd: string): Promise<string[]> {
 }
 
 /**
- * Get all hook paths from all enabled plugins.
- */
-export async function getAllPluginHookPaths(cwd: string): Promise<string[]> {
-	const plugins = await getEnabledPlugins(cwd);
-	const paths: string[] = [];
-
-	for (const plugin of plugins) {
-		paths.push(...resolvePluginHookPaths(plugin));
-	}
-
-	return paths;
-}
-
-/**
  * Get all command paths from all enabled plugins.
  */
 export async function getAllPluginCommandPaths(cwd: string): Promise<string[]> {
@@ -489,7 +471,7 @@ export async function getAllPluginCommandPaths(cwd: string): Promise<string[]> {
 }
 
 /**
- * Get plugin settings for use in tool/hook contexts.
+ * Get plugin settings for use in tool contexts.
  * Merges global settings with project overrides.
  */
 export async function getPluginSettings(pluginName: string, cwd: string): Promise<Record<string, unknown>> {

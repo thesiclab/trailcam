@@ -5,8 +5,11 @@ import { replaceTabs, truncateToWidth } from "../../../../utils/text-width";
 import { shortenPath, TRUNCATE_LENGTHS } from "../../../../utils/render-utils";
 import { isRecord, prompt } from "@oh-my-pi/pi-utils";
 import { findScopedSettings } from "../../../../config/settings";
-import type { CustomCommand, CustomCommandAPI } from "../../../../extensibility/custom-commands/types";
-import type { HookCommandContext } from "../../../../extensibility/hooks/types";
+import type {
+	CustomCommand,
+	CustomCommandAPI,
+	CustomCommandContext,
+} from "../../../../extensibility/custom-commands/types";
 import { searchSelect } from "../../../../extensibility/extensions/search-select";
 import { parseMrUrl } from "../../../../internal-urls/mr-protocol";
 import { parseInternalUrl } from "../../../../internal-urls/parse";
@@ -280,7 +283,7 @@ export async function fetchPrReviewTarget(cwd: string, ref: ReviewPrRef): Promis
 /** Interactive wrapper: notifies instead of throwing when a UI is available. */
 export async function resolvePrReviewTarget(
 	cwd: string,
-	ctx: HookCommandContext,
+	ctx: CustomCommandContext,
 	ref: ReviewPrRef,
 ): Promise<ResolvedReviewTarget | undefined> {
 	try {
@@ -302,7 +305,7 @@ function getTextContentParts(content: unknown): string[] {
 	return parts;
 }
 
-export function findRecentPrRefs(ctx: HookCommandContext, limit: number): ReviewPrRef[] {
+export function findRecentPrRefs(ctx: CustomCommandContext, limit: number): ReviewPrRef[] {
 	const refs: ReviewPrRef[] = [];
 	const seen = new Set<string>();
 	const entries = ctx.sessionManager.getBranch();
@@ -406,7 +409,7 @@ interface ChangeRequestSource {
  */
 async function resolveChangeRequestSource(
 	cwd: string,
-	ctx: HookCommandContext,
+	ctx: CustomCommandContext,
 ): Promise<ChangeRequestSource | undefined> {
 	let ghMessage: string;
 	try {
@@ -491,7 +494,7 @@ async function resolveChangeRequestSource(
  * pages load on demand. `#123`/`!123` or a pasted PR/MR reference is offered
  * directly, because the forge search never matches item numbers.
  */
-async function selectPullRequestRef(cwd: string, ctx: HookCommandContext): Promise<ReviewPrRef | undefined> {
+async function selectPullRequestRef(cwd: string, ctx: CustomCommandContext): Promise<ReviewPrRef | undefined> {
 	const source = await resolveChangeRequestSource(cwd, ctx);
 	if (!source) return undefined;
 	const { repo, plural, prefix } = source;
@@ -541,7 +544,7 @@ export interface ReviewSelection<Choice extends ReviewChoice = ReviewChoice> {
  * checkout (the same scan as the active-repo context), so `/review` from a
  * folder of checkouts still reaches one.
  */
-async function selectCheckout(ctx: HookCommandContext, cwd: string): Promise<string | undefined> {
+async function selectCheckout(ctx: CustomCommandContext, cwd: string): Promise<string | undefined> {
 	if (vcs.repo(cwd)) return cwd;
 	const repos = await listDirectChildRepos(cwd);
 	const where = pickerText(shortenPath(cwd));
@@ -563,16 +566,16 @@ async function selectCheckout(ctx: HookCommandContext, cwd: string): Promise<str
  * outside a repository first pick a child checkout.
  */
 export async function selectReviewChoice(
-	ctx: HookCommandContext,
+	ctx: CustomCommandContext,
 	cwd: string,
 ): Promise<ReviewSelection<ReviewTargetChoice> | undefined>;
 export async function selectReviewChoice(
-	ctx: HookCommandContext,
+	ctx: CustomCommandContext,
 	cwd: string,
 	options: { includeCustom: boolean },
 ): Promise<ReviewSelection | undefined>;
 export async function selectReviewChoice(
-	ctx: HookCommandContext,
+	ctx: CustomCommandContext,
 	cwd: string,
 	options: { includeCustom: boolean } = { includeCustom: false },
 ): Promise<ReviewSelection | undefined> {
@@ -603,7 +606,7 @@ export async function selectReviewChoice(
 }
 
 function reviewTargetPrompt(
-	ctx: HookCommandContext,
+	ctx: CustomCommandContext,
 	target: ResolvedReviewTarget,
 	instructions?: string,
 ): string | undefined {
@@ -623,7 +626,7 @@ function buildHeadlessReviewPrompt(focus: string | undefined, repository: string
  * `api.cwd` freezes at command-load time; after /move or /wt the live session
  * cwd comes from the session manager (issue #12501).
  */
-export function liveCommandCwd(api: CustomCommandAPI, ctx: HookCommandContext): string {
+export function liveCommandCwd(api: CustomCommandAPI, ctx: CustomCommandContext): string {
 	return ctx.sessionManager?.getCwd?.() || api.cwd;
 }
 
@@ -637,7 +640,7 @@ export class ReviewCommand implements CustomCommand {
 
 	constructor(private readonly api: CustomCommandAPI) {}
 
-	async execute(args: string[], ctx: HookCommandContext): Promise<string | undefined> {
+	async execute(args: string[], ctx: CustomCommandContext): Promise<string | undefined> {
 		const sessionCwd = liveCommandCwd(this.api, ctx);
 		let request: ReviewRequest;
 		try {

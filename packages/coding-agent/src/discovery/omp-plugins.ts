@@ -3,7 +3,7 @@
  *
  * When a user configures an extension via `extensions:` (in settings) or
  * `--extension`/`-e` (on the CLI), the docs promise that the package's
- * sibling directories — `skills/`, `hooks/pre|post/`, `tools/`, `commands/`,
+ * sibling directories — `skills/`, `tools/`, `commands/`,
  * `rules/`, `prompts/`, and `.mcp.json` — are picked up by omp's standard
  * discovery surfaces. The native `omp` provider in `builtin.ts` only walks
  * `.omp/` and `~/.omp/agent/`, so without this provider those sub-trees are
@@ -20,7 +20,6 @@ import * as path from "node:path";
 import { logger, tryParseJson } from "@oh-my-pi/pi-utils";
 import { registerProvider } from "../capability";
 import { readDirEntries, readFile } from "../capability/fs";
-import { type Hook, hookCapability } from "../capability/hook";
 import { type MCPServer, mcpCapability } from "../capability/mcp";
 import { type Prompt, promptCapability } from "../capability/prompt";
 import { type Rule, ruleCapability } from "../capability/rule";
@@ -46,8 +45,7 @@ import { resolvePluginStdioPaths } from "./substitute-plugin-root";
 
 const PROVIDER_ID = "omp-plugins";
 const DISPLAY_NAME = "OMP Extension Packages";
-const DESCRIPTION =
-	"Sub-discovery (skills, hooks, tools, commands, rules, prompts, .mcp.json) inside extension packages";
+const DESCRIPTION = "Sub-discovery (skills, tools, commands, rules, prompts, .mcp.json) inside extension packages";
 const PRIORITY = 90;
 
 /**
@@ -139,41 +137,6 @@ async function loadPrompts(ctx: LoadContext): Promise<LoadResult<Prompt>> {
 					content,
 					_source: source,
 				}),
-			}),
-		),
-	);
-	return mergeLoadResults(results);
-}
-
-// =============================================================================
-// Hooks
-// =============================================================================
-
-const HOOK_TYPES: ReadonlyArray<"pre" | "post"> = ["pre", "post"];
-
-async function loadHooks(ctx: LoadContext): Promise<LoadResult<Hook>> {
-	const roots = await allowedRoots(ctx, "other");
-	const tasks: Array<{ root: OmpExtensionRoot; hookType: "pre" | "post" }> = [];
-	for (const root of roots) {
-		for (const hookType of HOOK_TYPES) {
-			tasks.push({ root, hookType });
-		}
-	}
-	const results = await Promise.all(
-		tasks.map(({ root, hookType }) =>
-			loadFilesFromDir<Hook>(ctx, path.join(root.path, "hooks", hookType), PROVIDER_ID, root.level, {
-				transform: (name, _content, filePath, source) => {
-					const baseName = name.includes(".") ? name.slice(0, name.lastIndexOf(".")) : name;
-					const tool = baseName === "*" ? "*" : baseName;
-					return {
-						name,
-						path: filePath,
-						type: hookType,
-						tool,
-						level: root.level,
-						_source: source,
-					};
-				},
 			}),
 		),
 	);
@@ -372,14 +335,6 @@ registerProvider<Prompt>(promptCapability.id, {
 	description: DESCRIPTION,
 	priority: PRIORITY,
 	load: loadPrompts,
-});
-
-registerProvider<Hook>(hookCapability.id, {
-	id: PROVIDER_ID,
-	displayName: DISPLAY_NAME,
-	description: DESCRIPTION,
-	priority: PRIORITY,
-	load: loadHooks,
 });
 
 registerProvider<CustomTool>(toolCapability.id, {

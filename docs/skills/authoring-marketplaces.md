@@ -204,7 +204,6 @@ my-plugin/
   skills/<name>/SKILL.md         ← skills
   commands/*.md                  ← slash commands
   agents/*.md                    ← subagent definitions
-  hooks/pre/, hooks/post/        ← hooks
   tools/                         ← custom tools
   .mcp.json                      ← MCP server definitions (default location)
   .claude-plugin/plugin.json     ← optional paths for skills/commands and other manifest metadata
