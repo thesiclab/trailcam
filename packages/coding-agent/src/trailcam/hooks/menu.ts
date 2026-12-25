@@ -1,9 +1,10 @@
 import { isRecord } from "@oh-my-pi/pi-utils";
 import { formatAge } from "@oh-my-pi/pi-utils/format";
 import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
-import type { ExtensionAPI, ExtensionUIContext } from "../../extensibility/extensions/types";
+import type { ExtensionAPI, ExtensionContext } from "../../extensibility/extensions/types";
 import { displayPath } from "../trust-store";
 import { editUserHooks, hooksFilePath, readSwitch, type UserHooksFile } from "./file";
+import { chooseHelperModel, prOpenedHook } from "./pr-opened";
 import { shippedHook, shippedHooks } from "./shipped";
 import { currentHooks, lastFired } from "./state";
 
@@ -53,7 +54,8 @@ function fired(agentDir: string, name: string): string {
 	return at === undefined ? "never fired" : `last fired ${formatAge((Date.now() - at) / 1000) || "just now"}`;
 }
 
-async function menu(ui: ExtensionUIContext, agentDir: string): Promise<void> {
+async function menu(ctx: Pick<ExtensionContext, "ui" | "modelRegistry">, agentDir: string): Promise<void> {
+	const { ui } = ctx;
 	const { shipped, own } = listHooks(agentDir);
 	const items = [...shipped, ...own];
 	const labels = items.map(
@@ -74,6 +76,8 @@ async function menu(ui: ExtensionUIContext, agentDir: string): Promise<void> {
 	if (!item) return;
 	const toggle = item.on ? "Turn off" : "Turn on";
 	const settings = Object.entries(item.settings);
+	const hasModel = item.name === prOpenedHook && items.indexOf(item) < shipped.length;
+	const change = "Change model";
 	const decision = await ui.select(
 		[
 			`${line(item.name)}: ${item.on ? "on" : "off"}, ${fired(agentDir, item.name)}`,
@@ -82,12 +86,23 @@ async function menu(ui: ExtensionUIContext, agentDir: string): Promise<void> {
 				? ["Settings:", ...settings.map(([key, value]) => `  ${line(key)}: ${line(JSON.stringify(value))}`)]
 				: ["Settings: none"]),
 		].join("\n"),
-		[toggle, "Back"],
+		[toggle, ...(hasModel && item.on ? [change] : []), "Back"],
 		local,
 	);
-	if (decision !== toggle) return;
-	await editUserHooks(agentDir, file => item.set(file, item.on ? "off" : "on"));
-	ui.notify(`${line(item.name)} is ${item.on ? "off" : "on"}.`, "info");
+	if (decision !== toggle && decision !== change) return;
+	const on = decision === change || !item.on;
+	const model = hasModel && on ? await chooseHelperModel(ctx, item.settings.model) : undefined;
+	if (hasModel && on && !model) {
+		ui.notify(`No model chosen, so ${item.name} ${item.on ? "keeps its model" : "stays off"}.`, "info");
+		return;
+	}
+	await editUserHooks(agentDir, file => {
+		item.set(file, on ? "on" : "off");
+		if (!model) return;
+		const saved = file.trailcam[item.name];
+		file.trailcam[item.name] = { ...(isRecord(saved) ? saved : { switch: saved }), model };
+	});
+	ui.notify(`${line(item.name)} is ${on ? "on" : "off"}${model ? `, with ${line(model)}` : ""}.`, "info");
 	if (own.length) {
 		ui.notify(
 			`hooks.yml changed, so your own hooks wait for approval: trailcam trust ${displayPath(hooksFilePath(agentDir))}`,
@@ -103,7 +118,7 @@ export function registerHooksMenu(pi: ExtensionAPI, agentDir: string): void {
 		handler: async (_args, ctx) => {
 			if (!ctx.hasUI || ctx.agent.kind !== "main") return;
 			try {
-				await menu(ctx.ui, agentDir);
+				await menu(ctx, agentDir);
 			} catch (error) {
 				ctx.ui.notify(`Hooks: ${errorMessage(error)}`, "error");
 			}

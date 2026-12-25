@@ -39,6 +39,12 @@ hooks:
      starts: off
      settings: {}
 
+   - name: pr-opened
+     description: Starts an agent that gets a new pull request ready to merge
+     starts: off
+     settings:
+        model: ""
+
    - name: essence-brush-rules
      description: Checks edits to Essence's landscape and brush pages, when Essence is on
      starts: on

@@ -8,6 +8,7 @@ import type {
 	ExtensionFactory,
 	ExtensionRuntime,
 } from "../../extensibility/extensions/types";
+import type { ToolSession } from "../../tools";
 import type { EventBus } from "../../utils/event-bus";
 import { guards } from "../guards";
 import { aiCredit } from "./ai-credit";
@@ -15,6 +16,8 @@ import { hookApproved, hookModule } from "./approval";
 import { buildRules } from "./build-rules";
 import { type HookWhen, readSwitch, type UserHook } from "./file";
 import { registerHooksMenu } from "./menu";
+import { prHelperGuard } from "./pr-helper-guard";
+import { prOpened, startPrHelpers } from "./pr-opened";
 import { repoDeleteGuard } from "./repo-delete-guard";
 import { restartClaimGuard } from "./restart-claim-guard";
 import {
@@ -119,8 +122,16 @@ async function moduleHooks(
 	return extensions;
 }
 
-/** The guards and hooks that every session runs, the main one and those of started agents. */
-export async function bindToolHooks(cwd: string, eventBus: EventBus, runtime: ExtensionRuntime): Promise<Extension[]> {
+/**
+ * The guards and hooks that every session runs, the main one and those of started agents. `treeBus` is the bus a main
+ * session shares with every agent under it.
+ */
+export async function bindToolHooks(
+	cwd: string,
+	eventBus: EventBus,
+	runtime: ExtensionRuntime,
+	treeBus: EventBus = eventBus,
+): Promise<Extension[]> {
 	const agentDir = getEnvironmentData(agentDirKey);
 	if (typeof agentDir !== "string") return [];
 	const bind = (factory: ExtensionFactory, name: string) =>
@@ -131,6 +142,8 @@ export async function bindToolHooks(cwd: string, eventBus: EventBus, runtime: Ex
 			repoDeleteGuard(pi, agentDir);
 			spawnGuard(pi, agentDir);
 			aiCredit(pi, agentDir);
+			prHelperGuard(pi, agentDir);
+			prOpened(pi, agentDir, treeBus);
 		}, "<trailcam-guards>"),
 		await bind(pi => buildRules(pi, agentDir), "<trailcam-build-rules>"),
 	];
@@ -142,6 +155,17 @@ export async function bindToolHooks(cwd: string, eventBus: EventBus, runtime: Ex
 		...(await moduleHooks(agentDir, env, cwd, eventBus, runtime)),
 	);
 	return extensions;
+}
+
+/** Lets a main session start the pull request helper; returns what ends that. */
+export function bindPrHelpers(
+	session: ToolSession,
+	treeBus: EventBus,
+	notify: (text: string) => void,
+): (() => void) | undefined {
+	const agentDir = getEnvironmentData(agentDirKey);
+	const env = getLaunchShellEnv();
+	return typeof agentDir === "string" && env ? startPrHelpers(session, agentDir, treeBus, env, notify) : undefined;
 }
 
 /** What only the main session has: its own events, the /hooks menu, and the notice about a broken hooks.yml. */
