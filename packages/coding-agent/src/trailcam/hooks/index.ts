@@ -11,6 +11,7 @@ import type {
 import type { EventBus } from "../../utils/event-bus";
 import { guards } from "../guards";
 import { hookApproved, hookModule } from "./approval";
+import { bindMainScreen } from "./ask";
 import { type HookWhen, readSwitch, type UserHook } from "./file";
 import { registerHooksMenu } from "./menu";
 import {
@@ -134,6 +135,7 @@ export async function bindToolHooks(cwd: string, eventBus: EventBus, runtime: Ex
 /** What only the main session has: its own events, the /hooks menu, and the notice about a broken hooks.yml. */
 export function sessionHooks(agentDir: string, env: NodeJS.ProcessEnv | undefined): ExtensionFactory {
 	return async pi => {
+		bindMainScreen(pi);
 		let reported: string | undefined;
 		const report = (_event: unknown, ctx: ExtensionContext) => {
 			const { problem } = currentHooks(agentDir);
