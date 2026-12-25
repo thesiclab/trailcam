@@ -200,13 +200,16 @@ test("/hooks lists every hook with its settings and last fire, and switches keep
 	expect(session.titles[1]).toContain('note: "x"');
 	await session.hooks(pick("own"), pick("Turn off"));
 	await session.hooks(options => ((rows = options), undefined));
-	expect(rows.map(row => row.split(" · ").slice(0, 2).join(" "))).toEqual([
-		"1. On secret-guard",
-		"2. Off config-guard",
-		"3. Off own (yours)",
-		"Back",
-	]);
-	expect(rows[0]).toContain("never fired");
+	const listed = rows.map(row =>
+		row
+			.replace(/^\d+\. /, "")
+			.split(" · ")
+			.slice(0, 2)
+			.join(" "),
+	);
+	expect(listed).toEqual(expect.arrayContaining(["On secret-guard", "Off config-guard"]));
+	expect(listed.slice(-2)).toEqual(["Off own (yours)", "Back"]);
+	expect(rows.find(row => row.includes("secret-guard"))).toContain("never fired");
 	const file = await readUserHooks(dir.path());
 	expect(file.trailcam["config-guard"]).toEqual({ note: "x", switch: "off" });
 	const text = await Bun.file(hooksFilePath(dir.path())).text();

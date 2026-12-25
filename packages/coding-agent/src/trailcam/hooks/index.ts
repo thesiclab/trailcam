@@ -11,6 +11,7 @@ import type {
 import type { EventBus } from "../../utils/event-bus";
 import { guards } from "../guards";
 import { hookApproved, hookModule } from "./approval";
+import { buildRules } from "./build-rules";
 import { type HookWhen, readSwitch, type UserHook } from "./file";
 import { registerHooksMenu } from "./menu";
 import {
@@ -121,6 +122,7 @@ export async function bindToolHooks(cwd: string, eventBus: EventBus, runtime: Ex
 	const bind = (factory: ExtensionFactory, name: string) =>
 		loadExtensionFromFactory(factory, cwd, eventBus, runtime, name);
 	const extensions = [await bind(pi => guards(pi, agentDir), "<trailcam-guards>")];
+	extensions.push(await bind(pi => buildRules(pi, agentDir), "<trailcam-build-rules>"));
 	// Without the launch environment a project's dotenv file could choose what a hook runs.
 	const env = getLaunchShellEnv();
 	if (!env) return extensions;

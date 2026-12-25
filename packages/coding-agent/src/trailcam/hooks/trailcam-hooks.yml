@@ -12,3 +12,8 @@ hooks:
      description: Blocks edits to lint, formatter, type-check and commit-hook settings
      starts: on
      settings: {}
+
+   - name: build-rules
+     description: Requires a real issue before a build and a separate review before it ships
+     starts: off
+     settings: {}

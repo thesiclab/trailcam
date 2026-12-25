@@ -37,12 +37,34 @@ Under `trailcam`, a hook is `on`, `off`, or a list of its settings. Settings can
 
 ## Shipped hooks
 
-| Name           | What it does                                                         | Starts |
-| -------------- | -------------------------------------------------------------------- | ------ |
-| `secret-guard` | Blocks passwords and keys in tool calls                              | On     |
-| `config-guard` | Blocks edits to lint, formatter, type-check and commit-hook settings | On     |
+| Name           | What it does                                                               | Starts |
+| -------------- | -------------------------------------------------------------------------- | ------ |
+| `secret-guard` | Blocks passwords and keys in tool calls                                    | On     |
+| `config-guard` | Blocks edits to lint, formatter, type-check and commit-hook settings       | On     |
+| `build-rules`  | Requires a real issue before a build and a separate review before it ships | Off    |
 
-See [Built-in guards](guards.md) for what they check.
+See [Built-in guards](guards.md) for what the guards check.
+
+### build-rules
+
+Turn it on with `/hooks`, or with `build-rules: on` under `trailcam`. It checks two things.
+
+**Before a build: a real issue.** At an edit in a git repository and at every commit, in the main session and in started agents, the branch name must hold the id of an issue that exists:
+
+- A number, as in `523-hook-files`, is looked up in the GitHub issues of the repository's remotes with `gh`. A pull request is not an issue.
+- Letters and a number, as in `eng-123-login`, is looked up in Linear through the Linear MCP server you connected to Trailcam.
+
+Without a real id the edit or commit is stopped, and the agent is told what to do. A found issue is remembered for the session. When a lookup fails (no network, no Linear connection, `gh` missing or not signed in), the work goes on, the agent and you are told that the issue was not checked, and Trailcam tries again after a minute. Files outside a git repository are not checked. Files written by a shell command are checked when they are committed.
+
+**Before it ships: a separate review.** When a reply of the main session hands over an install line or asks to ship, a reviewer must have finished a review of that branch. Otherwise the reply goes back to the agent once, with the reason. A branch counts as reviewed when all of this is true:
+
+- A started agent whose type is `reviewer`, or ends in `-reviewer`, read the branch's changes with `git diff`, `git show`, `gh pr diff` or a `pr://` diff.
+- Its run ended as completed, not failed or stopped.
+- It never edited that branch, in this session or an earlier one. Agents are told apart by name.
+
+Fixes made after the review need no second one. A branch that changes only documentation needs none. The hook knows that a review was finished, not what it found.
+
+Who edited and who reviewed each branch is kept in `build-rules.json` in the agent folder, for 90 days after the last change. Work done while the hook was off is not in it. Undo, backup and monitoring are not checked.
 
 ## Your own hooks
 
