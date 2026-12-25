@@ -14,6 +14,7 @@ import { canonicalPath, fingerprint } from "../trust-store";
 import { aiCredit } from "./ai-credit";
 import { approvalGuard, hookApproved, hookIsOn, hookModule, reviewHooks } from "./approval";
 import { bindMainScreen } from "./ask";
+import { buildRules } from "./build-rules";
 import type { HookWhen } from "./file";
 import { registerHooksMenu } from "./menu";
 import { repoDeleteGuard } from "./repo-delete-guard";
@@ -158,6 +159,7 @@ export async function bindToolHooks(
 			spawnGuard(pi, agentDir);
 			aiCredit(pi, agentDir);
 		}, "<trailcam-guards>"),
+		await bind(pi => buildRules(pi, agentDir), "<trailcam-build-rules>"),
 		await bind(pi => pi.on("tool_result", (_event, ctx) => reviewHooks(agentDir, ctx.cwd)), "<trailcam-hook-review>"),
 	];
 	// Without the launch environment a project's dotenv file could choose what a hook runs.

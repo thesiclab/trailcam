@@ -34,6 +34,11 @@ hooks:
      starts: on
      settings: {}
 
+   - name: build-rules
+     description: Requires a real issue before a build and a separate review before it ships
+     starts: off
+     settings: {}
+
    - name: essence-brush-rules
      description: Checks edits to Essence's landscape and brush pages, when Essence is on
      starts: on
