@@ -71,7 +71,7 @@ export function hookScripts(command: string, home = os.homedir()): string[] {
 	return (command.match(scriptPaths) ?? []).map(s => s.replace(/^(?:~|\$HOME)(?=\/)/, home));
 }
 /** The hooks directory of the installed Essence companion, or null when none is installed. */
-function companionHooks(): string | null {
+export function companionHooks(): string | null {
 	try {
 		return path.resolve(companionEntry(Bun.main, process.cwd()), "../../hooks");
 	} catch {
@@ -141,12 +141,10 @@ export class LearningOwners {
 	native(event: OwnerEvent): boolean {
 		return this.status(event) === "native";
 	}
-	/** A removed or replaced receipt is as significant as an undeclared new hook. */
+	/** Every declared hook must be in the grant. A grant from 2.x can also name imported hooks that no longer exist. */
 	matches(grant: LearningGrant): boolean {
-		const candidates = [...this.#candidates.values()].filter(c => captureEvents.includes(c.event as CaptureEvent));
-		return (
-			candidates.length === Object.keys(grant.owners).length &&
-			candidates.every(c => Object.hasOwn(grant.owners, c.token))
+		return [...this.#candidates.values()].every(
+			c => !captureEvents.includes(c.event as CaptureEvent) || Object.hasOwn(grant.owners, c.token),
 		);
 	}
 	compatibility(token: string): boolean {
@@ -197,10 +195,4 @@ export class LearningOwners {
 		}
 		if (names.length) return `Essence: native Essence replaces these hooks from now on: ${names.join(", ")}`;
 	}
-}
-const byLaunch = new WeakMap<NodeJS.ProcessEnv, LearningOwners>();
-export function ownersForLaunch(launch: NodeJS.ProcessEnv): LearningOwners {
-	let owners = byLaunch.get(launch);
-	if (!owners) byLaunch.set(launch, (owners = new LearningOwners()));
-	return owners;
 }

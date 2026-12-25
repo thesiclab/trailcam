@@ -17,7 +17,7 @@ import { budget, Content, display, kindOf, type LoadEvent, type Moment } from ".
 import type { LearningOwners } from "./learning-owners";
 import { learningSession } from "./learning-journal";
 import { maskSecretShapes } from "./learning-slice";
-import { choosePage, PICKER_MODEL, recentTurns } from "./page-picker";
+import { choosePage, recentTurns } from "./page-picker";
 import notes from "./session-notes.md" with { type: "text" };
 import identityInstructions from "./identity-instructions.md" with { type: "text" };
 import essenceInstructions from "./memory-instructions.md" with { type: "text" };
@@ -138,7 +138,7 @@ export class MemoryRuntime {
 		private owners: LearningOwners,
 		private canShare = () => true,
 		private agents: Pick<AgentRegistryApi, "list"> = AgentRegistry.global(),
-		private pageModel = () => true,
+		private pageModel: (ctx: ExtensionContext) => ExtensionContext["model"] = () => undefined,
 	) {}
 	store(bound: Bound, writable: boolean, expectedIdentity?: string) {
 		const profile = this.profile(),
@@ -383,7 +383,7 @@ export class MemoryRuntime {
 				const room = cards ? pickBudget : Math.min(matchBudget, budget - headerBudget - core);
 				state.match =
 					cards && state.engine.capabilities.landscapeShortlist === 1
-						? await this.pick(ctx, store, target, room, query, event.prompt)
+						? await this.pick(ctx, store, room, query, event.prompt)
 						: await store.select("input", room, undefined, query, 0, cards);
 			} catch (e) {
 				ctx.ui.notify(`Essence matches: ${display(e instanceof Error ? e.message : "unavailable")}`, "warning");
@@ -400,7 +400,6 @@ export class MemoryRuntime {
 	private async pick(
 		ctx: ExtensionContext,
 		store: Content,
-		target: Destination,
 		room: number,
 		query: string,
 		message: string,
@@ -415,7 +414,11 @@ export class MemoryRuntime {
 			...(this.#counts && { counts: this.#counts }),
 		});
 		this.#counts = ranked.counts ?? this.#counts;
-		const model = ranked.shortlist.length ? this.picker(ctx, target) : undefined;
+		// Only while memory may be shared.
+		const model =
+			ranked.shortlist.length && this.canShare() && !collabGuestConnected(ctx.sessionManager)
+				? this.pageModel(ctx)
+				: undefined;
 		if (!model) return ranked;
 		const pages = ranked.shortlist.map(({ id, about }) => ({ id, about: mask(about) }));
 		const last = branch.findLast(entry => entry.type === "message")?.id;
@@ -443,16 +446,6 @@ export class MemoryRuntime {
 			logger.debug("Essence page choice failed; using the ranking", { error: String(e) });
 		}
 		return ranked;
-	}
-	/**
-	 * The model that chooses a page: only while memory may be shared, in an Anthropic session, and at the address its
-	 * messages go to already.
-	 */
-	private picker(ctx: ExtensionContext, target: Destination) {
-		if (!this.canShare() || collabGuestConnected(ctx.sessionManager)) return;
-		if (ctx.model?.provider !== "anthropic" || !this.pageModel()) return;
-		const model = ctx.modelRegistry.find("anthropic", PICKER_MODEL);
-		if (model?.id === PICKER_MODEL && destination(model)?.endpoint === target.endpoint) return model;
 	}
 	private async landscapeRereads(store: Content, query: string, ctx: ExtensionContext) {
 		// Use delivered notices and recorded tool calls, not preparations that may be retried.
