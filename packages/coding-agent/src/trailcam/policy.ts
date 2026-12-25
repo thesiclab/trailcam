@@ -96,7 +96,7 @@ function stripSetting(data: Record<string, unknown>, id: string, commandOnly: bo
 	return result;
 }
 
-export const trustedDiscoveryIds = ["extension-modules", "hooks", "tools", "mcps"] as const;
+export const trustedDiscoveryIds = ["extension-modules", "tools", "mcps"] as const;
 
 export function requiresSourceApproval(id: string, file: string): boolean {
 	return id !== "tools" || /\.(?:ts|js|mjs|cjs)$/i.test(file);

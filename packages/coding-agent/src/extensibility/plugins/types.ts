@@ -15,8 +15,6 @@ export interface PluginFeature {
 	extensions?: string[];
 	/** Additional tool entry points provided by this feature */
 	tools?: string[];
-	/** Additional hook entry points provided by this feature */
-	hooks?: string[];
 	/** Additional command files provided by this feature */
 	commands?: string[];
 }
@@ -34,8 +32,6 @@ export interface PluginManifest {
 
 	/** Entry point for base tools (relative path from package root) */
 	tools?: string;
-	/** Entry point for base hooks (relative path from package root) */
-	hooks?: string;
 	/** Extension entry points (relative paths from package root) */
 	extensions?: string[];
 	/** Command files (relative paths from package root) */

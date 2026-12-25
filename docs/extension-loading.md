@@ -44,15 +44,9 @@ Notes:
 - Native auto-discovery is currently `.omp` based.
 - Legacy `.pi` is still accepted in package manifests (`pi.extensions`) and project override lookup, but `.pi/extensions` is not a native root here.
 
-### 2) Discovered JS/TS hook factories
+### 2) Installed plugin extension entries
 
-After native auto-discovery, `discoverAndLoadExtensions()` also appends JS/TS hook factories from the `hook` capability — any hook whose entry path is a `.ts`/`.js` file — so they load through the same module pipeline. The native provider discovers these under `<cwd>/.omp/hooks/pre|post/` and `<agentDir>/hooks/pre|post/` only; see [Hooks: native discovery location](./hooks.md#native-discovery-location) for the required `pre/`/`post/` layout.
-
-Hook-capability loading already applies its own hook-specific disabled ids, so these paths are not additionally filtered by `disabledExtensions` extension-module names.
-
-### 3) Installed plugin extension entries
-
-After hook discovery, `discoverAndLoadExtensions()` appends extension entry points from enabled installed plugins via `listPackageExtensionModules()`.
+After native auto-discovery, `discoverAndLoadExtensions()` appends extension entry points from enabled installed plugins via `listPackageExtensionModules()`.
 
 Plugin extension entries come from package `omp.extensions` / `pi.extensions` manifests, including enabled feature entries.
 
@@ -64,13 +58,13 @@ then a sorted one-level scan. That scan skips declaration files
 (`*.d.ts`, `*.d.mts`, `*.d.cts`); explicitly declared file entries are not
 suffix-filtered.
 
-### 4) Explicitly configured paths
+### 3) Explicitly configured paths
 
 After plugin extension entries, configured paths are appended and resolved.
 
 Configured path sources in the main session startup path (`sdk.ts`):
 
-1. CLI-provided paths (`--extension/-e`, and `--hook` is also treated as an extension path)
+1. CLI-provided paths (`--extension/-e`)
 2. Effective settings `extensions` array (settings layers replace arrays rather than concatenate them)
 
 Native settings files:
@@ -116,7 +110,7 @@ Behavior split:
   excluded, while `additionalExtensionPaths` are still resolved normally
   (including package directories with `package.json#omp.extensions`).
 - CLI: `--no-extensions` follows the same explicit-only contract. Explicit
-  `-e/--extension` and `--hook` paths still load, and only sibling capability
+  `-e/--extension` paths still load, and only sibling capability
   roots from explicitly named extension packages remain eligible. Project/user
   `extensions:` settings and installed OMP extension packages are excluded from
   that sibling surface.
@@ -136,11 +130,11 @@ launch directory's `.env` retain their own controls.
 CLI `--trusted-extension <absolute-file>` is repeatable and loads only those
 extension module files, bypassing discovery and package-directory expansion.
 Paths must be absolute, existing files; symlinks are resolved before loading.
-It cannot be combined with `-e`/`--extension` or `--hook`. A load failure aborts
+It cannot be combined with `-e`/`--extension`. A load failure aborts
 startup rather than silently dropping an allowlisted module.
 
 Unlike an explicit extension package directory, an allowlisted file does not
-authorize sibling hooks, tools, commands, skills, rules, prompts, or MCP config.
+authorize sibling tools, commands, skills, rules, prompts, or MCP config.
 This is still an in-process module allowlist, not a sandbox or a switch disabling
 other discovery subsystems.
 
@@ -274,9 +268,8 @@ for child sessions.
 Order:
 
 1. Native auto-discovered modules
-2. Discovered JS/TS hook factories
-3. Installed plugin extension entries
-4. Explicit configured paths (in provided order)
+2. Installed plugin extension entries
+3. Explicit configured paths (in provided order)
 
 In `sdk.ts`, configured order is:
 

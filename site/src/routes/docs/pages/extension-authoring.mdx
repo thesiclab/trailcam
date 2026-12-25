@@ -356,13 +356,9 @@ omp replaced its component-based UI library with the node-based `@oh-my-pi/pi-tu
 | `truncateToWidth`, `wrapTextWithAnsi` | `truncate` and `wrap` from `@oh-my-pi/pi-tui/text/width`. |
 | A global `theme` import | The `theme` argument, or `ctx.ui.theme`. |
 
-## Standalone hook and tool files
+## Standalone tool files
 
-Two older layouts still load. Use them for a single small file, and use an extension for anything larger.
-
-**Hook files.** Put a module in `.omp/hooks/pre/` or `.omp/hooks/post/` in the project, or `~/.omp/agent/hooks/pre/` or `post/` for every project. It is loaded as an extension and receives the same API. A file placed directly in `hooks/` is not found. The folder name does not register anything, so the module still calls `pi.on(...)`.
-
-**Tool files.** Put a module in `.omp/tools/` or `~/.omp/agent/tools/`. It exports a factory that returns one tool or an array of tools:
+An older layout still loads. Use it for a single small tool, and use an extension for anything larger. Put a module in `.omp/tools/` or `~/.omp/agent/tools/`. It exports a factory that returns one tool or an array of tools:
 
 ```ts
 import type { CustomToolFactory } from "@oh-my-pi/pi-coding-agent";
@@ -396,7 +392,7 @@ A plugin is a folder with a `package.json` that names its extension entry points
 }
 ```
 
-The same folder can ship other content next to the code. omp picks up `skills/`, `commands/`, `agents/`, `rules/`, `prompts/`, `tools/`, `hooks/pre/` and `hooks/post/`, and a `.mcp.json` with MCP servers.
+The same folder can ship other content next to the code. omp picks up `skills/`, `commands/`, `agents/`, `rules/`, `prompts/`, `tools/`, and a `.mcp.json` with MCP servers.
 
 Test the package the way a user would install it:
 
@@ -476,7 +472,6 @@ Then push the repository and share its `owner/repo` name.
 | A shortcut does nothing | The chord is reserved or taken. Check it with `pi.getShortcutConflict(chord)`. |
 | Every tool call is blocked | A `tool_call` handler throws or times out. Check the log. |
 | It works in the terminal but not in `omp -p` or RPC | Check `ctx.hasUI` and `ctx.mode` before you use dialogs or custom views. |
-| A hook file placed in `hooks/` never runs | Move the file into `hooks/pre/` or `hooks/post/`. |
 
 ## Related
 

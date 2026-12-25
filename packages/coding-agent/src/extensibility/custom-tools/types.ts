@@ -22,19 +22,133 @@ import type { FetchImpl, Model, Static, TSchema } from "@oh-my-pi/pi-ai";
 import type { RenderResultOptions } from "../../tools/details/renderer";
 import type { logger as PiLogger } from "@oh-my-pi/pi-utils";
 import type { Rule } from "../../capability/rule";
+import type { KeybindingsManager } from "../../config/keybindings/keybindings";
 import type { ModelRegistry } from "../../config/model-registry";
 import type { Settings } from "../../config/settings";
 import type { ExecOptions, ExecResult } from "../../exec/exec";
-import type { HookUIContext } from "../../extensibility/hooks/types";
 import type * as PiCodingAgent from "../../index";
 import type { LocalProtocolOptions } from "../../internal-urls/local-protocol";
-import type { ExtensionRender, ExtensionTheme } from "../extensions/render-types";
+import type { ExtensionRender, ExtensionTheme, ExtensionUiHost } from "../extensions/render-types";
+import type { ExtensionUIContext } from "../extensions/types";
 import type { ReadonlySessionManager } from "../../session/session-manager";
 import type { TodoItem } from "../../tools/details/todo";
 import type { RetryErrorUpdate } from "../shared-events";
 
-/** Alias for clarity */
-export type CustomToolUIContext = HookUIContext;
+/**
+ * UI context for custom tools to request interactive UI from the harness.
+ * Each mode (interactive, RPC, print) provides its own implementation.
+ */
+// fallow-ignore-next-line code-duplication
+// Parallel to ExtensionUIContext: custom tools get a deliberately narrower UI
+// surface (no terminal-input listener, no composer hooks, no theme management)
+// because they run inside the agent loop and must not take over the editor.
+export interface CustomToolUIContext {
+	/**
+	 * Show a selector and return the user's choice.
+	 * @param title - Title to display
+	 * @param options - Array of string options
+	 * @returns Selected option string, or null if cancelled
+	 */
+	select(title: string, options: string[]): Promise<string | undefined>;
+
+	/** The live search selector, where the host has one; see `searchSelect` in `extensions/search-select`. */
+	searchSelect?: ExtensionUIContext["searchSelect"];
+
+	/**
+	 * Show a confirmation dialog.
+	 * @returns true if confirmed, false if cancelled
+	 */
+	confirm(title: string, message: string): Promise<boolean>;
+
+	/**
+	 * Show a text input dialog.
+	 * @returns User input, or undefined if cancelled
+	 */
+	input(title: string, placeholder?: string): Promise<string | undefined>;
+
+	/**
+	 * Show a notification to the user.
+	 */
+	notify(message: string, type?: "info" | "warning" | "error"): void;
+
+	/**
+	 * Set status text in the footer/status bar.
+	 * Pass undefined as text to clear the status for this key.
+	 * ANSI/VT escape sequences and most control characters are stripped; tabs and newlines become spaces.
+	 * Repeated spaces are collapsed and surrounding whitespace is trimmed.
+	 * The combined status line is truncated to terminal width.
+	 * @param key - Unique key to identify this status (e.g., tool name)
+	 * @param text - Status text to display, or undefined to clear
+	 */
+	setStatus(key: string, text: string | undefined): void;
+
+	/**
+	 * Show a custom view with keyboard focus: pi-tui nodes (one root node, which takes focus) or a
+	 * rows object (`{ render(width), handleInput?(data) }`).
+	 * The factory receives the UI host, theme, keybindings, and a done() callback to close the view.
+	 * Matches the interactive controller call shape (same arity as ExtensionUIContext.custom).
+	 * Can be async for fire-and-forget work (don't await the work, just start it).
+	 *
+	 * @param factory - Function that creates the component. Call done() when finished.
+	 * @returns Promise that resolves with the value passed to done()
+	 *
+	 * @example
+	 * // Sync factory
+	 * const result = await pi.ui.custom((ui, theme, keybindings, done) => (
+	 *   <col onKey={key => (key.id === "escape" ? (done(undefined), true) : false)}>
+	 *     <text spans={[{ t: "Press Esc to close", s: "muted" }]} />
+	 *   </col>
+	 * ));
+	 *
+	 * // Async factory with fire-and-forget work
+	 * const result = await pi.ui.custom(async (ui, theme, keybindings, done) => {
+	 *   doWork().then(done); // Don't await - fire and forget
+	 *   return { render: width => [theme.fg("muted", "Working...")] };
+	 * });
+	 */
+	custom<T>(
+		factory: (
+			ui: ExtensionUiHost,
+			theme: ExtensionTheme,
+			keybindings: KeybindingsManager,
+			done: (result: T) => void,
+		) => ExtensionRender | Promise<ExtensionRender>,
+	): Promise<T>;
+
+	/**
+	 * Set the text in the core input editor.
+	 * Use this to pre-fill the input box with generated content (e.g., prompt templates, extracted questions).
+	 * @param text - Text to set in the editor
+	 */
+	setEditorText(text: string): void;
+
+	/**
+	 * Get the current text from the core input editor.
+	 * @returns Current editor text
+	 */
+	getEditorText(): string;
+
+	/**
+	 * Show a multi-line editor for text editing.
+	 * Supports Ctrl+G to open external editor ($VISUAL or $EDITOR).
+	 * @param title - Title describing what is being edited
+	 * @param prefill - Optional initial text
+	 * @param options - Optional dialog controls such as an abort signal
+	 * @param editorOptions - Optional editor behavior; `promptStyle` makes Enter submit and Shift+Enter insert a newline
+	 * @returns Edited text, or undefined if cancelled (Escape)
+	 */
+	editor(
+		title: string,
+		prefill?: string,
+		options?: { signal?: AbortSignal },
+		editorOptions?: { promptStyle?: boolean },
+	): Promise<string | undefined>;
+
+	/**
+	 * Get the current theme for styling custom components.
+	 */
+	readonly theme: ExtensionTheme;
+}
 
 // Re-export for backward compatibility
 export type { ExecOptions, ExecResult } from "../../exec/exec";

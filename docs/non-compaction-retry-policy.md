@@ -260,7 +260,7 @@ Final failure surfacing:
 
 - On max-exceeded, max-delay failure, or cancellation, `auto_retry_end.success === false`
 - TUI shows: `Retry failed after N attempts: <finalError>`
-- Extensions/hooks receive `auto_retry_end` with same fields
+- Extensions receive `auto_retry_end` with same fields
 - RPC consumers receive same event object on stdout stream
 
 ### ACP notifications

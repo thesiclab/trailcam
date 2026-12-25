@@ -4,12 +4,11 @@
  */
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, expect, test, vi } from "bun:test";
-import * as path from "node:path";
 import { AuthStorage, SqliteAuthCredentialStore, type UsageReport } from "@oh-my-pi/pi-ai";
 import type { UsageCommandArgs } from "@oh-my-pi/pi-coding-agent/cli/usage-cli";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import * as utils from "@oh-my-pi/pi-utils";
-import { getProjectAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@oh-my-pi/pi-utils";
 import { memoryAuthStorage, runUsageJson, useUsageEnv } from "./helpers/tcodingagen35-usage";
 
 /** Registers `provider` with a usage endpoint; `extra` adds provider config fields. */
@@ -108,16 +107,12 @@ test("omp usage fetches extension usage without discovering the extension's mode
 	expect(await Bun.file(marker).exists()).toBe(false);
 });
 
-test("omp usage skips ambient hook factories but retains configured usage providers", async () => {
-	const marker = tmp.join("hook-loaded");
-	const hookPath = path.join(getProjectAgentDir(tmp.path()), "hooks", "pre", "usage-hook.ts");
-	await Bun.write(hookPath, `await Bun.write(${JSON.stringify(marker)}, "loaded"); export default function () {}`);
+test("omp usage loads usage providers from the extensions setting", async () => {
 	vi.spyOn(utils, "getProjectDir").mockReturnValue(tmp.path());
 	vi.spyOn(Settings, "loadReadOnly").mockResolvedValue(Settings.isolated({ extensions: [extPath] }));
 
 	const output = await usageJson({});
 	expect(output.reports.map(report => report.provider)).toEqual(["ext-usage"]);
-	expect(await Bun.file(marker).exists()).toBe(false);
 });
 
 test("omp usage combines broker reports with locally registered extension usage", async () => {

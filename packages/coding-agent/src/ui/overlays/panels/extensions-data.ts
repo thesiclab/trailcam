@@ -69,7 +69,6 @@ const KINDS: Record<ExtensionKind, { readonly label: string; readonly icon: stri
 	"slash-command": { label: "Commands", icon: "icon.extensionSlashCommand" },
 	rule: { label: "Rules", icon: "icon.extensionRule" },
 	mcp: { label: "MCP Servers", icon: "icon.extensionMcp" },
-	hook: { label: "Hooks", icon: "icon.extensionHook" },
 	prompt: { label: "Prompts", icon: "icon.extensionPrompt" },
 	"context-file": { label: "Context", icon: "icon.extensionContextFile" },
 	instruction: { label: "Instructions", icon: "icon.extensionInstruction" },
@@ -448,11 +447,6 @@ export function commandData(ext: Extension) {
 		description: field(raw, "description") ?? preview.description ?? sanitizeDisplayField(ext.description),
 		argumentHint: field(raw, "argumentHint") ?? field(raw, "argument-hint") ?? preview.argumentHint,
 	};
-}
-
-export function hookData(ext: Extension) {
-	const raw = record(ext.raw) ?? {};
-	return { hookType: field(raw, "type"), tool: field(raw, "tool") };
 }
 
 /** A prompt, context file or instruction's text (and an instruction's `applyTo`). */

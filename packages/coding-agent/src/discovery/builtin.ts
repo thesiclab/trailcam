@@ -11,7 +11,6 @@ import { registerProvider } from "../capability";
 import { type ContextFile, contextFileCapability } from "../capability/context-file";
 import { type ExtensionModule, extensionModuleCapability } from "../capability/extension-module";
 import { readDirEntries, readFile } from "../capability/fs";
-import { type Hook, hookCapability } from "../capability/hook";
 import { type Instruction, instructionCapability } from "../capability/instruction";
 import { type MCPServer, mcpCapability } from "../capability/mcp";
 import { type Prompt, promptCapability } from "../capability/prompt";
@@ -640,68 +639,6 @@ registerProvider<Instruction>(instructionCapability.id, {
 	description: DESCRIPTION,
 	priority: PRIORITY,
 	load: loadInstructions,
-});
-
-// Hooks
-async function loadHooks(ctx: LoadContext): Promise<LoadResult<Hook>> {
-	const items: Hook[] = [];
-
-	const configDirs = await getConfigDirs(ctx);
-	const hookTypes = ["pre", "post"] as const;
-
-	const typeDirRequests: Array<{
-		typeDir: string;
-		hookType: (typeof hookTypes)[number];
-		level: "user" | "project";
-	}> = [];
-
-	for (const { dir, level } of configDirs) {
-		for (const hookType of hookTypes) {
-			typeDirRequests.push({
-				typeDir: path.join(dir, "hooks", hookType),
-				hookType,
-				level,
-			});
-		}
-	}
-
-	const typeEntriesResults = await Promise.all(typeDirRequests.map(({ typeDir }) => readDirEntries(typeDir)));
-
-	for (let i = 0; i < typeDirRequests.length; i++) {
-		const { typeDir, hookType, level } = typeDirRequests[i];
-		const typeEntries = typeEntriesResults[i];
-
-		for (const entry of typeEntries) {
-			if (entry.name.startsWith(".")) continue;
-			// `readDirEntries` is a plain `readdir(withFileTypes)` and reports a symlink as
-			// a link, not a file, so linking a shared hook into the hooks dir would drop it
-			// silently. Match the extension loader and accept links here.
-			if (!entry.isFile() && !entry.isSymbolicLink()) continue;
-
-			const hookPath = path.join(typeDir, entry.name);
-			const baseName = entry.name.includes(".") ? entry.name.slice(0, entry.name.lastIndexOf(".")) : entry.name;
-			const tool = baseName === "*" ? "*" : baseName;
-
-			items.push({
-				name: entry.name,
-				path: hookPath,
-				type: hookType,
-				tool,
-				level,
-				_source: createSourceMeta(PROVIDER_ID, hookPath, level),
-			});
-		}
-	}
-
-	return { items, warnings: [] };
-}
-
-registerProvider<Hook>(hookCapability.id, {
-	id: PROVIDER_ID,
-	displayName: DISPLAY_NAME,
-	description: DESCRIPTION,
-	priority: PRIORITY,
-	load: loadHooks,
 });
 
 // Custom Tools

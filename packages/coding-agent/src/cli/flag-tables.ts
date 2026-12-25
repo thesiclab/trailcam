@@ -70,7 +70,6 @@ const LIST_FIELDS = {
 	"--config": "config",
 	/** Workspace directories beyond cwd for this session. */
 	"--add-dir": "addDir",
-	"--hook": "hooks",
 	/** Skill file or directory loaded in addition to discovered skills; repeatable. */
 	"--skill": "skillPaths",
 	"--extension": "extensions",

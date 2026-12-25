@@ -20,7 +20,6 @@ export type ExtensionKind =
 	| "prompt"
 	| "instruction"
 	| "context-file"
-	| "hook"
 	| "slash-command";
 
 /**

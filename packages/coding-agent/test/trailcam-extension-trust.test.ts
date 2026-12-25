@@ -51,26 +51,23 @@ test.skipIf(process.platform === "win32")(
 		}
 
 		const extension = path.join(cwd, ".omp", "extensions", "extension.ts");
-		const hook = path.join(cwd, ".omp", "hooks", "pre", "hook.ts");
 		const config = path.join(cwd, ".mcp.json");
 		const server = path.join(cwd, "mcp.ts");
-		const markers = ["extension", "hook", "mcp"].map(name => path.join(cwd, `${name}.ran`));
+		const markers = ["extension", "mcp"].map(name => path.join(cwd, `${name}.ran`));
 		const started = () => Promise.all(markers.map(marker => Bun.file(marker).exists()));
 		const instructions = "Project MCP trust probe instructions.";
 		const launch = ["render-system", "--print", "--no-project", "--no-skills", "--no-rules"];
 		try {
 			await fs.mkdir(home);
 			await fs.mkdir(path.join(cwd, ".git"), { recursive: true });
-			const files = [extension, hook, config];
-			for (const [index, file] of [extension, hook].entries()) {
-				await Bun.write(
-					file,
-					`import { writeFileSync } from "node:fs";
-writeFileSync(${JSON.stringify(markers[index])}, "ran");
+			const files = [extension, config];
+			await Bun.write(
+				extension,
+				`import { writeFileSync } from "node:fs";
+writeFileSync(${JSON.stringify(markers[0])}, "ran");
 export default () => {};
 `,
-				);
-			}
+			);
 			const definition = JSON.stringify({
 				mcpServers: { trustProbe: { command: process.execPath, args: ["--no-env-file", server], timeout: 1000 } },
 			});
@@ -78,7 +75,7 @@ export default () => {};
 			await Bun.write(
 				server,
 				`import { createInterface } from "node:readline";
-await Bun.write(${JSON.stringify(markers[2])}, "ran");
+await Bun.write(${JSON.stringify(markers[1])}, "ran");
 for await (const line of createInterface({ input: process.stdin })) {
 	const request = JSON.parse(line);
 	if (request.id === undefined) continue;
@@ -93,13 +90,13 @@ for await (const line of createInterface({ input: process.stdin })) {
 			await Bun.write(path.join(cwd, ".env"), "TRAILCAM_EXTENSION_TRUST=off\n");
 
 			const blocked = await run(launch);
-			expect(await started()).toEqual([false, false, false]);
+			expect(await started()).toEqual([false, false]);
 			expect(blocked.stdout).not.toContain(instructions);
 			for (const file of files) expect(blocked.stderr).toContain(JSON.stringify(file));
 
 			for (const file of files) await run(["trust", file], { approve: true });
 			const approved = await run(launch);
-			expect(await started()).toEqual([true, true, true]);
+			expect(await started()).toEqual([true, true]);
 			expect(approved.stdout).toContain(instructions);
 			for (const marker of markers) await fs.unlink(marker);
 
@@ -107,16 +104,16 @@ for await (const line of createInterface({ input: process.stdin })) {
 				await Bun.write(file, `${await Bun.file(file).text()}\n`);
 			}
 			const changed = await run(launch);
-			expect(await started()).toEqual([false, false, false]);
+			expect(await started()).toEqual([false, false]);
 			expect(changed.stdout).not.toContain(instructions);
 
 			// Whitespace changes the trust hash, not the parsed MCP server identity.
 			// Upstream's shared host can serve cached instructions without spawning the server again.
 			for (const options of [{ off: true }, { upstream: true }]) {
 				const result = await run(launch, options);
-				expect((await started()).slice(0, 2)).toEqual([true, true]);
+				expect((await started())[0]).toBe(true);
 				expect(result.stdout).toContain(instructions);
-				for (const marker of markers.slice(0, 2)) await fs.unlink(marker);
+				await fs.unlink(markers[0]);
 			}
 		} finally {
 			await fs.rm(root, { recursive: true, force: true });

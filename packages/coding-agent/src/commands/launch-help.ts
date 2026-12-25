@@ -127,7 +127,6 @@ export const launchHelp = {
 			description:
 				"Use a private scratchpad while disabling supported GPT, Claude, and Gemini reasoning (at your own risk: providers have flagged this request shape as abuse)",
 		}),
-		hook: Flags.string({ description: "Load a hook/extension file (can be used multiple times)", multiple: true }),
 		extension: Flags.string({
 			char: "e",
 			description: "Load an extension file (can be used multiple times)",

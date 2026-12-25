@@ -1792,8 +1792,7 @@ export async function buildSessionOptions(
 		options.disableExtensionDiscovery = true;
 		options.additionalExtensionPaths = resolveTrustedExtensionPaths(parsed.trustedExtensions);
 	} else {
-		const cliExtensionPaths = [...(parsed.extensions ?? []), ...(parsed.hooks ?? [])];
-		if (cliExtensionPaths.length > 0) options.additionalExtensionPaths = cliExtensionPaths;
+		if (parsed.extensions?.length) options.additionalExtensionPaths = parsed.extensions;
 		if (parsed.noExtensions) options.disableExtensionDiscovery = true;
 	}
 	return options;
@@ -1880,15 +1879,10 @@ export async function runRootCommand(
 		if (!parsedArgs.trustedExtensions?.length) {
 			// CLI extension packages expose their sub-trees to discovery; explicit roots stay
 			// authorized under `--no-extensions`.
-			injectOmpExtensionCliRoots(
-				[...(parsedArgs.extensions ?? []), ...(parsedArgs.hooks ?? [])],
-				home,
-				getProjectDir(),
-				{
-					mode: parsedArgs.noExtensions ? "explicit-only" : "merge",
-					replace: true,
-				},
-			);
+			injectOmpExtensionCliRoots(parsedArgs.extensions ?? [], home, getProjectDir(), {
+				mode: parsedArgs.noExtensions ? "explicit-only" : "merge",
+				replace: true,
+			});
 		}
 
 		let cwd = getProjectDir();

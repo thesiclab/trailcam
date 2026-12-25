@@ -1304,18 +1304,6 @@ export class PluginManager {
 				}
 			}
 
-			// Check hooks path exists if specified
-			if (manifest?.hooks) {
-				const hooksPath = path.join(pluginPath, manifest.hooks);
-				if (!fs.existsSync(hooksPath)) {
-					checks.push({
-						name: `plugin:${name}:hooks`,
-						status: "error",
-						message: `Hooks entry "${manifest.hooks}" not found`,
-					});
-				}
-			}
-
 			// Check extension entry paths exist if specified
 			if (manifest?.extensions) {
 				for (const extensionPath of manifest.extensions) {
