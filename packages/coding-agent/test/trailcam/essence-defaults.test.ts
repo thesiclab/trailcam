@@ -7,7 +7,7 @@ import type { ExtensionAPI, ExtensionContext, SendMessageHandler } from "../../s
 import type { SessionStopEvent } from "../../src/extensibility/shared-events";
 import { getPrivateChatReference } from "../../src/session/private-chat-reference";
 import type { SessionEntry } from "../../src/session/session-entries";
-import { createClaudeHookExtension } from "../../src/trailcam/essence";
+import { createClaudeHookExtension } from "../../src/trailcam/hooks/runner";
 import type { BackgroundJobListener } from "../../src/async/job-manager";
 import { EssenceClient } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";

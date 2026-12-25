@@ -3,7 +3,8 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import type { ExtensionAPI, ExtensionFactory } from "../src/extensibility/extensions/types";
-import { createClaudeHookExtension, createEssenceExtension } from "../src/trailcam/essence";
+import { createEssenceExtension } from "../src/trailcam/essence";
+import { createClaudeHookExtension } from "../src/trailcam/hooks/runner";
 
 let root: string;
 let home: string;

@@ -409,6 +409,7 @@ import {
 import { ToolConversationState } from "./tools/tool-state";
 import { WriteTool } from "./tools/write";
 import type { BashToolDetails } from "./tools/details/bash";
+import { bindToolHooks } from "./trailcam/hooks";
 import { type ProjectManagerHost, projectManagerHosts, runProjectHelper } from "./trailcam/project-manager/native";
 import { projectManagerProfile } from "./trailcam/project-manager/settings";
 import {
@@ -3655,6 +3656,9 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				}
 			}
 		}
+		// Every session binds Trailcam's guards and tool hooks itself, first in line. They are not
+		// inherited: worker threads and isolated runs drop what a parent hands down.
+		extensionsResult.extensions.unshift(...(await bindToolHooks(cwd, eventBus, extensionsResult.runtime)));
 		// File custom tools load per cwd: each cwd this session is scoped to gets one
 		// generation (an extension bound to that cwd), and only the session cwd's stays
 		// active (see the project-scope reconcile below).

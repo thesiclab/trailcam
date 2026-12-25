@@ -1,7 +1,7 @@
 import { isRecord } from "@oh-my-pi/pi-utils";
 import { executablePolicy } from "../../extensibility/executable-policy";
 import type { ExtensionFactory } from "../../extensibility/extensions/types";
-import { createClaudeHookExtension } from "../essence";
+import { createClaudeHookExtension } from "../hooks/runner";
 import { hookScripts, ownersForLaunch } from "../essence/learning-owners";
 import { hookToken } from "./mappings";
 import { activeScopes, digest, sourceJson } from "./store";

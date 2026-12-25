@@ -154,6 +154,7 @@ import { cfgTelemetryOtlpExportEnabled } from "./telemetry-settings";
 import { registerLocalInferenceApi } from "./tiny/local-inference-api";
 import { automaticThinkingLevel, concreteThinkingLevel, parseConfiguredThinkingLevel } from "./thinking/levels";
 import { importedHooks } from "./trailcam/claude-import/hooks";
+import { enableHooks, sessionHooks } from "./trailcam/hooks";
 import { bridge } from "./trailcam/bridge";
 import { doctor } from "./trailcam/doctor";
 import { inbox } from "./trailcam/inbox";
@@ -2217,7 +2218,16 @@ export async function runRootCommand(
 		if (productCliEntry && !parsedArgs.noExtensions && !parsedArgs.noTools && !parsedArgs.trustedExtensions?.length) {
 			const env = getLaunchShellEnv();
 			const essence = env && activateEssence(launchCwd, env, isInteractive, !parsedArgs.noSession);
-			startupTopLevelExtensions = [bridge, doctor, inbox, kiosk, untrusted, trailcamNotify];
+			enableHooks(getAgentDir());
+			startupTopLevelExtensions = [
+				bridge,
+				doctor,
+				inbox,
+				kiosk,
+				untrusted,
+				trailcamNotify,
+				sessionHooks(getAgentDir(), env),
+			];
 			if (isInteractive) startupTopLevelExtensions.push(room);
 			if (isInteractive && projectManagerProfile(settingsInstance))
 				startupTopLevelExtensions.push(projectManagerExtension);

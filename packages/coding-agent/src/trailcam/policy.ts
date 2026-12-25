@@ -28,11 +28,9 @@ function allows(file: string, cwd = process.cwd(), project = false, canonical?: 
 	} catch {
 		// A missing, unsafe or unreadable store never grants admission.
 	}
-	if (!warned.has(absolute)) {
+	// The main thread loads what its workers load, and reports it.
+	if (Bun.isMainThread && !warned.has(absolute)) {
 		warned.add(absolute);
-		process.stderr.write(
-			`Warning: Trailcam blocked untrusted code or executable config at ${displayPath(absolute)}; review it and use trailcam trust${projectSource ? " --project" : ""} <path>.\n`,
-		);
 		const reason = approvals.some(approval => approvalCoversPath(approval, target ?? absolute)) ? "changed" : "new";
 		let details: { sha256: string } | { error: string };
 		try {
@@ -42,7 +40,12 @@ function allows(file: string, cwd = process.cwd(), project = false, canonical?: 
 		} catch (error) {
 			details = { error: errorMessage(error) };
 		}
-		recordSkipped({ path: absolute, canonical: target, project: projectSource, reason, ...details });
+		const shown = recordSkipped({ path: absolute, canonical: target, project: projectSource, reason, ...details });
+		if (!shown) {
+			process.stderr.write(
+				`Warning: Trailcam blocked untrusted code or executable config at ${displayPath(absolute)}; review it and use trailcam trust${projectSource ? " --project" : ""} <path>.\n`,
+			);
+		}
 	}
 	return false;
 }
