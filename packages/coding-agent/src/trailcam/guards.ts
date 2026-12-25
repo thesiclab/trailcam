@@ -48,7 +48,8 @@ const outputCredentials = (
 	([kind, pattern]) => [new RegExp(pattern.source, pattern.ignoreCase ? "gi" : "g"), `[redacted:${kind}]`] as const,
 );
 
-function credentialPrefix(value: unknown): string | undefined {
+/** The start of the first credential-shaped string in `value`. */
+export function credentialPrefix(value: unknown): string | undefined {
 	if (typeof value === "string") {
 		const match = inputCredential.exec(value);
 		return match?.[0].slice(0, 6);

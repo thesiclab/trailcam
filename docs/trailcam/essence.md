@@ -38,7 +38,7 @@ Other programs that write the folder (your own scripts) can make a learning run 
 
 ## Session learning
 
-Learning starts on its own with your chat model, applying validated proposals automatically, when that model can do tool-free synthesis. Nothing is sent to set it up. Open **/essence → Learning** to pause it, switch it to review first, choose another synthesis model, or turn it off. A changed route needs renewed consent. A trusted imported hook is replaced by the native owner only when every script it names is identical to one the installed Essence companion ships, and setup says which hooks it replaced; every other hook keeps running, even one whose command mentions Essence.
+Learning starts on its own with your chat model, applying validated proposals automatically, when that model can do tool-free synthesis. Nothing is sent to set it up. Open **/essence → Learning** to pause it, switch it to review first, choose another synthesis model, or turn it off. A changed route needs renewed consent. `trailcam import claude-code` archives a hook only when every script it names has the name or the exact content of one that Trailcam or Essence ships. Every other hook is imported, even one whose command mentions Essence.
 
 A synthesis model qualifies when Trailcam can build its exact request offline: an https address, or plain http to this computer or to a private LAN address you configured (10.x, 172.16–31.x, 192.168.x, 169.254.x, IPv6 unique-local or link-local, or a `.local` name). For a LAN address, Trailcam says that the slice travels unencrypted on your LAN. A key that comes from a command (an Item 17 door, a password manager, a key file read by a command) works too: it is resolved the same way as for chat, and the consented route records which header carries it, not its value, so a re-minted key keeps learning on. Routers and gateways that change requests out of sight (OpenRouter and Vercel routing, extra body fields, request-time headers, provider request hooks) are still refused.
 
@@ -126,7 +126,7 @@ Open **Changes → Learned changes** to see each proposal’s source range, mode
 
 An older version may have quarantined a range without sending it when it hit a journal limit. In **/essence → Learning → Retry failed or interrupted range** (or **Changes → Retry failed learning…**), choose the row marked **check eligibility (quarantined)**. Trailcam offers a destination confirmation only after it verifies that the original range still matches the journal and the current learning consent. Nothing is sent by the eligibility check. Trailcam checks the journal again before dispatch; changed, unavailable, or possibly sent quarantined ranges cannot be resent.
 
-**Checks** start on. Each rule shows its reason and any examples; turn individual rules or the master switch off in this menu. A trusted imported Stop hook that runs only scripts the Essence companion ships is replaced by the native owner; any other Stop hook keeps running. **Choose Stop owner…** shows the script each hook runs. A native rule can request one correction at main-session settlement. The original answer may already be on screen. When a check or hook fires you see no notice, and the agent is told not to mention it unless you ask; **Last fired** in `/essence` shows what fired. Interrupting stops the correction; the last fired rule and its outcome appear in `/essence`.
+**Checks** start on. Each rule shows its reason and any examples; turn individual rules or the master switch off in this menu. A native rule can request one correction at main-session settlement. The original answer may already be on screen. When a check or hook fires you see no notice, and the agent is told not to mention it unless you ask; **Last fired** in `/essence` shows what fired. Interrupting stops the correction; the last fired rule and its outcome appear in `/essence`.
 
 ### Built-in reply checks
 
@@ -191,7 +191,7 @@ essence:
       - ~/.claude/essence/landscapes/working-with-you.md
 ```
 
-The memory index (`MEMORY.md`) comes from `trailcam import claude-code`, which loads it as startup context the way Claude Code does (the first 200 lines, at most 25 KiB). See [the Claude Code import](claude-code-import.md).
+`trailcam import claude-code` copies the memory folder to `~/.trailcam/agent/memory/` and adds its index (`MEMORY.md`) to `essence.reread`, so Essence loads the first 10,000 characters. See [the Claude Code import](claude-code-import.md).
 
 ## Licenses
 

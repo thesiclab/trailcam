@@ -1,79 +1,45 @@
 import { constants } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { getAgentDir, isEnoent, isRecord } from "@oh-my-pi/pi-utils";
+import { isEnoent, isRecord } from "@oh-my-pi/pi-utils";
+import { MAIN_CONFIG_FILENAMES } from "@oh-my-pi/pi-utils/dirs";
 import { withFileLock } from "@oh-my-pi/pi-utils/file-lock";
+import { YAML } from "bun";
+import { reconcileYamlConfig } from "../../config/yaml-reconcile";
+import type { MCPServerConfig } from "../../mcp/types";
 import { writeFileAtomically } from "../../utils/atomic-file";
-import { isProjectPath } from "../trust-store";
+import type { UserHook } from "../hooks/file";
 
-export type Level = "user" | "project";
 export type Decision = "allow" | "prompt" | "deny";
-export interface Asset {
-	kind: "context" | "command" | "agent" | "skill" | "memory";
-	file: string;
-	name: string;
-	hash?: string;
-}
-export interface HookRef {
-	event: string;
-	group: number;
-	index: number;
-	hash: string;
-}
-export interface HookSource {
-	file: string;
-	hooks: HookRef[];
-	env: [name: string, launchName: string, directoryHash?: string][];
-}
-export interface ServerRef {
-	file: string;
-	name: string;
-	local: boolean;
-	hash: string;
-}
-export interface Scope {
-	assets: Asset[];
-	hooks: HookSource[];
-	servers: ServerRef[];
-	approval: Record<string, Decision>;
-	withhold: string[];
-	restricted: string[];
-	model?: string;
-	disableHooks?: boolean;
-}
-export function scope(): Scope {
-	return {
-		assets: [],
-		hooks: [],
-		servers: [],
-		approval: {},
-		withhold: [],
-		restricted: [],
-	};
-}
-export interface Receipt {
+/** What the import wrote, so that undo takes back that and nothing else. */
+export interface ImportRecord {
 	version: 1;
-	user?: Scope;
-	projects: Record<string, Scope>;
+	/** Path below the agent folder → SHA-256 of the content written. */
+	files: Record<string, string>;
+	hooks: UserHook[];
+	servers: Record<string, MCPServerConfig>;
+	model?: string;
+	approval: Record<string, Decision>;
+	restricted?: string[];
+	reread: string[];
+	/** Claude Code's name for a project → its memory folder below the agent folder. */
+	memory: Record<string, string>;
 }
-export const digest = (value: string): string => new Bun.CryptoHasher("sha256").update(value).digest("hex");
-export const receiptFile = (agentDir: string): string => path.join(agentDir, "claude-code-import.json");
+export const digest = (value: string | Uint8Array): string =>
+	new Bun.CryptoHasher("sha256").update(value).digest("hex");
+export const recordFile = (agentDir: string): string => path.join(agentDir, "claude-code-copies.json");
 
-/** Never follow source aliases, block on a FIFO, or parse an error containing source text. */
-export async function sourceText(file: string, max = 16 * 1024 * 1024, prefix = false): Promise<string | undefined> {
+const maxSource = 16 * 1024 * 1024;
+/** Never follow source aliases, block on a FIFO, or read a file that has a second name. */
+export async function sourceBytes(file: string): Promise<{ bytes: Buffer; mode: number } | undefined> {
 	try {
 		if ((await fs.realpath(file)) !== file) throw new Error(`Symlink not imported: ${file}`);
 		const f = await fs.open(file, constants.O_RDONLY | constants.O_NONBLOCK | (constants.O_NOFOLLOW ?? 0));
 		try {
 			const stat = await f.stat();
 			if (!stat.isFile() || stat.nlink !== 1) throw new Error(`Not a single regular file: ${file}`);
-			if (stat.size > max && !prefix) throw new Error(`Import source exceeds size limit: ${file}`);
-			if (prefix) {
-				const b = Buffer.alloc(Math.min(max, stat.size));
-				const { bytesRead } = await f.read(b);
-				return b.toString("utf8", 0, bytesRead);
-			}
-			return await f.readFile("utf8");
+			if (stat.size > maxSource) throw new Error(`Import source exceeds size limit: ${file}`);
+			return { bytes: await f.readFile(), mode: stat.mode & 0o100 ? 0o700 : 0o600 };
 		} finally {
 			await f.close();
 		}
@@ -83,16 +49,17 @@ export async function sourceText(file: string, max = 16 * 1024 * 1024, prefix = 
 	}
 }
 export async function sourceJson(file: string): Promise<Record<string, unknown> | undefined> {
-	const text = await sourceText(file);
-	if (text === undefined) return;
+	const source = await sourceBytes(file);
+	if (source === undefined) return;
 	try {
-		const data: unknown = JSON.parse(text);
+		const data: unknown = JSON.parse(source.bytes.toString("utf8"));
 		if (isRecord(data)) return data;
 	} catch {
 		/* Never expose JSON.parse's source excerpt. */
 	}
 	throw new Error(`Expected a JSON object: ${file}`);
 }
+
 async function privateImportDir(agentDir: string): Promise<void> {
 	const stat = await fs.lstat(agentDir);
 	if (
@@ -103,68 +70,72 @@ async function privateImportDir(agentDir: string): Promise<void> {
 		throw new Error("Import requires a private, non-linked Trailcam profile directory.");
 	}
 }
-export async function readReceipt(agentDir: string, cwd?: string): Promise<Receipt> {
-	const file = receiptFile(agentDir);
-	const stat = await fs.lstat(file).catch(error => {
-		if (!isEnoent(error)) throw error;
-	});
-	if (!stat) return { version: 1, projects: {} };
-	if (cwd && isProjectPath(file, file, cwd)) throw new Error("Import receipts must be outside the project.");
-	await privateImportDir(agentDir);
-	if (process.platform !== "win32" && (stat.uid !== process.getuid?.() || (stat.mode & 0o022) !== 0))
-		throw new Error("Import receipt must be owned by you and not writable by others.");
-	const data = await sourceJson(file);
-	if (!data) throw new Error("Import receipt disappeared; retry.");
-	if (data.version !== 1 || !isRecord(data.projects))
-		throw new Error("Invalid Claude Code import receipt; it was not changed.");
-	return data as unknown as Receipt;
+export async function readRecord(agentDir: string): Promise<ImportRecord> {
+	const data = await sourceJson(recordFile(agentDir));
+	if (!data) return { version: 1, files: {}, hooks: [], servers: {}, approval: {}, reread: [], memory: {} };
+	if (data.version !== 1 || !isRecord(data.files) || !Array.isArray(data.hooks))
+		throw new Error("Invalid Claude Code import record; nothing was changed.");
+	return data as unknown as ImportRecord;
 }
-export async function activeScopes(cwd: string, agentDir = getAgentDir()): Promise<[Level, Scope][]> {
-	const receipt = await readReceipt(agentDir, cwd);
-	const result: [Level, Scope][] = [];
-	if (receipt.user) result.push(["user", receipt.user]);
-	const entry = receipt.projects[path.resolve(cwd)];
-	if (entry) result.push(["project", entry]);
-	return result;
-}
-export async function saveReceipt(agentDir: string, before: Receipt, after: Receipt): Promise<void> {
-	if (Bun.deepEquals(before, after)) return;
+/** Run `write` while no other import runs, once it is certain that nothing was imported since the preview. */
+export async function withRecord(agentDir: string, before: ImportRecord, write: () => Promise<void>): Promise<void> {
 	await fs.mkdir(agentDir, { recursive: true, mode: 0o700 });
 	await privateImportDir(agentDir);
-	const file = receiptFile(agentDir);
-	await withFileLock(file, async () => {
-		if (!Bun.deepEquals(await readReceipt(agentDir), before))
-			throw new Error("Import receipt changed since preview; plan again.");
-		if (!after.user && !Object.keys(after.projects).length) await fs.unlink(file);
-		else await writeFileAtomically(file, `${JSON.stringify(after, null, 2)}\n`);
+	await withFileLock(recordFile(agentDir), async () => {
+		if (!Bun.deepEquals(await readRecord(agentDir), before))
+			throw new Error("The import changed since this preview; plan again.");
+		await write();
 	});
 }
-export function combinedSettings(scopes: [Level, Scope][], native: Record<string, unknown>): Record<string, unknown> {
-	if (!scopes.length) return {};
-	const approval: Record<string, Decision> = {};
-	const blocked = new Set<string>();
-	const restricted = new Set<string>();
-	let model: string | undefined;
-	for (const [, s] of scopes) {
-		if (s.model) model = s.model;
-		for (const tool of s.withhold) blocked.add(tool);
-		for (const [tool, value] of Object.entries(s.approval)) {
-			if (approval[tool] !== "deny" && (value !== "allow" || !approval[tool])) approval[tool] = value;
+export const saveRecord = (agentDir: string, record: ImportRecord): Promise<void> =>
+	writeFileAtomically(recordFile(agentDir), `${JSON.stringify(record, null, 2)}\n`);
+
+async function configSource(agentDir: string): Promise<{ file: string; source: string }> {
+	for (const name of MAIN_CONFIG_FILENAMES) {
+		const file = path.join(agentDir, name);
+		try {
+			return { file: await fs.realpath(file), source: await Bun.file(file).text() };
+		} catch (error) {
+			if (!isEnoent(error)) throw error;
 		}
-		for (const file of s.restricted) restricted.add(file);
 	}
-	for (const tool of blocked) if (approval[tool] === "allow") delete approval[tool];
-	const tools = isRecord(native.tools) ? native.tools : {};
-	if (isRecord(tools.approval)) for (const key of Object.keys(tools.approval)) delete approval[key];
-	if (Array.isArray(tools.restrictedFolders))
-		for (const file of tools.restrictedFolders) if (typeof file === "string") restricted.add(file);
-	return {
-		...(model && !(isRecord(native.modelRoles) && native.modelRoles.default)
-			? { modelRoles: { default: model } }
-			: {}),
-		tools: {
-			approval,
-			...(restricted.size ? { restrictedFolders: [...restricted] } : {}),
-		},
-	};
+	return { file: path.join(agentDir, MAIN_CONFIG_FILENAMES[0]), source: "" };
+}
+function parseConfig(file: string, source: string): Record<string, unknown> {
+	try {
+		const data: unknown = YAML.parse(source) ?? {};
+		if (isRecord(data)) return data;
+	} catch {
+		/* Never expose the source excerpt. */
+	}
+	throw new Error(`Fix this settings file first: ${file}`);
+}
+export async function readConfig(agentDir: string): Promise<Record<string, unknown>> {
+	const { file, source } = await configSource(agentDir);
+	return parseConfig(file, source);
+}
+export async function editConfig(agentDir: string, edit: (config: Record<string, unknown>) => void): Promise<void> {
+	const { file } = await configSource(agentDir);
+	await withFileLock(file, async () => {
+		const { source } = await configSource(agentDir);
+		const config = parseConfig(file, source);
+		const before = structuredClone(config);
+		edit(config);
+		if (!Bun.deepEquals(before, config)) await writeFileAtomically(file, reconcileYamlConfig(file, source, config));
+	});
+}
+/** The group at `keys`; with `create`, missing groups are added on the way. */
+export function group(
+	config: Record<string, unknown>,
+	keys: readonly string[],
+	create = false,
+): Record<string, unknown> {
+	let at = config;
+	for (const key of keys) {
+		const next = at[key];
+		if (isRecord(next)) at = next;
+		else if (create) at = at[key] = {};
+		else return {};
+	}
+	return at;
 }

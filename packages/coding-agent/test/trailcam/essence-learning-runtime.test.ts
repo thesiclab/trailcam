@@ -762,6 +762,16 @@ test("verified quarantine recovery still rechecks the proof at the dispatch boun
 	expect(q.counts("epoch-one")).toEqual([{ state: "quarantined", reason: null, count: 1 }]);
 });
 
+test("a learning consent that names hooks an older import linked stays valid once they are gone", () => {
+	const gone = new LearningOwners();
+	const token = gone.declare("PreCompact", "linked/1", "linked")!;
+	const old = { owners: gone.auto() } as LearningGrant;
+	expect(Object.keys(old.owners)).toEqual([token]);
+	expect(owners.matches(old)).toBeTrue();
+	owners.declare("SessionEnd", "undeclared/1", "new hook");
+	expect(owners.matches(old)).toBeFalse();
+});
+
 test("trusted imports require an explicit owner per event without disabling unrelated hooks", () => {
 	const receipt = owners.declare("SessionEnd", "trusted/1", "first")!,
 		other = owners.declare("SessionEnd", "trusted/2", "other")!;

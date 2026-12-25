@@ -153,7 +153,6 @@ import { createTelemetryExportConfig, initTelemetryExport, isTelemetryExportEnab
 import { cfgTelemetryOtlpExportEnabled } from "./telemetry-settings";
 import { registerLocalInferenceApi } from "./tiny/local-inference-api";
 import { automaticThinkingLevel, concreteThinkingLevel, parseConfiguredThinkingLevel } from "./thinking/levels";
-import { importedHooks } from "./trailcam/claude-import/hooks";
 import { bridge } from "./trailcam/bridge";
 import { doctor } from "./trailcam/doctor";
 import { inbox } from "./trailcam/inbox";
@@ -2228,10 +2227,6 @@ export async function runRootCommand(
 			if (isInteractive && projectManagerProfile(settingsInstance))
 				startupTopLevelExtensions.push(projectManagerExtension);
 			if (essence) startupTopLevelExtensions.push(essence);
-			if (env) {
-				const imported = await importedHooks(launchCwd, getAgentDir(), env, startupWarning);
-				if (imported.length) startupTopLevelExtensions = [...(startupTopLevelExtensions ?? []), ...imported];
-			}
 		}
 		// SQLite runs on OFD locks; without them reading a live store in-process can corrupt it (#15586).
 		if (process.platform === "linux" && !ensureSqliteLockShim()) {

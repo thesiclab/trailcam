@@ -2,15 +2,18 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { YAML } from "bun";
+import { readOldRecord } from "../../src/trailcam/claude-import/old-record";
 import { type ImportWhere, planClaudeImport } from "../../src/trailcam/claude-import/plan";
-import { activeScopes, combinedSettings, readReceipt, receiptFile } from "../../src/trailcam/claude-import/store";
+import { digest, recordFile } from "../../src/trailcam/claude-import/store";
+import { editUserHooks, hooksFilePath, readUserHooks } from "../../src/trailcam/hooks/file";
 
 let where: ImportWhere;
 let root: string;
 const src = path.resolve(import.meta.dir, "../../src/trailcam");
 const secret = "synthetic-private-sentinel";
 const agent =
-	"---\nname: inspector\ndescription: Inspect a fixture\ntools: Grep, Glob\nmodel: inherit\n---\ninspect the fixture\n";
+	"---\nname: inspector\ndescription: Inspect a fixture\ntools: Grep, WebSearch\nmodel: inherit\n---\ninspect the fixture\n";
 beforeEach(async () => {
 	root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "trailcam-import-")));
 	where = {
@@ -30,237 +33,374 @@ async function write(file: string, data: unknown) {
 }
 const user = (file: string) => path.join(where.home, ".claude", file);
 const project = (file: string) => path.join(where.cwd, ".claude", file);
-const memory = () => user(`projects/${where.cwd.replace(/[^a-zA-Z0-9]/g, "-")}/memory/MEMORY.md`);
-async function fixture() {
-	await Promise.all([
-		write(user("settings.json"), {
-			model: "sonnet",
-			env: {
-				INPUT: `\${FROM_LAUNCH}`,
-				PRIVATE: secret,
-				FIXTURE_DIR: path.join(where.home, "data-fixture"),
-			},
-			hooks: {
-				PreToolUse: [
-					{
-						matcher: "^Bash$",
-						hooks: [
-							{
-								type: "command",
-								command: `printf '%s:%s' "$INPUT" "$FIXTURE_DIR" >&2; exit 2; # ${secret}`,
-							},
-							{ type: "http", url: "https://example.invalid" },
-						],
-					},
-				],
-				Notification: [],
-			},
-			permissions: {
-				allow: ["Bash", "Read", "WebSearch"],
-				ask: ["Read(~/protected/**)"],
-				deny: ["Edit"],
-			},
-			statusLine: { type: "command", command: secret },
-			extraField: true,
-		}),
-		write(project("settings.json"), {
-			model: "haiku",
-			permissions: { deny: ["Bash(special:*)"] },
-		}),
-		write(project("settings.local.json"), { model: "opus" }),
-		write(user("CLAUDE.md"), "User fixture context\n"),
-		write(path.join(where.cwd, "CLAUDE.md"), "Project context\n"),
-		write(user("commands/group/review.md"), "---\nargument-hint: input\n---\nInspect $ARGUMENTS"),
-		write(project("commands/local.md"), "Local prompt"),
-		write(user("agents/team/inspect.md"), agent),
-		write(project("agents/local.md"), agent.replace("inspector", "local-inspector")),
-		write(user("skills/catalog/SKILL.md"), "---\nname: catalog\ndescription: Offline fixture\n---\nskill body"),
-		write(project("skills/local/SKILL.md"), "Local skill"),
-		write(user("commands/shell.md"), "!`echo fixture`"),
-		write(memory(), Array.from({ length: 210 }, (_, i) => `line ${i + 1}`).join("\n")),
-		write(path.join(where.home, ".claude.json"), {
-			mcpServers: {
-				public: {
-					type: "http",
-					url: "https://example.invalid",
-					headers: { Authorization: `Bearer \${FROM_LAUNCH}` },
-				},
-				private: { command: "unused", env: { TOKEN: secret } },
-				shadow: { command: "user-command" },
-			},
-			projects: {
-				[where.cwd]: {
-					mcpServers: { local: { command: "local-command", args: [secret] } },
-				},
-			},
-		}),
-		write(path.join(where.cwd, ".mcp.json"), {
-			mcpServers: { shadow: { command: "project-command" } },
-		}),
-	]);
+const mine = (file: string) => path.join(where.agentDir, file);
+const memory = (cwd = where.cwd) => user(`projects/${cwd.replace(/[^a-zA-Z0-9]/g, "-")}/memory/MEMORY.md`);
+const text = (file: string) => Bun.file(file).text();
+const exists = (file: string) => Bun.file(file).exists();
+const config = async () => YAML.parse(await text(mine("config.yml"))) as Record<string, any>;
+const command = (run: string, extra = {}) => ({ hooks: [{ type: "command", command: run, ...extra }] });
+async function apply(undo = false) {
+	const plan = await planClaudeImport(where, undo);
+	await plan.apply();
+	return plan;
 }
-test("a read-only preview distinguishes native assets, reviewed mappings and unsupported features without disclosing values", async () => {
+/** Every path below `dir` with its bytes, mode and time of change. */
+async function snapshot(dir: string) {
+	const found: Record<string, unknown> = {};
+	for (const name of (await fs.readdir(dir, { recursive: true })).sort()) {
+		const file = path.join(dir, name);
+		const stat = await fs.stat(file);
+		found[name] = [stat.mode, stat.mtimeMs, stat.isFile() ? digest(await fs.readFile(file)) : "folder"];
+	}
+	return found;
+}
+async function fixture() {
+	await write(user("settings.json"), {
+		model: "sonnet",
+		env: { INPUT: `\${FROM_LAUNCH}`, PRIVATE: secret, FIXTURE_DIR: path.join(where.home, "data-fixture") },
+		hooks: {
+			PreToolUse: [
+				{ matcher: "Bash|Edit", ...command("python3 ~/.claude/hooks/check.py --strict", { timeout: 5 }) },
+			],
+			SessionStart: [command("bash /opt/fixture/outside.sh")],
+			Notification: [command("bash ~/.claude/hooks/bell.sh")],
+			Stop: [command("python3 $HOME/.claude/hooks/spawn-guard.py")],
+		},
+		permissions: {
+			allow: ["Bash", "Read", "WebSearch"],
+			ask: ["Read(~/protected/**)"],
+			deny: ["Edit", "Bash(rm:*)"],
+		},
+		statusLine: { type: "command", command: secret },
+	});
+	await write(
+		user("hooks/check.py"),
+		"import json, sys\nfrom lib.words import WORD\nimport helper\nprint(WORD + helper.END + open(__file__.replace('check.py', 'list.txt')).read())\n",
+	);
+	await write(user("hooks/helper.py"), "END = '!'\n");
+	await write(user("hooks/lib/__init__.py"), "");
+	await write(user("hooks/lib/words.py"), "WORD = 'beside'\n");
+	await write(user("hooks/list.txt"), "listed");
+	await write(user("hooks/unrelated.py"), "pass\n");
+	await write(user("hooks/spawn-guard.py"), "my own spawn guard\n");
+	await write(user("CLAUDE.md"), "User fixture context\n@more/style.md\n");
+	await write(user("more/style.md"), "Short sentences.");
+	await write(user("commands/group/review.md"), "---\nargument-hint: input\n---\nInspect $ARGUMENTS");
+	await write(user("commands/shell.md"), "!`echo fixture`");
+	await write(user("agents/team/inspect.md"), agent);
+	await write(user("skills/catalog/SKILL.md"), "---\nname: catalog\ndescription: Offline fixture\n---\nskill body");
+	await write(user("skills/catalog/scripts/run.sh"), "echo run\n");
+	await write(memory(), "- [Topic](topic.md)\n");
+	await write(path.join(path.dirname(memory()), "topic.md"), "topic text\n");
+	await write(path.join(where.home, ".claude.json"), {
+		mcpServers: {
+			public: { type: "http", url: "https://example.invalid", headers: { Authorization: `Bearer \${FROM_LAUNCH}` } },
+			private: { command: "unused", env: { TOKEN: secret } },
+			flagged: { command: "unused", args: ["--api-key", secret] },
+		},
+		projects: { [where.cwd]: { mcpServers: { local: { command: "local-command" } } } },
+	});
+}
+
+test("the preview names every copy and every item left out, and shows no value or writes anything", async () => {
 	await fixture();
 	const plan = await planClaudeImport(where);
-	const text = plan.rows.join("\n");
+	const rows = plan.rows.join("\n");
 	for (const part of [
-		"tool_call",
-		'matcher "^Bash$"',
-		"Notification: unsupported",
-		"only synchronous",
+		"hooks.Notification stays with Claude Code",
 		"statusLine",
-		"extraField",
 		"grant would be broader",
-		"suppress any imported blanket allow",
-		"FROM_LAUNCH",
-		"export it",
-		"use environment references",
+		"SKIP env.PRIVATE",
+		"MCP private: use environment references",
+		"MCP flagged: it holds a literal key",
+		"MCP local: only for this project",
 		"Claude shell substitution",
-		"NATIVE project CLAUDE.md",
-		project("commands/local.md"),
-		project("skills/local/SKILL.md"),
-		".mcp.json: MCP shadow",
-		"MEMORY.md",
-		".credentials.json",
+		`COPY ${user("hooks/lib/words.py")} → ${mine("hook-scripts/hooks/lib/words.py")}`,
 	])
-		expect(text).toContain(part);
-	expect(text).not.toContain(secret);
-	expect(await Bun.file(receiptFile(where.agentDir)).exists()).toBe(false);
-	await plan.apply();
-	const record = await readReceipt(where.agentDir);
-	expect(JSON.stringify(record)).not.toContain(secret);
-	expect(JSON.stringify(record)).not.toContain("data-fixture");
-	expect(record.user?.hooks[0].env).toEqual([
-		["INPUT", "FROM_LAUNCH"],
-		["PRIVATE", "PRIVATE"],
-		["FIXTURE_DIR", "FIXTURE_DIR", expect.any(String)],
+		expect(rows).toContain(part);
+	expect(rows).not.toContain(secret);
+	expect(await exists(where.agentDir)).toBe(false);
+	await expect(fs.readdir(where.agentDir)).rejects.toMatchObject({ code: "ENOENT" });
+});
+
+test("each kind of item is copied into the user's own files, and Claude Code's folder is not touched", async () => {
+	await fixture();
+	const before = await snapshot(user(""));
+	const plan = await apply();
+	const exports = `export INPUT="\${FROM_LAUNCH-}"; export FIXTURE_DIR="\${FIXTURE_DIR:-${path.join(where.home, "data-fixture")}}"`;
+	expect((await readUserHooks(where.agentDir)).hooks).toEqual([
+		{
+			name: "check",
+			when: "before-tool",
+			match: "^(?:Bash|Edit)$",
+			run: `${exports}; python3 ${mine("hook-scripts/hooks/check.py")} --strict`,
+			timeout: 5,
+		},
+		{ name: "outside", when: "session-start", run: `${exports}; bash /opt/fixture/outside.sh` },
 	]);
-	expect(record.user?.assets.map(a => a.name)).toEqual(["CLAUDE.md", "group:review", "team:inspect", "catalog"]);
-	expect(record.projects[where.cwd].assets.map(a => a.kind)).toEqual(["agent", "memory"]);
-	const settings = combinedSettings(await activeScopes(where.cwd, where.agentDir), {});
-	expect(settings).toEqual({
-		modelRoles: { default: "opus" },
+	expect(await text(mine("AGENTS.md"))).toBe("User fixture context\nShort sentences.\n");
+	expect(await text(mine("skills/catalog/scripts/run.sh"))).toBe("echo run\n");
+	expect(await text(mine("memory/topic.md"))).toBe("topic text\n");
+	expect(await config()).toEqual({
+		modelRoles: { default: "sonnet" },
+		// The rm rule has no equivalent, so Bash is not allowed as a whole.
 		tools: {
 			approval: { edit: "deny", web_search: "allow" },
 			restrictedFolders: [path.join(where.home, "protected"), user(".credentials.json")],
 		},
+		essence: { reread: [mine("memory/MEMORY.md")] },
 	});
-	const native = combinedSettings(await activeScopes(where.cwd, where.agentDir), {
-		modelRoles: { default: "native" },
-		tools: { approval: { web_search: "deny" }, restrictedFolders: ["own"] },
+	expect(JSON.parse(await text(mine("mcp.json"))).mcpServers).toEqual({
+		public: { type: "http", url: "https://example.invalid", headers: { Authorization: `Bearer \${FROM_LAUNCH}` } },
 	});
-	expect(native).not.toHaveProperty("modelRoles");
-	expect(native.tools).toMatchObject({ approval: { edit: "deny" } });
-	expect((await fs.stat(receiptFile(where.agentDir))).mode & 0o777).toBe(0o600);
+	expect(plan.notices.join("\n")).toContain("Look at the copied scripts");
+	expect((await fs.stat(recordFile(where.agentDir))).mode & 0o777).toBe(0o600);
+	await apply(true);
+	expect(await snapshot(user(""))).toEqual(before);
 });
-test("re-sync replaces removed mappings, stale previews cannot overwrite another project, and undo leaves native files alone", async () => {
+
+test("a hook that Trailcam or Essence ships is archived with its script, and the user is told", async () => {
 	await fixture();
-	const native = path.join(where.agentDir, "config.yml");
-	await write(native, "modelRoles: {}\n");
-	const first = await planClaudeImport(where);
-	await first.apply();
-	const file = receiptFile(where.agentDir);
-	const before = await fs.stat(file);
-	const repeat = await planClaudeImport(where);
-	expect(repeat.changed).toBe(false);
-	await repeat.apply();
-	expect((await fs.stat(file)).mtimeMs).toBe(before.mtimeMs);
-	await fs.rm(user("commands/group/review.md"));
-	const stale = await planClaudeImport(where);
-	expect(stale.rows.join("\n")).toContain("REMOVE user mapping: command");
-	const other = { ...where, cwd: path.join(root, "other") };
-	await fs.mkdir(other.cwd);
-	await (await planClaudeImport(other)).apply();
-	await expect(stale.apply()).rejects.toThrow("changed since preview");
-	await (await planClaudeImport(where, true)).apply();
-	expect((await readReceipt(where.agentDir)).projects[other.cwd]).toBeDefined();
-	expect(await activeScopes(where.cwd, where.agentDir)).toEqual([]);
-	await (await planClaudeImport(other, true)).apply();
-	expect(await Bun.file(file).exists()).toBe(false);
-	expect(await Bun.file(native).text()).toBe("modelRoles: {}\n");
-	expect(await Bun.file(user("settings.json")).text()).toContain(secret);
+	const { notices } = await apply();
+	const folder = mine("hooks-archive/spawn-guard");
+	expect(notices).toContain(
+		`\`spawn-guard\` isn't compatible with this version of Trailcam, probably because Trailcam already has a hook that does this. We saved a copy here: ${folder}. Its settings go in hooks.yml.`,
+	);
+	expect(await text(path.join(folder, "spawn-guard.py"))).toBe("my own spawn guard\n");
+	expect(JSON.parse(await text(path.join(folder, "claude-code-hook.json")))[0].event).toBe("Stop");
+	expect(await exists(mine("hook-scripts/hooks/spawn-guard.py"))).toBe(false);
 });
-test("disabled memory and invalid model do not create stale entries; parse failures never quote source", async () => {
-	await write(memory(), secret);
+
+test("a hook is not archived because its text contains essence", async () => {
+	await write(user("scripts/essence-tickets.sh"), "echo mine\n");
 	await write(user("settings.json"), {
-		model: "unsupported-selector",
-		autoMemoryEnabled: false,
+		hooks: {
+			Stop: [command("bash ~/.claude/scripts/essence-tickets.sh")],
+			SessionStart: [command("echo read the essence pages"), command("bash ~/.claude/scripts/essence-now.sh")],
+		},
 	});
-	await (await planClaudeImport(where)).apply();
-	expect((await planClaudeImport(where)).changed).toBe(false);
-	expect((await readReceipt(where.agentDir)).projects[where.cwd].assets).toEqual([]);
+	await apply();
+	expect((await readUserHooks(where.agentDir)).hooks.map(hook => hook.name)).toEqual([
+		"essence-tickets",
+		"session-start-hook",
+	]);
+});
+
+test("a second import changes nothing, and a later one brings only what changed in Claude Code", async () => {
+	await fixture();
+	await apply();
+	const before = await snapshot(where.agentDir);
+	expect((await apply()).changed).toBe(false);
+	expect(await snapshot(where.agentDir)).toEqual(before);
+	await write(user("hooks/helper.py"), "END = '?'\n");
+	await write(user("CLAUDE.md"), "Newer context\n");
+	await write(mine("AGENTS.md"), "My own edit\n");
+	const plan = await apply();
+	expect(await text(mine("hook-scripts/hooks/helper.py"))).toBe("END = '?'\n");
+	expect(await text(mine("AGENTS.md"))).toBe("My own edit\n");
+	expect(plan.notices.join("\n")).toContain(`KEEP ${mine("AGENTS.md")}`);
+});
+
+test("what the user already has in Trailcam wins, and each difference is reported", async () => {
+	await fixture();
+	const skill = "---\nname: catalog\ndescription: Mine\n---\nmine";
+	await write(mine("skills/my-catalog/SKILL.md"), skill);
+	await write(mine("agents/mine.md"), agent.replace("inspect the fixture", "mine"));
+	await write(mine("AGENTS.md"), "Mine\n");
+	await write(mine("mcp.json"), { mcpServers: { public: { command: "mine" } } });
+	const settings =
+		"# my settings\nmodelRoles:\n  default: opus\ntools:\n  approval:\n    edit: allow\n  restrictedFolders: [~/own]\n";
+	await write(mine("config.yml"), settings);
+	await write(
+		hooksFilePath(where.agentDir),
+		"version: 1\nhooks:\n  - name: check # mine\n    when: reply\n    run: mine\n",
+	);
+	const { notices } = await apply();
+	const told = notices.join("\n");
+	for (const kept of [
+		`KEEP ${mine("skills/my-catalog")}`,
+		`KEEP ${mine("agents/mine.md")}`,
+		`KEEP ${mine("AGENTS.md")}`,
+		"KEEP MCP public",
+		"KEEP modelRoles.default: opus",
+		"KEEP tools.approval.edit: allow",
+		"KEEP tools.restrictedFolders",
+		"KEEP hook check",
+	])
+		expect(told).toContain(kept);
+	expect(await exists(mine("skills/catalog/SKILL.md"))).toBe(false);
+	expect(await text(mine("AGENTS.md"))).toBe("Mine\n");
+	expect(await text(mine("config.yml"))).toStartWith("# my settings\n");
+	expect(await config()).toMatchObject({
+		modelRoles: { default: "opus" },
+		tools: { approval: { edit: "allow", web_search: "allow" }, restrictedFolders: ["~/own"] },
+	});
+	expect((await readUserHooks(where.agentDir)).hooks[0]).toEqual({ name: "check", when: "reply", run: "mine" });
+	await apply(true);
+	expect(await text(mine("skills/my-catalog/SKILL.md"))).toBe(skill);
+	expect(await config()).toEqual(YAML.parse(settings) as Record<string, unknown>);
+	expect(await text(hooksFilePath(where.agentDir))).toContain("check # mine");
+});
+
+test("undo leaves no copy behind", async () => {
+	await fixture();
+	await write(mine("notes.md"), "mine");
+	await apply();
+	await apply(true);
+	const left = (await fs.readdir(where.agentDir, { recursive: true })).filter(name => !name.endsWith(".lock")).sort();
+	expect(left).toEqual(["config.yml", "hooks.yml", "mcp.json", "notes.md"]);
+	expect(await config()).toEqual({});
+	expect((await readUserHooks(where.agentDir)).hooks).toEqual([]);
+	expect(JSON.parse(await text(mine("mcp.json"))).mcpServers).toEqual({});
+	expect((await planClaudeImport(where, true)).changed).toBe(false);
+});
+
+test("undo keeps what the user changed since the import", async () => {
+	await fixture();
+	await apply();
+	await write(mine("skills/catalog/SKILL.md"), "edited");
+	await editUserHooks(where.agentDir, file => {
+		file.hooks[0].timeout = 9;
+	});
+	await write(mine("config.yml"), (await text(mine("config.yml"))).replace("sonnet", "opus"));
+	const { notices } = await apply(true);
+	expect(notices.join("\n")).toContain(`KEEP ${mine("skills/catalog/SKILL.md")}`);
+	expect(await text(mine("skills/catalog/SKILL.md"))).toBe("edited");
+	expect(await exists(mine("skills/catalog/scripts/run.sh"))).toBe(false);
+	expect((await readUserHooks(where.agentDir)).hooks.map(hook => [hook.name, hook.timeout])).toEqual([["check", 9]]);
+	expect(await config()).toEqual({ modelRoles: { default: "opus" } });
+});
+
+test("a second project's memory gets its own folder and its own index", async () => {
+	await fixture();
+	await apply();
+	const other = path.join(root, "other");
+	await fs.mkdir(other);
+	await write(memory(other), "other index\n");
+	where = { ...where, cwd: other };
+	await apply();
+	const second = mine(path.join("memory", path.basename(path.dirname(path.dirname(memory(other)))), "MEMORY.md"));
+	expect(await text(second)).toBe("other index\n");
+	expect((await config()).essence.reread).toEqual([mine("memory/MEMORY.md"), second]);
+});
+
+test("a project's own Claude files are named as not applying, deny and ask rules apart, and are not copied", async () => {
+	await write(project("settings.json"), {
+		model: "haiku",
+		permissions: { deny: ["Read(./secrets/**)"], ask: ["Bash(git push:*)"] },
+		hooks: { Stop: [command("project-check")] },
+	});
+	await write(project("agents/local.md"), agent);
+	const told = (await apply()).notices.join("\n");
+	expect(told).toContain(`${project("settings.json")} stays with the project and does not apply in Trailcam`);
+	expect(told).toContain("deny rules do not protect you in Trailcam: Read(./secrets/**)");
+	expect(told).toContain("ask rules do not protect you in Trailcam: Bash(git push:*)");
+	expect(told).toContain("does not apply in Trailcam: local.md");
+	expect((await readUserHooks(where.agentDir)).hooks).toEqual([]);
+	expect(await config()).not.toHaveProperty("modelRoles");
+	expect(await exists(mine("agents/local.md"))).toBe(false);
+});
+
+test("a link from Trailcam into Claude Code's folder is never written through", async () => {
+	await fixture();
+	await fs.mkdir(mine("skills"), { recursive: true, mode: 0o700 });
+	await fs.symlink(user("skills/catalog"), mine("skills/catalog"));
+	const before = await snapshot(user(""));
+	const { notices } = await apply();
+	expect(notices.join("\n")).toContain("is a link into Claude Code's folder");
+	expect(await snapshot(user(""))).toEqual(before);
+});
+
+test("nothing is written when a file changed after the preview, and a broken source is not quoted", async () => {
+	await fixture();
+	const plan = await planClaudeImport(where);
+	await write(mine("AGENTS.md"), "just written\n");
+	await expect(plan.apply()).rejects.toThrow("changed since this preview");
+	expect(await exists(recordFile(where.agentDir))).toBe(false);
 	await write(user("settings.json"), `{${secret}`);
 	await expect(planClaudeImport(where)).rejects.toThrow(`Expected a JSON object: ${user("settings.json")}`);
 });
-test("runtime loads approved references only, bounds memory, and does not grant trust on re-sync", async () => {
-	await fixture();
-	await (await planClaudeImport(where)).apply();
-	const run = Bun.spawn(
-		[
-			process.execPath,
-			"--no-env-file",
-			"--no-install",
-			"-e",
-			`
-	import { enableTrailcam } from ${JSON.stringify(path.join(src, "policy.ts"))};
-	import { editApprovals,fingerprint } from ${JSON.stringify(path.join(src, "trust-store.ts"))};
-	import { importedHooks } from ${JSON.stringify(path.join(src, "claude-import/hooks.ts"))};
-	import { importedServers,importedAgents,importedContext,importedSkills,importedCommands } from ${JSON.stringify(path.join(src, "claude-import/discovery.ts"))};
-	import {Settings} from ${JSON.stringify(path.join(src, "../config/settings.ts"))};
-	import {cfgToolsApproval,cfgToolsRestrictedFolders} from ${JSON.stringify(path.join(src, "../tools/settings.ts"))};
-	enableTrailcam();const ctx=${JSON.stringify({ ...where, repoRoot: null })};const grants=()=>importedHooks(ctx.cwd,ctx.agentDir,process.env,()=>{});
-	const settings=await Settings.loadIsolated({cwd:ctx.cwd,agentDir:ctx.agentDir});
-	const effective=[settings.getModelRole("default"),cfgToolsApproval.get(settings)?.edit,cfgToolsRestrictedFolders.get(settings).includes(${JSON.stringify(user(".credentials.json"))})];
-	const untrusted=[(await grants()).length,(await importedServers(ctx)).items.length];const files=[${JSON.stringify(user("settings.json"))},${JSON.stringify(path.join(where.home, ".claude.json"))}];await editApprovals(ctx.cwd,()=>files.map(path=>({path,...fingerprint(path)})));
-	const hooks=await grants();const approvedHooks=hooks.length;const servers=(await importedServers(ctx)).items.map(s=>[s.name,s.headers?.Authorization]);
-	const handlers=new Map();await hooks[0]({on:(name,fn)=>handlers.set(name,fn),logger:{info(){}},sendMessage(){}});
-	const hookCtx={cwd:ctx.cwd,sessionManager:{getSessionId:()=>"fixture",getBranch:()=>[],getSessionFile:()=>undefined}};
-	const invoke=toolName=>handlers.get("tool_call")({toolName,toolCallId:"fixture",input:{}},hookCtx);
-	const matches=[await invoke("read"),await invoke("bash")];
-	const assets=[(await importedAgents(ctx.cwd,ctx.agentDir)).items.map(a=>[a.name,a.tools]),(await importedCommands(ctx)).items.map(c=>c.name),(await importedSkills(ctx)).items.map(s=>s.name),(await importedContext(ctx)).items.map(c=>c.content.split("\\n").at(-1))];
-	await Bun.write(files[0],"{}");await Bun.write(files[1],"{}");console.log(JSON.stringify({untrusted,approvedHooks,matches,servers,assets,effective,revoked:[(await grants()).length,(await importedServers(ctx)).items.length]}));`,
-		],
-		{
-			cwd: where.cwd,
-			env: {
-				PATH: process.env.PATH,
-				HOME: where.home,
-				USERPROFILE: where.home,
-				FROM_LAUNCH: "fixture-launch-value",
-			},
-			stdout: "pipe",
-			stderr: "pipe",
-		},
+
+test("a profile inside the project is refused", async () => {
+	await expect(planClaudeImport({ ...where, agentDir: path.join(where.cwd, "profile") })).rejects.toThrow(
+		"outside the project",
 	);
-	const [out, err, status] = await Promise.all([run.stdout.text(), run.stderr.text(), run.exited]);
-	expect(status, err).toBe(0);
-	expect(JSON.parse(out)).toEqual({
-		untrusted: [0, 0],
-		approvedHooks: 1,
-		effective: ["opus", "deny", true],
-		matches: [
-			null,
-			{
-				block: true,
-				reason: `fixture-launch-value:${path.join(where.home, "data-fixture")}`,
-			},
-		],
-		servers: [
-			["local", null],
-			["public", "Bearer fixture-launch-value"],
-		],
-		assets: [
-			[
-				["local-inspector", ["grep", "glob"]],
-				["inspector", ["grep", "glob"]],
-			],
-			["group:review"],
-			["catalog"],
-			["line 200", ""],
-		],
-		revoked: [0, 0],
-	});
 });
+
+test("the old record can still be read for the upgrade", async () => {
+	expect(await readOldRecord(where.agentDir)).toBeUndefined();
+	const file = mine("claude-code-import.json");
+	await write(file, { version: 1, projects: { [where.cwd]: { hooks: [] } } });
+	expect(Object.keys((await readOldRecord(where.agentDir))!.projects)).toEqual([where.cwd]);
+	await write(file, { version: 2 });
+	await expect(readOldRecord(where.agentDir)).rejects.toThrow("Not a Claude Code import record");
+});
+
+test.skipIf(process.platform === "win32")(
+	"with Claude Code's folder gone, Trailcam still loads everything and the hook still runs",
+	async () => {
+		await fixture();
+		// A 2.x record beside the copies must not bring the old links back.
+		await write(mine("claude-code-import.json"), {
+			version: 1,
+			user: { assets: [{ kind: "command", file: user("commands/shell.md"), name: "linked" }], model: "haiku" },
+			projects: {},
+		});
+		await apply();
+		await fs.rm(user(""), { recursive: true });
+		await fs.rm(path.join(where.home, ".claude.json"));
+		const run = Bun.spawn(
+			[
+				process.execPath,
+				"--no-env-file",
+				"--no-install",
+				"-e",
+				`
+	import { enableTrailcam } from ${JSON.stringify(path.join(src, "policy.ts"))};
+	import { editApprovals, fingerprint } from ${JSON.stringify(path.join(src, "trust-store.ts"))};
+	import { loadCapability } from ${JSON.stringify(path.join(src, "../discovery/index.ts"))};
+	import { discoverAgents } from ${JSON.stringify(path.join(src, "../task/discovery.ts"))};
+	import { Settings } from ${JSON.stringify(path.join(src, "../config/settings.ts"))};
+	enableTrailcam();
+	const cwd = ${JSON.stringify(where.cwd)}, agentDir = ${JSON.stringify(where.agentDir)};
+	const load = async id => (await loadCapability(id, { cwd })).items;
+	const settings = await Settings.loadIsolated({ cwd, agentDir });
+	const untrusted = (await load("mcps")).length;
+	const mcp = agentDir + "/mcp.json";
+	await editApprovals(cwd, () => [{ path: mcp, ...fingerprint(mcp) }]);
+	console.log(JSON.stringify({
+		untrusted,
+		servers: (await load("mcps")).map(s => s.name),
+		context: (await load("context-files")).map(c => c.content),
+		commands: (await load("slash-commands")).map(c => c.name),
+		skills: (await load("skills")).map(s => s.name),
+		agents: (await discoverAgents(cwd)).agents.filter(a => a.source === "user").map(a => [a.name, a.tools]),
+		model: settings.getModelRole("default"),
+	}));`,
+			],
+			{
+				cwd: where.cwd,
+				env: { PATH: process.env.PATH, HOME: where.home, PI_CONFIG_DIR: ".trailcam", FROM_LAUNCH: "value" },
+				stdout: "pipe",
+				stderr: "pipe",
+			},
+		);
+		const [out, err, status] = await Promise.all([run.stdout.text(), run.stderr.text(), run.exited]);
+		expect(status, err).toBe(0);
+		expect(JSON.parse(out)).toEqual({
+			untrusted: 0,
+			servers: ["public"],
+			context: ["User fixture context\nShort sentences.\n"],
+			commands: ["group:review"],
+			skills: ["catalog"],
+			agents: [["inspector", ["grep", "web_search"]]],
+			model: "sonnet",
+		});
+		const [hook] = (await readUserHooks(where.agentDir)).hooks;
+		const ran = Bun.spawnSync(["bash", "-c", hook.run!], { cwd: where.cwd, env: { PATH: process.env.PATH } });
+		expect(ran.stdout.toString(), ran.stderr.toString()).toBe("beside!listed\n");
+	},
+);
 
 test("the CLI previews without a terminal, refuses piped confirmation, and leaves the profile untouched", async () => {
 	await write(user("settings.json"), {
@@ -295,7 +435,7 @@ test("the CLI previews without a terminal, refuses piped confirmation, and leave
 		expect(out).toContain("modelRoles.default: haiku");
 		expect(out + err).not.toContain(secret);
 		if (!dry) expect(err).toContain("Run in a terminal");
-		expect(await Bun.file(receiptFile(where.agentDir)).exists()).toBe(false);
+		expect(await Bun.file(recordFile(where.agentDir)).exists()).toBe(false);
 	}
 });
 
@@ -338,24 +478,8 @@ test.skipIf(process.platform === "win32")(
 			expect(await child.exited, out).toBe(0);
 			expect(step).toBe(2);
 			expect(out.indexOf("modelRoles.default: opus")).toBeLessThan(out.indexOf("Apply this plan?"));
-			expect(await Bun.file(receiptFile(where.agentDir)).exists()).toBe(yes);
+			expect(await Bun.file(recordFile(where.agentDir)).exists()).toBe(yes);
 			if (!yes) await fs.rmdir(path.join(where.home, ".trailcam"));
 		}
 	},
 );
-
-test("rejects a checkout-local receipt or a project-controlled memory override when external reads are blocked", async () => {
-	await expect(planClaudeImport({ ...where, agentDir: path.join(where.cwd, "profile") })).rejects.toThrow(
-		"outside the project",
-	);
-	const notes = path.join(where.home, "private");
-	await write(path.join(notes, "MEMORY.md"), secret);
-	await write(project("settings.json"), {
-		autoMemoryDirectory: notes,
-		permissions: { blockReadsOutsideWorkingDirectories: true },
-	});
-	const plan = await planClaudeImport(where);
-	expect(plan.rows.join("\n")).toContain("SKIP project-selected auto memory");
-	await plan.apply();
-	expect((await readReceipt(where.agentDir)).projects[where.cwd].assets).toEqual([]);
-});

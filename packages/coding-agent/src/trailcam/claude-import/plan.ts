@@ -1,21 +1,33 @@
-import { isProjectPath } from "../trust-store";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as vcs from "@oh-my-pi/pi-natives/vcs";
 import { getAgentDir, isEnoent, isRecord, parseFrontmatter, sanitizeText } from "@oh-my-pi/pi-utils";
+import { pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
+import { stringifyYamlConfig } from "@oh-my-pi/pi-utils/yaml-config";
 import { resolveClaudePaths } from "../../config/claude-paths";
-import { mapSettings, modelSelector, serverReason, serversAt, type Note } from "./mappings";
+import { expandAtImports } from "../../discovery/at-imports";
+import { parseAgentFields } from "../../discovery/helpers";
+import { readMCPConfigFile, removeMCPServer, updateMCPServer, validateServerName } from "../../mcp/config-writer";
+import type { MCPServerConfig } from "../../mcp/types";
+import { normalizeClaudeCodeToolName } from "../../tools/builtin-names";
+import { writeFileAtomically } from "../../utils/atomic-file";
+import { editUserHooks, hooksFilePath, readUserHooks } from "../hooks/file";
+import { isProjectPath } from "../trust-store";
+import { folderReferences, planHooks, type SourceFile } from "./hooks";
+import { mapSettings, modelSelector, type Note, serverReason, serversOf } from "./mappings";
 import {
-	type Asset,
 	digest,
-	readReceipt,
-	receiptFile,
-	saveReceipt,
-	scope,
-	type Scope,
+	editConfig,
+	group,
+	type ImportRecord,
+	readConfig,
+	readRecord,
+	recordFile,
+	saveRecord,
+	sourceBytes,
 	sourceJson,
-	sourceText,
+	withRecord,
 } from "./store";
 
 export interface ImportWhere {
@@ -30,6 +42,14 @@ export const importWhere = (cwd = process.cwd()): ImportWhere => ({
 	agentDir: getAgentDir(),
 	env: process.env,
 });
+export interface ImportPlan {
+	/** The whole preview. */
+	rows: string[];
+	/** The rows that still matter after the import: what was archived, kept or left out. */
+	notices: string[];
+	changed: boolean;
+	apply: () => Promise<void>;
+}
 
 const assetFields = {
 	agent: ["name", "description", "tools", "model"],
@@ -47,7 +67,7 @@ export function assetIssue(kind: keyof typeof assetFields, text: string): string
 		if (unknown.length) return `unsupported frontmatter: ${unknown.join(", ")}`;
 		if (/!`|^\s*!```/m.test(body)) return "Claude shell substitution";
 		if (kind === "agent") {
-			if (typeof f.name !== "string" || typeof f.description !== "string") return "missing name/description";
+			if (!parseAgentFields({ name: f.name, description: f.description })) return "no usable name/description";
 			if (
 				f.tools !== undefined &&
 				!(typeof f.tools === "string" ? f.tools.split(/\s*,\s*/) : Array.isArray(f.tools) ? f.tools : [null]).every(
@@ -58,232 +78,566 @@ export function assetIssue(kind: keyof typeof assetFields, text: string): string
 			if (f.model !== undefined && f.model !== "inherit" && !modelSelector(f.model))
 				return "unsupported agent model";
 		}
-		if (kind === "skill" && f.name !== undefined && (typeof f.name !== "string" || /[\\/]/.test(f.name)))
-			return "invalid skill name";
+		if (kind === "skill") {
+			if (f.name !== undefined && (typeof f.name !== "string" || /[\\/]/.test(f.name))) return "invalid skill name";
+			if (!f.description) return "Trailcam needs a description to load a skill";
+		}
 	} catch {
 		return "invalid frontmatter";
 	}
 }
-async function files(
-	dir: string,
-	note: Note,
-	walk: (name: string, directory: boolean) => Promise<void>,
-): Promise<void> {
+/** A Claude Code agent in Trailcam's own agent format: its tool names, and no `inherit`. */
+function agentText(text: string): string {
+	const { frontmatter: f, body } = parseFrontmatter(text, { rawKeys: true });
+	const tools = typeof f.tools === "string" ? f.tools.split(/\s*,\s*/) : (f.tools as string[] | undefined);
+	const model = modelSelector(f.model);
+	const fields = {
+		name: f.name,
+		description: f.description,
+		...(tools ? { tools: tools.map(normalizeClaudeCodeToolName) } : {}),
+		...(model ? { model } : {}),
+	};
+	return `---\n${stringifyYamlConfig(fields).trimEnd()}\n---\n${body}\n`;
+}
+
+async function kindOf(file: string): Promise<"file" | "folder" | "other" | undefined> {
 	try {
-		if ((await fs.realpath(dir)) !== dir) {
-			note(`SKIP ${dir}: symlinked directory`);
-			return;
-		}
-		const entries = await fs.readdir(dir, { withFileTypes: true });
-		entries.sort((a, b) => a.name.localeCompare(b.name));
-		for (const e of entries) {
-			if (e.isSymbolicLink()) note(`SKIP ${path.join(dir, e.name)}: symbolic link`);
-			else if (e.isDirectory() || e.isFile()) await walk(e.name, e.isDirectory());
-		}
-	} catch (e) {
-		if (!isEnoent(e)) throw e;
+		const stat = await fs.lstat(file);
+		return stat.isFile() ? "file" : stat.isDirectory() ? "folder" : "other";
+	} catch (error) {
+		if (!isEnoent(error)) throw error;
 	}
 }
-async function assets(root: string, s: Scope, project: boolean, note: Note): Promise<void> {
-	async function asset(kind: Asset["kind"], file: string, name: string) {
-		let stat;
-		try {
-			stat = await fs.lstat(file);
-		} catch (e) {
-			if (isEnoent(e)) return;
-			throw e;
-		}
-		if (!stat.isFile() || stat.nlink !== 1 || (await fs.realpath(file)) !== file) {
-			note(`SKIP ${file}: not a regular non-linked source`);
-			return;
-		}
-		if (project && kind !== "agent") {
-			note(`NATIVE ${file}: already discoverable when its provider is enabled`);
-			return;
-		}
-		let hash: string | undefined;
-		if (kind === "agent" || kind === "command" || kind === "skill") {
-			const text = await sourceText(file);
-			if (text === undefined) return;
-			const issue = assetIssue(kind, text);
-			if (issue) {
-				note(`SKIP ${file}: ${issue}`);
-				return;
-			}
-			hash = digest(text);
-		}
-		s.assets.push({ kind, file, name, ...(hash ? { hash } : {}) });
-		note(`${file} → ${kind} ${name} (reference only)`);
+/** Every regular file below `dir`, as sorted relative paths. Links are reported, never followed. */
+async function filesBelow(dir: string, tell: Note): Promise<string[]> {
+	const kind = await kindOf(dir);
+	if (!kind) return [];
+	if (kind !== "folder" || (await fs.realpath(dir)) !== dir) {
+		tell(`SKIP ${dir}: a link or not a folder`);
+		return [];
 	}
-	await asset("context", path.join(root, "CLAUDE.md"), "CLAUDE.md");
-	for (const [kind, folder] of [
-		["command", "commands"],
-		["agent", "agents"],
-	] as const) {
-		const base = path.join(root, folder);
-		async function walk(dir: string): Promise<void> {
-			await files(dir, note, async (name, directory) => {
-				const file = path.join(dir, name);
-				if (directory) await walk(file);
-				else if (name.endsWith(".md"))
-					await asset(kind, file, path.relative(base, file).slice(0, -3).split(path.sep).join(":"));
-			});
+	const found: string[] = [];
+	async function walk(below: string): Promise<void> {
+		for (const entry of await fs.readdir(path.join(dir, below), { withFileTypes: true })) {
+			const relative = path.join(below, entry.name);
+			if (entry.isDirectory()) {
+				if (entry.name !== ".git") await walk(relative);
+			} else if (entry.isFile()) found.push(relative);
+			else tell(`SKIP ${path.join(dir, relative)}: a link or special file`);
 		}
-		await walk(base);
 	}
-	await files(path.join(root, "skills"), note, async (name, dir) => {
-		if (dir) await asset("skill", path.join(root, "skills", name, "SKILL.md"), name);
-	});
+	await walk("");
+	return found.sort();
 }
-function entries(s: Scope | undefined): string[] {
-	return s
-		? [
-				...s.assets.map(a => `${a.kind} ${a.file}`),
-				...s.hooks.flatMap(h => [
-					...h.hooks.map(r => `${h.file}: ${r.event}[${r.group}].hooks[${r.index}]`),
-					...h.env.map(([name]) => `${h.file}: env.${name}`),
-				]),
-				...s.servers.map(x => `MCP ${x.name} (${x.file})`),
-				...Object.keys(s.approval).map(k => `tools.approval.${k}`),
-				...s.withhold.map(k => `suppress blanket ${k} grant`),
-				...(s.disableHooks !== undefined ? ["disableAllHooks"] : []),
-				...s.restricted.map(k => `restricted ${k}`),
-				...(s.model ? ["modelRoles.default"] : []),
-			]
-		: [];
+async function currentDigest(file: string): Promise<string | undefined> {
+	try {
+		return digest(await fs.readFile(file));
+	} catch (error) {
+		if (!isEnoent(error)) throw error;
+	}
 }
-export async function planClaudeImport(where: ImportWhere, undo = false) {
+/** `file` with the links in its existing part resolved. */
+async function resolved(file: string): Promise<string> {
+	try {
+		return await fs.realpath(file);
+	} catch (error) {
+		if (!isEnoent(error)) throw error;
+		// A link to nothing: a write would create what it points to.
+		const link = await fs.readlink(file).catch(() => undefined);
+		if (link !== undefined) return path.resolve(path.dirname(file), link);
+		return path.join(await resolved(path.dirname(file)), path.basename(file));
+	}
+}
+/** The names Trailcam's own agents or skills already use → their file. */
+async function namesInUse(files: string[]): Promise<Map<string, string>> {
+	const names = new Map<string, string>();
+	for (const file of files) {
+		const text = await Bun.file(file)
+			.text()
+			.catch(() => "");
+		const { name } = parseFrontmatter(text, { level: "off" }).frontmatter;
+		if (typeof name === "string") names.set(name, file);
+	}
+	return names;
+}
+
+export async function planClaudeImport(where: ImportWhere, undo = false): Promise<ImportPlan> {
 	const { cwd, home, agentDir, env } = where;
 	const { configDir, configFile } = resolveClaudePaths(home, env);
 	// No profile supplied by a checkout may persist operator decisions.
-	if (
-		isProjectPath(receiptFile(agentDir), receiptFile(agentDir), cwd) ||
-		agentDir === configDir ||
-		agentDir.startsWith(configDir + path.sep)
-	)
+	if (isProjectPath(recordFile(agentDir), recordFile(agentDir), cwd) || pathIsWithinLexical(configDir, agentDir))
 		throw new Error("Choose a Trailcam profile outside the project and Claude Code configuration.");
-	const before = await readReceipt(agentDir, cwd);
-	const after = structuredClone(before);
 	const rows: string[] = [];
+	const notices: string[] = [];
 	const note: Note = text => {
 		rows.push(sanitizeText(text).replace(/[\r\n\t]/g, " "));
 	};
-	const user = scope(),
-		project = scope();
-	if (!undo) {
-		let memoryEnabled = true;
-		let memoryFromProject = false;
-		let blockExternalReads = false;
-		let memoryDirectory: unknown;
-		async function settings(s: Scope, file: string) {
-			const data = await sourceJson(file);
-			if (!data) return;
-			mapSettings(s, data, file, row => note(`${file}: ${row}`), home, cwd);
-			if (typeof data.autoMemoryEnabled === "boolean") memoryEnabled = data.autoMemoryEnabled;
-			if (Object.hasOwn(data, "autoMemoryDirectory")) {
-				memoryDirectory = data.autoMemoryDirectory;
-				memoryFromProject = s === project;
-			}
-			if (isRecord(data.permissions) && typeof data.permissions.blockReadsOutsideWorkingDirectories === "boolean")
-				blockExternalReads = data.permissions.blockReadsOutsideWorkingDirectories;
+	const tell: Note = text => {
+		note(text);
+		notices.push(rows[rows.length - 1]);
+	};
+	const before = await readRecord(agentDir);
+	const mcpFile = path.join(agentDir, "mcp.json");
+	if (undo) return planUndo(agentDir, before, mcpFile, { rows, notices, note, tell });
+
+	const intoClaude = async (file: string) => pathIsWithinLexical(configDir, await resolved(file));
+	for (const file of [hooksFilePath(agentDir), mcpFile, path.join(agentDir, "config.yml")])
+		if (await intoClaude(file)) throw new Error(`${file} is a link into Claude Code's folder; replace it first.`);
+
+	const claudeFolder = folderReferences(configDir, home);
+	const after = structuredClone(before);
+	const writes: { file: string; relative: string; source: SourceFile; replaces?: string }[] = [];
+	/** Plan one copy. What the user already has, or changed since the last import, stays. */
+	async function copy(from: string, relative: string, source: SourceFile): Promise<boolean> {
+		const file = path.join(agentDir, relative);
+		if (await intoClaude(file)) {
+			tell(`SKIP ${from}: ${file} is a link into Claude Code's folder; replace the link and import again`);
+			return false;
 		}
-		await settings(user, path.join(configDir, "settings.json"));
-		await assets(configDir, user, false, note);
-		const info = vcs.gitInfo(cwd);
-		const primary =
-			info && path.basename(info.commonDir) === ".git" ? path.dirname(info.commonDir) : (info?.repoRoot ?? cwd);
-		if (path.join(cwd, ".claude") !== configDir) {
-			const root = path.join(cwd, ".claude");
-			await settings(project, path.join(root, "settings.json"));
-			await settings(project, path.join(root, "settings.local.json"));
-			if (primary !== cwd && primary !== home && process.platform !== "win32")
-				await settings(project, path.join(primary, ".claude", "settings.local.json"));
-			await assets(root, project, true, note);
+		const hash = digest(source.bytes);
+		const current = await currentDigest(file);
+		if (current === hash) {
+			note(`${from} is already in ${file}`);
+			return true;
 		}
-		if (
-			await fs.lstat(path.join(cwd, "CLAUDE.md")).catch(e => {
-				if (!isEnoent(e)) throw e;
-			})
-		)
-			note("NATIVE project CLAUDE.md: native context-file discovery");
-		const memoryKey =
-			(env.CLAUDE_CONFIG_DIR && env.CLAUDE_CODE_PROJECT_DIR_NAME) || primary.replace(/[^a-zA-Z0-9]/g, "-");
-		let dir: string | undefined;
-		if (memoryDirectory === undefined && !/[\\/]/.test(memoryKey) && memoryKey !== "." && memoryKey !== "..")
-			dir = path.join(configDir, "projects", memoryKey, "memory");
-		else if (
-			typeof memoryDirectory === "string" &&
-			(path.isAbsolute(memoryDirectory) || memoryDirectory.startsWith("~/"))
-		)
-			dir = path.resolve(
-				memoryDirectory.startsWith("~/") ? path.join(home, memoryDirectory.slice(2)) : memoryDirectory,
-			);
-		if (!memoryEnabled || env.CLAUDE_CODE_DISABLE_AUTO_MEMORY === "1") note("SKIP memory: auto memory disabled");
-		else if (memoryFromProject && blockExternalReads)
-			note("SKIP project-selected auto memory: Claude restricts external reads");
-		else if (dir) {
-			const file = path.join(dir, "MEMORY.md");
-			const stat = await fs.lstat(file).catch(error => {
-				if (!isEnoent(error)) throw error;
-			});
-			if (stat && (!stat.isFile() || stat.nlink !== 1 || (await fs.realpath(file)) !== file))
-				note(`SKIP ${file}: not a regular non-linked source`);
-			else if (stat) {
-				project.assets.push({ kind: "memory", file, name: "MEMORY.md" });
-				note(`${file} → startup context (first 200 lines / 25 KiB); topics stay in place`);
+		if (current !== undefined && current !== before.files[relative]) {
+			tell(`KEEP ${file}: yours stays; ${from} is different`);
+			return false;
+		}
+		writes.push({ file, relative, source, replaces: current });
+		after.files[relative] = hash;
+		note(`${current === undefined ? "COPY" : "UPDATE"} ${from} → ${file}`);
+		return true;
+	}
+	async function read(file: string): Promise<SourceFile | undefined> {
+		try {
+			return await sourceBytes(file);
+		} catch {
+			tell(`SKIP ${file}: a link, a file with a second name, or too large`);
+		}
+	}
+
+	// Settings
+	const data = (await sourceJson(path.join(configDir, "settings.json"))) ?? {};
+	const settings = mapSettings(
+		data,
+		text => note(`settings.json: ${text}`),
+		text => tell(`settings.json: ${text}`),
+		{ home, cwd, inClaude: file => pathIsWithinLexical(configDir, file) },
+	);
+	settings.restricted.push(path.join(configDir, ".credentials.json"));
+	const config = await readConfig(agentDir);
+	const wantModel = settings.model;
+	const model = group(config, ["modelRoles"]).default;
+	const setModel = wantModel !== undefined && (model === undefined || model === before.model) && model !== wantModel;
+	if (setModel) {
+		after.model = wantModel;
+		note(`model → modelRoles.default: ${wantModel}`);
+	} else if (wantModel !== undefined && model !== wantModel)
+		tell(`KEEP modelRoles.default: ${String(model)}; Claude Code has ${wantModel}`);
+	const approvals = group(config, ["tools", "approval"]);
+	const setApprovals = Object.entries(settings.approval).filter(([tool, value]) => {
+		const own = approvals[tool];
+		if (own === value) return false;
+		if (own !== undefined && own !== before.approval[tool]) {
+			tell(`KEEP tools.approval.${tool}: ${String(own)}; Claude Code has ${value}`);
+			return false;
+		}
+		after.approval[tool] = value;
+		note(`tools.approval.${tool}: ${value}`);
+		return true;
+	});
+	const restricted = group(config, ["tools"]).restrictedFolders;
+	const ownRestricted = restricted !== undefined && !Bun.deepEquals(restricted, before.restricted);
+	const setRestricted = !ownRestricted && !Bun.deepEquals(restricted, settings.restricted);
+	if (setRestricted) {
+		after.restricted = settings.restricted;
+		note(`tools.restrictedFolders: ${settings.restricted.join(", ")}`);
+	} else if (ownRestricted) {
+		const missing = settings.restricted.filter(file => !Array.isArray(restricted) || !restricted.includes(file));
+		if (missing.length) tell(`KEEP tools.restrictedFolders: yours stays; it does not have ${missing.join(", ")}`);
+	}
+
+	// Hooks
+	const scriptsDir = path.join(agentDir, "hook-scripts");
+	const planned = await planHooks(settings.hooks, settings.exports, { home, configDir, scriptsDir }, tell);
+	const own = new Map((await readUserHooks(agentDir)).hooks.map(hook => [hook.name, hook]));
+	const refused = new Set<string>();
+	const scriptWrites = writes.length;
+	for (const [relative, source] of planned.scripts)
+		if (!(await copy(path.join(configDir, relative), path.join("hook-scripts", relative), source)))
+			refused.add(relative);
+	if (writes.length > scriptWrites)
+		tell(`Look at the copied scripts in ${scriptsDir}: a script can need files that the import did not find`);
+	const setHooks = planned.hooks.filter(({ hook, label, scripts }) => {
+		const current = own.get(hook.name);
+		if (Bun.deepEquals(current, hook)) return false;
+		const recorded = before.hooks.find(item => item.name === hook.name);
+		if (current && !Bun.deepEquals(current, recorded)) {
+			tell(`KEEP hook ${hook.name} in hooks.yml: yours stays; ${label} is different`);
+			return false;
+		}
+		if (scripts.some(script => refused.has(script)))
+			tell(`Hook ${hook.name} runs your script in ${scriptsDir}, not Claude Code's`);
+		after.hooks = [...after.hooks.filter(item => item !== recorded && item.name !== hook.name), hook];
+		note(`${label} → hook ${hook.name} in hooks.yml (${hook.when}); it runs after you approve it`);
+		return true;
+	});
+	for (const [name, { entries, files }] of planned.archive) {
+		const folder = path.join("hooks-archive", name);
+		const bytes = Buffer.from(`${JSON.stringify(entries, null, 2)}\n`);
+		await copy(`hook ${name}`, path.join(folder, "claude-code-hook.json"), { bytes, mode: 0o600 });
+		for (const [file, source] of files) await copy(`hook ${name}`, path.join(folder, file), source);
+		tell(
+			`\`${name}\` isn't compatible with this version of Trailcam, probably because Trailcam already has a hook that does this. We saved a copy here: ${path.join(agentDir, folder)}. Its settings go in hooks.yml.`,
+		);
+	}
+
+	// Instructions, commands, agents and skills
+	const instructions = path.join(configDir, "CLAUDE.md");
+	const claudeMd = await read(instructions);
+	if (claudeMd) {
+		// Trailcam follows `@file` too: one into Claude Code's folder has to become part of the copy.
+		const text = await expandAtImports(Buffer.from(claudeMd.bytes).toString("utf8"), instructions, {
+			home,
+			readFile: async file => {
+				if (!pathIsWithinLexical(configDir, file)) return null;
+				const source = await read(file);
+				return source ? Buffer.from(source.bytes).toString("utf8") : null;
+			},
+		});
+		await copy(instructions, "AGENTS.md", { bytes: Buffer.from(text), mode: 0o600 });
+	}
+	// Trailcam reads commands and agents from one folder, without subfolders.
+	const separator = process.platform === "win32" ? "-" : ":";
+	const isMine = (file: string) => Object.hasOwn(before.files, path.relative(agentDir, file));
+	const below = async (folder: string) => {
+		const dir = path.join(agentDir, folder);
+		const names = await fs.readdir(dir).catch(() => []);
+		return names.map(name => path.join(dir, name));
+	};
+	const agentNames = await namesInUse((await below("agents")).filter(file => file.endsWith(".md") && !isMine(file)));
+	for (const kind of ["command", "agent"] as const) {
+		const dir = path.join(configDir, `${kind}s`);
+		for (const relative of await filesBelow(dir, tell)) {
+			if (!relative.endsWith(".md")) continue;
+			const file = path.join(dir, relative);
+			const source = await read(file);
+			if (!source) continue;
+			const text = Buffer.from(source.bytes).toString("utf8");
+			const issue = assetIssue(kind, text);
+			if (issue) {
+				tell(`SKIP ${file}: ${issue}`);
+				continue;
 			}
-		} else note("SKIP memory: unsupported directory override");
-		const userDoc = await sourceJson(configFile);
-		const rootMcp = path.join(cwd, ".mcp.json");
-		const projectDoc = await sourceJson(rootMcp);
-		const projectServers = isRecord(projectDoc?.mcpServers) ? projectDoc.mcpServers : {};
-		if (projectDoc && !isRecord(projectDoc.mcpServers)) note(`SKIP ${rootMcp}: expected mcpServers object`);
-		for (const [local, s] of [
-			[false, user],
-			[true, project],
-		] as const) {
-			if (!userDoc) continue;
-			for (const [name, definition] of Object.entries(serversAt(userDoc, cwd, local))) {
-				const reason = serverReason(definition);
-				if (reason) {
-					note(`SKIP ${configFile} MCP ${name}: ${reason}`);
+			const target = path.join(`${kind}s`, relative.split(path.sep).join(separator));
+			if (kind === "agent") {
+				const taken = agentNames.get(String(parseFrontmatter(text).frontmatter.name));
+				if (taken && taken !== path.join(agentDir, target)) {
+					tell(`KEEP ${taken}: yours stays; ${file} has the same name`);
 					continue;
 				}
-				s.servers.push({
-					file: configFile,
-					name,
-					local,
-					hash: digest(JSON.stringify(definition)),
-				});
-				note(`${local ? "local" : "user"} MCP ${name} → reference in ${configFile}; separate trust required`);
+			}
+			const bytes = kind === "agent" ? Buffer.from(agentText(text)) : source.bytes;
+			await copy(file, target, { bytes, mode: 0o600 });
+		}
+	}
+	const skillFiles = (await below("skills")).map(dir => path.join(dir, "SKILL.md"));
+	const skillNames = await namesInUse(skillFiles.filter(file => !isMine(file)));
+	const skills = Map.groupBy(await filesBelow(path.join(configDir, "skills"), tell), file => file.split(path.sep)[0]);
+	for (const [name, files] of skills) {
+		const from = path.join(configDir, "skills", name);
+		if (!files.includes(path.join(name, "SKILL.md"))) continue;
+		const main = await read(path.join(from, "SKILL.md"));
+		if (!main) continue;
+		const text = Buffer.from(main.bytes).toString("utf8");
+		const issue = assetIssue("skill", text);
+		if (issue) {
+			tell(`SKIP ${from}: ${issue}`);
+			continue;
+		}
+		const target = path.join(agentDir, "skills", name);
+		const named = parseFrontmatter(text).frontmatter.name;
+		const taken = typeof named === "string" ? skillNames.get(named) : undefined;
+		// One skill is one thing: never mix the user's files with Claude Code's.
+		if (taken || ((await kindOf(target)) && !isMine(path.join(target, "SKILL.md")))) {
+			const at = taken ? path.dirname(taken) : target;
+			let same = !(await intoClaude(at));
+			for (const file of files) {
+				const source = same ? await read(path.join(configDir, "skills", file)) : undefined;
+				same &&=
+					source !== undefined &&
+					digest(source.bytes) === (await currentDigest(path.join(agentDir, "skills", file)));
+			}
+			if (await intoClaude(at))
+				tell(`SKIP ${from}: ${at} is a link into Claude Code's folder; replace the link and import again`);
+			else if (same) note(`${from} is already in ${at}`);
+			else tell(`KEEP ${at}: yours stays; ${from} is different`);
+			continue;
+		}
+		for (const file of files) {
+			const source = await read(path.join(configDir, "skills", file));
+			if (source) await copy(path.join(configDir, "skills", file), path.join("skills", file), source);
+		}
+	}
+
+	// Memory
+	const info = vcs.gitInfo(cwd);
+	const primary =
+		info && path.basename(info.commonDir) === ".git" ? path.dirname(info.commonDir) : (info?.repoRoot ?? cwd);
+	const chosen = data.autoMemoryDirectory;
+	let memoryKey = (env.CLAUDE_CONFIG_DIR && env.CLAUDE_CODE_PROJECT_DIR_NAME) || primary.replace(/[^a-zA-Z0-9]/g, "-");
+	let memoryDir: string | undefined;
+	if (chosen === undefined) {
+		if (!/[\\/]/.test(memoryKey) && memoryKey !== "." && memoryKey !== "..")
+			memoryDir = path.join(configDir, "projects", memoryKey, "memory");
+	} else if (typeof chosen === "string" && (path.isAbsolute(chosen) || chosen.startsWith("~/"))) {
+		memoryDir = path.resolve(chosen.startsWith("~/") ? path.join(home, chosen.slice(2)) : chosen);
+		memoryKey = memoryDir.replace(/[^a-zA-Z0-9]/g, "-");
+	}
+	const reread = group(config, ["essence"]).reread;
+	let addReread: string | undefined;
+	if (data.autoMemoryEnabled === false || env.CLAUDE_CODE_DISABLE_AUTO_MEMORY === "1")
+		note("SKIP memory: auto memory disabled");
+	else if (!memoryDir) tell("SKIP memory: unsupported directory override");
+	else {
+		const files = await filesBelow(memoryDir, tell);
+		if (files.length) {
+			const folder = (after.memory[memoryKey] ??=
+				Object.keys(before.memory).length || (await kindOf(path.join(agentDir, "memory")))
+					? path.join("memory", memoryKey)
+					: "memory");
+			for (const file of files) {
+				const source = await read(path.join(memoryDir, file));
+				if (source) await copy(path.join(memoryDir, file), path.join(folder, file), source);
+			}
+			const index = path.join(agentDir, folder, "MEMORY.md");
+			if (files.includes("MEMORY.md") && !(Array.isArray(reread) && reread.includes(index))) {
+				addReread = index;
+				after.reread = [...after.reread.filter(file => file !== index), index];
+				note(`essence.reread: add ${index} (needs Essence on; the first 10,000 characters are loaded)`);
 			}
 		}
-		for (const [name, definition] of Object.entries(projectServers)) {
-			note(`NATIVE ${rootMcp}: MCP ${name}; existing project discovery and trust apply`);
-			const reason = serverReason(definition);
-			if (reason) note(`REVIEW ${rootMcp}: MCP ${name}: ${reason}; native configuration was not modified`);
+	}
+
+	// MCP servers
+	const userDoc = await sourceJson(configFile);
+	const ownServers = (await readMCPConfigFile(mcpFile)).mcpServers ?? {};
+	const setServers: [string, MCPServerConfig][] = [];
+	for (const [name, definition] of Object.entries(serversOf(userDoc))) {
+		const reason =
+			serverReason(definition) ??
+			validateServerName(name) ??
+			(JSON.stringify(definition).search(claudeFolder) === -1 ? undefined : "it runs from Claude Code's folder");
+		if (reason) {
+			tell(`SKIP ${configFile} MCP ${name}: ${reason}`);
+			continue;
 		}
-		const cred = path.join(configDir, ".credentials.json");
-		if (!user.restricted.includes(cred)) user.restricted.push(cred);
-		note(`SUGGEST tools.restrictedFolders: ${cred} (included on confirmation; file never opened)`);
-		after.user = user;
-		after.projects[cwd] = project;
-	} else {
-		delete after.user;
-		delete after.projects[cwd];
+		const server = definition as MCPServerConfig;
+		if (Bun.deepEquals(ownServers[name], server)) continue;
+		if (ownServers[name] && !Bun.deepEquals(ownServers[name], before.servers[name])) {
+			tell(`KEEP MCP ${name} in ${mcpFile}: yours stays; Claude Code's is different`);
+			continue;
+		}
+		setServers.push([name, server]);
+		after.servers[name] = server;
+		note(`MCP ${name} → ${mcpFile}; it starts after you approve that file`);
 	}
-	for (const [level, old, next] of [
-		["user", before.user, after.user],
-		["project", before.projects[cwd], after.projects[cwd]],
-	] as const) {
-		const keep = new Set(entries(next));
-		for (const key of entries(old)) if (!keep.has(key)) note(`REMOVE ${level} mapping: ${key}`);
-	}
-	const changed = !Bun.deepEquals(before, after);
-	note(
-		changed
-			? `WRITE reviewed import record: ${receiptFile(agentDir)} (no change to Claude Code or native configuration)`
-			: "No changes.",
+	const localServers = Object.keys(serversOf(isRecord(userDoc?.projects) ? userDoc.projects[cwd] : undefined));
+	if (localServers.length)
+		tell(
+			`MCP ${localServers.join(", ")}: only for this project in Claude Code, so not copied to your own mcp.json, which applies everywhere`,
+		);
+
+	const naming = writes.filter(
+		({ relative, source }) =>
+			!relative.startsWith("hooks-archive") &&
+			Buffer.from(source.bytes).toString("utf8").search(claudeFolder) !== -1,
 	);
-	return { rows, changed, apply: () => saveReceipt(agentDir, before, after) };
+	if (naming.length)
+		tell(
+			`These copies name Claude Code's folder in their text; change that where it matters: ${naming.map(w => w.file).join(", ")}`,
+		);
+
+	await repoFiles(cwd, primary, configDir, { note, tell });
+
+	const changed =
+		writes.length + setHooks.length + setServers.length + setApprovals.length > 0 ||
+		setModel ||
+		setRestricted ||
+		addReread !== undefined;
+	note(changed ? "Claude Code's own files are not changed." : "No changes.");
+	return {
+		rows,
+		notices,
+		changed,
+		apply: async () => {
+			if (!changed) return;
+			await withRecord(agentDir, before, async () => {
+				for (const { file, replaces } of writes)
+					if ((await currentDigest(file)) !== replaces)
+						throw new Error(`${file} changed since this preview; plan again.`);
+				// First, so that undo also works after an import that stopped halfway.
+				await saveRecord(agentDir, after);
+				for (const { file, source } of writes) {
+					await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
+					await writeFileAtomically(file, source.bytes, source.mode);
+				}
+				for (const [name, server] of setServers) await updateMCPServer(mcpFile, name, server);
+				await editConfig(agentDir, next => {
+					if (setModel) group(next, ["modelRoles"], true).default = wantModel;
+					for (const [tool, value] of setApprovals) group(next, ["tools", "approval"], true)[tool] = value;
+					if (setRestricted) group(next, ["tools"], true).restrictedFolders = settings.restricted;
+					if (addReread) {
+						const essence = group(next, ["essence"], true);
+						essence.reread = [...(Array.isArray(essence.reread) ? essence.reread : []), addReread];
+					}
+				});
+				if (setHooks.length)
+					await editUserHooks(agentDir, file => {
+						for (const { hook } of setHooks) {
+							const at = file.hooks.findIndex(item => item.name === hook.name);
+							if (at === -1) file.hooks.push(hook);
+							else file.hooks[at] = hook;
+						}
+					});
+			});
+		},
+	};
+}
+
+/** Name what a repo keeps for Claude Code: what Trailcam reads there itself, and what does not apply. */
+async function repoFiles(
+	cwd: string,
+	primary: string,
+	configDir: string,
+	{ note, tell }: { note: Note; tell: Note },
+): Promise<void> {
+	const root = path.join(cwd, ".claude");
+	if (root === configDir) return;
+	for (const file of ["CLAUDE.md", ".mcp.json", ".claude/CLAUDE.md", ".claude/commands", ".claude/skills"])
+		if (await kindOf(path.join(cwd, file)))
+			note(`NATIVE ${path.join(cwd, file)}: Trailcam reads it from the project`);
+	const files = [path.join(root, "settings.json"), path.join(root, "settings.local.json")];
+	const shared = path.join(primary, ".claude");
+	if (primary !== cwd && shared !== configDir) files.push(path.join(shared, "settings.local.json"));
+	for (const file of files) {
+		if (!(await kindOf(file))) continue;
+		const data = await sourceJson(file).catch(() => undefined);
+		const holds = data ? ` It holds: ${Object.keys(data).join(", ") || "nothing"}.` : " It could not be read.";
+		tell(`${file} stays with the project and does not apply in Trailcam.${holds}`);
+		const permissions = isRecord(data?.permissions) ? data.permissions : {};
+		for (const action of ["deny", "ask"]) {
+			const rules = permissions[action];
+			if (Array.isArray(rules) && rules.length)
+				tell(`WARNING ${file}: its ${action} rules do not protect you in Trailcam: ${rules.join(", ")}`);
+		}
+	}
+	const agents = (await filesBelow(path.join(root, "agents"), tell)).filter(file => file.endsWith(".md"));
+	if (agents.length)
+		tell(`${path.join(root, "agents")} stays with the project and does not apply in Trailcam: ${agents.join(", ")}`);
+}
+
+async function planUndo(
+	agentDir: string,
+	record: ImportRecord,
+	mcpFile: string,
+	{ rows, notices, note, tell }: { rows: string[]; notices: string[]; note: Note; tell: Note },
+): Promise<ImportPlan> {
+	const files: string[] = [];
+	for (const [relative, hash] of Object.entries(record.files)) {
+		const file = path.join(agentDir, relative);
+		const current = await currentDigest(file);
+		if (current === hash) {
+			files.push(file);
+			note(`REMOVE ${file}`);
+		} else if (current !== undefined) tell(`KEEP ${file}: you changed it after the import`);
+	}
+	const ownHooks = record.hooks.length ? (await readUserHooks(agentDir)).hooks : [];
+	const hooks = new Set<string>();
+	for (const hook of record.hooks) {
+		const current = ownHooks.find(item => item.name === hook.name);
+		if (Bun.deepEquals(current, hook)) {
+			hooks.add(hook.name);
+			note(`REMOVE hook ${hook.name} from hooks.yml`);
+		} else if (current) tell(`KEEP hook ${hook.name} in hooks.yml: you changed it after the import`);
+	}
+	const ownServers = (await readMCPConfigFile(mcpFile)).mcpServers ?? {};
+	const servers: string[] = [];
+	for (const [name, server] of Object.entries(record.servers)) {
+		if (Bun.deepEquals(ownServers[name], server)) {
+			servers.push(name);
+			note(`REMOVE MCP ${name} from ${mcpFile}`);
+		} else if (ownServers[name]) tell(`KEEP MCP ${name} in ${mcpFile}: you changed it after the import`);
+	}
+	/** Take the import's values out of `config`; what the user changed stays. */
+	function clear(config: Record<string, unknown>, say: Note, keep: Note): void {
+		const take = (keys: string[], key: string, value: unknown) => {
+			const at = group(config, keys);
+			const id = [...keys, key].join(".");
+			if (Bun.deepEquals(at[key], value)) {
+				delete at[key];
+				say(`REMOVE ${id}`);
+			} else if (at[key] !== undefined) keep(`KEEP ${id}: you changed it after the import`);
+		};
+		if (record.model !== undefined) take(["modelRoles"], "default", record.model);
+		for (const [tool, value] of Object.entries(record.approval)) take(["tools", "approval"], tool, value);
+		if (record.restricted) take(["tools"], "restrictedFolders", record.restricted);
+		const essence = group(config, ["essence"]);
+		if (Array.isArray(essence.reread)) {
+			const kept = essence.reread.filter(file => !record.reread.includes(file));
+			if (kept.length < essence.reread.length) {
+				say(`REMOVE from essence.reread: ${record.reread.join(", ")}`);
+				if (kept.length) essence.reread = kept;
+				else delete essence.reread;
+			}
+		}
+		for (const keys of [["tools", "approval"], ["tools"], ["modelRoles"], ["essence"]]) {
+			const parent = group(config, keys.slice(0, -1));
+			const last = keys[keys.length - 1];
+			if (isRecord(parent[last]) && !Object.keys(parent[last]).length) delete parent[last];
+		}
+	}
+	clear(await readConfig(agentDir), note, tell);
+	const changed = (await kindOf(recordFile(agentDir))) !== undefined;
+	if (!changed) note("No changes.");
+	return {
+		rows,
+		notices,
+		changed,
+		apply: async () => {
+			if (!changed) return;
+			await withRecord(agentDir, record, async () => {
+				if (hooks.size)
+					await editUserHooks(agentDir, file => {
+						file.hooks = file.hooks.filter(
+							hook => !hooks.has(hook.name) || !record.hooks.some(item => Bun.deepEquals(item, hook)),
+						);
+					});
+				for (const name of servers) await removeMCPServer(mcpFile, name);
+				await editConfig(agentDir, config =>
+					clear(
+						config,
+						() => {},
+						() => {},
+					),
+				);
+				for (const file of files) {
+					if ((await currentDigest(file)) !== record.files[path.relative(agentDir, file)]) continue;
+					await fs.unlink(file);
+					for (let dir = path.dirname(file); dir !== agentDir; dir = path.dirname(dir)) {
+						// Only an empty folder goes.
+						if (
+							!(await fs.rmdir(dir).then(
+								() => true,
+								() => false,
+							))
+						)
+							break;
+					}
+				}
+				await fs.unlink(recordFile(agentDir));
+			});
+		},
+	};
 }
