@@ -158,18 +158,22 @@ test.skipIf(process.platform === "win32")(
 		const run = await setup(tmp, { main: [[spawn]], child: [attempts] }, "version: 1\n");
 		using _server = run.server;
 		using vt = KittyTerminal.createSync({ columns: 140, rows: 40, wasm });
+		const screen = () => Array.from({ length: vt.rows }, (_, row) => vt.line(row).trimEnd()).join("\n");
+		const question = /globex\/(?:site|shop): should pull requests here need a ticket\?/;
+		const asked = new Set<string>();
 		let changed = Promise.withResolvers<void>();
 		await using terminal = new Bun.Terminal({
 			cols: 140,
 			rows: 40,
 			data(_term, bytes) {
 				vt.write(bytes);
+				const title = question.exec(screen())?.[0];
+				if (title) asked.add(title);
 				changed.resolve();
 				changed = Promise.withResolvers<void>();
 			},
 		});
 		const proc = Bun.spawn([launcher, ...session], { cwd: run.cwd, env: run.env, terminal, timeout: 60_000 });
-		const screen = () => Array.from({ length: vt.rows }, (_, row) => vt.line(row).trimEnd()).join("\n");
 		// The spawn timeout ends a stuck run; the wait then reports the screen it stopped on.
 		async function until(ok: () => boolean, what: string) {
 			while (!ok()) {
@@ -177,7 +181,6 @@ test.skipIf(process.platform === "win32")(
 				await Promise.race([changed.promise, proc.exited]);
 			}
 		}
-		const question = /globex\/(?:site|shop): should pull requests here need a ticket\?/;
 		try {
 			await until(() => screen().includes("❯"), "the composer");
 			terminal.write("ROLE-main\r");
@@ -185,10 +188,10 @@ test.skipIf(process.platform === "win32")(
 			terminal.write("\x1b[B");
 			await until(() => /❯[^\n]*Yes, in all of globex's repos/.test(screen()), "the second choice");
 			terminal.write("\r");
-			await until(() => screen().includes("All done."), "the end of the turn");
-			expect(screen()).not.toContain("Never ask again");
+			await until(() => run.seen.child.match(/needs a ticket/g)?.length === 2, "both refusals");
+			await until(() => !screen().includes("Never ask again"), "the closed question");
+			expect(asked.size).toBe(1);
 			expect(await Bun.file(run.hooksFile).text()).toContain("globex/*: required");
-			expect(run.seen.child.match(/needs a ticket/g)).toHaveLength(2);
 			expect(await run.opened()).toBe("");
 		} finally {
 			proc.kill();
