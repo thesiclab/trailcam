@@ -8,6 +8,8 @@ interface BlockStyle {
 	indent: number;
 	/** Whether a block list is indented under its key (`key:\n  - a`) rather than level with it (`key:\n- a`). */
 	indentSeq: boolean;
+	/** Whether an inline list or mapping has spaces inside its brackets (`[ a ]`) or not (`[a]`). */
+	flowCollectionPadding: boolean;
 }
 
 /**
@@ -19,6 +21,7 @@ function detectBlockStyle(doc: Document.Parsed, source: string): BlockStyle {
 	const column = (offset: number) => offset - (source.lastIndexOf("\n", offset - 1) + 1);
 	let indent: number | undefined;
 	let indentSeq: boolean | undefined;
+	let flowCollectionPadding: boolean | undefined;
 	visit(doc, {
 		Pair(_, { key, value }) {
 			const keyOffset = isScalar(key) ? key.range?.[0] : undefined;
@@ -33,16 +36,27 @@ function detectBlockStyle(doc: Document.Parsed, source: string): BlockStyle {
 					indentSeq = column(value.range[0]) > column(keyOffset);
 				}
 			}
-			return indent !== undefined && indentSeq !== undefined ? visit.BREAK : undefined;
+			return indent !== undefined && indentSeq !== undefined && flowCollectionPadding !== undefined
+				? visit.BREAK
+				: undefined;
+		},
+		Collection(_, { flow, items, range }) {
+			if (flowCollectionPadding === undefined && flow && items.length && range)
+				flowCollectionPadding = /\s/.test(source[range[0] + 1]);
 		},
 	});
-	return { indent: indent ?? 2, indentSeq: indentSeq ?? true };
+	return {
+		indent: indent ?? 2,
+		indentSeq: indentSeq ?? true,
+		flowCollectionPadding: flowCollectionPadding ?? true,
+	};
 }
 
 /**
  * Edit the document so it holds `target`, replacing only the leaves whose value differs from `base`
  * (the same file as plain data). Untouched nodes are never rebuilt, so they keep their comments,
- * quoting and blank lines. A node that is an alias, or holds a list, is replaced as a whole.
+ * quoting and blank lines. A node that is an alias is replaced as a whole, and so is a list, unless
+ * its items are mappings that `listKey` tells apart.
  *
  * Throws when a key to change is spelled in the file as something other than a string (`1:`,
  * `true:`): Bun reads it as the string `"1"`, the document keeps the number 1, and a string path
@@ -50,9 +64,10 @@ function detectBlockStyle(doc: Document.Parsed, source: string): BlockStyle {
  */
 function reconcileMap(
 	doc: Document,
-	path: readonly string[],
+	path: readonly (string | number)[],
 	base: Record<string, unknown>,
 	target: Record<string, unknown>,
+	listKey?: string,
 ): void {
 	for (const key of new Set([...Object.keys(base), ...Object.keys(target)])) {
 		const before = base[key];
@@ -65,40 +80,70 @@ function reconcileMap(
 		if (value === undefined) {
 			doc.deleteIn(childPath);
 		} else if (isRecord(value) && isRecord(before) && isMap(doc.getIn(childPath, true))) {
-			reconcileMap(doc, childPath, before, value);
-		} else {
+			reconcileMap(doc, childPath, before, value, listKey);
+		} else if (listKey === undefined || !reconcileList(doc, childPath, before, value, listKey)) {
 			doc.setIn(childPath, value);
 		}
 	}
 }
 
-function reconcile(source: string, target: Record<string, unknown>): string {
+/** Edit the list at `path` item by item, matching items by `listKey`. False when they cannot be matched. */
+function reconcileList(
+	doc: Document,
+	path: readonly (string | number)[],
+	base: unknown,
+	target: unknown,
+	listKey: string,
+): boolean {
+	const list = doc.getIn(path, true);
+	if (!isSeq(list) || !Array.isArray(base) || !Array.isArray(target) || !base.length) return false;
+	const known = new Map<unknown, { value: Record<string, unknown>; node: unknown }>();
+	for (const [index, value] of base.entries()) {
+		const node = list.items[index];
+		if (!isRecord(value) || !isMap(node) || known.has(value[listKey])) return false;
+		known.set(value[listKey], { value, node });
+	}
+	if (!target.every(isRecord) || new Set(target.map(item => item[listKey])).size !== target.length) return false;
+	list.items = target.map(item => known.get(item[listKey])?.node ?? doc.createNode(item));
+	for (const [index, item] of target.entries()) {
+		const before = known.get(item[listKey]);
+		if (before) reconcileMap(doc, [...path, index], before.value, item, listKey);
+	}
+	return true;
+}
+
+function reconcile(source: string, target: Record<string, unknown>, listKey?: string): string {
 	const parsed: unknown = YAML.parse(source);
 	const base = isRecord(parsed) ? parsed : {};
 	if (Bun.deepEquals(base, target)) return source;
 	const doc = parseDocument(source);
-	const { indent, indentSeq } = detectBlockStyle(doc, source);
-	reconcileMap(doc, [], base, target);
+	const style = detectBlockStyle(doc, source);
+	reconcileMap(doc, [], base, target, listKey);
 	// `lineWidth: 0` stops long scalars in untouched blocks from being folded.
-	return doc.toString({ indent, indentSeq, lineWidth: 0 });
+	return doc.toString({ ...style, lineWidth: 0 });
 }
 
 /**
  * The text of the config file at `filePath` once its content `source` becomes `target`: only the
  * keys that changed are rewritten, and the rest of the file keeps its comments, quoting, blank
  * lines, key order, indentation and list style (an inline comment keeps one space before its `#`).
- * A list that changes is replaced whole. Returns `source` itself when `target` is what it already
+ * A list that changes is replaced whole, unless `listKey` names the key that tells its items apart. Returns `source` itself when `target` is what it already
  * holds, and a plain serialization of `target` when `source` is blank.
  *
  * The result is parsed back and compared with `target`. If the document cannot be edited or does
  * not round-trip (anchors, merge keys and other constructs the two YAML parsers read differently),
  * the whole file is serialized from `target`, losing its comments as it did before this existed.
  */
-export function reconcileYamlConfig(filePath: string, source: string, target: Record<string, unknown>): string {
+export function reconcileYamlConfig(
+	filePath: string,
+	source: string,
+	target: Record<string, unknown>,
+	listKey?: string,
+): string {
 	if (source.trim() === "") return stringifyYamlConfig(target);
 	let reason: string;
 	try {
-		const text = reconcile(source, target);
+		const text = reconcile(source, target, listKey);
 		const reparsed: unknown = YAML.parse(text);
 		if (Bun.deepEquals(isRecord(reparsed) ? reparsed : {}, target)) return text;
 		reason = "edited document does not parse back to the settings";
