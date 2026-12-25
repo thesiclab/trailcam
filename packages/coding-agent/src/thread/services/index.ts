@@ -3,6 +3,7 @@
  * order. Codecs and exported classes are matched in this order, so services
  * whose codecs others' payloads embed (session/ref identity) come first.
  */
+import { questionsThreadService } from "../../trailcam/hooks/ask";
 import type { ThreadService } from "../services";
 import { agentsThreadService } from "./agents";
 import { asyncJobsThreadService } from "./async-jobs";
@@ -32,6 +33,7 @@ export const THREAD_SERVICES: readonly ThreadService[] = [
 	integrationsThreadService,
 	runtimeThreadService,
 	asyncJobsThreadService,
+	questionsThreadService,
 	// Last: its entry points run subagents against every service above.
 	executorThreadService,
 ];

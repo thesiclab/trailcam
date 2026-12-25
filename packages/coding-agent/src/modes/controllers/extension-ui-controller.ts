@@ -1955,11 +1955,12 @@ export class ExtensionUiController {
 	 * Raw terminal input for an extension: each key's bytes and each paste (bracketed) before the
 	 * focused view sees them; a `consume` answer swallows the input, a `data` answer replaces it
 	 * (decoded again, it continues to the older listeners and the focused view; empty drops it).
+	 * Listeners get nothing while a host-only dialog is open: only the person may answer it.
 	 */
 	addExtensionTerminalInputListener(handler: TerminalInputHandler): () => void {
 		const entry = { active: true, unsubscribe: () => {} };
 		const unsubscribe = this.ctx.interceptInput(event => {
-			if (!entry.active) return false;
+			if (!entry.active || this.#privateDialogActive) return false;
 			const data =
 				event.type === "key"
 					? event.key.raw
