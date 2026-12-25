@@ -18,7 +18,7 @@ Shipping
 13. Read the code before merging, and the checks must pass. If you're still talking about it, it isn't finished.
 14. Try install scripts on a copy or VM first. They show the plan, ask y/N, save the undo and end with a test.
 15. Backup and monitoring are part of the same change.
-16. Public posts, production changes and deletes need the person's OK, asked once, after the review and fixes.
+16. Production changes and deletes need the person's OK, after the review and fixes.
 After
 17. It's done when it works. Save the undo, write down steps you'll reuse, then stop.
 Talking
