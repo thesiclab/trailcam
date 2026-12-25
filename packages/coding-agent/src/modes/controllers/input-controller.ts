@@ -39,6 +39,7 @@ import { InternalUrlRouter, resolveLocalRoot } from "../../internal-urls";
 import { agentMesh } from "../../irc/mesh";
 import { invokeSkillCommandFromText, isKnownSkillCommand } from "../../modes/skill-command";
 import type { InteractiveModeContext, SubmittedUserInput } from "../../modes/types";
+import { reportModelSelected } from "../model-selected";
 import type { DequeuedMessage, PromptFollowUp, RestoredQueuedMessage } from "../../session/agent-session-types";
 import { USER_INTERRUPT_LABEL } from "../../session/messages";
 import { cfgHideThinkingBlock } from "../../session/settings";
@@ -4520,6 +4521,7 @@ export class InputController {
 				this.ctx.showStatus("Only one role model available");
 				return;
 			}
+			reportModelSelected(this.ctx);
 
 			this.ctx.statusLine.refresh();
 			this.ctx.updateEditorBorderColor();

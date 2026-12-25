@@ -2,8 +2,14 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { cfgOffline } from "../../src/config/auxiliary-model-policy";
 import { Settings } from "../../src/config/settings";
-import type { ExtensionAPI, ExtensionContext, SendMessageHandler } from "../../src/extensibility/extensions/types";
+import {
+	type ExtensionAPI,
+	type ExtensionContext,
+	type ExtensionUIDialogOptions,
+	type SendMessageHandler,
+} from "../../src/extensibility/extensions/types";
 import type { SessionStopEvent } from "../../src/extensibility/shared-events";
 import { getPrivateChatReference } from "../../src/session/private-chat-reference";
 import type { SessionEntry } from "../../src/session/session-entries";
@@ -17,6 +23,7 @@ import { essenceOnNotice, nativeEssenceExtension } from "../../src/trailcam/esse
 import {
 	cfgEssenceNudgeAgainKb,
 	cfgEssenceNudgeFirstKb,
+	cfgEssencePageModel,
 	cfgEssenceReread,
 	cfgEssenceTimeStamp,
 	cfgEssenceTimeZone,
@@ -62,6 +69,8 @@ function harness(
 		answer?: string;
 		hooks?: [string, string][];
 		stopHook?: string;
+		/** The companion ranks pages for a page model, and these are the models the person has. */
+		models?: ExtensionContext["model"][];
 		identity?: string;
 		protocol?: number;
 		persistent?: boolean;
@@ -92,6 +101,7 @@ function harness(
 					browse: 1,
 					...(options.check && { check: 1 }),
 					...(options.shipped && { hooks: 1 }),
+					...(options.models && { landscapeShortlist: 1 }),
 				},
 			};
 		else if (req.op === "store.create") {
@@ -168,6 +178,7 @@ function harness(
 	}
 	const notices: string[] = [];
 	const dialogs: string[] = [];
+	const pageQuestions: { selected: string; items: string[] }[] = [];
 	const jobListeners: BackgroundJobListener[] = [];
 	const shown = Promise.withResolvers<void>();
 	const off = Promise.withResolvers<void>();
@@ -178,7 +189,7 @@ function harness(
 		getContextUsage: () => ({ tokens: contextPercent, contextWindow: 100, percent: contextPercent }),
 		mode: "tui",
 		model: undefined as ExtensionContext["model"],
-		modelRegistry: {},
+		modelRegistry: { getAvailable: () => options.models ?? [] },
 		watchBackgroundJobs: (listener: BackgroundJobListener) => {
 			jobListeners.push(listener);
 			return () => {};
@@ -188,8 +199,10 @@ function harness(
 				notices.push(message);
 				if (message.startsWith("Essence is off")) off.resolve();
 			},
-			select: async (title: string) => {
+			select: async (title: string, items: string[], opts?: ExtensionUIDialogOptions) => {
 				dialogs.push(title);
+				if (title.includes("Which model picks the memory page"))
+					pageQuestions.push({ selected: items[opts?.initialIndex ?? 0]!, items });
 				shown.resolve();
 				if (replies.length) return replies.shift();
 				if (options.select) return options.select(title);
@@ -251,6 +264,7 @@ function harness(
 		ops,
 		notices,
 		dialogs,
+		pageQuestions,
 		profile,
 		replies,
 		drafts,
@@ -459,6 +473,95 @@ test("the notice's off switch turns Essence off and keeps the files", async () =
 	expect(h.notices.at(-1)).toContain("Essence is off");
 	await h.start();
 	expect(h.dialogs).toHaveLength(1);
+});
+
+const luna = { ...model, id: "gpt-5.6-luna", name: "Luna", input: ["text"] } as NonNullable<ExtensionContext["model"]>;
+const haiku = {
+	provider: "anthropic",
+	api: "anthropic-messages",
+	id: "claude-haiku-5-5",
+	name: "Claude Haiku 5.5",
+	baseUrl: "https://api.anthropic.com",
+	input: ["text"],
+} as unknown as NonNullable<ExtensionContext["model"]>;
+const claude = { ...haiku, id: "claude-chat", name: "Claude" };
+/** Enter on each question: the notice's first choice, and the page model `pick`. */
+const answering = (pick: string | undefined) => (title: string) =>
+	title.startsWith("Essence is on") ? "Got it" : pick;
+const typed = async (h: ReturnType<typeof harness>, source = "interactive") => {
+	await h.fire("input", { source });
+	await h.fire("before_agent_start", { reason: "prompt", prompt: "hello", systemPrompt: [] });
+};
+
+test("the first start asks once for a page model, on a small one of the chat's own company", async () => {
+	const h = harness({ models: [haiku, luna], select: answering("openai-codex/gpt-5.6-luna") });
+	await h.turnOn();
+	expect(h.pageQuestions).toHaveLength(1);
+	const [{ selected, items }] = h.pageQuestions as [(typeof h.pageQuestions)[0]];
+	expect(selected).toBe("openai-codex/gpt-5.6-luna");
+	// Only a model of another company says that messages also go there.
+	expect(items.filter(item => item.includes("your messages will also go to"))).toEqual([
+		"anthropic/claude-haiku-5-5: your messages will also go to Anthropic (api.anthropic.com)",
+	]);
+	expect(cfgEssencePageModel.get(h.settings)).toBe("openai-codex/gpt-5.6-luna");
+	await h.start();
+	expect(h.pageQuestions).toHaveLength(1);
+});
+
+test("another company's model is never the selected choice before the person picks it", async () => {
+	const h = harness({ models: [haiku], select: answering(undefined) });
+	await h.turnOn();
+	expect(h.pageQuestions.map(q => q.selected)).toEqual(["Off: word ranking alone"]);
+	expect(cfgEssencePageModel.isConfigured(h.settings)).toBe(false);
+});
+
+test("the person's model switch asks with their next message; an automatic one does not", async () => {
+	const h = harness({ models: [haiku, luna], select: answering("openai-codex/gpt-5.6-luna") });
+	await h.turnOn();
+	h.ctx.model = claude;
+	await typed(h);
+	expect(h.pageQuestions).toHaveLength(1);
+
+	h.ctx.model = model;
+	await h.fire("model_selected");
+	// A prompt nobody typed leaves the question for the next typed one.
+	await typed(h, "extension");
+	expect(h.pageQuestions).toHaveLength(1);
+	h.ctx.model = haiku;
+	await typed(h);
+	await typed(h);
+	expect(h.pageQuestions).toHaveLength(2);
+	// The current choice stays selected, and now belongs to another company than the chat model.
+	expect(h.pageQuestions[1]!.selected).toMatch(/^openai-codex\/gpt-5\.6-luna: your messages will also go to OpenAI/);
+	expect(cfgEssencePageModel.get(h.settings)).toBe("openai-codex/gpt-5.6-luna");
+});
+
+test("a switch in an offline session keeps the saved choice selected, so Enter does not drop it", async () => {
+	const h = harness({ models: [haiku, luna], select: answering("openai-codex/gpt-5.6-luna") });
+	await h.turnOn();
+	cfgOffline.override(h.settings, true);
+	h.ctx.model = claude;
+	await h.fire("model_selected");
+	await typed(h);
+	expect(h.pageQuestions[1]!.selected).toStartWith("openai-codex/gpt-5.6-luna");
+});
+
+test("a model switch asks nothing while Essence is off", async () => {
+	const h = harness({ models: [haiku, luna], answer: "Turn Essence off" });
+	await h.turnOn();
+	h.ctx.model = claude;
+	await h.fire("model_selected");
+	await typed(h);
+	expect(h.profile.read()).toEqual({ mode: "off" });
+	expect(h.pageQuestions).toEqual([]);
+});
+
+test("/essence changes the page model at any time", async () => {
+	const h = harness({ models: [haiku, luna], select: answering("openai-codex/gpt-5.6-luna") });
+	await h.turnOn();
+	h.replies.push("Page model: which model picks the memory page", "Off: word ranking alone");
+	await h.essence("");
+	expect(cfgEssencePageModel.get(h.settings)).toBe("off");
 });
 
 test("without a companion nothing is set up and nothing is said", async () => {

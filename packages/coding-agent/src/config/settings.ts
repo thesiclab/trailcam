@@ -539,6 +539,14 @@ function migrateBooleanSecretsEnabled(raw: RawSettings): void {
 	}
 }
 
+/** `essence.pageModel` was a switch before it named a model; `cfgEssencePageModel` says what `true` still means. */
+function migrateBooleanEssencePageModel(raw: RawSettings): void {
+	const essence = raw.essence;
+	if (isRecord(essence) && typeof essence.pageModel === "boolean") {
+		essence.pageModel = essence.pageModel ? "true" : "off";
+	}
+}
+
 function stringArrayFromUnknown(value: unknown): string[] {
 	if (typeof value === "string") return [value];
 	if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string");
@@ -4122,6 +4130,7 @@ export class Settings {
 
 		migrateRetiredSpeechSettings(raw);
 		migrateBooleanSecretsEnabled(raw);
+		migrateBooleanEssencePageModel(raw);
 
 		// BM25 tool discovery removal: tools.discoveryMode / tools.essentialOverride /
 		// mcp.discoveryMode / mcp.discoveryDefaultServers are gone with no

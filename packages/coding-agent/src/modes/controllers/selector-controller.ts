@@ -55,6 +55,7 @@ import type {
 	ResumeSessionOptions,
 	SubmittedUserInput,
 } from "../../modes/types";
+import { reportModelSelected } from "../model-selected";
 import { AgentRegistry } from "../../registry/agent-registry";
 import { isLocalAgentSession } from "../../session/agent-session-handle";
 import type { SessionOAuthAccountList } from "../../session/agent-session-types";
@@ -997,6 +998,7 @@ export class SelectorController {
 			this.ctx.showStatus(`Agent ${focusedAgentId} model: ${selector}`, feedback.state);
 			return;
 		}
+		reportModelSelected(this.ctx);
 		const roleSelectorHint = actionKey("app.model.select", this.ctx.keybindings) || formatKeyHint("alt+m");
 		this.ctx.showStatus(
 			`Session-only model: ${selector}. Use ${roleSelectorHint} or /model for roles.`,
@@ -1069,6 +1071,7 @@ export class SelectorController {
 			onPickRole: entry =>
 				queuePick(`role:${entry.role}`, async isLatest => {
 					await this.ctx.viewSession.applyRoleModel(entry);
+					reportModelSelected(this.ctx);
 					this.ctx.statusLine.refresh();
 					this.ctx.updateEditorBorderColor();
 					this.ctx.showModelCycleTrack(
@@ -1180,6 +1183,7 @@ export class SelectorController {
 								persist: false,
 							});
 							if (!switched) return false;
+							reportModelSelected(this.ctx);
 							this.#applyPickedThinking(isAuto, concreteThinking, false);
 						}
 						editSessionModelRole(
@@ -1231,6 +1235,7 @@ export class SelectorController {
 								persist: targetScope === "global",
 							});
 							if (!switched) return false;
+							reportModelSelected(this.ctx);
 							if (targetScope === "project") {
 								this.ctx.settings.setProjectModelRole(
 									"default",
@@ -1431,6 +1436,7 @@ export class SelectorController {
 					const result = await applyModelPreset(this.ctx.settings, this.ctx.session, name);
 					const message = formatModelPresetSwitch(name, result);
 					if (result.kind === "switched") {
+						reportModelSelected(this.ctx);
 						this.ctx.statusLine.refresh();
 						this.ctx.updateEditorBorderColor();
 						this.ctx.showStatus(message, feedback.state);

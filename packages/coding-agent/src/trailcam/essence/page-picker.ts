@@ -1,14 +1,26 @@
 import { completeSimple, type Model } from "@oh-my-pi/pi-ai";
+import { getCustomApi } from "@oh-my-pi/pi-ai/api-registry";
+import { getProviderHooks } from "@oh-my-pi/pi-ai/provider-hooks";
+import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
 import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { clampThinkingLevelForModel } from "@oh-my-pi/pi-catalog/model-thinking";
 import { prompt } from "@oh-my-pi/pi-utils";
+import { cfgOffline } from "../../config/auxiliary-model-policy";
+import { resolveModelOverride, rolePriorityDefaults } from "../../config/model-resolver";
+import type { Settings } from "../../config/settings";
 import type { ExtensionContext } from "../../extensibility/extensions/types";
 import { journalCompletion } from "../../session/model-usage-journal";
+import { privateChatBaseUrl } from "../../session/private-chat-reference";
 import type { SessionEntry } from "../../session/session-entries";
 import questionPrompt from "./page-question.md" with { type: "text" };
 import systemPrompt from "./page-picker.md" with { type: "text" };
+import { display } from "./content";
+import { cfgEssencePageModel } from "./settings";
 import { visibleText } from "./transcript";
 
-export const PICKER_MODEL = "claude-haiku-5-5";
+/** What the old `essence.pageModel: true` means. */
+const OLD_PICKER = "anthropic/claude-haiku-5-5";
+const RANKING_ALONE = "Off: word ranking alone";
 /** The heading a reply puts above its open questions. */
 const OPEN_QUESTIONS = "Still waiting on you";
 /** An older message no longer adds to the companion's ranking. */
@@ -51,6 +63,68 @@ export function recentTurns(branch: readonly SessionEntry[], mask: (text: string
 		if (message.role === "user") messages++;
 	}
 	return turns.reverse();
+}
+
+/** The address a question to `model` goes to, when Trailcam can verify it: the rule chat memory follows (#111). */
+export function verifiedAddress(model: Model | undefined): string | undefined {
+	if (!model || getProviderHooks(model.provider)?.stream || getCustomApi(model.api)) return;
+	return privateChatBaseUrl(model);
+}
+
+/** Whether both models' requests go to one company: the same provider at the same address. */
+function sameCompany(model: Model, chat: Model | undefined): boolean {
+	return model.provider === chat?.provider && verifiedAddress(model) === verifiedAddress(chat);
+}
+
+type ModelContext = Pick<ExtensionContext, "model" | "modelRegistry">;
+
+/** The model the person's own settings let choose a page in this chat; undefined leaves it to the ranking. */
+export function pageModel(ctx: ModelContext, settings: Settings): Model | undefined {
+	const saved = cfgEssencePageModel.get(settings.grantAuthority());
+	const old = saved === "true";
+	const choice = old ? OLD_PICKER : saved;
+	const slash = choice.indexOf("/");
+	if (slash < 0) return;
+	const id = choice.slice(slash + 1);
+	const model = ctx.modelRegistry.find(choice.slice(0, slash), id);
+	if (model?.id !== id || !verifiedAddress(model)) return;
+	return (old || cfgOffline.get(settings)) && !sameCompany(model, ctx.model) ? undefined : model;
+}
+
+/**
+ * Ask which model chooses the memory page and save the answer; dismissing it changes nothing. Preselected: the
+ * current choice, else a small model of the chat model's company, else off.
+ */
+export async function choosePageModel(ctx: ModelContext & Pick<ExtensionContext, "ui">, settings: Settings) {
+	const saved = cfgEssencePageModel.get(settings.grantAuthority());
+	const current = saved === "true" ? OLD_PICKER : saved;
+	const usable = ctx.modelRegistry.getAvailable().filter(model => verifiedAddress(model));
+	const own = usable.filter(model => sameCompany(model, ctx.model));
+	const models = [...own, ...usable.filter(model => !own.includes(model))];
+	const name = (model: Model) => `${model.provider}/${model.id}`;
+	let selected = models.findIndex(model => name(model) === current);
+	if (selected < 0 && !(current === "off" && cfgEssencePageModel.isConfigured(settings.grantAuthority()))) {
+		const small = resolveModelOverride(rolePriorityDefaults("smol"), { getAvailable: () => own }).model;
+		selected = models.findIndex(model => model === small);
+	}
+	// In the option's own line: a long list leaves no room for descriptions.
+	const labels = models.map((model, i) => {
+		if (i < own.length) return display(name(model));
+		const host = URL.parse(verifiedAddress(model)!)?.host;
+		const company = `${providerDisplayName(model.provider)}${host ? ` (${host})` : ""}`;
+		return display(`${name(model)}: your messages will also go to ${company}`);
+	});
+	const answer = await ctx.ui.select(
+		[
+			"Essence • Which model picks the memory page for each message?",
+			"It gets your message, parts of the last few, and page names and summaries. After 3 seconds, the word ranking decides.",
+			"Only models whose address Trailcam can verify are listed. Change this at any time in /essence.",
+		].join("\n"),
+		[RANKING_ALONE, ...labels],
+		{ initialIndex: selected + 1 },
+	);
+	const picked = models[labels.indexOf(answer ?? "")];
+	if (picked || answer === RANKING_ALONE) cfgEssencePageModel.set(settings, picked ? name(picked) : "off");
 }
 
 /** One line of at most about `size` characters: the start and the end of a longer text. */
@@ -126,8 +200,9 @@ export async function choosePage(
 		},
 		{
 			apiKey: ctx.modelRegistry.resolver(model, ctx.sessionManager.getSessionId()),
-			reasoning: Effort.Medium,
-			maxTokens: 256,
+			reasoning: clampThinkingLevelForModel(model, Effort.Medium),
+			// Many providers count the thinking in it; the caller's deadline bounds the time.
+			maxTokens: 1_024,
 			cacheRetention: "none",
 			signal,
 		},
