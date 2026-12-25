@@ -409,7 +409,7 @@ import {
 import { ToolConversationState } from "./tools/tool-state";
 import { WriteTool } from "./tools/write";
 import type { BashToolDetails } from "./tools/details/bash";
-import { bindToolHooks } from "./trailcam/hooks";
+import { bindPrHelpers, bindToolHooks } from "./trailcam/hooks";
 import { type ProjectManagerHost, projectManagerHosts, runProjectHelper } from "./trailcam/project-manager/native";
 import { projectManagerProfile } from "./trailcam/project-manager/settings";
 import {
@@ -3659,8 +3659,12 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 		// Every session binds Trailcam's guards and tool hooks itself, first in line. They are not
 		// inherited: worker threads and isolated runs drop what a parent hands down.
 		extensionsResult.extensions.unshift(
-			...(await bindToolHooks(cwd, eventBus, extensionsResult.runtime, added =>
-				extensionRunner.addExtensions(added),
+			...(await bindToolHooks(
+				cwd,
+				eventBus,
+				extensionsResult.runtime,
+				added => extensionRunner.addExtensions(added),
+				subagentEventBus,
 			)),
 		);
 		// File custom tools load per cwd: each cwd this session is scoped to gets one
@@ -6385,6 +6389,13 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			showsTitle: options.showsTitle === true && !isSubagentSession,
 		});
 		hasSession = true;
+		if (!isSubagentSession) {
+			const host = session;
+			const unbind = bindPrHelpers(toolSession, subagentEventBus, text =>
+				host.emitNotice("info", text, "pr-opened"),
+			);
+			if (unbind) host.addDisposer(unbind);
+		}
 		if (
 			!isSubagentSession &&
 			options.hasUI &&

@@ -4,6 +4,7 @@
 
 ### Added
 
+- `pr-opened`, off by default, starts an agent that gets a new pull request ready to merge, on the model you choose in `/hooks`. The agent cannot merge, approve, close, delete or force-push ([#532](https://github.com/thesiclab/trailcam/issues/532)).
 - `ai-credit`, off by default, blocks AI credit lines in commit messages and in pull request titles and bodies ([#529](https://github.com/thesiclab/trailcam/issues/529)).
 - After an edit to an Essence landscape, the agent is told about missing header lines and about lines over 600 characters it wrote. `essence-brush-rules` in `/hooks` switches it ([#529](https://github.com/thesiclab/trailcam/issues/529)).
 

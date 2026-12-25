@@ -31,3 +31,14 @@ The first time a pull request is opened or merged in a repo without an answer, T
 - **What is checked:** `gh pr create` and `gh pr merge` in shell commands, and tools of a tool server whose names end in `create_pull_request` or `merge_pull_request`. Text that only mentions the command, `--help` and `--dry-run` pass.
 - **Merging:** Trailcam reads the pull request with `gh`. If that fails in a repo that needs a ticket, the merge is refused.
 - **Which repo:** `-R` or `--repo`, else the remote address stored in the folder the command runs in. If Trailcam cannot tell and any repo needs a ticket, it refuses and asks for `-R`.
+
+## The pull request helper
+
+The agent that [`pr-opened`](hooks.md#pr-opened) starts has a guard of its own. It applies to that agent only, and also when `pr-opened` is switched off while the agent runs.
+
+- **Tools:** it can read, search, edit and write files, run shell commands and wait. It has no tool servers and cannot start other agents.
+- **Git:** it can commit files it names, merge the base branch into its own, and push to the branch of its pull request. Forced pushes, other branches, deleting branches, rewriting commits, and skipping commit hooks or signing are refused.
+- **GitHub:** it can read, and write comments on its own pull request. Merging, approving, closing, editing and deleting are refused.
+- **Unreadable commands:** a command whose words Trailcam cannot read is refused.
+
+The guard reads the command, not the scripts and tests that the command runs. Protect your main branch on GitHub as well.
