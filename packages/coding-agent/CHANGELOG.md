@@ -6,6 +6,10 @@
 
 - The Essence memory lists all your landscapes at session start and after each compaction, one line per page with what it is about. Needs an Essence with `landscapeList: 1` ([#507](https://github.com/thesiclab/trailcam/issues/507)).
 
+### Changed
+
+- With Essence on, the agent gets one full guide to its memory: what each part is, how to open it, how to search with a second word, and to check an old note before calling it true now.
+
 ## [2.0.8] - 2026-12-24
 
 ### Added
