@@ -13,7 +13,6 @@ import {
 import type { SessionStopEvent } from "../../src/extensibility/shared-events";
 import { getPrivateChatReference } from "../../src/session/private-chat-reference";
 import type { SessionEntry } from "../../src/session/session-entries";
-import { createClaudeHookExtension } from "../../src/trailcam/hooks/runner";
 import type { BackgroundJobListener } from "../../src/async/job-manager";
 import { EssenceClient } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
@@ -68,7 +67,6 @@ function harness(
 		listChecks?: () => Promise<unknown>;
 		answer?: string;
 		hooks?: [string, string][];
-		stopHook?: string;
 		/** The companion ranks pages for a page model, and these are the models the person has. */
 		models?: ExtensionContext["model"][];
 		identity?: string;
@@ -166,16 +164,6 @@ function harness(
 	} as unknown as ExtensionAPI;
 	let clock = 0;
 	nativeEssenceExtension(cwd, true, options.persistent ?? true, client, owners, home, () => clock)(pi);
-	if (options.stopHook) {
-		const hook = { type: "command", command: options.stopHook };
-		const token = owners.declare("Stop", hook.command, hook.command)!;
-		const imported = createClaudeHookExtension(
-			{ Stop: [{ hooks: [hook] }] },
-			{ PATH: process.env.PATH },
-			{ enabled: new WeakMap([[hook, () => owners.compatibility(token)]]) },
-		);
-		imported!(pi);
-	}
 	const notices: string[] = [];
 	const dialogs: string[] = [];
 	const pageQuestions: { selected: string; items: string[] }[] = [];
@@ -329,29 +317,6 @@ test.each(["session_clear", "session_branch"])("%s drops the background work of 
 	end();
 	expect(await reminder()).toContain("Rules on:");
 	expect(await reminder()).not.toContain("Builder");
-});
-
-test("a final Stop delivered during shutdown does not run an imported hook replaced by native checks", async () => {
-	const h = harness({
-		check: true,
-		stopHook: "IFS= read -r payload; printf '%s\\n' \"$payload\" >> stops.jsonl",
-	});
-	await h.turnOn();
-	const stop = (text: string) =>
-		h.fire("agent_end", { messages: [{ role: "assistant", content: [{ type: "text", text }] }] });
-	await stop("Before switching.");
-	const log = path.join(cwd, "stops.jsonl");
-	const before = fs.readFileSync(log);
-	expect(Bun.JSONL.parse(before.toString("utf8"))).toEqual([
-		expect.objectContaining({ hook_event_name: "Stop", last_assistant_message: "Before switching." }),
-	]);
-	h.replies.push("Checks", "Choose Stop owner…", "Essence hook: replace with native");
-	await h.essence("");
-
-	// session_shutdown bypasses queued agent_end delivery in the extension runner.
-	await h.fire("session_shutdown");
-	await stop("Final reply.");
-	expect(fs.readFileSync(log)).toEqual(before);
 });
 
 function stopEvent(sessionId: string, timestamp: number, signal: AbortSignal, text: string): SessionStopEvent {

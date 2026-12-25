@@ -42,8 +42,6 @@ import { loadCapability } from "../discovery";
 import { AgentStorage, type AgentStorageApi } from "../session/agent-storage";
 import { type CompactionMethod, DEFAULT_COMPACTION_METHOD_ORDER } from "../session/compaction";
 import { trailcamValue } from "../trailcam/defaults";
-import { activeScopes, combinedSettings, type Level, type Scope } from "../trailcam/claude-import/store";
-import { productCliEntry } from "../extensibility/executable-policy";
 import { writeFileAtomically } from "../utils/atomic-file";
 import { isRegisteredSearchEngine } from "../web/search/provider";
 import { stringifyYamlConfig } from "@oh-my-pi/pi-utils/yaml-config";
@@ -172,7 +170,6 @@ type ProjectSettingsReadResult = {
 type ProjectSettingsDiscovery = {
 	cwd: string;
 	quarantineInvalid: boolean;
-	imported?: [Level, Scope][];
 	/** Project-level settings items in discovery order, disabled providers' items included. */
 	items: SettingsCapabilityItem[];
 	nativeModelRoles: unknown;
@@ -3196,7 +3193,6 @@ export class Settings {
 				(this.#quarantinedYamlTargets.has(projectConfigPath) ? structuredClone(this.#projectFileSettings) : {}));
 		return {
 			cwd,
-			imported: productCliEntry ? await activeScopes(cwd, this.#agentDir) : undefined,
 			quarantineInvalid,
 			items: projectItems,
 			nativeModelRoles: getByPath(nativeProject, ["modelRoles"]),
@@ -3235,10 +3231,6 @@ export class Settings {
 				if (changed) setByPath(filtered.settings, cfgDisabledProviders.segments, projectSwitch);
 			}
 			project = filtered;
-		}
-		if (read.imported?.length) {
-			const defaults = combinedSettings(read.imported, layers.global);
-			project.settings = this.#deepMerge(defaults, project.settings, { arrays: "combine" });
 		}
 		return {
 			settings: this.#migrateRawSettings(project.settings, read.quarantineInvalid),

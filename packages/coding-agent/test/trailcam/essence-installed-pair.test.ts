@@ -332,15 +332,29 @@ describe.skipIf(!installed)(
 						title,
 						triggers: [trigger],
 					});
-				const hookFile = path.join(f.cwd, ".claude/settings.json"),
-					fired = path.join(f.home, "compat-stops");
+				const fired = path.join(f.home, "compat-stops");
+				/** The replies the imported Stop hook must have been given, once each and in this order. */
+				const judged: string[] = [];
+				const hookRan = async () => {
+					const log = await eventually(
+						() => (f.document(fired).exists() ? f.file("read", fired) : ""),
+						text => text.endsWith("\n") && text.split("\n").length > judged.length,
+						"Imported Stop hook did not run once per turn",
+					);
+					expect(Bun.JSONL.parse(log)).toEqual(
+						judged.map(reply =>
+							expect.objectContaining({ hook_event_name: "Stop", last_assistant_message: reply }),
+						),
+					);
+				};
+				const replyTo = (call: (typeof f.calls)[number]) => `${f.chatLine} ${f.calls.indexOf(call) + 1}.`;
 				let hookTurns = 0;
 				if (imported) {
 					await s.quit();
-					// Only synthetic project settings; no Claude installation or user credentials are present.
+					// Only synthetic user settings; no Claude installation or user credentials are present.
 					f.file(
 						"write",
-						hookFile,
+						path.join(f.home, ".claude/settings.json"),
 						JSON.stringify({
 							hooks: {
 								Stop: [
@@ -358,7 +372,7 @@ describe.skipIf(!installed)(
 					);
 					for (const [args, prompt] of [
 						[["import", "claude-code"], "Apply this plan?"],
-						[["trust", "--project", hookFile], "Allow this path to execute code?"],
+						[["trust", path.join(f.home, ".trailcam/agent/hooks.yml")], "Allow this path to execute code?"],
 					] as const) {
 						const cli = f.screen([...args]);
 						await cli.see(prompt);
@@ -385,6 +399,11 @@ describe.skipIf(!installed)(
 				await actionRules(f, s, "atlas");
 				await append(s, jot);
 				await say(f, s, "Begin a field trip.");
+				if (imported) {
+					// The hook runs after the native check. Quitting while that check still runs would skip it.
+					judged.push(replyTo(f.byModel("chat").at(-1)!));
+					await hookRan();
+				}
 				await s.quit();
 				s = f.launch(profile, true);
 				// /essence context waits for the resumed session's memory to load.
@@ -426,29 +445,14 @@ describe.skipIf(!installed)(
 				await s.see(jot);
 				s.key("\x1b");
 				await s.pick("Essence • Sketchbook", "Back");
-				// The hook runs after the reply shows. Wait for all pre-switch records, and identify each
-				// by its fixture reply so a failure reports which turn dispatched imported Stop.
-				let compatBefore = "";
 				if (imported) {
-					const replies = f
-						.byModel("chat")
-						.slice(hookTurns)
-						.map(call => `${f.chatLine} ${f.calls.indexOf(call) + 1}.`);
-					compatBefore = await eventually(
-						() => (f.document(fired).exists() ? f.file("read", fired) : ""),
-						log => log.endsWith("\n") && log.split("\n").length === replies.length + 1,
-						"Imported Stop hook did not run once per turn",
+					judged.push(
+						...f
+							.byModel("chat")
+							.slice(hookTurns + judged.length)
+							.map(replyTo),
 					);
-					expect(Bun.JSONL.parse(compatBefore)).toEqual(
-						replies.map(reply =>
-							expect.objectContaining({ hook_event_name: "Stop", last_assistant_message: reply }),
-						),
-					);
-					// Checks start on; an imported Stop hook that does not name Essence waits for an explicit owner.
-					await menu(s, "Checks");
-					await s.pageTo("Essence • Checks", "Stop owner: conflict");
-					await s.pick("Essence • Checks", "Choose Stop owner");
-					await s.pick("Which adapter owns Stop?", "replace with native");
+					await hookRan();
 				}
 				await menu(s, "Checks");
 				await s.pick("Essence • Checks", "Off · diagram-label");
@@ -471,13 +475,22 @@ describe.skipIf(!installed)(
 				const correction = f.byModel("chat").at(-1)!.body!;
 				expect(correction.tools ?? []).toEqual([]);
 				expect(JSON.stringify(correction.messages)).toContain(reason);
+				if (imported) {
+					// The user's own hook runs next to the native check, on the corrected reply and not on the rejected one.
+					judged.push(replyTo(f.byModel("chat").at(-1)!));
+					await hookRan();
+				}
 				await s.pick("Essence • Checks", "On · diagram-label");
 				await s.pick("diagram-label", "Turn rule off");
 				await s.see("diagram-label disabled");
 				await say(f, s, "Label the final diagram.");
+				if (imported) {
+					judged.push(replyTo(f.byModel("chat").at(-1)!));
+					await hookRan();
+				}
 				await s.quit();
 				expect(f.byModel("chat")).toHaveLength(n + 3);
-				if (imported) expect(f.file("read", fired)).toBe(compatBefore);
+				if (imported) await hookRan();
 			},
 			120_000,
 		);
