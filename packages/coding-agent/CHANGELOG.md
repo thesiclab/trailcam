@@ -2,7 +2,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- `ai-credit`, off by default, blocks AI credit lines in commit messages and in pull request titles and bodies ([#529](https://github.com/thesiclab/trailcam/issues/529)).
+- After an edit to an Essence landscape, the agent is told about missing header lines and about lines over 600 characters it wrote. `essence-brush-rules` in `/hooks` switches it ([#529](https://github.com/thesiclab/trailcam/issues/529)).
+
+### Changed
+
+- `repo-delete-guard`, `spawn-guard` and `restart-claim-guard` are part of Trailcam: they work without Essence, the first two also in started agents, and `/hooks` switches them instead of **/essence → Checks**. The accounts whose repositories may be deleted are listed under `allow` of `repo-delete-guard` in `hooks.yml`, no longer in `repo-delete.json` ([#529](https://github.com/thesiclab/trailcam/issues/529)).
+
 ### Fixed
+
+- `repo-delete-guard` lets commands run that only mention a deletion, such as `gh repo delete --help`, a search or a pull request body, and `restart-claim-guard` lets a sentence pass that describes the check ([#529](https://github.com/thesiclab/trailcam/issues/529)).
 
 - The kiosk feed shows a sub-agent's title when it arrives after the start, instead of keeping `Sub-agent`. With ticket prefixes set, `[work]` in the instructions now publishes a sub-agent too, as it does in the title ([#523](https://github.com/thesiclab/trailcam/issues/523)).
 
