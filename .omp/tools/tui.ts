@@ -14,8 +14,10 @@
  * are written back to the child, so capability probes resolve as on a real
  * terminal instead of timing out.
  *
- * Sessions live in this module for the lifetime of the agent session; the
- * child and its terminal are torn down on `stop` or shutdown.
+ * Sessions belong to the tool instance that started them: the module is
+ * evaluated once per process, but each agent session (subagents included)
+ * calls the factory and gets its own session map. A session's child and
+ * terminal are torn down on `stop` or when its owning agent session shuts down.
  */
 
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -158,9 +160,9 @@ interface StoredImage {
 // ─── PNG rasterizer ──────────────────────────────────────────────────────────
 //
 // `shot` rasterizes the emulator grid with @napi-rs/canvas (prebuilt Skia):
-// real system fonts with an explicit fallback stack (Menlo → nerd font →
-// braille → CJK → emoji), so icons, spinners, and wide text render as a
-// terminal would. Powerline separators (U+E0B0–E0B3) are drawn as vector
+// real system fonts with an explicit fallback stack (monospace text face →
+// nerd font → braille → CJK → emoji), so icons, spinners, and wide text render
+// as a terminal would. Powerline separators (U+E0B0–E0B3) are drawn as vector
 // paths because font metrics leave gaps at cell edges. Imported lazily so a
 // missing install degrades only `shot`, not the tool.
 
@@ -174,6 +176,24 @@ const BASELINE = 24;
 const DEF_FG = 0xd4d4d4;
 const DEF_BG = 0x101418;
 
+/**
+ * Monospace text faces for the cell grid, most preferred first. Skia draws
+ * every glyph missing from all listed families with the first installed one,
+ * so the stack must lead with a face that has ASCII; an emoji face in front
+ * renders text as blank or tofu cells.
+ */
+const TEXT_FONTS = [
+	"Menlo",
+	"SF Mono",
+	"Cascadia Mono",
+	"Consolas",
+	"DejaVu Sans Mono",
+	"Liberation Mono",
+	"Noto Sans Mono",
+	"Ubuntu Mono",
+	"Courier New",
+];
+
 /** Lazily loaded canvas module + resolved font-family stack. */
 let canvasApi: {
 	create: typeof CanvasModule.createCanvas;
@@ -183,7 +203,7 @@ let canvasApi: {
 
 /**
  * Loads @napi-rs/canvas and builds the fallback font stack from the fonts
- * actually installed: Menlo, first nerd font, braille, CJK, emoji.
+ * actually installed: monospace text face, first nerd font, braille, CJK, emoji.
  */
 async function loadCanvas() {
 	if (canvasApi) return canvasApi;
@@ -194,8 +214,18 @@ async function loadCanvas() {
 	} catch (error) {
 		throw new Error(`shot needs @napi-rs/canvas — run \`bun install\` in .omp/tools (${error})`);
 	}
+<<<<<<< 16d53b2df5c46dfe18eeb47aff0c194bbdcb91a6
 	const families = mod.GlobalFonts.families.map(entry => entry.family);
 	const stack = ["Menlo"];
+=======
+	const families = mod.GlobalFonts.families.map((entry) => entry.family);
+	const text =
+		TEXT_FONTS.find((family) => families.includes(family)) ??
+		families.find(
+			(family) => /\bmono\b/i.test(family) && !/emoji|nerd/i.test(family),
+		);
+	const stack = text ? [text] : [];
+>>>>>>> b5d5c0788df0edc83b960a1765eae2158de9b53e
 	const nerd =
 		families.find(family => /nerd font mono/i.test(family)) ?? families.find(family => /nerd font/i.test(family));
 	if (nerd) stack.push(nerd);
@@ -624,8 +654,6 @@ interface Session {
 	closed: boolean;
 }
 
-const sessions = new Map<string, Session>();
-
 /** Appends one PTY chunk to the session's capped raw capture. */
 function capture(session: Session, chunk: Uint8Array) {
 	if (session.closed) return;
@@ -708,16 +736,6 @@ function request(
 	return promise;
 }
 
-function need(session: string | undefined): Session {
-	const name = session ?? "main";
-	const found = sessions.get(name);
-	if (!found) {
-		const names = [...sessions.keys()].join(", ") || "none";
-		throw new Error(`no session "${name}" (running: ${names})`);
-	}
-	return found;
-}
-
 function sleep(ms: number): Promise<null> {
 	const { promise, resolve } = Promise.withResolvers<null>();
 	setTimeout(() => resolve(null), ms);
@@ -739,7 +757,6 @@ function disposeSession(session: Session) {
 	} finally {
 		session.screen.dispose();
 		rmSync(session.dir, { recursive: true, force: true });
-		sessions.delete(session.name);
 	}
 }
 
@@ -1011,6 +1028,19 @@ function bunRuntime(): string {
 }
 
 const factory = (omp: ToolHost) => {
+	// Per instance: with a process-wide map, one agent session's shutdown
+	// would kill every other session's terminals.
+	const sessions = new Map<string, Session>();
+
+	const need = (name = "main"): Session => {
+		const found = sessions.get(name);
+		if (!found) {
+			const names = [...sessions.keys()].join(", ") || "none";
+			throw new Error(`no session "${name}" (running: ${names})`);
+		}
+		return found;
+	};
+
 	const startSession = async (params: TuiParams): Promise<string> => {
 		const name = params.name ?? "main";
 		if (sessions.has(name)) {
@@ -1165,6 +1195,7 @@ const factory = (omp: ToolHost) => {
 			return text;
 		} catch (error) {
 			if (session) {
+				sessions.delete(name);
 				// Cleanup failures must not mask the launch error being reported.
 				await stopSession(session).catch(() => {});
 			} else {
@@ -1255,6 +1286,7 @@ const factory = (omp: ToolHost) => {
 				}
 				case "stop": {
 					const session = need(params.name);
+					sessions.delete(session.name);
 					const code = await stopSession(session);
 					return reply(`stopped "${session.name}" (exit ${code})`);
 				}

@@ -55,7 +55,12 @@ import { AppFrame } from "../../src/modes/interactive/frame";
 import { MorganLineCards } from "../../src/modes/interactive/morgan-line";
 import { TranscriptPresenter } from "../../src/modes/interactive/transcript";
 import { OAuthManualInputManager } from "@oh-my-pi/pi-coding-agent/modes/oauth-manual-input";
-import { cfgTerminalShowImages, type ToolActivityMode, usageItems } from "@oh-my-pi/pi-coding-agent/modes/settings";
+import {
+	cfgDisplayRequestStatusDelaySeconds,
+	cfgTerminalShowImages,
+	type ToolActivityMode,
+	usageItems,
+} from "@oh-my-pi/pi-coding-agent/modes/settings";
 import type {
 	InteractiveModeContext,
 	PresentOptions,
@@ -361,6 +366,7 @@ export function createInteractiveModeContext(overrides: ContextOverrides = {}): 
 		showWorking: vi.fn((kind: WorkingKind) => {
 			working = kind;
 		}),
+		askBtwWhileWorking: vi.fn(async () => false),
 		clearWorking: vi.fn((kind?: WorkingKind) => {
 			if (working === undefined || (kind !== undefined && working !== kind)) return false;
 			working = undefined;
@@ -521,6 +527,7 @@ export function createInteractiveModeContext(overrides: ContextOverrides = {}): 
 				mcpMarkdown: signal(false),
 				readPreview: signal(false),
 				usageItems: signal(usageItems(contextSettings)),
+				requestDelayMs: signal(cfgDisplayRequestStatusDelaySeconds.get(contextSettings) * 1000),
 			},
 			pendingShellRuns: new ViewList(),
 			linkTargets: () => getAssistantMessageLinkTargets(built),
