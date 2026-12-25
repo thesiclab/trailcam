@@ -14,6 +14,7 @@ import {
 const profile = "default";
 const firstCorrection = "Correction: I prefer almond colored diagrams, not blue ones.";
 const notice = "Essence is on.";
+const pageModel = "Which model picks the memory page";
 const title = "Essence • Choose a store";
 const reason = "Replace the tangled label.";
 
@@ -24,13 +25,16 @@ const portraitIdentity = (text: string) => text.match(/^### 1\. IDENTITY\s*([\s\
 
 /**
  * Essence is on by default: the first session with a chat model creates the profile's private store, grants learning
- * to that chat model (applied automatically), turns on chat context and checks, and says so once. Setup sends nothing.
+ * to that chat model (applied automatically), turns on chat context and checks, and says so once. Then it asks once
+ * which model picks the memory page; the word ranking alone adds no calls. Setup sends nothing.
  * Scenarios that are not about learning turn it off, so its background synthesis cannot interleave with their calls.
  */
 async function fresh(f: Pair, name = profile, keepLearning = true) {
 	await f.init(name);
 	const screen = f.launch(name);
 	await screen.pick(notice, "Got it");
+	// It opens on a small model of the chat's company, below the first option.
+	await screen.pick(pageModel, "Off: word ranking alone", "up");
 	const portrait = path.join(f.store(name), "portrait.md");
 	await eventually(() => f.document(portrait).exists(), Boolean, "Fresh portrait was not created");
 	const text = f.file("read", portrait);
@@ -219,9 +223,10 @@ describe.skipIf(!installed)(
 			const learned = await f.wire<{ text: string; baseHash: string }>(root, "browse.read", { id: "portrait" });
 			expect(learned.baseHash).not.toBe(before.baseHash);
 			expect(portraitIdentity(learned.text)).toBe(identity);
-			// The resumed chat accepts keys immediately, with no second Essence notice.
+			// The restarted chat accepts keys immediately: neither the notice nor the answered question comes back.
 			await say(f, s, "Check the changed memory.");
 			expect(s.text()).not.toContain(notice);
+			expect(s.text()).not.toContain(pageModel);
 			const count = f.calls.length;
 			await append(s, jot);
 			expect(f.calls).toHaveLength(count);
