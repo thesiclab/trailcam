@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- With Essence on, the agent gets one full guide to its memory: what each part is, how to open it, how to search with a second word, and to check an old note before calling it true now.
+
 ## [2.0.8] - 2026-12-24
 
 ### Added
