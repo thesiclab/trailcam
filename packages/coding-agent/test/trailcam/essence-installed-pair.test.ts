@@ -347,6 +347,7 @@ describe.skipIf(!installed)(
 						),
 					);
 				};
+				const replyTo = (call: (typeof f.calls)[number]) => `${f.chatLine} ${f.calls.indexOf(call) + 1}.`;
 				let hookTurns = 0;
 				if (imported) {
 					await s.quit();
@@ -398,6 +399,11 @@ describe.skipIf(!installed)(
 				await actionRules(f, s, "atlas");
 				await append(s, jot);
 				await say(f, s, "Begin a field trip.");
+				if (imported) {
+					// The hook runs after the native check. Quitting while that check still runs would skip it.
+					judged.push(replyTo(f.byModel("chat").at(-1)!));
+					await hookRan();
+				}
 				await s.quit();
 				s = f.launch(profile, true);
 				// /essence context waits for the resumed session's memory to load.
@@ -439,9 +445,13 @@ describe.skipIf(!installed)(
 				await s.see(jot);
 				s.key("\x1b");
 				await s.pick("Essence • Sketchbook", "Back");
-				const replyTo = (call: (typeof f.calls)[number]) => `${f.chatLine} ${f.calls.indexOf(call) + 1}.`;
 				if (imported) {
-					judged.push(...f.byModel("chat").slice(hookTurns).map(replyTo));
+					judged.push(
+						...f
+							.byModel("chat")
+							.slice(hookTurns + judged.length)
+							.map(replyTo),
+					);
 					await hookRan();
 				}
 				await menu(s, "Checks");
