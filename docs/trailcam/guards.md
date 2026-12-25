@@ -21,3 +21,14 @@ The guards run in the main session and in every agent it starts. They work with 
 The credential and shell checks recognize specific shapes and commands. They are not a substitute for keeping secrets out of tool inputs and outputs or controlling access to files.
 
 [`build-rules`](hooks.md#build-rules) is a shipped hook that starts off. It asks for a real issue before a build and a separate review before it ships.
+
+## The pull request helper
+
+The agent that [`pr-opened`](hooks.md#pr-opened) starts has a guard of its own. It applies to that agent only, and also when `pr-opened` is switched off while the agent runs.
+
+- **Tools:** it can read, search, edit and write files, run shell commands and wait. It has no tool servers and cannot start other agents.
+- **Git:** it can commit files it names, merge the base branch into its own, and push to the branch of its pull request. Forced pushes, other branches, deleting branches, rewriting commits, and skipping commit hooks or signing are refused.
+- **GitHub:** it can read, and write comments on its own pull request. Merging, approving, closing, editing and deleting are refused.
+- **Unreadable commands:** a command whose words Trailcam cannot read is refused.
+
+The guard reads the command, not the scripts and tests that the command runs. Protect your main branch on GitHub as well.

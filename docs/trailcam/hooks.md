@@ -48,6 +48,7 @@ Under `trailcam`, a hook is `on`, `off`, or a list of its settings. Settings can
 | `spawn-guard`         | Blocks starting the same agent twice                                       | On                     |
 | `restart-claim-guard` | Sends back a reply that wrongly says Trailcam restarted                    | On                     |
 | `build-rules`         | Requires a real issue before a build and a separate review before it ships | Off                    |
+| `pr-opened`           | Starts an agent that gets a new pull request ready to merge                | Off                    |
 | `essence-brush-rules` | Checks edits to Essence's landscape and brush pages                        | On, when Essence is on |
 
 See [Built-in guards](guards.md) for what the guards check.
@@ -72,6 +73,26 @@ Without a real id the edit or commit is stopped, and the agent is told what to d
 Fixes made after the review need no second one. A branch that changes only documentation needs none. The hook knows that a review was finished, not what it found.
 
 Who edited and who reviewed each branch is kept in `build-rules.json` in the agent folder, for 90 days after the last change. Work done while the hook was off is not in it. Undo, backup and monitoring are not checked.
+
+### pr-opened
+
+When a tool call opens a pull request on GitHub, Trailcam starts the agent `pr-helper` in the background. It waits for the checks, fixes failures on that branch, answers review comments, reports that the pull request is ready or what blocks it, and stops. It never merges.
+
+Turning it on in `/hooks` asks which of your models the agent uses, and it stays off without an answer. **Change model** there changes it later. The choice is saved as its only setting:
+
+```yaml
+trailcam:
+  pr-opened:
+    switch: on
+    model: provider/model-id
+```
+
+- It reacts to `gh pr create` in a shell command and to tools of a tool server whose names end in `create_pull_request`, in the main session and in started agents. A failed call, `--dry-run` and a pull request that already existed do not count.
+- One agent starts per pull request in a session.
+- The agent runs on the saved model only, also when `subagents.model` is set. If the model is missing or not available, a notice says so and nothing starts.
+- It works in the folder the pull request was opened from. If that folder has uncommitted changes or is on another branch, a notice says so and nothing starts. Do not edit in that folder while it works.
+
+[Built-in guards](guards.md#the-pull-request-helper) lists what the agent may do.
 
 ## Your own hooks
 

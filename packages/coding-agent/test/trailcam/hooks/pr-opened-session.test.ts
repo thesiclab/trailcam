@@ -24,7 +24,18 @@ test.skipIf(process.platform === "win32")(
 		const dir = path.join(home, ".trailcam", "agent");
 		const script: Record<string, Call[][]> = {
 			main: [
-				[["task", { agent: "task", name: "opener", task: "ROLE-opener", description: "Trying", solutionSpace: "single" }]],
+				[
+					[
+						"task",
+						{
+							agent: "task",
+							name: "opener",
+							task: "ROLE-opener",
+							description: "Trying",
+							solutionSpace: "single",
+						},
+					],
+				],
 				[bash("gh pr create --fill")],
 			],
 			opener: [[bash("gh pr create --fill")]],
