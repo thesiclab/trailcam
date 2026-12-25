@@ -12,3 +12,29 @@ hooks:
      description: Blocks edits to lint, formatter, type-check and commit-hook settings
      starts: on
      settings: {}
+
+   - name: ai-credit
+     description: Blocks AI credit lines in commits and pull requests
+     starts: off
+     settings: {}
+
+   - name: repo-delete-guard
+     description: Blocks deleting GitHub repositories, except in the accounts you allow
+     starts: on
+     settings:
+        allow: []
+
+   - name: spawn-guard
+     description: Blocks starting the same agent twice
+     starts: on
+     settings: {}
+
+   - name: restart-claim-guard
+     description: Sends back a reply that wrongly says Trailcam restarted
+     starts: on
+     settings: {}
+
+   - name: essence-brush-rules
+     description: Checks edits to Essence's landscape and brush pages, when Essence is on
+     starts: on
+     settings: {}

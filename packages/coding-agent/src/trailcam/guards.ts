@@ -8,8 +8,9 @@ import { parseInternalUrl } from "../internal-urls/parse";
 import type { StructuredSubagentRequest } from "../task/structured-subagent";
 import { resolveTaskEffortLevel, TASK_EFFORTS, type TaskEffort } from "../thinking/levels";
 import { unwrapHashlineHeaderPath } from "../tools/hashline-header-path";
-import { isShellEnvironmentAssignment, lexShellCommand, readShellWord } from "../tools/shell-tokenize";
+import { isShellEnvironmentAssignment, readShellWord } from "../tools/shell-tokenize";
 import { cfgSubagentsModel } from "./guard-settings";
+import { parseShell, skipOptions } from "./hooks/shell";
 import { shippedHookOn } from "./hooks/shipped";
 import { recordFired } from "./hooks/state";
 
@@ -78,7 +79,7 @@ function writesConfig(words: string[]): boolean {
 	if (words[index] === "command") index++;
 	const command = words[index++];
 	if (!command) return false;
-	const args = words.slice(index);
+	let args = words.slice(index);
 	const protectedArg = (arg: string) => !/\s/.test(arg) && isProtectedFile(arg);
 	switch (path.posix.basename(command)) {
 		case "tee":
@@ -100,10 +101,7 @@ function writesConfig(words: string[]): boolean {
 			break;
 		}
 		case "git":
-			while (args[0]?.startsWith("-")) {
-				const option = args.shift();
-				if (option === "-C" || option === "-c" || option === "--git-dir" || option === "--work-tree") args.shift();
-			}
+			args = skipOptions(args, ["-C", "-c", "--git-dir", "--work-tree"]);
 			if (args[0] !== "mv" && args[0] !== "checkout" && args[0] !== "restore") return false;
 			args.shift();
 			break;
@@ -115,12 +113,13 @@ function writesConfig(words: string[]): boolean {
 
 async function shellWritesConfig(source: string): Promise<boolean> {
 	// Parse first: heredoc text, comments, and quoted prose must not become command syntax.
-	const options = { source, lang: "bash", limit: source.length };
-	const [commands, redirects] = await Promise.all([
-		astMatch({ ...options, patterns: ["$COMMAND $$$"], selector: "command" }),
+	const [{ commands }, redirects] = await Promise.all([
+		parseShell(source),
 		source.includes(">")
 			? astMatch({
-					...options,
+					source,
+					lang: "bash",
+					limit: source.length,
 					patterns: ["echo >$$$", "echo 2>$$$"],
 					selector: "file_redirect",
 					strictness: AstMatchStrictness.Signature,
@@ -137,13 +136,7 @@ async function shellWritesConfig(source: string): Promise<boolean> {
 	) {
 		return true;
 	}
-	return commands.matches.some(({ text }) => {
-		const words: string[] = [];
-		for (const token of lexShellCommand(text)) {
-			if (token.kind === "word") words.push(token.value);
-		}
-		return writesConfig(words);
-	});
+	return commands.some(writesConfig);
 }
 
 function trailcamSubagentModel(settings: Settings | undefined): string | undefined {

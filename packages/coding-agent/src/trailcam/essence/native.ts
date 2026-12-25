@@ -765,18 +765,9 @@ export function nativeEssenceExtension(
 			);
 		pi.on("tool_result", async (event, ctx) => {
 			if (ctx.agent.kind !== "main") return;
-			checks?.spawned(event, ctx.cwd);
 			checks?.ran(event);
 			try {
 				return await checks?.edited(event, ctx.cwd);
-			} catch (error) {
-				skipped(ctx, error);
-			}
-		});
-		pi.on("tool_call", async (event, ctx) => {
-			if (ctx.agent.kind !== "main") return;
-			try {
-				return (await checks?.command(event)) ?? (await checks?.spawn(event, ctx.agent.id, ctx.cwd));
 			} catch (error) {
 				skipped(ctx, error);
 			}

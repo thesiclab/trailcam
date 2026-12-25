@@ -203,7 +203,12 @@ test("/hooks lists every hook with its settings and last fire, and switches keep
 	expect(rows.map(row => row.split(" · ").slice(0, 2).join(" "))).toEqual([
 		"1. On secret-guard",
 		"2. Off config-guard",
-		"3. Off own (yours)",
+		"3. Off ai-credit",
+		"4. On repo-delete-guard",
+		"5. On spawn-guard",
+		"6. On restart-claim-guard",
+		"7. On essence-brush-rules",
+		"8. Off own (yours)",
 		"Back",
 	]);
 	expect(rows[0]).toContain("never fired");
