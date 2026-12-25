@@ -71,6 +71,7 @@ async function pack(args: readonly string[]): Promise<void> {
 		files: [
 			"dist/",
 			"extensions/item17/",
+			"rules.md",
 			"NOTICE.md",
 			"CLI-LICENSE",
 			"NATIVES-LICENSE",
@@ -94,6 +95,7 @@ async function pack(args: readonly string[]): Promise<void> {
 		for (const [source, file] of [
 			["LICENSE", "LICENSE"],
 			["NOTICE.md", "NOTICE.md"],
+			["packages/coding-agent/src/prompts/system/rules.md", "rules.md"],
 			["THIRD-PARTY-NOTICES", "THIRD-PARTY-NOTICES"],
 			["packages/coding-agent/LICENSE", "CLI-LICENSE"],
 			["packages/coding-agent/THIRD-PARTY-NOTICES.txt", "THIRD-PARTY-NOTICES.txt"],

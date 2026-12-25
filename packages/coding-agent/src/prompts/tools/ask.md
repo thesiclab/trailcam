@@ -1,8 +1,5 @@
 Ask the user to fill in one HTML form; blocks until they submit or cancel.
-
-Ask only for materially different tradeoffs the user must decide.
-Default: act using code/config/docs/history and conventions.
-Several viable choices: pick conservative/standard, proceed, state choice.
+Read code, config and docs first; NEVER ask what they answer.
 
 <instruction>
 - `html`: one <form> of plain semantic HTML, rendered natively in the user's terminal.
