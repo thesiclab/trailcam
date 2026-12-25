@@ -6,7 +6,7 @@ const MAX_MESSAGES = 128;
 const MAX_MESSAGES_BYTES = 24_576;
 const MAX_TEXT_BYTES = 16_384;
 const TOOL_LINE_CHARS = 160;
-/** Secret shapes masked in tool lines before they leave the machine (same families as the companion's scan). */
+/** Secret shapes masked in tool lines and page questions before they leave the machine (same families as the companion's scan). */
 const SECRET_SHAPES =
 	/-----BEGIN [A-Z ]*PRIVATE KEY-----|\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_\w{20,}|\bsk-[\w-]{20,}|\bxox[abprs]-[\w-]{10,}|\bAIza[\w-]{30,}|\bglpat-[\w-]{20,}|\bops_[\w-]{40,}|\b\d{8,10}:AA[\w-]{30,}|\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]*|\b(?:password|passwd|secret|token|api[_-]?key|private[_-]?key|authorization)\b\s*[:=]\s*\S+|\bbearer\s+\S+/gi;
 
@@ -22,6 +22,11 @@ export interface LearningInterval {
 	lastId: string;
 }
 
+/** `text` without the secret shapes above. */
+export function maskSecretShapes(text: string): string {
+	return text.replace(SECRET_SHAPES, "[redacted]");
+}
+
 /** One short line per tool call: the tool and its main argument. Results never enter a learning slice. */
 export function toolLine(name: string, args: unknown): string {
 	const a = typeof args === "object" && args !== null ? (args as Record<string, unknown>) : {};
@@ -29,7 +34,7 @@ export function toolLine(name: string, args: unknown): string {
 		.map(k => a[k])
 		.find(v => typeof v === "string" && v.trim());
 	const body = typeof main === "string" ? main : JSON.stringify(a);
-	const flat = `[tool] ${name}: ${body}`.replace(SECRET_SHAPES, "[redacted]").replace(/\s+/g, " ").trim();
+	const flat = maskSecretShapes(`[tool] ${name}: ${body}`).replace(/\s+/g, " ").trim();
 	if (flat.length <= TOOL_LINE_CHARS) return flat;
 	const end = (flat.codePointAt(TOOL_LINE_CHARS - 1) ?? 0) > 0xffff ? TOOL_LINE_CHARS - 1 : TOOL_LINE_CHARS;
 	return `${flat.slice(0, end)}...`;

@@ -79,6 +79,15 @@ With an Essence companion that lists landscapes (`landscapeList: 1`), the memory
 
 With an Essence companion that has cards (`cards: 1`, 3.13.0 or later), each message brings the one landscape that matches it best, whole, and at most five cards. A card is a small part of `cards/<name>.md` with one lesson or detail. Matching compares whole words with a landscape's `Triggers:` line and a card's `Words:` line on your computer, without a model; a word that several landscapes share counts less, and without a good match nothing is added. Of a landscape over 10,000 characters only the start is sent, with a note to read the rest. Dated lines carry their age, such as "written 9 days ago". Up to 35 KiB of memory can then accompany a request. This applies to landscapes without cards too. With an older companion, matching works as described above.
 
+With an Essence companion that returns a shortlist (`landscapeShortlist: 1`), a small Claude model (Claude Haiku 5.5) chooses the landscape for a message, or none. Essence first ranks the pages by their trigger words on your computer and names up to six candidates. Trailcam then asks the model which one the message is about, and shows a page only when the model is sure. Cards are picked as before, without a model.
+
+- **When:** only in a session whose chat model is already on the `anthropic` provider, at the same address, so your message goes to no company that does not already get it. In any other session the ranking alone decides.
+- **What is sent:** your message (up to 2,500 characters), your four messages before it (up to 300 each), the agent's last reply (up to 900, and up to 700 of its open questions), and the names and one-line descriptions of the candidate pages. A longer text is cut in the middle. No page text is sent. Known session secrets and secret-shaped values are masked first.
+- **How long:** at most 3 seconds. After that, or on an error, without a login or with an answer Trailcam cannot read, the ranking's own pick is used.
+- **Turn it off:** set `essence.pageModel: false` in your own `config.yml` (not project settings). The default is `true`.
+
+Each question is billed to your Anthropic login and counted in the session's usage.
+
 A card with a `Before:` line is shown at that moment, in the main session only: `Before: merge` before a shell command that merges a pull request, `Before: build` before the agent starts a `task` agent, and `Before: orders` before it messages a running agent. The first call is stopped once and answered with the card; the same call sent again goes through.
 
 An Ollama address you entered yourself (`OLLAMA_HOST`, `OLLAMA_BASE_URL`, or the `ollama` provider in `models.yml` that `/login` saves) counts as verified, plain http on your LAN included; any other provider Trailcam cannot verify still gets no memory.

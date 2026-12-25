@@ -1,6 +1,7 @@
+import { logger, untilAborted } from "@oh-my-pi/pi-utils";
 import * as prompt from "@oh-my-pi/pi-utils/prompt";
 import { privateChatBaseUrl, setPrivateChatReference } from "../../session/private-chat-reference";
-import { privateTurnId } from "../../session/collab-private-turn";
+import { collabGuestConnected, privateTurnId } from "../../session/collab-private-turn";
 import { withPrivateDialog } from "../../modes/controllers/private-dialog";
 import type {
 	BeforeAgentStartEvent,
@@ -15,6 +16,8 @@ import { type Consent, type EssenceProfile, storeIdentity } from "./consent";
 import { budget, Content, display, kindOf, type LoadEvent, type Moment } from "./content";
 import type { LearningOwners } from "./learning-owners";
 import { learningSession } from "./learning-journal";
+import { maskSecretShapes } from "./learning-slice";
+import { choosePage, PICKER_MODEL, recentTurns } from "./page-picker";
 import notes from "./session-notes.md" with { type: "text" };
 import identityInstructions from "./identity-instructions.md" with { type: "text" };
 import essenceInstructions from "./memory-instructions.md" with { type: "text" };
@@ -63,6 +66,8 @@ const headerBudget = 2_304;
 const matchBudget = 3_072;
 /** With cards: room for one whole landscape page and five cards. */
 const pickBudget = 20_480;
+/** The most a message waits for its landscape to be chosen, the companion's ranking included. */
+const pickLimitMs = 3_000;
 const landscapeRereadLimit = 3;
 const rereadType = "essence-reread";
 const menuNames = {
@@ -123,12 +128,17 @@ export class MemoryRuntime {
 	#tools?: (on: boolean) => Promise<void>;
 	/** Acts stopped once to show their cards; the next call about the same thing goes through. */
 	#stopped = new Set<string>();
+	/** The companion's counted pages, sent back with the next message. */
+	#counts?: string;
+	/** The last message asked about: preparing the same turn again neither waits nor pays twice. */
+	#picked?: { key: string; page: string | null | undefined };
 	constructor(
 		private profile: () => EssenceProfile,
 		private client: EssenceClient,
 		private owners: LearningOwners,
 		private canShare = () => true,
 		private agents: Pick<AgentRegistryApi, "list"> = AgentRegistry.global(),
+		private pageModel = () => true,
 	) {}
 	store(bound: Bound, writable: boolean, expectedIdentity?: string) {
 		const profile = this.profile(),
@@ -371,7 +381,10 @@ export class MemoryRuntime {
 				const query = event.prompt.slice(0, 16_000).toWellFormed();
 				const core = [...state.core.documents.values()].reduce((sum, text) => sum + Buffer.byteLength(text), 0);
 				const room = cards ? pickBudget : Math.min(matchBudget, budget - headerBudget - core);
-				state.match = await store.select("input", room, undefined, query, 0, cards);
+				state.match =
+					cards && state.engine.capabilities.landscapeShortlist === 1
+						? await this.pick(ctx, store, target, room, query, event.prompt)
+						: await store.select("input", room, undefined, query, 0, cards);
 			} catch (e) {
 				ctx.ui.notify(`Essence matches: ${display(e instanceof Error ? e.message : "unavailable")}`, "warning");
 			}
@@ -382,6 +395,64 @@ export class MemoryRuntime {
 			!cards && state.engine.capabilities.browse === 1 ? this.landscapeRereads(store, event.prompt, ctx) : undefined,
 		]);
 		if (this.#loaded === state) return reread;
+	}
+	/** The landscape and cards for a message: the companion ranks, then a small model may choose from its shortlist. */
+	private async pick(
+		ctx: ExtensionContext,
+		store: Content,
+		target: Destination,
+		room: number,
+		query: string,
+		message: string,
+	): Promise<Selection> {
+		const deadline = AbortSignal.timeout(pickLimitMs);
+		const mask = (text: string) => maskSecretShapes(ctx.redactJobLabel?.(text) ?? text);
+		const branch = ctx.sessionManager.getBranch();
+		const conversation = recentTurns(branch, mask);
+		const ranked = await store.select("input", room, undefined, query, 0, true, 0, {
+			shortlist: true,
+			conversation,
+			...(this.#counts && { counts: this.#counts }),
+		});
+		this.#counts = ranked.counts ?? this.#counts;
+		const model = ranked.shortlist.length ? this.picker(ctx, target) : undefined;
+		if (!model) return ranked;
+		const pages = ranked.shortlist.map(({ id, about }) => ({ id, about: mask(about) }));
+		const last = branch.findLast(entry => entry.type === "message")?.id;
+		const key = JSON.stringify([ctx.sessionManager.getSessionId(), last, message]);
+		try {
+			if (this.#picked?.key !== key) {
+				this.#picked = { key, page: undefined };
+				const page = await untilAborted(deadline, () =>
+					choosePage(ctx, model, pages, mask(message), conversation, deadline),
+				);
+				if (this.#picked.key === key) this.#picked.page = page;
+			}
+			const { page } = this.#picked;
+			if (page === undefined || (page && ranked.documents.has(page))) return ranked;
+			if (page)
+				return await untilAborted(deadline, () =>
+					store.select("input", room, undefined, query, 0, true, 0, { landscape: page }),
+				);
+			for (const id of ranked.documents.keys()) {
+				if (kindOf(id) !== "landscape") continue;
+				ranked.documents.delete(id);
+				ranked.omitted.delete(id);
+			}
+		} catch (e) {
+			logger.debug("Essence page choice failed; using the ranking", { error: String(e) });
+		}
+		return ranked;
+	}
+	/**
+	 * The model that chooses a page: only while memory may be shared, in an Anthropic session, and at the address its
+	 * messages go to already.
+	 */
+	private picker(ctx: ExtensionContext, target: Destination) {
+		if (!this.canShare() || collabGuestConnected(ctx.sessionManager)) return;
+		if (ctx.model?.provider !== "anthropic" || !this.pageModel()) return;
+		const model = ctx.modelRegistry.find("anthropic", PICKER_MODEL);
+		if (model?.id === PICKER_MODEL && destination(model)?.endpoint === target.endpoint) return model;
 	}
 	private async landscapeRereads(store: Content, query: string, ctx: ExtensionContext) {
 		// Use delivered notices and recorded tool calls, not preparations that may be retried.

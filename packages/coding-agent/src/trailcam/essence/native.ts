@@ -17,6 +17,7 @@ import { learningSession } from "./learning-journal";
 import { type Consent, EssenceProfile, storeIdentity } from "./consent";
 import { identityInterview } from "./interview";
 import { EssenceBuiltins } from "./builtins";
+import { cfgEssencePageModel } from "./settings";
 import { createPrivateStore, interruptedPublish } from "./starter";
 import notes from "./session-notes.md" with { type: "text" };
 
@@ -273,6 +274,8 @@ export function nativeEssenceExtension(
 			client,
 			owners,
 			() => noticeOpen !== lifecycle && !shuttingDown,
+			undefined,
+			() => cfgEssencePageModel.get(settings().grantAuthority()),
 		);
 		// Essence turns itself on with the first chat model; startup without one waits for the first prompt.
 		let awaitingModel = false;
