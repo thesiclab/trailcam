@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.0.9] - 2026-12-24
+
 ### Added
 
 - In an Anthropic session, Claude Haiku 5.5 chooses which Essence landscape a message is about, or none, within 3 seconds; otherwise Essence's own ranking decides. It sends your message, the four before it and the last reply, with secrets masked. Set `essence.pageModel: false` to turn it off. Needs an Essence with `landscapeShortlist: 1` ([#509](https://github.com/thesiclab/trailcam/issues/509)).
