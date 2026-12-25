@@ -7,6 +7,7 @@ import * as autoThinkingClassifier from "@oh-my-pi/pi-coding-agent/auto-thinking
 import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
 import { formatModelStringWithRouting, parseModelPattern } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
 import { type RawSettings, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import type { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
 import { SelectorController } from "@oh-my-pi/pi-coding-agent/modes/controllers/selector-controller";
 import { SecretObfuscator } from "@oh-my-pi/pi-coding-agent/secrets";
 import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
@@ -147,6 +148,16 @@ describe("SelectorController model selector writes", () => {
 		await second.callbacks.onPick(sonnet, "anthropic/claude-sonnet-4-5", {});
 		expect(session!.configuredThinkingLevel()).toBe(Effort.Medium);
 		expect(showError).not.toHaveBeenCalled();
+	});
+
+	it("tells extensions about a model the person picked, not one the session switched to by itself", async () => {
+		const { controller } = start(Settings.isolated(), model("claude-sonnet-4-5"));
+		const emit = vi.fn();
+		Object.defineProperty(session!, "extensionRunner", { value: { emit } as unknown as ExtensionRunner });
+		await session!.setModelTemporary(model("claude-opus-4-7"), undefined, { ephemeral: true });
+		expect(emit).not.toHaveBeenCalledWith({ type: "model_selected" });
+		await openModelPicker(controller).callbacks.onPick(model("claude-opus-4-5"), "anthropic/claude-opus-4-5", {});
+		expect(emit).toHaveBeenCalledWith({ type: "model_selected" });
 	});
 
 	it("shows auto's resolved level once a turn settles it, and an untouched pick keeps auto", async () => {

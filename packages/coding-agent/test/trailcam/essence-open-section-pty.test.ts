@@ -93,6 +93,12 @@ test.skipIf(!cli || process.platform === "win32")(
 			await see("Essence is on.", true, 20000);
 			terminal.write("\r");
 			await see("Essence is on.", false);
+			// Then it asks once which model picks the memory page; filter the list down to "Off".
+			await see("Which model picks the memory page");
+			terminal.write("word ranking");
+			await see("❯ Off: word ranking alone");
+			terminal.write("\r");
+			await see("Which model picks the memory page", false);
 			const store = join(home, ".trailcam-essence/default/essence-store");
 			await fs.writeFile(
 				join(store, "landscapes/orchard.md"),

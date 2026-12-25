@@ -99,7 +99,7 @@ export class Screen {
 		}
 	}
 	// Navigate the highlighted menu row, not a fixed index or search in scrollback.
-	async pick(title: string, label: string) {
+	async pick(title: string, label: string, move: "up" | "down" = "down") {
 		await this.see(title);
 		const row = () =>
 			this.dialog(title)
@@ -111,7 +111,7 @@ export class Screen {
 				this.key("\r");
 				return;
 			}
-			this.key("\x1b[B");
+			this.key(move === "up" ? "\x1b[A" : "\x1b[B");
 			await eventually(row, r => !!r && r !== selected, `Cannot select ${label} in ${title}: ${this.text()}`);
 		}
 		throw Error(`No option ${label} in ${title}`);

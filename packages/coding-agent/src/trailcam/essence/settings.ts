@@ -27,11 +27,21 @@ export const cfgEssenceTimeStamp = register({
 	default: true,
 });
 
-/** Let a small Claude model choose the landscape for a message, in sessions that already use Anthropic. */
+/**
+ * The model that chooses the landscape for a message: `provider/model-id`, or `off` for the word ranking alone.
+ * `true` is the old switch: Claude Haiku 5.5, only while the chat goes to Anthropic too, as nobody picked it for
+ * other chats. An old `false` is `off`.
+ */
 export const cfgEssencePageModel = register({
 	id: "essence.pageModel",
-	type: "boolean",
-	default: true,
+	type: "string",
+	default: "off",
+	normalize: value => (value === true ? "true" : value === false || value === "false" ? "off" : value),
+	validate(value) {
+		if (value === undefined || value === null || value === "off" || value === "true") return;
+		if (typeof value !== "string" || !/^[^/\s]+\/\S+$/.test(value))
+			throw new Error("essence.pageModel must be provider/model-id or off.");
+	},
 });
 
 export const cfgEssenceReread = register({

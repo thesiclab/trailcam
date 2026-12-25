@@ -14,6 +14,7 @@ import {
 const profile = "default";
 const firstCorrection = "Correction: I prefer almond colored diagrams, not blue ones.";
 const notice = "Essence is on.";
+const pageModel = "Which model picks the memory page";
 const title = "Essence • Choose a store";
 const reason = "Replace the tangled label.";
 
@@ -24,13 +25,16 @@ const portraitIdentity = (text: string) => text.match(/^### 1\. IDENTITY\s*([\s\
 
 /**
  * Essence is on by default: the first session with a chat model creates the profile's private store, grants learning
- * to that chat model (applied automatically), turns on chat context and checks, and says so once. Setup sends nothing.
+ * to that chat model (applied automatically), turns on chat context and checks, and says so once. Then it asks once
+ * which model picks the memory page; the word ranking alone adds no calls. Setup sends nothing.
  * Scenarios that are not about learning turn it off, so its background synthesis cannot interleave with their calls.
  */
 async function fresh(f: Pair, name = profile, keepLearning = true) {
 	await f.init(name);
 	const screen = f.launch(name);
 	await screen.pick(notice, "Got it");
+	// It opens on a small model of the chat's company, below the first option.
+	await screen.pick(pageModel, "Off: word ranking alone", "up");
 	const portrait = path.join(f.store(name), "portrait.md");
 	await eventually(() => f.document(portrait).exists(), Boolean, "Fresh portrait was not created");
 	const text = f.file("read", portrait);
@@ -219,9 +223,10 @@ describe.skipIf(!installed)(
 			const learned = await f.wire<{ text: string; baseHash: string }>(root, "browse.read", { id: "portrait" });
 			expect(learned.baseHash).not.toBe(before.baseHash);
 			expect(portraitIdentity(learned.text)).toBe(identity);
-			// The resumed chat accepts keys immediately, with no second Essence notice.
+			// The restarted chat accepts keys immediately: neither the notice nor the answered question comes back.
 			await say(f, s, "Check the changed memory.");
 			expect(s.text()).not.toContain(notice);
+			expect(s.text()).not.toContain(pageModel);
 			const count = f.calls.length;
 			await append(s, jot);
 			expect(f.calls).toHaveLength(count);
@@ -327,15 +332,28 @@ describe.skipIf(!installed)(
 						title,
 						triggers: [trigger],
 					});
-				const hookFile = path.join(f.cwd, ".claude/settings.json"),
-					fired = path.join(f.home, "compat-stops");
+				const fired = path.join(f.home, "compat-stops");
+				/** The replies the imported Stop hook must have been given, once each and in this order. */
+				const judged: string[] = [];
+				const hookRan = async () => {
+					const log = await eventually(
+						() => (f.document(fired).exists() ? f.file("read", fired) : ""),
+						text => text.endsWith("\n") && text.split("\n").length > judged.length,
+						"Imported Stop hook did not run once per turn",
+					);
+					expect(Bun.JSONL.parse(log)).toEqual(
+						judged.map(reply =>
+							expect.objectContaining({ hook_event_name: "Stop", last_assistant_message: reply }),
+						),
+					);
+				};
 				let hookTurns = 0;
 				if (imported) {
 					await s.quit();
-					// Only synthetic project settings; no Claude installation or user credentials are present.
+					// Only synthetic user settings; no Claude installation or user credentials are present.
 					f.file(
 						"write",
-						hookFile,
+						path.join(f.home, ".claude/settings.json"),
 						JSON.stringify({
 							hooks: {
 								Stop: [
@@ -353,7 +371,7 @@ describe.skipIf(!installed)(
 					);
 					for (const [args, prompt] of [
 						[["import", "claude-code"], "Apply this plan?"],
-						[["trust", "--project", hookFile], "Allow this path to execute code?"],
+						[["trust", path.join(f.home, ".trailcam/agent/hooks.yml")], "Allow this path to execute code?"],
 					] as const) {
 						const cli = f.screen([...args]);
 						await cli.see(prompt);
@@ -421,29 +439,10 @@ describe.skipIf(!installed)(
 				await s.see(jot);
 				s.key("\x1b");
 				await s.pick("Essence • Sketchbook", "Back");
-				// The hook runs after the reply shows. Wait for all pre-switch records, and identify each
-				// by its fixture reply so a failure reports which turn dispatched imported Stop.
-				let compatBefore = "";
+				const replyTo = (call: (typeof f.calls)[number]) => `${f.chatLine} ${f.calls.indexOf(call) + 1}.`;
 				if (imported) {
-					const replies = f
-						.byModel("chat")
-						.slice(hookTurns)
-						.map(call => `${f.chatLine} ${f.calls.indexOf(call) + 1}.`);
-					compatBefore = await eventually(
-						() => (f.document(fired).exists() ? f.file("read", fired) : ""),
-						log => log.endsWith("\n") && log.split("\n").length === replies.length + 1,
-						"Imported Stop hook did not run once per turn",
-					);
-					expect(Bun.JSONL.parse(compatBefore)).toEqual(
-						replies.map(reply =>
-							expect.objectContaining({ hook_event_name: "Stop", last_assistant_message: reply }),
-						),
-					);
-					// Checks start on; an imported Stop hook that does not name Essence waits for an explicit owner.
-					await menu(s, "Checks");
-					await s.pageTo("Essence • Checks", "Stop owner: conflict");
-					await s.pick("Essence • Checks", "Choose Stop owner");
-					await s.pick("Which adapter owns Stop?", "replace with native");
+					judged.push(...f.byModel("chat").slice(hookTurns).map(replyTo));
+					await hookRan();
 				}
 				await menu(s, "Checks");
 				await s.pick("Essence • Checks", "Off · diagram-label");
@@ -466,13 +465,22 @@ describe.skipIf(!installed)(
 				const correction = f.byModel("chat").at(-1)!.body!;
 				expect(correction.tools ?? []).toEqual([]);
 				expect(JSON.stringify(correction.messages)).toContain(reason);
+				if (imported) {
+					// The user's own hook runs next to the native check, on the corrected reply and not on the rejected one.
+					judged.push(replyTo(f.byModel("chat").at(-1)!));
+					await hookRan();
+				}
 				await s.pick("Essence • Checks", "On · diagram-label");
 				await s.pick("diagram-label", "Turn rule off");
 				await s.see("diagram-label disabled");
 				await say(f, s, "Label the final diagram.");
+				if (imported) {
+					judged.push(replyTo(f.byModel("chat").at(-1)!));
+					await hookRan();
+				}
 				await s.quit();
 				expect(f.byModel("chat")).toHaveLength(n + 3);
-				if (imported) expect(f.file("read", fired)).toBe(compatBefore);
+				if (imported) await hookRan();
 			},
 			120_000,
 		);
