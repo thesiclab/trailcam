@@ -8,7 +8,7 @@ import { __resetDirsFromEnvForTests, removeSyncWithRetries, setAgentDir } from "
 import { restoreEnvValue } from "./helpers/settings-test-state";
 
 // Distinctive line from the bundled default preset (prompts/system/personalities/default.md).
-const DEFAULT_PRESET_MARKER = "Evidence-first terse engineer";
+const DEFAULT_PRESET_MARKER = "Engineer writing for a technical reader.";
 const OVERRIDE = "Follow ASD-STE100 Simplified Technical English for all responses.";
 const ENV_KEYS = ["PI_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE"] as const;
 

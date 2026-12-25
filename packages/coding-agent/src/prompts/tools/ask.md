@@ -1,9 +1,5 @@
 Ask the user to fill in one HTML form; blocks until they submit or cancel.
 
-Ask only for materially different tradeoffs the user must decide.
-Default: act using code/config/docs/history and conventions.
-Several viable choices: pick conservative/standard, proceed, state choice.
-
 <instruction>
 - `html`: one <form> of plain semantic HTML, rendered natively in the user's terminal.
   - NEVER <script>, <style>, style=, or buttons (<button>, type="submit"): the UI supplies Submit and Cancel.

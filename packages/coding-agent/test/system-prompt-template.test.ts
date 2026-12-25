@@ -13,6 +13,7 @@ import {
 import { compileModelPatterns } from "@oh-my-pi/pi-coding-agent/utils/model-patterns";
 import { __resetDirsFromEnvForTests, CONFIG_DIR_NAME, getAgentDir, logger, TempDir } from "@oh-my-pi/pi-utils";
 import { YAML } from "bun";
+import coreRules from "../src/prompts/system/rules.md" with { type: "text" };
 import eagerTasksTemplate from "./fixtures/system-prompt-template/eager-tasks.md" with { type: "text" };
 import literalDataTemplate from "./fixtures/system-prompt-template/literal-data.md" with { type: "text" };
 import liveDataTemplate from "./fixtures/system-prompt-template/live-data.md" with { type: "text" };
@@ -68,6 +69,14 @@ async function render(cwd: string, overrides: Partial<BuildSystemPromptOptions> 
 }
 
 describe("system prompt templates", () => {
+	it("gives the main agent and subagents the rules exactly once", async () => {
+		using tempDir = TempDir.createSync("omp-system-prompt-rules-");
+		for (const subagent of [false, true]) {
+			const { text } = await render(tempDir.path(), { subagent });
+			expect(text.split(coreRules.trim())).toHaveLength(2);
+		}
+	});
+
 	type DiscoveryRow = { name: string; files: Record<string, string>; winner: string; nested: boolean };
 	const ancestorRows: DiscoveryRow[] = [CONFIG_DIR_NAME, ".agents"].flatMap(dir => [
 		{
