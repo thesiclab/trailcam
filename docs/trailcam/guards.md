@@ -1,6 +1,6 @@
 # Built-in guards
 
-The guards run in the main session and in every agent it starts. They work with or without [Essence](essence.md). Those with a switch are turned off and on with `/hooks`, or in [`hooks.yml`](hooks.md). They start on, except `ai-credit`.
+The guards run in the main session and in every agent it starts. They work with or without [Essence](essence.md). Those with a switch are turned off and on with `/hooks`, or in [`hooks.yml`](hooks.md). They start on, except `ai-credit`. A switch changed by editing the file takes effect after you [approve it](hooks.md#approval).
 
 - **Tool input:** Trailcam blocks tool calls that contain recognizable credentials. Read secrets from the secret store inside the command that needs them instead of putting them in the call. Its switch is `secret-guard`.
 - **Config protection:** Trailcam blocks writes and edits to common lint, formatter, type-checker, and commit-hook configs. It also checks shell commands for common ways of writing those files. Reading them is allowed, and CI workflows are not protected. Its switch is `config-guard`.

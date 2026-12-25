@@ -2,7 +2,6 @@ import { isRecord } from "@oh-my-pi/pi-utils";
 import { formatAge } from "@oh-my-pi/pi-utils/format";
 import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
 import type { ExtensionAPI, ExtensionUIContext } from "../../extensibility/extensions/types";
-import { displayPath } from "../trust-store";
 import { editUserHooks, hooksFilePath, readSwitch, type UserHooksFile } from "./file";
 import { shippedHook, shippedHooks } from "./shipped";
 import { currentHooks, lastFired } from "./state";
@@ -88,12 +87,6 @@ async function menu(ui: ExtensionUIContext, agentDir: string): Promise<void> {
 	if (decision !== toggle) return;
 	await editUserHooks(agentDir, file => item.set(file, item.on ? "off" : "on"));
 	ui.notify(`${line(item.name)} is ${item.on ? "off" : "on"}.`, "info");
-	if (own.length) {
-		ui.notify(
-			`hooks.yml changed, so your own hooks wait for approval: trailcam trust ${displayPath(hooksFilePath(agentDir))}`,
-			"warning",
-		);
-	}
 }
 
 export function registerHooksMenu(pi: ExtensionAPI, agentDir: string): void {

@@ -476,11 +476,11 @@ test.skipIf(process.platform === "win32")(
 		const made = path.join(where.cwd, "made");
 		const started = path.join(where.cwd, "started");
 		const unapproved = await run(session);
-		const files = [mine("hooks.yml"), mine("hook-scripts/hooks/stop.py"), path.join(outside, "start.sh")];
-		for (const file of files) expect(unapproved).toContain(file);
+		expect(unapproved).toContain(mine("hooks.yml"));
 		expect([await exists(made), await exists(started)]).toEqual([true, false]);
 		await fs.rm(made);
-		for (const file of files) await run(["trust", file], "y\n");
+		// One approval covers each hook and the script it names.
+		await run(["trust", mine("hooks.yml")], "y\n");
 		await run(session);
 		expect(results.at(-1)).toContain("stopped by the copy for ['launch value']");
 		expect(await exists(made)).toBe(false);

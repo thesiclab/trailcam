@@ -156,8 +156,9 @@ test.skipIf(process.platform === "win32")(
 			const [out, err, status] = await Promise.all([child.stdout.text(), child.stderr.text(), child.exited]);
 			return { out, err, status };
 		}
-		// Servers from a file connect once the person approved it.
-		expect((await run(["trust", path.join(dir, "mcp.json")], "y\n")).status).toBe(0);
+		// Servers from a file connect, and settings in hooks.yml apply, once the person approved them.
+		for (const file of ["mcp.json", "hooks.yml"])
+			expect((await run(["trust", path.join(dir, file)], "y\n")).status).toBe(0);
 		const session = ["--offline", "--no-session", "--no-lsp", "--no-title", "-p"];
 		const { out, err, status } = await run([...session, "ROLE-main"]);
 		const text = `${out}\n${err}\n${last.main}`;

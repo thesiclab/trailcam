@@ -60,7 +60,7 @@ They belong to the project. The import never copies or changes them.
 
 ## Approval
 
-Importing doesn't approve anything that runs. Hooks and MCP servers start only after you approve them. For a hook that means `hooks.yml` and each script it names; see [Hooks](hooks.md#approval). For MCP servers it is `mcp.json`; see [extension trust](extension-trust.md).
+Importing doesn't approve anything that runs. Hooks and MCP servers start only after you approve them. Trailcam asks about each hook, with the scripts it names, in a popup; see [Hooks](hooks.md#approval). For MCP servers it is `mcp.json`; see [extension trust](extension-trust.md).
 
 ## Undo
 

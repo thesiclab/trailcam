@@ -145,8 +145,9 @@ test.skipIf(process.platform === "win32")(
 		expect(unapproved.status, unapproved.text).toBe(0);
 		expect(seen.early).toContain("credential-shaped");
 		expect(seen.early).not.toContain("stopped by");
-		for (const file of ["hooks.yml", "hook-scripts/command.sh", "hook-scripts/module.ts"])
-			expect((await run(["trust", path.join(dir, file)], "y\n")).status).toBe(0);
+		expect(unapproved.text).toContain(`trailcam trust "${path.join(dir, "hooks.yml")}"`);
+		// One approval covers each hook and the script it names.
+		expect((await run(["trust", path.join(dir, "hooks.yml")], "y\n")).status).toBe(0);
 
 		const { status, text } = await run([...session, "ROLE-main"]);
 		expect(status, text).toBe(0);
