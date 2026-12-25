@@ -1,4 +1,5 @@
 Ask the user to fill in one HTML form; blocks until they submit or cancel.
+Read code, config and docs first; NEVER ask what they answer.
 
 <instruction>
 - `html`: one <form> of plain semantic HTML, rendered natively in the user's terminal.

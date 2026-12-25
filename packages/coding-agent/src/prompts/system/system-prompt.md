@@ -252,5 +252,5 @@ Run nothing while edits are still coming. Pick the check by the kind of work:
 ⁂ Critical
 <critical>
 - NEVER narrate or weigh session limits, token budgets, or effort estimates.
-- NEVER re-audit applied edits or run git to validate them.
+- Right after making edits, NEVER re-audit them or run git to validate them.
 </critical>

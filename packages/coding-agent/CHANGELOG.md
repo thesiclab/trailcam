@@ -4,7 +4,7 @@
 
 ### Changed
 
-- The agent follows one numbered list of 19 working rules, always on near the top of its instructions, in place of rules spread over several prompts that sometimes disagreed. It asks when a change isn't obvious, adds tests with a change, and says when a part can't be done or should wait. A `SYSTEM_TEMPLATE.md` or per-model template copied from the bundled prompt needs `{{coreRules}}` to include the list ([#502](https://github.com/thesiclab/trailcam/issues/502)).
+- The agent follows one numbered list of 19 working rules, always on near the top of its instructions, in place of rules spread over several prompts that sometimes disagreed. It asks when a change isn't obvious, adds tests with a change, and says when a part can't be done or should wait. A `SYSTEM_TEMPLATE.md` or per-model template copied from the bundled prompt needs `{{coreRules}}` to include the list; a plain `SYSTEM.md` replaces the bundled prompt and does not get it ([#502](https://github.com/thesiclab/trailcam/issues/502)).
 
 ## [2.0.8] - 2026-12-24
 
