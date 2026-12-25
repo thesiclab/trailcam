@@ -4,7 +4,7 @@
 
 ### Changed
 
-- The working rules grow from 19 to 23. The first now opens with the KISS motto. New: how long a build may take and when the agent pauses to report, a guard that refuses is a pause and never something to work around, deletes and spending money wait for your explicit yes, and a correction is followed exactly while a question changes nothing ([#518](https://github.com/thesiclab/trailcam/issues/518)).
+- The working rules grow from 19 to 24. The first now opens with the KISS motto. New: how long a build may take and when the agent pauses to report, a guard that refuses is a pause and never something to work around, deletes and spending money wait for your explicit yes, a correction is followed exactly while a question changes nothing ([#518](https://github.com/thesiclab/trailcam/issues/518)), and version numbers follow [semver.org](https://semver.org) ([#520](https://github.com/thesiclab/trailcam/issues/520)).
 
 ## [2.0.9] - 2026-12-24
 
