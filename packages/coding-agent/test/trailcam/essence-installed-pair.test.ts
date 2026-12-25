@@ -390,7 +390,10 @@ describe.skipIf(!installed)(
 					const body = JSON.stringify(f.byModel("chat").at(-1)!.body);
 					expect(body).toContain(id);
 					expect(body).toContain("Keep a silver compass");
-					expect(body).not.toContain("Unrelated brass telescope");
+					// Essence 3.14.0 (landscapeList) names every landscape; the text of an unrelated page stays out.
+					expect(body).toContain("- landscape:vault: Landscape: Unrelated brass telescope");
+					expect(body).not.toContain("[landscape:vault]");
+					expect(body).not.toContain("zirconium");
 					// Essence 3.10.0 (recentSketches) sends the newest sketchbook lines with chat context.
 					expect(body).toContain(jot);
 				};
