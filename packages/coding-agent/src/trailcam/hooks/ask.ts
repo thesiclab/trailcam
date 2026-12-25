@@ -1,0 +1,71 @@
+import type { ExtensionAPI, ExtensionContext, ExtensionUIContext } from "../../extensibility/extensions/types";
+import { handlerScope } from "../../extensibility/extensions/handler-scope";
+import type { ThreadId } from "../../thread/identity";
+import type { ThreadService } from "../../thread/services";
+
+type Ask = (title: string, options: string[], signal?: AbortSignal) => Promise<string | undefined>;
+
+let screen: ExtensionUIContext | undefined;
+
+/** The main session's screen. Undefined without one, and in worker threads. */
+export function mainScreen(): ExtensionUIContext | undefined {
+	return screen;
+}
+
+/** Let questions show on this session's screen. For the main session only. */
+export function bindMainScreen(pi: ExtensionAPI): void {
+	let own: ExtensionUIContext | undefined;
+	const bind = (_event: unknown, ctx: ExtensionContext) => {
+		// Remote front ends (RPC, ACP) have a UI too, but not the person at this terminal.
+		if (ctx.hasUI && ctx.mode === "tui" && ctx.agent.kind === "main") screen = own = ctx.ui;
+	};
+	pi.on("session_start", bind);
+	pi.on("session_switch", bind);
+	pi.on("session_shutdown", () => {
+		if (screen === own) screen = undefined;
+	});
+}
+
+const askOnScreen: Ask = async (title, options, signal) => screen?.select(title, options, { hostOnly: true, signal });
+/** A worker thread asks through the main thread. */
+let ask = askOnScreen;
+
+/**
+ * Ask the person at the main session's terminal, from a hook in any session. Questions wait for each other, and a
+ * tool call's hook does not run out of time meanwhile. Undefined without a screen, or when the person dismisses it.
+ */
+export async function askUser(title: string, options: string[], signal?: AbortSignal): Promise<string | undefined> {
+	const handler = handlerScope.getStore();
+	const signals = [signal, handler?.signal].filter(item => item !== undefined);
+	handler?.budget?.pause();
+	try {
+		return await ask(title, options, signals.length > 1 ? AbortSignal.any(signals) : signals[0]);
+	} finally {
+		handler?.budget?.resume();
+	}
+}
+
+/** Ask the person at this terminal to approve something. Enter alone does not approve. */
+export async function askApproval(ui: ExtensionUIContext, title: string): Promise<boolean> {
+	return (await ui.select(title, ["Approve", "Not now"], { hostOnly: true, initialIndex: 1 })) === "Approve";
+}
+
+const workers = new Map<ThreadId, AbortController>();
+
+/** Brings the questions of worker threads to the main thread. */
+export const questionsThreadService: ThreadService = {
+	name: "questions",
+	globals({ threadId }): Ask {
+		const exited = new AbortController();
+		workers.set(threadId, exited);
+		return (title, options, signal) =>
+			askOnScreen(title, options, signal ? AbortSignal.any([signal, exited.signal]) : exited.signal);
+	},
+	onWorkerExit({ threadId }) {
+		workers.get(threadId)?.abort();
+		workers.delete(threadId);
+	},
+	boot(globals) {
+		ask = globals as Ask;
+	},
+};

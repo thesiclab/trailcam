@@ -3659,7 +3659,13 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 		// Every session binds Trailcam's guards and tool hooks itself, first in line. They are not
 		// inherited: worker threads and isolated runs drop what a parent hands down.
 		extensionsResult.extensions.unshift(
-			...(await bindToolHooks(cwd, eventBus, extensionsResult.runtime, subagentEventBus)),
+			...(await bindToolHooks(
+				cwd,
+				eventBus,
+				extensionsResult.runtime,
+				added => extensionRunner.addExtensions(added),
+				subagentEventBus,
+			)),
 		);
 		// File custom tools load per cwd: each cwd this session is scoped to gets one
 		// generation (an extension bound to that cwd), and only the session cwd's stays

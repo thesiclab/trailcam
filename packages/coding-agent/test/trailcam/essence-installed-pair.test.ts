@@ -372,7 +372,7 @@ describe.skipIf(!installed)(
 					);
 					for (const [args, prompt] of [
 						[["import", "claude-code"], "Apply this plan?"],
-						[["trust", path.join(f.home, ".trailcam/agent/hooks.yml")], "Allow this path to execute code?"],
+						[["trust", path.join(f.home, ".trailcam/agent/hooks.yml")], "Approve all of this?"],
 					] as const) {
 						const cli = f.screen([...args]);
 						await cli.see(prompt);

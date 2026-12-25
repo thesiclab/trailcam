@@ -80,7 +80,7 @@ async function open(agent: { id: string; name?: string } = { id: "Main" }, sessi
 	const runtime = new ExtensionRuntime();
 	const sent: string[] = [];
 	Object.assign(runtime, { sendMessage: ({ content }: { content: string }) => sent.push(content) });
-	for (const { handlers: own } of await bindToolHooks(dir.path(), bus, runtime))
+	for (const { handlers: own } of await bindToolHooks(dir.path(), bus, runtime, async () => {}))
 		for (const [name, list] of own) handlers.set(name, [...(handlers.get(name) ?? []), ...(list as Handler[])]);
 	const main = agent.id === "Main";
 	const file = main ? dir.join(`${session}.jsonl`) : dir.join(session, `${agent.id}.jsonl`);

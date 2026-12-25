@@ -55,6 +55,7 @@ import { readonlySkillCopy, type Skill } from "../skills";
 import { startExtensionAgent } from "./agent-run";
 import { startExtensionJob } from "./async-jobs";
 import { aggregateExtensionFlags } from "./flags";
+import { handlerScope } from "./handler-scope";
 import { ManagedTimers } from "./managed-timers";
 import { createExtensionModelQuery } from "./model-api";
 import { trackUserWaits, type UserWaitTracker } from "./user-wait";
@@ -2400,18 +2401,22 @@ export class ExtensionRunner {
 						registrationScope.signal = handlerSignal;
 						let result: R | undefined;
 						try {
+							const dialogBudget =
+								event.type === "tool_call" ||
+								event.type === TODO_APPLY_EVENT ||
+								SESSION_BEFORE_EVENTS[event.type] === true
+									? budget
+									: undefined;
 							const handlerContext = createHandlerContext(
 								ctx,
 								this.#uiForOwner(ctx.ui, ext.resolvedPath),
 								handlerSignal,
-								event.type === "tool_call" ||
-									event.type === TODO_APPLY_EVENT ||
-									SESSION_BEFORE_EVENTS[event.type] === true
-									? budget
-									: undefined,
+								dialogBudget,
 							);
 							result = await this.#toolRegistrationScope.run(registrationScope, () =>
-								handler(event, handlerContext),
+								handlerScope.run({ signal: handlerSignal, budget: dialogBudget }, () =>
+									handler(event, handlerContext),
+								),
 							);
 						} catch (error) {
 							handlerFailure = { error };

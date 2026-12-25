@@ -11,10 +11,12 @@ import type {
 import type { ToolSession } from "../../tools";
 import type { EventBus } from "../../utils/event-bus";
 import { guards } from "../guards";
+import { canonicalPath, fingerprint } from "../trust-store";
 import { aiCredit } from "./ai-credit";
-import { hookApproved, hookModule } from "./approval";
+import { approvalGuard, hookApproved, hookIsOn, hookModule, reviewHooks } from "./approval";
+import { bindMainScreen } from "./ask";
 import { buildRules } from "./build-rules";
-import { type HookWhen, readSwitch, type UserHook } from "./file";
+import type { HookWhen } from "./file";
 import { registerHooksMenu } from "./menu";
 import { prHelperGuard } from "./pr-helper-guard";
 import { prOpened, startPrHelpers } from "./pr-opened";
@@ -48,8 +50,6 @@ const events: Record<HookWhen, HookEvent> = {
 	"session-end": "SessionEnd",
 };
 
-const isOn = (hook: UserHook) => readSwitch(hook.switch) !== false;
-
 /** The user's command hooks by event, rebuilt only when hooks.yml changed. */
 function userCommands(agentDir: string, env: NodeJS.ProcessEnv): () => HookCommands {
 	let built: { state: HooksState; commands: Map<HookEvent, HookCommand[]> } | undefined;
@@ -58,7 +58,7 @@ function userCommands(agentDir: string, env: NodeJS.ProcessEnv): () => HookComma
 		if (built?.state === state) return built.commands;
 		const commands = new Map<HookEvent, HookCommand[]>();
 		for (const hook of state.file.hooks) {
-			if (!hook.run || !hook.when || !isOn(hook)) continue;
+			if (!hook.run || !hook.when || !hookIsOn(hook)) continue;
 			const event = events[hook.when];
 			const list = commands.get(event) ?? [];
 			commands.set(event, list);
@@ -83,53 +83,73 @@ function userCommands(agentDir: string, env: NodeJS.ProcessEnv): () => HookComma
 const loadProblems = new Set<string>();
 
 /**
- * Load the user's module hooks as extensions that stop answering once they are switched off. Like command hooks, they
- * see only tool calls in started agents.
+ * The user's module hooks, as extensions of one session. Like command hooks, they see only tool calls in started agents.
+ * An extension stops answering once its hook is switched off or a newer version of its file has loaded.
  */
-async function moduleHooks(
+function moduleHooks(
 	agentDir: string,
 	env: NodeJS.ProcessEnv,
 	cwd: string,
 	eventBus: EventBus,
 	runtime: ExtensionRuntime,
-): Promise<Extension[]> {
-	const hooks = currentHooks(agentDir).file.hooks.filter(
-		hook => hook.file && isOn(hook) && hookApproved(agentDir, hook, cwd, env),
-	);
-	const extensions: Extension[] = [];
-	for (const hook of hooks) {
-		const loaded = await loadExtensions([hookModule(agentDir, hook.file!)], cwd, eventBus, runtime);
-		for (const { path, error } of loaded.errors) {
-			logger.error("Failed to load hook", { name: hook.name, path, error });
-			loadProblems.add(`Hook ${hook.name} did not load: ${error}`);
-		}
-		for (const extension of loaded.extensions) {
-			for (const [event, handlers] of extension.handlers) {
-				const everyAgent = event === "tool_call" || event === "tool_result";
-				for (const [index, handler] of handlers.entries()) {
-					handlers[index] = async (...args) => {
-						if (!everyAgent && (args[1] as ExtensionContext).agent.kind !== "main") return undefined;
-						const now = currentHooks(agentDir).file.hooks.find(({ name }) => name === hook.name);
-						if (!now || now.file !== hook.file || !isOn(now)) return undefined;
-						recordFired(agentDir, hook.name);
-						return handler(...args);
-					};
-				}
+): () => Promise<Extension[]> {
+	const loaded = new Map<string, string>();
+	let seen: HooksState | undefined;
+
+	/** Load the approved hooks that are not loaded as they are now. */
+	return async () => {
+		const state = currentHooks(agentDir);
+		// Changes with hooks.yml and with the approvals.
+		if (state === seen) return [];
+		seen = state;
+		const extensions: Extension[] = [];
+		for (const hook of state.file.hooks) {
+			if (!hook.file || !hookIsOn(hook) || !hookApproved(agentDir, hook, cwd, env)) continue;
+			const file = hookModule(agentDir, hook.file);
+			let version = file;
+			try {
+				version += fingerprint(canonicalPath(file) ?? file).sha256;
+			} catch {
+				// The load reports it.
 			}
-			extensions.push(extension);
+			if (loaded.get(hook.name) === version) continue;
+			loaded.set(hook.name, version);
+			const result = await loadExtensions([file], cwd, eventBus, runtime);
+			for (const { path, error } of result.errors) {
+				logger.error("Failed to load hook", { name: hook.name, path, error });
+				loadProblems.add(`Hook ${hook.name} did not load: ${error}`);
+			}
+			for (const extension of result.extensions) {
+				for (const [event, handlers] of extension.handlers) {
+					const everyAgent = event === "tool_call" || event === "tool_result";
+					for (const [index, handler] of handlers.entries()) {
+						handlers[index] = async (...args) => {
+							if (!everyAgent && (args[1] as ExtensionContext).agent.kind !== "main") return undefined;
+							if (loaded.get(hook.name) !== version) return undefined;
+							const now = currentHooks(agentDir).file.hooks.find(({ name }) => name === hook.name);
+							if (!now || now.file !== hook.file || !hookIsOn(now)) return undefined;
+							recordFired(agentDir, hook.name);
+							return handler(...args);
+						};
+					}
+				}
+				extensions.push(extension);
+			}
 		}
-	}
-	return extensions;
+		return extensions;
+	};
 }
 
 /**
- * The guards and hooks that every session runs, the main one and those of started agents. `treeBus` is the bus a main
- * session shares with every agent under it.
+ * The guards and hooks that every session runs, the main one and those of started agents. `add` joins the module hooks
+ * the user approves later to the running session. `treeBus` is the bus a main session shares
+ * with every agent under it.
  */
 export async function bindToolHooks(
 	cwd: string,
 	eventBus: EventBus,
 	runtime: ExtensionRuntime,
+	add: (extensions: Extension[]) => Promise<void>,
 	treeBus: EventBus = eventBus,
 ): Promise<Extension[]> {
 	const agentDir = getEnvironmentData(agentDirKey);
@@ -137,6 +157,7 @@ export async function bindToolHooks(
 	const bind = (factory: ExtensionFactory, name: string) =>
 		loadExtensionFromFactory(factory, cwd, eventBus, runtime, name);
 	const extensions = [
+		await bind(approvalGuard, "<trailcam-approvals>"),
 		await bind(pi => {
 			guards(pi, agentDir);
 			repoDeleteGuard(pi, agentDir);
@@ -146,13 +167,28 @@ export async function bindToolHooks(
 			prOpened(pi, agentDir, treeBus);
 		}, "<trailcam-guards>"),
 		await bind(pi => buildRules(pi, agentDir), "<trailcam-build-rules>"),
+		await bind(pi => pi.on("tool_result", (_event, ctx) => reviewHooks(agentDir, ctx.cwd)), "<trailcam-hook-review>"),
 	];
 	// Without the launch environment a project's dotenv file could choose what a hook runs.
 	const env = getLaunchShellEnv();
 	if (!env) return extensions;
+	const modules = moduleHooks(agentDir, env, cwd, eventBus, runtime);
+	let joined = Promise.resolve();
+	// Hooks added here still see the event that is being handled.
+	const join = () =>
+		(joined = joined
+			.catch(() => {})
+			.then(async () => {
+				const added = await modules();
+				if (added.length) await add(added);
+			}));
 	extensions.push(
+		...(await modules()),
+		await bind(pi => {
+			pi.on("input", join);
+			pi.on("tool_call", join);
+		}, "<trailcam-hook-modules>"),
 		await bind(commandHookExtension(userCommands(agentDir, env), env, { only: "tools" }), "<trailcam-hooks>"),
-		...(await moduleHooks(agentDir, env, cwd, eventBus, runtime)),
 	);
 	return extensions;
 }
@@ -171,12 +207,13 @@ export function bindPrHelpers(
 /** What only the main session has: its own events, the /hooks menu, and the notice about a broken hooks.yml. */
 export function sessionHooks(agentDir: string, env: NodeJS.ProcessEnv | undefined): ExtensionFactory {
 	return async pi => {
+		bindMainScreen(pi);
 		let reported: string | undefined;
 		const report = (_event: unknown, ctx: ExtensionContext) => {
 			const { problem } = currentHooks(agentDir);
 			if (problem && problem !== reported) {
 				ctx.ui.notify(
-					`${problem}. Your own hooks are off until this is fixed. Trailcam's own run with their last good settings.`,
+					`${problem}. Your own hooks are off until this is fixed. Trailcam's own run with their last approved settings.`,
 					"error",
 				);
 			}
@@ -184,8 +221,12 @@ export function sessionHooks(agentDir: string, env: NodeJS.ProcessEnv | undefine
 			for (const text of loadProblems) ctx.ui.notify(text, "error");
 			loadProblems.clear();
 		};
-		pi.on("session_start", report);
-		pi.on("input", report);
+		const start = (event: unknown, ctx: ExtensionContext) => {
+			report(event, ctx);
+			reviewHooks(agentDir, ctx.cwd);
+		};
+		pi.on("session_start", start);
+		pi.on("input", start);
 		pi.on("tool_result", report);
 		registerHooksMenu(pi, agentDir);
 		restartClaimGuard(pi, agentDir);

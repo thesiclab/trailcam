@@ -37,7 +37,7 @@ export interface RunCommand {
 	args: string[];
 }
 
-const programs = ["gh", "git", "curl", "wget", "cat", "cd", "eval", "ssh", "su"];
+const programs = ["gh", "git", "curl", "wget", "cat", "cd", "eval", "ssh", "su", "trailcam"];
 const shell = /^(?:ba|z|da|k)?sh$/;
 /** Programs that run the command in their arguments. */
 const runners = "sudo doas env xargs nohup time command exec builtin coproc nice setsid timeout find".split(" ");

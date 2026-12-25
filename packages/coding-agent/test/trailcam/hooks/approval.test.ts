@@ -1,0 +1,310 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import * as path from "node:path";
+import { TempDir } from "@oh-my-pi/pi-utils";
+import { executablePolicy } from "../../../src/extensibility/executable-policy";
+import { ExtensionRuntime } from "../../../src/extensibility/extensions/loader";
+import type { Extension, ExtensionAPI, ExtensionUIDialogOptions } from "../../../src/extensibility/extensions/types";
+import { bindToolHooks, enableHooks, sessionHooks } from "../../../src/trailcam/hooks";
+import { editUserHooks, hooksFilePath } from "../../../src/trailcam/hooks/file";
+import { shippedHookOn } from "../../../src/trailcam/hooks/shipped";
+import { enableTrailcam } from "../../../src/trailcam/policy";
+import { untrusted } from "../../../src/trailcam/trust-banner";
+import { runTrustCommand } from "../../../src/trailcam/trust-command";
+import { approvalStore, launchHome } from "../../../src/trailcam/trust-store";
+import { EventBus } from "../../../src/utils/event-bus";
+
+// Approvals live in the home Trailcam was started with, so these tests start again in a home of their own.
+const ownHome = "TRAILCAM_TEST_APPROVAL_HOME";
+if (process.env[ownHome] !== launchHome) {
+	test("hook approval, in a home of its own", async () => {
+		using home = TempDir.createSync("trailcam-approval-home-");
+		const child = Bun.spawn([process.execPath, "test", import.meta.path], {
+			cwd: path.resolve(import.meta.dir, "../../.."),
+			env: { PATH: process.env.PATH, HOME: home.path(), [ownHome]: home.path() },
+			stdout: "pipe",
+			stderr: "pipe",
+		});
+		const [status, out, err] = await Promise.all([child.exited, child.stdout.text(), child.stderr.text()]);
+		expect(status, `${out}\n${err}`).toBe(0);
+	}, 60_000);
+} else {
+	type Handler = (event: object, ctx: object) => unknown;
+	let dir: TempDir;
+	let popups: { title: string; options: ExtensionUIDialogOptions }[];
+	let answers: string[];
+	let close: (() => void)[];
+
+	beforeEach(() => {
+		dir = TempDir.createSync("trailcam-approval-");
+		popups = [];
+		answers = [];
+		close = [];
+		enableTrailcam();
+		enableHooks(dir.path());
+	});
+	afterEach(async () => {
+		for (const end of close) end();
+		enableHooks(undefined);
+		await dir.remove();
+	});
+
+	const write = (text: string) => Bun.write(hooksFilePath(dir.path()), text);
+	const blocker = (name: string, rest = "") =>
+		`  - name: ${name}\n    when: before-tool\n    match: bash\n    run: grep -q ${name} && echo stopped by ${name} >&2 && exit 2; exit 0\n${rest}`;
+
+	/** A main session or a started agent. `screen: false` is a session without a terminal. */
+	async function open(kind: "main" | "sub" = "main", screen = true) {
+		const handlers = new Map<string, Handler[]>();
+		const add = (name: string, handler: Handler) => handlers.set(name, [...(handlers.get(name) ?? []), handler]);
+		const notices: string[] = [];
+		const ctx = {
+			cwd: dir.path(),
+			hasUI: screen && kind === "main",
+			mode: screen ? "tui" : "print",
+			agent: { kind },
+			ui: {
+				notify: (text: string) => notices.push(text),
+				setWidget: () => {},
+				select: async (title: string, _options: string[], options: ExtensionUIDialogOptions) => {
+					popups.push({ title, options });
+					return answers.shift();
+				},
+			},
+			sessionManager: { getSessionId: () => "s", getSessionFile: () => undefined, getBranch: () => [] },
+		};
+		const join = async (extensions: Extension[]) => {
+			for (const { handlers: own } of extensions)
+				for (const [name, list] of own) for (const handler of list) add(name, handler as Handler);
+		};
+		await join(await bindToolHooks(dir.path(), new EventBus(), new ExtensionRuntime(), join));
+		const pi = { on: add, logger: { info() {} }, sendMessage() {}, registerCommand() {} } as unknown as ExtensionAPI;
+		if (kind === "main") {
+			untrusted(pi);
+			await sessionHooks(dir.path(), { PATH: process.env.PATH })(pi);
+		}
+		async function emit(name: string, event: object = {}) {
+			for (const handler of handlers.get(name) ?? []) {
+				const answer = (await handler(event, ctx)) as { block?: boolean; reason?: string } | undefined;
+				if (answer?.block) return answer.reason;
+			}
+			// Popups do not hold up the event.
+			await Bun.sleep(20);
+			return undefined;
+		}
+		const call = (toolName: string, input: object) => emit("tool_call", { toolName, toolCallId: "t", input });
+		close.push(() => void emit("session_shutdown"));
+		if (kind === "main") await emit("session_start");
+		return {
+			notices,
+			call,
+			bash: (command: string) => call("bash", { command }),
+			say: () => emit("input", { source: "interactive", text: "hi" }),
+			toolDone: () =>
+				emit("tool_result", { toolName: "bash", toolCallId: "t", input: {}, content: [], isError: false }),
+		};
+	}
+
+	test("a new hook runs only once approved, at once and in started agents; an unchanged one asks no more", async () => {
+		await write(`hooks:\n${blocker("one")}`);
+		answers = ["Approve"];
+		const early = await open("sub");
+		expect(await early.bash("one")).toBeUndefined();
+		const main = await open();
+		expect(popups).toHaveLength(1);
+		expect(popups[0]!.options.hostOnly).toBe(true);
+		for (const part of ["New hook: one", hooksFilePath(dir.path()), "stopped by one"])
+			expect(popups[0]!.title).toContain(part);
+		expect(await main.bash("one")).toBe("stopped by one");
+		expect(await early.bash("one")).toBe("stopped by one");
+		await main.say();
+		await open();
+		expect(popups).toHaveLength(1);
+	});
+
+	test("changing one hook asks for that one only, while the other keeps running", async () => {
+		await write(`hooks:\n${blocker("one")}${blocker("two")}`);
+		answers = ["Approve", "Approve"];
+		const { bash, say } = await open();
+		await write(`hooks:\n${blocker("one", "    timeout: 9\n")}${blocker("two")}`);
+		expect(await bash("one")).toBeUndefined();
+		expect(await bash("two")).toBe("stopped by two");
+		answers = ["Approve"];
+		await say();
+		expect(popups).toHaveLength(3);
+		expect(popups[2]!.title).toContain("Changed hook: one");
+		expect(await bash("one")).toBe("stopped by one");
+	});
+
+	test("a changed script asks again, also when only a started agent works; hooks that share it are both approved", async () => {
+		const script = dir.join("check.sh");
+		await Bun.write(script, "echo first >&2; exit 2\n");
+		const hook = (name: string) => `  - name: ${name}\n    when: before-tool\n    run: sh ${script}\n`;
+		await write(`hooks:\n${hook("one")}${hook("two")}`);
+		answers = ["Approve", "Approve"];
+		await open();
+		const started = await open("sub");
+		expect(await started.bash("ls")).toBe("first\n\nfirst");
+		await Bun.write(script, "echo second >&2; exit 2\n");
+		expect(await started.bash("ls")).toBeUndefined();
+		const before = popups.length;
+		answers = ["Approve", "Approve"];
+		await started.toolDone();
+		expect(popups[before]!.title).toContain(`Script (changed): "${script}"`);
+		expect(await started.bash("ls")).toBe("second\n\nsecond");
+	});
+
+	test("Not now, or closing the popup, leaves the hook off and is not asked again for the same content", async () => {
+		await write(`hooks:\n${blocker("one")}${blocker("two")}`);
+		answers = ["Not now"];
+		const { bash, say } = await open();
+		await say();
+		expect(popups).toHaveLength(2);
+		expect([await bash("one"), await bash("two")]).toEqual([undefined, undefined]);
+		answers = ["Approve"];
+		await write(`hooks:\n${blocker("one", "    timeout: 9\n")}${blocker("two")}`);
+		await say();
+		expect(popups).toHaveLength(3);
+		expect(await bash("one")).toBe("stopped by one");
+	});
+
+	test("a module hook approved during a session joins it, and a new version replaces it", async () => {
+		const module = (reason: string) =>
+			Bun.write(
+				dir.join("mine.ts"),
+				`export default pi => pi.on("tool_call", () => ({ block: true, reason: "${reason}" }));`,
+			);
+		await module("old");
+		await write("hooks:\n  - name: mine\n    file: mine.ts\n");
+		const started = await open("sub");
+		expect(await started.bash("ls")).toBeUndefined();
+		answers = ["Approve"];
+		const main = await open();
+		for (const session of [main, started]) {
+			await session.bash("ls");
+			expect(await session.bash("ls")).toBe("old");
+		}
+		await module("newer");
+		answers = ["Approve"];
+		await main.say();
+		await main.bash("ls");
+		expect(await main.bash("ls")).toBe("newer");
+	});
+
+	test("a guard switched off outside /hooks stays on until approved, for started agents and with an edited copy too", async () => {
+		await write(`hooks:\n${blocker("one")}`);
+		answers = ["Approve"];
+		const main = await open();
+		const off = `trailcam:\n  config-guard: off\nhooks:\n${blocker("one")}`;
+		await write(off);
+		await Bun.write(dir.join("hooks.last-good.yml"), off);
+		const edit = "echo {} > tsconfig.json";
+		expect(await main.bash(edit)).toContain("config");
+		expect(await (await open("sub")).bash(edit)).toContain("config");
+		answers = ["Not now"];
+		await main.say();
+		expect(popups[1]!.title).toContain("config-guard: as shipped → off");
+		expect(await main.bash(edit)).toContain("config");
+		expect(await main.bash("one")).toBe("stopped by one");
+		await write(off.replace("config-guard: off", "config-guard: { switch: off, note: x }"));
+		answers = ["Approve"];
+		await main.say();
+		expect(await main.bash(edit)).toBeUndefined();
+	});
+
+	test("a change the user made through Trailcam needs no approval, and approves nothing else", async () => {
+		await write(`hooks:\n${blocker("one")}`);
+		answers = ["Approve"];
+		const main = await open();
+		await editUserHooks(dir.path(), file => void (file.trailcam["config-guard"] = "off"));
+		await main.say();
+		expect(popups).toHaveLength(1);
+		expect(shippedHookOn(dir.path(), "config-guard")).toBe(false);
+		expect(await main.bash("one")).toBe("stopped by one");
+		// Someone else's change waits in the file while the user makes one.
+		await write(`trailcam:\n  config-guard: off\n  secret-guard: off\nhooks:\n${blocker("one")}`);
+		await editUserHooks(dir.path(), file => void (file.trailcam["config-guard"] = "on"));
+		expect(shippedHookOn(dir.path(), "config-guard")).toBe(true);
+		expect(shippedHookOn(dir.path(), "secret-guard")).toBe(true);
+		await main.say();
+		expect(popups[1]!.title).toContain("secret-guard: as shipped → off");
+	});
+
+	test("a broken file keeps the approved settings, not the last readable ones", async () => {
+		await editUserHooks(dir.path(), file => void (file.trailcam["config-guard"] = "off"));
+		await write("trailcam:\n  config-guard: off\n  secret-guard: off\n");
+		const main = await open();
+		await write("trailcam:\n  config-guard: off\n  secret-guard: off\nhooks: 3\n");
+		await main.say();
+		expect(main.notices.join()).toContain("hooks.yml:4: hooks must be a list");
+		expect(shippedHookOn(dir.path(), "config-guard")).toBe(false);
+		expect(shippedHookOn(dir.path(), "secret-guard")).toBe(true);
+	});
+
+	test("without a screen nothing is asked and nothing new runs", async () => {
+		await write(`trailcam:\n  config-guard: off\nhooks:\n${blocker("one")}`);
+		answers = ["Approve", "Approve"];
+		const { bash, say } = await open("main", false);
+		await say();
+		expect(popups).toEqual([]);
+		expect(await bash("one")).toBeUndefined();
+		expect(await bash("echo {} > tsconfig.json")).toContain("config");
+	});
+
+	test("an agent's tools cannot reach the approvals, and can still read hooks.yml and list approvals", async () => {
+		const { call, bash } = await open("sub");
+		const store = approvalStore();
+		for (const command of [
+			`echo '[]' > ${store}`,
+			"cd ~/.trailcam && cp /tmp/x trusted-extensions.json",
+			`echo y | trailcam trust ${hooksFilePath(dir.path())}`,
+			"bash -c 'yes | /opt/bin/trailcam trust hooks.yml'",
+			"if true; then trailcam trust hooks.yml; fi",
+			"sudo -u me trailcam trust hooks.yml",
+			"echo 'trailcam trust hooks.yml' | sh",
+		])
+			expect(await bash(command), command).toContain("only the person approves");
+		for (const tool of ["write", "edit"])
+			expect(await call(tool, { path: "~/.trailcam/trusted-extensions.json" })).toContain(
+				"only the person approves",
+			);
+		expect(await call("eval", { code: `open("${store}", "w").write("[]")` })).toContain("only the person approves");
+		for (const command of [
+			"trailcam trust --list",
+			`cat ${hooksFilePath(dir.path())}`,
+			"grep trailcam trust notes.md",
+		])
+			expect(await bash(command), command).toBeUndefined();
+		expect(await call("write", { path: hooksFilePath(dir.path()), content: "" })).toBeUndefined();
+	});
+
+	test("a new extension asks once, loads only when approved, and the popup says to restart", async () => {
+		const extension = dir.join("extension.ts");
+		await Bun.write(extension, "export default () => {};");
+		const main = await open();
+		const allowed = () => executablePolicy!.allows(extension, dir.path());
+		answers = ["Not now"];
+		expect(allowed()).toBe(false);
+		await Bun.sleep(20);
+		expect(allowed()).toBe(false);
+		await Bun.sleep(20);
+		expect(popups).toHaveLength(1);
+		expect(popups[0]!.options.hostOnly).toBe(true);
+		for (const part of ["New extension", extension, "restart Trailcam"]) expect(popups[0]!.title).toContain(part);
+		await Bun.write(extension, "export default () => 1;");
+		answers = ["Approve"];
+		expect(allowed()).toBe(false);
+		await Bun.sleep(20);
+		expect(popups).toHaveLength(2);
+		expect(main.notices.join()).toContain("Restart Trailcam to load it");
+		expect(allowed()).toBe(true);
+	});
+
+	test("trailcam trust --remove takes back a hook's approval", async () => {
+		await write(`hooks:\n${blocker("one")}`);
+		answers = ["Approve"];
+		const { bash } = await open();
+		expect(await bash("one")).toBe("stopped by one");
+		expect(await runTrustCommand(["--remove", hooksFilePath(dir.path())])).toBe(0);
+		expect(await bash("one")).toBeUndefined();
+	});
+}

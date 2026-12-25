@@ -1,10 +1,29 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { isRecord, logger } from "@oh-my-pi/pi-utils";
+import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
 import { expandTilde } from "@oh-my-pi/pi-utils/path";
+import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
 import { executablePolicy } from "../../extensibility/executable-policy";
+import type { ExtensionAPI, ToolCallEvent } from "../../extensibility/extensions/types";
+import type { ThreadService } from "../../thread/services";
 import { tokenizeShellSegments } from "../../tools/shell-tokenize";
-import { launchHome } from "../trust-store";
-import { hooksFilePath, type UserHook } from "./file";
+import {
+	type Approval,
+	approvalStore,
+	approve,
+	canonicalPath,
+	displayPath,
+	fingerprint,
+	launchHome,
+	readApprovals,
+	type ReviewedFile,
+	reviewFile,
+} from "../trust-store";
+import { askApproval, mainScreen } from "./ask";
+import { hooksFilePath, readSwitch, type UserHook, type UserHooksFile } from "./file";
+import { runCommands } from "./shell";
+import { currentHooks } from "./state";
 
 /** The module a `file` hook names. A relative path starts at the folder of hooks.yml. */
 export function hookModule(agentDir: string, file: string): string {
@@ -44,16 +63,281 @@ function commandScripts(command: string, cwd: string, env: NodeJS.ProcessEnv): s
 		});
 }
 
-/**
- * Whether one of the user's own hooks may run: hooks.yml and the script files the hook names are approved, as they
- * are now, in the trust store. `env` is what the hook's command runs with.
- */
-export function hookApproved(agentDir: string, hook: UserHook, cwd: string, env: NodeJS.ProcessEnv): boolean {
+export const hookIsOn = (hook: UserHook) => readSwitch(hook.switch) !== false;
+const sha256 = (value: unknown) => new Bun.CryptoHasher("sha256").update(JSON.stringify(value)).digest("hex");
+const line = (text: string) => text.replace(/[\p{Cc}\p{Cf}]+/gu, " ").trim();
+
+/** Approvals of the parts of a hooks.yml sit beside those of files, under its path, `#` and the part. */
+const partPath = (agentDir: string, part: string) =>
+	`${hooksFilePath(canonicalPath(agentDir) ?? path.resolve(agentDir))}#${part}`;
+/** Whether an approval is for a part of this hooks.yml. */
+export const isHooksPart = (entry: Approval, file: string) =>
+	path.basename(file) === "hooks.yml" && entry.path.startsWith(partPath(path.dirname(file), ""));
+/** Never the name of a hook: those are encoded. */
+const settingsPart = "trailcam:";
+
+function savedApprovals(cwd: string): Approval[] {
+	try {
+		return readApprovals(cwd);
+	} catch {
+		// A missing, unsafe or unreadable store approves nothing.
+		return [];
+	}
+}
+
+/** One of the user's hooks: what it is approved by, and what is not approved yet. */
+function reviewHook(
+	approvals: readonly Approval[],
+	agentDir: string,
+	hook: UserHook,
+	cwd: string,
+	env: NodeJS.ProcessEnv,
+): { entry: Approval; known?: Approval; files: ReviewedFile[]; approved: boolean } {
+	const { switch: _, ...content } = hook;
+	const entry = {
+		path: partPath(agentDir, encodeURIComponent(hook.name)),
+		sha256: sha256(Object.entries(content).sort(([a], [b]) => (a < b ? -1 : 1))),
+	};
+	const known = approvals.find(({ path }) => path === entry.path);
 	const scripts = hook.file
 		? [hookModule(agentDir, hook.file)]
 		: commandScripts(hook.run ?? "", cwd, { ...env, CLAUDE_PROJECT_DIR: cwd });
-	// Every file is asked about, so all that is missing is reported at once.
-	return [hooksFilePath(agentDir), ...scripts]
-		.map(file => executablePolicy?.allows(file, cwd) !== false)
-		.every(Boolean);
+	const files = [...new Set(scripts)].map(file => reviewFile(approvals, file, cwd));
+	return {
+		entry,
+		known,
+		files,
+		approved: known?.sha256 === entry.sha256 && files.every(({ state }) => state === "approved"),
+	};
+}
+
+/**
+ * Whether one of the user's own hooks may run: its entry in hooks.yml and the script files it names are approved, as
+ * they are now. `env` is what the hook's command runs with.
+ */
+export function hookApproved(agentDir: string, hook: UserHook, cwd: string, env: NodeJS.ProcessEnv): boolean {
+	return !executablePolicy || reviewHook(savedApprovals(cwd), agentDir, hook, cwd, env).approved;
+}
+
+/** The settings of the shipped hooks in one form, so that `x: off` equals `x: { switch: off }`. */
+function plainSettings(trailcam: Record<string, unknown>): Record<string, unknown> {
+	const plain: Record<string, unknown> = {};
+	for (const [name, value] of Object.entries(trailcam)) {
+		const { switch: own, ...settings } = isRecord(value) ? value : { switch: value };
+		const on = readSwitch(own);
+		if (on !== undefined) settings.switch = on;
+		if (Object.keys(settings).length) plain[name] = settings;
+	}
+	// As the approval file gives them back: YAML has values that JSON does not, such as .inf.
+	return JSON.parse(JSON.stringify(plain));
+}
+
+/** The last approved settings of the shipped hooks. Undefined when approval is not in use. */
+export function approvedSettings(agentDir: string): Record<string, unknown> | undefined {
+	if (!executablePolicy) return undefined;
+	const at = partPath(agentDir, settingsPart);
+	return savedApprovals(process.cwd()).find(({ path }) => path === at)?.settings ?? {};
+}
+
+const settingsApproval = (agentDir: string, trailcam: Record<string, unknown>): Approval => {
+	const settings = plainSettings(trailcam);
+	return { path: partPath(agentDir, settingsPart), sha256: sha256(settings), settings };
+};
+
+export const sameSettings = (a: Record<string, unknown>, b: Record<string, unknown>) =>
+	Bun.deepEquals(plainSettings(a), plainSettings(b));
+
+/**
+ * Approve what `edit`, which the user confirmed, changes in the settings of the shipped hooks. It is applied to the
+ * approved settings, so other changes that wait in hooks.yml still ask.
+ */
+export async function approveSettingsEdit(
+	agentDir: string,
+	file: UserHooksFile,
+	edit: (file: UserHooksFile) => void,
+): Promise<void> {
+	const before = approvedSettings(agentDir);
+	if (!before) return;
+	const next = { ...structuredClone(file), trailcam: structuredClone(before) };
+	edit(next);
+	if (!sameSettings(before, next.trailcam)) await approve(process.cwd(), [settingsApproval(agentDir, next.trailcam)]);
+}
+
+interface Change {
+	/** The same for the same content. */
+	key: string;
+	name: string;
+	title: string;
+	/** Saved when the user approves. */
+	approvals: Approval[];
+	/** Why it cannot be approved. */
+	problem?: string;
+}
+
+/** What in a hooks.yml waits for approval: the settings of the shipped hooks, and each hook that is on. */
+export function hookChanges(agentDir: string, file: UserHooksFile, cwd: string, env: NodeJS.ProcessEnv): Change[] {
+	const approvals = savedApprovals(cwd);
+	const changes: Change[] = [];
+	const where = `File: ${displayPath(hooksFilePath(agentDir))}`;
+	const settings = settingsApproval(agentDir, file.trailcam);
+	const before = approvals.find(({ path }) => path === settings.path)?.settings ?? {};
+	const after = settings.settings!;
+	if (!Bun.deepEquals(before, after)) {
+		const text = (value: unknown) => {
+			if (value === undefined) return "as shipped";
+			const { switch: on, ...rest } = value as Record<string, unknown>;
+			return [
+				...(on === undefined ? [] : [on ? "on" : "off"]),
+				...(Object.keys(rest).length ? [JSON.stringify(rest)] : []),
+			].join(" ");
+		};
+		changes.push({
+			key: settings.path + settings.sha256,
+			name: "Trailcam's own hooks",
+			title: [
+				"Changed settings of Trailcam's own hooks",
+				where,
+				...[...new Set([...Object.keys(before), ...Object.keys(after)])]
+					.filter(name => !Bun.deepEquals(before[name], after[name]))
+					.map(name => line(`${name}: ${text(before[name])} → ${text(after[name])}`)),
+			].join("\n"),
+			approvals: [settings],
+		});
+	}
+	for (const hook of file.hooks) {
+		if (!hookIsOn(hook)) continue;
+		const { entry, known, files, approved } = reviewHook(approvals, agentDir, hook, cwd, env);
+		if (approved) continue;
+		const change: Change = { key: entry.path + entry.sha256, name: hook.name, title: "", approvals: [entry] };
+		const rows: string[] = [];
+		for (const { path: script, canonical, project, state } of files) {
+			rows.push(`Script (${state}): ${displayPath(script)}`);
+			if (state === "approved") continue;
+			try {
+				if (!canonical) throw new Error(`${displayPath(script)} does not exist`);
+				const print = fingerprint(canonical);
+				change.approvals.push({ path: canonical, ...print, ...(project && { project }) });
+				change.key += canonical + print.sha256;
+			} catch (error) {
+				change.problem = errorMessage(error);
+			}
+		}
+		change.title = [
+			`${known ? "Changed" : "New"} hook: ${line(hook.name)}`,
+			where,
+			...Object.entries(hook)
+				.filter(([key]) => key !== "name")
+				.map(([key, value]) => `${key}: ${line(typeof value === "string" ? value : JSON.stringify(value))}`),
+			...rows,
+		].join("\n");
+		changes.push(change);
+	}
+	return changes;
+}
+
+/** Contents the user was asked about in this session. */
+const asked = new Set<string>();
+let reviewing = false;
+
+async function askAboutChanges(agentDir: string, cwd: string): Promise<void> {
+	// Without the launch environment the user's own hooks never run.
+	const env = getLaunchShellEnv();
+	if (!executablePolicy || reviewing) return;
+	reviewing = true;
+	try {
+		for (;;) {
+			// Read again each time: files can change while a question is open.
+			const { source } = currentHooks(agentDir);
+			if (!source) return;
+			const change = hookChanges(agentDir, env ? source : { ...source, hooks: [] }, cwd, env ?? {}).find(
+				({ key }) => !asked.has(key),
+			);
+			if (!change) return;
+			asked.add(change.key);
+			const { name, title, problem, approvals } = change;
+			const ui = mainScreen();
+			if (problem) {
+				const text = `Hook ${line(name)} does not run: ${problem}`;
+				if (ui) ui.notify(text, "error");
+				else process.stderr.write(`Warning: ${text}\n`);
+			} else if (!ui) {
+				process.stderr.write(
+					`Warning: ${line(name)} in hooks.yml: new or changed, and not in use until you approve it: trailcam trust ${displayPath(hooksFilePath(agentDir))}\n`,
+				);
+			} else if (await askApproval(ui, title)) {
+				try {
+					await approve(cwd, approvals);
+					asked.delete(change.key);
+				} catch (error) {
+					ui.notify(`Could not save the approval: ${errorMessage(error)}`, "error");
+				}
+			}
+		}
+	} finally {
+		reviewing = false;
+	}
+}
+
+/** A worker thread leaves the review to the main thread. */
+let review: (agentDir: string, cwd: string) => unknown = askAboutChanges;
+
+/** Ask the user about new and changed hooks, without holding up the caller. */
+export function reviewHooks(agentDir: string, cwd: string): void {
+	void (async () => review(agentDir, cwd))().catch((error: unknown) =>
+		logger.warn("Could not ask about changed hooks", { error: errorMessage(error) }),
+	);
+}
+
+/** Lets a worker thread have the main thread ask about hooks. */
+export const hookReviewThreadService: ThreadService = {
+	name: "hook-review",
+	globals: () => askAboutChanges,
+	boot(globals) {
+		review = globals as typeof review;
+	},
+};
+
+/** Whether shell or eval text writes the approvals, or runs the command that does. */
+async function changesApprovals(source: string, cwd: string, shell: boolean): Promise<boolean> {
+	if (source.includes(path.basename(approvalStore())) && /\.trailcam\b/.test(`${cwd}\n${source}`)) return true;
+	if (!/\btrailcam\b[\s\S]*\btrust\b/.test(source)) return false;
+	if (!shell) return /\btrailcam\b["'`,\s]+trust\b/.test(source);
+	const { commands, hidden } = await runCommands(source);
+	return (
+		hidden ||
+		commands.some(
+			({ name, args: [first, second] }) => name === "trailcam" && first === "trust" && second !== "--list",
+		)
+	);
+}
+
+/** Keeps every agent's tools away from the approvals. It has no switch: without it the switches mean nothing. */
+export function approvalGuard(pi: ExtensionAPI): void {
+	pi.on("tool_call", async (event: ToolCallEvent, ctx) => {
+		if (!executablePolicy) return;
+		const input = event.input as Record<string, unknown>;
+		const tool = event.toolName.toLowerCase();
+		const source = tool === "bash" ? input.command : tool === "eval" ? input.code : undefined;
+		const cwd = typeof input.cwd === "string" ? path.resolve(ctx.cwd, input.cwd) : ctx.cwd;
+		const isStore = (file: string) => {
+			const absolute = path.resolve(ctx.cwd, expandTilde(file, launchHome));
+			const folder = canonicalPath(path.dirname(absolute)) ?? path.dirname(absolute);
+			return (canonicalPath(absolute) ?? path.join(folder, path.basename(absolute))) === approvalStore();
+		};
+		const writes = tool === "write" || tool === "edit" || tool === "ast_edit";
+		const targets = [
+			...(event.getApprovalTargets?.() ?? []),
+			...(typeof input.path === "string" ? [input.path] : []),
+		];
+		if (
+			(typeof source === "string" && (await changesApprovals(source, cwd, tool === "bash"))) ||
+			(writes && targets.some(isStore))
+		) {
+			return {
+				block: true,
+				reason:
+					"Blocked: only the person approves hooks, extensions and tool servers, in Trailcam's popup or with trailcam trust in their own terminal. To see what is approved, run trailcam trust --list.",
+			};
+		}
+	});
 }
