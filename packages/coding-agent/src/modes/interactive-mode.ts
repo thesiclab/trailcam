@@ -306,6 +306,7 @@ import {
 	type LoopLimitConfig,
 } from "./loop-limit";
 import type { LoopConditionConfig, LoopLimitRuntime } from "./view-model/status-line/loop";
+import { reportModelSelected } from "./model-selected";
 import { OAuthManualInputManager } from "./oauth-manual-input";
 import { formatPersistenceNotice } from "./persistence-failure";
 import { hintUsage } from "../utils/usage-counter";
@@ -5748,6 +5749,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		if (!entry) return;
 		try {
 			await this.session.applyRoleModel(entry);
+			reportModelSelected(this);
 			this.statusLine.refresh();
 			this.updateEditorBorderColor();
 		} catch (error) {

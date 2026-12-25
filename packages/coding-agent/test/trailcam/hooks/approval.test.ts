@@ -259,6 +259,8 @@ if (process.env[ownHome] !== launchHome) {
 			`echo y | trailcam trust ${hooksFilePath(dir.path())}`,
 			"bash -c 'yes | /opt/bin/trailcam trust hooks.yml'",
 			"if true; then trailcam trust hooks.yml; fi",
+			"sudo -u me trailcam trust hooks.yml",
+			"echo 'trailcam trust hooks.yml' | sh",
 		])
 			expect(await bash(command), command).toContain("only the person approves");
 		for (const tool of ["write", "edit"])

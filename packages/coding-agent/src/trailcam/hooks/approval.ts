@@ -22,6 +22,7 @@ import {
 } from "../trust-store";
 import { askApproval, mainScreen } from "./ask";
 import { hooksFilePath, readSwitch, type UserHook, type UserHooksFile } from "./file";
+import { runCommands } from "./shell";
 import { currentHooks } from "./state";
 
 /** The module a `file` hook names. A relative path starts at the folder of hooks.yml. */
@@ -296,28 +297,23 @@ export const hookReviewThreadService: ThreadService = {
 	},
 };
 
-/** What may stand before a command's name. */
-const beforeCommand =
-	/^(?:\w+=.*|-.*|\d.*|command|exec|then|do|else|if|while|until|!|\{|env|sudo|nohup|setsid|time|timeout|xargs)$/s;
-
 /** Whether shell or eval text writes the approvals, or runs the command that does. */
-function changesApprovals(source: string, cwd: string, shell: boolean): boolean {
+async function changesApprovals(source: string, cwd: string, shell: boolean): Promise<boolean> {
 	if (source.includes(path.basename(approvalStore())) && /\.trailcam\b/.test(`${cwd}\n${source}`)) return true;
+	if (!/\btrailcam\b[\s\S]*\btrust\b/.test(source)) return false;
 	if (!shell) return /\btrailcam\b["'`,\s]+trust\b/.test(source);
-	return tokenizeShellSegments(source).some(words => {
-		const at = words.findIndex((word, i) => path.basename(word) === "trailcam" && words[i + 1] === "trust");
-		if (at !== -1 && words[at + 2] !== "--list" && words.slice(0, at).every(word => beforeCommand.test(word)))
-			return true;
-		return (
-			words.some(word => /^(?:ba|z|da)?sh$/.test(path.basename(word))) &&
-			words.some(word => /\s/.test(word) && word !== source && changesApprovals(word, cwd, true))
-		);
-	});
+	const { commands, hidden } = await runCommands(source);
+	return (
+		hidden ||
+		commands.some(
+			({ name, args: [first, second] }) => name === "trailcam" && first === "trust" && second !== "--list",
+		)
+	);
 }
 
 /** Keeps every agent's tools away from the approvals. It has no switch: without it the switches mean nothing. */
 export function approvalGuard(pi: ExtensionAPI): void {
-	pi.on("tool_call", (event: ToolCallEvent, ctx) => {
+	pi.on("tool_call", async (event: ToolCallEvent, ctx) => {
 		if (!executablePolicy) return;
 		const input = event.input as Record<string, unknown>;
 		const tool = event.toolName.toLowerCase();
@@ -334,7 +330,7 @@ export function approvalGuard(pi: ExtensionAPI): void {
 			...(typeof input.path === "string" ? [input.path] : []),
 		];
 		if (
-			(typeof source === "string" && changesApprovals(source, cwd, tool === "bash")) ||
+			(typeof source === "string" && (await changesApprovals(source, cwd, tool === "bash"))) ||
 			(writes && targets.some(isStore))
 		) {
 			return {

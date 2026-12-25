@@ -16,10 +16,10 @@ export default class Import extends Command {
 			description: "Show the complete plan without writing",
 		}),
 		undo: Flags.boolean({
-			description: "Remove the user and current project import after preview",
+			description: "Remove what the import copied, after a preview",
 		}),
 		"re-sync": Flags.boolean({
-			description: "Refresh the reviewed mappings (same as re-import)",
+			description: "Copy what changed since the last import (same as importing again)",
 		}),
 	};
 	async run(): Promise<void> {

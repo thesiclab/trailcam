@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Adapted from Essence adapters/omp, relicensed MIT by its author.
 // Copyright (c) 2026 Essence contributors.
-import * as path from "node:path";
 import type { ExtensionContext, ExtensionFactory } from "../../extensibility/extensions/types";
 import { type ReplyRejectionDetails, STOP_HOOK_MESSAGE_TYPE } from "../../session/transcript/messages";
 import { claudeToolInput, claudeToolName, createTranscriptProjection, visibleText } from "../essence/transcript";
@@ -64,7 +63,7 @@ export function hookTimeoutMs(event: HookEvent, seconds: unknown): number {
 	return typeof seconds === "number" && seconds > 0 ? Math.min(limit, seconds * 1_000) : limit;
 }
 
-function parseHooks(groups: Fields, enabled?: WeakMap<object, () => boolean>): Map<HookEvent, HookCommand[]> {
+function parseHooks(groups: Fields): Map<HookEvent, HookCommand[]> {
 	const hooks = new Map<HookEvent, HookCommand[]>();
 	for (const event of hookEvents) {
 		const list = groups[event];
@@ -91,7 +90,6 @@ function parseHooks(groups: Fields, enabled?: WeakMap<object, () => boolean>): M
 					label: `hook-${groupIndex + 1}.${commandIndex + 1}`,
 					command: hook.command,
 					matcher,
-					enabled: enabled?.get(hook),
 					timeoutMs: hookTimeoutMs(event, hook.timeout),
 					failClosed: hook.onFailure === "block" ? "onFailure" : undefined,
 				});
@@ -131,15 +129,11 @@ function joinOutput(outputs: HookOutput[], key: "block" | "ask" | "context"): st
 	return outputs.flatMap(output => output[key] ?? []).join("\n\n");
 }
 
-/** Run the command hooks of a Claude Code settings file: the Essence adapter's and the imported ones. */
-export function createClaudeHookExtension(
-	groups: Fields,
-	hookEnv: NodeJS.ProcessEnv,
-	imported?: { project?: string; enabled?: WeakMap<object, () => boolean> },
-): ExtensionFactory | undefined {
-	const hooks = parseHooks(groups, imported?.enabled);
+/** Run the command hooks of a Claude Code settings file: the Essence adapter's. */
+export function createClaudeHookExtension(groups: Fields, hookEnv: NodeJS.ProcessEnv): ExtensionFactory | undefined {
+	const hooks = parseHooks(groups);
 	if (!hooks.size) return;
-	return commandHookExtension(() => hooks, hookEnv, { project: imported?.project, afterErrors: !imported });
+	return commandHookExtension(() => hooks, hookEnv, { afterErrors: true });
 }
 
 /**
@@ -150,8 +144,6 @@ export function commandHookExtension(
 	load: () => HookCommands | Promise<HookCommands>,
 	hookEnv: NodeJS.ProcessEnv,
 	options: {
-		/** Run only while the session works in this folder. */
-		project?: string;
 		/** Run PostToolUse hooks after a failed tool call too. */
 		afterErrors?: boolean;
 		/** Serve only tool calls, or only the session's own events. Both when omitted. */
@@ -184,7 +176,6 @@ export function commandHookExtension(
 			match?: string,
 			signal?: AbortSignal,
 		) {
-			if (options.project && path.resolve(ctx.cwd) !== options.project) return [];
 			const commands = (await load())
 				.get(event)
 				?.filter(

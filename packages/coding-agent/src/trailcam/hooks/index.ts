@@ -11,10 +11,13 @@ import type {
 import type { EventBus } from "../../utils/event-bus";
 import { guards } from "../guards";
 import { canonicalPath, fingerprint } from "../trust-store";
+import { aiCredit } from "./ai-credit";
 import { approvalGuard, hookApproved, hookIsOn, hookModule, reviewHooks } from "./approval";
 import { bindMainScreen } from "./ask";
 import type { HookWhen } from "./file";
 import { registerHooksMenu } from "./menu";
+import { repoDeleteGuard } from "./repo-delete-guard";
+import { restartClaimGuard } from "./restart-claim-guard";
 import {
 	commandHookExtension,
 	type HookCommand,
@@ -23,6 +26,7 @@ import {
 	hookMatcher,
 	hookTimeoutMs,
 } from "./runner";
+import { spawnGuard } from "./spawn-guard";
 import { currentHooks, type HooksState, recordFired } from "./state";
 
 const agentDirKey = "trailcam-hooks-agent-dir";
@@ -148,7 +152,12 @@ export async function bindToolHooks(
 		loadExtensionFromFactory(factory, cwd, eventBus, runtime, name);
 	const extensions = [
 		await bind(approvalGuard, "<trailcam-approvals>"),
-		await bind(pi => guards(pi, agentDir), "<trailcam-guards>"),
+		await bind(pi => {
+			guards(pi, agentDir);
+			repoDeleteGuard(pi, agentDir);
+			spawnGuard(pi, agentDir);
+			aiCredit(pi, agentDir);
+		}, "<trailcam-guards>"),
 		await bind(pi => pi.on("tool_result", (_event, ctx) => reviewHooks(agentDir, ctx.cwd)), "<trailcam-hook-review>"),
 	];
 	// Without the launch environment a project's dotenv file could choose what a hook runs.
@@ -200,6 +209,7 @@ export function sessionHooks(agentDir: string, env: NodeJS.ProcessEnv | undefine
 		pi.on("input", start);
 		pi.on("tool_result", report);
 		registerHooksMenu(pi, agentDir);
+		restartClaimGuard(pi, agentDir);
 		if (env) await commandHookExtension(userCommands(agentDir, env), env, { only: "session" })(pi);
 	};
 }

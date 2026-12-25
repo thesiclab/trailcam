@@ -1764,7 +1764,7 @@ describe("AgentSession message pipeline", () => {
 		expect(JSON.stringify(sent)).not.toContain(token);
 	});
 
-	it("sends an imported PostToolUse hook's replacement and context on the next provider request", async () => {
+	it("sends a PostToolUse hook's replacement and context on the next provider request", async () => {
 		const output = {
 			hookSpecificOutput: {
 				hookEventName: "PostToolUse",
@@ -1779,7 +1779,6 @@ describe("AgentSession message pipeline", () => {
 				],
 			},
 			{ PATH: process.env.PATH },
-			{},
 		)!;
 		const { contexts, sdk } = toolTurnSession("bash", { command: "echo original output" }, { extensions: [hook] });
 		const { session } = await sdk;
