@@ -85,7 +85,7 @@ BLOCKING agents return inline.
 {% endif %}
 
 Shared edits need one integration owner; give each task its files{% if not batchEnabled %} and interfaces{% endif %}.
-Tasks NEVER run full builds or whole test suites mid-flight; you run those once at the join. A check scoped to the task's own files that finishes in seconds is fine.
+Tasks NEVER run full builds or whole test suites. At the join, run the checks that cover the combined change, once. A check scoped to the task's own files that finishes in seconds is fine.
 
 # Available Agents
 {% if spawningDisabled %}Agent spawning is currently disabled.
