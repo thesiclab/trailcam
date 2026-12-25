@@ -12,3 +12,8 @@ hooks:
      description: Blocks edits to lint, formatter, type-check and commit-hook settings
      starts: on
      settings: {}
+
+   - name: ticket-guard
+     description: Requires a ticket on pull requests, for the repos you chose
+     starts: on
+     settings: {}

@@ -22,6 +22,7 @@ import {
 	hookTimeoutMs,
 } from "./runner";
 import { currentHooks, type HooksState, recordFired } from "./state";
+import { ticketGuard } from "./ticket-guard";
 
 const agentDirKey = "trailcam-hooks-agent-dir";
 
@@ -123,6 +124,7 @@ export async function bindToolHooks(cwd: string, eventBus: EventBus, runtime: Ex
 	const extensions = [await bind(pi => guards(pi, agentDir), "<trailcam-guards>")];
 	// Without the launch environment a project's dotenv file could choose what a hook runs.
 	const env = getLaunchShellEnv();
+	extensions.push(await bind(pi => ticketGuard(pi, agentDir, env), "<trailcam-ticket-guard>"));
 	if (!env) return extensions;
 	extensions.push(
 		await bind(commandHookExtension(userCommands(agentDir, env), env, { only: "tools" }), "<trailcam-hooks>"),

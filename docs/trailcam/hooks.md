@@ -41,8 +41,29 @@ Under `trailcam`, a hook is `on`, `off`, or a list of its settings. Settings can
 | -------------- | -------------------------------------------------------------------- | ------ |
 | `secret-guard` | Blocks passwords and keys in tool calls                              | On     |
 | `config-guard` | Blocks edits to lint, formatter, type-check and commit-hook settings | On     |
+| `ticket-guard` | Requires a ticket on pull requests, for the repos you chose          | On     |
 
 See [Built-in guards](guards.md) for what they check.
+
+### ticket-guard settings
+
+```yaml
+trailcam:
+  ticket-guard:
+    repos:
+      my-company/*: required
+      my-company/website: no
+    in-title: refuse
+    ask: off
+```
+
+| Setting    | Meaning                                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `repos`    | `required` or `no` for `owner/name`, or for all of an owner's repos with `owner/*`. The exact repo wins                                     |
+| `in-title` | `refuse` keeps ticket ids out of titles in the repos that need a ticket. Linear closes a ticket when a pull request with its id in the title merges |
+| `ask`      | `off` stops the question about repos that are not in the list. "Never ask again" sets it                                                    |
+
+The answers to its question are saved here. Remove a line to be asked again.
 
 ## Your own hooks
 
