@@ -1,5 +1,6 @@
 import { withFileLock } from "@oh-my-pi/pi-utils/file-lock";
 import { EssenceClient, EssenceError, type Operation } from "./client";
+import type { Candidate, Turn } from "./page-picker";
 
 export const kinds = {
 	portrait: "Portrait",
@@ -89,6 +90,16 @@ export function searchText(query: string, page: SearchPage, openable = false): s
 		lines.push("", `Found in ${groups.size} places. They may disagree: give each one, do not pick.`);
 	if (page.next !== null) lines.push("", `(more: cursor ${page.next})`);
 	return lines.join("\n");
+}
+/** How the companion picks the landscape for a message (companion `landscapeShortlist` v1). */
+export interface Ranking {
+	/** Also return the pages worth asking a model about. */
+	shortlist?: boolean;
+	conversation?: readonly Turn[];
+	/** The counted pages an earlier reply returned, so the companion need not count them again. */
+	counts?: string;
+	/** Return this page instead of the companion's own pick. */
+	landscape?: string;
 }
 export class Content {
 	constructor(
@@ -226,6 +237,7 @@ export class Content {
 		sketchBytes = 0,
 		cards = false,
 		listBytes = 0,
+		ranking?: Ranking,
 	) {
 		const res = await this.call("context.select", {
 			event,
@@ -235,6 +247,7 @@ export class Content {
 			...(sketchBytes && { sketchBytes }),
 			...(cards && { cards }),
 			...(listBytes && { listBytes }),
+			...ranking,
 		});
 		if (!Array.isArray(res.items) || !Array.isArray(res.omittedIds)) invalid();
 		const list = listBytes ? res.landscapeList : "";
@@ -265,7 +278,17 @@ export class Content {
 			// Older sketch lines are left out by design, not a truncation to report.
 			if (partial && !month) omitted.add(id);
 		}
-		return { documents, omitted, list };
+		const shortlist: Candidate[] = [];
+		if (ranking?.shortlist) {
+			if (!Array.isArray(res.shortlist) || res.shortlist.length > 6) invalid();
+			for (const v of res.shortlist) {
+				const { id, about } = obj(v);
+				if (kindOf(identifier(id)) !== "landscape" || typeof about !== "string") invalid();
+				shortlist.push({ id: identifier(id), about: display(about) });
+			}
+		}
+		if (res.counts !== undefined && typeof res.counts !== "string") invalid();
+		return { documents, omitted, list, shortlist, counts: res.counts };
 	}
 	/**
 	 * Record one append through the learned-changes journal, so review and undo cover it.

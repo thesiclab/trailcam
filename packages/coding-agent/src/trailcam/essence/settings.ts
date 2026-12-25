@@ -27,6 +27,13 @@ export const cfgEssenceTimeStamp = register({
 	default: true,
 });
 
+/** Let a small Claude model choose the landscape for a message, in sessions that already use Anthropic. */
+export const cfgEssencePageModel = register({
+	id: "essence.pageModel",
+	type: "boolean",
+	default: true,
+});
+
 export const cfgEssenceReread = register({
 	id: "essence.reread",
 	type: "array",

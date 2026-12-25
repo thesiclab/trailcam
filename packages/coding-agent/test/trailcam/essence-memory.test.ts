@@ -1,4 +1,5 @@
 import { getPrivateChatReference } from "../../src/session/private-chat-reference";
+import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import { expect, test } from "bun:test";
 import * as fs from "node:fs";
 import { tmpdir } from "node:os";
@@ -238,6 +239,164 @@ test("rejects a companion that exceeds the host budget in multibyte text or proj
 		);
 		await expect(local.select("resume", budget)).rejects.toThrow(expect.objectContaining({ code: "transport" }));
 	}
+});
+
+/** One message to a made-up store whose ranking picks the orchard; `answer` is the model's line, null for no answer. */
+async function pickPage(answer: string | null, provider = "anthropic") {
+	const home = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "trailcam-picker-")));
+	const questions: string[] = [];
+	const server = Bun.serve({
+		port: 0,
+		async fetch(req) {
+			questions.push(await req.text());
+			if (answer === null) await Bun.sleep(20_000);
+			const events = [
+				{
+					type: "message_start",
+					message: {
+						id: "m",
+						type: "message",
+						role: "assistant",
+						model: "claude-haiku-5-5",
+						content: [],
+						stop_reason: null,
+						usage: { input_tokens: 1, output_tokens: 0 },
+					},
+				},
+				{ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+				{ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: answer } },
+				{ type: "content_block_stop", index: 0 },
+				{ type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 1 } },
+				{ type: "message_stop" },
+			];
+			return new Response(events.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(""), {
+				headers: { "content-type": "text/event-stream" },
+			});
+		},
+	});
+	try {
+		const profile = new EssenceProfile(home, "notes", join(home, "project"));
+		fs.mkdirSync(profile.freshPath, { recursive: true, mode: 0o700 });
+		await profile.save(undefined, { mode: "fresh", scope: "personal", learning: false, path: profile.freshPath });
+		const client = new EssenceClient(async req => {
+			const page = (id: string) => ({ id, text: `the page ${id}`, omitted: false });
+			const result =
+				req.op === "describe"
+					? {
+							packageVersion: "3.14.0",
+							protocol: { major: 1, minor: 1 },
+							storeFormats: { read: [1], write: [1] },
+							capabilities: { store: 1, context: 1, browse: 1, cards: 1, landscapeShortlist: 1 },
+						}
+					: req.op === "store.inspect"
+						? {
+								kind: "native",
+								format: 1,
+								writable: true,
+								migrationRequired: false,
+								documents: { portrait: 1, landscapes: 2, months: 0 },
+							}
+						: req.args.event !== "input"
+							? { items: [page("portrait")], omittedIds: [] }
+							: {
+									items: [page(String(req.args.landscape ?? "landscape:orchard")), page("cards:orchard")],
+									omittedIds: [],
+									shortlist: [
+										{ id: "landscape:orchard", about: "The fruit trees." },
+										{ id: "landscape:kitchen", about: "Cooking and baking." },
+									],
+								};
+			return { v: 1, id: req.id, ok: true, result };
+		});
+		const listeners = new Map<string, Function>();
+		const pi = {
+			on: (name: string, f: Function) => listeners.set(name, f),
+			registerTool() {},
+			getActiveTools: () => [],
+			async setActiveTools() {},
+		} as unknown as ExtensionAPI;
+		const haiku = buildModel({
+			provider: "anthropic",
+			api: "anthropic-messages",
+			id: "claude-haiku-5-5",
+			name: "Claude Haiku 5.5",
+			baseUrl: server.url.origin,
+			reasoning: true,
+			input: ["text"],
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+			contextWindow: 200_000,
+			maxTokens: 64_000,
+		});
+		const secret = `ghp_${"a1B2".repeat(9)}`;
+		const ctx = {
+			hasUI: true,
+			mode: "tui",
+			model: provider === "anthropic" ? { ...haiku, id: "chat" } : model,
+			modelRegistry: { find: () => haiku, resolver: () => "fixture" },
+			ui: { notify() {} },
+			sessionManager: {
+				getSessionFile: () => "persisted.jsonl",
+				getSessionId: () => "one",
+				getHeader: () => ({}),
+				getBranch: () => [
+					{
+						type: "message",
+						id: "a",
+						message: { role: "user", attribution: "user", content: `Bake the pear cake. ${secret}` },
+					},
+					{
+						type: "message",
+						id: "b",
+						message: { role: "assistant", content: [{ type: "text", text: "The cake is in the oven." }] },
+					},
+				],
+			},
+		} as unknown as ExtensionContext;
+		new MemoryRuntime(() => profile, client, new LearningOwners()).register(pi);
+		await listeners.get("session_start")!({}, ctx);
+		const started = performance.now();
+		await listeners.get("before_agent_start")!({ reason: "prompt", prompt: "is it done?", systemPrompt: [] }, ctx);
+		const ms = performance.now() - started;
+		expect(questions.join()).not.toContain(secret);
+		const shown = getPrivateChatReference(ctx.sessionManager)!.read()!;
+		expect(shown).toContain("the page cards:orchard");
+		return { pages: [...shown.matchAll(/the page (landscape:\w+)/g)].map(m => m[1]), questions, ms };
+	} finally {
+		await server.stop(true);
+		fs.rmSync(home, { recursive: true, force: true });
+	}
+}
+
+test("the page the model is sure of is shown instead of the ranking's own", async () => {
+	const { pages, questions } = await pickPage("kitchen / high");
+	expect(pages).toEqual(["landscape:kitchen"]);
+	expect(questions).toHaveLength(1);
+	const [question] = questions;
+	for (const text of [
+		"- kitchen: Cooking and baking.",
+		"Bake the pear cake.",
+		"The cake is in the oven.",
+		"is it done?",
+	])
+		expect(question).toContain(text);
+});
+
+test("a medium answer shows no landscape", async () => {
+	expect((await pickPage("kitchen / medium")).pages).toEqual([]);
+});
+
+test("a slow model leaves the message to the ranking after 3 seconds", async () => {
+	const { pages, questions, ms } = await pickPage(null);
+	expect(pages).toEqual(["landscape:orchard"]);
+	expect(questions).toHaveLength(1);
+	expect(ms).toBeGreaterThan(2_500);
+	expect(ms).toBeLessThan(3_500);
+});
+
+test("a session on another provider never asks the model", async () => {
+	const { pages, questions } = await pickPage("kitchen / high", "openai-codex");
+	expect(pages).toEqual(["landscape:orchard"]);
+	expect(questions).toEqual([]);
 });
 
 test("the landscape list is asked for apart from the documents and passed on as the companion wrote it", async () => {
