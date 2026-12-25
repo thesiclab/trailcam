@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The kiosk feed shows a sub-agent's title when it arrives after the start, instead of keeping `Sub-agent`. With ticket prefixes set, `[work]` in the instructions now publishes a sub-agent too, as it does in the title ([#523](https://github.com/thesiclab/trailcam/issues/523)).
+
 ## [2.1.0] - 2026-12-25
 
 ### Changed

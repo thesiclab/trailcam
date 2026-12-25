@@ -102,6 +102,59 @@ test("publishes ticket-filtered starts and finishes with opaque IDs and redacted
 	expect(closed.jobs).toEqual([]);
 });
 
+test("a listed sub-agent takes its title when it arrives, keeping its ID and start", () => {
+	for (const tickets of [["ENG"], []]) {
+		const feed = new KioskFeed(dir, tickets, clock, text => text.replaceAll("fixtures-only", "[redacted]"));
+		try {
+			const assignment = "ENG-12 PRIVATE ASSIGNMENT";
+			const progress = (description?: string) =>
+				feed.event({ assignment, task: assignment, progress: { id: "a", status: "running", description } }, true);
+			feed.event({ id: "a", status: "started" }, false);
+			progress();
+			const [listed] = published(feed).agents;
+			const prefix = tickets.length ? "ENG-12 " : "";
+			expect(listed.label).toBe(`${prefix}Sub-agent`);
+
+			now += 5;
+			progress("Review fixtures-only\nlogin flow");
+			const titled = { ...listed, label: `${prefix}Review [redacted] login flow` };
+			expect(published(feed).agents).toEqual([titled]);
+
+			progress(assignment);
+			progress();
+			expect(published(feed).agents).toEqual([titled]);
+
+			feed.event({ id: "a", status: "completed" }, false);
+			expect(published(feed).agents).toEqual([{ ...titled, finished: now, state: "completed" }]);
+		} finally {
+			feed.close();
+		}
+	}
+});
+
+test("[work] in the instructions publishes a sub-agent without publishing the instructions", () => {
+	const feed = new KioskFeed(dir, ["ENG"], clock);
+	try {
+		const run = (id: string, assignment: string, description?: string) =>
+			feed.event({ assignment, progress: { id, status: "running", description } }, true);
+		run("none", "[Work] PRIVATE tidy the runbook");
+		run("mixed", "[work] PRIVATE compare ENG-1 with ENG-2", "Compare two tickets");
+		run("one", "[work] PRIVATE ENG-3", "Fix the login");
+		run("untagged", "PRIVATE compare ENG-4 with ENG-5", "Compare two others");
+		run("personal", "PRIVATE tidy my notes", "Tidy notes");
+		const doc = published(feed);
+		expect(doc.agents.map(({ label }) => label)).toEqual([
+			"[work] Sub-agent",
+			"[work] Compare two tickets",
+			"ENG-3 Fix the login",
+		]);
+		expect(doc.rows.map(({ ids }) => ids)).toEqual([[], [], ["ENG-3"]]);
+		expect(JSON.stringify(doc)).not.toContain("PRIVATE");
+	} finally {
+		feed.close();
+	}
+});
+
 test("writes shell promotion and settlement immediately without publishing foreground work or command text", async () => {
 	const manager = new AsyncJobManager({});
 	const feed = new KioskFeed(dir, [], clock);
