@@ -47,6 +47,7 @@ Under `trailcam`, a hook is `on`, `off`, or a list of its settings. Settings can
 | `repo-delete-guard`   | Blocks deleting GitHub repositories, except in the accounts you allow      | On                     |
 | `spawn-guard`         | Blocks starting the same agent twice                                       | On                     |
 | `restart-claim-guard` | Sends back a reply that wrongly says Trailcam restarted                    | On                     |
+| `ticket-guard`        | Requires a ticket on pull requests, for the repos you chose                | On                     |
 | `build-rules`         | Requires a real issue before a build and a separate review before it ships | Off                    |
 | `essence-brush-rules` | Checks edits to Essence's landscape and brush pages                        | On, when Essence is on |
 
@@ -72,6 +73,26 @@ Without a real id the edit or commit is stopped, and the agent is told what to d
 Fixes made after the review need no second one. A branch that changes only documentation needs none. The hook knows that a review was finished, not what it found.
 
 Who edited and who reviewed each branch is kept in `build-rules.json` in the agent folder, for 90 days after the last change. Work done while the hook was off is not in it. Undo, backup and monitoring are not checked.
+
+### ticket-guard settings
+
+```yaml
+trailcam:
+  ticket-guard:
+    repos:
+      my-company/*: required
+      my-company/website: no
+    in-title: refuse
+    ask: off
+```
+
+| Setting    | Meaning                                                                                                                                             |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `repos`    | `required` or `no` for `owner/name`, or for all of an owner's repos with `owner/*`. The exact repo wins                                             |
+| `in-title` | `refuse` keeps ticket ids out of titles in the repos that need a ticket. Linear closes a ticket when a pull request with its id in the title merges |
+| `ask`      | `off` stops the question about repos that are not in the list. "Never ask again" sets it                                                            |
+
+The answers to its question are saved here and apply at once. To be asked again, remove a line and [approve](#approval) the change.
 
 ## Your own hooks
 

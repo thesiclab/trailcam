@@ -6,7 +6,7 @@ import { ExtensionRuntime } from "../../../src/extensibility/extensions/loader";
 import type { Extension, ExtensionAPI, ExtensionUIDialogOptions } from "../../../src/extensibility/extensions/types";
 import { bindToolHooks, enableHooks, sessionHooks } from "../../../src/trailcam/hooks";
 import { editUserHooks, hooksFilePath } from "../../../src/trailcam/hooks/file";
-import { shippedHookOn } from "../../../src/trailcam/hooks/shipped";
+import { shippedHook, shippedHookOn } from "../../../src/trailcam/hooks/shipped";
 import { enableTrailcam } from "../../../src/trailcam/policy";
 import { untrusted } from "../../../src/trailcam/trust-banner";
 import { runTrustCommand } from "../../../src/trailcam/trust-command";
@@ -119,6 +119,23 @@ if (process.env[ownHome] !== launchHome) {
 		await main.say();
 		await open();
 		expect(popups).toHaveLength(1);
+	});
+
+	test("an answer about tickets is in force at once, and the user's own hooks keep running", async () => {
+		await write(`hooks:\n${blocker("one")}`);
+		answers = ["Approve", "Yes, in all of acme's repos"];
+		const { bash, say } = await open();
+		const agent = await open("sub");
+		const create = "gh pr create --title x --body none -R acme/";
+		expect(await agent.bash(`${create}app`)).toContain("needs a ticket");
+		expect(shippedHook(dir.path(), "ticket-guard").settings.repos).toEqual({ "acme/*": "required" });
+		expect(await bash(`${create}site`)).toContain("needs a ticket");
+		expect(await bash("one")).toBe("stopped by one");
+		await say();
+		expect(popups.map(({ title }) => title.split("\n")[0])).toEqual([
+			"New hook: one",
+			"acme/app: should pull requests here need a ticket?",
+		]);
 	});
 
 	test("changing one hook asks for that one only, while the other keeps running", async () => {
