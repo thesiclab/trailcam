@@ -1,3 +1,4 @@
+import { observeCollabGuests } from "../../src/session/collab-private-turn";
 import { getPrivateChatReference } from "../../src/session/private-chat-reference";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import { expect, test } from "bun:test";
@@ -242,7 +243,8 @@ test("rejects a companion that exceeds the host budget in multibyte text or proj
 });
 
 /** One message to a made-up store whose ranking picks the orchard; `answer` is the model's line, null for no answer. */
-async function pickPage(answer: string | null, provider = "anthropic") {
+async function pickPage(answer: string | null, provider = "anthropic", { guest = false, share = true } = {}) {
+	const secret = `ghp_${"a1B2".repeat(9)}`;
 	const home = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "trailcam-picker-")));
 	const questions: string[] = [];
 	const server = Bun.serve({
@@ -302,7 +304,7 @@ async function pickPage(answer: string | null, provider = "anthropic") {
 									items: [page(String(req.args.landscape ?? "landscape:orchard")), page("cards:orchard")],
 									omittedIds: [],
 									shortlist: [
-										{ id: "landscape:orchard", about: "The fruit trees." },
+										{ id: "landscape:orchard", about: `The fruit trees. ${secret}` },
 										{ id: "landscape:kitchen", about: "Cooking and baking." },
 									],
 								};
@@ -327,7 +329,6 @@ async function pickPage(answer: string | null, provider = "anthropic") {
 			contextWindow: 200_000,
 			maxTokens: 64_000,
 		});
-		const secret = `ghp_${"a1B2".repeat(9)}`;
 		const ctx = {
 			hasUI: true,
 			mode: "tui",
@@ -352,14 +353,20 @@ async function pickPage(answer: string | null, provider = "anthropic") {
 				],
 			},
 		} as unknown as ExtensionContext;
-		new MemoryRuntime(() => profile, client, new LearningOwners()).register(pi);
+		new MemoryRuntime(
+			() => profile,
+			client,
+			new LearningOwners(),
+			() => share,
+		).register(pi);
+		observeCollabGuests(ctx.sessionManager, () => guest);
 		await listeners.get("session_start")!({}, ctx);
 		const started = performance.now();
 		await listeners.get("before_agent_start")!({ reason: "prompt", prompt: "is it done?", systemPrompt: [] }, ctx);
 		const ms = performance.now() - started;
 		expect(questions.join()).not.toContain(secret);
-		const shown = getPrivateChatReference(ctx.sessionManager)!.read()!;
-		expect(shown).toContain("the page cards:orchard");
+		const shown = getPrivateChatReference(ctx.sessionManager)!.read() ?? "";
+		if (share) expect(shown).toContain("the page cards:orchard");
 		return { pages: [...shown.matchAll(/the page (landscape:\w+)/g)].map(m => m[1]), questions, ms };
 	} finally {
 		await server.stop(true);
@@ -397,6 +404,14 @@ test("a session on another provider never asks the model", async () => {
 	const { pages, questions } = await pickPage("kitchen / high", "openai-codex");
 	expect(pages).toEqual(["landscape:orchard"]);
 	expect(questions).toEqual([]);
+});
+
+test("no question goes out while a collab guest is connected", async () => {
+	expect((await pickPage("kitchen / high", "anthropic", { guest: true })).questions).toEqual([]);
+});
+
+test("no question goes out while the Essence notice is unanswered", async () => {
+	expect((await pickPage("kitchen / high", "anthropic", { share: false })).questions).toEqual([]);
 });
 
 test("the landscape list is asked for apart from the documents and passed on as the companion wrote it", async () => {

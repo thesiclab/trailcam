@@ -1,7 +1,7 @@
 import { logger, untilAborted } from "@oh-my-pi/pi-utils";
 import * as prompt from "@oh-my-pi/pi-utils/prompt";
 import { privateChatBaseUrl, setPrivateChatReference } from "../../session/private-chat-reference";
-import { privateTurnId } from "../../session/collab-private-turn";
+import { collabGuestConnected, privateTurnId } from "../../session/collab-private-turn";
 import { withPrivateDialog } from "../../modes/controllers/private-dialog";
 import type {
 	BeforeAgentStartEvent,
@@ -417,13 +417,14 @@ export class MemoryRuntime {
 		this.#counts = ranked.counts ?? this.#counts;
 		const model = ranked.shortlist.length ? this.picker(ctx, target) : undefined;
 		if (!model) return ranked;
+		const pages = ranked.shortlist.map(({ id, about }) => ({ id, about: mask(about) }));
 		const last = branch.findLast(entry => entry.type === "message")?.id;
 		const key = JSON.stringify([ctx.sessionManager.getSessionId(), last, message]);
 		try {
 			if (this.#picked?.key !== key) {
 				this.#picked = { key, page: undefined };
 				const page = await untilAborted(deadline, () =>
-					choosePage(ctx, model, ranked.shortlist, mask(message), conversation, deadline),
+					choosePage(ctx, model, pages, mask(message), conversation, deadline),
 				);
 				if (this.#picked.key === key) this.#picked.page = page;
 			}
@@ -443,8 +444,12 @@ export class MemoryRuntime {
 		}
 		return ranked;
 	}
-	/** The model that chooses a page: only in an Anthropic session, and only at the address its messages go to already. */
+	/**
+	 * The model that chooses a page: only while memory may be shared, in an Anthropic session, and at the address its
+	 * messages go to already.
+	 */
 	private picker(ctx: ExtensionContext, target: Destination) {
+		if (!this.canShare() || collabGuestConnected(ctx.sessionManager)) return;
 		if (ctx.model?.provider !== "anthropic" || !this.pageModel()) return;
 		const model = ctx.modelRegistry.find("anthropic", PICKER_MODEL);
 		if (model?.id === PICKER_MODEL && destination(model)?.endpoint === target.endpoint) return model;
