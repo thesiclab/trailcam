@@ -2,64 +2,60 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { isEnoent, logger } from "@oh-my-pi/pi-utils";
 import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
-import { writeFileAtomicallySync } from "../../utils/atomic-file";
+import { approvalStore } from "../trust-store";
+import { approvedSettings, sameSettings } from "./approval";
 import { hooksFilePath, parseUserHooks, type UserHooksFile } from "./file";
 
 export interface HooksState {
-	/** While hooks.yml is broken: the last good switches and settings, and none of the user's own hooks. */
+	/**
+	 * What is in force: the approved switches and settings of the shipped hooks, and the user's own hooks, each of which
+	 * needs its own approval to run. None of those while hooks.yml is broken.
+	 */
 	file: UserHooksFile;
+	/** hooks.yml as written. Undefined while it is broken. */
+	source?: UserHooksFile;
 	/** What is wrong with hooks.yml, naming the file and the line. */
 	problem?: string;
 }
 
 const states = new Map<string, { stamp: string; state: HooksState }>();
 
-function readText(file: string): string {
-	try {
-		return fs.readFileSync(file, "utf8");
-	} catch (error) {
-		if (isEnoent(error)) return "";
-		throw error;
-	}
-}
-
-function load(agentDir: string): HooksState {
+function load(agentDir: string, last: HooksState | undefined): HooksState {
 	const file = hooksFilePath(agentDir);
-	const copy = path.join(agentDir, "hooks.last-good.yml");
+	const approved = approvedSettings(agentDir);
 	try {
-		const source = readText(file);
-		const state = { file: parseUserHooks(file, source) };
+		let text = "";
 		try {
-			if (readText(copy) !== source) writeFileAtomicallySync(copy, source);
+			text = fs.readFileSync(file, "utf8");
 		} catch (error) {
-			logger.warn("Could not save the last good hooks.yml", { copy, error: errorMessage(error) });
+			if (!isEnoent(error)) throw error;
 		}
-		return state;
+		const source = parseUserHooks(file, text);
+		if (!approved || sameSettings(approved, source.trailcam)) return { file: source, source };
+		return { file: { ...source, trailcam: approved }, source };
 	} catch (error) {
 		const problem = errorMessage(error);
 		logger.warn("hooks.yml is not usable", { problem });
-		let trailcam: Record<string, unknown> = {};
-		try {
-			trailcam = parseUserHooks(copy, readText(copy)).trailcam;
-		} catch {
-			// Without a good copy the shipped hooks run as they ship.
-		}
-		return { file: { version: 1, trailcam, hooks: [] }, problem };
+		return { file: { version: 1, trailcam: approved ?? last?.file.trailcam ?? {}, hooks: [] }, problem };
 	}
 }
 
-/** The hooks in force now. Reads hooks.yml again only when it changed. */
-export function currentHooks(agentDir: string): HooksState {
-	let stamp = "";
+function stampOf(file: string): string {
 	try {
-		const { ino, size, mtimeMs, ctimeMs } = fs.statSync(hooksFilePath(agentDir));
-		stamp = `${ino}:${size}:${mtimeMs}:${ctimeMs}`;
+		const { ino, size, mtimeMs, ctimeMs } = fs.statSync(file);
+		return `${ino}:${size}:${mtimeMs}:${ctimeMs}`;
 	} catch {
 		// Missing, or reported by the read.
+		return "";
 	}
+}
+
+/** The hooks in force now. Reads hooks.yml and the approvals again only when they changed. */
+export function currentHooks(agentDir: string): HooksState {
+	const stamp = `${stampOf(hooksFilePath(agentDir))} ${stampOf(approvalStore())}`;
 	const known = states.get(agentDir);
 	if (known?.stamp === stamp) return known.state;
-	const state = load(agentDir);
+	const state = load(agentDir, known?.state);
 	states.set(agentDir, { stamp, state });
 	return state;
 }

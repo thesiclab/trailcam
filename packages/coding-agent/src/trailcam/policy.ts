@@ -1,37 +1,23 @@
-import * as path from "node:path";
 import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
 import type { LoadContext } from "../capability/types";
 import { enterProductCli, type DiscoveryAdmission } from "../extensibility/executable-policy";
 import { recordSkipped } from "./trust-banner";
-import {
-	approvalCoversPath,
-	type Approval,
-	canonicalPath,
-	displayPath,
-	fingerprint,
-	isProjectPath,
-	matchesApproval,
-	readApprovals,
-	trustDisabled,
-} from "./trust-store";
+import { type Approval, displayPath, fingerprint, readApprovals, reviewFile, trustDisabled } from "./trust-store";
 
 const warned = new Set<string>();
 
 function allows(file: string, cwd = process.cwd(), project = false, canonical?: string): boolean {
-	const absolute = path.resolve(cwd, file);
-	const target = canonical ?? canonicalPath(absolute);
-	const projectSource = project || isProjectPath(absolute, target ?? absolute, cwd);
 	let approvals: Approval[] = [];
 	try {
 		approvals = readApprovals(cwd);
-		if (target && approvals.some(entry => matchesApproval(entry, target, projectSource))) return true;
 	} catch {
 		// A missing, unsafe or unreadable store never grants admission.
 	}
+	const source = reviewFile(approvals, file, cwd, project, canonical);
+	if (source.state === "approved") return true;
 	// The main thread loads what its workers load, and reports it.
-	if (Bun.isMainThread && !warned.has(absolute)) {
-		warned.add(absolute);
-		const reason = approvals.some(approval => approvalCoversPath(approval, target ?? absolute)) ? "changed" : "new";
+	if (Bun.isMainThread) {
+		const { path: absolute, canonical: target, project: projectSource, state: reason } = source;
 		let details: { sha256: string } | { error: string };
 		try {
 			details = target
@@ -40,6 +26,10 @@ function allows(file: string, cwd = process.cwd(), project = false, canonical?: 
 		} catch (error) {
 			details = { error: errorMessage(error) };
 		}
+		// Once for each content.
+		const key = JSON.stringify([absolute, details]);
+		if (warned.has(key)) return false;
+		warned.add(key);
 		const shown = recordSkipped({ path: absolute, canonical: target, project: projectSource, reason, ...details });
 		if (!shown) {
 			process.stderr.write(

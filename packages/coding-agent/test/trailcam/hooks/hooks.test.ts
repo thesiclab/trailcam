@@ -44,7 +44,7 @@ async function open(kind: "main" | "sub" = "main") {
 	};
 	const runtime = new ExtensionRuntime();
 	Object.assign(runtime, { sendMessage: (message: { content: string }) => messages.push(message) });
-	for (const extension of await bindToolHooks(dir.path(), new EventBus(), runtime)) {
+	for (const extension of await bindToolHooks(dir.path(), new EventBus(), runtime, async () => {})) {
 		for (const [name, list] of extension.handlers) for (const handler of list) add(name, handler as Handler);
 	}
 	if (kind === "main") {

@@ -45,6 +45,11 @@ export async function askUser(title: string, options: string[], signal?: AbortSi
 	}
 }
 
+/** Ask the person at this terminal to approve something. Enter alone does not approve. */
+export async function askApproval(ui: ExtensionUIContext, title: string): Promise<boolean> {
+	return (await ui.select(title, ["Approve", "Not now"], { hostOnly: true, initialIndex: 1 })) === "Approve";
+}
+
 const workers = new Map<ThreadId, AbortController>();
 
 /** Brings the questions of worker threads to the main thread. */
