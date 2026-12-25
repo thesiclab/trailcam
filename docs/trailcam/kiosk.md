@@ -24,7 +24,7 @@ The directory must exist, belong to you, and not be writable by group or others.
 
 ## The files
 
-Each publishing session writes one file, `trailcam-kiosk-<32 hex>.json`, mode `0640`, atomically replaced when a sub-agent or background shell job starts or finishes. These are the fields a kiosk uses for **Running now** and **Just finished**:
+Each publishing session writes one file, `trailcam-kiosk-<32 hex>.json`, mode `0640`, atomically replaced when a sub-agent or background shell job starts or finishes, when a sub-agent's title or tickets change, and when you type a message. These are the fields a kiosk uses for **Running now** and **Just finished**:
 
 ```json
 {

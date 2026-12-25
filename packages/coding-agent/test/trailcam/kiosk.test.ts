@@ -132,6 +132,25 @@ test("a listed sub-agent takes its title when it arrives, keeping its ID and sta
 	}
 });
 
+test("a title on the final progress frame reaches the finished entry", () => {
+	const feed = new KioskFeed(dir, ["ENG"], clock);
+	try {
+		const assignment = "ENG-12 PRIVATE ASSIGNMENT";
+		const progress = (id: string, status: string, description?: string) =>
+			feed.event({ assignment, progress: { id, status, description } }, true);
+		progress("a", "running");
+		const [listed] = published(feed).agents;
+		progress("a", "completed", "Review login flow");
+		progress("unlisted", "completed", "Never seen running");
+		const titled = { ...listed, label: "ENG-12 Review login flow" };
+		expect(published(feed).agents).toEqual([titled]);
+		feed.event({ id: "a", status: "completed" }, false);
+		expect(published(feed).agents).toEqual([{ ...titled, finished: now, state: "completed" }]);
+	} finally {
+		feed.close();
+	}
+});
+
 test("[work] in the instructions publishes a sub-agent without publishing the instructions", () => {
 	const feed = new KioskFeed(dir, ["ENG"], clock);
 	try {

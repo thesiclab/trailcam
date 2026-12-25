@@ -200,7 +200,8 @@ export class KioskFeed {
 			this.#workers.delete(p.id);
 			if (!row) return;
 			this.#finish(row, terminal, this.#clock());
-		} else if ((!progress && p.status === "started") || (progress && p.status === "running")) {
+		} else if ((!progress && p.status === "started") || (progress && (p.status === "running" || row))) {
+			// A title can land as late as the final progress frame, whose status is no longer `running`.
 			const description = typeof p.description === "string" ? p.description : undefined;
 			const assignment = typeof frame.assignment === "string" ? frame.assignment : undefined;
 			const ids = this.#work(description, assignment);
