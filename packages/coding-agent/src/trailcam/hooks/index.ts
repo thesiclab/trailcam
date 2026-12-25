@@ -12,6 +12,7 @@ import type { EventBus } from "../../utils/event-bus";
 import { guards } from "../guards";
 import { aiCredit } from "./ai-credit";
 import { hookApproved, hookModule } from "./approval";
+import { buildRules } from "./build-rules";
 import { type HookWhen, readSwitch, type UserHook } from "./file";
 import { registerHooksMenu } from "./menu";
 import { repoDeleteGuard } from "./repo-delete-guard";
@@ -131,6 +132,7 @@ export async function bindToolHooks(cwd: string, eventBus: EventBus, runtime: Ex
 			spawnGuard(pi, agentDir);
 			aiCredit(pi, agentDir);
 		}, "<trailcam-guards>"),
+		await bind(pi => buildRules(pi, agentDir), "<trailcam-build-rules>"),
 	];
 	// Without the launch environment a project's dotenv file could choose what a hook runs.
 	const env = getLaunchShellEnv();
