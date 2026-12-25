@@ -177,7 +177,7 @@ test("brush-rules is told only the long lines an edit wrote, in full and within 
 	const rules = checks(newer({ "brush-rules": true }));
 	const tea = path.join(bound.path, "landscapes/tea.md");
 	const [kept, added, wide] = ["k".repeat(700), `- ${"a|".repeat(350)}`, "é".repeat(2_000)];
-	const written = () => (requests.at(-1)?.args.facts as { written?: string }).written;
+	const written = () => (requests.at(-1)!.args.facts as { written?: string }).written;
 	const edit = (diff: string) =>
 		rules.edited(wrote("", { toolName: "edit", input: {}, details: { path: tea, diff } }), root);
 	await edit(`@@ -1,3 +1,3 @@\n 1|${kept}\n-2|${kept}\n+2|${added}\n+3|short`);

@@ -85,7 +85,7 @@ describe("repo-delete-guard", () => {
 		"gh repo delete $OWNER/thing --yes",
 		'gh repo delete "$R" --yes',
 		"gh api -X DELETE repos/$O/$R",
-		'gh api -X DELETE "repos/${OWNER}/x"',
+		`gh api -X DELETE "repos/\${OWNER}/x"`,
 		"gh api -X DELETE repos/{owner}/{repo}",
 		"curl -X DELETE https://api.github.com/repos/$(cat f)/x",
 		'P=repos/acme/site; gh api -X DELETE "$P"',
