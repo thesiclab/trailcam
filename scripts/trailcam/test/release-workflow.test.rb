@@ -68,6 +68,17 @@ attach_download, attach_step = attach_steps
 publish_step = publish_steps.find { |step| step['name'] == 'Publish with npm trusted publishing' }
 check.call('build and pack, then upload the tarball',
   tag_step && pack_step && upload && build_steps.index(pack_step) < build_steps.index(upload))
+ci_steps = YAML.safe_load_file(File.join(root, '.github/workflows/trailcam-ci.yml')).fetch('jobs').fetch('build-and-smoke').fetch('steps')
+rust_cache = ['Restore Rust build cache', 'Pin Rust source mtimes']
+check.call('the build restores the Rust cache exactly as CI does, before building, and never saves one',
+  build_steps[0...build_steps.index(pack_step)].select { |step| rust_cache.include?(step['name']) } ==
+    ci_steps.select { |step| rust_cache.include?(step['name']) } &&
+    build_steps.none? { |step| step['uses'].to_s.match?(%r{\Aactions/cache(?:/save)?@}) })
+nightly_workflow = YAML.safe_load_file(File.join(root, '.github/workflows/trailcam-nightly.yml'))
+check.call('the shared build and the nightly can read caches but never save one',
+  [builder, nightly_workflow].all? { |entry|
+    entry['cache-mode'] == 'read' && entry.fetch('jobs').values.none? { |job| job.key?('cache-mode') }
+  })
 check.call('both release paths use one artifact for npm publish and GitHub attachment',
   [upload, rc_upload, download, attach_download].all? { |step| step.dig('with', 'name') == 'trailcam-package' } &&
     [download, attach_download].all? { |step| step.dig('with', 'path') == '${{ runner.temp }}/trailcam-package' })

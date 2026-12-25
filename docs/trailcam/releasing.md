@@ -45,7 +45,7 @@ Only publishing a stable (non-prerelease) GitHub release starts the npm publish.
 
 Install with `npm install --global @thesiclab/trailcam` and keep Bun on `PATH`. `trailcam --version` reports both versions; `trailcam update` updates the global installation with the manager that installed it (Bun or npm); `--rc`, `--nightly` and `--version X` pick the channel ([Update](home.md#update)). The [update notice](network.md#cli-update-notice) never installs anything.
 
-Release candidates, nightlies, and stable releases without a matching RC build through [`trailcam-build.yml`](../../.github/workflows/trailcam-build.yml): it writes the packed version into `trailcam.version.json` (so `trailcam --version` reports it), then runs the verified Bun build and smoke check, the packer, and the Essence release gate.
+Release candidates, nightlies, and stable releases without a matching RC build through [`trailcam-build.yml`](../../.github/workflows/trailcam-build.yml): it writes the packed version into `trailcam.version.json` (so `trailcam --version` reports it), then runs the verified Bun build and smoke check, the packer, and the Essence release gate. It reuses the Rust build that Trailcam CI saved from a push to `main`, and compiles only what that build does not match.
 
 ## Release candidates (GitHub prereleases)
 

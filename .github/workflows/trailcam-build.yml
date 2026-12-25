@@ -16,6 +16,9 @@ name: Trailcam build
 permissions:
    contents: read
 
+# Release candidates can build any ref: restore caches, never save one.
+cache-mode: read
+
 jobs:
    build:
       runs-on: ubuntu-24.04
@@ -37,6 +40,24 @@ jobs:
               jq -e --arg version "$VERSION" '.version = $version' trailcam.version.json > "$RUNNER_TEMP/trailcam.version.json"
               mv "$RUNNER_TEMP/trailcam.version.json" trailcam.version.json
               printf 'TRAILCAM_PACK_VERSION=%s\n' "$VERSION" >> "$GITHUB_ENV"
+         # The Rust build saved by Trailcam CI on main: same key, path and mtime handling as trailcam-ci.yml,
+         # which explains them. This build only restores; pushes to main are the only runs that save.
+         - name: Restore Rust build cache
+           id: rust-cache
+           uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+           with:
+              path: target
+              key: trailcam-ci-rust-pinned-mtime-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}-${{ hashFiles('Cargo.toml', '.cargo/config.toml', 'crates/**') }}
+              restore-keys: trailcam-ci-rust-pinned-mtime-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}
+         - name: Pin Rust source mtimes
+           env:
+              CACHE_HIT: ${{ steps.rust-cache.outputs.cache-hit }}
+           run: |
+              find Cargo.toml Cargo.lock .cargo crates -exec touch -h -d 2000-01-01T00:00:00Z {} +
+              if [ "$CACHE_HIT" != true ] && [ -d target ]; then
+                cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | "-p", .name' |
+                  xargs cargo clean --profile ci --target x86_64-unknown-linux-gnu
+              fi
          - name: Install verified Bun, build, and pack Trailcam
            env:
               GITHUB_TOKEN: ${{ github.token }}
