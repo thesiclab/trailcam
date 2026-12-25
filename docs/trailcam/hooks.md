@@ -47,6 +47,7 @@ Under `trailcam`, a hook is `on`, `off`, or a list of its settings. Settings can
 | `repo-delete-guard`   | Blocks deleting GitHub repositories, except in the accounts you allow      | On                     |
 | `spawn-guard`         | Blocks starting the same agent twice                                       | On                     |
 | `restart-claim-guard` | Sends back a reply that wrongly says Trailcam restarted                    | On                     |
+| `ticket-guard`        | Requires a ticket on pull requests, for the repos you chose                | On                     |
 | `build-rules`         | Requires a real issue before a build and a separate review before it ships | Off                    |
 | `pr-opened`           | Starts an agent that gets a new pull request ready to merge                | Off                    |
 | `essence-brush-rules` | Checks edits to Essence's landscape and brush pages                        | On, when Essence is on |
@@ -74,6 +75,26 @@ Fixes made after the review need no second one. A branch that changes only docum
 
 Who edited and who reviewed each branch is kept in `build-rules.json` in the agent folder, for 90 days after the last change. Work done while the hook was off is not in it. Undo, backup and monitoring are not checked.
 
+### ticket-guard settings
+
+```yaml
+trailcam:
+  ticket-guard:
+    repos:
+      my-company/*: required
+      my-company/website: no
+    in-title: refuse
+    ask: off
+```
+
+| Setting    | Meaning                                                                                                                                             |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `repos`    | `required` or `no` for `owner/name`, or for all of an owner's repos with `owner/*`. The exact repo wins                                             |
+| `in-title` | `refuse` keeps ticket ids out of titles in the repos that need a ticket. Linear closes a ticket when a pull request with its id in the title merges |
+| `ask`      | `off` stops the question about repos that are not in the list. "Never ask again" sets it                                                            |
+
+The answers to its question are saved here and apply at once. To be asked again, remove a line and [approve](#approval) the change.
+
 ### pr-opened
 
 When a tool call opens a pull request on GitHub, Trailcam starts the agent `pr-helper` in the background. It waits for the checks, fixes failures on that branch, answers review comments, reports that the pull request is ready or what blocks it, and stops. It never merges.
@@ -92,7 +113,7 @@ trailcam:
 - The agent runs on the saved model only, also when `subagents.model` is set. If the model is missing or not available, a notice says so and nothing starts.
 - It works in the folder the pull request was opened from. If that folder has uncommitted changes or is on another branch, a notice says so and nothing starts. Do not edit in that folder while it works.
 
-[Built-in guards](guards.md#the-pull-request-helper) lists what the agent may do.
+[Built-in guards](guards.md#the-pull-request-helper) lists what the agent may do. A switch or model you write into the file yourself waits for your [approval](#approval); a choice in `/hooks` applies at once.
 
 ## Your own hooks
 

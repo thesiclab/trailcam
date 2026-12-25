@@ -34,6 +34,11 @@ hooks:
      starts: on
      settings: {}
 
+   - name: ticket-guard
+     description: Requires a ticket on pull requests, for the repos you chose
+     starts: on
+     settings: {}
+
    - name: build-rules
      description: Requires a real issue before a build and a separate review before it ships
      starts: off

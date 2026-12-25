@@ -110,23 +110,29 @@ test.skipIf(process.platform === "win32")(
 		await fs.chmod(tmp.join("bin/gh"), 0o755);
 		await $`git init -q -b topic ${cwd}`;
 		await $`git -c user.name=Test -c user.email=test@example.com commit -q --allow-empty -m start`.cwd(cwd);
-		const child = Bun.spawn([launcher, "--offline", "--no-session", "--no-lsp", "--no-title", "-p", "ROLE-main"], {
-			cwd,
-			env: {
-				HOME: home,
-				PATH: `${tmp.join("bin")}:${process.env.PATH}`,
-				BUN_CONFIG_NO_INSTALL: "1",
-				AWS_EC2_METADATA_DISABLED: "true",
-				HTTP_PROXY: "http://127.0.0.1:9",
-				HTTPS_PROXY: "http://127.0.0.1:9",
-				NO_PROXY: "127.0.0.1,localhost",
-			},
-			stdin: "ignore",
-			stdout: "pipe",
-			stderr: "pipe",
-			timeout: 90_000,
-		});
-		const [out, err, status] = await Promise.all([child.stdout.text(), child.stderr.text(), child.exited]);
+		async function run(args: string[], input = "") {
+			const child = Bun.spawn([launcher, ...args], {
+				cwd,
+				env: {
+					HOME: home,
+					PATH: `${tmp.join("bin")}:${process.env.PATH}`,
+					BUN_CONFIG_NO_INSTALL: "1",
+					AWS_EC2_METADATA_DISABLED: "true",
+					HTTP_PROXY: "http://127.0.0.1:9",
+					HTTPS_PROXY: "http://127.0.0.1:9",
+					NO_PROXY: "127.0.0.1,localhost",
+				},
+				stdin: Buffer.from(input),
+				stdout: "pipe",
+				stderr: "pipe",
+				timeout: 90_000,
+			});
+			return Promise.all([child.stdout.text(), child.stderr.text(), child.exited]);
+		}
+		// Settings written into hooks.yml apply once the person approved them.
+		expect((await run(["trust", path.join(dir, "hooks.yml")], "y\n"))[2]).toBe(0);
+		const session = ["--offline", "--no-session", "--no-lsp", "--no-title", "-p", "ROLE-main"];
+		const [out, err, status] = await run(session);
 		const text = `${out}\n${err}\n${JSON.stringify(seen)}`;
 		expect(status, text).toBe(0);
 		// One turn with the calls and one that ends the run: a second helper would take more.
