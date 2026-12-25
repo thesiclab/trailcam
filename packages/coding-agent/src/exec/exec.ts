@@ -1,5 +1,5 @@
 /**
- * Shared command execution utilities for hooks and custom tools.
+ * Shared command execution utilities for extensions, custom tools, and custom commands.
  */
 import { ptree } from "@oh-my-pi/pi-utils";
 

@@ -33,6 +33,8 @@ export interface MappedSettings {
 	hooks: ClaudeHook[];
 	/** Shell statements that give a hook the variables Claude Code set for it. */
 	exports: string[];
+	/** The same variables as they can stand in a command: name → folder, or `${NAME}` of the launch environment. */
+	variables: Map<string, string>;
 }
 const commonTools = new Set(["Bash", "Read", "Edit", "Write", "Glob", "Grep", "WebSearch", "AskUserQuestion", "Agent"]);
 const envName = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -117,11 +119,13 @@ function environment(
 		const from = envRef.exec(val)?.[1];
 		if (from) {
 			s.exports.push(`export ${name}="\${${from}-}"`);
+			s.variables.set(name, `\${${from}}`);
 			note(`env.${name} → set from ${from} in each imported hook`);
 		} else if (name.endsWith("_DIR") && path.isAbsolute(val)) {
+			if (/^[\w@%+:,./-]+$/.test(val)) s.variables.set(name, val);
 			if (inClaude(val)) {
 				tell(
-					`SKIP env.${name}: it points into Claude Code's folder. A hook that needs it must be given another folder`,
+					`SKIP env.${name}: it points into Claude Code's folder. A hook script that reads it must be given another folder`,
 				);
 				continue;
 			}
@@ -155,9 +159,8 @@ function hooks(s: MappedSettings, value: unknown, note: Note, tell: Note): void 
 				if (typeof pattern !== "string") throw new Error();
 				if (pattern.trim() && pattern !== "*") {
 					if (event === "Stop" || event === "UserPromptSubmit") throw new Error();
-					// Claude Code takes a plain list of names as whole names.
-					match = /^[\w-]+(?:\|[\w-]+)*$/.test(pattern) ? `^(?:${pattern})$` : pattern;
-					new RegExp(match);
+					new RegExp(pattern);
+					match = pattern;
 				}
 			} catch {
 				note(`SKIP hooks.${event}[${index}]: unsupported matcher`);
@@ -203,7 +206,14 @@ export function mapSettings(
 	tell: Note,
 	where: { home: string; cwd: string; inClaude: (file: string) => boolean },
 ): MappedSettings {
-	const s: MappedSettings = { approval: {}, withhold: [], restricted: [], hooks: [], exports: [] };
+	const s: MappedSettings = {
+		approval: {},
+		withhold: [],
+		restricted: [],
+		hooks: [],
+		exports: [],
+		variables: new Map(),
+	};
 	for (const [key, value] of Object.entries(data)) {
 		switch (key) {
 			case "$schema":

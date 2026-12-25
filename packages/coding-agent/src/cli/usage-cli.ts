@@ -1206,7 +1206,6 @@ async function loadUsageSources(
 	await loadCliExtensionProviders(modelRegistry, settings, getProjectDir(), {
 		additionalExtensionPaths: cmd.extensions,
 		disableExtensionDiscovery: cmd.noExtensions,
-		includeAmbientHooks: false,
 		discoverModels: false,
 	});
 	// The broker may serve reports for credentials newer than the local

@@ -23,7 +23,7 @@ Both are persisted as session entries and converted back into user-context messa
 - `packages/coding-agent/src/session/agent-session.ts`
 - `packages/coding-agent/src/session/session-maintenance.ts` (automatic maintenance orchestration)
 - `packages/coding-agent/src/session/messages.ts`
-- `packages/coding-agent/src/extensibility/hooks/types.ts`
+- `packages/coding-agent/src/extensibility/shared-events.ts`
 - `packages/coding-agent/src/session/context-settings.ts` (`compaction.*`, `snapcompact.*`, `branchSummary.*` definitions)
 
 ## Session entry model

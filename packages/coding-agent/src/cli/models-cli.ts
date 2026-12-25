@@ -245,7 +245,7 @@ export async function runModelsListing(options: RunModelsListingOptions): Promis
 		cwd,
 		new EventBus(),
 		discover ? (options.disabledExtensionIds ?? []) : undefined,
-		{ ambient: discover, includeAmbientHooks: false },
+		{ ambient: discover },
 	);
 	const { extensions, runtime, errors } = extensionsResult;
 	const extensionRunner =

@@ -1,16 +1,7 @@
 /**
- * Event payload and result shapes shared between the extensions and hooks
- * subsystems.
- *
- * Both subsystems observe the same agent/session lifecycle, so the *event*
- * payloads (what happened) and the simpler *result* shapes (handler return
- * values that don't depend on subsystem-specific identifiers like
- * `AgentMessage` vs `Message`) are intentionally identical.
- *
- * Anything that diverges between the two subsystems — UI context, runtime
- * context, command context, tool-call discrimination, or return shapes that
- * carry subsystem-specific message types — lives in the per-subsystem
- * `types.ts` files and is documented there.
+ * Agent and session lifecycle event payloads and handler result shapes, used by
+ * the extension system, custom tools, and the session runtime. UI, runtime, and
+ * command contexts live in `extensions/types.ts`.
  */
 import { type AgentMessage, isNonBlankContext, joinAdditionalContext } from "@oh-my-pi/pi-agent-core";
 import type { CompactionPreparation, CompactionResult } from "@oh-my-pi/pi-agent-core/compaction";
@@ -107,7 +98,7 @@ export interface SessionCompactingEvent {
 export interface SessionCompactEvent {
 	type: "session_compact";
 	compactionEntry: CompactionEntry;
-	/** Whether the compaction entry was provided by an extension/hook */
+	/** Whether the compaction entry was provided by an extension */
 	fromExtension: boolean;
 }
 
@@ -168,7 +159,7 @@ export interface SessionTreeEvent {
 	oldLeafId: string | null;
 	/** Branch summary entry if one was created */
 	summaryEntry?: BranchSummaryEntry;
-	/** Whether summary came from extension/hook */
+	/** Whether summary came from an extension */
 	fromExtension?: boolean;
 }
 
@@ -204,9 +195,7 @@ export type SessionEvent =
  * Fired before each LLM call.
  *
  * Original session messages are NOT modified - only the messages sent to the
- * LLM are affected when a handler returns a replacement (the return shape
- * differs between extensions and hooks; see each subsystem's
- * `ContextEventResult`).
+ * LLM are affected when a handler returns a replacement (`ContextEventResult`).
  */
 export interface ContextEvent {
 	type: "context";

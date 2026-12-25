@@ -4,8 +4,10 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { Settings, withActiveSettings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { ReviewCommand } from "@oh-my-pi/pi-coding-agent/extensibility/custom-commands/bundled/review";
-import type { CustomCommandAPI } from "@oh-my-pi/pi-coding-agent/extensibility/custom-commands/types";
-import type { HookCommandContext } from "@oh-my-pi/pi-coding-agent/extensibility/hooks/types";
+import type {
+	CustomCommandAPI,
+	CustomCommandContext,
+} from "@oh-my-pi/pi-coding-agent/extensibility/custom-commands/types";
 import { InternalUrlRouter } from "@oh-my-pi/pi-coding-agent/internal-urls";
 import type { SessionEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
 import type { PrDiffPayload, ViewLookupResult } from "@oh-my-pi/pi-coding-agent/tools/gh";
@@ -29,7 +31,7 @@ const BASE_BRANCH = "1. Review against a base branch (PR Style)";
 const UNCOMMITTED = "2. Review uncommitted changes";
 const PICK_PR = "4. Review a specific PR/MR";
 const SEARCH_PRS = "Search open pull requests…";
-const HEADLESS = { hasUI: false } as unknown as HookCommandContext;
+const HEADLESS = { hasUI: false } as unknown as CustomCommandContext;
 
 interface SelectCall {
 	title: string;
@@ -169,7 +171,7 @@ describe("ReviewCommand", () => {
 				},
 				notify: (message: string, type?: NotifyCall["type"]) => notices.push({ message, type }),
 			},
-		} as unknown as HookCommandContext;
+		} as unknown as CustomCommandContext;
 		const result = await command(options.apiCwd ?? tmpDir).execute(args, ctx);
 		const menu = selects.find(call => call.title === "Review Mode")?.options ?? [];
 		return { result, selects, notices, editors, menu };

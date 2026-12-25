@@ -117,36 +117,4 @@ describe("disabledExtensions runtime filtering", () => {
 		expect(loaded).not.toContain(hello);
 		expect(loaded).toContain(loose);
 	});
-
-	test("omits a package module the package's hook factory already loads", async () => {
-		const fleet = path.join(project, "fleet");
-		const guard = path.join(fleet, "hooks", "pre", "guard.ts");
-		await writeFiles(project, {
-			"fleet/package.json": JSON.stringify({ omp: { extensions: ["./hooks/pre/guard.ts"] } }),
-			"fleet/hooks/pre/guard.ts": "export default function guard() {}\n",
-		});
-		// The loader's hook discovery reads configured package roots from disk.
-		await Bun.write(path.join(ctx.home, ".omp", "agent", "config.yml"), `extensions:\n  - ${fleet}\n`);
-		const roots: EffectiveExtensionRoots = {
-			explicit: [],
-			mode: "merge",
-			configured: [fleet],
-			configuredLevel: "user",
-		};
-		const moduleIds = async (disabledIds: string[]) =>
-			(await loadAllExtensions(project, disabledIds, roots))
-				.filter(row => row.kind === "extension-module")
-				.map(row => row.id);
-
-		// Hook discovery adds the file first, so the module id cannot unload it: no row.
-		expect(await discoverExtensionPaths([fleet], project, ["extension-module:guard"])).toContain(guard);
-		expect(await moduleIds([])).toEqual([]);
-
-		// With the hook disabled, only the package lane loads the file and the module id gates it.
-		const hookOff = ["hook:pre:guard:guard.ts"];
-		expect(await moduleIds(hookOff)).toEqual(["extension-module:guard"]);
-		expect(await discoverExtensionPaths([fleet], project, [...hookOff, "extension-module:guard"])).not.toContain(
-			guard,
-		);
-	});
 });

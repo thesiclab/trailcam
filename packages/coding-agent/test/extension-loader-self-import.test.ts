@@ -4,7 +4,6 @@ import * as PiCodingAgent from "@oh-my-pi/pi-coding-agent";
 import { loadCustomCommands } from "@oh-my-pi/pi-coding-agent/extensibility/custom-commands/loader";
 import { loadCustomTools } from "@oh-my-pi/pi-coding-agent/extensibility/custom-tools/loader";
 import { loadExtensions } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { loadHooks } from "@oh-my-pi/pi-coding-agent/extensibility/hooks/loader";
 import { TempDir } from "@oh-my-pi/pi-utils";
 
 declare global {
@@ -28,7 +27,7 @@ it("passes the in-process host pi module through every loader API", async () => 
 	}
 
 	// Bun caches directory entries; write everything before the first loader runs.
-	const [extension, tool, command, hook] = await Promise.all([
+	const [extension, tool, command] = await Promise.all([
 		writeModule("extension.ts", 'api.registerCommand("identity", { handler: async () => {} });'),
 		writeModule(
 			"tool.ts",
@@ -41,7 +40,6 @@ it("passes the in-process host pi module through every loader API", async () => 
 			"agent/commands/identity/index.ts",
 			'return { name: "identity_command", description: "Identity test", execute: () => "ok" };',
 		),
-		writeModule("hook.ts", 'api.on("identity:event", async () => "ok");'),
 	]);
 
 	globalThis.__ompHostPiForLoaderIdentityTest = PiCodingAgent;
@@ -57,10 +55,6 @@ it("passes the in-process host pi module through every loader API", async () => 
 		const commands = await loadCustomCommands({ cwd, agentDir });
 		expect(commands.errors.filter(error => error.path === command)).toEqual([]);
 		expect(commands.commands.some(command => command.command.name === "identity_command")).toBe(true);
-
-		const hooks = await loadHooks([hook], cwd);
-		expect(hooks.errors).toEqual([]);
-		expect(hooks.hooks[0]?.handlers.has("identity:event")).toBe(true);
 	} finally {
 		globalThis.__ompHostPiForLoaderIdentityTest = undefined;
 	}

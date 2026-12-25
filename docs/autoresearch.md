@@ -165,5 +165,5 @@ Both tables use the SQLite rowid alias `id`. Run ids are the user-visible run nu
 
 - [`OMP_AUTORESEARCH_DB_DIR`](./environment-variables.md) — the directory override, in the environment-variable reference.
 - [Sessions](./session.md) — the `autoresearch-control` session entry this mode records and replays.
-- [Extensions](./extensions.md) and [Hooks](./hooks.md) — the `before_agent_start` / `agent_end` machinery the loop is built on.
+- [Extensions](./extensions.md) — the `before_agent_start` / `agent_end` machinery the loop is built on.
 - [Slash command internals](./slash-command-internals.md) — how `/autoresearch` is dispatched.

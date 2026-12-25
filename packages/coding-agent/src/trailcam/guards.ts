@@ -9,7 +9,9 @@ import type { StructuredSubagentRequest } from "../task/structured-subagent";
 import { resolveTaskEffortLevel, TASK_EFFORTS, type TaskEffort } from "../thinking/levels";
 import { unwrapHashlineHeaderPath } from "../tools/hashline-header-path";
 import { isShellEnvironmentAssignment, lexShellCommand, readShellWord } from "../tools/shell-tokenize";
-import { cfgConfigProtection, cfgSubagentsModel } from "./guard-settings";
+import { cfgSubagentsModel } from "./guard-settings";
+import { shippedHookOn } from "./hooks/shipped";
+import { recordFired } from "./hooks/state";
 
 const privateKey = /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/;
 const github = /(?<![\w-])(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{36,})(?![\w-])/;
@@ -198,11 +200,13 @@ function overridesSubagentModel(
 	);
 }
 
-export function guards(pi: ExtensionAPI): void {
+/** The shipped guards. Their switches are in the hooks.yml of `agentDir`. */
+export function guards(pi: ExtensionAPI, agentDir: string): void {
 	pi.on("tool_call", async (event: ToolCallEvent, ctx) => {
-		const prefix = credentialPrefix(event.input);
+		const prefix = shippedHookOn(agentDir, "secret-guard") ? credentialPrefix(event.input) : undefined;
 		const tool = event.toolName.toLowerCase();
 		if (prefix !== undefined) {
+			recordFired(agentDir, "secret-guard");
 			return {
 				block: true,
 				reason: `Blocked: a credential-shaped string (${prefix}…) is in the ${tool} tool call's input. Do not put secrets in tool calls; read them from the secret store inside the command that needs them.`,
@@ -210,7 +214,7 @@ export function guards(pi: ExtensionAPI): void {
 		}
 		const settings = findScopedSettings();
 		const input = event.input as Record<string, unknown>;
-		if (settings ? cfgConfigProtection.get(settings) : cfgConfigProtection.default) {
+		if (shippedHookOn(agentDir, "config-guard")) {
 			let target: string | undefined;
 			if (tool === "write" || tool === "edit") {
 				target = event.getApprovalTargets?.()?.find(isProtectedFile);
@@ -220,9 +224,10 @@ export function guards(pi: ExtensionAPI): void {
 				target = "from the shell";
 			}
 			if (target !== undefined) {
+				recordFired(agentDir, "config-guard");
 				return {
 					block: true,
-					reason: `Blocked: this changes a lint/formatter/type-check config (${target}). Fix the code instead of weakening the config. If the person wants the config changed, they turn off guards.configProtection.`,
+					reason: `Blocked: this changes a lint/formatter/type-check config (${target}). Fix the code instead of weakening the config. If the person wants the config changed, they turn off config-guard in /hooks.`,
 				};
 			}
 		}

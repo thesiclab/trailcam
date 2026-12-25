@@ -31,7 +31,6 @@ import {
 	contentData,
 	DESCRIPTION_LINES,
 	enablementLabel,
-	hookData,
 	INLINE_ARGS,
 	isDiscoveredMcpServer,
 	LIST_ITEMS,
@@ -301,15 +300,6 @@ export function inspectorPreview(
 				</Section>,
 			];
 			preview = { heading: "Template", text: data.body };
-			break;
-		}
-		case "hook": {
-			const data = hookData(ext);
-			const facts: Pair[] = [
-				["when", data.hookType],
-				["tool", data.tool],
-			];
-			sections = [<Section head="Hook">{hasFacts(facts) && <Facts pairs={facts} />}</Section>];
 			break;
 		}
 		case "prompt":

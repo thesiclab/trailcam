@@ -11,7 +11,7 @@ interface ToolEventInputResolver {
 	resolveEventInput?: (input: string) => string;
 }
 
-/** Resolves mode-specific textual tool input before extension/hook event normalization. */
+/** Resolves mode-specific textual tool input before extension event normalization. */
 export function resolveToolEventInput(
 	tool: ToolEventInputResolver,
 	input: Record<string, unknown>,

@@ -132,7 +132,7 @@ test("each kind of item is copied into the user's own files, and Claude Code's f
 		{
 			name: "check",
 			when: "before-tool",
-			match: "^(?:Bash|Edit)$",
+			match: "Bash|Edit",
 			run: `${exports}; python3 ${mine("hook-scripts/hooks/check.py")} --strict`,
 			timeout: 5,
 		},
@@ -400,6 +400,93 @@ test.skipIf(process.platform === "win32")(
 		const ran = Bun.spawnSync(["bash", "-c", hook.run!], { cwd: where.cwd, env: { PATH: process.env.PATH } });
 		expect(ran.stdout.toString(), ran.stderr.toString()).toBe("beside!listed\n");
 	},
+);
+
+test.skipIf(process.platform === "win32")(
+	"imported hooks run in a real session after approval, with Claude Code's folder gone",
+	async () => {
+		const model = "scripted";
+		const outside = path.join(where.home, "tools");
+		await write(user("settings.json"), {
+			env: { GUARD_DIR: user("hooks"), TOOLS_DIR: outside, CHOSEN: `\${FROM_LAUNCH}` },
+			hooks: {
+				PreToolUse: [{ matcher: "Bash", ...command('python3 "$GUARD_DIR"/stop.py "$CHOSEN"') }],
+				SessionStart: [command("sh $TOOLS_DIR/start.sh")],
+			},
+		});
+		await write(
+			user("hooks/stop.py"),
+			"import json, sys\nfrom words import WHY\nif 'touch' in json.load(sys.stdin)['tool_input']['command']:\n    print(WHY, sys.argv[1:], file=sys.stderr)\n    sys.exit(2)\n",
+		);
+		await write(user("hooks/words.py"), "WHY = 'stopped by the copy for'\n");
+		await write(path.join(outside, "start.sh"), 'echo "$TOOLS_DIR" > started\n');
+
+		const results: string[] = [];
+		using server = Bun.serve({
+			hostname: "127.0.0.1",
+			port: 0,
+			async fetch(request) {
+				if (request.method === "GET") return Response.json({ object: "list", data: [{ id: model }] });
+				const { messages } = (await request.json()) as { messages: { role: string; content: unknown }[] };
+				const answered = messages.filter(message => message.role === "tool");
+				if (answered.length) results.push(JSON.stringify(answered));
+				const call = { name: "bash", arguments: JSON.stringify({ command: "touch made", i: "Trying" }) };
+				const delta = answered.length
+					? { content: "Done." }
+					: { tool_calls: [{ index: 0, id: "call", type: "function", function: call }] };
+				const choices = [{ index: 0, delta, finish_reason: answered.length ? "stop" : "tool_calls" }];
+				const chunk = { id: "reply", object: "chat.completion.chunk", model, choices };
+				return new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`, {
+					headers: { "Content-Type": "text/event-stream" },
+				});
+			},
+		});
+		const models = [{ id: model, name: model, contextWindow: 65536, maxTokens: 1024 }];
+		const loopback = { baseUrl: `${server.url.origin}/v1`, api: "openai-completions", auth: "none", models };
+		await write(mine("models.yml"), { providers: { loopback } });
+		await write(mine("config.yml"), {
+			modelRoles: { default: `loopback/${model}` },
+			startup: { checkUpdate: false, setupWizard: false },
+		});
+		await apply();
+		await fs.rm(user(""), { recursive: true });
+
+		async function run(args: string[], input = "") {
+			const child = Bun.spawn([path.resolve(src, "../../../../trailcam"), ...args], {
+				cwd: where.cwd,
+				env: {
+					HOME: where.home,
+					PATH: process.env.PATH,
+					FROM_LAUNCH: "launch value",
+					BUN_CONFIG_NO_INSTALL: "1",
+					HTTP_PROXY: "http://127.0.0.1:9",
+					HTTPS_PROXY: "http://127.0.0.1:9",
+					NO_PROXY: "127.0.0.1,localhost",
+				},
+				stdin: Buffer.from(input),
+				stdout: "pipe",
+				stderr: "pipe",
+				timeout: 60_000,
+			});
+			const [out, err, status] = await Promise.all([child.stdout.text(), child.stderr.text(), child.exited]);
+			expect(status, `${out}\n${err}`).toBe(0);
+			return err;
+		}
+		const session = ["--offline", "--no-session", "--no-lsp", "--no-title", "-p", "Go"];
+		const made = path.join(where.cwd, "made");
+		const started = path.join(where.cwd, "started");
+		const unapproved = await run(session);
+		const files = [mine("hooks.yml"), mine("hook-scripts/hooks/stop.py"), path.join(outside, "start.sh")];
+		for (const file of files) expect(unapproved).toContain(file);
+		expect([await exists(made), await exists(started)]).toEqual([true, false]);
+		await fs.rm(made);
+		for (const file of files) await run(["trust", file], "y\n");
+		await run(session);
+		expect(results.at(-1)).toContain("stopped by the copy for ['launch value']");
+		expect(await exists(made)).toBe(false);
+		expect(await text(started)).toBe(`${outside}\n`);
+	},
+	200_000,
 );
 
 test("the CLI previews without a terminal, refuses piped confirmation, and leaves the profile untouched", async () => {

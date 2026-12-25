@@ -382,7 +382,7 @@ Path scopes are resolved **after** the settings merge. Because a higher-preceden
 `disabledProviders` uses a **single shared ID namespace** that gates two different subsystems:
 
 - **Model providers** — the backends on this page (`anthropic`, `openai`, `ollama`, a custom `models.yml` ID, …). Disabling one removes its models from selection.
-- **Discovery providers** — sources of context files, MCP servers, commands, skills, hooks, tools, prompts, and settings. Disabling one stops that source from contributing capability items.
+- **Discovery providers** — sources of context files, MCP servers, commands, skills, tools, prompts, and settings. Disabling one stops that source from contributing capability items.
 
 | Entry type            | Examples                                                                      | Effect                                                          |
 | --------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------- |

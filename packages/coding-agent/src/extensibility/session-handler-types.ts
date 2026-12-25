@@ -1,7 +1,6 @@
 /**
- * Session-lifecycle handler types shared by the extension runner and the hook
- * loader/runner. Both surfaces wire the same new-session / branch / navigate
- * handlers into their command contexts; this is the single source of truth.
+ * Session-lifecycle handler types behind the new-session / branch / navigate
+ * methods of extension and custom command contexts.
  */
 import type { SessionManager } from "../session/session-manager";
 
@@ -21,7 +20,7 @@ export type NavigateTreeHandler = (
 ) => Promise<{ cancelled: boolean }>;
 
 /**
- * Session-control methods shared by extension and hook command contexts; only
+ * Session-control methods shared by extension and custom command contexts; only
  * safe from user-initiated commands, never from handlers inside the agent loop.
  */
 export interface SessionControlContext {

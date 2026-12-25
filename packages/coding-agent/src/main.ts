@@ -153,6 +153,7 @@ import { createTelemetryExportConfig, initTelemetryExport, isTelemetryExportEnab
 import { cfgTelemetryOtlpExportEnabled } from "./telemetry-settings";
 import { registerLocalInferenceApi } from "./tiny/local-inference-api";
 import { automaticThinkingLevel, concreteThinkingLevel, parseConfiguredThinkingLevel } from "./thinking/levels";
+import { enableHooks, sessionHooks } from "./trailcam/hooks";
 import { bridge } from "./trailcam/bridge";
 import { doctor } from "./trailcam/doctor";
 import { inbox } from "./trailcam/inbox";
@@ -1791,8 +1792,7 @@ export async function buildSessionOptions(
 		options.disableExtensionDiscovery = true;
 		options.additionalExtensionPaths = resolveTrustedExtensionPaths(parsed.trustedExtensions);
 	} else {
-		const cliExtensionPaths = [...(parsed.extensions ?? []), ...(parsed.hooks ?? [])];
-		if (cliExtensionPaths.length > 0) options.additionalExtensionPaths = cliExtensionPaths;
+		if (parsed.extensions?.length) options.additionalExtensionPaths = parsed.extensions;
 		if (parsed.noExtensions) options.disableExtensionDiscovery = true;
 	}
 	return options;
@@ -1879,15 +1879,10 @@ export async function runRootCommand(
 		if (!parsedArgs.trustedExtensions?.length) {
 			// CLI extension packages expose their sub-trees to discovery; explicit roots stay
 			// authorized under `--no-extensions`.
-			injectOmpExtensionCliRoots(
-				[...(parsedArgs.extensions ?? []), ...(parsedArgs.hooks ?? [])],
-				home,
-				getProjectDir(),
-				{
-					mode: parsedArgs.noExtensions ? "explicit-only" : "merge",
-					replace: true,
-				},
-			);
+			injectOmpExtensionCliRoots(parsedArgs.extensions ?? [], home, getProjectDir(), {
+				mode: parsedArgs.noExtensions ? "explicit-only" : "merge",
+				replace: true,
+			});
 		}
 
 		let cwd = getProjectDir();
@@ -2222,7 +2217,16 @@ export async function runRootCommand(
 		if (productCliEntry && !parsedArgs.noExtensions && !parsedArgs.noTools && !parsedArgs.trustedExtensions?.length) {
 			const env = getLaunchShellEnv();
 			const essence = env && activateEssence(launchCwd, env, isInteractive, !parsedArgs.noSession);
-			startupTopLevelExtensions = [bridge, doctor, inbox, kiosk, untrusted, trailcamNotify];
+			enableHooks(getAgentDir());
+			startupTopLevelExtensions = [
+				bridge,
+				doctor,
+				inbox,
+				kiosk,
+				untrusted,
+				trailcamNotify,
+				sessionHooks(getAgentDir(), env),
+			];
 			if (isInteractive) startupTopLevelExtensions.push(room);
 			if (isInteractive && projectManagerProfile(settingsInstance))
 				startupTopLevelExtensions.push(projectManagerExtension);

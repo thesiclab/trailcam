@@ -5,20 +5,13 @@ import { pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
 import { companionHooks, hookScripts } from "../essence/learning-owners";
 import { credentialPrefix } from "../guards";
 import type { UserHook } from "../hooks/file";
-import type { ClaudeHook } from "./mappings";
+import { shippedHooks } from "../hooks/shipped";
+import type { ClaudeHook, MappedSettings } from "./mappings";
 import { digest, sourceBytes } from "./store";
 
-/** Hooks that ship with Trailcam, and the scripts and rules that ship with Essence. */
+/** Trailcam's own hooks, and the scripts and rules that ship with Essence, which may not be installed. */
 const shippedNames = new Set([
-	"secret-guard",
-	"config-guard",
-	"ai-credit",
-	"repo-delete-guard",
-	"spawn-guard",
-	"restart-claim-guard",
-	"ticket-guard",
-	"build-rules",
-	"pr-opened",
+	...shippedHooks.map(hook => hook.name),
 	"essence-brush-rules",
 	"essence-check",
 	"essence-now",
@@ -31,6 +24,7 @@ const shippedNames = new Set([
 	"brush-rules",
 	"repo-delete",
 	"restart-claim",
+	"spawn-guard",
 	"unfinished-work",
 ]);
 const hookName = (file: string) =>
@@ -171,7 +165,7 @@ async function shippedDigests(): Promise<Set<string>> {
 /** Decide for each hook: into hooks.yml with its scripts copied, archived, or skipped with a reason. */
 export async function planHooks(
 	sources: ClaudeHook[],
-	exports: string[],
+	{ exports, variables }: Pick<MappedSettings, "exports" | "variables">,
 	where: { home: string; configDir: string; scriptsDir: string },
 	tell: (text: string) => void,
 ): Promise<HookPlan> {
@@ -184,7 +178,14 @@ export async function planHooks(
 	const names = new Set<string>();
 
 	for (const source of sources) {
-		const { command, label } = source;
+		const { label } = source;
+		let { command } = source;
+		// The runner approves the scripts a command names, and cannot look into what the command itself exports.
+		for (const [name, value] of variables)
+			command = command.replace(
+				new RegExp(`"\\$(?:\\{${name}\\}|${name})"|\\$(?:\\{${name}\\}|${name}(?!\\w))`, "g"),
+				found => (found.startsWith('"') && value.startsWith("$") ? `"${value}"` : value),
+			);
 		if (credentialPrefix(command) !== undefined) {
 			tell(`SKIP ${label}: its command holds a literal key; read the key inside a script instead`);
 			continue;

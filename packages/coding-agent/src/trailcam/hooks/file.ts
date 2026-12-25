@@ -32,6 +32,8 @@ export interface UserHook {
 	"if-it-fails"?: "continue" | "block";
 	/** Added to the JSON a command reads. */
 	settings?: Record<string, unknown>;
+	/** On when omitted. */
+	switch?: "on" | "off" | boolean;
 }
 
 export interface UserHooksFile {
@@ -88,6 +90,7 @@ const hookKeys: Record<keyof UserHook, { valid: (value: unknown) => boolean; exp
 	timeout: { valid: value => typeof value === "number" && value > 0, expected: "a number of seconds above 0" },
 	"if-it-fails": { valid: value => value === "continue" || value === "block", expected: "continue or block" },
 	settings: { valid: isRecord, expected: "a list of names and values" },
+	switch: { valid: value => readSwitch(value) !== undefined, expected: "on or off" },
 };
 
 export function parseUserHooks(file: string, source: string): UserHooksFile {

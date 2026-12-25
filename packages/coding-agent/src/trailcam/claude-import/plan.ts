@@ -260,7 +260,7 @@ export async function planClaudeImport(where: ImportWhere, undo = false): Promis
 
 	// Hooks
 	const scriptsDir = path.join(agentDir, "hook-scripts");
-	const planned = await planHooks(settings.hooks, settings.exports, { home, configDir, scriptsDir }, tell);
+	const planned = await planHooks(settings.hooks, settings, { home, configDir, scriptsDir }, tell);
 	const own = new Map((await readUserHooks(agentDir)).hooks.map(hook => [hook.name, hook]));
 	const refused = new Set<string>();
 	const scriptWrites = writes.length;

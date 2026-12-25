@@ -38,7 +38,7 @@ Something you already have in Trailcam always wins. The plan shows it as `KEEP` 
 - These Claude Code events are supported: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`, `PreCompact` and `SessionEnd`. Hooks for other events stay with Claude Code, and the plan lists them.
 - Only shell commands are imported. `timeout` and `onFailure` are kept.
 - A copied script can load other files. The import finds the ones it names beside it and copies them too, but it can't find every file. **Look at the copied scripts before you approve the hooks.** The plan also names copies that still mention Claude Code's folder.
-- A hook that Trailcam or Essence already has, by name or by an identical script, isn't installed. A copy goes to `~/.trailcam/agent/hooks-archive/`, and the import tells you. Set up Trailcam's own version in `hooks.yml`.
+- A hook that Trailcam or Essence already has, by name or by an identical script, isn't installed. A copy goes to `~/.trailcam/agent/hooks-archive/`, and the import tells you. Set up Trailcam's own version in [`hooks.yml`](hooks.md).
 - Variables from `env` that point to another variable (`${NAME}`) or hold a folder (`*_DIR`) are set inside each imported hook. Other values aren't copied, because they can be secrets. Export those before you start Trailcam.
 
 ## What is left out
@@ -60,7 +60,7 @@ They belong to the project. The import never copies or changes them.
 
 ## Approval
 
-Importing doesn't approve anything that runs. Hooks and MCP servers start only after you approve them; see [approving extensions](extension-trust.md).
+Importing doesn't approve anything that runs. Hooks and MCP servers start only after you approve them. For a hook that means `hooks.yml` and each script it names; see [Hooks](hooks.md#approval). For MCP servers it is `mcp.json`; see [extension trust](extension-trust.md).
 
 ## Undo
 

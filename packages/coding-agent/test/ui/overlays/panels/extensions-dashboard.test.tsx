@@ -199,17 +199,6 @@ function extensions(): Extension[] {
 			raw: { name: "gmail_send", path: "/home/u/.omp/tools/gmail_send.ts" },
 		},
 		{
-			id: "hook:pre",
-			kind: "hook",
-			name: "pre",
-			displayName: "pre",
-			path: "/home/u/.omp/hooks/pre.ts",
-			source: src(),
-			state: "shadowed",
-			shadowedBy: "claude",
-			raw: { type: "pre", tool: "bash" },
-		},
-		{
 			id: "prompt:p",
 			kind: "prompt",
 			name: "p",

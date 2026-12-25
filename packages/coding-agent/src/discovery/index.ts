@@ -7,7 +7,6 @@
 // Import capability definitions (ensures capabilities are defined before providers register)
 import "../capability/context-file";
 import "../capability/extension-module";
-import "../capability/hook";
 import "../capability/instruction";
 import "../capability/mcp";
 import "../capability/prompt";
@@ -63,7 +62,6 @@ export {
 } from "../capability";
 export type { ContextFile } from "../capability/context-file";
 export type { ExtensionModule } from "../capability/extension-module";
-export type { Hook } from "../capability/hook";
 export type { Instruction } from "../capability/instruction";
 // Re-export capability item types
 export type { MCPServer } from "../capability/mcp";

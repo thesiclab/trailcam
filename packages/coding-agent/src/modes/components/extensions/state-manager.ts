@@ -7,7 +7,6 @@ import * as path from "node:path";
 import { getMCPConfigPath, logger } from "@oh-my-pi/pi-utils";
 import type { ContextFile } from "../../../capability/context-file";
 import type { ExtensionModule } from "../../../capability/extension-module";
-import type { Hook } from "../../../capability/hook";
 import type { MCPServer } from "../../../capability/mcp";
 import type { Prompt } from "../../../capability/prompt";
 import type { Rule } from "../../../capability/rule";
@@ -23,7 +22,7 @@ import {
 	loadCapability,
 } from "../../../discovery";
 import { createSourceMeta, getExtensionNameFromPath } from "../../../discovery/helpers";
-import { isExtensionFile, listPackageExtensionModules } from "../../../extensibility/extensions/loader";
+import { listPackageExtensionModules } from "../../../extensibility/extensions/loader";
 import { readDisabledServers, readEnabledServers } from "../../../mcp/config-writer";
 import type { MCPDroppedServer } from "../../../mcp/transforms";
 import { commandPreview } from "../../../extensibility/inventory/inspector-model";
@@ -60,29 +59,21 @@ const PACKAGE_MODULE_PROVIDER = "omp-plugins";
  * plugin entries and configured `extensions` paths — that `disabledExtensions`
  * can toggle. Configured file paths are omitted: they load regardless of that
  * list. Explicit-only sessions ignore the list entirely, so they contribute none.
- * Entries whose real file a native module or a loaded JS/TS hook factory
- * already covers are skipped, matching the loader's realpath dedup: the loader
- * adds those paths first, so `extension-module:<name>` could not unload them.
+ * Entries whose real file a native module already covers are skipped, matching
+ * the loader's realpath dedup: the loader adds those paths first.
  */
 async function loadPackageModules(
 	cwd: string,
 	roots: EffectiveExtensionRoots,
 	nativeModules: readonly ExtensionModule[],
-	disabledIds: string[],
 ): Promise<ExtensionModule[]> {
 	if (roots.mode !== "merge") return [];
-	const [explicit, configured, hooks] = await Promise.all([
+	const [explicit, configured] = await Promise.all([
 		listPackageExtensionModules(roots.explicit, cwd, { plugins: true, configuredLevel: "user" }),
 		listPackageExtensionModules(roots.configured, cwd, { plugins: false, configuredLevel: roots.configuredLevel }),
-		// Runtime view (no includeDisabled): a disabled hook is not loaded, so its
-		// file falls through to the package lane and the module id gates it.
-		loadCapability<Hook>("hooks", { cwd, disabledExtensions: disabledIds, extensionRoots: roots }),
 	]);
-	const hookFactories = hooks.items.map(hook => hook.path).filter(file => isExtensionFile(path.basename(file)));
 	const realpath = (file: string) => fs.realpath(file).catch(() => path.resolve(file));
-	const seen = new Set(
-		await Promise.all([...nativeModules.map(module => module.path), ...hookFactories].map(realpath)),
-	);
+	const seen = new Set(await Promise.all(nativeModules.map(module => realpath(module.path))));
 	const providerName = getProviderInfo(PACKAGE_MODULE_PROVIDER)?.displayName ?? PACKAGE_MODULE_PROVIDER;
 	const modules: ExtensionModule[] = [];
 	for (const entry of [...explicit, ...configured]) {
@@ -205,12 +196,7 @@ export async function loadAllExtensions(
 		const nativeModules = modules.all.filter(module => module._source.provider === "native");
 		addItems(nativeModules, "extension-module");
 		if (extensionRoots) {
-			const packageModules = await loadPackageModules(
-				cwd ?? process.cwd(),
-				extensionRoots,
-				nativeModules,
-				effectiveDisabledIds,
-			);
+			const packageModules = await loadPackageModules(cwd ?? process.cwd(), extensionRoots, nativeModules);
 			addItems(packageModules, "extension-module", { itemGateOnly: true });
 		}
 	} catch (error) {
@@ -297,35 +283,6 @@ export async function loadAllExtensions(
 		});
 	} catch (error) {
 		logger.warn("Failed to load slash-commands capability", { error: String(error) });
-	}
-
-	// Load hooks
-	try {
-		const hooks = await loadCapability<Hook>("hooks", loadOpts);
-		for (const hook of hooks.all) {
-			const id = makeExtensionId("hook", `${hook.type}:${hook.tool}:${hook.name}`);
-			const { state, disabledReason } = resolveState(
-				hook._source,
-				disabledExtensions.has(id),
-				(hook as { _shadowed?: boolean })._shadowed,
-			);
-
-			extensions.push({
-				id,
-				kind: "hook",
-				name: hook.name,
-				displayName: hook.name,
-				description: `${hook.type}-${hook.tool}`,
-				trigger: `${hook.type}:${hook.tool}`,
-				path: hook.path,
-				source: sourceFromMeta(hook._source),
-				state,
-				disabledReason,
-				raw: hook,
-			});
-		}
-	} catch (error) {
-		logger.warn("Failed to load hooks capability", { error: String(error) });
 	}
 
 	// Load context files

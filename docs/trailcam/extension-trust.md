@@ -21,7 +21,7 @@ The [bundled Essence adapter](essence.md) is a static factory, not a filesystem 
 
 ## When something is not loaded
 
-Trailcam shows skipped extensions, hooks, tools, MCP files, and executable project settings above the editor. It tells you whether the path is new or changed and shows its current SHA-256, or why it could not be fingerprinted.
+Trailcam shows skipped extensions, tools, MCP files, and executable project settings above the editor. It tells you whether the path is new or changed and shows its current SHA-256, or why it could not be fingerprinted.
 
 ```text
 🫈 Not loaded: "/home/u/.trailcam/agent/extensions/item17"  (changed since you approved it)
@@ -40,10 +40,12 @@ Paths are relative to `packages/coding-agent/src`.
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Native/legacy extension discovery       | `discovery/builtin.ts` and `discovery/omp-extension-roots.ts` collect `.omp`/`.pi`, home, and configured paths. `capability/index.ts` applies source admission before deduplication; `extensibility/extensions/loader.ts` imports through the legacy graph loader and `extensibility/module-path.ts`. Explicit paths (`--extension`, `--trusted-extension`) are not hash bypasses. |
 | Plugins                                 | `extensibility/plugins/loader.ts` and `discovery/{claude-plugins,agent-plugins,omp-plugins}.ts` resolve npm/link installs, marketplaces and explicit plugin roots. Source checks cover discovered executable items and module entry checks cover direct imports. Reading a manifest or listing a plugin is not execution.                                                          |
-| Hooks, custom tools and custom commands | `.omp`/`.pi`, plugin and explicit paths go through capability discovery or the shared module import guard in `extensibility/{hooks,custom-tools,custom-commands}`. Static bundled commands and inline factories do not use a filesystem entry and need no approval.                                                                                                                |
+| Custom tools and custom commands        | `.omp`/`.pi`, plugin and explicit paths go through capability discovery or the shared module import guard in `extensibility/{custom-tools,custom-commands}`. Static bundled commands and inline factories do not use a filesystem entry and need no approval.                                                                                                                |
 | MCP                                     | `discovery/{builtin,mcp-json,claude,codex,opencode,omp-plugins,claude-plugins,agent-plugins}.ts` feeds the `mcps` capability. Admission checks the defining config for both stdio and remote servers. OpenCode checks each layer before merging. `mcp/oauth-reauth.ts` also checks direct file fallback in auth/test lookup.                                                       |
 | Project settings                        | The `settings` capability omits known executable values (shell/interpreter/debugger paths, custom image upload commands and command-backed auth values) from unapproved project layers without changing the file or dropping ordinary preferences.                                                                                                                                 |
 | Trust administration                    | `trailcam-entry.ts` dispatches `trust` before loading the upstream CLI; `trailcam/trust-store.ts` owns hashing and atomic allowlist updates.                                                                                                                                                                                                                                       |
+
+The `hooks/pre` and `hooks/post` folders and the `--hook` option were removed in 3.0.0; use an extension instead.
 
 ## Boundary
 

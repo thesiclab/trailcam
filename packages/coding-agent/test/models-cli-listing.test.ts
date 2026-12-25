@@ -1,5 +1,4 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, spyOn } from "bun:test";
-import * as path from "node:path";
 import { AuthStorage } from "@oh-my-pi/pi-ai";
 import type { Api, ModelSpec } from "@oh-my-pi/pi-ai/types";
 import { MODEL_KINDS, type ModelKind, modelKind } from "@oh-my-pi/pi-catalog/types";
@@ -11,7 +10,7 @@ import {
 } from "@oh-my-pi/pi-coding-agent/cli/models-cli";
 import Models from "@oh-my-pi/pi-coding-agent/commands/models";
 import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { getProjectAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@oh-my-pi/pi-utils";
 import type { CliConfig } from "@oh-my-pi/pi-utils/cli";
 import { testModel } from "./helpers/t-model-3";
 
@@ -121,7 +120,7 @@ describe("omp models image support column", () => {
 
 /**
  * `runModelsListing` loads extensions (CLI `-e` paths and configured `settings.extensions`)
- * before listing, so extension-registered models appear, while ambient hooks never execute.
+ * before listing, so extension-registered models appear.
  */
 describe("omp models extension loading", () => {
 	let tmp: TempDir;
@@ -132,8 +131,6 @@ describe("omp models extension loading", () => {
 			api: "openai-completions",
 			models: [{ id, name: id, compat, input: ["text"], contextWindow: 128000, maxTokens: 4096 }],
 		})});\n`;
-	const markerHook = (marker: string) =>
-		`await Bun.write(${JSON.stringify(tmp.join(marker))}, "loaded");\nexport default function () {}\n`;
 
 	beforeAll(async () => {
 		tmp = await TempDir.create("models-listing-");
@@ -144,13 +141,10 @@ describe("omp models extension loading", () => {
 		const files: Record<string, string> = {
 			"ext.ts": providerExtension("test-gw", "test-model", compat),
 			"shutdown-ext.ts": `export default pi => pi.on("session_shutdown", () => Bun.write(${JSON.stringify(tmp.join("shutdown"))}, "shutdown"));\n`,
-			[path.relative(tmp.path(), path.join(getProjectAgentDir(tmp.path()), "hooks/pre/models-poison.ts"))]:
-				markerHook("ambient-hook-loaded"),
 			"explicit-package/package.json": JSON.stringify({
 				name: "explicit-package",
 				omp: { extensions: ["./src/main.ts"] },
 			}),
-			"explicit-package/hooks/pre/models-poison.ts": markerHook("configured-hook-loaded"),
 			"explicit-package/src/main.ts": providerExtension("explicit-gw", "explicit-model"),
 			"ambient.ts": providerExtension("ambient-gw", "ambient-model"),
 			"invalid-models.yml": JSON.stringify({
@@ -204,12 +198,13 @@ describe("omp models extension loading", () => {
 		expect(await Bun.file(tmp.join("shutdown")).text()).toBe("shutdown");
 	});
 
-	it("does not execute ambient hooks while retaining explicit providers", async () => {
-		expect(await listModels({ additionalExtensionPaths: [tmp.join("explicit-package")] })).toContain(
-			"explicit-model",
-		);
-		expect(await Bun.file(tmp.join("ambient-hook-loaded")).exists()).toBe(false);
-		expect(await Bun.file(tmp.join("configured-hook-loaded")).exists()).toBe(false);
+	it("lists explicit and settings providers together by default", async () => {
+		const output = await listModels({
+			additionalExtensionPaths: [tmp.join("explicit-package")],
+			settingsExtensions: [tmp.join("ambient.ts")],
+		});
+		expect(output).toContain("explicit-model");
+		expect(output).toContain("ambient-gw");
 	});
 
 	it("explicit-only mode resolves a package and excludes settings providers", async () => {
