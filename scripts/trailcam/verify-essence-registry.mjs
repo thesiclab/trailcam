@@ -6,7 +6,7 @@ import { realpathSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const [npm, version, destination] = process.argv.slice(2);
-assert.ok(["3.7.0", "3.14.0"].includes(version));
+assert.ok(["3.7.0", "3.15.0"].includes(version));
 // Use the verifier distributed with the trusted npm CLI, not one from the artifact.
 const fromNpm = createRequire(realpathSync(npm));
 const { verify } = fromNpm("sigstore");
