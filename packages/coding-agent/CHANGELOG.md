@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- The Essence memory lists all your landscapes at session start and after each compaction, one line per page with what it is about. Needs an Essence with `landscapeList: 1` ([#507](https://github.com/thesiclab/trailcam/issues/507)).
+
 ## [2.0.8] - 2026-12-24
 
 ### Added

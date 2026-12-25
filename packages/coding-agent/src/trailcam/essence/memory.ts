@@ -56,6 +56,8 @@ function destination(model: ExtensionContext["model"]): Destination | undefined 
 // 16 KiB of reference text per prompt: identity + action rules, newest sketches, prompt-matched landscapes, headers.
 const coreBudget = 12_288;
 const sketchBudget = 3_072;
+/** Room for the list of all landscapes, one line each. */
+const listBudget = 6_144;
 /** Room for the words above the memory and the document labels. */
 const headerBudget = 2_304;
 const matchBudget = 3_072;
@@ -73,6 +75,8 @@ export type MemoryCommand = keyof typeof menuNames;
 interface Selection {
 	documents: Map<string, string>;
 	omitted: Set<string>;
+	/** The list of all landscapes, as the companion wrote it. */
+	list: string;
 }
 /** The Identity section holds at most the template's comment. */
 function emptyIdentity(core: Selection) {
@@ -232,15 +236,17 @@ export class MemoryRuntime {
 			ctx.ui.notify(`Essence context: ${display(e instanceof Error ? e.message : "unavailable")}`, "warning");
 		}
 	}
-	/** The portrait's Identity, the action-rules landscape and, when the companion has them, the newest sketches. */
+	/** The portrait's Identity, the action-rules landscape and, when the companion has them, the newest sketches and the landscape list. */
 	private core(bound: Bound, engine: Description, event: Exclude<LoadEvent, "input">) {
+		const list = engine.capabilities.landscapeList === 1 ? listBudget : 0;
 		return this.store(bound, false).select(
 			event,
-			coreBudget,
+			coreBudget + list,
 			bound.context?.landscape,
 			undefined,
 			engine.capabilities.recentSketches === 1 ? sketchBudget : 0,
 			engine.capabilities.cards === 1,
+			list,
 		);
 	}
 	/** Open an edit against this binding and portrait revision, refreshing chat memory only after a save. */
@@ -484,7 +490,11 @@ export class MemoryRuntime {
 			content += `\n${prompt.render(identityInstructions, { empty: emptyIdentity(state.core) }).trim()}`;
 		let bytes = Buffer.byteLength(content);
 		const cards = state.engine.capabilities.cards === 1;
-		const limit = cards ? headerBudget + coreBudget + pickBudget : budget;
+		const limit = (cards ? headerBudget + coreBudget + pickBudget : budget) + Buffer.byteLength(state.core.list);
+		if (state.core.list) {
+			content += `\n\n${state.core.list.trimEnd()}`;
+			bytes = Buffer.byteLength(content);
+		}
 		for (const selection of [state.core, state.match]) {
 			if (!selection) continue;
 			for (const [id, text] of selection.documents) {

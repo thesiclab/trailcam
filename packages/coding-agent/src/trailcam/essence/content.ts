@@ -216,6 +216,7 @@ export class Content {
 	/**
 	 * `sketchBytes` reserves part of `bytes` for the newest sketchbook lines (companion `recentSketches` v1).
 	 * `cards`: on input, the one best landscape and the best few cards (companion `cards` v1).
+	 * `listBytes` reserves part of `bytes` for the list of all landscapes (companion `landscapeList` v1).
 	 */
 	async select(
 		event: LoadEvent,
@@ -224,6 +225,7 @@ export class Content {
 		query?: string,
 		sketchBytes = 0,
 		cards = false,
+		listBytes = 0,
 	) {
 		const res = await this.call("context.select", {
 			event,
@@ -232,8 +234,12 @@ export class Content {
 			...(query && { query }),
 			...(sketchBytes && { sketchBytes }),
 			...(cards && { cards }),
+			...(listBytes && { listBytes }),
 		});
 		if (!Array.isArray(res.items) || !Array.isArray(res.omittedIds)) invalid();
+		const list = listBytes ? res.landscapeList : "";
+		if (typeof list !== "string" || Buffer.byteLength(list) > listBytes) invalid();
+		bytes -= Buffer.byteLength(list);
 		const omitted = new Set(res.omittedIds.map(identifier));
 		const documents = new Map<string, string>();
 		let sketch = false;
@@ -259,7 +265,7 @@ export class Content {
 			// Older sketch lines are left out by design, not a truncation to report.
 			if (partial && !month) omitted.add(id);
 		}
-		return { documents, omitted };
+		return { documents, omitted, list };
 	}
 	/**
 	 * Record one append through the learned-changes journal, so review and undo cover it.
