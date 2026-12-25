@@ -240,6 +240,23 @@ test("rejects a companion that exceeds the host budget in multibyte text or proj
 	}
 });
 
+test("the landscape list is asked for apart from the documents and passed on as the companion wrote it", async () => {
+	const landscapeList = "Your landscapes, one page per area of work:\n- landscape:orchard: The fruit trees.\n";
+	const local = new Content(
+		new EssenceClient(async req => {
+			expect(req.args).toMatchObject({ event: "compact", listBytes: 512 });
+			const items = [{ id: "portrait", text: "me", omitted: false }];
+			return { v: 1, id: req.id, ok: true, result: { items, omittedIds: [], landscapeList } };
+		}),
+		"/unused",
+		"/unused/consent",
+		() => {},
+	);
+	const { documents, list } = await local.select("compact", budget, undefined, undefined, 0, true, 512);
+	expect(list).toBe(landscapeList);
+	expect([...documents.keys()]).toEqual(["portrait"]);
+});
+
 test("newest sketches stay inside their share and arrive at most once", async () => {
 	const select = (items: unknown[]) =>
 		new Content(
