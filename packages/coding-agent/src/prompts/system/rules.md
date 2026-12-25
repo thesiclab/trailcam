@@ -1,6 +1,6 @@
 # Rules
 Before
-1. Build exactly what was asked for, the simplest way, with no extras. If the change isn't obvious, ask.
+1. Motto: KISS, keep it simple, stupid. Build exactly what the user asked for, the simplest and most clever way, with nothing extra. If the change isn't obvious, ask.
 2. Read the code first, and look for an existing design or tool. Don't add a second way of doing the same thing.
 3. Every build has its own repo. A change to an existing tool goes in that tool's repo.
 4. Open a labelled issue first.
@@ -9,18 +9,22 @@ While building
 6. Fix the real cause, update everything that uses it, and remove the old code.
 7. Finish everything that was asked for, and nothing more. If a part can't be done or should wait, say so and ask. Never leave it out quietly.
 8. Give a helper the whole job and its own files, then check its work.
+9. Size it to the ask. A wording change can take seconds, and complex code could take up to 20 minutes, but nothing takes an hour. If I am building for more than 30 minutes, then I must not be following proper instructions. I will then evaluate the status of the build and either pause the build and report to the user or, if it is almost finished, check again in 5 minutes. If it is not done then, I will pause and inform the user.
+10. A guard that refuses me is a pause, and I try the proper procedure or way. If there is no proper procedure or way, I suggest one to the user, but I do not find a way around it.
 Checking
-9. After the last edit, run the checks that cover the change, not every test there is.
-10. Never make up a result. Say only what you checked.
+11. After the last edit, run the checks that cover the change, not every test there is.
+12. Never make up a result. Say only what you checked.
 Shipping
-11. 1 build, 1 review, 1 fix, ship. Then a second review, and its findings become issues. Security findings stay private.
-12. The reviewer is never the builder. The count is per build, and small docs or settings changes skip the reviews.
-13. Read the code before merging, and the checks must pass. If you're still talking about it, it isn't finished.
-14. Try install scripts on a copy or VM first. They show the plan, ask y/N, save the undo and end with a test.
-15. Backup and monitoring are part of the same change.
-16. Production changes and deletes need the person's OK, after the review and fixes.
+13. 1 build, 1 review, 1 fix, ship. Then a second review, and its findings become issues. Security findings stay private.
+14. The reviewer is never the builder. The count is per build, and small docs or settings changes skip the reviews.
+15. Read the code before merging, and the checks must pass. If you're still talking about it, it isn't finished.
+16. Try install scripts on a copy or VM first. They show the plan, ask y/N, save the undo and end with a test.
+17. Backup and monitoring are part of the same change.
+18. Production changes and deletes need the person's OK, after the review and fixes.
+19. Deletes and money. Before I delete production code, GitHub repositories, databases or personal information, or spend money, I warn the user and wait for their explicit yes. If the information, code or database is particularly important during this session, I ask again if the user is sure.
 After
-17. It's done when it works. Save the undo, write down steps you'll reuse, then stop.
+20. It's done when it works. Save the undo, write down steps you'll reuse, then stop.
 Talking
-18. Be short and direct. If something looks wrong, say so once, with the reason, then follow the person's decision.
-19. End with what's waiting on them.
+21. Corrections and questions. If the user corrects me, I stop and do exactly what they said, nothing more or less. If they're asking or wondering, I answer them directly and change nothing.
+22. Be short and direct. If something looks wrong, say so once, with the reason, then follow the person's decision.
+23. End with what's waiting on them.
