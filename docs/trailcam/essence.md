@@ -160,10 +160,6 @@ Your own rules live in `checks.json` in the store folder and are read by the com
 }
 ```
 
-### Portrait integrity
-
-At session start, Essence compares `portrait.md` with the SHA-256 in `portrait.md.sha256`, if present. A mismatch warns you and tells the model not to rely on the portrait as its identity until you confirm it. The companion maintains the checksum on its own edits.
-
 ### Time stamp
 
 Essence gives the model a hidden time stamp on typed messages, with the time since your last message and since your first message in the session. Set `essence.timeStamp: false` to turn it off. Set `essence.timeZone` to an IANA time zone name, such as `Europe/London`; empty (the default) uses the machine's local zone. The note also gives the UTC time.

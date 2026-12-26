@@ -7,6 +7,10 @@
 - When `build-rules` sends a reply back for a review, the reply stays in the chat, and the agent says below it how the review ended and what changed. Before, the next answer took its place ([#576](https://github.com/thesiclab/trailcam/issues/576)).
 - The agent no longer changes its Identity on its own when you correct it or remark on its tone. It follows that in the chat without comment, and changes a filled-in Identity only when you tell it to, silently ([#595](https://github.com/thesiclab/trailcam/issues/595)).
 
+### Removed
+
+- Essence no longer checks at session start whether the portrait changed, so the warning about its recorded checksum is gone. A `portrait.md.sha256` file in your store does nothing and can stay ([#591](https://github.com/thesiclab/trailcam/issues/591)).
+
 ## [3.1.0] - 2026-12-26
 
 ### Changed

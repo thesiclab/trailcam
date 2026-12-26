@@ -636,39 +636,16 @@ test("two sessions racing to turn Essence back on do not create or bind twice", 
 	expect(second.notices.at(-1)).toContain("Profile consent changed in another session");
 });
 
-test.each(["missing", "match", "mismatch"])("startup portrait checksum: %s", async variant => {
+test("a store with a stale portrait checksum file starts without a notice or note", async () => {
 	const first = harness();
 	await first.turnOn();
-	const body = "The portrait on disk.\n";
-	const actual = new Bun.CryptoHasher("sha256").update(body).digest("hex");
-	const recorded = variant === "match" ? actual.toUpperCase() : "a".repeat(64);
-	await Bun.write(path.join(first.profile.freshPath, "portrait.md"), body);
-	if (variant !== "missing") {
-		await Bun.write(path.join(first.profile.freshPath, "portrait.md.sha256"), `${recorded}  portrait.md\n`);
-	}
+	await Bun.write(path.join(first.profile.freshPath, "portrait.md"), "The portrait on disk.\n");
+	await Bun.write(path.join(first.profile.freshPath, "portrait.md.sha256"), `${"a".repeat(64)}  portrait.md\n`);
 	const resumed = harness();
 	resumed.ctx.model = model;
 	await resumed.start();
-	if (variant !== "mismatch") {
-		expect(resumed.notices.some(message => message.includes("checksum"))).toBeFalse();
-		expect(resumed.hidden).toEqual([]);
-		return;
-	}
-	expect(resumed.notices).toContain(
-		"Essence: the portrait does not match its recorded checksum. It may have been edited outside Essence. Check it before relying on it.",
-	);
-	expect(resumed.hidden).toEqual([
-		{
-			options: { deliverAs: "nextTurn" },
-			message: {
-				customType: "essence-portrait-integrity",
-				content: expect.stringContaining(
-					`recorded SHA-256: ${recorded.slice(0, 16)}; current SHA-256: ${actual.slice(0, 16)}`,
-				),
-				display: false,
-			},
-		},
-	]);
+	expect(resumed.notices.filter(message => /portrait|checksum/i.test(message))).toEqual([]);
+	expect(resumed.hidden).toEqual([]);
 });
 
 test("typed prompts get hidden local and UTC time with elapsed durations from session history", async () => {
