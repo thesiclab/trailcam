@@ -1,4 +1,3 @@
-{% if integrity %}The Essence portrait failed its integrity check (recorded SHA-256: {{recorded}}; current SHA-256: {{actual}}). Do not take the portrait as your identity until the person confirms it.{% endif %}
 {% if stamp %}[Now: {{stamp}}. {{elapsed}}]{% endif %}
 {% if landscape %}[Reread: {{landscape}}] Read it in full before you reply. Use essence_read with this ID and follow every cursor to the end.{% endif %}
 {% if missed %}[Reread missed: {{missed}}] You were asked to read it in full and did not. Read it now before you reply.{% endif %}
