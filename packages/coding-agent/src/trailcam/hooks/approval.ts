@@ -80,13 +80,19 @@ const interpreter = /^(?:(?:ba|z|da|k)?sh|python[\d.]*|node|bun|ruby|perl)$/;
 /** An interpreter's option that takes code, not a script. For a shell, -e is something else. */
 const takesCode = /^(?:\w*sh|python[\d.]*) -[efilux]*c$|^(?:node|bun|ruby|perl) -[lnpw]*e$/;
 
+/** Words that can stand before a command, and programs that run the command in their arguments. */
+const shellWord = /^(?:if|then|elif|else|while|until|do|!|\{)$/;
+const runner = /(?:^|\/)(?:env|exec|command|eval|time|nohup|setsid|timeout|xargs)$/;
+
 /** Whether a word is what runs: a path in the place of the command, or the first word after an interpreter. */
 function isRun(words: readonly string[], at: number): boolean {
 	const word = words[at]!;
 	if (/^[-+]/.test(word) || isShellEnvironmentAssignment(word)) return false;
 	const before = words.slice(0, at);
+	if (/^(?:\.|source)$/.test(before.at(-1) ?? "")) return true;
 	if (word.includes("/")) {
-		if (before.every(isShellEnvironmentAssignment) || before.some(name => /(?:^|\/)env$/.test(name))) return true;
+		if (before.every(name => isShellEnvironmentAssignment(name) || shellWord.test(name))) return true;
+		if (before.some(name => runner.test(name))) return true;
 		const option = before.at(-1)!;
 		if (/^-(?:exec|ok)(?:dir)?$/.test(option) || (/^-[efilux]*c$/.test(option) && !/\s/.test(word))) return true;
 	}
@@ -101,7 +107,10 @@ function isRun(words: readonly string[], at: number): boolean {
  */
 function commandScripts(command: string, cwd: string, env: NodeJS.ProcessEnv, moved = false): string[] {
 	const moves = moved || leavesFolder(command, cwd);
-	return tokenizeShellSegments(command).flatMap(words =>
+	// What `$(…)` or backticks run is a command of its own, also between quotes.
+	const substituted = (moves && command.match(/\$\((?:(?!\$\()[^)])+|`[^`]+`/g)) || [];
+	const commands = [command, ...substituted.map(text => text.replaceAll("`", "\n"))];
+	return commands.flatMap(tokenizeShellSegments).flatMap(words =>
 		words.flatMap((word, at) => {
 			// A quoted command, as in bash -c "python3 x.py". It is a file name itself only when that file exists.
 			const quoted = /\s/.test(word);
