@@ -37,7 +37,7 @@ The first time a pull request is opened or merged in a repo without an answer, T
 The agent that [`pr-opened`](hooks.md#pr-opened) starts has a guard of its own. It applies to that agent only, and also when `pr-opened` is switched off while the agent runs.
 
 - **Tools:** it can read, search, edit and write files, run shell commands and wait. It has no tool servers and cannot start other agents.
-- **Git:** it can commit files it names, merge the base branch into its own, and push to the branch of its pull request. Forced pushes, other branches, deleting branches, rewriting commits, and skipping commit hooks or signing are refused.
+- **Git:** it can commit files it names, merge the base branch into its own, and push to the branch of its pull request. Forced pushes, other branches, deleting branches, rewriting commits, and skipping commit hooks or signing are refused. So is adding or committing a file whose name looks like a secret, such as `.env` or `server.pem`.
 - **GitHub:** it can read, and write comments on its own pull request. Merging, approving, closing, editing and deleting are refused.
 - **Unreadable commands:** a command whose words Trailcam cannot read is refused.
 
