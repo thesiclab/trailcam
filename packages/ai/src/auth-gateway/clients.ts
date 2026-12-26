@@ -49,12 +49,6 @@ export interface AuthGatewayClientScope {
 	/** Whether the client may call `model`. */
 	allows(model: Model<Api>): boolean;
 	/**
-	 * Whether the client may use `provider` through a route that names no model:
-	 * every model of the provider is granted (`models` absent or `provider/*`)
-	 * and, when `accounts` is given, the provider is bound.
-	 */
-	allowsProvider(provider: string): boolean;
-	/**
 	 * Session id the client's credential lookups for `provider` resolve under:
 	 * its own restricted session when `accounts` lists the provider, otherwise
 	 * the request's `sessionId`. Throws for a provider `accounts` omits, and for
@@ -214,11 +208,6 @@ class ClientScope implements AuthGatewayClientScope {
 		if (this.#bindsAccounts && !this.#accounts.has(model.provider)) return false;
 		if (!this.#grantsModels) return true;
 		return this.#providers.has(model.provider) || this.#models.has(`${model.provider}/${model.id}`);
-	}
-
-	allowsProvider(provider: string): boolean {
-		if (this.#bindsAccounts && !this.#accounts.has(provider)) return false;
-		return !this.#grantsModels || this.#providers.has(provider);
 	}
 
 	credentialSessionId(provider: string, sessionId: string): string {

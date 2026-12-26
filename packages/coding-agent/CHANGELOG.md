@@ -10,6 +10,7 @@
 
 - The main system prompt is much shorter and in plain sentences. The 24 rules are the same. What the agent needs only sometimes is on two pages it opens itself, `help://building` and `help://replies`, and the details of each address are in `help://read/urls` ([#614](https://github.com/thesiclab/trailcam/issues/614)).
 - With Essence on and an Identity filled in, that Identity is the prompt's "Who you are". Otherwise it is one plain line ([#614](https://github.com/thesiclab/trailcam/issues/614)).
+- `find --json` no longer has the `ranking` object. Its list of the files that were read, `read`, is now at the top level ([#617](https://github.com/thesiclab/trailcam/issues/617)).
 - The setting `compaction.spotlightTargetTokens` is now `compaction.targetTokens`: the context size that `shake` and `smolscan` trim down to. A saved value carries over ([#617](https://github.com/thesiclab/trailcam/issues/617)).
 - Browser tabs open in Chromium unless you turn on `browser.webkit`, which is now off by default. While it is off, the WebKit engine is neither used nor downloaded, and an agent that asks for `app: "webkit"` gets an error that says so. `PI_BROWSER_WEBKIT=1` still turns it on ([#608](https://github.com/thesiclab/trailcam/issues/608)).
 - The descriptions of the tools every chat starts with are shorter, so they take less room in each chat. Every tool stays, with the same name, parameters and behavior ([#598](https://github.com/thesiclab/trailcam/issues/598)).

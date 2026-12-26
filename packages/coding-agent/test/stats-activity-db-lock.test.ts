@@ -91,20 +91,10 @@ describe("/usage activity load", () => {
 				.query("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'rollup_dirty_%'")
 				.all() as { name: string }[];
 			for (const { name } of triggers) legacy.run(`DROP TRIGGER ${name}`);
-			for (const table of [
-				"message_rollup",
-				"tool_rollup",
-				"rollup_dirty",
-				"session_rollup",
-				"session_dirty",
-				"tool_agent_rollup",
-				"tool_agent_dirty",
-			]) {
+			for (const table of ["message_rollup", "tool_rollup", "rollup_dirty", "session_rollup", "session_dirty"]) {
 				legacy.run(`DROP TABLE ${table}`);
 			}
-			legacy.run(
-				"DELETE FROM meta WHERE key IN ('rollup_version', 'rollup_triggers_version', 'tool_agent_rollup_version')",
-			);
+			legacy.run("DELETE FROM meta WHERE key IN ('rollup_version', 'rollup_triggers_version')");
 			legacy.close();
 
 			const events = await load();
