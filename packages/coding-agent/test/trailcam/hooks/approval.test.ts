@@ -222,6 +222,45 @@ if (process.env[ownHome] !== launchHome) {
 		expect(await bash("ls")).toBe("second");
 	});
 
+	for (const command of [
+		"cd other && /bin/sh check.sh",
+		'bash -c "cd other && /bin/sh check.sh"',
+		'cd other && bash -c "/bin/sh check.sh"',
+		"pushd other && /bin/sh check.sh",
+		'cd other && /bin/sh "$PWD/check.sh"',
+	])
+		test(`a hook that changes folder needs the full path of its script: ${command}`, async () => {
+			await Bun.write(dir.join("check.sh"), "exit 0\n");
+			await Bun.write(dir.join("other", "check.sh"), "echo unseen >&2; exit 2\n");
+			await write(JSON.stringify({ hooks: [{ name: "moved", when: "before-tool", run: command }] }));
+			answers = ["Approve"];
+			const { bash, notices } = await open();
+			expect(await bash("ls")).toBeUndefined();
+			expect(popups).toEqual([]);
+			expect(notices.join("\n")).toContain("write the full path");
+		});
+
+	for (const [kind, before, after] of [
+		["after a folder change", "cd other && /bin/sh ", ""],
+		["with -euo pipefail -c", "/bin/bash -euo pipefail -c '/bin/sh ", "'"],
+		["with -eu -o pipefail -c", "/bin/bash -eu -o pipefail -c '/bin/sh ", "'"],
+	])
+		test(`a script named by its full path is approved, shown and run, ${kind}`, async () => {
+			const script = dir.join("check.sh");
+			await Bun.write(script, "echo shown >&2; exit 2\n");
+			await Bun.write(dir.join("other", "check.sh"), "exit 0\n");
+			await write(
+				JSON.stringify({ hooks: [{ name: "full", when: "before-tool", run: `${before}${script}${after}` }] }),
+			);
+			answers = ["Approve"];
+			const { bash } = await open();
+			expect(popups.map(({ title }) => title.split("\n").filter(text => text.startsWith("Script")))).toEqual([
+				[`Script (new): "${script}"`],
+			]);
+			// With -u, the machine's own bashrc can print a warning first.
+			expect(await bash("ls")).toEndWith("shown");
+		});
+
 	test("Not now, or closing the popup, leaves the hook off and is not asked again for the same content", async () => {
 		await write(`hooks:\n${blocker("one")}${blocker("two")}`);
 		answers = ["Not now"];

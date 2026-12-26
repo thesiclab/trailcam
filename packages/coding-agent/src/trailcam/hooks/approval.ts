@@ -52,24 +52,47 @@ function isScript(file: string): boolean {
 function isShellText(words: readonly string[], at: number): boolean {
 	// Only these letters, and not find's -exec: after bash -norc or -exec the word is a file.
 	if (!/^-(?!exec$)[efilux]*c$/.test(words[at - 1] ?? "")) return false;
-	let shell = at - 2;
-	while (/^-[efilux]+$/.test(words[shell] ?? "")) shell--;
-	return /^(?:\/.*\/)?(?:sh|bash|zsh|dash|ksh)$/.test(words[shell] ?? "");
+	for (let shell = at - 2; shell >= 0; shell--) {
+		const word = words[shell]!;
+		if (/^(?:\/.*\/)?(?:sh|bash|zsh|dash|ksh)$/.test(word)) return true;
+		if (/^-[efilux]+$/.test(word)) continue;
+		// An option with its name, as in -euo pipefail.
+		if (!/^[a-z]+$/.test(word) || !/^[-+][efilux]*o$/.test(words[shell - 1] ?? "")) return false;
+		shell--;
+	}
+	return false;
 }
 
-/** The script files a shell command names. */
-function commandScripts(command: string, cwd: string, env: NodeJS.ProcessEnv): string[] {
-	return tokenizeShellSegments(command).flatMap(words =>
+/** A command that changes folder, also inside quoted text. `chdir` is dash's other name for `cd`. */
+const folderChange = /(?<![\w./-])(?:cd|chdir|pushd|popd)(?![\w./-])/;
+
+/**
+ * The script files a shell command names, by full path. When the command changes folder, nothing here says which file a
+ * relative path means: it is given back as it is, and cannot be approved.
+ */
+function commandScripts(command: string, cwd: string, env: NodeJS.ProcessEnv, moved = false): string[] {
+	const segments = tokenizeShellSegments(command);
+	const moves = moved || segments.some(words => words.some(word => folderChange.test(word)));
+	return segments.flatMap(words =>
 		words.flatMap((word, at) => {
 			// A quoted command, as in bash -c "python3 x.py". It is a file name itself only when that file exists.
 			const quoted = /\s/.test(word);
-			const inner = quoted && word !== command ? commandScripts(word, cwd, env) : [];
+			const inner = quoted && word !== command ? commandScripts(word, cwd, env, moves) : [];
 			const text = quoted && isShellText(words, at);
-			const expanded = word.replace(/\$(?:\{(\w+)\}|(\w+))/g, (_, braced, bare) => env[braced ?? bare] ?? "");
+			const expanded = word.replace(/\$(?:\{(\w+)\}|(\w+))/g, (_, braced, bare) => {
+				const name = braced ?? bare;
+				// These follow the folder change.
+				return moves && (name === "PWD" || name === "OLDPWD") ? "." : (env[name] ?? "");
+			});
 			const named = [expanded, expanded.slice(expanded.indexOf("=") + 1)]
 				.filter(Boolean)
-				.map(name => path.resolve(cwd, expandTilde(name, launchHome)));
-			return [...inner, ...new Set(named.filter(file => isScript(file) && (!text || fs.existsSync(file))))];
+				.map(name => expandTilde(name, launchHome))
+				.filter(name => {
+					const file = path.resolve(cwd, name);
+					return isScript(file) && (!text || fs.existsSync(file));
+				})
+				.map(name => (moves && !path.isAbsolute(name) ? name : path.resolve(cwd, name)));
+			return [...inner, ...new Set(named)];
 		}),
 	);
 }
@@ -113,7 +136,11 @@ function reviewHook(
 	const scripts = hook.file
 		? [hookModule(agentDir, hook.file)]
 		: commandScripts(hook.run ?? "", cwd, { ...env, CLAUDE_PROJECT_DIR: cwd });
-	const files = [...new Set(scripts)].map(file => reviewFile(approvals, file, cwd));
+	const files = [...new Set(scripts)].map((file): ReviewedFile =>
+		path.isAbsolute(file)
+			? reviewFile(approvals, file, cwd)
+			: { path: file, canonical: undefined, project: false, state: "new" },
+	);
 	return {
 		entry,
 		known,
@@ -225,6 +252,8 @@ export function hookChanges(agentDir: string, file: UserHooksFile, cwd: string, 
 			rows.push(`Script (${state}): ${displayPath(script)}`);
 			if (state === "approved") continue;
 			try {
+				if (!path.isAbsolute(script))
+					throw new Error(`the command changes folder, so write the full path of ${displayPath(script)}`);
 				if (!canonical) throw new Error(`${displayPath(script)} does not exist`);
 				const print = fingerprint(canonical);
 				change.approvals.push({ path: canonical, ...print, ...(project && { project }) });
