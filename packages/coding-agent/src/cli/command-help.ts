@@ -246,6 +246,10 @@ export const uninstallHelp = {
 	description: "Move Trailcam's folders aside and remove every Trailcam package copy, after a y/N",
 } satisfies CommandMetadata;
 
+export const upgrade2xHelp = {
+	description: "Show what the upgrade from Trailcam 2.x moved and what not, or undo it",
+} satisfies CommandMetadata;
+
 export const usageHelp = {
 	description: "Show provider usage limits for every authenticated account",
 } satisfies CommandMetadata;

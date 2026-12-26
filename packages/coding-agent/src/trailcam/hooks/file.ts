@@ -166,9 +166,13 @@ export async function readUserHooks(agentDir: string): Promise<UserHooksFile> {
 
 /**
  * Change the user's hooks file under a lock, keeping its comments. A broken file, or an edit that breaks it, throws.
- * Only for changes the user confirmed: what `edit` changes under `trailcam` counts as approved.
+ * What `edit` changes under `trailcam` counts as approved, unless the user did not confirm it: then the popup asks.
  */
-export async function editUserHooks(agentDir: string, edit: (file: UserHooksFile) => void): Promise<void> {
+export async function editUserHooks(
+	agentDir: string,
+	edit: (file: UserHooksFile) => void,
+	confirmed = true,
+): Promise<void> {
 	const file = hooksFilePath(agentDir);
 	await fs.mkdir(agentDir, { recursive: true });
 	await withFileLock(file, async () => {
@@ -176,7 +180,7 @@ export async function editUserHooks(agentDir: string, edit: (file: UserHooksFile
 		const next = parseUserHooks(file, source);
 		const before = structuredClone(next);
 		edit(next);
-		if (Bun.deepEquals(before, next)) return approveSettingsEdit(agentDir, before, edit);
+		if (Bun.deepEquals(before, next)) return confirmed ? approveSettingsEdit(agentDir, before, edit) : undefined;
 		const target: Record<string, unknown> = { version: 1 };
 		if (Object.keys(next.trailcam).length || Object.keys(before.trailcam).length) target.trailcam = next.trailcam;
 		if (next.hooks.length || before.hooks.length) target.hooks = next.hooks;
@@ -188,6 +192,6 @@ export async function editUserHooks(agentDir: string, edit: (file: UserHooksFile
 			throw error;
 		});
 		await writeFileAtomically(destination, text);
-		await approveSettingsEdit(agentDir, before, edit);
+		if (confirmed) await approveSettingsEdit(agentDir, before, edit);
 	});
 }

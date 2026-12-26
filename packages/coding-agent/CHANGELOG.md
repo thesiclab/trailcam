@@ -4,6 +4,7 @@
 
 ### Added
 
+- The first start moves a 2.x setup: hooks, unchanged approvals, guard settings and the Claude Code import, with a backup. `trailcam upgrade-2x` shows what moved and what did not, `--undo` puts everything back, and `--move-essence` moves an Essence store out of Claude Code's folder ([#536](https://github.com/thesiclab/trailcam/issues/536)).
 - `pr-opened`, off by default, starts an agent that gets a new pull request ready to merge, on the model you choose in `/hooks`. The agent cannot merge, approve, close, delete or force-push ([#532](https://github.com/thesiclab/trailcam/issues/532)).
 - `ai-credit`, off by default, blocks AI credit lines in commit messages and in pull request titles and bodies ([#529](https://github.com/thesiclab/trailcam/issues/529)).
 - After an edit to an Essence landscape, the agent is told about missing header lines and about lines over 600 characters it wrote. `essence-brush-rules` in `/hooks` switches it ([#529](https://github.com/thesiclab/trailcam/issues/529)).
