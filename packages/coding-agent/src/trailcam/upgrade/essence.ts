@@ -15,8 +15,6 @@ export interface MovedStore {
 	renamed: string;
 	/** The store that was in the new place before. */
 	replaced?: string;
-	before: Consent;
-	after: Consent;
 	/** The files in the moved store, by path below it. */
 	files: Record<string, string>;
 }
@@ -96,7 +94,6 @@ export async function moveStore(where: ImportWhere, from: string): Promise<Moved
 	let published = false;
 	let renamed = "";
 	let moved = false;
-	let after: Consent = before;
 	const { files, folders } = await contents(from);
 	try {
 		await fs.mkdir(staged, { mode: 0o700 });
@@ -109,8 +106,7 @@ export async function moveStore(where: ImportWhere, from: string): Promise<Moved
 			await fs.utimes(target, atime, mtime);
 		}
 		const identity = storeIdentity(staged);
-		after = boundTo(before, to, identity);
-		await profile.save(before, after, async () => {
+		await profile.save(before, boundTo(before, to, identity), async () => {
 			const [old, copy] = [await contents(from), await contents(staged)];
 			if (!Bun.deepEquals(old.files, files) || !Bun.deepEquals(copy, old))
 				throw new Error("The store changed while it was copied. Close other sessions and try again");
@@ -134,7 +130,7 @@ export async function moveStore(where: ImportWhere, from: string): Promise<Moved
 		await fs.rm(staged, { recursive: true, force: true });
 		throw error;
 	}
-	return { from, to, renamed, replaced, before, after, files };
+	return { from, to, renamed, replaced, files };
 }
 
 /** Files of the store that `essence.reread` names follow it. */
@@ -148,30 +144,66 @@ export async function moveReread(agentDir: string, { from, to }: MovedStore): Pr
 	});
 }
 
-/** Whether the store or what it is used for changed since the move. */
-export async function storeChanged(where: ImportWhere, moved: MovedStore): Promise<boolean> {
-	if (JSON.stringify(essenceProfile(where).readForManagement()) !== JSON.stringify(moved.after)) return true;
+/** Whether the store changed since the move. */
+export async function storeChanged(moved: MovedStore): Promise<boolean> {
 	return !Bun.deepEquals((await contents(moved.to)).files, moved.files);
 }
 
-/** Use the old store again. The one in the new place is renamed and kept, with what was written to it since. */
-export async function undoMove(where: ImportWhere, moved: MovedStore): Promise<string> {
+/** Refuse a record that names other folders than a move out of Claude Code's folder makes. */
+export async function checkMoved(where: ImportWhere, { from, to, renamed, replaced }: MovedStore): Promise<void> {
+	const [parent, claude] = await Promise.all(
+		[path.dirname(from), resolveClaudePaths(where.home, where.env).configDir].map(dir =>
+			fs.realpath(dir).catch(() => undefined),
+		),
+	);
+	const isFolder = async (dir: string) => (await fs.lstat(dir).catch(() => undefined))?.isDirectory() === true;
+	/** `prefix`, the date, and the number `freeName` may add. */
+	const named = (dir: string, beside: string, prefix: string) =>
+		path.resolve(dir) === dir &&
+		path.dirname(dir) === path.dirname(beside) &&
+		path.basename(dir).startsWith(prefix) &&
+		/^\d{4}-\d\d-\d\d(?:-\d+)?$/.test(path.basename(dir).slice(prefix.length));
+	const wrong =
+		to !== essenceProfile(where).freshPath
+			? to
+			: path.resolve(from) !== from || !parent || !claude || !pathIsWithinLexical(claude, parent)
+				? from
+				: !named(renamed, from, "essence-moved-") || !(await isFolder(renamed))
+					? renamed
+					: replaced !== undefined &&
+						  (!named(replaced, to, `${path.basename(to)}-backup-`) || !(await isFolder(replaced)))
+						? replaced
+						: undefined;
+	if (wrong !== undefined)
+		throw new Error(`The record of the upgrade names ${wrong}, which is not part of the upgrade`);
+}
+
+/**
+ * Use the old store again, with the Essence choices as they are now. The one in the new place is renamed and kept, with
+ * what was written to it since.
+ */
+export async function undoMove(where: ImportWhere, { from, to, renamed, replaced }: MovedStore): Promise<string> {
 	const profile = essenceProfile(where);
-	if (await fs.lstat(moved.from).catch(() => undefined))
-		throw new Error(`${moved.from} exists again, so the store was not moved back`);
+	if (await fs.lstat(from).catch(() => undefined))
+		throw new Error(`${from} exists again, so the store was not moved back`);
 	const now = profile.readForManagement();
-	if (storeOf(now) !== moved.to) throw new Error("Essence uses another store now, so the store was not moved back");
-	const kept = await freeName(`${moved.to}-undone-${today()}`);
-	await fs.rename(moved.renamed, moved.from);
+	if (!now || storeOf(now) !== to) throw new Error("Essence uses another store now, so the store was not moved back");
+	const kept = await freeName(`${to}-undone-${today()}`);
+	const done: [from: string, to: string][] = [];
+	const rename = async (source: string, target: string) => {
+		await fs.rename(source, target);
+		done.push([source, target]);
+	};
 	try {
-		// The folder keeps its identity through both renames, so the old consent is valid again.
-		await profile.save(now, moved.before, async () => {
-			await fs.rename(moved.to, kept);
-			if (moved.replaced) await fs.rename(moved.replaced, moved.to);
-			return moved.before.mode === "off" ? undefined : storeIdentity(moved.from);
+		await rename(renamed, from);
+		const identity = now.mode === "off" ? undefined : storeIdentity(from);
+		await profile.save(now, boundTo(now, from, identity ?? ""), async () => {
+			await rename(to, kept);
+			if (replaced) await rename(replaced, to);
+			return identity;
 		});
 	} catch (error) {
-		await fs.rename(moved.from, moved.renamed);
+		for (const [source, target] of done.reverse()) await fs.rename(target, source);
 		throw error;
 	}
 	return kept;

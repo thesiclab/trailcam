@@ -1,6 +1,6 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import { YAML } from "bun";
 import { SOURCE_PATHS } from "../../src/discovery/helpers";
@@ -265,10 +265,20 @@ if (process.env[ownHome] !== launchHome) {
 			reread: [],
 			memory: {},
 		});
-		expect(await upgradeFrom2(where)).toContain("asks for a model");
+		expect(await upgradeFrom2(where)).toContain(
+			"your old helper's own settings were not moved. Turning it on in /hooks asks for a model",
+		);
 		expect((await readUserHooks(agentDir)).hooks).toEqual([]);
 		expect(await text(mine("hooks-archive/pr-opened/pr-opened.py"))).toBe("earlier\n");
 		expect(await text(mine("hooks-archive/pr-opened-2/pr-opened.py"))).toBe("mine\n");
+	});
+
+	test("the ticket-guard notice names the folder its copy is really in", async () => {
+		await write(mine("hooks/pre/ticket-guard.ts"), "export default () => {};\n");
+		await write(mine("hooks-archive/ticket-guard/ticket-guard.ts"), "earlier\n");
+		const notice = await upgradeFrom2(where);
+		expect(notice).toContain(`The copy is in ${mine("hooks-archive/ticket-guard-2")}`);
+		expect(await Bun.file(mine("hooks-archive/ticket-guard-2/ticket-guard.ts")).exists()).toBe(true);
 	});
 
 	test("two starts at once upgrade once", async () => {
@@ -300,6 +310,83 @@ if (process.env[ownHome] !== launchHome) {
 		expect(profile().read()).toMatchObject({ path: old });
 		expect(await text(path.join(old, "landscapes/one.md"))).toBe("one\n");
 		expect(await text(path.join(fresh, "mine.md"))).toBe("already here\n");
+	});
+
+	/** An upgrade whose Essence store was moved over one that was in the new place. */
+	async function movedStore() {
+		const old = claude("essence");
+		await write(path.join(old, "one.md"), "one\n");
+		await write(mine("config.yml"), "theme: {}\n");
+		await bind(old);
+		await write(path.join(profile().freshPath, "mine.md"), "already here\n");
+		await upgradeFrom2(where);
+		await run("move-essence");
+		const file = mine("upgrade-3.0/record.json");
+		return { old, file, record: JSON.parse(await text(file)) };
+	}
+
+	test("undo refuses a record that names other folders, and changes nothing", async () => {
+		const { file, record } = await movedStore();
+		const other = path.join(home, "other");
+		const day = "2026-01-01";
+		for (const dir of ["backup", `essence-moved-${day}`, "store", `essence-store-backup-${day}`])
+			await write(path.join(other, dir, "x.md"), "x\n");
+		await write(claude("skills/x.md"), "x\n");
+		await write(mine("upgrade-3.0/outside"), "x\n");
+		await fs.symlink(path.join(other, "backup"), mine("upgrade-3.0/linked"));
+		const { store } = record;
+		const besideNew = path.join(path.dirname(store.to), "essence-learning");
+		await fs.mkdir(besideNew, { recursive: true });
+		const forged: Record<string, object> = {
+			"folder elsewhere": { folder: path.join(other, "backup") },
+			"folder that is a link": { folder: mine("upgrade-3.0/linked") },
+			"folder deeper": { folder: path.join(record.folder, "deeper") },
+			"saved outside the backup": { files: [{ file: mine("config.yml"), saved: "../outside" }] },
+			to: { store: { ...store, to: path.join(other, "store") } },
+			from: {
+				store: { ...store, from: path.join(other, "essence"), renamed: path.join(other, `essence-moved-${day}`) },
+			},
+			"renamed with another name": { store: { ...store, renamed: claude("skills") } },
+			"renamed elsewhere": { store: { ...store, renamed: path.join(other, `essence-moved-${day}`) } },
+			"replaced with another name": { store: { ...store, replaced: besideNew } },
+			"replaced elsewhere": { store: { ...store, replaced: path.join(other, `essence-store-backup-${day}`) } },
+		};
+		const before = await snapshot();
+		const consent = profile().read();
+		for (const [what, part] of Object.entries(forged)) {
+			await write(file, { ...record, ...part });
+			await expect(run("undo"), what).rejects.toThrow("which is not part of the upgrade");
+			expect(await snapshot(), what).toEqual(before);
+			expect(profile().read(), what).toEqual(consent);
+		}
+	});
+
+	test("undo keeps the Essence choices as they are now, whatever the record says", async () => {
+		const { old, file, record } = await movedStore();
+		const now = profile().read()!;
+		await profile().save(now, { mode: "read-only", path: profile().freshPath, scope: "work", learning: false });
+		const before = { mode: "fresh", path: old, scope: "personal", learning: false };
+		await write(file, { ...record, store: { ...record.store, before } });
+		await run("undo");
+		expect(profile().read()).toEqual({ mode: "read-only", path: old, scope: "work", learning: false });
+	});
+
+	test("an undo that cannot save the Essence choice puts every folder back", async () => {
+		const { old } = await movedStore();
+		const before = await snapshot();
+		const save = spyOn(EssenceProfile.prototype, "save").mockImplementation(async (_previous, _next, prepare) => {
+			await prepare?.();
+			throw new Error("disk full");
+		});
+		try {
+			await expect(run("undo")).rejects.toThrow("disk full");
+		} finally {
+			save.mockRestore();
+		}
+		expect(await snapshot()).toEqual(before);
+		await run("undo");
+		expect(profile().read()).toMatchObject({ path: old });
+		expect(await text(path.join(profile().freshPath, "mine.md"))).toBe("already here\n");
 	});
 
 	test("a link inside the Essence store stops the move and changes nothing", async () => {

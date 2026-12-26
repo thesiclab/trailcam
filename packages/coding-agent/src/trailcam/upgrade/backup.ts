@@ -158,15 +158,30 @@ export async function laterEdits(record: UpgradeRecord): Promise<string[]> {
 	return edited;
 }
 
+/** Refuse a record that names anything but the upgrade's own backup and files in the agent folder. */
+export async function checkRecord(agentDir: string, { folder, files, created }: UpgradeRecord): Promise<void> {
+	const refuse = (name: string): never => {
+		throw new Error(`The record of the upgrade names ${name}, which is not part of the upgrade`);
+	};
+	const real = path.join(await fs.realpath(agentDir), path.relative(agentDir, folder));
+	if (path.dirname(folder) !== upgradeDir(agentDir) || (await fs.realpath(folder).catch(() => undefined)) !== real)
+		refuse(folder);
+	for (const { saved } of files) {
+		if (saved === undefined) continue;
+		const plain = path.basename(saved) === saved && saved !== "..";
+		if (!plain || !(await fs.lstat(path.join(folder, saved)).catch(() => undefined))?.isFile()) refuse(saved);
+	}
+	for (const file of [...files.map(entry => entry.file), ...Object.keys(created)]) {
+		const target = await fs.realpath(file).catch(() => undefined);
+		if (path.resolve(file) !== file || !pathIsWithinLexical(agentDir, file) || target === approvalStore())
+			refuse(file);
+	}
+}
+
 /** Put the backup back and take away what the upgrade added. What is replaced is kept in the returned folder. */
 export async function restoreBackup(agentDir: string, cwd: string, record: UpgradeRecord): Promise<string> {
 	const root = await fs.realpath(agentDir);
-	// Agents can write the record, so it never decides about files elsewhere or about what is approved.
-	for (const file of [...record.files.map(entry => entry.file), ...Object.keys(record.created)]) {
-		const real = await fs.realpath(file).catch(() => undefined);
-		if (path.resolve(file) !== file || !pathIsWithinLexical(agentDir, file) || real === approvalStore())
-			throw new Error(`The record of the upgrade names ${file}, which the upgrade does not change`);
-	}
+	await checkRecord(agentDir, record);
 	const kept = await fs.mkdtemp(path.join(record.folder, "replaced-"));
 	let count = 0;
 	const keep = async (file: string, bytes: Uint8Array) =>

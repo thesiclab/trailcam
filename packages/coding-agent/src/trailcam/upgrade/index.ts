@@ -175,7 +175,9 @@ async function upgrade(where: ImportWhere, found: Found): Promise<{ notice: stri
 	const { configDir } = resolveClaudePaths(home, env);
 	const notice: string[] = [];
 	const open: OpenItem[] = [];
-	const archived = new Set<string>();
+	/** Archived hooks: name → the folders of their copies. */
+	const archived = new Map<string, string[]>();
+	const addArchived = (name: string, folder: string) => archived.set(name, [...(archived.get(name) ?? []), folder]);
 	/** Hooks that were approved and have not changed since. */
 	const approved = new Set<string>();
 	const approvals = (() => {
@@ -191,7 +193,8 @@ async function upgrade(where: ImportWhere, found: Found): Promise<{ notice: stri
 		const plan = await planClaudeImport(from, false, hooksFile);
 		await plan.apply();
 		for (const text of plan.notices) {
-			archived.add(/^`([^`]+)` isn't compatible/.exec(text)?.[1] ?? "");
+			const name = /^`([^`]+)` isn't compatible/.exec(text)?.[1];
+			if (name) addArchived(name, path.join(agentDir, "hooks-archive", name));
 			if (/(?:^|: )(?:SKIP|KEEP|WARNING)\b|stays with Claude Code|could not be copied/.test(text))
 				open.push({ text });
 			else notice.push(text);
@@ -266,7 +269,7 @@ async function upgrade(where: ImportWhere, found: Found): Promise<{ notice: stri
 			if (source) await Bun.write(path.join(folder, path.basename(file)), source.bytes);
 		}
 		if (entry) await Bun.write(path.join(folder, "hook.json"), `${JSON.stringify(entry, null, 2)}\n`);
-		archived.add(name);
+		addArchived(name, folder);
 		notice.push(archivedNotice(name, folder));
 	}
 	for (const { file, id } of found.hooks) {
@@ -344,8 +347,8 @@ async function upgrade(where: ImportWhere, found: Found): Promise<{ notice: stri
 		notice.push("The switches and settings of Trailcam's own hooks apply after you approve them in the popup.");
 	if (found.off.length) notice.push(`Still switched off, now in hooks.yml: ${found.off.join(", ")}`);
 	if (found.allowed.length) notice.push(`repo-delete-guard still allows: ${found.allowed.join(", ")}`);
-	if (archived.has("ticket-guard")) {
-		const copy = path.join(agentDir, "hooks-archive", "ticket-guard");
+	const ticketCopies = archived.get("ticket-guard");
+	if (ticketCopies) {
 		notice.push(
 			orgs.length
 				? `ticket-guard asks for a ticket on pull requests of: ${orgs.join(", ")}`
@@ -353,15 +356,13 @@ async function upgrade(where: ImportWhere, found: Found): Promise<{ notice: stri
 			"ticket-guard: a ticket id with any prefix counts now.",
 		);
 		open.push({
-			text: `ticket-guard: only the pull request part is built in. Anything else your script checked, such as database logins, no longer runs. The copy is in ${copy}`,
+			text: `ticket-guard: only the pull request part is built in. Anything else your script checked, such as database logins, no longer runs. The copy is in ${[...new Set(ticketCopies)].join(" and ")}`,
 		});
 	}
-	if (archived.has("pr-opened")) {
-		notice.push("pr-opened is off. Turning it on in /hooks asks for a model.");
-		const old = await sourceJson(path.join(configDir, "pr-opened.json")).catch(() => undefined);
-		const keys = Object.keys(old ?? {}).filter(key => /^[\w-]{1,40}$/.test(key));
-		if (keys.length) open.push({ text: `pr-opened: these settings were not moved: ${keys.join(", ")}` });
-	}
+	if (archived.has("pr-opened"))
+		notice.push(
+			"pr-opened is off, and your old helper's own settings were not moved. Turning it on in /hooks asks for a model.",
+		);
 
 	if (executablePolicy && approved.size) {
 		const changes = hookChanges(agentDir, await readUserHooks(agentDir), cwd, env);

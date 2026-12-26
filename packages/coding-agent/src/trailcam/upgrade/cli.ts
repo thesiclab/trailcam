@@ -1,8 +1,25 @@
 import * as path from "node:path";
 import { withFileLock } from "@oh-my-pi/pi-utils/file-lock";
 import type { ImportWhere } from "../claude-import/plan";
-import { digestOf, laterEdits, readUpgrade, restoreBackup, saveUpgrade, type UpgradeRecord } from "./backup";
-import { essenceProfile, moveReread, moveStore, storeChanged, storeInClaude, undoMove, waitingRanges } from "./essence";
+import {
+	checkRecord,
+	digestOf,
+	laterEdits,
+	readUpgrade,
+	restoreBackup,
+	saveUpgrade,
+	type UpgradeRecord,
+} from "./backup";
+import {
+	checkMoved,
+	essenceProfile,
+	moveReread,
+	moveStore,
+	storeChanged,
+	storeInClaude,
+	undoMove,
+	waitingRanges,
+} from "./essence";
 import { dismissOpen, noticeText, stillOpen } from "./index";
 
 export interface UpgradeIo {
@@ -15,8 +32,10 @@ const locked = <T>({ agentDir }: ImportWhere, run: () => Promise<T>) =>
 
 async function undo(where: ImportWhere, record: UpgradeRecord, { confirm, write }: UpgradeIo): Promise<number> {
 	const { agentDir, cwd } = where;
+	await checkRecord(agentDir, record);
+	if (record.store) await checkMoved(where, record.store);
 	const edited = await laterEdits(record);
-	const storeEdited = record.store && (await storeChanged(where, record.store));
+	const storeEdited = record.store && (await storeChanged(record.store));
 	write(
 		`${[
 			`This puts back the files from ${record.folder} and removes the copies the upgrade made.`,
