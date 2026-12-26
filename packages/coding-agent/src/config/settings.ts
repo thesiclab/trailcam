@@ -3468,6 +3468,14 @@ export class Settings {
 		}
 		delete raw["provider.appendOnlyContext"];
 
+		// skills.registryUrl was retired with the online skills registry.
+		if (isRecord(raw.skills)) {
+			const skillsObj = raw.skills as Record<string, unknown>;
+			delete skillsObj.registryUrl;
+			if (Object.keys(skillsObj).length === 0) delete raw.skills;
+		}
+		delete raw["skills.registryUrl"];
+
 		// stream.serverUrl was retired with live streams and clips.
 		if (isRecord(raw.stream)) {
 			const streamObj = raw.stream as Record<string, unknown>;

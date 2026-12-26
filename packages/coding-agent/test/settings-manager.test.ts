@@ -137,6 +137,11 @@ const migrationCases: MigrationCase[] = [
 		{ provider: undefined },
 	],
 	[
+		{ skills: { registryUrl: "https://skills.example.com", manualSkills: ["pdf"] } },
+		{ "skills.manualSkills": ["pdf"] },
+		{ skills: { manualSkills: ["pdf"] } },
+	],
+	[
 		{ stream: { serverUrl: "https://live.example.com", redactPatterns: ["internal-[a-z]+"] } },
 		{ "stream.redactPatterns": ["internal-[a-z]+"] },
 		{ stream: { redactPatterns: ["internal-[a-z]+"] } },

@@ -21,6 +21,7 @@
 
 ### Removed
 
+- The online skills registry: `trailcam skill` no longer searches, installs, updates or publishes skills, `/skills` no longer has `search`, `install` and `update`, and the setting `skills.registryUrl` is gone. A saved `skills.registryUrl` does nothing and can stay. Local skills and skill packages you already installed keep working, and `trailcam skill list`, `version` and `uninstall` stay ([#607](https://github.com/thesiclab/trailcam/issues/607)).
 - Live streams and clips: `trailcam stream`, `trailcam clip`, the viewer count in the status line and the setting `stream.serverUrl`. A saved `stream.serverUrl` does nothing and can stay. `/record`, `trailcam play` and `stream.redactPatterns` work as before ([#606](https://github.com/thesiclab/trailcam/issues/606)).
 - Essence no longer checks at session start whether the portrait changed, so the warning about its recorded checksum is gone. A `portrait.md.sha256` file in your store does nothing and can stay ([#591](https://github.com/thesiclab/trailcam/issues/591)).
 
