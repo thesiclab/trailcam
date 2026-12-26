@@ -1775,57 +1775,6 @@ describe("AgentSession message pipeline", () => {
 		expect(note()).toContain(row.told);
 	});
 
-	it("tells the model that the original stands when the correction came back empty", async () => {
-		const { api, contexts } = scriptedApi(call => (call === 1 ? "It is wrong." : call > 5 ? "Next." : ""));
-		const check: ExtensionFactory = pi => {
-			pi.on("session_stop", event =>
-				event.stop_hook_active || contexts.length > 1
-					? undefined
-					: { continue: true, textOnly: true, caughtBy: "my-check", additionalContext: "Reason." },
-			);
-		};
-		const { session } = await sdkSession(localModel(api), { extensions: [check] });
-		for (const text of ["go", "second turn", "third turn"]) {
-			await session.sendUserMessage(text);
-			await session.waitForIdle();
-		}
-		expect(contexts).toHaveLength(7);
-		const sent = contexts.at(-1)!.messages.map(message => JSON.stringify(message.content));
-		expect(sent.filter(content => content.includes("still stands"))).toHaveLength(1);
-		expect(sent[sent.findIndex(content => content.includes("second turn")) - 1]).toContain("still stands");
-	});
-
-	it.each([
-		{ name: "applied", answer: "<old>\nwrong\n</old>\n<new>\nright\n</new>", printed: "It is right.\n" },
-		{
-			name: "does not fit",
-			answer: "<old>\nabsent\n</old>\n<new>\nright\n</new>",
-			printed: "It is wrong.\n<old>\nabsent\n</old>\n<new>\nright\n</new>\n",
-		},
-		{ name: "in another form", answer: "Now it is right.", printed: "It is wrong.\nNow it is right.\n" },
-	])("print mode keeps the original answer a reply hook sent back: $name", async ({ answer, printed }) => {
-		const { api } = scriptedApi(call => (call === 1 ? "It is wrong." : answer));
-		const block = JSON.stringify({ decision: "block", reason: "Reason." });
-		const hook = createClaudeHookExtension(
-			{ Stop: [{ hooks: [{ type: "command", command: `echo '${block}'` }] }] },
-			{ PATH: process.env.PATH },
-		)!;
-		const { session } = await sdkSession(localModel(api), { extensions: [hook] });
-		let stdout = "";
-		const write = vi.spyOn(process.stdout, "write").mockImplementation((...args: unknown[]) => {
-			if (typeof args[0] === "string") stdout += args[0];
-			const done = args.at(-1);
-			if (typeof done === "function") done();
-			return true;
-		});
-		try {
-			expect(await runPrintMode(session, { mode: "text", initialMessage: "go" })).toBe(0);
-		} finally {
-			write.mockRestore();
-		}
-		expect(stdout).toBe(printed);
-	});
-
 	it.each([
 		{ name: "interrupted, then a skill prompt", correction: "interrupt", type: "skill-prompt" },
 		{ name: "interrupted, then a background result", correction: "interrupt", type: "async-result" },
@@ -1928,6 +1877,57 @@ describe("AgentSession message pipeline", () => {
 		await session.waitForIdle();
 		const corrected = [{ type: "text", text: "It is right." }];
 		expect(finalAssistantContent(session, sessionManager)).toMatchObject([corrected, corrected]);
+	});
+
+	it("tells the model that the original stands when the correction came back empty", async () => {
+		const { api, contexts } = scriptedApi(call => (call === 1 ? "It is wrong." : call > 5 ? "Next." : ""));
+		const check: ExtensionFactory = pi => {
+			pi.on("session_stop", event =>
+				event.stop_hook_active || contexts.length > 1
+					? undefined
+					: { continue: true, textOnly: true, caughtBy: "my-check", additionalContext: "Reason." },
+			);
+		};
+		const { session } = await sdkSession(localModel(api), { extensions: [check] });
+		for (const text of ["go", "second turn", "third turn"]) {
+			await session.sendUserMessage(text);
+			await session.waitForIdle();
+		}
+		expect(contexts).toHaveLength(7);
+		const sent = contexts.at(-1)!.messages.map(message => JSON.stringify(message.content));
+		expect(sent.filter(content => content.includes("still stands"))).toHaveLength(1);
+		expect(sent[sent.findIndex(content => content.includes("second turn")) - 1]).toContain("still stands");
+	});
+
+	it.each([
+		{ name: "applied", answer: "<old>\nwrong\n</old>\n<new>\nright\n</new>", printed: "It is right.\n" },
+		{
+			name: "does not fit",
+			answer: "<old>\nabsent\n</old>\n<new>\nright\n</new>",
+			printed: "It is wrong.\n<old>\nabsent\n</old>\n<new>\nright\n</new>\n",
+		},
+		{ name: "in another form", answer: "Now it is right.", printed: "It is wrong.\nNow it is right.\n" },
+	])("print mode keeps the original answer a reply hook sent back: $name", async ({ answer, printed }) => {
+		const { api } = scriptedApi(call => (call === 1 ? "It is wrong." : answer));
+		const block = JSON.stringify({ decision: "block", reason: "Reason." });
+		const hook = createClaudeHookExtension(
+			{ Stop: [{ hooks: [{ type: "command", command: `echo '${block}'` }] }] },
+			{ PATH: process.env.PATH },
+		)!;
+		const { session } = await sdkSession(localModel(api), { extensions: [hook] });
+		let stdout = "";
+		const write = vi.spyOn(process.stdout, "write").mockImplementation((...args: unknown[]) => {
+			if (typeof args[0] === "string") stdout += args[0];
+			const done = args.at(-1);
+			if (typeof done === "function") done();
+			return true;
+		});
+		try {
+			expect(await runPrintMode(session, { mode: "text", initialMessage: "go" })).toBe(0);
+		} finally {
+			write.mockRestore();
+		}
+		expect(stdout).toBe(printed);
 	});
 
 	it("does not let a reply hook send back an answer that a check already had corrected", async () => {
