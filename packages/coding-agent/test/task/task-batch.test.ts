@@ -169,6 +169,18 @@ describe("task.batch schema gating", () => {
 		expect(tool.description).toContain("`effort`");
 	});
 
+	it.each([
+		{ batch: true, isolation: true },
+		{ batch: true, isolation: false },
+		{ batch: false, isolation: true },
+		{ batch: false, isolation: false },
+	])("explains wake exactly when the schema offers it (%p)", async ({ batch, isolation }) => {
+		const tool = await taskTool({ "task.batch": batch, "task.isolation.enabled": isolation });
+		const offered = "wake" in wireProperties(tool) || "wake" in itemProperties(tool);
+		expect(offered).toBe(batch);
+		expect(tool.description.includes("`wake`")).toBe(offered);
+	});
+
 	it("keeps isolation boolean-only in the batch item schema, and hides it in plan mode", async () => {
 		const settings = { "task.batch": true, "task.isolation.enabled": true };
 		const tool = await taskTool(settings);

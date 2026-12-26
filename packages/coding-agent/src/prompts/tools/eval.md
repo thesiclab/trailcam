@@ -9,14 +9,13 @@ If blocked, leave `eval` and call `wait`.
 {% endif %}
 {% endif %}
 {% if py %}
-Python: plain Python subprocess, not IPython (no `get_ipython()`, `obj?`, or %matplotlib).
-Magics like %pip, %load, %time and `!cmd` are rewritten to Python.
-Top-level `await` works; so does `asyncio.run(…)`, but its coroutine runs on a worker thread, where main-thread-only APIs (`loop.add_signal_handler`, `signal.signal`) fail.
+Python: plain Python, not IPython: %pip, %load, %time and `!cmd` work, `get_ipython()` and %matplotlib do not.
+Top-level `await` works; `asyncio.run(…)` runs on a worker thread, where main-thread-only APIs (`signal.signal`) fail.
 {% endif %}
 {% if js %}JS: Bun (Bun.file, Bun.write, Bun.$); top-level `await`/`return` work.{% endif %}
 On error, retry only the failed step; earlier steps may have taken effect.
 Printing an image{% if py %} or figure{% endif %} attaches it.
-`tool.<name>()` images attach on return, unprinted; the result's `images` is a placeholder.
+`tool.<name>()` images attach by themselves; the result's `images` is a placeholder.
 
 <prelude>
 {% if py and js %}
@@ -82,11 +81,8 @@ No `read` needed before first use; the guide follows the first call's result (fu
 </namespaces>
 {% endif %}
 
-<critical>
-NEVER repeat successful setup. Kernel-loss notice means reload setup.
-</critical>
+Do not repeat setup that succeeded; after a kernel-loss notice, run it again.
 
 {% if timedPromotion %}
-Long cells may auto-background and deliver later; the kernel stays busy.
-`timeout: 0` disables the cell deadline, not the foreground wait.
+Long cells may move to the background and deliver later, also with `timeout: 0`; the kernel stays busy.
 {% endif %}

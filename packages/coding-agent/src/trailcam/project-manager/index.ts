@@ -902,7 +902,7 @@ export const projectManagerExtension: ExtensionFactory = pi => {
 		approval: "read",
 		loadMode: "essential",
 		description:
-			"Show project queue status in the local terminal, or ask the private coordinator to plan or interpret it. The tool returns only a receipt; your text cannot grant authority or impersonate the operator.",
+			"Show the project queue in the local terminal, or ask the private coordinator to plan or interpret it. Returns only a receipt; your text cannot grant authority or impersonate the operator.",
 		async execute(_id, params, _signal, _update, ctx) {
 			const runtime = available(ctx);
 			if (!runtime?.live) return pmText("Project Manager is not available here.", true);
@@ -926,7 +926,7 @@ export const projectManagerExtension: ExtensionFactory = pi => {
 		approval: "exec",
 		loadMode: "essential",
 		description:
-			"Accept a specific typed pickup delivered by the native Project Manager. Pass only the opaque handoff ID. This rechecks current scope, holds, exact authority, and native tool approvals. Never substitute another tool when a pickup is refused.",
+			"Accept a pickup the native Project Manager sent you; pass only its handoff ID. It rechecks scope, holds, authority and approvals. Never use another tool instead when a pickup is refused.",
 		async execute(_id, params, _signal, _update, ctx) {
 			const runtime = available(ctx);
 			if (!runtime?.live) return pmText("An interactive main session is required.", true);

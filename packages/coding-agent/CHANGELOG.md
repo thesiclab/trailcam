@@ -2,11 +2,16 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The descriptions of the tools every chat starts with are shorter, so they take less room in each chat. Every tool stays, with the same name, parameters and behavior ([#598](https://github.com/thesiclab/trailcam/issues/598)).
+
 ### Fixed
 
 - When `build-rules` sends a reply back for a review, the reply stays in the chat, and the agent says below it how the review ended and what changed. Before, the next answer took its place ([#576](https://github.com/thesiclab/trailcam/issues/576)).
 - The number of upgrade items still to look at is right for a setup upgraded with 3.0.0 or 3.0.1: each item counts once, and a skipped skill, command or agent goes away when you remove it or give Trailcam its own. Some items, such as skipped tool servers and tool approvals, only go away with `--dismiss`. `trailcam upgrade-2x` numbers the items, and `--dismiss 3,5` stops listing only those ([#593](https://github.com/thesiclab/trailcam/issues/593)).
 - The agent no longer changes its Identity on its own when you correct it or remark on its tone. It follows that in the chat without comment, and changes a filled-in Identity only when you tell it to, silently ([#595](https://github.com/thesiclab/trailcam/issues/595)).
+- The `task` tool now explains its `wake` option to the agent: get each background result as it lands, or hold them briefly to get them together, with a slow one arriving later. The option was there, but its explanation never showed ([#598](https://github.com/thesiclab/trailcam/issues/598)).
 
 ### Removed
 
