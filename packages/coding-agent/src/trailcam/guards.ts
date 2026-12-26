@@ -1,5 +1,4 @@
 import * as path from "node:path";
-import { AstMatchStrictness, astMatch } from "@oh-my-pi/pi-natives";
 import type { ModelRegistry } from "../config/model-registry";
 import { resolveModelOverride } from "../config/model-resolver";
 import { type Settings, findScopedSettings } from "../config/settings";
@@ -8,9 +7,8 @@ import { parseInternalUrl } from "../internal-urls/parse";
 import type { StructuredSubagentRequest } from "../task/structured-subagent";
 import { resolveTaskEffortLevel, TASK_EFFORTS, type TaskEffort } from "../thinking/levels";
 import { unwrapHashlineHeaderPath } from "../tools/hashline-header-path";
-import { isShellEnvironmentAssignment, readShellWord } from "../tools/shell-tokenize";
 import { cfgSubagentsModel } from "./guard-settings";
-import { parseShell, skipOptions } from "./hooks/shell";
+import { shellWrites } from "./hooks/shell";
 import { shippedHookOn } from "./hooks/shipped";
 import { recordFired } from "./hooks/state";
 
@@ -73,70 +71,10 @@ export function isProtectedFile(target: string): boolean {
 	return /(?:^|[\\/])\.husky[\\/]/.test(target) || configFile.test(path.win32.basename(target));
 }
 
-function writesConfig(words: string[]): boolean {
-	let index = 0;
-	while (index < words.length && isShellEnvironmentAssignment(words[index])) index++;
-	if (words[index] === "command") index++;
-	const command = words[index++];
-	if (!command) return false;
-	let args = words.slice(index);
-	const protectedArg = (arg: string) => !/\s/.test(arg) && isProtectedFile(arg);
-	switch (path.posix.basename(command)) {
-		case "tee":
-		case "cp":
-		case "mv":
-		case "install":
-		case "ln":
-		case "rsync":
-		case "truncate":
-			break;
-		case "dd":
-			return args.some(arg => arg.startsWith("of=") && protectedArg(arg.slice(3)));
-		case "sed":
-		case "perl": {
-			const end = args.indexOf("--");
-			if (!args.some((arg, i) => (end === -1 || i < end) && /^(?:-[np]*i|--in-place(?:=|$))/.test(arg))) {
-				return false;
-			}
-			break;
-		}
-		case "git":
-			args = skipOptions(args, ["-C", "-c", "--git-dir", "--work-tree"]);
-			if (args[0] !== "mv" && args[0] !== "checkout" && args[0] !== "restore") return false;
-			args.shift();
-			break;
-		default:
-			return false;
-	}
-	return args.some(protectedArg);
-}
-
 async function shellWritesConfig(source: string): Promise<boolean> {
-	// Parse first: heredoc text, comments, and quoted prose must not become command syntax.
-	const [{ commands }, redirects] = await Promise.all([
-		parseShell(source),
-		source.includes(">")
-			? astMatch({
-					source,
-					lang: "bash",
-					limit: source.length,
-					patterns: ["echo >$$$", "echo 2>$$$"],
-					selector: "file_redirect",
-					strictness: AstMatchStrictness.Signature,
-				})
-			: undefined,
-	]);
-	if (
-		redirects?.matches.some(({ text }) => {
-			const operator = /^(?:\d+|&)?(?:>>?|>\|)(?:[|&])?/.exec(text);
-			if (!operator) return false;
-			const target = readShellWord(text.slice(operator[0].length));
-			return !!target && target !== "unterminated" && !/\s/.test(target.value) && isProtectedFile(target.value);
-		})
-	) {
-		return true;
-	}
-	return commands.some(writesConfig);
+	const writes = await shellWrites(source);
+	// Deleting a config is allowed.
+	return writes.some(({ tool, args }) => tool !== "rm" && args.some(arg => !/\s/.test(arg) && isProtectedFile(arg)));
 }
 
 function trailcamSubagentModel(settings: Settings | undefined): string | undefined {

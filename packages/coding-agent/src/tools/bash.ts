@@ -33,7 +33,6 @@ import {
 	repairHeredocContinuations,
 	type ShellCommands,
 	ShellDeadline,
-	shellBuiltins,
 } from "@oh-my-pi/pi-natives";
 import { $which, isEnoent, logger, prompt, spillUrl } from "@oh-my-pi/pi-utils";
 import { $env } from "@oh-my-pi/pi-utils/env";
@@ -542,19 +541,19 @@ function resolveBashPatternDecision(
 	return { kind: "unmatched" };
 }
 
-const BASH_TIMEOUT_DESCRIPTION = `timeout in seconds; 0 disables the command deadline unless tools.maxTimeout caps it; nonzero values are clamped to ${TOOL_TIMEOUTS.bash.min}-${TOOL_TIMEOUTS.bash.max}`;
+const BASH_TIMEOUT_DESCRIPTION = `seconds; 0 means no deadline unless tools.maxTimeout caps it; other values are clamped to ${TOOL_TIMEOUTS.bash.min}-${TOOL_TIMEOUTS.bash.max}`;
 
 // Blank stays valid: some tool-call layers spell an unset field as "".
 const SERVICE_NAME = type(/^(?:\s*|[A-Za-z0-9][A-Za-z0-9._-]{0,47})$/).describe(
-	"starts a long-lived supervised service under this name; omit for finite commands. 1-48 of [A-Za-z0-9._-]",
+	"starts a long-lived supervised service under this name; omit for finite commands",
 );
 
 const SERVICE_READY = type({
-	"log?": type("string").describe("regex an output line matches once the service is ready"),
-	"port?": type("number").describe("TCP port the service accepts connections on once ready"),
-	"host?": type("string").describe("host for the port probe; default localhost (127.0.0.1 and ::1)"),
-	"timeout?": type("number").describe("seconds to wait for readiness; default 30"),
-}).describe("service readiness; needs log or port");
+	"log?": type("string").describe("regex of an output line"),
+	"port?": type("number").describe("TCP port that accepts connections"),
+	"host?": type("string").describe("host of the port; default localhost"),
+	"timeout?": type("number").describe("seconds to wait; default 30"),
+}).describe("what shows the service is ready; needs log or port");
 
 const bashSchemaBase = type({
 	command: "string",
@@ -1166,8 +1165,6 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 			canManageServices: canManageServices(this.session),
 			hasMcpMount: this.#mcpEnabled,
 			hasPty: this.#ptyAvailable || this.#launchEnabled,
-			// The embedded shell's session env is the shell config env (see bash-executor).
-			builtins: shellBuiltins(shellConfig.env),
 		});
 	}
 	/** Schema variant for the live `launch.enabled` setting, PTY availability, and `tools.maxTimeout`. */

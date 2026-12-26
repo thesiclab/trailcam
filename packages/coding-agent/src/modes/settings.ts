@@ -226,7 +226,7 @@ export const cfgComposerBar = register({
 			{ value: "time", label: "Clock" },
 			{ value: "status", label: "Extension status", description: "What extensions report, as one item" },
 			{ value: "collab", label: "Collab", description: "Who shares the session" },
-			{ value: "stream", label: "Stream", description: "Viewers of a streamed session" },
+			{ value: "stream", label: "Recording", description: "Shown while /record captures the screen" },
 			{ value: "hostname", label: "Host" },
 			{ value: "session", label: "Session ID" },
 		],

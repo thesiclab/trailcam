@@ -2,15 +2,27 @@
 
 ## [Unreleased]
 
+### Added
+
+- `protected-files`: list files, folders or patterns in `hooks.yml`, and Trailcam asks you each time before an agent changes one of them. Without a person at the terminal the change is refused. Nothing is listed by default ([#605](https://github.com/thesiclab/trailcam/issues/605)).
+
+### Changed
+
+- Browser tabs open in Chromium unless you turn on `browser.webkit`, which is now off by default. While it is off, the WebKit engine is neither used nor downloaded, and an agent that asks for `app: "webkit"` gets an error that says so. `PI_BROWSER_WEBKIT=1` still turns it on ([#608](https://github.com/thesiclab/trailcam/issues/608)).
+- The descriptions of the tools every chat starts with are shorter, so they take less room in each chat. Every tool stays, with the same name, parameters and behavior ([#598](https://github.com/thesiclab/trailcam/issues/598)).
+
 ### Fixed
 
+- `config-guard` also sees in-place edits with combined options, such as `sed -Ei` and `perl -0pi` ([#605](https://github.com/thesiclab/trailcam/issues/605)).
 - When `build-rules` sends a reply back for a review, the reply stays in the chat, and the agent says below it how the review ended and what changed. Before, the next answer took its place ([#576](https://github.com/thesiclab/trailcam/issues/576)).
 - The number of upgrade items still to look at is right for a setup upgraded with 3.0.0 or 3.0.1: each item counts once, and a skipped skill, command or agent goes away when you remove it or give Trailcam its own. Some items, such as skipped tool servers and tool approvals, only go away with `--dismiss`. `trailcam upgrade-2x` numbers the items, and `--dismiss 3,5` stops listing only those ([#593](https://github.com/thesiclab/trailcam/issues/593)).
 - The agent no longer changes its Identity on its own when you correct it or remark on its tone. It follows that in the chat without comment, and changes a filled-in Identity only when you tell it to, silently ([#595](https://github.com/thesiclab/trailcam/issues/595)).
+- The `task` tool now explains its `wake` option to the agent: get each background result as it lands, or hold them briefly to get them together, with a slow one arriving later. The option was there, but its explanation never showed ([#598](https://github.com/thesiclab/trailcam/issues/598)).
 
 ### Removed
 
 - The online skills registry: `trailcam skill` no longer searches, installs, updates or publishes skills, `/skills` no longer has `search`, `install` and `update`, and the setting `skills.registryUrl` is gone. A saved `skills.registryUrl` does nothing and can stay. Local skills and skill packages you already installed keep working, and `trailcam skill list`, `version` and `uninstall` stay ([#607](https://github.com/thesiclab/trailcam/issues/607)).
+- Live streams and clips: `trailcam stream`, `trailcam clip`, the viewer count in the status line and the setting `stream.serverUrl`. A saved `stream.serverUrl` does nothing and can stay. `/record`, `trailcam play` and `stream.redactPatterns` work as before ([#606](https://github.com/thesiclab/trailcam/issues/606)).
 - Essence no longer checks at session start whether the portrait changed, so the warning about its recorded checksum is gone. A `portrait.md.sha256` file in your store does nothing and can stay ([#591](https://github.com/thesiclab/trailcam/issues/591)).
 
 ## [3.1.0] - 2026-12-26

@@ -22,7 +22,6 @@ import {
 	getWebKitHostPath,
 	isEnoent,
 	logger,
-	parseFlag,
 	tryAcquireFileLock,
 	withFileLock,
 } from "@oh-my-pi/pi-utils";
@@ -42,7 +41,7 @@ import {
 } from "../../../cli/build-service";
 import { managedInstallName } from "../../../cli/managed-install";
 import { withDownload } from "../../../downloads/activity";
-import { hostExecutableAt, hostExecutableName, type ResolveWebKitKindOptions } from "./kind";
+import { hostExecutableAt, hostExecutableName, isWebKitEnabled, type ResolveWebKitKindOptions } from "./kind";
 
 /** The ABKit channel omp follows (each `v<version>` tag of stencil-hq/abkit publishes one build). */
 const ABKIT_CHANNEL: UpdateChannel = "stable";
@@ -87,7 +86,7 @@ export async function webKitEngineToInstall(
 	env: Record<string, string | undefined> = process.env,
 	platform: NodeJS.Platform = process.platform,
 ): Promise<WebKitEngineInstall | null> {
-	if (!parseFlag(env.PI_BROWSER_WEBKIT, options?.settingEnabled ?? true)) return null;
+	if (!isWebKitEnabled(options, env)) return null;
 	if (env.PI_BROWSER_WEBKIT_PATH?.trim() || options?.settingPath?.trim()) return null;
 	const engineDir = path.dirname(getWebKitHostPath(platform));
 	if (hostExecutableAt(engineDir, platform) === null) return { engineDir, installed: false };

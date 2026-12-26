@@ -3476,6 +3476,14 @@ export class Settings {
 		}
 		delete raw["skills.registryUrl"];
 
+		// stream.serverUrl was retired with live streams and clips.
+		if (isRecord(raw.stream)) {
+			const streamObj = raw.stream as Record<string, unknown>;
+			delete streamObj.serverUrl;
+			if (Object.keys(streamObj).length === 0) delete raw.stream;
+		}
+		delete raw["stream.serverUrl"];
+
 		// Migrate old flat "theme" string to nested theme.dark/theme.light
 		if (typeof raw.theme === "string") {
 			const oldTheme = raw.theme;

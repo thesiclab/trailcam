@@ -28,7 +28,7 @@ function session(settings: Record<string, unknown> = {}): ToolSession {
 		hasUI: false,
 		getSessionFile: () => null,
 		getSessionSpawns: () => null,
-		settings: Settings.isolated({ "browser.relay": false, ...settings }),
+		settings: Settings.isolated({ "browser.webkit": true, "browser.relay": false, ...settings }),
 	};
 }
 
@@ -73,14 +73,7 @@ describe("resolveBrowserKind with omp's WebKit host", () => {
 		['app: "chromium" opts out', { ...OPEN, app: "chromium" }, {}, ENGINE, "headless"],
 		// Naming Chromium picks it outright, whatever Tern would have taken.
 		['app: "chromium" beats Tern', { ...OPEN, app: "chromium" }, {}, { ...ENGINE, ...PANE }, "headless"],
-		// Required: it wins over the setting that turns the backend off, over Tern, cmux and a configured CDP URL.
-		[
-			'app: "webkit" beats browser.webkit off',
-			{ ...OPEN, app: "webkit" },
-			{ "browser.webkit": false },
-			ENGINE,
-			"webkit",
-		],
+		// Required: it wins over a headed setting, Tern, cmux and a configured CDP URL.
 		[
 			'app: "webkit" beats a headed setting',
 			{ ...OPEN, app: "webkit" },
@@ -157,27 +150,27 @@ describe("resolveBrowserKind with omp's WebKit host", () => {
 
 	it('fails a required app: "webkit" when the host is unavailable, never a quiet Chromium', async () => {
 		const required = { ...OPEN, app: "webkit" } as const;
-		for (const env of [EMPTY, { ...ENGINE, PI_BROWSER_WEBKIT: "0" }]) {
-			await expect(kind(required, {}, env)).rejects.toThrow(/app: "webkit" requires omp's WebKit engine/);
-		}
+		await expect(kind(required, {}, EMPTY)).rejects.toThrow(/app: "webkit" requires omp's WebKit engine/);
+		await expect(kind(required, {}, { ...ENGINE, PI_BROWSER_WEBKIT: "0" })).rejects.toThrow(/engine is off/);
 	});
 
 	it("looks for the platform's executable name in an engine directory and takes a file path as given", async () => {
+		const on = { settingEnabled: true };
 		const windowsEngine = path.join(root, "windows-engine");
 		const windowsHost = path.join(windowsEngine, "ABHost.exe");
 		await Bun.write(windowsHost, "");
 		await fs.chmod(windowsHost, 0o755);
 		const inDirectory = { PI_BROWSER_WEBKIT_PATH: windowsEngine };
-		expect(resolveWebKitKind(null, inDirectory, "win32")).toEqual({ kind: "webkit", path: windowsHost });
+		expect(resolveWebKitKind(on, inDirectory, "win32")).toEqual({ kind: "webkit", path: windowsHost });
 		// The same directory holds no host for another platform, and a POSIX engine directory none for Windows.
-		expect(resolveWebKitKind(null, inDirectory, "linux")).toBeNull();
-		expect(resolveWebKitKind(null, ENGINE, "win32")).toBeNull();
+		expect(resolveWebKitKind(on, inDirectory, "linux")).toBeNull();
+		expect(resolveWebKitKind(on, ENGINE, "win32")).toBeNull();
 		// A file is the executable whatever it is called and whatever the platform.
 		for (const [file, platform] of [
 			[windowsHost, "linux"],
 			[executable, "win32"],
 		] as const) {
-			expect(resolveWebKitKind(null, { PI_BROWSER_WEBKIT_PATH: file }, platform)).toEqual({
+			expect(resolveWebKitKind(on, { PI_BROWSER_WEBKIT_PATH: file }, platform)).toEqual({
 				kind: "webkit",
 				path: file,
 			});
