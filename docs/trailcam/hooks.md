@@ -158,6 +158,7 @@ When a `reply` hook or one of Trailcam's own checks sends an answer back, the ag
 - The caught version is in the tool details beside the chat, with the name of the check or hook.
 - If the replacements do not fit, the original stays and the agent's text is shown below it.
 - When several checks and hooks catch the same answer, the agent gets all reasons at once. If one of them is Trailcam's own check, the agent has no tools for that correction.
+- A `reply` hook runs on the caught answer and again on the corrected one, then with `stop_hook_active` set to true.
 - An answer is sent back at most once. `build-rules` is different: it asks for a review first, and then for the whole reply again.
 
 ## Approval

@@ -476,9 +476,11 @@ describe.skipIf(!installed)(
 				expect(correction.tools ?? []).toEqual([]);
 				expect(JSON.stringify(correction.messages)).toContain(reason);
 				if (imported) {
-					// The user's own hook runs next to the native check, on the corrected reply and not on the rejected one.
-					judged.push(replyTo(f.byModel("chat").at(-1)!));
+					// The user's own hook runs next to the native check on the caught reply, then on the corrected one.
+					judged.push(...f.byModel("chat").slice(n).map(replyTo));
 					await hookRan();
+					const active = Bun.JSONL.parse(f.file("read", fired)) as { stop_hook_active: boolean }[];
+					expect(active.slice(-2).map(stop => stop.stop_hook_active)).toEqual([false, true]);
 				}
 				await s.pick("Essence • Checks", "On · diagram-label");
 				await s.pick("diagram-label", "Turn rule off");
