@@ -250,6 +250,8 @@ interface Change {
 	approvals: Approval[];
 	/** Why it cannot be approved. */
 	problem?: string;
+	/** The problem is only that this project does not have the script. */
+	absent?: boolean;
 }
 
 /** What in a hooks.yml waits for approval: the settings of the shipped hooks, and each hook that is on. */
@@ -288,6 +290,9 @@ export function hookChanges(agentDir: string, file: UserHooksFile, cwd: string, 
 		if (approved) continue;
 		const change: Change = { key: entry.path + entry.sha256, name: hook.name, title: "", approvals: [entry] };
 		const rows: string[] = [];
+		// Seen from another folder, only the project's scripts move. A path with a space, `:` or `=` may be misread.
+		const clear = hook.run && files.every(file => !/[\s:=]/.test(path.relative(cwd, file.path)));
+		const fixed = clear ? commandScripts(hook.run!, "/", { ...env, CLAUDE_PROJECT_DIR: "/" }) : undefined;
 		for (const { path: script, canonical, project, state } of files) {
 			rows.push(`Script (${state}): ${displayPath(script)}`);
 			if (state === "approved") continue;
@@ -299,7 +304,9 @@ export function hookChanges(agentDir: string, file: UserHooksFile, cwd: string, 
 				change.approvals.push({ path: canonical, ...print, ...(project && { project }) });
 				change.key += canonical + print.sha256;
 			} catch (error) {
-				change.problem = errorMessage(error);
+				const absent = !!fixed && !canonical && path.isAbsolute(script) && !fixed.includes(script);
+				if (!absent || !change.problem) change.problem = errorMessage(error);
+				change.absent = absent && change.absent !== false;
 			}
 		}
 		change.title = [
@@ -334,7 +341,8 @@ async function askAboutChanges(agentDir: string, cwd: string): Promise<void> {
 			);
 			if (!change) return;
 			asked.add(change.key);
-			const { name, title, problem, approvals } = change;
+			const { name, title, problem, absent, approvals } = change;
+			if (absent) continue;
 			const ui = mainScreen();
 			if (problem) {
 				const text = `Hook ${line(name)} does not run: ${problem}`;

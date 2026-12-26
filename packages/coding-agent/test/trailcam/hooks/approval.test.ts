@@ -353,6 +353,36 @@ if (process.env[ownHome] !== launchHome) {
 			expect(await bash("ls")).toBe("second");
 		});
 
+	for (const command of ['cd "$CLAUDE_PROJECT_DIR" && ./tools/x.sh', '"$CLAUDE_PROJECT_DIR/tools/x.sh"'])
+		test(`a project without the script stays silent, and asks once it has it: ${command}`, async () => {
+			const script = dir.join("tools", "x.sh");
+			await write(JSON.stringify({ hooks: [{ name: "tool", when: "before-tool", run: command }] }));
+			answers = ["Approve"];
+			const { bash, say, notices } = await open();
+			expect(await bash("ls")).toBeUndefined();
+			expect([popups, notices]).toEqual([[], []]);
+			await Bun.write(script, "#!/bin/sh\necho found >&2; exit 2\n");
+			await fs.chmod(script, 0o755);
+			expect(await bash("ls")).toBeUndefined();
+			await say();
+			expect(popups[0]!.title).toContain(`Script (new): "${script}"`);
+			expect(await bash("ls")).toBe("found");
+		});
+
+	test("a missing script that is not named as the project's own is still reported", async () => {
+		const gone = dir.join("gone.sh");
+		const spaced = dir.join("my dir", "x.sh");
+		const hooks = [`/bin/sh ${gone}; ./absent.sh`, `/bin/sh "${spaced}"`, "/bin/sh ~/gone.sh"];
+		await write(
+			JSON.stringify({ hooks: hooks.map((run, at) => ({ name: `hook-${at}`, when: "before-tool", run })) }),
+		);
+		const { bash, notices } = await open();
+		expect(await bash("ls")).toBeUndefined();
+		expect(popups).toEqual([]);
+		expect(notices).toHaveLength(3);
+		expect(notices[0]).toBe(`Hook hook-0 does not run: "${gone}" does not exist`);
+	});
+
 	test("Not now, or closing the popup, leaves the hook off and is not asked again for the same content", async () => {
 		await write(`hooks:\n${blocker("one")}${blocker("two")}`);
 		answers = ["Not now"];
