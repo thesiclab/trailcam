@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- The memory index copied from Claude Code reaches the model again when Essence is off, as in 2.1.0. It is sent only in the project it was imported from, and only once when Essence is on.
+- The memory index copied from Claude Code reaches the model again when Essence is off, as in 2.1.0. It is sent only in the project it was imported from, and only once when Essence is on. An index that 3.0.0 or 3.0.1 copied from a memory folder you chose yourself still loads in every project with Essence on.
 - After `trailcam upgrade-2x --undo`, each start says that the 2.x hooks, skills and instructions are not loaded. `trailcam upgrade-2x --again` upgrades again.
 - The message after the upgrade from 2.x is short: it says what no longer works. `trailcam upgrade-2x` has the details.
 - The number of upgrade items still to look at goes down when you fix or remove one, and the message names `--dismiss`.

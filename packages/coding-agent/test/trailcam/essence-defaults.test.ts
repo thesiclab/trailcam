@@ -14,6 +14,7 @@ import type { SessionStopEvent } from "../../src/extensibility/shared-events";
 import { getPrivateChatReference } from "../../src/session/private-chat-reference";
 import type { SessionEntry } from "../../src/session/session-entries";
 import type { BackgroundJobListener } from "../../src/async/job-manager";
+import { importedMemory } from "../../src/trailcam/claude-import/memory";
 import { EssenceClient } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
 import { identityDraft, questions } from "../../src/trailcam/essence/interview";
@@ -786,6 +787,70 @@ test("imported memory is not reread: its own project has it as a context file, a
 	expect(h.hidden.map(({ message }) => message)).toEqual([
 		expect.objectContaining({ content: expect.stringContaining(guide) }),
 	]);
+});
+
+/**
+ * How often the index of memory imported by 3.0.1 from `source` is sent at a start: as a context file and by Essence.
+ * With `project`, the upgrade's backup says that 2.x used it there.
+ */
+async function sentAfter301(source: string, project?: string) {
+	const agentDir = path.join(home, ".trailcam/agent");
+	const index = path.join(agentDir, "memory/MEMORY.md");
+	const chosen = source.startsWith(path.join(home, "notes"));
+	await Bun.write(index, "- index\n");
+	const record = {
+		version: 1,
+		files: { "memory/MEMORY.md": hash("- index\n"), "memory/topic.md": hash("topic\n") },
+		hooks: [],
+		servers: {},
+		approval: {},
+		reread: [index],
+		memory: { [source.replace(/[^a-zA-Z0-9]/g, "-")]: "memory" },
+	};
+	await Bun.write(path.join(agentDir, "claude-code-copies.json"), JSON.stringify(record));
+	if (project) {
+		const folder = path.join(agentDir, "upgrade-3.0/backup-1");
+		const file = path.join(chosen ? source : path.join(home, ".claude/projects/x/memory"), "MEMORY.md");
+		const old = { version: 1, projects: { [project]: { assets: [{ kind: "memory", file, name: "MEMORY.md" }] } } };
+		const files = [{ file: path.join(agentDir, "claude-code-import.json"), saved: "6-import.json" }];
+		await Bun.write(path.join(folder, "6-import.json"), JSON.stringify(old));
+		await Bun.write(
+			path.join(agentDir, "upgrade-3.0/record.json"),
+			JSON.stringify({ version: 1, state: "done", folder, files }),
+		);
+	}
+	const h = harness();
+	spyOn(h.settings, "getAgentDir").mockReturnValue(agentDir);
+	cfgEssenceReread.override(h.settings, [index]);
+	fs.mkdirSync(h.profile.freshPath, { recursive: true, mode: 0o700 });
+	h.ctx.model = model;
+	await h.start();
+	const context = (await importedMemory({ cwd, home, agentDir, repoRoot: null })).items.length;
+	return { context, essence: h.hidden.length };
+}
+
+test("a chosen memory folder that 3.0.1 imported is still sent, once: by Essence, or as a context file in its 2.x project", async () => {
+	const notes = path.join(home, "notes/my mem");
+	expect(await sentAfter301(notes, cwd)).toEqual({ context: 1, essence: 0 });
+	expect(await sentAfter301(notes, path.join(temp, "elsewhere"))).toEqual({ context: 0, essence: 1 });
+});
+
+test("without the 2.x record, only a folder that still has a copied file counts as a chosen memory folder", async () => {
+	const notes = path.join(home, "notes/my mem");
+	expect(await sentAfter301(notes)).toEqual({ context: 0, essence: 0 });
+	// The index has changed since the import, one topic has not.
+	await Bun.write(path.join(notes, "MEMORY.md"), "- newer\n");
+	await Bun.write(path.join(notes, "topic.md"), "topic\n");
+	expect(await sentAfter301(notes)).toEqual({ context: 0, essence: 1 });
+});
+
+test("a project's own memory that 3.0.1 imported is sent once there, and never in another project", async () => {
+	const other = path.join(home, "other");
+	await Bun.write(path.join(other, "MEMORY.md"), "a file of the project itself\n");
+	expect(await sentAfter301(cwd)).toEqual({ context: 1, essence: 0 });
+	expect(await sentAfter301(other)).toEqual({ context: 0, essence: 0 });
+	expect(await sentAfter301(cwd, cwd)).toEqual({ context: 1, essence: 0 });
+	expect(await sentAfter301(other, other)).toEqual({ context: 0, essence: 0 });
 });
 
 test("reread notes arrive on startup, compaction and once per 50% crossing period", async () => {
