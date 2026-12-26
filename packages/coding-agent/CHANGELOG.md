@@ -2,10 +2,13 @@
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-26
+
 ### Changed
 
 - When a check or your own `reply` hook sends an answer back, the agent replaces only the wrong lines, and the chat keeps the whole answer. The caught version is in the tool details, with the name of the check, and the agent is told on later turns which version counts. When a check and a hook catch the same answer, the agent gets both reasons in one correction ([#567](https://github.com/thesiclab/trailcam/issues/567), [#544](https://github.com/thesiclab/trailcam/issues/544)).
 - `unfinished-work` is part of Trailcam and works without Essence. Its switch is now in `/hooks`, no longer in **/essence → Checks**. If you had switched it off there, switch it off again in `/hooks` ([#566](https://github.com/thesiclab/trailcam/issues/566)).
+- Trailcam installs Essence 4.0.0, which ships only the hook `brush-rules`.
 
 ### Fixed
 

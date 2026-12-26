@@ -6,7 +6,7 @@ import { storeIdentity } from "./consent";
 import { Content } from "./content";
 import mabus from "./mabus.md" with { type: "text" };
 
-// SHA-256 of the published 3.15.0 npm portrait (unchanged since 3.9.1) after store.create strips the legacy path prefix.
+// SHA-256 of the published 4.0.0 npm portrait (unchanged since 3.9.1) after store.create strips the legacy path prefix.
 const pristine = "fca04723329c32f0c52103e50199c6cef6f8e2b1ead9cd6d8aafa3640e062840";
 const stagingPrefix = ".essence-new-";
 
