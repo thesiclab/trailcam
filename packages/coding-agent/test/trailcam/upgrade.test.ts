@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import { YAML } from "bun";
 import { SOURCE_PATHS } from "../../src/discovery/helpers";
+import { importedMemory } from "../../src/trailcam/claude-import/memory";
 import type { ImportWhere } from "../../src/trailcam/claude-import/plan";
 import { digest } from "../../src/trailcam/claude-import/store";
 import { EssenceProfile, storeIdentity } from "../../src/trailcam/essence/consent";
@@ -167,11 +168,13 @@ if (process.env[ownHome] !== launchHome) {
 			"ticket-guard": { "in-title": "refuse", repos: { "acme/*": "required" } },
 		});
 		expect(YAML.parse(await text(mine("config.yml")))).toMatchObject({
-			essence: { pageModel: true, reread: [mine("memory/MEMORY.md")] },
+			essence: { pageModel: true },
 			tools: { restrictedFolders: [claude(".credentials.json")] },
 		});
 		expect(await text(mine("config.yml"))).not.toContain("configProtection");
 		expect(await text(mine("skills/catalog/SKILL.md"))).toContain("body");
+		const memory = await importedMemory({ ...where, repoRoot: null });
+		expect(memory.items.map(({ content }) => content)).toEqual(["- index\n"]);
 		expect(await text(mine("hooks-archive/ticket-guard/ticket-guard.py"))).toBe("my ticket script\n");
 		for (const part of [
 			"these no longer protect you: deny rules for bash",

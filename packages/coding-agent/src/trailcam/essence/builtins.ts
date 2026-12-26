@@ -5,6 +5,7 @@ import { expandTilde } from "@oh-my-pi/pi-utils/path";
 import * as prompt from "@oh-my-pi/pi-utils/prompt";
 import type { Settings } from "../../config/settings";
 import type { ExtensionAPI, ExtensionContext } from "../../extensibility/extensions/types";
+import { notReread } from "../claude-import/memory";
 import type { Consent, EssenceProfile } from "./consent";
 import { learningSession } from "./learning-journal";
 import notes from "./session-notes.md" with { type: "text" };
@@ -266,8 +267,11 @@ export class EssenceBuiltins {
 		const files = cfgEssenceReread.get(this.settings().grantAuthority());
 		if (!files.length || !this.#active(ctx)) return;
 		const binding = this.#binding;
+		const skip = await notReread(this.settings().getAgentDir(), ctx.cwd).catch(() => new Set<string>());
 		for (const file of files) {
-			const content = await reread(path.resolve(ctx.cwd, expandTilde(file, this.home)), file);
+			const at = path.resolve(ctx.cwd, expandTilde(file, this.home));
+			if (skip.has(at)) continue;
+			const content = await reread(at, file);
 			if (binding !== this.#binding || !this.#active(ctx)) return;
 			this.#send("essence-reread", content);
 		}

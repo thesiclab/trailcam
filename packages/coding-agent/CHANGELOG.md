@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- The memory index copied from Claude Code reaches the model again when Essence is off, as in 2.1.0. It is sent only in the project it was imported from, and only once when Essence is on.
 - A hook whose script file cannot be found stays off again, also when the file's name has a space.
 - A hook that changes folder, as with `cd`, needs the full path of its script. With a relative path it stays off, and Trailcam says so. After `cd "$CLAUDE_PROJECT_DIR"`, the folder hooks start in, a relative path still works.
 

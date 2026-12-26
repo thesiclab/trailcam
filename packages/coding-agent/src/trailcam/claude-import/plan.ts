@@ -1,7 +1,6 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
 import { getAgentDir, isEnoent, isRecord, parseFrontmatter, sanitizeText } from "@oh-my-pi/pi-utils";
 import { pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
 import { stringifyYamlConfig } from "@oh-my-pi/pi-utils/yaml-config";
@@ -16,6 +15,7 @@ import { editUserHooks, hooksFilePath, readUserHooks } from "../hooks/file";
 import { isProjectPath } from "../trust-store";
 import { folderReferences, type HookPlan, planHooks, type SourceFile } from "./hooks";
 import { mapSettings, modelSelector, type Note, serverReason, serversOf } from "./mappings";
+import { claudeName, memoryProject } from "./memory";
 import {
 	digest,
 	editConfig,
@@ -395,41 +395,39 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 	}
 
 	// Memory
-	const info = vcs.gitInfo(cwd);
-	const primary =
-		info && path.basename(info.commonDir) === ".git" ? path.dirname(info.commonDir) : (info?.repoRoot ?? cwd);
+	const primary = memoryProject(cwd);
 	const chosen = data.autoMemoryDirectory;
-	let memoryKey = (env.CLAUDE_CONFIG_DIR && env.CLAUDE_CODE_PROJECT_DIR_NAME) || primary.replace(/[^a-zA-Z0-9]/g, "-");
+	let memoryKey = (env.CLAUDE_CONFIG_DIR && env.CLAUDE_CODE_PROJECT_DIR_NAME) || claudeName(primary);
 	let memoryDir: string | undefined;
 	if (chosen === undefined) {
 		if (!/[\\/]/.test(memoryKey) && memoryKey !== "." && memoryKey !== "..")
 			memoryDir = path.join(configDir, "projects", memoryKey, "memory");
 	} else if (typeof chosen === "string" && (path.isAbsolute(chosen) || chosen.startsWith("~/"))) {
 		memoryDir = path.resolve(chosen.startsWith("~/") ? path.join(home, chosen.slice(2)) : chosen);
-		memoryKey = memoryDir.replace(/[^a-zA-Z0-9]/g, "-");
+		memoryKey = claudeName(memoryDir);
 	}
-	const reread = group(config, ["essence"]).reread;
-	let addReread: string | undefined;
 	if (data.autoMemoryEnabled === false || env.CLAUDE_CODE_DISABLE_AUTO_MEMORY === "1")
 		note("SKIP memory: auto memory disabled");
 	else if (!memoryDir) tell("SKIP memory: unsupported directory override");
 	else {
 		const files = await filesBelow(memoryDir, tell);
 		if (files.length) {
-			const folder = (after.memory[memoryKey] ??=
-				Object.keys(before.memory).length || (await kindOf(path.join(agentDir, "memory")))
+			const folder =
+				after.memory[primary] ??
+				after.memory[memoryKey] ??
+				(Object.keys(before.memory).length || (await kindOf(path.join(agentDir, "memory")))
 					? path.join("memory", memoryKey)
 					: "memory");
+			delete after.memory[memoryKey];
+			after.memory[primary] = folder;
 			for (const file of files) {
 				const source = await read(path.join(memoryDir, file));
 				if (source) await copy(path.join(memoryDir, file), path.join(folder, file), source);
 			}
-			const index = path.join(agentDir, folder, "MEMORY.md");
-			if (files.includes("MEMORY.md") && !(Array.isArray(reread) && reread.includes(index))) {
-				addReread = index;
-				after.reread = [...after.reread.filter(file => file !== index), index];
-				note(`essence.reread: add ${index} (needs Essence on; the first 10,000 characters are loaded)`);
-			}
+			if (files.includes("MEMORY.md"))
+				note(
+					`${path.join(agentDir, folder, "MEMORY.md")}: sent to the model in ${primary} (first 200 lines / 25 KiB)`,
+				);
 		}
 	}
 
@@ -478,7 +476,7 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 		writes.length + setHooks.length + setServers.length + setApprovals.length > 0 ||
 		setModel ||
 		setRestricted ||
-		addReread !== undefined;
+		!Bun.deepEquals(after.memory, before.memory);
 	note(changed ? "Claude Code's own files are not changed." : "No changes.");
 	return {
 		rows,
@@ -502,10 +500,6 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 					if (setModel) group(next, ["modelRoles"], true).default = wantModel;
 					for (const [tool, value] of setApprovals) group(next, ["tools", "approval"], true)[tool] = value;
 					if (setRestricted) group(next, ["tools"], true).restrictedFolders = settings.restricted;
-					if (addReread) {
-						const essence = group(next, ["essence"], true);
-						essence.reread = [...(Array.isArray(essence.reread) ? essence.reread : []), addReread];
-					}
 				});
 				if (setHooks.length)
 					await editUserHooks(agentDir, file => {

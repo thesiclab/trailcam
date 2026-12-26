@@ -4,6 +4,7 @@ import * as path from "node:path";
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { YAML } from "bun";
 import { readOldRecord } from "../../src/trailcam/claude-import/old-record";
+import { importedMemory } from "../../src/trailcam/claude-import/memory";
 import { type ImportWhere, planClaudeImport } from "../../src/trailcam/claude-import/plan";
 import { digest, recordFile } from "../../src/trailcam/claude-import/store";
 import { editUserHooks, hooksFilePath, readUserHooks } from "../../src/trailcam/hooks/file";
@@ -148,7 +149,6 @@ test("each kind of item is copied into the user's own files, and Claude Code's f
 			approval: { edit: "deny", web_search: "allow" },
 			restrictedFolders: [path.join(where.home, "protected"), user(".credentials.json")],
 		},
-		essence: { reread: [mine("memory/MEMORY.md")] },
 	});
 	expect(JSON.parse(await text(mine("mcp.json"))).mcpServers).toEqual({
 		public: { type: "http", url: "https://example.invalid", headers: { Authorization: `Bearer \${FROM_LAUNCH}` } },
@@ -281,7 +281,30 @@ test("a second project's memory gets its own folder and its own index", async ()
 	await apply();
 	const second = mine(path.join("memory", path.basename(path.dirname(path.dirname(memory(other)))), "MEMORY.md"));
 	expect(await text(second)).toBe("other index\n");
-	expect((await config()).essence.reread).toEqual([mine("memory/MEMORY.md"), second]);
+	const sent = async (cwd: string) =>
+		(await importedMemory({ ...where, cwd, repoRoot: null })).items.map(file => file.content);
+	expect(await sent(other)).toEqual(["other index\n"]);
+	expect(await sent(path.join(root, "workspace"))).toEqual(["- [Topic](topic.md)\n"]);
+	expect(await sent(path.join(root, "third"))).toEqual([]);
+});
+
+test("the memory index of an import by 3.0.1 is sent in its own project only, and cut as in 2.1.0", async () => {
+	await fixture();
+	await write(memory(), Array.from({ length: 210 }, (_, i) => `line ${i + 1}`).join("\n"));
+	await apply();
+	const record = JSON.parse(await text(recordFile(where.agentDir)));
+	const index = mine("memory/MEMORY.md");
+	const name = where.cwd.replace(/[^a-zA-Z0-9]/g, "-");
+	await write(recordFile(where.agentDir), { ...record, reread: [index], memory: { [name]: "memory" } });
+	const sent = async (cwd: string) => (await importedMemory({ ...where, cwd, repoRoot: null })).items;
+	const [file] = await sent(where.cwd);
+	expect(file.path).toBe(index);
+	expect(file.content).toEndWith("line 200");
+	expect(await sent(path.join(root, "other"))).toEqual([]);
+	// Importing again keeps the folder and notes the project itself.
+	await apply();
+	expect(JSON.parse(await text(recordFile(where.agentDir))).memory).toEqual({ [where.cwd]: "memory" });
+	expect(await exists(index)).toBe(true);
 });
 
 test("a project's own Claude files are named as not applying, deny and ask rules apart, and are not copied", async () => {
@@ -390,7 +413,7 @@ test.skipIf(process.platform === "win32")(
 		expect(JSON.parse(out)).toEqual({
 			untrusted: 0,
 			servers: ["public"],
-			context: ["User fixture context\nShort sentences.\n"],
+			context: ["User fixture context\nShort sentences.\n", "- [Topic](topic.md)\n"],
 			commands: ["group:review"],
 			skills: ["catalog"],
 			agents: [["inspector", ["grep", "web_search"]]],

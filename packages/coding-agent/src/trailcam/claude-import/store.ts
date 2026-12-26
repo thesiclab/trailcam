@@ -21,8 +21,9 @@ export interface ImportRecord {
 	model?: string;
 	approval: Record<string, Decision>;
 	restricted?: string[];
+	/** What 3.0.0 and 3.0.1 added to `essence.reread`. */
 	reread: string[];
-	/** Claude Code's name for a project → its memory folder below the agent folder. */
+	/** Project folder → its memory folder below the agent folder. 3.0.0 and 3.0.1 used Claude Code's name for a project. */
 	memory: Record<string, string>;
 }
 export const digest = (value: string | Uint8Array): string =>

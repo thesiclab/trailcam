@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -758,6 +758,34 @@ test("typed prompts get hidden local and UTC time with elapsed durations from se
 	expect(await h.fire("before_agent_start", { reason: "prompt", prompt: "Off", systemPrompt: [] })).not.toContainEqual(
 		expect.objectContaining({ message: expect.anything() }),
 	);
+});
+
+test("imported memory is not reread: its own project has it as a context file, and other projects never get it", async () => {
+	const h = harness();
+	const agentDir = path.join(home, "agent");
+	const [own, other, guide] = ["memory/MEMORY.md", "memory/other/MEMORY.md", "guide.md"].map(file =>
+		path.join(agentDir, file),
+	);
+	for (const file of [own, other, guide]) await Bun.write(file, "text\n");
+	const name = cwd.replace(/[^a-zA-Z0-9]/g, "-");
+	await Bun.write(
+		path.join(agentDir, "claude-code-copies.json"),
+		JSON.stringify({
+			version: 1,
+			files: {},
+			hooks: [],
+			servers: {},
+			approval: {},
+			reread: [own, other],
+			memory: { [name]: "memory", "-elsewhere": "memory/other" },
+		}),
+	);
+	spyOn(h.settings, "getAgentDir").mockReturnValue(agentDir);
+	cfgEssenceReread.override(h.settings, [own, other, guide]);
+	await h.turnOn();
+	expect(h.hidden.map(({ message }) => message)).toEqual([
+		expect.objectContaining({ content: expect.stringContaining(guide) }),
+	]);
 });
 
 test("reread notes arrive on startup, compaction and once per 50% crossing period", async () => {
