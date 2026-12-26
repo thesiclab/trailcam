@@ -20,6 +20,7 @@ import {
 	isUserTurnInitiator,
 	type SkillPromptDetails,
 	BTW_INJECT_MESSAGE_TYPE,
+	awaitedCorrection,
 } from "./transcript/messages";
 export {
 	SKILL_PROMPT_MESSAGE_TYPE,
@@ -1374,7 +1375,7 @@ function convertOne(m: AgentMessage, interruptedNext: boolean, obfuscator?: Secr
 			}
 			const converted = convertMessageToLlm(source);
 			if (!converted) return [];
-			return m.correction ? [converted, correctionNote(m.correction.applied, m.timestamp)] : [converted];
+			return m.correction ? [converted, correctionNote(m.correction.outcome, m.timestamp)] : [converted];
 		}
 		case "user": {
 			if (!m.richText) {
@@ -1413,12 +1414,12 @@ function convertOne(m: AgentMessage, interruptedNext: boolean, obfuscator?: Secr
 }
 
 /**
- * Tells the model which version counts after a check sent a reply back. Made from the reply itself on every conversion,
- * so it is there on later turns, after a resume and in what a compaction summarizes. An agent-attributed `user` message,
- * as snapcompact leaves `developer` ones out.
+ * Tells the model which version counts after a check sent a reply back. Made from the saved messages on every
+ * conversion, so it is there on later turns, after a resume and in what a compaction summarizes. An agent-attributed
+ * `user` message, as snapcompact leaves `developer` ones out.
  */
-function correctionNote(applied: boolean, timestamp: number): Message {
-	const text = prompt.render(correctionNoteTemplate, { applied }).trim();
+function correctionNote(outcome: NonNullable<AssistantMessage["correction"]>["outcome"], timestamp: number): Message {
+	const text = prompt.render(correctionNoteTemplate, { outcome }).trim();
 	return { role: "user", content: [{ type: "text", text }], attribution: "agent", timestamp };
 }
 
@@ -1556,6 +1557,11 @@ function convertMessageAt(
 	if (m.role === "assistant") {
 		const next = messages[index + 1];
 		return convert(m, next?.role === "custom" && next.customType === INTERRUPTED_THINKING_MESSAGE_TYPE);
+	}
+	// An empty correction is dropped from history, so the request it left open tells that nothing was corrected.
+	if (m.role === "user" && awaitedCorrection(messages, index)) {
+		const convertPrompt = convert;
+		convert = (...args) => [correctionNote("unchanged", m.timestamp), ...convertPrompt(...args)];
 	}
 	if (supportsVideoRead && m.role === "user") {
 		const attachments = precedingVideoAttachments(messages, index);

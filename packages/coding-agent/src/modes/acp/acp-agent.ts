@@ -72,7 +72,6 @@ import { normalizePlanTitle, type PlanApprovalDetails, resolveApprovedPlan } fro
 import { prePlanJournalData, readPrePlanJournalData } from "../../plan-mode/journal";
 import { resolvePlanModelTransition } from "../../plan-mode/model-transition";
 import { autosaveApprovedPlan } from "../../plan-mode/plan-autosave";
-import { awaitedCorrection } from "../../session/reply-correction";
 import { type AgentSession, type AgentSessionEvent, cutsTurnOff } from "../../session/agent-session";
 import { INTERRUPTED_TURN_ERROR } from "../../session/exit-diagnostics";
 import { computeSessionContextBreakdownWithSavings } from "../../session/context-usage-runtime";
@@ -114,6 +113,7 @@ import {
 	TTS_SPEED_OPTIONS,
 } from "../../tts/models";
 import type { ConfiguredThinkingLevel } from "../../utils/render-utils";
+import { awaitedCorrection } from "../../session/transcript/messages";
 import { canonicalizeMessage } from "../../session/transcript/thinking-display";
 import { createAcpClientBridge } from "./acp-client-bridge";
 import {

@@ -433,6 +433,21 @@ export function rejectionOf(message: CustomMessage): ReplyRejectionDetails | und
 	return details?.rejectedReply === undefined ? undefined : details;
 }
 
+/** The rejection whose correction is still awaited after the first `end` messages; undefined when none is. */
+export function awaitedCorrection(
+	history: readonly AgentMessage[],
+	end = history.length,
+): ReplyRejectionDetails | undefined {
+	for (let i = end - 1; i >= 0; i--) {
+		const entry = history[i]!;
+		// A reply that already answered the request ends the wait: later ones are about something else.
+		if (entry.role === "user" || (entry.role === "assistant" && entry.correction)) return undefined;
+		const rejection = entry.role === "custom" ? rejectionOf(entry) : undefined;
+		if (rejection) return rejection.caughtBy ? rejection : undefined;
+	}
+	return undefined;
+}
+
 /** Advisor note severities, weakest first; ranks severity thresholds such as `advisor.continueSeverity`. */
 export const ADVISOR_SEVERITIES = ["nit", "concern", "blocker"] as const;
 

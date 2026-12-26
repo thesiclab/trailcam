@@ -156,8 +156,8 @@ When a `reply` hook or one of Trailcam's own checks sends an answer back, the ag
 
 - The chat shows one answer: the original with the corrected lines. The session file, later turns and a resumed session have it too.
 - The caught version is in the tool details beside the chat, with the name of the check or hook.
-- If the replacements do not fit, the original stays and the agent's text is shown below it.
-- On every later turn the agent is told which version counts: the corrected answer, with the caught one withdrawn, or the original if nothing was replaced. You do not see this note in the chat.
+- If the replacements do not fit, or the agent writes something else instead, the original stays and the agent's text is shown below it. `trailcam -p` prints the same.
+- On every later turn the agent is told which version counts: the corrected answer, with the caught one withdrawn; the agent's newer text, if it wrote the correction in another form; or the original, if nothing usable came back. You do not see this note in the chat.
 - When several checks and hooks catch the same answer, the agent gets all reasons at once. If one of them is Trailcam's own check, the agent has no tools for that correction.
 - A `reply` hook runs on the caught answer and again on the corrected one, then with `stop_hook_active` set to true.
 - An answer is sent back at most once. `build-rules` is different: it asks for a review first, and then for the whole reply again.

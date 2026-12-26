@@ -5,7 +5,7 @@ import * as prompt from "@oh-my-pi/pi-utils/prompt";
 import { applyReplace } from "../edit/magic-tools";
 import { normalizeToLF } from "../edit/normalize";
 import correctionPrompt from "../prompts/system/reply-correction.md" with { type: "text" };
-import { type ReplyRejectionDetails, rejectionOf } from "./transcript/messages";
+import { awaitedCorrection } from "./transcript/messages";
 import { projectAssistantReply } from "./transcript/reply";
 
 /** Asks the agent to replace only the wrong lines of the answer a check sent back. */
@@ -15,6 +15,13 @@ export function correctionRequest(reason: string, textOnly: boolean): string {
 
 export function replyText(message: AssistantMessage): string {
 	return message.content.flatMap(block => (block.type === "text" ? block.text : [])).join("\n\n");
+}
+
+/** Takes out the line break a deletion at `at` left behind, if it emptied a whole line. */
+function closeGap(text: string, at: number): string {
+	if (at > 0 && text[at - 1] !== "\n") return text;
+	if (text[at] === "\n") return text.slice(0, at) + text.slice(at + 1);
+	return at === text.length ? text.slice(0, -1) : text;
 }
 
 /** `original` with every replacement in `answer`; undefined when `answer` is anything else or one does not fit. */
@@ -27,26 +34,14 @@ function replaceLines(original: string, answer: string): string | undefined {
 		(_, old_string: string, new_string: string) => {
 			const result = applyReplace(text, { old_string, new_string });
 			if ("error" in result) failed = true;
-			else text = result.content;
+			else
+				text = new_string || /^\n|\n$/.test(old_string) ? result.content : closeGap(result.content, result.step.at);
 			applied = true;
 			return "";
 		},
 	);
 	// Some models put the pairs in a code fence.
 	return applied && !failed && !rest.replace(/^\s*```\w*\s*```\s*$/, "").trim() ? text : undefined;
-}
-
-/** The rejection whose replacements the agent's next answer holds; undefined when none is awaited. */
-export function awaitedCorrection(history: readonly AgentMessage[]): ReplyRejectionDetails | undefined {
-	// A reply that already answered the request ends the wait: later ones are about something else.
-	const request = history.findLast(
-		entry =>
-			entry.role === "user" ||
-			(entry.role === "assistant" && entry.correction !== undefined) ||
-			(entry.role === "custom" && rejectionOf(entry) !== undefined),
-	);
-	const rejection = request?.role === "custom" ? rejectionOf(request) : undefined;
-	return rejection?.caughtBy ? rejection : undefined;
 }
 
 /**
@@ -62,12 +57,13 @@ export function applyCorrection(message: AssistantMessage, history: readonly Age
 	const original = history.findLast(
 		entry => entry.role === "assistant" && entry.timestamp === rejection.rejectedReply,
 	) as AssistantMessage | undefined;
-	const text =
-		original && message.stopReason === "stop"
-			? replaceLines(replyText(original), replyText(projectAssistantReply(message).message))
-			: undefined;
+	const finished = message.stopReason === "stop";
+	const answer = replyText(projectAssistantReply(message).message);
+	const text = original && finished ? replaceLines(replyText(original), answer) : undefined;
 	const applied = !!text?.trim();
-	message.correction = { rejectedReply: rejection.rejectedReply, caughtBy: rejection.caughtBy, applied };
+	// Replacements that failed are no correction by themselves; any other finished answer is one.
+	const outcome = applied ? "applied" : finished && !/<(?:old|new)>/.test(answer) ? "rewritten" : "unchanged";
+	message.correction = { rejectedReply: rejection.rejectedReply, caughtBy: rejection.caughtBy, outcome };
 	if (!applied) return;
 	message.content = [
 		...message.content.filter(block => block.type !== "text"),

@@ -30,8 +30,8 @@ const hookRejection = (judged: AssistantMessage) =>
 	custom("essence-hooks:stop", true, { details: { rejectedReply: judged.timestamp } });
 const caught = (judged: AssistantMessage) =>
 	custom("session-stop-continuation", false, { details: { rejectedReply: judged.timestamp, caughtBy: "my-check" } });
-const fixes = (judged: AssistantMessage, applied = true) => ({
-	correction: { rejectedReply: judged.timestamp, caughtBy: "my-check", applied },
+const fixes = (judged: AssistantMessage, outcome: "applied" | "unchanged" = "applied") => ({
+	correction: { rejectedReply: judged.timestamp, caughtBy: "my-check", outcome },
 });
 const toolCall = (id = `call-${clock}`) =>
 	reply("", {
@@ -170,7 +170,7 @@ const cases: { name: string; messages: () => AgentMessage[]; shown: string[]; hi
 		name: "keeps the original above the agent's text when the replacements did not fit",
 		messages: () => {
 			const first = reply(FIRST);
-			return [prompt("go"), first, caught(first), reply(SECOND, fixes(first, false))];
+			return [prompt("go"), first, caught(first), reply(SECOND, fixes(first, "unchanged"))];
 		},
 		shown: [FIRST, SECOND],
 		hidden: [],

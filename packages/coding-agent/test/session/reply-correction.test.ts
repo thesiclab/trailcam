@@ -32,8 +32,10 @@ function correct(answer: string, over: Partial<AssistantMessage> = {}, after: Ag
 }
 const CORRECTED =
 	"<system-notice>\nThe answer above is the corrected one, and it is the one the user has. Your earlier version, which a check caught, was withdrawn: do not rely on it or quote it as something you said.\n</system-notice>";
+const REWRITTEN =
+	"<system-notice>\nThe text above is your correction of your earlier answer, which a check caught. Rely on the text above, not on the earlier answer. The user sees both.\n</system-notice>";
 const UNCHANGED =
-	"<system-notice>\nThe text above could not be put into your earlier answer, which a check caught, so nothing in that answer was corrected. The earlier answer still stands as the real one; the user sees it with the text above below it.\n</system-notice>";
+	"<system-notice>\nNothing in your earlier answer, which a check caught, was corrected. That answer still stands as the real one, and the user sees it, with any text you wrote after it below.\n</system-notice>";
 /** What the model is told right after `message`. */
 const note = (message: AssistantMessage) => {
 	const [, told] = convertToLlm([message]);
@@ -48,7 +50,13 @@ test.each([
 		`${pair("| 1 | wrong |", "| 1 | right |")}\n\n${pair("The end.", "Done.")}`,
 		ORIGINAL.replace("wrong", "right").replace("The end.", "Done."),
 	],
-	["a deleted line", pair("\n\nThe end.", ""), ORIGINAL.replace("\n\nThe end.", "")],
+	["a deleted ending", pair("\n\nThe end.", ""), ORIGINAL.replace("\n\nThe end.", "")],
+	["a deleted table row", pair("| 2 | fine |", ""), ORIGINAL.replace("| 2 | fine |\n", "")],
+	["a deleted first line", pair("| a | b |", ""), ORIGINAL.replace("| a | b |\n", "")],
+	["a deleted last line", pair("The end.", ""), ORIGINAL.replace("\nThe end.", "")],
+	["a deleted part of a line", pair(" end", ""), ORIGINAL.replace(" end", "")],
+	["a deleted row with its line break", pair("\n| 2 | fine |", ""), ORIGINAL.replace("\n| 2 | fine |", "")],
+	["a deleted line with the blank one above", pair("\nThe end.", ""), ORIGINAL.replace("\nThe end.", "")],
 	["pairs in a code fence", `\`\`\`xml\n${pair("wrong", "right")}\n\`\`\``, ORIGINAL.replace("wrong", "right")],
 	[
 		"a reply marker before the pairs",
@@ -59,7 +67,7 @@ test.each([
 ])("replacements give the full corrected answer: %s", (_name, answer, full) => {
 	const message = correct(answer);
 	expect(text(message)).toEqual([full]);
-	expect(message.correction).toEqual({ rejectedReply: 1, caughtBy: "mine", applied: true });
+	expect(message.correction).toEqual({ rejectedReply: 1, caughtBy: "mine", outcome: "applied" });
 	expect(note(message)).toBe(CORRECTED);
 });
 
@@ -67,13 +75,18 @@ test.each([
 	["text that is not there", pair("| 9 | wrong |", "x")],
 	["text that is there twice", pair("fine", "good")],
 	["one of two pairs that does not fit", `${pair("wrong", "right")}\n${pair("absent", "x")}`],
-	["a whole new answer", "Row 1 is right now."],
 	["words around the pairs", `Here is the fix:\n${pair("wrong", "right")}`],
 ])("the agent's text stays as it is: %s", (_name, answer) => {
 	const message = correct(answer);
 	expect(text(message)).toEqual([answer]);
-	expect(message.correction).toEqual({ rejectedReply: 1, caughtBy: "mine", applied: false });
+	expect(message.correction).toEqual({ rejectedReply: 1, caughtBy: "mine", outcome: "unchanged" });
 	expect(note(message)).toBe(UNCHANGED);
+});
+
+test("a correction in another form counts instead of the answer the check caught", () => {
+	const message = correct("Row 1 is right now.");
+	expect(text(message)).toEqual(["Row 1 is right now."]);
+	expect(note(message)).toBe(REWRITTEN);
 });
 
 test("only the finished answer to a check's request is taken as a correction", () => {
@@ -97,7 +110,8 @@ test("a later answer in the same turn is not taken for the correction", () => {
 });
 
 test("a correction cut off at the length limit leaves the original as the real answer", () => {
-	expect(note(correct(pair("wrong", "right"), { stopReason: "length" }))).toBe(UNCHANGED);
+	for (const answer of [pair("wrong", "right"), "Row 1 is"])
+		expect(note(correct(answer, { stopReason: "length" }))).toBe(UNCHANGED);
 });
 
 test("every summary format keeps the note after the answer it is about", () => {

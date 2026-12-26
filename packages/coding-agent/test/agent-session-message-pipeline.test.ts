@@ -40,6 +40,7 @@ import * as memoryBackend from "@oh-my-pi/pi-coding-agent/memory-backend";
 import { MEMORY_RECALL_CHANGES_MESSAGE_TYPE } from "@oh-my-pi/pi-coding-agent/memory-backend/recall-entry";
 import type { MemoryBackend } from "@oh-my-pi/pi-coding-agent/memory-backend/types";
 import { type MnemopiSessionState, setMnemopiSessionState } from "@oh-my-pi/pi-coding-agent/mnemopi/state";
+import { runPrintMode } from "@oh-my-pi/pi-coding-agent/modes/print-mode";
 import { initializeExtensions } from "@oh-my-pi/pi-coding-agent/modes/runtime-init";
 import {
 	type CreateAgentSessionOptions,
@@ -1725,8 +1726,8 @@ describe("AgentSession message pipeline", () => {
 			stands: "It is right.",
 			told: "was withdrawn",
 		},
-		{ sender: "check", answer: "Now it is right.", stands: "Now it is right.", told: "still stands" },
-		{ sender: "hook", answer: "Now it is right.", stands: "Now it is right.", told: "still stands" },
+		{ sender: "check", answer: "Now it is right.", stands: "Now it is right.", told: "Rely on the text above" },
+		{ sender: "hook", answer: "Now it is right.", stands: "Now it is right.", told: "Rely on the text above" },
 	])("tells the model on later turns and after a resume which version counts ($sender, $told)", async row => {
 		using tempDir = TempDir.createSync("pi-correction-note-");
 		const sessionDir = tempDir.join("sessions");
@@ -1753,7 +1754,7 @@ describe("AgentSession message pipeline", () => {
 			const messages = contexts.at(-1)!.messages;
 			const at = messages.findIndex(m => m.role === "assistant" && JSON.stringify(m.content).includes(row.stands));
 			expect(at).toBeGreaterThan(0);
-			expect(JSON.stringify(messages).split("<system-notice>\\nThe ")).toHaveLength(2);
+			expect(JSON.stringify(messages).split(row.told)).toHaveLength(2);
 			return JSON.stringify(messages[at + 1]);
 		};
 		for (const text of ["go", "second turn", "third turn"]) {
@@ -1772,6 +1773,57 @@ describe("AgentSession message pipeline", () => {
 		await resumed.session.sendUserMessage("after the resume");
 		await resumed.session.waitForIdle();
 		expect(note()).toContain(row.told);
+	});
+
+	it("tells the model that the original stands when the correction came back empty", async () => {
+		const { api, contexts } = scriptedApi(call => (call === 1 ? "It is wrong." : call > 5 ? "Next." : ""));
+		const check: ExtensionFactory = pi => {
+			pi.on("session_stop", event =>
+				event.stop_hook_active || contexts.length > 1
+					? undefined
+					: { continue: true, textOnly: true, caughtBy: "my-check", additionalContext: "Reason." },
+			);
+		};
+		const { session } = await sdkSession(localModel(api), { extensions: [check] });
+		for (const text of ["go", "second turn", "third turn"]) {
+			await session.sendUserMessage(text);
+			await session.waitForIdle();
+		}
+		expect(contexts).toHaveLength(7);
+		const sent = contexts.at(-1)!.messages.map(message => JSON.stringify(message.content));
+		expect(sent.filter(content => content.includes("still stands"))).toHaveLength(1);
+		expect(sent[sent.findIndex(content => content.includes("second turn")) - 1]).toContain("still stands");
+	});
+
+	it.each([
+		{ name: "applied", answer: "<old>\nwrong\n</old>\n<new>\nright\n</new>", printed: "It is right.\n" },
+		{
+			name: "does not fit",
+			answer: "<old>\nabsent\n</old>\n<new>\nright\n</new>",
+			printed: "It is wrong.\n<old>\nabsent\n</old>\n<new>\nright\n</new>\n",
+		},
+		{ name: "in another form", answer: "Now it is right.", printed: "It is wrong.\nNow it is right.\n" },
+	])("print mode keeps the original answer a reply hook sent back: $name", async ({ answer, printed }) => {
+		const { api } = scriptedApi(call => (call === 1 ? "It is wrong." : answer));
+		const block = JSON.stringify({ decision: "block", reason: "Reason." });
+		const hook = createClaudeHookExtension(
+			{ Stop: [{ hooks: [{ type: "command", command: `echo '${block}'` }] }] },
+			{ PATH: process.env.PATH },
+		)!;
+		const { session } = await sdkSession(localModel(api), { extensions: [hook] });
+		let stdout = "";
+		const write = vi.spyOn(process.stdout, "write").mockImplementation((...args: unknown[]) => {
+			if (typeof args[0] === "string") stdout += args[0];
+			const done = args.at(-1);
+			if (typeof done === "function") done();
+			return true;
+		});
+		try {
+			expect(await runPrintMode(session, { mode: "text", initialMessage: "go" })).toBe(0);
+		} finally {
+			write.mockRestore();
+		}
+		expect(stdout).toBe(printed);
 	});
 
 	it("does not let a reply hook send back an answer that a check already had corrected", async () => {
