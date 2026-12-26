@@ -73,7 +73,7 @@ test("inline and single-pane preferences do not remove independently selected me
 });
 
 test.skipIf(process.platform === "win32")(
-	"a clean chat gets the reply footer and background-build instructions; --workshop is a no-op",
+	"a clean chat gets the reply footer and the helper instructions; --workshop is a no-op",
 	async () => {
 		using tmp = TempDir.createSync("trailcam-defaults-cli-");
 		const home = tmp.join("home");
@@ -150,7 +150,7 @@ test.skipIf(process.platform === "win32")(
 			expect(system).toContain("## About Trailcam");
 			expect(system).toContain("Still waiting on you");
 			expect(system).toContain("Nothing.");
-			expect(system).toContain("do not poll or wait in the foreground");
+			expect(system).toContain("Give a big job to a `task` helper in the background");
 			prompts.push(system);
 		}
 		expect(prompts[1]).toBe(prompts[0]);

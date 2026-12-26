@@ -170,6 +170,22 @@ export interface FileChangeReport {
 	agent?: { agent: string; parent?: string };
 }
 
+/** What the reader's screen can show in a reply; each follows the session kind and its `tui.*` setting. */
+export interface ReplyFormats {
+	/** The reply is rendered, not read as plain text (false for a print run). */
+	interactiveChrome: boolean;
+	renderMermaid: boolean;
+	renderSvg: boolean;
+	/** `<img>` pictures and `<iframe>` pages. */
+	renderEmbeds: boolean;
+	/** Charts under numeric tables. */
+	autoGraph: boolean;
+	/** `:::` blocks. */
+	renderBlocks: boolean;
+	/** An opening emoji becomes a reaction to the user's message. */
+	reactions: boolean;
+}
+
 /** Session context for tool factories */
 export interface ToolSession {
 	/** Current working directory */
@@ -197,6 +213,8 @@ export interface ToolSession {
 	 * false for print, RPC, ACP, and subagent sessions. See `CreateAgentSessionOptions.tuiTranscript`.
 	 */
 	tuiTranscript?: boolean;
+	/** What the reader's screen can show in a reply, for `help://replies`. Unset: plain text only. */
+	replyFormats?: () => ReplyFormats;
 	/** Allow ordinary bash/eval calls to promote after their foreground window (default true). */
 	timedPromotion?: boolean;
 	/** Inherited from the root host, including in subagents. Omitted by headless embeddings. */

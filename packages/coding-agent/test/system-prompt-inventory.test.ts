@@ -110,7 +110,7 @@ function inventoryFrom(text: string): string {
 	const start =
 		["# Tool Inventory", "# Inventory"].map(header => text.indexOf(header)).find(index => index >= 0) ?? -1;
 	expect(start).toBeGreaterThan(-1);
-	const ends = ["\nENV\n", "\nTOOL POLICY", "\n§ ", "\n⁂ ", "\n# "]
+	const ends = ["\nENV\n", "\nTOOL POLICY", "\n§ ", "\n⁂ ", "\n# ", "\n<project-context>"]
 		.map(marker => text.indexOf(marker, start + 1))
 		.filter(index => index > start);
 	return text.slice(start, ends.length > 0 ? Math.min(...ends) : text.length);
@@ -289,10 +289,9 @@ describe("system prompt tool inventory", () => {
 		const { text } = await prompt({
 			toolNames: ["read", "bash"],
 			tools: TOOLS,
-			mountedCommands: [{ name: "lsp", summary: "Language server." }],
+			mountedCommands: [{ name: "task", summary: "Starts helpers." }],
 		});
-		expect(text).toContain("MUST use `lsp` for definitions");
-		expect(text).toContain("MUST run `lsp` references first");
+		expect(text).toContain("Give a big job to a `task` helper");
 	});
 
 	it.each([
@@ -321,20 +320,34 @@ describe("system prompt tool inventory", () => {
 		},
 	);
 
-	it("renders exactly one of the map-unknown-code, explore and inline-first delegation rules per bias", async () => {
-		const rules = async (delegationBias: DelegationBias, eagerTasks: boolean) => {
-			const { blocks } = await prompt({ toolNames: ["read", "task"], delegationBias, eagerTasks });
-			return ["Map unknown code via `task`", "Unfamiliar subsystem?", "Inline first."].map(
-				needle => blocks[0].split(needle).length - 1,
-			);
+	it("shows Helpers only with the task tool, and one line when helpers are only for requests", async () => {
+		const helpers = async (toolNames: string[], delegationBias: DelegationBias = "balanced", eagerTasks = false) => {
+			const { blocks } = await prompt({ toolNames, delegationBias, eagerTasks });
+			return blocks[0].split("\n# Helpers\n")[1]?.split("\n\n")[0].split("\n").length ?? 0;
 		};
-		expect(await rules("eager", false)).toEqual([1, 0, 0]);
-		expect(await rules("eager", true)).toEqual([1, 0, 0]);
-		expect(await rules("balanced", false)).toEqual([0, 1, 0]);
-		expect(await rules("balanced", true)).toEqual([1, 0, 0]);
-		expect(await rules("restrained", true)).toEqual([1, 0, 0]);
-		expect(await rules("restrained", false)).toEqual([0, 0, 1]);
-		expect(await rules("gated", true)).toEqual([0, 0, 0]);
+		expect(await helpers(["read"])).toBe(0);
+		expect(await helpers(["read", "task"], "gated")).toBe(1);
+		expect(await helpers(["read", "task"], "gated", true)).toBeGreaterThan(1);
+		expect(await helpers(["read", "task"], "restrained")).toBeGreaterThan(1);
+	});
+
+	it("tells a helper to leave checks to the main agent, and never both", async () => {
+		const checking = async (subagent: boolean) =>
+			(await prompt({ toolNames: ["read"], subagent })).blocks[0].split("\n# Checking\n")[1].split("\n\n")[0];
+		const [main, helper] = [await checking(false), await checking(true)];
+		expect(main).toContain("Check once, after your last edit");
+		expect(helper).toContain("Don't run builds, tests or other checks unless your assignment says so.");
+		expect(helper).not.toContain("Check once");
+		expect(main).not.toContain("main agent");
+	});
+
+	it("leaves Who you are to the Essence block while the Essence tools are active", async () => {
+		const plain = (await prompt({ toolNames: ["read"] })).text;
+		expect(plain.split("# Who you are").length - 1).toBe(1);
+		expect(plain).toContain("Be a friendly, direct engineer.");
+		const essence = (await prompt({ toolNames: ["read", "essence_identity"] })).text;
+		expect(essence).not.toContain("# Who you are");
+		expect(essence).not.toContain("Be a friendly, direct engineer.");
 	});
 
 	it("appends each advertised prelude's guidance as its own block, keeping preludes out of the inventory", async () => {
@@ -353,9 +366,6 @@ describe("system prompt tool inventory", () => {
 		});
 		expect(blocks[1]).toBe("COMPUTER-GUIDANCE");
 		expect(blocks.filter(block => block.includes("COMPUTER-GUIDANCE"))).toHaveLength(1);
-		// Prelude names still drive the verification bullets.
-		expect(blocks[0]).toContain("Desktop: eval `computer` helpers");
-		expect(blocks[0]).not.toContain("No runtime for changed surface");
 		expect(text).toContain("type eval = (");
 		expect(text).not.toContain("type computer = (");
 	});
@@ -528,8 +538,8 @@ describe("system prompt tool inventory", () => {
 		])("renders guidance only when a reader can open it: $name", async ({ options, guidance, listed }) => {
 			const opts = { skills: [skill("the-skill")], ...options() };
 			const { text } = await prompt(opts);
-			if (!guidance && !opts.resolvedCustomPrompt) expect(text).toContain("# Internal URLs");
-			expect(text.includes("skill://<name>")).toBe(guidance);
+			if (!guidance && !opts.resolvedCustomPrompt) expect(text).toContain("# Addresses");
+			expect(/skill:\/\/<?name>?/.test(text)).toBe(guidance);
 			const name = opts.skills[0]?.name;
 			if (listed !== undefined && name) expect(text.includes(name)).toBe(listed);
 			if (opts.resolvedCustomPrompt) expect(text).toContain(opts.resolvedCustomPrompt);
@@ -543,7 +553,7 @@ describe("system prompt tool inventory", () => {
 			const empty = await sdkPrompt({ skills: [skill("sdk-only-skill")], tools: [] });
 			expect(empty).not.toContain("# Inventory");
 			expect(empty).not.toContain("# Tool Inventory");
-			expect(empty).not.toContain("skill://<name>");
+			expect(empty).not.toContain("skill://name");
 			// A custom tool named read is no skill URI reader.
 			const customRead = await sdkPrompt({
 				customPrompt: "Custom instructions.",
@@ -557,32 +567,19 @@ describe("system prompt tool inventory", () => {
 			const session = { ...toolSession(), skills: [skill("provider-skill")] };
 			const tools = await createTools(session, ["read", "bash"]);
 			expect(tools.find(tool => tool.name === "bash")?.description).not.toContain("skill://");
-			expect(await sdkPrompt({ skills: session.skills, tools })).toContain("skill://<name>");
+			expect(await sdkPrompt({ skills: session.skills, tools })).toContain("skill://name");
 		});
 	});
 
-	it("renders scout and todo guidance only when those tools are available", async () => {
-		const scout = async (scoutAvailable: boolean) =>
-			(await prompt({ toolNames: ["read", "bash", "task"], tools: TOOLS, delegationBias: "eager", scoutAvailable }))
-				.text;
-		expect(await scout(true)).toContain("read-only scout");
-		expect(await scout(false)).not.toContain("read-only scout");
-
-		const todo = async (toolNames: string[]) =>
-			(await prompt({ toolNames, tools: TOOLS, nativeTools: true, inlineToolDescriptors: false })).text;
-		expect(await todo(["read", "bash", "todo"])).toContain("Update todos");
-		expect(await todo(["read", "bash"])).not.toContain("Update todos");
-	});
-
 	// A session without `read` cannot open `help://read/urls`, so the grammar that link stands for must ship inline.
-	it("links the internal URL reference only while read can fetch it", async () => {
+	it("links help pages only while read can open them", async () => {
 		const base = { tools: TOOLS, nativeTools: true, inlineToolDescriptors: false };
 		const withRead = (await prompt({ ...base, toolNames: ["read", "bash"] })).text;
-		expect(withRead).toContain("help://read/urls");
+		for (const page of ["help://read/urls", "help://building", "help://replies"]) expect(withRead).toContain(page);
 		expect(withRead).not.toContain("named service");
 
 		const withoutRead = (await prompt({ ...base, toolNames: ["bash"] })).text;
-		expect(withoutRead).not.toContain("help://read/urls");
+		expect(withoutRead).not.toContain("help://");
 		expect(withoutRead).toContain("named service");
 	});
 });

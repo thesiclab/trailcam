@@ -44,6 +44,7 @@ import { CLI_THINKING_LEVELS } from "../thinking/cli-levels";
 import { parseCliThinkingLevel } from "../thinking/levels";
 import type { ToolSession } from "../tools";
 import agentPromptDoc from "../prompts/internal-urls/agent.md" with { type: "text" };
+import agentReferenceDoc from "../prompts/internal-urls/agent-reference.md" with { type: "text" };
 import agentProgressTemplate from "../prompts/tools/agent-url-progress.md" with { type: "text" };
 import agentSupersededTemplate from "../prompts/tools/agent-url-superseded.md" with { type: "text" };
 import { loadSessionMessagesReadOnly } from "../session/session-loader";
@@ -370,8 +371,12 @@ export class AgentProtocolHandler implements ProtocolHandler {
 	};
 
 	promptDoc(host: SchemeHost): string {
+		return prompt.render(agentPromptDoc, { messaging: host.agentMessaging !== false }).trim();
+	}
+
+	promptReference(host: SchemeHost): string {
 		return prompt
-			.render(agentPromptDoc, {
+			.render(agentReferenceDoc, {
 				subagent: host.subagent,
 				crossInstanceAgents: host.crossInstanceAgents,
 				messaging: host.agentMessaging !== false,

@@ -177,7 +177,7 @@ describe("system prompt templates", () => {
 			const { text } = await render(cwd);
 			// The literal wins without the template rendering; otherwise the bundled prompt applies.
 			expect(text.includes(LITERAL)).toBe(literal);
-			expect(text.includes("⁂ Tool Policy")).toBe(!literal);
+			expect(text.includes("# What comes first")).toBe(!literal);
 			expect(text).not.toContain("TASK_BRANCH=");
 		});
 	});
@@ -215,7 +215,6 @@ describe("system prompt templates", () => {
 			expect(result.text).toContain(`TOOLS=${tools}`);
 			expect(result.text).toContain(`COMMANDS=${commands}`);
 			expect(result.text).toContain(`DOCS=${docs}`);
-			expect(result.text).toContain("COMPUTER=enabled");
 			expect(result.text).toContain("<workstation>");
 			expect(result.text).toContain("COMPUTER-GUIDANCE");
 			expect(result.toolCommandCatalogNames).toEqual([catalog]);

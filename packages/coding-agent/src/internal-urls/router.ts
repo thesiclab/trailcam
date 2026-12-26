@@ -470,11 +470,14 @@ export class InternalUrlRouter {
 		return lines;
 	}
 
-	/** Rendered promptReference entries, registration order: the body of `help://read/urls`. */
-	reference(): string[] {
+	/**
+	 * The details of every scheme available under `host`, registration order: its promptReference entry, or its
+	 * promptDoc line when that says it all. The body of `help://read/urls`.
+	 */
+	reference(host: SchemeHost): string[] {
 		const lines: string[] = [];
 		for (const handler of this.#handlers.values()) {
-			const line = handler.promptReference?.();
+			const line = handler.promptReference?.(host) ?? handler.promptDoc?.(host);
 			if (line !== undefined) lines.push(line);
 		}
 		return lines;

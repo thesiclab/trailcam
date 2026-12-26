@@ -4,6 +4,8 @@
 
 ### Changed
 
+- The main system prompt is much shorter and in plain sentences. The 24 rules are the same. What the agent needs only sometimes is on two pages it opens itself, `help://building` and `help://replies`, and the details of each address are in `help://read/urls` ([#614](https://github.com/thesiclab/trailcam/issues/614)).
+- With Essence on and an Identity filled in, that Identity is the prompt's "Who you are". Otherwise it is one plain line ([#614](https://github.com/thesiclab/trailcam/issues/614)).
 - The descriptions of the tools every chat starts with are shorter, so they take less room in each chat. Every tool stays, with the same name, parameters and behavior ([#598](https://github.com/thesiclab/trailcam/issues/598)).
 
 ### Fixed
@@ -16,6 +18,7 @@
 ### Removed
 
 - Live streams and clips: `trailcam stream`, `trailcam clip`, the viewer count in the status line and the setting `stream.serverUrl`. A saved `stream.serverUrl` does nothing and can stay. `/record`, `trailcam play` and `stream.redactPatterns` work as before ([#606](https://github.com/thesiclab/trailcam/issues/606)).
+- The three built-in personality styles, the `personality` setting and the `PERSONALITY.md` file. An old setting or file does nothing and can stay. For your own style, use the Essence Identity or `APPEND_SYSTEM.md` ([#614](https://github.com/thesiclab/trailcam/issues/614)).
 - Essence no longer checks at session start whether the portrait changed, so the warning about its recorded checksum is gone. A `portrait.md.sha256` file in your store does nothing and can stay ([#591](https://github.com/thesiclab/trailcam/issues/591)).
 
 ## [3.1.0] - 2026-12-26

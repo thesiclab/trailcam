@@ -9,7 +9,7 @@
  */
 import * as path from "node:path";
 import { resolveContainedPath, resolveContainedPathSync } from "../discovery/contained-path";
-import ompDoc from "../prompts/internal-urls/omp.md" with { type: "text" };
+import ompReferenceDoc from "../prompts/internal-urls/omp-reference.md" with { type: "text" };
 import { getDocFilenames, getDocsDiskRoot, getEmbeddedDoc } from "./docs-index";
 import { ompDocFilename, ompDocRel, ompDocsScopeEntries } from "./omp-scope";
 import type {
@@ -51,9 +51,9 @@ export class OmpProtocolHandler implements ProtocolHandler {
 	readonly scheme = "omp";
 	readonly spec: SchemeSpec = { backing: "virtual", selectors: "lines", immutable: true, linkable: true };
 
-	/** Always advertised: harness docs are embedded in every build. */
-	promptDoc(): string {
-		return ompDoc.trim();
+	/** Not in the prompt's address list: the harness docs are only for when the user asks. */
+	promptReference(): string {
+		return ompReferenceDoc.trim();
 	}
 
 	async resolve(url: InternalUrl): Promise<InternalResource> {

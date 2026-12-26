@@ -395,6 +395,7 @@ import {
 	SETTINGS_GATED_BUILTIN_TOOL_NAMES,
 	type Tool,
 	type ToolSession,
+	type ReplyFormats,
 } from "./tools/registry";
 import { SPECIAL_TOOL_NAMES, specialToolApplies } from "./tools/special-tools";
 import {
@@ -432,7 +433,6 @@ import { imageGenTool } from "./tools/image-gen";
 import { isFindEnabled } from "./tools/jfind";
 import { wrapToolWithMetaNotice } from "./tools/output-meta";
 import { isFilesystemSourcePath } from "./tools/path-utils";
-import { isAutoQaEnabled } from "./tools/report-tool-issue";
 import { queueResolveHandler } from "./tools/resolve";
 import { ttsTool } from "./tools/tts";
 import type { ActiveRepoContext } from "./modes/view-model/status-line/host";
@@ -476,7 +476,6 @@ import {
 	cfgIncludeModelInPrompt,
 	cfgIncludeWorkspaceTree,
 	cfgInlineToolDescriptors,
-	cfgPersonality,
 	cfgProvidersCacheWarming,
 	cfgProvidersCacheWarmingCompactPercent,
 	cfgProvidersCacheWarmingCompactTokens,
@@ -552,14 +551,7 @@ import {
 	cfgSnapcompactToolResults,
 	cfgWorkspaceAdditionalDirectories,
 } from "./session/context-settings";
-import {
-	cfgTaskBatch,
-	cfgTaskCrossInstance,
-	cfgTaskDisabledAgents,
-	cfgTaskEager,
-	cfgTaskPendingJobs,
-	ovnfsCommand,
-} from "./task/settings";
+import { cfgTaskCrossInstance, cfgTaskDisabledAgents, cfgTaskEager, cfgTaskPendingJobs } from "./task/settings";
 
 const NON_DEOBFUSCATED_TOOLS = new Set(["task", "ask", "report_issue"]);
 
@@ -1237,7 +1229,7 @@ export interface CreateAgentSessionOptions {
 	strictJobScope?: boolean;
 	/**
 	 * A one-shot print run (`-p`, `--mode json`) whose reply is read as plain text: the system prompt
-	 * drops reader-facing chrome (LaTeX/color formatting, personality). RPC and ACP clients keep it.
+	 * drops the pointer to `help://replies` (math, colors, layouts). RPC and ACP clients keep it.
 	 * Default: false.
 	 */
 	printMode?: boolean;
@@ -2443,6 +2435,16 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 	const agentKind: AgentKind = isSubagentSession ? SUB_AGENT_RULE_NAME : MAIN_AGENT_RULE_NAME;
 	// Visuals (Mermaid, SVG figures, table charts) are drawn only in the top-level TUI transcript.
 	const tuiTranscript = options.tuiTranscript === true && !isSubagentSession;
+	/** What the reader's screen can show in a reply: read by the system prompt and `help://replies`. */
+	const replyFormats = (): ReplyFormats => ({
+		interactiveChrome: options.printMode !== true,
+		renderMermaid: tuiTranscript && cfgTuiRenderMermaid.get(settings),
+		renderSvg: tuiTranscript && cfgTuiRenderSvg.get(settings),
+		renderEmbeds: tuiTranscript && cfgTuiRenderEmbeds.get(settings),
+		autoGraph: tuiTranscript && cfgTuiAutoGraph.get(settings) !== "off",
+		renderBlocks: tuiTranscript,
+		reactions: agentKind === "main" && options.hasUI === true && cfgTuiReactions.get(settings),
+	});
 	const resolvedAgentName = (options.agentName ?? agentKind).trim().toLowerCase();
 	const rawRulesPromise =
 		options.rules !== undefined
@@ -3025,6 +3027,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			advertiseVibeTools: options.advertiseVibeTools === true && isSubagentSession,
 			settingsApproval: options.settingsApproval === true && !isSubagentSession,
 			tuiTranscript,
+			replyFormats,
 			timedPromotion: options.timedPromotion ?? (options.printMode !== true || cfgAsyncPrintWake.get(settings)),
 			backgroundLifecycle: options.backgroundLifecycle ?? "externalHost",
 			waitShellJobs: options.waitShellJobs,
@@ -5161,6 +5164,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 					? { mode: "compact", toolNames: [...toolNames, ...mountedPromptToolNames] }
 					: { mode: "full" },
 			);
+			const replies = replyFormats();
 			const defaultPrompt = await buildSystemPromptInternal({
 				cwd: promptCwd,
 				additionalWorkspaceRoots: sessionManager.getAdditionalDirectories(),
@@ -5190,12 +5194,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				// task.eager steers the top-level agent only; subagents keep the model's own delegation policy.
 				eagerTasks: agentKind === "main" && cfgTaskEager.get(settings) !== "default",
 				eagerTasksAlways: agentKind === "main" && cfgTaskEager.get(settings) === "always",
-				taskBatch: cfgTaskBatch.get(settings),
-				scoutAvailable: isScoutSpawnable(cfgTaskDisabledAgents.get(settings), options.spawns ?? "*"),
 				delegationBias: sessionDelegationBias(toolSession),
-				taskIrcEnabled: !restrictToolNames && isIrcEnabled(settings, options.taskDepth ?? 0, isSubagentSession),
-				autoQaEnabled: !restrictToolNames && isAutoQaEnabled(settings),
-				ovnfs: ovnfsCommand(settings),
 				secretsEnabled: isSecretsPasteEnabled(cfgSecretsEnabled.get(settings)),
 				// Shaping needs `read` to bring cut lines back; without it nothing is shaped (`shapingExperiment`).
 				resultShaping: spotlightExperiment && toolNames.includes("read") ? SHAPE_RULE : undefined,
@@ -5208,17 +5207,11 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				evalPreludes: toolSession.getAdvertisedEvalPreludes?.(),
 				model: getActiveModelString(),
 				includeModelInPrompt: cfgIncludeModelInPrompt.get(settings),
-				personality: agentKind === "sub" || options.printMode === true ? "none" : cfgPersonality.get(settings),
-				interactiveChrome: options.printMode !== true,
+				interactiveChrome: replies.interactiveChrome,
+				renderMermaid: replies.renderMermaid,
 				subagent: agentKind === "sub",
 				agentMessaging: isIrcEnabled(settings, options.taskDepth ?? 0, isSubagentSession),
 				mcpUriAccess: options.mcpServers?.length !== 0,
-				renderMermaid: tuiTranscript && cfgTuiRenderMermaid.get(settings),
-				renderSvg: tuiTranscript && cfgTuiRenderSvg.get(settings),
-				renderEmbeds: tuiTranscript && cfgTuiRenderEmbeds.get(settings),
-				autoGraph: tuiTranscript && cfgTuiAutoGraph.get(settings) !== "off",
-				renderBlocks: tuiTranscript,
-				reactions: agentKind === "main" && options.hasUI === true && cfgTuiReactions.get(settings),
 				activeRepoContext,
 			});
 
@@ -6534,7 +6527,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 		}
 		// A caller-supplied store belongs to the caller (the CLI keeps it in sync itself).
 		if (ownsAuthStorage) createAuthStorageSettingsSync(session, authStorage, modelRegistry);
-		// Prompt inputs (rule bucketing, the `tools.format` dialect, personality, …) reach the
+		// Prompt inputs (rule bucketing, the `tools.format` dialect, …) reach the
 		// head through the settings-wide head refresh below; security settings fold at once (further down).
 		// Privacy applies at once: sent messages re-render without images from the next request.
 		cfgImagesBlockImages.listen(session, () => session.notePrefixRewrite());

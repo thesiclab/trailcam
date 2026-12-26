@@ -26,6 +26,7 @@ import {
 import { MCPManager, type MCPManagerApi } from "../mcp/manager";
 import { scopeMCPManager } from "../mcp/server-scope";
 import skillDoc from "../prompts/internal-urls/skill.md" with { type: "text" };
+import skillReferenceDoc from "../prompts/internal-urls/skill-reference.md" with { type: "text" };
 import {
 	buildDirectoryResource,
 	contentTypeForPath,
@@ -319,6 +320,10 @@ export class SkillProtocolHandler implements ProtocolHandler {
 	/** Advertised only when loaded skills are readable through an active tool. */
 	promptDoc(host: SchemeHost): string | undefined {
 		return host.skillUriAccess ? skillDoc.trim() : undefined;
+	}
+
+	promptReference(host: SchemeHost): string | undefined {
+		return host.skillUriAccess ? skillReferenceDoc.trim() : undefined;
 	}
 
 	async resolve(url: InternalUrl, context?: ResolveContext): Promise<InternalResource<string | Buffer>> {

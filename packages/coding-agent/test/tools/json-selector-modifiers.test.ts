@@ -34,7 +34,7 @@ beforeEach(async () => {
 		getSessionFile: () => null,
 		getSessionSpawns: () => "*",
 		getArtifactsDir: () => path.join(dir, "artifacts"),
-		getToolByName: name => (name === "eval" ? evalTool : undefined),
+		getToolByName: name => (name === "eval" ? evalTool : name === "read" ? new ReadTool(session) : undefined),
 		settings: Settings.isolated({ "edit.mode": "hashline" }),
 	};
 });
@@ -221,6 +221,23 @@ describe("help:// selectors", () => {
 		expect(helpers.length).toBeGreaterThan(200);
 		expect(await read("help://eval")).toContain("help://eval/helpers");
 		await expect(read("help://eval/nope")).rejects.toThrow(/helpers/);
+	});
+
+	it("serves the pages that belong to no tool", async () => {
+		const building = await read("help://building:raw");
+		expect(building).toContain("# Which check fits");
+		expect(building).toContain("# How to write a good test");
+		expect(await read("help://replies:raw")).toContain("plain text");
+		await expect(read("help://toString")).rejects.toThrow(/No tool/);
+	});
+
+	it("reads the details of an address only while the session can use it", async () => {
+		const urls = await read("help://read/urls:raw");
+		expect(urls).toContain("history://<id>: read-only transcript");
+		expect(urls).toContain("trailcam://");
+		// This session approves no settings writes and turned no security scans on.
+		expect(urls).not.toContain("cfg://");
+		expect(urls).not.toContain("security://");
 	});
 
 	// The selector used to stay in the topic name: `Unknown topic 'browser:2-3:raw' for eval`.

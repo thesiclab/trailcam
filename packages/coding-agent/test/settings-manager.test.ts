@@ -141,6 +141,7 @@ const migrationCases: MigrationCase[] = [
 		{ "stream.redactPatterns": ["internal-[a-z]+"] },
 		{ stream: { redactPatterns: ["internal-[a-z]+"] } },
 	],
+	[{ personality: "friendly", ask: { timeout: 2000 } }, { "ask.timeout": 2000 }, { personality: undefined }],
 	// Full-size images are an opt-in under the new key: an old `autoResize: false` must not carry over.
 	[{ images: { autoResize: false } }, { "images.noAutoResize": false }, { images: { autoResize: undefined } }],
 	[{ "images.autoResize": false }, { "images.noAutoResize": false }, { "images.autoResize": undefined }],

@@ -6,7 +6,7 @@ import type { ThinkingLevel } from "@oh-my-pi/pi-agent-core/thinking";
 import type { AudioContent, ImageContent, Model } from "@oh-my-pi/pi-ai";
 import { getModelPricingStatus, modelsAreEqual, routedModelsAreEqual } from "@oh-my-pi/pi-catalog/models";
 import type { ModelKind } from "@oh-my-pi/pi-catalog/types";
-import { ensureSqliteLockShim, errorMessage, hasFsCode, isEnoent, isEnotdir, prompt } from "@oh-my-pi/pi-utils";
+import { ensureSqliteLockShim, errorMessage, hasFsCode, isEnoent, isEnotdir } from "@oh-my-pi/pi-utils";
 import { bindAgentMesh } from "./irc/mesh";
 import {
 	APP_NAME,
@@ -45,7 +45,6 @@ import { isTrailcamEntry } from "./trailcam/environment";
 import { item17StartupWarning } from "./trailcam/item17-install";
 import aboutPrompt from "./prompts/system/trailcam-about.md" with { type: "text" };
 import defaultsPrompt from "./prompts/system/trailcam-defaults.md" with { type: "text" };
-import { cfgTaskDisabledAgents, cfgTaskEager } from "./task/settings";
 import { applyStartupCwd } from "./cli/startup-cwd";
 import { cfgNoJudge, cfgNoSpotlight, cfgOffline } from "./config/auxiliary-model-policy";
 import { type HydrateStartupModelCaches, ModelRegistry } from "./config/model-registry";
@@ -1753,12 +1752,7 @@ export async function buildSessionOptions(
 	// Protocol hosts (RPC/ACP) draw their own conversation; chat and print sessions get Trailcam's product
 	// knowledge and reply defaults, in addition to any user append prompt loaded by the SDK.
 	if (!isRpcMode(parsed.mode) && parsed.mode !== "acp") {
-		const taskEnabled =
-			(parsed.tools ? parsed.tools.includes("task") : !parsed.noTools) &&
-			!cfgTaskDisabledAgents.get(activeSettings).includes("task");
-		options.appendSystemPromptPrelude = `${aboutPrompt.trim()}\n\n${prompt.render(defaultsPrompt, {
-			delegate: taskEnabled && cfgTaskEager.get(activeSettings) !== "default",
-		})}`;
+		options.appendSystemPromptPrelude = `${aboutPrompt.trim()}\n\n${defaultsPrompt.trim()}`;
 	}
 
 	// First-input titling and replan-driven title refresh both read this one field.

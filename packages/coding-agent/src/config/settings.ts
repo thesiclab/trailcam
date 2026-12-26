@@ -3456,8 +3456,11 @@ export class Settings {
 		delete raw.collapseChangelog;
 		delete raw["startup.changelogMode"];
 
-		// encourageEdits was retired: the system prompt always forbids python edits.
+		// encourageEdits was retired: no prompt reads it.
 		delete raw.encourageEdits;
+
+		// personality was retired: "Who you are" is the Essence Identity, or one plain line without it.
+		delete raw.personality;
 
 		// provider.appendOnlyContext was retired: every session now pins a committed
 		// request head and transforms messages prefix-causally.

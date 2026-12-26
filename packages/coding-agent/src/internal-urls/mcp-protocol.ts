@@ -3,6 +3,7 @@ import { MCPManager, type MCPManagerApi } from "../mcp/manager";
 import { scopeMCPManager } from "../mcp/server-scope";
 import type { MCPElicitHandler, MCPResourceReadResult } from "../mcp/types";
 import mcpDoc from "../prompts/internal-urls/mcp.md" with { type: "text" };
+import mcpReferenceDoc from "../prompts/internal-urls/mcp-reference.md" with { type: "text" };
 import type { InternalResource, InternalUrl, ProtocolHandler, ResolveContext, SchemeHost, SchemeSpec } from "./types";
 
 export interface McpResourceReadOptions {
@@ -249,6 +250,10 @@ export class McpProtocolHandler implements ProtocolHandler {
 	 */
 	promptDoc(host: SchemeHost): string | undefined {
 		return host.mcpUriAccess === false ? undefined : mcpDoc.trim();
+	}
+
+	promptReference(host: SchemeHost): string | undefined {
+		return host.mcpUriAccess !== false ? mcpReferenceDoc.trim() : undefined;
 	}
 
 	async resolve(url: InternalUrl, context?: ResolveContext): Promise<InternalResource<string | Buffer>> {

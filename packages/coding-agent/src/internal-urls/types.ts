@@ -183,6 +183,8 @@ export interface SchemeHost {
 	agentMessaging?: boolean;
 	/** The session may read MCP resources; false (an agent with `mcp: none`) hides `mcp://`. Default: true. */
 	mcpUriAccess?: boolean;
+	/** The session has `read`, the only tool that opens `help://`. */
+	canRead: boolean;
 }
 
 /**
@@ -542,9 +544,10 @@ export interface ProtocolHandler {
 	 */
 	promptDoc?(host: SchemeHost): string | undefined;
 	/**
-	 * Sub-path, query and limit grammar the {@link promptDoc} line leaves out
+	 * The details the {@link promptDoc} line leaves out: sub-paths, queries, writes and limits
 	 * (rendered from `prompts/internal-urls/<scheme>-reference.md`), served on demand
-	 * at `help://read/urls`. Reads cheap process facts only; `undefined` omits the scheme.
+	 * at `help://read/urls`. Same conditions as {@link promptDoc}, whose line
+	 * stands in when this is `undefined`.
 	 */
-	promptReference?(): string | undefined;
+	promptReference?(host: SchemeHost): string | undefined;
 }

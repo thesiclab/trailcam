@@ -14,7 +14,6 @@ import {
 	$env,
 	type CgroupLimits,
 	formatBytes,
-	getAgentDir,
 	getProjectDir,
 	hasFsCode,
 	isEnoent,
@@ -27,7 +26,6 @@ import { contextFileCapability } from "./capability/context-file";
 import { systemPromptCapability } from "./capability/system-prompt";
 import { findConfigFile } from "./config";
 import type { SkillsSettings } from "./extensibility/settings";
-import type { Personality } from "./session/settings";
 import { type ContextFile, loadCapability, type SystemPrompt as SystemPromptFile } from "./discovery";
 import { expandAtImports } from "./discovery/at-imports";
 import type { EvalPreludeDefinition } from "./eval/preludes";
@@ -37,53 +35,18 @@ import { InternalUrlRouter } from "./internal-urls/router";
 import type { SchemeHost } from "./internal-urls/types";
 import activeRepoContextTemplate from "./prompts/system/active-repo-context.md" with { type: "text" };
 import customSystemPromptTemplate from "./prompts/system/custom-system-prompt.md" with { type: "text" };
-import defaultPersonality from "./prompts/system/personalities/default.md" with { type: "text" };
-import friendlyPersonality from "./prompts/system/personalities/friendly.md" with { type: "text" };
-import pragmaticPersonality from "./prompts/system/personalities/pragmatic.md" with { type: "text" };
 import projectPromptTemplate from "./prompts/system/project-prompt.md" with { type: "text" };
 import coreRules from "./prompts/system/rules.md" with { type: "text" };
 import systemPromptTemplate from "./prompts/system/system-prompt.md" with { type: "text" };
 import userAppendPromptTemplate from "./prompts/system/user-append.md" with { type: "text" };
+import whoYouAre from "./prompts/system/who-you-are.md" with { type: "text" };
 import type { SystemPromptSource, SystemPromptSources } from "./session/context-usage";
 import type { ActiveRepoContext } from "./modes/view-model/status-line/host";
 import { resolveActiveRepoContext } from "./utils/active-repo-context";
 import { normalizePromptPath } from "./utils/prompt-path";
-import { quotePosixArgument } from "./utils/shell-quote";
 import { expandTilde } from "./tools/path-utils";
 import { matchModelPattern, type ModelPatternEntry } from "./utils/model-patterns";
 import { AGENTS_MD_LIMIT, buildWorkspaceTree, type WorkspaceTree } from "./workspace-tree";
-
-/** Bundled personality specs, keyed by the `personality` setting value. */
-const PERSONALITY_SPECS: Record<Exclude<Personality, "none">, string> = {
-	default: defaultPersonality,
-	friendly: friendlyPersonality,
-	pragmatic: pragmaticPersonality,
-};
-
-/**
- * Load the user-level PERSONALITY.md override for the system prompt's
- * personality block from `<agentDir>/PERSONALITY.md` (`~/.omp/agent` by
- * default; profile, XDG, and `PI_CODING_AGENT_DIR` aware). Returns null when
- * the file is absent, empty, or unreadable; callers then render the configured
- * preset. Read failures other than a missing file warn instead of failing the
- * build.
- */
-async function loadPersonalityOverride(): Promise<string | null> {
-	const filePath = path.join(getAgentDir(), "PERSONALITY.md");
-	try {
-		const content = (await Bun.file(filePath).text()).trim();
-		if (content) return content;
-		logger.warn("PERSONALITY.md is empty; using the configured personality preset", { path: filePath });
-	} catch (error) {
-		if (!isEnoent(error)) {
-			logger.warn("Failed to read PERSONALITY.md; using the configured personality preset", {
-				path: filePath,
-				error: String(error),
-			});
-		}
-	}
-	return null;
-}
 
 interface AlwaysApplyRule {
 	name: string;
@@ -249,7 +212,11 @@ async function readWorkspacePrompt(root: string, file: string): Promise<string |
 				if (!isWithinWorkspace(root, await fs.realpath(`/proc/self/fd/${handle.fd}`))) return null;
 			} else {
 				const current = await fs.stat(resolved);
-				if (current.dev !== opened.dev || current.ino !== opened.ino || (await fs.realpath(resolved)) !== resolved) {
+				if (
+					current.dev !== opened.dev ||
+					current.ino !== opened.ino ||
+					(await fs.realpath(resolved)) !== resolved
+				) {
 					return null;
 				}
 			}
@@ -608,24 +575,18 @@ export interface BuildSystemPromptOptions {
 	intentField?: string;
 	/** Guidance line explaining the intent field; `PI_INTENT_PROMPT` overrides it. Unset: the template's default. */
 	intentGuidance?: string;
-	/** Encourage the agent to delegate via tasks unless changes are trivial. */
+	/** `task.eager` is `preferred` or `always`: shows the full Helpers section even for a `gated` model. */
 	eagerTasks?: boolean;
-	/** When true, the Eager Tasks section uses the hard MUST/ONLY wording (`task.eager: always`) rather than the softer `preferred` nudge. */
+	/** `task.eager` is `always`. The bundled prompt does not use it; it is a documented field for custom templates. */
 	eagerTasksAlways?: boolean;
-	/** Whether `task.batch` is enabled; selects the centralized delegation guidance's call shape. */
-	taskBatch?: boolean;
-	/** Whether IRC-backed parallel coordination can be included in delegation policy. */
-	taskIrcEnabled?: boolean;
-	/** Whether the read-only `scout` subagent is spawnable (not disabled, allowed by spawn policy). Defaults to true. */
-	scoutAvailable?: boolean;
-	/** Active model's delegation appetite (catalog `delegation-bias` axis); selects the Delegation section's wording. Default: `balanced`. */
+	/** Active model's delegation appetite (catalog `delegation-bias` axis); `gated` allows helpers only on request. Default: `balanced`. */
 	delegationBias?: DelegationBias;
 
 	/** Rules with alwaysApply=true — their full content is injected into the prompt. */
 	alwaysApplyRules?: AlwaysApplyRule[];
 	/** Whether the user can introduce secrets; enables the placeholder rule before the first registration. */
 	secretsEnabled?: boolean;
-	/** Spotlight's result-shaping notice (`SHAPE_RULE`), rendered under Tool I/O; omitted when Spotlight is off. */
+	/** Spotlight's result-shaping notice (`SHAPE_RULE`), rendered under Tools; omitted when Spotlight is off. */
 	resultShaping?: string;
 	/** Pre-loaded workspace tree (skips discovery if provided). May be a Promise to allow early kick-off. */
 	workspaceTree?: WorkspaceTree | Promise<WorkspaceTree>;
@@ -644,17 +605,15 @@ export interface BuildSystemPromptOptions {
 	/**
 	 * Eval preludes advertised by this prompt. Each prelude's `guidance` is
 	 * appended as its own block after the rendered template, so custom templates
-	 * keep it; names also set the `browserEnabled`/`computerEnabled` template flags.
+	 * keep it.
 	 */
 	evalPreludes?: readonly Pick<EvalPreludeDefinition, "name" | "guidance">[];
 	/** Active model identifier (e.g. "anthropic/claude-opus-4") surfaced in the workstation block. */
 	model?: string;
 	/** Whether to surface `model` in the workstation block. Default: true. */
 	includeModelInPrompt?: boolean;
-	/** Personality preset rendered into the default system prompt. "none" omits the block. Default: "default" */
-	personality?: Personality;
 	/**
-	 * Whether a reader sees the reply rendered (TUI, RPC/ACP clients): keeps the LaTeX/color formatting line. False
+	 * Whether a reader sees the reply rendered (TUI, RPC/ACP clients): points to `help://replies`. False
 	 * for a print run, whose reply is read as plain text. Default: true
 	 */
 	interactiveChrome?: boolean;
@@ -662,28 +621,14 @@ export interface BuildSystemPromptOptions {
 	includeWorkspaceTree?: boolean;
 	/** Whether Mermaid fenced blocks render as terminal ASCII diagrams. Default: true */
 	renderMermaid?: boolean;
-	/** Whether the reader's UI draws ```svg fences as themed images, so the prompt invites figures. Default: false */
-	renderSvg?: boolean;
-	/** Whether the reader's UI draws `<img>` pictures and `<iframe>` page screenshots, so the prompt offers them. Default: false */
-	renderEmbeds?: boolean;
-	/** Whether the reader's UI charts numeric Markdown tables, so the prompt routes data to tables and forbids duplicate charts. Default: false */
-	autoGraph?: boolean;
-	/** Whether the reader's UI draws `:::` directive blocks (callouts, folds, tabs, columns), so the prompt offers them. Default: false */
-	renderBlocks?: boolean;
-	/** Whether the TUI lifts an opening emoji into a reaction badge on the user's message. Default: false */
-	reactions?: boolean;
 	/** Pre-resolved nested active repo context. Undefined resolves from cwd. */
 	activeRepoContext?: ActiveRepoContext | null;
 	/** Tools mounted as commands; renders the Tool Commands section when non-empty. `dynamic` marks external commands whose summary is third-party metadata. */
 	mountedCommands?: Array<{ name: string; summary: string; dynamic?: boolean }>;
 	/** Inlined `--help` sections and the one-line catalog for mounted commands. */
 	toolCommandDocs?: string;
-	/** Whether Auto-QA grievance reporting is enabled; renders the `report_issue` note. */
-	autoQaEnabled?: boolean;
-	/** ovnfs command when its binary is found (`ovnfsCommand`); renders the separate-checkout guidance. */
-	ovnfs?: string;
 	/**
-	 * Whether this prompt is for a subagent session. Replaces the Verify workflow with a hand-off:
+	 * Whether this prompt is for a subagent session. Replaces the Checking section with a hand-off:
 	 * the main agent verifies once after all subagents land, so parallel children don't storm the CPU.
 	 */
 	subagent?: boolean;
@@ -792,12 +737,9 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions = {}):
 		intentGuidance,
 		eagerTasks = false,
 		eagerTasksAlways = false,
-		taskBatch = true,
-		taskIrcEnabled = false,
 		secretsEnabled = false,
 		resultShaping = "",
 		workspaceTree: providedWorkspaceTree,
-		scoutAvailable = true,
 		delegationBias = "balanced",
 		memoryBackend,
 		securityEnabled = false,
@@ -808,19 +750,11 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions = {}):
 		evalPreludes = [],
 		model,
 		includeModelInPrompt = true,
-		personality = "default",
 		interactiveChrome = true,
 		includeWorkspaceTree = false,
 		renderMermaid = true,
-		renderSvg = false,
-		renderEmbeds = false,
-		autoGraph = false,
-		renderBlocks = false,
-		reactions = false,
 		mountedCommands = [],
 		toolCommandDocs = "",
-		autoQaEnabled = false,
-		ovnfs,
 		subagent = false,
 		activeRepoContext: providedActiveRepoContext,
 	} = options;
@@ -980,14 +914,6 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions = {}):
 		providedActiveRepoContext !== undefined
 			? Promise.resolve(providedActiveRepoContext)
 			: logger.time("resolveActiveRepoContext", () => resolveActiveRepoContext(resolvedCwd));
-	// "none" (explicit off — and every subagent and print run) omits the block and skips the file lookup.
-	const bundledPersonality = personality === "none" ? "" : PERSONALITY_SPECS[personality].trim();
-	const personalityPromise: Promise<string> =
-		personality === "none"
-			? Promise.resolve("")
-			: logger
-					.time("loadPersonalityOverride", loadPersonalityOverride)
-					.then(override => override ?? bundledPersonality);
 
 	const [
 		resolvedCustomPrompt,
@@ -997,7 +923,6 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions = {}):
 		skills,
 		workspaceTree,
 		activeRepoContext,
-		personalityBlock,
 	] = await Promise.all([
 		withDeadline(
 			"customPrompt",
@@ -1020,7 +945,6 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions = {}):
 		withDeadline("loadSkills", skillsPromise, prepDefaults.skills),
 		withDeadline("buildWorkspaceTree", workspaceTreePromise, prepDefaults.workspaceTree),
 		withDeadline("resolveActiveRepoContext", activeRepoContextPromise, prepDefaults.activeRepoContext),
-		withDeadline("loadPersonalityOverride", personalityPromise, bundledPersonality),
 	]);
 	clearTimeout(deadlineTimer);
 	const agentsMdFiles = noContextFiles
@@ -1126,6 +1050,7 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions = {}):
 		subagent,
 		agentMessaging,
 		mcpUriAccess,
+		canRead: toolPromptNames.has("read"),
 	};
 	const filteredSkills = renderSkillDescriptions(
 		hasSkillReader ? skills.filter(skill => isSkillListed(skill, hiddenSkills)) : [],
@@ -1185,42 +1110,30 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions = {}):
 		workspaceTree,
 		hasSkillUriAccess,
 		internalUrls: InternalUrlRouter.instance().describe(schemeHost),
-		internalUrlReference: InternalUrlRouter.instance().reference(),
+		internalUrlReference: InternalUrlRouter.instance().reference(schemeHost),
 		skills: filteredSkills,
 		rules: rules ?? [],
 		alwaysApplyRules: injectedAlwaysApplyRules,
 		cwd: promptCwd,
 		additionalWorkspaceRoots: additionalWorkspaceRoots.filter(d => path.resolve(d) !== path.resolve(resolvedCwd)),
 		model: includeModelInPrompt ? (model ?? "") : "",
-		// An explicit eager-tasks mode lifts balanced/restrained wording to eager; gated has its own eager-tasks text.
-		delegationTier: eagerTasks && delegationBias !== "gated" ? "eager" : delegationBias,
-		personality: personalityBlock,
+		// `gated` models get helpers only on request, unless `task.eager` asks for them.
+		helpersOnRequest: delegationBias === "gated" && !eagerTasks,
+		// While Essence memory is attached (its tools are active), its private block says who the agent is.
+		whoYouAre: toolNames.includes("essence_identity") ? "" : whoYouAre.trim(),
 		interactiveChrome,
 		intentTracing: !!intentField,
 		intentField: intentField ?? "",
 		intentGuidance: $env.PI_INTENT_PROMPT || intentGuidance || "",
 		eagerTasks,
 		eagerTasksAlways,
-		taskBatch,
-		scoutAvailable,
-		taskIrcEnabled,
 		secretsEnabled,
 		resultShaping,
-		browserEnabled: evalPreludes.some(prelude => prelude.name === "browser"),
-		computerEnabled: evalPreludes.some(prelude => prelude.name === "computer"),
 		includeWorkspaceTree,
 		renderMermaid,
-		renderSvg,
-		renderEmbeds,
-		autoGraph,
-		renderBlocks,
-		reactions,
 		mountedCommands,
 		hasDynamicToolCommands: mountedCommands.some(mounted => mounted.dynamic === true),
 		toolCommandDocs,
-		autoQaEnabled,
-		// The guidance pastes it into shell commands: always single-quoted, so no path character splits or expands it.
-		ovnfs: ovnfs && quotePosixArgument(ovnfs),
 		subagent,
 	};
 	let rendered: prompt.TrackedRender;

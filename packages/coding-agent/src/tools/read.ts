@@ -45,6 +45,10 @@ import readDescription from "../prompts/tools/read.md" with { type: "text" };
 import readSourcesDoc from "../prompts/tools/read-sources.md" with { type: "text" };
 import type { ToolSession } from "../sdk";
 import { McpResourceNotFoundError } from "../internal-urls/mcp-protocol";
+import type { SchemeHost } from "../internal-urls/types";
+import { isSessionIrcEnabled, isSubagentToolSession } from "../irc/messaging";
+import { cfgMemoryBackend } from "../memory-backend/settings";
+import { cfgTaskCrossInstance } from "../task/settings";
 import { parseInternalUrl } from "../internal-urls/parse";
 import {
 	DEFAULT_MAX_BYTES,
@@ -225,6 +229,7 @@ import {
 	cfgReadRenderMarkdown,
 	cfgReadSummarizeEnabled,
 	cfgReadSummarizeProse,
+	cfgSecurityEnabled,
 } from "./settings";
 import { cfgImagesNoAutoResize } from "../modes/settings";
 
@@ -1645,9 +1650,25 @@ export class ReadTool implements AgentTool<typeof readSchema, ReadToolDetails>, 
 				BINARY_VIEWS: cfgDisasmBackend.get(this.session.settings) !== undefined,
 			}),
 			urls: InternalUrlRouter.instance()
-				.reference()
+				.reference(this.#schemeHost())
 				.map(line => `- ${line}`)
 				.join("\n"),
+		};
+	}
+	/** The session facts the system prompt's address list was built from, for `help://read/urls`. */
+	#schemeHost(): SchemeHost {
+		const { session } = this;
+		return {
+			skillUriAccess: (session.skills?.length ?? 0) > 0,
+			ruleCount: session.activeRules?.length ?? 0,
+			memoryBackend: cfgMemoryBackend.get(session.settings),
+			securityEnabled: cfgSecurityEnabled.get(session.settings),
+			settingsApproval: session.settingsApproval === true,
+			crossInstanceAgents: cfgTaskCrossInstance.get(session.settings),
+			subagent: isSubagentToolSession(session),
+			agentMessaging: isSessionIrcEnabled(session),
+			mcpUriAccess: session.mcpServers?.length !== 0,
+			canRead: true,
 		};
 	}
 	readonly parameters = readSchema;

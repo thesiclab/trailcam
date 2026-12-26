@@ -27,6 +27,7 @@ import { CFG_SAVE_SEGMENT, CFG_URL_PREFIX, parseCfgUrl } from "./cfg-url";
 import { type AnySetting, all, type Setting } from "../config/registry";
 import { PROVENANCE_LABELS, type SettingProvenance, type Settings } from "../config/settings";
 import cfgPromptDoc from "../prompts/internal-urls/cfg.md" with { type: "text" };
+import cfgReferenceDoc from "../prompts/internal-urls/cfg-reference.md" with { type: "text" };
 import cfgEnvShadowedTemplate from "../prompts/tools/cfg-env-shadowed.md" with { type: "text" };
 import cfgApprovalTimeoutTemplate from "../prompts/tools/cfg-approval-timeout.md" with { type: "text" };
 import cfgEntryConfiguredTemplate from "../prompts/tools/cfg-entry-configured.md" with { type: "text" };
@@ -399,6 +400,10 @@ export class CfgProtocolHandler implements ProtocolHandler {
 	/** Advertised only where writes can be approved; subagents and headless sessions never see `cfg://`. */
 	promptDoc(host: SchemeHost): string | undefined {
 		return host.settingsApproval ? cfgPromptDoc.trim() : undefined;
+	}
+
+	promptReference(host: SchemeHost): string | undefined {
+		return host.settingsApproval ? cfgReferenceDoc.trim() : undefined;
 	}
 
 	async resolve(url: InternalUrl, context?: ResolveContext): Promise<InternalResource> {

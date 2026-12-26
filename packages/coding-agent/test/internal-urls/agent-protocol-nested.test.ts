@@ -188,10 +188,13 @@ it("leaves out the messaging guidance when the session cannot message other agen
 		securityEnabled: false,
 		settingsApproval: false,
 		subagent: true,
+		canRead: true,
 	};
-	expect(handler.promptDoc(host)).toContain("write = message");
-	expect(handler.promptDoc({ ...host, crossInstanceAgents: true })).toContain("agent://peers");
-	const quiet = handler.promptDoc({ ...host, crossInstanceAgents: true, agentMessaging: false });
+	expect(handler.promptDoc(host)).toContain("send a message");
+	expect(handler.promptDoc({ ...host, agentMessaging: false })).not.toContain("message");
+	expect(handler.promptReference(host)).toContain("write = message");
+	expect(handler.promptReference({ ...host, crossInstanceAgents: true })).toContain("agent://peers");
+	const quiet = handler.promptReference({ ...host, crossInstanceAgents: true, agentMessaging: false });
 	expect(quiet).not.toContain("write = message");
 	expect(quiet).not.toContain("agent://peers");
 	expect(quiet).toContain("latest completed output");

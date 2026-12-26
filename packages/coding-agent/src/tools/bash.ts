@@ -1152,7 +1152,10 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 		const approvalPatternsActive =
 			canToolAllowAvoidPrompt("bash", "exec", { settings: this.session.settings }) &&
 			this.#patternPolicies().session.rules.some(rule => rule.approval === "allow");
+		const ovnfs = ovnfsCommand(this.session.settings);
 		return prompt.render(bashDescription, {
+			// Pasted into shell commands: always single-quoted, so no path character splits or expands it.
+			ovnfs: ovnfs && quotePosixArgument(ovnfs),
 			// The deadline an omitted `timeout` resolves to, after the `tools.maxTimeout` cap.
 			defaultTimeoutSec: clampTimeout("bash", undefined, cfgToolsMaxTimeout.get(this.session.settings)),
 			strictJobScope: !!this.session.strictJobScope,
