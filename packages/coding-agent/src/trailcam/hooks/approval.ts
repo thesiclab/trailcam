@@ -53,13 +53,14 @@ function commandScripts(command: string, cwd: string, env: NodeJS.ProcessEnv): s
 	return tokenizeShellSegments(command)
 		.flat()
 		.flatMap(word => {
-			// A quoted command, as in bash -c "python3 x.py".
-			const inner = /\s/.test(word) && word !== command ? commandScripts(word, cwd, env) : [];
+			// A quoted command, as in bash -c "python3 x.py". It is a file name itself only when that file exists.
+			const quoted = /\s/.test(word);
+			const inner = quoted && word !== command ? commandScripts(word, cwd, env) : [];
 			const expanded = word.replace(/\$(?:\{(\w+)\}|(\w+))/g, (_, braced, bare) => env[braced ?? bare] ?? "");
 			const named = [expanded, expanded.slice(expanded.indexOf("=") + 1)]
 				.filter(Boolean)
 				.map(name => path.resolve(cwd, expandTilde(name, launchHome)));
-			return [...inner, ...new Set(named.filter(isScript))];
+			return [...inner, ...new Set(named.filter(file => isScript(file) && (!quoted || fs.existsSync(file))))];
 		});
 }
 

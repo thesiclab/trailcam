@@ -170,6 +170,26 @@ if (process.env[ownHome] !== launchHome) {
 		expect(await started.bash("ls")).toBe("second\n\nsecond");
 	});
 
+	test("a script inside a quoted command is the one to approve; one that is missing keeps its hook off", async () => {
+		const script = dir.join("check.sh");
+		await Bun.write(script, "echo quoted >&2; exit 2\n");
+		const hook = (name: string, command: string) =>
+			`  - name: ${name}\n    when: before-tool\n    run: /bin/bash -c '${command}'\n`;
+		await write(
+			`hooks:\n${hook("plain", `/bin/sh ${script}`)}${hook("with-env", `ONLY=a,b /bin/sh ${script}`)}${hook("gone", `/bin/sh ${dir.join("gone.sh")}`)}`,
+		);
+		answers = ["Approve", "Approve"];
+		const { bash, notices } = await open();
+		expect(popups.map(({ title }) => title.split("\n").filter(text => text.startsWith("Script")))).toEqual([
+			[`Script (new): "${script}"`],
+			[`Script (approved): "${script}"`],
+		]);
+		expect(notices.filter(text => text.includes("does not run"))).toEqual([
+			`Hook gone does not run: "${dir.join("gone.sh")}" does not exist`,
+		]);
+		expect(await bash("ls")).toBe("quoted\n\nquoted");
+	});
+
 	test("Not now, or closing the popup, leaves the hook off and is not asked again for the same content", async () => {
 		await write(`hooks:\n${blocker("one")}${blocker("two")}`);
 		answers = ["Not now"];
