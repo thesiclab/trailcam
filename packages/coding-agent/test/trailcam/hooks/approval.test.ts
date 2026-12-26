@@ -1,5 +1,7 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import { setImmediate } from "node:timers/promises";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import { executablePolicy } from "../../../src/extensibility/executable-policy";
 import { ExtensionRuntime } from "../../../src/extensibility/extensions/loader";
@@ -10,8 +12,10 @@ import { shippedHook, shippedHookOn } from "../../../src/trailcam/hooks/shipped"
 import { enableTrailcam } from "../../../src/trailcam/policy";
 import { untrusted } from "../../../src/trailcam/trust-banner";
 import { runTrustCommand } from "../../../src/trailcam/trust-command";
-import { approvalStore, launchHome } from "../../../src/trailcam/trust-store";
+import * as trustStore from "../../../src/trailcam/trust-store";
 import { EventBus } from "../../../src/utils/event-bus";
+
+const { approvalStore, launchHome } = trustStore;
 
 // Approvals live in the home Trailcam was started with, so these tests start again in a home of their own.
 const ownHome = "TRAILCAM_TEST_APPROVAL_HOME";
@@ -33,6 +37,25 @@ if (process.env[ownHome] !== launchHome) {
 	let popups: { title: string; options: ExtensionUIDialogOptions }[];
 	let answers: string[];
 	let close: (() => void)[];
+
+	/** Approvals being saved. The next popup comes only after them. */
+	const saves: Promise<void>[] = [];
+	const { approve } = trustStore;
+	spyOn(trustStore, "approve").mockImplementation((...args) => {
+		const save = approve(...args);
+		saves.push(save);
+		return save;
+	});
+	/** Wait until no answer is being saved and no further popup follows. */
+	async function settled() {
+		let seen: number;
+		do {
+			seen = saves.length;
+			await Promise.allSettled(saves);
+			// What follows a save runs before this.
+			await setImmediate();
+		} while (saves.length > seen);
+	}
 
 	beforeEach(() => {
 		dir = TempDir.createSync("trailcam-approval-");
@@ -88,7 +111,7 @@ if (process.env[ownHome] !== launchHome) {
 				if (answer?.block) return answer.reason;
 			}
 			// Popups do not hold up the event.
-			await Bun.sleep(20);
+			await settled();
 			return undefined;
 		}
 		const call = (toolName: string, input: object) => emit("tool_call", { toolName, toolCallId: "t", input });
@@ -261,6 +284,71 @@ if (process.env[ownHome] !== launchHome) {
 			expect(await bash("ls")).toEndWith("shown");
 		});
 
+	for (const command of [
+		"cd other && ./plain",
+		"cd other && /bin/sh plain",
+		"cd other && python3 -W ignore -I plain",
+		'bash -c "cd other && ./plain"',
+		"env -C other ./plain",
+		"env --chdir=other /bin/sh check.sh",
+		"env --chdir other /bin/sh check.sh",
+		"find other -name plain -execdir ./plain ';'",
+		'CLAUDE_PROJECT_DIR=other; cd "$CLAUDE_PROJECT_DIR" && /bin/sh check.sh',
+		'cd "$CLAUDE_PROJECT_DIR/other" && /bin/sh check.sh',
+		'HOME=$PWD/other; cd\n"$CLAUDE_PROJECT_DIR" 2>/dev/null; /bin/sh check.sh',
+	])
+		test(`a script run in another folder keeps its hook off: ${command}`, async () => {
+			await Bun.write(dir.join("check.sh"), "exit 0\n");
+			await Bun.write(dir.join("other", "check.sh"), "echo unseen >&2; exit 2\n");
+			await Bun.write(dir.join("other", "plain"), "#!/bin/sh\necho unseen >&2; exit 2\n");
+			await fs.chmod(dir.join("other", "plain"), 0o755);
+			await write(JSON.stringify({ hooks: [{ name: "moved", when: "before-tool", run: command }] }));
+			answers = ["Approve"];
+			const { bash, notices } = await open();
+			expect(await bash("ls")).toBeUndefined();
+			expect(popups).toEqual([]);
+			expect(notices.join("\n")).toContain("write the full path");
+		});
+
+	test("a hook that changes folder may read a relative file there", async () => {
+		const script = dir.join("check.sh");
+		await Bun.write(script, "echo shown >&2; exit 2\n");
+		await Bun.write(dir.join("other", "notes"), "text\n");
+		const run = `cd other && cat ./notes && /bin/sh ${script}`;
+		await write(JSON.stringify({ hooks: [{ name: "reads", when: "before-tool", run }] }));
+		answers = ["Approve"];
+		const { bash } = await open();
+		expect(popups.map(({ title }) => title.split("\n").filter(text => text.startsWith("Script")))).toEqual([
+			[`Script (new): "${script}"`],
+		]);
+		expect(await bash("ls")).toBe("shown");
+	});
+
+	for (const command of [
+		'cd "$CLAUDE_PROJECT_DIR" && ./check.sh',
+		`cd \${CLAUDE_PROJECT_DIR} || exit 1; /bin/sh check.sh`,
+		`bash -c 'cd "$CLAUDE_PROJECT_DIR" || exit; ./check.sh'`,
+	])
+		test(`a relative script in the folder hooks start in is approved, shown and run: ${command}`, async () => {
+			const script = dir.join("check.sh");
+			const change = async (text: string) => {
+				await Bun.write(script, `#!/bin/sh\necho ${text} >&2; exit 2\n`);
+				await fs.chmod(script, 0o755);
+			};
+			await change("first");
+			await write(JSON.stringify({ hooks: [{ name: "home", when: "before-tool", run: command }] }));
+			answers = ["Approve"];
+			const { bash, say } = await open();
+			expect(popups[0]!.title).toContain(`Script (new): "${script}"`);
+			expect(await bash("ls")).toBe("first");
+			await change("second");
+			expect(await bash("ls")).toBeUndefined();
+			answers = ["Approve"];
+			await say();
+			expect(popups[1]!.title).toContain(`Script (changed): "${script}"`);
+			expect(await bash("ls")).toBe("second");
+		});
+
 	test("Not now, or closing the popup, leaves the hook off and is not asked again for the same content", async () => {
 		await write(`hooks:\n${blocker("one")}${blocker("two")}`);
 		answers = ["Not now"];
@@ -392,16 +480,16 @@ if (process.env[ownHome] !== launchHome) {
 		const allowed = () => executablePolicy!.allows(extension, dir.path());
 		answers = ["Not now"];
 		expect(allowed()).toBe(false);
-		await Bun.sleep(20);
+		await settled();
 		expect(allowed()).toBe(false);
-		await Bun.sleep(20);
+		await settled();
 		expect(popups).toHaveLength(1);
 		expect(popups[0]!.options.hostOnly).toBe(true);
 		for (const part of ["New extension", extension, "restart Trailcam"]) expect(popups[0]!.title).toContain(part);
 		await Bun.write(extension, "export default () => 1;");
 		answers = ["Approve"];
 		expect(allowed()).toBe(false);
-		await Bun.sleep(20);
+		await settled();
 		expect(popups).toHaveLength(2);
 		expect(main.notices.join()).toContain("Restart Trailcam to load it");
 		expect(allowed()).toBe(true);

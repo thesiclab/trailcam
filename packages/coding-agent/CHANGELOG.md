@@ -5,7 +5,7 @@
 ### Fixed
 
 - A hook whose script file cannot be found stays off again, also when the file's name has a space.
-- A hook that changes folder, as with `cd`, needs the full path of its script. With a relative path it stays off, and Trailcam says so.
+- A hook that changes folder, as with `cd`, needs the full path of its script. With a relative path it stays off, and Trailcam says so. After `cd "$CLAUDE_PROJECT_DIR"`, the folder hooks start in, a relative path still works.
 
 ## [3.0.1] - 2026-12-25
 

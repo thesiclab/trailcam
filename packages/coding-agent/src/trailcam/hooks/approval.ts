@@ -7,7 +7,7 @@ import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
 import { executablePolicy } from "../../extensibility/executable-policy";
 import type { ExtensionAPI, ToolCallEvent } from "../../extensibility/extensions/types";
 import type { ThreadService } from "../../thread/services";
-import { tokenizeShellSegments } from "../../tools/shell-tokenize";
+import { isShellEnvironmentAssignment, tokenizeShellSegments } from "../../tools/shell-tokenize";
 import {
 	type Approval,
 	approvalStore,
@@ -63,22 +63,51 @@ function isShellText(words: readonly string[], at: number): boolean {
 	return false;
 }
 
-/** A command that changes folder, also inside quoted text. `chdir` is dash's other name for `cd`. */
-const folderChange = /(?<![\w./-])(?:cd|chdir|pushd|popd)(?![\w./-])/;
+/** What changes folder, also inside quoted text. `chdir` is dash's other name for `cd`. */
+const folderChange = /(?<![\w./-])(?:cd|chdir|pushd|popd|-execdir|-okdir)(?![\w./-])|\benv\b[^]*\s(?:-\w*C|--ch)/;
+/** `cd` to the folder hooks start in, and nothing else on its line up to the next command. */
+const cdHome = /(?<![\w./-])cd[ \t]+("?)\$(?:CLAUDE_PROJECT_DIR|\{CLAUDE_PROJECT_DIR\})\1(?=[ \t]*(?:[\n;&|)]|$))/;
+
+/** Whether a command leaves the folder it starts in. One `cd "$CLAUDE_PROJECT_DIR"` does not, unless it is reassigned. */
+function leavesFolder(command: string, cwd: string): boolean {
+	// Without quotes the shell splits and expands the folder's name.
+	const rest = command.replace(cdHome, (all, quote) => (quote || !/[\s*?[\\]/.test(cwd) ? "" : all));
+	const text = tokenizeShellSegments(rest).flat().join(" ");
+	return folderChange.test(text) || (rest !== command && /(?<!\$\{?)CLAUDE_PROJECT_DIR/.test(text));
+}
+
+const interpreter = /^(?:(?:ba|z|da|k)?sh|python[\d.]*|node|bun|ruby|perl)$/;
+/** An interpreter's option that takes code, not a script. For a shell, -e is something else. */
+const takesCode = /^(?:\w*sh|python[\d.]*) -[efilux]*c$|^(?:node|bun|ruby|perl) -[lnpw]*e$/;
+
+/** Whether a word is what runs: a path in the place of the command, or the first word after an interpreter. */
+function isRun(words: readonly string[], at: number): boolean {
+	const word = words[at]!;
+	if (/^[-+]/.test(word) || isShellEnvironmentAssignment(word)) return false;
+	const before = words.slice(0, at);
+	if (word.includes("/")) {
+		if (before.every(isShellEnvironmentAssignment) || before.some(name => /(?:^|\/)env$/.test(name))) return true;
+		const option = before.at(-1)!;
+		if (/^-(?:exec|ok)(?:dir)?$/.test(option) || (/^-[efilux]*c$/.test(option) && !/\s/.test(word))) return true;
+	}
+	const last = before.findLastIndex(name => !/^[-+]/.test(name));
+	const program = path.posix.basename(before[last] ?? "");
+	return interpreter.test(program) && !before.slice(last + 1).some(option => takesCode.test(`${program} ${option}`));
+}
 
 /**
  * The script files a shell command names, by full path. When the command changes folder, nothing here says which file a
  * relative path means: it is given back as it is, and cannot be approved.
  */
 function commandScripts(command: string, cwd: string, env: NodeJS.ProcessEnv, moved = false): string[] {
-	const segments = tokenizeShellSegments(command);
-	const moves = moved || segments.some(words => words.some(word => folderChange.test(word)));
-	return segments.flatMap(words =>
+	const moves = moved || leavesFolder(command, cwd);
+	return tokenizeShellSegments(command).flatMap(words =>
 		words.flatMap((word, at) => {
 			// A quoted command, as in bash -c "python3 x.py". It is a file name itself only when that file exists.
 			const quoted = /\s/.test(word);
 			const inner = quoted && word !== command ? commandScripts(word, cwd, env, moves) : [];
 			const text = quoted && isShellText(words, at);
+			const runs = moves && !text && isRun(words, at);
 			const expanded = word.replace(/\$(?:\{(\w+)\}|(\w+))/g, (_, braced, bare) => {
 				const name = braced ?? bare;
 				// These follow the folder change.
@@ -88,6 +117,8 @@ function commandScripts(command: string, cwd: string, env: NodeJS.ProcessEnv, mo
 				.filter(Boolean)
 				.map(name => expandTilde(name, launchHome))
 				.filter(name => {
+					// It may not exist here, or not look like a script.
+					if (runs && !path.isAbsolute(name)) return true;
 					const file = path.resolve(cwd, name);
 					return isScript(file) && (!text || fs.existsSync(file));
 				})
