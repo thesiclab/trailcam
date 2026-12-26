@@ -17,6 +17,8 @@ export interface OpenItem {
 	hash?: string;
 	/** Of a hook: Claude Code's event. */
 	event?: string;
+	/** The user dismissed it. It stays in the record, so the other items keep their numbers. */
+	accepted?: boolean;
 }
 export interface UpgradeRecord {
 	version: 1;

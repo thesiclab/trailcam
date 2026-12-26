@@ -122,6 +122,8 @@ export async function runUpgradeCommand(
 	where: ImportWhere,
 	action: "show" | "undo" | "again" | "dismiss" | "move-essence",
 	io: UpgradeIo,
+	/** For `dismiss`: the numbers of the items, as typed. Undefined dismisses all. */
+	items?: string[],
 ): Promise<number> {
 	const { agentDir } = where;
 	const record = await readUpgrade(agentDir);
@@ -138,13 +140,22 @@ export async function runUpgradeCommand(
 		return action === "show" ? 0 : 1;
 	}
 	if (action === "show") {
-		io.write(`${noticeText(record.notice, await stillOpen(record.open))}\nBackup: ${record.folder}\n`);
+		io.write(`${noticeText(record.notice, await stillOpen(where, record.open))}\nBackup: ${record.folder}\n`);
 		return 0;
 	}
 	return locked(where, async () => {
 		if (action === "undo") return undo(where, record, io);
 		if (action === "move-essence") return moveEssence(where, record, io);
-		await dismissOpen(agentDir);
+		const numbers = items?.flatMap(item => item.split(/[,\s]+/)).filter(Boolean);
+		if (numbers && !numbers.length) {
+			io.write("No number given. Nothing changed.\n");
+			return 1;
+		}
+		const wrong = await dismissOpen(where, numbers);
+		if (wrong.length) {
+			io.write(`Not in the list: ${wrong.join(", ")}. Nothing changed. The numbers are in ${upgradeCommand}\n`);
+			return 1;
+		}
 		io.write("Dismissed.\n");
 		return 0;
 	});

@@ -1,6 +1,6 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { isRecord, logger } from "@oh-my-pi/pi-utils";
+import { isEnoent, isRecord, logger } from "@oh-my-pi/pi-utils";
 import { pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
 import { withFileLock } from "@oh-my-pi/pi-utils/file-lock";
 import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
@@ -12,7 +12,7 @@ import { executablePolicy } from "../../extensibility/executable-policy";
 import { entryHash, hookName, isShippedName } from "../claude-import/hooks";
 import { type About, serversOf } from "../claude-import/mappings";
 import { type OldRecord, type OldScope, oldRecordFile, readOldRecord } from "../claude-import/old-record";
-import { archivedNotice, type ImportWhere, planClaudeImport } from "../claude-import/plan";
+import { archivedNotice, type ImportWhere, planClaudeImport, subfolderSeparator } from "../claude-import/plan";
 import { digest, editConfig, group, readConfig, readRecord, sourceBytes, sourceJson } from "../claude-import/store";
 import { hookScripts } from "../essence/learning-owners";
 import { hookChanges, isHooksPart } from "../hooks/approval";
@@ -34,6 +34,10 @@ import { essenceProfile, storeInClaude, storeOf } from "./essence";
 
 export const upgradeCommand = "trailcam upgrade-2x";
 export const undoneText = `The upgrade from Trailcam 2.x was undone, so your hooks, skills and instructions from 2.x are not loaded.\nTo upgrade again: ${upgradeCommand} --again`;
+
+const storeText = "Your Essence store is in Claude Code's folder";
+/** Each item once: 3.0.0 and 3.0.1 saved some twice. */
+const once = (open: OpenItem[]): OpenItem[] => [...new Map(open.map(item => [item.text, item])).values()];
 
 interface FolderHook {
 	file: string;
@@ -415,19 +419,64 @@ async function upgrade(
 	if (record) await fs.rm(oldRecordFile(agentDir), { force: true });
 	if (found.store)
 		open.push({
-			text: `Your Essence store is in Claude Code's folder (${found.store}). To move it: ${upgradeCommand} --move-essence`,
+			text: `${storeText} (${found.store}). To move it: ${upgradeCommand} --move-essence`,
 			file: found.store,
 		});
 	return {
 		notice: [...new Set(notice)],
-		open: [...new Map(open.map(item => [item.text, item])).values()],
+		open: once(open),
 		replaced: [...archived.keys()],
 	};
 }
 
+/** Why 3.0.0 and 3.0.1 skipped a file or folder of Claude Code. */
+const skipped =
+	/^SKIP (.+): (?:unsupported frontmatter: .+|tool allowlist has no exact equivalent|a link or special file|a link or not a folder|a link, a file with a second name, or too large|Claude shell substitution|no usable name\/description|unsupported agent model|invalid skill name|Trailcam needs a description to load a skill|invalid frontmatter)$/;
+const kept = /^KEEP .+: yours stays; (.+) (?:is different|has the same name)$/;
+/** With two copies, joined by "and", the text does not say where one path ends. */
+const ticketCopy = /^ticket-guard: only the pull request part is built in\..+ The copy is in ((?!.* and ).+)$/;
+const unknownEvent = /^settings\.json: hooks\.(.+) stays with Claude Code: Trailcam has no hooks for this event$/;
+
+/**
+ * 3.0.0 and 3.0.1 saved only the text of most items. Whether what it names is gone, or Trailcam has a skill, command or
+ * agent of that name by now. A text it does not know is never solved.
+ */
+async function solvedByText(text: string, { agentDir, home, env }: ImportWhere): Promise<boolean> {
+	const { configDir } = resolveClaudePaths(home, env);
+	try {
+		const event = unknownEvent.exec(text)?.[1];
+		if (event || text.startsWith("KEEP modelRoles.default: ")) {
+			const settings = (await sourceJson(path.join(configDir, "settings.json"))) ?? {};
+			if (!event) return settings.model === undefined;
+			return !isRecord(settings.hooks) || !Object.hasOwn(settings.hooks, event);
+		}
+		const skip = skipped.exec(text)?.[1];
+		const source = skip ?? (kept.exec(text) ?? ticketCopy.exec(text))?.[1];
+		if (!source || !path.isAbsolute(source)) return false;
+		await fs.lstat(source);
+		if (!skip) return false;
+		const [kind, ...names] = path.relative(configDir, skip).split(path.sep);
+		// A file inside a skill is not the skill.
+		if (kind === "skills" ? names.length !== 1 : !/^(?:commands|agents)$/.test(kind) || !skip.endsWith(".md"))
+			return false;
+		const name = kind === "skills" ? names[0] : names.join(subfolderSeparator).slice(0, -".md".length);
+		// The user may have made a command of a skill.
+		const own = [path.join("skills", name, "SKILL.md"), `commands/${name}.md`, `agents/${name}.md`];
+		return (await Promise.all(own.map(file => Bun.file(path.join(agentDir, file)).exists()))).includes(true);
+	} catch (error) {
+		return isEnoent(error);
+	}
+}
+
 /** Whether an item still waits: its file is there and still holds what the item is about. */
-async function waits({ file, hash, event }: OpenItem): Promise<boolean> {
-	if (!file) return true;
+async function waits({ text, file, hash, event }: OpenItem, where: ImportWhere): Promise<boolean> {
+	if (text.startsWith(storeText))
+		return storeInClaude(where).then(
+			store => store !== undefined,
+			// Unreadable settings do not tell where the store is.
+			() => true,
+		);
+	if (!file) return !(await solvedByText(text, where));
 	if (!(await fs.lstat(file).catch(() => undefined))) return false;
 	if (!hash) return true;
 	try {
@@ -456,20 +505,30 @@ async function waits({ file, hash, event }: OpenItem): Promise<boolean> {
 	}
 }
 
-/** The items that are neither fixed nor gone. */
-export async function stillOpen(open: OpenItem[]): Promise<OpenItem[]> {
-	const waiting = await Promise.all(open.map(waits));
-	return open.filter((_, index) => waiting[index]);
+/** An item with its number in the list, which stays the same when other items are fixed or dismissed. */
+interface ListedItem {
+	number: number;
+	text: string;
+}
+/** The items that are neither fixed, gone nor dismissed. */
+export async function stillOpen(where: ImportWhere, open: OpenItem[]): Promise<ListedItem[]> {
+	const items = once(open);
+	const waiting = await Promise.all(items.map(async item => !item.accepted && (await waits(item, where))));
+	return items.flatMap(({ text }, index) => (waiting[index] ? { number: index + 1, text } : []));
 }
 
 const openText = (items: OpenItem[]) => items.map(({ text }) => `- ${text}`);
 
 /** Everything the upgrade did. */
-export const noticeText = (notice: string[], open: OpenItem[]): string =>
+export const noticeText = (notice: string[], open: ListedItem[]): string =>
 	[
 		...notice,
 		...(open.length
-			? ["No longer working, or to look at:", ...openText(open), `Stop listing these: ${upgradeCommand} --dismiss`]
+			? [
+					"No longer working, or to look at:",
+					...open.map(({ number, text }) => `${number}. ${text}`),
+					`Stop listing these: ${upgradeCommand} --dismiss. Only some: add their numbers, as in --dismiss 3,5`,
+				]
 			: []),
 	].join("\n");
 
@@ -512,7 +571,7 @@ export async function upgradeFrom2(where: ImportWhere, again = false): Promise<s
 				if (again) return;
 				return { text: (await find(where)) ? undoneText : undefined };
 			}
-			const open = await stillOpen(record.open);
+			const open = await stillOpen(where, record.open);
 			return {
 				text: open.length
 					? `From the upgrade, still to look at: ${open.length}. ${upgradeCommand} lists them, and with --dismiss stops this.`
@@ -573,8 +632,21 @@ export async function upgradeFrom2(where: ImportWhere, again = false): Promise<s
 	}
 }
 
-/** Stop listing what did not move. */
-export async function dismissOpen(agentDir: string): Promise<void> {
+/** Stop listing what did not move, or only these numbers. Returns the numbers not in the list; then nothing changed. */
+export async function dismissOpen(where: ImportWhere, numbers?: string[]): Promise<string[]> {
+	const { agentDir } = where;
 	const record = await readUpgrade(agentDir);
-	if (record) await saveUpgrade(agentDir, { ...record, open: [] });
+	if (!record) return [];
+	if (!numbers) {
+		await saveUpgrade(agentDir, { ...record, open: [] });
+		return [];
+	}
+	const listed = new Set((await stillOpen(where, record.open)).map(({ number }) => String(number)));
+	const wrong = numbers.filter(number => !listed.has(number));
+	if (!wrong.length) {
+		const open = once(record.open);
+		for (const number of numbers) open[Number(number) - 1].accepted = true;
+		await saveUpgrade(agentDir, { ...record, open });
+	}
+	return wrong;
 }

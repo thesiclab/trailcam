@@ -5,6 +5,7 @@
 ### Fixed
 
 - When `build-rules` sends a reply back for a review, the reply stays in the chat, and the agent says below it how the review ended and what changed. Before, the next answer took its place ([#576](https://github.com/thesiclab/trailcam/issues/576)).
+- The number of upgrade items still to look at is right for a setup upgraded with 3.0.0 or 3.0.1: each item counts once, and goes away when you fix it. `trailcam upgrade-2x` numbers the items, and `--dismiss 3,5` stops listing only those ([#593](https://github.com/thesiclab/trailcam/issues/593)).
 
 ## [3.1.0] - 2026-12-26
 

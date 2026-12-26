@@ -7,6 +7,7 @@ trailcam upgrade-2x                 # show again what moved and what did not
 trailcam upgrade-2x --undo          # put everything back, after a y/N
 trailcam upgrade-2x --again         # upgrade again after an undo
 trailcam upgrade-2x --dismiss       # stop listing what did not move
+trailcam upgrade-2x --dismiss 3,5   # stop listing only items 3 and 5
 trailcam upgrade-2x --move-essence  # move the Essence store out of Claude Code's folder, after a y/N
 ```
 
@@ -28,7 +29,7 @@ A hook stays approved only if it was approved in 2.x and neither it nor its scri
 
 ## What does not move
 
-The first start names these with the reason: every lost `deny` and `ask` rule, and up to five others. Each later start says how many are left. An item goes away when you fix or remove its file or entry. `--dismiss` stops the list, also for items that stay, such as lost rules. What 2.x did not use either is only in `trailcam upgrade-2x`.
+The first start names these with the reason: every lost `deny` and `ask` rule, and up to five others. Each later start says how many are left. An item goes away when you fix or remove its file or entry. If you upgraded with 3.0.0 or 3.0.1, a skipped skill, command or agent goes away when you remove it from Claude Code's folder, or when Trailcam has its own with that name. `--dismiss` stops the list, also for items that stay, such as lost rules. With numbers from `trailcam upgrade-2x` it drops only those items. The others keep their numbers. What 2.x did not use either is only in `trailcam upgrade-2x`.
 
 - Hooks in a repository's old folders. Trailcam never changes a repository.
 - Hooks in plugins. The plugin needs an update from its author.
