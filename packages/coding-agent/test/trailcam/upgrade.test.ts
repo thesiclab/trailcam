@@ -361,6 +361,47 @@ if (process.env[ownHome] !== launchHome) {
 		expect(await counted()).toBe(5);
 	});
 
+	test("a record by 3.0.0 keeps an item whose name was changed when it was saved", async () => {
+		await oldSetup();
+		const skipped = (name: string) => `SKIP ${claude(`skills/${name}`)}: unsupported frontmatter: color`;
+		for (const name of ["with\ttab", "with\u0007bell", "two\tnames", "two names"])
+			await write(claude(`skills/${name}/SKILL.md`), "---\ncolor: red\n---\n");
+		await write(claude("settings.json"), { hooks: { "Odd\tEvent": [] } });
+		await oldRecord([
+			skipped("with tab"),
+			skipped("withbell"),
+			skipped("two names"),
+			"settings.json: hooks.Odd Event stays with Claude Code: Trailcam has no hooks for this event",
+		]);
+		expect(Object.keys(await listed())).toEqual(["1", "2", "3", "4"]);
+		// The text means both skills, and Trailcam has only one of them.
+		await write(mine("skills/two names/SKILL.md"), "mine");
+		expect(Object.keys(await listed())).toEqual(["1", "2", "3", "4"]);
+
+		await fs.rm(claude("skills/with\ttab"), { recursive: true });
+		await write(mine("skills/with\u0007bell/SKILL.md"), "mine");
+		await fs.rm(claude("skills/two\tnames"), { recursive: true });
+		await write(claude("settings.json"), {});
+		expect(await listed()).toEqual({});
+	});
+
+	test("a record by 3.0.0 clears a skill with a linked SKILL.md, not another link inside a skill", async () => {
+		await oldSetup();
+		await write(path.join(home, "elsewhere.md"), "---\nname: linked\n---\n");
+		for (const file of ["SKILL.md", "inner.md", "deep/SKILL.md"]) {
+			await fs.mkdir(path.dirname(claude(`skills/linked/${file}`)), { recursive: true });
+			await fs.symlink(path.join(home, "elsewhere.md"), claude(`skills/linked/${file}`));
+		}
+		await oldRecord(
+			["SKILL.md", "inner.md", "deep/SKILL.md"].map(
+				file => `SKIP ${claude(`skills/linked/${file}`)}: a link or special file`,
+			),
+		);
+		expect(Object.keys(await listed())).toEqual(["1", "2", "3"]);
+		await write(mine("skills/linked/SKILL.md"), "mine");
+		expect(Object.keys(await listed())).toEqual(["2", "3"]);
+	});
+
 	test("the Essence store is no longer listed once Essence uses one outside Claude Code's folder", async () => {
 		const store = claude("essence");
 		await write(path.join(store, "note.md"), "a");

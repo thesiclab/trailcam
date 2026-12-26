@@ -12,7 +12,7 @@ import { executablePolicy } from "../../extensibility/executable-policy";
 import { entryHash, hookName, isShippedName } from "../claude-import/hooks";
 import { type About, serversOf } from "../claude-import/mappings";
 import { type OldRecord, type OldScope, oldRecordFile, readOldRecord } from "../claude-import/old-record";
-import { archivedNotice, type ImportWhere, planClaudeImport, subfolderSeparator } from "../claude-import/plan";
+import { archivedNotice, type ImportWhere, planClaudeImport, rowText, subfolderSeparator } from "../claude-import/plan";
 import { digest, editConfig, group, readConfig, readRecord, sourceBytes, sourceJson } from "../claude-import/store";
 import { hookScripts } from "../essence/learning-owners";
 import { hookChanges, isHooksPart } from "../hooks/approval";
@@ -437,6 +437,45 @@ const kept = /^KEEP .+: yours stays; (.+) (?:is different|has the same name)$/;
 const ticketCopy = /^ticket-guard: only the pull request part is built in\..+ The copy is in ((?!.* and ).+)$/;
 const unknownEvent = /^settings\.json: hooks\.(.+) stays with Claude Code: Trailcam has no hooks for this event$/;
 
+/** Every path there is now that a saved text can mean: saving changed tabs and control characters in names. */
+async function pathsSavedAs(saved: string, known: string[]): Promise<string[]> {
+	const start = known.find(dir => rowText(dir) === rowText(saved));
+	if (start) return [start];
+	const parent = path.dirname(saved);
+	if (parent === saved) return [saved];
+	const name = path.basename(saved);
+	const found = await Promise.all(
+		(await pathsSavedAs(parent, known)).map(async dir => {
+			const entries = await fs.readdir(dir).catch((error): string[] => {
+				if (isEnoent(error)) return [];
+				throw error;
+			});
+			const same = entries.filter(entry => rowText(entry) === rowText(name));
+			// Where upper and lower case are the same, the folder can list it in another case.
+			if (!entries.includes(name) && (await fs.lstat(path.join(dir, name)).catch(() => undefined))) same.push(name);
+			return same.map(entry => path.join(dir, entry));
+		}),
+	);
+	return found.flat();
+}
+
+/** Whether Trailcam has a skill, command or agent with the name of this one in Claude Code's folder. */
+async function hasOwn(source: string, configDir: string, agentDir: string): Promise<boolean> {
+	const [kind, ...names] = path.relative(configDir, source).split(path.sep);
+	let name: string;
+	if (kind === "skills") {
+		// Another file inside a skill is not the skill.
+		if (names.length !== 1 && !(names.length === 2 && names[1] === "SKILL.md")) return false;
+		name = names[0];
+	} else {
+		if ((kind !== "commands" && kind !== "agents") || !source.endsWith(".md")) return false;
+		name = names.join(subfolderSeparator).slice(0, -".md".length);
+	}
+	// The user may have made a command of a skill.
+	const own = [path.join("skills", name, "SKILL.md"), `commands/${name}.md`, `agents/${name}.md`];
+	return (await Promise.all(own.map(file => Bun.file(path.join(agentDir, file)).exists()))).includes(true);
+}
+
 /**
  * 3.0.0 and 3.0.1 saved only the text of most items. Whether what it names is gone, or Trailcam has a skill, command or
  * agent of that name by now. A text it does not know is never solved.
@@ -448,23 +487,18 @@ async function solvedByText(text: string, { agentDir, home, env }: ImportWhere):
 		if (event || text.startsWith("KEEP modelRoles.default: ")) {
 			const settings = (await sourceJson(path.join(configDir, "settings.json"))) ?? {};
 			if (!event) return settings.model === undefined;
-			return !isRecord(settings.hooks) || !Object.hasOwn(settings.hooks, event);
+			return !isRecord(settings.hooks) || !Object.keys(settings.hooks).some(key => rowText(key) === event);
 		}
 		const skip = skipped.exec(text)?.[1];
 		const source = skip ?? (kept.exec(text) ?? ticketCopy.exec(text))?.[1];
-		if (!source || !path.isAbsolute(source)) return false;
-		await fs.lstat(source);
-		if (!skip) return false;
-		const [kind, ...names] = path.relative(configDir, skip).split(path.sep);
-		// A file inside a skill is not the skill.
-		if (kind === "skills" ? names.length !== 1 : !/^(?:commands|agents)$/.test(kind) || !skip.endsWith(".md"))
-			return false;
-		const name = kind === "skills" ? names[0] : names.join(subfolderSeparator).slice(0, -".md".length);
-		// The user may have made a command of a skill.
-		const own = [path.join("skills", name, "SKILL.md"), `commands/${name}.md`, `agents/${name}.md`];
-		return (await Promise.all(own.map(file => Bun.file(path.join(agentDir, file)).exists()))).includes(true);
-	} catch (error) {
-		return isEnoent(error);
+		// A name that lost all its characters no longer makes a whole path.
+		if (!source || path.resolve(source) !== source) return false;
+		const there = await pathsSavedAs(source, [configDir, agentDir]);
+		if (!skip) return !there.length;
+		return (await Promise.all(there.map(file => hasOwn(file, configDir, agentDir)))).every(Boolean);
+	} catch {
+		// Unreadable now, so nothing shows that it is solved.
+		return false;
 	}
 }
 
