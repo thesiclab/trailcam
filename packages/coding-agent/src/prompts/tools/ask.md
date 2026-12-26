@@ -9,7 +9,7 @@ Read code, config and docs first; do not ask what they answer.
 - Preselect your recommendation with checked/selected/value: it is submitted if the user does not answer in time.
 - Context the user needs to decide (findings, tradeoffs, diffs) goes inside the form: <p>, <ul>, <table>, <pre>.
 - Keep it short: a few questions, 2–5 options each; follow up in a later call.
-- Free input: the other <input> types and <textarea>. min/max, pattern and required only flag an answer, so answers MAY break them.
+- Free input: `<input type="text|number|date|email|url">` and `<textarea>`. min/max, pattern and required only flag an answer, so answers MAY break them.
 - Pictures: `<img src="…" alt="…">` (URL, data: URI, or file path from the working directory), inline <svg>, or `<pre class="mermaid">` (one statement per line), each as its own block; inside a <label> only the alt shows.
 - Rapid-fire yes/no: a form that holds only `<booldeck yes="Fix" no="Ignore">` with one `<card name="n_plus_one"><p>N+1 queries in /orders</p></card>` per question; a picture or context can follow the question. Each card answers `true` or `false`; skipped cards are omitted, and the user's notes are listed apart.
 

@@ -1,5 +1,5 @@
 Wait only when you are blocked and have nothing else to do.
-Blocks on background jobs/services you started, or on the answer to a question you sent this run{% if subagent %}, or on your parent's next message{% endif %}. With nothing to wait for, or when the agent you wait on is idle or waiting on you, it returns at once.
+Blocks on background jobs/services you started, or on the answer to a question you sent this run{% if subagent %}, or on your parent's next message{% endif %}. With nothing to wait for, or when the agent you wait on is idle with nothing to wake it or is waiting on you, it returns at once.
 - Never wait for another agent's progress or for messages nobody owes you. If the agent you wait on is waiting on you, answer it first.
 - Result in while other jobs still run? Act on it before waiting again.
 - `wait` also watches local jobs, including `cmd &`: never poll with `pgrep`, `kill -0` or `sleep`.

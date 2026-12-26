@@ -18,7 +18,7 @@ BLOCKING agents return inline.
 - `agent`: most specific{% if batchEnabled %}, inside each `tasks[]` item, not at the top level{% endif %}; omit it for the default (`{{defaultAgent}}`). Prefer one agent to investigate and edit.{% if scoutAvailable %} Use `scout` for read-only research only when the files are unknown.{% endif %}
 {% if batchEnabled %}
 - `context`: shared by all tasks (`# Goal`, `# Contract` interfaces); do not repeat it per task.
-- `wake`: `"each"` (default) delivers every result as it lands; `"all"` holds them briefly and delivers them together, for when you can act only on the whole set. A task's own `wake` overrides the call's.
+- `wake`: `"each"` (default) delivers every result as it lands; `"all"` holds them briefly and delivers them together, for when you can act only on the whole set; a slow one arrives later. A task's own `wake` overrides the call's.
 {% endif %}
 {% if steps %}
 - `steps`: ordered stages for one agent; each is sent only after it finishes the previous one. Earlier stages' reports arrive as progress messages; the last stage's result is returned.
