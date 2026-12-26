@@ -288,7 +288,8 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 			evalTools: cfgEvalToolsEnabled.get(session.settings),
 			eagerDelegation: sessionDelegationBias(session) === "eager",
 			waitTool: hasWaitTool(session),
-			subagent: isSubagentToolSession(session),
+			// `tanFork` is left out: a `/tan` copy keeps the main chat's prompt and checks its own work.
+			subagent: isSubagentToolSession({ taskDepth: session.taskDepth, advisor: session.advisor }),
 			preludes: session.getAdvertisedEvalPreludes?.() ?? getEnabledEvalPreludes(session.getEvalPreludes?.() ?? []),
 			inlineTopics: !docTopicsReadable(session),
 			firstCallGuides: session.noteEvalPreludeCall !== undefined,

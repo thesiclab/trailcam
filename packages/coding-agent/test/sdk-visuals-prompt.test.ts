@@ -4,6 +4,32 @@ import { LeanSessionKit } from "./helpers/sdk-lean-session";
 
 const VISUALS = ["```mermaid", "```svg", "draws a chart under it", ":::name Title"];
 
+describe("help://building", () => {
+	it("gives a /tan copy the main chat's full page and web check, and a helper only the part about tests", async () => {
+		await using kit = new LeanSessionKit("omp-sdk-building-help-");
+		const open = async (options: Partial<CreateAgentSessionOptions>) => {
+			const session = await kit.start({ agentDir: kit.dir.join("agent"), toolNames: ["read", "eval"], ...options });
+			const tool = (name: string) => session.agent.state.tools.find(candidate => candidate.name === name)!;
+			const result = await tool("read").execute("read-building", { path: "help://building:raw" });
+			return {
+				page: result.content.map(part => (part.type === "text" ? part.text : "")).join(""),
+				checksWeb: tool("eval").description.includes("Changed a web page?"),
+			};
+		};
+
+		const main = await open({ hasUI: true });
+		expect(main.page).toContain("# Which check fits");
+		expect(main.checksWeb).toBe(true);
+		// The options `/tan` starts its copy with that tell it apart from the main chat.
+		expect(await open({ hasUI: false, tanFork: true, parentTaskPrefix: "Tan" })).toEqual(main);
+
+		const helper = await open({ taskDepth: 1, parentTaskPrefix: "Helper" });
+		expect(helper.page).not.toContain("# Which check fits");
+		expect(helper.page).toContain("# How to write a good test");
+		expect(helper.checksWeb).toBe(false);
+	});
+});
+
 describe("help://replies", () => {
 	it("shows only what the reader's screen supports, and is linked only when it has layouts to show", async () => {
 		await using kit = new LeanSessionKit("omp-sdk-replies-help-");

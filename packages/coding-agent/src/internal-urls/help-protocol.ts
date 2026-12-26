@@ -12,7 +12,9 @@ import type { InternalResource, InternalUrl, ProtocolHandler, ResolveContext, Sc
 
 /** Pages the system prompt links that belong to no tool, by name. */
 const HELP_PAGES: Readonly<Record<string, (session: ToolSession) => string>> = {
-	building: session => prompt.render(buildingPage, { subagent: isSubagentToolSession(session) }),
+	// A `/tan` copy keeps the main chat's prompt, so it gets the page that prompt describes: `tanFork` is left out.
+	building: ({ taskDepth, advisor }) =>
+		prompt.render(buildingPage, { subagent: isSubagentToolSession({ taskDepth, advisor }) }),
 	replies: session => {
 		const formats = session.replyFormats?.() ?? PLAIN_REPLIES;
 		return prompt.render(repliesPage, {
