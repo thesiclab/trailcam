@@ -5,7 +5,7 @@ import { LeanSessionKit } from "./helpers/sdk-lean-session";
 const VISUALS = ["```mermaid", "```svg", "draws a chart under it", ":::name Title"];
 
 describe("help://replies", () => {
-	it("shows only what the reader's screen supports, and is linked only when a reply is rendered", async () => {
+	it("shows only what the reader's screen supports, and is linked only when it has layouts to show", async () => {
 		await using kit = new LeanSessionKit("omp-sdk-replies-help-");
 		const open = async (options: Partial<CreateAgentSessionOptions>) => {
 			const session = await kit.start({ agentDir: kit.dir.join("agent"), toolNames: ["read"], ...options });
@@ -22,7 +22,7 @@ describe("help://replies", () => {
 		// An RPC client or a helper has no transcript of its own to draw figures or blocks in.
 		for (const options of [{ hasUI: true }, { hasUI: true, tuiTranscript: true, taskDepth: 1 }]) {
 			const { page, linked } = await open(options);
-			expect(linked).toBe(true);
+			expect(linked).toBe(false);
 			expect(page).toContain("# Math and colors");
 			for (const marker of VISUALS) expect(page).not.toContain(marker);
 		}

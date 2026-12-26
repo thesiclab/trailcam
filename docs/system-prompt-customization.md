@@ -109,7 +109,7 @@ The generated project/footer route already renders `contextFiles` and `appendPro
 
 `/context` shows each context file and skill in its own category when a `{% for %}` iteration renders it on lines of its own. A template that lists skills inline keeps them in System Prompt. Instruction files come from the project block, so the template does not affect their attribution.
 
-Use effective session settings and live tool data rather than copying today's rendered prose. `subagent` is true when rendering a task subagent's prompt; the bundled templates use it to replace verification duties with a hand-off to the main agent. `helpersOnRequest` is true when the model should use helpers only when asked and `task.eager` is `default`. `whoYouAre` is the one plain line of [Who you are](#who-you-are), and empty while Essence memory is attached. `eagerTasks` and `eagerTasksAlways` reflect task settings captured when the session starts, while `toolCommandDocs`, `toolInventory`, and `toolRefs` reflect mounted tool commands and tool state whenever the prompt rebuilds. `toolCommandDocs` also reflects the `tools.commandDocs` / `tools.commandInline` settings used for that rebuild.
+Use effective session settings and live tool data rather than copying today's rendered prose. `subagent` is true when rendering a task subagent's prompt; the bundled templates use it to replace verification duties with a hand-off to the main agent. `helpersOnRequest` is true for a subagent whose model should start helpers only when asked. `whoYouAre` is the one plain line of [Who you are](#who-you-are), and empty while Essence memory is attached. `toolCommandDocs`, `toolInventory`, and `toolRefs` reflect mounted tool commands and tool state whenever the prompt rebuilds. `toolCommandDocs` also reflects the `tools.commandDocs` / `tools.commandInline` settings used for that rebuild.
 
 The language uses a Jinja-style subset plus three extensions: loop separators, nullish coalescing, and slots. `{{ expr }}` outputs an expression; `{% if %}` / `{% elif %}` / `{% else %}` / `{% endif %}`, `{% for %}` / `{% else %}` / `{% endfor %}`, `{% set %}`, `{% raw %}`, and `{# comments #}` are available. Expressions support literals; property and index access; `not`, `and`, `or`; comparisons; `in`; `+`, `-`, and `~`; conditional expressions; and defined tests. Filters are `join`, `length`, `default`, `tojson`, `plural`, `wrap`, `trim`, `yield_schema`, `format`, and `indent(width)`.
 
@@ -177,12 +177,10 @@ Create `<cwd>/.omp/SYSTEM_TEMPLATE.md` (or pass the same file to `--system-promp
 
 ```jinja
 # Delegation
-{% if eagerTasksAlways %}
-After settling the design, MUST delegate substantial work through `{{ toolRefs.task }}`.
-{% elif eagerTasks %}
-After settling the design, SHOULD delegate substantial work through `{{ toolRefs.task }}`.
-{% else %}
+{% if helpersOnRequest %}
 Delegate only when the request or repository guidance calls for it.
+{% elif "task" in tools %}
+After settling the design, delegate substantial work through `{{ toolRefs.task }}`.
 {% endif %}
 
 # Tools
@@ -196,7 +194,7 @@ Raw JSON arguments object: `-j '<json>'`, `@file`, or `-` (stdin); bad arguments
 {% endif %}
 ```
 
-This is a complete, runnable Markdown template. It uses statements, expressions, and live fields. It deliberately references `eagerTasksAlways`, `eagerTasks`, `toolInventory`, `mountedCommands`, `toolRefs`, and `toolCommandDocs`; omitted fields would not be inserted automatically.
+This is a complete, runnable Markdown template. It uses statements, expressions, and live fields. It deliberately references `helpersOnRequest`, `tools`, `toolInventory`, `mountedCommands`, `toolRefs`, and `toolCommandDocs`; omitted fields would not be inserted automatically.
 
 ### Migrating a Handlebars template
 
@@ -258,7 +256,7 @@ To change it, tell the agent or run `/essence interview`. For a style without Es
 The prompt stays short by linking pages the agent opens with `read` when it needs them:
 
 - `help://building`: which check fits which kind of change, and how to write a good test. A helper sees only the part about tests.
-- `help://replies`: what the reader's screen can show in a reply. It follows the kind of session and the `tui.*` display settings.
+- `help://replies`: what the reader's screen can show in a reply. It follows the kind of session and the `tui.*` display settings. Only a chat in the terminal gets the link: other sessions have no layouts to show.
 - `help://read/urls`: the details of each address in the prompt's list.
 
 A session without the `read` tool gets no links to them; its address list carries the details instead.
@@ -303,7 +301,7 @@ The CLI flags and files do **not** set `systemPrompt`: they select the plain/tem
 | Replace every provider-facing system block                                        | `CreateAgentSessionOptions.systemPrompt`                                                                                                                                               |
 | Customize automatic session titles                                                | `TITLE_SYSTEM.md`                                                                                                                                                                      |
 | Use `{{cwd}}` or other internal variables in a plain user file                    | Not supported; plain user content is inserted verbatim                                                                                                                                 |
-| Include live settings, tool inventory, or mounted tool command docs in a template | Reference the corresponding fields, such as `{{eagerTasks}}`, `{{toolInventory}}`, and `{{toolCommandDocs}}`                                                                           |
+| Include live settings, tool inventory, or mounted tool command docs in a template | Reference the corresponding fields, such as `{{subagent}}`, `{{toolInventory}}`, and `{{toolCommandDocs}}`                                                                             |
 | Inherit selected default-template sections automatically                          | Not supported; a template must reference the data it needs                                                                                                                             |
 | Per-directory override                                                            | A supported project config base; native `.omp` and `.agent` / `.agents` custom prompts also support ancestor discovery                                                                 |
 | Global override                                                                   | The active native agent directory, or another supported user config base                                                                                                               |

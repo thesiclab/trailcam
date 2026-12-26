@@ -75,7 +75,7 @@ Routine tool prompts default to `yolo`. This does not pass `--auto-approve`, gra
 
 See [extension trust](extension-trust.md#when-something-is-not-loaded) for what to do when Trailcam skips a source.
 
-For substantial work the assistant prefers the native background `task` agent (`task.eager: preferred`), leaving chat available: it starts the background agent and returns the conversation to you. Background agents run on your main model unless you choose a task model in `/agents` (`modelRoles.task`). With `task.eager: default`, models that are set to wait for a request (some OpenAI models) start background agents only when you ask; other models work the same as before.
+For substantial work the assistant prefers the native background `task` agent, leaving chat available: it starts the background agent and returns the conversation to you. Background agents run on your main model unless you choose a task model in `/agents` (`modelRoles.task`).
 
 To track requests across workdirs, [enable the Project Manager](project-manager.md). Use `@pm` for a single request or `/pm open` for a dedicated conversation.
 

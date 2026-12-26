@@ -575,11 +575,7 @@ export interface BuildSystemPromptOptions {
 	intentField?: string;
 	/** Guidance line explaining the intent field; `PI_INTENT_PROMPT` overrides it. Unset: the template's default. */
 	intentGuidance?: string;
-	/** `task.eager` is `preferred` or `always`: shows the full Helpers section even for a `gated` model. */
-	eagerTasks?: boolean;
-	/** `task.eager` is `always`. The bundled prompt does not use it; it is a documented field for custom templates. */
-	eagerTasksAlways?: boolean;
-	/** Active model's delegation appetite (catalog `delegation-bias` axis); `gated` allows helpers only on request. Default: `balanced`. */
+	/** Active model's delegation appetite (catalog `delegation-bias` axis); a `gated` subagent starts helpers only on request. Default: `balanced`. */
 	delegationBias?: DelegationBias;
 
 	/** Rules with alwaysApply=true — their full content is injected into the prompt. */
@@ -612,11 +608,8 @@ export interface BuildSystemPromptOptions {
 	model?: string;
 	/** Whether to surface `model` in the workstation block. Default: true. */
 	includeModelInPrompt?: boolean;
-	/**
-	 * Whether a reader sees the reply rendered (TUI, RPC/ACP clients): points to `help://replies`. False
-	 * for a print run, whose reply is read as plain text. Default: true
-	 */
-	interactiveChrome?: boolean;
+	/** Whether replies render in the TUI transcript, with blocks and pictures: points to `help://replies`. Default: false */
+	renderBlocks?: boolean;
 	/** Whether to include the workspace directory tree in the system prompt. Default: false */
 	includeWorkspaceTree?: boolean;
 	/** Whether Mermaid fenced blocks render as terminal ASCII diagrams. Default: true */
@@ -735,8 +728,6 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions = {}):
 		alwaysApplyRules,
 		intentField,
 		intentGuidance,
-		eagerTasks = false,
-		eagerTasksAlways = false,
 		secretsEnabled = false,
 		resultShaping = "",
 		workspaceTree: providedWorkspaceTree,
@@ -750,7 +741,7 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions = {}):
 		evalPreludes = [],
 		model,
 		includeModelInPrompt = true,
-		interactiveChrome = true,
+		renderBlocks = false,
 		includeWorkspaceTree = false,
 		renderMermaid = true,
 		mountedCommands = [],
@@ -1117,16 +1108,14 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions = {}):
 		cwd: promptCwd,
 		additionalWorkspaceRoots: additionalWorkspaceRoots.filter(d => path.resolve(d) !== path.resolve(resolvedCwd)),
 		model: includeModelInPrompt ? (model ?? "") : "",
-		// `gated` models get helpers only on request, unless `task.eager` asks for them.
-		helpersOnRequest: delegationBias === "gated" && !eagerTasks,
+		// The main agent always gives big jobs to helpers; a subagent keeps its model's own policy.
+		helpersOnRequest: subagent && delegationBias === "gated",
 		// While Essence memory is attached (its tools are active), its private block says who the agent is.
 		whoYouAre: toolNames.includes("essence_identity") ? "" : whoYouAre.trim(),
-		interactiveChrome,
+		renderBlocks,
 		intentTracing: !!intentField,
 		intentField: intentField ?? "",
 		intentGuidance: $env.PI_INTENT_PROMPT || intentGuidance || "",
-		eagerTasks,
-		eagerTasksAlways,
 		secretsEnabled,
 		resultShaping,
 		includeWorkspaceTree,

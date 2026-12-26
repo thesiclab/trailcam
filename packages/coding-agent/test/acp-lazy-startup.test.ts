@@ -260,7 +260,6 @@ describe("ACP lazy startup", () => {
 			"task.isolation.apply": false,
 			"task.isolation.merge": "branch",
 			"task.isolation.commits": "ai",
-			"task.eager": "always",
 			"task.batch": false,
 			"task.maxConcurrency": 4,
 			"task.maxRecursionDepth": 5,

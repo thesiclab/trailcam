@@ -2913,13 +2913,11 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			sessionManager: this.sessionManager,
 			settings: this.settings,
 			model: () => this.model,
-			agentKind: () => this.#agentKind,
 			emitSessionEvent: event => this.#emitSessionEvent(event),
 			scheduleAgentContinue: options => this.#scheduleAgentContinue(options),
 			promptGeneration: () => this.#promptGeneration,
 			hasWakeSources: () => this.#wakeSources() !== undefined,
 			getActiveToolNames: () => this.getActiveToolNames(),
-			getEnabledToolNames: () => this.getEnabledToolNames(),
 			toolRegistry: () => this.#tools.registry,
 			planModeEnabled: () => this.#planModeState?.enabled === true,
 			goalBudgetLimited: () =>
@@ -11550,8 +11548,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				: undefined;
 		const eagerTodoPrelude =
 			!options?.synthetic && !hasPendingUserDirective ? this.#todo.createEagerTodoPrelude(expandedText) : undefined;
-		const eagerTaskPrelude =
-			!options?.synthetic && !hasPendingUserDirective ? this.#todo.createEagerTaskPrelude(expandedText) : undefined;
 		const imagesWithKeptVideos = await this.#ensureKeptVideoFiles(options?.images);
 		const attachmentSourceNotices = this.#createAttachmentSourceNotices(
 			imagesWithKeptVideos,
@@ -11655,9 +11651,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				});
 			}
 			preludeMessages.push(eagerTodoPrelude.message);
-		}
-		if (eagerTaskPrelude) {
-			preludeMessages.push(eagerTaskPrelude);
 		}
 
 		// A user prompt on a kept-alive subagent (focused-session steering) starts a

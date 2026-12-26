@@ -301,7 +301,7 @@ omp -p --no-tools --output-schema schema.json "Classify this change: $(git diff)
 UI. Use `--plan-yolo` for unattended planning and implementation.
 
 In print mode the system prompt leaves out the link to `help://replies`, the page
-about what a screen can show (visuals, blocks, math and colors, reactions).
+about the layouts a chat in the terminal can show.
 
 The [advisor / watchdog](./advisor-watchdog.md#headless-runs) doc describes
 print-mode disposal semantics when the advisor runtime is enabled.

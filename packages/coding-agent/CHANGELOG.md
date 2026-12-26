@@ -24,6 +24,7 @@
 ### Removed
 
 - Live streams and clips: `trailcam stream`, `trailcam clip`, the viewer count in the status line and the setting `stream.serverUrl`. A saved `stream.serverUrl` does nothing and can stay. `/record`, `trailcam play` and `stream.redactPatterns` work as before ([#606](https://github.com/thesiclab/trailcam/issues/606)).
+- The setting `task.eager` (**Prefer Task Delegation**) and the delegation reminder that `always` added to the first message. Every main chat now works as with `preferred`, the old Trailcam default: small jobs the agent does itself, big ones go to a background helper. If you had set `default` to stop that, it no longer does; tell the agent in `APPEND_SYSTEM.md` instead. A saved value does nothing and can stay ([#614](https://github.com/thesiclab/trailcam/issues/614)).
 - The three built-in personality styles, the `personality` setting and the `PERSONALITY.md` file. An old setting or file does nothing and can stay. For your own style, use the Essence Identity or `APPEND_SYSTEM.md` ([#614](https://github.com/thesiclab/trailcam/issues/614)).
 - Essence no longer checks at session start whether the portrait changed, so the warning about its recorded checksum is gone. A `portrait.md.sha256` file in your store does nothing and can stay ([#591](https://github.com/thesiclab/trailcam/issues/591)).
 

@@ -320,15 +320,20 @@ describe("system prompt tool inventory", () => {
 		},
 	);
 
-	it("shows Helpers only with the task tool, and one line when helpers are only for requests", async () => {
-		const helpers = async (toolNames: string[], delegationBias: DelegationBias = "balanced", eagerTasks = false) => {
-			const { blocks } = await prompt({ toolNames, delegationBias, eagerTasks });
-			return blocks[0].split("\n# Helpers\n")[1]?.split("\n\n")[0].split("\n").length ?? 0;
+	it("shows Helpers only with the task tool, and one line for a helper that starts others only on request", async () => {
+		const helpers = async (toolNames: string[], delegationBias: DelegationBias = "balanced", subagent = false) => {
+			const { blocks } = await prompt({ toolNames, delegationBias, subagent });
+			return blocks[0].split("\n# Helpers\n")[1]?.split("\n\n")[0].split("\n") ?? [];
 		};
-		expect(await helpers(["read"])).toBe(0);
-		expect(await helpers(["read", "task"], "gated")).toBe(1);
-		expect(await helpers(["read", "task"], "gated", true)).toBeGreaterThan(1);
-		expect(await helpers(["read", "task"], "restrained")).toBeGreaterThan(1);
+		expect(await helpers(["read"])).toEqual([]);
+		const main = await helpers(["read", "task"], "gated");
+		expect(main.length).toBeGreaterThan(1);
+		expect(main[0]).toContain("then go back to the user");
+		expect(await helpers(["read", "task"], "gated", true)).toHaveLength(1);
+		// A helper's reply without a tool call ends its run, so it is never sent back to the user.
+		const helper = await helpers(["read", "task"], "balanced", true);
+		expect(helper).toHaveLength(main.length);
+		expect(helper.join("\n")).not.toContain("go back to the user");
 	});
 
 	it("tells a helper to leave checks to the main agent, and never both", async () => {
@@ -574,11 +579,11 @@ describe("system prompt tool inventory", () => {
 	// A session without `read` cannot open `help://read/urls`, so the grammar that link stands for must ship inline.
 	it("links help pages only while read can open them", async () => {
 		const base = { tools: TOOLS, nativeTools: true, inlineToolDescriptors: false };
-		const withRead = (await prompt({ ...base, toolNames: ["read", "bash"] })).text;
+		const withRead = (await prompt({ ...base, renderBlocks: true, toolNames: ["read", "bash"] })).text;
 		for (const page of ["help://read/urls", "help://building", "help://replies"]) expect(withRead).toContain(page);
 		expect(withRead).not.toContain("named service");
 
-		const withoutRead = (await prompt({ ...base, toolNames: ["bash"] })).text;
+		const withoutRead = (await prompt({ ...base, renderBlocks: true, toolNames: ["bash"] })).text;
 		expect(withoutRead).not.toContain("help://");
 		expect(withoutRead).toContain("named service");
 	});

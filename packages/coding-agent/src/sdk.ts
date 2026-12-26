@@ -551,7 +551,7 @@ import {
 	cfgSnapcompactToolResults,
 	cfgWorkspaceAdditionalDirectories,
 } from "./session/context-settings";
-import { cfgTaskCrossInstance, cfgTaskDisabledAgents, cfgTaskEager, cfgTaskPendingJobs } from "./task/settings";
+import { cfgTaskCrossInstance, cfgTaskDisabledAgents, cfgTaskPendingJobs } from "./task/settings";
 
 const NON_DEOBFUSCATED_TOOLS = new Set(["task", "ask", "report_issue"]);
 
@@ -1229,7 +1229,7 @@ export interface CreateAgentSessionOptions {
 	strictJobScope?: boolean;
 	/**
 	 * A one-shot print run (`-p`, `--mode json`) whose reply is read as plain text: the system prompt
-	 * drops the pointer to `help://replies` (math, colors, layouts). RPC and ACP clients keep it.
+	 * drops the pointer to `help://replies` and that page says replies are plain text.
 	 * Default: false.
 	 */
 	printMode?: boolean;
@@ -5191,9 +5191,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				intentField: intentTracingActive(settings) ? INTENT_FIELD : undefined,
 				// Spotlight ranks output against the call's intent: experiment sessions ask what each call's output is for.
 				intentGuidance: spotlightExperiment ? SPOTLIGHT_INTENT_GUIDANCE : undefined,
-				// task.eager steers the top-level agent only; subagents keep the model's own delegation policy.
-				eagerTasks: agentKind === "main" && cfgTaskEager.get(settings) !== "default",
-				eagerTasksAlways: agentKind === "main" && cfgTaskEager.get(settings) === "always",
 				delegationBias: sessionDelegationBias(toolSession),
 				secretsEnabled: isSecretsPasteEnabled(cfgSecretsEnabled.get(settings)),
 				// Shaping needs `read` to bring cut lines back; without it nothing is shaped (`shapingExperiment`).
@@ -5207,7 +5204,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				evalPreludes: toolSession.getAdvertisedEvalPreludes?.(),
 				model: getActiveModelString(),
 				includeModelInPrompt: cfgIncludeModelInPrompt.get(settings),
-				interactiveChrome: replies.interactiveChrome,
+				renderBlocks: replies.renderBlocks,
 				renderMermaid: replies.renderMermaid,
 				subagent: agentKind === "sub",
 				agentMessaging: isIrcEnabled(settings, options.taskDepth ?? 0, isSubagentSession),
