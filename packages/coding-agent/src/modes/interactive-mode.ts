@@ -191,7 +191,6 @@ import type { LspStartupServerInfo } from "../tools";
 import { listPlanFiles, readPlanFile, resolvePlanFilePath } from "../plan-mode/plan-files";
 import { resolveToCwd } from "../tools/path-utils";
 import type { StreamFrameSource } from "../stream/paint-encoder";
-import { StreamPublisher } from "../stream/publisher";
 import { newRecordingPath, SessionRecorder } from "../stream/recording";
 import { StreamRedactor } from "../stream/redactor";
 import {
@@ -1469,7 +1468,6 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#collabGuest.set(guest);
 		if (!guest) this.#syncTranscriptPresenters();
 	}
-	#streamPublisher: StreamPublisher | undefined;
 	#recorder: SessionRecorder | undefined;
 	#recorderStarting = false;
 
@@ -2321,7 +2319,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		await this.#frame.start({ clearHistory, resizeScrollback: cfgTuiResizeScrollback.get(this.settings) });
 	}
 
-	/** The terminal renderer's presented frames, for `/record` and the live stream (none natively). */
+	/** The terminal renderer's presented frames, for `/record` (none natively). */
 	#frameSource(): StreamFrameSource {
 		return {
 			size: () => untrack(this.shell.size),
@@ -2762,35 +2760,6 @@ export class InteractiveMode implements InteractiveModeContext {
 		);
 		this.#syncEditorMaxHeight();
 		this.isInitialized = true;
-
-		const streamCwd = this.sessionManager.getCwd();
-		this.#streamPublisher =
-			(await StreamPublisher.connectLazy({
-				cwd: streamCwd,
-				sessionId: this.sessionManager.getSessionId(),
-				title: path.basename(streamCwd),
-				frames: this.#frameSource(),
-				loadRedactor: () => StreamRedactor.load(streamCwd, cfgStreamRedactPatterns.get(this.settings)),
-				onStatus: status => this.statusLine.setModes({ stream: status ?? undefined }),
-				onChat: message => {
-					const chat = truncateToWidth(
-						replaceTabs(sanitizeText(`${message.name}: ${message.text}`)).replace(/[\r\n]+/g, " "),
-						TRUNCATE_LENGTHS.LINE,
-					);
-					this.showStatus(chat);
-				},
-			})) ?? undefined;
-		if (this.#streamPublisher) {
-			// Only the newest `stream.redactPatterns` edit's load applies, however the async loads interleave.
-			let redactorLoads = 0;
-			this.#eventBusUnsubscribers.push(
-				cfgStreamRedactPatterns.listen(this.settings, async patterns => {
-					const load = ++redactorLoads;
-					const redactor = await StreamRedactor.load(streamCwd, patterns);
-					if (load === redactorLoads) this.#streamPublisher?.setRedactor(redactor);
-				}),
-			);
-		}
 
 		// Host before extension hooks run so a `session_start` dialog is retained for the first writer to join.
 		if (options.autoStartCollab === true) this.collabController.autoStart();
@@ -6973,8 +6942,6 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#hidePlanReview();
 		// Pending approvals deny; it stays aborted so queued ones deny on arrival.
 		this.#dialogLifetime.abort();
-		this.#streamPublisher?.dispose();
-		this.#streamPublisher = undefined;
 		void this.#recorder?.stop();
 		this.#recorder = undefined;
 		this.#working.clear();
@@ -7234,8 +7201,6 @@ export class InteractiveMode implements InteractiveModeContext {
 			this.showStatus("Still closing… (flushing memory backend / network)");
 		}, STILL_CLOSING_DELAY_MS);
 		try {
-			this.#streamPublisher?.dispose();
-			this.#streamPublisher = undefined;
 			await this.#recorder?.stop();
 			this.#recorder = undefined;
 			await this.collabController.shutdown("host exited");
@@ -8298,9 +8263,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			const elapsed = active.elapsedMs;
 			await active.stop();
 			this.statusLine.setModes({ recording: false });
-			this.showStatus(
-				`Saved ${formatDuration(elapsed)} recording to ${active.path} · replay: trailcam play · share: trailcam clip`,
-			);
+			this.showStatus(`Saved ${formatDuration(elapsed)} recording to ${active.path} · replay: trailcam play`);
 			return;
 		}
 		if (this.#recorderStarting) return;
