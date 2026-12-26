@@ -152,7 +152,7 @@ When you do not name a browser, omp uses the first of these that applies:
 | 4 | A cmux browser surface | omp runs inside cmux |
 | 5 | omp's own browser | Always available |
 
-omp's own browser is a headless WebKit engine when it is installed, and managed Chromium otherwise. omp downloads one of them the first time it needs a browser. Its own browser has a separate profile, so it does not see your logins.
+omp's own browser is managed Chromium. omp downloads it the first time it needs a browser and none is installed. With `browser.webkit` on, omp uses its own headless WebKit engine instead when it can. Its own browser has a separate profile, so it does not see your logins.
 
 To pick one for a task, say so: "use my Chrome", "use your own browser", or "use Chromium". Subagents skip your Chrome, Tern, and cmux unless the task asks for them.
 
@@ -224,7 +224,7 @@ omp waits for the file and reports its path, name, and size. In your own Chrome,
 | `browser.cdpUrl` | unset | Attaches to a browser you started with remote debugging, for example `http://127.0.0.1:9222`. |
 | `browser.tern` | `true` | Opens tabs as picture-in-picture inside Tern. |
 | `browser.cmux` | `true` | Uses cmux browser surfaces inside cmux. |
-| `browser.webkit` | `true` | Prefers omp's WebKit engine over managed Chromium. |
+| `browser.webkit` | `false` | Prefers omp's WebKit engine over managed Chromium. While off, the engine is never downloaded. |
 | `browser.freezeOnTurnEnd` | `true` | Freezes omp's idle Chromium tabs when a turn ends so they stop using CPU. |
 | `browser.idleCloseSec` | `1800` | Closes omp's own tabs after this many idle seconds. `0` never closes them. |
 | `browser.screenshotDir` | unset | Folder for screenshots. |

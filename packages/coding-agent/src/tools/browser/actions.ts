@@ -70,7 +70,7 @@ import { ToolError } from "../tool-errors";
 import { toolResult } from "../tool-result";
 import { clampTimeout } from "../tool-timeouts";
 
-import { cfgBrowserHeadless, cfgBrowserIdleCloseSec, cfgBrowserWebKit, cfgBrowserWebKitPath } from "./settings";
+import { cfgBrowserHeadless, cfgBrowserIdleCloseSec } from "./settings";
 import { cfgToolsMaxTimeout } from "../settings";
 
 import {
@@ -80,6 +80,7 @@ import {
 	resolveBrowserKind,
 	selectBrowserKind,
 	URL_SCHEME,
+	webKitOptions,
 } from "./select-kind";
 
 const DEFAULT_TAB_NAME = "main";
@@ -97,7 +98,7 @@ const browserSchema = type({
 	"name?": type("string").describe("tab id (default 'main')"),
 	"url?": type("string").describe("url to open"),
 	"app?": type("string").describe(
-		"browser to drive: 'relay' (the user's Chrome), 'tern' (Tern picture-in-picture), 'webkit', 'chromium' (managed), 'own' (omp's own browser: WebKit if installed, else Chromium), 'auto' (default choice without the relay), a CDP endpoint URL to attach to, or an executable path to spawn",
+		"browser to drive: 'relay' (the user's Chrome), 'tern' (Tern picture-in-picture), 'webkit' (needs the browser.webkit setting), 'chromium' (managed), 'own' (omp's own browser: WebKit if turned on and installed, else Chromium), 'auto' (default choice without the relay), a CDP endpoint URL to attach to, or an executable path to spawn",
 	),
 	"argv?": type("string[]").describe("extra cli args when app is an executable path"),
 	"target?": type("string").describe(
@@ -546,7 +547,8 @@ const failedWebKitUpdates = new Set<string>();
 
 /**
  * Download omp's WebKit engine into its default location
- * ({@link webKitEngineToInstall}) before an open that needs it. A missing
+ * ({@link webKitEngineToInstall}) before an open that needs it; never while the
+ * engine is off, when an `app: "webkit"` is refused at resolve. A missing
  * engine is downloaded for an open with `app: "webkit"`, or one that otherwise
  * ends at managed Chromium (headless, or visible where released engines ship a
  * viewer) while Chromium itself would first be downloaded: with no browser
@@ -567,10 +569,7 @@ async function installWebKitForOpen(
 	// The relay is the only browser: nothing omp runs itself needs installing (an explicit app throws at resolve).
 	if (isRelayOnly()) return undefined;
 	const explicit = params.app === "webkit";
-	const pending = await webKitEngineToInstall({
-		settingEnabled: explicit || cfgBrowserWebKit.get(session.settings),
-		settingPath: cfgBrowserWebKitPath.get(session.settings),
-	});
+	const pending = await webKitEngineToInstall(webKitOptions(session));
 	if (pending === null) return undefined;
 	const { engineDir } = pending;
 	if (pending.installed) {

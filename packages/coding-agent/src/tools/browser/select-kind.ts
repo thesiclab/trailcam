@@ -10,7 +10,7 @@ import { isRelayOnly, resolveRelayEndpoint, selectRelayKind } from "./relay/kind
 import { relayEndpointFor } from "./relay/discovery";
 import { ownsTerminal } from "./terminal-owner";
 import { resolveTernKind } from "./tern/kind";
-import { resolveWebKitKind } from "./webkit/kind";
+import { isWebKitEnabled, resolveWebKitKind, type ResolveWebKitKindOptions } from "./webkit/kind";
 import {
 	cfgBrowserCdpUrl,
 	cfgBrowserCmux,
@@ -85,11 +85,16 @@ export function selectBrowserKind(
 			);
 		}
 		case "webkit": {
-			const settingPath = cfgBrowserWebKitPath.get(session.settings);
-			const webkitKind = resolveWebKitKind({ settingEnabled: true, settingPath }, env);
+			const options = webKitOptions(session);
+			if (!isWebKitEnabled(options, env)) {
+				throw new ToolError(
+					'app: "webkit" is unavailable: the WebKit engine is off. The user can turn on the browser.webkit setting (PI_BROWSER_WEBKIT=0 keeps it off); Chromium is the default browser.',
+				);
+			}
+			const webkitKind = resolveWebKitKind(options, env);
 			if (webkitKind) return webkitKind;
 			throw new ToolError(
-				`app: "webkit" requires omp's WebKit engine, and none is installed: its host executable must be ${getWebKitHostPath()}, or be named by PI_BROWSER_WEBKIT_PATH or the browser.webkitPath setting, with PI_BROWSER_WEBKIT not set to 0.`,
+				`app: "webkit" requires omp's WebKit engine, and none is installed: its host executable must be ${getWebKitHostPath()}, or be named by PI_BROWSER_WEBKIT_PATH or the browser.webkitPath setting.`,
 			);
 		}
 		case "chromium":
@@ -146,6 +151,11 @@ export async function resolveBrowserKind(
 	return kind;
 }
 
+/** The settings that decide whether and where omp's WebKit engine runs. */
+export function webKitOptions({ settings }: ToolSession): ResolveWebKitKindOptions {
+	return { settingEnabled: cfgBrowserWebKit.get(settings), settingPath: cfgBrowserWebKitPath.get(settings) };
+}
+
 /**
  * omp's own browser: its WebKit host when that backend is on (`browser.webkit`, `PI_BROWSER_WEBKIT`)
  * and installed (`PI_BROWSER_WEBKIT_PATH`, `browser.webkitPath`, else `~/.o2/lib/abkit/ABHost`);
@@ -157,11 +167,7 @@ export function ownBrowserKind(
 	env: Record<string, string | undefined> = process.env,
 ): BrowserKind {
 	const chromium = chromiumKind(params, session);
-	const { settings } = session;
-	const webkit = resolveWebKitKind(
-		{ settingEnabled: cfgBrowserWebKit.get(settings), settingPath: cfgBrowserWebKitPath.get(settings) },
-		env,
-	);
+	const webkit = resolveWebKitKind(webKitOptions(session), env);
 	// A window is the viewer's to show: an engine without one leaves visible tabs to Chromium.
 	if (!webkit || (!chromium.headless && !webkit.viewer)) return chromium;
 	return webkit;

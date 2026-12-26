@@ -8,6 +8,7 @@
 
 ### Changed
 
+- Browser tabs open in Chromium unless you turn on `browser.webkit`, which is now off by default. While it is off, the WebKit engine is neither used nor downloaded, and an agent that asks for `app: "webkit"` gets an error that says so. `PI_BROWSER_WEBKIT=1` still turns it on ([#608](https://github.com/thesiclab/trailcam/issues/608)).
 - The descriptions of the tools every chat starts with are shorter, so they take less room in each chat. Every tool stays, with the same name, parameters and behavior ([#598](https://github.com/thesiclab/trailcam/issues/598)).
 
 ### Fixed

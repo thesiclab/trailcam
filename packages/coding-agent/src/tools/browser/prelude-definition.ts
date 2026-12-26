@@ -15,10 +15,11 @@ import browserJavascript from "./prelude.js" with { type: "text" };
 import browserPython from "./prelude.py" with { type: "text" };
 import type { BrowserKind } from "./registry";
 import { isLoopbackRelayUrl } from "./relay/kind";
-import { cfgBrowserCdpUrl, cfgBrowserEnabled, cfgBrowserRelayUrl } from "./settings";
+import { cfgBrowserCdpUrl, cfgBrowserEnabled, cfgBrowserRelayUrl, cfgBrowserWebKit } from "./settings";
+import { isWebKitEnabled } from "./webkit/kind";
 
 const javascript = withPreludeArguments(browserJavascript);
-// Only the body depends on the act/X11 gates. The listing uses the template's literal first line.
+// Only the body depends on the act/WebKit/X11 gates. The listing uses the template's literal first line.
 const browserSummary = evalPreludeSummary({ documentation: browserDescription });
 
 /** What the browser documentation covers beyond the settings: the host platform, and whether the act helpers are on. */
@@ -36,6 +37,7 @@ export function browserDocumentation(settings: Settings, options: BrowserDocumen
 	return prompt.render(browserDescription, {
 		x11Guidance: browserX11Guidance(settings, options.platform ?? process.platform),
 		act: options.act === true,
+		webkit: isWebKitEnabled({ settingEnabled: cfgBrowserWebKit.get(settings) }),
 	});
 }
 
