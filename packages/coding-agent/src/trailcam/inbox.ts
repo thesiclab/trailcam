@@ -275,8 +275,8 @@ export async function readInboxFile(
 }
 
 const inboxSchema = type({
-	"path?": type("string").describe("a file to read, or a folder to list; inside an inbox folder"),
-	"limit?": type("1 <= number.integer <= 100").describe("how many files to list, newest first (default 20)"),
+	"path?": type("string").describe("a file or folder inside an inbox folder"),
+	"limit?": type("1 <= number.integer <= 100").describe("files to list (default 20)"),
 });
 
 export function inboxTool(
@@ -287,7 +287,7 @@ export function inboxTool(
 		name: "inbox",
 		label: "Inbox",
 		description:
-			"The user's inbox folders, where other programs (for example a Telegram bot) drop files and screenshots for you. Without path, list the newest files of every inbox folder. With a folder path, list its newest files. With a file path, read it: images come back as images, text as text.",
+			"The user's inbox folders, where other programs (for example a Telegram bot) drop files and screenshots for you. Without path, list the newest files of every inbox folder; a folder path lists that folder, and a file path reads the file, images included.",
 		parameters: inboxSchema,
 		defaultInactive: true,
 		loadMode: "essential",

@@ -15,20 +15,10 @@ BLOCKING agents return inline.
 {{asyncGuidance}}
 
 # Inputs
-- `agent`: most specific{% if batchEnabled %}, inside each `tasks[]` item, NEVER at the top level{% endif %}.
-  - Omit only for the default (`{{defaultAgent}}`); NEVER name it.
-{% if scoutAvailable %}
-  - Read-only research MUST use `scout` only when files unknown.
-{% endif %}
-  - Prefer one agent to investigate + edit.
+- `agent`: most specific{% if batchEnabled %}, inside each `tasks[]` item, not at the top level{% endif %}; omit it for the default (`{{defaultAgent}}`). Prefer one agent to investigate and edit.{% if scoutAvailable %} Use `scout` for read-only research only when the files are unknown.{% endif %}
 {% if batchEnabled %}
-- `context`: shared (`# Goal`, `# Contract` interfaces); NEVER repeat per task.
-{% if asyncEnabled %}
-- `wake`: `"each"` (default) delivers results as they land; `"all"` holds each briefly for its siblings (a slow one never holds the rest), then delivers them as one follow-up, and `wait` returns the batch.
-  - `"each"`: each result actionable alone (integrate a slice while others run; act on the first finisher).
-  - `"all"`: you act only on the set (merge scout or reviewer findings, compare designs, verify slices at the join). One result alone would get only "noted, waiting on the others" → `"all"`.
-  - Top level: call default; a `tasks[]` item's `wake` overrides it (e.g. `"each"` for the result that unblocks you).
-{% endif %}
+- `context`: shared by all tasks (`# Goal`, `# Contract` interfaces); do not repeat it per task.
+- `wake`: `"each"` (default) delivers every result as it lands; `"all"` holds them briefly and delivers them together, for when you can act only on the whole set; a slow one arrives later. A task's own `wake` overrides the call's.
 {% endif %}
 {% if steps %}
 - `steps`: ordered stages for one agent; each is sent only after it finishes the previous one. Earlier stages' reports arrive as progress messages; the last stage's result is returned.
@@ -41,11 +31,8 @@ BLOCKING agents return inline.
 - `task`: self-contained (`# Target` files/non-goals, `# Change` steps/APIs, `# Acceptance` observable result).
   - Children start blank;{% if ircEnabled %} parent IRC steers immediately;{% endif %} large payloads via local://<path>, NEVER inline.
 {% endif %}
-- `name`: CamelCase ≤32, auto-generated if omitted; address agent by name.{% if structured %} `outputSchema` overrides agent/session schemas.{% endif %}
-- `solutionSpace`: how open-ended the child's problem is: fix or design given, or which causes or designs remain open.
-  - Volume of work does not widen it; NEVER mention sibling agents or coordination.
-  - Examples: `one fix: rename, names given`; `one fix: slice end in paginate`; `single-flight cache load; races easy to miss`;
-    `several retry API shapes; error classes to choose`; `deadlock cause open, no repro`
+- `name`: CamelCase ≤32, generated if omitted; address the agent by it.{% if structured %} `outputSchema` overrides agent/session schemas.{% endif %}
+- `solutionSpace`: how open-ended the problem is, not how much work it is: `one fix: rename, names given`; `several retry API shapes; error classes to choose`; `deadlock cause open, no repro`. Leave out other agents and coordination.
 {% if evalToolsEnabled %}
 - `tools`: eval-defined, run in your kernel.
 {% endif %}
@@ -85,10 +72,10 @@ BLOCKING agents return inline.
 {% endif %}
 
 Shared edits need one integration owner; give each task its files{% if not batchEnabled %} and interfaces{% endif %}.
-Tasks NEVER run full builds or whole test suites. At the join, run the checks that cover the combined change, once. A check scoped to the task's own files that finishes in seconds is fine.
+Tasks do not run full builds or whole test suites; at the join, run the checks that cover the combined change, once.
 
 # Available Agents
 {% if spawningDisabled %}Agent spawning is currently disabled.
 {% else %}{% if hasModelMentions %}`m<N>` = user-tagged model (`<MDL id="<N>" agent="m<N>" name="…"/>`), not specialist; spawn only when user names it.
-{% endif %}{% for agent in agents %}- `{{ agent.name }}`{% if agent.models %} (configured models: {% if agent.modelRole %}`{{ agent.modelRole }}` = {% endif %}{{ agent.models | join("`, else `") | wrap("`", "`") }}; {% if agent.pinned %}spawn fails if it is unusable{% else %}your model if none is usable{% endif %}){% endif %}{% if agent.readOnly %} (read-only, no edits){% endif %}{% if agent.tools %} (tools: {{ agent.tools | join(", ") }}){% endif %}{% if agent.blocking %} (BLOCKING; inline result){% endif %}{% if agent.structured %} (STRUCTURED; schema result){% endif %}: {{ agent.description }}
+{% endif %}{% for agent in agents %}- `{{ agent.name }}`{% if agent.models %} (configured models: {% if agent.modelRole %}`{{ agent.modelRole }}` = {% endif %}{{ agent.models | join("`, else `") | wrap("`", "`") }}{% if agent.moreModels %}, else {{ agent.moreModels }} more{% endif %}; {% if agent.pinned %}spawn fails if it is unusable{% else %}your model if none is usable{% endif %}){% endif %}{% if agent.readOnly %} (read-only, no edits){% endif %}{% if agent.tools %} (tools: {{ agent.tools | join(", ") }}){% endif %}{% if agent.blocking %} (BLOCKING; inline result){% endif %}{% if agent.structured %} (STRUCTURED; schema result){% endif %}: {{ agent.description }}
 {% endfor %}{% endif %}
