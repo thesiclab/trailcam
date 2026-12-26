@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-25
+
 ### Fixed
 
 - A hook whose script sits inside a quoted command, such as `bash -c 'python3 script.py'`, runs again. Trailcam took the whole quoted text for a missing file and kept the hook off ([#556](https://github.com/thesiclab/trailcam/issues/556)).
