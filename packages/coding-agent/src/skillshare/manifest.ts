@@ -51,7 +51,7 @@ const LockEntrySchema = type({ version: "string > 0", integrity: "string > 0", r
 const LockSchema = type({ version: "1", "skills?": { "[string]": LockEntrySchema } });
 
 /** `@scope/name` package id. */
-export function formatSkillId(scope: string, name: string): string {
+function formatSkillId(scope: string, name: string): string {
 	return `@${scope}/${name}`;
 }
 
@@ -75,7 +75,7 @@ export function getGlobalSkillsInstallPaths(): SkillsInstallPaths {
 export async function getProjectSkillsInstallPaths(cwd: string): Promise<SkillsInstallPaths> {
 	const registryPath = await resolveOrDefaultProjectRegistryPath(cwd);
 	if (!registryPath) {
-		throw new Error("This directory is not a project root; pass --global to install for your user.");
+		throw new Error("This directory is not a project root; pass --global for the skills installed for your user.");
 	}
 	// `<root>/.omp/plugins/installed_plugins.json` → `<root>/.omp`
 	return installPathsIn(path.dirname(path.dirname(registryPath)));

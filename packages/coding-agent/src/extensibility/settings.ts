@@ -3,7 +3,6 @@
  * settings-panel order; `config/all-settings.ts` registers every domain.
  */
 import { combine, register, type SettingValueOf } from "../config/registry";
-import { DEFAULT_SKILLS_URL } from "@oh-my-pi/pi-wire/skillshare";
 
 const EMPTY_STRING_ARRAY: string[] = [];
 
@@ -33,20 +32,6 @@ export const cfgDisabledExtensions = combine(
 	{ disabled: cfgDisabledExtensionList, enabled: cfgEnabledExtensions },
 	({ disabled, enabled }) => (enabled.length === 0 ? disabled : disabled.filter(id => !enabled.includes(id))),
 );
-
-// Skill registry (omp skill)
-export const cfgSkillsRegistryUrl = register({
-	id: "skills.registryUrl",
-	type: "string",
-	default: DEFAULT_SKILLS_URL,
-	ui: {
-		tab: "interaction",
-		group: "Skills",
-		label: "Skill Registry",
-		description:
-			"Skillshare registry used by `omp skill` to install, search, and publish skills (https://host[:port])",
-	},
-});
 
 // Skills
 export const cfgSkillsEnabled = register({ id: "skills.enabled", type: "boolean", default: true });
@@ -105,7 +90,7 @@ export const cfgSkillsIncludeSkills = register({
 	default: EMPTY_STRING_ARRAY,
 });
 
-/** Skill discovery options (`skills.*` except the `omp skill` registry URL). */
+/** Skill discovery options (`skills.*`). */
 export const cfgSkills = combine({
 	enabled: cfgSkillsEnabled,
 	enableSkillCommands: cfgSkillsEnableSkillCommands,

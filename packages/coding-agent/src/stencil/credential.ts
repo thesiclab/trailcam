@@ -34,7 +34,7 @@ export function peekStencilAuth(
 }
 
 /**
- * Bearer credential presented to Stencil services (`omp skill`, Spotlight).
+ * Bearer credential presented to Stencil services (Spotlight, web search, live voice).
  *
  * `STENCIL_API_KEY` wins outright (debug and CI); otherwise the stencil.so
  * credential stored by `/login` is used,

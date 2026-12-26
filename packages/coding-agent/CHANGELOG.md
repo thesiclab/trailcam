@@ -23,6 +23,7 @@
 
 ### Removed
 
+- The online skills registry: `trailcam skill` no longer searches, installs, updates or publishes skills, `/skills` no longer has `search`, `install` and `update`, and the setting `skills.registryUrl` is gone. A saved `skills.registryUrl` does nothing and can stay. Local skills and skill packages you already installed keep working, and `trailcam skill list`, `version` and `uninstall` stay ([#607](https://github.com/thesiclab/trailcam/issues/607)).
 - Live streams and clips: `trailcam stream`, `trailcam clip`, the viewer count in the status line and the setting `stream.serverUrl`. A saved `stream.serverUrl` does nothing and can stay. `/record`, `trailcam play` and `stream.redactPatterns` work as before ([#606](https://github.com/thesiclab/trailcam/issues/606)).
 - The setting `task.eager` (**Prefer Task Delegation**) and the delegation reminder that `always` added to the first message. Every main chat now works as with `preferred`, the old Trailcam default: small jobs the agent does itself, big ones go to a background helper. If you had set `default` to stop that, it no longer does; tell the agent in `APPEND_SYSTEM.md` instead. A saved value does nothing and can stay ([#614](https://github.com/thesiclab/trailcam/issues/614)).
 - The three built-in personality styles, the `personality` setting and the `PERSONALITY.md` file. An old setting or file does nothing and can stay. For your own style, use the Essence Identity or `APPEND_SYSTEM.md` ([#614](https://github.com/thesiclab/trailcam/issues/614)).
