@@ -573,8 +573,6 @@ export interface BuildSystemPromptOptions {
 	rules?: Array<{ name: string; description?: string; path: string; globs?: string[] }>;
 	/** Intent field name injected into every tool schema. If set, explains the field in the prompt. */
 	intentField?: string;
-	/** Guidance line explaining the intent field; `PI_INTENT_PROMPT` overrides it. Unset: the template's default. */
-	intentGuidance?: string;
 	/** Active model's delegation appetite (catalog `delegation-bias` axis); a `gated` subagent starts helpers only on request. Default: `balanced`. */
 	delegationBias?: DelegationBias;
 
@@ -582,8 +580,6 @@ export interface BuildSystemPromptOptions {
 	alwaysApplyRules?: AlwaysApplyRule[];
 	/** Whether the user can introduce secrets; enables the placeholder rule before the first registration. */
 	secretsEnabled?: boolean;
-	/** Spotlight's result-shaping notice (`SHAPE_RULE`), rendered under Tools; omitted when Spotlight is off. */
-	resultShaping?: string;
 	/** Pre-loaded workspace tree (skips discovery if provided). May be a Promise to allow early kick-off. */
 	workspaceTree?: WorkspaceTree | Promise<WorkspaceTree>;
 	/** Active `memory.backend` id; undefined when memory is off. */
@@ -727,9 +723,7 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions = {}):
 		rules,
 		alwaysApplyRules,
 		intentField,
-		intentGuidance,
 		secretsEnabled = false,
-		resultShaping = "",
 		workspaceTree: providedWorkspaceTree,
 		delegationBias = "balanced",
 		memoryBackend,
@@ -1115,9 +1109,8 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions = {}):
 		renderBlocks,
 		intentTracing: !!intentField,
 		intentField: intentField ?? "",
-		intentGuidance: $env.PI_INTENT_PROMPT || intentGuidance || "",
+		intentGuidance: $env.PI_INTENT_PROMPT || "",
 		secretsEnabled,
-		resultShaping,
 		includeWorkspaceTree,
 		renderMermaid,
 		mountedCommands,

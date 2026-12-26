@@ -292,9 +292,8 @@ export function ensureRollupSchema(database: Database): void {
 					database.run(`CREATE TRIGGER rollup_dirty_${table}_${event} ${body}`);
 				}
 			}
-			// The triggers of version 4 also filled a per-agent tool rollup nothing reads any more.
-			database.run("DROP TABLE IF EXISTS tool_agent_rollup");
-			database.run("DROP TABLE IF EXISTS tool_agent_dirty");
+			// The triggers of version 4 also filled a per-agent tool rollup, which goes stale from here on. Its tables
+			// stay; without its version mark, an older version sharing this database rebuilds them.
 			database.run("DELETE FROM meta WHERE key = 'tool_agent_rollup_version'");
 			database
 				.query("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)")
