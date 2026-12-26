@@ -20,14 +20,17 @@ import {
 	finishBackup,
 	type OpenItem,
 	readUpgrade,
+	recordPath,
 	restoreBackup,
 	saveUpgrade,
 	startBackup,
 	upgradeDir,
+	type UpgradeRecord,
 } from "./backup";
 import { essenceProfile, storeInClaude, storeOf } from "./essence";
 
 export const upgradeCommand = "trailcam upgrade-2x";
+export const undoneText = `The upgrade from Trailcam 2.x was undone, so your hooks, skills and instructions from 2.x are not loaded.\nTo upgrade again: ${upgradeCommand} --again`;
 
 interface FolderHook {
 	file: string;
@@ -400,16 +403,22 @@ export const noticeText = (notice: string[], open: OpenItem[]): string =>
 
 /**
  * Bring a 2.x setup to 3.0.0, once. Returns what to tell the user, or undefined when there is nothing to say. It never
- * throws and never asks: when a step fails, everything is put back and the next start tries again.
+ * throws and never asks: when a step fails, everything is put back and the next start tries again. After an undo it only
+ * upgrades with `again`, which the user has to ask for.
  */
-export async function upgradeFrom2(where: ImportWhere): Promise<string | undefined> {
+export async function upgradeFrom2(where: ImportWhere, again = false): Promise<string | undefined> {
 	const { agentDir, cwd } = where;
 	let stuck: string | undefined;
+	let undone: UpgradeRecord | undefined;
 	try {
 		const waiting = async () => {
 			const record = await readUpgrade(agentDir);
 			if (!record || record.state === "started") return;
-			const open = record.state === "done" ? await stillOpen(record.open) : [];
+			if (record.state === "undone") {
+				if (again) return;
+				return { text: (await find(where)) ? undoneText : undefined };
+			}
+			const open = await stillOpen(record.open);
 			return {
 				text: open.length
 					? `From the upgrade, still to look at: ${open.length}. ${upgradeCommand} lists them.`
@@ -426,7 +435,12 @@ export async function upgradeFrom2(where: ImportWhere): Promise<string | undefin
 			if (other) return other.text;
 			const halfway = await readUpgrade(agentDir);
 			if (halfway) {
-				await restoreBackup(agentDir, cwd, halfway);
+				if (halfway.state === "undone") undone = halfway;
+				else await restoreBackup(agentDir, cwd, halfway);
+				// Putting the record of the import back gave it a new time, and scripts older than it stay approved.
+				const file = oldRecordFile(agentDir);
+				const time = (halfway.files.find(entry => entry.file === file)?.mtime ?? 0) / 1000;
+				await fs.utimes(file, time, time).catch(() => {});
 			}
 			const found = await find(where);
 			if (!found) return;
@@ -444,7 +458,11 @@ export async function upgradeFrom2(where: ImportWhere): Promise<string | undefin
 					stuck = `${errorMessage(failed)}. Not everything was put back; your files are in ${record.folder}`;
 					throw error;
 				}
-				await fs.rm(upgradeDir(agentDir), { recursive: true, force: true });
+				// Folders of an earlier upgrade stay: they can hold what its undo replaced.
+				await fs.rm(record.folder, { recursive: true, force: true });
+				if (undone) await saveUpgrade(agentDir, undone);
+				else await fs.rm(recordPath(agentDir), { force: true });
+				await fs.rmdir(upgradeDir(agentDir)).catch(() => {});
 				throw error;
 			}
 			return [
@@ -460,7 +478,8 @@ export async function upgradeFrom2(where: ImportWhere): Promise<string | undefin
 				? `${error.message}. hooks.yml was left as it is; fix that line`
 				: errorMessage(error);
 		if (stuck) return `The upgrade from Trailcam 2.x stopped: ${reason}. ${stuck}. The next start tries again.`;
-		return `The upgrade from Trailcam 2.x was not done, and nothing was changed: ${reason}. The next start tries again.`;
+		const next = undone ? `To try again: ${upgradeCommand} --again` : "The next start tries again.";
+		return `The upgrade from Trailcam 2.x was not done, and nothing was changed: ${reason}. ${next}`;
 	}
 }
 

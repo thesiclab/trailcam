@@ -21,7 +21,7 @@ export interface UpgradeRecord {
 	/** Holds the backup. */
 	folder: string;
 	/** Files the upgrade may change: their backup, if they existed, and their digest after the upgrade. */
-	files: { file: string; saved?: string; mode?: number; after?: string }[];
+	files: { file: string; saved?: string; mode?: number; mtime?: number; after?: string }[];
 	/** What the folders it copies into held before. */
 	existing: string[];
 	/** What it added to those folders: file → digest. */
@@ -35,7 +35,7 @@ export interface UpgradeRecord {
 
 const copyFolders = ["hook-scripts", "hooks-archive", "skills", "memory", "commands", "agents"];
 export const upgradeDir = (agentDir: string): string => path.join(agentDir, "upgrade-3.0");
-const recordPath = (agentDir: string) => path.join(upgradeDir(agentDir), "record.json");
+export const recordPath = (agentDir: string): string => path.join(upgradeDir(agentDir), "record.json");
 
 export async function readUpgrade(agentDir: string): Promise<UpgradeRecord | undefined> {
 	const data = await sourceJson(recordPath(agentDir));
@@ -115,7 +115,8 @@ export async function startBackup(agentDir: string, cwd: string, approvalFile: s
 		}
 		const saved = `${index}-${path.basename(file)}`;
 		await writeFileAtomically(path.join(folder, saved), bytes);
-		files.push({ file, saved, mode: (await fs.stat(file)).mode & 0o777 });
+		const { mode, mtimeMs } = await fs.stat(file);
+		files.push({ file, saved, mode: mode & 0o777, mtime: Math.floor(mtimeMs) });
 	}
 	const approvals = await bytesOf(approvalFile);
 	if (approvals) await writeFileAtomically(path.join(folder, path.basename(approvalFile)), approvals);

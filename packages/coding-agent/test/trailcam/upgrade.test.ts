@@ -198,7 +198,6 @@ if (process.env[ownHome] !== launchHome) {
 		await run("undo");
 		expect(said.join("")).not.toContain("You changed these");
 		expect(await snapshot()).toEqual(before);
-		expect(await upgradeFrom2(where)).toBeUndefined();
 		await fs.rm(mine("upgrade-3.0"), { recursive: true });
 		await upgradeFrom2(where);
 		await fs.appendFile(hooksFilePath(agentDir), "# my note\n");
@@ -211,6 +210,59 @@ if (process.env[ownHome] !== launchHome) {
 		const kept = /What was replaced is in (.+)/.exec(said.join(""))![1];
 		const copies = await Promise.all((await fs.readdir(kept)).map(name => text(path.join(kept, name))));
 		expect(copies.some(copy => copy.includes("# my note"))).toBe(true);
+	});
+
+	test("after an undo each start says so and changes nothing, until the user upgrades again", async () => {
+		await oldSetup();
+		const before = await snapshot();
+		await upgradeFrom2(where);
+		await run("undo");
+		for (let start = 0; start < 2; start++) {
+			const text = (await upgradeFrom2(where))!;
+			expect(text).toContain("was undone, so your hooks, skills and instructions from 2.x are not loaded");
+			expect(text).toContain("trailcam upgrade-2x --again");
+			expect(text.split("\n")).toHaveLength(2);
+			expect(await snapshot()).toEqual(before);
+		}
+		expect(await run("again")).toBe(0);
+		expect((await readUserHooks(agentDir)).hooks).toHaveLength(4);
+		expect(await run("again")).toBe(1);
+		await run("undo");
+		expect(await snapshot()).toEqual(before);
+	});
+
+	test("upgrading again approves no script that changed since the 2.x import, also after an undo by 3.0.1", async () => {
+		const approved = async () =>
+			(await readUserHooks(agentDir)).hooks.filter(hook => hookApproved(agentDir, hook, cwd, {})).map(h => h.name);
+		await oldSetup();
+		await upgradeFrom2(where);
+		await run("undo");
+		await run("again");
+		expect((await approved()).sort()).toEqual(["checked", "own"]);
+		await run("undo");
+		// 3.0.0 and 3.0.1 did not save when the import was made, so nothing tells which scripts are older.
+		const file = mine("upgrade-3.0/record.json");
+		const record = JSON.parse(await text(file));
+		for (const entry of record.files) delete entry.mtime;
+		await write(file, record);
+		await run("again");
+		expect(await approved()).toEqual(["own"]);
+	});
+
+	test("upgrading again that fails stays undone and keeps what the undo replaced", async () => {
+		await oldSetup();
+		await upgradeFrom2(where);
+		await fs.appendFile(hooksFilePath(agentDir), "# my note\n");
+		await run("undo");
+		const kept = /What was replaced is in (.+)/.exec(said.join(""))![1];
+		const before = await snapshot();
+		await write(hooksFilePath(agentDir), "version: 1\nhooks: 5\n");
+		expect(await run("again")).toBe(1);
+		expect(said.join("")).toContain("nothing was changed");
+		await fs.rm(hooksFilePath(agentDir));
+		expect(await snapshot()).toEqual(before);
+		expect((await fs.readdir(kept)).length).toBeGreaterThan(0);
+		expect(await upgradeFrom2(where)).toContain("--again");
 	});
 
 	test("a broken hooks.yml is left alone, and the upgrade happens once it is fixed", async () => {

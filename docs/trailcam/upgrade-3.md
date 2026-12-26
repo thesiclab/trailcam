@@ -5,6 +5,7 @@ Trailcam 3.0.0 keeps hooks in [`hooks.yml`](hooks.md) and reads nothing from Cla
 ```sh
 trailcam upgrade-2x                 # show again what moved and what did not
 trailcam upgrade-2x --undo          # put everything back, after a y/N
+trailcam upgrade-2x --again         # upgrade again after an undo
 trailcam upgrade-2x --dismiss       # stop listing what did not move
 trailcam upgrade-2x --move-essence  # move the Essence store out of Claude Code's folder, after a y/N
 ```
@@ -41,3 +42,5 @@ A store inside Claude Code's folder stays there until you run `trailcam upgrade-
 ## Undo
 
 `--undo` puts the saved files back, removes the copies, takes back the approvals the upgrade gave, and uses the old Essence store again. It first lists the files you changed after the upgrade. Your versions are kept beside the backup, and a newer Essence store is renamed and kept. An approval that was replaced is asked for again.
+
+After an undo, Trailcam 3 loads none of the 2.x hooks, skills and instructions, and each start says so. It never upgrades again by itself: run `trailcam upgrade-2x --again`. If the undo was done with 3.0.0 or 3.0.1, Trailcam asks again about the hooks that came from Claude Code.
