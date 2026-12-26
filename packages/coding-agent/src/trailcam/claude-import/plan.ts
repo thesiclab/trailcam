@@ -60,6 +60,10 @@ export interface ImportPlan {
 export const archivedNotice = (name: string, folder: string): string =>
 	`Trailcam or Essence has its own ${name}, so yours is not used. A copy is in ${folder}`;
 
+/** A text as one row of the preview. A name in it can lose its tabs, line breaks and control characters. */
+export const rowText = (text: string): string => sanitizeText(text).replace(/[\r\n\t]/g, " ");
+/** Trailcam reads commands and agents from one folder, so a subfolder becomes part of the name. */
+export const subfolderSeparator = process.platform === "win32" ? "-" : ":";
 const assetFields = {
 	agent: ["name", "description", "tools", "model"],
 	command: ["description", "argument-hint"],
@@ -181,7 +185,7 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 	const notices: string[] = [];
 	const about: ImportPlan["about"] = new Map();
 	const note: Note = text => {
-		rows.push(sanitizeText(text).replace(/[\r\n\t]/g, " "));
+		rows.push(rowText(text));
 	};
 	const tell: Note = (text, source) => {
 		note(text);
@@ -341,8 +345,6 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 		});
 		await copy(instructions, "AGENTS.md", { bytes: Buffer.from(text), mode: 0o600 });
 	}
-	// Trailcam reads commands and agents from one folder, without subfolders.
-	const separator = process.platform === "win32" ? "-" : ":";
 	const isMine = (file: string) => Object.hasOwn(before.files, path.relative(agentDir, file));
 	const below = async (folder: string) => {
 		const dir = path.join(agentDir, folder);
@@ -363,7 +365,7 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 				tellAsset(`SKIP ${file}: ${issue}`, { file, hash: digest(source.bytes) });
 				continue;
 			}
-			const target = path.join(`${kind}s`, relative.split(path.sep).join(separator));
+			const target = path.join(`${kind}s`, relative.split(path.sep).join(subfolderSeparator));
 			let sameName = kind === "command";
 			if (kind === "agent") {
 				const taken = agentNames.get(String(parseFrontmatter(text).frontmatter.name));
