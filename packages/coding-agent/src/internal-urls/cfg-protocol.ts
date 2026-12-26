@@ -581,7 +581,11 @@ export class CfgProtocolHandler implements ProtocolHandler {
 				`Changing settings requires user approval, but no interactive UI is attached. Ask the user to change \`${leaf.id}\` themselves.`,
 			);
 		}
-		if (!(save && allowed?.path === leaf.id && allowed.content === content)) {
+		// The person was asked about the placeholders of hidden secrets; the write gets the real values.
+		const isAllowed = () =>
+			allowed?.content === content ||
+			allowed?.content === context?.toolCall?.context?.toolSecrets?.sanitizeArguments({ content }, "write").content;
+		if (!(save && allowed?.path === leaf.id && isAllowed())) {
 			const shadowedBy = save ? saveShadow(host, leaf, settings, written) : undefined;
 			if (shadowedBy) request.shadowedBy = shadowedBy;
 			// When the person allowed something else, a grant does not answer for them.

@@ -15,6 +15,7 @@
 
 ### Fixed
 
+- With `config.yml` in `protected-files`, saving a hidden secret as a setting asks you once, not twice ([#619](https://github.com/thesiclab/trailcam/issues/619)).
 - `config-guard` also sees in-place edits with combined options, such as `sed -Ei` and `perl -0pi` ([#605](https://github.com/thesiclab/trailcam/issues/605)).
 - When `build-rules` sends a reply back for a review, the reply stays in the chat, and the agent says below it how the review ended and what changed. Before, the next answer took its place ([#576](https://github.com/thesiclab/trailcam/issues/576)).
 - The number of upgrade items still to look at is right for a setup upgraded with 3.0.0 or 3.0.1: each item counts once, and a skipped skill, command or agent goes away when you remove it or give Trailcam its own. Some items, such as skipped tool servers and tool approvals, only go away with `--dismiss`. `trailcam upgrade-2x` numbers the items, and `--dismiss 3,5` stops listing only those ([#593](https://github.com/thesiclab/trailcam/issues/593)).
