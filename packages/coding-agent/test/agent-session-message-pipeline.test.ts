@@ -1826,6 +1826,54 @@ describe("AgentSession message pipeline", () => {
 		expect(stdout).toBe(printed);
 	});
 
+	it.each([
+		{ name: "from a hook", sender: "hook", replies: ["It is wrong."], printed: "It is wrong.\n", code: 0 },
+		{ name: "from a check", sender: "check", replies: ["It is wrong."], printed: "It is wrong.\n", code: 0 },
+		{ name: "without a finished answer", sender: "hook", replies: [], printed: "", code: 1 },
+	])("print mode prints the original answer when the correction request fails: $name", async row => {
+		const failure: AssistantMessage = {
+			...createAssistantMessage(""),
+			content: [],
+			stopReason: "error",
+			errorMessage: "400 bad request",
+		};
+		const { api, contexts } = scriptedApi(call => row.replies[call - 1] ?? failure);
+		const block = JSON.stringify({ decision: "block", reason: "Reason." });
+		const sender: ExtensionFactory =
+			row.sender === "hook"
+				? createClaudeHookExtension(
+						{ Stop: [{ hooks: [{ type: "command", command: `grep -q wrong && echo '${block}'; exit 0` }] }] },
+						{ PATH: process.env.PATH },
+					)!
+				: pi => {
+						pi.on("session_stop", event =>
+							event.stop_hook_active
+								? undefined
+								: { continue: true, textOnly: true, caughtBy: "my-check", additionalContext: "Reason." },
+						);
+					};
+		const { session } = await sdkSession(localModel(api), { extensions: [sender] });
+		const written = { stdout: "", stderr: "" };
+		const spies = (["stdout", "stderr"] as const).map(name =>
+			vi.spyOn(process[name], "write").mockImplementation((...args: unknown[]) => {
+				if (typeof args[0] === "string") written[name] += args[0];
+				const done = args.at(-1);
+				if (typeof done === "function") done();
+				return true;
+			}),
+		);
+		let code: number;
+		try {
+			code = await runPrintMode(session, { mode: "text", initialMessage: "go" });
+		} finally {
+			for (const spy of spies) spy.mockRestore();
+		}
+		expect(contexts).toHaveLength(row.replies.length + 1);
+		expect(written.stdout).toBe(row.printed);
+		expect(written.stderr).toContain("400 bad request");
+		expect(code).toBe(row.code);
+	});
+
 	it("does not let a reply hook send back an answer that a check already had corrected", async () => {
 		const fix = "<old>\nwrong\n</old>\n<new>\nright\n</new>";
 		const { api, contexts } = scriptedApi(call => ["It is wrong.", fix, "Unwanted."][call - 1]!);

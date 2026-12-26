@@ -5,6 +5,7 @@
 ### Fixed
 
 - When `build-rules` sends a reply back for a review, the reply stays in the chat, and the agent says below it how the review ended and what changed. Before, the next answer took its place ([#576](https://github.com/thesiclab/trailcam/issues/576)).
+- `trailcam -p` prints the original answer, and exits with 0, when a check or your own `reply` hook sent it back and the request for the correction then fails. The provider's error is still on standard error ([#582](https://github.com/thesiclab/trailcam/issues/582)).
 
 ## [3.1.0] - 2026-12-26
 
