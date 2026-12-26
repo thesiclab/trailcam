@@ -27,7 +27,7 @@ test.each([
 		"# Copy credentials to another machine over SSH\n  omp auth export | ssh host omp auth import -",
 		"# Copy credentials to another machine over SSH\n  trailcam auth export | ssh host trailcam auth import -",
 	],
-	["omp skill version minor && omp skill publish", "trailcam skill version minor && trailcam skill publish"],
+	["omp skill version minor && omp skill list", "trailcam skill version minor && trailcam skill list"],
 	[
 		"Missing credential file. Usage: omp auth import <file|->",
 		"Missing credential file. Usage: trailcam auth import <file|->",

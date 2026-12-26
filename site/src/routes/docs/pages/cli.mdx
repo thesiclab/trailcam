@@ -239,11 +239,9 @@ See [Models & roles](/docs/roles) and [Speed, usage & cost](/docs/usage).
 | `omp plugin config <list\|get\|set\|delete>` | Read or change a plugin's settings. |
 | `omp plugin doctor [--fix]` | Check plugin health and optionally repair it. |
 | `omp install <target>...` | Shortcut for `omp plugin install` and `omp plugin link`. |
-| `omp skill install [spec]...` | Install skills from the registry at skills.omp.sh. `-g` installs for your user. |
-| `omp skill update`, `omp skill uninstall <name>...` | Update or remove installed skills. |
-| `omp skill search <query>`, `omp skill info <spec>` | Find skills in the registry. |
 | `omp skill list [dir]` | List the skills a session in that directory would load. |
-| `omp skill publish [dir]` | Publish a skill. Run `omp skill` for the full publishing command list. |
+| `omp skill version <patch\|minor\|major\|x.y.z> [dir]` | Set the version in a skill's `SKILL.md`. |
+| `omp skill uninstall <name>...` | Remove skill packages installed from a registry earlier. `-g` removes them for your user. |
 | `omp config list` | List every setting and its value. `--scope global` or `--scope project` shows only what that file sets. |
 | `omp config get <key>` | Print one setting. |
 | `omp config set <key> <value>` | Change a setting. |

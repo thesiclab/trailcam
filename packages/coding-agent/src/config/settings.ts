@@ -3468,6 +3468,14 @@ export class Settings {
 		}
 		delete raw["provider.appendOnlyContext"];
 
+		// skills.registryUrl was retired with the online skills registry.
+		if (isRecord(raw.skills)) {
+			const skillsObj = raw.skills as Record<string, unknown>;
+			delete skillsObj.registryUrl;
+			if (Object.keys(skillsObj).length === 0) delete raw.skills;
+		}
+		delete raw["skills.registryUrl"];
+
 		// Migrate old flat "theme" string to nested theme.dark/theme.light
 		if (typeof raw.theme === "string") {
 			const oldTheme = raw.theme;

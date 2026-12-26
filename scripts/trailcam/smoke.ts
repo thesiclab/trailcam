@@ -35,12 +35,11 @@ try {
 	assert.match(help, /trailcam agents unpack\s+- Export bundled subagents to ~\/\.omp\/agent\/agents/);
 	assert.match(help, /OMP_PROFILE/);
 	assert.match(help, /PI_CODING_AGENT_DIR/);
-	assert.match(help, /skills\.omp\.sh/);
 	assert.doesNotMatch(help, /(?:^|[\s`])omp(?=[\s`])/m);
 
 	assert.match(cli(["stats", "--help"], 0).stdout, /\$ trailcam stats/);
 	const skill = cli(["skill", "--help"], 0).stdout;
-	assert.match(skill, /trailcam skill version minor && trailcam skill publish/);
+	assert.match(skill, /trailcam skill version minor/);
 	assert.match(skill, /@alice\/pdf-tools/);
 
 	const badArg = cli(["auth", "import"], 1).stderr;
