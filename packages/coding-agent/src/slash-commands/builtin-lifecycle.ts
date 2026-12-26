@@ -650,7 +650,7 @@ export const BUILTIN_LIFECYCLE_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> =
 			const mode = parseShakeMode(command.args);
 			if (typeof mode !== "string") return usage(mode.error, runtime);
 			const result = await runtime.session.shake(mode);
-			const label = compactionLabel(result.usedSpotlight ? "spotlight" : "shake", "done");
+			const label = compactionLabel("shake", "done");
 			await runtime.output(formatShakeSummary(result, label));
 		},
 		handleTui: clearThen(async (ctx, command) => {

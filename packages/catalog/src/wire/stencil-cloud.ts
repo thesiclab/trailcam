@@ -1,21 +1,14 @@
 /**
  * Stencil Cloud endpoints. The origin is the `base-url` of `providers/stencil.kdl` (override env
- * `STENCIL_CLOUD_URL`); every `/v1/*` route omp calls — models, inference, usage, search, spotlight,
+ * `STENCIL_CLOUD_URL`); every `/v1/*` route omp calls — models, inference, usage, search,
  * systemone — derives from it, so pointing omp at another deployment is one variable.
  */
 import { $env } from "@oh-my-pi/pi-utils";
 import { providerBaseUrl, providerBaseUrlEnv } from "../compat/providers";
-import rules from "../compat/rules.json";
 import type { Api } from "../types";
 
 /** Provider id of Stencil Cloud: the `stencil` auth credential and the omp pass model provider. */
 export const STENCIL_PROVIDER = "stencil";
-
-/** Env var overriding the Spotlight ranking endpoint (`POST /v1/spotlight`). */
-export const STENCIL_SPOTLIGHT_URL_ENV = "STENCIL_SPOTLIGHT_URL";
-
-/** Models accepted by Cloud's `/v1/spotlight`, default first. Custom endpoints can accept other wire ids. */
-export const STENCIL_SPOTLIGHT_MODELS: readonly string[] = rules.behavior.spotlightModels;
 
 /** Env var overriding the web search endpoint (`POST /v1/search`). */
 export const STENCIL_SEARCH_URL_ENV = "STENCIL_SEARCH_URL";
@@ -61,7 +54,7 @@ export function stencilCloudTunnelUrl(baseUrl?: string): string {
 }
 
 /**
- * One Cloud endpoint: the endpoint's own override env (`STENCIL_SPOTLIGHT_URL`, `STENCIL_SEARCH_URL`)
+ * One Cloud endpoint: the endpoint's own override env (`STENCIL_SEARCH_URL`)
  * when set, else `path` under {@link stencilCloudOrigin}.
  */
 export function stencilCloudUrl(path: `/v1/${string}`, overrideEnv?: string): string {

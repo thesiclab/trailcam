@@ -3867,8 +3867,6 @@ pub enum AutoCompactionAction {
 	Handoff,
 	#[serde(rename = "shake")]
 	Shake,
-	#[serde(rename = "spotlight")]
-	Spotlight,
 	#[serde(rename = "smolscan")]
 	Smolscan,
 	#[serde(rename = "snapcompact")]
@@ -3883,7 +3881,6 @@ impl AutoCompactionAction {
 			Self::Remote => "remote",
 			Self::Handoff => "handoff",
 			Self::Shake => "shake",
-			Self::Spotlight => "spotlight",
 			Self::Smolscan => "smolscan",
 			Self::Snapcompact => "snapcompact",
 		}

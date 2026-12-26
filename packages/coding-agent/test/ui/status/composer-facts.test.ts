@@ -196,7 +196,7 @@ test("the context meter marks a queued compaction at its target and hatches what
 			};
 			const facts = signal<StatusFacts>(base);
 			const queue = (pendingCompaction?: ComposerPendingCompaction) => facts.set({ ...base, pendingCompaction });
-			queue({ method: "spotlight", reason: "idle-timeout", targetTokens: 50_000 });
+			queue({ method: "shake", reason: "idle-timeout", targetTokens: 50_000 });
 			const { context } = composerFacts({ settings: () => ({ preset: "default" }), facts });
 			if (!isUiNode(context)) throw new Error("Expected the context meter node");
 			const meter = () => (describeTree(context, env) as NativeNode).p;
@@ -210,7 +210,7 @@ test("the context meter marks a queued compaction at its target and hatches what
 						at: 0.25,
 						icon: "context.shrink",
 						tone: "accent",
-						title: "Spotlight to <50k tokens on send (cold resume) · ⌫ at start or click to cancel",
+						title: "Shake to <50k tokens on send (cold resume) · ⌫ at start or click to cancel",
 						act: "compaction.cancel",
 					},
 				],

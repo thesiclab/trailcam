@@ -25,7 +25,7 @@ After a conversation first calls the browser prelude, the session sends a short 
 
 Only typed guide messages count as delivery. A compaction, rewind or shake that drops or shortens the guide sends it again at the next delivery point; a resumed session retaining the whole guide does not repeat it. A new conversation starts with no guide owed until it calls the prelude.
 
-The guide never enters Eval stdout, output sinks, artifact spilling or Spotlight shaping. Page and script text cannot claim delivery or bypass output limits by imitating a guide.
+The guide never enters Eval stdout, output sinks, or artifact spilling. Page and script text cannot claim delivery or bypass output limits by imitating a guide.
 
 Advisors lack this hidden-message channel and keep reading the full topic before first use. Safety rules that govern the first browser action, including Linux X11 focus, borrowed-session navigation and page-integrity rules, stay in pre-call guidance rather than the delayed guide.
 

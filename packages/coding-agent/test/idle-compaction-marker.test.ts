@@ -23,7 +23,7 @@ describe("idle compaction marker", () => {
 	test("validates persisted details before rendering", () => {
 		expect(isIdleCompactionMarkerInfo(info)).toBe(true);
 		expect(
-			isIdleCompactionMarkerInfo({ ...info, tokensAfter: 0, tokensFreed: 280000, fallbackFrom: "spotlight" }),
+			isIdleCompactionMarkerInfo({ ...info, tokensAfter: 0, tokensFreed: 280000, fallbackFrom: "smolscan" }),
 		).toBe(true);
 		for (const value of [
 			null,
@@ -37,10 +37,15 @@ describe("idle compaction marker", () => {
 		])
 			expect(isIdleCompactionMarkerInfo(value)).toBe(false);
 	});
+	test("a chat compacted by the retired Spotlight method keeps its divider under the generic name", () => {
+		const old = { ...info, method: "spotlight", fallbackFrom: "spotlight", tokensAfter: 1000 };
+		if (!isIdleCompactionMarkerInfo(old)) throw new Error("the stored marker was dropped");
+		expect(formatIdleCompactionLabel(old)).toBe("Compacted [cold] · 280K → 1K tokens");
+	});
 	test("labels cold resume with the actual method and before/after counts when known", () => {
 		expect(
-			formatIdleCompactionLabel({ ...info, fallbackFrom: "spotlight", tokensAfter: 0, tokensFreed: 280000 }),
-		).toBe("Shaken [cold] · 280K → 0 tokens · fallback from Spotlight");
+			formatIdleCompactionLabel({ ...info, fallbackFrom: "smolscan", tokensAfter: 0, tokensFreed: 280000 }),
+		).toBe("Shaken [cold] · 280K → 0 tokens · fallback from Smolscan");
 	});
 	test("uses freed tokens when no before/after comparison is available", () => {
 		expect(
@@ -115,7 +120,7 @@ describe("idle compaction marker", () => {
 		ctx.presentMessage(
 			createCompactionMarker(
 				{
-					method: "spotlight",
+					method: "smolscan",
 					trigger: "model-switch",
 					tokensBefore: 626000,
 					tokensAfter: 57000,
@@ -139,7 +144,7 @@ describe("idle compaction marker", () => {
 					role: "omp.compaction",
 					head: [
 						{
-							t: `${symbols.symbol("icon.compact.spotlight")} Spotlit · on model switch · 626K → 57K tokens`.trimStart(),
+							t: `${symbols.symbol("icon.compact.smolscan")} Smolscanned · on model switch · 626K → 57K tokens`.trimStart(),
 						},
 					],
 				},

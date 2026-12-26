@@ -11,7 +11,7 @@
 export const SHAKE_DELTA_TYPE = "shake-delta-v1";
 
 /** Every selectable compaction method across `compaction.methodOrder`, `compaction.idleMethodOrder`, and `/compact <mode>`. */
-export type CompactionMethod = "remote" | "snapcompact" | "handoff" | "soft" | "spotlight" | "shake" | "smolscan";
+export type CompactionMethod = "remote" | "snapcompact" | "handoff" | "soft" | "shake" | "smolscan";
 
 /** Subcommand selecting a one-off compaction mode for manual `/compact`. */
 export type CompactMode = CompactionMethod;
@@ -20,14 +20,7 @@ export type CompactMode = CompactionMethod;
 export type AutoCompactionReason = "threshold" | "overflow" | "idle" | "incomplete";
 
 /** Action label emitted in `auto_compaction_start` / `auto_compaction_end` events and RPC frames. */
-export type AutoCompactionAction =
-	| "context-full"
-	| "remote"
-	| "handoff"
-	| "shake"
-	| "spotlight"
-	| "smolscan"
-	| "snapcompact";
+export type AutoCompactionAction = "context-full" | "remote" | "handoff" | "shake" | "smolscan" | "snapcompact";
 
 /** Per-invocation ordered methods merged over `compaction.methodOrder` for one manual run. */
 export interface CompactionOverride {
@@ -46,7 +39,7 @@ export interface CompactionMethodDef {
 	 *
 	 * - `true` (`remote`, `handoff`, `soft`): during idle compaction, MUST run on
 	 *   the idle timer before the prompt cache expires so it reads the warm prefix.
-	 * - `false` (`spotlight`, `shake`, `smolscan`, `snapcompact`): does not depend
+	 * - `false` (`shake`, `smolscan`, `snapcompact`): does not depend
 	 *   on a warm main-model prefix; during idle compaction, defers to cold
 	 *   resumption (when the user actually returns with a cold cache and a followup
 	 *   query) instead of firing speculatively on abandoned sessions.
@@ -55,7 +48,7 @@ export interface CompactionMethodDef {
 	/** Event action name used in `auto_compaction_start` / `auto_compaction_end`. */
 	readonly autoAction: AutoCompactionAction;
 	/** Engine strategy mapped onto `EngineCompactionSettings.strategy`. */
-	readonly engineStrategy: "context-full" | "handoff" | "shake" | "spotlight" | "smolscan" | "snapcompact";
+	readonly engineStrategy: "context-full" | "handoff" | "shake" | "smolscan" | "snapcompact";
 	/** Prepare the summary without interrupting the live turn. */
 	readonly background?: boolean;
 	/** True when trailing focus text is meaningless and rejected by `/compact <mode> <text>`. */
@@ -70,27 +63,18 @@ export interface ParsedCompactArgs {
 	instructions?: string;
 }
 
-/** Runtime session facts that determine whether capability-gated methods (such as Spotlight) can run. */
-export interface CompactionAvailabilityContext {
-	/**
-	 * Whether Spotlight may serve the session: its access is not `unavailable`
-	 * ({@link spotlightSessionAccess}). Omitted defaults to `true` (pure static checks).
-	 */
-	spotlightAvailable?: boolean;
-}
-
 /** Reason a deferred pre-prompt idle compaction will fire on the next user turn. */
 export type PendingIdleCompactionReason = "expired" | "refresh-missed" | "idle-timeout" | "model-switch";
 
 /** Deferred prefix-free compaction queued for the next user turn (cold resume or model switch). */
 export interface PendingColdCompaction {
-	/** First eligible method that will run (e.g. `"spotlight"` or `"shake"`). */
+	/** First eligible method that will run (e.g. `"shake"`). */
 	readonly method: CompactionMethod;
 	/** Ordered fallback methods evaluated by the idle gate. */
 	readonly methods: readonly CompactionMethod[];
 	/** Why the gate will run on the next user turn. */
 	readonly reason: PendingIdleCompactionReason;
-	/** Target token budget when the method trims to a target (`spotlight`, `shake`, `smolscan`). */
+	/** Target token budget when the method trims to a target (`shake`, `smolscan`). */
 	readonly targetTokens?: number;
 	/** Current context tokens, at or over `thresholdTokens`. */
 	readonly contextTokens: number;
@@ -101,7 +85,7 @@ export interface PendingColdCompaction {
 /** Mode selector for `AgentSession.shake`. */
 export type ShakeMode = "elide" | "images" | "thinking";
 
-/** Outcome of an `AgentSession.shake` (or Spotlight/Shake compaction) run. */
+/** Outcome of an `AgentSession.shake` (or Shake compaction) run. */
 export interface ShakeResult {
 	mode: ShakeMode;
 	/** Whole tool-call results dropped (including collapsed exchanges). */
@@ -128,14 +112,6 @@ export interface ShakeResult {
 	tokensFreed: number;
 	/** Session artifact holding the dropped/compacted originals, when persisted. */
 	artifactId?: string;
-	/** Whether Spotlight relevance scores guided this pass. */
-	usedSpotlight?: boolean;
-	/** Total Spotlight ranking latency in ms, when used. */
-	spotlightMs?: number;
-	/** Spotlight ranking cost in USD, when used. */
-	spotlightCostUsd?: number;
-	/** Cause code when Spotlight was requested but could not rank (`no_credential`, `waitlisted`, `forbidden`, `policy`, …). */
-	spotlightFallbackCause?: string;
 }
 
 /** Total count of elided/compacted/dropped regions reported by a {@link ShakeResult}. */
@@ -196,6 +172,6 @@ export function formatShakeSummary(result: ShakeResult, doneLabel?: string): str
 	if (parts.length === 0) return "Nothing to shake.";
 	const compacted = (result.toolResultsCompacted ?? 0) + (result.blocksCompacted ?? 0) + (result.proseCompacted ?? 0);
 	const detail = compacted > 0 ? ` (${compacted} compacted)` : "";
-	const prefix = doneLabel ? `${doneLabel}:` : result.usedSpotlight ? "Spotlight-compacted" : "Shook";
+	const prefix = doneLabel ? `${doneLabel}:` : "Shook";
 	return `${prefix} ${parts.join(" + ")}${detail} (~${result.tokensFreed} tokens freed).`;
 }

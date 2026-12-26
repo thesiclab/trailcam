@@ -34,7 +34,7 @@ import {
 	type ShellCommands,
 	ShellDeadline,
 } from "@oh-my-pi/pi-natives";
-import { $which, isEnoent, logger, prompt, spillUrl } from "@oh-my-pi/pi-utils";
+import { $which, isEnoent, logger, prompt } from "@oh-my-pi/pi-utils";
 import { $env } from "@oh-my-pi/pi-utils/env";
 import {
 	compileNotifyPattern,
@@ -98,7 +98,7 @@ import { O2CTL_COMMAND, o2ctlNamespaces, shellCommandsWithO2ctl } from "../o2ctl
 import { canLaunchNamed, canManageServices } from "../o2ctl/services";
 import { formatArtifactErrorNotice } from "./output-meta-format";
 import { formatOutputNotice } from "./output-meta-format";
-import { outputMeta, resolveInlineByteCapBudget } from "./output-meta";
+import { resolveInlineByteCapBudget } from "./output-meta";
 import { resolveShellDirectory } from "./path-utils";
 import {
 	bashApprovalDialect,
@@ -135,9 +135,6 @@ import {
 import { cfgDisplayShellVisualization } from "../modes/settings";
 import { cfgWorktreeClone, ovnfsCommand } from "../task/settings";
 import { sessionShellSpeech } from "../tts/shell-speech";
-import { nativeShapingOff, shapeToolText, shapingExperiment } from "../spotlight";
-import { SPOTLIGHT_FULL_OUTPUT_MAX_BYTES } from "../spotlight/types";
-import type { SpotlightDetails } from "./details/spotlight";
 
 const BASH_PATTERN_APPROVAL_VALUES = new Set(["allow", "deny", "prompt"]);
 
@@ -1336,7 +1333,6 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 				// The same shell options as the session's calls, so the copy is of that session's shell.
 				sessionKey: `${sessionKey}:async:service-env:${crypto.randomUUID()}`,
 				seedSessionKey: sessionKey,
-				minimize: !nativeShapingOff(this.session),
 				gitGuard: cfgBashGitGuard.get(this.session.settings),
 				ovnfs: ovnfsCommand(this.session.settings),
 				timeout: 10_000,
@@ -1475,8 +1471,6 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 			requestedTimeoutSec?: number;
 			notices?: readonly string[];
 			wallTimeMs?: number;
-			/** The call the result answers; shapes the output under the session's Spotlight experiment. */
-			toolCallId?: string;
 			/** Tool command dispatches of the run, in invocation order. */
 			toolCommands?: readonly ToolCommandDispatch[];
 			/** What the run did through the embedded shell's filesystem. */
@@ -1488,11 +1482,8 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 		const sanitizeOutput = options.sanitizeOutput;
 		const safeOutput = sanitizeOutput?.(result.output) ?? result.output;
 		if (safeOutput !== result.output) result = { ...result, output: safeOutput };
-		const command = sanitizeOutput?.(options.command) ?? options.command;
 
-		const shaped =
-			options.toolCallId === undefined ? undefined : await this.#shapeOutput(result, options.toolCallId, command);
-		const outputLines = [shaped?.text ?? this.#formatResultOutput(result)];
+		const outputLines = [this.#formatResultOutput(result)];
 		const notices: string[] = [];
 		const wallTimeMs = options.wallTimeMs;
 		const wallTimeNoticeEmitted = wallTimeMs !== undefined && wallTimeMs >= WALL_TIME_NOTICE_MIN_MS;
@@ -1507,7 +1498,7 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 		if ("exited" in result && result.exited) notices.push(ENDED_BY_EXIT_NOTICE);
 		const outputIncomplete = "outputIncomplete" in result && result.outputIncomplete === true;
 		if (outputIncomplete) {
-			// executeBash leads its output with this notice; output shaped from the artifact does not carry it.
+			// executeBash leads its output with this notice; other executors do not.
 			const notice = `[${formatOutputIncompleteNotice(exitCode)}]`;
 			const lead = outputLines[0];
 			if (lead !== notice && !lead.startsWith(`${notice}\n`)) notices.push(notice);
@@ -1521,8 +1512,7 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 			notices.push(shellJobNotice(published, this.session.backgroundLifecycle === "interactive"));
 		else if (fork?.jobs && !published) notices.push(FORK_JOBS_NOTICE);
 		if (notices.length > 0) outputLines.push("", ...notices);
-		// Shaped output already leads with its exit status.
-		if (failedExit && !shaped?.text?.startsWith("[exit code ")) outputLines.push("", formatExitCodeNotice(exitCode));
+		if (failedExit) outputLines.push("", formatExitCodeNotice(exitCode));
 		const outputText = outputLines.join("\n");
 
 		// Timeouts are not failures — the command ran its course. Return an error
@@ -1551,7 +1541,6 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 		if (outputIncomplete) details.outputIncomplete = true;
 		if (options.toolCommands?.length) details.toolCommands = [...options.toolCommands];
 		if (options.access) Object.assign(details, await options.access.details(options.toolCommands));
-		if (shaped?.spotlight) details.spotlight = shaped.spotlight;
 		const trace = "trace" in result && result.trace ? persistedShellTrace(result.trace) : undefined;
 		if (trace) details.trace = trace;
 
@@ -1574,8 +1563,8 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 		if (isTimeout) {
 			details.timedOut = true;
 			const message = formatTimeoutNotice(timeoutSec === undefined ? undefined : timeoutSec * 1000);
-			// executeBash has already emitted this leading sink notice. PTY output has not, and output shaped from the
-			// artifact never carries it, so provide the LLM-facing annotation exactly once in the text sent.
+			// executeBash has already emitted this leading sink notice. PTY output has not,
+			// so provide the LLM-facing annotation exactly once in the text sent.
 			const lead = outputLines[0];
 			if (lead !== `[${message}]` && !lead.startsWith(`[${message}]\n`)) {
 				outputLines.push("", `[${message}]`);
@@ -1585,7 +1574,7 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 				{ type: "text", text: timeoutOutputText },
 				...(result.images ?? []),
 			]);
-			if (!shaped?.whole) timeoutBuilder.truncationFromSummary(result, { direction: "tail" });
+			timeoutBuilder.truncationFromSummary(result, { direction: "tail" });
 			return timeoutBuilder.error().done();
 		}
 
@@ -1599,59 +1588,9 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 		const resultBuilder = toolResult(details)
 			.content([{ type: "text", text: cappedOutputText }, ...(result.images ?? [])])
 			.minimized("minimized" in result ? result.minimized : undefined);
-		// Output shaped from the whole spilled artifact no longer matches the sink's line ranges.
-		if (!shaped?.whole) resultBuilder.truncationFromSummary(result, { direction: "tail" });
+		resultBuilder.truncationFromSummary(result, { direction: "tail" });
 		if (failedExit) resultBuilder.error();
 		return resultBuilder.done();
-	}
-
-	/**
-	 * The command's output under the session's Spotlight shaping, or undefined when the session does not shape: `text`
-	 * when shaping changed it, and the trace for the result's details. A spilled output, or one whose long lines the sink
-	 * cut to its column cap, is shaped whole from its artifact (`whole`), up to {@link SPOTLIGHT_FULL_OUTPUT_MAX_BYTES}:
-	 * shaping a capped line would only cut the preview further, past anything the cap dropped. Its savings still count
-	 * against the capped text `plain` shows, truncation notice included, and a cut longer than that is not applied,
-	 * except a short one when the column cap cut `plain` (`plainWidthCut`): the cap's preview leaves the rest to a read
-	 * of the artifact. A result shaping does not cut (kept, held out, capped) stays as the sink built it, as under `plain`.
-	 */
-	async #shapeOutput(
-		result: BashResult | BashInteractiveResult,
-		toolCallId: string,
-		command: string,
-	): Promise<{ text?: string; whole: boolean; spotlight?: SpotlightDetails } | undefined> {
-		const experiment = shapingExperiment(this.session);
-		if (!experiment?.shapesTool("bash")) return undefined;
-		const built = this.#formatResultOutput(result);
-		let text = built;
-		let whole = false;
-		const widthCut = (result.columnTruncatedLines ?? 0) > 0;
-		if (
-			(result.truncated || widthCut) &&
-			result.artifactId &&
-			!result.artifactElidedBytes &&
-			!result.artifactError &&
-			result.totalBytes <= SPOTLIGHT_FULL_OUTPUT_MAX_BYTES
-		) {
-			const full = await experiment.readArtifact(result.artifactId);
-			if (full !== null) {
-				text = full;
-				whole = true;
-			}
-		}
-		const shaped = await shapeToolText(this.session, toolCallId, {
-			tool: "bash",
-			text,
-			plain: built + formatOutputNotice(outputMeta().truncationFromSummary(result, { direction: "tail" }).get()),
-			plainWidthCut: whole && widthCut,
-			artifact: whole && result.artifactId ? spillUrl(result.artifactId) : undefined,
-			command,
-			exitCode: result.exitCode,
-			source: command,
-		});
-		// Kept, held-out or capped text: the result stays as the sink built it (and keeps its truncation notice).
-		return shaped.text === text
-			? { whole: false, spotlight: shaped.spotlight }
-			: { text: shaped.text, whole, spotlight: shaped.spotlight };
 	}
 
 	#buildBackgroundStartResult(
@@ -1842,7 +1781,6 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 					const result = await executeBash(options.command, {
 						cwd: options.commandCwd,
 						env: options.sessionEnv,
-						minimize: !nativeShapingOff(this.session),
 						sessionKey: options.sessionId,
 						isSessionCurrent: () => (this.session.getSessionId?.() ?? undefined) === options.sessionId,
 						timeout: options.timeoutMs ?? 0,
@@ -1935,7 +1873,6 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 						requestedTimeoutSec: options.requestedTimeoutSec,
 						notices,
 						wallTimeMs,
-						toolCallId: options.toolCallId,
 						toolCommands: toolCommandRecorder.list(),
 						access,
 					});
@@ -2552,7 +2489,6 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 						requestedTimeoutSec,
 						notices: pendingNotices,
 						wallTimeMs: performance.now() - bridgeWallTimeStart,
-						toolCallId,
 						sanitizeOutput,
 					});
 				}
@@ -2641,7 +2577,6 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 							requestedTimeoutSec,
 							notices: pendingNotices,
 							wallTimeMs: performance.now() - bridgeWallTimeStart,
-							toolCallId,
 							sanitizeOutput,
 						});
 					}
@@ -2720,7 +2655,6 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 					requestedTimeoutSec,
 					notices: bridgeNotices,
 					wallTimeMs: performance.now() - bridgeWallTimeStart,
-					toolCallId,
 					sanitizeOutput,
 				});
 			} finally {
@@ -2782,7 +2716,6 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 					cwd: commandCwd,
 					env: sessionEnv,
 					sessionKey: sessionId,
-					minimize: !nativeShapingOff(this.session),
 					isSessionCurrent: () => (this.session.getSessionId?.() ?? undefined) === sessionId,
 					timeout: timeoutMs ?? 0,
 					deadline,
@@ -2869,7 +2802,6 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 			notices: pendingNotices,
 			wallTimeMs,
 			toolCommands: toolCommandRecorder.list(),
-			toolCallId,
 			sanitizeOutput,
 			access,
 		});

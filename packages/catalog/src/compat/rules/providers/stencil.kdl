@@ -4,7 +4,7 @@
 // every route.
 //
 // `base-url` is the Cloud origin; every `/v1/*` route omp calls (models,
-// inference, usage, search, spotlight, systemone) derives from it through
+// inference, usage, search, systemone) derives from it through
 // `wire/stencil-cloud.ts`. Discovery reads the curated `GET /v1/models` roster
 // (`<vendor>/<model>` ids carrying `contextWindow` and `capabilities`), and
 // `api-routes provider="stencil"` in runtime/behavior.kdl puts each row on its

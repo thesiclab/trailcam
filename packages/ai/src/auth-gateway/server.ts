@@ -63,7 +63,7 @@ import {
 } from "./dispatch";
 import {
 	beginGatewayJsonRequest,
-	corsHeaders,
+	CORS_HEADERS,
 	gatewayResponseHeaders,
 	hasMisplacedBearer,
 	isAuthorized,
@@ -77,7 +77,6 @@ import { handleEmbeddings } from "./routes/embeddings";
 import { handleImageEdits, handleImageGenerations } from "./routes/images";
 import { handleRerank } from "./routes/rerank";
 import { handleSpeech } from "./routes/speech";
-import { handleSpotlight } from "./routes/spotlight";
 import { handleSystemOne } from "./routes/systemone";
 import { handleTranscriptions } from "./routes/transcriptions";
 import { AuthGatewayTunnel, AuthGatewayTunnelSocket } from "./tunnel";
@@ -895,7 +894,6 @@ const LOGGABLE_PATHS: Record<string, true> = {
 	"/v1/audio/transcriptions": true,
 	"/v1/embeddings": true,
 	"/v1/rerank": true,
-	"/v1/spotlight": true,
 	"/v1/videos": true,
 	"/v1/models": true,
 	"/v1/pi/models": true,
@@ -1023,11 +1021,6 @@ export function createAuthGatewayRouter(hostOpts: AuthGatewayRouteOptions): Auth
 				return await handleRerank(opts, req, peer);
 			}
 
-			// Spotlight ranking and access checks use the gateway's Stencil Cloud credential.
-			if (pathname === "/v1/spotlight" && (req.method === "POST" || req.method === "GET")) {
-				return await handleSpotlight(opts, req, peer);
-			}
-
 			// Video generation, OpenRouter's asynchronous wire: submit, then poll
 			// and download by the gateway-issued job id (stateless — the id
 			// encodes provider, model, and upstream job).
@@ -1088,10 +1081,10 @@ export function startAuthGateway(opts: AuthGatewayBootOptions): AuthGatewayServe
 			// preflights pre-authentication and a 401 here breaks the actual
 			// request before the bearer is ever attached.
 			if (req.method === "OPTIONS") {
-				return new Response(null, { status: 204, headers: corsHeaders(req) });
+				return new Response(null, { status: 204, headers: CORS_HEADERS });
 			}
 			if (req.method === "GET" && pathname === "/healthz") {
-				return withCors(json(200, { ok: true, version }), req);
+				return withCors(json(200, { ok: true, version }));
 			}
 			let client: AuthGatewayClientScope | undefined;
 			let misplaceable: ReadonlySet<string> = tokens;
@@ -1104,19 +1097,19 @@ export function startAuthGateway(opts: AuthGatewayBootOptions): AuthGatewayServe
 						path: loggablePath(pathname),
 						peer: socketPeer,
 					});
-					return withCors(json(401, { error: "unauthorized" }), req);
+					return withCors(json(401, { error: "unauthorized" }));
 				}
 				// Client tokens are configured as digests; the presented one is the only one held in full.
 				misplaceable = new Set([...tokens, bearer]);
 			}
 			if (hasMisplacedBearer(req, url, misplaceable)) {
-				return withCors(json(400, { error: "gateway bearer token outside Authorization" }), req);
+				return withCors(json(400, { error: "gateway bearer token outside Authorization" }));
 			}
 			const peer = resolvePeer(req, socketPeer, opts.trustProxyHeaders);
 			// The delta tunnel: every REQ on the socket is routed below as if it had been POSTed.
 			if (req.method === "GET" && pathname === "/v1/tunnel") {
 				if (!AuthGatewayTunnel.accepts(req)) {
-					return withCors(json(426, { error: `WebSocket upgrade to ${TUNNEL_SUBPROTOCOL} required` }), req);
+					return withCors(json(426, { error: `WebSocket upgrade to ${TUNNEL_SUBPROTOCOL} required` }));
 				}
 				const bearer = readBearerToken(req);
 				const gatewayToken = tokens.size > 0 && isAuthorized(req, tokens);
@@ -1140,13 +1133,13 @@ export function startAuthGateway(opts: AuthGatewayBootOptions): AuthGatewayServe
 					data: socket,
 					headers: { "Sec-WebSocket-Protocol": TUNNEL_SUBPROTOCOL },
 				});
-				return upgraded ? undefined : withCors(json(400, { error: "WebSocket upgrade failed" }), req);
+				return upgraded ? undefined : withCors(json(400, { error: "WebSocket upgrade failed" }));
 			}
-			if (!client) return withCors(await router.route(req, peer), req);
+			if (!client) return withCors(await router.route(req, peer));
 			// Taken in the tick `authenticate` ran, so a reload cannot lift the restriction first.
 			const release = client.retain();
 			try {
-				return withCors(await router.route(req, peer, client), req);
+				return withCors(await router.route(req, peer, client));
 			} finally {
 				release();
 			}

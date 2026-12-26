@@ -10,8 +10,6 @@ import { BUILTIN_COLLABORATION_SLASH_COMMANDS } from "./builtin-collaboration";
 import { BUILTIN_COMMIT_SLASH_COMMANDS } from "./builtin-commit";
 import {
 	buildArgumentCompletions,
-	buildCompactArgumentCompletions,
-	buildCompactInlineHint,
 	buildDirectoryArgumentCompletions,
 	buildEffortArgumentCompletions,
 	buildEffortInlineHint,
@@ -128,7 +126,7 @@ function materializeTuiBuiltinSlashCommand(
 ): TuiBuiltinSlashCommand {
 	const materialized: TuiBuiltinSlashCommand = { ...cmd };
 	const { subcommands, inlineHint } = cmd;
-	// `/mcp`, `/effort`, and `/compact` narrow their declarative lists to live
+	// `/mcp` and `/effort` narrow their declarative lists to live
 	// session state so the dropdown never offers a value the session cannot use.
 	if (subcommands && runtime && cmd.name === "mcp") {
 		materialized.getArgumentCompletions = buildMcpArgumentCompletions(subcommands, runtime);
@@ -136,9 +134,6 @@ function materializeTuiBuiltinSlashCommand(
 	} else if (subcommands && runtime && cmd.name === "effort") {
 		materialized.getArgumentCompletions = buildEffortArgumentCompletions(runtime);
 		materialized.getInlineHint = buildEffortInlineHint(runtime);
-	} else if (subcommands && runtime && cmd.name === "compact") {
-		materialized.getArgumentCompletions = buildCompactArgumentCompletions(subcommands, runtime);
-		materialized.getInlineHint = buildCompactInlineHint(subcommands, runtime);
 	} else if (subcommands && runtime && cmd.name === "reload") {
 		materialized.getArgumentCompletions = buildReloadArgumentCompletions(subcommands, runtime);
 		materialized.getInlineHint = buildSubcommandInlineHint(subcommands);

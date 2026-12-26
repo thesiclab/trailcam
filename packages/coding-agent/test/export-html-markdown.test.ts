@@ -100,7 +100,7 @@ describe("HTML export Markdown", () => {
 	});
 
 	test("relabels stored compactions, handoffs and legacy idle markers in both the tree and transcript", () => {
-		const details = { method: "spotlight", trigger: "cold-resume", tokensBefore: 900, tokensAfter: 500 };
+		const details = { method: "smolscan", trigger: "cold-resume", tokensBefore: 900, tokensAfter: 500 };
 		const timestamp = "2026-01-01T00:00:00.000Z";
 		const entries = [
 			{ type: "compaction", id: "legacy", parentId: null, timestamp, summary: "Old summary", tokensBefore: 1024 },
@@ -148,7 +148,7 @@ describe("HTML export Markdown", () => {
 			expect(text).toContain("☁️ Server compacted");
 			expect(text).toContain("🤝 Handed off");
 			expect(text).toContain("Continue here");
-			expect(text).toContain("🔦 Spotlit ❄️ · 900 → 500 tokens");
+			expect(text).toContain("🤌 Smolscanned ❄️ · 900 → 500 tokens");
 			expect(text).toContain("🫨 Shaken · while idle · 900 → 500 tokens");
 			expect(text).not.toContain("stale label");
 		}

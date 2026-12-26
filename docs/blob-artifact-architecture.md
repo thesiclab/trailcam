@@ -41,7 +41,7 @@ Implications:
 
 Artifact types live in this directory:
 
-- spill files (truncated tool output, shaped/spotlight originals, shake placeholders, minimized bash raw output, async job output): `<numericId>.log` in `<session-dir>/local/`, the session's `local://` root, read as `local://<numericId>.log`
+- spill files (truncated tool output, shake placeholders, minimized bash raw output, async job output): `<numericId>.log` in `<session-dir>/local/`, the session's `local://` root, read as `local://<numericId>.log`
 - subagent output files: `<outputId>.md` (for `agent://`), directly in the session directory
 - subagent session JSONL sidecars: `<outputId>.jsonl` when task execution receives an artifacts directory
 

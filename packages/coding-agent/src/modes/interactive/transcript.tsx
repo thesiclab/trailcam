@@ -49,7 +49,6 @@ import { collabGuestConnected, shouldHidePrivateTurnHistory } from "../../sessio
 import { findReplyEntry, replyQuoteTarget } from "../../session/transcript/reply";
 import { messageBlock, readTranscriptPresentation } from "../../session/transcript/transcript-presentation";
 import { capturePage } from "../../tools/browser/page-shot";
-import { type SpotlightDetails, spotlightDetails } from "../../tools/details/spotlight";
 import { TODO_STRIKE_FRAME_MS, TODO_STRIKE_TOTAL_FRAMES } from "../../tools/details/todo";
 import { isOpenWaitDetails } from "../../tools/details/wait";
 import { presentShellInspector } from "../../ui/apps/shell-visualizer";
@@ -71,7 +70,6 @@ import type { FleetView } from "../../ui/fleet/types";
 import type { MorganLineCards } from "./morgan-line";
 import { cardExpansion } from "../../ui/transcript/expansion";
 import { PresentedBlock, presentedMode } from "../../ui/transcript/figures/presented-block";
-import { SpotlightNotice } from "../../ui/transcript/figures/spotlight";
 import type { FigureCell } from "../../ui/transcript/figures/svg";
 import {
 	AssistantMessageBlock,
@@ -158,8 +156,6 @@ export interface PresenterHost {
 	readonly pendingShellRuns: ViewList;
 	/** Destinations of the viewed session's resolved prose links. */
 	linkTargets(): ReadonlyMap<string, string>;
-	/** Open the Spotlight sheet of a shaped tool result (its notice's action); `reduced` is the text the model saw. */
-	openSpotlight?(spotlight: SpotlightDetails, reduced: string): void;
 	/** A reply's transcript action (`retry`, `copy-answer`, …). */
 	onAssistantAction?(act: string, message: AssistantMessage | undefined, copyText?: string): void;
 	readonly canReply?: Accessor<boolean>;
@@ -999,16 +995,11 @@ export class TranscriptPresenter {
 				});
 			});
 			this.#watchPresentation(() => block, answer);
-			// The Spotlight notice of a shaped result rides after its card (native only: the terminal draws nothing).
-			const notice = (): JSXNode => {
-				const result = call.facts.result();
-				return result && !call.facts.partial() ? this.#spotlightNotice(call.id, result) : undefined;
-			};
 			if (details) {
 				const detail = (<ToolBlock call={call} />) as UiNode;
 				return details.row(call, activityId, detail, () => call.facts.presentation() === "full", reference);
 			}
-			return [<ToolBlock call={call} />, notice];
+			return <ToolBlock call={call} />;
 		};
 		const block = this.#mount(factory, { before, compact: () => !!details || call.facts.presentation() !== "full" });
 		if (striking) (block as EntryTagged)[kToolStrike] = striking.peek;
@@ -1090,21 +1081,6 @@ export class TranscriptPresenter {
 			pending.updateResult(change.result, false, change.id, at);
 			pending.seal();
 		}
-	}
-
-	/** The Spotlight notice of call `toolCallId`'s final result, when shaping cut or held it back. */
-	#spotlightNotice(toolCallId: string, result: ToolCallResult): JSXNode {
-		const spotlight = spotlightDetails(result.details);
-		if (!spotlight || !(spotlight.original || spotlight.holdout || spotlight.gated)) return undefined;
-		const reduced = result.content.map(part => part.text ?? "").join("");
-		return (
-			<SpotlightNotice
-				toolCallId={toolCallId}
-				spotlight={spotlight}
-				hidden={() => this.#host.display.toolActivity() === "hidden"}
-				onOpen={() => this.#host.openSpotlight?.(spotlight, reduced)}
-			/>
-		);
 	}
 
 	presentReadGroup(options?: { readonly before?: TranscriptBlock; readonly firstReadId?: string }): PendingTool {
@@ -1202,13 +1178,7 @@ export class TranscriptPresenter {
 				this.#presenters();
 				untrack(() => group.refreshPresentation());
 			});
-			const notices = (): JSXNode[] => {
-				const nodes = group.entries().map(read => read.result && this.#spotlightNotice(read.id, read.result));
-				const unattached = group.unattached();
-				if (unattached) for (const [id, result] of unattached) nodes.push(this.#spotlightNotice(id, result));
-				return nodes;
-			};
-			return [ReadGroupBlock({ group }), notices];
+			return ReadGroupBlock({ group });
 		};
 		const block = this.#mount(factory, { before: options?.before, compact: group.compact });
 		const pending: PendingTool = {

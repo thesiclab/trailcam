@@ -30,13 +30,6 @@ import type {
 	UserMessageLink,
 	UserMessageStats,
 } from "./types";
-import {
-	emptySpotlightRows,
-	emptySpotlightState,
-	SpotlightCollector,
-	type SpotlightParseRows,
-	type SpotlightParserState,
-} from "./spotlight-ingest";
 import { computeUserMessageMetrics, judgeProse } from "./user-metrics";
 
 /** Basename of an advisor agent's transcript inside a session artifacts dir. */
@@ -659,19 +652,17 @@ class ReplyTracker {
 	}
 }
 
-/** Rebuild the cursor state of `bytes` (a transcript prefix): the last service tier, the awaited replies and the Spotlight state. */
+/** Rebuild the cursor state of `bytes` (a transcript prefix): the last service tier and the awaited replies. */
 function scanPrefixState(
 	bytes: Uint8Array,
-	spotlight: SpotlightCollector,
 	replies: ReplyTracker,
 	inherited: InheritedPrefix,
 ): ServiceTierByFamily | undefined {
 	let currentServiceTier: ServiceTierByFamily | undefined;
 	visitSessionEntriesLenient(bytes, entry => {
 		replies.visit(entry);
-		const inheritedEntry = inherited.visit(entry);
+		inherited.visit(entry);
 		if (isServiceTierChange(entry)) currentServiceTier = coerceServiceTierByFamily(entry.serviceTier);
-		else spotlight.visit(entry, inheritedEntry);
 	});
 	return currentServiceTier;
 }
@@ -788,8 +779,6 @@ export interface SessionParserState {
 	serviceTier: ServiceTierByFamily | null;
 	/** This cursor was unreadable during reconciliation; retry from byte zero even if the file is unchanged. */
 	replayPending?: true;
-	/** Absent in cursors persisted before the Spotlight tables; such a tail parse starts from an empty state. */
-	spotlight?: SpotlightParserState;
 	/** Absent in cursors persisted before replies were tracked; such a cursor is rebuilt from the transcript prefix. */
 	pendingReplies?: Record<string, string>;
 }
@@ -802,7 +791,6 @@ export interface ParseSessionResult {
 	toolResults: ToolResultLink[];
 	toolApprovals: ToolApprovalStats[];
 	snapcompactCompactions: SnapcompactCompactionStats[];
-	spotlight: SpotlightParseRows;
 	newOffset: number;
 	parserState?: SessionParserState;
 	reset?: boolean;
@@ -857,7 +845,6 @@ export async function parseSessionFile(
 	const snapcompactCompactions: SnapcompactCompactionStats[] = [];
 	// First call per id: the row `INSERT OR IGNORE` keeps, so it can be written with its result.
 	const callsById = new Map<string, ToolCallStats>();
-	let spotlight = new SpotlightCollector(sessionPath, folder, emptySpotlightState());
 	let replies = new ReplyTracker();
 	let inherited = new InheritedPrefix();
 
@@ -866,7 +853,6 @@ export async function parseSessionFile(
 		const answered = replies.visit(entry);
 		// The parent's copied calls bill to the parent, whichever transcript syncs first.
 		const inheritedCall = inherited.visit(entry);
-		spotlight.visit(entry, inheritedCall);
 		if (isServiceTierChange(entry)) {
 			currentServiceTier = coerceServiceTierByFamily(entry.serviceTier);
 			return;
@@ -966,13 +952,10 @@ export async function parseSessionFile(
 			bytes = await file.slice(readStart, info.size).bytes();
 			if (resume) {
 				currentServiceTier = state?.serviceTier ?? undefined;
-				spotlight = new SpotlightCollector(sessionPath, folder, state?.spotlight ?? emptySpotlightState());
 				replies = new ReplyTracker(state?.pendingReplies);
 			} else {
-				const prefix = new SpotlightCollector(sessionPath, folder, emptySpotlightState(), false);
 				inherited = new InheritedPrefix(inheritedPrefixEnd(bytes));
-				currentServiceTier = scanPrefixState(bytes.subarray(0, start), prefix, replies, inherited);
-				spotlight = new SpotlightCollector(sessionPath, folder, prefix.state);
+				currentServiceTier = scanPrefixState(bytes.subarray(0, start), replies, inherited);
 			}
 			read = visitSessionEntriesLenient(bytes.subarray(start - readStart), visit);
 			const newOffset = start + read;
@@ -995,13 +978,11 @@ export async function parseSessionFile(
 				toolResults: [],
 				toolApprovals: [],
 				snapcompactCompactions: [],
-				spotlight: emptySpotlightRows(),
 				newOffset: fromOffset,
 			};
 		throw err;
 	}
 
-	await spotlight.finish();
 	const newOffset = start + read;
 	return {
 		stats,
@@ -1011,7 +992,6 @@ export async function parseSessionFile(
 		toolResults,
 		toolApprovals: [...approvalsById.values()],
 		snapcompactCompactions,
-		spotlight: spotlight.rows,
 		newOffset,
 		reset,
 		parserState: {
@@ -1023,7 +1003,6 @@ export async function parseSessionFile(
 			mtimeMs: info.mtimeMs,
 			checkpoint,
 			serviceTier: currentServiceTier ?? null,
-			spotlight: spotlight.state,
 			pendingReplies: replies.state,
 		},
 	};

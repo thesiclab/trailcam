@@ -39,8 +39,7 @@ describe.each([false, true])("compaction scrollback pairing (collapseCompacted=%
 
 	it.each([
 		{ action: "shake" as const, errorMessage: undefined },
-		{ action: "spotlight" as const, errorMessage: undefined },
-		{ action: "spotlight" as const, errorMessage: "Context still exceeds the limit" },
+		{ action: "shake" as const, errorMessage: "Context still exceeds the limit" },
 	])("keeps scrollback after $action ($errorMessage)", async ({ action, errorMessage }) => {
 		await initSettings();
 		const ctx = createInteractiveModeContext();

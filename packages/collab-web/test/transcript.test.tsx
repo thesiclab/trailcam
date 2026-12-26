@@ -90,7 +90,7 @@ it("recomputes visible compaction titles from recorded metadata without displayi
 	const delta = { ...base, type: "custom" as const, customType: SHAKE_DELTA_TYPE };
 	const html = render({
 		entries: [
-			{ ...compact, id: "c", method: "spotlight", tokensAfter: 50, warning: "Limited savings" },
+			{ ...compact, id: "c", method: "smolscan", tokensAfter: 50, warning: "Limited savings" },
 			{ ...compact, id: "legacy" },
 			{ ...idle, id: "i" },
 			{ ...idle, id: "hidden-idle", display: false },
@@ -104,7 +104,7 @@ it("recomputes visible compaction titles from recorded metadata without displayi
 			{ ...delta, id: "old-delta", data: { edits: [] } },
 		],
 	});
-	expect(html).toContain("🔦 Spotlit · 600 → 50 tokens · Limited savings");
+	expect(html).toContain("🤌 Smolscanned · 600 → 50 tokens · Limited savings");
 	expect(html).toContain("📦 Compacted · 600 tokens");
 	expect(html).toContain("🪶 Soft compacted ❄️ · 500 → 80 tokens");
 	expect(html).toContain("🫨 Shaken · 90 → 40 tokens");

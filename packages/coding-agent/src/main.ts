@@ -46,7 +46,7 @@ import { item17StartupWarning } from "./trailcam/item17-install";
 import aboutPrompt from "./prompts/system/trailcam-about.md" with { type: "text" };
 import defaultsPrompt from "./prompts/system/trailcam-defaults.md" with { type: "text" };
 import { applyStartupCwd } from "./cli/startup-cwd";
-import { cfgNoJudge, cfgNoSpotlight, cfgOffline } from "./config/auxiliary-model-policy";
+import { cfgNoJudge, cfgOffline } from "./config/auxiliary-model-policy";
 import { type HydrateStartupModelCaches, ModelRegistry } from "./config/model-registry";
 import {
 	getModelPreset,
@@ -1952,7 +1952,6 @@ export async function runRootCommand(
 		if (parsedArgs.warnCost !== undefined) cfgSessionWarnCost.override(settingsInstance, parsedArgs.warnCost);
 		if (parsedArgs.maxCost !== undefined) cfgSessionMaxCost.override(settingsInstance, parsedArgs.maxCost);
 		if (parsedArgs.noJudge) cfgNoJudge.override(settingsInstance, true);
-		if (parsedArgs.noSpotlight) cfgNoSpotlight.override(settingsInstance, true);
 		if (parsedArgs.offline) cfgOffline.override(settingsInstance, true);
 		if (isRpcMode(parsedArgs.mode)) applyProtocolDefaults("rpc", settingsInstance);
 		else if (parsedArgs.mode === "acp") applyProtocolDefaults("acp", settingsInstance);
