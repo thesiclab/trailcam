@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
+import { loadSkillshareSkills } from "@oh-my-pi/pi-coding-agent/discovery/skillshare";
 import { listInstalledSkills, uninstallSkillPackages } from "@oh-my-pi/pi-coding-agent/skillshare/installed";
 import {
 	getProjectSkillsInstallPaths,
@@ -97,7 +98,7 @@ describe("installed packages", () => {
 		return store;
 	}
 
-	it("uninstall drops manifest and lock entries, and keeps the package while another scope uses it", async () => {
+	it("uninstall drops the manifest and lock entries of its scope and keeps the shared package", async () => {
 		const projectDir = path.join(project, ".omp");
 		await installed(projectDir);
 		const store = await installed(getAgentDir());
@@ -113,9 +114,23 @@ describe("installed packages", () => {
 
 		await uninstallSkillPackages({ names: [ID], global: true, cwd: project });
 		expect(await listInstalledSkills(project)).toEqual([]);
-		expect(await Bun.file(path.join(store, "SKILL.md")).exists()).toBe(false);
+		expect(await Bun.file(path.join(store, "SKILL.md")).exists()).toBe(true);
 		await expect(uninstallSkillPackages({ names: [ID], global: true, cwd: project })).rejects.toThrow(
 			/not installed/,
 		);
+	});
+
+	it("uninstall in one project keeps the skill loading in another that pins the same package", async () => {
+		const other = path.join(tempHome, "work", "other");
+		await fs.mkdir(path.join(other, ".git"), { recursive: true });
+		await installed(path.join(project, ".omp"));
+		await installed(path.join(other, ".omp"));
+
+		await uninstallSkillPackages({ names: [ID], global: false, cwd: project });
+
+		const loaded = async (cwd: string) =>
+			(await loadSkillshareSkills({ cwd, home: tempHome, repoRoot: cwd })).items.map(skill => skill.name);
+		expect(await loaded(project)).toEqual([]);
+		expect(await loaded(other)).toEqual(["pdf-tools"]);
 	});
 });
