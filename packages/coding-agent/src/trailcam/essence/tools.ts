@@ -198,7 +198,7 @@ export function essenceTools(
 			name: "essence_propose",
 			label: "Essence propose",
 			description:
-				"Propose one durable observation for a portrait section or an existing landscape. A lesson, decision or detail goes on a card of the landscape it is about: read cards:<slug> first, and name the card it replaces. The current state goes under the landscape's heading ## Now. Essence adds the date. The person reviews or undoes it in /essence → Changes. Write plain prose: no links, commands, file names or markup.",
+				"Propose one durable observation for a portrait section or an existing landscape. A lesson, decision or detail goes on a card of the landscape it is about: read cards:<slug> first, and name the card it replaces. The current state goes under the landscape's heading ## Now. Essence adds the date. With automatic learning it applies at once; otherwise it waits for the person's review in /essence → Changes, where applied changes can also be undone. Write plain prose: no links, commands, file names or markup.",
 			parameters: proposeSchema,
 			defaultInactive: true,
 			loadMode: "essential",
