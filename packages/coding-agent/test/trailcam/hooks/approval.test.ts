@@ -295,6 +295,12 @@ if (process.env[ownHome] !== launchHome) {
 		"cd other && \\\n  ./plain",
 		"cd other # there \\\n./plain",
 		'cd other && echo "$(./plain)" && exit 2',
+		'cd other && echo "$(./check.sh)" && exit 2',
+		"cd other && echo ./check.sh | sh",
+		"cd other && bash -c 'echo ./check.sh' | sh",
+		'cd other && echo() { sh "$@"; }; echo ./check.sh',
+		"cd other && echo ./check.sh; sh $_",
+		"cd other && echo ./check.sh >$CLAUDE_PROJECT_DIR/x; . $CLAUDE_PROJECT_DIR/x",
 		"env -C other ./plain",
 		"env --chdir=other /bin/sh check.sh",
 		"env --chdir other /bin/sh check.sh",
@@ -347,6 +353,21 @@ if (process.env[ownHome] !== launchHome) {
 		const { bash } = await open();
 		expect(await bash("ls")).toBe("Blocked: use scripts/deploy.sh");
 	});
+
+	for (const command of [
+		'echo "Blocked: use scripts/none.sh" >&2; exit 2',
+		'cd other && echo "Blocked: use scripts/there.sh" >&2; exit 2',
+		'cd other && if true; then >&2 printf "Blocked: use %s\\n" scripts/there.sh; exit 2; fi',
+		`bash -c 'cd other && echo "Blocked: use scripts/there.sh" >&2; exit 2'`,
+	])
+		test(`a hook may print the name of a script it does not run: ${command}`, async () => {
+			await Bun.write(dir.join("scripts", "there.sh"), "exit 0\n");
+			await fs.mkdir(dir.join("other"));
+			await write(JSON.stringify({ hooks: [{ name: "advice", when: "before-tool", run: command }] }));
+			answers = ["Approve"];
+			const { bash } = await open();
+			expect(await bash("ls")).toStartWith("Blocked: use scripts/");
+		});
 
 	test("a hook that changes folder may read a relative file there", async () => {
 		const script = dir.join("check.sh");
