@@ -11,6 +11,7 @@
 - A hook whose script file cannot be found stays off again, also when the file's name has a space.
 - A hook that changes folder, as with `cd`, needs the full path of its script. With a relative path it stays off, and Trailcam says so. After `cd "$CLAUDE_PROJECT_DIR"`, the folder hooks start in, a relative path still works.
 - A hook that runs a script from the project folder no longer shows an error in projects that do not have that script. It stays off there, and asks for approval once the script exists.
+- Essence no longer loses a learned change when another session is using the same store at that moment. Trailcam now waits for the store and tries again ([#560](https://github.com/thesiclab/trailcam/issues/560)).
 
 ## [3.0.1] - 2026-12-25
 

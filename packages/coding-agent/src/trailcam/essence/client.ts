@@ -2,6 +2,7 @@ import type { ContentOperation } from "./content";
 import { execFile } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { scheduler } from "node:timers/promises";
 import { canonicalPath, isProjectPath } from "../trust-store";
 import { TRAILCAM_PACKAGE } from "../version";
 import { untrustedPackage } from "./trusted-path";
@@ -100,6 +101,16 @@ export function decodeReply(value: unknown, id: string): unknown {
 			throw new EssenceError(code as keyof typeof reasons);
 	}
 	throw new EssenceError("transport");
+}
+/** Another process holds the store lock. The companion takes the lock before it reads or writes, so nothing was done. */
+function busy(reply: unknown): boolean {
+	return (
+		record(reply) &&
+		reply.ok === false &&
+		record(reply.error) &&
+		reply.error.code === "conflict" &&
+		reply.error.message === "Store is busy. Try again when the current operation finishes."
+	);
 }
 export interface Description {
 	packageVersion: string;
@@ -210,8 +221,13 @@ function invoke(request: WireRequest, signal?: AbortSignal): Promise<unknown> {
 export class EssenceClient {
 	constructor(readonly transport: Transport = invoke) {}
 	async request(op: Operation, args: Record<string, unknown>, signal?: AbortSignal) {
-		const id = crypto.randomUUID();
-		return decodeReply(await this.transport({ v: 1, id, op, args }, signal), id);
+		const request: WireRequest = { v: 1, id: crypto.randomUUID(), op, args };
+		let reply = await this.transport(request, signal);
+		for (let retries = 20; retries > 0 && busy(reply); retries--) {
+			await scheduler.wait(100, { signal });
+			reply = await this.transport(request, signal);
+		}
+		return decodeReply(reply, request.id);
 	}
 	async describe() {
 		return decodeDescription(await this.request("describe", {}));

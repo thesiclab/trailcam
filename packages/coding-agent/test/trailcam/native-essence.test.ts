@@ -55,6 +55,25 @@ test("accept additional minor fields but reject incompatible engines and mismatc
 	await expect(handshake({ ...engine, capabilities: { store: 2 } })).rejects.toThrow(fail("capability"));
 	expect(() => decodeReply({ v: 1, id: "other", ok: true, result: engine }, "expected")).toThrow(fail("transport"));
 });
+test("a store busy with another process is asked again; a changed store is not", async () => {
+	const replies = (messages: string[]) => {
+		let calls = 0;
+		const client = new EssenceClient(async r => {
+			const message = messages[calls++];
+			return message
+				? { v: 1, id: r.id, ok: false, error: { code: "conflict", message } }
+				: { v: 1, id: r.id, ok: true, result: { proposalId: "p", status: "pending" } };
+		});
+		return { record: () => client.request("proposal.record", {}), calls: () => calls };
+	};
+	const busy = "Store is busy. Try again when the current operation finishes.";
+	const locked = replies([busy, busy]);
+	expect(await locked.record()).toEqual({ proposalId: "p", status: "pending" });
+	expect(locked.calls()).toBe(3);
+	const changed = replies(["The source overlaps a recorded range."]);
+	await expect(changed.record()).rejects.toThrow(fail("conflict"));
+	expect(changed.calls()).toBe(1);
+});
 let temp: string;
 let profile: EssenceProfile;
 let cwd: string;
