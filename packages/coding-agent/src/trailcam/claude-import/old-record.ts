@@ -27,8 +27,7 @@ export interface OldRecord {
 export const oldRecordFile = (agentDir: string): string => path.join(agentDir, "claude-code-import.json");
 
 /** The record a 2.x import left behind. Only the upgrade reads it; undefined when there is none. */
-export async function readOldRecord(agentDir: string): Promise<OldRecord | undefined> {
-	const file = oldRecordFile(agentDir);
+export async function readOldRecord(agentDir: string, file = oldRecordFile(agentDir)): Promise<OldRecord | undefined> {
 	const data = await sourceJson(file);
 	if (!data) return;
 	if (data.version !== 1 || !isRecord(data.projects)) throw new Error(`Not a Claude Code import record: ${file}`);
