@@ -18,7 +18,7 @@ The first notice explains what is stored and shared. Choose **Got it** to acknow
 
 Run `/essence interview` or choose **Identity interview** in `/essence`. The optional interview asks ten questions, one per screen, without calling a model. Each question has an **Other** choice for your own words. The interview drafts a new first-person Identity; review it, **Edit** any part of it, or **Cancel** without saving. The draft keeps Mabus or a name you previously confirmed through Essence unless you edit it. **Save** replaces only the Identity and makes it available on the next eligible chat turn. If the portrait changed while you were editing, reopen the interview before saving.
 
-The agent writes its own Identity. While it is empty (after **Start fresh**, or in an existing store without one), the agent writes a short one by itself once it knows something real about you and your work. After that it changes it only when you ask for the change or agree to it. It follows a correction or a remark about tone in the chat and leaves the Identity as it is. Trailcam shows you the exact text to confirm before each save.
+The agent writes its own Identity. While it is empty (after **Start fresh**, or in an existing store without one), the agent writes a short one by itself once it knows something real about you and your work. After that it changes it only when you tell it to, silently. It follows a correction or a remark about tone in the chat, without comment or an Identity edit. Trailcam shows you the exact text to confirm before each save.
 
 To rename the agent, give it a name or ask it to pick one. A greeting, mention or nickname doesn't count.
 
