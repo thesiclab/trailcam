@@ -1,4 +1,3 @@
-import { normalizeStencilCloudOrigin, STENCIL_PROVIDER } from "@oh-my-pi/pi-catalog/wire/stencil-cloud";
 import type { AuthCredentialStore } from "./store";
 import type { AuthCredential, OAuthCredential } from "./types";
 import type { CredentialPool } from "./pool";
@@ -284,7 +283,6 @@ export class UsageCache {
 	 * The default root keeps the `default` key reports were cached under before this normalization.
 	 */
 	#reportBaseUrl(request: Pick<UsageRequestDescriptor, "provider" | "baseUrl">): string {
-		if (request.provider === STENCIL_PROVIDER) return normalizeStencilCloudOrigin(request.baseUrl);
 		// Ultra's account endpoint uses the origin only, including when inference specifies /v1beta.
 		if (request.provider === "google-ai-ultra") {
 			const origin = request.baseUrl && URL.parse(request.baseUrl)?.origin;

@@ -476,7 +476,6 @@ export function encodeResponse(message: AssistantMessage, requestedModelId: stri
 		object: "chat.completion",
 		created: Math.floor(Date.now() / 1000),
 		model: requestedModelId,
-		service_tier: message.provider === "stencil" ? message.serviceTier : undefined,
 		// Real OpenAI always emits this key, even when the value is null. Mirror
 		// the contract so probing SDKs do not throw on a missing field.
 		system_fingerprint: null,
@@ -598,14 +597,13 @@ export function encodeStream(
 		}
 	};
 
-	const baseChunk = (delta: Record<string, unknown>, finishReason: string | null, message?: AssistantMessage) => ({
+	const baseChunk = (delta: Record<string, unknown>, finishReason: string | null) => ({
 		id,
 		object: "chat.completion.chunk",
 		created,
 		model: requestedModelId,
 		system_fingerprint: null,
 		choices: [{ index: 0, delta, finish_reason: finishReason, logprobs: null }],
-		service_tier: message?.provider === "stencil" ? message.serviceTier : undefined,
 		...(includeUsage ? { usage: null } : {}),
 	});
 
@@ -805,7 +803,7 @@ export function encodeStream(
 										: hasToolCalls
 											? "tool_calls"
 											: "stop";
-							writeSse(controller, baseChunk({}, finishReason, event.message));
+							writeSse(controller, baseChunk({}, finishReason));
 							if (includeUsage) writeUsage(controller, event.message);
 							controller.enqueue(encoder.encode("data: [DONE]\n\n"));
 							controller.close();

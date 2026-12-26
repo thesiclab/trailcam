@@ -5,7 +5,6 @@ import { minimumSupportedEffort } from "@oh-my-pi/pi-catalog/model-thinking";
 import { $flag, cloneJsonTree, isUnexpectedSocketCloseMessage, logger, structuredCloneJSON } from "@oh-my-pi/pi-utils";
 import * as AIError from "../error";
 import { getEnvApiKey } from "../env-api-key";
-import { stripStencilBodySpeed } from "./stencil-speed";
 import type {
 	AssistantMessage,
 	CacheRetention,
@@ -836,12 +835,8 @@ const streamOpenAIResponsesOnce = (
 			const resolvedBaseUrl = (baseUrl ?? "https://api.openai.com/v1").replace(/\/+$/, "");
 			const requestUrl = `${resolvedBaseUrl}/responses`;
 			let transportSessions = providerSessionState?.transports;
-			// A Stencil speed belongs to one generation, not a Responses WebSocket handshake.
-			// Its own delta tunnel carries this HTTP header separately on every turn.
 			attemptContext.mode ??=
-				!options?.privateChat &&
-				model.provider !== "stencil" &&
-				resolveResponsesWebSocketPreference(model, options?.preferWebsockets)
+				!options?.privateChat && resolveResponsesWebSocketPreference(model, options?.preferWebsockets)
 					? "websocket"
 					: "sse";
 			const idleTimeoutMs =
@@ -914,7 +909,6 @@ const streamOpenAIResponsesOnce = (
 				const payload =
 					replacementPayload !== undefined ? (replacementPayload as OpenAIResponsesSamplingParams) : requestParams;
 				applyReasoningEffortFallbackForRequest(payload);
-				if (model.provider === "stencil") stripStencilBodySpeed(payload);
 				return payload;
 			};
 			// Rebuilt with each request so the table reflects the tools that

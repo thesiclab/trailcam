@@ -174,7 +174,6 @@ import { prepareAnthropicImageContext } from "./anthropic-images";
 import { isAnthropicNarrationSignature, servedModelFromAnthropicSignature } from "./anthropic-signature";
 import { getOpenAIPromptCacheKey } from "./openai-shared";
 import { applyInferenceHeaders } from "./inference-headers";
-import { applyStencilSpeedHeader, recordStencilServedTier, stripStencilBodySpeed } from "./stencil-speed";
 import { hasAnthropicMessageControls, redactSensitiveCredentials, transformMessages } from "./transform-messages";
 import { flattenFallbackMediaBlocks, NON_VISION_IMAGE_PLACEHOLDER } from "./vision-guard";
 import { applyFinalizeResult } from "./assistant-stream";
@@ -285,8 +284,6 @@ const killSwitchBetas: ReadonlySet<string> = new Set([
 	taskBudgetBeta,
 	midConversationToolChangesBeta,
 ]);
-
-const nativeSpeedBetas = new Set([fastModeBeta]);
 
 /** Remove the `dropped` betas from every `anthropic-beta` entry (any casing); the input when unchanged. */
 function stripHeaderBetas(headers: Record<string, string>, dropped: ReadonlySet<string>): Record<string, string> {
@@ -908,19 +905,12 @@ function sumUsageTokens(usage: Usage): void {
 	usage.totalTokens = usage.input + usage.output + usage.cacheRead + usage.cacheWrite;
 }
 
-/** Anthropic's spend/processing `service_tier` is not its speed. Only usage.speed attests Fast. */
-function recordAnthropicSpeed(output: AssistantMessage, model: Model<Api>, usage: AnthropicWireUsage): void {
-	if (model.provider !== "stencil" || (usage.speed !== "fast" && usage.speed !== "standard")) return;
-	output.serviceTier = recordStencilServedTier(model, output.usage, usage.speed === "fast" ? "priority" : "default");
-}
-
 /** Copy a pre-warm response's usage onto `output`; its (empty) content is not kept. */
 function applyAnthropicPrewarmResponse(output: AssistantMessage, body: unknown, model: Model<Api>): void {
 	if (!isRecord(body) || !isRecord(body.usage)) {
 		throw new AIError.AnthropicStreamEnvelopeError("Anthropic pre-warm response carried no usage");
 	}
 	const usage = body.usage as AnthropicWireUsage;
-	recordAnthropicSpeed(output, model, usage);
 	applyAnthropicUsageExtras(output.usage, usage);
 	setAnthropicUsageCounts(output.usage, usage);
 	sumUsageTokens(output.usage);
@@ -2119,7 +2109,6 @@ const streamAnthropicOnce = (
 				return prepareParams();
 			};
 			const applyWireUsage = (source: AnthropicWireUsage): void => {
-				recordAnthropicSpeed(output, sourceModel, source);
 				applyAnthropicUsageExtras(output.usage, source);
 				const compacted = applyCompactionIterationUsage(output.usage, source);
 				sumUsageTokens(output.usage);
@@ -2236,23 +2225,6 @@ const streamAnthropicOnce = (
 					) {
 						perRequestHeaders = withBeta(contextManagementBeta);
 					}
-				}
-				if (model.provider === "stencil") {
-					stripStencilBodySpeed(params);
-					if (params.anthropic_beta?.includes(fastModeBeta)) {
-						params.anthropic_beta = params.anthropic_beta.filter(beta => beta !== fastModeBeta);
-					}
-					// The fallback array can belong to the caller; another (direct Anthropic) turn may reuse it.
-					if (params.fallbacks?.some(entry => "speed" in entry || "service_tier" in entry)) {
-						params.fallbacks = params.fallbacks.map(entry => {
-							if (!("speed" in entry || "service_tier" in entry)) return entry;
-							const clean = { ...entry };
-							stripStencilBodySpeed(clean);
-							return clean;
-						});
-					}
-					if (perRequestHeaders) perRequestHeaders = stripHeaderBetas(perRequestHeaders, nativeSpeedBetas);
-					if (options?.client) applyStencilSpeedHeader((perRequestHeaders ??= {}), model, options.serviceTier);
 				}
 				const sentBetaHeader =
 					getHeaderCaseInsensitive(perRequestHeaders ?? {}, "anthropic-beta") ??
@@ -3088,12 +3060,7 @@ const streamAnthropicOnce = (
 			output.duration = performance.now() - startTime;
 			if (firstTokenTime) output.ttft = firstTokenTime - startTime;
 			const disabled: DisabledFeature[] = [];
-			if (
-				dropFastMode &&
-				model.provider !== "stencil" &&
-				model.compat.firstPartyProvider &&
-				options?.serviceTier === "priority"
-			) {
+			if (dropFastMode && model.compat.firstPartyProvider && options?.serviceTier === "priority") {
 				disabled.push("priority");
 			}
 			if (forceDemoteUnsignedThinking && model.compat.replayUnsignedThinking) {
@@ -3467,11 +3434,6 @@ export function buildAnthropicClientOptions(args: AnthropicClientOptionsArgs): A
 		affinitySessionId,
 		compat,
 	});
-	if (model.provider === "stencil") {
-		defaultHeaders = stripHeaderBetas(defaultHeaders, nativeSpeedBetas);
-		applyStencilSpeedHeader(defaultHeaders, model, args.serviceTier);
-	}
-
 	if (model.provider === "cloudflare-ai-gateway") {
 		return result({ isOAuthToken: false, apiKey: null, authToken: null }, defaultHeaders);
 	}
@@ -4067,10 +4029,7 @@ type AnthropicParamBuildOptions = {
 
 /** Fast mode: a KDL fast-mode SKU, or a priority-tier request to first-party Anthropic. */
 function wantsAnthropicFastMode(model: Model<"anthropic-messages">, options: AnthropicOptions | undefined): boolean {
-	return (
-		model.provider !== "stencil" &&
-		(model.compat.fastMode === true || (model.compat.firstPartyProvider && options?.serviceTier === "priority"))
-	);
+	return model.compat.fastMode === true || (model.compat.firstPartyProvider && options?.serviceTier === "priority");
 }
 
 /** Whether a turn opens with reasoning (`fallback` is transparent); `undefined` for no or malformed lead. */

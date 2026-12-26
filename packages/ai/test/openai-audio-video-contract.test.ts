@@ -23,7 +23,6 @@ import type {
 } from "@oh-my-pi/pi-ai/types";
 import { sanitizeOpenAIResponsesHistoryItemsForReplay } from "@oh-my-pi/pi-ai/utils";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
 
 function buildTestModel<TApi extends "openai-responses" | "openai-codex-responses">(
 	api: TApi,
@@ -125,9 +124,7 @@ describe("GPT-6.3 Astra catalog policy", () => {
 	});
 });
 
-describe("Stencil Cloud audio requests", () => {
-	const astra = getBundledModel<"openai-responses">("stencil", "openai/gpt-6.3-astra");
-	const sol = getBundledModel<"openai-responses">("stencil", "openai/gpt-6.2-sol");
+describe("audio requests across OpenAI APIs", () => {
 	const mp3: AudioContent = { type: "audio", mimeType: "audio/mpeg", data: "//uQZA==" };
 	const asChatModel = (model: Model<"openai-responses">) =>
 		buildModel<"openai-completions">({
@@ -160,7 +157,7 @@ describe("Stencil Cloud audio requests", () => {
 	}
 
 	test("Chat Completions sends WAV in the prompt and MP3 tool audio after the tool message", () => {
-		const chat = asChatModel(astra);
+		const chat = asChatModel(astraResponses);
 		const wire = convertMessages(chat, audioHistory(chat), chat.compat);
 		expect(wire.map(message => message.role)).toEqual(["user", "assistant", "tool", "user"]);
 		expect(wire[0]).toMatchObject({
@@ -172,7 +169,7 @@ describe("Stencil Cloud audio requests", () => {
 			content: expect.arrayContaining([{ type: "input_audio", input_audio: { data: mp3.data, format: "mp3" } }]),
 		});
 
-		const textChat = asChatModel(sol);
+		const textChat = asChatModel(prevResponses);
 		const unsupported = convertMessages(textChat, audioHistory(textChat), textChat.compat);
 		expect(unsupported.map(message => message.role)).toEqual(["user", "assistant", "tool"]);
 		expect(unsupported[0]).toMatchObject({
@@ -182,7 +179,7 @@ describe("Stencil Cloud audio requests", () => {
 	});
 
 	test("Responses sends inline audio URLs in user content, not Chat Completions parts", () => {
-		const { params } = buildParams(astra, audioHistory(astra), undefined, undefined);
+		const { params } = buildParams(astraResponses, audioHistory(astraResponses), undefined, undefined);
 		const input = params.input as ResponseInput;
 		expect(input[0]).toMatchObject({
 			role: "user",
@@ -196,7 +193,7 @@ describe("Stencil Cloud audio requests", () => {
 			content: expect.arrayContaining([{ type: "input_audio", audio_url: `data:audio/mpeg;base64,${mp3.data}` }]),
 		});
 
-		const { params: unsupported } = buildParams(sol, audioHistory(sol), undefined, undefined);
+		const { params: unsupported } = buildParams(prevResponses, audioHistory(prevResponses), undefined, undefined);
 		expect(JSON.stringify(unsupported.input)).not.toContain('"type":"input_audio"');
 		expect(JSON.stringify(unsupported.input)).toContain(NON_AUDIO_PLACEHOLDER);
 	});

@@ -164,10 +164,8 @@ class "anthropic" {
 	// On-demand compaction (compact-2026-09-04) works on the Claude API, Vertex,
 	// and Amazon Bedrock's `/anthropic` routes, not Bedrock Converse.
 	// Foundry / Claude Platform on AWS are first-party Anthropic routes whose
-	// effective URLs are checked at request time. Stencil Cloud passes the beta
-	// to the Claude API; its rows declare the endpoint (`remoteCompaction`) only
-	// when Cloud's roster lists the `compaction` capability.
-	on "anthropic" "google-vertex" "amazon-bedrock" "bedrock-mantle" "stencil" {
+	// effective URLs are checked at request time.
+	on "anthropic" "google-vertex" "amazon-bedrock" "bedrock-mantle" {
 		on-api "anthropic-messages" {
 			family "fable" {
 				revision ">=5" {
@@ -467,7 +465,7 @@ class "anthropic" {
 		}
 	}
 	// The 5.6 Messages API defaults to medium and rejects explicit thinking-off
-	// tags. Set the mode on Stencil too, whose roster does not carry a wire mode.
+	// tags.
 	on-api "anthropic-messages" {
 		family "opus" {
 			revision "=5.6" {

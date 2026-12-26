@@ -274,15 +274,14 @@ describe("live transport without an endpoint", () => {
 			sdpOffer: "v=0 offer",
 			callbacks,
 		});
-		await expect(transport.connect()).rejects.toThrow("No Codex OAuth credential is available for a live call.");
+		await expect(transport.connect()).rejects.toThrow("Live voice needs an OpenAI Codex (ChatGPT) login");
 		expect(providers).toEqual(["openai-codex"]);
 	});
 });
 
 describe("live session offline mode", () => {
-	function controllerFor(settings: Settings, modelProvider = "anthropic") {
+	function controllerFor(settings: Settings, authStorage = noCodexLogin) {
 		const endpoints: unknown[] = [];
-		const providers: unknown[] = [];
 		const usageEntries: object[] = [];
 		// bun's spyOn types a class export's implementation as `never`; a plain constructible function suffices.
 		const transportSpy = vi.spyOn(liveTransport, "LiveTransport") as unknown as {
@@ -290,7 +289,6 @@ describe("live session offline mode", () => {
 		};
 		transportSpy.mockImplementation(function (options: LiveTransportOptions) {
 			endpoints.push(options.endpoint);
-			providers.push(options.provider);
 			return {
 				connect: async () => {},
 				setMuted: async () => {},
@@ -301,8 +299,8 @@ describe("live session offline mode", () => {
 			};
 		});
 		const session = {
-			modelRegistry: { authStorage: noCodexLogin },
-			model: { provider: modelProvider },
+			modelRegistry: { authStorage },
+			model: { provider: "anthropic" },
 			settings,
 			sessionId: "s1",
 			messages: [],
@@ -321,7 +319,7 @@ describe("live session offline mode", () => {
 			sdpOffer: "v=0 offer",
 			callbacks: { onPhase: () => {}, onLevels: () => {}, onTranscript: () => {}, onTerminal: () => {} },
 		});
-		return { controller, endpoints, providers, usageEntries };
+		return { controller, endpoints, usageEntries };
 	}
 
 	test("allows an explicitly configured live endpoint", async () => {
@@ -344,27 +342,16 @@ describe("live session offline mode", () => {
 
 	test("still requires the live service's session provider without one", async () => {
 		const { controller, endpoints } = controllerFor(Settings.isolated({ "models.offline": true }));
-		await expect(controller.start()).rejects.toThrow("requires live.endpoint, or the session provider");
+		await expect(controller.start()).rejects.toThrow(
+			"requires live.endpoint, or a session on the openai-codex provider",
+		);
 		expect(endpoints).toEqual([]);
 	});
 
-	test("runs auto on Stencil Cloud for a stencil session, without probing credentials", async () => {
-		const { controller, providers, usageEntries } = controllerFor(
-			Settings.isolated({ "models.offline": true }),
-			"stencil",
-		);
-		await controller.start();
-		expect(providers).toEqual(["stencil"]);
-		await controller.stop();
-		expect(usageEntries).toEqual([expect.objectContaining({ provider: "stencil", usage: { seconds: 23 } })]);
-	});
-
-	test("refuses a forced provider other than the session's", async () => {
-		const { controller, endpoints } = controllerFor(
-			Settings.isolated({ "models.offline": true, "live.provider": "codex" }),
-			"stencil",
-		);
-		await expect(controller.start()).rejects.toThrow("stencil for Stencil Cloud");
+	test("names both ways to run live voice when auto finds no ChatGPT login", async () => {
+		const signedOut = { credentials: { hasOAuth: () => false } } as unknown as AuthStorage;
+		const { controller, endpoints } = controllerFor(Settings.isolated(), signedOut);
+		await expect(controller.start()).rejects.toThrow(/ChatGPT.*\/login openai-codex.*live\.endpoint/);
 		expect(endpoints).toEqual([]);
 	});
 });

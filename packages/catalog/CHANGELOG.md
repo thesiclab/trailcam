@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Removed
+
+- Removed the `stencil` provider, its models and login, the `stencil-systemone` API and the `supports-delta-tunnel` rule ([#618](https://github.com/thesiclab/trailcam/issues/618)).
+
 ## [19.8.2] - 2026-12-18
 
 ### Breaking Changes

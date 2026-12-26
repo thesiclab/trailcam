@@ -7,7 +7,6 @@ import { PROVIDER_DESCRIPTORS } from "@oh-my-pi/pi-catalog/provider-models";
 import { openrouterDecisionsBaseUrl } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
 import { toModelSpec } from "@oh-my-pi/pi-catalog/provider-models/bundled-references";
 import { apiServesKind, modelKind, type ModelKind, runnerApiKind } from "@oh-my-pi/pi-catalog/types";
-import { STENCIL_PROVIDER, stencilModelBaseUrl } from "@oh-my-pi/pi-catalog/wire/stencil-cloud";
 import { isRecord } from "@oh-my-pi/pi-utils";
 import { createConfigHeaderResolver } from "./resolve-config-value";
 import { SPECIAL_MODEL_MANAGER_PROVIDER_IDS } from "./model-provider-discovery";
@@ -51,9 +50,6 @@ export function resolveProviderBaseUrl<TUrl extends string | undefined>(
 	if (override?.baseUrl === undefined) return modelBaseUrl;
 	if (override.transport === "pi-native") return override.baseUrl;
 	if (override.baseUrlApis !== undefined && !override.baseUrlApis.includes(model.api)) return modelBaseUrl;
-	if (override.baseUrlApis === undefined && model.provider === STENCIL_PROVIDER) {
-		return stencilModelBaseUrl(model.api, override.baseUrl);
-	}
 	if (override.baseUrlApis === undefined && model.api === "openrouter-decisions") {
 		return openrouterDecisionsBaseUrl(override.baseUrl);
 	}

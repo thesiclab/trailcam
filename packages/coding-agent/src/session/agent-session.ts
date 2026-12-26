@@ -10420,8 +10420,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	async refreshScopedModels(): Promise<void> {
 		try {
 			await this.#scopedModelsRefresher?.();
-			const current = this.model;
-			if (current?.provider === "stencil") await this.#rebindDiscoveredModel(current);
 		} catch (error) {
 			logger.warn("Scoped model refresh failed", { error: String(error) });
 		}
@@ -16078,7 +16076,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		const model = this.model;
 		if (!model) return undefined;
 		if (model.provider === "anthropic") return { kind: "anthropic" };
-		if (model.provider === "stencil") return undefined;
 		const family = serviceTierFamily(model);
 		return family && isServiceTierForFamily(family, "flex") ? { kind: "flex", family } : undefined;
 	}
@@ -19165,7 +19162,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 
 	/**
 	 * List live saved-reset eligibility. An explicit provider lists only that
-	 * provider; the public default aggregates Codex, Claude and omp pass independently.
+	 * provider; the public default aggregates Codex and Claude independently.
 	 */
 	async listResetCredits(signal?: AbortSignal, provider?: string): Promise<ResetCreditAccountStatus[]> {
 		const options = {
@@ -19176,12 +19173,11 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		if (provider) {
 			return this.#modelRegistry.authStorage.resets.list({ ...options, provider });
 		}
-		const [codex, claude, stencil] = await Promise.all([
+		const [codex, claude] = await Promise.all([
 			this.#modelRegistry.authStorage.resets.list({ ...options, provider: "openai-codex" }),
 			this.#modelRegistry.authStorage.resets.list({ ...options, provider: "anthropic" }),
-			this.#modelRegistry.authStorage.resets.list({ ...options, provider: "stencil" }),
 		]);
-		return [...codex, ...claude, ...stencil];
+		return [...codex, ...claude];
 	}
 	/**
 	 * Ask before spending resets whose governing window is unset and return the
@@ -20039,23 +20035,10 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		// switched models while discovery was in flight.
 		const current = this.model;
 		if (!current || !routedModelsAreEqual(current, boundAtStartup)) return;
-		await this.#rebindDiscoveredModel(current);
-	}
-
-	async #rebindDiscoveredModel(current: Model): Promise<void> {
 		const found = this.#modelRegistry.find(current.provider, current.id);
-		const speedsChanged =
-			current.provider === "stencil" &&
-			(["priority", "ultrafast"] as const).some(
-				tier => !!current.serviceTiers?.includes(tier) !== !!found?.serviceTiers?.includes(tier),
-			);
-		// If discovery delisted the bound row, it no longer offers any pass speeds.
-		const refreshed = found
-			? this.#modelRegistry.fitContextWindow(withUpstreamPinOf(found, current), this.settings)
-			: speedsChanged
-				? { ...current, serviceTiers: [] }
-				: undefined;
-		if (!refreshed || (!speedsChanged && refreshed.contextWindow === current.contextWindow)) return;
+		if (!found) return;
+		const refreshed = this.#modelRegistry.fitContextWindow(withUpstreamPinOf(found, current), this.settings);
+		if (refreshed.contextWindow === current.contextWindow) return;
 		this.agent.setModel(refreshed);
 		await this.#reconcileModelDependentState();
 		if (this.#isDisposed) return;
