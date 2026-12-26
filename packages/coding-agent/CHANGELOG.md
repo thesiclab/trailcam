@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The manual that Trailcam brings along, the docs of its tools and settings, is now at `manual://` instead of `omp://`. `trailcam://` still holds the product docs. An old session with an `omp://` address still opens the same page ([#604](https://github.com/thesiclab/trailcam/issues/604)).
+- The texts the agent reads call the program Trailcam and name the folders it really uses, such as `~/.trailcam/agent/managed-skills`. The Chrome tab group of the browser relay is named Trailcam ([#604](https://github.com/thesiclab/trailcam/issues/604)).
+
 ### Fixed
 
 - When `build-rules` sends a reply back for a review, the reply stays in the chat, and the agent says below it how the review ended and what changed. Before, the next answer took its place ([#576](https://github.com/thesiclab/trailcam/issues/576)).

@@ -109,7 +109,7 @@ async function buildBundle(outDir: string, trailcam: boolean): Promise<void> {
 	// One payload for both consumers: inlined into dist/cli.js via `--define` for
 	// the bundled CLI entrypoint, and written to dist/docs-index.generated.txt so
 	// SDK consumers importing `@oh-my-pi/pi-coding-agent/*` (TypeScript source, no
-	// build-time embed) can still resolve omp:// docs (see src/internal-urls/docs-index.ts).
+	// build-time embed) can still resolve manual:// docs (see src/internal-urls/docs-index.ts).
 	// The trailcam:// product docs ship the same way (src/trailcam/knowledge.ts).
 	try {
 		const docsPayload = await buildDocsIndexPayload();

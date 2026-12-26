@@ -45,11 +45,11 @@ function openUrl(url: string, open = READ) {
 	return shellFs().handle({ op: ShellFsOp.Open, path: url, open });
 }
 
-async function ompDocumentUrl(filesystem: InternalUrlFilesystem) {
-	const listing = await filesystem.handle({ op: ShellFsOp.ReadDir, path: "omp://" });
+async function manualDocumentUrl(filesystem: InternalUrlFilesystem) {
+	const listing = await filesystem.handle({ op: ShellFsOp.ReadDir, path: "manual://" });
 	const entry = listing.entries?.find(item => item.fileType === ShellFsFileType.File);
-	if (!entry) throw new Error("omp:// listed no documents");
-	return `omp://${entry.name}`;
+	if (!entry) throw new Error("manual:// listed no documents");
+	return `manual://${entry.name}`;
 }
 
 describe("InternalUrlFilesystem local://", () => {
@@ -118,7 +118,7 @@ describe("InternalUrlFilesystem local://", () => {
 
 	it("applies the link target's write policy when writing through a URL symlink", async () => {
 		await fs.mkdir(localRoot, { recursive: true });
-		await nativeSymlink("omp://README.md", path.join(localRoot, "doc"));
+		await nativeSymlink("manual://README.md", path.join(localRoot, "doc"));
 
 		const response = await openUrl("local://doc", CREATE);
 
@@ -135,7 +135,7 @@ describe("InternalUrlFilesystem local://", () => {
 			path: path.join(localRoot, "dir", "new", "file.txt"),
 		});
 		await expect(fs.stat(path.join(localRoot, "dir", "new"))).rejects.toThrow();
-		await expect(shellFs().handle({ op: ShellFsOp.BackingPath, path: "omp://" })).resolves.toEqual({});
+		await expect(shellFs().handle({ op: ShellFsOp.BackingPath, path: "manual://" })).resolves.toEqual({});
 	});
 
 	it("refuses renames that leave the URL namespace", async () => {
@@ -213,7 +213,7 @@ describe("InternalUrlFilesystem read selectors", () => {
 
 	it("selects lines of local:// files and of rendered resources", async () => {
 		await Bun.write(path.join(localRoot, "rows.jsonl"), "a\nb\nc\n");
-		const url = await ompDocumentUrl(shellFs());
+		const url = await manualDocumentUrl(shellFs());
 		const whole = await readUrl(url);
 
 		expect(await readUrl("local://rows.jsonl:raw:2")).toBe("b\n");
@@ -256,9 +256,9 @@ describe("InternalUrlFilesystem policy", () => {
 });
 
 describe("InternalUrlFilesystem rendered resources", () => {
-	it("serves omp:// as a read-only tree whose files hold the rendered bytes", async () => {
+	it("serves manual:// as a read-only tree whose files hold the rendered bytes", async () => {
 		const filesystem = shellFs();
-		const url = await ompDocumentUrl(filesystem);
+		const url = await manualDocumentUrl(filesystem);
 
 		const opened = await filesystem.handle({ op: ShellFsOp.Open, path: url, open: READ });
 		const handle = opened.handle;

@@ -1,17 +1,17 @@
 /**
- * Protocol handler for omp:// URLs.
+ * Protocol handler for manual:// URLs.
  *
  * Serves statically embedded documentation files bundled at build time.
  *
  * URL forms:
- * - omp:// - Lists all available documentation files
- * - omp://<file>.md - Reads a specific documentation file
+ * - manual:// - Lists all available documentation files
+ * - manual://<file>.md - Reads a specific documentation file
  */
 import * as path from "node:path";
 import { resolveContainedPath, resolveContainedPathSync } from "../discovery/contained-path";
-import ompDoc from "../prompts/internal-urls/omp.md" with { type: "text" };
+import manualDoc from "../prompts/internal-urls/manual.md" with { type: "text" };
 import { getDocFilenames, getDocsDiskRoot, getEmbeddedDoc } from "./docs-index";
-import { ompDocFilename, ompDocRel, ompDocsScopeEntries } from "./omp-scope";
+import { manualDocFilename, manualDocRel, manualScopeEntries } from "./manual-scope";
 import type {
 	InternalResource,
 	InternalUrl,
@@ -38,29 +38,29 @@ function docFileOnDisk(docPath: string): string | undefined {
 
 /** File a doc URL may link to, or `undefined` for the docs root and doc-less URLs. */
 function docFileFor(url: InternalUrl): string | undefined {
-	const docPath = ompDocRel(url);
+	const docPath = manualDocRel(url);
 	return docPath.length > 0 ? docFileOnDisk(docPath) : undefined;
 }
 
 /**
- * Handler for omp:// URLs.
+ * Handler for manual:// URLs.
  *
  * Resolves documentation file names to their content, or lists available docs.
  */
-export class OmpProtocolHandler implements ProtocolHandler {
-	readonly scheme = "omp";
+export class ManualProtocolHandler implements ProtocolHandler {
+	readonly scheme: string = "manual";
 	readonly spec: SchemeSpec = { backing: "virtual", selectors: "lines", immutable: true, linkable: true };
 
 	/** Always advertised: harness docs are embedded in every build. */
-	promptDoc(): string {
-		return ompDoc.trim();
+	promptDoc(): string | undefined {
+		return manualDoc.trim();
 	}
 
 	async resolve(url: InternalUrl): Promise<InternalResource> {
-		const filename = ompDocFilename(url);
-		// The docs root (`omp://`, `omp://docs`) names no doc. The grammar also
+		const filename = manualDocFilename(url);
+		// The docs root (`manual://`, `manual://docs`) names no doc. The grammar also
 		// rejects absolute paths and `..` traversal.
-		const docPath = ompDocRel(url);
+		const docPath = manualDocRel(url);
 
 		if (!filename || !docPath) {
 			return this.#listDocs(url);
@@ -71,16 +71,16 @@ export class OmpProtocolHandler implements ProtocolHandler {
 
 	/** The docs root expands to every embedded doc; a single-doc URL yields that doc (or throws when unknown). */
 	async enumerate(url: InternalUrl, context?: ResolveContext): Promise<Array<{ url: string; content: string }>> {
-		const docPath = ompDocRel(url);
+		const docPath = manualDocRel(url);
 		if (!docPath) {
-			const entries = await ompDocsScopeEntries(context);
+			const entries = await manualScopeEntries(this.scheme, context);
 			if (entries.length === 0) {
 				throw new Error("No documentation files found");
 			}
 			return entries;
 		}
-		const resource = await this.#readDoc(docPath, ompDocFilename(url), url);
-		return [{ url: `omp://${docPath}`, content: resource.content }];
+		const resource = await this.#readDoc(docPath, manualDocFilename(url), url);
+		return [{ url: `${this.scheme}://${docPath}`, content: resource.content }];
 	}
 
 	async complete(): Promise<UrlCompletion[]> {
@@ -88,7 +88,7 @@ export class OmpProtocolHandler implements ProtocolHandler {
 	}
 
 	/**
-	 * File a doc is read from in a source checkout, so `omp://` links open it.
+	 * File a doc is read from in a source checkout, so `manual://` links open it.
 	 * The shipped corpus is embedded, so most installs have nothing to link and
 	 * the URL stays plain text rather than being materialized on the fly.
 	 */
@@ -106,7 +106,7 @@ export class OmpProtocolHandler implements ProtocolHandler {
 		// Async filesystem calls: the markdown linkifier awaits this off the
 		// render path, so blocking realpath/stat has no place here even though
 		// the first call still initializes the memoized corpus synchronously.
-		const docPath = ompDocRel(url);
+		const docPath = manualDocRel(url);
 		if (docPath.length === 0) return null;
 		const root = getDocsDiskRoot();
 		if (root === null || !getDocFilenames().includes(docPath)) return null;
@@ -120,7 +120,7 @@ export class OmpProtocolHandler implements ProtocolHandler {
 			throw new Error("No documentation files found");
 		}
 
-		const listing = filenames.map(f => `- [${f}](omp://${f})`).join("\n");
+		const listing = filenames.map(f => `- [${f}](manual://${f})`).join("\n");
 		const content = `# Documentation\n\n${filenames.length} files available:\n\n${listing}\n`;
 
 		return {
@@ -141,7 +141,7 @@ export class OmpProtocolHandler implements ProtocolHandler {
 			const suffix =
 				suggestions.length > 0
 					? `\nDid you mean: ${suggestions.join(", ")}`
-					: "\nUse omp:// to list available files.";
+					: "\nUse manual:// to list available files.";
 			throw new Error(`Documentation file not found: ${filename}${suffix}`);
 		}
 
@@ -151,5 +151,21 @@ export class OmpProtocolHandler implements ProtocolHandler {
 			contentType: "text/markdown",
 			size: Buffer.byteLength(content, "utf-8"),
 		};
+	}
+}
+
+/**
+ * `omp://`: the old name of this address. Saved sessions hold it, so it still reads the same docs, but no prompt or
+ * completion offers it.
+ */
+export class OldManualProtocolHandler extends ManualProtocolHandler {
+	override readonly scheme = "omp";
+
+	override promptDoc(): undefined {
+		return undefined;
+	}
+
+	override async complete(): Promise<UrlCompletion[]> {
+		return [];
 	}
 }

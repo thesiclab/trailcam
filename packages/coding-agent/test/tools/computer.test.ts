@@ -4294,7 +4294,7 @@ describe("computer.takeover opt-in modes, where omp decides", () => {
 			takeover: "foreground",
 		});
 		expect(note).toStartWith("move ran in the background, which gives the app no hover");
-		expect(note).toEndWith("where omp takes over its input so a click reaches the control");
+		expect(note).toEndWith("where Trailcam takes over its input so a click reaches the control");
 		expect(note).not.toContain("takeover: true");
 	});
 });

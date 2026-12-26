@@ -226,7 +226,7 @@ describe("read group", () => {
 describe("readArgsCollapseIntoGroup", () => {
 	it.each([
 		["skill://my-skill"],
-		["omp://docs/tools/read.md"],
+		["manual://docs/tools/read.md"],
 		["issue://123"],
 		["pr://can1357/oh-my-pi/456"],
 		["agent://abc"],

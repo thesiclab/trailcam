@@ -238,7 +238,7 @@ describe("read with a `;` list mixing URLs and local paths", () => {
 	it.each([
 		// An extensionless file with a selector is a local path, not an MCP resource.
 		["Makefile:1-1;a.ts:1-1", true, ["build:", "export const a = 1;"], []],
-		["omp://;a.ts:1-1", true, ["export const a = 1;"], ["Documentation file not found"]],
+		["manual://;a.ts:1-1", true, ["export const a = 1;"], ["Documentation file not found"]],
 		["https://127.0.0.1:9/x;a.ts:1-1", true, ["export const a = 1;"], []],
 		["x.json?q={a,b};y.json?q=.b", true, ["x-a", "y-b"], ["y-a"]],
 		["https://127.0.0.1:9/x;v=1", false, [], []],

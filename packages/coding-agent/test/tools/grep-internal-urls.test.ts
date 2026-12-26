@@ -438,23 +438,23 @@ describe("GrepTool internal URL resolution", () => {
 		await expect(read.execute("read", { path: "local://5.log:-10-3" })).rejects.toThrow(/invalid selector/i);
 	});
 
-	it("greps and globs omp:// documentation by URL without edit anchors", async () => {
-		const root = (await grep("Grep file contents with a regex across files", "omp://")).text;
-		expect(root).toContain("# omp://tools/grep.md");
+	it("greps and globs manual:// documentation by URL without edit anchors", async () => {
+		const root = (await grep("Grep file contents with a regex across files", "manual://")).text;
+		expect(root).toContain("# manual://tools/grep.md");
 		expect(root).toContain("Grep file contents with a regex across files");
 
 		const { text, details } = await grep(
 			"Read files, directories, archives",
-			"omp://tools",
+			"manual://tools",
 			createSession({ hasEditTool: true }),
 		);
-		expect(details?.files).toContain("omp://tools/read.md");
+		expect(details?.files).toContain("manual://tools/read.md");
 		expect(text).toContain("Read files, directories, archives");
 		expect(text).not.toMatch(/omp:\/\/tools\/read\.md#[0-9A-F]{4}/);
 
-		const globbed = (await glob("omp://tools/*.md")).text;
-		expect(globbed).toContain("omp://tools/read.md");
-		expect(globbed).toContain("omp://tools/grep.md");
+		const globbed = (await glob("manual://tools/*.md")).text;
+		expect(globbed).toContain("manual://tools/read.md");
+		expect(globbed).toContain("manual://tools/grep.md");
 	});
 
 	it("resolves local:// URLs before file-name lookup", async () => {
