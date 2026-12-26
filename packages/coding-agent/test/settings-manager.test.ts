@@ -136,6 +136,11 @@ const migrationCases: MigrationCase[] = [
 		{ "ask.timeout": 2000 },
 		{ provider: undefined },
 	],
+	[
+		{ stream: { serverUrl: "https://live.example.com", redactPatterns: ["internal-[a-z]+"] } },
+		{ "stream.redactPatterns": ["internal-[a-z]+"] },
+		{ stream: { redactPatterns: ["internal-[a-z]+"] } },
+	],
 	// Full-size images are an opt-in under the new key: an old `autoResize: false` must not carry over.
 	[{ images: { autoResize: false } }, { "images.noAutoResize": false }, { images: { autoResize: undefined } }],
 	[{ "images.autoResize": false }, { "images.noAutoResize": false }, { "images.autoResize": undefined }],

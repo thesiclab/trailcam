@@ -184,7 +184,6 @@ Aliases appear once, next to the command they belong to.
 | `omp mv <source> <destination>` | Move a folder and its saved sessions, prompt history, and recaps. A daemon with session-lease support pauses live writers and resumes them at the new paths. Otherwise the move is uncoordinated. |
 | `omp gc [flags]` | Clean up storage. Shows what it would do unless you add `--apply`. Scope it with `--blobs`, `--archive`, `--wal`, `--stale`, `--compress`, or `--strip`. |
 | `omp play [file] [-s <speed>] [-i <seconds>]` | Replay a `/record` recording in the terminal. Space pauses, `q` quits. |
-| `omp clip [file] [-t <title>] [-d <description>]` | Upload a `/record` recording to live.omp.sh as a public clip and print its URL. |
 
 See [Sessions](/docs/sessions).
 
@@ -271,16 +270,15 @@ See [Plugins & marketplaces](/docs/plugins), [Skills](/docs/skills), [Settings](
 
 See [Commits & git](/docs/commit).
 
-### Collaboration and streaming
+### Collaboration
 
 | Command | What it does |
 |---|---|
 | `omp join <link>` | Join a shared session. Same as `/join`. |
 | `omp collab list` | List sessions on this machine that are being shared. |
 | `omp collab link <id>` | Print the link for one of them. `--view` prints a view-only link. |
-| `omp stream [--title <text>]` | Broadcast your local sessions to your public live channel. |
 
-See [Collab & streaming](/docs/collab).
+See [Collab & recording](/docs/collab).
 
 ### Background processes, shells, and remote hosts
 

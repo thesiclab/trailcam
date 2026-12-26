@@ -14,7 +14,7 @@ interface PlainSecret {
 	readonly prefix: string;
 }
 
-/** Irreversible, deliberately conservative terminal-row redaction for public streams. */
+/** Irreversible, deliberately conservative terminal-row redaction for recordings. */
 export class StreamRedactor {
 	#patterns: readonly RegExp[];
 	#plainSecrets: readonly PlainSecret[];
