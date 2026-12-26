@@ -104,7 +104,8 @@ export function unfinishedWork(pi: ExtensionAPI, agentDir: string): void {
 		return {
 			continue: true,
 			textOnly: true,
-			additionalContext: `Revise the preceding answer once. Do not take external actions. Do not mention this check unless the person asks about it. Work you started ended short since you last reported it: ${hit}. Name each agent or job and say what happened to it. It stays on your open list until it is done or the person drops it.`,
+			caughtBy: name,
+			additionalContext: `Work you started ended short since you last reported it: ${hit}. Name each agent or job and say what happened to it. It stays on your open list until it is done or the person drops it.`,
 		};
 	});
 }

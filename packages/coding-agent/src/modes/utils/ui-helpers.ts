@@ -888,7 +888,7 @@ export class UiHelpers {
 					);
 				}
 				replyBlocks = [assistant.block];
-				rejectedReply.reply(message, replyBlocks, transcript);
+				rejectedReply.reply(message, replyBlocks, ctx);
 				const turnSummary = turnUsage.add(message);
 				const lastAssistant = lastSegment ?? assistant;
 				lastAssistant.replyEntryId.set(

@@ -861,7 +861,7 @@ export class TranscriptPresenter {
 			}
 		}
 
-		const mounted = this.#presentCard(spec, builtIn, before, kind === "tool");
+		const mounted = this.#presentCard(spec, builtIn, before, kind === "tool" && !spec.unsaved);
 		const call = mounted.call;
 		const label = spec.tool?.label;
 		const hooks = spec.tool as Partial<LegacyToolRenderer> | undefined;

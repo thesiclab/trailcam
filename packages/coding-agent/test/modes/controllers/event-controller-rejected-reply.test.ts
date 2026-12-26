@@ -3,13 +3,13 @@
  * replay of the same messages; without a correction, or when it is unclear which reply was rejected,
  * the person keeps every reply.
  */
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, vi } from "bun:test";
 import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
 import type { AssistantMessage, UserMessage } from "@oh-my-pi/pi-ai";
 import type { CustomMessage } from "../../../src/session/messages";
 import type { SessionContext } from "../../../src/session/session-context";
 import { transcriptText } from "../../helpers/mode-terminal";
-import { assistantMessage, useInteractiveMode } from "../../helpers/tcodingagen17";
+import { assistantMessage, messageUpdate, useInteractiveMode } from "../../helpers/tcodingagen17";
 
 let clock = 1;
 const reply = (text: string, overrides: Partial<AssistantMessage> = {}) =>
@@ -28,6 +28,11 @@ const rejection = (judged: AssistantMessage) =>
 	custom("session-stop-continuation", false, { details: { rejectedReply: judged.timestamp } });
 const hookRejection = (judged: AssistantMessage) =>
 	custom("essence-hooks:stop", true, { details: { rejectedReply: judged.timestamp } });
+const caught = (judged: AssistantMessage) =>
+	custom("session-stop-continuation", false, { details: { rejectedReply: judged.timestamp, caughtBy: "my-check" } });
+const fixes = (judged: AssistantMessage, outcome: "applied" | "unchanged" = "applied") => ({
+	correction: { rejectedReply: judged.timestamp, caughtBy: "my-check", outcome },
+});
 const toolCall = (id = `call-${clock}`) =>
 	reply("", {
 		content: [{ type: "toolCall", id, name: "bash", arguments: { command: "true" } }],
@@ -143,6 +148,34 @@ const cases: { name: string; messages: () => AgentMessage[]; shown: string[]; hi
 		hidden: [],
 	},
 	{
+		name: "shows only the corrected answer when the replacements fitted",
+		messages: () => {
+			const first = reply(FIRST);
+			return [prompt("go"), first, caught(first), reply(SECOND, fixes(first))];
+		},
+		shown: [SECOND],
+		hidden: [FIRST],
+	},
+	{
+		name: "shows one answer when an agent message arrives during the correction",
+		messages: () => {
+			const first = reply(FIRST);
+			const note = custom("note", true);
+			return [prompt("go"), first, caught(first), toolCall(), note, reply(SECOND, fixes(first))];
+		},
+		shown: [SECOND],
+		hidden: [FIRST],
+	},
+	{
+		name: "keeps the original above the agent's text when the replacements did not fit",
+		messages: () => {
+			const first = reply(FIRST);
+			return [prompt("go"), first, caught(first), reply(SECOND, fixes(first, "unchanged"))];
+		},
+		shown: [FIRST, SECOND],
+		hidden: [],
+	},
+	{
 		name: "keeps ordinary replies",
 		messages: () => [prompt("go"), reply(FIRST), prompt("next"), reply(SECOND)],
 		shown: [FIRST, SECOND],
@@ -174,6 +207,33 @@ describe("a reply a Stop check rejected", () => {
 	it.each(cases)("replayed: $name", ({ messages, shown, hidden }) => {
 		fixture.mode.renderSessionContext({ messages: messages() } as SessionContext);
 		expectShown(shown, hidden);
+	});
+
+	it.each(["live", "replayed"])("keeps the caught answer in the tool details, with its check (%s)", async how => {
+		const { mode } = fixture;
+		Object.defineProperty(mode, "splitToolDetails", { get: () => true });
+		const cards = vi.spyOn(mode, "presentToolCall");
+		const first = reply(FIRST);
+		const messages = [prompt("go"), first, caught(first), reply(SECOND, fixes(first))];
+		if (how === "live") {
+			mode.initialChatRendered = true;
+			for (const message of messages) await deliver(message);
+		} else mode.renderSessionContext({ messages } as SessionContext);
+		expect(cards.mock.calls.map(([spec]) => spec)).toMatchObject([
+			{ name: "caught answer", args: { by: "my-check" } },
+		]);
+		const { call } = cards.mock.results[0]!.value as ReturnType<typeof mode.presentToolCall>;
+		expect(call!.facts.result()).toMatchObject({ content: [{ type: "text", text: FIRST }] });
+		expectShown([SECOND], []);
+	});
+
+	it("does not draw replacements while they stream", async () => {
+		fixture.mode.initialChatRendered = true;
+		const first = reply(FIRST);
+		for (const message of [prompt("go"), first, caught(first)]) await deliver(message);
+		const partial = reply("<old>FRAGMENT");
+		await fixture.send({ type: "message_start", message: { ...partial, content: [] } }, messageUpdate(partial));
+		expectShown([FIRST], ["FRAGMENT"]);
 	});
 
 	it("shows the same replies live and replayed when an agent message arrives during the correction", async () => {

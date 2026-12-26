@@ -511,7 +511,7 @@ test("local checks correct first without calling the companion; the menu can tur
 	expect(await checks.settle(reply, ui)).toMatchObject({
 		continue: true,
 		textOnly: true,
-		additionalContext: expect.stringContaining('"id":"unsourced-settings"'),
+		caughtBy: "unsourced-settings",
 	});
 	expect(ops).toEqual([]);
 	await checks.settle({ ...reply, stop_hook_active: true }, ui);

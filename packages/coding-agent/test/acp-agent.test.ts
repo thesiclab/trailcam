@@ -179,6 +179,7 @@ class FakeAgentSession {
 	fastMode = false;
 	clientBridge: ClientBridge | undefined;
 	forcedToolChoice: string | undefined;
+	messages: object[] = [];
 	promptCalls: string[] = [];
 	steerCalls: QueuedText[] = [];
 	followUpCalls: QueuedText[] = [];
@@ -1836,6 +1837,26 @@ describe("ACP agent", () => {
 			expect(thoughts).toHaveLength(1);
 			expect(getChunkMessageId(messageChunks[0]!)).toBe(getChunkMessageId(thoughts[0]!));
 		}
+	});
+
+	it("sends a correction as one full answer, not the replacements that streamed", async () => {
+		const { harness, sessionId, session } = await openSession();
+		session.messages = [
+			{
+				role: "custom",
+				customType: "session-stop-continuation",
+				content: "Fix it.",
+				display: false,
+				details: { rejectedReply: 1, caughtBy: "my-check" },
+				timestamp: 2,
+			},
+		];
+		const message = makeAssistantMessage("The full corrected answer.");
+		scriptPrompt(session, () =>
+			session.finishTurn(message, [textDelta(message, "<old>"), { type: "message_end", message }]),
+		);
+		await promptText(harness, sessionId, "Go");
+		expect(chunkTexts(harness, sessionId)).toEqual(["The full corrected answer."]);
 	});
 
 	it.each([

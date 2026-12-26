@@ -113,6 +113,7 @@ import {
 	TTS_SPEED_OPTIONS,
 } from "../../tts/models";
 import type { ConfiguredThinkingLevel } from "../../utils/render-utils";
+import { awaitedCorrection } from "../../session/transcript/messages";
 import { canonicalizeMessage } from "../../session/transcript/thinking-display";
 import { createAcpClientBridge } from "./acp-client-bridge";
 import {
@@ -2283,6 +2284,13 @@ export class AcpAgent implements Agent {
 		}
 
 		this.#prepareLiveAssistantMessage(record, event);
+		// Streamed text cannot be taken back: a correction is sent at its end, as one full answer.
+		if (
+			event.type === "message_update" &&
+			event.assistantMessageEvent.type === "text_delta" &&
+			awaitedCorrection(record.session.messages)
+		)
+			return;
 		const imageDataCache = new Map<string, string>();
 		const resolveImageDataForAcp = (data: string, mimeType: string | undefined): string => {
 			const key = `${mimeType ?? ""}\u0000${data}`;

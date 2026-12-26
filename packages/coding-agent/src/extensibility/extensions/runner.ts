@@ -2574,9 +2574,11 @@ export class ExtensionRunner {
 						if (stopResult.continue === true && continuationContext) {
 							if (result) {
 								const prior = result as SessionStopEventResult;
+								const caughtBy = [prior.caughtBy, stopResult.caughtBy].filter(Boolean).join(", ");
 								result = {
 									continue: true,
 									...(prior.textOnly || stopResult.textOnly ? { textOnly: true } : {}),
+									...(caughtBy ? { caughtBy } : {}),
 									additionalContext: `${prior.additionalContext || prior.reason}\n\n${continuationContext}`,
 								};
 							} else {

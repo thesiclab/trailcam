@@ -305,7 +305,7 @@ test("native Stop does not request a correction after shutdown but runs in a new
 		stopEvent(sessionId, timestamp, signal, "- **Read-only:** Contents, Metadata");
 	const correction = expect.objectContaining({
 		continue: true,
-		additionalContext: expect.stringContaining('"id":"unsourced-settings"'),
+		caughtBy: "unsourced-settings",
 	});
 	const first = stop("original", 1);
 	expect(await h.fire("session_stop", first)).toEqual([correction]);

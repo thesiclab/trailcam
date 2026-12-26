@@ -239,7 +239,14 @@ test("a Stop hook that blocks names the reply it judged", async () => {
 	const reply = { role: "assistant", timestamp: 7, content: [{ type: "text", text: "Done." }] };
 	await runtime.emit("agent_end", { messages: [{ role: "user", content: "Build it." }, reply] });
 	expect(runtime.messages).toMatchObject([
-		{ message: { customType: "essence-hooks:stop", content: "Say why.", details: { rejectedReply: 7 } } },
+		{
+			message: {
+				customType: "essence-hooks:stop",
+				content: expect.stringContaining("Say why."),
+				display: false,
+				details: { rejectedReply: 7, caughtBy: "hook-1.1" },
+			},
+		},
 	]);
 });
 

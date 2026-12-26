@@ -556,6 +556,7 @@ import {
 	USER_INTERRUPT_LABEL,
 	VIBE_MODE_CONTEXT_MESSAGE_TYPE,
 } from "./messages";
+import { correctionRequest } from "./reply-correction";
 import { type ReplyRejectionDetails, SESSION_STOP_CONTINUATION_MESSAGE_TYPE } from "./transcript/messages";
 import { ModelControls, type ModelControlsHost } from "./model-controls";
 import {
@@ -7667,16 +7668,17 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				sent = true;
 			});
 		}
-		const rejected = result?.decision === "block" || result?.textOnly === true;
+		const caughtBy = result?.caughtBy;
+		const rejected = result?.decision === "block" || result?.textOnly === true || caughtBy !== undefined;
 		this.#queueHiddenNextTurnMessage(
 			{
 				role: "custom",
 				customType: SESSION_STOP_CONTINUATION_MESSAGE_TYPE,
-				content: additionalContext,
+				content: caughtBy ? correctionRequest(additionalContext, result?.textOnly === true) : additionalContext,
 				display: false,
 				details:
 					rejected && lastAssistantMessage
-						? ({ rejectedReply: lastAssistantMessage.timestamp } satisfies ReplyRejectionDetails)
+						? ({ rejectedReply: lastAssistantMessage.timestamp, caughtBy } satisfies ReplyRejectionDetails)
 						: undefined,
 				attribution: "agent",
 				timestamp: Date.now(),

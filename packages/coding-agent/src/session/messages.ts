@@ -20,6 +20,7 @@ import {
 	isUserTurnInitiator,
 	type SkillPromptDetails,
 	BTW_INJECT_MESSAGE_TYPE,
+	awaitedCorrection,
 } from "./transcript/messages";
 export {
 	SKILL_PROMPT_MESSAGE_TYPE,
@@ -87,6 +88,7 @@ import { richTextToLlmText } from "../atoms/format";
 import type { SecretObfuscator } from "../secrets/obfuscator";
 import liveEndedTemplate from "../live/prompts/live-ended.md" with { type: "text" };
 import voiceRequestTemplate from "../live/prompts/voice-request.md" with { type: "text" };
+import correctionNoteTemplate from "../prompts/system/reply-correction-note.md" with { type: "text" };
 import userInterjectionTemplate from "../prompts/steering/user-interjection.md" with { type: "text" };
 import { cleanTinyMessage, formatTitleConversationContext, type TitleConversationTurn } from "../tiny/message-preproc";
 
@@ -1372,7 +1374,8 @@ function convertOne(m: AgentMessage, interruptedNext: boolean, obfuscator?: Secr
 				return [];
 			}
 			const converted = convertMessageToLlm(source);
-			return converted ? [converted] : [];
+			if (!converted) return [];
+			return m.correction ? [converted, correctionNote(m.correction.outcome, m.timestamp)] : [converted];
 		}
 		case "user": {
 			if (!m.richText) {
@@ -1408,6 +1411,16 @@ function convertOne(m: AgentMessage, interruptedNext: boolean, obfuscator?: Secr
 			m satisfies never;
 			return [];
 	}
+}
+
+/**
+ * Tells the model which version counts after a check sent a reply back. Made from the saved messages on every
+ * conversion, so it is there on later turns, after a resume and in what a compaction summarizes. An agent-attributed
+ * `user` message, as snapcompact leaves `developer` ones out.
+ */
+function correctionNote(outcome: NonNullable<AssistantMessage["correction"]>["outcome"], timestamp: number): Message {
+	const text = prompt.render(correctionNoteTemplate, { outcome }).trim();
+	return { role: "user", content: [{ type: "text", text }], attribution: "agent", timestamp };
 }
 
 const NO_LLM_MESSAGES: readonly Message[] = [];
@@ -1544,6 +1557,11 @@ function convertMessageAt(
 	if (m.role === "assistant") {
 		const next = messages[index + 1];
 		return convert(m, next?.role === "custom" && next.customType === INTERRUPTED_THINKING_MESSAGE_TYPE);
+	}
+	// An empty correction is dropped from history, so the request it left open tells that nothing was corrected.
+	if (m.role === "user" && awaitedCorrection(messages, index)) {
+		const convertPrompt = convert;
+		convert = (...args) => [correctionNote("unchanged", m.timestamp), ...convertPrompt(...args)];
 	}
 	if (supportsVideoRead && m.role === "user") {
 		const attachments = precedingVideoAttachments(messages, index);

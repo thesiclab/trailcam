@@ -320,7 +320,8 @@ export class NativeChecks {
 		return {
 			continue: true,
 			textOnly: true,
-			additionalContext: `Revise the preceding answer once to address this local style check. Do not take external actions. Do not mention the check unless the person asks about it. Check: ${JSON.stringify({ id: last.id, reason: last.reason })}`,
+			caughtBy: last.id,
+			additionalContext: last.reason,
 		};
 	}
 	/** essence-brush-rules: what the companion finds wrong after an edit or write to a page of the bound store. */

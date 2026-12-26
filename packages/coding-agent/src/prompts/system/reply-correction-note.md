@@ -1,0 +1,3 @@
+<system-notice>
+{% if outcome == "applied" %}The answer above is the corrected one, and it is the one the user has. Your earlier version, which a check caught, was withdrawn: do not rely on it or quote it as something you said.{% elif outcome == "rewritten" %}The text above is your correction of your earlier answer, which a check caught. Rely on the text above, not on the earlier answer. The user sees both.{% else %}Nothing in your earlier answer, which a check caught, was corrected. That answer still stands as the real one, and the user sees it, with any text you wrote after it below.{% endif %}
+</system-notice>

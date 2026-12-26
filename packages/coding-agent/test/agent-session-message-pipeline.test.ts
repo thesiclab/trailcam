@@ -40,6 +40,7 @@ import * as memoryBackend from "@oh-my-pi/pi-coding-agent/memory-backend";
 import { MEMORY_RECALL_CHANGES_MESSAGE_TYPE } from "@oh-my-pi/pi-coding-agent/memory-backend/recall-entry";
 import type { MemoryBackend } from "@oh-my-pi/pi-coding-agent/memory-backend/types";
 import { type MnemopiSessionState, setMnemopiSessionState } from "@oh-my-pi/pi-coding-agent/mnemopi/state";
+import { runPrintMode } from "@oh-my-pi/pi-coding-agent/modes/print-mode";
 import { initializeExtensions } from "@oh-my-pi/pi-coding-agent/modes/runtime-init";
 import {
 	type CreateAgentSessionOptions,
@@ -1668,6 +1669,184 @@ describe("AgentSession message pipeline", () => {
 		await session.sendUserMessage("rewrite this");
 		const rewritten: TextContent[] = [{ type: "text", text: "original rewritten" }];
 		expect(finalAssistantContent(session, sessionManager)).toEqual([rewritten, rewritten]);
+	});
+
+	it("puts one correction for a check and a reply hook into the original answer, for history, file and next turn", async () => {
+		const original = "| a |\n|---|\n| wrong |\n| kept |";
+		const fix = "<old>\n| wrong |\n</old>\n<new>\n| right |\n</new>";
+		const { api, contexts } = scriptedApi(call => [original, fix, "Next."][call - 1]!);
+		const check: ExtensionFactory = pi => {
+			pi.on("session_stop", event =>
+				event.stop_hook_active || contexts.length > 1
+					? undefined
+					: { continue: true, textOnly: true, caughtBy: "my-check", additionalContext: "The check's reason." },
+			);
+		};
+		const block = JSON.stringify({ decision: "block", reason: "Reason of the hook." });
+		const hook = createClaudeHookExtension(
+			{ Stop: [{ hooks: [{ type: "command", command: `grep -q wrong && echo '${block}'; exit 0` }] }] },
+			{ PATH: process.env.PATH },
+		)!;
+		const { session, sessionManager } = await sdkSession(localModel(api), {
+			extensions: [check, hook],
+		});
+		await session.sendUserMessage("table");
+		await session.waitForIdle();
+		expect(contexts).toHaveLength(2);
+		const request = JSON.stringify(contexts[1]!.messages);
+		expect(request).toContain("The check's reason.");
+		expect(request).toContain("Reason of the hook.");
+		const corrected: TextContent[] = [{ type: "text", text: original.replace("wrong", "right") }];
+		expect(finalAssistantContent(session, sessionManager)).toEqual([corrected, corrected]);
+		expect(session.agent.state.messages).toContainEqual(
+			expect.objectContaining({
+				role: "custom",
+				details: { rejectedReply: expect.any(Number), caughtBy: "my-check, hook-1.1" },
+			}),
+		);
+		await session.sendUserMessage("next");
+		await session.waitForIdle();
+		expect(contexts).toHaveLength(3);
+		expect(contexts[2]!.messages.findLast(message => message.role === "assistant")?.content).toMatchObject(corrected);
+		expect(JSON.stringify(contexts[2]!.messages.filter(message => message.role === "assistant"))).not.toContain(
+			"<old>",
+		);
+	});
+
+	it.each([
+		{
+			sender: "check",
+			answer: "<old>\nwrong\n</old>\n<new>\nright\n</new>",
+			stands: "It is right.",
+			told: "was withdrawn",
+		},
+		{
+			sender: "hook",
+			answer: "<old>\nwrong\n</old>\n<new>\nright\n</new>",
+			stands: "It is right.",
+			told: "was withdrawn",
+		},
+		{ sender: "check", answer: "Now it is right.", stands: "Now it is right.", told: "Rely on the text above" },
+		{ sender: "hook", answer: "Now it is right.", stands: "Now it is right.", told: "Rely on the text above" },
+	])("tells the model on later turns and after a resume which version counts ($sender, $told)", async row => {
+		using tempDir = TempDir.createSync("pi-correction-note-");
+		const sessionDir = tempDir.join("sessions");
+		const manager = SessionManager.create(tempDir.path(), sessionDir);
+		const { api, contexts } = scriptedApi(call => ["It is wrong.", row.answer][call - 1] ?? "Next.");
+		const block = JSON.stringify({ decision: "block", reason: "Reason." });
+		const sender: ExtensionFactory =
+			row.sender === "hook"
+				? createClaudeHookExtension(
+						{ Stop: [{ hooks: [{ type: "command", command: `grep -q wrong && echo '${block}'; exit 0` }] }] },
+						{ PATH: process.env.PATH },
+					)!
+				: pi => {
+						pi.on("session_stop", () =>
+							contexts.length === 1
+								? { continue: true, textOnly: true, caughtBy: "my-check", additionalContext: "Reason." }
+								: undefined,
+						);
+					};
+		const options = { cwd: tempDir.path(), extensions: [sender] };
+		const { session } = await sdkSession(localModel(api), { ...options, sessionManager: manager });
+		/** The message the model gets right after the answer to the correction request. */
+		const note = () => {
+			const messages = contexts.at(-1)!.messages;
+			const at = messages.findIndex(m => m.role === "assistant" && JSON.stringify(m.content).includes(row.stands));
+			expect(at).toBeGreaterThan(0);
+			expect(JSON.stringify(messages).split(row.told)).toHaveLength(2);
+			return JSON.stringify(messages[at + 1]);
+		};
+		for (const text of ["go", "second turn", "third turn"]) {
+			await session.sendUserMessage(text);
+			await session.waitForIdle();
+			if (text !== "go") expect(note()).toContain(row.told);
+		}
+		expect(contexts).toHaveLength(4);
+		// Neither the chat nor the saved answer has the note.
+		expect(JSON.stringify(session.agent.state.messages)).not.toContain(row.told);
+		await manager.flush();
+		const file = manager.getSessionFile()!;
+		await session.dispose();
+		const reopened = await SessionManager.open(file, sessionDir, undefined, { throwIfMissing: true });
+		const resumed = await sdkSession(localModel(api), { ...options, sessionManager: reopened });
+		await resumed.session.sendUserMessage("after the resume");
+		await resumed.session.waitForIdle();
+		expect(note()).toContain(row.told);
+	});
+
+	it("tells the model that the original stands when the correction came back empty", async () => {
+		const { api, contexts } = scriptedApi(call => (call === 1 ? "It is wrong." : call > 5 ? "Next." : ""));
+		const check: ExtensionFactory = pi => {
+			pi.on("session_stop", event =>
+				event.stop_hook_active || contexts.length > 1
+					? undefined
+					: { continue: true, textOnly: true, caughtBy: "my-check", additionalContext: "Reason." },
+			);
+		};
+		const { session } = await sdkSession(localModel(api), { extensions: [check] });
+		for (const text of ["go", "second turn", "third turn"]) {
+			await session.sendUserMessage(text);
+			await session.waitForIdle();
+		}
+		expect(contexts).toHaveLength(7);
+		const sent = contexts.at(-1)!.messages.map(message => JSON.stringify(message.content));
+		expect(sent.filter(content => content.includes("still stands"))).toHaveLength(1);
+		expect(sent[sent.findIndex(content => content.includes("second turn")) - 1]).toContain("still stands");
+	});
+
+	it.each([
+		{ name: "applied", answer: "<old>\nwrong\n</old>\n<new>\nright\n</new>", printed: "It is right.\n" },
+		{
+			name: "does not fit",
+			answer: "<old>\nabsent\n</old>\n<new>\nright\n</new>",
+			printed: "It is wrong.\n<old>\nabsent\n</old>\n<new>\nright\n</new>\n",
+		},
+		{ name: "in another form", answer: "Now it is right.", printed: "It is wrong.\nNow it is right.\n" },
+	])("print mode keeps the original answer a reply hook sent back: $name", async ({ answer, printed }) => {
+		const { api } = scriptedApi(call => (call === 1 ? "It is wrong." : answer));
+		const block = JSON.stringify({ decision: "block", reason: "Reason." });
+		const hook = createClaudeHookExtension(
+			{ Stop: [{ hooks: [{ type: "command", command: `echo '${block}'` }] }] },
+			{ PATH: process.env.PATH },
+		)!;
+		const { session } = await sdkSession(localModel(api), { extensions: [hook] });
+		let stdout = "";
+		const write = vi.spyOn(process.stdout, "write").mockImplementation((...args: unknown[]) => {
+			if (typeof args[0] === "string") stdout += args[0];
+			const done = args.at(-1);
+			if (typeof done === "function") done();
+			return true;
+		});
+		try {
+			expect(await runPrintMode(session, { mode: "text", initialMessage: "go" })).toBe(0);
+		} finally {
+			write.mockRestore();
+		}
+		expect(stdout).toBe(printed);
+	});
+
+	it("does not let a reply hook send back an answer that a check already had corrected", async () => {
+		const fix = "<old>\nwrong\n</old>\n<new>\nright\n</new>";
+		const { api, contexts } = scriptedApi(call => ["It is wrong.", fix, "Unwanted."][call - 1]!);
+		const check: ExtensionFactory = pi => {
+			pi.on("session_stop", event =>
+				event.stop_hook_active
+					? undefined
+					: { continue: true, textOnly: true, caughtBy: "my-check", additionalContext: "Reason." },
+			);
+		};
+		const block = JSON.stringify({ decision: "block", reason: "Not right either." });
+		const hook = createClaudeHookExtension(
+			{ Stop: [{ hooks: [{ type: "command", command: `grep -q 'is right' && echo '${block}'; exit 0` }] }] },
+			{ PATH: process.env.PATH },
+		)!;
+		const { session, sessionManager } = await sdkSession(localModel(api), { extensions: [check, hook] });
+		await session.sendUserMessage("go");
+		await session.waitForIdle();
+		expect(contexts).toHaveLength(2);
+		const corrected: TextContent[] = [{ type: "text", text: "It is right." }];
+		expect(finalAssistantContent(session, sessionManager)).toEqual([corrected, corrected]);
 	});
 
 	it("retains completed assistant text in history when aborted during a pending rewrite", async () => {

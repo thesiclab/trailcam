@@ -332,6 +332,8 @@ export interface ToolCallSpec {
 	readonly cwd: string;
 	/** Wall-clock ms the model made the call (a replayed call's message time); defaults to now. */
 	readonly timestamp?: number;
+	/** Not a call the session file holds, so it cannot be referenced. */
+	readonly unsaved?: boolean;
 	/** During focus repair only: an unambiguous final result this call will receive in the authoritative replay. */
 	readonly replayResult?: ToolCallResult;
 }

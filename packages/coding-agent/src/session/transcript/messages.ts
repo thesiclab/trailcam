@@ -421,13 +421,31 @@ export const STOP_HOOK_MESSAGE_TYPE = "essence-hooks:stop";
 export interface ReplyRejectionDetails {
 	/** Timestamp of the assistant message the Stop check judged: later replies may precede a slow check's message. */
 	rejectedReply: number;
+	/** The checks that asked for replacements of the wrong lines. Without it the next answer replaces the whole reply. */
+	caughtBy?: string;
 }
 
-/** Timestamp of the reply `message` rejects; undefined when it rejects none or, saved by an older version, does not say. */
-export function rejectedReplyOf(message: CustomMessage): number | undefined {
+/** The reply `message` rejects; undefined when it rejects none or, saved by an older version, does not say. */
+export function rejectionOf(message: CustomMessage): ReplyRejectionDetails | undefined {
 	if (message.customType !== STOP_HOOK_MESSAGE_TYPE && message.customType !== SESSION_STOP_CONTINUATION_MESSAGE_TYPE)
 		return undefined;
-	return (message.details as ReplyRejectionDetails | undefined)?.rejectedReply;
+	const details = message.details as ReplyRejectionDetails | undefined;
+	return details?.rejectedReply === undefined ? undefined : details;
+}
+
+/** The rejection whose correction is still awaited after the first `end` messages; undefined when none is. */
+export function awaitedCorrection(
+	history: readonly AgentMessage[],
+	end = history.length,
+): ReplyRejectionDetails | undefined {
+	for (let i = end - 1; i >= 0; i--) {
+		const entry = history[i]!;
+		// A reply that already answered the request ends the wait: later ones are about something else.
+		if (entry.role === "user" || (entry.role === "assistant" && entry.correction)) return undefined;
+		const rejection = entry.role === "custom" ? rejectionOf(entry) : undefined;
+		if (rejection) return rejection.caughtBy ? rejection : undefined;
+	}
+	return undefined;
 }
 
 /** Advisor note severities, weakest first; ranks severity thresholds such as `advisor.continueSeverity`. */

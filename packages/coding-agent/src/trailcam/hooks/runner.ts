@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Adapted from Essence adapters/omp, relicensed MIT by its author.
 // Copyright (c) 2026 Essence contributors.
+import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
+import type { AssistantMessage } from "@oh-my-pi/pi-ai";
 import type { ExtensionContext, ExtensionFactory } from "../../extensibility/extensions/types";
-import { type ReplyRejectionDetails, STOP_HOOK_MESSAGE_TYPE } from "../../session/transcript/messages";
+import { correctionRequest } from "../../session/reply-correction";
+import { rejectionOf, type ReplyRejectionDetails, STOP_HOOK_MESSAGE_TYPE } from "../../session/transcript/messages";
 import { claudeToolInput, claudeToolName, createTranscriptProjection, visibleText } from "../essence/transcript";
 import { runHookCommand } from "./command";
 
@@ -38,6 +41,8 @@ export interface HookCommand {
 export type HookCommands = ReadonlyMap<HookEvent, readonly HookCommand[]>;
 
 interface HookOutput {
+	/** The hook that answered. */
+	label?: string;
 	block?: string;
 	ask?: string;
 	context?: string;
@@ -215,9 +220,10 @@ export function commandHookExtension(
 							});
 							if (hook.failClosed && !signal?.aborted && code !== 0 && code !== 2)
 								return {
+									label: hook.label,
 									block: `${event} ${hook.label} ${code === 124 ? "timed out" : "failed"}; blocking because ${hook.failClosed} is "block"`,
 								};
-							return decodeOutput(event, code, stdout, stderr);
+							return { label: hook.label, ...decodeOutput(event, code, stdout, stderr) };
 						})(),
 					);
 				}
@@ -321,40 +327,67 @@ export function commandHookExtension(
 			sendContext("essence-hooks:prompt", output);
 		});
 
+		/** Runs the Stop hooks on a finished reply, once; returns what sends it back. */
+		async function stop(
+			messages: readonly AgentMessage[],
+			last: AssistantMessage | undefined,
+			ctx: ExtensionContext,
+			signal?: AbortSignal,
+		) {
+			const current = session(ctx);
+			const text = visibleText(last?.content)
+				.map(part => part.text)
+				.join("\n");
+			// The end of the run follows session_stop with the same reply, and so does a pause for background work.
+			const reply = last && JSON.stringify([last.timestamp, text]);
+			if (reply && reply === current.stopped) return;
+			current.stopped = reply;
+			const boundary = messages.findLast(
+				message =>
+					message.role === "user" ||
+					(message.role === "custom" &&
+						(message.customType === STOP_HOOK_MESSAGE_TYPE || rejectionOf(message) !== undefined)),
+			);
+			const active = current.correcting || boundary?.role === "custom";
+			const output = await dispatch(
+				"Stop",
+				ctx,
+				{ stop_hook_active: active, last_assistant_message: text },
+				undefined,
+				signal,
+			);
+			const blocks = output.filter(({ block }) => block);
+			if (blocks.length && !active && !current.correcting) {
+				current.correcting = true;
+				return { reason: joinOutput(blocks, "block"), caughtBy: blocks.map(({ label }) => label).join(", ") };
+			}
+			if (boundary?.role === "custom") current.correcting = false;
+		}
+
+		// Here the reason joins those of Trailcam's own checks, in one correction.
+		pi.on("session_stop", async (event, ctx) => {
+			const last = event.last_assistant_message;
+			if (last?.role !== "assistant") return;
+			const sent = await stop(event.messages, last, ctx, event.signal);
+			if (sent) return { continue: true, additionalContext: sent.reason, caughtBy: sent.caughtBy };
+		});
 		pi.on("agent_end", async (event, ctx) => {
 			// The reply is finished when the run ends, and also when it pauses for background jobs or
 			// child agents; an agent-owned continuation (retry, reminder, hook turn) has not finished it.
 			if (event.willContinue && !event.awaitingAsyncWork) return;
-			const current = session(ctx);
 			const last = event.messages.findLast(message => message.role === "assistant");
-			const text = visibleText(last?.content)
-				.map(part => part.text)
-				.join("\n");
-			// A run that paused for background work ends with the same reply when that work never wakes it.
-			const reply = last && JSON.stringify([last.timestamp, text]);
-			if (reply && reply === current.stopped) return;
-			current.stopped = reply;
-			const boundary = event.messages.findLast(
-				message =>
-					message.role === "user" || (message.role === "custom" && message.customType === STOP_HOOK_MESSAGE_TYPE),
+			const sent = await stop(event.messages, last, ctx);
+			if (!sent) return;
+			pi.sendMessage(
+				{
+					customType: STOP_HOOK_MESSAGE_TYPE,
+					content: last ? correctionRequest(sent.reason, false) : sent.reason,
+					display: !last,
+					details:
+						last && ({ rejectedReply: last.timestamp, caughtBy: sent.caughtBy } satisfies ReplyRejectionDetails),
+				},
+				{ deliverAs: "followUp", triggerTurn: true },
 			);
-			const active = current.correcting || boundary?.role === "custom";
-			const output = await dispatch("Stop", ctx, { stop_hook_active: active, last_assistant_message: text });
-			const reason = joinOutput(output, "block");
-			if (reason && !active && !current.correcting) {
-				current.correcting = true;
-				pi.sendMessage(
-					{
-						customType: STOP_HOOK_MESSAGE_TYPE,
-						content: reason,
-						display: true,
-						details: last && ({ rejectedReply: last.timestamp } satisfies ReplyRejectionDetails),
-					},
-					{ deliverAs: "followUp", triggerTurn: true },
-				);
-			} else if (boundary?.role === "custom") {
-				current.correcting = false;
-			}
 		});
 
 		async function preCompact(

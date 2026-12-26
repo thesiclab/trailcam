@@ -280,6 +280,7 @@ import {
 	clampProviderContextImages,
 	dropUnreadableContextImages,
 } from "./session/provider-image-budget";
+import { applyCorrection } from "./session/reply-correction";
 import {
 	expandDefaultRetryFallbackChains,
 	findRetryFallbackCandidates,
@@ -5923,6 +5924,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 					message.content = content;
 					if (synced) message.providerPayload = synced;
 				}
+				applyCorrection(message, agent.state.messages);
 				const obfuscator = secrets.obfuscator;
 				if (obfuscator?.obfuscates()) {
 					const safe = maskAssistantMessage(obfuscator, message);

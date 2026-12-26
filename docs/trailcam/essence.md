@@ -128,7 +128,7 @@ Open **Changes → Learned changes** to see each proposal’s source range, mode
 
 An older version may have quarantined a range without sending it when it hit a journal limit. In **/essence → Learning → Retry failed or interrupted range** (or **Changes → Retry failed learning…**), choose the row marked **check eligibility (quarantined)**. Trailcam offers a destination confirmation only after it verifies that the original range still matches the journal and the current learning consent. Nothing is sent by the eligibility check. Trailcam checks the journal again before dispatch; changed, unavailable, or possibly sent quarantined ranges cannot be resent.
 
-**Checks** start on. Each rule shows its reason and any examples; turn individual rules or the master switch off in this menu. A native rule can request one correction at main-session settlement. The original answer may already be on screen. When a check or hook fires you see no notice, and the agent is told not to mention it unless you ask; **Last fired** in `/essence` shows what fired. Interrupting stops the correction; the last fired rule and its outcome appear in `/essence`.
+**Checks** start on. Each rule shows its reason and any examples; turn individual rules or the master switch off in this menu. A native rule can request [one correction](hooks.md#a-caught-answer) at main-session settlement. The original answer may already be on screen. The agent is told not to mention it unless you ask; **Last fired** in `/essence` shows what fired. Interrupting stops the correction; the last fired rule and its outcome appear in `/essence`.
 
 ### Built-in reply check
 

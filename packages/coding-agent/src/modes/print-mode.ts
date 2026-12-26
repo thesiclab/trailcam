@@ -6,7 +6,7 @@
  * - `omp --mode json "prompt"` - JSON event stream
  */
 import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AudioContent, ImageContent } from "@oh-my-pi/pi-ai";
+import type { AssistantMessage, AudioContent, ImageContent } from "@oh-my-pi/pi-ai";
 import { presentNarrationAsAnswer } from "@oh-my-pi/pi-ai/utils/narration";
 import { $flag, isRecord, logger, postmortem, sanitizeText, stringifyJsonLine } from "@oh-my-pi/pi-utils";
 import { BEHAVIOR_LIST_NOTICE_SOURCE } from "../advisor/behaviors";
@@ -818,7 +818,17 @@ async function runPrintModeCore(
 			// Output text content; narration the provider returned as thinking is part of the reply.
 			// An --output-schema run prints only its result.
 			if (!schemaRun) {
-				for (const content of presentNarrationAsAnswer(assistantMsg).content) {
+				// An answer a check sent back stays, with the agent's text below it, unless the corrected one replaces it.
+				const { correction } = assistantMsg;
+				const original =
+					correction && correction.outcome !== "applied"
+						? session.state.messages.findLast(
+								(entry): entry is AssistantMessage =>
+									entry.role === "assistant" && entry.timestamp === correction.rejectedReply,
+							)
+						: undefined;
+				const replies = original ? [original, assistantMsg] : [assistantMsg];
+				for (const content of replies.flatMap(reply => presentNarrationAsAnswer(reply).content)) {
 					if (content.type === "text") {
 						stdout.writeLine(`${sanitizeText(content.text)}\n`);
 					} else if (printThoughts && content.type === "thinking" && content.thinking.trim().length > 0) {
