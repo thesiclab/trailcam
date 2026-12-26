@@ -433,6 +433,9 @@ export function rejectionOf(message: CustomMessage): ReplyRejectionDetails | und
 	return details?.rejectedReply === undefined ? undefined : details;
 }
 
+/** Hidden message saved before a new turn when the correction awaited until then never came. */
+export const CORRECTION_ENDED_MESSAGE_TYPE = "reply-correction-ended";
+
 /** The rejection whose correction is still awaited after the first `end` messages; undefined when none is. */
 export function awaitedCorrection(
 	history: readonly AgentMessage[],
@@ -442,6 +445,7 @@ export function awaitedCorrection(
 		const entry = history[i]!;
 		// A reply that already answered the request ends the wait: later ones are about something else.
 		if (entry.role === "user" || (entry.role === "assistant" && entry.correction)) return undefined;
+		if (entry.role === "custom" && entry.customType === CORRECTION_ENDED_MESSAGE_TYPE) return undefined;
 		const rejection = entry.role === "custom" ? rejectionOf(entry) : undefined;
 		if (rejection) return rejection.caughtBy ? rejection : undefined;
 	}
