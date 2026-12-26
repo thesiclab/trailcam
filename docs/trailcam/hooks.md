@@ -65,7 +65,7 @@ Turn it on with `/hooks`, or with `build-rules: on` under `trailcam`, which you 
 
 Without a real id the edit or commit is stopped, and the agent is told what to do. A found issue is remembered for the session. When a lookup fails (no network, no Linear connection, `gh` missing or not signed in), the work goes on, the agent and you are told that the issue was not checked, and Trailcam tries again after a minute. Files outside a git repository are not checked. Files written by a shell command are checked when they are committed.
 
-**Before it ships: a separate review.** When a reply of the main session hands over an install line or asks to ship, a reviewer must have finished a review of that branch. Otherwise the reply goes back to the agent once, with the reason. A branch counts as reviewed when all of this is true:
+**Before it ships: a separate review.** When a reply of the main session hands over an install line or asks to ship, a reviewer must have finished a review of that branch. Otherwise the reply goes back to the agent once, with the reason. It stays in the chat, and the agent says below it how the review ended and what changed. `trailcam -p` prints only the last reply, so there the agent writes the whole reply again. A branch counts as reviewed when all of this is true:
 
 - A started agent whose type is `reviewer`, or ends in `-reviewer`, read the branch's changes with `git diff`, `git show`, `gh pr diff` or a `pr://` diff.
 - Its run ended as completed, not failed or stopped.
@@ -160,7 +160,7 @@ When a `reply` hook or one of Trailcam's own checks sends an answer back, the ag
 - On every later turn the agent is told which version counts: the corrected answer, with the caught one withdrawn; the agent's newer text, if it wrote the correction in another form; or the original, if nothing usable came back. You do not see this note in the chat.
 - When several checks and hooks catch the same answer, the agent gets all reasons at once. If one of them is Trailcam's own check, the agent has no tools for that correction.
 - A `reply` hook runs on the caught answer and again on the corrected one, then with `stop_hook_active` set to true.
-- An answer is sent back at most once. `build-rules` is different: it asks for a review first, and then for the whole reply again.
+- An answer is sent back at most once. [`build-rules`](#build-rules) is different: it asks for a review, not for a correction.
 
 ## Approval
 
