@@ -1,5 +1,7 @@
 import * as path from "node:path";
 import { astMatch } from "@oh-my-pi/pi-natives";
+import * as vcs from "@oh-my-pi/pi-natives/vcs";
+import { expandTilde } from "@oh-my-pi/pi-utils/path";
 import type { ExtensionAPI, ExtensionContext } from "../../extensibility/extensions/types";
 import { isShellEnvironmentAssignment } from "../../tools/shell-tokenize";
 import { parseShell, type RunCommand, runCommands, skipOptions, unreadable } from "./shell";
@@ -43,6 +45,25 @@ const isOption = (arg: string, names: string[]) => {
 	return name.length > 2 && name.startsWith("--") && names.some(option => option.startsWith(name));
 };
 
+/** Names of files that often hold a secret. */
+const secretName =
+	/^\.env(?:$|\.)|\.(?:pem|p12|pfx)$|key|credential|secret|^id_(?:rsa|dsa|ecdsa|ed25519)|\.(?:netrc|npmrc|pypirc)$|service[-_]?account.*\.json$/i;
+const secretLike = (file: string) =>
+	secretName.test(base(file)) && !/^\.env\.(?:example|sample|template|dist)$/i.test(base(file));
+const secretProblem = (file: string) =>
+	`the name of ${file} looks like a secret. Leave it out of the commit (\`git restore --staged <file>\`) and report it`;
+
+/** A file with a secret-looking name that a commit would take from what is staged in `folder`. */
+async function stagedSecret(folder: string): Promise<string | undefined> {
+	const repository = vcs.git(folder);
+	if (!repository) return;
+	const found = (await repository.changedFiles({ cached: true })).filter(secretLike);
+	if (!found.length) return;
+	// Files that a merge brings in unchanged are in the base branch already. Without a merge this fails.
+	const own = await repository.changedFiles({ cached: true, base: "MERGE_HEAD" }).catch(() => found);
+	return found.find(file => own.includes(file));
+}
+
 const readOnly = new Set(
 	"status log diff show rev-parse rev-list ls-files ls-tree ls-remote grep blame merge-base describe cat-file shortlog".split(
 		" ",
@@ -74,7 +95,10 @@ function gitProblem(args: string[], job: Job, moved: boolean): string | undefine
 				return `git commit ${word} is not allowed. Add the exact files, and let the hooks run`;
 			if (valued === flags.length - 1 && flags) i++;
 			else if (/^--(?:message|file)$/.test(word)) i++;
-			else if (!word.startsWith("-") && unreadable.test(word)) return "this commit cannot be read";
+			else if (!word.startsWith("-")) {
+				if (unreadable.test(word)) return "this commit cannot be read";
+				if (secretLike(word)) return secretProblem(word);
+			}
 		}
 		return;
 	}
@@ -85,7 +109,9 @@ function gitProblem(args: string[], job: Job, moved: boolean): string | undefine
 				isOption(word, ["--all", "--update", "--force", "--no-ignore-removal", "--pathspec-from-file"]) ||
 				/^-[a-zA-Z]*[Auf]|^:|[*?[]|^\.{1,2}\/*$|\/\.$/.test(word),
 		);
-		return blind && `git add ${blind} is not allowed. Add the exact files`;
+		if (blind) return `git add ${blind} is not allowed. Add the exact files`;
+		const secret = words.find(secretLike);
+		return secret && secretProblem(secret);
 	}
 	if (verb === "fetch") {
 		return words.some(word => /^\+|:/.test(word)) ? "git fetch may not change a local branch" : undefined;
@@ -181,7 +207,7 @@ async function hasCutOff(source: string): Promise<boolean> {
 	);
 }
 
-async function shellProblem(source: string, job: Job): Promise<string | undefined> {
+async function shellProblem(source: string, job: Job, cwd: string): Promise<string | undefined> {
 	const [{ commands: written }, { commands, hidden }, cut] = await Promise.all([
 		parseShell(source),
 		runCommands(source),
@@ -208,9 +234,24 @@ async function shellProblem(source: string, job: Job): Promise<string | undefine
 	const moved = commands.some(({ name }) => /^(?:cd|pushd|popd)$/.test(name));
 	const problem = ({ name, args }: RunCommand) =>
 		name === "git" ? gitProblem(args, job, moved) : name === "gh" ? ghProblem(args, source, job) : undefined;
+	const hiddenMove = commands.some(
+		({ name, args }) => /^(?:pushd|popd)$/.test(name) || (name === "cd" && /^-|[$`]/.test(args[0] ?? "")),
+	);
+	let folder = cwd;
 	for (const command of commands) {
 		const found = problem(command);
 		if (found) return found;
+		const { name, args } = command;
+		if (name === "cd") folder = path.resolve(folder, expandTilde(args[0] ?? "~"));
+		if (name !== "git" || skipOptions(args, ["-C"])[0] !== "commit") continue;
+		const places = args.slice(0, args.indexOf("commit")).filter(word => !word.startsWith("-"));
+		if (hiddenMove || places.some(place => unreadable.test(place))) return "write out the folder of this commit";
+		const target = places.reduce((at, place) => path.resolve(at, expandTilde(place)), folder);
+		// A `cd` in a subshell does not move the commit, so the folder the call starts in counts too.
+		for (const at of new Set([target, cwd])) {
+			const secret = await stagedSecret(at);
+			if (secret) return secretProblem(secret);
+		}
 	}
 }
 
@@ -226,7 +267,9 @@ export function prHelperGuard(pi: ExtensionAPI, agentDir: string): void {
 		else if (!tools.has(tool)) problem = `the tool ${tool} is not allowed`;
 		else if (tool === "bash") {
 			problem =
-				typeof input.command === "string" ? await shellProblem(input.command, job) : "this command cannot be read";
+				typeof input.command === "string"
+					? await shellProblem(input.command, job, ctx.cwd)
+					: "this command cannot be read";
 		} else if (tool === "edit" || tool === "write") {
 			const targets = [
 				...(event.getApprovalTargets?.() ?? []),

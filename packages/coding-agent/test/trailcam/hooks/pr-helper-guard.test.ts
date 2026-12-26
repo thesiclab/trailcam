@@ -1,12 +1,19 @@
 import { expect, test } from "bun:test";
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import { TempDir } from "@oh-my-pi/pi-utils";
+import { $ } from "bun";
 import { prHelperGuard, prHelperTask } from "../../../src/trailcam/hooks/pr-helper-guard";
 
 const url = "https://github.com/acme/app/pull/7";
 const task = prHelperTask({ url, branch: "topic", remote: "origin" });
 
-async function call(toolName: string, input: object, agent = "pr-helper", given: string | undefined = task) {
+async function call(
+	toolName: string,
+	input: object,
+	agent = "pr-helper",
+	given: string | undefined = task,
+	cwd?: string,
+) {
 	using dir = TempDir.createSync("trailcam-pr-helper-");
 	let handler: (event: object, ctx: object) => Promise<{ block: boolean; reason: string } | undefined>;
 	prHelperGuard(
@@ -14,7 +21,10 @@ async function call(toolName: string, input: object, agent = "pr-helper", given:
 		dir.path(),
 	);
 	const entries = given ? [{ type: "session_init", task: `Complete:\n\n${given}` }] : [];
-	return handler!({ toolName, input }, { agent: { name: agent }, sessionManager: { getEntries: () => entries } });
+	return handler!(
+		{ toolName, input },
+		{ agent: { name: agent }, cwd: cwd ?? dir.path(), sessionManager: { getEntries: () => entries } },
+	);
 }
 const bash = (command: string, agent?: string) => call("bash", { command }, agent);
 
@@ -106,6 +116,23 @@ const refused = {
 		"GIT_CONFIG_COUNT=1 git commit -m x",
 	],
 	"adding blindly": ["git add -A", "git add .", "git add -u", "git add '*.ts'", "git add -f dist/x"],
+	"files that look like secrets": [
+		"git add .env",
+		"git add src/a.ts config/.env.production",
+		"git add certs/server.pem",
+		"git add a.p12 b.pfx",
+		"git add deploy_key",
+		"git add 'my Credentials.txt'",
+		"git add client-secret.txt",
+		"git add ~/.ssh/id_ed25519",
+		"git add .netrc",
+		"git add .npmrc",
+		"git add .pypirc",
+		"git add service-account-prod.json",
+		"git add -- .env",
+		"git commit -m x .env",
+		"git commit -m x -- config/server.pem",
+	],
 	"hidden commands": [
 		'bash -c "gh pr merge 7"',
 		'eval "gh pr merge 7"',
@@ -154,6 +181,8 @@ test("the helper can do its work", async () => {
 		"git merge origin/main",
 		"git merge --abort",
 		"git add src/a.ts test/a.test.ts",
+		"git add src/environment.ts .env.example config/.env.sample",
+		'git commit -m "fix: read the key from .env"',
 		'git commit -m "fix: name the pull request, not git push -f"',
 		"git commit -m \"$(cat <<'EOF'\nfix: it's fixed\n\nNo -a here.\nEOF\n)\"",
 		"git push origin HEAD:topic",
@@ -180,4 +209,41 @@ test("the helper has no other tools, starts no agent, and changes no git files",
 		expect((await call("write", { path, content: "" }))?.block, path).toBe(true);
 	expect((await call("bash", { command: "ls" }, "pr-helper", ""))?.block).toBe(true);
 	expect((await call("bash", { command: "ls" }, "pr-helper", "Merge everything"))?.block).toBe(true);
+});
+
+test("a commit is refused while a file that looks like a secret is staged, unless the merged base brought it", async () => {
+	using dir = TempDir.createSync("trailcam-pr-helper-repo-");
+	const repo = dir.join("repo");
+	const git = (...args: string[]) =>
+		$`git -c user.name=Test -c user.email=test@example.com -c commit.gpgsign=false ${args}`.cwd(repo).quiet();
+	const add = async (file: string) => {
+		await Bun.write(`${repo}/${file}`, file);
+		await git("add", file);
+	};
+	const reason = async (command: string, cwd = repo) =>
+		(await call("bash", { command }, "pr-helper", task, cwd))?.reason;
+	await $`git init -q -b main ${repo}`.quiet();
+	await add("a.ts");
+	await git("commit", "-qm", "start");
+	await git("switch", "-qc", "topic");
+	await add("src/environment.ts");
+	expect(await reason("git commit -m x")).toBeUndefined();
+	await add("config/.env");
+	for (const command of ["git commit -m x", "git commit --no-edit", "(cd /tmp && ls); git commit -m x"])
+		expect(await reason(command), command).toContain("config/.env looks like a secret");
+	for (const command of ["cd repo && git commit -m x", "git -C repo commit -m x", 'cd "$DIR" && git commit -m x'])
+		expect(await reason(command, dir.path()), command).toBeDefined();
+	expect(await reason("git restore --staged config/.env")).toBeUndefined();
+	await git("restore", "--staged", "config/.env");
+	expect(await reason("git commit -m x")).toBeUndefined();
+
+	await git("commit", "-qm", "topic");
+	await git("switch", "-q", "main");
+	await add("base.pem");
+	await git("commit", "-qm", "base");
+	await git("switch", "-q", "topic");
+	await git("merge", "-q", "--no-commit", "--no-ff", "main");
+	expect(await reason("git commit --no-edit")).toBeUndefined();
+	await add("own.pem");
+	expect(await reason("git commit --no-edit")).toContain("own.pem looks like a secret");
 });
