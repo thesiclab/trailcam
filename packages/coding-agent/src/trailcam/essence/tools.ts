@@ -39,10 +39,10 @@ const listPages = 4;
 
 const readSchema = type({
 	"id?": type("string").describe(
-		"portrait, landscape:<slug>, cards:<slug>, history:<slug>, stroke:<slug>, brush:<slug> or month:YYYY-MM",
+		"portrait, landscape:<slug>, cards:<slug> (its small details), history:<slug> (its replaced text), stroke:<slug>, brush:<slug> or month:YYYY-MM",
 	),
 	"query?": type("string").describe("for a month: keep only lines containing this text"),
-	"section?": type("string").describe("a heading exactly as essence_search shows it: read just that section"),
+	"section?": type("string").describe("read just the section under this heading, exactly as essence_search shows it"),
 	"cursor?": type("number.integer >= 0").describe("the next cursor returned by the previous page"),
 });
 const searchSchema = type({
@@ -59,17 +59,15 @@ const proposeSchema = type({
 	"section?": type(
 		"'communication' | 'active-context' | 'lessons' | 'episodes' | 'voice' | 'context-history'",
 	).describe("portrait section to append to, instead of a landscape; with cards only episodes or voice"),
-	"landscape?": type("1 <= string <= 170").describe("existing landscape document ID (landscape:<slug>)"),
+	"landscape?": type("1 <= string <= 170").describe("existing landscape:<slug>"),
 	"heading?": type("1 <= string <= 768").describe(
 		"exact Markdown heading line, e.g. ## Now; omit for end of landscape",
 	),
 	"card?": type({
 		title: type("1 <= string <= 160").describe("a few words"),
-		words: type("string")
-			.array()
-			.describe("words the person would use for it, other words for the same thing included"),
+		words: type("string").array().describe("words the person would use for it, synonyms included"),
 		"replaces?": type("string").describe("exact title of the card this one contradicts or corrects"),
-	}).describe("with landscape: save the text as a small card of that landscape instead of a line"),
+	}).describe("with landscape: save the text as a card instead of a line"),
 	text: type("1 <= string <= 700").describe("one new observation in plain prose"),
 	reason: type("1 <= string <= 180").describe("why, in plain prose"),
 });
@@ -97,7 +95,7 @@ export function essenceTools(
 			name: "essence_read",
 			label: "Essence read",
 			description:
-				"Read your own Essence memory: your portrait (who you are), landscapes (areas of work), strokes, brushes and sketchbook. Without id, list landscapes (with their triggers), strokes, brushes and sketchbook months. With id (portrait, landscape:<slug>, cards:<slug> for a landscape's small details, history:<slug> for its replaced text, stroke:<slug>, brush:<slug>, month:YYYY-MM), read one page; query keeps only matching lines of a month; pass the returned cursor for the next page.",
+				"Read your own Essence memory: your portrait (who you are), landscapes (areas of work), strokes, brushes and sketchbook months. Without id, list all but the portrait, landscapes with their triggers. With id, read one page; pass the returned cursor for the next.",
 			parameters: readSchema,
 			defaultInactive: true,
 			loadMode: "essential",
@@ -159,7 +157,7 @@ export function essenceTools(
 			name: "essence_search",
 			label: "Essence search",
 			description:
-				"Search your own Essence memory (portrait, landscapes, cards, history and sketchbook) for a word or phrase. Returns exact quoted lines with file, line and section; pass the returned cursor for more. Quote what it returns. When nothing matches, say so. When matches disagree, give every one with its place; never pick one.",
+				"Search your own Essence memory (portrait, landscapes, cards, history and sketchbook) for a word or phrase. Returns exact lines with file, line and section: quote them. When nothing matches, say so. When matches disagree, give every one with its place; never pick one.",
 			parameters: searchSchema,
 			defaultInactive: true,
 			loadMode: "essential",
@@ -183,7 +181,7 @@ export function essenceTools(
 			name: "essence_note",
 			label: "Essence note",
 			description:
-				"Add one dated note to your Essence sketchbook: what you are doing, decided, promised or found. Plain prose, one note per call. Your name and who you are go in essence_identity instead.",
+				"Add one dated note to your Essence sketchbook: what you are doing, decided, promised or found. Your name and who you are go in essence_identity instead.",
 			parameters: noteSchema,
 			defaultInactive: true,
 			loadMode: "essential",
@@ -200,7 +198,7 @@ export function essenceTools(
 			name: "essence_propose",
 			label: "Essence propose",
 			description:
-				"Propose one durable observation to append to a portrait section or an existing landscape. A lesson, decision or detail goes on a card of the landscape it is about: read cards:<slug> first, and name the card it replaces. A line about the current state goes under the landscape's heading ## Now. Essence adds the date and time. With automatic learning it applies at once; otherwise it waits for review in /essence → Changes, where applied changes can also be undone. Write plain prose: no links, commands, file names or markup.",
+				"Propose one durable observation for a portrait section or an existing landscape. A lesson, decision or detail goes on a card of the landscape it is about: read cards:<slug> first, and name the card it replaces. The current state goes under the landscape's heading ## Now. Essence adds the date. The person reviews or undoes it in /essence → Changes. Write plain prose: no links, commands, file names or markup.",
 			parameters: proposeSchema,
 			defaultInactive: true,
 			loadMode: "essential",

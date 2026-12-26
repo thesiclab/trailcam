@@ -1,13 +1,10 @@
-Wait only when blocked with nothing else to do.
-Blocks on background jobs/services you started, or on the answer to a question you sent this run{% if subagent %}, or on your parent's next message{% endif %}.
-Nothing you started running and no answer owed? Returns at once; so does a wait on an agent that is idle with nothing to wake it, or that is waiting on you.
-- MUST wait only on your own jobs/services, or rarely the answer to a question that blocks you.
-- NEVER wait for another agent's progress or for messages nobody owes you.
-- Agent you wait on is waiting on you? Answer it first.
-- Result in, other jobs still running? SHOULD act on it before waiting again.
-- Local job? `wait` watches it, including `cmd &`. NEVER start a `pgrep`, `kill -0` or `sleep; check` poll.
-- An elapsed wait shows only new complete output lines: `<tail src="…" offset=N>` starts at source line N. `read` the source for skipped lines; no `sleep; tail` check.
-- Need a specific external PID to exit? Run `pidwait -p PID` once with a finite timeout. For remote state use its blocking watcher (e.g. `gh run watch`); only if none exists, use one bounded remote check in bash. NEVER ask the user to check back later.
+Wait only when you are blocked and have nothing else to do.
+Blocks on background jobs/services you started, or on the answer to a question you sent this run{% if subagent %}, or on your parent's next message{% endif %}. With nothing to wait for, or when the agent you wait on is idle or waiting on you, it returns at once.
+- Never wait for another agent's progress or for messages nobody owes you. If the agent you wait on is waiting on you, answer it first.
+- Result in while other jobs still run? Act on it before waiting again.
+- `wait` also watches local jobs, including `cmd &`: never poll with `pgrep`, `kill -0` or `sleep`.
+- An elapsed wait shows only new complete output lines: `<tail src="…" offset=N>` starts at source line N; `read` the source for skipped lines.
+- External PID? Run `pidwait -p PID` once with a finite timeout. Remote state? Use its blocking watcher (e.g. `gh run watch`), else one bounded check in bash. Never ask the user to check back later.
 {% if endTurn %}
 - Nothing left but an expected result or reply? End your turn; its arrival wakes you. Need the result before you can answer? Use `wait`.
 {% elif untilNews %}

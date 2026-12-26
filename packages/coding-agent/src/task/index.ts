@@ -164,6 +164,9 @@ interface TaskDescriptionOptions {
 	settings: Settings;
 }
 
+/** Model candidates the description names per agent; a built-in role chain has dozens, and the rest are counted. */
+const MAX_LISTED_MODELS = 3;
+
 /** Render the tool description from a cached agent list and current settings. */
 function renderDescription(options: TaskDescriptionOptions): string {
 	const spawnPolicy = resolveSpawnPolicy(options.parentSpawns);
@@ -187,7 +190,9 @@ function renderDescription(options: TaskDescriptionOptions): string {
 		return {
 			name: agent.name,
 			description: agent.description,
-			...configured,
+			modelRole: configured.modelRole,
+			models: configured.models?.slice(0, MAX_LISTED_MODELS),
+			moreModels: Math.max(0, (configured.models?.length ?? 0) - MAX_LISTED_MODELS),
 			// A user-tagged model the spawn still dispatches: it runs or the spawn fails, never the caller's model.
 			pinned:
 				options.sessionAgents.includes(agent) &&
