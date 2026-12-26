@@ -89,6 +89,11 @@ const runner = /(?:^|[/ ])(?:env|exec|command|time|nohup|setsid|timeout|xargs|ni
 /** An output redirection to a plain name. Others stay in the way, so that the hook stays off. */
 const output = /^\d*>+ ?[\w./-]+$/;
 
+/** A command that only prints, its words joined by \0. Nothing runs that text, unless `reuse` finds what can. */
+const prints = /^(?:(?:\w+=[^\0]*|if|then|elif|else|do|!|\{|\d|\d*>+[\w./-]+)\0)*(?:echo|printf(?!\0-v))\0(?![^]*\$\()/;
+const reuse =
+	/(?<!\|)\|(?!\|)|`|[$<]\([^)]*(?:\(|echo|printf)|>(?!&\d|>|\s*\/dev\/(?:null|std|tty))|\$\{?_\b|(?:function|alias)\s+(?:echo|printf)|(?:echo|printf)\s*\(/;
+
 /** Whether a word is what runs: a path in the place of the command, or the first word after an interpreter. */
 function isRun(words: readonly string[], at: number): boolean {
 	const word = words[at]!;
@@ -119,9 +124,10 @@ function isRun(words: readonly string[], at: number): boolean {
  * The script files a shell command names, by full path. When the command changes folder, nothing here says which file a
  * relative path means: it is given back as it is, and cannot be approved.
  */
-function commandScripts(source: string, cwd: string, env: NodeJS.ProcessEnv, moved = false): string[] {
+function commandScripts(source: string, cwd: string, env: NodeJS.ProcessEnv, moved = false, piped = false): string[] {
 	// A line that ends in a backslash goes on in the next one.
 	const command = source.replace(/(?<!\\)((?:\\\\)*)\\\n/g, "$1");
+	const strict = piped || reuse.test(command);
 	const moves = moved || leavesFolder(command, cwd);
 	// What `$(…)` or backticks run is a command of its own, also between quotes.
 	const substituted = (moves && command.match(/\$\((?:(?!\$\()[^)])+|`[^`]+`/g)) || [];
@@ -132,7 +138,7 @@ function commandScripts(source: string, cwd: string, env: NodeJS.ProcessEnv, mov
 		words.flatMap((word, at) => {
 			// A quoted command, as in bash -c "python3 x.py", or a message. Its script can only be missing if it runs.
 			const quoted = /\s/.test(word);
-			const inner = quoted && word !== command ? commandScripts(word, cwd, env, moves) : [];
+			const inner = quoted && word !== command ? commandScripts(word, cwd, env, moves, strict) : [];
 			const text = quoted && isShellText(words, at);
 			const runs = !text && isRun(words, at);
 			const canMiss = !text && (!quoted || moves || runs || /^-\w*c$/.test(words[at - 1] ?? ""));
@@ -151,7 +157,9 @@ function commandScripts(source: string, cwd: string, env: NodeJS.ProcessEnv, mov
 					return isScript(file) && (canMiss || fs.existsSync(file));
 				})
 				.map(name => (moves && !path.isAbsolute(name) ? name : path.resolve(cwd, name)));
-			return [...inner, ...new Set(named)];
+			const found = [...inner, ...new Set(named)];
+			if (strict || !prints.test(words.join("\0"))) return found;
+			return found.filter(file => path.isAbsolute(file) && fs.existsSync(file));
 		}),
 	);
 }
