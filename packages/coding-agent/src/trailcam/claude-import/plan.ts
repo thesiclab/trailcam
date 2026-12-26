@@ -14,7 +14,7 @@ import { normalizeClaudeCodeToolName } from "../../tools/builtin-names";
 import { writeFileAtomically } from "../../utils/atomic-file";
 import { editUserHooks, hooksFilePath, readUserHooks } from "../hooks/file";
 import { isProjectPath } from "../trust-store";
-import { folderReferences, planHooks, type SourceFile } from "./hooks";
+import { folderReferences, type HookPlan, planHooks, type SourceFile } from "./hooks";
 import { mapSettings, modelSelector, type Note, serverReason, serversOf } from "./mappings";
 import {
 	digest,
@@ -48,8 +48,13 @@ export interface ImportPlan {
 	/** The rows that still matter after the import: what was archived, kept or left out. */
 	notices: string[];
 	changed: boolean;
+	/** The hooks it adds to hooks.yml. */
+	hooks: HookPlan["hooks"];
 	apply: () => Promise<void>;
 }
+/** What the user is told about a hook that Trailcam has itself. `folder` holds the copy. */
+export const archivedNotice = (name: string, folder: string): string =>
+	`\`${name}\` isn't compatible with this version of Trailcam, probably because Trailcam already has a hook that does this. We saved a copy here: ${folder}. Its settings go in hooks.yml.`;
 
 const assetFields = {
 	agent: ["name", "description", "tools", "model"],
@@ -161,7 +166,8 @@ async function namesInUse(files: string[]): Promise<Map<string, string>> {
 	return names;
 }
 
-export async function planClaudeImport(where: ImportWhere, undo = false): Promise<ImportPlan> {
+/** With `hooksFile`, a file in the format of Claude Code's settings, only the hooks in that file are planned. */
+export async function planClaudeImport(where: ImportWhere, undo = false, hooksFile?: string): Promise<ImportPlan> {
 	const { cwd, home, agentDir, env } = where;
 	const { configDir, configFile } = resolveClaudePaths(home, env);
 	// No profile supplied by a checkout may persist operator decisions.
@@ -218,14 +224,22 @@ export async function planClaudeImport(where: ImportWhere, undo = false): Promis
 	}
 
 	// Settings
-	const data = (await sourceJson(path.join(configDir, "settings.json"))) ?? {};
+	const settingsFile = hooksFile ?? path.join(configDir, "settings.json");
+	let data = (await sourceJson(settingsFile)) ?? {};
+	if (hooksFile)
+		data = {
+			env: data.env ?? {},
+			hooks: data.hooks ?? {},
+			disableAllHooks: data.disableAllHooks,
+			autoMemoryEnabled: false,
+		};
 	const settings = mapSettings(
 		data,
-		text => note(`settings.json: ${text}`),
-		text => tell(`settings.json: ${text}`),
+		text => note(`${path.basename(settingsFile)}: ${text}`),
+		text => tell(`${path.basename(settingsFile)}: ${text}`),
 		{ home, cwd, inClaude: file => pathIsWithinLexical(configDir, file) },
 	);
-	settings.restricted.push(path.join(configDir, ".credentials.json"));
+	if (!hooksFile) settings.restricted.push(path.join(configDir, ".credentials.json"));
 	const config = await readConfig(agentDir);
 	const wantModel = settings.model;
 	const model = group(config, ["modelRoles"]).default;
@@ -249,7 +263,7 @@ export async function planClaudeImport(where: ImportWhere, undo = false): Promis
 	});
 	const restricted = group(config, ["tools"]).restrictedFolders;
 	const ownRestricted = restricted !== undefined && !Bun.deepEquals(restricted, before.restricted);
-	const setRestricted = !ownRestricted && !Bun.deepEquals(restricted, settings.restricted);
+	const setRestricted = !hooksFile && !ownRestricted && !Bun.deepEquals(restricted, settings.restricted);
 	if (setRestricted) {
 		after.restricted = settings.restricted;
 		note(`tools.restrictedFolders: ${settings.restricted.join(", ")}`);
@@ -273,7 +287,7 @@ export async function planClaudeImport(where: ImportWhere, undo = false): Promis
 		const current = own.get(hook.name);
 		if (Bun.deepEquals(current, hook)) return false;
 		const recorded = before.hooks.find(item => item.name === hook.name);
-		if (current && !Bun.deepEquals(current, recorded)) {
+		if (current && (hooksFile || !Bun.deepEquals(current, recorded))) {
 			tell(`KEEP hook ${hook.name} in hooks.yml: yours stays; ${label} is different`);
 			return false;
 		}
@@ -288,14 +302,12 @@ export async function planClaudeImport(where: ImportWhere, undo = false): Promis
 		const bytes = Buffer.from(`${JSON.stringify(entries, null, 2)}\n`);
 		await copy(`hook ${name}`, path.join(folder, "claude-code-hook.json"), { bytes, mode: 0o600 });
 		for (const [file, source] of files) await copy(`hook ${name}`, path.join(folder, file), source);
-		tell(
-			`\`${name}\` isn't compatible with this version of Trailcam, probably because Trailcam already has a hook that does this. We saved a copy here: ${path.join(agentDir, folder)}. Its settings go in hooks.yml.`,
-		);
+		tell(archivedNotice(name, path.join(agentDir, folder)));
 	}
 
 	// Instructions, commands, agents and skills
 	const instructions = path.join(configDir, "CLAUDE.md");
-	const claudeMd = await read(instructions);
+	const claudeMd = hooksFile ? undefined : await read(instructions);
 	if (claudeMd) {
 		// Trailcam follows `@file` too: one into Claude Code's folder has to become part of the copy.
 		const text = await expandAtImports(Buffer.from(claudeMd.bytes).toString("utf8"), instructions, {
@@ -317,7 +329,7 @@ export async function planClaudeImport(where: ImportWhere, undo = false): Promis
 		return names.map(name => path.join(dir, name));
 	};
 	const agentNames = await namesInUse((await below("agents")).filter(file => file.endsWith(".md") && !isMine(file)));
-	for (const kind of ["command", "agent"] as const) {
+	for (const kind of hooksFile ? [] : (["command", "agent"] as const)) {
 		const dir = path.join(configDir, `${kind}s`);
 		for (const relative of await filesBelow(dir, tell)) {
 			if (!relative.endsWith(".md")) continue;
@@ -344,7 +356,8 @@ export async function planClaudeImport(where: ImportWhere, undo = false): Promis
 	}
 	const skillFiles = (await below("skills")).map(dir => path.join(dir, "SKILL.md"));
 	const skillNames = await namesInUse(skillFiles.filter(file => !isMine(file)));
-	const skills = Map.groupBy(await filesBelow(path.join(configDir, "skills"), tell), file => file.split(path.sep)[0]);
+	const skillSources = hooksFile ? [] : await filesBelow(path.join(configDir, "skills"), tell);
+	const skills = Map.groupBy(skillSources, file => file.split(path.sep)[0]);
 	for (const [name, files] of skills) {
 		const from = path.join(configDir, "skills", name);
 		if (!files.includes(path.join(name, "SKILL.md"))) continue;
@@ -421,7 +434,7 @@ export async function planClaudeImport(where: ImportWhere, undo = false): Promis
 	}
 
 	// MCP servers
-	const userDoc = await sourceJson(configFile);
+	const userDoc = hooksFile ? undefined : await sourceJson(configFile);
 	const ownServers = (await readMCPConfigFile(mcpFile)).mcpServers ?? {};
 	const setServers: [string, MCPServerConfig][] = [];
 	for (const [name, definition] of Object.entries(serversOf(userDoc))) {
@@ -459,7 +472,7 @@ export async function planClaudeImport(where: ImportWhere, undo = false): Promis
 			`These copies name Claude Code's folder in their text; change that where it matters: ${naming.map(w => w.file).join(", ")}`,
 		);
 
-	await repoFiles(cwd, primary, configDir, { note, tell });
+	if (!hooksFile) await repoFiles(cwd, primary, configDir, { note, tell });
 
 	const changed =
 		writes.length + setHooks.length + setServers.length + setApprovals.length > 0 ||
@@ -471,6 +484,7 @@ export async function planClaudeImport(where: ImportWhere, undo = false): Promis
 		rows,
 		notices,
 		changed,
+		hooks: setHooks,
 		apply: async () => {
 			if (!changed) return;
 			await withRecord(agentDir, before, async () => {
@@ -605,6 +619,7 @@ async function planUndo(
 		rows,
 		notices,
 		changed,
+		hooks: [],
 		apply: async () => {
 			if (!changed) return;
 			await withRecord(agentDir, record, async () => {

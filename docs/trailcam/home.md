@@ -40,6 +40,10 @@ Run [`trailcam doctor` or `/doctor`](doctor.md) to check your setup without maki
 
 Get a phone notification when a long turn ends, a prompt waits for you, a background agent finishes, the session stops on an error, or settings change: [`/notify`](notify.md).
 
+## Upgrade from 2.x
+
+The first start of 3.0.0 moves your 2.x setup and shows what it did. `trailcam upgrade-2x --undo` puts it back. See [Upgrading from Trailcam 2.x](upgrade-3.md).
+
 ## Uninstall
 
 ```sh
