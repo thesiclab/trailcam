@@ -17,6 +17,7 @@ function session(message: AssistantMessage, overrides: Partial<AgentSession>) {
 		disableStopTimeTodoReminders: () => {},
 		waitForRunEnd: async () => {},
 		prepareForHeadlessAdvisorDrain: () => {},
+		state: { messages: [] },
 		waitForIdle: async () => {},
 		setTextOutputCommitted: () => {},
 		waitForAdvisorCatchup: async () => true,

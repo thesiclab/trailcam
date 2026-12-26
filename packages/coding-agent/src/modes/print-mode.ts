@@ -21,6 +21,7 @@ import { COST_GATE_NOTICE_SOURCE } from "../session/cost-gate";
 import { CREDENTIAL_DISABLED_NOTICE_SOURCE } from "../session/credential-disabled-notice";
 import { OUTPUT_SCHEMA_NO_RESULT_EXIT_CODE } from "../cli/output-schema";
 import { isSilentAbort, USER_INTERRUPT_LABEL } from "../session/messages";
+import { awaitedCorrection } from "../session/transcript/messages";
 import { flushTelemetryExport } from "../telemetry-export";
 import { parseSlashCommand, parseSubcommand } from "../slash-commands/helpers/parse";
 import type { SlashCommandRuntime } from "../slash-commands/types";
@@ -752,7 +753,20 @@ async function runPrintModeCore(
 		(assistantMsg.stopReason === "error" || assistantMsg.stopReason === "aborted") &&
 		!isSilentAbort(assistantMsg) &&
 		!signalTeardownActive();
-	const answered = !terminalFailure && !strictMCPFailure && !asyncWaitExpired && !costCapped;
+	// An answer a check sent back is printed too, unless the corrected one replaces it. When the correction request
+	// fails, it is the outcome of the run.
+	const sentBack =
+		assistantMsg?.correction ??
+		(terminalFailure && mode === "text" && !schemaRun ? awaitedCorrection(session.state.messages) : undefined);
+	const original =
+		sentBack && assistantMsg?.correction?.outcome !== "applied"
+			? session.state.messages.findLast(
+					(entry): entry is AssistantMessage =>
+						entry.role === "assistant" && entry.timestamp === sentBack.rejectedReply,
+				)
+			: undefined;
+	const failed = terminalFailure && !original;
+	const answered = !failed && !strictMCPFailure && !asyncWaitExpired && !costCapped;
 
 	// An --output-schema run reports its yield, never the assistant's prose.
 	let schemaResult: string | undefined;
@@ -802,7 +816,7 @@ async function runPrintModeCore(
 		}
 	}
 
-	// In text mode, output the final response. A terminal failure prints only
+	// In text mode, output the final response. A failed run prints only
 	// the error line below; JSON mode already emitted the assistant message and
 	// stop reason through the event subscription.
 	if (mode === "text" && answered) {
@@ -818,16 +832,7 @@ async function runPrintModeCore(
 			// Output text content; narration the provider returned as thinking is part of the reply.
 			// An --output-schema run prints only its result.
 			if (!schemaRun) {
-				// An answer a check sent back stays, with the agent's text below it, unless the corrected one replaces it.
-				const { correction } = assistantMsg;
-				const original =
-					correction && correction.outcome !== "applied"
-						? session.state.messages.findLast(
-								(entry): entry is AssistantMessage =>
-									entry.role === "assistant" && entry.timestamp === correction.rejectedReply,
-							)
-						: undefined;
-				const replies = original ? [original, assistantMsg] : [assistantMsg];
+				const replies = [original, terminalFailure ? undefined : assistantMsg].filter(reply => reply !== undefined);
 				for (const content of replies.flatMap(reply => presentNarrationAsAnswer(reply).content)) {
 					if (content.type === "text") {
 						stdout.writeLine(`${sanitizeText(content.text)}\n`);
@@ -898,6 +903,6 @@ async function runPrintModeCore(
 	// A run without a valid result exits 4, even when a command was refused or persistence failed: the schema
 	// check runs only when no turn failed, no wait expired and strict MCP held, so it outranks only those two.
 	if (schemaFailed) return OUTPUT_SCHEMA_NO_RESULT_EXIT_CODE;
-	if (terminalFailure || durabilityFailure || strictMCPFailure || builtinFailed || asyncWaitExpired) return 1;
+	if (failed || durabilityFailure || strictMCPFailure || builtinFailed || asyncWaitExpired) return 1;
 	return costCapped ? PRINT_MODE_COST_CAP_EXIT_CODE : 0;
 }
