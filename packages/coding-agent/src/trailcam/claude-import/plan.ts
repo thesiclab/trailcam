@@ -1,7 +1,6 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
 import { getAgentDir, isEnoent, isRecord, parseFrontmatter, sanitizeText } from "@oh-my-pi/pi-utils";
 import { pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
 import { stringifyYamlConfig } from "@oh-my-pi/pi-utils/yaml-config";
@@ -14,8 +13,9 @@ import { normalizeClaudeCodeToolName } from "../../tools/builtin-names";
 import { writeFileAtomically } from "../../utils/atomic-file";
 import { editUserHooks, hooksFilePath, readUserHooks } from "../hooks/file";
 import { isProjectPath } from "../trust-store";
-import { folderReferences, type HookPlan, planHooks, type SourceFile } from "./hooks";
-import { mapSettings, modelSelector, type Note, serverReason, serversOf } from "./mappings";
+import { entryHash, folderReferences, type HookPlan, planHooks, type SourceFile } from "./hooks";
+import { type About, mapSettings, modelSelector, type Note, serverReason, serversOf } from "./mappings";
+import { claudeName, memoryProject } from "./memory";
 import {
 	digest,
 	editConfig,
@@ -47,14 +47,18 @@ export interface ImportPlan {
 	rows: string[];
 	/** The rows that still matter after the import: what was archived, kept or left out. */
 	notices: string[];
+	/** What a notice is about, where that is known. */
+	about: Map<string, About>;
 	changed: boolean;
 	/** The hooks it adds to hooks.yml. */
 	hooks: HookPlan["hooks"];
+	/** The hooks that Trailcam or Essence has itself. */
+	archived: string[];
 	apply: () => Promise<void>;
 }
 /** What the user is told about a hook that Trailcam has itself. `folder` holds the copy. */
 export const archivedNotice = (name: string, folder: string): string =>
-	`\`${name}\` isn't compatible with this version of Trailcam, probably because Trailcam already has a hook that does this. We saved a copy here: ${folder}. Its settings go in hooks.yml.`;
+	`Trailcam or Essence has its own ${name}, so yours is not used. A copy is in ${folder}`;
 
 const assetFields = {
 	agent: ["name", "description", "tools", "model"],
@@ -118,7 +122,7 @@ async function filesBelow(dir: string, tell: Note): Promise<string[]> {
 	const kind = await kindOf(dir);
 	if (!kind) return [];
 	if (kind !== "folder" || (await fs.realpath(dir)) !== dir) {
-		tell(`SKIP ${dir}: a link or not a folder`);
+		tell(`SKIP ${dir}: a link or not a folder`, { file: dir });
 		return [];
 	}
 	const found: string[] = [];
@@ -128,7 +132,7 @@ async function filesBelow(dir: string, tell: Note): Promise<string[]> {
 			if (entry.isDirectory()) {
 				if (entry.name !== ".git") await walk(relative);
 			} else if (entry.isFile()) found.push(relative);
-			else tell(`SKIP ${path.join(dir, relative)}: a link or special file`);
+			else tell(`SKIP ${path.join(dir, relative)}: a link or special file`, { file: path.join(dir, relative) });
 		}
 	}
 	await walk("");
@@ -175,13 +179,17 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 		throw new Error("Choose a Trailcam profile outside the project and Claude Code configuration.");
 	const rows: string[] = [];
 	const notices: string[] = [];
+	const about: ImportPlan["about"] = new Map();
 	const note: Note = text => {
 		rows.push(sanitizeText(text).replace(/[\r\n\t]/g, " "));
 	};
-	const tell: Note = text => {
+	const tell: Note = (text, source) => {
 		note(text);
-		notices.push(rows[rows.length - 1]);
+		const row = rows[rows.length - 1];
+		notices.push(row);
+		if (source) about.set(row, source);
 	};
+	const tellAsset: Note = (text, source) => tell(text, { ...source, in2x: "recorded" });
 	const before = await readRecord(agentDir);
 	const mcpFile = path.join(agentDir, "mcp.json");
 	if (undo) return planUndo(agentDir, before, mcpFile, { rows, notices, note, tell });
@@ -193,11 +201,14 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 	const claudeFolder = folderReferences(configDir, home);
 	const after = structuredClone(before);
 	const writes: { file: string; relative: string; source: SourceFile; replaces?: string }[] = [];
-	/** Plan one copy. What the user already has, or changed since the last import, stays. */
-	async function copy(from: string, relative: string, source: SourceFile): Promise<boolean> {
+	/**
+	 * Plan one copy. What the user already has, or changed since the last import, stays. With `sameName`, 2.x used the
+	 * user's own too.
+	 */
+	async function copy(from: string, relative: string, source: SourceFile, sameName = false): Promise<boolean> {
 		const file = path.join(agentDir, relative);
 		if (await intoClaude(file)) {
-			tell(`SKIP ${from}: ${file} is a link into Claude Code's folder; replace the link and import again`);
+			tell(`SKIP ${from}: ${file} is a link into Claude Code's folder; replace the link and import again`, { file });
 			return false;
 		}
 		const hash = digest(source.bytes);
@@ -207,7 +218,11 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 			return true;
 		}
 		if (current !== undefined && current !== before.files[relative]) {
-			tell(`KEEP ${file}: yours stays; ${from} is different`);
+			tell(`KEEP ${file}: yours stays; ${from} is different`, {
+				file,
+				hash: current,
+				in2x: sameName ? "never" : undefined,
+			});
 			return false;
 		}
 		writes.push({ file, relative, source, replaces: current });
@@ -215,11 +230,11 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 		note(`${current === undefined ? "COPY" : "UPDATE"} ${from} → ${file}`);
 		return true;
 	}
-	async function read(file: string): Promise<SourceFile | undefined> {
+	async function read(file: string, say = tell): Promise<SourceFile | undefined> {
 		try {
 			return await sourceBytes(file);
 		} catch {
-			tell(`SKIP ${file}: a link, a file with a second name, or too large`);
+			say(`SKIP ${file}: a link, a file with a second name, or too large`, { file });
 		}
 	}
 
@@ -236,7 +251,7 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 	const settings = mapSettings(
 		data,
 		text => note(`${path.basename(settingsFile)}: ${text}`),
-		text => tell(`${path.basename(settingsFile)}: ${text}`),
+		(text, source) => tell(`${path.basename(settingsFile)}: ${text}`, { ...source, file: settingsFile }),
 		{ home, cwd, inClaude: file => pathIsWithinLexical(configDir, file) },
 	);
 	if (!hooksFile) settings.restricted.push(path.join(configDir, ".credentials.json"));
@@ -248,13 +263,13 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 		after.model = wantModel;
 		note(`model → modelRoles.default: ${wantModel}`);
 	} else if (wantModel !== undefined && model !== wantModel)
-		tell(`KEEP modelRoles.default: ${String(model)}; Claude Code has ${wantModel}`);
+		tell(`KEEP modelRoles.default: ${String(model)}; Claude Code has ${wantModel}`, { in2x: "never" });
 	const approvals = group(config, ["tools", "approval"]);
 	const setApprovals = Object.entries(settings.approval).filter(([tool, value]) => {
 		const own = approvals[tool];
 		if (own === value) return false;
 		if (own !== undefined && own !== before.approval[tool]) {
-			tell(`KEEP tools.approval.${tool}: ${String(own)}; Claude Code has ${value}`);
+			tell(`KEEP tools.approval.${tool}: ${String(own)}; Claude Code has ${value}`, { in2x: "never" });
 			return false;
 		}
 		after.approval[tool] = value;
@@ -269,12 +284,14 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 		note(`tools.restrictedFolders: ${settings.restricted.join(", ")}`);
 	} else if (ownRestricted) {
 		const missing = settings.restricted.filter(file => !Array.isArray(restricted) || !restricted.includes(file));
-		if (missing.length) tell(`KEEP tools.restrictedFolders: yours stays; it does not have ${missing.join(", ")}`);
+		if (missing.length) tell(`KEEP tools.restrictedFolders: yours stays; it does not have ${missing.join(", ")}`, {});
 	}
 
 	// Hooks
 	const scriptsDir = path.join(agentDir, "hook-scripts");
-	const planned = await planHooks(settings.hooks, settings, { home, configDir, scriptsDir }, tell);
+	const planned = await planHooks(settings.hooks, settings, { home, configDir, scriptsDir }, (text, source) =>
+		tell(`${path.basename(settingsFile)}: ${text}`, { ...source, file: settingsFile }),
+	);
 	const own = new Map((await readUserHooks(agentDir)).hooks.map(hook => [hook.name, hook]));
 	const refused = new Set<string>();
 	const scriptWrites = writes.length;
@@ -283,12 +300,16 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 			refused.add(relative);
 	if (writes.length > scriptWrites)
 		tell(`Look at the copied scripts in ${scriptsDir}: a script can need files that the import did not find`);
-	const setHooks = planned.hooks.filter(({ hook, label, scripts }) => {
+	const setHooks = planned.hooks.filter(({ hook, label, scripts, original }) => {
 		const current = own.get(hook.name);
 		if (Bun.deepEquals(current, hook)) return false;
 		const recorded = before.hooks.find(item => item.name === hook.name);
 		if (current && (hooksFile || !Bun.deepEquals(current, recorded))) {
-			tell(`KEEP hook ${hook.name} in hooks.yml: yours stays; ${label} is different`);
+			tell(`KEEP hook ${hook.name} in hooks.yml: yours stays; ${label} is different`, {
+				file: settingsFile,
+				hash: entryHash(original.matcher, original.hook),
+				event: original.event,
+			});
 			return false;
 		}
 		if (scripts.some(script => refused.has(script)))
@@ -307,7 +328,7 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 
 	// Instructions, commands, agents and skills
 	const instructions = path.join(configDir, "CLAUDE.md");
-	const claudeMd = hooksFile ? undefined : await read(instructions);
+	const claudeMd = hooksFile ? undefined : await read(instructions, tellAsset);
 	if (claudeMd) {
 		// Trailcam follows `@file` too: one into Claude Code's folder has to become part of the copy.
 		const text = await expandAtImports(Buffer.from(claudeMd.bytes).toString("utf8"), instructions, {
@@ -331,42 +352,44 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 	const agentNames = await namesInUse((await below("agents")).filter(file => file.endsWith(".md") && !isMine(file)));
 	for (const kind of hooksFile ? [] : (["command", "agent"] as const)) {
 		const dir = path.join(configDir, `${kind}s`);
-		for (const relative of await filesBelow(dir, tell)) {
+		for (const relative of await filesBelow(dir, tellAsset)) {
 			if (!relative.endsWith(".md")) continue;
 			const file = path.join(dir, relative);
-			const source = await read(file);
+			const source = await read(file, tellAsset);
 			if (!source) continue;
 			const text = Buffer.from(source.bytes).toString("utf8");
 			const issue = assetIssue(kind, text);
 			if (issue) {
-				tell(`SKIP ${file}: ${issue}`);
+				tellAsset(`SKIP ${file}: ${issue}`, { file, hash: digest(source.bytes) });
 				continue;
 			}
 			const target = path.join(`${kind}s`, relative.split(path.sep).join(separator));
+			let sameName = kind === "command";
 			if (kind === "agent") {
 				const taken = agentNames.get(String(parseFrontmatter(text).frontmatter.name));
 				if (taken && taken !== path.join(agentDir, target)) {
-					tell(`KEEP ${taken}: yours stays; ${file} has the same name`);
+					tell(`KEEP ${taken}: yours stays; ${file} has the same name`, { in2x: "never" });
 					continue;
 				}
+				sameName = taken !== undefined;
 			}
 			const bytes = kind === "agent" ? Buffer.from(agentText(text)) : source.bytes;
-			await copy(file, target, { bytes, mode: 0o600 });
+			await copy(file, target, { bytes, mode: 0o600 }, sameName);
 		}
 	}
 	const skillFiles = (await below("skills")).map(dir => path.join(dir, "SKILL.md"));
 	const skillNames = await namesInUse(skillFiles.filter(file => !isMine(file)));
-	const skillSources = hooksFile ? [] : await filesBelow(path.join(configDir, "skills"), tell);
+	const skillSources = hooksFile ? [] : await filesBelow(path.join(configDir, "skills"), tellAsset);
 	const skills = Map.groupBy(skillSources, file => file.split(path.sep)[0]);
 	for (const [name, files] of skills) {
 		const from = path.join(configDir, "skills", name);
 		if (!files.includes(path.join(name, "SKILL.md"))) continue;
-		const main = await read(path.join(from, "SKILL.md"));
+		const main = await read(path.join(from, "SKILL.md"), tellAsset);
 		if (!main) continue;
 		const text = Buffer.from(main.bytes).toString("utf8");
 		const issue = assetIssue("skill", text);
 		if (issue) {
-			tell(`SKIP ${from}: ${issue}`);
+			tellAsset(`SKIP ${from}: ${issue}`, { file: path.join(from, "SKILL.md"), hash: digest(main.bytes) });
 			continue;
 		}
 		const target = path.join(agentDir, "skills", name);
@@ -383,9 +406,16 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 					digest(source.bytes) === (await currentDigest(path.join(agentDir, "skills", file)));
 			}
 			if (await intoClaude(at))
-				tell(`SKIP ${from}: ${at} is a link into Claude Code's folder; replace the link and import again`);
+				tell(`SKIP ${from}: ${at} is a link into Claude Code's folder; replace the link and import again`, {
+					file: at,
+				});
 			else if (same) note(`${from} is already in ${at}`);
-			else tell(`KEEP ${at}: yours stays; ${from} is different`);
+			else
+				tellAsset(`KEEP ${at}: yours stays; ${from} is different`, {
+					// Without the same name, 2.x used both.
+					file: taken ? undefined : path.join(from, "SKILL.md"),
+					hash: digest(main.bytes),
+				});
 			continue;
 		}
 		for (const file of files) {
@@ -395,41 +425,39 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 	}
 
 	// Memory
-	const info = vcs.gitInfo(cwd);
-	const primary =
-		info && path.basename(info.commonDir) === ".git" ? path.dirname(info.commonDir) : (info?.repoRoot ?? cwd);
+	const primary = memoryProject(cwd);
 	const chosen = data.autoMemoryDirectory;
-	let memoryKey = (env.CLAUDE_CONFIG_DIR && env.CLAUDE_CODE_PROJECT_DIR_NAME) || primary.replace(/[^a-zA-Z0-9]/g, "-");
+	let memoryKey = (env.CLAUDE_CONFIG_DIR && env.CLAUDE_CODE_PROJECT_DIR_NAME) || claudeName(primary);
 	let memoryDir: string | undefined;
 	if (chosen === undefined) {
 		if (!/[\\/]/.test(memoryKey) && memoryKey !== "." && memoryKey !== "..")
 			memoryDir = path.join(configDir, "projects", memoryKey, "memory");
 	} else if (typeof chosen === "string" && (path.isAbsolute(chosen) || chosen.startsWith("~/"))) {
 		memoryDir = path.resolve(chosen.startsWith("~/") ? path.join(home, chosen.slice(2)) : chosen);
-		memoryKey = memoryDir.replace(/[^a-zA-Z0-9]/g, "-");
+		memoryKey = claudeName(memoryDir);
 	}
-	const reread = group(config, ["essence"]).reread;
-	let addReread: string | undefined;
 	if (data.autoMemoryEnabled === false || env.CLAUDE_CODE_DISABLE_AUTO_MEMORY === "1")
 		note("SKIP memory: auto memory disabled");
-	else if (!memoryDir) tell("SKIP memory: unsupported directory override");
+	else if (!memoryDir) tell("SKIP memory: unsupported directory override", { in2x: "never" });
 	else {
-		const files = await filesBelow(memoryDir, tell);
+		const files = await filesBelow(memoryDir, tellAsset);
 		if (files.length) {
-			const folder = (after.memory[memoryKey] ??=
-				Object.keys(before.memory).length || (await kindOf(path.join(agentDir, "memory")))
+			const folder =
+				after.memory[primary] ??
+				after.memory[memoryKey] ??
+				(Object.keys(before.memory).length || (await kindOf(path.join(agentDir, "memory")))
 					? path.join("memory", memoryKey)
 					: "memory");
+			delete after.memory[memoryKey];
+			after.memory[primary] = folder;
 			for (const file of files) {
 				const source = await read(path.join(memoryDir, file));
 				if (source) await copy(path.join(memoryDir, file), path.join(folder, file), source);
 			}
-			const index = path.join(agentDir, folder, "MEMORY.md");
-			if (files.includes("MEMORY.md") && !(Array.isArray(reread) && reread.includes(index))) {
-				addReread = index;
-				after.reread = [...after.reread.filter(file => file !== index), index];
-				note(`essence.reread: add ${index} (needs Essence on; the first 10,000 characters are loaded)`);
-			}
+			if (files.includes("MEMORY.md"))
+				note(
+					`${path.join(agentDir, folder, "MEMORY.md")}: sent to the model in ${primary} (first 200 lines / 25 KiB)`,
+				);
 		}
 	}
 
@@ -443,13 +471,17 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 			validateServerName(name) ??
 			(JSON.stringify(definition).search(claudeFolder) === -1 ? undefined : "it runs from Claude Code's folder");
 		if (reason) {
-			tell(`SKIP ${configFile} MCP ${name}: ${reason}`);
+			tell(`SKIP ${configFile} MCP ${name}: ${reason}`, {
+				file: configFile,
+				hash: digest(JSON.stringify(definition)),
+				in2x: "recorded",
+			});
 			continue;
 		}
 		const server = definition as MCPServerConfig;
 		if (Bun.deepEquals(ownServers[name], server)) continue;
 		if (ownServers[name] && !Bun.deepEquals(ownServers[name], before.servers[name])) {
-			tell(`KEEP MCP ${name} in ${mcpFile}: yours stays; Claude Code's is different`);
+			tell(`KEEP MCP ${name} in ${mcpFile}: yours stays; Claude Code's is different`, { in2x: "never" });
 			continue;
 		}
 		setServers.push([name, server]);
@@ -478,13 +510,15 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 		writes.length + setHooks.length + setServers.length + setApprovals.length > 0 ||
 		setModel ||
 		setRestricted ||
-		addReread !== undefined;
+		!Bun.deepEquals(after.memory, before.memory);
 	note(changed ? "Claude Code's own files are not changed." : "No changes.");
 	return {
 		rows,
 		notices,
+		about,
 		changed,
 		hooks: setHooks,
+		archived: [...planned.archive.keys()],
 		apply: async () => {
 			if (!changed) return;
 			await withRecord(agentDir, before, async () => {
@@ -502,10 +536,6 @@ export async function planClaudeImport(where: ImportWhere, undo = false, hooksFi
 					if (setModel) group(next, ["modelRoles"], true).default = wantModel;
 					for (const [tool, value] of setApprovals) group(next, ["tools", "approval"], true)[tool] = value;
 					if (setRestricted) group(next, ["tools"], true).restrictedFolders = settings.restricted;
-					if (addReread) {
-						const essence = group(next, ["essence"], true);
-						essence.reread = [...(Array.isArray(essence.reread) ? essence.reread : []), addReread];
-					}
 				});
 				if (setHooks.length)
 					await editUserHooks(agentDir, file => {
@@ -618,8 +648,10 @@ async function planUndo(
 	return {
 		rows,
 		notices,
+		about: new Map(),
 		changed,
 		hooks: [],
+		archived: [],
 		apply: async () => {
 			if (!changed) return;
 			await withRecord(agentDir, record, async () => {

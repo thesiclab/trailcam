@@ -1,5 +1,7 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import { setImmediate } from "node:timers/promises";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import { executablePolicy } from "../../../src/extensibility/executable-policy";
 import { ExtensionRuntime } from "../../../src/extensibility/extensions/loader";
@@ -10,8 +12,10 @@ import { shippedHook, shippedHookOn } from "../../../src/trailcam/hooks/shipped"
 import { enableTrailcam } from "../../../src/trailcam/policy";
 import { untrusted } from "../../../src/trailcam/trust-banner";
 import { runTrustCommand } from "../../../src/trailcam/trust-command";
-import { approvalStore, launchHome } from "../../../src/trailcam/trust-store";
+import * as trustStore from "../../../src/trailcam/trust-store";
 import { EventBus } from "../../../src/utils/event-bus";
+
+const { approvalStore, launchHome } = trustStore;
 
 // Approvals live in the home Trailcam was started with, so these tests start again in a home of their own.
 const ownHome = "TRAILCAM_TEST_APPROVAL_HOME";
@@ -33,6 +37,25 @@ if (process.env[ownHome] !== launchHome) {
 	let popups: { title: string; options: ExtensionUIDialogOptions }[];
 	let answers: string[];
 	let close: (() => void)[];
+
+	/** Approvals being saved. The next popup comes only after them. */
+	const saves: Promise<void>[] = [];
+	const { approve } = trustStore;
+	spyOn(trustStore, "approve").mockImplementation((...args) => {
+		const save = approve(...args);
+		saves.push(save);
+		return save;
+	});
+	/** Wait until no answer is being saved and no further popup follows. */
+	async function settled() {
+		let seen: number;
+		do {
+			seen = saves.length;
+			await Promise.allSettled(saves);
+			// What follows a save runs before this.
+			await setImmediate();
+		} while (saves.length > seen);
+	}
 
 	beforeEach(() => {
 		dir = TempDir.createSync("trailcam-approval-");
@@ -88,7 +111,7 @@ if (process.env[ownHome] !== launchHome) {
 				if (answer?.block) return answer.reason;
 			}
 			// Popups do not hold up the event.
-			await Bun.sleep(20);
+			await settled();
 			return undefined;
 		}
 		const call = (toolName: string, input: object) => emit("tool_call", { toolName, toolCallId: "t", input });
@@ -188,6 +211,246 @@ if (process.env[ownHome] !== launchHome) {
 			`Hook gone does not run: "${dir.join("gone.sh")}" does not exist`,
 		]);
 		expect(await bash("ls")).toBe("quoted\n\nquoted");
+	});
+
+	for (const [kind, space] of [
+		["a space", " "],
+		["a non-breaking space", "\u00a0"],
+	])
+		test(`a script that cannot be found keeps its hook off, with ${kind} in its name`, async () => {
+			await Bun.write(dir.join("check.sh"), "exit 0\n");
+			await write(`hooks:\n  - name: moved\n    when: before-tool\n    run: /bin/sh "my${space}check.sh"\n`);
+			answers = ["Approve"];
+			const { bash, notices } = await open();
+			expect(await bash("ls")).toBeUndefined();
+			expect(popups).toEqual([]);
+			expect(notices.join("\n")).toContain("Hook moved does not run");
+		});
+
+	test("a changed script inside a quoted command asks again and runs only after approval", async () => {
+		const script = dir.join("check.sh");
+		await Bun.write(script, "echo first >&2; exit 2\n");
+		await write(`hooks:\n  - name: quoted\n    when: before-tool\n    run: bash -c '/bin/sh ${script}'\n`);
+		answers = ["Approve"];
+		const { bash, say } = await open();
+		expect(await bash("ls")).toBe("first");
+		await Bun.write(script, "echo second >&2; exit 2\n");
+		expect(await bash("ls")).toBeUndefined();
+		answers = ["Approve"];
+		await say();
+		expect(popups[1]!.title).toContain(`Script (changed): "${script}"`);
+		expect(await bash("ls")).toBe("second");
+	});
+
+	for (const command of [
+		"cd other && /bin/sh check.sh",
+		'bash -c "cd other && /bin/sh check.sh"',
+		'cd other && bash -c "/bin/sh check.sh"',
+		"pushd other && /bin/sh check.sh",
+		'cd other && /bin/sh "$PWD/check.sh"',
+	])
+		test(`a hook that changes folder needs the full path of its script: ${command}`, async () => {
+			await Bun.write(dir.join("check.sh"), "exit 0\n");
+			await Bun.write(dir.join("other", "check.sh"), "echo unseen >&2; exit 2\n");
+			await write(JSON.stringify({ hooks: [{ name: "moved", when: "before-tool", run: command }] }));
+			answers = ["Approve"];
+			const { bash, notices } = await open();
+			expect(await bash("ls")).toBeUndefined();
+			expect(popups).toEqual([]);
+			expect(notices.join("\n")).toContain("write the full path");
+		});
+
+	for (const [kind, before, after] of [
+		["after a folder change", "cd other && /bin/sh ", ""],
+		["with -euo pipefail -c", "/bin/bash -euo pipefail -c '/bin/sh ", "'"],
+		["with -eu -o pipefail -c", "/bin/bash -eu -o pipefail -c '/bin/sh ", "'"],
+	])
+		test(`a script named by its full path is approved, shown and run, ${kind}`, async () => {
+			const script = dir.join("check.sh");
+			await Bun.write(script, "echo shown >&2; exit 2\n");
+			await Bun.write(dir.join("other", "check.sh"), "exit 0\n");
+			await write(
+				JSON.stringify({ hooks: [{ name: "full", when: "before-tool", run: `${before}${script}${after}` }] }),
+			);
+			answers = ["Approve"];
+			const { bash } = await open();
+			expect(popups.map(({ title }) => title.split("\n").filter(text => text.startsWith("Script")))).toEqual([
+				[`Script (new): "${script}"`],
+			]);
+			// With -u, the machine's own bashrc can print a warning first.
+			expect(await bash("ls")).toEndWith("shown");
+		});
+
+	for (const command of [
+		"cd other && ./plain",
+		"cd other && /bin/sh plain",
+		"cd other && python3 -W ignore -I plain",
+		'bash -c "cd other && ./plain"',
+		"cd other && if ./plain; then exit 0; else exit 2; fi",
+		"cd other && source plain",
+		"cd other && timeout 5 ./plain",
+		"cd other && timeout -s KILL 5 ./plain",
+		"cd other && 2>/dev/null ./plain",
+		"cd other && bun run ./plain",
+		"cd other && \\\n  ./plain",
+		"cd other # there \\\n./plain",
+		'cd other && echo "$(./plain)" && exit 2',
+		'cd other && echo "$(./check.sh)" && exit 2',
+		"cd other && echo ./check.sh | sh",
+		"cd other && bash -c 'echo ./check.sh' | sh",
+		'cd other && echo() { sh "$@"; }; echo ./check.sh',
+		"cd other && echo ./check.sh; sh $_",
+		"cd other && echo ./check.sh >$CLAUDE_PROJECT_DIR/x; . $CLAUDE_PROJECT_DIR/x",
+		"env -C other ./plain",
+		"env --chdir=other /bin/sh check.sh",
+		"env --chdir other /bin/sh check.sh",
+		"find other -name plain -execdir ./plain ';'",
+		'CLAUDE_PROJECT_DIR=other; cd "$CLAUDE_PROJECT_DIR" && /bin/sh check.sh',
+		'cd "$CLAUDE_PROJECT_DIR/other" && /bin/sh check.sh',
+		'HOME=$PWD/other; cd\n"$CLAUDE_PROJECT_DIR" 2>/dev/null; /bin/sh check.sh',
+	])
+		test(`a script run in another folder keeps its hook off: ${command}`, async () => {
+			await Bun.write(dir.join("check.sh"), "exit 0\n");
+			await Bun.write(dir.join("other", "check.sh"), "echo unseen >&2; exit 2\n");
+			await Bun.write(dir.join("other", "plain"), "#!/bin/sh\necho unseen >&2; exit 2\n");
+			await fs.chmod(dir.join("other", "plain"), 0o755);
+			await write(JSON.stringify({ hooks: [{ name: "moved", when: "before-tool", run: command }] }));
+			answers = ["Approve"];
+			const { bash, notices } = await open();
+			expect(await bash("ls")).toBeUndefined();
+			expect(popups).toEqual([]);
+			expect(notices.join("\n")).toContain("write the full path");
+		});
+
+	for (const command of [
+		"bun run lint",
+		"bun test",
+		"python3 -m pytest -q",
+		"timeout 60 npm test 2>/dev/null",
+		"command -v npx >/dev/null && npx eslint .",
+		"timeout 30 npx eslint src/",
+		"env CI=1 npx tsc --noEmit -p ./tsconfig.json",
+	])
+		test(`a hook that runs a tool in another folder can be approved: ${command}`, async () => {
+			for (const tool of ["bun", "python3", "npm", "npx"]) {
+				await Bun.write(dir.join("bin", tool), "#!/bin/sh\necho ran >&2; exit 2\n");
+				await fs.chmod(dir.join("bin", tool), 0o755);
+			}
+			await Bun.write(dir.join("web", "package.json"), "{}");
+			const run = `export PATH="$CLAUDE_PROJECT_DIR/bin:$PATH"; cd "$CLAUDE_PROJECT_DIR/web" && ${command}`;
+			await write(JSON.stringify({ hooks: [{ name: "tool", when: "before-tool", run }] }));
+			answers = ["Approve"];
+			const { bash, notices } = await open();
+			expect([popups.length, notices]).toEqual([1, []]);
+			expect(await bash("ls")).toBe(command.endsWith("2>/dev/null") ? "PreToolUse hook exited with code 2." : "ran");
+		});
+
+	test("a message that ends in a script's name does not turn its hook off", async () => {
+		await Bun.write(dir.join("scripts", "deploy.sh"), "exit 0\n");
+		const run = 'echo "Blocked: use scripts/deploy.sh" >&2; exit 2';
+		await write(JSON.stringify({ hooks: [{ name: "advice", when: "before-tool", run }] }));
+		answers = ["Approve"];
+		const { bash } = await open();
+		expect(await bash("ls")).toBe("Blocked: use scripts/deploy.sh");
+	});
+
+	for (const command of [
+		'echo "Blocked: use scripts/none.sh" >&2; exit 2',
+		'cd other && echo "Blocked: use scripts/there.sh" >&2; exit 2',
+		'cd other && if true; then >&2 printf "Blocked: use %s\\n" scripts/there.sh; exit 2; fi',
+		`bash -c 'cd other && echo "Blocked: use scripts/there.sh" >&2; exit 2'`,
+	])
+		test(`a hook may print the name of a script it does not run: ${command}`, async () => {
+			await Bun.write(dir.join("scripts", "there.sh"), "exit 0\n");
+			await fs.mkdir(dir.join("other"));
+			await write(JSON.stringify({ hooks: [{ name: "advice", when: "before-tool", run: command }] }));
+			answers = ["Approve"];
+			const { bash } = await open();
+			expect(await bash("ls")).toStartWith("Blocked: use scripts/");
+		});
+
+	test("a hook that changes folder may read a relative file there", async () => {
+		const script = dir.join("check.sh");
+		await Bun.write(script, "echo shown >&2; exit 2\n");
+		await Bun.write(dir.join("other", "notes"), "text\n");
+		const run = `cd other && cat ./notes && /bin/sh ${script}`;
+		await write(JSON.stringify({ hooks: [{ name: "reads", when: "before-tool", run }] }));
+		answers = ["Approve"];
+		const { bash } = await open();
+		expect(popups.map(({ title }) => title.split("\n").filter(text => text.startsWith("Script")))).toEqual([
+			[`Script (new): "${script}"`],
+		]);
+		expect(await bash("ls")).toBe("shown");
+	});
+
+	for (const command of [
+		'cd "$CLAUDE_PROJECT_DIR" && ./check.sh',
+		`cd \${CLAUDE_PROJECT_DIR} || exit 1; /bin/sh check.sh`,
+		`bash -c 'cd "$CLAUDE_PROJECT_DIR" || exit; ./check.sh'`,
+		'cd "$CLAUDE_PROJECT_DIR" 2>/dev/null || exit 0; ./check.sh',
+	])
+		test(`a relative script in the folder hooks start in is approved, shown and run: ${command}`, async () => {
+			const script = dir.join("check.sh");
+			const change = async (text: string) => {
+				await Bun.write(script, `#!/bin/sh\necho ${text} >&2; exit 2\n`);
+				await fs.chmod(script, 0o755);
+			};
+			await change("first");
+			await write(JSON.stringify({ hooks: [{ name: "home", when: "before-tool", run: command }] }));
+			answers = ["Approve"];
+			const { bash, say } = await open();
+			expect(popups[0]!.title).toContain(`Script (new): "${script}"`);
+			expect(await bash("ls")).toBe("first");
+			await change("second");
+			expect(await bash("ls")).toBeUndefined();
+			answers = ["Approve"];
+			await say();
+			expect(popups[1]!.title).toContain(`Script (changed): "${script}"`);
+			expect(await bash("ls")).toBe("second");
+		});
+
+	for (const command of ['cd "$CLAUDE_PROJECT_DIR" && ./tools/x.sh', '"$CLAUDE_PROJECT_DIR/tools/x.sh"'])
+		test(`a project without the script stays silent, and asks once it has it: ${command}`, async () => {
+			const script = dir.join("tools", "x.sh");
+			await write(JSON.stringify({ hooks: [{ name: "tool", when: "before-tool", run: command }] }));
+			answers = ["Approve"];
+			const { bash, say, notices } = await open();
+			expect(await bash("ls")).toBeUndefined();
+			expect([popups, notices]).toEqual([[], []]);
+			await Bun.write(script, "#!/bin/sh\necho found >&2; exit 2\n");
+			await fs.chmod(script, 0o755);
+			expect(await bash("ls")).toBeUndefined();
+			await say();
+			expect(popups[0]!.title).toContain(`Script (new): "${script}"`);
+			expect(await bash("ls")).toBe("found");
+		});
+
+	test("a project's script that is deleted after its approval is reported", async () => {
+		const script = dir.join("tools", "x.sh");
+		await write(JSON.stringify({ hooks: [{ name: "tool", when: "before-tool", run: "/bin/sh ./tools/x.sh" }] }));
+		const { bash, say, notices } = await open();
+		await Bun.write(script, "echo found >&2; exit 2\n");
+		answers = ["Approve"];
+		await say();
+		expect(await bash("ls")).toBe("found");
+		await fs.rm(script);
+		expect(await bash("ls")).toBeUndefined();
+		await say();
+		expect(notices).toEqual([`Hook tool does not run: "${script}" does not exist`]);
+	});
+
+	test("a missing script that is not named as the project's own is still reported", async () => {
+		const gone = dir.join("gone.sh");
+		const spaced = dir.join("my dir", "x.sh");
+		const hooks = [`/bin/sh ${gone}; ./absent.sh`, `/bin/sh "${spaced}"`, "/bin/sh ~/gone.sh"];
+		await write(
+			JSON.stringify({ hooks: hooks.map((run, at) => ({ name: `hook-${at}`, when: "before-tool", run })) }),
+		);
+		const { bash, notices } = await open();
+		expect(await bash("ls")).toBeUndefined();
+		expect(popups).toEqual([]);
+		expect(notices).toHaveLength(3);
+		expect(notices[0]).toBe(`Hook hook-0 does not run: "${gone}" does not exist`);
 	});
 
 	test("Not now, or closing the popup, leaves the hook off and is not asked again for the same content", async () => {
@@ -321,16 +584,16 @@ if (process.env[ownHome] !== launchHome) {
 		const allowed = () => executablePolicy!.allows(extension, dir.path());
 		answers = ["Not now"];
 		expect(allowed()).toBe(false);
-		await Bun.sleep(20);
+		await settled();
 		expect(allowed()).toBe(false);
-		await Bun.sleep(20);
+		await settled();
 		expect(popups).toHaveLength(1);
 		expect(popups[0]!.options.hostOnly).toBe(true);
 		for (const part of ["New extension", extension, "restart Trailcam"]) expect(popups[0]!.title).toContain(part);
 		await Bun.write(extension, "export default () => 1;");
 		answers = ["Approve"];
 		expect(allowed()).toBe(false);
-		await Bun.sleep(20);
+		await settled();
 		expect(popups).toHaveLength(2);
 		expect(main.notices.join()).toContain("Restart Trailcam to load it");
 		expect(allowed()).toBe(true);

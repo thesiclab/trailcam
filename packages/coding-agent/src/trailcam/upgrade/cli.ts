@@ -20,7 +20,7 @@ import {
 	undoMove,
 	waitingRanges,
 } from "./essence";
-import { dismissOpen, noticeText, stillOpen } from "./index";
+import { dismissOpen, noticeText, stillOpen, undoneText, upgradeCommand, upgradeFrom2 } from "./index";
 
 export interface UpgradeIo {
 	/** Asks with y/N. Undefined without a terminal: then nothing that needs an answer is done. */
@@ -71,7 +71,7 @@ async function undo(where: ImportWhere, record: UpgradeRecord, { confirm, write 
 	const kept = await restoreBackup(agentDir, cwd, record);
 	await saveUpgrade(agentDir, { ...record, state: "undone" });
 	write(
-		`Undone. What was replaced is in ${kept}\nThis version does not upgrade again by itself. To let it, delete ${path.join(path.dirname(record.folder), "record.json")}\n`,
+		`Undone. What was replaced is in ${kept}\nThis version does not upgrade again by itself. To upgrade again: ${upgradeCommand} --again\n`,
 	);
 	return 0;
 }
@@ -120,15 +120,21 @@ async function moveEssence(where: ImportWhere, record: UpgradeRecord, { confirm,
 
 export async function runUpgradeCommand(
 	where: ImportWhere,
-	action: "show" | "undo" | "dismiss" | "move-essence",
+	action: "show" | "undo" | "again" | "dismiss" | "move-essence",
 	io: UpgradeIo,
 ): Promise<number> {
 	const { agentDir } = where;
 	const record = await readUpgrade(agentDir);
+	if (action === "again" && record?.state === "undone") {
+		io.write(`${(await upgradeFrom2(where, true)) ?? "Nothing from Trailcam 2.x was found. Nothing changed."}\n`);
+		return (await readUpgrade(agentDir))?.state === "done" ? 0 : 1;
+	}
+	if (action === "again" && record?.state === "done") {
+		io.write("The upgrade is already done. Nothing changed.\n");
+		return 1;
+	}
 	if (!record || record.state !== "done") {
-		io.write(
-			record?.state === "undone" ? "The upgrade was undone.\n" : "There was no upgrade from Trailcam 2.x here.\n",
-		);
+		io.write(record?.state === "undone" ? `${undoneText}\n` : "There was no upgrade from Trailcam 2.x here.\n");
 		return action === "show" ? 0 : 1;
 	}
 	if (action === "show") {

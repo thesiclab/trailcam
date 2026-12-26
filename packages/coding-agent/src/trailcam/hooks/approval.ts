@@ -7,7 +7,7 @@ import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
 import { executablePolicy } from "../../extensibility/executable-policy";
 import type { ExtensionAPI, ToolCallEvent } from "../../extensibility/extensions/types";
 import type { ThreadService } from "../../thread/services";
-import { tokenizeShellSegments } from "../../tools/shell-tokenize";
+import { isShellEnvironmentAssignment, tokenizeShellSegments } from "../../tools/shell-tokenize";
 import {
 	type Approval,
 	approvalStore,
@@ -48,20 +48,120 @@ function isScript(file: string): boolean {
 	}
 }
 
-/** The script files a shell command names. */
-function commandScripts(command: string, cwd: string, env: NodeJS.ProcessEnv): string[] {
-	return tokenizeShellSegments(command)
-		.flat()
-		.flatMap(word => {
-			// A quoted command, as in bash -c "python3 x.py". It is a file name itself only when that file exists.
+/** Whether a word is the command text of a shell, as in bash -lc "python3 x.py". In doubt it is not. */
+function isShellText(words: readonly string[], at: number): boolean {
+	// Only these letters, and not find's -exec: after bash -norc or -exec the word is a file.
+	if (!/^-(?!exec$)[efilux]*c$/.test(words[at - 1] ?? "")) return false;
+	for (let shell = at - 2; shell >= 0; shell--) {
+		const word = words[shell]!;
+		if (/^(?:\/.*\/)?(?:sh|bash|zsh|dash|ksh)$/.test(word)) return true;
+		if (/^-[efilux]+$/.test(word)) continue;
+		// An option with its name, as in -euo pipefail.
+		if (!/^[a-z]+$/.test(word) || !/^[-+][efilux]*o$/.test(words[shell - 1] ?? "")) return false;
+		shell--;
+	}
+	return false;
+}
+
+/** What changes folder, also inside quoted text. `chdir` is dash's other name for `cd`. */
+const folderChange = /(?<![\w./-])(?:cd|chdir|pushd|popd|-execdir|-okdir)(?![\w./-])|\benv\b[^]*\s(?:-\w*C|--ch)/;
+/** `cd` to the folder hooks start in, and only output redirections up to the next command. */
+const cdHome =
+	/(?<![\w./-])cd[ \t]+("?)\$(?:CLAUDE_PROJECT_DIR|\{CLAUDE_PROJECT_DIR\})\1(?=(?:[ \t]*\d*>(?:&\d|[ \t]*[\w./-]+(?![\w./>-])))*[ \t]*(?:[\n;&|)]|$))/;
+
+/** Whether a command leaves the folder it starts in. One `cd "$CLAUDE_PROJECT_DIR"` does not, unless it is reassigned. */
+function leavesFolder(command: string, cwd: string): boolean {
+	// Without quotes the shell splits and expands the folder's name.
+	const rest = command.replace(cdHome, (all, quote) => (quote || !/[\s*?[\\]/.test(cwd) ? "" : all));
+	const text = tokenizeShellSegments(rest).flat().join(" ");
+	return folderChange.test(text) || (rest !== command && /(?<!\$\{?)CLAUDE_PROJECT_DIR/.test(text));
+}
+
+const interpreter = /^(?:(?:ba|z|da|k)?sh|python[\d.]*|node|bun|ruby|perl)$/;
+/** An interpreter's option that takes code or a module, not a script. For a shell, -e is something else. */
+const takesCode =
+	/^(?:\w*sh|python[\d.]*) -[efilux]*c$|^python[\d.]* -[BEIOPSbdisuv]*m$|^(?:node|bun|ruby|perl) -[lnpw]*e$/;
+const bunCommand = /^(?:run|test|x|i|install|ci|add|build|pm)$/;
+
+/** Words that can stand before a command, and programs that run the command in their arguments. */
+const shellWord = /^(?:if|then|elif|else|while|until|do|!|\{)$/;
+const runner = /(?:^|[/ ])(?:env|exec|command|time|nohup|setsid|timeout|xargs|nice|ionice|stdbuf|sudo|bun run|bun x)$/;
+/** An output redirection to a plain name. Others stay in the way, so that the hook stays off. */
+const output = /^\d*>+ ?[\w./-]+$/;
+
+/** A command that only prints, its words joined by \0. Nothing runs that text, unless `reuse` finds what can. */
+const prints = /^(?:(?:\w+=[^\0]*|if|then|elif|else|do|!|\{|\d|\d*>+[\w./-]+)\0)*(?:echo|printf(?!\0-v))\0(?![^]*\$\()/;
+const reuse =
+	/(?<!\|)\|(?!\|)|`|[$<]\([^)]*(?:\(|echo|printf)|>(?!&\d|>|\s*\/dev\/(?:null|std|tty))|\$\{?_\b|(?:function|alias)\s+(?:echo|printf)|(?:echo|printf)\s*\(/;
+
+/** Whether a word is what runs: a path in the place of the command, or the first word after an interpreter. */
+function isRun(words: readonly string[], at: number): boolean {
+	const word = words[at]!;
+	const isOutput = (i: number) =>
+		[words[i]!, `${words[i - 1]} ${words[i]}`, `${words[i]} ${words[i + 1] ?? ""}`].some(text => output.test(text));
+	if (/^[-+]/.test(word) || isShellEnvironmentAssignment(word) || isOutput(at)) return false;
+	const before = words.slice(0, at).filter((_, i) => !isOutput(i));
+	if (/^(?:\.|source)$/.test(before.at(-1) ?? "")) return true;
+	if (word.includes("/")) {
+		// Whether the command is still to come. After a runner, options, their values and a time can stand before it.
+		const start = before.findLastIndex((name, i) => runner.test(`${before[i - 1] ?? ""} ${name}`));
+		const isNext = before.slice(start + 1).every((name, i, rest) => {
+			if (name.includes("=") || shellWord.test(name)) return true;
+			const isValue = rest[i - 1]?.startsWith("-") || (/[$`]/.test(name) && !/^\$\{?\w+\}?\//.test(name));
+			return start >= 0 && (isValue || /^(?:[-+]|\d[\d.]*[smhd]?$)/.test(name));
+		});
+		if (isNext || before.includes("eval")) return true;
+		const option = before.at(-1)!;
+		if (/^-(?:exec|ok)(?:dir)?$/.test(option) || (/^-[efilux]*c$/.test(option) && !/\s/.test(word))) return true;
+	}
+	const last = before.findLastIndex(name => !/^[-+]/.test(name));
+	const program = path.posix.basename(before[last] ?? "");
+	if (program === "bun" && last === before.length - 1 && bunCommand.test(word)) return false;
+	return interpreter.test(program) && !before.slice(last + 1).some(option => takesCode.test(`${program} ${option}`));
+}
+
+/**
+ * The script files a shell command names, by full path. When the command changes folder, nothing here says which file a
+ * relative path means: it is given back as it is, and cannot be approved.
+ */
+function commandScripts(source: string, cwd: string, env: NodeJS.ProcessEnv, moved = false, piped = false): string[] {
+	// A line that ends in a backslash goes on in the next one.
+	const command = source.replace(/(?<!\\)((?:\\\\)*)\\\n/g, "$1");
+	const strict = piped || reuse.test(command);
+	const moves = moved || leavesFolder(command, cwd);
+	// What `$(…)` or backticks run is a command of its own, also between quotes.
+	const substituted = (moves && command.match(/\$\((?:(?!\$\()[^)])+|`[^`]+`/g)) || [];
+	const commands = [command, ...substituted.map(text => text.replaceAll("`", "\n"))];
+	// A comment ends with its line, whatever stands last. Any `#` can start one here.
+	if (moves && /#.*\\\n/.test(source)) commands.push(source.replaceAll("\\\n", "\n"));
+	return commands.flatMap(tokenizeShellSegments).flatMap(words =>
+		words.flatMap((word, at) => {
+			// A quoted command, as in bash -c "python3 x.py", or a message. Its script can only be missing if it runs.
 			const quoted = /\s/.test(word);
-			const inner = quoted && word !== command ? commandScripts(word, cwd, env) : [];
-			const expanded = word.replace(/\$(?:\{(\w+)\}|(\w+))/g, (_, braced, bare) => env[braced ?? bare] ?? "");
+			const inner = quoted && word !== command ? commandScripts(word, cwd, env, moves, strict) : [];
+			const text = quoted && isShellText(words, at);
+			const runs = !text && isRun(words, at);
+			const canMiss = !text && (!quoted || moves || runs || /^-\w*c$/.test(words[at - 1] ?? ""));
+			const expanded = word.replace(/\$(?:\{(\w+)\}|(\w+))/g, (_, braced, bare) => {
+				const name = braced ?? bare;
+				// These follow the folder change.
+				return moves && (name === "PWD" || name === "OLDPWD") ? "." : (env[name] ?? "");
+			});
 			const named = [expanded, expanded.slice(expanded.indexOf("=") + 1)]
 				.filter(Boolean)
-				.map(name => path.resolve(cwd, expandTilde(name, launchHome)));
-			return [...inner, ...new Set(named.filter(file => isScript(file) && (!quoted || fs.existsSync(file))))];
-		});
+				.map(name => expandTilde(name, launchHome))
+				.filter(name => {
+					// It may not exist here, or not look like a script.
+					if (moves && runs && !path.isAbsolute(name)) return true;
+					const file = path.resolve(cwd, name);
+					return isScript(file) && (canMiss || fs.existsSync(file));
+				})
+				.map(name => (moves && !path.isAbsolute(name) ? name : path.resolve(cwd, name)));
+			const found = [...inner, ...new Set(named)];
+			if (strict || !prints.test(words.join("\0"))) return found;
+			return found.filter(file => path.isAbsolute(file) && fs.existsSync(file));
+		}),
+	);
 }
 
 export const hookIsOn = (hook: UserHook) => readSwitch(hook.switch) !== false;
@@ -103,7 +203,11 @@ function reviewHook(
 	const scripts = hook.file
 		? [hookModule(agentDir, hook.file)]
 		: commandScripts(hook.run ?? "", cwd, { ...env, CLAUDE_PROJECT_DIR: cwd });
-	const files = [...new Set(scripts)].map(file => reviewFile(approvals, file, cwd));
+	const files = [...new Set(scripts)].map((file): ReviewedFile =>
+		path.isAbsolute(file)
+			? reviewFile(approvals, file, cwd)
+			: { path: file, canonical: undefined, project: false, state: "new" },
+	);
 	return {
 		entry,
 		known,
@@ -173,6 +277,8 @@ interface Change {
 	approvals: Approval[];
 	/** Why it cannot be approved. */
 	problem?: string;
+	/** The problem is only that this project never had the script. */
+	absent?: boolean;
 }
 
 /** What in a hooks.yml waits for approval: the settings of the shipped hooks, and each hook that is on. */
@@ -211,16 +317,24 @@ export function hookChanges(agentDir: string, file: UserHooksFile, cwd: string, 
 		if (approved) continue;
 		const change: Change = { key: entry.path + entry.sha256, name: hook.name, title: "", approvals: [entry] };
 		const rows: string[] = [];
+		// Seen from another folder, only the project's scripts move. A path with a space, `:` or `=` may be misread.
+		const clear = hook.run && files.every(file => !/[\s:=]/.test(path.relative(cwd, file.path)));
+		const fixed = clear ? commandScripts(hook.run!, "/", { ...env, CLAUDE_PROJECT_DIR: "/" }) : undefined;
 		for (const { path: script, canonical, project, state } of files) {
 			rows.push(`Script (${state}): ${displayPath(script)}`);
 			if (state === "approved") continue;
 			try {
+				if (!path.isAbsolute(script))
+					throw new Error(`the command changes folder, so write the full path of ${displayPath(script)}`);
 				if (!canonical) throw new Error(`${displayPath(script)} does not exist`);
 				const print = fingerprint(canonical);
 				change.approvals.push({ path: canonical, ...print, ...(project && { project }) });
 				change.key += canonical + print.sha256;
 			} catch (error) {
-				change.problem = errorMessage(error);
+				const absent =
+					!!fixed && !canonical && state === "new" && path.isAbsolute(script) && !fixed.includes(script);
+				if (!absent || !change.problem) change.problem = errorMessage(error);
+				change.absent = absent && change.absent !== false;
 			}
 		}
 		change.title = [
@@ -251,7 +365,7 @@ async function askAboutChanges(agentDir: string, cwd: string): Promise<void> {
 			const { source } = currentHooks(agentDir);
 			if (!source) return;
 			const change = hookChanges(agentDir, env ? source : { ...source, hooks: [] }, cwd, env ?? {}).find(
-				({ key }) => !asked.has(key),
+				({ key, absent }) => !absent && !asked.has(key),
 			);
 			if (!change) return;
 			asked.add(change.key);

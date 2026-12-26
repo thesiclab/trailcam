@@ -42,7 +42,7 @@ Get a phone notification when a long turn ends, a prompt waits for you, a backgr
 
 ## Upgrade from 2.x
 
-The first start of 3.0.0 moves your 2.x setup and shows what it did. `trailcam upgrade-2x --undo` puts it back. See [Upgrading from Trailcam 2.x](upgrade-3.md).
+The first start of 3.x moves your 2.x setup and says what no longer works. `trailcam upgrade-2x --undo` puts it back. See [Upgrading from Trailcam 2.x](upgrade-3.md).
 
 ## Uninstall
 
