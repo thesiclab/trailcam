@@ -13,6 +13,7 @@ The guards run in the main session and in every agent it starts. They work with 
   ```
 
 - **The same agent twice:** Trailcam blocks a `task` call that starts an agent with the name or the brief (a `.md` file the task names) of one that the same agent started and that is still running, or that uses one name or brief twice. Its switch is `spawn-guard`.
+- **Unfinished work:** a reply in the main session must name each background agent or job that the agent started and that failed or was cancelled since the last reply. Otherwise the reply goes back once to be corrected. What the reply says about the work is not judged. Until the same agent or command completes, or you leave the session, a hidden note with each message you type names that work and the open todo items. Its switch is `unfinished-work`.
 - **AI credit:** Trailcam blocks co-author lines that name an AI tool, and "Generated with" lines, in commit messages and in pull request titles and bodies. It reads text in the command, in a heredoc and in a file the command names. It starts off. Its switch is `ai-credit`.
 - **Tickets on pull requests:** Trailcam checks that a pull request names a ticket when it is opened or merged, in the repos where you want one. Its switch is `ticket-guard`. See [below](#tickets-on-pull-requests).
 - **Tool output:** Trailcam replaces recognizable credentials in text results with `[redacted:<kind>]`. Hashes and ordinary text remain readable. Text parts over 2,000,000 characters are not scanned.

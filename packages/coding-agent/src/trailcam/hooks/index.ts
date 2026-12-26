@@ -32,6 +32,7 @@ import {
 import { spawnGuard } from "./spawn-guard";
 import { currentHooks, type HooksState, recordFired } from "./state";
 import { ticketGuard } from "./ticket-guard";
+import { unfinishedWork } from "./unfinished-work";
 
 const agentDirKey = "trailcam-hooks-agent-dir";
 
@@ -230,6 +231,7 @@ export function sessionHooks(agentDir: string, env: NodeJS.ProcessEnv | undefine
 		pi.on("input", start);
 		pi.on("tool_result", report);
 		registerHooksMenu(pi, agentDir);
+		unfinishedWork(pi, agentDir);
 		if (env) await commandHookExtension(userCommands(agentDir, env), env, { only: "session" })(pi);
 	};
 }

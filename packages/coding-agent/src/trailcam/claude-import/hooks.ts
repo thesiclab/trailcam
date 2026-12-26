@@ -24,7 +24,6 @@ const shippedNames = new Set([
 	"brush-rules",
 	"repo-delete",
 	"spawn-guard",
-	"unfinished-work",
 ]);
 /** Whether a script has the name of a hook that ships with Trailcam or Essence. */
 export const isShippedName = (file: string): boolean => shippedNames.has(hookName(file));

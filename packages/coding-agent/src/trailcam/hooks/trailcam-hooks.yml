@@ -29,6 +29,11 @@ hooks:
      starts: on
      settings: {}
 
+   - name: unfinished-work
+     description: Sends back a reply that does not name work that failed or was cancelled
+     starts: on
+     settings: {}
+
    - name: ticket-guard
      description: Requires a ticket on pull requests, for the repos you chose
      starts: on

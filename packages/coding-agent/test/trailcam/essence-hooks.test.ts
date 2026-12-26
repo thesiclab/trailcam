@@ -63,28 +63,22 @@ function claim(text = "I'm back. The build passes.", asked = 2000, replied = ask
 		},
 	} as SessionStopEvent;
 }
-/** A companion that lists the newer hooks as given and fires each on the fact the host passes it. */
+/** A companion that lists hooks as given, and whose brush-rules finds a problem in tea pages. */
 function newer(listed: Record<string, boolean>) {
 	return new EssenceClient(async r => {
 		requests.push(r);
 		const facts = (r.args.facts ?? {}) as Record<string, unknown>;
-		const hit = (id: string, on: unknown) => ({ fired: on ? { id, reason: `${id} broken.` } : null });
+		const fired = /tea/.test(String(facts.document)) ? { id: r.args.id, reason: `${r.args.id} broken.` } : null;
 		const result =
 			r.op === "check.list"
 				? {
 						baseHash: "x",
 						rules: Object.entries(listed).map(([id, enabled]) => ({ id, enabled, reason: id, shipped: true })),
 					}
-				: r.op === "check.evaluate"
-					? hit("unfinished-work", facts.ended)
-					: hit(String(r.args.id), /tea/.test(String(facts.document)));
+				: { fired };
 		return { v: 1, id: r.id, ok: true, result };
 	});
 }
-const job = (id: string, status: "completed" | "failed" | "cancelled", over: Record<string, unknown> = {}) =>
-	({ id, status, type: "task", label: id, startTime: 2050, endTime: 2100, ...over }) as Parameters<
-		NativeChecks["jobEnded"]
-	>[0];
 const wrote = (file: string, over: Record<string, unknown> = {}) =>
 	({
 		type: "tool_result",
@@ -94,60 +88,6 @@ const wrote = (file: string, over: Record<string, unknown> = {}) =>
 		isError: false,
 		...over,
 	}) as unknown as ToolResultEvent;
-
-test("unfinished-work reports every agent end and only the shell jobs that ended short, once", async () => {
-	const rules = checks(newer({ "unfinished-work": true }));
-	rules.jobEnded(job("Builder", "completed"));
-	rules.jobEnded(job("Reviewer", "failed"));
-	rules.jobEnded(job("bun-test", "completed", { type: "bash" }));
-	rules.jobEnded(job("eval-1", "completed", { type: "eval" }));
-	rules.jobEnded(job("npm-build", "cancelled", { type: "bash" }));
-	rules.jobEnded(job("Still", "completed", { endTime: undefined }));
-	expect(await rules.settle(claim("Moving on.", 3000), ui)).toMatchObject({
-		continue: true,
-		additionalContext: expect.stringContaining("unfinished-work broken."),
-	});
-	expect(requests.at(-1)?.args.facts).toMatchObject({
-		ended: [
-			{ id: "Builder", status: "completed" },
-			{ id: "Reviewer", status: "failed" },
-			{ id: "npm-build", status: "cancelled" },
-		],
-	});
-	expect(await rules.settle(claim("Next.", 4000), ui)).toBeUndefined();
-	expect(requests.at(-1)?.args.facts).not.toHaveProperty("ended");
-});
-
-test("unfinished-work stays silent for a passing shell job, work ended after the reply, and work already named", async () => {
-	const rules = checks(newer({ "unfinished-work": true }));
-	rules.jobEnded(job("bun-test", "completed", { type: "bash" }));
-	rules.jobEnded(job("Late", "failed", { endTime: 3500 }));
-	expect(await rules.settle(claim("Fixed, tests pass.", 3000), ui)).toBeUndefined();
-	// The result woke the agent, and that reply, still to the same message, named it.
-	expect(await rules.settle(claim("Late failed, so it is not finished.", 3000, 3600), ui)).toBeUndefined();
-	expect(await rules.settle(claim("Next.", 4000), ui)).toBeUndefined();
-	expect(requests.some(r => (r.args.facts as Record<string, unknown> | undefined)?.ended)).toBe(false);
-});
-
-test("the reminder keeps work that ended short and open todos until done", async () => {
-	const rules = checks(newer({ "unfinished-work": true }));
-	const open = async (todos: string[] = []) =>
-		(await rules.reminder(() => todos))!.split("\n").find(l => l.startsWith("Not finished"));
-	expect(await open()).toBeUndefined();
-	rules.jobEnded(job("Fix-1", "failed"));
-	rules.jobEnded(job("Fix-2", "completed"));
-	rules.jobEnded(job("Builder", "cancelled"));
-	rules.jobEnded(job("make-1", "failed", { type: "bash", label: "make all" }));
-	expect(await open(["Write the docs"])).toBe(
-		"Not finished, unless done since or dropped by the person: Fix-1; Builder; make-1; Write the docs.",
-	);
-	rules.jobEnded(job("Builder-2", "completed"));
-	rules.ran({ toolName: "bash", isError: false, input: { command: "make all" } } as unknown as ToolResultEvent);
-	expect(await open()).toEndWith(": Fix-1.");
-	rules.leave();
-	rules.jobEnded(job("Old", "cancelled"));
-	expect(await open()).toBeUndefined();
-});
 
 test("an unreadable store raises nothing after a tool that does not edit files", async () => {
 	const rules = checks(newer({ "brush-rules": true }));
@@ -200,14 +140,10 @@ test("essence-brush-rules switched off in hooks.yml asks the companion nothing",
 });
 
 test.each([
-	["switched off", { "unfinished-work": false, "brush-rules": false }],
+	["switched off", { "brush-rules": false }],
 	["not listed by the companion", {}],
-])("the companion's hooks stay silent when %s", async (_name, listed) => {
+])("brush-rules stays silent when %s", async (_name, listed) => {
 	const rules = checks(newer(listed as Record<string, boolean>));
-	rules.jobEnded(job("Builder", "failed"));
-	expect(await rules.settle(claim("Moving on.", 3000), ui)).toBeUndefined();
-	expect(requests.some(r => (r.args.facts as Record<string, unknown> | undefined)?.ended)).toBe(false);
-	expect(await rules.reminder(() => ["Write the docs"])).not.toContain("Not finished");
 	expect(await rules.edited(wrote(path.join(bound.path, "landscapes/tea.md")), root)).toBeUndefined();
 	expect(requests.some(r => r.op === "hook.evaluate")).toBe(false);
 });
@@ -230,7 +166,7 @@ test("the Checks list has a switch for each built-in, companion hook and own rul
 							{ id: "no-recap", enabled: false, reason: "Skip recaps." },
 						],
 					}
-				: { id: "unfinished-work", enabled: false, baseHash: "y" };
+				: { id: "brush-rules", enabled: false, baseHash: "y" };
 		return { v: 1, id: r.id, ok: true, result };
 	});
 	const rules = new NativeChecks(profile, client, new LearningOwners(), settings);
@@ -244,15 +180,14 @@ test("the Checks list has a switch for each built-in, companion hook and own rul
 				return options.find(o => o.endsWith(wanted)) ?? "Turn rule off";
 			},
 		}) as unknown as ExtensionUIContext;
-	await rules.menu(pick("unfinished-work (hook)"), bound, engine);
-	expect(shown.slice(-5)).toEqual([
+	await rules.menu(pick("brush-rules (hook)"), bound, engine);
+	expect(shown.slice(-4)).toEqual([
 		"1. On · unsourced-settings (built-in)",
-		"2. On · unfinished-work (hook)",
-		"3. On · brush-rules (hook)",
-		"4. Off · no-recap",
+		"2. On · brush-rules (hook)",
+		"3. Off · no-recap",
 		"Back",
 	]);
-	expect(switched).toEqual([{ path: bound.path, id: "unfinished-work", enabled: false, baseHash: "x" }]);
+	expect(switched).toEqual([{ path: bound.path, id: "brush-rules", enabled: false, baseHash: "x" }]);
 	await rules.menu(pick("unsourced-settings (built-in)"), bound, engine);
 	expect(cfgEssenceBuiltinOff.get(settings)).toEqual(["unsourced-settings"]);
 });
@@ -273,12 +208,11 @@ test("the reminder names the rule broken last first, then every rule and hook th
 	const listed = { "restart-claim": true, "unfinished-work": true, "brush-rules": true };
 	const rules = new NativeChecks(profile, newer(listed), new LearningOwners(), settings, root);
 	rules.activate(bound, engine);
-	rules.jobEnded(job("Builder", "failed"));
-	await rules.settle(claim("Moving on.", 3000), ui);
+	await rules.settle(claim("- **Read-only:** Contents, Metadata"), ui);
 	const lines = async () => (await rules.reminder())!.split("\n").slice(1, 3);
 	expect(await lines()).toEqual([
-		"Broken last: unfinished-work: unfinished-work broken.",
-		"Rules on: unsourced-settings, unfinished-work, brush-rules.",
+		expect.stringContaining("Broken last: unsourced-settings: You recommended"),
+		"Rules on: unsourced-settings, brush-rules.",
 	]);
 	expect(requests.filter(r => r.op === "check.list")).toHaveLength(1);
 	await Bun.write(hooksFilePath(root), "trailcam:\n  essence-brush-rules: off\n");
@@ -292,7 +226,7 @@ test("the reminder does not repeat a check that no longer exists", async () => {
 });
 
 test("the reminder leaves out a switched-off hook and stops when checks are off", async () => {
-	const rules = checks(newer({ "unfinished-work": false }));
+	const rules = checks(newer({ "brush-rules": false }));
 	expect(await rules.reminder()).toContain("Rules on: unsourced-settings.");
 	await profile.save(bound, { ...bound, checks: { enabled: false, owners: {} } });
 	expect(await rules.reminder()).toBeUndefined();

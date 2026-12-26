@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `unfinished-work` is part of Trailcam and works without Essence. Its switch is now in `/hooks`, no longer in **/essence → Checks**. If you had switched it off there, switch it off again in `/hooks` ([#566](https://github.com/thesiclab/trailcam/issues/566)).
+
+### Fixed
+
+- `unfinished-work` no longer sends a reply back for work that was redone and then succeeded ([#489](https://github.com/thesiclab/trailcam/issues/489)).
+
 ### Removed
 
 - The reply checks `sign-off`, `lesser-road` and `dry-run-line`, and the hook `restart-claim-guard`. A switch you saved for one of them does nothing and can stay ([#565](https://github.com/thesiclab/trailcam/issues/565)).
