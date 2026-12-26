@@ -5,7 +5,6 @@ import * as prompt from "@oh-my-pi/pi-utils/prompt";
 import { getActiveProfile } from "@oh-my-pi/pi-utils/dirs";
 import { findScopedSettings } from "../../config/settings";
 import type { ExtensionContext, ExtensionFactory, ExtensionUIContext } from "../../extensibility/extensions/types";
-import { getLatestTodoPhasesFromEntries } from "../../tools/todo";
 import { launchHome } from "../trust-store";
 import { type Description, EssenceClient, EssenceError, type Inventory } from "./client";
 import { LearningRuntime } from "./learning";
@@ -306,11 +305,9 @@ export function nativeEssenceExtension(
 		});
 		const settings = () => findScopedSettings() ?? pi.pi.settings;
 		const builtins = interactive && persistent ? new EssenceBuiltins(pi, settings, home, now) : undefined;
-		let offJobs: (() => void) | undefined;
 		pi.on("session_shutdown", async (_event, ctx) => {
 			shuttingDown = true;
 			lifecycle++;
-			offJobs?.();
 			const stopped = checks?.shutdown();
 			builtins?.reset();
 			runtime?.capture(ctx, "SessionEnd");
@@ -720,13 +717,6 @@ export function nativeEssenceExtension(
 		}
 		pi.on("session_start", (_event, ctx) => {
 			chatted = chatName(ctx);
-			offJobs?.();
-			offJobs =
-				ctx.agent.kind === "main"
-					? ctx.watchBackgroundJobs?.((job, retired) => {
-							if (!retired) checks?.jobEnded(job);
-						})
-					: undefined;
 			void open(ctx, true);
 		});
 		pi.on("auto_compaction_start", (_event, ctx) => {
@@ -748,13 +738,7 @@ export function nativeEssenceExtension(
 			if (event.reason !== "prompt" || !typed) return;
 			typed = false;
 			if (ctx.agent.kind !== "main") return;
-			const openTodos = () =>
-				getLatestTodoPhasesFromEntries(ctx.sessionManager.getBranch()).flatMap(phase =>
-					phase.tasks
-						.filter(task => task.status === "pending" || task.status === "in_progress")
-						.map(task => task.content),
-				);
-			const content = await checks?.reminder(openTodos).catch(() => undefined);
+			const content = await checks?.reminder().catch(() => undefined);
 			if (content)
 				return { message: { customType: "essence-reminder", content, display: false, attribution: "agent" } };
 		});
@@ -765,7 +749,6 @@ export function nativeEssenceExtension(
 			);
 		pi.on("tool_result", async (event, ctx) => {
 			if (ctx.agent.kind !== "main") return;
-			checks?.ran(event);
 			try {
 				return await checks?.edited(event, ctx.cwd);
 			} catch (error) {
@@ -796,15 +779,10 @@ export function nativeEssenceExtension(
 		pi.on("session_before_switch", (_event, ctx) => {
 			runtime?.capture(ctx, "SessionEnd");
 		});
-		// Both cancel the agent's background work, which the new context never saw.
-		pi.on("session_clear", () => checks?.leave());
-		pi.on("session_branch", () => checks?.leave());
 		pi.on("session_switch", async (event, ctx) => {
 			lifecycle++;
 			switched = false;
 			chatted = chatName(ctx);
-			// A fork keeps its background work running.
-			if (event.reason !== "fork") checks?.leave();
 			builtins?.reset();
 			dialog = undefined;
 			runtime?.stop();

@@ -2,7 +2,8 @@
 // Adapted from Essence adapters/omp, relicensed MIT by its author.
 // Copyright (c) 2026 Essence contributors.
 import * as fs from "node:fs";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
+import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
+import type { AssistantMessage, UserMessage } from "@oh-my-pi/pi-ai";
 import { parseTextSignature } from "@oh-my-pi/pi-ai/providers/openai-shared";
 import type { ExtensionContext } from "../../extensibility/extensions/types";
 import type { SessionEntry } from "../../session/session-entries";
@@ -47,6 +48,12 @@ export function finalText(msg: AssistantMessage): string {
 		)
 		.map(p => (p.type === "text" ? p.text : ""))
 		.join("\n");
+}
+
+/** The message the person typed that started this turn; undefined when something else did. */
+export function typedMessage(messages: readonly AgentMessage[]): UserMessage | undefined {
+	const user = messages.findLast(m => m.role === "user" || (m.role === "custom" && m.attribution === "user"));
+	return user?.role === "user" && user.attribution === "user" && !user.synthetic && !user.parentIrc ? user : undefined;
 }
 
 function claudeRow(entry: SessionEntry): object | undefined {

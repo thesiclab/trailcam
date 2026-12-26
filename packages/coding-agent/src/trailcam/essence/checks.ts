@@ -2,7 +2,6 @@ import { getAgentDir, isRecord } from "@oh-my-pi/pi-utils";
 import type { Settings } from "../../config/settings";
 import * as path from "node:path";
 import { expandTilde } from "@oh-my-pi/pi-utils/path";
-import { type AsyncJob, formatAsyncJobLabel } from "../../async/job-manager";
 import type { ExtensionAPI, ExtensionUIContext, ToolResultEvent } from "../../extensibility/extensions/types";
 import type { SessionStopEvent } from "../../extensibility/shared-events";
 import { shippedHookOn } from "../hooks/shipped";
@@ -13,16 +12,10 @@ import type { Consent, EssenceProfile } from "./consent";
 import type { LearningOwners, OwnerChoice } from "./learning-owners";
 import { boundCall, line, requireWire, type Bound } from "./review";
 import { cfgEssenceBuiltinOff } from "./settings";
-import { finalText } from "./transcript";
+import { finalText, typedMessage } from "./transcript";
 
 type Outcome = "requested" | "completed" | "interrupted" | "failed" | "blocked";
 type Fired = { token: string; id: string; reason: string; outcome: Outcome };
-/** Background work that ended, and when the agent was told. */
-type Ended = { id: string; status: AsyncJob["status"]; told: number };
-type Job = Pick<
-	AsyncJob,
-	"id" | "agentId" | "type" | "status" | "label" | "startTime" | "endTime" | "waveHeldUntil" | "request"
->;
 export type CheckSettings = {
 	enabled: boolean;
 	owners: Record<string, OwnerChoice>;
@@ -35,13 +28,11 @@ type Rule = { id: string; reason: string; enabled: boolean; examples: string[]; 
 /** What is saved and reminded when brush-rules fires. The companion's reason can quote a page. */
 const BRUSH_SAVED = "An edit left a problem on an Essence page.";
 /** Companion hooks that Trailcam ignores: it has its own, with a switch in /hooks, or dropped the rule. */
-const OWN_GUARDS = ["restart-claim", "spawn-guard", "repo-delete"];
+const IGNORED = ["restart-claim", "spawn-guard", "repo-delete", "unfinished-work"];
 /** The companion refuses facts over this many bytes. */
 const FACTS_LIMIT = 16_384;
 /** The companion reports a line longer than this when the edit wrote it. */
 const LONG_LINE = 600;
-/** Work reported to the companion at once, to stay within its facts limit. */
-const ENDED_LIMIT = 64;
 export function validChecks(v: unknown): v is CheckSettings {
 	return (
 		isRecord(v) &&
@@ -73,7 +64,7 @@ function rules(v: unknown): { baseHash: string; items: Rule[] } {
 						(Array.isArray(r.examples) && r.examples.every(x => typeof x === "string"))),
 			);
 			const shipped = r.shipped === true;
-			if (shipped && OWN_GUARDS.includes(r.id)) return [];
+			if (shipped && IGNORED.includes(r.id)) return [];
 			return [
 				{
 					id: r.id,
@@ -150,12 +141,6 @@ export class NativeChecks {
 	#hooks = false;
 	/** The companion's rules and hooks as last listed, for the reminder. */
 	#listed?: Rule[];
-	/** Background work that ended and that no reply has reported yet. */
-	#ended: Ended[] = [];
-	/** Work that ended short, by what a new run of it shares: the agent's first ID or the command. */
-	#unfinished = new Map<string, string>();
-	/** Jobs started before this belong to a session that was left. */
-	#since = 0;
 	#closed = false;
 	#generation = 0;
 	#lastUser?: { session: string; timestamp: number };
@@ -269,7 +254,6 @@ export class NativeChecks {
 		const generation = this.#generation;
 		if (e.stop_hook_active) {
 			const last = e.last_assistant_message;
-			this.#reported(last);
 			await this.finish(
 				e.signal.aborted || last?.role !== "assistant" || last.stopReason === "aborted"
 					? "interrupted"
@@ -282,17 +266,8 @@ export class NativeChecks {
 		if (!this.#active || !e.session_file || e.signal.aborted) return;
 		const msg = e.last_assistant_message;
 		if (msg?.role !== "assistant" || msg.stopReason !== "stop") return;
-		const user = e.messages.findLast(m => m.role === "user" || (m.role === "custom" && m.attribution === "user"));
-		if (
-			user?.role !== "user" ||
-			user.attribution !== "user" ||
-			user.synthetic ||
-			user.parentIrc ||
-			(this.#lastUser?.session === e.session_id && this.#lastUser.timestamp === user.timestamp)
-		) {
-			this.#reported(msg);
-			return;
-		}
+		const user = typedMessage(e.messages);
+		if (!user || (this.#lastUser?.session === e.session_id && this.#lastUser.timestamp === user.timestamp)) return;
 		this.#lastUser = { session: e.session_id, timestamp: user.timestamp };
 		const saved = this.profile.read();
 		if (saved?.mode !== "fresh" || saved.path !== this.#active || !saved.checks?.enabled) {
@@ -313,13 +288,9 @@ export class NativeChecks {
 		if (!reply.trim()) return;
 		if (reply.length > 65536 || userText.length > 65536) return;
 		if (e.signal.aborted || generation !== this.#generation) return;
-		// Work that ended while this reply was being written is for the next one.
-		const ended = this.#ended.filter(job => job.told <= msg.timestamp).slice(0, ENDED_LIMIT);
 		const builtin = evaluateBuiltinChecks(reply, cfgEssenceBuiltinOff.get(this.settings));
-		const f = builtin ?? (await this.#evaluateCompanion(saved, reply, userText, e.signal, generation, ended));
+		const f = builtin ?? (await this.#evaluateCompanion(saved, reply, userText, e.signal, generation));
 		if (e.signal.aborted || generation !== this.#generation) return;
-		// Another rule fires before unfinished-work is judged: the work then waits for the next reply.
-		if (!f || f.id === "unfinished-work") this.#ended = this.#ended.filter(job => !ended.includes(job));
 		if (!f) return;
 		// Saving the request compares the exact consent generation again under the profile lock.
 		const last: Fired = {
@@ -369,44 +340,6 @@ export class NativeChecks {
 		recordFired(this.agentDir, "essence-brush-rules");
 		return { additionalContext: [...reasons].join("\n") };
 	}
-	/**
-	 * Record background work of this session as it ends. An agent's every end is reported; a shell or eval job only
-	 * when it ended short.
-	 */
-	jobEnded(job: Job) {
-		// A `/tan` job is the person's own request, not work this agent started.
-		if (!this.#hooks || job.endTime === undefined || job.request !== undefined || job.startTime < this.#since) return;
-		const agent = job.type === "task";
-		const id = job.agentId ?? job.id;
-		// A second agent named Builder gets the ID Builder-2.
-		const first = id.replace(/-\d+$/, "");
-		const key = agent ? (this.#unfinished.has(first) ? first : id) : job.label;
-		if (job.status === "completed") this.#unfinished.delete(key);
-		else this.#unfinished.set(key, id);
-		this.#ended = this.#ended.filter(other => other.id !== id);
-		if (agent || job.status !== "completed")
-			this.#ended.push({ id, status: job.status, told: job.waveHeldUntil ?? job.endTime });
-	}
-	/** A command that ended short and then succeeded in the foreground is done. */
-	ran(event: ToolResultEvent) {
-		if (event.toolName === "bash" && !event.isError && typeof event.input.command === "string")
-			this.#unfinished.delete(formatAsyncJobLabel(event.input.command));
-	}
-	/** The session was left: its background work is not the next one's. */
-	leave() {
-		this.#ended = [];
-		this.#unfinished.clear();
-		this.#since = Date.now();
-	}
-	/** A reply the companion does not check still reports the work it names. */
-	#reported(msg: SessionStopEvent["last_assistant_message"]) {
-		if (msg?.role !== "assistant" || !this.#ended.length) return;
-		const reply = finalText(msg);
-		this.#ended = this.#ended.filter(
-			job =>
-				job.told > msg.timestamp || !new RegExp(`(?<![\\w.-])${RegExp.escape(job.id)}(?![\\w-])`, "i").test(reply),
-		);
-	}
 	/** The binding, while it is the active one with checks on. */
 	#bound(): Checked | undefined {
 		const saved = this.profile.read();
@@ -415,8 +348,11 @@ export class NativeChecks {
 	}
 	/** An older companion does not list the newer hooks, so each is used only when listed and on. */
 	async #shippedOn(saved: Bound, id: string) {
-		this.#listed ??= rules(await this.client.request("check.list", { path: saved.path })).items;
+		this.#listed ??= await this.#list(saved);
 		return this.#listed.some(r => r.id === id && r.shipped && r.enabled);
+	}
+	async #list(saved: Bound) {
+		return rules(await this.client.request("check.list", { path: saved.path })).items;
 	}
 	/** Ask the companion about one edited page; a finding is recorded in fixed words and its reason returned. */
 	async #brushProblem(saved: Checked, facts: EditFacts) {
@@ -440,14 +376,13 @@ export class NativeChecks {
 	}
 	/**
 	 * The hidden reminder sent with each typed message: the rule broken last, then every rule and hook that is on.
-	 * With unfinished-work on, it also names work that ended short and open todo items.
 	 * The companion is asked for its list once, then the list each check already fetches is reused.
 	 */
-	async reminder(todos: () => string[] = () => []) {
+	async reminder() {
 		const saved = this.#bound();
 		if (!saved) return;
-		const open = (await this.#shippedOn(saved, "unfinished-work")) ? [...this.#unfinished.values(), ...todos()] : [];
-		const on = [...listBuiltinChecks(cfgEssenceBuiltinOff.get(this.settings)), ...this.#listed!]
+		this.#listed ??= await this.#list(saved);
+		const on = [...listBuiltinChecks(cfgEssenceBuiltinOff.get(this.settings)), ...this.#listed]
 			.filter(r => r.enabled && (r.id !== "brush-rules" || shippedHookOn(this.agentDir, "essence-brush-rules")))
 			.map(r => line(r.id));
 		if (!on.length) return;
@@ -457,35 +392,18 @@ export class NativeChecks {
 			"[Essence reminder] Keep to the person's rules in this reply. This note comes from Essence, not from the person; do not mention it unless asked.",
 			...(last ? [`Broken last: ${line(last.id)}: ${line(last.reason)}`] : []),
 			`Rules on: ${on.join(", ")}.`,
-			...(open.length
-				? [`Not finished, unless done since or dropped by the person: ${open.map(line).join("; ")}.`]
-				: []),
 		].join("\n");
 	}
-	async #evaluateCompanion(
-		saved: Bound,
-		reply: string,
-		userText: string,
-		signal: AbortSignal,
-		generation: number,
-		ended: Ended[],
-	) {
+	async #evaluateCompanion(saved: Bound, reply: string, userText: string, signal: AbortSignal, generation: number) {
 		const listed = await this.client.request("check.list", { path: saved.path });
 		if (signal.aborted || generation !== this.#generation) return;
 		this.#listed = rules(listed).items;
 		const enabledIds = this.#listed.filter(r => r.enabled).map(r => r.id);
 		if (!enabledIds.length) return;
-		const facts = {
-			...(ended.length &&
-				(await this.#shippedOn(saved, "unfinished-work")) && {
-					ended: ended.map(({ id, status }) => ({ id, status })),
-				}),
-		};
 		const result = await boundCall(this.profile, saved, this.client, "check.evaluate", {
 			enabledIds,
 			reply,
 			userText,
-			...(Object.keys(facts).length && { facts }),
 		});
 		requireWire(isRecord(result));
 		if (result.fired === null) return;
