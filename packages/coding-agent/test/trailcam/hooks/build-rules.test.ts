@@ -98,7 +98,7 @@ async function open(
 		mode,
 		agent: { kind: main ? "main" : "sub", name: agent.name ?? "task", ...agent },
 		ui: { notify() {} },
-		sessionManager: { getSessionFile: () => file },
+		sessionManager: { getSessionId: () => session, getSessionFile: () => file },
 	};
 	let calls = 0;
 	async function emit(name: string, event: object): Promise<Outcome | undefined> {

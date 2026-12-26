@@ -4,11 +4,21 @@ import { editDiffPreview } from "@oh-my-pi/pi-natives";
 import { sanitizeText } from "@oh-my-pi/pi-utils";
 import { MAIN_CONFIG_FILENAMES, pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
 import { expandTilde } from "@oh-my-pi/pi-utils/path";
+import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
+import { findScopedSettings } from "../../config/settings";
 import type { ExtensionAPI, ToolCallEvent } from "../../extensibility/extensions/types";
+import {
+	allowSaveOnce,
+	type CfgChangeRequest,
+	cfgSaveRequest,
+	takeAllowedSave,
+} from "../../internal-urls/cfg-protocol";
 import { parseCfgUrl } from "../../internal-urls/cfg-url";
-import { formatApprovalArguments, truncateForPrompt } from "../../tools/approval";
+import { InternalUrlRouter } from "../../internal-urls/router";
+import { formatApprovalArguments } from "../../tools/approval";
 import { approvalCacheKeyForPath } from "../../tools/approval-cache";
-import { resolveToCwd } from "../../tools/path-utils";
+import { approvalTargetKey } from "../../tools/approval-targets";
+import { expandDelimitedPathEntries, resolveToCwd } from "../../tools/path-utils";
 import { displayPath, launchHome } from "../trust-store";
 import { askUser } from "./ask";
 import { type ShellWrite, shellWrites } from "./shell";
@@ -17,6 +27,10 @@ import { recordFired } from "./state";
 
 const name = "protected-files";
 const allow = "Allow this one change";
+/** The longest change a popup shows. It is never cut: a longer one is refused. */
+const maxShown = 100_000;
+/** A longer change also names the part that touches the file first, so that nobody has to scroll to it. */
+const maxGlance = 200;
 
 const wildcard = /[*?[{]/;
 const slashes = (file: string) => (path.sep === "\\" ? file.replaceAll("\\", "/") : file);
@@ -52,6 +66,10 @@ interface Target {
 	deep?: boolean;
 	/** The path can hold wildcards. */
 	pattern?: boolean;
+	/** The part of a shell command that changes it. */
+	part?: string;
+	/** The `cfg://` address that saves a setting to it. */
+	save?: string;
 }
 
 /** The listed file a change of `target` touches. */
@@ -135,6 +153,12 @@ function configFile(agentDir: string): string {
 	return files.find(file => fs.existsSync(file)) ?? files[0];
 }
 
+/** `address` when it saves a setting to config.yml, without a read selector: the write tool drops that too. */
+function saveAddress(address: string): string | undefined {
+	const plain = InternalUrlRouter.instance().split(address).path;
+	return parseCfgUrl(plain)?.save ? plain : undefined;
+}
+
 async function targetsOf(event: ToolCallEvent, cwd: string, agentDir: string): Promise<Target[]> {
 	const tool = event.toolName.toLowerCase();
 	const input = event.input as Record<string, unknown>;
@@ -142,8 +166,10 @@ async function targetsOf(event: ToolCallEvent, cwd: string, agentDir: string): P
 	if (tool === "bash" && typeof input.command === "string") {
 		const folder = typeof input.cwd === "string" ? path.resolve(cwd, expandTilde(input.cwd, launchHome)) : cwd;
 		for (const write of await shellWrites(input.command)) {
-			const saves = write.tool === "trailcam" || write.args.some(arg => parseCfgUrl(arg)?.save);
-			targets.push(...(saves ? [{ path: configFile(agentDir) }] : writtenFiles(write, folder)));
+			const save = write.args.map(saveAddress).find(Boolean);
+			const written =
+				save || write.tool === "trailcam" ? [{ path: configFile(agentDir), save }] : writtenFiles(write, folder);
+			targets.push(...written.map(target => ({ ...target, part: write.text })));
 		}
 		return targets;
 	}
@@ -152,7 +178,8 @@ async function targetsOf(event: ToolCallEvent, cwd: string, agentDir: string): P
 			(item): item is string => typeof item === "string" && item.trim() !== "",
 		);
 	if (tool === "ast_edit") {
-		targets = named(input.paths).map(file => ({ path: file, deep: true, pattern: true }));
+		const files = await expandDelimitedPathEntries(named(input.paths), cwd);
+		targets = files.map(file => ({ path: file, deep: true, pattern: true }));
 	} else if (tool === "write" || tool === "edit") {
 		const files = event.getApprovalTargets?.() ?? [...named(input.path), ...named(input.paths)];
 		targets = files.flatMap(file => {
@@ -162,10 +189,35 @@ async function targetsOf(event: ToolCallEvent, cwd: string, agentDir: string): P
 		});
 	}
 	return targets.flatMap(target => {
-		if (parseCfgUrl(target.path)?.save) return [{ path: configFile(agentDir) }];
+		const save = saveAddress(target.path);
+		if (save) return [{ path: configFile(agentDir), save }];
 		// Other addresses do not say which file they are.
 		if (/^(?!file:)[a-z][a-z\d+.-]*:\/\//i.test(target.path)) return [];
 		return [{ ...target, path: resolveToCwd(target.path, cwd) }];
+	});
+}
+
+const editHeaders = [
+	/^@@:open (.+)$/m,
+	/^\*\*\* (?:Add|Update|Delete) File: (.+)$/m,
+	/^\[([^\]\n]+?)(?:#[\dA-Fa-f]{4})?\]$/m,
+];
+
+/** The sections of an edit of several files that change a listed one. */
+function editParts(input: string, cwd: string, list: readonly Listed[]): string[] {
+	const first = (header: RegExp) => input.search(header);
+	// The first header tells the format; the others can be text in it.
+	const [header] = editHeaders.filter(item => first(item) !== -1).sort((a, b) => first(a) - first(b));
+	if (!header) return [];
+	const starts = [...input.matchAll(new RegExp(header, "gm"))];
+	return starts.flatMap(({ index, 1: name }, at) => {
+		const section = input.slice(index, starts[at + 1]?.index);
+		const names = [name, ...Array.from(section.matchAll(/^\*\*\* Move to: (.+)$/gm), match => match[1])];
+		const own = names.some(file => {
+			const key = approvalTargetKey(cwd, file);
+			return key !== undefined && !key.includes("://") && touched(list, { path: key }) !== undefined;
+		});
+		return own ? [section.trimEnd()] : [];
 	});
 }
 
@@ -179,35 +231,81 @@ async function changeText(event: ToolCallEvent, file: string): Promise<string> {
 	if (typeof before === "string" && typeof after === "string") {
 		return (await diff(before, after)) || `${before}\n→\n${after}`;
 	}
-	if (typeof content !== "string") return formatApprovalArguments(input).join("\n");
-	if (typeof input.path === "string" && input.path.includes("://")) return `${input.path} = ${content}`;
+	if (typeof content !== "string") return formatApprovalArguments(input, { maxChars: Infinity }).join("\n");
 	const stat = fs.statSync(file, { throwIfNoEntry: false });
 	if (!stat?.isFile() || stat.size > 256 * 1024) return content;
 	return (await diff(await Bun.file(file).text(), content)) ?? content;
 }
 
+/** A save as the settings question shows it. */
+const saveText = ({ path: setting, previous, value, shadowedBy }: CfgChangeRequest) =>
+	[
+		`Saves the setting ${setting}: ${previous} → ${value}`,
+		...(shadowedBy ? [`Overridden by your ${shadowedBy}: the saved value won't take effect here.`] : []),
+	].join("\n");
+
 /** Asks the person at the terminal before an agent changes a file they listed. Without a yes the call is blocked. */
 export function protectedFiles(pi: ExtensionAPI, agentDir: string): void {
 	pi.on("tool_call", async (event, ctx) => {
+		const sessionId = ctx.sessionManager.getSessionId();
+		// Left over when a call with this ID was allowed but never ran.
+		takeAllowedSave(sessionId, event.toolCallId);
 		const { on, settings } = shippedHook(agentDir, name);
 		if (!on || (Array.isArray(settings.files) && !settings.files.length)) return;
 		const targets = await targetsOf(event, ctx.cwd, agentDir);
 		if (!targets.length) return;
 		const list = listedFiles(agentDir, settings.files);
-		const files = [...new Set(targets.flatMap(target => touched(list, target) ?? []))];
-		if (!files.length) return;
+		const hits = targets.flatMap(target => {
+			const file = touched(list, target);
+			return file === undefined ? [] : [{ ...target, file }];
+		});
+		if (!hits.length) return;
 		recordFired(agentDir, name);
+		const files = [...new Set(hits.map(({ file }) => file))];
+		const blocked = (why: string) => ({
+			block: true,
+			reason: `Blocked: the person protects ${files.join(", ")}, and ${why}`,
+		});
+
+		const input = event.input as Record<string, unknown>;
+		const save = hits.find(hit => hit.save)?.save;
+		if (save && event.toolName === "bash") {
+			return blocked(
+				"a shell command cannot save a setting there. Use the write tool with the same cfg:// address.",
+			);
+		}
+		let request: CfgChangeRequest | undefined;
+		if (save) {
+			const current = findScopedSettings();
+			if (!current || typeof input.content !== "string") return blocked("this save cannot be read.");
+			try {
+				request = cfgSaveRequest(save, input.content, current);
+			} catch (error) {
+				return blocked(`this save is not valid: ${errorMessage(error)}`);
+			}
+		}
+		const change = sanitizeText(request ? saveText(request) : await changeText(event, files[0]));
+		const found = typeof input.input === "string" ? editParts(input.input, ctx.cwd, list) : [];
+		const parts = [...new Set([...hits.flatMap(({ part }) => part ?? []), ...found].map(sanitizeText))];
+		const long = change.length > maxGlance || change.trim().split("\n").length > 5;
 		const title = [
 			`${ctx.agent.kind === "main" ? "The agent" : `The started agent ${ctx.agent.id}`} wants to change a file you protect`,
 			...files.map(file => `File: ${displayPath(file)}`),
 			`With: ${event.toolName}`,
-			truncateForPrompt(sanitizeText(await changeText(event, files[0]))),
+			...(long && parts.length ? ["This part changes it:", ...parts, "All of it:"] : []),
+			change,
 		].join("\n");
+		if (title.length > maxShown) {
+			return blocked("this change is too long to show them in one question. Make it in smaller steps.");
+		}
 		// No comes first, so Enter alone does not allow it.
-		if ((await askUser(title, ["No", allow])) === allow) return;
-		return {
-			block: true,
-			reason: `Blocked: the person protects ${files.join(", ")}, and this change did not get their yes. Only the person at the terminal can allow it. Leave the file as it is, and tell them which change you wanted to make and why.`,
-		};
+		if ((await askUser(title, ["No", allow])) !== allow) {
+			return blocked(
+				"this change did not get their yes. Only the person at the terminal can allow it. Leave the file as it is, and tell them which change you wanted to make and why.",
+			);
+		}
+		// They saw this save whole, so the settings question need not ask again.
+		if (request) allowSaveOnce(sessionId, event.toolCallId, request.path, input.content as string);
+		return;
 	});
 }

@@ -7,9 +7,13 @@ export const unreadable = /[$`]|\{[^}]*\}/;
 
 /**
  * The commands in a shell source, each as its words without quotes. Heredoc text, comments and quoted prose are not
- * commands. `starts` says where each begins. `broken` when the source does not parse; the commands are then a guess.
+ * commands. `sources` has each as written and where it begins. `broken` when the source does not parse; the commands are then a guess.
  */
-export async function parseShell(source: string): Promise<{ commands: string[][]; starts: number[]; broken: boolean }> {
+export async function parseShell(source: string): Promise<{
+	commands: string[][];
+	sources: { text: string; at: number }[];
+	broken: boolean;
+}> {
 	const { matches, parseErrors } = await astMatch({
 		source,
 		lang: "bash",
@@ -21,7 +25,7 @@ export async function parseShell(source: string): Promise<{ commands: string[][]
 		commands: matches.map(({ text }) =>
 			lexShellCommand(text.replaceAll("\\\n", "")).flatMap(token => (token.kind === "word" ? [token.value] : [])),
 		),
-		starts: matches.map(({ byteStart }) => byteStart),
+		sources: matches.map(({ text, byteStart }) => ({ text, at: byteStart })),
 		broken: !!parseErrors?.length,
 	};
 }
@@ -36,13 +40,21 @@ export function skipOptions(args: string[], valued: readonly string[] = []): str
 /** A command that writes files, or a redirection, whose tool is `>`. */
 export interface ShellWrite {
 	tool: string;
+	/** As written. */
+	text: string;
 	/** Its words. The files it writes are among them. */
 	args: string[];
 	/** The folders the shell changed to before it, in order. */
 	folders: string[];
 }
 
-function writeOf(words: string[]): Omit<ShellWrite, "folders"> | undefined {
+/** Options that make sed and perl edit in place, also behind options that take no value, as in `-Ei` and `-0pi`. */
+const inPlaceOption: Record<string, RegExp> = {
+	sed: /^(?:-[bnErsuz]*i|--in-place(?:=|$))/,
+	perl: /^-(?:0[xX][\da-fA-F]+)?[acfnpsStTuUwWXlC\d]*i/,
+};
+
+function writeOf(words: string[]): Pick<ShellWrite, "tool" | "args"> | undefined {
 	let index = 0;
 	while (index < words.length && isShellEnvironmentAssignment(words[index])) index++;
 	if (words[index] === "command") index++;
@@ -65,16 +77,19 @@ function writeOf(words: string[]): Omit<ShellWrite, "folders"> | undefined {
 		case "sed":
 		case "perl": {
 			const end = args.indexOf("--");
-			const inPlace = args.some((arg, i) => (end === -1 || i < end) && /^(?:-[np]*i|--in-place(?:=|$))/.test(arg));
+			const inPlace = args.some((arg, i) => (end === -1 || i < end) && inPlaceOption[tool].test(arg));
 			return inPlace ? { tool, args } : undefined;
 		}
 		case "git": {
 			const [verb, ...rest] = skipOptions(args, ["-C", "-c", "--git-dir", "--work-tree"]);
 			return verb === "mv" || verb === "checkout" || verb === "restore" ? { tool, args: rest } : undefined;
 		}
-		case "trailcam":
+		case "trailcam": {
+			if (args[0] !== "config") return undefined;
+			const [action] = skipOptions(args.slice(1), ["--scope", "--config"]);
 			// Writes config.yml, which it does not name.
-			return args[0] === "config" && (args[1] === "set" || args[1] === "reset") ? { tool, args: [] } : undefined;
+			return action === "set" || action === "reset" ? { tool, args: [] } : undefined;
+		}
 		default:
 			return undefined;
 	}
@@ -94,7 +109,7 @@ async function subshellRanges(source: string): Promise<{ byteStart: number; byte
 /** What a shell source writes, as far as its own text says. */
 export async function shellWrites(source: string): Promise<ShellWrite[]> {
 	// Parse first: heredoc text, comments, and quoted prose must not become command syntax.
-	const [{ commands, starts }, redirects] = await Promise.all([
+	const [{ commands, sources }, redirects] = await Promise.all([
 		parseShell(source),
 		source.includes(">")
 			? astMatch({
@@ -107,19 +122,19 @@ export async function shellWrites(source: string): Promise<ShellWrite[]> {
 				})
 			: undefined,
 	]);
-	const steps = commands.map((words, index) => ({ at: starts[index], words, write: writeOf(words) }));
+	const steps = commands.map((words, index) => ({ ...sources[index], words, write: writeOf(words) }));
 	for (const { text, byteStart } of redirects?.matches ?? []) {
 		const operator = /^(?:\d+|&)?(?:>>?|>\|)(?:[|&])?/.exec(text);
 		const target = operator && readShellWord(text.slice(operator[0].length));
 		if (!target || target === "unterminated") continue;
 		// `2>&1` and `>&-` name no file.
 		if (operator[0].endsWith("&") && /^(?:\d+|-)$/.test(target.value)) continue;
-		steps.push({ at: byteStart, words: [], write: { tool: ">", args: [target.value] } });
+		steps.push({ text, at: byteStart, words: [], write: { tool: ">", args: [target.value] } });
 	}
 	const found: ShellWrite[] = [];
 	const moves: { at: number; to: string }[] = [];
 	const subshells = commands.some(([name]) => name === "cd" || name === "pushd") ? await subshellRanges(source) : [];
-	for (const { at, words, write } of steps.sort((a, b) => a.at - b.at)) {
+	for (const { text, at, words, write } of steps.sort((a, b) => a.at - b.at)) {
 		if (words[0] === "cd" || words[0] === "pushd") moves.push({ at, to: skipOptions(words.slice(1))[0] ?? "~" });
 		if (!write) continue;
 		// A subshell keeps its folder to itself.
@@ -127,7 +142,7 @@ export async function shellWrites(source: string): Promise<ShellWrite[]> {
 			subshells.every(({ byteStart, byteEnd }) => from < byteStart || from >= byteEnd || at < byteEnd);
 		const folders = moves.filter(move => reaches(move.at)).map(move => move.to);
 		const inside = write.tool === "git" ? words.indexOf("-C") : -1;
-		found.push({ ...write, folders: inside === -1 ? folders : [...folders, words[inside + 1] ?? "."] });
+		found.push({ ...write, text, folders: inside === -1 ? folders : [...folders, words[inside + 1] ?? "."] });
 	}
 	return found;
 }

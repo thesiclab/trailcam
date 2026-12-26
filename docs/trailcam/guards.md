@@ -40,17 +40,27 @@ Then [approve](hooks.md#approval) the change. Nothing is listed by default.
 
 - **What you can list:** a file, a folder with everything in it, or a pattern such as `~/work/*.lock`. `**/.env` is that name in any folder. `~` is your home folder, and a relative path starts at the folder of `hooks.yml`. Links are followed.
 - **The question:** a popup shows the file and the change, or the shell command. **Allow this one change** covers that call only. **No**, Enter alone and closing the popup refuse it. Only the person at the terminal can answer, also when a started agent asks. Without a person at the terminal, such as with `-p`, the change is refused.
-- **What asks:** the edit, write and `ast_edit` tools, and shell commands that write or delete a listed file: redirections, `tee`, `cp`, `mv`, `rm`, `ln`, `install`, `rsync`, `truncate`, `dd`, `sed -i`, `perl -i`, and `git mv`, `checkout` and `restore` with the file's name. When `config.yml` is listed, an agent that saves a setting asks too.
+- **What asks:** the edit, write and `ast_edit` tools, and shell commands that write or delete a listed file: redirections, `tee`, `cp`, `mv`, `rm`, `ln`, `install`, `rsync`, `truncate`, `dd`, `sed -i`, `perl -i`, `git mv`, `checkout` and `restore` with the file's name, and `trailcam config set` and `reset` when `config.yml` is listed.
+- **Long changes:** the popup never cuts the change. The part that touches your file comes first in a long command or edit; Page Up and Page Down show the rest. A change over 100,000 characters is refused.
+- **Saving a setting:** when `config.yml` is listed and an agent saves a setting with the write tool, this popup takes the place of the usual settings question, so you are asked once. It shows the old and the new value and hides credentials. A shell command that saves to a `cfg://` address is refused.
 - **What does not ask:** reading, and what you do yourself in Trailcam's menus, commands and `!` shell lines.
 - **The list:** an agent that shortens it or switches the hook off in `hooks.yml` changes nothing until you approve. With `TRAILCAM_EXTENSION_TRUST=off` there are no approvals, and such a change counts at once.
 
-This is not a security wall. It reads the tool call, not what a program does. It does not see:
+This is not a security wall. It reads the tool call, not what a program does. It does not catch:
 
 - a script or program that writes the file itself, such as `python3 fix.py`, a formatter or a build
+- other commands that write or delete, such as `curl -o`, `patch`, `tar`, `find -delete`, `unlink`, `sponge` and `sd`
 - code in the eval tool, its `write()` and `sh()` included
-- commands inside `bash -c`, `eval`, `sudo`, `xargs` or `ssh`, and file names held in a variable
-- git commands that do not name the file, such as switching branches, `git pull`, `git stash` or `git apply`
-- renames and fixes by a language server, tools of a tool server, and work merged back from an isolated agent
+- commands behind `bash -c`, `eval`, `sudo`, `xargs`, `ssh`, `env`, `time`, `nohup`, `timeout` or `exec`, and file names held in a variable
+- `git rm` and `git clean`, and git commands that do not name the file, such as switching branches, `git pull`, `git stash` or `git apply`
+- a write that resolves a merge conflict through a `conflict://` address, and writes to `vault://` addresses
+- deleting or moving a folder that holds a file listed by a pattern, such as `rm -rf project` with `**/.env`, or naming such a file with another pattern, such as `rm bun.*` with `~/work/*.lock`
+- some commands after `popd`, `cd -`, a `cd` that failed or a `cd` in the background: the guard can look in the wrong folder
+- a target named after a redirection, as in `cp a.yml 2>/dev/null config.yml`
+- a change through a hard link to the file
+- renames and fixes by a language server, tools of a tool server, Cursor's own delete tool, and work merged back from an isolated agent
+
+It can also get in the way or show too much. With a list, a `cp` into a folder you cannot read and `ast_edit` on a `local:/` address are blocked with an error. A write to one database row is shown as if it replaced the whole database.
 
 To keep a file safe from those too, use file permissions or another user account.
 

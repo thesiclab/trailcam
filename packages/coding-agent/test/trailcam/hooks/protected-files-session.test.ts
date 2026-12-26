@@ -5,7 +5,7 @@ import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
 import { type Call, launcher, scriptedHome, session, spawn } from "../../helpers/scripted-home";
 
 const wasm = loadModuleSync(Bun.resolveSync("kitty-vt-wasm/kitty-vt.wasm", import.meta.dir));
-const hooks = "trailcam:\n  protected-files:\n    files: [mine.txt]\n";
+const hooks = "trailcam:\n  protected-files:\n    files: [mine.txt, config.yml]\n";
 const append = (text: string): Call => [
 	"bash",
 	{ command: `echo ${text} >> ~/.trailcam/agent/mine.txt`, i: "Writing" },
@@ -50,51 +50,91 @@ test.skipIf(process.platform === "win32")(
 	120_000,
 );
 
+/** Trailcam in a terminal, with the prompt that starts the script sent. */
+async function openTerminal(run: Awaited<ReturnType<typeof protectedHome>>) {
+	const vt = KittyTerminal.createSync({ columns: 140, rows: 40, wasm });
+	const screen = () => Array.from({ length: vt.rows }, (_, row) => vt.line(row).trimEnd()).join("\n");
+	const seen = { settingsQuestion: false };
+	let changed = Promise.withResolvers<void>();
+	const terminal = new Bun.Terminal({
+		cols: 140,
+		rows: 40,
+		data(_term, bytes) {
+			vt.write(bytes);
+			seen.settingsQuestion ||= screen().includes("Your agent wants to save");
+			changed.resolve();
+			changed = Promise.withResolvers<void>();
+		},
+	});
+	const proc = Bun.spawn([launcher, ...session], { cwd: run.cwd, env: run.env, terminal, timeout: 60_000 });
+	// The spawn timeout ends a stuck run; the wait then reports the screen it stopped on.
+	async function until(ok: () => boolean, what: string) {
+		while (!ok()) {
+			if (proc.exitCode !== null || proc.signalCode) throw new Error(`Missing ${what}:\n${screen()}`);
+			await Promise.race([changed.promise, proc.exited, Bun.sleep(200)]);
+		}
+	}
+	const asks = (text: string) => screen().includes("wants to change a file you protect") && screen().includes(text);
+	return {
+		screen,
+		seen,
+		until,
+		asks,
+		write: (keys: string) => terminal.write(keys),
+		async allow() {
+			terminal.write("\x1b[B");
+			await until(() => /❯[^\n]*Allow this one change/.test(screen()), "the second choice");
+			terminal.write("\r");
+		},
+		async start() {
+			await until(() => screen().includes("❯"), "the composer");
+			terminal.write("ROLE-main\r");
+		},
+		async [Symbol.asyncDispose]() {
+			proc.kill();
+			await proc.exited;
+			await terminal[Symbol.asyncDispose]();
+			vt[Symbol.dispose]();
+		},
+	};
+}
+
 test.skipIf(process.platform === "win32")(
 	"a started agent's change asks on the main screen, and yes lets that one change through",
 	async () => {
 		using tmp = TempDir.createSync("trailcam-protected-pty-");
 		const run = await protectedHome(tmp, { main: [[spawn]], child: [[append("one")], [append("two")]] });
 		using _server = run.server;
-		using vt = KittyTerminal.createSync({ columns: 140, rows: 40, wasm });
-		const screen = () => Array.from({ length: vt.rows }, (_, row) => vt.line(row).trimEnd()).join("\n");
-		let changed = Promise.withResolvers<void>();
-		await using terminal = new Bun.Terminal({
-			cols: 140,
-			rows: 40,
-			data(_term, bytes) {
-				vt.write(bytes);
-				changed.resolve();
-				changed = Promise.withResolvers<void>();
-			},
-		});
-		const proc = Bun.spawn([launcher, ...session], { cwd: run.cwd, env: run.env, terminal, timeout: 60_000 });
-		// The spawn timeout ends a stuck run; the wait then reports the screen it stopped on.
-		async function until(ok: () => boolean, what: string) {
-			while (!ok()) {
-				if (proc.exitCode !== null || proc.signalCode) throw new Error(`Missing ${what}:\n${screen()}`);
-				await Promise.race([changed.promise, proc.exited]);
-			}
-		}
-		const asks = (text: string) =>
-			screen().includes("wants to change a file you protect") && screen().includes(`echo ${text}`);
-		try {
-			await until(() => screen().includes("❯"), "the composer");
-			terminal.write("ROLE-main\r");
-			await until(() => asks("one") && screen().includes("Allow this one change"), "the first question");
-			terminal.write("\x1b[B");
-			await until(() => /❯[^\n]*Allow this one change/.test(screen()), "the second choice");
-			terminal.write("\r");
-			await until(() => asks("two"), "the second question");
-			expect(await Bun.file(run.file).text()).toBe("first\none\n");
-			// Enter alone is No.
-			terminal.write("\r");
-			await until(() => run.seen.child.includes("Blocked: the person protects"), "the refusal");
-			expect(await Bun.file(run.file).text()).toBe("first\none\n");
-		} finally {
-			proc.kill();
-			await proc.exited;
-		}
+		await using ui = await openTerminal(run);
+		await ui.start();
+		await ui.until(() => ui.asks("echo one") && ui.screen().includes("Allow this one change"), "the first question");
+		await ui.allow();
+		await ui.until(() => ui.asks("echo two"), "the second question");
+		expect(await Bun.file(run.file).text()).toBe("first\none\n");
+		// Enter alone is No.
+		ui.write("\r");
+		await ui.until(() => run.seen.child.includes("Blocked: the person protects"), "the refusal");
+		expect(await Bun.file(run.file).text()).toBe("first\none\n");
+	},
+	90_000,
+);
+
+test.skipIf(process.platform === "win32")(
+	"an agent that saves a setting to a protected config.yml asks once",
+	async () => {
+		using tmp = TempDir.createSync("trailcam-protected-save-");
+		const save: Call = ["write", { path: "cfg://advisor/syncBacklog/save", content: '"3"', i: "Saving" }];
+		const run = await protectedHome(tmp, { main: [[save]] });
+		using _server = run.server;
+		const config = path.join(path.dirname(run.hooksFile), "config.yml");
+		await using ui = await openTerminal(run);
+		await ui.start();
+		await ui.until(() => ui.asks('Saves the setting advisor.syncBacklog: "off" → "3"'), "the question");
+		expect(await Bun.file(config).text()).not.toContain("syncBacklog");
+		await ui.allow();
+		await ui.until(() => /advisor\.syncBacklog/.test(run.seen.main ?? ""), "the result of the save");
+		expect(await Bun.file(config).text()).toMatch(/syncBacklog\W+3/);
+		expect(ui.seen.settingsQuestion).toBe(false);
 	},
 	90_000,
 );
