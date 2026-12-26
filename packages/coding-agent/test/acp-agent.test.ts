@@ -1839,6 +1839,27 @@ describe("ACP agent", () => {
 		}
 	});
 
+	it("streams the answer to a new turn after an interrupted correction", async () => {
+		const { harness, sessionId, session } = await openSession();
+		const row = { role: "custom", content: "x", display: true, timestamp: 2 };
+		session.messages = [
+			{ ...row, customType: "session-stop-continuation", details: { rejectedReply: 1, caughtBy: "my-check" } },
+			{ ...makeAssistantMessage("<old>"), stopReason: "aborted", errorMessage: "Interrupted by user" },
+			{ ...row, customType: "reply-correction-ended", display: false },
+			{ ...row, customType: "async-result" },
+		];
+		const message = makeAssistantMessage("Unrelated answer.");
+		scriptPrompt(session, () =>
+			session.finishTurn(message, [
+				textDelta(message, "Unrelated "),
+				textDelta(message, "answer."),
+				{ type: "message_end", message },
+			]),
+		);
+		await promptText(harness, sessionId, "Go");
+		expect(chunkTexts(harness, sessionId)).toEqual(["Unrelated ", "answer."]);
+	});
+
 	it("sends a correction as one full answer, not the replacements that streamed", async () => {
 		const { harness, sessionId, session } = await openSession();
 		session.messages = [

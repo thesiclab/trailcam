@@ -5,6 +5,7 @@
 ### Fixed
 
 - When `build-rules` sends a reply back for a review, the reply stays in the chat, and the agent says below it how the review ended and what changed. Before, the next answer took its place ([#576](https://github.com/thesiclab/trailcam/issues/576)).
+- When a correction was interrupted, failed or came back empty, the answer to a skill prompt or a background result is no longer taken for the correction. The agent is told once that the original answer stands ([#583](https://github.com/thesiclab/trailcam/issues/583)).
 
 ## [3.1.0] - 2026-12-26
 

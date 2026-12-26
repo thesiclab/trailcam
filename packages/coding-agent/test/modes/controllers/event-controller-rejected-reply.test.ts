@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from "bun:test";
 import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
 import type { AssistantMessage, UserMessage } from "@oh-my-pi/pi-ai";
+import { cfgDisplaySmoothStreaming } from "../../../src/modes/settings";
 import type { CustomMessage } from "../../../src/session/messages";
 import type { SessionContext } from "../../../src/session/session-context";
 import { transcriptText } from "../../helpers/mode-terminal";
@@ -228,12 +229,26 @@ describe("a reply a Stop check rejected", () => {
 	});
 
 	it("does not draw replacements while they stream", async () => {
+		cfgDisplaySmoothStreaming.override(fixture.session.settings, false);
 		fixture.mode.initialChatRendered = true;
 		const first = reply(FIRST);
 		for (const message of [prompt("go"), first, caught(first)]) await deliver(message);
 		const partial = reply("<old>FRAGMENT");
 		await fixture.send({ type: "message_start", message: { ...partial, content: [] } }, messageUpdate(partial));
 		expectShown([FIRST], ["FRAGMENT"]);
+	});
+
+	it("draws the answer to a new turn while it streams when the correction never came", async () => {
+		cfgDisplaySmoothStreaming.override(fixture.session.settings, false);
+		fixture.mode.initialChatRendered = true;
+		const first = reply(FIRST);
+		const failed = reply("", { content: [], stopReason: "error", errorMessage: "overloaded" });
+		const ended = custom("reply-correction-ended", false);
+		for (const message of [prompt("go"), first, caught(first), failed, ended, custom("async-result", true)])
+			await deliver(message);
+		const partial = reply(SECOND);
+		await fixture.send({ type: "message_start", message: { ...partial, content: [] } }, messageUpdate(partial));
+		expectShown([FIRST, SECOND], []);
 	});
 
 	it("shows the same replies live and replayed when an agent message arrives during the correction", async () => {

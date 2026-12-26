@@ -1,7 +1,12 @@
 import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
 import type { AssistantMessage } from "@oh-my-pi/pi-ai";
 import { replyText } from "../../session/reply-correction";
-import { isSilentAbort, type ReplyRejectionDetails, rejectionOf } from "../../session/transcript/messages";
+import {
+	CORRECTION_ENDED_MESSAGE_TYPE,
+	isSilentAbort,
+	type ReplyRejectionDetails,
+	rejectionOf,
+} from "../../session/transcript/messages";
 import { canonicalizeMessage } from "../../session/transcript/thinking-display";
 import type { TranscriptBlock } from "../../ui/shell/transcript";
 import type { ReplayTarget } from "../utils/ui-helpers";
@@ -99,6 +104,8 @@ export class RejectedReplyTracker {
 		const rejected = message.role === "custom" ? rejectionOf(message) : undefined;
 		if (rejected !== undefined) {
 			this.#rejected = this.#asked ? undefined : rejected;
+		} else if (message.role === "custom" && message.customType === CORRECTION_ENDED_MESSAGE_TYPE) {
+			this.#rejected = undefined;
 		} else if (
 			message.role === "user" ||
 			// Replacements say themselves which reply they correct.

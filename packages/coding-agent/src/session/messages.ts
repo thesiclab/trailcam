@@ -21,6 +21,7 @@ import {
 	type SkillPromptDetails,
 	BTW_INJECT_MESSAGE_TYPE,
 	awaitedCorrection,
+	CORRECTION_ENDED_MESSAGE_TYPE,
 } from "./transcript/messages";
 export {
 	SKILL_PROMPT_MESSAGE_TYPE,
@@ -1312,9 +1313,10 @@ function convertOne(m: AgentMessage, interruptedNext: boolean, obfuscator?: Secr
 			}
 			// A user-invoked skill is the user's own turn. An agent message is a user turn
 			// authored by that agent: never tool output, never developer or system authority.
-			const ircIncoming = m.customType === "irc:incoming";
-			if (ircIncoming || isUserInvokedSkillPrompt(m)) {
-				const details = ircIncoming ? undefined : (m as CustomMessage<SkillPromptDetails>).details;
+			// The note on a correction that never came is one too, as `correctionNote` says.
+			const fromAgent = m.customType === "irc:incoming" || m.customType === CORRECTION_ENDED_MESSAGE_TYPE;
+			if (fromAgent || isUserInvokedSkillPrompt(m)) {
+				const details = fromAgent ? undefined : (m as CustomMessage<SkillPromptDetails>).details;
 				let content: (TextContent | ImageContent)[];
 				if (
 					details &&
@@ -1332,7 +1334,7 @@ function convertOne(m: AgentMessage, interruptedNext: boolean, obfuscator?: Secr
 					{
 						role: "user",
 						content,
-						attribution: ircIncoming ? "agent" : "user",
+						attribution: fromAgent ? "agent" : "user",
 						timestamp: m.timestamp,
 					},
 				];
@@ -1421,6 +1423,18 @@ function convertOne(m: AgentMessage, interruptedNext: boolean, obfuscator?: Secr
 function correctionNote(outcome: NonNullable<AssistantMessage["correction"]>["outcome"], timestamp: number): Message {
 	const text = prompt.render(correctionNoteTemplate, { outcome }).trim();
 	return { role: "user", content: [{ type: "text", text }], attribution: "agent", timestamp };
+}
+
+/** Ends the wait for a correction that never came, and tells the model that the original stands. */
+export function correctionEnded(): CustomMessage {
+	return {
+		role: "custom",
+		customType: CORRECTION_ENDED_MESSAGE_TYPE,
+		content: prompt.render(correctionNoteTemplate, { outcome: "unchanged" }).trim(),
+		display: false,
+		attribution: "agent",
+		timestamp: Date.now(),
+	};
 }
 
 const NO_LLM_MESSAGES: readonly Message[] = [];

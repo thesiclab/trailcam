@@ -527,6 +527,7 @@ import {
 	type CustomMessage,
 	type CustomMessagePayload,
 	convertToLlm,
+	correctionEnded,
 	dedupeEphemeralReply,
 	demoteInterruptedThinking,
 	didSessionMessagesChange,
@@ -557,7 +558,12 @@ import {
 	VIBE_MODE_CONTEXT_MESSAGE_TYPE,
 } from "./messages";
 import { correctionRequest } from "./reply-correction";
-import { type ReplyRejectionDetails, SESSION_STOP_CONTINUATION_MESSAGE_TYPE } from "./transcript/messages";
+import {
+	awaitedCorrection,
+	rejectionOf,
+	type ReplyRejectionDetails,
+	SESSION_STOP_CONTINUATION_MESSAGE_TYPE,
+} from "./transcript/messages";
 import { ModelControls, type ModelControlsHost } from "./model-controls";
 import {
 	isPrewalkPlanNudge,
@@ -2177,6 +2183,13 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		}
 	}
 
+	/** Before `input` starts a new turn: a correction still awaited was interrupted, failed or came back empty. */
+	#endAwaitedCorrection(input: AgentMessage | undefined): void {
+		// A user message ends the wait itself, and a new rejection replaces it.
+		if (input?.role !== "custom" || rejectionOf(input) || !awaitedCorrection(this.agent.state.messages)) return;
+		this.#recordWithoutTurn([correctionEnded()]);
+	}
+
 	/** Draw and save the rows kept out of context that a live run queued (see {@link #pendingExcludedRows}). */
 	#flushExcludedRows(): void {
 		if (this.#pendingExcludedRows.length === 0) return;
@@ -2462,6 +2475,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				// Background deliveries queued meanwhile ride this turn instead of starting the next one.
 				delivery = this.yieldQueue.takeIdle();
 				const delivered = delivery.messages;
+				this.#endAwaitedCorrection(records[0]);
 				return this.agent.prompt(
 					delivered.length > 0 ? [...records, ...this.#withPreludeGuide(delivered)] : records,
 				);
@@ -3248,6 +3262,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				let turnError: unknown;
 				const inFlightEpoch = this.#beginInFlight();
 				try {
+					this.#endAwaitedCorrection(first);
 					await this.agent.prompt(messages.length === 1 ? first : messages);
 				} catch (error) {
 					turnError = error;
@@ -7024,7 +7039,11 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			}
 			for (;;) {
 				try {
-					if (!this.agent.state.isStreaming) onStart?.();
+					if (!this.agent.state.isStreaming) {
+						onStart?.();
+						if (request.options.source === "queued-message-drain")
+							this.#endAwaitedCorrection(this.agent.peekSteeringQueue()[0] ?? this.agent.peekFollowUpQueue()[0]);
+					}
 					await this.agent.continue(signal, request.options);
 					return { status: "completed" };
 				} catch (error) {
@@ -12474,6 +12493,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				);
 			}
 
+			this.#endAwaitedCorrection(message);
 			const agentPromptOptions = options?.toolChoice ? { toolChoice: options.toolChoice } : undefined;
 			const nonMessageTokens = computeNonMessageTokens(this, this.agent.tokenizer, this.settings.revision);
 			const contextWindow = this.model?.contextWindow ?? 0;
@@ -13611,6 +13631,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				this.#workPoolYieldItems.length === 0
 					? this.#startTurnObservation(prepared.length > 1 ? prepared : [message])
 					: undefined;
+			this.#endAwaitedCorrection(message);
 			const run = this.agent.prompt(prepared.length > 1 ? prepared : message);
 			// No dispatch-live wake here: an agent-initiated turn has no
 			// client promptTurn, so steers parked on a dispatching CLIENT

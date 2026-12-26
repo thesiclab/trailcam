@@ -1775,6 +1775,110 @@ describe("AgentSession message pipeline", () => {
 		expect(note()).toContain(row.told);
 	});
 
+	it.each([
+		{ name: "interrupted, then a skill prompt", correction: "interrupt", type: "skill-prompt" },
+		{ name: "interrupted, then a background result", correction: "interrupt", type: "async-result" },
+		{ name: "failed, then a background result", correction: "error", type: "async-result" },
+		{ name: "empty, then a background result", correction: "empty", type: "async-result" },
+		{ name: "failed, with a background result queued", correction: "queued", type: "async-result" },
+	])("does not take the answer to a new turn for the correction: $name", async ({ correction, type }) => {
+		using tempDir = TempDir.createSync("pi-correction-ended-");
+		const sessionDir = tempDir.join("sessions");
+		const manager = SessionManager.create(tempDir.path(), sessionDir);
+		const api = `test-message-pipeline-${++apiCounter}`;
+		const contexts: Context[] = [];
+		let ended = false;
+		let session: AgentSession;
+		registerCustomApi(api, (_model: Model<Api>, context: Context) => {
+			contexts.push({ ...context, messages: structuredClone(context.messages) });
+			if (contexts.length === 1) return replyStream("It is wrong.");
+			if (ended) return replyStream("Unrelated answer.");
+			if (correction === "empty") return replyStream("");
+			if (correction === "queued") {
+				ended = true;
+				void session.sendCustomMessage(
+					{ customType: type, content: "New input.", display: true, attribution: "agent" },
+					{ deliverAs: "followUp" },
+				);
+			}
+			if (correction === "error" || correction === "queued")
+				return replyStream({
+					...createAssistantMessage(""),
+					content: [],
+					stopReason: "error",
+					errorMessage: "400 bad request",
+				});
+			queueMicrotask(() => void session.abort({ reason: "Interrupted by user" }));
+			return new AssistantMessageEventStream();
+		});
+		const block = JSON.stringify({ decision: "block", reason: "Reason." });
+		const hook = createClaudeHookExtension(
+			{ Stop: [{ hooks: [{ type: "command", command: `grep -q wrong && echo '${block}'; exit 0` }] }] },
+			{ PATH: process.env.PATH },
+		)!;
+		const options = { cwd: tempDir.path(), extensions: [hook] };
+		({ session } = await sdkSession(localModel(api), { ...options, sessionManager: manager }));
+		const input = async (content: string) => {
+			await session.sendCustomMessage(
+				{ customType: type, content, display: true, attribution: type === "skill-prompt" ? "user" : "agent" },
+				{ triggerTurn: true },
+			);
+			await session.waitForIdle();
+		};
+		await session.sendUserMessage("go").catch(() => {});
+		await session.waitForIdle();
+		ended = true;
+		if (correction !== "queued") await input("New input.");
+		await session.sendUserMessage("later");
+		await session.waitForIdle();
+		/** No answer is marked, and the model is told once, before the unrelated answer, that the original stands. */
+		const check = () => {
+			const answers = session.agent.state.messages.filter(message => message.role === "assistant");
+			expect(answers.at(-2)?.content).toMatchObject([{ type: "text", text: "Unrelated answer." }]);
+			expect(answers.filter(message => message.correction)).toHaveLength(0);
+			const sent = contexts.at(-1)!.messages.map(message => JSON.stringify(message.content));
+			expect(sent.filter(content => content.includes("Rely on the text above"))).toHaveLength(0);
+			expect(sent.filter(content => content.includes("still stands"))).toHaveLength(1);
+			const told = sent.findIndex(content => content.includes("still stands"));
+			expect(told).toBeLessThan(sent.findIndex(content => content.includes("Unrelated answer.")));
+		};
+		check();
+		await manager.flush();
+		const file = manager.getSessionFile()!;
+		await session.dispose();
+		const reopened = await SessionManager.open(file, sessionDir, undefined, { throwIfMissing: true });
+		({ session } = await sdkSession(localModel(api), { ...options, sessionManager: reopened }));
+		await input("After the resume.");
+		await session.sendUserMessage("last");
+		await session.waitForIdle();
+		check();
+	});
+
+	it("still applies the correction when the person retries its failed request", async () => {
+		const fix = "<old>\nwrong\n</old>\n<new>\nright\n</new>";
+		const failure: AssistantMessage = {
+			...createAssistantMessage(""),
+			content: [],
+			stopReason: "error",
+			errorMessage: "400 bad request",
+		};
+		const { api, contexts } = scriptedApi(call => ["It is wrong.", failure, fix][call - 1]!);
+		const check: ExtensionFactory = pi => {
+			pi.on("session_stop", () =>
+				contexts.length > 1
+					? undefined
+					: { continue: true, textOnly: true, caughtBy: "my-check", additionalContext: "Reason." },
+			);
+		};
+		const { session, sessionManager } = await sdkSession(localModel(api), { extensions: [check] });
+		await session.sendUserMessage("go");
+		await session.waitForIdle();
+		expect(await session.retry()).toBe(true);
+		await session.waitForIdle();
+		const corrected = [{ type: "text", text: "It is right." }];
+		expect(finalAssistantContent(session, sessionManager)).toMatchObject([corrected, corrected]);
+	});
+
 	it("tells the model that the original stands when the correction came back empty", async () => {
 		const { api, contexts } = scriptedApi(call => (call === 1 ? "It is wrong." : call > 5 ? "Next." : ""));
 		const check: ExtensionFactory = pi => {
