@@ -172,6 +172,29 @@ const control: Record<string, true> = {
 	time: true,
 };
 const assignment = /^[a-z_][a-z_0-9]*\+?=/i;
+const virtualMachine = /^qemu(?:-system-[\w-]+)?$/;
+
+// The command that runs once assignments, control words and wrappers are skipped; its arguments start at `next`.
+function executable(words: readonly Word[], next = 0): { name: string; next: number; nohup: boolean } {
+	let name = "";
+	let nohup = false;
+	while (next < words.length) {
+		const { text } = words[next++];
+		if (assignment.test(text) || Object.hasOwn(control, text)) continue;
+		name = path.basename(text);
+		if (!Object.hasOwn(wrapperValues, name)) break;
+		// `command -v` / `command -V` query rather than invoke their operands.
+		if (name === "command" && /^-[vV]/.test(words[next]?.text ?? "")) break;
+		nohup ||= name === "nohup";
+		while (next < words.length && words[next].text.startsWith("-")) {
+			const flag = words[next++].text;
+			if (flag === "--") break;
+			if (wrapperValues[name].includes(flag)) next++;
+		}
+		name = "";
+	}
+	return { name, next, nohup };
+}
 
 function* shellCommands(
 	script: string,
@@ -183,25 +206,8 @@ function* shellCommands(
 	const parts = clauses(script);
 	for (let i = 0; i < parts.length; i++) {
 		const { words, redirects, background, end } = parts[i];
-		let j = 0;
-		let name = "";
-		let nohup = false;
-		while (j < words.length) {
-			const { text } = words[j++];
-			if (assignment.test(text) || Object.hasOwn(control, text)) continue;
-			name = path.basename(text);
-			if (!Object.hasOwn(wrapperValues, name)) break;
-			// `command -v` / `command -V` query rather than invoke their operands.
-			if (name === "command" && /^-[vV]/.test(words[j]?.text ?? "")) break;
-			nohup ||= name === "nohup";
-			while (j < words.length && words[j].text.startsWith("-")) {
-				const flag = words[j++].text;
-				if (flag === "--") break;
-				if (wrapperValues[name].includes(flag)) j++;
-			}
-			name = "";
-		}
-		const args = words.slice(j);
+		const { name, next, nohup } = executable(words);
+		const args = words.slice(next);
 		const runningDetached = detached || background || nohup;
 		const first = words[0]?.text;
 		const infinite = first === "for ((;;))" || (first === "while" && ["true", ":"].includes(words[1]?.text ?? ""));
@@ -237,12 +243,16 @@ function schedulerCommand({ name, args, detached, repeating }: ShellCommand): bo
 		case "at":
 		case "batch":
 		case "disown":
-		case "setsid":
 		case "daemonize":
 		case "start-stop-daemon":
 		case "watchexec":
 		case "entr":
 			return true;
+		case "setsid": {
+			// A local VM is a test machine, not unattended work.
+			const start = args.findIndex(({ text }) => !text.startsWith("-"));
+			return start < 0 || !virtualMachine.test(executable(args, start).name);
+		}
 		case "crontab":
 			return flag(/^-[^-]*e/) || operands(args, ["-u", "-T"]).length > 0;
 		case "systemd-run":

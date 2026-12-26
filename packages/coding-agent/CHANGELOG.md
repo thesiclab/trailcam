@@ -15,6 +15,7 @@
 
 ### Fixed
 
+- With Item 17, an agent can start a local test VM with `setsid qemu-system-…`. Before, it was refused as unattended work ([#625](https://github.com/thesiclab/trailcam/issues/625)).
 - With `config.yml` in `protected-files`, saving a hidden secret as a setting asks you once, not twice ([#619](https://github.com/thesiclab/trailcam/issues/619)).
 - `config-guard` also sees in-place edits with combined options, such as `sed -Ei` and `perl -0pi` ([#605](https://github.com/thesiclab/trailcam/issues/605)).
 - When `build-rules` sends a reply back for a review, the reply stays in the chat, and the agent says below it how the review ended and what changed. Before, the next answer took its place ([#576](https://github.com/thesiclab/trailcam/issues/576)).

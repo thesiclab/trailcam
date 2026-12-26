@@ -73,7 +73,7 @@ Tool-call hooks inspect the proposed input, not changes made later by another tr
 
 ## Unattended jobs and long-running processes
 
-With a valid `site.json`, Item 17 tells the main agent and subagents to use `newjob` with the `agent-job` kind for unattended work. Each job runs under its own identity, with sealed credentials and the gateway. The extension blocks local cron, `at`/`batch`, systemd timers, scheduler tool calls and detached repeat loops. It also blocks starting or enabling user systemd services, detached `tmux`/`screen` sessions, daemon launchers and file watchers. Short foreground commands and read-only status checks still work. The extension does not inspect remote schedulers configured through API calls.
+With a valid `site.json`, Item 17 tells the main agent and subagents to use `newjob` with the `agent-job` kind for unattended work. Each job runs under its own identity, with sealed credentials and the gateway. The extension blocks local cron, `at`/`batch`, systemd timers, scheduler tool calls and detached repeat loops. It also blocks starting or enabling user systemd services, detached `tmux`/`screen` sessions, daemon launchers and file watchers. Short foreground commands and read-only status checks still work, and so does starting a local VM (`qemu` or `qemu-system-*`), also in the background with `&`, `nohup`, `setsid` or `-daemonize`. The extension does not inspect remote schedulers configured through API calls.
 
 If the main agent recommends a recurring or unattended scheduler without mentioning Item 17, `newjob` or `agent-job`, Trailcam adds a visible note after its reply. The note does not start another turn.
 
