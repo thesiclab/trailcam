@@ -65,8 +65,9 @@ function isShellText(words: readonly string[], at: number): boolean {
 
 /** What changes folder, also inside quoted text. `chdir` is dash's other name for `cd`. */
 const folderChange = /(?<![\w./-])(?:cd|chdir|pushd|popd|-execdir|-okdir)(?![\w./-])|\benv\b[^]*\s(?:-\w*C|--ch)/;
-/** `cd` to the folder hooks start in, and nothing else on its line up to the next command. */
-const cdHome = /(?<![\w./-])cd[ \t]+("?)\$(?:CLAUDE_PROJECT_DIR|\{CLAUDE_PROJECT_DIR\})\1(?=[ \t]*(?:[\n;&|)]|$))/;
+/** `cd` to the folder hooks start in, and only output redirections up to the next command. */
+const cdHome =
+	/(?<![\w./-])cd[ \t]+("?)\$(?:CLAUDE_PROJECT_DIR|\{CLAUDE_PROJECT_DIR\})\1(?=(?:[ \t]*\d*>(?:&\d|[ \t]*[\w./-]+(?![\w./>-])))*[ \t]*(?:[\n;&|)]|$))/;
 
 /** Whether a command leaves the folder it starts in. One `cd "$CLAUDE_PROJECT_DIR"` does not, unless it is reassigned. */
 function leavesFolder(command: string, cwd: string): boolean {
@@ -77,27 +78,40 @@ function leavesFolder(command: string, cwd: string): boolean {
 }
 
 const interpreter = /^(?:(?:ba|z|da|k)?sh|python[\d.]*|node|bun|ruby|perl)$/;
-/** An interpreter's option that takes code, not a script. For a shell, -e is something else. */
-const takesCode = /^(?:\w*sh|python[\d.]*) -[efilux]*c$|^(?:node|bun|ruby|perl) -[lnpw]*e$/;
+/** An interpreter's option that takes code or a module, not a script. For a shell, -e is something else. */
+const takesCode =
+	/^(?:\w*sh|python[\d.]*) -[efilux]*c$|^python[\d.]* -[BEIOPSbdisuv]*m$|^(?:node|bun|ruby|perl) -[lnpw]*e$/;
+const bunCommand = /^(?:run|test|x|i|install|ci|add|build|pm)$/;
 
 /** Words that can stand before a command, and programs that run the command in their arguments. */
 const shellWord = /^(?:if|then|elif|else|while|until|do|!|\{)$/;
-const runner = /(?:^|\/)(?:env|exec|command|eval|time|nohup|setsid|timeout|xargs)$/;
+const runner = /(?:^|[/ ])(?:env|exec|command|time|nohup|setsid|timeout|xargs|nice|ionice|stdbuf|sudo|bun run|bun x)$/;
+/** An output redirection to a plain name. Others stay in the way, so that the hook stays off. */
+const output = /^\d*>+ ?[\w./-]+$/;
 
 /** Whether a word is what runs: a path in the place of the command, or the first word after an interpreter. */
 function isRun(words: readonly string[], at: number): boolean {
 	const word = words[at]!;
-	if (/^[-+]/.test(word) || isShellEnvironmentAssignment(word)) return false;
-	const before = words.slice(0, at);
+	const isOutput = (i: number) =>
+		[words[i]!, `${words[i - 1]} ${words[i]}`, `${words[i]} ${words[i + 1] ?? ""}`].some(text => output.test(text));
+	if (/^[-+]/.test(word) || isShellEnvironmentAssignment(word) || isOutput(at)) return false;
+	const before = words.slice(0, at).filter((_, i) => !isOutput(i));
 	if (/^(?:\.|source)$/.test(before.at(-1) ?? "")) return true;
 	if (word.includes("/")) {
-		if (before.every(name => isShellEnvironmentAssignment(name) || shellWord.test(name))) return true;
-		if (before.some(name => runner.test(name))) return true;
+		// Whether the command is still to come. After a runner, options, their values and a time can stand before it.
+		const start = before.findLastIndex((name, i) => runner.test(`${before[i - 1] ?? ""} ${name}`));
+		const isNext = before.slice(start + 1).every((name, i, rest) => {
+			if (name.includes("=") || shellWord.test(name)) return true;
+			const isValue = rest[i - 1]?.startsWith("-") || (/[$`]/.test(name) && !/^\$\{?\w+\}?\//.test(name));
+			return start >= 0 && (isValue || /^(?:[-+]|\d[\d.]*[smhd]?$)/.test(name));
+		});
+		if (isNext || before.includes("eval")) return true;
 		const option = before.at(-1)!;
 		if (/^-(?:exec|ok)(?:dir)?$/.test(option) || (/^-[efilux]*c$/.test(option) && !/\s/.test(word))) return true;
 	}
 	const last = before.findLastIndex(name => !/^[-+]/.test(name));
 	const program = path.posix.basename(before[last] ?? "");
+	if (program === "bun" && last === before.length - 1 && bunCommand.test(word)) return false;
 	return interpreter.test(program) && !before.slice(last + 1).some(option => takesCode.test(`${program} ${option}`));
 }
 
@@ -105,18 +119,23 @@ function isRun(words: readonly string[], at: number): boolean {
  * The script files a shell command names, by full path. When the command changes folder, nothing here says which file a
  * relative path means: it is given back as it is, and cannot be approved.
  */
-function commandScripts(command: string, cwd: string, env: NodeJS.ProcessEnv, moved = false): string[] {
+function commandScripts(source: string, cwd: string, env: NodeJS.ProcessEnv, moved = false): string[] {
+	// A line that ends in a backslash goes on in the next one.
+	const command = source.replace(/(?<!\\)((?:\\\\)*)\\\n/g, "$1");
 	const moves = moved || leavesFolder(command, cwd);
 	// What `$(…)` or backticks run is a command of its own, also between quotes.
 	const substituted = (moves && command.match(/\$\((?:(?!\$\()[^)])+|`[^`]+`/g)) || [];
 	const commands = [command, ...substituted.map(text => text.replaceAll("`", "\n"))];
+	// A comment ends with its line, whatever stands last. Any `#` can start one here.
+	if (moves && /#.*\\\n/.test(source)) commands.push(source.replaceAll("\\\n", "\n"));
 	return commands.flatMap(tokenizeShellSegments).flatMap(words =>
 		words.flatMap((word, at) => {
-			// A quoted command, as in bash -c "python3 x.py". It is a file name itself only when that file exists.
+			// A quoted command, as in bash -c "python3 x.py", or a message. Its script can only be missing if it runs.
 			const quoted = /\s/.test(word);
 			const inner = quoted && word !== command ? commandScripts(word, cwd, env, moves) : [];
 			const text = quoted && isShellText(words, at);
-			const runs = moves && !text && isRun(words, at);
+			const runs = !text && isRun(words, at);
+			const canMiss = !text && (!quoted || moves || runs || /^-\w*c$/.test(words[at - 1] ?? ""));
 			const expanded = word.replace(/\$(?:\{(\w+)\}|(\w+))/g, (_, braced, bare) => {
 				const name = braced ?? bare;
 				// These follow the folder change.
@@ -127,9 +146,9 @@ function commandScripts(command: string, cwd: string, env: NodeJS.ProcessEnv, mo
 				.map(name => expandTilde(name, launchHome))
 				.filter(name => {
 					// It may not exist here, or not look like a script.
-					if (runs && !path.isAbsolute(name)) return true;
+					if (moves && runs && !path.isAbsolute(name)) return true;
 					const file = path.resolve(cwd, name);
-					return isScript(file) && (!text || fs.existsSync(file));
+					return isScript(file) && (canMiss || fs.existsSync(file));
 				})
 				.map(name => (moves && !path.isAbsolute(name) ? name : path.resolve(cwd, name)));
 			return [...inner, ...new Set(named)];
@@ -250,7 +269,7 @@ interface Change {
 	approvals: Approval[];
 	/** Why it cannot be approved. */
 	problem?: string;
-	/** The problem is only that this project does not have the script. */
+	/** The problem is only that this project never had the script. */
 	absent?: boolean;
 }
 
@@ -304,7 +323,8 @@ export function hookChanges(agentDir: string, file: UserHooksFile, cwd: string, 
 				change.approvals.push({ path: canonical, ...print, ...(project && { project }) });
 				change.key += canonical + print.sha256;
 			} catch (error) {
-				const absent = !!fixed && !canonical && path.isAbsolute(script) && !fixed.includes(script);
+				const absent =
+					!!fixed && !canonical && state === "new" && path.isAbsolute(script) && !fixed.includes(script);
 				if (!absent || !change.problem) change.problem = errorMessage(error);
 				change.absent = absent && change.absent !== false;
 			}
@@ -337,12 +357,11 @@ async function askAboutChanges(agentDir: string, cwd: string): Promise<void> {
 			const { source } = currentHooks(agentDir);
 			if (!source) return;
 			const change = hookChanges(agentDir, env ? source : { ...source, hooks: [] }, cwd, env ?? {}).find(
-				({ key }) => !asked.has(key),
+				({ key, absent }) => !absent && !asked.has(key),
 			);
 			if (!change) return;
 			asked.add(change.key);
-			const { name, title, problem, absent, approvals } = change;
-			if (absent) continue;
+			const { name, title, problem, approvals } = change;
 			const ui = mainScreen();
 			if (problem) {
 				const text = `Hook ${line(name)} does not run: ${problem}`;

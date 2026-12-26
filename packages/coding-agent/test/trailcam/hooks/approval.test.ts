@@ -219,10 +219,7 @@ if (process.env[ownHome] !== launchHome) {
 	])
 		test(`a script that cannot be found keeps its hook off, with ${kind} in its name`, async () => {
 			await Bun.write(dir.join("check.sh"), "exit 0\n");
-			await Bun.write(dir.join("other", `my${space}check.sh`), "echo unseen >&2; exit 2\n");
-			await write(
-				`hooks:\n  - name: moved\n    when: before-tool\n    run: cd other && /bin/sh "my${space}check.sh"\n`,
-			);
+			await write(`hooks:\n  - name: moved\n    when: before-tool\n    run: /bin/sh "my${space}check.sh"\n`);
 			answers = ["Approve"];
 			const { bash, notices } = await open();
 			expect(await bash("ls")).toBeUndefined();
@@ -292,6 +289,11 @@ if (process.env[ownHome] !== launchHome) {
 		"cd other && if ./plain; then exit 0; else exit 2; fi",
 		"cd other && source plain",
 		"cd other && timeout 5 ./plain",
+		"cd other && timeout -s KILL 5 ./plain",
+		"cd other && 2>/dev/null ./plain",
+		"cd other && bun run ./plain",
+		"cd other && \\\n  ./plain",
+		"cd other # there \\\n./plain",
 		'cd other && echo "$(./plain)" && exit 2',
 		"env -C other ./plain",
 		"env --chdir=other /bin/sh check.sh",
@@ -314,6 +316,38 @@ if (process.env[ownHome] !== launchHome) {
 			expect(notices.join("\n")).toContain("write the full path");
 		});
 
+	for (const command of [
+		"bun run lint",
+		"bun test",
+		"python3 -m pytest -q",
+		"timeout 60 npm test 2>/dev/null",
+		"command -v npx >/dev/null && npx eslint .",
+		"timeout 30 npx eslint src/",
+		"env CI=1 npx tsc --noEmit -p ./tsconfig.json",
+	])
+		test(`a hook that runs a tool in another folder can be approved: ${command}`, async () => {
+			for (const tool of ["bun", "python3", "npm", "npx"]) {
+				await Bun.write(dir.join("bin", tool), "#!/bin/sh\necho ran >&2; exit 2\n");
+				await fs.chmod(dir.join("bin", tool), 0o755);
+			}
+			await Bun.write(dir.join("web", "package.json"), "{}");
+			const run = `export PATH="$CLAUDE_PROJECT_DIR/bin:$PATH"; cd "$CLAUDE_PROJECT_DIR/web" && ${command}`;
+			await write(JSON.stringify({ hooks: [{ name: "tool", when: "before-tool", run }] }));
+			answers = ["Approve"];
+			const { bash, notices } = await open();
+			expect([popups.length, notices]).toEqual([1, []]);
+			expect(await bash("ls")).toBe(command.endsWith("2>/dev/null") ? "PreToolUse hook exited with code 2." : "ran");
+		});
+
+	test("a message that ends in a script's name does not turn its hook off", async () => {
+		await Bun.write(dir.join("scripts", "deploy.sh"), "exit 0\n");
+		const run = 'echo "Blocked: use scripts/deploy.sh" >&2; exit 2';
+		await write(JSON.stringify({ hooks: [{ name: "advice", when: "before-tool", run }] }));
+		answers = ["Approve"];
+		const { bash } = await open();
+		expect(await bash("ls")).toBe("Blocked: use scripts/deploy.sh");
+	});
+
 	test("a hook that changes folder may read a relative file there", async () => {
 		const script = dir.join("check.sh");
 		await Bun.write(script, "echo shown >&2; exit 2\n");
@@ -332,6 +366,7 @@ if (process.env[ownHome] !== launchHome) {
 		'cd "$CLAUDE_PROJECT_DIR" && ./check.sh',
 		`cd \${CLAUDE_PROJECT_DIR} || exit 1; /bin/sh check.sh`,
 		`bash -c 'cd "$CLAUDE_PROJECT_DIR" || exit; ./check.sh'`,
+		'cd "$CLAUDE_PROJECT_DIR" 2>/dev/null || exit 0; ./check.sh',
 	])
 		test(`a relative script in the folder hooks start in is approved, shown and run: ${command}`, async () => {
 			const script = dir.join("check.sh");
@@ -368,6 +403,20 @@ if (process.env[ownHome] !== launchHome) {
 			expect(popups[0]!.title).toContain(`Script (new): "${script}"`);
 			expect(await bash("ls")).toBe("found");
 		});
+
+	test("a project's script that is deleted after its approval is reported", async () => {
+		const script = dir.join("tools", "x.sh");
+		await write(JSON.stringify({ hooks: [{ name: "tool", when: "before-tool", run: "/bin/sh ./tools/x.sh" }] }));
+		const { bash, say, notices } = await open();
+		await Bun.write(script, "echo found >&2; exit 2\n");
+		answers = ["Approve"];
+		await say();
+		expect(await bash("ls")).toBe("found");
+		await fs.rm(script);
+		expect(await bash("ls")).toBeUndefined();
+		await say();
+		expect(notices).toEqual([`Hook tool does not run: "${script}" does not exist`]);
+	});
 
 	test("a missing script that is not named as the project's own is still reported", async () => {
 		const gone = dir.join("gone.sh");
