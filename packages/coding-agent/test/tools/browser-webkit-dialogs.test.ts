@@ -36,7 +36,7 @@ afterAll(async () => {
 	server.stop(true);
 });
 
-test.skipIf(resolveWebKitKind() === null)(
+test.skipIf(resolveWebKitKind({ settingEnabled: true }) === null)(
 	"WebKit returns from a click that opens a confirm, fails page calls at once until it is answered, and keeps a plain-http session cookie",
 	async () => {
 		const settings = Settings.isolated({

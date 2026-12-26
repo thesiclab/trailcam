@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Browser tabs open in Chromium unless you turn on `browser.webkit`, which is now off by default. While it is off, the WebKit engine is neither used nor downloaded, and an agent that asks for `app: "webkit"` gets an error that says so. `PI_BROWSER_WEBKIT=1` still turns it on ([#608](https://github.com/thesiclab/trailcam/issues/608)).
+
 ### Fixed
 
 - When `build-rules` sends a reply back for a review, the reply stays in the chat, and the agent says below it how the review ended and what changed. Before, the next answer took its place ([#576](https://github.com/thesiclab/trailcam/issues/576)).

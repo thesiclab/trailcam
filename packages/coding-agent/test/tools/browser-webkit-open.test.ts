@@ -3,11 +3,13 @@
  * against a fake `ABHost` process: no real engine and no real Chromium.
  */
 import { afterEach, describe, expect, it, spyOn, vi } from "bun:test";
+import * as os from "node:os";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { createBrowserPrelude } from "@oh-my-pi/pi-coding-agent/tools/browser";
 import * as launch from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
 import * as registry from "@oh-my-pi/pi-coding-agent/tools/browser/registry";
 import * as supervisor from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
+import * as install from "@oh-my-pi/pi-coding-agent/tools/browser/webkit/install";
 import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools/index";
 import { isolateEnv } from "../helpers/Ucodingagen6";
 import { createFakeHost, type FakeHost, type FakeHostMode, isProcessAlive } from "./webkit-fake-host";
@@ -36,14 +38,19 @@ async function useFakeHost(mode?: FakeHostMode): Promise<FakeHost> {
 	return fake;
 }
 
-function makeSession(sessionId: string): ToolSession {
+function makeSession(sessionId: string, settings: Record<string, unknown> = { "browser.webkit": true }): ToolSession {
 	return {
 		cwd: "/tmp",
 		hasUI: false,
 		getSessionFile: () => null,
 		getSessionSpawns: () => null,
 		getEvalKernelOwnerId: () => sessionId,
-		settings: Settings.isolated({ "browser.enabled": true, "browser.relay": false, "tools.maxTimeout": 0 }),
+		settings: Settings.isolated({
+			"browser.enabled": true,
+			"browser.relay": false,
+			"tools.maxTimeout": 0,
+			...settings,
+		}),
 	};
 }
 
@@ -166,6 +173,24 @@ describe("browser.open on omp's WebKit host", () => {
 		expect(String(failure)).not.toContain("Tern");
 		expect(preflight).not.toHaveBeenCalled();
 		expect(supervisor.getTab("wk-required")).toBeUndefined();
+	});
+
+	it('refuses app: "webkit" without a download unless the user turned the engine on', async () => {
+		// No engine is installed in this home, so an open that may use WebKit has to download it.
+		spyOn(os, "homedir").mockReturnValue("/nonexistent-webkit-home");
+		const download = spyOn(install, "installWebKitEngine").mockRejectedValue(new Error("stub download"));
+		const preflight = stubChromium();
+		const required = { app: "webkit" };
+
+		await expect(open(makeSession("session-off", {}), "wk-off", required)).rejects.toThrow(
+			/engine is off.*browser\.webkit/,
+		);
+		expect(download).not.toHaveBeenCalled();
+		expect(preflight).not.toHaveBeenCalled();
+		expect(supervisor.getTab("wk-off")).toBeUndefined();
+
+		await expect(open(makeSession("session-on"), "wk-on", required)).rejects.toThrow(/stub download/);
+		expect(download).toHaveBeenCalledTimes(1);
 	});
 
 	it("names WebKit, not Tern, in what a tab's failing op and unsupported helper report", async () => {
