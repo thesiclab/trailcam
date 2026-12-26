@@ -3,7 +3,8 @@
  * host executable runs headless web views and answers Tern's browser protocol
  * over its standard streams (`host.ts`). The engine directory is installed as
  * `~/.o2/lib/abkit`, where Tern looks for it too, and holds the host as
- * `ABHost` (`ABHost.exe` on Windows). It is the browser an open gets when
+ * `ABHost` (`ABHost.exe` on Windows). It is off by default
+ * ({@link isWebKitEnabled}); while on, it is the browser an open gets when
  * nothing else is selected and the engine is installed; Chromium takes over
  * when it is not, and for a visible window where the engine ships no viewer.
  * A missing engine is downloaded into that directory (`install.ts`) for
@@ -36,10 +37,18 @@ export interface WebKitKind {
 
 /** Inputs of {@link resolveWebKitKind}. */
 export interface ResolveWebKitKindOptions {
-	/** `browser.webkit` setting (default true); `PI_BROWSER_WEBKIT=0|1` overrides it. */
+	/** `browser.webkit` setting (default false); `PI_BROWSER_WEBKIT=0|1` overrides it. */
 	settingEnabled?: boolean;
 	/** `browser.webkitPath` setting: the engine directory or its host executable. */
 	settingPath?: string;
+}
+
+/** Whether omp may use or download its WebKit engine at all, also for an explicit `app: "webkit"`. */
+export function isWebKitEnabled(
+	options?: ResolveWebKitKindOptions | null,
+	env: Record<string, string | undefined> = process.env,
+): boolean {
+	return parseFlag(env.PI_BROWSER_WEBKIT, options?.settingEnabled ?? false);
 }
 
 /**
@@ -93,7 +102,7 @@ export function resolveWebKitKind(
 	env: Record<string, string | undefined> = process.env,
 	platform: NodeJS.Platform = process.platform,
 ): WebKitKind | null {
-	if (!parseFlag(env.PI_BROWSER_WEBKIT, options?.settingEnabled ?? true)) return null;
+	if (!isWebKitEnabled(options, env)) return null;
 	const location = env.PI_BROWSER_WEBKIT_PATH?.trim() || options?.settingPath?.trim() || getWebKitHostPath(platform);
 	const found = hostExecutableAt(location, platform);
 	if (found === null) return null;
