@@ -48,20 +48,30 @@ function isScript(file: string): boolean {
 	}
 }
 
+/** Whether a word is the command text of a shell, as in bash -lc "python3 x.py". In doubt it is not. */
+function isShellText(words: readonly string[], at: number): boolean {
+	// Only these letters, and not find's -exec: after bash -norc or -exec the word is a file.
+	if (!/^-(?!exec$)[efilux]*c$/.test(words[at - 1] ?? "")) return false;
+	let shell = at - 2;
+	while (/^-[efilux]+$/.test(words[shell] ?? "")) shell--;
+	return /^(?:\/.*\/)?(?:sh|bash|zsh|dash|ksh)$/.test(words[shell] ?? "");
+}
+
 /** The script files a shell command names. */
 function commandScripts(command: string, cwd: string, env: NodeJS.ProcessEnv): string[] {
-	return tokenizeShellSegments(command)
-		.flat()
-		.flatMap(word => {
+	return tokenizeShellSegments(command).flatMap(words =>
+		words.flatMap((word, at) => {
 			// A quoted command, as in bash -c "python3 x.py". It is a file name itself only when that file exists.
 			const quoted = /\s/.test(word);
 			const inner = quoted && word !== command ? commandScripts(word, cwd, env) : [];
+			const text = quoted && isShellText(words, at);
 			const expanded = word.replace(/\$(?:\{(\w+)\}|(\w+))/g, (_, braced, bare) => env[braced ?? bare] ?? "");
 			const named = [expanded, expanded.slice(expanded.indexOf("=") + 1)]
 				.filter(Boolean)
 				.map(name => path.resolve(cwd, expandTilde(name, launchHome)));
-			return [...inner, ...new Set(named.filter(file => isScript(file) && (!quoted || fs.existsSync(file))))];
-		});
+			return [...inner, ...new Set(named.filter(file => isScript(file) && (!text || fs.existsSync(file))))];
+		}),
+	);
 }
 
 export const hookIsOn = (hook: UserHook) => readSwitch(hook.switch) !== false;

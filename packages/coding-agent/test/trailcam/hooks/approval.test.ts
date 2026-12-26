@@ -190,6 +190,38 @@ if (process.env[ownHome] !== launchHome) {
 		expect(await bash("ls")).toBe("quoted\n\nquoted");
 	});
 
+	for (const [kind, space] of [
+		["a space", " "],
+		["a non-breaking space", "\u00a0"],
+	])
+		test(`a script that cannot be found keeps its hook off, with ${kind} in its name`, async () => {
+			await Bun.write(dir.join("check.sh"), "exit 0\n");
+			await Bun.write(dir.join("other", `my${space}check.sh`), "echo unseen >&2; exit 2\n");
+			await write(
+				`hooks:\n  - name: moved\n    when: before-tool\n    run: cd other && /bin/sh "my${space}check.sh"\n`,
+			);
+			answers = ["Approve"];
+			const { bash, notices } = await open();
+			expect(await bash("ls")).toBeUndefined();
+			expect(popups).toEqual([]);
+			expect(notices.join("\n")).toContain("Hook moved does not run");
+		});
+
+	test("a changed script inside a quoted command asks again and runs only after approval", async () => {
+		const script = dir.join("check.sh");
+		await Bun.write(script, "echo first >&2; exit 2\n");
+		await write(`hooks:\n  - name: quoted\n    when: before-tool\n    run: bash -c '/bin/sh ${script}'\n`);
+		answers = ["Approve"];
+		const { bash, say } = await open();
+		expect(await bash("ls")).toBe("first");
+		await Bun.write(script, "echo second >&2; exit 2\n");
+		expect(await bash("ls")).toBeUndefined();
+		answers = ["Approve"];
+		await say();
+		expect(popups[1]!.title).toContain(`Script (changed): "${script}"`);
+		expect(await bash("ls")).toBe("second");
+	});
+
 	test("Not now, or closing the popup, leaves the hook off and is not asked again for the same content", async () => {
 		await write(`hooks:\n${blocker("one")}${blocker("two")}`);
 		answers = ["Not now"];
