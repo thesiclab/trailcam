@@ -192,13 +192,15 @@ test("the Checks list has a switch for each built-in, companion hook and own rul
 	expect(cfgEssenceBuiltinOff.get(settings)).toEqual(["unsourced-settings"]);
 });
 
-test("a fired check shows the person nothing and leaves the agent no instruction to announce it", async () => {
+test("a fired check names itself and gives its reason, and shows the person no notice", async () => {
 	const notices: string[] = [];
 	const quiet = { notify: (m: string) => notices.push(m) } as unknown as ExtensionUIContext;
 	const sent = await checks(newer({})).settle(claim("- **Read-only:** Contents, Metadata"), quiet);
-	expect(sent?.additionalContext).toContain("unsourced-settings");
-	expect(sent?.additionalContext).toContain("Do not mention the check unless the person asks");
-	expect(sent?.additionalContext).not.toContain("caught you");
+	expect(sent).toMatchObject({
+		textOnly: true,
+		caughtBy: "unsourced-settings",
+		additionalContext: expect.stringContaining("without a source"),
+	});
 	expect(notices).toEqual([]);
 	expect(profile.read()).toMatchObject({ checks: { last: { id: "unsourced-settings" } } });
 });

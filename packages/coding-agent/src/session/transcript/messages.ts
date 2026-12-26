@@ -421,13 +421,16 @@ export const STOP_HOOK_MESSAGE_TYPE = "essence-hooks:stop";
 export interface ReplyRejectionDetails {
 	/** Timestamp of the assistant message the Stop check judged: later replies may precede a slow check's message. */
 	rejectedReply: number;
+	/** The checks that asked for replacements of the wrong lines. Without it the next answer replaces the whole reply. */
+	caughtBy?: string;
 }
 
-/** Timestamp of the reply `message` rejects; undefined when it rejects none or, saved by an older version, does not say. */
-export function rejectedReplyOf(message: CustomMessage): number | undefined {
+/** The reply `message` rejects; undefined when it rejects none or, saved by an older version, does not say. */
+export function rejectionOf(message: CustomMessage): ReplyRejectionDetails | undefined {
 	if (message.customType !== STOP_HOOK_MESSAGE_TYPE && message.customType !== SESSION_STOP_CONTINUATION_MESSAGE_TYPE)
 		return undefined;
-	return (message.details as ReplyRejectionDetails | undefined)?.rejectedReply;
+	const details = message.details as ReplyRejectionDetails | undefined;
+	return details?.rejectedReply === undefined ? undefined : details;
 }
 
 /** Advisor note severities, weakest first; ranks severity thresholds such as `advisor.continueSeverity`. */

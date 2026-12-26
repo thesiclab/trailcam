@@ -2086,7 +2086,7 @@ export class EventController {
 			this.ctx.streaming = view;
 			this.ctx.streamingMessage = event.message;
 			const timeline = splitAssistantMessageToolTimeline(event.message);
-			this.#streamingReveal.begin(view, timeline.beforeTools, timeline.hasToolCalls);
+			this.#streamingReveal.begin(view, this.#streamed(timeline.beforeTools), timeline.hasToolCalls);
 		}
 	}
 
@@ -2419,7 +2419,7 @@ export class EventController {
 	 * live (the final message is spoken at turn end).
 	 */
 	#vocalizeDelta(event: Extract<AgentSessionEvent, { type: "message_update" }>): void {
-		if (!cfgSpeechEnabled.get(settings)) return;
+		if (!cfgSpeechEnabled.get(settings) || this.#rejectedReply.correcting) return;
 		const mode = cfgSpeechMode.get(settings);
 		const delta = event.assistantMessageEvent;
 		if (delta.type === "text_delta" && (mode === "assistant" || mode === "all")) {
@@ -2519,6 +2519,12 @@ export class EventController {
 		if (event.message.role === "assistant") await this.syncAssistantMessage(event.message);
 	}
 
+	/** What a reply shows while it streams: the text of a correction waits until it is one full answer. */
+	#streamed(message: AssistantMessage): AssistantMessage {
+		if (!this.#rejectedReply.correcting) return message;
+		return { ...message, content: message.content.filter(block => block.type !== "text") };
+	}
+
 	/** Resync a cumulative snapshot without replay cleanup or speech side effects. */
 	async syncAssistantMessage(message: AssistantMessage): Promise<void> {
 		const generation = this.#dispatchGeneration;
@@ -2528,7 +2534,7 @@ export class EventController {
 			if (this.ctx.noteDisplayableThinkingContent(message)) this.#streamingReveal.resyncVisibility();
 			this.ctx.streamingMessage = message;
 			const timeline = splitAssistantMessageToolTimeline(this.ctx.streamingMessage);
-			this.#streamingReveal.setTarget(timeline.beforeTools, timeline.hasToolCalls);
+			this.#streamingReveal.setTarget(this.#streamed(timeline.beforeTools), timeline.hasToolCalls);
 
 			const visibleBlockCount = this.ctx.streamingMessage.content.filter(
 				content =>
@@ -2915,7 +2921,7 @@ export class EventController {
 					this.#stepCaption = { timestamp: event.message.timestamp, summary };
 				}
 			}
-			this.#rejectedReply.reply(event.message, replyBlocks, this.ctx.shell.transcript);
+			this.#rejectedReply.reply(event.message, replyBlocks, this.ctx);
 			if (displayMessage === event.message) this.ctx.transcriptBlocks.set(event.message, streaming.block);
 			this.ctx.streaming = undefined;
 			this.ctx.streamingMessage = undefined;
