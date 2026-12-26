@@ -267,7 +267,7 @@ export class EssenceBuiltins {
 		const files = cfgEssenceReread.get(this.settings().grantAuthority());
 		if (!files.length || !this.#active(ctx)) return;
 		const binding = this.#binding;
-		const skip = await notReread(this.settings().getAgentDir(), ctx.cwd, this.home).catch(() => new Set<string>());
+		const skip = await notReread(this.settings().getAgentDir(), ctx.cwd).catch(() => new Set<string>());
 		for (const file of files) {
 			const at = path.resolve(ctx.cwd, expandTilde(file, this.home));
 			if (skip.has(at)) continue;

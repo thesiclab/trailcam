@@ -509,6 +509,7 @@ export async function upgradeFrom2(where: ImportWhere, again = false): Promise<s
 			const record = await readUpgrade(agentDir);
 			if (!record || record.state === "started") return;
 			if (record.state === "undone") {
+				undone = record;
 				if (again) return;
 				return { text: (await find(where)) ? undoneText : undefined };
 			}
@@ -529,8 +530,7 @@ export async function upgradeFrom2(where: ImportWhere, again = false): Promise<s
 			if (other) return other.text;
 			const halfway = await readUpgrade(agentDir);
 			if (halfway) {
-				if (halfway.state === "undone") undone = halfway;
-				else await restoreBackup(agentDir, cwd, halfway);
+				if (halfway.state !== "undone") await restoreBackup(agentDir, cwd, halfway);
 				// Putting the record of the import back gave it a new time, and scripts older than it stay approved.
 				const file = oldRecordFile(agentDir);
 				const time = (halfway.files.find(entry => entry.file === file)?.mtime ?? 0) / 1000;
@@ -568,6 +568,7 @@ export async function upgradeFrom2(where: ImportWhere, again = false): Promise<s
 				? `${error.message}. hooks.yml was left as it is; fix that line`
 				: errorMessage(error);
 		if (stuck) return `The upgrade from Trailcam 2.x stopped: ${reason}. ${stuck}. The next start tries again.`;
+		if (undone && !again) return `${reason}.\n${undoneText}`;
 		const next = undone ? `To try again: ${upgradeCommand} --again` : "The next start tries again.";
 		return `The upgrade from Trailcam 2.x was not done, and nothing was changed: ${reason}. ${next}`;
 	}

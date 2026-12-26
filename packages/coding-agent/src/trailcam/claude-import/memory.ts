@@ -1,15 +1,13 @@
-import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import * as vcs from "@oh-my-pi/pi-natives/vcs";
 import { getAgentDir } from "@oh-my-pi/pi-utils";
 import type { ContextFile } from "../../capability/context-file";
 import { readFile } from "../../capability/fs";
 import type { LoadContext, LoadResult } from "../../capability/types";
-import { resolveClaudePaths } from "../../config/claude-paths";
 import { createSourceMeta } from "../../discovery/helpers";
 import { readUpgrade } from "../upgrade/backup";
 import { oldRecordFile, readOldRecord } from "./old-record";
-import { digest, type ImportRecord, readRecord, sourceBytes } from "./store";
+import { type ImportRecord, readRecord } from "./store";
 
 /** Claude Code's name for a project folder. */
 export const claudeName = (folder: string): string => folder.replace(/[^a-zA-Z0-9]/g, "-");
@@ -51,34 +49,6 @@ async function indexFor({ memory }: ImportRecord, agentDir: string, cwd: string)
 	return folder === undefined ? undefined : path.join(agentDir, folder, "MEMORY.md");
 }
 
-/** Whether a folder that Claude Code calls `name` still has one of the files that were copied to `folder`. */
-async function isSource(name: string, folder: string, files: ImportRecord["files"], home: string): Promise<boolean> {
-	const { configDir } = resolveClaudePaths(home, process.env);
-	const copies = Object.entries(files)
-		.filter(([file]) => file.startsWith(folder + path.sep))
-		.map(([file, hash]) => ({ file: path.relative(folder, file), hash }));
-	/** `rest` is what `name` has after `dir`. */
-	async function below(dir: string, rest: string): Promise<boolean> {
-		for (const entry of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
-			const at = path.join(dir, entry.name);
-			const part = `-${claudeName(entry.name)}`;
-			// Claude Code's folder is never read.
-			if (!entry.isDirectory() || at === configDir || !`${rest}-`.startsWith(`${part}-`)) continue;
-			if (rest !== part) {
-				if (await below(at, rest.slice(part.length))) return true;
-				continue;
-			}
-			for (const { file, hash } of copies) {
-				const source = await sourceBytes(path.join(at, file)).catch(() => undefined);
-				if (source && digest(source.bytes) === hash) return true;
-			}
-		}
-		return false;
-	}
-	const start = claudeName(home);
-	return name.startsWith(`${start}-`) ? below(home, name.slice(start.length)) : below("/", name);
-}
-
 /** The index of the memory that was imported from this project, as a context file. */
 export async function importedMemory(ctx: LoadContext): Promise<LoadResult<ContextFile>> {
 	const agentDir = ctx.agentDir ?? getAgentDir();
@@ -103,21 +73,14 @@ export async function importedMemory(ctx: LoadContext): Promise<LoadResult<Conte
 
 /**
  * Files that `essence.reread` must leave out: they are context files, or may belong to another project. A memory folder
- * the user chose is for every project, so its index stays.
+ * the user chose is for every project, so its index stays; only the record of 2.x tells which folders those are.
  */
-export async function notReread(agentDir: string, cwd: string, home: string): Promise<Set<string>> {
+export async function notReread(agentDir: string, cwd: string): Promise<Set<string>> {
 	const record = await readRecord(agentDir);
 	const skip = new Set(record.reread);
 	const index = await indexFor(record, agentDir, cwd);
-	for (const [name, folder] of Object.entries(record.memory)) {
-		const file = path.join(agentDir, folder, "MEMORY.md");
-		if (file === index || !skip.has(file) || path.isAbsolute(name)) continue;
-		if (
-			(await foldersIn2x(agentDir)).some(old => old.name === name) ||
-			(await isSource(name, folder, record.files, home))
-		)
-			skip.delete(file);
-	}
+	for (const { name } of await foldersIn2x(agentDir))
+		if (Object.hasOwn(record.memory, name)) skip.delete(path.join(agentDir, record.memory[name], "MEMORY.md"));
 	if (index) skip.add(index);
 	return skip;
 }
