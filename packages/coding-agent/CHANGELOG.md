@@ -2,8 +2,34 @@
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-25
+
+### Breaking Changes
+
+- `trailcam import claude-code` copies your Claude Code setup into Trailcam's own files instead of reading it live. A project's own Claude hooks, permissions and agents no longer apply in Trailcam ([#534](https://github.com/thesiclab/trailcam/issues/534)).
+- Removed the `hooks/pre` and `hooks/post` folders, the `--hook` option and the `extensibility/hooks` package export. Move a hook module to an `extensions/` folder, or load it with `--extension` ([#535](https://github.com/thesiclab/trailcam/issues/535)).
+- Removed the `guards.configProtection` setting. The switch is now `config-guard` in `hooks.yml` ([#527](https://github.com/thesiclab/trailcam/issues/527)).
+
+### Added
+
+- `hooks.yml` and `/hooks`: switch the shipped guards, and run your own commands and modules. Guards and tool hooks also cover started agents ([#527](https://github.com/thesiclab/trailcam/issues/527)).
+- New and changed hooks, extensions, tools and tool-server files ask for approval in a popup, and do not run before it ([#528](https://github.com/thesiclab/trailcam/issues/528)).
+- `ticket-guard`, on by default, asks once per repository or owner whether pull requests need a ticket, and then checks them when they are opened or merged ([#530](https://github.com/thesiclab/trailcam/issues/530)).
+- `build-rules`, off by default, asks for a real issue before a build and a separate review before it ships ([#531](https://github.com/thesiclab/trailcam/issues/531)).
+- A choice of which model picks the Essence memory page for a message, asked at the first start and after a model switch, and changeable in `/essence` ([#533](https://github.com/thesiclab/trailcam/issues/533)).
+- The first start moves a 2.x setup: hooks, unchanged approvals, guard settings and the Claude Code import, with a backup. `trailcam upgrade-2x` shows what moved and what did not, `--undo` puts everything back, and `--move-essence` moves an Essence store out of Claude Code's folder ([#536](https://github.com/thesiclab/trailcam/issues/536)).
+- `pr-opened`, off by default, starts an agent that gets a new pull request ready to merge, on the model you choose in `/hooks`. The agent cannot merge, approve, close, delete or force-push ([#532](https://github.com/thesiclab/trailcam/issues/532)).
+- `ai-credit`, off by default, blocks AI credit lines in commit messages and in pull request titles and bodies ([#529](https://github.com/thesiclab/trailcam/issues/529)).
+- After an edit to an Essence landscape, the agent is told about missing header lines and about lines over 600 characters it wrote. `essence-brush-rules` in `/hooks` switches it ([#529](https://github.com/thesiclab/trailcam/issues/529)).
+
+### Changed
+
+- Working rule 13 says who decides what is a bug during a build: the user does, and a reviewer tests it ([#553](https://github.com/thesiclab/trailcam/issues/553)).
+- `repo-delete-guard`, `spawn-guard` and `restart-claim-guard` are part of Trailcam: they work without Essence, the first two also in started agents, and `/hooks` switches them instead of **/essence → Checks**. The accounts whose repositories may be deleted are listed under `allow` of `repo-delete-guard` in `hooks.yml`, no longer in `repo-delete.json` ([#529](https://github.com/thesiclab/trailcam/issues/529)).
+
 ### Fixed
 
+- `repo-delete-guard` lets commands run that only mention a deletion, such as `gh repo delete --help`, a search or a pull request body, and `restart-claim-guard` lets a sentence pass that describes the check ([#529](https://github.com/thesiclab/trailcam/issues/529)).
 - The kiosk feed shows a sub-agent's title when it arrives after the start, instead of keeping `Sub-agent`. With ticket prefixes set, `[work]` in the instructions now publishes a sub-agent too, as it does in the title ([#523](https://github.com/thesiclab/trailcam/issues/523)).
 
 ## [2.1.0] - 2026-12-25

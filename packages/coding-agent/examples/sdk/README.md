@@ -11,7 +11,6 @@ Programmatic usage of omp-coding-agent via `createAgentSession()`.
 | `03-custom-prompt.ts`      | Replace or modify system prompt                         |
 | `04-skills.ts`             | Discover, filter, or replace skills                     |
 | `06-extensions.ts`         | Load extensions and register tools                      |
-| `06-hooks.ts`              | Log and block events with extension factories           |
 | `07-context-files.ts`      | AGENTS.md context files                                 |
 | `08-prompt-templates.ts`   | File-based prompt templates                             |
 | `08-slash-commands.ts`     | Migrate file-based slash commands to prompt templates   |

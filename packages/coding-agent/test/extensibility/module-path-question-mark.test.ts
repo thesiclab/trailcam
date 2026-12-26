@@ -1,7 +1,7 @@
 /**
  * Bun cannot load a module from a path containing `?` (it reads the path cut at the `?`), and
  * through a `?`-free link the failure was an unhelpful "ENOENT reading …" — or, after an earlier
- * hook load through the same link, a command loaded anyway. Every place that imports user code
+ * module load through the same link, a command loaded anyway. Every place that imports user code
  * refuses such a path up front with an error naming the path and the limit; these pin that message.
  */
 import { describe, expect, it } from "bun:test";
@@ -10,7 +10,6 @@ import * as path from "node:path";
 import { loadCustomCommands } from "@oh-my-pi/pi-coding-agent/extensibility/custom-commands/loader";
 import { loadCustomTools } from "@oh-my-pi/pi-coding-agent/extensibility/custom-tools/loader";
 import { importExtensionModule } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { loadHooks } from "@oh-my-pi/pi-coding-agent/extensibility/hooks/loader";
 import { assertBunCanImport } from "@oh-my-pi/pi-coding-agent/extensibility/module-path";
 import { loadLegacyPiModule } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/legacy-pi-compat";
 import { loadLegacy, rewrite, useFixtureDirs } from "../helpers/tcodingagen27";
@@ -93,14 +92,6 @@ describe.skipIf(process.platform === "win32")("a module under a path that contai
 			prefix: "Failed to load tool",
 		},
 		{
-			loader: "a hook",
-			rel: "hook.ts",
-			run: async (file: string, dir: string) =>
-				(await loadHooks([file], dir)).errors.map(e => `${e.path}|${e.error}`),
-			prefix: "Failed to load hook",
-			withPath: true,
-		},
-		{
 			loader: "a custom command",
 			rel: "agent/commands/probe/index.ts",
 			run: async (_file: string, dir: string) =>
@@ -129,17 +120,17 @@ describe.skipIf(process.platform === "win32")("a module under a path that contai
 		]);
 	});
 
-	// Before the check, a hook load through the link followed by writing and loading the command
+	// Before the check, a module load through the link followed by writing and loading the command
 	// through it loaded the command. A fresh process makes this order the loaders' only history.
-	it("is refused for a custom command through a link, also when a hook load through the link ran first", async () => {
+	it("is refused for a custom command through a link, also when another load through the link ran first", async () => {
 		const { questionDir, link } = await makeRoot();
 		const probe = [
 			'import * as fs from "node:fs/promises";',
 			'import { loadCustomCommands } from "@oh-my-pi/pi-coding-agent/extensibility/custom-commands/loader";',
-			'import { loadHooks } from "@oh-my-pi/pi-coding-agent/extensibility/hooks/loader";',
+			'import { importExtensionModule } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";',
 			"const { PROBE_LINK: link } = process.env;",
-			'await fs.writeFile(link + "/hook.ts", "export default function () {}\\n");',
-			'await loadHooks([link + "/hook.ts"], link);',
+			'await fs.writeFile(link + "/ext.ts", "export default function () {}\\n");',
+			'await importExtensionModule(link + "/ext.ts", link);',
 			'await fs.mkdir(link + "/agent/commands/probe", { recursive: true });',
 			'await fs.writeFile(link + "/agent/commands/probe/index.ts",',
 			'  \'export default () => ({ name: "probe-link", description: "probe", execute: async () => {} });\\n\');',

@@ -8,8 +8,11 @@ import { parseInternalUrl } from "../internal-urls/parse";
 import type { StructuredSubagentRequest } from "../task/structured-subagent";
 import { resolveTaskEffortLevel, TASK_EFFORTS, type TaskEffort } from "../thinking/levels";
 import { unwrapHashlineHeaderPath } from "../tools/hashline-header-path";
-import { isShellEnvironmentAssignment, lexShellCommand, readShellWord } from "../tools/shell-tokenize";
-import { cfgConfigProtection, cfgSubagentsModel } from "./guard-settings";
+import { isShellEnvironmentAssignment, readShellWord } from "../tools/shell-tokenize";
+import { cfgSubagentsModel } from "./guard-settings";
+import { parseShell, skipOptions } from "./hooks/shell";
+import { shippedHookOn } from "./hooks/shipped";
+import { recordFired } from "./hooks/state";
 
 const privateKey = /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/;
 const github = /(?<![\w-])(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{36,})(?![\w-])/;
@@ -48,7 +51,8 @@ const outputCredentials = (
 	([kind, pattern]) => [new RegExp(pattern.source, pattern.ignoreCase ? "gi" : "g"), `[redacted:${kind}]`] as const,
 );
 
-function credentialPrefix(value: unknown): string | undefined {
+/** The start of the first credential-shaped string in `value`. */
+export function credentialPrefix(value: unknown): string | undefined {
 	if (typeof value === "string") {
 		const match = inputCredential.exec(value);
 		return match?.[0].slice(0, 6);
@@ -75,7 +79,7 @@ function writesConfig(words: string[]): boolean {
 	if (words[index] === "command") index++;
 	const command = words[index++];
 	if (!command) return false;
-	const args = words.slice(index);
+	let args = words.slice(index);
 	const protectedArg = (arg: string) => !/\s/.test(arg) && isProtectedFile(arg);
 	switch (path.posix.basename(command)) {
 		case "tee":
@@ -97,10 +101,7 @@ function writesConfig(words: string[]): boolean {
 			break;
 		}
 		case "git":
-			while (args[0]?.startsWith("-")) {
-				const option = args.shift();
-				if (option === "-C" || option === "-c" || option === "--git-dir" || option === "--work-tree") args.shift();
-			}
+			args = skipOptions(args, ["-C", "-c", "--git-dir", "--work-tree"]);
 			if (args[0] !== "mv" && args[0] !== "checkout" && args[0] !== "restore") return false;
 			args.shift();
 			break;
@@ -112,12 +113,13 @@ function writesConfig(words: string[]): boolean {
 
 async function shellWritesConfig(source: string): Promise<boolean> {
 	// Parse first: heredoc text, comments, and quoted prose must not become command syntax.
-	const options = { source, lang: "bash", limit: source.length };
-	const [commands, redirects] = await Promise.all([
-		astMatch({ ...options, patterns: ["$COMMAND $$$"], selector: "command" }),
+	const [{ commands }, redirects] = await Promise.all([
+		parseShell(source),
 		source.includes(">")
 			? astMatch({
-					...options,
+					source,
+					lang: "bash",
+					limit: source.length,
 					patterns: ["echo >$$$", "echo 2>$$$"],
 					selector: "file_redirect",
 					strictness: AstMatchStrictness.Signature,
@@ -134,13 +136,7 @@ async function shellWritesConfig(source: string): Promise<boolean> {
 	) {
 		return true;
 	}
-	return commands.matches.some(({ text }) => {
-		const words: string[] = [];
-		for (const token of lexShellCommand(text)) {
-			if (token.kind === "word") words.push(token.value);
-		}
-		return writesConfig(words);
-	});
+	return commands.some(writesConfig);
 }
 
 function trailcamSubagentModel(settings: Settings | undefined): string | undefined {
@@ -197,11 +193,13 @@ function overridesSubagentModel(
 	);
 }
 
-export function guards(pi: ExtensionAPI): void {
+/** The shipped guards. Their switches are in the hooks.yml of `agentDir`. */
+export function guards(pi: ExtensionAPI, agentDir: string): void {
 	pi.on("tool_call", async (event: ToolCallEvent, ctx) => {
-		const prefix = credentialPrefix(event.input);
+		const prefix = shippedHookOn(agentDir, "secret-guard") ? credentialPrefix(event.input) : undefined;
 		const tool = event.toolName.toLowerCase();
 		if (prefix !== undefined) {
+			recordFired(agentDir, "secret-guard");
 			return {
 				block: true,
 				reason: `Blocked: a credential-shaped string (${prefix}…) is in the ${tool} tool call's input. Do not put secrets in tool calls; read them from the secret store inside the command that needs them.`,
@@ -209,7 +207,7 @@ export function guards(pi: ExtensionAPI): void {
 		}
 		const settings = findScopedSettings();
 		const input = event.input as Record<string, unknown>;
-		if (settings ? cfgConfigProtection.get(settings) : cfgConfigProtection.default) {
+		if (shippedHookOn(agentDir, "config-guard")) {
 			let target: string | undefined;
 			if (tool === "write" || tool === "edit") {
 				target = event.getApprovalTargets?.()?.find(isProtectedFile);
@@ -219,9 +217,10 @@ export function guards(pi: ExtensionAPI): void {
 				target = "from the shell";
 			}
 			if (target !== undefined) {
+				recordFired(agentDir, "config-guard");
 				return {
 					block: true,
-					reason: `Blocked: this changes a lint/formatter/type-check config (${target}). Fix the code instead of weakening the config. If the person wants the config changed, they turn off guards.configProtection.`,
+					reason: `Blocked: this changes a lint/formatter/type-check config (${target}). Fix the code instead of weakening the config. If the person wants the config changed, they turn off config-guard in /hooks.`,
 				};
 			}
 		}

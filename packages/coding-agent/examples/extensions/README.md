@@ -6,22 +6,19 @@ Example extensions for pi-coding-agent.
 
 ```bash
 # Load an extension with --extension flag
-pi --extension examples/extensions/permission-gate.ts
+pi --extension examples/extensions/safety-hook
 
 # Or copy to extensions directory for auto-discovery
-cp permission-gate.ts ~/.omp/agent/extensions/
+cp -r safety-hook ~/.omp/agent/extensions/
 ```
 
 ## Examples
 
 ### Lifecycle & Safety
 
-| Extension                | Description                                                                  |
-| ------------------------ | ---------------------------------------------------------------------------- |
-| `permission-gate.ts`     | Prompts for confirmation before dangerous bash commands (rm -rf, sudo, etc.) |
-| `protected-paths.ts`     | Blocks writes to protected paths (.env, .git/, node_modules/)                |
-| `confirm-destructive.ts` | Confirms before destructive session actions (clear, switch, branch)          |
-| `dirty-repo-guard.ts`    | Prevents session changes with uncommitted git changes                        |
+| Extension      | Description                                                  |
+| -------------- | ------------------------------------------------------------ |
+| `safety-hook/` | Blocks bash calls that run `rm -rf` on an absolute path      |
 
 ### Custom Tools
 
@@ -38,25 +35,14 @@ cp permission-gate.ts ~/.omp/agent/extensions/
 | ------------------- | ------------------------------------------------------------------------------ |
 | `plan-mode.ts`      | Claude Code-style plan mode for read-only exploration with `/plan` command     |
 | `tools.tsx`         | Interactive `/tools` command to enable/disable tools with session persistence  |
-| `handoff.tsx`       | Transfer context to a new focused session via `/handoff <goal>`                |
-| `qna.tsx`           | Extracts questions from last response into editor via `ctx.ui.setEditorText()` |
-| `status-line.ts`    | Shows turn progress in footer via `ctx.ui.setStatus()` with themed colors      |
 | `thinking-note.tsx` | Adds a display-only pi-tui note below assistant thinking blocks                |
 | `snake.ts`          | Snake game with custom UI, keyboard handling, and session persistence          |
 
-### Git Integration
-
-| Extension                | Description                                                               |
-| ------------------------ | ------------------------------------------------------------------------- |
-| `git-checkpoint.ts`      | Creates git stash checkpoints at each turn for code restoration on branch |
-| `auto-commit-on-exit.ts` | Auto-commits on exit using last assistant message for commit message      |
-
-### System Prompt & Compaction
+### System Prompt
 
 | Extension              | Description                                              |
 | ---------------------- | -------------------------------------------------------- |
 | `pirate.ts`            | Appends to the system prompt when pirate mode is enabled |
-| `custom-compaction.ts` | Custom compaction that summarizes entire conversation    |
 
 ### Providers & Credentials
 
@@ -70,7 +56,6 @@ cp permission-gate.ts ~/.omp/agent/extensions/
 | ----------------- | ------------------------------------------------------------------------- |
 | `chalk-logger.ts` | Uses chalk from parent node_modules (demonstrates jiti module resolution) |
 | `with-deps/`      | Extension with its own package.json and dependencies                      |
-| `file-trigger.ts` | Watches a trigger file and injects contents into conversation             |
 
 ## Writing Extensions
 

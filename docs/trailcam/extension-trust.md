@@ -15,13 +15,16 @@ Review the canonical path and SHA-256 before confirming. Trailcam reads `~/.trai
 
 - **File:** lowercase SHA-256 of its raw bytes, keyed by absolute canonical path. File approval does not cover dependencies or neighboring files.
 - **Directory:** SHA-256 of `trailcam-directory-v1\n`, then, depth-first in UTF-16 filename order, one JSON array and newline per entry. A directory contributes `["dir", relativePath]`; a regular file contributes `["file", relativePath, fileSHA256]`. Relative paths use `/`. Hidden files and empty directories count. Internal symlinks and special files are rejected. The approval stores `directory: true` so a file hash cannot authorize a directory. Approve a whole reviewed package when its entry loads other code.
+- **Hooks:** `trailcam trust` on a `hooks.yml` approves each new or changed hook in it, the scripts they name, and the settings of the shipped hooks. Each is saved separately, under the path of the file, `#` and its name.
 - **Executable config:** approve the source file containing the definition. For OpenCode MCP, approve each contributing layer and each `{file:…}` input. Each change requires review, including edits from configuration commands. A discovery-blocked item cannot claim a deduplication key and hide an approved definition from another provider.
 
 The [bundled Essence adapter](essence.md) is a static factory, not a filesystem extension. The implicit hook settings come from the trusted user home, not project config. Setting `ESSENCE_HOOKS_FILE` in the launch environment explicitly selects a file whose Bash commands you trust.
 
 ## When something is not loaded
 
-Trailcam shows skipped extensions, hooks, tools, MCP files, and executable project settings above the editor. It tells you whether the path is new or changed and shows its current SHA-256, or why it could not be fingerprinted.
+Trailcam asks about each new or changed extension, tool, MCP file, and executable project settings file in a popup, with **Approve** and **Not now**. Only you can answer, at the terminal Trailcam runs in. After Approve, restart Trailcam to load it. Not now does not ask again for the same content in this session. Hooks ask in the same way and run without a restart: see [Hooks](hooks.md#approval).
+
+What you did not approve is listed above the editor. The list tells you whether the path is new or changed and shows its current SHA-256, or why it could not be fingerprinted.
 
 ```text
 🫈 Not loaded: "/home/u/.trailcam/agent/extensions/item17"  (changed since you approved it)
@@ -40,10 +43,12 @@ Paths are relative to `packages/coding-agent/src`.
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Native/legacy extension discovery       | `discovery/builtin.ts` and `discovery/omp-extension-roots.ts` collect `.omp`/`.pi`, home, and configured paths. `capability/index.ts` applies source admission before deduplication; `extensibility/extensions/loader.ts` imports through the legacy graph loader and `extensibility/module-path.ts`. Explicit paths (`--extension`, `--trusted-extension`) are not hash bypasses. |
 | Plugins                                 | `extensibility/plugins/loader.ts` and `discovery/{claude-plugins,agent-plugins,omp-plugins}.ts` resolve npm/link installs, marketplaces and explicit plugin roots. Source checks cover discovered executable items and module entry checks cover direct imports. Reading a manifest or listing a plugin is not execution.                                                          |
-| Hooks, custom tools and custom commands | `.omp`/`.pi`, plugin and explicit paths go through capability discovery or the shared module import guard in `extensibility/{hooks,custom-tools,custom-commands}`. Static bundled commands and inline factories do not use a filesystem entry and need no approval.                                                                                                                |
+| Custom tools and custom commands        | `.omp`/`.pi`, plugin and explicit paths go through capability discovery or the shared module import guard in `extensibility/{custom-tools,custom-commands}`. Static bundled commands and inline factories do not use a filesystem entry and need no approval.                                                                                                                |
 | MCP                                     | `discovery/{builtin,mcp-json,claude,codex,opencode,omp-plugins,claude-plugins,agent-plugins}.ts` feeds the `mcps` capability. Admission checks the defining config for both stdio and remote servers. OpenCode checks each layer before merging. `mcp/oauth-reauth.ts` also checks direct file fallback in auth/test lookup.                                                       |
 | Project settings                        | The `settings` capability omits known executable values (shell/interpreter/debugger paths, custom image upload commands and command-backed auth values) from unapproved project layers without changing the file or dropping ordinary preferences.                                                                                                                                 |
 | Trust administration                    | `trailcam-entry.ts` dispatches `trust` before loading the upstream CLI; `trailcam/trust-store.ts` owns hashing and atomic allowlist updates.                                                                                                                                                                                                                                       |
+
+The `hooks/pre` and `hooks/post` folders and the `--hook` option were removed in 3.0.0; use an extension instead.
 
 ## Boundary
 

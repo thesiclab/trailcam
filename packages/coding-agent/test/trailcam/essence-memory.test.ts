@@ -10,6 +10,9 @@ import { EssenceProfile } from "../../src/trailcam/essence/consent";
 import { Content, budget } from "../../src/trailcam/essence/content";
 import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { MemoryRuntime } from "../../src/trailcam/essence/memory";
+import { pageModel } from "../../src/trailcam/essence/page-picker";
+import { Settings } from "../../src/config/settings";
+import { getProjectAgentDir } from "@oh-my-pi/pi-utils";
 import type { ExtensionAPI, ExtensionContext } from "../../src/extensibility/extensions/types";
 
 const model = {
@@ -243,7 +246,15 @@ test("rejects a companion that exceeds the host budget in multibyte text or proj
 });
 
 /** One message to a made-up store whose ranking picks the orchard; `answer` is the model's line, null for no answer. */
-async function pickPage(answer: string | null, provider = "anthropic", { guest = false, share = true } = {}) {
+async function pickPage(
+	answer: string | null,
+	provider = "anthropic",
+	{
+		guest = false,
+		share = true,
+		choice = "anthropic/claude-haiku-5-5",
+	}: { guest?: boolean; share?: boolean; choice?: string | boolean } = {},
+) {
 	const secret = `ghp_${"a1B2".repeat(9)}`;
 	const home = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "trailcam-picker-")));
 	const questions: string[] = [];
@@ -252,6 +263,16 @@ async function pickPage(answer: string | null, provider = "anthropic", { guest =
 		async fetch(req) {
 			questions.push(await req.text());
 			if (answer === null) await Bun.sleep(20_000);
+			if (req.url.endsWith("/chat/completions")) {
+				const chunk = (delta: object, finish_reason: string | null) =>
+					`data: ${JSON.stringify({ id: "c", object: "chat.completion.chunk", created: 1, model: "small", choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
+				return new Response(
+					`${chunk({ role: "assistant", content: answer }, null)}${chunk({}, "stop")}data: [DONE]\n\n`,
+					{
+						headers: { "content-type": "text/event-stream" },
+					},
+				);
+			}
 			const events = [
 				{
 					type: "message_start",
@@ -329,11 +350,29 @@ async function pickPage(answer: string | null, provider = "anthropic", { guest =
 			contextWindow: 200_000,
 			maxTokens: 64_000,
 		});
+		const local = (name: string) =>
+			buildModel({
+				provider: name,
+				api: "openai-completions",
+				id: "small",
+				name: "Small",
+				baseUrl: `${server.url.origin}/v1`,
+				reasoning: false,
+				input: ["text"],
+				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+				contextWindow: 32_000,
+				maxTokens: 4_000,
+			});
+		const models = [haiku, local("ollama"), local("openrouter")];
+		const settings = Settings.isolated({ "essence.pageModel": choice });
 		const ctx = {
 			hasUI: true,
 			mode: "tui",
 			model: provider === "anthropic" ? { ...haiku, id: "chat" } : model,
-			modelRegistry: { find: () => haiku, resolver: () => "fixture" },
+			modelRegistry: {
+				find: (name: string, id: string) => models.find(m => m.provider === name && m.id === id),
+				resolver: () => "fixture",
+			},
 			ui: { notify() {} },
 			sessionManager: {
 				getSessionFile: () => "persisted.jsonl",
@@ -358,6 +397,8 @@ async function pickPage(answer: string | null, provider = "anthropic", { guest =
 			client,
 			new LearningOwners(),
 			() => share,
+			undefined,
+			ctx => pageModel(ctx, settings),
 		).register(pi);
 		observeCollabGuests(ctx.sessionManager, () => guest);
 		await listeners.get("session_start")!({}, ctx);
@@ -400,10 +441,55 @@ test("a slow model leaves the message to the ranking after 3 seconds", async () 
 	expect(ms).toBeLessThan(3_500);
 });
 
-test("a session on another provider never asks the model", async () => {
-	const { pages, questions } = await pickPage("kitchen / high", "openai-codex");
+test.each(["anthropic/claude-haiku-5-5", "ollama/small"])(
+	"a chat on another provider uses the picked model %s",
+	async choice => {
+		const { pages, questions } = await pickPage("kitchen / high", "openai-codex", { choice });
+		expect(pages).toEqual(["landscape:kitchen"]);
+		expect(questions).toHaveLength(1);
+	},
+);
+
+test.each([
+	["off", "anthropic"],
+	["an old false", "anthropic"],
+	["an old true outside Anthropic, where nobody picked it", "openai-codex"],
+	["a model whose address cannot be verified", "anthropic"],
+])("%s asks no model and keeps the ranking", async (name, provider) => {
+	const choice =
+		name === "off" ? "off" : name === "an old false" ? false : name.startsWith("an old true") || "openrouter/small";
+	const { pages, questions } = await pickPage("kitchen / high", provider, { choice });
 	expect(pages).toEqual(["landscape:orchard"]);
 	expect(questions).toEqual([]);
+});
+
+test("an old true still asks Claude Haiku 5.5 in an Anthropic chat", async () => {
+	const { pages, questions } = await pickPage("kitchen / high", "anthropic", { choice: true });
+	expect(pages).toEqual(["landscape:kitchen"]);
+	expect(questions).toHaveLength(1);
+});
+
+test("old switches load from config.yml, and a project cannot choose the page model", async () => {
+	const temp = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "trailcam-page-model-")));
+	try {
+		const agentDir = join(temp, "agent");
+		const cwd = join(temp, "project");
+		const haiku = { provider: "anthropic", api: "anthropic-messages", id: "claude-haiku-5-5" };
+		const ctx = {
+			model: { ...haiku, id: "chat" },
+			modelRegistry: { find: (_: string, id: string) => ({ ...haiku, id }) },
+		} as unknown as ExtensionContext;
+		await Bun.write(join(getProjectAgentDir(cwd), "config.yml"), "essence:\n  pageModel: anthropic/project\n");
+		const chosen = async (own: string) => {
+			await Bun.write(join(agentDir, "config.yml"), own);
+			return pageModel(ctx, await Settings.loadReadOnly({ agentDir, cwd }))?.id;
+		};
+		expect(await chosen("essence:\n  pageModel: true\n")).toBe("claude-haiku-5-5");
+		expect(await chosen("essence:\n  pageModel: false\n")).toBeUndefined();
+		expect(await chosen("{}\n")).toBeUndefined();
+	} finally {
+		fs.rmSync(temp, { recursive: true, force: true });
+	}
 });
 
 test("no question goes out while a collab guest is connected", async () => {

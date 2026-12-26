@@ -3,29 +3,49 @@
  *
  * Custom commands are TypeScript modules that define executable slash commands.
  * Unlike markdown commands which expand to prompts, custom commands can execute
- * arbitrary logic with full access to the hook context.
+ * arbitrary logic with access to the session and the UI.
  */
 import type { type as ArkType } from "@oh-my-pi/omptype";
 import type * as TypeBox from "@oh-my-pi/omptype/typebox";
 import type * as zod from "@oh-my-pi/omptype/zod";
+import type { Model } from "@oh-my-pi/pi-ai";
 import type { ExtensionUIContext } from "../extensions/types";
-import type { ExecOptions, ExecResult, HookCommandContext } from "../../extensibility/hooks/types";
+import type { SessionControlContext } from "../session-handler-types";
 import type { AutocompleteItem } from "../../autocomplete/autocomplete";
+import type { ModelRegistry } from "../../config/model-registry";
+import type { ExecOptions, ExecResult } from "../../exec/exec";
 import type * as PiCodingAgent from "../../index";
+import type { ReadonlySessionManager } from "../../session/session-manager";
 
 // Re-export for custom commands to use
-export type { ExecOptions, ExecResult, HookCommandContext };
+export type { ExecOptions, ExecResult };
 
-/** Interactive capabilities available to user-invoked commands, not hooks. */
-export interface CustomCommandContext extends HookCommandContext {
+/** Context passed to a custom command: session state, UI, and session control. */
+export interface CustomCommandContext extends SessionControlContext {
+	/** UI methods for user interaction */
 	ui: ExtensionUIContext;
+	/** Whether UI is available (false in print mode) */
+	hasUI: boolean;
+	/** Current working directory */
+	cwd: string;
+	/** Session manager (read-only) */
+	sessionManager: ReadonlySessionManager;
+	/** Model registry - use for API key resolution and model retrieval */
+	modelRegistry: ModelRegistry;
+	/** Current model (may be undefined if no model is selected yet) */
+	model: Model | undefined;
+	/** Whether the agent is idle (not streaming) */
+	isIdle(): boolean;
+	/** Abort the current agent operation (fire-and-forget, does not wait) */
+	abort(): void;
+	/** Whether there are queued messages waiting to be processed */
+	hasQueuedMessages(): boolean;
 	/** Aborts when the session is aborted while the command runs; pass it to work the command waits on. */
 	signal?: AbortSignal;
 }
 
 /**
  * API passed to custom command factory.
- * Similar to HookAPI but focused on command needs.
  */
 export interface CustomCommandAPI {
 	/** Current working directory */

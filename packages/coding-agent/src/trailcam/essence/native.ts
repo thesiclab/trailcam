@@ -17,6 +17,7 @@ import { learningSession } from "./learning-journal";
 import { type Consent, EssenceProfile, storeIdentity } from "./consent";
 import { identityInterview } from "./interview";
 import { EssenceBuiltins } from "./builtins";
+import { choosePageModel, pageModel, verifiedAddress } from "./page-picker";
 import { cfgEssencePageModel } from "./settings";
 import { createPrivateStore, interruptedPublish } from "./starter";
 import notes from "./session-notes.md" with { type: "text" };
@@ -45,6 +46,7 @@ const turnOff = "Turn Essence off";
 const undoMigration = "Undo migration";
 const gotIt = "Got it";
 const interview = "Identity interview: who your agent should be";
+const pageModelMenu = "Page model: which model picks the memory page";
 export const learningOffText = "Learning is off; /essence → Learning → Enable learning turns it on.";
 const noticeFile = (profile: EssenceProfile) => path.join(path.dirname(profile.file), "essence-notice");
 function noticeAcknowledged(profile: EssenceProfile) {
@@ -275,15 +277,32 @@ export function nativeEssenceExtension(
 			owners,
 			() => noticeOpen !== lifecycle && !shuttingDown,
 			undefined,
-			() => cfgEssencePageModel.get(settings().grantAuthority()),
+			ctx => pageModel(ctx, settings()),
 		);
 		// Essence turns itself on with the first chat model; startup without one waits for the first prompt.
 		let awaitingModel = false;
+		// The person switched the chat model; the next message they type asks about the page model.
+		let switched = false;
+		/** The chat model of the last typed message, else of the session's start. */
+		let chatted: string | undefined;
+		let pageModelAsked = false;
+		let typed = false;
+		const chatName = (ctx: ExtensionContext) => ctx.model && `${ctx.model.provider}/${ctx.model.id}`;
 		// Registered before memory so the first prompt after /login already carries the new memory.
-		pi.on("before_agent_start", async (_event, ctx) => {
+		pi.on("before_agent_start", async (event, ctx) => {
 			// A startup check still running decides whether this prompt is the first with a model.
 			if (dialog) await dialog;
+			const attended = typed && event.reason === "prompt" && ctx.agent.kind === "main";
+			const ask = attended && switched && chatted !== chatName(ctx);
+			if (attended) {
+				switched = false;
+				chatted = chatName(ctx);
+			}
 			if (awaitingModel && ctx.model) return open(ctx, true);
+			if (ask) return enqueue(() => modelSwitched(ctx));
+		});
+		pi.on("model_selected", () => {
+			switched = true;
 		});
 		const settings = () => findScopedSettings() ?? pi.pi.settings;
 		const builtins = interactive && persistent ? new EssenceBuiltins(pi, settings, home, now) : undefined;
@@ -396,6 +415,36 @@ export function nativeEssenceExtension(
 				if (noticeOpen === activation) noticeOpen = undefined;
 			}
 		}
+		/** Ask about the page model where the answer matters: Essence is on, can use one, and shares with this chat. */
+		async function askPageModel(ctx: ExtensionContext, profile: EssenceProfile, engine: Description) {
+			if (engine.capabilities.landscapeShortlist !== 1 || !verifiedAddress(ctx.model)) return;
+			if ((profile.read()?.mode ?? "off") === "off") return;
+			pageModelAsked = true;
+			await choosePageModel(ctx, settings());
+		}
+		/** The first start: right after the notice, until it is answered once. */
+		async function firstPageModel(
+			ctx: ExtensionContext,
+			profile: EssenceProfile,
+			engine: Description,
+			activation: number,
+		) {
+			if (activation !== lifecycle || pageModelAsked || !noticeAcknowledged(profile)) return;
+			if (!cfgEssencePageModel.isConfigured(settings().grantAuthority())) await askPageModel(ctx, profile, engine);
+		}
+		const attends = (ctx: ExtensionContext) =>
+			!shuttingDown && interactive && ctx.agent.kind === "main" && ctx.hasUI && ctx.mode === "tui";
+		async function modelSwitched(ctx: ExtensionContext) {
+			if (!attends(ctx) || !persistent || !ctx.sessionManager.getSessionFile()) return;
+			if (!learningSession(ctx.sessionManager.getHeader())) return;
+			try {
+				const profile = new EssenceProfile(home, getActiveProfile(), cwd);
+				if ((profile.read()?.mode ?? "off") === "off") return;
+				await askPageModel(hostEssenceContext(ctx), profile, await client.describe());
+			} catch (error) {
+				ctx.ui.notify(`Essence: ${clean(error instanceof Error ? error.message : "Unavailable.")}`, "warning");
+			}
+		}
 		async function turnEssenceOff(ctx: ExtensionContext, profile: EssenceProfile, saved: Consent) {
 			await profile.save(saved, offConsent(saved, profile));
 			runtime?.stop();
@@ -404,7 +453,7 @@ export function nativeEssenceExtension(
 			ctx.ui.notify("Essence is off. Your files are kept; /essence turns it back on.", "info");
 		}
 		async function run(ctx: ExtensionContext, startup: boolean, command: string) {
-			if (shuttingDown || !interactive || ctx.agent.kind !== "main" || !ctx.hasUI || ctx.mode !== "tui") return;
+			if (!attends(ctx)) return;
 			const activation = lifecycle;
 			ctx = hostEssenceContext(ctx);
 			if (!persistent || !ctx.sessionManager.getSessionFile()) {
@@ -473,6 +522,7 @@ export function nativeEssenceExtension(
 					const bound = await setUp(ctx, profile, saved, engine, learning, rules);
 					if (activation !== lifecycle) return;
 					if (!saved) await announce(ctx, profile, bound, activation);
+					await firstPageModel(ctx, profile, engine, activation);
 					if (activation === lifecycle) {
 						const current = profile.read();
 						if (current?.mode === "fresh") await builtins?.start(ctx, profile, current);
@@ -516,6 +566,7 @@ export function nativeEssenceExtension(
 					if (activation !== lifecycle) return;
 					// A session that ended without an answer leaves the notice available on relaunch.
 					if (writable) await announce(ctx, profile, bound, activation);
+					await firstPageModel(ctx, profile, engine, activation);
 					return;
 				}
 				const interviewable = writable && engine.capabilities.browse === 1;
@@ -523,6 +574,7 @@ export function nativeEssenceExtension(
 					...(writable ? ["Learning"] : []),
 					...(interviewable ? [interview] : []),
 					...(readable ? memory.options(engine) : []),
+					...(readable && engine.capabilities.landscapeShortlist === 1 ? [pageModelMenu] : []),
 					"Changes",
 					"Checks",
 					"Change store",
@@ -580,6 +632,7 @@ export function nativeEssenceExtension(
 					});
 					return;
 				}
+				if (action === pageModelMenu) return await choosePageModel(ctx, settings());
 				if (action && readable && (await memory.menu(action, ctx, bound, engine, writable))) return;
 				if (command)
 					throw new Error(
@@ -648,8 +701,12 @@ export function nativeEssenceExtension(
 		let dialog: Promise<void> | undefined;
 		function open(ctx: ExtensionContext, startup: boolean, command = "") {
 			if (startup && dialog) return dialog;
+			return enqueue(() => run(ctx, startup, command));
+		}
+		/** One Essence flow at a time; a queued one is dropped when the session changes meanwhile. */
+		function enqueue(flow: () => Promise<void>) {
 			const epoch = lifecycle;
-			const invoke = () => withPrivateDialog(() => run(ctx, startup, command));
+			const invoke = () => withPrivateDialog(flow);
 			const next = dialog
 				? dialog.then(() => {
 						if (epoch === lifecycle) return invoke();
@@ -662,6 +719,7 @@ export function nativeEssenceExtension(
 			return current;
 		}
 		pi.on("session_start", (_event, ctx) => {
+			chatted = chatName(ctx);
 			offJobs?.();
 			offJobs =
 				ctx.agent.kind === "main"
@@ -683,7 +741,6 @@ export function nativeEssenceExtension(
 		});
 		onNewCheckInput(pi, () => checks);
 		// A hidden reminder rides with every message the person types.
-		let typed = false;
 		pi.on("input", event => {
 			typed = event.source === "interactive";
 		});
@@ -708,18 +765,9 @@ export function nativeEssenceExtension(
 			);
 		pi.on("tool_result", async (event, ctx) => {
 			if (ctx.agent.kind !== "main") return;
-			checks?.spawned(event, ctx.cwd);
 			checks?.ran(event);
 			try {
 				return await checks?.edited(event, ctx.cwd);
-			} catch (error) {
-				skipped(ctx, error);
-			}
-		});
-		pi.on("tool_call", async (event, ctx) => {
-			if (ctx.agent.kind !== "main") return;
-			try {
-				return (await checks?.command(event)) ?? (await checks?.spawn(event, ctx.agent.id, ctx.cwd));
 			} catch (error) {
 				skipped(ctx, error);
 			}
@@ -753,6 +801,8 @@ export function nativeEssenceExtension(
 		pi.on("session_branch", () => checks?.leave());
 		pi.on("session_switch", async (event, ctx) => {
 			lifecycle++;
+			switched = false;
+			chatted = chatName(ctx);
 			// A fork keeps its background work running.
 			if (event.reason !== "fork") checks?.leave();
 			builtins?.reset();

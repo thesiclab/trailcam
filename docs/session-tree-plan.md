@@ -96,7 +96,7 @@ The two user-facing commands differ only in their picker:
 - `AgentSession.branch(entryId)` and `AgentSession.fork(entryId)` are the programmatic ways to move onto a new session file; `/fork` and a turn's Fork action use `fork`.
 - `doubleEscapeAction` controls only the empty-editor double-Escape shortcut: `rewind` (default), `tree`, or `none`. It does not change `/branch` routing.
 
-The `AgentSession.branch(entryId)` API, also used by extension/hook command contexts, creates a new file (or an in-memory replacement):
+The `AgentSession.branch(entryId)` API, also used by extension and custom command contexts, creates a new file (or an in-memory replacement):
 
 - Source must be a **user request** (a plain user message or a user-invoked skill/collaboration prompt).
 - Returns selected user text and image attachments for draft restoration.
@@ -158,7 +158,7 @@ Command-time extension API (`ExtensionCommandContext`):
 - `branch(entryId)` — create a branched session file; returns `{ cancelled }`
 - `navigateTree(targetId, { summarize? })` — move within the current tree/file; returns `{ cancelled }`
 
-`HookCommandContext` exposes the same `branch` and `navigateTree` actions, but intentionally omits extension-only session switching/reload/compaction actions.
+`CustomCommandContext` exposes the same `branch` and `navigateTree` actions, but intentionally omits extension-only session switching/reload/compaction actions.
 Events around tree navigation:
 
 - `session_before_tree`

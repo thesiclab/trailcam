@@ -3,12 +3,7 @@ import type { JSXNode } from "@oh-my-pi/pi-tui";
 import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
 import type { TspText } from "@oh-my-pi/pi-wire";
 import type { TodoItem } from "../../tools/details/todo";
-import type {
-	BashExecutionMessage,
-	CustomMessage,
-	HookMessage,
-	PythonExecutionMessage,
-} from "../../session/transcript/messages";
+import type { BashExecutionMessage, CustomMessage, PythonExecutionMessage } from "../../session/transcript/messages";
 import type { NotificationRule } from "../../session/transcript/ttsr-notification";
 
 /**
@@ -192,15 +187,3 @@ export type TranscriptPresentation =
  * drawn in full.
  */
 export type TranscriptPresenter = (block: TranscriptBlock) => TranscriptPresentation;
-
-export interface HookMessageRenderOptions {
-	/** Whether the view is expanded */
-	expanded: boolean;
-}
-
-/** Renderer for legacy hook messages; same contract as {@link MessageRenderer}. */
-export type HookMessageRenderer<T = unknown> = (
-	message: HookMessage<T>,
-	options: HookMessageRenderOptions,
-	theme: ExtensionTheme,
-) => ExtensionRender | undefined;

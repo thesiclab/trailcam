@@ -19,12 +19,6 @@ import type { LoadContext, LoadResult } from "../capability/types";
 import { settings } from "../config/settings";
 import { cfgCommandsEnableClaudeProject } from "../extensibility/settings";
 import { calculateDepth, createSourceMeta, expandEnvVarsDeep, loadFilesFromDir, scanSkillsFromDir } from "./helpers";
-import {
-	importedCommands,
-	importedContext,
-	importedServers,
-	importedSkills,
-} from "../trailcam/claude-import/discovery";
 
 const PROVIDER_ID = "claude";
 const DISPLAY_NAME = "Claude Code";
@@ -231,14 +225,3 @@ registerProvider<SlashCommand>(slashCommandCapability.id, {
 	priority: PRIORITY,
 	load: loadSlashCommands,
 });
-
-const imported = {
-	id: "claude-import",
-	displayName: "Imported Claude Code setup",
-	description: "Explicit profile-local import; no implicit home discovery",
-	priority: PRIORITY - 1,
-};
-registerProvider<ContextFile>(contextFileCapability.id, { ...imported, load: importedContext });
-registerProvider<SlashCommand>(slashCommandCapability.id, { ...imported, load: importedCommands });
-registerProvider<Skill>(skillCapability.id, { ...imported, load: importedSkills });
-registerProvider<MCPServer>(mcpCapability.id, { ...imported, load: importedServers });

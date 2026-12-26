@@ -16,13 +16,12 @@ import type { EffectiveExtensionRoots } from "../../capability/types";
 import { type CustomTool, loadCapability } from "../../discovery";
 import type { ExecOptions } from "../../exec/exec";
 import { execCommand } from "../../exec/exec";
-import type { HookUIContext } from "../../extensibility/hooks/types";
 import { getAllPluginToolPaths } from "../../extensibility/plugins/loader";
 import { loadLegacyPiModule } from "../plugins/legacy-pi-compat";
 import { getCodingAgentApi } from "../host-api";
 import * as typebox from "../legacy-typebox";
 import { createNoOpUIContext, resolvePath, withHostGuard } from "../utils";
-import type { CustomToolAPI, CustomToolFactory, LoadedCustomTool, ToolLoadError } from "./types";
+import type { CustomToolAPI, CustomToolFactory, CustomToolUIContext, LoadedCustomTool, ToolLoadError } from "./types";
 
 interface LoadToolResult {
 	tools: LoadedCustomTool[];
@@ -221,7 +220,7 @@ export class CustomToolLoader {
 		}
 	}
 
-	setUIContext(uiContext: HookUIContext, hasUI: boolean): void {
+	setUIContext(uiContext: CustomToolUIContext, hasUI: boolean): void {
 		this.#sharedApi.ui = uiContext;
 		this.#sharedApi.hasUI = hasUI;
 	}
@@ -249,7 +248,7 @@ export async function loadCustomTools(
 	return {
 		tools: loader.tools,
 		errors: loader.errors,
-		setUIContext: (uiContext: HookUIContext, hasUI: boolean) => {
+		setUIContext: (uiContext: CustomToolUIContext, hasUI: boolean) => {
 			loader.setUIContext(uiContext, hasUI);
 		},
 	};

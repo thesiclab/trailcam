@@ -2,6 +2,8 @@
 // Adapted from Essence adapters/omp, relicensed MIT by its author.
 // Copyright (c) 2026 Essence contributors.
 import * as fs from "node:fs";
+import type { AssistantMessage } from "@oh-my-pi/pi-ai";
+import { parseTextSignature } from "@oh-my-pi/pi-ai/providers/openai-shared";
 import type { ExtensionContext } from "../../extensibility/extensions/types";
 import type { SessionEntry } from "../../session/session-entries";
 
@@ -33,6 +35,18 @@ export function visibleText(content: readonly { type: string }[] | undefined): {
 		}
 	}
 	return blocks;
+}
+
+/** A reply's answer, without the commentary some models mark apart from it. */
+export function finalText(msg: AssistantMessage): string {
+	return msg.content
+		.filter(
+			p =>
+				p.type === "text" &&
+				(!p.textSignature || (parseTextSignature(p.textSignature)?.phase ?? "final_answer") === "final_answer"),
+		)
+		.map(p => (p.type === "text" ? p.text : ""))
+		.join("\n");
 }
 
 function claudeRow(entry: SessionEntry): object | undefined {

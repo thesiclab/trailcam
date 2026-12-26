@@ -5,7 +5,7 @@ import { postmortem } from "@oh-my-pi/pi-utils";
 import { extractUriScheme } from "../internal-urls/parse";
 import { InternalUrlRouter } from "../internal-urls/router";
 import { expandPath } from "../tools/path-utils";
-import type { HookUIContext } from "./hooks/types";
+import type { CustomToolUIContext } from "./custom-tools/types";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { extensionTheme } from "../ui/extensions/render-output";
 
@@ -31,7 +31,7 @@ export function resolvePath(filePath: string, cwd: string): string {
 /**
  * Create a no-op UI context for headless modes.
  */
-export function createNoOpUIContext(): HookUIContext {
+export function createNoOpUIContext(): CustomToolUIContext {
 	return {
 		select: async () => undefined,
 		confirm: async () => false,
@@ -51,7 +51,7 @@ export function createNoOpUIContext(): HookUIContext {
 /**
  * Raised by {@link withHostGuard} when a guarded callback synchronously
  * attempts to terminate the host process. Callers catch this like any other
- * load-time failure so the extension/hook is skipped with a logged error
+ * load-time failure so the module is skipped with a logged error
  * instead of taking the CLI down with it.
  */
 export class ExtensionExitError extends Error {
@@ -61,8 +61,8 @@ export class ExtensionExitError extends Error {
 		readonly alias = "process.exit",
 	) {
 		super(
-			`Module called ${alias}(${code === undefined ? "" : String(code)}) during guarded extension/hook loading; ` +
-				`OMP extension/hook modules must not terminate the host process.`,
+			`Module called ${alias}(${code === undefined ? "" : String(code)}) during guarded extension loading; ` +
+				`OMP extension modules must not terminate the host process.`,
 		);
 		this.name = "ExtensionExitError";
 		this.code = code;
@@ -94,7 +94,7 @@ let hostGuardTerminalDriver: ProcessTerminalDriver | null = null;
 /**
  * Run `fn` with host-owned process state fenced off from third-party module
  * evaluation, restored in `finally`. Guards the dynamic-import and
- * factory-invocation sites that load extension / hook / tool / plugin modules
+ * factory-invocation sites that load extension / tool / command / plugin modules
  * from user directories (including Claude Code's `~/.claude/tools`, which OMP
  * slurps wholesale). Two hazards are neutralized:
  *

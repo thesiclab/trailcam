@@ -6,8 +6,9 @@ import type { ToolResultEvent } from "../../src/extensibility/extensions/types";
 import { runStructuredSubagent } from "../../src/task/structured-subagent";
 import type { AgentDefinition } from "../../src/task/types";
 import { guards } from "../../src/trailcam/guards";
+import { editUserHooks } from "../../src/trailcam/hooks/file";
 import { createInMemoryAuthStorage } from "../helpers/agent-session-setup";
-import { createExtensionSession, disposeTestSessions } from "../helpers/t-agent-session-7";
+import { createExtensionSession, disposeTestSessions, harnessDir } from "../helpers/t-agent-session-7";
 import { quietWorkerSettings, taskSession, useMockWorkspace } from "../helpers/Ucodingagen10";
 
 const sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
@@ -20,7 +21,7 @@ afterEach(disposeTestSessions);
 async function harness(settings = Settings.isolated(), appendNote = false) {
 	const { session } = await createExtensionSession(
 		pi => {
-			guards(pi);
+			guards(pi, harnessDir().path());
 			if (appendNote) {
 				pi.on("tool_result", event => ({ content: [...event.content, { type: "text", text: "Later note" }] }));
 			}
@@ -65,14 +66,21 @@ test("tool input checks strings nested in arrays and records", async () => {
 	expect((await call("mcp__example", input))?.block).toBe(true);
 });
 
-test("config protection defaults to on and can be turned off", async () => {
+test("each guard is on until its switch in hooks.yml is off, also in a running session", async () => {
 	const input = { path: "tsconfig.json", content: "{}" };
 	const { call } = await harness();
-	const disabled = await harness(Settings.isolated({ "guards.configProtection": false }));
 	expect((await call("write", input))?.reason).toContain("tsconfig.json");
-	expect(await disabled.call("write", input)).toBeUndefined();
 	expect(await call("write", { ...input, path: ".github/workflows/ci.yaml" })).toBeUndefined();
 	expect((await call("edit", { path: "src/main.ts" }, () => ["src/main.ts", ".husky/pre-commit"]))?.block).toBe(true);
+	await editUserHooks(harnessDir().path(), file => {
+		file.trailcam["config-guard"] = "off";
+	});
+	expect(await call("write", input)).toBeUndefined();
+	expect((await call("bash", { command: `echo ${slackToken}` }))?.block).toBe(true);
+	await editUserHooks(harnessDir().path(), file => {
+		file.trailcam["secret-guard"] = { switch: "off" };
+	});
+	expect(await call("bash", { command: `echo ${slackToken}` })).toBeUndefined();
 });
 
 test("shell config reads and mentions are allowed, but writing the file is not", async () => {

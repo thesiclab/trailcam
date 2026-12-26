@@ -90,7 +90,7 @@ export interface GetConfigDirsOptions {
 /**
  * Get all config directories for a subpath, ordered by priority (highest first).
  *
- * @param subpath - Subpath within config dirs (e.g., "commands", "hooks", "agents")
+ * @param subpath - Subpath within config dirs (e.g., "commands", "tools", "agents")
  * @param options - Options for filtering
  * @returns Array of directory entries, highest priority first
  *

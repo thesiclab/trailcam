@@ -153,7 +153,7 @@ import { createTelemetryExportConfig, initTelemetryExport, isTelemetryExportEnab
 import { cfgTelemetryOtlpExportEnabled } from "./telemetry-settings";
 import { registerLocalInferenceApi } from "./tiny/local-inference-api";
 import { automaticThinkingLevel, concreteThinkingLevel, parseConfiguredThinkingLevel } from "./thinking/levels";
-import { importedHooks } from "./trailcam/claude-import/hooks";
+import { enableHooks, sessionHooks } from "./trailcam/hooks";
 import { bridge } from "./trailcam/bridge";
 import { doctor } from "./trailcam/doctor";
 import { inbox } from "./trailcam/inbox";
@@ -166,6 +166,7 @@ import { projectManagerProfile } from "./trailcam/project-manager/settings";
 import { room } from "./trailcam/room";
 import { untrusted } from "./trailcam/trust-banner";
 import { isFreshTutorialLaunch } from "./trailcam/tutorial-launch";
+import { upgradeFrom2 } from "./trailcam/upgrade";
 import { startTrailcamUpdateChecks } from "./trailcam/update-notice";
 import { formatTrailcamVersion, TRAILCAM_VERSION } from "./trailcam/version";
 import type { LspStartupServerInfo } from "./tools";
@@ -1792,8 +1793,7 @@ export async function buildSessionOptions(
 		options.disableExtensionDiscovery = true;
 		options.additionalExtensionPaths = resolveTrustedExtensionPaths(parsed.trustedExtensions);
 	} else {
-		const cliExtensionPaths = [...(parsed.extensions ?? []), ...(parsed.hooks ?? [])];
-		if (cliExtensionPaths.length > 0) options.additionalExtensionPaths = cliExtensionPaths;
+		if (parsed.extensions?.length) options.additionalExtensionPaths = parsed.extensions;
 		if (parsed.noExtensions) options.disableExtensionDiscovery = true;
 	}
 	return options;
@@ -1880,15 +1880,10 @@ export async function runRootCommand(
 		if (!parsedArgs.trustedExtensions?.length) {
 			// CLI extension packages expose their sub-trees to discovery; explicit roots stay
 			// authorized under `--no-extensions`.
-			injectOmpExtensionCliRoots(
-				[...(parsedArgs.extensions ?? []), ...(parsedArgs.hooks ?? [])],
-				home,
-				getProjectDir(),
-				{
-					mode: parsedArgs.noExtensions ? "explicit-only" : "merge",
-					replace: true,
-				},
-			);
+			injectOmpExtensionCliRoots(parsedArgs.extensions ?? [], home, getProjectDir(), {
+				mode: parsedArgs.noExtensions ? "explicit-only" : "merge",
+				replace: true,
+			});
 		}
 
 		let cwd = getProjectDir();
@@ -1924,6 +1919,17 @@ export async function runRootCommand(
 		}
 		setInteractiveHost(isInteractive);
 		if (!isInteractive) stopPendingStartupComposer();
+		if (productCliEntry && !deps.settings) {
+			// Before the settings load, because it changes them.
+			const notice = await logger.time("upgradeFrom2", upgradeFrom2, {
+				cwd: launchCwd,
+				home,
+				agentDir: getAgentDir(),
+				env: getLaunchShellEnv() ?? {},
+			});
+			if (notice && isInteractive) notifs.push({ kind: "warn", message: notice });
+			else if (notice) writeStartupWarning(notice);
+		}
 		let settingsInstance: Settings;
 		let authStorage: AuthStorage;
 		try {
@@ -2223,15 +2229,20 @@ export async function runRootCommand(
 		if (productCliEntry && !parsedArgs.noExtensions && !parsedArgs.noTools && !parsedArgs.trustedExtensions?.length) {
 			const env = getLaunchShellEnv();
 			const essence = env && activateEssence(launchCwd, env, isInteractive, !parsedArgs.noSession);
-			startupTopLevelExtensions = [bridge, doctor, inbox, kiosk, untrusted, trailcamNotify];
+			enableHooks(getAgentDir());
+			startupTopLevelExtensions = [
+				bridge,
+				doctor,
+				inbox,
+				kiosk,
+				untrusted,
+				trailcamNotify,
+				sessionHooks(getAgentDir(), env),
+			];
 			if (isInteractive) startupTopLevelExtensions.push(room);
 			if (isInteractive && projectManagerProfile(settingsInstance))
 				startupTopLevelExtensions.push(projectManagerExtension);
 			if (essence) startupTopLevelExtensions.push(essence);
-			if (env) {
-				const imported = await importedHooks(launchCwd, getAgentDir(), env, startupWarning);
-				if (imported.length) startupTopLevelExtensions = [...(startupTopLevelExtensions ?? []), ...imported];
-			}
 		}
 		// SQLite runs on OFD locks; without them reading a live store in-process can corrupt it (#15586).
 		if (process.platform === "linux" && !ensureSqliteLockShim()) {

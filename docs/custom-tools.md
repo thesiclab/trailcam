@@ -8,7 +8,6 @@ A custom tool is a TypeScript/JavaScript module that exports a factory. The fact
 
 - **Custom tool**: callable by the model during a turn (`execute` + parameter schema).
 - **Extension**: lifecycle/event framework that can register tools and intercept/modify events.
-- **Hook**: legacy event-driven interceptor API loaded through the extension runner.
 - **Skill**: static guidance/context package, not executable tool code.
 
 If you need the model to call code directly, use a custom tool.

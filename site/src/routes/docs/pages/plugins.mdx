@@ -5,7 +5,7 @@ title: Plugins & marketplaces
 lede: Install packaged skills, commands, agents, tools, and MCP servers, and keep them up to date.
 ---
 
-A plugin is a package that adds several things to omp at once: skills, slash commands, subagents, rules, hooks, tools, and MCP or language server configuration. Install one when you want a set of related behavior that someone else maintains.
+A plugin is a package that adds several things to omp at once: skills, slash commands, subagents, rules, tools, extensions, and MCP or language server configuration. Install one when you want a set of related behavior that someone else maintains.
 
 A marketplace is a catalog of plugins, usually a Git repository. You add a marketplace once, then install its plugins by short name. omp reads the same catalog format as Claude Code, so Claude Code marketplaces work as they are.
 
@@ -99,7 +99,7 @@ Add `--dry-run` to see what an install would do without changing anything. `omp 
 /plugins
 ```
 
-`/plugins` lists every installed plugin with its version, scope, and whether it is disabled. `/extensions` opens a dashboard of what omp discovered, such as skills, hooks, MCP servers, and context files, with the source of each one and a switch to turn it off.
+`/plugins` lists every installed plugin with its version, scope, and whether it is disabled. `/extensions` opens a dashboard of what omp discovered, such as skills, tools, MCP servers, and context files, with the source of each one and a switch to turn it off.
 
 From your shell, `omp plugin list` prints the same list. Add `--json` for scripts.
 
@@ -182,7 +182,7 @@ Changes to plugins do not always reach a session that is already running.
 | You changed | Do this |
 |---|---|
 | Skills, slash commands, subagents, or MCP servers | Run `/reload keep`. |
-| Hooks, custom tools, or extension code | Restart omp. |
+| Custom tools or extension code | Restart omp. |
 | Anything, from your shell | Run `/reload keep` in open sessions, or restart them. |
 
 `/reload keep` reloads skills, slash commands, task agents, and MCP servers without breaking the prompt cache; the model sees the changes at its next prompt refresh, or right away with `/reload`. Extension hooks and tools are unchanged until you restart omp. When in doubt, restart.
@@ -191,7 +191,7 @@ Changes to plugins do not always reach a session that is already running.
 
 - Confirm the repository or domain belongs to the publisher you expect.
 - Read the marketplace's catalog file and follow each plugin's source. A catalog you trust can point at someone else's repository.
-- Look at the plugin's hooks, server commands, and extension code.
+- Look at the plugin's tools, server commands, and extension code.
 - Try it at project scope first.
 
 ## Troubleshooting

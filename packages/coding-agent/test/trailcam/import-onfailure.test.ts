@@ -3,7 +3,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { type ImportWhere, planClaudeImport } from "../../src/trailcam/claude-import/plan";
-import { createClaudeHookExtension } from "../../src/trailcam/essence";
+import { readUserHooks, type UserHook } from "../../src/trailcam/hooks/file";
+import { createClaudeHookExtension } from "../../src/trailcam/hooks/runner";
 
 let root: string;
 let where: ImportWhere;
@@ -38,10 +39,14 @@ test("import keeps onFailure continue and block hooks and skips unknown values",
 			},
 		}),
 	);
-	const rows = (await planClaudeImport(where)).rows.join("\n");
-	expect(rows).toContain('hooks.PreToolUse[0].hooks[0] → tool_call, matcher "Bash"; fails closed;');
-	expect(rows).toMatch(/hooks\.PreToolUse\[1\]\.hooks\[0\] → tool_call, matcher "Bash"; requires/);
-	expect(rows).toContain("SKIP hooks.PreToolUse[2].hooks[0]: only synchronous");
+	const plan = await planClaudeImport(where);
+	expect(plan.rows.join("\n")).toContain("SKIP hooks.PreToolUse[2].hooks[0]: only synchronous");
+	await plan.apply();
+	const common = { when: "before-tool", match: "Bash" };
+	expect((await readUserHooks(where.agentDir)).hooks).toEqual([
+		{ name: "before-tool-hook", ...common, run: "guard-a", timeout: 10, "if-it-fails": "block" },
+		{ name: "before-tool-hook-2", ...common, run: "guard-b", "if-it-fails": "continue" },
+	] as UserHook[]);
 });
 
 async function handlers(groups: Record<string, unknown>) {

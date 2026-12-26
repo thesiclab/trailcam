@@ -24,7 +24,7 @@ const settingCue =
 	/\b(?:tick|select|choose|pick|grant|give (?:it|the token|the key)|enable|turn on|check the box|create (?:it|the|a|one|two|these)|add (?:the|these)|with these)\b/i;
 
 /** Keep spoken prose, not Markdown examples or quotations. */
-function spoken(text: string) {
+export function spoken(text: string) {
 	let fence: string | undefined;
 	return text
 		.replace(/<!--[\s\S]*?(?:-->|$)|<(pre|code|blockquote|q)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")

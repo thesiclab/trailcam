@@ -15,7 +15,10 @@ Checking
 11. After the last edit, run the checks that cover the change, not every test there is.
 12. Never make up a result. Say only what you checked.
 Shipping
-13. 1 build, 1 review, 1 fix, ship. Then a second review, and its findings become issues. Security findings stay private.
+13. 1 build, 1 review, 1 fix, ship. Then a second review. Security findings stay private.
+    - If I find a bug during a build, I record it for the reviewer. Before the reviewer begins, the list goes to the user with the reasons. The user decides what is a bug, not the builder and not me.
+    - A bug the user hands to the reviewer is filed as an issue, and the reviewer tests whether it really is one. It holds up the build only if the test shows the feature doesn't do its main job.
+    - A proven bug is brought to the user. In the first review it is then passed on to be fixed. In the second review its issue is updated with the new findings. If it is not a bug, the issue is closed.
 14. The reviewer is never the builder. The count is per build, and small docs or settings changes skip the reviews.
 15. Read the code before merging, and the checks must pass. If you're still talking about it, it isn't finished.
 16. Try install scripts on a copy or VM first. They show the plan, ask y/N, save the undo and end with a test.

@@ -664,7 +664,12 @@ export async function runCli(argv: string[]): Promise<void> {
 	const route = resolved.argv[0];
 	// Local maintenance commands own their bootstrap; only plugin updates need the full CLI setup.
 	const localMaintenance =
-		route === "doctor" || route === "import" || route === "import-omp" || route === "update" || route === "uninstall";
+		route === "doctor" ||
+		route === "import" ||
+		route === "import-omp" ||
+		route === "update" ||
+		route === "uninstall" ||
+		route === "upgrade-2x";
 	const interactiveRoute = route === "launch" || route === "join" || route === "setup";
 
 	if (

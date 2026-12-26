@@ -3,7 +3,8 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import type { ExtensionAPI, ExtensionFactory } from "../src/extensibility/extensions/types";
-import { createClaudeHookExtension, createEssenceExtension } from "../src/trailcam/essence";
+import { createEssenceExtension } from "../src/trailcam/essence";
+import { createClaudeHookExtension } from "../src/trailcam/hooks/runner";
 
 let root: string;
 let home: string;
@@ -93,7 +94,6 @@ test("PostToolUse preserves an empty last replacement, additional context, and b
 				],
 			},
 			env,
-			{ project: cwd },
 		),
 	);
 	await runtime.start();
@@ -109,7 +109,6 @@ test("PostToolUse preserves an empty last replacement, additional context, and b
 			options: { deliverAs: "followUp" },
 		},
 	]);
-	expect(await runtime.emit("tool_result", { ...result, isError: true })).toBeUndefined();
 	expect(await runtime.emit("tool_result", { ...result, toolName: "read", isError: false })).toMatchObject({
 		content: [{ type: "text", text: '{"sanitized":true}' }],
 	});
@@ -200,9 +199,7 @@ test("command hook dispatch works without fetch and ignores HTTP hook entries", 
 
 test("Stop runs once for a reply that waits on background work, and not for an agent-owned continuation", async () => {
 	const runtime = bind(
-		createClaudeHookExtension({ Stop: [{ hooks: [{ type: "command", command: "cat >> stop.jsonl" }] }] }, env, {
-			project: cwd,
-		}),
+		createClaudeHookExtension({ Stop: [{ hooks: [{ type: "command", command: "cat >> stop.jsonl" }] }] }, env),
 	);
 	await runtime.start();
 	const reply = {
@@ -236,7 +233,6 @@ test("a Stop hook that blocks names the reply it judged", async () => {
 		createClaudeHookExtension(
 			{ Stop: [{ hooks: [{ type: "command", command: "echo 'Say why.' >&2; exit 2" }] }] },
 			env,
-			{ project: cwd },
 		),
 	);
 	await runtime.start();

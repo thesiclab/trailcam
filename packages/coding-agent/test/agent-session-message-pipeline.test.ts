@@ -57,7 +57,7 @@ import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manage
 import { cfgTemperature, cfgTopP } from "@oh-my-pi/pi-coding-agent/session/settings";
 import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
 import { TempDir } from "@oh-my-pi/pi-utils";
-import { createClaudeHookExtension } from "../src/trailcam/essence";
+import { createClaudeHookExtension } from "../src/trailcam/hooks/runner";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { acpSlash, tuiSlash } from "./helpers/codingagen-29";
 import { createTestImageDescriptions } from "./helpers/image-description";
@@ -1764,7 +1764,7 @@ describe("AgentSession message pipeline", () => {
 		expect(JSON.stringify(sent)).not.toContain(token);
 	});
 
-	it("sends an imported PostToolUse hook's replacement and context on the next provider request", async () => {
+	it("sends a PostToolUse hook's replacement and context on the next provider request", async () => {
 		const output = {
 			hookSpecificOutput: {
 				hookEventName: "PostToolUse",
@@ -1779,7 +1779,6 @@ describe("AgentSession message pipeline", () => {
 				],
 			},
 			{ PATH: process.env.PATH },
-			{},
 		)!;
 		const { contexts, sdk } = toolTurnSession("bash", { command: "echo original output" }, { extensions: [hook] });
 		const { session } = await sdk;

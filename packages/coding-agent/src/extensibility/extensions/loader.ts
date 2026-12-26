@@ -17,9 +17,8 @@ import type {
 	TSchema,
 } from "@oh-my-pi/pi-ai";
 import { type KeyId } from "../../config/keybindings/key-id";
-import { hasFsCode, isEacces, isEnoent, logger } from "@oh-my-pi/pi-utils";
+import { isEnoent, logger } from "@oh-my-pi/pi-utils";
 import { type ExtensionModule, extensionModuleCapability } from "../../capability/extension-module";
-import { type Hook, hookCapability } from "../../capability/hook";
 import { isServiceTierFamily, isServiceTierForFamily } from "../../config/service-tier";
 import { loadCapability } from "../../discovery";
 import { getExtensionNameFromPath } from "../../discovery/helpers";
@@ -648,39 +647,14 @@ export async function bindPreparedExtensions(
 	};
 }
 
-/** Whether a file name is a JS/TS module the loader imports; hook factories and directory scans use it. */
-export function isExtensionFile(name: string): boolean {
-	return name.endsWith(".ts") || name.endsWith(".js");
-}
-
 const CONFIGURED_EXTENSION_DIRECTORY_OPTIONS = {
 	indexNames: ["index.ts", "index.js"],
-	isScanFile: isExtensionFile,
+	isScanFile: (name: string) => name.endsWith(".ts") || name.endsWith(".js"),
 	throwUnexpectedStatErrors: true,
 	onReadError: (filePath: string, error: unknown) => {
 		logger.warn("Failed to resolve extension directory", { path: filePath, error: String(error) });
 	},
 };
-
-async function discoverHooksInPackageRoot(root: string): Promise<string[]> {
-	const hooks: string[] = [];
-	for (const hookType of ["pre", "post"]) {
-		const hookDir = path.join(root, "hooks", hookType);
-		let entries: fs1.Dirent[];
-		try {
-			entries = await fs.readdir(hookDir, { withFileTypes: true });
-		} catch (err) {
-			if (isEnoent(err) || isEacces(err) || hasFsCode(err, "ENOTDIR") || hasFsCode(err, "EPERM")) continue;
-			throw err;
-		}
-		for (const entry of entries) {
-			if ((entry.isFile() || entry.isSymbolicLink()) && isExtensionFile(entry.name)) {
-				hooks.push(path.join(hookDir, entry.name));
-			}
-		}
-	}
-	return hooks;
-}
 
 /**
  * Extension module entry from an installed plugin manifest or a configured
@@ -747,18 +721,16 @@ export async function listPackageExtensionModules(
 /**
  * Discover absolute paths of extensions to load, without importing or
  * binding factories. Hot path on session startup — the scan walks native
- * `.omp`/`.pi` extension capabilities, JS/TS hook factories, the
- * installed-plugin tree, and any configured paths.
+ * `.omp`/`.pi` extension capabilities, the installed-plugin tree, and any
+ * configured paths.
  *
  * The root session imports these paths once and forwards prepared factories to
  * subagents. Each child rebinds fresh Extension instances to its OWN
  * ExtensionAPI (cwd, eventBus, runtime) without re-evaluating the module graph.
  */
 export interface DiscoverExtensionPathOptions {
-	/** Include ambient native extensions, hooks, and installed plugins. */
+	/** Include ambient native extensions and installed plugins. */
 	ambient?: boolean;
-	/** Include ambient hook factories. Disable for read-only catalog commands. */
-	includeAmbientHooks?: boolean;
 }
 
 export async function discoverExtensionPaths(
@@ -786,13 +758,6 @@ export async function discoverExtensionPaths(
 		}
 	};
 
-	const addPaths = async (paths: string[]): Promise<void> => {
-		for (const extPath of paths) {
-			if (isDisabledName(getExtensionNameFromPath(extPath))) continue;
-			await addPath(extPath);
-		}
-	};
-
 	const ambient = options.ambient !== false;
 	if (ambient) {
 		// 1. Discover extension modules via capability API (native .omp/.pi only).
@@ -810,26 +775,7 @@ export async function discoverExtensionPaths(
 		}
 	}
 
-	// 2. Discover JS/TS hook factories and bind them through the extension
-	// runner, which owns the current runtime event bus. Non-ambient discovery
-	// scans only this invocation's configured package roots; it must not consult
-	// settings, installed packages, or process-global CLI injection state.
-	if (ambient) {
-		if (options.includeAmbientHooks !== false) {
-			const hooks = await loadCapability<Hook>(hookCapability.id, loadOptions);
-			for (const hookPath of hooks.items
-				.map(hook => hook.path)
-				.filter(hookPath => isExtensionFile(path.basename(hookPath)))) {
-				await addPath(hookPath);
-			}
-		}
-	} else {
-		for (const configuredPath of configuredPaths) {
-			await addPaths(await discoverHooksInPackageRoot(resolvePath(configuredPath, cwd)));
-		}
-	}
-
-	// 3–4. Installed-plugin entries (ambient only), then explicitly configured
+	// 2–3. Installed-plugin entries (ambient only), then explicitly configured
 	// paths. Configured file paths bypass the disabled-name filter.
 	for (const module of await listPackageExtensionModules(configuredPaths, cwd, { plugins: ambient })) {
 		if (module.toggleable && isDisabledName(getExtensionNameFromPath(module.path))) continue;

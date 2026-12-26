@@ -2,11 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { loadExtensions } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { loadHooks } from "@oh-my-pi/pi-coding-agent/extensibility/hooks/loader";
 import { ExtensionExitError, withHostGuard } from "@oh-my-pi/pi-coding-agent/extensibility/utils";
 import { TempDir } from "@oh-my-pi/pi-utils";
 
-describe("extension/hook loader process.exit guard (#3680)", () => {
+describe("extension loader process.exit guard (#3680)", () => {
 	let project: TempDir;
 
 	beforeEach(() => {
@@ -73,29 +72,21 @@ void withHostGuard(async () => {
 `);
 	};
 
-	it("converts extension and hook exits into load errors without blocking siblings", async () => {
-		const paths = (kind: string, fixtures: [string, string][]) =>
-			fixtures.map(([name, source]) => writeModule(`${kind}-${name}.ts`, source));
-		const extensions = paths("extension", [
+	it("converts extension exits into load errors without blocking siblings", async () => {
+		const extensions = [
 			["top", "process.exit(0)"],
 			["factory", "export default pi => process.exit(31)"],
 			["native", "export default pi => process.reallyExit(33)"],
 			["good", "export default pi => pi.registerCommand('ok', { handler: async () => {} });"],
-		]);
-		const hooks = paths("hook", [
-			["top", "process.exit(42)"],
-			["factory", "export default pi => process.exit(32)"],
-		]);
+		].map(([name, source]) => writeModule(`extension-${name}.ts`, source));
 		const originalExit = process.exit;
 		const originalReallyExit = process.reallyExit;
 		const extensionResult = await loadExtensions(extensions, project.path());
-		const hookResult = await loadHooks(hooks, project.path());
 
 		expect(process.exit).toBe(originalExit);
 		expect(process.reallyExit).toBe(originalReallyExit);
 		expect(extensionResult.extensions.map(extension => path.basename(extension.path))).toEqual(["extension-good.ts"]);
-		expect(hookResult.hooks).toEqual([]);
-		const errors = [...extensionResult.errors, ...hookResult.errors].map(({ path, error }) => [
+		const errors = extensionResult.errors.map(({ path, error }) => [
 			path,
 			error.match(/process\.(?:exit|reallyExit)\(\d+\)/)?.[0],
 		]);
@@ -103,8 +94,6 @@ void withHostGuard(async () => {
 			[extensions[0], "process.exit(0)"],
 			[extensions[1], "process.exit(31)"],
 			[extensions[2], "process.reallyExit(33)"],
-			[hooks[0], "process.exit(42)"],
-			[hooks[1], "process.exit(32)"],
 		]);
 	});
 

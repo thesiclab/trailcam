@@ -1,6 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
-import * as fsPromises from "node:fs/promises";
 import * as path from "node:path";
 import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { initializeWithSettings } from "@oh-my-pi/pi-coding-agent/discovery";
@@ -70,13 +69,6 @@ describe("extensions discovery", () => {
 		write(root, "package.json", JSON.stringify({ [field]: { extensions } }));
 	}
 
-	function hook(
-		file: string,
-		body = 'export default pi => pi.on("tool_call", async () => ({ block: true }))',
-	): string {
-		return write(agentDir, `hooks/pre/${file}`, body);
-	}
-
 	async function expectDiscovered(relativePaths: string[], configured: string[] = [], ambient = false) {
 		const { errors, extensions } = await discoverForTest(configured, ambient);
 		expect(errors).toEqual([]);
@@ -109,12 +101,11 @@ describe("extensions discovery", () => {
 		await expectDiscovered(["package/src/main.ts", "package/other.ts", "plain/index.ts"]);
 	});
 
-	it("SDK explicit-only discovery loads package hooks without ambient package hooks", async () => {
+	it("SDK explicit-only discovery loads the explicit package without configured packages", async () => {
 		const ambientPackage = tempDir.join("ambient-package");
 		const packageDir = tempDir.join("explicit-package");
-		write(ambientPackage, "hooks/pre/ambient.ts", extensionCodeWithTool("ambient-tool"));
+		write(ambientPackage, "index.ts", extensionCodeWithTool("ambient-tool"));
 		const main = write(packageDir, "src/main.ts", extensionCodeWithTool("explicit-tool"));
-		const pre = write(packageDir, "hooks/pre/read.ts", extensionCodeWithTool("explicit-hook-tool"));
 		manifest(packageDir, "omp", ["./src/main.ts"]);
 
 		const settings = await Settings.init({
@@ -130,11 +121,8 @@ describe("extensions discovery", () => {
 		const result = await loadExtensions(paths, tempDir.path());
 
 		expect(result.errors).toHaveLength(0);
-		expect(result.extensions.map(extension => extension.path)).toEqual([pre, main]);
-		expect(result.extensions.flatMap(extension => [...extension.tools.keys()])).toEqual([
-			"explicit-hook-tool",
-			"explicit-tool",
-		]);
+		expect(result.extensions.map(extension => extension.path)).toEqual([main]);
+		expect(result.extensions.flatMap(extension => [...extension.tools.keys()])).toEqual(["explicit-tool"]);
 	});
 
 	it.each(["explicit-only", "merge"] as const)("takes the %s lane from inherited roots", async mode => {
@@ -166,22 +154,6 @@ describe("extensions discovery", () => {
 		else {
 			expect(tools).toContain("inherited-configured");
 			expect(tools).not.toContain("unwanted");
-		}
-	});
-
-	it("explicit-only discovery ignores unreadable optional hook directories", async () => {
-		const packageDir = tempDir.join("explicit-package");
-		const entry = write(packageDir, "src/main.ts");
-		manifest(packageDir, "omp", ["./src/main.ts"]);
-
-		const permissionError = Object.assign(new Error("permission denied"), { code: "EACCES" });
-		const readdirSpy = vi.spyOn(fsPromises, "readdir").mockRejectedValueOnce(permissionError);
-		try {
-			await expect(
-				discoverExtensionPaths([packageDir], tempDir.path(), undefined, { ambient: false }),
-			).resolves.toEqual([entry]);
-		} finally {
-			readdirSpy.mockRestore();
 		}
 	});
 
@@ -290,9 +262,9 @@ describe("extensions discovery", () => {
 		expect(result.extensions[0].messageRenderers.has("my-custom-type")).toBe(true);
 	});
 
-	it("loads discovered hooks despite disabling the same extension-module id", async () => {
-		const extensionPath = write(extensionsDir, "guard.ts");
-		const hookPath = hook("guard.ts");
+	it("does not load a native extension disabled by its extension-module id", async () => {
+		const disabledPath = write(extensionsDir, "guard.ts");
+		const enabledPath = write(extensionsDir, "other.ts");
 		const settings = await Settings.init({
 			inMemory: true,
 			cwd: tempDir.path(),
@@ -301,19 +273,9 @@ describe("extensions discovery", () => {
 		initializeWithSettings(settings);
 		const result = await discoverForTest([], true);
 		expect(result.errors).toEqual([]);
-		expect(result.extensions.some(extension => extension.path === extensionPath)).toBe(false);
-		expect(result.extensions.find(extension => extension.path === hookPath)?.handlers.has("tool_call")).toBe(true);
-	});
-
-	it("can exclude ambient hooks without disabling native provider extensions", async () => {
-		const hookPath = hook("models-poison.ts");
-		const nativeExtensionPath = write(extensionsDir, "provider.ts");
-		const paths = await discoverExtensionPaths([], tempDir.path(), undefined, {
-			ambient: true,
-			includeAmbientHooks: false,
-		});
-		expect(paths).toContain(nativeExtensionPath);
-		expect(paths).not.toContain(hookPath);
+		const paths = result.extensions.map(extension => extension.path);
+		expect(paths).not.toContain(disabledPath);
+		expect(paths).toContain(enabledPath);
 	});
 
 	it("loadExtensions only loads explicit paths without discovery", async () => {

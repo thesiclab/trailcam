@@ -8,7 +8,7 @@
 - **Brushes:** one per ability (a login, a role, a token or a tool): what it can reach and where its key lives.
 - **The sketchbook:** the agent's running notes, one file per month.
 
-Trailcam never runs an Essence installer at startup. The packaged CLI pins the separate [Essence 3.14.0 companion](https://github.com/thesiclab/essence/tree/v3.14.0), which speaks protocol v1. The historical 3.7.0 hook installer cannot serve native requests. When the companion is missing or incompatible, `/essence` explains why and ordinary chat remains available.
+Trailcam never runs an Essence installer at startup. The packaged CLI pins the separate [Essence 3.15.0 companion](https://github.com/thesiclab/essence/tree/v3.15.0), which speaks protocol v1. The historical 3.7.0 hook installer cannot serve native requests. When the companion is missing or incompatible, `/essence` explains why and ordinary chat remains available.
 
 Essence is on by default. With a compatible companion installed, the first interactive, persistent session with a chat model sets up the profile's private store. A genuinely new store starts with **Mabus**, an agent with a practical, friendly voice and no personal memories. The first turn can already carry the starter Identity. Existing portraits and bindings aren't rewritten. Before you choose a model, or without a companion, there is no automatic setup.
 
@@ -38,7 +38,7 @@ Other programs that write the folder (your own scripts) can make a learning run 
 
 ## Session learning
 
-Learning starts on its own with your chat model, applying validated proposals automatically, when that model can do tool-free synthesis. Nothing is sent to set it up. Open **/essence → Learning** to pause it, switch it to review first, choose another synthesis model, or turn it off. A changed route needs renewed consent. A trusted imported hook is replaced by the native owner only when every script it names is identical to one the installed Essence companion ships, and setup says which hooks it replaced; every other hook keeps running, even one whose command mentions Essence.
+Learning starts on its own with your chat model, applying validated proposals automatically, when that model can do tool-free synthesis. Nothing is sent to set it up. Open **/essence → Learning** to pause it, switch it to review first, choose another synthesis model, or turn it off. A changed route needs renewed consent. `trailcam import claude-code` archives a hook only when every script it names has the name or the exact content of one that Trailcam or Essence ships. Every other hook is imported, even one whose command mentions Essence.
 
 A synthesis model qualifies when Trailcam can build its exact request offline: an https address, or plain http to this computer or to a private LAN address you configured (10.x, 172.16–31.x, 192.168.x, 169.254.x, IPv6 unique-local or link-local, or a `.local` name). For a LAN address, Trailcam says that the slice travels unencrypted on your LAN. A key that comes from a command (an Item 17 door, a password manager, a key file read by a command) works too: it is resolved the same way as for chat, and the consented route records which header carries it, not its value, so a re-minted key keeps learning on. Routers and gateways that change requests out of sight (OpenRouter and Vercel routing, extra body fields, request-time headers, provider request hooks) are still refused.
 
@@ -79,14 +79,16 @@ With an Essence companion that lists landscapes (`landscapeList: 1`), the memory
 
 With an Essence companion that has cards (`cards: 1`, 3.13.0 or later), each message brings the one landscape that matches it best, whole, and at most five cards. A card is a small part of `cards/<name>.md` with one lesson or detail. Matching compares whole words with a landscape's `Triggers:` line and a card's `Words:` line on your computer, without a model; a word that several landscapes share counts less, and without a good match nothing is added. Of a landscape over 10,000 characters only the start is sent, with a note to read the rest. Dated lines carry their age, such as "written 9 days ago". Up to 35 KiB of memory can then accompany a request. This applies to landscapes without cards too. With an older companion, matching works as described above.
 
-With an Essence companion that returns a shortlist (`landscapeShortlist: 1`), a small Claude model (Claude Haiku 5.5) chooses the landscape for a message, or none. Essence first ranks the pages by their trigger words on your computer and names up to six candidates. Trailcam then asks the model which one the message is about, and shows a page only when the model is sure. Cards are picked as before, without a model.
+With an Essence companion that returns a shortlist (`landscapeShortlist: 1`), a small model you pick can choose the landscape for a message, or none. Essence first ranks the pages by their trigger words on your computer and names up to six candidates. Trailcam then asks the model which one the message is about, and shows a page only when the model is sure. Cards are picked as before, without a model.
 
-- **When:** only in a session whose chat model is already on the `anthropic` provider, at the same address, so your message goes to no company that does not already get it. In any other session the ranking alone decides.
+- **Which model:** any model you have whose address Trailcam can verify, the same rule as for chat memory: the `anthropic`, `openai-codex` and `ollama` providers. It works with any chat model that gets memory, and it uses the same login or key as chat.
+- **When you are asked:** once at the first start, right after the Essence notice, and with your next message after you switch the chat model yourself. Trailcam does not ask after an automatic fallback, in an unattended run, when Essence is off, or when the chat model gets no memory. Enter accepts the selected choice: the current one, else a small model from the chat model's company, else off. Escape changes nothing; unanswered, the first question comes back at the next start.
+- **Another company:** when a model belongs to another company than your chat model, its line says that your messages will also go there. Trailcam never picks such a model for you. With `--offline`, a model of another company is not used.
 - **What is sent:** your message (up to 2,500 characters), your four messages before it (up to 300 each), the agent's last reply (up to 900, and up to 700 of its open questions), and the names and one-line descriptions of the candidate pages. A longer text is cut in the middle. No page text is sent. Known session secrets and secret-shaped values are masked first.
 - **How long:** at most 3 seconds. After that, or on an error, without a login or with an answer Trailcam cannot read, the ranking's own pick is used.
-- **Turn it off:** set `essence.pageModel: false` in your own `config.yml` (not project settings). The default is `true`.
+- **Change it:** choose **Page model** in `/essence`, or set `essence.pageModel` in your own `config.yml` (not project settings) to `provider/model-id`, such as `anthropic/claude-haiku-5-5`, or to `off` for the ranking alone. Until you choose, it is off. An old `false` means off. An old `true` means Claude Haiku 5.5, and only while your chat model is on Anthropic too, until you pick it yourself.
 
-Each question is billed to your Anthropic login and counted in the session's usage.
+Each question is billed to the login of the model you picked and counted in the session's usage.
 
 A card with a `Before:` line is shown at that moment, in the main session only: `Before: merge` before a shell command that merges a pull request, `Before: build` before the agent starts a `task` agent, and `Before: orders` before it messages a running agent. The first call is stopped once and answered with the card; the same call sent again goes through.
 
@@ -126,7 +128,7 @@ Open **Changes → Learned changes** to see each proposal’s source range, mode
 
 An older version may have quarantined a range without sending it when it hit a journal limit. In **/essence → Learning → Retry failed or interrupted range** (or **Changes → Retry failed learning…**), choose the row marked **check eligibility (quarantined)**. Trailcam offers a destination confirmation only after it verifies that the original range still matches the journal and the current learning consent. Nothing is sent by the eligibility check. Trailcam checks the journal again before dispatch; changed, unavailable, or possibly sent quarantined ranges cannot be resent.
 
-**Checks** start on. Each rule shows its reason and any examples; turn individual rules or the master switch off in this menu. A trusted imported Stop hook that runs only scripts the Essence companion ships is replaced by the native owner; any other Stop hook keeps running. **Choose Stop owner…** shows the script each hook runs. A native rule can request one correction at main-session settlement. The original answer may already be on screen. When a check or hook fires you see no notice, and the agent is told not to mention it unless you ask; **Last fired** in `/essence` shows what fired. Interrupting stops the correction; the last fired rule and its outcome appear in `/essence`.
+**Checks** start on. Each rule shows its reason and any examples; turn individual rules or the master switch off in this menu. A native rule can request one correction at main-session settlement. The original answer may already be on screen. When a check or hook fires you see no notice, and the agent is told not to mention it unless you ask; **Last fired** in `/essence` shows what fired. Interrupting stops the correction; the last fired rule and its outcome appear in `/essence`.
 
 ### Built-in reply checks
 
@@ -138,13 +140,10 @@ With checks on, each message you type carries a hidden note for the agent, next 
 
 ### Shipped hooks
 
-With a companion that ships hooks (Essence `hooks: 1`), the **Checks** menu also lists rules every person gets, marked **(hook)** and on until you turn them off: `restart-claim` catches a reply that says Trailcam restarted when this process ran through since the previous reply; `spawn-guard` refuses a new agent while an agent this session started on the same name or brief file is still running, and the agent is told why. Trailcam passes the facts (process start time, running agents and the `.md` briefs they were given); the companion decides. A refused spawn appears as **Last fired** with the outcome `blocked`.
-
-Essence 3.13.0 adds three more. Trailcam uses each one only when the companion lists it and it is on:
+With a companion that ships hooks (Essence `hooks: 1`), the **Checks** menu also lists rules every person gets, marked **(hook)** and on until you turn them off. Trailcam uses each one only when the companion lists it and it is on. The companion's `restart-claim`, `spawn-guard` and `repo-delete` are not in the menu: Trailcam has [its own](guards.md), which work without Essence.
 
 - `unfinished-work`: a reply must name background work the agent started that has failed or was cancelled since. The hook does not judge what the reply says about it. Trailcam tells the companion about every background agent that ended; about a shell or eval job only when it failed or was cancelled. Work that ended short and open todo items stay on a **Not finished** line in the hidden reminder until the same agent or command completes, the todo item is closed, or you leave the session.
-- `repo-delete`: a shell command that would delete a GitHub repository does not run, and the agent is told why. To allow an owner, write `{"allowed_owners": ["owner-name"]}` to `repo-delete.json` in the store folder.
-- `brush-rules`: after an edit or write to a file in the store's `landscapes/` or `brushes/` folder, the agent is told when it breaks a rule in the store's `brush-rules.json`. Without that file there are no rules.
+- `brush-rules`: after an edit or write to a page in the store's `landscapes/` or `brushes/` folder, the agent is told what is wrong with it: a landscape without its `Triggers:`, `Last updated:` or `Brushes:` line, a line over 600 characters that the edit wrote, or a broken rule in the store's `brush-rules.json`. `essence-brush-rules` in [`/hooks`](hooks.md) turns it off too; it runs only when both are on.
 
 Your own rules live in `checks.json` in the store folder and are read by the companion. The file contains a `rules` array. Each rule has an `id`, a `break` pattern, a `reason`, and optionally a `fine_if_person_said` exception pattern and a list of `examples`. All of them appear in the one **Checks** list, each with its own switch: built-ins are saved in `essence.checks.builtinOff`, hooks and your own rules in the store.
 
@@ -191,7 +190,7 @@ essence:
       - ~/.claude/essence/landscapes/working-with-you.md
 ```
 
-The memory index (`MEMORY.md`) comes from `trailcam import claude-code`, which loads it as startup context the way Claude Code does (the first 200 lines, at most 25 KiB). See [the Claude Code import](claude-code-import.md).
+`trailcam import claude-code` copies the memory folder to `~/.trailcam/agent/memory/` and adds its index (`MEMORY.md`) to `essence.reread`, so Essence loads the first 10,000 characters. See [the Claude Code import](claude-code-import.md).
 
 ## Licenses
 

@@ -96,6 +96,5 @@ describe("--no-tools", () => {
 
 	it("rejects explicit extensions, which a --no-tools session would not load", () => {
 		expect(() => parseArgs(["--no-tools", "-e", "./ext.ts"])).toThrow(CliUsageError);
-		expect(() => parseArgs(["--no-tools", "--hook", "./hook.ts"])).toThrow(CliUsageError);
 	});
 });

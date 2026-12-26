@@ -489,6 +489,21 @@ describe("ExtensionUiController editor UI", () => {
 		expect(seen).toHaveLength(3);
 	});
 
+	it("keeps extension listeners out of a dialog only the person may answer", async () => {
+		const h = makeHarness();
+		const ui = await h.init();
+		const seen: string[] = [];
+		ui.onTerminalInput(data => {
+			seen.push(data);
+			return { data: "\r" };
+		});
+		const answer = ui.select("Approve?", ["Approve", "Not now"], { hostOnly: true });
+		h.term.press("down");
+		h.term.press("enter");
+		expect(await answer).toBe("Not now");
+		expect(seen).toEqual([]);
+	});
+
 	it("feeds a listener's rewritten input to older listeners and the focused composer", async () => {
 		const h = makeHarness();
 		const ui = await h.init();

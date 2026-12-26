@@ -30,21 +30,14 @@ afterAll(async () => {
 	await tempDir.remove();
 });
 
-test("buildSessionOptions retains explicit extensions and hooks under --no-extensions", async () => {
-	const extensionPath = tempDir.join("extension-package");
-	const hookPath = tempDir.join("hook.ts");
-	const result = await options(
-		Settings.isolated(),
-		"--no-extensions",
-		"--extension",
-		extensionPath,
-		"--hook",
-		hookPath,
-	);
+test("buildSessionOptions retains explicit extensions under --no-extensions", async () => {
+	const packagePath = tempDir.join("extension-package");
+	const filePath = tempDir.join("extension.ts");
+	const result = await options(Settings.isolated(), "--no-extensions", "--extension", packagePath, "-e", filePath);
 
 	expect(result).toMatchObject({
 		disableExtensionDiscovery: true,
-		additionalExtensionPaths: [extensionPath, hookPath],
+		additionalExtensionPaths: [packagePath, filePath],
 	});
 });
 

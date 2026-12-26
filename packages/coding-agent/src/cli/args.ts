@@ -164,7 +164,6 @@ const REQUIRED_VALUE_ERRORS: Readonly<Record<string, string>> = {
 const WINDOWS_PATH_VALUE_FLAGS: Readonly<Record<string, true>> = {
 	"--extension": true,
 	"-e": true,
-	"--hook": true,
 	"--trusted-extension": true,
 };
 const WINDOWS_PATH_START_RE =
@@ -281,15 +280,15 @@ export function parseArgs(inputArgs: string[], extensionFlags?: Map<string, { ty
 		if (inlineValue && i === flagIndex) args.splice(flagIndex + 1, 1);
 	}
 
-	const extensionCount = (result.extensions?.length ?? 0) + (result.hooks?.length ?? 0);
-	const trustedFlagSwallowed = [...(result.extensions ?? []), ...(result.hooks ?? [])].some(
+	const extensionCount = result.extensions?.length ?? 0;
+	const trustedFlagSwallowed = result.extensions?.some(
 		value => value === "--trusted-extension" || value.startsWith("--trusted-extension="),
 	);
 	if ((result.trustedExtensions?.length ?? 0) !== trustedFlagCount || trustedFlagSwallowed) {
 		throw new CliUsageError("--trusted-extension requires a non-empty, non-flag value");
 	}
 	if (trustedFlagCount > 0 && extensionCount > 0) {
-		throw new CliUsageError("--trusted-extension cannot be combined with --extension, -e, or --hook");
+		throw new CliUsageError("--trusted-extension cannot be combined with --extension or -e");
 	}
 	for (const trustedPath of result.trustedExtensions ?? []) {
 		if (trustedPath.length === 0) {
@@ -301,7 +300,7 @@ export function parseArgs(inputArgs: string[], extensionFlags?: Map<string, { ty
 	}
 	// A --no-tools session loads no extensions; an explicit one would be silently ignored.
 	if (result.noTools && (extensionCount > 0 || trustedFlagCount > 0)) {
-		throw new CliUsageError("--no-tools cannot be combined with --extension, -e, --hook, or --trusted-extension");
+		throw new CliUsageError("--no-tools cannot be combined with --extension, -e, or --trusted-extension");
 	}
 	if (result.systemPrompt !== undefined && result.systemPromptTemplate !== undefined) {
 		throw new CliUsageError("--system-prompt and --system-prompt-template cannot be combined");

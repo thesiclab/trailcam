@@ -11,7 +11,6 @@ import * as path from "node:path";
 import { isRecord, logger, pathIsWithinLexical } from "@oh-my-pi/pi-utils";
 import { registerProvider } from "../capability";
 import { readFile } from "../capability/fs";
-import { type Hook, hookCapability } from "../capability/hook";
 import { type MCPServer, mcpCapability } from "../capability/mcp";
 import { type Rule, ruleCapability } from "../capability/rule";
 import { type Skill, skillCapability } from "../capability/skill";
@@ -388,36 +387,6 @@ async function loadSlashCommands(ctx: LoadContext): Promise<LoadResult<SlashComm
 }
 
 // =============================================================================
-// Hooks
-// =============================================================================
-
-async function loadHooks(ctx: LoadContext): Promise<LoadResult<Hook>> {
-	const hookTypes = ["pre", "post"] as const;
-	return loadPerRoot(ctx, async root =>
-		mergeLoadResults(
-			await Promise.all(
-				hookTypes.map(hookType =>
-					loadFilesFromDir<Hook>(ctx, path.join(root.path, "hooks", hookType), PROVIDER_ID, root.scope, {
-						origin: root.origin,
-						transform: (name, _content, filePath, source) => {
-							const toolName = name.replace(/\.(sh|bash|zsh|fish)$/, "");
-							return {
-								name,
-								path: filePath,
-								type: hookType,
-								tool: toolName,
-								level: root.scope,
-								_source: source,
-							};
-						},
-					}),
-				),
-			),
-		),
-	);
-}
-
-// =============================================================================
 // Custom Tools
 // =============================================================================
 
@@ -724,14 +693,6 @@ registerProvider<SlashCommand>(slashCommandCapability.id, {
 	description: "Load slash commands from Claude Code marketplace plugins",
 	priority: PRIORITY,
 	load: loadSlashCommands,
-});
-
-registerProvider<Hook>(hookCapability.id, {
-	id: PROVIDER_ID,
-	displayName: DISPLAY_NAME,
-	description: "Load hooks from Claude Code marketplace plugins",
-	priority: PRIORITY,
-	load: loadHooks,
 });
 
 registerProvider<CustomTool>(toolCapability.id, {

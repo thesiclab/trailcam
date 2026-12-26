@@ -17,7 +17,6 @@ This document covers the current Time Traveling Stream Rules (TTSR) runtime path
 - [`packages/coding-agent/src/prompts/system/ttsr-tool-reminder.md`](../packages/coding-agent/src/prompts/system/ttsr-tool-reminder.md)
 - [`packages/coding-agent/src/capability/index.ts`](../packages/coding-agent/src/capability/index.ts)
 - [`packages/coding-agent/src/extensibility/extensions/types.ts`](../packages/coding-agent/src/extensibility/extensions/types.ts)
-- [`packages/coding-agent/src/extensibility/hooks/types.ts`](../packages/coding-agent/src/extensibility/hooks/types.ts)
 - [`packages/coding-agent/src/extensibility/custom-tools/types.ts`](../packages/coding-agent/src/extensibility/custom-tools/types.ts)
 - [`packages/coding-agent/src/modes/controllers/event-controller.ts`](../packages/coding-agent/src/modes/controllers/event-controller.ts)
 
@@ -227,7 +226,7 @@ A rule's own `repeatMode` frontmatter key (`once`, `after-gap`, or `always`) ove
 
 A turn spawned by a reminder therefore cannot re-fire the same rule: each firing starts at most one extra turn, and a model that repeats the match while answering the reminder is not interrupted or prompted again.
 
-## 6. Event emission and extension/hook surfaces
+## 6. Event emission and extension surfaces
 
 ### Session event
 
@@ -244,10 +243,9 @@ A turn spawned by a reminder therefore cannot re-fire the same rule: each firing
 - extension listeners (`ExtensionRunner.emit({ type: "ttsr_triggered", rules })`)
 - local session subscribers
 
-### Hook and custom-tool typing
+### Extension and custom-tool typing
 
 - extension API exposes `on("ttsr_triggered", ...)`
-- hook API exposes `on("ttsr_triggered", ...)`
 - custom tools receive `onSession({ reason: "ttsr_triggered", rules })`
 
 ### Interactive-mode rendering difference

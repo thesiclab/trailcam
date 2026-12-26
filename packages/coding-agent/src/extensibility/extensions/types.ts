@@ -440,10 +440,8 @@ export type ExtensionApprovalAnswer =
  * Each mode (interactive, RPC, print) provides its own implementation.
  */
 // fallow-ignore-next-line code-duplication
-// Parallel to HookUIContext: extensions expose a strictly larger UI surface
-// (composer hooks, header/footer, widgets, theming, terminal input)
-// and may be invoked from event handlers that have already taken the agent
-// loop's lock — hooks intentionally cannot.
+// Parallel to CustomToolUIContext: extensions get a strictly larger UI surface
+// (composer hooks, header/footer, widgets, theming, terminal input).
 export interface ExtensionUIContext {
 	/** True when selector timeouts start only after the dialog is presented. */
 	timeoutStartsOnPresentation?: boolean;
@@ -688,14 +686,6 @@ export interface CompactOptions {
 	readerModel?: Model;
 }
 
-/**
- * Context passed to extension event handlers.
- */
-// fallow-ignore-next-line code-duplication
-// Parallel to HookContext: extensions expose a strictly larger runtime
-// surface (model registry, system prompt, shutdown, full session manager
-// access). Field overlap is incidental; merging into a base would require
-// hooks to widen their public contract.
 /**
  * Read-only model query facade exposed at `ctx.models`. Lets an extension select a
  * model the same way core does — list authenticated models, read the session model,
@@ -1037,6 +1027,7 @@ export interface ExtensionLiveSession {
 	stop(): Promise<void>;
 }
 
+/** Context passed to extension event handlers. */
 export interface ExtensionContext {
 	/** UI methods for user interaction */
 	ui: ExtensionUIContext;
@@ -1275,9 +1266,6 @@ export interface ExtensionContext {
  * Extended context for command handlers.
  * Includes session control methods only safe in user-initiated commands.
  */
-// Beyond HookCommandContext, extension commands additionally permit
-// `switchSession` and `reload`, which hooks must not call to avoid
-// deadlocking the agent loop.
 export interface ExtensionCommandContext extends ExtensionContext, SessionControlContext {
 	/** Get current context usage for the active model. */
 	getContextUsage(): ContextUsage | undefined;
@@ -1464,7 +1452,7 @@ export interface ResourcesDiscoverResult {
 }
 
 // ============================================================================
-// Session Events (shared with hooks subsystem)
+// Session Events
 // ============================================================================
 
 export type {
@@ -1913,6 +1901,15 @@ export interface AgentViewChangedEvent {
 	sessionId: string;
 }
 
+/**
+ * The person switched the main session's chat model in the interactive TUI: the model picker or hub, `/model`,
+ * `/switch`, role cycling, a model preset, or the plan-approval slider. Automatic changes (retry fallbacks, plan mode,
+ * prewalk) never fire it. `ctx.model` is the new model.
+ */
+export interface ModelSelectedEvent {
+	type: "model_selected";
+}
+
 interface ToolCallEventBase extends ToolEventIdentity {
 	type: "tool_call";
 	/** The tool's own approval targets for this input, when known. Includes edit move destinations. */
@@ -2053,7 +2050,8 @@ export type ExtensionEvent =
 	| PlanReviewRequestedEvent
 	| PlanReviewResolvedEvent
 	| ModeChangedEvent
-	| AgentViewChangedEvent;
+	| AgentViewChangedEvent
+	| ModelSelectedEvent;
 
 // ============================================================================
 // Event Results
@@ -2140,9 +2138,6 @@ export type {
 // Command Registration
 // ============================================================================
 
-// fallow-ignore-next-line code-duplication
-// Parallel to HookAPI's RegisteredCommand: extensions add
-// `getArgumentCompletions` and bind handlers to ExtensionCommandContext.
 export interface RegisteredCommand {
 	name: string;
 	/** Path of the extension that registered the command. */
@@ -2338,6 +2333,7 @@ export interface ExtensionAPI {
 	on(event: "plan_review_resolved", handler: ExtensionHandler<PlanReviewResolvedEvent>): void;
 	on(event: "mode_changed", handler: ExtensionHandler<ModeChangedEvent>): void;
 	on(event: "agent_view_changed", handler: ExtensionHandler<AgentViewChangedEvent>): void;
+	on(event: "model_selected", handler: ExtensionHandler<ModelSelectedEvent>): void;
 	on(event: "tool_call", handler: ExtensionHandler<ToolCallEvent, ToolCallEventResult>): void;
 	on(event: "tool_result", handler: ExtensionHandler<ToolResultEvent, ToolResultEventResult>): void;
 	on(event: "user_bash", handler: ExtensionHandler<UserBashEvent, UserBashEventResult>): void;
