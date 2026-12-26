@@ -31,4 +31,7 @@ Need a second copy of a folder, for a risky experiment, another branch, or tests
 - `{{ovnfs}} rm <name>` deletes the copy with everything not landed or applied. `{{ovnfs}} ls` lists copies; `{{ovnfs}} help` has the rest.
 
 {% endif %}
+{% if reportIssue %}
+When a tool's output doesn't match its description, run `report_issue '<tool-name>: <concise description>'`. False alarms are fine. Leave out names, hosts, IDs and secrets.
+{% endif %}
 Need a job's outcome? Use `wait`, not a `sleep` or `pgrep` loop. A build lock? Run the build; let it wait on the lock.

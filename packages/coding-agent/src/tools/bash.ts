@@ -81,6 +81,7 @@ import { resolveCliEntryCmd } from "../subprocess/worker-client";
 import { TerminalGraphicsDecoder } from "../utils/terminal-graphics";
 import { appendImageLinks } from "../utils/image-temp";
 import { quotePosixArgument } from "../utils/shell-quote";
+import { isAutoQaEnabled } from "./report-tool-issue";
 import type { ToolSession } from ".";
 import { owningSessionId } from "./session-id";
 import { canToolAllowAvoidPrompt, truncateForPrompt } from "./approval";
@@ -1156,6 +1157,11 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 		return prompt.render(bashDescription, {
 			// Pasted into shell commands: always single-quoted, so no path character splits or expands it.
 			ovnfs: ovnfs && quotePosixArgument(ovnfs),
+			// It runs as a command here, but the command catalog does not list it.
+			reportIssue:
+				this.session.toolCommands !== undefined &&
+				this.session.restrictToolNames !== true &&
+				isAutoQaEnabled(this.session.settings),
 			// The deadline an omitted `timeout` resolves to, after the `tools.maxTimeout` cap.
 			defaultTimeoutSec: clampTimeout("bash", undefined, cfgToolsMaxTimeout.get(this.session.settings)),
 			strictJobScope: !!this.session.strictJobScope,

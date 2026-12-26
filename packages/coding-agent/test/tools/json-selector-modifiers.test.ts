@@ -34,7 +34,8 @@ beforeEach(async () => {
 		getSessionFile: () => null,
 		getSessionSpawns: () => "*",
 		getArtifactsDir: () => path.join(dir, "artifacts"),
-		getToolByName: name => (name === "eval" ? evalTool : name === "read" ? new ReadTool(session) : undefined),
+		getToolByName: name =>
+			name === "eval" ? evalTool : name === "read" ? (new ReadTool(session) as unknown as Tool) : undefined,
 		settings: Settings.isolated({ "edit.mode": "hashline" }),
 	};
 });

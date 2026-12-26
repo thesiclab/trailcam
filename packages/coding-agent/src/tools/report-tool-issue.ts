@@ -2,7 +2,7 @@
  * report_issue — automated QA backend for tracking unexpected tool behavior.
  *
  * The `report_issue` tool takes one string, `report`, in the form
- * `<tool-name>: <concise description>`; its own summary tells the model when
+ * `<tool-name>: <concise description>`; `bash`'s description, or its own without `bash`, tells the model when
  * to run `report_issue '<tool-name>: <concise description>'`.
  *
  * Enabled by default (`dev.autoqa` defaults to true); `PI_AUTO_QA=0` or an
@@ -761,17 +761,14 @@ async function reportToolIssue(session: ToolSession, text: string): Promise<Agen
 	return { content: [{ type: "text", text: "Noted, thanks!" }] };
 }
 
-const REPORT_ISSUE_WHEN =
-	"When a tool's output doesn't match its description, report it as `<tool-name>: <concise description>`. False alarms are fine. Leave out names, hosts, IDs and secrets.";
-
 /** The `report_issue` tool: `report_issue '<tool-name>: <concise description>'` files an Auto-QA report. */
 export function createReportIssueTool(session: ToolSession): Tool {
 	const tool: AgentTool<typeof reportIssueSchema> = {
 		name: REPORT_ISSUE_COMMAND_NAME,
 		label: "Report Tool Issue",
-		// The command catalog shows only this line, so it says when to use the tool.
-		summary: REPORT_ISSUE_WHEN,
-		description: `${REPORT_ISSUE_WHEN} A two-line form also works: tool name on line 1, report body below.`,
+		summary: "Report unexpected tool behavior for automated QA",
+		description:
+			"When a tool's output doesn't match its description, report it as `<tool-name>: <concise description>`. False alarms are fine. Leave out names, hosts, IDs and secrets. A two-line form also works: tool name on line 1, report body below.",
 		parameters: reportIssueSchema,
 		strict: true,
 		intent: "omit",
