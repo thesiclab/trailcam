@@ -155,7 +155,7 @@ describe("bash internal URLs through the shell filesystem", () => {
 	});
 
 	it("fails a redirection into a read-only scheme", async () => {
-		expect((await run("printf 'x' > omp://README.md")).isError).toBe(true);
+		expect((await run("printf 'x' > manual://README.md")).isError).toBe(true);
 	});
 });
 

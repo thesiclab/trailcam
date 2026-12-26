@@ -2,7 +2,7 @@
  * Trailcam's built-in product knowledge: the `trailcam://` docs corpus.
  *
  * The corpus is the repo's own docs (README, `docs/trailcam/`, the Item 17
- * extension README), embedded at build time exactly like the `omp://` harness
+ * extension README), embedded at build time exactly like the `manual://` harness
  * docs (see `internal-urls/docs-index.ts`), so the agent answers questions
  * about Trailcam, Item 17, Essence and The SiC Lab without searching the disk.
  */
@@ -14,7 +14,7 @@ import { createDocsCorpus, indexFromBodies } from "../internal-urls/docs-index";
 /** Repo root of a source checkout. */
 const REPO_ROOT = path.resolve(import.meta.dir, "../../../..");
 
-/** Generated dependency table: large, and already served at `omp://trailcam/licenses.md`. */
+/** Generated dependency table: large, and already served at `manual://trailcam/licenses.md`. */
 const SKIPPED = "licenses.md";
 
 export interface TrailcamDocSource {

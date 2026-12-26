@@ -27,7 +27,7 @@ import { LocalProtocolHandler } from "./local-protocol";
 import { McpProtocolHandler } from "./mcp-protocol";
 import { MemoryProtocolHandler } from "./memory-protocol";
 import { MrProtocolHandler } from "./mr-protocol";
-import { OmpProtocolHandler } from "./omp-protocol";
+import { ManualProtocolHandler, OldManualProtocolHandler } from "./manual-protocol";
 import { extractUriScheme, parseInternalUrl } from "./parse";
 import { ProcProtocolHandler } from "./proc-protocol";
 import { RuleProtocolHandler } from "./rule-protocol";
@@ -124,7 +124,8 @@ export class InternalUrlRouter {
 		this.register(new MrProtocolHandler());
 		this.register(new GitProtocolHandler());
 		this.register(resourceFallback);
-		this.register(new OmpProtocolHandler());
+		this.register(new ManualProtocolHandler());
+		this.register(new OldManualProtocolHandler());
 		this.register(new TrailcamProtocolHandler());
 		this.register(new HelpProtocolHandler());
 		this.register(new AttachmentProtocolHandler());

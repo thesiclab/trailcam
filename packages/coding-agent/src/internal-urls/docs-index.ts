@@ -1,5 +1,5 @@
 /**
- * Harness documentation index for the `omp://` protocol.
+ * Harness documentation index for the `manual://` protocol.
  *
  * Compiled binaries and the prepacked npm bundle inline a compressed index of the
  * docs (injected via `process.env.PI_DOCS_EMBED` at build time). The format is two lines:
@@ -103,7 +103,7 @@ function readDocsFromDisk(): DocsIndex | null {
 	return indexFromBodies(filenames, bodies);
 }
 
-/** Where one embedded Markdown corpus comes from (`omp://` harness docs, `trailcam://` product docs). */
+/** Where one embedded Markdown corpus comes from (`manual://` harness docs, `trailcam://` product docs). */
 export interface DocsCorpusSource {
 	/** URL scheme serving the corpus, for messages. */
 	readonly scheme: string;
@@ -202,8 +202,8 @@ function readShippedEmbed(source: DocsCorpusSource): DocsIndex | null {
 	return decoded;
 }
 
-const ompDocs = createDocsCorpus({
-	scheme: "omp",
+const manualDocs = createDocsCorpus({
+	scheme: "manual",
 	embed: docsEmbed,
 	shippedFile: "docs-index.generated.txt",
 	readDisk: () => {
@@ -214,22 +214,22 @@ const ompDocs = createDocsCorpus({
 
 /** Sorted list of available documentation file names (relative to `docs/`). */
 export function getDocFilenames(): readonly string[] {
-	return ompDocs.filenames();
+	return manualDocs.filenames();
 }
 
 /**
  * Filesystem root backing the corpus when the active index was read from disk
  * (a monorepo checkout), or `null` when it came from an embed, the shipped
- * bundle file, or nowhere. Renderers use this to decide whether an `omp://`
+ * bundle file, or nowhere. Renderers use this to decide whether a `manual://`
  * URL has a real file to link to: probing `docs/` unconditionally would
  * resolve into the consumer's own tree (their project's `docs/settings.md`,
  * `node_modules/docs`) on installs where the corpus is embedded.
  */
 export function getDocsDiskRoot(): string | null {
-	return ompDocs.diskRoot();
+	return manualDocs.diskRoot();
 }
 
 /** Resolve a documentation file's content, or `undefined` when not found. */
 export function getEmbeddedDoc(relativePath: string): Promise<string | undefined> {
-	return ompDocs.getBody(relativePath);
+	return manualDocs.getBody(relativePath);
 }

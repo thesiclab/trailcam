@@ -502,11 +502,11 @@ describe("jfind cascade", () => {
 	it("resolves URL scopes in place and rejects unknown docs, range selectors, http URLs, and lists", async () => {
 		const filesystem = urlFs(process.cwd());
 		const resolve = (scope: string) => jfindTree.resolveSearchRoot(filesystem, scope, process.cwd());
-		expect(await resolve("omp://")).toEqual({ path: "omp://", type: "directory" });
-		expect(await resolve("omp://tools/read.md")).toMatchObject({ path: "omp://tools/read.md", type: "file" });
+		expect(await resolve("manual://")).toEqual({ path: "manual://", type: "directory" });
+		expect(await resolve("manual://tools/read.md")).toMatchObject({ path: "manual://tools/read.md", type: "file" });
 		for (const [scope, error] of [
-			["omp://nope.md", "Path not found: omp://nope.md"],
-			["omp://tools/read.md:1-10", "line-range selectors are not supported"],
+			["manual://nope.md", "Path not found: manual://nope.md"],
+			["manual://tools/read.md:1-10", "line-range selectors are not supported"],
 			["https://github.com/a/b", "not http(s) URLs: https://github.com/a/b"],
 			["src;test", "find takes one path, not a `;` list: src;test"],
 		] as const) {
@@ -518,7 +518,7 @@ describe("jfind cascade", () => {
 		const filesystem = urlFs(process.cwd());
 		const query = { query: "read the contents of a file by path", extraKeywords: ["read"] };
 
-		const single = await jfindTree.resolveSearchRoot(filesystem, "omp://tools/read.md", process.cwd());
+		const single = await jfindTree.resolveSearchRoot(filesystem, "manual://tools/read.md", process.cwd());
 		const one = await runCascade({
 			root: single,
 			filesystem,
@@ -527,10 +527,10 @@ describe("jfind cascade", () => {
 			includeHidden: false,
 		});
 		expect(one.stats.listed).toBe(1);
-		expect(one.hits.map(hit => resolveSearchResultPath(single.path, hit.rel))).toEqual(["omp://tools/read.md"]);
+		expect(one.hits.map(hit => resolveSearchResultPath(single.path, hit.rel))).toEqual(["manual://tools/read.md"]);
 
-		const docs = new Set(((await InternalUrlRouter.instance().complete("omp", "")) ?? []).map(entry => entry.value));
-		const root = await jfindTree.resolveSearchRoot(filesystem, "omp://", process.cwd());
+		const docs = new Set(((await InternalUrlRouter.instance().complete("manual", "")) ?? []).map(entry => entry.value));
+		const root = await jfindTree.resolveSearchRoot(filesystem, "manual://", process.cwd());
 		const judge = new FakeJudge((request, key) => {
 			const state = stateOf(request);
 			if ("tree" in state) return String(state.tree).includes(`${key} read.md`) ? 0.9 : 0.1;
@@ -542,7 +542,7 @@ describe("jfind cascade", () => {
 		});
 		const all = await runCascade({ root, filesystem, ...query, judge, includeHidden: false });
 		expect(all.stats.listed).toBe(docs.size);
-		expect(all.hits.map(hit => resolveSearchResultPath(root.path, hit.rel))).toEqual(["omp://tools/read.md"]);
+		expect(all.hits.map(hit => resolveSearchResultPath(root.path, hit.rel))).toEqual(["manual://tools/read.md"]);
 	});
 
 	it("rejects a missing scope path or a line selector before spending any judgment", async () => {
@@ -551,7 +551,7 @@ describe("jfind cascade", () => {
 			"Path not found: nope",
 		);
 		await expect(
-			tool.execute("x", { query: "anything", grep_keywords: [], path: "omp://tools/read.md:1-10" }),
+			tool.execute("x", { query: "anything", grep_keywords: [], path: "manual://tools/read.md:1-10" }),
 		).rejects.toThrow("line-range selectors are not supported");
 	});
 

@@ -276,7 +276,7 @@ describe("task spawn routing", () => {
 			"does not claim the worktree is gone when the runner retained it",
 			{
 				patchPath: undefined,
-				error: "Patch capture failed: EACCES. Isolation workspace retained at /wt/sandboxed/m — recover the changes from it; `omp worktree clear` reclaims it once this session has exited.",
+				error: "Patch capture failed: EACCES. Isolation workspace retained at /wt/sandboxed/m — recover the changes from it; `trailcam worktree clear` reclaims it once this session has exited.",
 			},
 			true,
 		],
