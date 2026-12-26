@@ -34,11 +34,10 @@ export function peekStencilAuth(
 }
 
 /**
- * Bearer credential presented to Stencil services (`omp stream`, `omp clip`,
- * `omp skill`, Spotlight).
+ * Bearer credential presented to Stencil services (`omp skill`, Spotlight).
  *
- * `STENCIL_API_KEY` wins outright (debug and CI: `STENCIL_API_KEY=test omp
- * stream …`); otherwise the stencil.so credential stored by `/login` is used,
+ * `STENCIL_API_KEY` wins outright (debug and CI); otherwise the stencil.so
+ * credential stored by `/login` is used,
  * else, in a Tern pane, the account Tern is signed in to ({@link ternStencilToken}).
  * Re-resolved on every call so a refreshed access token is sent after a
  * reconnect. `resolve()` returns null when none exists.

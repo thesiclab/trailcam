@@ -52,7 +52,7 @@ test.each([
 	"OMP_PROFILE PI_PROFILE PI_CODING_AGENT_DIR OMP_APP_NAME",
 	".omp ~/.omp/agent ./.omp/agents /opt/omp C:\\bin\\omp.exe ./omp omp/config.yml .omp-work",
 	"@oh-my-pi/pi-coding-agent @scope/omp omp@1.2.3 omp-work --name=omp",
-	"https://omp.sh/ https://github.com/can1357/oh-my-pi https://example.test/?x=y&omp omp://docs live.omp.sh",
+	"https://omp.sh/ https://github.com/can1357/oh-my-pi https://example.test/?x=y&omp omp://docs",
 	'Unexpected argument "omp"; cannot open "/opt/omp projects/session".',
 ])("preserves compatibility text %s", text => {
 	expect(brand(text)).toBe(text);
