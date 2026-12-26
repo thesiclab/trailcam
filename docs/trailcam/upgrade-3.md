@@ -21,7 +21,7 @@ Every file it may change is saved first, in `upgrade-3.0` in the agent folder (`
 | `~/.trailcam/essence-hooks.json`                                | Entries in `hooks.yml`                                                                                     |
 | Hooks that Trailcam has itself                                  | A copy in `hooks-archive`                                                                                  |
 | `guards.configProtection`                                       | `config-guard` in `hooks.yml`                                                                              |
-| `repo-delete.json` and switched-off guards in the Essence store | `repo-delete-guard`, `spawn-guard` and `restart-claim-guard` in `hooks.yml`                                |
+| `repo-delete.json` and switched-off guards in the Essence store | `repo-delete-guard` and `spawn-guard` in `hooks.yml`                                                       |
 | Owners in the old ticket script's `ticket-guard.json`           | `repos` of `ticket-guard`                                                                                  |
 
 A hook stays approved only if it was approved in 2.x and neither it nor its scripts changed since. Trailcam asks about the others, and about the moved settings of its own hooks, in the [approval popup](hooks.md#approval). **Look at copied scripts before you approve them:** a script can need files that were not found.

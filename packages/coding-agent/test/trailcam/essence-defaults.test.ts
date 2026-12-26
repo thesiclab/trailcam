@@ -338,16 +338,16 @@ test("native Stop does not request a correction after shutdown but runs in a new
 	await h.turnOn();
 	const signal = new AbortController().signal;
 	const stop = (sessionId: string, timestamp: number) =>
-		stopEvent(sessionId, timestamp, signal, "The trail is open. Good night!");
+		stopEvent(sessionId, timestamp, signal, "- **Read-only:** Contents, Metadata");
 	const correction = expect.objectContaining({
 		continue: true,
-		additionalContext: expect.stringContaining('"id":"sign-off"'),
+		additionalContext: expect.stringContaining('"id":"unsourced-settings"'),
 	});
 	const first = stop("original", 1);
 	expect(await h.fire("session_stop", first)).toEqual([correction]);
 	await h.fire("session_stop", { ...first, stop_hook_active: true });
 	const before = h.profile.read();
-	expect(before).toMatchObject({ checks: { last: { id: "sign-off", outcome: "completed" } } });
+	expect(before).toMatchObject({ checks: { last: { id: "unsourced-settings", outcome: "completed" } } });
 
 	// Shutdown handlers are still draining; the stop signal has not been aborted.
 	const shutdown = h.fire("session_shutdown");

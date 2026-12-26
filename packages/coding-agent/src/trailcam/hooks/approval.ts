@@ -23,6 +23,7 @@ import {
 import { askApproval, mainScreen } from "./ask";
 import { hooksFilePath, readSwitch, type UserHook, type UserHooksFile } from "./file";
 import { runCommands } from "./shell";
+import { shippedHooks } from "./shipped";
 import { currentHooks } from "./state";
 
 /** The module a `file` hook names. A relative path starts at the folder of hooks.yml. */
@@ -224,10 +225,14 @@ export function hookApproved(agentDir: string, hook: UserHook, cwd: string, env:
 	return !executablePolicy || reviewHook(savedApprovals(cwd), agentDir, hook, cwd, env).approved;
 }
 
-/** The settings of the shipped hooks in one form, so that `x: off` equals `x: { switch: off }`. */
+/**
+ * The settings of the shipped hooks in one form, so that `x: off` equals `x: { switch: off }`. Names that do not ship,
+ * such as those of an older version, are left out: they do nothing, so nothing is asked about them.
+ */
 function plainSettings(trailcam: Record<string, unknown>): Record<string, unknown> {
 	const plain: Record<string, unknown> = {};
 	for (const [name, value] of Object.entries(trailcam)) {
+		if (!shippedHooks.some(hook => hook.name === name)) continue;
 		const { switch: own, ...settings } = isRecord(value) ? value : { switch: value };
 		const on = readSwitch(own);
 		if (on !== undefined) settings.switch = on;
@@ -287,7 +292,7 @@ export function hookChanges(agentDir: string, file: UserHooksFile, cwd: string, 
 	const changes: Change[] = [];
 	const where = `File: ${displayPath(hooksFilePath(agentDir))}`;
 	const settings = settingsApproval(agentDir, file.trailcam);
-	const before = approvals.find(({ path }) => path === settings.path)?.settings ?? {};
+	const before = plainSettings(approvals.find(({ path }) => path === settings.path)?.settings ?? {});
 	const after = settings.settings!;
 	if (!Bun.deepEquals(before, after)) {
 		const text = (value: unknown) => {

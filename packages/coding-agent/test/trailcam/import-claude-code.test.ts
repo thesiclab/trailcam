@@ -171,6 +171,16 @@ test("a hook that Trailcam or Essence ships is archived with its script, and the
 	expect(await exists(mine("hook-scripts/hooks/spawn-guard.py"))).toBe(false);
 });
 
+test("a script named after the removed restart check is copied as the user's own hook", async () => {
+	await write(user("hooks/restart-claim-guard.py"), "mine\n");
+	await write(user("settings.json"), {
+		hooks: { Stop: [command("python3 ~/.claude/hooks/restart-claim-guard.py")] },
+	});
+	const { notices } = await apply();
+	expect((await readUserHooks(where.agentDir)).hooks.map(hook => hook.name)).toEqual(["restart-claim-guard"]);
+	expect(notices.join("\n")).not.toContain("has its own");
+});
+
 test("a hook is not archived because its text contains essence", async () => {
 	await write(user("scripts/essence-tickets.sh"), "echo mine\n");
 	await write(user("settings.json"), {

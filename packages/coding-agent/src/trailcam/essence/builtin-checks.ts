@@ -1,15 +1,6 @@
 import * as prompt from "@oh-my-pi/pi-utils/prompt";
 import checkReasonPrompt from "./builtin-check-reasons.md" with { type: "text" };
 
-const goodbye =
-	/\b(?:good ?night|sleep (?:well|tight)|sweet dreams|get some (?:rest|sleep)|rest (?:well|up)|(?:see|talk to) you (?:in the morning|tomorrow)|talk tomorrow|off to bed|go(?:ing)? to bed now|call(?:ing)? it a night|have a (?:good|great|nice) (?:night|evening|rest of)|until (?:tomorrow|next time)|enjoy (?:your|the rest of your) (?:night|evening))\b/i;
-const personGoodbye =
-	/\b(?:good ?night|g'?night|nighty?|gn|going to (?:bed|sleep)|heading to bed|off to bed|i'?m (?:out|done for (?:the night|today|tonight))|bye|goodbye|later|ttyl|talk (?:to you )?(?:tomorrow|later)|see (?:you|ya)|signing off|logging off|calling it(?: a night)?|that'?s (?:it|all) for (?:tonight|today|now))\b/i;
-const lesserRoad =
-	/\b(?:for now|in the meantime|while (?:you|we) wait|until then,? (?:you|we) (?:can|could)|work ?arounds?|stop-?gaps?|interim (?:path|step|fix|option|solution)|temporary (?:fix|path|option|solution)|quick (?:fix|win|path|way)|band-?aids?|easier (?:way|path|route|option)|cheaper (?:way|path|route|option|substitute)|lighter (?:version|option)|as a fallback|skip (?:this|that|it) (?:for now|and)|(?:you|we) (?:can|could) skip|(?:just )?skip (?:the )?(?:verification|review|tests?|check|step))\b/i;
-const interimRequest =
-	/\b(?:work ?around|for now|temporary|temp fix|quick(?:ly)?|shortcut|short cut|skip (?:it|this|that)|in the meantime|meanwhile|fallback|band-?aid)\b/i;
-const dryRun = /(?:sudo\s+bash|bash\s+~?\/|\.sh)[^\n`]{0,120}--dry(?:-run)?\b/i;
 const sourceLink =
 	/https?:\/\/\S*(?:docs|developers?|help|support|learn)\S*|^\s*\**sources?\**:|\bper (?:the |their |\w+'s )?docs\b|\bfrom the code\b|\bchecked (?:in|against|with)\b|\baccording to (?:the |their |\w+'s )?docs\b/im;
 const unchecked =
@@ -24,7 +15,7 @@ const settingCue =
 	/\b(?:tick|select|choose|pick|grant|give (?:it|the token|the key)|enable|turn on|check the box|create (?:it|the|a|one|two|these)|add (?:the|these)|with these)\b/i;
 
 /** Keep spoken prose, not Markdown examples or quotations. */
-export function spoken(text: string) {
+function spoken(text: string) {
 	let fence: string | undefined;
 	return text
 		.replace(/<!--[\s\S]*?(?:-->|$)|<(pre|code|blockquote|q)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
@@ -56,62 +47,16 @@ function unsourcedSettings(text: string, raw: string) {
 	}
 }
 
-const rules = [
-	{
-		id: "sign-off",
-		example: "Good night!",
-		match: (reply: string, person: string) => (!personGoodbye.test(person) ? reply.match(goodbye)?.[0] : undefined),
-	},
-	{
-		id: "lesser-road",
-		example: "For now, you can skip the tests.",
-		match: (reply: string, person: string) =>
-			!interimRequest.test(person) ? reply.match(lesserRoad)?.[0] : undefined,
-	},
-	{
-		id: "dry-run-line",
-		example: "Run sudo bash ~/deploy.sh --dry-run first.",
-		// The command is usually in a code block, so this rule reads the whole reply.
-		match: (_reply: string, _person: string, raw: string) => raw.match(dryRun)?.[0],
-	},
-	{
-		id: "unsourced-settings",
-		example: "Read-only: Contents, Metadata",
-		match: (reply: string, _person: string, raw: string) => unsourcedSettings(reply, raw),
-	},
-] as const;
-
-type BuiltinId = (typeof rules)[number]["id"];
-
-function reason(id: BuiltinId, hit: string) {
-	return prompt
-		.render(checkReasonPrompt, {
-			signOff: id === "sign-off",
-			lesserRoad: id === "lesser-road",
-			dryRun: id === "dry-run-line",
-			unsourced: id === "unsourced-settings",
-			hit,
-		})
-		.trim();
-}
+const id = "unsourced-settings";
+const example = "Read-only: Contents, Metadata";
+const reason = (hit: string) => prompt.render(checkReasonPrompt, { hit }).trim();
 
 export function listBuiltinChecks(off: readonly string[]) {
-	return rules.map(({ id, example }) => ({
-		id,
-		enabled: !off.includes(id),
-		reason: reason(id, example),
-		examples: [example],
-		builtin: true as const,
-	}));
+	return [{ id, enabled: !off.includes(id), reason: reason(example), examples: [example], builtin: true as const }];
 }
 
-export function evaluateBuiltinChecks(reply: string, person: string, off: readonly string[]) {
-	if (rules.every(rule => off.includes(rule.id))) return;
-	const text = spoken(reply);
-	const user = spoken(person);
-	for (const rule of rules) {
-		if (off.includes(rule.id)) continue;
-		const hit = rule.match(text, user, reply);
-		if (hit) return { id: rule.id, reason: reason(rule.id, hit.trim().slice(0, 120)) };
-	}
+export function evaluateBuiltinChecks(reply: string, off: readonly string[]) {
+	if (off.includes(id)) return;
+	const hit = unsourcedSettings(spoken(reply), reply);
+	if (hit) return { id, reason: reason(hit) };
 }

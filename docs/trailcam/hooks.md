@@ -46,7 +46,6 @@ Under `trailcam`, a hook is `on`, `off`, or a list of its settings. Settings can
 | `ai-credit`           | Blocks AI credit lines in commits and pull requests                        | Off                    |
 | `repo-delete-guard`   | Blocks deleting GitHub repositories, except in the accounts you allow      | On                     |
 | `spawn-guard`         | Blocks starting the same agent twice                                       | On                     |
-| `restart-claim-guard` | Sends back a reply that wrongly says Trailcam restarted                    | On                     |
 | `ticket-guard`        | Requires a ticket on pull requests, for the repos you chose                | On                     |
 | `build-rules`         | Requires a real issue before a build and a separate review before it ships | Off                    |
 | `pr-opened`           | Starts an agent that gets a new pull request ready to merge                | Off                    |

@@ -29,11 +29,6 @@ hooks:
      starts: on
      settings: {}
 
-   - name: restart-claim-guard
-     description: Sends back a reply that wrongly says Trailcam restarted
-     starts: on
-     settings: {}
-
    - name: ticket-guard
      description: Requires a ticket on pull requests, for the repos you chose
      starts: on

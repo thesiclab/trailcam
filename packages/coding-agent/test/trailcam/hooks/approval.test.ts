@@ -511,6 +511,25 @@ if (process.env[ownHome] !== launchHome) {
 		expect(await main.bash(edit)).toBeUndefined();
 	});
 
+	test("a saved switch or approval of a hook that no longer ships asks nothing and changes nothing", async () => {
+		const part = `${hooksFilePath(trustStore.canonicalPath(dir.path())!)}#trailcam:`;
+		await write("trailcam:\n  restart-claim-guard: off\n");
+		const main = await open();
+		await main.say();
+		await settled();
+		// Approved by the version that still had it, with and without the line in the file.
+		const settings = { "restart-claim-guard": { switch: "off" } };
+		await approve(dir.path(), [{ path: part, sha256: "0".repeat(64), settings }]);
+		for (const text of ["trailcam:\n  restart-claim-guard: off\n", "version: 1\n"]) {
+			await write(text);
+			await main.say();
+			await settled();
+		}
+		expect(popups).toEqual([]);
+		expect(main.notices).toEqual([]);
+		expect(shippedHookOn(dir.path(), "spawn-guard")).toBe(true);
+	});
+
 	test("a change the user made through Trailcam needs no approval, and approves nothing else", async () => {
 		await write(`hooks:\n${blocker("one")}`);
 		answers = ["Approve"];
