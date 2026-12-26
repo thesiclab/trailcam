@@ -350,7 +350,6 @@ share sticky state; without `providerSessionState`, it lasts only for that call.
 Normal idle retirement is not a downgrade. Codex's protocol and recovery remain
 independent.
 
-
 ### Bedrock request options
 
 Provider-level `guardrailIdentifier`, `guardrailVersion`, and `guardrailTrace` attach a guardrail to

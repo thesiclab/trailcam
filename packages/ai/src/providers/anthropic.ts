@@ -664,7 +664,6 @@ export interface AnthropicOptions extends StreamOptions {
 export type AnthropicClientOptionsArgs = {
 	model: Model<"anthropic-messages">;
 	apiKey: string;
-	serviceTier?: ServiceTier;
 	extraBetas?: string[];
 	stream?: boolean;
 	interleavedThinking?: boolean;
@@ -1807,7 +1806,6 @@ const streamAnthropicOnce = (
 				clientArgs = {
 					model,
 					apiKey,
-					serviceTier: options?.serviceTier,
 					extraBetas,
 					stream: true,
 					interleavedThinking: options?.interleavedThinking ?? true,
@@ -3396,7 +3394,7 @@ export function buildAnthropicClientOptions(args: AnthropicClientOptionsArgs): A
 	const cacheStrippedHeaders = dropPromptCacheBetas
 		? stripHeaderBetas(mergedRequestHeaders, promptCacheBetas)
 		: mergedRequestHeaders;
-	let defaultHeaders = buildAnthropicHeaders({
+	const defaultHeaders = buildAnthropicHeaders({
 		apiKey,
 		baseUrl,
 		isOAuth: oauthToken,

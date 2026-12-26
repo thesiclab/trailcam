@@ -196,7 +196,6 @@ export interface OpenAIStrictToolsState {
  */
 export interface OpenAIRequestSetupModel extends OpenAIModelIdentity, CatalogPolicyInputs {
 	headers?: Record<string, string>;
-	serviceTiers?: Model["serviceTiers"];
 	premiumMultiplier?: number;
 	compat?: Pick<ResolvedOpenAISharedCompat, "promptCacheSessionHeader" | "sessionHeader">;
 }
@@ -212,7 +211,6 @@ export interface OpenAICacheOptions {
 
 export interface OpenAIRequestSetupOptions {
 	apiKey?: string;
-	serviceTier?: ServiceTier;
 	extraHeaders?: Record<string, string>;
 	initiatorOverride?: MessageAttribution;
 	messages: Message[];

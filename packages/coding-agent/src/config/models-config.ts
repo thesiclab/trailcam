@@ -122,11 +122,21 @@ function normalizeCompat(compat: unknown, owner: string, report: (message: strin
 	}
 }
 
+/** The API of the retired Stencil judges; an entry that still names it cannot run. */
+const RETIRED_API = "stencil-systemone";
+
+/** Whether `entry` names {@link RETIRED_API}; reports the entry as ignored when it does. */
+function usesRetiredApi(entry: unknown, owner: string, report: (message: string) => void): boolean {
+	if (!isRecord(entry) || entry.api !== RETIRED_API) return false;
+	report(`${owner}: api "${RETIRED_API}" is no longer supported — ignoring this entry`);
+	return true;
+}
+
 /**
  * Normalize a parsed models.yml before schema validation: values the catalog
- * cannot express (input modalities, issue #16342) are dropped, and unknown
- * endpoint types and reasoning disable modes map to their closest value, each
- * with a warning instead of failing the file.
+ * cannot express (input modalities, issue #16342) and entries on a retired API
+ * are dropped, and unknown endpoint types and reasoning disable modes map to
+ * their closest value, each with a warning instead of failing the file.
  */
 export function normalizeModelsConfig(value: unknown, report: (message: string) => void): unknown {
 	if (!isRecord(value)) return value;
@@ -139,10 +149,17 @@ export function normalizeModelsConfig(value: unknown, report: (message: string) 
 		const providerConfig = providers[providerName];
 		if (!isRecord(providerConfig)) continue;
 		const providerOwner = `provider "${providerName}"`;
+		if (usesRetiredApi(providerConfig, providerOwner, report)) {
+			delete providers[providerName];
+			continue;
+		}
 		coerceToVocabulary(providerConfig, "type", providerOwner, PROVIDER_ENDPOINT_TYPES, closestEndpointType, report);
 		normalizeCompat(providerConfig.compat, providerOwner, report);
-		const models = providerConfig.models;
-		if (Array.isArray(models)) {
+		if (Array.isArray(providerConfig.models)) {
+			const models = providerConfig.models.filter(
+				model => !usesRetiredApi(model, `${providerOwner}, model "${isRecord(model) ? model.id : ""}"`, report),
+			);
+			providerConfig.models = models;
 			for (const model of models) {
 				if (!isRecord(model)) continue;
 				const id = typeof model.id === "string" ? model.id : "<unnamed>";
@@ -161,6 +178,10 @@ export function normalizeModelsConfig(value: unknown, report: (message: string) 
 			for (const modelId in overrides) {
 				const override = overrides[modelId];
 				if (!isRecord(override)) continue;
+				if (usesRetiredApi(override, `${providerOwner}, model override "${modelId}"`, report)) {
+					delete overrides[modelId];
+					continue;
+				}
 				normalizeModelInputModalities(
 					override,
 					`provider "${providerName}", model override "${modelId}"`,

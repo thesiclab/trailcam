@@ -992,7 +992,6 @@ const streamOpenAICompletionsOnce = (
 				// identity; the sessionId-derived cache-id fallback never does.
 				options?.promptCacheKey ? promptCacheSessionId : undefined,
 				resolveCacheAffinitySessionId(options),
-				options?.serviceTier,
 			);
 			const premiumRequestsTotal = copilotPremiumRequests;
 			let appliedStrictTools = false;
@@ -2119,13 +2118,11 @@ function createRequestSetup(
 	sessionId?: string,
 	promptCacheAffinityKey?: string,
 	affinitySessionId?: string,
-	serviceTier?: ServiceTier,
 ): OpenAIRequestSetup & { baseUrl: string } {
 	const apiVersion = $env.AZURE_OPENAI_API_VERSION || "2024-10-21";
 	const deploymentName = parseAzureDeploymentNameMap($env.AZURE_OPENAI_DEPLOYMENT_NAME_MAP).get(model.id) ?? model.id;
 	const setup = resolveOpenAIRequestSetup(model, {
 		apiKey,
-		serviceTier,
 		extraHeaders,
 		initiatorOverride,
 		promptCacheSessionId,
