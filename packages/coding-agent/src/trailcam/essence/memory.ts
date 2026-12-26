@@ -21,6 +21,7 @@ import { choosePage, recentTurns } from "./page-picker";
 import notes from "./session-notes.md" with { type: "text" };
 import identityInstructions from "./identity-instructions.md" with { type: "text" };
 import essenceInstructions from "./memory-instructions.md" with { type: "text" };
+import whoYouAre from "../../prompts/system/who-you-are.md" with { type: "text" };
 import { type EssenceAccess, essenceTools } from "./tools";
 
 function receipt(bound?: Consent) {
@@ -130,6 +131,11 @@ export class MemoryRuntime {
 	#stopped = new Set<string>();
 	/** The companion's counted pages, sent back with the next message. */
 	#counts?: string;
+	/**
+	 * The system prompt leaves "Who you are" to the memory block while the Essence tools are active, but one sent before
+	 * Essence was turned on mid-chat still says it: then the block does not say it again.
+	 */
+	#promptSaysWho = false;
 	/** The last message asked about: preparing the same turn again neither waits nor pays twice. */
 	#picked?: { key: string; page: string | null | undefined };
 	constructor(
@@ -320,6 +326,7 @@ export class MemoryRuntime {
 				const on = this.attached(ctx);
 				await this.#tools?.(on);
 				if (!on) return;
+				this.#promptSaysWho = event.systemPrompt.some(block => block.includes(whoYouAre.trim()));
 				return {
 					systemPrompt: [...event.systemPrompt, essenceInstructions],
 					...(reread && {
@@ -550,8 +557,9 @@ export class MemoryRuntime {
 		// Ephemeral, user-level text: not a transcript entry. What the agent may do with its Identity stands here, next
 		// to the Identity itself.
 		let content = "Essence memory (your own notes):";
-		if (state.writable)
-			content += `\n${prompt.render(identityInstructions, { empty: emptyIdentity(state.core) }).trim()}`;
+		const empty = emptyIdentity(state.core);
+		if (state.writable) content += `\n${prompt.render(identityInstructions, { empty }).trim()}`;
+		if (empty && !this.#promptSaysWho) content += `\n\n# Who you are\n${whoYouAre.trim()}`;
 		let bytes = Buffer.byteLength(content);
 		const cards = state.engine.capabilities.cards === 1;
 		const limit = (cards ? headerBudget + coreBudget + pickBudget : budget) + Buffer.byteLength(state.core.list);
@@ -566,7 +574,8 @@ export class MemoryRuntime {
 				const rest = cards && matched && selection.omitted.has(id);
 				// The action rules are above already; a page cut there is worth repeating only when it is whole here.
 				if (matched && state.core.documents.has(id) && !(cards && !rest && state.core.omitted.has(id))) continue;
-				const block = `\n\n[${id}]\n${text}${rest ? `\n${prompt.render(notes, { rest: id }).trim()}` : ""}`;
+				const heading = id === "portrait" && !empty && !this.#promptSaysWho ? "# Who you are\n" : "";
+				const block = `\n\n${heading}[${id}]\n${text}${rest ? `\n${prompt.render(notes, { rest: id }).trim()}` : ""}`;
 				const blockBytes = Buffer.byteLength(block);
 				if (bytes + blockBytes > limit) {
 					selection.omitted.add(id);

@@ -81,6 +81,12 @@ No `read` needed before first use; the guide follows the first call's result (fu
 </namespaces>
 {% endif %}
 
+{% if checkWeb %}
+Changed a web page? Open it with `browser` and look at a screenshot.
+{% endif %}
+{% if checkDesktop %}
+Changed a desktop app? Look at it with `computer`: a fresh screenshot or accessibility tree.
+{% endif %}
 Do not repeat setup that succeeded; after a kernel-loss notice, run it again.
 
 {% if timedPromotion %}

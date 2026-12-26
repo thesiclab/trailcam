@@ -21,10 +21,7 @@ When they finish, run the full test suite yourself.
 
 The main agent writes a self-contained assignment for each subagent, starts them, and keeps working while they run. Results arrive on their own.
 
-Two things to know:
-
-- **A subagent does not see your conversation.** It gets its assignment, shared background the main agent writes for the whole batch, and your project's context files. If a constraint matters, say it in your prompt so the main agent passes it on.
-- **Some models delegate only when asked.** To push the main agent toward delegating, set `task.eager` to `preferred` or `always` (`/settings`, **Tasks** tab, **Prefer Task Delegation**).
+**A subagent does not see your conversation.** It gets its assignment, shared background the main agent writes for the whole batch, and your project's context files. If a constraint matters, say it in your prompt so the main agent passes it on.
 
 ## Choose an agent
 
@@ -182,7 +179,6 @@ Every subagent is a separate model session, so parallel work multiplies requests
 | `task.agentIdleTtlMs` | `420000` | How long an idle subagent stays in memory before it is parked (7 minutes). `0` turns the timer off; `task.maxIdleAgents` still applies. |
 | `task.maxIdleAgents` | `16` | How many finished subagents stay in memory at once. Past this, the ones idle longest are parked right away, before their idle timer runs out. `0` removes the limit. |
 | `task.maxRecursionDepth` | `1` | Generations of subagents allowed. |
-| `task.eager` | `default` | How strongly the main agent is pushed to delegate: `default`, `preferred`, or `always`. |
 
 A subagent has no prompt to ask you on, so it does not stop for per-call approval. Scope each assignment, and prefer a read-only agent such as `scout` for research. See [Tool approvals](/docs/approvals).
 
@@ -231,7 +227,7 @@ Choices you make in `/agents` are saved in your settings and win over the file's
 
 | Symptom | Fix |
 |---|---|
-| omp does the work itself instead of delegating. | Ask explicitly ("use three subagents, one per package"), or set `task.eager` to `preferred` or `always`. |
+| omp does the work itself instead of delegating. | Ask explicitly ("use three subagents, one per package"). |
 | A named agent is unknown. | Open `/agents`. Check the exact, case-sensitive name and that the agent is enabled. Press `Ctrl+R` after editing a file. |
 | A subagent stays queued. | Running agents have reached `task.maxConcurrency`, or the provider is rate-limiting. Wait, or reduce the number of agents. |
 | A subagent cannot start its own subagents. | `task.maxRecursionDepth` is `1` by default. Set it to `2` or higher. |

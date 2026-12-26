@@ -3,6 +3,7 @@ import * as path from "node:path";
 import { isEnoent } from "@oh-my-pi/pi-utils";
 import { LRUCache } from "@oh-my-pi/pi-utils/lru";
 import localDoc from "../prompts/internal-urls/local.md" with { type: "text" };
+import localReferenceDoc from "../prompts/internal-urls/local-reference.md" with { type: "text" };
 import { AgentRegistry } from "../registry/agent-registry";
 import {
 	buildDirectoryResource,
@@ -533,6 +534,10 @@ export class LocalProtocolHandler implements ProtocolHandler {
 
 	promptDoc(): string {
 		return localDoc.trim();
+	}
+
+	promptReference(): string {
+		return localReferenceDoc.trim();
 	}
 
 	async complete(_query?: string, context?: ResolveContext): Promise<UrlCompletion[]> {

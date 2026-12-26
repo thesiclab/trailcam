@@ -12,7 +12,7 @@ export default class RenderSystem extends Command {
 	static flags = {
 		print: Flags.boolean({
 			char: "p",
-			description: "Render what print mode (`omp -p`) sends: no TUI rendering notes, no personality",
+			description: "Render what print mode (`omp -p`) sends: no TUI rendering notes",
 		}),
 		model: Flags.string({
 			description: "Model the session starts on, as `--model` takes it (default: the launch default)",

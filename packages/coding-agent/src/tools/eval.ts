@@ -56,6 +56,7 @@ import { ToolAbortError, ToolError, throwIfAborted } from "./tool-errors";
 import { hasWaitTool } from "./wait";
 import { toolResult } from "./tool-result";
 import { clampTimeout, TOOL_TIMEOUTS } from "./tool-timeouts";
+import { isSubagentToolSession } from "../irc/messaging";
 import { docTopicsReadable } from "./doc-topics";
 import { FileChanges } from "./file-changes";
 
@@ -151,6 +152,8 @@ export function getEvalToolDescription(options: EvalToolDescriptionOptions = {})
 		firstCallPreludes: firstCallPreludes.length > 0 ? firstCallPreludes : undefined,
 		toolNames: options.toolNames,
 		inlineTopics: inlineTopics !== undefined,
+		checkWeb: !options.subagent && options.preludes?.some(prelude => prelude.name === "browser"),
+		checkDesktop: !options.subagent && options.preludes?.some(prelude => prelude.name === "computer"),
 	});
 	for (const name in inlineTopics) description.block("inlineTopics").append(inlineTopics[name]);
 	return description.render();
@@ -285,6 +288,8 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 			evalTools: cfgEvalToolsEnabled.get(session.settings),
 			eagerDelegation: sessionDelegationBias(session) === "eager",
 			waitTool: hasWaitTool(session),
+			// `tanFork` is left out: a `/tan` copy keeps the main chat's prompt and checks its own work.
+			subagent: isSubagentToolSession({ taskDepth: session.taskDepth, advisor: session.advisor }),
 			preludes: session.getAdvertisedEvalPreludes?.() ?? getEnabledEvalPreludes(session.getEvalPreludes?.() ?? []),
 			inlineTopics: !docTopicsReadable(session),
 			firstCallGuides: session.noteEvalPreludeCall !== undefined,

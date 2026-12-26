@@ -146,6 +146,7 @@ const migrationCases: MigrationCase[] = [
 		{ "stream.redactPatterns": ["internal-[a-z]+"] },
 		{ stream: { redactPatterns: ["internal-[a-z]+"] } },
 	],
+	[{ personality: "friendly", ask: { timeout: 2000 } }, { "ask.timeout": 2000 }, { personality: undefined }],
 	// Full-size images are an opt-in under the new key: an old `autoResize: false` must not carry over.
 	[{ images: { autoResize: false } }, { "images.noAutoResize": false }, { images: { autoResize: undefined } }],
 	[{ "images.autoResize": false }, { "images.noAutoResize": false }, { "images.autoResize": undefined }],
@@ -212,15 +213,15 @@ const migrationCases: MigrationCase[] = [
 			"retry.fallbackChains": { dictation: ["local/fluid-speech-pro", "openai/gpt-transcribe"] },
 		},
 	],
+	[{ todo: { eager: true } }, { "todo.eager": "always" }],
+	[{ task: { eager: "always" }, ask: { timeout: 2000 } }, { "ask.timeout": 2000 }, { task: undefined }],
 	[
-		{ task: { eager: true }, todo: { eager: true } },
-		{ "task.eager": "always", "todo.eager": "always" },
+		'"task.eager": default\ntask:\n  eager: true\n  batch: false\n',
+		{ "task.batch": false },
+		{ task: { batch: false } },
 	],
 	// Consumers treat any non-`default` value as enabled, so an un-coerced `false` would read as ON.
-	[
-		{ task: { eager: false }, todo: { eager: false } },
-		{ "task.eager": "default", "todo.eager": "default" },
-	],
+	[{ todo: { eager: false } }, { "todo.eager": "default" }],
 	[{ features: { unexpectedStopDetection: true } }, stopSmart],
 	[{ features: { unexpectedStopDetection: false } }, { "features.unexpectedStopDetection": "none" }],
 	['"features.unexpectedStopDetection": true\n', stopSmart],

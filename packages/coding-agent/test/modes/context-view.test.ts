@@ -152,7 +152,6 @@ describe("context snapshot prompt sources", () => {
 	) =>
 		buildSystemPrompt({
 			cwd: import.meta.dir,
-			personality: "none",
 			activeRepoContext: null,
 			customPrompt,
 			contextFiles,
@@ -269,7 +268,6 @@ describe("context snapshot prompt sources", () => {
 	])("attributes skills a custom template lists on their own lines: $listing", async ({ listing, attributed }) => {
 		const built = await buildSystemPrompt({
 			cwd: import.meta.dir,
-			personality: "none",
 			activeRepoContext: null,
 			contextFiles: [{ path: instructionPath, content: "Unique instruction body" }],
 			skills,

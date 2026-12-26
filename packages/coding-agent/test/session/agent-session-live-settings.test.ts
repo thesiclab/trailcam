@@ -71,18 +71,18 @@ it("applies code-driven settings to the running agent and rebuilds the prompt on
 		const initial = live.systemPrompt.join("\n");
 		expect(initial).not.toContain(TREE_MARKER);
 		builds = 0;
-		cfg.cfgPersonality.set(settings, "none");
+		cfg.cfgIncludeModelInPrompt.set(settings, !cfg.cfgIncludeModelInPrompt.get(settings));
 		await drain();
 		expect(builds).toBe(1);
-		const afterPersonality = live.systemPrompt.join("\n");
-		expect(afterPersonality).not.toBe(initial);
+		const afterModel = live.systemPrompt.join("\n");
+		expect(afterModel).not.toBe(initial);
 
 		cfg.cfgIncludeWorkspaceTree.set(settings, true);
 		cfgTtsrEnabled.set(settings, false);
 		cfgToolsFormat.set(settings, "glm");
 		await drain();
 		expect(builds).toBe(2);
-		expect(live.systemPrompt.join("\n")).not.toBe(afterPersonality);
+		expect(live.systemPrompt.join("\n")).not.toBe(afterModel);
 		expect(live.systemPrompt.join("\n")).toContain(TREE_MARKER);
 	} finally {
 		await live.dispose();

@@ -10,7 +10,7 @@ import { cfgSystemPromptTemplates } from "@oh-my-pi/pi-coding-agent/session/sett
 import { CONFIG_DIR_NAME, getAgentDir, setAgentDir } from "@oh-my-pi/pi-utils";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 
-const MALFORMED = "{% if eagerTasks %}";
+const MALFORMED = "{% if subagent %}";
 const CONFLICT = "systemPromptTemplate cannot be combined with a literal custom system prompt";
 
 let kit: LeanSessionKit;
@@ -68,22 +68,8 @@ describe("SDK systemPrompt replacements", () => {
 			},
 			MALFORMED,
 		);
-		expect(defaultPrompt.join("\n\n")).toContain("⁂ Tool Policy");
+		expect(defaultPrompt.join("\n\n")).toContain("# What comes first");
 		expect(session.systemPrompt).toEqual(["callback replacement"]);
-	});
-
-	it("applies task.eager to the main agent prompt only, never to subagents", async () => {
-		const render = async (taskDepth: number) => {
-			const session = await start(
-				{ systemPrompt: prompt => prompt, settings: Settings.isolated({ "task.eager": "always" }), taskDepth },
-				"{% if eagerTasks %}EAGER{% else %}MODEL_POLICY{% endif %}",
-			);
-			return session.systemPrompt.join("\n\n");
-		};
-		expect(await render(0)).toContain("EAGER");
-		const subagentPrompt = await render(1);
-		expect(subagentPrompt).toContain("MODEL_POLICY");
-		expect(subagentPrompt).not.toContain("EAGER");
 	});
 
 	it("attributes instruction files a prompt callback keeps while appending a block", async () => {

@@ -3456,8 +3456,19 @@ export class Settings {
 		delete raw.collapseChangelog;
 		delete raw["startup.changelogMode"];
 
-		// encourageEdits was retired: the system prompt always forbids python edits.
+		// encourageEdits was retired: no prompt reads it.
 		delete raw.encourageEdits;
+
+		// personality was retired: "Who you are" is the Essence Identity, or one plain line without it.
+		delete raw.personality;
+
+		// task.eager was retired: the main agent always gives big jobs to helpers, as `preferred` did.
+		if (isRecord(raw.task)) {
+			const task = raw.task as Record<string, unknown>;
+			delete task.eager;
+			if (Object.keys(task).length === 0) delete raw.task;
+		}
+		delete raw["task.eager"];
 
 		// provider.appendOnlyContext was retired: every session now pins a committed
 		// request head and transforms messages prefix-causally.
@@ -3526,11 +3537,8 @@ export class Settings {
 			delete taskObj.simple;
 		}
 
-		// task.eager / todo.eager: boolean -> enum (default | preferred | always).
+		// todo.eager: boolean -> enum (default | preferred | always).
 		// `true` reproduced the previous "on" behavior, which is now `always`.
-		if (taskObj && typeof taskObj.eager === "boolean") {
-			taskObj.eager = taskObj.eager ? "always" : "default";
-		}
 		const todoObj = raw.todo as Record<string, unknown> | undefined;
 		if (todoObj && typeof todoObj.eager === "boolean") {
 			todoObj.eager = todoObj.eager ? "always" : "default";

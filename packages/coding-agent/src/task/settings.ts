@@ -258,29 +258,6 @@ effect(cfgWorktreeBase, value => {
 	}
 });
 
-export const cfgTaskEager = register({
-	id: "task.eager",
-	protocolDefault: ["rpc", "acp"],
-	type: "enum",
-	values: ["default", "preferred", "always"] as const,
-	default: "default",
-	ui: {
-		tab: "tasks",
-		group: "Subagents",
-		label: "Prefer Task Delegation",
-		description: "How strongly to push the main agent to delegate work; subagents keep the model's own policy",
-		options: [
-			{
-				value: "default",
-				label: "Default",
-				description: "Uses the selected model's policy; some models require an explicit delegation request",
-			},
-			{ value: "preferred", label: "Preferred", description: "Adds delegation guidance to the system prompt" },
-			{ value: "always", label: "Always", description: "Prompt guidance plus a first-turn delegation reminder" },
-		],
-	},
-});
-
 export const cfgTaskAutoParallel = register({
 	id: "task.autoParallel",
 	protocolDefault: ["rpc", "acp"],

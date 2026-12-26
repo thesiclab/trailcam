@@ -1,1 +1,1 @@
-mcp://<uri>: MCP resource. Bare mcp:// lists every connected server's resources and URI templates.
+mcp://: things that connected tool servers offer

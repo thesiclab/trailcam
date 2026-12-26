@@ -387,7 +387,8 @@ export class LspTool implements AgentTool<typeof lspSchema, LspToolDetails, Them
 	};
 	readonly label = "LSP";
 	readonly loadMode = "discoverable";
-	readonly summary = "Query LSP (language server) for diagnostics, hover info, and references";
+	readonly summary =
+		"Ask the language server for definitions, references, hover info and diagnostics, and let it rename and fix imports. Use it instead of text search for code symbols, and run `references` before you change an exported symbol";
 	readonly parameters = lspSchema;
 	readonly strict = true;
 

@@ -300,8 +300,8 @@ omp -p --no-tools --output-schema schema.json "Classify this change: $(git diff)
 `plan.defaultOnStartup` is ignored in print mode because there is no plan-review
 UI. Use `--plan-yolo` for unattended planning and implementation.
 
-In print mode the system prompt omits TUI-only guidance (visuals, LaTeX/color
-formatting, emoji reactions, personality).
+In print mode the system prompt leaves out the link to `help://replies`, the page
+about the layouts a chat in the terminal can show.
 
 The [advisor / watchdog](./advisor-watchdog.md#headless-runs) doc describes
 print-mode disposal semantics when the advisor runtime is enabled.
