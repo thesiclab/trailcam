@@ -19,6 +19,7 @@ import type { LoadContext, LoadResult } from "../capability/types";
 import { settings } from "../config/settings";
 import { cfgCommandsEnableClaudeProject } from "../extensibility/settings";
 import { calculateDepth, createSourceMeta, expandEnvVarsDeep, loadFilesFromDir, scanSkillsFromDir } from "./helpers";
+import { importedMemory } from "../trailcam/claude-import/memory";
 
 const PROVIDER_ID = "claude";
 const DISPLAY_NAME = "Claude Code";
@@ -208,6 +209,14 @@ registerProvider<ContextFile>(contextFileCapability.id, {
 	description: "Load CLAUDE.md from .claude/",
 	priority: PRIORITY,
 	load: loadContextFiles,
+});
+
+registerProvider<ContextFile>(contextFileCapability.id, {
+	id: "claude-import",
+	displayName: "Imported Claude Code setup",
+	description: "Load the memory index that was imported from this project",
+	priority: PRIORITY - 1,
+	load: importedMemory,
 });
 
 registerProvider<Skill>(skillCapability.id, {

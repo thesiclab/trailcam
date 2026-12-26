@@ -4,7 +4,7 @@ import { isRecord } from "@oh-my-pi/pi-utils";
 import { normalizeClaudeCodeToolName } from "../../tools/builtin-names";
 import { credentialPrefix } from "../guards";
 import type { HookWhen, UserHook } from "../hooks/file";
-import type { Decision } from "./store";
+import { type Decision, digest } from "./store";
 
 const events: Record<string, HookWhen> = {
 	SessionStart: "session-start",
@@ -22,7 +22,7 @@ export interface ClaudeHook {
 	command: string;
 	/** The hooks.yml fields that don't depend on the command. */
 	fields: Pick<UserHook, "when" | "match" | "timeout" | "if-it-fails">;
-	original: Record<string, unknown>;
+	original: { event: string; matcher: string; hook: Record<string, unknown> };
 }
 /** What Claude Code's user settings hold for Trailcam. */
 export interface MappedSettings {
@@ -39,7 +39,17 @@ export interface MappedSettings {
 const commonTools = new Set(["Bash", "Read", "Edit", "Write", "Glob", "Grep", "WebSearch", "AskUserQuestion", "Agent"]);
 const envName = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const envRef = /^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$/;
-export type Note = (detail: string) => void;
+/** What a note is about, so that the upgrade can tell a loss from what 2.x left out too, and see when it is fixed. */
+export interface About {
+	file?: string;
+	/** The digest of the file, or of the entry in it. */
+	hash?: string;
+	/** Of a hook: Claude Code's event. */
+	event?: string;
+	/** Whether 2.x used it: never, or what its record of the import says. Unset when it did. */
+	in2x?: "never" | "recorded";
+}
+export type Note = (detail: string, about?: About) => void;
 export function modelSelector(value: unknown): string | undefined {
 	if (value === "sonnet" || value === "opus" || value === "haiku") return value;
 	if (typeof value === "string" && getBundledModelSlice("anthropic").some(m => m.id === value))
@@ -126,6 +136,7 @@ function environment(
 			if (inClaude(val)) {
 				tell(
 					`SKIP env.${name}: it points into Claude Code's folder. A hook script that reads it must be given another folder`,
+					{ hash: digest(JSON.stringify([name, val])) },
 				);
 				continue;
 			}
@@ -141,7 +152,7 @@ function hooks(s: MappedSettings, value: unknown, note: Note, tell: Note): void 
 	}
 	for (const [event, groups] of Object.entries(value)) {
 		if (!Object.hasOwn(events, event)) {
-			tell(`hooks.${event} stays with Claude Code: Trailcam has no hooks for this event`);
+			tell(`hooks.${event} stays with Claude Code: Trailcam has no hooks for this event`, { in2x: "never" });
 			continue;
 		}
 		if (!Array.isArray(groups)) {
@@ -180,7 +191,9 @@ function hooks(s: MappedSettings, value: unknown, note: Note, tell: Note): void 
 					(h.shell && h.shell !== "bash") ||
 					(h.timeout !== undefined && (typeof h.timeout !== "number" || h.timeout <= 0))
 				) {
-					tell(`SKIP ${label}: only synchronous shell commands without handler conditions/options`);
+					tell(`SKIP ${label}: only synchronous shell commands without handler conditions/options`, {
+						in2x: "never",
+					});
 					continue;
 				}
 				s.hooks.push({

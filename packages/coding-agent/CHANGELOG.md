@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- The memory index copied from Claude Code reaches the model again when Essence is off, as in 2.1.0. It is sent only in the project it was imported from, and only once when Essence is on.
+- After `trailcam upgrade-2x --undo`, each start says that the 2.x hooks, skills and instructions are not loaded. `trailcam upgrade-2x --again` upgrades again.
+- The message after the upgrade from 2.x is short: it says what no longer works. `trailcam upgrade-2x` has the details.
+- The number of upgrade items still to look at goes down when you fix or remove one, and the message names `--dismiss`.
 - A hook whose script file cannot be found stays off again, also when the file's name has a space.
 - A hook that changes folder, as with `cd`, needs the full path of its script. With a relative path it stays off, and Trailcam says so. After `cd "$CLAUDE_PROJECT_DIR"`, the folder hooks start in, a relative path still works.
 - A hook that runs a script from the project folder no longer shows an error in projects that do not have that script. It stays off there, and asks for approval once the script exists.

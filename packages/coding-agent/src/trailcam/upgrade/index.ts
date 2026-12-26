@@ -1,6 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { isRecord, logger } from "@oh-my-pi/pi-utils";
+import { pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
 import { withFileLock } from "@oh-my-pi/pi-utils/file-lock";
 import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
 import { clearCache } from "../../capability/fs";
@@ -8,7 +9,8 @@ import { resolveClaudePaths } from "../../config/claude-paths";
 import { listClaudePluginRoots, SOURCE_PATHS } from "../../discovery/helpers";
 import { listOmpExtensionRoots } from "../../discovery/omp-extension-roots";
 import { executablePolicy } from "../../extensibility/executable-policy";
-import { hookName, isShippedName } from "../claude-import/hooks";
+import { entryHash, hookName, isShippedName } from "../claude-import/hooks";
+import { type About, serversOf } from "../claude-import/mappings";
 import { type OldRecord, type OldScope, oldRecordFile, readOldRecord } from "../claude-import/old-record";
 import { archivedNotice, type ImportWhere, planClaudeImport } from "../claude-import/plan";
 import { digest, editConfig, group, readConfig, readRecord, sourceBytes, sourceJson } from "../claude-import/store";
@@ -17,17 +19,21 @@ import { hookChanges, isHooksPart } from "../hooks/approval";
 import { editUserHooks, HooksFileError, hooksFilePath, readUserHooks, type UserHook } from "../hooks/file";
 import { approvalStore, approve, readApprovals, reviewFile } from "../trust-store";
 import {
+	bytesOf,
 	finishBackup,
 	type OpenItem,
 	readUpgrade,
+	recordPath,
 	restoreBackup,
 	saveUpgrade,
 	startBackup,
 	upgradeDir,
+	type UpgradeRecord,
 } from "./backup";
 import { essenceProfile, storeInClaude, storeOf } from "./essence";
 
 export const upgradeCommand = "trailcam upgrade-2x";
+export const undoneText = `The upgrade from Trailcam 2.x was undone, so your hooks, skills and instructions from 2.x are not loaded.\nTo upgrade again: ${upgradeCommand} --again`;
 
 interface FolderHook {
 	file: string;
@@ -152,7 +158,7 @@ function tellProject(cwd: string, scope: OldScope, open: OpenItem[]): void {
 		...(agents.length ? [`agents ${name(agents)}`] : []),
 		...(servers.length ? [`tool servers for this project only: ${name(servers)}`] : []),
 	];
-	if (parts.length) open.push({ text: `${cwd}: the import no longer brings ${parts.join("; ")}` });
+	if (parts.length) open.push({ text: `${cwd}: no longer used in this project: ${parts.join("; ")}`, file: cwd });
 	const lost = [
 		...(decided("deny").length ? [`deny rules for ${name(decided("deny"))}`] : []),
 		...(decided("prompt").length ? [`ask rules for ${name(decided("prompt"))}`] : []),
@@ -161,6 +167,7 @@ function tellProject(cwd: string, scope: OldScope, open: OpenItem[]): void {
 	if (lost.length)
 		open.push({
 			text: `WARNING ${cwd}: these no longer protect you: ${lost.join("; ")}. Set them in config.yml if you still want them`,
+			file: cwd,
 		});
 }
 
@@ -170,11 +177,41 @@ const names = (value: unknown): string[] =>
 		? (value as string[])
 		: [];
 
-async function upgrade(where: ImportWhere, found: Found): Promise<{ notice: string[]; open: OpenItem[] }> {
+/** An import notice in the words of the upgrade. */
+const plain = (text: string) => text.replace(/(^|: )SKIP (.+?): /, "$1$2 was not moved: ").replace(/(^|: )KEEP /, "$1");
+
+/** Whether 2.x used what a notice is about. If not, nothing is lost. */
+function usedIn2(record: OldRecord | undefined, { file, hash, event, in2x }: About): boolean {
+	if (!in2x) return true;
+	if (in2x === "never" || !record) return false;
+	return [...(record.user ? [record.user] : []), ...Object.values(record.projects)].some(
+		scope =>
+			scope.hooks.some(({ hooks }) => hooks.some(item => item.event === event && item.hash === hash)) ||
+			scope.servers.some(item => item.hash === hash) ||
+			scope.assets.some(
+				asset =>
+					asset.file === file ||
+					// 2.x read these in place, with the files beside them.
+					((asset.kind === "skill" || asset.kind === "memory") &&
+						file !== undefined &&
+						pathIsWithinLexical(path.dirname(asset.file), file)),
+			),
+	);
+}
+
+/** `notice` has the details; `replaced` names the user's hooks that Trailcam's own replace. */
+async function upgrade(
+	where: ImportWhere,
+	found: Found,
+): Promise<{ notice: string[]; open: OpenItem[]; replaced: string[] }> {
 	const { agentDir, cwd, home, env } = where;
 	const { configDir } = resolveClaudePaths(home, env);
 	const notice: string[] = [];
 	const open: OpenItem[] = [];
+	/** What did not move and 2.x did not use either. */
+	const left: string[] = [];
+	/** Hooks that are now in hooks.yml. */
+	const moved: string[] = [];
 	/** Archived hooks: name → the folders of their copies. */
 	const archived = new Map<string, string[]>();
 	const addArchived = (name: string, folder: string) => archived.set(name, [...(archived.get(name) ?? []), folder]);
@@ -192,24 +229,25 @@ async function upgrade(where: ImportWhere, found: Found): Promise<{ notice: stri
 	async function runImport(from: ImportWhere, hooksFile?: string): Promise<void> {
 		const plan = await planClaudeImport(from, false, hooksFile);
 		await plan.apply();
+		for (const name of plan.archived) addArchived(name, path.join(agentDir, "hooks-archive", name));
 		for (const text of plan.notices) {
-			const name = /^`([^`]+)` isn't compatible/.exec(text)?.[1];
-			if (name) addArchived(name, path.join(agentDir, "hooks-archive", name));
-			if (/(?:^|: )(?:SKIP|KEEP|WARNING)\b|stays with Claude Code|could not be copied/.test(text))
-				open.push({ text });
-			else notice.push(text);
+			const about = plan.about.get(text);
+			if (!about) notice.push(text);
+			// The Essence adapter of 2.x ran the hooks in its own file without a record.
+			else if (hooksFile || usedIn2(found.record, about))
+				open.push({ text: plain(text), file: about.file, hash: about.hash, event: about.event });
+			else left.push(plain(text));
 		}
 		const settings = path.join(configDir, "settings.json");
 		const reviewed = found.record?.user?.hooks.find(({ file }) => file === settings);
-		if (plan.hooks.length)
-			notice.push(`Hooks moved to hooks.yml: ${plan.hooks.map(({ hook }) => hook.name).join(", ")}`);
+		moved.push(...plan.hooks.map(({ hook }) => hook.name));
 		// Once hooks.yml has approvals of its own, those of 2.x no longer count.
 		const known = approvals.some(entry => isHooksPart(entry, hooksFilePath(agentDir)));
 		if (hooksFile || known || !reviewed || !wasApproved(settings)) return;
 		// 2.x approved the entry, not its scripts: one that was written after the import may differ from what ran then.
 		const { mtimeMs } = await fs.stat(oldRecordFile(agentDir));
 		for (const { hook, original, scripts } of plan.hooks) {
-			const hash = digest(JSON.stringify([original.matcher, original.hook]));
+			const hash = entryHash(original.matcher, original.hook);
 			if (!reviewed.hooks.some(item => item.event === original.event && item.hash === hash)) continue;
 			const outside = hookScripts(hook.run ?? "", home).filter(file => !file.startsWith(agentDir + path.sep));
 			const times = await Promise.all(
@@ -274,7 +312,7 @@ async function upgrade(where: ImportWhere, found: Found): Promise<{ notice: stri
 	}
 	for (const { file, id } of found.hooks) {
 		if (!/\.[jt]s$/.test(file)) {
-			open.push({ text: `${file} was not moved: 2.x ran only .ts and .js files from this folder`, file });
+			left.push(`${file} was not moved: 2.x ran only .ts and .js files from this folder`);
 			continue;
 		}
 		if (isShippedName(file)) {
@@ -293,8 +331,7 @@ async function upgrade(where: ImportWhere, found: Found): Promise<{ notice: stri
 		});
 		if (wasApproved(file)) approved.add(name);
 	}
-	if (added.length)
-		notice.push(`Hooks from the old folders are now in hooks.yml: ${added.map(hook => hook.name).join(", ")}`);
+	moved.push(...added.map(hook => hook.name));
 	for (const hook of found.doubles) await archive(doubleOf(hook)!, hookScripts(hook.run!, home), hook);
 	for (const { file } of found.repo)
 		open.push({ text: `${file} no longer runs. It belongs to the repository, so it was not changed`, file });
@@ -302,9 +339,10 @@ async function upgrade(where: ImportWhere, found: Found): Promise<{ notice: stri
 		open.push({ text: `${file} no longer runs. The plugin needs an update from its author`, file });
 
 	// Settings of the shipped hooks
-	const orgs = archived.has("ticket-guard")
-		? names((await sourceJson(path.join(configDir, "ticket-guard.json")).catch(() => undefined))?.orgs)
-		: [];
+	const ticketCopies = archived.get("ticket-guard");
+	const ticketSettings =
+		ticketCopies && (await sourceJson(path.join(configDir, "ticket-guard.json")).catch(() => undefined));
+	const orgs = names(ticketSettings?.orgs);
 	// Not approved here: any program can write the old files, and some of this loosens a guard.
 	await editUserHooks(
 		agentDir,
@@ -347,72 +385,137 @@ async function upgrade(where: ImportWhere, found: Found): Promise<{ notice: stri
 		notice.push("The switches and settings of Trailcam's own hooks apply after you approve them in the popup.");
 	if (found.off.length) notice.push(`Still switched off, now in hooks.yml: ${found.off.join(", ")}`);
 	if (found.allowed.length) notice.push(`repo-delete-guard still allows: ${found.allowed.join(", ")}`);
-	const ticketCopies = archived.get("ticket-guard");
 	if (ticketCopies) {
 		notice.push(
-			orgs.length
-				? `ticket-guard asks for a ticket on pull requests of: ${orgs.join(", ")}`
-				: "ticket-guard: the owners in your old script were not moved. Trailcam asks about each repo at its next pull request.",
-			"ticket-guard: a ticket id with any prefix counts now.",
+			`ticket-guard asks ${orgs.length ? `for a ticket on pull requests of: ${orgs.join(", ")}` : "about each repo at its next pull request"}. A ticket id with any prefix counts.`,
 		);
-		open.push({
-			text: `ticket-guard: only the pull request part is built in. Anything else your script checked, such as database logins, no longer runs. The copy is in ${[...new Set(ticketCopies)].join(" and ")}`,
-		});
+		if (names(ticketSettings?.write_logins).length)
+			open.push({
+				text: `ticket-guard no longer checks database logins, as your script did. The copy is in ${ticketCopies[0]}`,
+				file: ticketCopies[0],
+			});
 	}
 	if (archived.has("pr-opened"))
 		notice.push(
 			"pr-opened is off, and your old helper's own settings were not moved. Turning it on in /hooks asks for a model.",
 		);
 
-	if (executablePolicy && approved.size) {
+	if (moved.length) notice.unshift(`Hooks now in hooks.yml: ${moved.join(", ")}`);
+	if (executablePolicy) {
 		const changes = hookChanges(agentDir, await readUserHooks(agentDir), cwd, env);
 		const kept = changes.filter(({ name, problem }) => approved.has(name) && !problem);
-		if (kept.length) {
+		if (kept.length)
 			await approve(
 				cwd,
 				kept.flatMap(change => change.approvals),
 			);
-			notice.push(`Still approved, because they did not change: ${kept.map(({ name }) => name).join(", ")}`);
-		}
+		const waiting = changes.filter(change => moved.includes(change.name) && !kept.includes(change));
+		if (waiting.length) notice.push(`Not approved yet: ${waiting.map(({ name }) => name).join(", ")}`);
 	}
+	if (left.length) notice.push("Left out, and not used by 2.x either:", ...left.map(text => `- ${text}`));
 	if (record) await fs.rm(oldRecordFile(agentDir), { force: true });
 	if (found.store)
 		open.push({
 			text: `Your Essence store is in Claude Code's folder (${found.store}). To move it: ${upgradeCommand} --move-essence`,
 			file: found.store,
 		});
-	return { notice: [...new Set(notice)], open };
+	return {
+		notice: [...new Set(notice)],
+		open: [...new Map(open.map(item => [item.text, item])).values()],
+		replaced: [...archived.keys()],
+	};
 }
 
-/** The items that still wait: those with a file are done once the file is gone. */
+/** Whether an item still waits: its file is there and still holds what the item is about. */
+async function waits({ file, hash, event }: OpenItem): Promise<boolean> {
+	if (!file) return true;
+	if (!(await fs.lstat(file).catch(() => undefined))) return false;
+	if (!hash) return true;
+	try {
+		const bytes = await bytesOf(file);
+		if (!bytes) return false;
+		if (digest(bytes) === hash) return true;
+		if (path.extname(file) !== ".json") return false;
+		const data: unknown = JSON.parse(bytes.toString("utf8"));
+		if (!isRecord(data)) return true;
+		const groups = event && isRecord(data.hooks) ? data.hooks[event] : undefined;
+		const hooks: unknown[] = Array.isArray(groups) ? groups : [];
+		return (
+			hooks.some(
+				entry =>
+					isRecord(entry) &&
+					Array.isArray(entry.hooks) &&
+					entry.hooks.some(hook => entryHash(entry.matcher ?? "", hook) === hash),
+			) ||
+			[...Object.values(serversOf(data)), ...Object.entries(isRecord(data.env) ? data.env : {})].some(
+				entry => digest(JSON.stringify(entry)) === hash,
+			)
+		);
+	} catch {
+		// Unreadable now, as in the middle of an edit.
+		return true;
+	}
+}
+
+/** The items that are neither fixed nor gone. */
 export async function stillOpen(open: OpenItem[]): Promise<OpenItem[]> {
-	const there = await Promise.all(
-		open.map(async ({ file }) => !file || (await fs.lstat(file).catch(() => undefined)) !== undefined),
-	);
-	return open.filter((_, index) => there[index]);
+	const waiting = await Promise.all(open.map(waits));
+	return open.filter((_, index) => waiting[index]);
 }
 
+const openText = (items: OpenItem[]) => items.map(({ text }) => `- ${text}`);
+
+/** Everything the upgrade did. */
 export const noticeText = (notice: string[], open: OpenItem[]): string =>
 	[
 		...notice,
-		...(open.length ? ["Not moved, or no longer working:", ...open.map(({ text }) => `- ${text}`)] : []),
+		...(open.length
+			? ["No longer working, or to look at:", ...openText(open), `Stop listing these: ${upgradeCommand} --dismiss`]
+			: []),
 	].join("\n");
 
+const shownAtStart = 5;
+/** What the first start says: what the user must know or do. */
+function startText(home: string, open: OpenItem[], replaced: string[]): string {
+	const warnings = open.filter(({ text }) => text.startsWith("WARNING"));
+	const others = open.filter(item => !warnings.includes(item));
+	const more = others.length - shownAtStart;
+	return [
+		`Trailcam 3 moved your 2.x setup to its own folder. Details: ${upgradeCommand} · Undo: ${upgradeCommand} --undo`,
+		...(replaced.length
+			? [
+					`Trailcam or Essence has its own ${replaced.join(", ")}, so yours no longer runs, nor anything else it checked.`,
+				]
+			: []),
+		...(open.length ? ["No longer working, or to look at:", ...openText(warnings)] : []),
+		...openText(others.slice(0, shownAtStart)),
+		...(more > 0 ? [`- and ${more} more in the details`] : []),
+	]
+		.join("\n")
+		.replaceAll(home + path.sep, `~${path.sep}`);
+}
+
 /**
- * Bring a 2.x setup to 3.0.0, once. Returns what to tell the user, or undefined when there is nothing to say. It never
- * throws and never asks: when a step fails, everything is put back and the next start tries again.
+ * Bring a 2.x setup to 3.x, once. Returns what to tell the user, or undefined when there is nothing to say. It never
+ * throws and never asks: when a step fails, everything is put back and the next start tries again. After an undo it only
+ * upgrades with `again`, which the user has to ask for.
  */
-export async function upgradeFrom2(where: ImportWhere): Promise<string | undefined> {
+export async function upgradeFrom2(where: ImportWhere, again = false): Promise<string | undefined> {
 	const { agentDir, cwd } = where;
 	let stuck: string | undefined;
+	let undone: UpgradeRecord | undefined;
 	try {
 		const waiting = async () => {
 			const record = await readUpgrade(agentDir);
 			if (!record || record.state === "started") return;
-			const open = record.state === "done" ? await stillOpen(record.open) : [];
+			if (record.state === "undone") {
+				if (again) return;
+				return { text: (await find(where)) ? undoneText : undefined };
+			}
+			const open = await stillOpen(record.open);
 			return {
 				text: open.length
-					? `From the upgrade, still to look at: ${open.length}. ${upgradeCommand} lists them.`
+					? `From the upgrade, still to look at: ${open.length}. ${upgradeCommand} lists them, and with --dismiss stops this.`
 					: undefined,
 			};
 		};
@@ -426,16 +529,23 @@ export async function upgradeFrom2(where: ImportWhere): Promise<string | undefin
 			if (other) return other.text;
 			const halfway = await readUpgrade(agentDir);
 			if (halfway) {
-				await restoreBackup(agentDir, cwd, halfway);
+				if (halfway.state === "undone") undone = halfway;
+				else await restoreBackup(agentDir, cwd, halfway);
+				// Putting the record of the import back gave it a new time, and scripts older than it stay approved.
+				const file = oldRecordFile(agentDir);
+				const time = (halfway.files.find(entry => entry.file === file)?.mtime ?? 0) / 1000;
+				await fs.utimes(file, time, time).catch(() => {});
 			}
 			const found = await find(where);
 			if (!found) return;
 			const record = await startBackup(agentDir, cwd, approvalStore());
 			try {
-				Object.assign(record, await upgrade(where, found));
+				const { notice, open, replaced } = await upgrade(where, found);
+				Object.assign(record, { notice, open });
 				await finishBackup(agentDir, cwd, record);
 				// Discovery may have read the old files already.
 				clearCache();
+				return startText(where.home, open, replaced);
 			} catch (error) {
 				record.state = "started";
 				try {
@@ -444,15 +554,13 @@ export async function upgradeFrom2(where: ImportWhere): Promise<string | undefin
 					stuck = `${errorMessage(failed)}. Not everything was put back; your files are in ${record.folder}`;
 					throw error;
 				}
-				await fs.rm(upgradeDir(agentDir), { recursive: true, force: true });
+				// Folders of an earlier upgrade stay: they can hold what its undo replaced.
+				await fs.rm(record.folder, { recursive: true, force: true });
+				if (undone) await saveUpgrade(agentDir, undone);
+				else await fs.rm(recordPath(agentDir), { force: true });
+				await fs.rmdir(upgradeDir(agentDir)).catch(() => {});
 				throw error;
 			}
-			return [
-				"Trailcam 3.0.0 changed where hooks and copied Claude Code setup live.",
-				noticeText(record.notice, record.open),
-				`Look at the copied scripts before you approve hooks. Backup: ${record.folder}`,
-				`Show this again: ${upgradeCommand} · Undo everything: ${upgradeCommand} --undo`,
-			].join("\n");
 		});
 	} catch (error) {
 		const reason =
@@ -460,7 +568,8 @@ export async function upgradeFrom2(where: ImportWhere): Promise<string | undefin
 				? `${error.message}. hooks.yml was left as it is; fix that line`
 				: errorMessage(error);
 		if (stuck) return `The upgrade from Trailcam 2.x stopped: ${reason}. ${stuck}. The next start tries again.`;
-		return `The upgrade from Trailcam 2.x was not done, and nothing was changed: ${reason}. The next start tries again.`;
+		const next = undone ? `To try again: ${upgradeCommand} --again` : "The next start tries again.";
+		return `The upgrade from Trailcam 2.x was not done, and nothing was changed: ${reason}. ${next}`;
 	}
 }
 

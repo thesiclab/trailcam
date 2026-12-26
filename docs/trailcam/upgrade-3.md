@@ -1,10 +1,11 @@
 # Upgrading from Trailcam 2.x
 
-Trailcam 3.0.0 keeps hooks in [`hooks.yml`](hooks.md) and reads nothing from Claude Code's folder. The first start of 3.0.0 moves a 2.x setup, once, and shows what it did. It asks nothing, so it also works with `-p`.
+Trailcam 3.0.0 keeps hooks in [`hooks.yml`](hooks.md) and reads nothing from Claude Code's folder. The first start of 3.x moves a 2.x setup, once, and says what no longer works. It asks nothing, so it also works with `-p`. `trailcam upgrade-2x` shows everything it did.
 
 ```sh
 trailcam upgrade-2x                 # show again what moved and what did not
 trailcam upgrade-2x --undo          # put everything back, after a y/N
+trailcam upgrade-2x --again         # upgrade again after an undo
 trailcam upgrade-2x --dismiss       # stop listing what did not move
 trailcam upgrade-2x --move-essence  # move the Essence store out of Claude Code's folder, after a y/N
 ```
@@ -27,12 +28,12 @@ A hook stays approved only if it was approved in 2.x and neither it nor its scri
 
 ## What does not move
 
-The notice lists these with the reason, and each start says how many are left until you fix or dismiss them.
+The first start names these with the reason: every lost `deny` and `ask` rule, and up to five others. Each later start says how many are left. An item goes away when you fix or remove its file or entry. `--dismiss` stops the list, also for items that stay, such as lost rules. What 2.x did not use either is only in `trailcam upgrade-2x`.
 
 - Hooks in a repository's old folders. Trailcam never changes a repository.
 - Hooks in plugins. The plugin needs an update from its author.
 - What an import did for one project only: its hooks, model, approvals, restricted folders, agents and tool servers. Lost `deny` and `ask` rules are listed apart, because they no longer protect you.
-- Other checks in an old ticket script, such as database logins. Only the pull request part is built in.
+- Other checks in an old ticket script. Only the pull request part is built in.
 
 ## The Essence store
 
@@ -41,3 +42,5 @@ A store inside Claude Code's folder stays there until you run `trailcam upgrade-
 ## Undo
 
 `--undo` puts the saved files back, removes the copies, takes back the approvals the upgrade gave, and uses the old Essence store again. It first lists the files you changed after the upgrade. Your versions are kept beside the backup, and a newer Essence store is renamed and kept. An approval that was replaced is asked for again.
+
+After an undo, Trailcam 3 loads none of the 2.x hooks, skills and instructions, and each start says so. It never upgrades again by itself: run `trailcam upgrade-2x --again`. If the undo was done with 3.0.0 or 3.0.1, Trailcam asks again about the hooks that came from Claude Code.

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import { YAML } from "bun";
 import { SOURCE_PATHS } from "../../src/discovery/helpers";
+import { importedMemory } from "../../src/trailcam/claude-import/memory";
 import type { ImportWhere } from "../../src/trailcam/claude-import/plan";
 import { digest } from "../../src/trailcam/claude-import/store";
 import { EssenceProfile, storeIdentity } from "../../src/trailcam/essence/consent";
@@ -167,24 +168,117 @@ if (process.env[ownHome] !== launchHome) {
 			"ticket-guard": { "in-title": "refuse", repos: { "acme/*": "required" } },
 		});
 		expect(YAML.parse(await text(mine("config.yml")))).toMatchObject({
-			essence: { pageModel: true, reread: [mine("memory/MEMORY.md")] },
+			essence: { pageModel: true },
 			tools: { restrictedFolders: [claude(".credentials.json")] },
 		});
 		expect(await text(mine("config.yml"))).not.toContain("configProtection");
 		expect(await text(mine("skills/catalog/SKILL.md"))).toContain("body");
+		const memory = await importedMemory({ ...where, repoRoot: null });
+		expect(memory.items.map(({ content }) => content)).toEqual(["- index\n"]);
 		expect(await text(mine("hooks-archive/ticket-guard/ticket-guard.py"))).toBe("my ticket script\n");
 		for (const part of [
 			"these no longer protect you: deny rules for bash",
 			"the model haiku",
-			path.join(cwd, SOURCE_PATHS.native.projectDir, "hooks/pre/repo.ts"),
-			"only the pull request part is built in",
+			path.join("~/work", SOURCE_PATHS.native.projectDir, "hooks/pre/repo.ts"),
+			"no longer checks database logins",
 			"--undo",
 		])
 			expect(notice).toContain(part);
 		expect(notice).not.toContain(secret);
+		await run("show");
+		expect(said.join("")).toContain("Hooks now in hooks.yml: checked, changed, fresh, own");
+		expect(said.join("")).toContain("Not approved yet: changed, fresh");
+		expect(said.join("")).not.toContain(secret);
 		const after = await snapshot();
 		expect(await upgradeFrom2(where)).toContain("still to look at");
 		expect(await snapshot()).toEqual(after);
+	});
+
+	/** A hook that ran in 2.x and cannot be copied, and two things that 2.x left out too. */
+	async function withLosses() {
+		await oldSetup();
+		const lost = { type: "command", command: '"$HOME/.claude/my hooks/lost.sh"' };
+		const settings = JSON.parse(await text(claude("settings.json")));
+		settings.hooks.SessionStart = [{ hooks: [lost] }];
+		settings.hooks.Notification = [{ hooks: [lost] }];
+		await write(claude("settings.json"), settings);
+		await write(claude("commands/tidy.md"), "---\nallowed-tools: Bash\n---\nTidy up.\n");
+		await write(claude("ticket-guard.json"), { orgs: ["acme"] });
+		const record = JSON.parse(await text(mine("claude-code-import.json")));
+		const hash = digest(JSON.stringify(["", lost]));
+		record.user.hooks[0].hooks.push({ event: "SessionStart", group: 0, index: 0, hash });
+		await write(mine("claude-code-import.json"), record);
+		return settings;
+	}
+
+	test("the first start tells each loss once and nothing harmless; the command has the rest", async () => {
+		await withLosses();
+		const notice = (await upgradeFrom2(where))!;
+		expect(notice.match(/hooks\.SessionStart\[0\]/g)).toHaveLength(1);
+		expect(notice.match(/ticket-guard/g)).toHaveLength(1);
+		expect(notice).toContain("these no longer protect you: deny rules for bash");
+		for (const part of ["tidy.md", "Notification", "copied scripts", "compatible", "login", "3.0.0", "checked,"])
+			expect(notice).not.toContain(part);
+		expect(notice.split("\n").length).toBeLessThanOrEqual(7);
+		await run("show");
+		const [losses, leftOut] = [said.join("").indexOf("No longer working"), said.join("").indexOf("not used by 2.x")];
+		for (const part of ["tidy.md", "hooks.Notification"]) {
+			expect(said.join("").indexOf(part)).toBeGreaterThan(leftOut);
+			expect(said.join("").indexOf(part)).toBeLessThan(losses);
+		}
+	});
+
+	test("a skill 2.x used beside yours is a loss, and project settings are not called unused", async () => {
+		await oldSetup();
+		const skill = claude("skills/shared/SKILL.md");
+		await write(skill, "---\nname: theirs\ndescription: Theirs\n---\nbody");
+		await write(mine("skills/shared/SKILL.md"), "---\nname: mine\ndescription: Mine\n---\nbody");
+		await write(path.join(cwd, ".claude/settings.json"), { permissions: { deny: ["Bash"] } });
+		const record = JSON.parse(await text(mine("claude-code-import.json")));
+		record.user.assets.push({ kind: "skill", file: skill, name: "shared" });
+		await write(mine("claude-code-import.json"), record);
+		const notice = (await upgradeFrom2(where))!;
+		expect(notice).toContain("skills/shared: yours stays");
+		expect(notice).toContain("these no longer protect you: deny rules for bash");
+		await run("show");
+		expect(said.join("")).toContain("its deny rules do not protect you in Trailcam: Bash");
+		expect(said.join("")).not.toContain("not used by 2.x");
+	});
+
+	test("an item is no longer counted once its entry or file is fixed, and the count names --dismiss", async () => {
+		const settings = await withLosses();
+		await upgradeFrom2(where);
+		const count = async () => Number(/still to look at: (\d+)/.exec((await upgradeFrom2(where)) ?? "")?.[1] ?? 0);
+		const all = await count();
+		expect(await upgradeFrom2(where)).toContain("--dismiss");
+		// Another change to the same file fixes nothing.
+		await write(claude("settings.json"), { ...settings, model: "opus" });
+		expect(await count()).toBe(all);
+		delete settings.hooks.SessionStart;
+		await write(claude("settings.json"), settings);
+		expect(await count()).toBe(all - 1);
+		await fs.rm(path.join(cwd, SOURCE_PATHS.native.projectDir, "hooks/pre/repo.ts"));
+		expect(await count()).toBe(all - 2);
+		await run("dismiss");
+		expect(await upgradeFrom2(where)).toBeUndefined();
+	});
+
+	test("the record of an upgrade by 3.0.1 can be shown, dismissed and undone", async () => {
+		await oldSetup();
+		const before = await snapshot();
+		await upgradeFrom2(where);
+		const file = mine("upgrade-3.0/record.json");
+		const record = JSON.parse(await text(file));
+		for (const entry of record.files) delete entry.mtime;
+		const old = { notice: ["Hooks moved to hooks.yml: checked"], open: [{ text: "SKIP tidy.md: unsupported" }] };
+		await write(file, { ...record, ...old });
+		expect(await upgradeFrom2(where)).toContain("still to look at: 1");
+		expect(await run("show")).toBe(0);
+		expect(said.join("")).toContain("- SKIP tidy.md: unsupported");
+		await run("dismiss");
+		expect(await upgradeFrom2(where)).toBeUndefined();
+		expect(await run("undo")).toBe(0);
+		expect(await snapshot()).toEqual(before);
 	});
 
 	test("undo puts everything back, and asks before it replaces what the user changed", async () => {
@@ -195,7 +289,6 @@ if (process.env[ownHome] !== launchHome) {
 		await run("undo");
 		expect(said.join("")).not.toContain("You changed these");
 		expect(await snapshot()).toEqual(before);
-		expect(await upgradeFrom2(where)).toBeUndefined();
 		await fs.rm(mine("upgrade-3.0"), { recursive: true });
 		await upgradeFrom2(where);
 		await fs.appendFile(hooksFilePath(agentDir), "# my note\n");
@@ -210,6 +303,59 @@ if (process.env[ownHome] !== launchHome) {
 		expect(copies.some(copy => copy.includes("# my note"))).toBe(true);
 	});
 
+	test("after an undo each start says so and changes nothing, until the user upgrades again", async () => {
+		await oldSetup();
+		const before = await snapshot();
+		await upgradeFrom2(where);
+		await run("undo");
+		for (let start = 0; start < 2; start++) {
+			const text = (await upgradeFrom2(where))!;
+			expect(text).toContain("was undone, so your hooks, skills and instructions from 2.x are not loaded");
+			expect(text).toContain("trailcam upgrade-2x --again");
+			expect(text.split("\n")).toHaveLength(2);
+			expect(await snapshot()).toEqual(before);
+		}
+		expect(await run("again")).toBe(0);
+		expect((await readUserHooks(agentDir)).hooks).toHaveLength(4);
+		expect(await run("again")).toBe(1);
+		await run("undo");
+		expect(await snapshot()).toEqual(before);
+	});
+
+	test("upgrading again approves no script that changed since the 2.x import, also after an undo by 3.0.1", async () => {
+		const approved = async () =>
+			(await readUserHooks(agentDir)).hooks.filter(hook => hookApproved(agentDir, hook, cwd, {})).map(h => h.name);
+		await oldSetup();
+		await upgradeFrom2(where);
+		await run("undo");
+		await run("again");
+		expect((await approved()).sort()).toEqual(["checked", "own"]);
+		await run("undo");
+		// 3.0.0 and 3.0.1 did not save when the import was made, so nothing tells which scripts are older.
+		const file = mine("upgrade-3.0/record.json");
+		const record = JSON.parse(await text(file));
+		for (const entry of record.files) delete entry.mtime;
+		await write(file, record);
+		await run("again");
+		expect(await approved()).toEqual(["own"]);
+	});
+
+	test("upgrading again that fails stays undone and keeps what the undo replaced", async () => {
+		await oldSetup();
+		await upgradeFrom2(where);
+		await fs.appendFile(hooksFilePath(agentDir), "# my note\n");
+		await run("undo");
+		const kept = /What was replaced is in (.+)/.exec(said.join(""))![1];
+		const before = await snapshot();
+		await write(hooksFilePath(agentDir), "version: 1\nhooks: 5\n");
+		expect(await run("again")).toBe(1);
+		expect(said.join("")).toContain("nothing was changed");
+		await fs.rm(hooksFilePath(agentDir));
+		expect(await snapshot()).toEqual(before);
+		expect((await fs.readdir(kept)).length).toBeGreaterThan(0);
+		expect(await upgradeFrom2(where)).toContain("--again");
+	});
+
 	test("a broken hooks.yml is left alone, and the upgrade happens once it is fixed", async () => {
 		await oldSetup();
 		await write(hooksFilePath(agentDir), "version: 1\nhooks: 5\n");
@@ -218,7 +364,7 @@ if (process.env[ownHome] !== launchHome) {
 		expect(notice).toContain("hooks.yml:2");
 		expect(await snapshot()).toEqual(before);
 		await fs.rm(hooksFilePath(agentDir));
-		expect(await upgradeFrom2(where)).toContain("Trailcam 3.0.0 changed");
+		expect(await upgradeFrom2(where)).toContain("Trailcam 3 moved");
 	});
 
 	test("a step that fails puts everything back and says so", async () => {
@@ -230,7 +376,7 @@ if (process.env[ownHome] !== launchHome) {
 		expect(await upgradeFrom2(where)).toContain("was not done, and nothing was changed");
 		expect(await snapshot()).toEqual(before);
 		await fs.rm(lock);
-		expect(await upgradeFrom2(where)).toContain("Trailcam 3.0.0 changed");
+		expect(await upgradeFrom2(where)).toContain("Trailcam 3 moved");
 	});
 
 	test("a changed record cannot approve anything or write outside the agent folder", async () => {
@@ -265,7 +411,9 @@ if (process.env[ownHome] !== launchHome) {
 			reread: [],
 			memory: {},
 		});
-		expect(await upgradeFrom2(where)).toContain(
+		expect(await upgradeFrom2(where)).toContain("has its own pr-opened, so yours no longer runs");
+		await run("show");
+		expect(said.join("")).toContain(
 			"your old helper's own settings were not moved. Turning it on in /hooks asks for a model",
 		);
 		expect((await readUserHooks(agentDir)).hooks).toEqual([]);
@@ -273,18 +421,19 @@ if (process.env[ownHome] !== launchHome) {
 		expect(await text(mine("hooks-archive/pr-opened-2/pr-opened.py"))).toBe("mine\n");
 	});
 
-	test("the ticket-guard notice names the folder its copy is really in", async () => {
+	test("the details name the folder the copy of ticket-guard is really in", async () => {
 		await write(mine("hooks/pre/ticket-guard.ts"), "export default () => {};\n");
 		await write(mine("hooks-archive/ticket-guard/ticket-guard.ts"), "earlier\n");
-		const notice = await upgradeFrom2(where);
-		expect(notice).toContain(`The copy is in ${mine("hooks-archive/ticket-guard-2")}`);
+		await upgradeFrom2(where);
+		await run("show");
+		expect(said.join("")).toContain(`A copy is in ${mine("hooks-archive/ticket-guard-2")}`);
 		expect(await Bun.file(mine("hooks-archive/ticket-guard-2/ticket-guard.ts")).exists()).toBe(true);
 	});
 
 	test("two starts at once upgrade once", async () => {
 		await oldSetup();
 		const notices = await Promise.all([upgradeFrom2(where), upgradeFrom2(where)]);
-		expect(notices.filter(notice => notice?.includes("Trailcam 3.0.0 changed"))).toHaveLength(1);
+		expect(notices.filter(notice => notice?.includes("Trailcam 3 moved"))).toHaveLength(1);
 		expect((await readUserHooks(agentDir)).hooks).toHaveLength(4);
 	});
 
@@ -413,7 +562,7 @@ if (process.env[ownHome] !== launchHome) {
 				timeout: 30_000,
 			},
 		);
-		expect(await child.stderr.text()).toContain("Trailcam 3.0.0 changed where hooks");
+		expect(await child.stderr.text()).toContain("Trailcam 3 moved your 2.x setup");
 		await child.exited;
 		expect((await readUserHooks(agentDir)).hooks).toHaveLength(4);
 	}, 40_000);

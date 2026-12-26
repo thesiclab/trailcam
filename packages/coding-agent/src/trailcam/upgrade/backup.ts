@@ -9,10 +9,14 @@ import { hooksFilePath } from "../hooks/file";
 import { type Approval, approvalStore, editApprovals, readApprovals } from "../trust-store";
 import type { MovedStore } from "./essence";
 
-/** Something of the old setup that did not move. It is fixed once `file` is gone. */
+/** Something of the old setup that did not move. It is fixed once `file` is gone, or no longer holds `hash`. */
 export interface OpenItem {
 	text: string;
 	file?: string;
+	/** The digest of the file, or of the entry in it. */
+	hash?: string;
+	/** Of a hook: Claude Code's event. */
+	event?: string;
 }
 export interface UpgradeRecord {
 	version: 1;
@@ -21,7 +25,7 @@ export interface UpgradeRecord {
 	/** Holds the backup. */
 	folder: string;
 	/** Files the upgrade may change: their backup, if they existed, and their digest after the upgrade. */
-	files: { file: string; saved?: string; mode?: number; after?: string }[];
+	files: { file: string; saved?: string; mode?: number; mtime?: number; after?: string }[];
 	/** What the folders it copies into held before. */
 	existing: string[];
 	/** What it added to those folders: file → digest. */
@@ -35,7 +39,7 @@ export interface UpgradeRecord {
 
 const copyFolders = ["hook-scripts", "hooks-archive", "skills", "memory", "commands", "agents"];
 export const upgradeDir = (agentDir: string): string => path.join(agentDir, "upgrade-3.0");
-const recordPath = (agentDir: string) => path.join(upgradeDir(agentDir), "record.json");
+export const recordPath = (agentDir: string): string => path.join(upgradeDir(agentDir), "record.json");
 
 export async function readUpgrade(agentDir: string): Promise<UpgradeRecord | undefined> {
 	const data = await sourceJson(recordPath(agentDir));
@@ -115,7 +119,8 @@ export async function startBackup(agentDir: string, cwd: string, approvalFile: s
 		}
 		const saved = `${index}-${path.basename(file)}`;
 		await writeFileAtomically(path.join(folder, saved), bytes);
-		files.push({ file, saved, mode: (await fs.stat(file)).mode & 0o777 });
+		const { mode, mtimeMs } = await fs.stat(file);
+		files.push({ file, saved, mode: mode & 0o777, mtime: mtimeMs });
 	}
 	const approvals = await bytesOf(approvalFile);
 	if (approvals) await writeFileAtomically(path.join(folder, path.basename(approvalFile)), approvals);
