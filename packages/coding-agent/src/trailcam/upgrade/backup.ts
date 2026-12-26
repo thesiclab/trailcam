@@ -9,10 +9,14 @@ import { hooksFilePath } from "../hooks/file";
 import { type Approval, approvalStore, editApprovals, readApprovals } from "../trust-store";
 import type { MovedStore } from "./essence";
 
-/** Something of the old setup that did not move. It is fixed once `file` is gone. */
+/** Something of the old setup that did not move. It is fixed once `file` is gone, or no longer holds `hash`. */
 export interface OpenItem {
 	text: string;
 	file?: string;
+	/** The digest of the file, or of the entry in it. */
+	hash?: string;
+	/** Of a hook: Claude Code's event. */
+	event?: string;
 }
 export interface UpgradeRecord {
 	version: 1;
@@ -116,7 +120,7 @@ export async function startBackup(agentDir: string, cwd: string, approvalFile: s
 		const saved = `${index}-${path.basename(file)}`;
 		await writeFileAtomically(path.join(folder, saved), bytes);
 		const { mode, mtimeMs } = await fs.stat(file);
-		files.push({ file, saved, mode: mode & 0o777, mtime: Math.floor(mtimeMs) });
+		files.push({ file, saved, mode: mode & 0o777, mtime: mtimeMs });
 	}
 	const approvals = await bytesOf(approvalFile);
 	if (approvals) await writeFileAtomically(path.join(folder, path.basename(approvalFile)), approvals);

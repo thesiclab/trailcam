@@ -190,7 +190,7 @@ essence:
       - ~/.claude/essence/landscapes/working-with-you.md
 ```
 
-The memory index that `trailcam import claude-code` copies does not need `essence.reread`: Trailcam loads it itself, in the project it came from. An entry for it from 3.0.0 or 3.0.1 is skipped, so nothing is sent twice. See [the Claude Code import](claude-code-import.md).
+The memory index that `trailcam import claude-code` copies does not need `essence.reread`: Trailcam loads it itself, in the project it came from. An entry for it from 3.0.0 or 3.0.1 is skipped, so nothing is sent twice. If you chose the memory folder yourself in Claude Code (`autoMemoryDirectory`) and imported with 3.0.0 or 3.0.1, run the import once more in that project. See [the Claude Code import](claude-code-import.md).
 
 ## Licenses
 

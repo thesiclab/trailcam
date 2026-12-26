@@ -1,6 +1,6 @@
 # Upgrading from Trailcam 2.x
 
-Trailcam 3.0.0 keeps hooks in [`hooks.yml`](hooks.md) and reads nothing from Claude Code's folder. The first start of 3.0.0 moves a 2.x setup, once, and shows what it did. It asks nothing, so it also works with `-p`.
+Trailcam 3.0.0 keeps hooks in [`hooks.yml`](hooks.md) and reads nothing from Claude Code's folder. The first start of 3.x moves a 2.x setup, once, and says what no longer works. It asks nothing, so it also works with `-p`. `trailcam upgrade-2x` shows everything it did.
 
 ```sh
 trailcam upgrade-2x                 # show again what moved and what did not
@@ -28,12 +28,12 @@ A hook stays approved only if it was approved in 2.x and neither it nor its scri
 
 ## What does not move
 
-The notice lists these with the reason, and each start says how many are left until you fix or dismiss them.
+The first start names these with the reason: every lost `deny` and `ask` rule, and up to five others. Each later start says how many are left. An item goes away when you fix or remove its file or entry. `--dismiss` stops the list, also for items that stay, such as lost rules. What 2.x did not use either is only in `trailcam upgrade-2x`.
 
 - Hooks in a repository's old folders. Trailcam never changes a repository.
 - Hooks in plugins. The plugin needs an update from its author.
 - What an import did for one project only: its hooks, model, approvals, restricted folders, agents and tool servers. Lost `deny` and `ask` rules are listed apart, because they no longer protect you.
-- Other checks in an old ticket script, such as database logins. Only the pull request part is built in.
+- Other checks in an old ticket script. Only the pull request part is built in.
 
 ## The Essence store
 

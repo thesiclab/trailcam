@@ -164,7 +164,7 @@ test("a hook that Trailcam or Essence ships is archived with its script, and the
 	const { notices } = await apply();
 	const folder = mine("hooks-archive/spawn-guard");
 	expect(notices).toContain(
-		`\`spawn-guard\` isn't compatible with this version of Trailcam, probably because Trailcam already has a hook that does this. We saved a copy here: ${folder}. Its settings go in hooks.yml.`,
+		`Trailcam or Essence has its own spawn-guard, so yours is not used. A copy is in ${folder}`,
 	);
 	expect(await text(path.join(folder, "spawn-guard.py"))).toBe("my own spawn guard\n");
 	expect(JSON.parse(await text(path.join(folder, "claude-code-hook.json")))[0].event).toBe("Stop");

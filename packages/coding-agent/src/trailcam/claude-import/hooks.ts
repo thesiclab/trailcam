@@ -6,7 +6,7 @@ import { companionHooks, hookScripts } from "../essence/learning-owners";
 import { credentialPrefix } from "../guards";
 import type { UserHook } from "../hooks/file";
 import { shippedHooks } from "../hooks/shipped";
-import type { ClaudeHook, MappedSettings } from "./mappings";
+import type { ClaudeHook, MappedSettings, Note } from "./mappings";
 import { digest, sourceBytes } from "./store";
 
 /** Trailcam's own hooks, and the scripts and rules that ship with Essence, which may not be installed. */
@@ -54,6 +54,8 @@ export interface SourceFile {
 	bytes: Uint8Array;
 	mode: number;
 }
+/** How the record of a 2.x import names a hook: by the digest of its matcher and entry. */
+export const entryHash = (matcher: unknown, hook: unknown): string => digest(JSON.stringify([matcher, hook]));
 export interface HookPlan {
 	/** Entries for hooks.yml, in Claude Code's order. */
 	hooks: { hook: UserHook; label: string; scripts: string[]; original: ClaudeHook["original"] }[];
@@ -194,7 +196,7 @@ export async function planHooks(
 	sources: ClaudeHook[],
 	{ exports, variables }: Pick<MappedSettings, "exports" | "variables">,
 	where: { home: string; configDir: string; scriptsDir: string },
-	tell: (text: string) => void,
+	tellAbout: Note,
 ): Promise<HookPlan> {
 	const plan: HookPlan = { hooks: [], scripts: new Map(), archive: new Map() };
 	if (!sources.length) return plan;
@@ -205,7 +207,13 @@ export async function planHooks(
 	const names = new Set<string>();
 
 	for (const source of sources) {
-		const { label } = source;
+		const { label, original } = source;
+		const tell = (text: string) =>
+			tellAbout(text, {
+				hash: entryHash(original.matcher, original.hook),
+				event: original.event,
+				in2x: "recorded",
+			});
 		let { command } = source;
 		// The runner approves the scripts a command names, and cannot look into what the command itself exports.
 		for (const [name, value] of variables)
