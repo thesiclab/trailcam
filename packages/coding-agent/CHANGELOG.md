@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Essence no longer loses a learned change when another session is using the same store at that moment. Trailcam now waits for the store and tries again ([#560](https://github.com/thesiclab/trailcam/issues/560)).
+
 ## [3.0.1] - 2026-12-25
 
 ### Fixed
