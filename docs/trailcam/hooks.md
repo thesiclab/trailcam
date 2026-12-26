@@ -160,6 +160,7 @@ When a `reply` hook or one of Trailcam's own checks sends an answer back, the ag
 - On every later turn the agent is told which version counts: the corrected answer, with the caught one withdrawn; the agent's newer text, if it wrote the correction in another form; or the original, if nothing usable came back. You do not see this note in the chat.
 - When several checks and hooks catch the same answer, the agent gets all reasons at once. If one of them is Trailcam's own check, the agent has no tools for that correction.
 - A `reply` hook runs on the caught answer and again on the corrected one, then with `stop_hook_active` set to true.
+- A message you type while the agent corrects an answer waits in the queue list, and is answered on its own when the correction is done or has failed. **Alt+Up** takes it back for editing. **Esc** stops the correction and puts the message back in the editor.
 - An answer is sent back at most once. [`build-rules`](#build-rules) is different: it asks for a review, not for a correction.
 
 ## Approval
