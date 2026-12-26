@@ -1907,8 +1907,11 @@ export interface AssistantMessage {
 	ttft?: number; // Time to first token in milliseconds
 	/** Local wall-clock time the response finished streaming (ms since epoch); stamped by the session at message_end so prompt→yield timing never depends on provider-reported duration. */
 	completedAt?: number;
-	/** The reply this one is the corrected version of, by timestamp, and the checks that sent that one back. */
-	correctedReply?: { rejectedReply: number; caughtBy?: string };
+	/**
+	 * This reply answers a request to correct the one with timestamp `rejectedReply`, which the checks `caughtBy` sent
+	 * back. With `applied` it is the full corrected version; without, that reply stands and this one is beside it.
+	 */
+	correction?: { rejectedReply: number; caughtBy?: string; applied: boolean };
 	/** Retries the provider made on its own before this response, oldest first; stamped by the session at message_end. */
 	providerRetries?: ProviderRetry[];
 	/**

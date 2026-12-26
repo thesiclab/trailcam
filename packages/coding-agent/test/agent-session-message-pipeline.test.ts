@@ -1712,6 +1712,68 @@ describe("AgentSession message pipeline", () => {
 		);
 	});
 
+	it.each([
+		{
+			sender: "check",
+			answer: "<old>\nwrong\n</old>\n<new>\nright\n</new>",
+			stands: "It is right.",
+			told: "was withdrawn",
+		},
+		{
+			sender: "hook",
+			answer: "<old>\nwrong\n</old>\n<new>\nright\n</new>",
+			stands: "It is right.",
+			told: "was withdrawn",
+		},
+		{ sender: "check", answer: "Now it is right.", stands: "Now it is right.", told: "still stands" },
+		{ sender: "hook", answer: "Now it is right.", stands: "Now it is right.", told: "still stands" },
+	])("tells the model on later turns and after a resume which version counts ($sender, $told)", async row => {
+		using tempDir = TempDir.createSync("pi-correction-note-");
+		const sessionDir = tempDir.join("sessions");
+		const manager = SessionManager.create(tempDir.path(), sessionDir);
+		const { api, contexts } = scriptedApi(call => ["It is wrong.", row.answer][call - 1] ?? "Next.");
+		const block = JSON.stringify({ decision: "block", reason: "Reason." });
+		const sender: ExtensionFactory =
+			row.sender === "hook"
+				? createClaudeHookExtension(
+						{ Stop: [{ hooks: [{ type: "command", command: `grep -q wrong && echo '${block}'; exit 0` }] }] },
+						{ PATH: process.env.PATH },
+					)!
+				: pi => {
+						pi.on("session_stop", () =>
+							contexts.length === 1
+								? { continue: true, textOnly: true, caughtBy: "my-check", additionalContext: "Reason." }
+								: undefined,
+						);
+					};
+		const options = { cwd: tempDir.path(), extensions: [sender] };
+		const { session } = await sdkSession(localModel(api), { ...options, sessionManager: manager });
+		/** The message the model gets right after the answer to the correction request. */
+		const note = () => {
+			const messages = contexts.at(-1)!.messages;
+			const at = messages.findIndex(m => m.role === "assistant" && JSON.stringify(m.content).includes(row.stands));
+			expect(at).toBeGreaterThan(0);
+			expect(JSON.stringify(messages).split("<system-notice>\\nThe ")).toHaveLength(2);
+			return JSON.stringify(messages[at + 1]);
+		};
+		for (const text of ["go", "second turn", "third turn"]) {
+			await session.sendUserMessage(text);
+			await session.waitForIdle();
+			if (text !== "go") expect(note()).toContain(row.told);
+		}
+		expect(contexts).toHaveLength(4);
+		// Neither the chat nor the saved answer has the note.
+		expect(JSON.stringify(session.agent.state.messages)).not.toContain(row.told);
+		await manager.flush();
+		const file = manager.getSessionFile()!;
+		await session.dispose();
+		const reopened = await SessionManager.open(file, sessionDir, undefined, { throwIfMissing: true });
+		const resumed = await sdkSession(localModel(api), { ...options, sessionManager: reopened });
+		await resumed.session.sendUserMessage("after the resume");
+		await resumed.session.waitForIdle();
+		expect(note()).toContain(row.told);
+	});
+
 	it("does not let a reply hook send back an answer that a check already had corrected", async () => {
 		const fix = "<old>\nwrong\n</old>\n<new>\nright\n</new>";
 		const { api, contexts } = scriptedApi(call => ["It is wrong.", fix, "Unwanted."][call - 1]!);

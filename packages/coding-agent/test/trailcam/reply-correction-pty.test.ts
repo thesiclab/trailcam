@@ -124,7 +124,8 @@ test.skipIf(process.platform !== "linux")(
 		}
 		for (const { chat, details } of [await run([], "How tall are trees?"), await run(["--continue"])]) {
 			for (const part of ["Oak", "Birch", "Pine", "Heights are typical."]) expect(chat.split(part)).toHaveLength(2);
-			for (const part of ["9000 m", "<old>", "Oaks are not that tall"]) expect(chat).not.toContain(part);
+			for (const part of ["9000 m", "<old>", "Oaks are not that tall", "withdrawn"])
+				expect(chat).not.toContain(part);
 			for (const part of ["caught answer", "tree-heights", "Birch", "Heights are typical."])
 				expect(details).toContain(part);
 		}

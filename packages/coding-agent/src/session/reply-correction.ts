@@ -38,8 +38,12 @@ function replaceLines(original: string, answer: string): string | undefined {
 
 /** The rejection whose replacements the agent's next answer holds; undefined when none is awaited. */
 export function awaitedCorrection(history: readonly AgentMessage[]): ReplyRejectionDetails | undefined {
+	// A reply that already answered the request ends the wait: later ones are about something else.
 	const request = history.findLast(
-		entry => entry.role === "user" || (entry.role === "custom" && rejectionOf(entry) !== undefined),
+		entry =>
+			entry.role === "user" ||
+			(entry.role === "assistant" && entry.correction !== undefined) ||
+			(entry.role === "custom" && rejectionOf(entry) !== undefined),
 	);
 	const rejection = request?.role === "custom" ? rejectionOf(request) : undefined;
 	return rejection?.caughtBy ? rejection : undefined;
@@ -47,24 +51,30 @@ export function awaitedCorrection(history: readonly AgentMessage[]): ReplyReject
 
 /**
  * Turns an answer that holds replacements for the one a check sent back into the full corrected answer, in place.
- * When they do not fit, the answer stays as the agent wrote it.
+ * When they do not fit, the answer stays as the agent wrote it. Either way it is marked, and the model is told from the
+ * mark which version counts (`correctionNote`).
  */
 export function applyCorrection(message: AssistantMessage, history: readonly AgentMessage[]): void {
-	if (message.stopReason !== "stop" || message.content.some(block => block.type === "toolCall")) return;
+	if (message.stopReason !== "stop" && message.stopReason !== "length") return;
+	if (message.content.some(block => block.type === "toolCall") || !replyText(message).trim()) return;
 	const rejection = awaitedCorrection(history);
 	if (!rejection) return;
 	const original = history.findLast(
 		entry => entry.role === "assistant" && entry.timestamp === rejection.rejectedReply,
 	) as AssistantMessage | undefined;
-	const text = original && replaceLines(replyText(original), replyText(projectAssistantReply(message).message));
-	if (!text?.trim()) return;
+	const text =
+		original && message.stopReason === "stop"
+			? replaceLines(replyText(original), replyText(projectAssistantReply(message).message))
+			: undefined;
+	const applied = !!text?.trim();
+	message.correction = { rejectedReply: rejection.rejectedReply, caughtBy: rejection.caughtBy, applied };
+	if (!applied) return;
 	message.content = [
 		...message.content.filter(block => block.type !== "text"),
-		{ type: "text", text },
+		{ type: "text", text: text! },
 		...original!.content.filter(block => block.type === "image"),
 	];
-	message.correctedReply = { rejectedReply: rejection.rejectedReply, caughtBy: rejection.caughtBy };
 	// This payload is sent back word for word, so without the corrected text it has to go.
 	if (message.providerPayload?.type === "openaiResponsesHistory")
-		message.providerPayload = syncOpenAIResponsesHistoryTexts(message.providerPayload, [text]);
+		message.providerPayload = syncOpenAIResponsesHistoryTexts(message.providerPayload, [text!]);
 }

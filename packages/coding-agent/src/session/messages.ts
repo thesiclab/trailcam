@@ -87,6 +87,7 @@ import { richTextToLlmText } from "../atoms/format";
 import type { SecretObfuscator } from "../secrets/obfuscator";
 import liveEndedTemplate from "../live/prompts/live-ended.md" with { type: "text" };
 import voiceRequestTemplate from "../live/prompts/voice-request.md" with { type: "text" };
+import correctionNoteTemplate from "../prompts/system/reply-correction-note.md" with { type: "text" };
 import userInterjectionTemplate from "../prompts/steering/user-interjection.md" with { type: "text" };
 import { cleanTinyMessage, formatTitleConversationContext, type TitleConversationTurn } from "../tiny/message-preproc";
 
@@ -1372,7 +1373,8 @@ function convertOne(m: AgentMessage, interruptedNext: boolean, obfuscator?: Secr
 				return [];
 			}
 			const converted = convertMessageToLlm(source);
-			return converted ? [converted] : [];
+			if (!converted) return [];
+			return m.correction ? [converted, correctionNote(m.correction.applied, m.timestamp)] : [converted];
 		}
 		case "user": {
 			if (!m.richText) {
@@ -1408,6 +1410,16 @@ function convertOne(m: AgentMessage, interruptedNext: boolean, obfuscator?: Secr
 			m satisfies never;
 			return [];
 	}
+}
+
+/**
+ * Tells the model which version counts after a check sent a reply back. Made from the reply itself on every conversion,
+ * so it is there on later turns, after a resume and in what a compaction summarizes. An agent-attributed `user` message,
+ * as snapcompact leaves `developer` ones out.
+ */
+function correctionNote(applied: boolean, timestamp: number): Message {
+	const text = prompt.render(correctionNoteTemplate, { applied }).trim();
+	return { role: "user", content: [{ type: "text", text }], attribution: "agent", timestamp };
 }
 
 const NO_LLM_MESSAGES: readonly Message[] = [];

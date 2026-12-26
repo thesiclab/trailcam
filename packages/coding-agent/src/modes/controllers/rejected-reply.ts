@@ -79,7 +79,7 @@ export class RejectedReplyTracker {
 			return;
 		}
 		// Replacements that did not fit leave the original where it is, with the agent's text below it.
-		const corrected = message.correctedReply ?? (this.correcting ? undefined : this.#rejected);
+		const corrected = message.correction?.applied ? message.correction : this.correcting ? undefined : this.#rejected;
 		const hidden = corrected && this.#answers.get(corrected.rejectedReply);
 		if (hidden?.blocks.length) {
 			for (const block of hidden.blocks) ctx.shell.transcript.remove(block);
