@@ -2,12 +2,16 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, type Mock
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
+import type { AgentToolContext } from "@oh-my-pi/pi-agent-core";
 import { cfgAdvisorSyncBacklog } from "@oh-my-pi/pi-coding-agent/advisor/settings";
 import { Settings, withActiveSettings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import { CfgProtocolHandler, setCfgApprovalHost } from "@oh-my-pi/pi-coding-agent/internal-urls/cfg-protocol";
 import { parseInternalUrl } from "@oh-my-pi/pi-coding-agent/internal-urls/parse";
+import { obfuscateToolArguments } from "@oh-my-pi/pi-coding-agent/secrets/message-transform";
+import { SecretObfuscator } from "@oh-my-pi/pi-coding-agent/secrets/obfuscator";
 import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
+import { cfgSearxngToken } from "@oh-my-pi/pi-coding-agent/web/settings";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import * as ask from "../../../src/trailcam/hooks/ask";
 import { hooksFilePath } from "../../../src/trailcam/hooks/file";
@@ -233,7 +237,7 @@ describe("saving a setting to a protected config.yml", () => {
 	const hook = (id: string, content: string, url = address) =>
 		call("write", { path: url, content }, undefined, undefined, id);
 	/** What the write tool does once no hook blocked the call. */
-	const run = (id: string, content: string, url = address, caller: object = {}) =>
+	const run = (id: string, content: string, url = address, caller: object = {}, context?: AgentToolContext) =>
 		new CfgProtocolHandler().write(parseInternalUrl(url), content, {
 			session: {
 				settings,
@@ -243,7 +247,7 @@ describe("saving a setting to a protected config.yml", () => {
 				getSessionId: () => "s",
 				...caller,
 			} as unknown as ToolSession,
-			toolCall: { id },
+			toolCall: { id, context },
 		});
 	const saved = () => cfgAdvisorSyncBacklog.get(settings);
 
@@ -260,6 +264,37 @@ describe("saving a setting to a protected config.yml", () => {
 		await run("a", '"5"');
 		await run("a", '"3"');
 		expect(questions).toEqual(['"5"', '"3"']);
+	});
+
+	test("saving a hidden secret asks once and saves its real value; another value asks again", async () => {
+		asked.mockImplementation(yes);
+		const url = "cfg://searxng/token/save";
+		const secrets = new SecretObfuscator([], "protected-files-test");
+		secrets.registerNamedSecret("first", "made-up-value-one");
+		secrets.registerNamedSecret("second", "made-up-value-two");
+		const placeholder = secrets.placeholderForNamedSecret("first")!;
+		const context = {
+			toolSecrets: { sanitizeArguments: (args: Record<string, unknown>) => obfuscateToolArguments(secrets, args) },
+		} as unknown as AgentToolContext;
+		const save = (content: string) => run("a", content, url, {}, context);
+
+		// Hooks see the placeholder; the write gets the real value.
+		expect(await hook("a", placeholder, url)).toBeUndefined();
+		await save("made-up-value-one");
+		expect(cfgSearxngToken.get(settings)).toBe("made-up-value-one");
+		expect(asked).toHaveBeenCalledTimes(1);
+		expect(questions).toEqual([]);
+
+		// The yes was used up, and it never covers another value, hidden or not.
+		await save("made-up-value-one");
+		expect(questions).toHaveLength(1);
+		for (const other of ["made-up-value-two", "not-hidden"]) {
+			await hook("a", placeholder, url);
+			await save(other);
+		}
+		expect(questions).toEqual(["<redacted>", "<redacted>", "<redacted>"]);
+		expect(cfgSearxngToken.get(settings)).toBe("made-up-value-one");
+		expect(JSON.stringify(asked.mock.calls)).not.toContain("made-up-value");
 	});
 
 	test("two saves at once need two answers", async () => {
