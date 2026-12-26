@@ -322,6 +322,20 @@ if (process.env[ownHome] !== launchHome) {
 		expect(await snapshot()).toEqual(before);
 	});
 
+	test("after an undo, a start with a broken hooks.yml names the line and how to upgrade again", async () => {
+		await oldSetup();
+		await upgradeFrom2(where);
+		await run("undo");
+		await write(hooksFilePath(agentDir), "version: 1\nhooks: 5\n");
+		const before = await snapshot();
+		const text = (await upgradeFrom2(where))!;
+		expect(text).toContain("hooks.yml:2");
+		expect(text).toContain("The upgrade from Trailcam 2.x was undone");
+		expect(text).toContain("trailcam upgrade-2x --again");
+		expect(text).not.toContain("next start");
+		expect(await snapshot()).toEqual(before);
+	});
+
 	test("upgrading again approves no script that changed since the 2.x import, also after an undo by 3.0.1", async () => {
 		const approved = async () =>
 			(await readUserHooks(agentDir)).hooks.filter(hook => hookApproved(agentDir, hook, cwd, {})).map(h => h.name);

@@ -800,7 +800,7 @@ async function sentAfter301(source: string, project?: string) {
 	await Bun.write(index, "- index\n");
 	const record = {
 		version: 1,
-		files: { "memory/MEMORY.md": hash("- index\n"), "memory/topic.md": hash("topic\n") },
+		files: { "memory/MEMORY.md": hash("- index\n") },
 		hooks: [],
 		servers: {},
 		approval: {},
@@ -835,18 +835,10 @@ test("a chosen memory folder that 3.0.1 imported is still sent, once: by Essence
 	expect(await sentAfter301(notes, path.join(temp, "elsewhere"))).toEqual({ context: 0, essence: 1 });
 });
 
-test("without the 2.x record, only a folder that still has a copied file counts as a chosen memory folder", async () => {
-	const notes = path.join(home, "notes/my mem");
-	expect(await sentAfter301(notes)).toEqual({ context: 0, essence: 0 });
-	// The index has changed since the import, one topic has not.
-	await Bun.write(path.join(notes, "MEMORY.md"), "- newer\n");
-	await Bun.write(path.join(notes, "topic.md"), "topic\n");
-	expect(await sentAfter301(notes)).toEqual({ context: 0, essence: 1 });
-});
-
 test("a project's own memory that 3.0.1 imported is sent once there, and never in another project", async () => {
 	const other = path.join(home, "other");
-	await Bun.write(path.join(other, "MEMORY.md"), "a file of the project itself\n");
+	// The same file in the project does not make its memory a chosen folder.
+	await Bun.write(path.join(other, "MEMORY.md"), "- index\n");
 	expect(await sentAfter301(cwd)).toEqual({ context: 1, essence: 0 });
 	expect(await sentAfter301(other)).toEqual({ context: 0, essence: 0 });
 	expect(await sentAfter301(cwd, cwd)).toEqual({ context: 1, essence: 0 });
