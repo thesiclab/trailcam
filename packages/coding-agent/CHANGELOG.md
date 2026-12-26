@@ -25,7 +25,6 @@
 ### Changed
 
 - Working rule 13 says who decides what is a bug during a build: the user does, and a reviewer tests it ([#553](https://github.com/thesiclab/trailcam/issues/553)).
-- Working rule 13 says who decides what is a bug during a build: the user does, and a reviewer tests it.
 - `repo-delete-guard`, `spawn-guard` and `restart-claim-guard` are part of Trailcam: they work without Essence, the first two also in started agents, and `/hooks` switches them instead of **/essence → Checks**. The accounts whose repositories may be deleted are listed under `allow` of `repo-delete-guard` in `hooks.yml`, no longer in `repo-delete.json` ([#529](https://github.com/thesiclab/trailcam/issues/529)).
 
 ### Fixed
