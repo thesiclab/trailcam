@@ -27,7 +27,9 @@ const shippedNames = new Set([
 	"spawn-guard",
 	"unfinished-work",
 ]);
-const hookName = (file: string) =>
+/** Whether a script has the name of a hook that ships with Trailcam or Essence. */
+export const isShippedName = (file: string): boolean => shippedNames.has(hookName(file));
+export const hookName = (file: string): string =>
 	path
 		.basename(file, path.extname(file))
 		.toLowerCase()
@@ -54,7 +56,7 @@ export interface SourceFile {
 }
 export interface HookPlan {
 	/** Entries for hooks.yml, in Claude Code's order. */
-	hooks: { hook: UserHook; label: string; scripts: string[] }[];
+	hooks: { hook: UserHook; label: string; scripts: string[]; original: ClaudeHook["original"] }[];
 	/** Path below Claude Code's folder → the script, and the files it loads from beside it. */
 	scripts: Map<string, SourceFile>;
 	/** Hooks that Trailcam has itself: name → the entries, and the script files by name. */
@@ -151,6 +153,31 @@ class ClaudeFolder {
 	}
 }
 
+/** `cd dir && python3 x.py` with the full path of each file it names: approval looks for scripts by their path. */
+async function withFullPaths(
+	command: string,
+	home: string,
+	claude: string,
+): Promise<{ command: string; dir?: string }> {
+	const start = /^\s*cd\s+("[^"]+"|'[^']+'|[^\s;&|"']+)\s*&&\s*/.exec(command);
+	if (!start) return { command };
+	const dir = start[1]
+		.replace(/^["']|["']$/g, "")
+		.replace(/^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/, () => home)
+		.replace(/^(?:\$CLAUDE_CONFIG_DIR|\$\{CLAUDE_CONFIG_DIR\})(?=\/|$)/, () => claude);
+	if (!path.isAbsolute(dir) || /[^\w@%+:,./-]/.test(dir)) return { command };
+	const words = command.slice(start[0].length).split(/(\s+)/);
+	let found = false;
+	for (const [index, word] of words.entries()) {
+		if (!/^[\w.][\w./-]*$/.test(word)) continue;
+		const file = path.join(dir, word);
+		if (!(await fs.stat(file).catch(() => undefined))?.isFile()) continue;
+		words[index] = file;
+		found = true;
+	}
+	return found ? { command: `cd ${dir} && ${words.join("")}`, dir: path.normalize(dir) } : { command };
+}
+
 async function shippedDigests(): Promise<Set<string>> {
 	const dir = companionHooks();
 	const found = new Set<string>();
@@ -190,7 +217,11 @@ export async function planHooks(
 			tell(`SKIP ${label}: its command holds a literal key; read the key inside a script instead`);
 			continue;
 		}
-		const references = Array.from(command.matchAll(named), match => path.join(where.configDir, match[1]));
+		const full = await withFullPaths(command, where.home, where.configDir);
+		command = full.command;
+		const references = Array.from(command.matchAll(named), match => path.join(where.configDir, match[1])).filter(
+			file => file !== full.dir,
+		);
 		const scripts = [
 			...new Set([
 				...references,
@@ -210,7 +241,7 @@ export async function planHooks(
 
 		const isShipped = (script: string) => {
 			const file = files.get(script);
-			return shippedNames.has(hookName(script)) || (file !== undefined && shipped.has(digest(file.bytes)));
+			return isShippedName(script) || (file !== undefined && shipped.has(digest(file.bytes)));
 		};
 		if (scripts.length && scripts.every(isShipped)) {
 			const name = hookName(scripts[0]);
@@ -260,6 +291,7 @@ export async function planHooks(
 			hook: { name, when, run: [...exports, run].join("; "), ...rest },
 			label,
 			scripts: [...copies.keys()],
+			original: source.original,
 		});
 	}
 	return plan;

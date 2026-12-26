@@ -166,6 +166,7 @@ import { projectManagerProfile } from "./trailcam/project-manager/settings";
 import { room } from "./trailcam/room";
 import { untrusted } from "./trailcam/trust-banner";
 import { isFreshTutorialLaunch } from "./trailcam/tutorial-launch";
+import { upgradeFrom2 } from "./trailcam/upgrade";
 import { startTrailcamUpdateChecks } from "./trailcam/update-notice";
 import { formatTrailcamVersion, TRAILCAM_VERSION } from "./trailcam/version";
 import type { LspStartupServerInfo } from "./tools";
@@ -1918,6 +1919,17 @@ export async function runRootCommand(
 		}
 		setInteractiveHost(isInteractive);
 		if (!isInteractive) stopPendingStartupComposer();
+		if (productCliEntry && !deps.settings) {
+			// Before the settings load, because it changes them.
+			const notice = await logger.time("upgradeFrom2", upgradeFrom2, {
+				cwd: launchCwd,
+				home,
+				agentDir: getAgentDir(),
+				env: getLaunchShellEnv() ?? {},
+			});
+			if (notice && isInteractive) notifs.push({ kind: "warn", message: notice });
+			else if (notice) writeStartupWarning(notice);
+		}
 		let settingsInstance: Settings;
 		let authStorage: AuthStorage;
 		try {
