@@ -43,6 +43,7 @@ Under `trailcam`, a hook is `on`, `off`, or a list of its settings. Settings can
 | --------------------- | -------------------------------------------------------------------------- | ---------------------- |
 | `secret-guard`        | Blocks passwords and keys in tool calls                                    | On                     |
 | `config-guard`        | Blocks edits to lint, formatter, type-check and commit-hook settings       | On                     |
+| `protected-files`     | Asks you before an agent changes a file you listed                         | On, with an empty list |
 | `ai-credit`           | Blocks AI credit lines in commits and pull requests                        | Off                    |
 | `repo-delete-guard`   | Blocks deleting GitHub repositories, except in the accounts you allow      | On                     |
 | `spawn-guard`         | Blocks starting the same agent twice                                       | On                     |

@@ -20,6 +20,7 @@ import type { HookWhen } from "./file";
 import { registerHooksMenu } from "./menu";
 import { prHelperGuard } from "./pr-helper-guard";
 import { prOpened, startPrHelpers } from "./pr-opened";
+import { protectedFiles } from "./protected-files";
 import { repoDeleteGuard } from "./repo-delete-guard";
 import {
 	commandHookExtension,
@@ -173,6 +174,8 @@ export async function bindToolHooks(
 	// Without the launch environment a project's dotenv file could choose what a hook runs.
 	const env = getLaunchShellEnv();
 	extensions.push(await bind(pi => ticketGuard(pi, agentDir, env), "<trailcam-ticket-guard>"));
+	// After the other guards: nobody is asked about a call one of them blocks.
+	extensions.push(await bind(pi => protectedFiles(pi, agentDir), "<trailcam-protected-files>"));
 	if (!env) return extensions;
 	const modules = moduleHooks(agentDir, env, cwd, eventBus, runtime);
 	let joined = Promise.resolve();

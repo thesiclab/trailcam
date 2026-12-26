@@ -4,6 +4,7 @@ The guards run in the main session and in every agent it starts. They work with 
 
 - **Tool input:** Trailcam blocks tool calls that contain recognizable credentials. Read secrets from the secret store inside the command that needs them instead of putting them in the call. Its switch is `secret-guard`.
 - **Config protection:** Trailcam blocks writes and edits to common lint, formatter, type-checker, and commit-hook configs. It also checks shell commands for common ways of writing those files. Reading them is allowed, and CI workflows are not protected. Its switch is `config-guard`.
+- **Files you protect:** Trailcam asks you each time before an agent changes a file you listed. Its switch is `protected-files`. See [below](#files-you-protect).
 - **Deleting repositories:** Trailcam blocks shell commands that delete a GitHub repository: `gh repo delete`, and a `DELETE` request to the repository with `gh api`, `curl` or `wget`. Deleting something inside a repository, such as a branch or a label, is allowed. A command that names no owner, or that Trailcam cannot read and that could delete a repository, is blocked too. To allow your own accounts, list them under `allow`. Its switch is `repo-delete-guard`.
 
   ```yaml
@@ -22,6 +23,36 @@ The guards run in the main session and in every agent it starts. They work with 
 The credential and shell checks recognize specific shapes and commands. They are not a substitute for keeping secrets out of tool inputs and outputs or controlling access to files.
 
 [`build-rules`](hooks.md#build-rules) is a shipped hook that starts off. It asks for a real issue before a build and a separate review before it ships.
+
+## Files you protect
+
+List the files in [`hooks.yml`](hooks.md). This protects your Trailcam settings and the list itself:
+
+```yaml
+trailcam:
+  protected-files:
+    files:
+      - ~/.trailcam/agent/config.yml
+      - ~/.trailcam/agent/hooks.yml
+```
+
+Then [approve](hooks.md#approval) the change. Nothing is listed by default.
+
+- **What you can list:** a file, a folder with everything in it, or a pattern such as `~/work/*.lock`. `**/.env` is that name in any folder. `~` is your home folder, and a relative path starts at the folder of `hooks.yml`. Links are followed.
+- **The question:** a popup shows the file and the change, or the shell command. **Allow this one change** covers that call only. **No**, Enter alone and closing the popup refuse it. Only the person at the terminal can answer, also when a started agent asks. Without a person at the terminal, such as with `-p`, the change is refused.
+- **What asks:** the edit, write and `ast_edit` tools, and shell commands that write or delete a listed file: redirections, `tee`, `cp`, `mv`, `rm`, `ln`, `install`, `rsync`, `truncate`, `dd`, `sed -i`, `perl -i`, and `git mv`, `checkout` and `restore` with the file's name. When `config.yml` is listed, an agent that saves a setting asks too.
+- **What does not ask:** reading, and what you do yourself in Trailcam's menus, commands and `!` shell lines.
+- **The list:** an agent that shortens it or switches the hook off in `hooks.yml` changes nothing until you approve. With `TRAILCAM_EXTENSION_TRUST=off` there are no approvals, and such a change counts at once.
+
+This is not a security wall. It reads the tool call, not what a program does. It does not see:
+
+- a script or program that writes the file itself, such as `python3 fix.py`, a formatter or a build
+- code in the eval tool, its `write()` and `sh()` included
+- commands inside `bash -c`, `eval`, `sudo`, `xargs` or `ssh`, and file names held in a variable
+- git commands that do not name the file, such as switching branches, `git pull`, `git stash` or `git apply`
+- renames and fixes by a language server, tools of a tool server, and work merged back from an isolated agent
+
+To keep a file safe from those too, use file permissions or another user account.
 
 ## Tickets on pull requests
 

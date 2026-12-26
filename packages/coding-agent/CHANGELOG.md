@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `protected-files`: list files, folders or patterns in `hooks.yml`, and Trailcam asks you each time before an agent changes one of them. Without a person at the terminal the change is refused. Nothing is listed by default ([#605](https://github.com/thesiclab/trailcam/issues/605)).
+
 ### Fixed
 
 - When `build-rules` sends a reply back for a review, the reply stays in the chat, and the agent says below it how the review ended and what changed. Before, the next answer took its place ([#576](https://github.com/thesiclab/trailcam/issues/576)).
