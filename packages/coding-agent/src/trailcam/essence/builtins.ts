@@ -1,6 +1,5 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { isEnoent } from "@oh-my-pi/pi-utils/fs-error";
 import { expandTilde } from "@oh-my-pi/pi-utils/path";
 import * as prompt from "@oh-my-pi/pi-utils/prompt";
 import type { Settings } from "../../config/settings";
@@ -17,8 +16,6 @@ import {
 	cfgEssenceTimeZone,
 } from "./settings";
 
-const portraitWarning =
-	"Essence: the portrait does not match its recorded checksum. It may have been edited outside Essence. Check it before relying on it.";
 const rereadLimit = 10_000;
 const minute = 60_000;
 const utc = new Intl.DateTimeFormat("en-GB", {
@@ -50,26 +47,6 @@ function stamp(at: number, zone: string) {
 	}).formatToParts(at);
 	const part = (type: Intl.DateTimeFormatPartTypes) => parts.find(p => p.type === type)?.value;
 	return `${part("weekday")} ${part("year")}-${part("month")}-${part("day")} ${part("hour")}:${part("minute")} ${part("dayPeriod")} ${part("timeZoneName")} (${utc.format(at)} UTC)`;
-}
-
-async function portraitMismatch(store: string) {
-	const portrait = path.join(store, "portrait.md");
-	let sidecar: string;
-	try {
-		sidecar = await Bun.file(`${portrait}.sha256`).text();
-	} catch (error) {
-		if (isEnoent(error)) return;
-		throw error;
-	}
-	const recorded = /^\s*([a-f\d]{64})(?=\s|$)/i.exec(sidecar)?.[1]?.toLowerCase();
-	let actual: string | undefined;
-	try {
-		actual = new Bun.CryptoHasher("sha256").update(await Bun.file(portrait).bytes()).digest("hex");
-	} catch (error) {
-		if (!isEnoent(error)) throw error;
-	}
-	if (actual && actual === recorded) return;
-	return { recorded: recorded?.slice(0, 16) ?? "invalid", actual: actual?.slice(0, 16) ?? "missing" };
 }
 
 async function reread(file: string, label: string) {
@@ -251,14 +228,6 @@ export class EssenceBuiltins {
 
 	async start(ctx: ExtensionContext, profile: EssenceProfile, bound?: Consent) {
 		this.bind(ctx, profile, bound);
-		const binding = this.#binding;
-		if (!binding) return;
-		const mismatch = await portraitMismatch(binding.path);
-		if (binding !== this.#binding || !this.#active(ctx)) return;
-		if (mismatch) {
-			ctx.ui.notify(portraitWarning, "warning");
-			this.#send("essence-portrait-integrity", prompt.render(notes, { integrity: true, ...mismatch }).trim());
-		}
 		await this.#reread(ctx);
 	}
 
