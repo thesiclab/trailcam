@@ -5,6 +5,7 @@
 ### Fixed
 
 - When `build-rules` sends a reply back for a review, the reply stays in the chat, and the agent says below it how the review ended and what changed. Before, the next answer took its place ([#576](https://github.com/thesiclab/trailcam/issues/576)).
+- A message you type while the agent corrects an answer waits in the queue list and is answered when the correction is done. Before, the message could stay unanswered, and the correction could be lost ([#583](https://github.com/thesiclab/trailcam/issues/583)).
 
 ## [3.1.0] - 2026-12-26
 

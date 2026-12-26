@@ -551,6 +551,8 @@ export class Agent {
 	getApiKey?: (model: Model) => Promise<ApiKey | undefined> | ApiKey | undefined;
 	/** Prepare actual queue deliveries after dequeue gates; commit runs only while ownership remains valid. */
 	prepareQueuedMessages?: PrepareQueuedMessages;
+	/** While true, a running loop leaves follow-ups queued; once it has ended, {@link continue} delivers them. */
+	holdFollowUps?: () => boolean;
 	/**
 	 * Consulted synchronously whenever queued messages are removed for delivery and
 	 * told about claimed messages that went back undelivered (see {@link QueuedMessageGate}).
@@ -2426,7 +2428,8 @@ export class Agent {
 			hasIrcInterrupts: this.hasIrcInterrupts,
 			hasBackgroundCompletions: this.hasBackgroundCompletions,
 			hasQueuedAsides: this.hasQueuedAsides,
-			getFollowUpMessages: signal => this.#dequeueAfterHooks("followUp", signal ?? loopSignal),
+			getFollowUpMessages: async signal =>
+				this.holdFollowUps?.() ? [] : this.#dequeueAfterHooks("followUp", signal ?? loopSignal),
 			getAsideMessages: async boundary => (await this.#asideMessageProvider?.(boundary)) ?? [],
 			onBeforeYield: () => this.#onBeforeYield?.(),
 			onDetachedToolUpdate: event => this.emitExternalEvent(event),

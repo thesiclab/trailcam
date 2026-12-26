@@ -1671,6 +1671,167 @@ describe("AgentSession message pipeline", () => {
 		expect(finalAssistantContent(session, sessionManager)).toEqual([rewritten, rewritten]);
 	});
 
+	describe("a message typed while a correction is running", () => {
+		const FIX = "<old>\nwrong\n</old>\n<new>\nright\n</new>";
+		type Outcome = "applied" | "fails" | "empty";
+
+		/**
+		 * A session whose first answer is sent back. `during` runs while the correction is at work: in its tool call for
+		 * a hook, in its one request without tools for one of Trailcam's own checks.
+		 */
+		async function correcting(sender: "hook" | "check", outcome: Outcome, during: (session: AgentSession) => void) {
+			const api = `test-message-pipeline-${++apiCounter}`;
+			const asked: string[] = [];
+			let requests = 0;
+			/** Requests made before the first question reached the model. */
+			let corrected: number | undefined;
+			registerCustomApi(api, (_model: Model<Api>, context: Context) => {
+				// The request ends with a note of Trailcam's own, so look for what the user typed last.
+				const last = context.messages.findLast(message => message.role === "user");
+				const typed = /Question \w+/.exec(JSON.stringify(last?.content))?.[0];
+				if (typed) {
+					corrected ??= requests;
+					asked.push(typed);
+					return replyStream(`Answer to ${typed}.`);
+				}
+				if (++requests === 1) return replyStream("It is wrong.");
+				if (requests === 2 && sender === "hook") {
+					setTimeout(() => during(session), 50);
+					return replyStream(toolUse("bash", { command: "sleep 0.3", i: "Trying" }));
+				}
+				const reply =
+					outcome === "fails"
+						? {
+								...createAssistantMessage(""),
+								content: [],
+								stopReason: "error" as const,
+								errorMessage: "400 bad request",
+							}
+						: createAssistantMessage(outcome === "empty" ? "" : FIX);
+				if (sender === "hook") return replyStream(reply);
+				const stream = new AssistantMessageEventStream();
+				setTimeout(() => during(session), 20);
+				setTimeout(() => {
+					stream.push({ type: "start", partial: reply });
+					if (reply.stopReason === "error") stream.push({ type: "error", reason: "error", error: reply });
+					else stream.push({ type: "done", reason: "stop", message: reply });
+				}, 80);
+				return stream;
+			});
+			const check: ExtensionFactory = pi => {
+				let sent = false;
+				pi.on("session_stop", () => {
+					if (sent) return;
+					sent = true;
+					return {
+						continue: true,
+						textOnly: sender === "check",
+						caughtBy: "my-check",
+						additionalContext: "Reason.",
+					};
+				});
+			};
+			const { session } = await sdkSession(localModel(api), { extensions: [check] });
+			return { session, asked, requestsBefore: () => corrected };
+		}
+		const steer = (session: AgentSession, text: string) =>
+			void session.prompt(text, { streamingBehavior: "steer" }).catch(() => {});
+		/** The conversation as roles and texts, without the tool work and the request for the correction. */
+		const chat = (session: AgentSession) =>
+			session.agent.state.messages.flatMap(message => {
+				if (message.role !== "user" && message.role !== "assistant") return [];
+				const text = typeof message.content === "string" ? message.content : textOf(message.content);
+				return text ? [`${message.role}: ${text}`] : [];
+			});
+		const textOf = (content: readonly { type: string; text?: string }[]) =>
+			content.flatMap(block => (block.type === "text" && block.text ? block.text : [])).join("");
+
+		it.each([
+			{ sender: "hook", outcome: "applied", requests: 3 },
+			{ sender: "hook", outcome: "fails", requests: 3 },
+			// An empty answer is asked for again three times.
+			{ sender: "hook", outcome: "empty", requests: 6 },
+			{ sender: "check", outcome: "applied", requests: 2 },
+			{ sender: "check", outcome: "fails", requests: 2 },
+			{ sender: "check", outcome: "empty", requests: 2 },
+		] as const)("is answered once, after it ($sender, $outcome)", async ({ sender, outcome, requests }) => {
+			let queued: string[] = [];
+			const { session, asked, requestsBefore } = await correcting(sender, outcome, session => {
+				steer(session, "Question one");
+				steer(session, "Question two");
+				setTimeout(() => {
+					const { steering, followUp } = session.getQueuedMessages();
+					queued = [...steering, ...followUp];
+				}, 20);
+			});
+			await session.sendUserMessage("go");
+			await session.waitForRunEnd();
+			await session.waitForIdle();
+			expect(queued).toEqual(["Question one", "Question two"]);
+			expect(asked).toEqual(["Question one", "Question two"]);
+			expect(requestsBefore()).toBe(requests);
+			expect(chat(session)).toEqual([
+				"user: go",
+				"assistant: It is wrong.",
+				...(outcome === "applied" ? ["assistant: It is right."] : []),
+				"user: Question one",
+				"assistant: Answer to Question one.",
+				"user: Question two",
+				"assistant: Answer to Question two.",
+			]);
+			expect(session.queuedMessageCount).toBe(0);
+		});
+
+		it.each(["hook", "check"] as const)("is answered in the open prompt of an editor client (%s)", async sender => {
+			const { session, asked } = await correcting(sender, "applied", session => {
+				void session.joinActiveTurn("Question one");
+			});
+			session.setClientBridge({ capabilities: {}, deferAgentInitiatedTurns: true });
+			await session.prompt("go");
+			await session.waitForRunEnd();
+			expect(asked).toEqual(["Question one"]);
+			expect(chat(session).slice(-3)).toEqual([
+				"assistant: It is right.",
+				"user: Question one",
+				"assistant: Answer to Question one.",
+			]);
+		});
+
+		it("can be taken back for editing, and the correction goes on", async () => {
+			let taken: string | undefined;
+			const { session, asked } = await correcting("hook", "applied", session => {
+				steer(session, "Question one");
+				setTimeout(() => (taken = session.popLastQueuedMessage()?.text), 20);
+			});
+			await session.sendUserMessage("go");
+			await session.waitForRunEnd();
+			await session.waitForIdle();
+			expect(taken).toBe("Question one");
+			expect(asked).toEqual([]);
+			expect(chat(session).at(-1)).toBe("assistant: It is right.");
+		});
+
+		it("comes back to the editor when the correction is interrupted", async () => {
+			let restored: string[] = [];
+			const { session, asked } = await correcting("hook", "applied", session => {
+				steer(session, "Question one");
+				setTimeout(() => {
+					// What Esc does in the terminal.
+					const { steering, followUp } = session.clearQueue({ forInterrupt: true });
+					restored = [...steering, ...followUp].map(entry => entry.text);
+					void session.abort({ reason: "Interrupted by user", detachTools: true });
+				}, 20);
+			});
+			await session.sendUserMessage("go").catch(() => {});
+			await session.waitForIdle();
+			expect(restored).toEqual(["Question one"]);
+			expect(asked).toEqual([]);
+			expect(chat(session)).toEqual(["user: go", "assistant: It is wrong."]);
+			await session.prompt("Question one");
+			expect(asked).toEqual(["Question one"]);
+		});
+	});
+
 	it("puts one correction for a check and a reply hook into the original answer, for history, file and next turn", async () => {
 		const original = "| a |\n|---|\n| wrong |\n| kept |";
 		const fix = "<old>\n| wrong |\n</old>\n<new>\n| right |\n</new>";

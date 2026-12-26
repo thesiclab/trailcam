@@ -557,7 +557,12 @@ import {
 	VIBE_MODE_CONTEXT_MESSAGE_TYPE,
 } from "./messages";
 import { correctionRequest } from "./reply-correction";
-import { type ReplyRejectionDetails, SESSION_STOP_CONTINUATION_MESSAGE_TYPE } from "./transcript/messages";
+import {
+	awaitedCorrection,
+	rejectionOf,
+	type ReplyRejectionDetails,
+	SESSION_STOP_CONTINUATION_MESSAGE_TYPE,
+} from "./transcript/messages";
 import { ModelControls, type ModelControlsHost } from "./model-controls";
 import {
 	isPrewalkPlanNudge,
@@ -1871,6 +1876,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	#sessionStopContinuationCount = 0;
 	#sessionStopHookActive = false;
 	#removeTextOnlyStopGate?: () => void;
+	/** The agent is correcting an answer a check sent back: what the user types waits in the follow-up queue. */
+	#correcting = false;
 	readonly #secrets: SessionSecrets;
 
 	get #obfuscator(): SecretObfuscator | undefined {
@@ -2632,20 +2639,34 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	 *  polled only after that call, and a user interrupt suppresses their idle drain. */
 	#promoteForcedFollowUps(): void {
 		if (this.agent.state.isStreaming) return;
-		const followUp = this.agent.peekFollowUpQueue();
-		const promoted: AgentMessage[] = [];
-		const remaining: AgentMessage[] = [];
+		const { user, rest } = this.#splitUserGroups(this.agent.peekFollowUpQueue());
+		if (user.length > 0) this.agent.replaceQueues([...this.agent.peekSteeringQueue(), ...user], rest);
+	}
+
+	/** `message` starts a turn or joined one: when it asks for a correction, what the user typed waits for its end. */
+	#holdInputFor(message: AgentMessage): void {
+		if (message.role !== "custom" || !rejectionOf(message)?.caughtBy) return;
+		this.#correcting = true;
+		const { user, rest } = this.#splitUserGroups(this.agent.peekSteeringQueue());
+		if (user.length === 0) return;
+		for (const typed of user) if (typed.role === "user") delete typed.steering;
+		this.agent.replaceQueues(rest, [...user, ...this.agent.peekFollowUpQueue()]);
+	}
+
+	/** The user's own messages in `queue`, each with its hidden companions, and everything else. */
+	#splitUserGroups(queue: readonly AgentMessage[]): { user: AgentMessage[]; rest: AgentMessage[] } {
+		const user: AgentMessage[] = [];
+		const rest: AgentMessage[] = [];
 		let cursor = 0;
-		for (let i = 0; i < followUp.length; i++) {
-			if (!isUserAuthoredQueuedMessage(followUp[i])) continue;
-			const start = this.#queuedUserGroupStart(followUp, i);
-			remaining.push(...followUp.slice(cursor, start));
-			promoted.push(...followUp.slice(start, i + 1));
+		for (let i = 0; i < queue.length; i++) {
+			if (!isUserAuthoredQueuedMessage(queue[i])) continue;
+			const start = this.#queuedUserGroupStart(queue, i);
+			rest.push(...queue.slice(cursor, start));
+			user.push(...queue.slice(start, i + 1));
 			cursor = i + 1;
 		}
-		if (promoted.length === 0) return;
-		remaining.push(...followUp.slice(cursor));
-		this.agent.replaceQueues([...this.agent.peekSteeringQueue(), ...promoted], remaining);
+		rest.push(...queue.slice(cursor));
+		return { user, rest };
 	}
 
 	/** Record a suppressed advisor concern as visible, persisted advice without
@@ -3215,6 +3236,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			await this.#advisors.onPrimaryTurnEnd(messages, context?.willContinue, signal);
 			await this.#maintenance.maintainContextMidRun(messages, signal, context);
 		});
+		this.agent.holdFollowUps = () => this.#correcting;
 		this.yieldQueue = new YieldQueue({
 			// A transition swaps the transcript under the agent, and a scheduled
 			// continuation is about to claim the loop: hold idle deliveries until
@@ -6090,6 +6112,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			delete event.message.replyTo;
 			delete event.message.reaction;
 		}
+		if (event.type === "message_end") this.#holdInputFor(event.message);
 		// This must happen before event fan-out awaits: streamed tool-call deltas
 		// can otherwise queue validation that a delayed turn-start reset erases.
 		if (event.type === "turn_start") this.#streamingEditGuard.reset();
@@ -7477,6 +7500,11 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			void this.#notifyExtensionsLoopEnd(activeMessages, { awaiting: false });
 			return;
 		}
+		// An automatic retry goes on with the correction. Anything else ends it, and what the user typed gets its turn.
+		if (this.#correcting && !(options?.continuing && awaitedCorrection(this.agent.state.messages))) {
+			this.#correcting = false;
+			this.#scheduleIdleQueueDrain();
+		}
 		// A loop whose start was never observed (it began while the agent was disconnected)
 		// still belongs to a run that must end.
 		this.#openRun();
@@ -7604,6 +7632,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	#closeRun(): void {
 		endCollabTurn(this.sessionManager);
 		this.#runActive = false;
+		this.#correcting = false;
 		if (this.backgroundLifecycle === "externalHost") this.#closePassiveDeliveries();
 		this.#loopEnd = undefined;
 		this.#emitRunState("idle");
@@ -8700,6 +8729,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		this.agent.hasIrcInterrupts = undefined;
 		this.agent.hasBackgroundCompletions = undefined;
 		this.agent.hasQueuedAsides = undefined;
+		this.agent.holdFollowUps = undefined;
 		this.#advisors.stopRuntime();
 		this.#eval.beginDispose();
 	}
@@ -12505,6 +12535,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				}
 			}
 			try {
+				this.#holdInputFor(message);
 				const run = this.#recovery.promptAgentWithIdleRetry(messages, agentPromptOptions, () => {
 					// `agent.prompt` claims streaming synchronously before its
 					// first await: this callback fires exactly when THIS
@@ -13110,6 +13141,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		) {
 			return false;
 		}
+		if (this.#correcting) mode = "followUp";
 		if (mode === "aside") {
 			if (await this.#sessionGenerationChanged(sessionGeneration)) return false;
 			const records: AgentMessage[] = [...prependMessages, ...attachmentSourceNotices];
@@ -13406,7 +13438,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	 * Gate for idle-path queued-message auto-continue (see `#scheduleQueuedMessageDrain`).
 	 */
 	#canAutoContinueForFollowUp(): boolean {
-		if (this.isRetrying) return false;
+		if (this.isRetrying || this.#correcting) return false;
 		// An ACP client that defers agent-initiated turns owns turn
 		// lifecycle, and a queued steer/follow-up may only resume while a
 		// CLIENT prompt owns the turn: `#clientPromptInFlightCount` covers
@@ -13689,6 +13721,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			onPromptQueued?: (queued: readonly AgentMessage[]) => void;
 		},
 	): Promise<boolean> {
+		if (this.#correcting && message.attribution === "user") deliverAs = "followUp";
 		// Captured before the normalization await below — see #sessionGeneration's doc comment.
 		const sessionGeneration = this.#sessionGeneration;
 		const skillSteering =
@@ -14263,6 +14296,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	 * or already delivered target changes nothing; repeated calls may promote duplicates.
 	 */
 	promoteQueuedMessage(text: string): boolean {
+		if (this.#correcting) return false;
 		const followUp = this.agent.peekFollowUpQueue();
 		const index = this.#findQueuedUserMessage(followUp, text);
 		if (index < 0) return false;
@@ -15277,6 +15311,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			// a subsequent prompt() can incorrectly observe the session as busy after an abort.
 			this.#resetInFlight();
 			this.#resetSessionStopContinuationState();
+			this.#correcting = false;
 			this.#clearPendingSessionStopContinuations();
 			// Safety net: if the agent loop aborted without producing an assistant
 			// message (e.g. failed before the first stream), the in-flight yield was
