@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, expect, setSystemTime, test, vi } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test, vi } from "bun:test";
 import * as path from "node:path";
+import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
 import { ExtensionRuntime } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
 import { MCPManager, type MCPManagerApi } from "@oh-my-pi/pi-coding-agent/mcp/manager";
 import { TASK_SUBAGENT_LIFECYCLE_CHANNEL } from "@oh-my-pi/pi-coding-agent/task/types";
@@ -11,6 +12,9 @@ import { bindToolHooks, enableHooks } from "../../../src/trailcam/hooks";
 import { readRecords } from "../../../src/trailcam/hooks/build-rules-record";
 import { handedOver } from "../../../src/trailcam/hooks/build-rules-reply";
 import { hooksFilePath } from "../../../src/trailcam/hooks/file";
+import type { SessionContext } from "../../../src/session/session-context";
+import { transcriptText } from "../../helpers/mode-terminal";
+import { assistantMessage, useInteractiveMode } from "../../helpers/tcodingagen17";
 
 type Handler = (event: object, ctx: object) => unknown;
 interface Outcome {
@@ -75,17 +79,23 @@ function linear(answer: (id: string) => object[]) {
 }
 
 /** One session: the main one, or an agent it started. */
-async function open(agent: { id: string; name?: string } = { id: "Main" }, session = "one", bus = new EventBus()) {
+async function open(
+	agent: { id: string; name?: string } = { id: "Main" },
+	session = "one",
+	bus = new EventBus(),
+	mode = "tui",
+) {
 	const handlers = new Map<string, Handler[]>();
 	const runtime = new ExtensionRuntime();
-	const sent: string[] = [];
-	Object.assign(runtime, { sendMessage: ({ content }: { content: string }) => sent.push(content) });
+	const sent: { content: string }[] = [];
+	Object.assign(runtime, { sendMessage: (message: { content: string }) => sent.push(message) });
 	for (const { handlers: own } of await bindToolHooks(dir.path(), bus, runtime, async () => {}))
 		for (const [name, list] of own) handlers.set(name, [...(handlers.get(name) ?? []), ...(list as Handler[])]);
 	const main = agent.id === "Main";
 	const file = main ? dir.join(`${session}.jsonl`) : dir.join(session, `${agent.id}.jsonl`);
 	const ctx = {
 		cwd: repo,
+		mode,
 		agent: { kind: main ? "main" : "sub", name: agent.name ?? "task", ...agent },
 		ui: { notify() {} },
 		sessionManager: { getSessionFile: () => file },
@@ -110,6 +120,7 @@ async function open(agent: { id: string; name?: string } = { id: "Main" }, sessi
 		bash: (command: string, run?: () => unknown) => call("bash", { command }, run),
 		edit: (target = path.join(repo, "src/login.ts")) => call("write", { path: target, content: "x" }),
 		message: () => emit("input", { source: "interactive", text: "go on" }),
+		sent,
 		/** End a turn with this reply; answers why it was sent back, if it was. */
 		async reply(text: string, end: object = {}) {
 			sent.length = 0;
@@ -117,7 +128,7 @@ async function open(agent: { id: string; name?: string } = { id: "Main" }, sessi
 				messages: [{ role: "assistant", stopReason: "stop", timestamp: 1, content: [{ type: "text", text }] }],
 				...end,
 			});
-			return sent[0];
+			return sent[0]?.content;
 		},
 		/** Start an agent that reads the branch's diff, and let it end. */
 		async review(id: string, status = "completed", name = "reviewer") {
@@ -230,6 +241,43 @@ test("an install line is sent back once until an agent that did not edit the bra
 	await main.edit();
 	await builder.edit();
 	expect(await main.reply(install)).toBeUndefined();
+});
+
+describe("a reply sent back for a review", () => {
+	const fixture = useInteractiveMode({ initialized: true });
+
+	test.each(["live", "resumed"])("stays in the chat above the outcome of the review (%s)", async how => {
+		await branch("7-login");
+		const main = await open();
+		await main.edit();
+		const long = `A long answer.\n\n${install}`;
+		const reason = await main.reply(long);
+		const messages = [
+			{ role: "user", content: "go", timestamp: 0 },
+			assistantMessage(long, { timestamp: 1 }),
+			{ role: "custom", attribution: "agent", timestamp: 2, ...main.sent[0] },
+			assistantMessage("The review found nothing.", { timestamp: 3 }),
+		] as AgentMessage[];
+		if (how === "live") {
+			fixture.mode.initialChatRendered = true;
+			for (const message of messages)
+				await fixture.send(
+					{ type: "message_start", message: message.role === "assistant" ? { ...message, content: [] } : message },
+					{ type: "message_end", message },
+				);
+		} else fixture.mode.renderSessionContext({ messages } as SessionContext);
+		const chat = transcriptText(fixture.mode.shell);
+		expect(chat).toContain("A long answer.");
+		expect(chat.indexOf("The review found nothing.")).toBeGreaterThan(chat.indexOf("A long answer."));
+		expect(reason).toContain("do not write it again");
+	});
+
+	test("is asked for again with -p, which prints only the last reply", async () => {
+		await branch("7-login");
+		const main = await open(undefined, undefined, undefined, "print");
+		await main.edit();
+		expect(await main.reply(install)).toContain("write the whole reply again");
+	});
 });
 
 test("a new session knows the review, and the agents that edited the branch", async () => {

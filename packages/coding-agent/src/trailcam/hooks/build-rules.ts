@@ -6,7 +6,7 @@ import * as vcs from "@oh-my-pi/pi-natives/vcs";
 import { logger } from "@oh-my-pi/pi-utils";
 import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
 import type { ExtensionAPI, ExtensionContext, ToolCallEvent } from "../../extensibility/extensions/types";
-import { type ReplyRejectionDetails, STOP_HOOK_MESSAGE_TYPE } from "../../session/transcript/messages";
+import { STOP_HOOK_MESSAGE_TYPE } from "../../session/transcript/messages";
 import { type SubagentLifecyclePayload, TASK_SUBAGENT_LIFECYCLE_CHANNEL } from "../../task/types";
 import { isShellEnvironmentAssignment, tokenizeShellSegments } from "../../tools/shell-tokenize";
 import { github } from "../../utils/github";
@@ -347,12 +347,15 @@ export function buildRules(pi: ExtensionAPI, agentDir: string): void {
 				if (!open.length) continue;
 				for (const key of open) sentBack.add(key);
 				recordFired(agentDir, name);
+				const answer =
+					ctx.mode === "print"
+						? "Only your last reply is printed, so write the whole reply again, with how the review ended and what changed."
+						: "Your reply stays in the chat, so do not write it again: say how the review ended and what changed.";
 				pi.sendMessage(
 					{
 						customType: STOP_HOOK_MESSAGE_TYPE,
-						content: `Sent back by build-rules: this reply ${what}, but no reviewer that did not edit ${open.join(" and ")} has finished a review of it. Start an agent of type reviewer on that branch, fix what it finds, then send the reply. If the reply is not about that branch, or the person already chose to go without a review, say so and send it again.`,
+						content: `Sent back by build-rules: this reply ${what}, but no reviewer that did not edit ${open.join(" and ")} has finished a review of it. Start an agent of type reviewer on that branch and fix what it finds. If the reply is not about that branch, or the person already chose to go without a review, skip the review and say so. ${answer}`,
 						display: true,
-						details: { rejectedReply: last.timestamp } satisfies ReplyRejectionDetails,
 					},
 					{ deliverAs: "followUp", triggerTurn: true },
 				);

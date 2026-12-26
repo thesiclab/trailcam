@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- When `build-rules` sends a reply back for a review, the reply stays in the chat, and the agent says below it how the review ended and what changed. Before, the next answer took its place ([#576](https://github.com/thesiclab/trailcam/issues/576)).
+
 ## [3.1.0] - 2026-12-26
 
 ### Changed
