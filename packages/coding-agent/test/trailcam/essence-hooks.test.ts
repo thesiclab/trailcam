@@ -246,31 +246,30 @@ test("the Checks list has a switch for each built-in, companion hook and own rul
 		}) as unknown as ExtensionUIContext;
 	await rules.menu(pick("unfinished-work (hook)"), bound, engine);
 	expect(shown.slice(-5)).toEqual([
-		"4. On · unsourced-settings (built-in)",
-		"5. On · unfinished-work (hook)",
-		"6. On · brush-rules (hook)",
-		"7. Off · no-recap",
+		"1. On · unsourced-settings (built-in)",
+		"2. On · unfinished-work (hook)",
+		"3. On · brush-rules (hook)",
+		"4. Off · no-recap",
 		"Back",
 	]);
 	expect(switched).toEqual([{ path: bound.path, id: "unfinished-work", enabled: false, baseHash: "x" }]);
-	await rules.menu(pick("sign-off (built-in)"), bound, engine);
-	expect(cfgEssenceBuiltinOff.get(settings)).toEqual(["sign-off"]);
+	await rules.menu(pick("unsourced-settings (built-in)"), bound, engine);
+	expect(cfgEssenceBuiltinOff.get(settings)).toEqual(["unsourced-settings"]);
 });
 
 test("a fired check shows the person nothing and leaves the agent no instruction to announce it", async () => {
 	const notices: string[] = [];
 	const quiet = { notify: (m: string) => notices.push(m) } as unknown as ExtensionUIContext;
-	const signOff = await checks(newer({})).settle(claim("Good night!"), quiet);
-	expect(signOff?.additionalContext).toContain("sign-off");
-	expect(signOff?.additionalContext).toContain("Do not mention the check unless the person asks");
-	expect(signOff?.additionalContext).not.toContain("caught you");
+	const sent = await checks(newer({})).settle(claim("- **Read-only:** Contents, Metadata"), quiet);
+	expect(sent?.additionalContext).toContain("unsourced-settings");
+	expect(sent?.additionalContext).toContain("Do not mention the check unless the person asks");
+	expect(sent?.additionalContext).not.toContain("caught you");
 	expect(notices).toEqual([]);
-	expect(profile.read()).toMatchObject({ checks: { last: { id: "sign-off" } } });
+	expect(profile.read()).toMatchObject({ checks: { last: { id: "unsourced-settings" } } });
 });
 
 test("the reminder names the rule broken last first, then every rule and hook that is on", async () => {
 	const settings = Settings.isolated();
-	cfgEssenceBuiltinOff.setMember(settings, "lesser-road", { member: true });
 	const listed = { "restart-claim": true, "unfinished-work": true, "brush-rules": true };
 	const rules = new NativeChecks(profile, newer(listed), new LearningOwners(), settings, root);
 	rules.activate(bound, engine);
@@ -279,16 +278,22 @@ test("the reminder names the rule broken last first, then every rule and hook th
 	const lines = async () => (await rules.reminder())!.split("\n").slice(1, 3);
 	expect(await lines()).toEqual([
 		"Broken last: unfinished-work: unfinished-work broken.",
-		"Rules on: sign-off, dry-run-line, unsourced-settings, unfinished-work, brush-rules.",
+		"Rules on: unsourced-settings, unfinished-work, brush-rules.",
 	]);
 	expect(requests.filter(r => r.op === "check.list")).toHaveLength(1);
 	await Bun.write(hooksFilePath(root), "trailcam:\n  essence-brush-rules: off\n");
 	expect((await lines())[1]).not.toContain("brush-rules");
 });
 
+test("the reminder does not repeat a check that no longer exists", async () => {
+	const last = { token: "t", id: "sign-off", reason: "You signed off.", outcome: "completed" } as const;
+	await profile.save(bound, { ...bound, checks: { enabled: true, owners: {}, last } } as Bound);
+	expect(await checks(newer({})).reminder()).not.toContain("sign-off");
+});
+
 test("the reminder leaves out a switched-off hook and stops when checks are off", async () => {
 	const rules = checks(newer({ "unfinished-work": false }));
-	expect(await rules.reminder()).toContain("Rules on: sign-off, lesser-road, dry-run-line, unsourced-settings.");
+	expect(await rules.reminder()).toContain("Rules on: unsourced-settings.");
 	await profile.save(bound, { ...bound, checks: { enabled: false, owners: {} } });
 	expect(await rules.reminder()).toBeUndefined();
 });

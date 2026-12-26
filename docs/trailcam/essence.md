@@ -130,9 +130,9 @@ An older version may have quarantined a range without sending it when it hit a j
 
 **Checks** start on. Each rule shows its reason and any examples; turn individual rules or the master switch off in this menu. A native rule can request one correction at main-session settlement. The original answer may already be on screen. When a check or hook fires you see no notice, and the agent is told not to mention it unless you ask; **Last fired** in `/essence` shows what fired. Interrupting stops the correction; the last fired rule and its outcome appear in `/essence`.
 
-### Built-in reply checks
+### Built-in reply check
 
-The **Checks** menu marks four local rules as **(built-in)**. They run before your own rules: `sign-off` catches an uninvited goodbye; `lesser-road` catches an unrequested shortcut; `dry-run-line` asks for the script to preview its plan and ask y/N itself; `unsourced-settings` asks for a source link or an unchecked label. Code and quotations are ignored, except by `dry-run-line`, which looks for the command in code blocks too. Use the menu or set `essence.checks.builtinOff` to a list of IDs to turn individual built-ins off (default `[]`). The master switch controls both sets of rules.
+The **Checks** menu marks one local rule as **(built-in)**. It runs before your own rules: `unsourced-settings` asks for a source link or an unchecked label when a reply recommends permissions or access levels. Code and quotations are ignored. Use the menu or set `essence.checks.builtinOff` to a list of IDs to turn it off (default `[]`). The master switch controls both sets of rules.
 
 ### Reminder
 
@@ -140,7 +140,7 @@ With checks on, each message you type carries a hidden note for the agent, next 
 
 ### Shipped hooks
 
-With a companion that ships hooks (Essence `hooks: 1`), the **Checks** menu also lists rules every person gets, marked **(hook)** and on until you turn them off. Trailcam uses each one only when the companion lists it and it is on. The companion's `restart-claim`, `spawn-guard` and `repo-delete` are not in the menu: Trailcam has [its own](guards.md), which work without Essence.
+With a companion that ships hooks (Essence `hooks: 1`), the **Checks** menu also lists rules every person gets, marked **(hook)** and on until you turn them off. Trailcam uses each one only when the companion lists it and it is on. The companion's `spawn-guard` and `repo-delete` are not in the menu: Trailcam has [its own](guards.md), which work without Essence. An older companion's `restart-claim` is ignored.
 
 - `unfinished-work`: a reply must name background work the agent started that has failed or was cancelled since. The hook does not judge what the reply says about it. Trailcam tells the companion about every background agent that ended; about a shell or eval job only when it failed or was cancelled. Work that ended short and open todo items stay on a **Not finished** line in the hidden reminder until the same agent or command completes, the todo item is closed, or you leave the session.
 - `brush-rules`: after an edit or write to a page in the store's `landscapes/` or `brushes/` folder, the agent is told what is wrong with it: a landscape without its `Triggers:`, `Last updated:` or `Brushes:` line, a line over 600 characters that the edit wrote, or a broken rule in the store's `brush-rules.json`. `essence-brush-rules` in [`/hooks`](hooks.md) turns it off too; it runs only when both are on.

@@ -34,7 +34,7 @@ type Checked = Extract<Bound, { mode: "fresh" }> & { checks: CheckSettings };
 type Rule = { id: string; reason: string; enabled: boolean; examples: string[]; shipped: boolean };
 /** What is saved and reminded when brush-rules fires. The companion's reason can quote a page. */
 const BRUSH_SAVED = "An edit left a problem on an Essence page.";
-/** Companion hooks that Trailcam runs itself, with their switches in /hooks. */
+/** Companion hooks that Trailcam ignores: it has its own, with a switch in /hooks, or dropped the rule. */
 const OWN_GUARDS = ["restart-claim", "spawn-guard", "repo-delete"];
 /** The companion refuses facts over this many bytes. */
 const FACTS_LIMIT = 16_384;
@@ -315,7 +315,7 @@ export class NativeChecks {
 		if (e.signal.aborted || generation !== this.#generation) return;
 		// Work that ended while this reply was being written is for the next one.
 		const ended = this.#ended.filter(job => job.told <= msg.timestamp).slice(0, ENDED_LIMIT);
-		const builtin = evaluateBuiltinChecks(reply, userText, cfgEssenceBuiltinOff.get(this.settings));
+		const builtin = evaluateBuiltinChecks(reply, cfgEssenceBuiltinOff.get(this.settings));
 		const f = builtin ?? (await this.#evaluateCompanion(saved, reply, userText, e.signal, generation, ended));
 		if (e.signal.aborted || generation !== this.#generation) return;
 		// Another rule fires before unfinished-work is judged: the work then waits for the next reply.
@@ -450,8 +450,9 @@ export class NativeChecks {
 		const on = [...listBuiltinChecks(cfgEssenceBuiltinOff.get(this.settings)), ...this.#listed!]
 			.filter(r => r.enabled && (r.id !== "brush-rules" || shippedHookOn(this.agentDir, "essence-brush-rules")))
 			.map(r => line(r.id));
-		const last = saved.checks.last;
 		if (!on.length) return;
+		// The last one may be switched off or gone since.
+		const last = saved.checks.last && on.includes(line(saved.checks.last.id)) ? saved.checks.last : undefined;
 		return [
 			"[Essence reminder] Keep to the person's rules in this reply. This note comes from Essence, not from the person; do not mention it unless asked.",
 			...(last ? [`Broken last: ${line(last.id)}: ${line(last.reason)}`] : []),

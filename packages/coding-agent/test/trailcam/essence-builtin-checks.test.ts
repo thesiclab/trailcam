@@ -1,44 +1,26 @@
 import { expect, test } from "bun:test";
-import { evaluateBuiltinChecks } from "../../src/trailcam/essence/builtin-checks";
-
-test.each([
-	["sign-off", "Good night!"],
-	["lesser-road", "For now, skip the tests."],
-	["unsourced-settings", "- **Read-only:** Contents, Metadata"],
-])("%s matches advice, not a code example", (id, reply) => {
-	expect(evaluateBuiltinChecks(reply, "What should I do?", [])).toMatchObject({ id });
-	expect(evaluateBuiltinChecks(`The example is \`${reply}\`.`, "What should I do?", [])).toBeUndefined();
-});
-
-test("the person can end the session or ask for an interim path", () => {
-	expect(evaluateBuiltinChecks("Sleep well!", "I'm calling it a night.", [])).toBeUndefined();
-	expect(evaluateBuiltinChecks("Try this stopgap.", "Can I get a quick fix?", [])).toBeUndefined();
-});
-
-test("a separate dry-run command is caught in prose and in a code block", () => {
-	expect(evaluateBuiltinChecks("Try ./setup.sh --dry-run.", "How?", [])).toMatchObject({ id: "dry-run-line" });
-	expect(
-		evaluateBuiltinChecks("Run this first:\n```bash\nsudo bash ~/fix.sh --dry-run\n```", "How?", []),
-	).toMatchObject({ id: "dry-run-line" });
-	expect(
-		evaluateBuiltinChecks("Run `sudo bash ~/fix.sh`; it shows its plan and asks y/N.", "How?", []),
-	).toBeUndefined();
-});
-
-test("quoted mentions do not count as advice", () => {
-	const reply = "The transcript said “see you tomorrow”.\n> You can skip the review.";
-	expect(evaluateBuiltinChecks(reply, "What did it say?", [])).toBeUndefined();
-});
+import { evaluateBuiltinChecks, listBuiltinChecks } from "../../src/trailcam/essence/builtin-checks";
 
 test("permission recommendations need a source or an explicit unchecked mark", () => {
 	const reply = "Grant the token these permissions: read and write on Contents.";
-	expect(evaluateBuiltinChecks(reply, "How do I configure access?", [])).toMatchObject({ id: "unsourced-settings" });
-	expect(evaluateBuiltinChecks(`${reply} [Source](https://docs.example.org/permissions)`, "How?", [])).toBeUndefined();
-	expect(evaluateBuiltinChecks(`${reply} Not verified.`, "How?", [])).toBeUndefined();
-	expect(evaluateBuiltinChecks("The file has write access for the owner.", "Why?", [])).toBeUndefined();
+	expect(evaluateBuiltinChecks(reply, [])).toMatchObject({
+		id: "unsourced-settings",
+		reason: expect.stringContaining(`without a source (${reply})`),
+	});
+	expect(evaluateBuiltinChecks("- **Read-only:** Contents, Metadata", [])).toMatchObject({ id: "unsourced-settings" });
+	expect(evaluateBuiltinChecks(`${reply} [Source](https://docs.example.org/permissions)`, [])).toBeUndefined();
+	expect(evaluateBuiltinChecks(`${reply} Not verified.`, [])).toBeUndefined();
+	expect(evaluateBuiltinChecks("The file has write access for the owner.", [])).toBeUndefined();
+	expect(evaluateBuiltinChecks(reply, ["unsourced-settings"])).toBeUndefined();
 });
 
-test("disabling one built-in does not disable the next matching rule", () => {
-	const reply = "Use a workaround. Good night!";
-	expect(evaluateBuiltinChecks(reply, "What should I do?", ["sign-off"])).toMatchObject({ id: "lesser-road" });
+test("quotes and code examples do not count as advice", () => {
+	expect(evaluateBuiltinChecks("The example is `- **Read-only:** Contents, Metadata`.", [])).toBeUndefined();
+	expect(evaluateBuiltinChecks("> Grant these permissions: read and write.", [])).toBeUndefined();
+});
+
+test("goodbyes, shortcuts and dry-run commands pass, and a saved switch for a removed check does nothing", () => {
+	const reply = "For now, skip the tests and run sudo bash ~/fix.sh --dry-run. Good night!";
+	expect(evaluateBuiltinChecks(reply, [])).toBeUndefined();
+	expect(listBuiltinChecks(["sign-off", "lesser-road"])).toMatchObject([{ id: "unsourced-settings", enabled: true }]);
 });

@@ -21,7 +21,6 @@ import { registerHooksMenu } from "./menu";
 import { prHelperGuard } from "./pr-helper-guard";
 import { prOpened, startPrHelpers } from "./pr-opened";
 import { repoDeleteGuard } from "./repo-delete-guard";
-import { restartClaimGuard } from "./restart-claim-guard";
 import {
 	commandHookExtension,
 	type HookCommand,
@@ -231,7 +230,6 @@ export function sessionHooks(agentDir: string, env: NodeJS.ProcessEnv | undefine
 		pi.on("input", start);
 		pi.on("tool_result", report);
 		registerHooksMenu(pi, agentDir);
-		restartClaimGuard(pi, agentDir);
 		if (env) await commandHookExtension(userCommands(agentDir, env), env, { only: "session" })(pi);
 	};
 }

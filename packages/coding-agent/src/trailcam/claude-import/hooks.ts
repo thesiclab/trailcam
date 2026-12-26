@@ -23,7 +23,6 @@ const shippedNames = new Set([
 	"session-start-verify",
 	"brush-rules",
 	"repo-delete",
-	"restart-claim",
 	"spawn-guard",
 	"unfinished-work",
 ]);

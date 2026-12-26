@@ -123,7 +123,6 @@ async function find(where: ImportWhere): Promise<Found | undefined> {
 		if (Array.isArray(owners)) found.allowed = owners.filter(owner => typeof owner === "string" && owner !== "");
 		const switches = (await read(".essence-check-switches.json")) ?? {};
 		for (const [old, name] of [
-			["restart-claim", "restart-claim-guard"],
 			["repo-delete", "repo-delete-guard"],
 			["spawn-guard", "spawn-guard"],
 		])

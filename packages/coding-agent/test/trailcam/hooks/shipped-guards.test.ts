@@ -5,7 +5,6 @@ import { TempDir } from "@oh-my-pi/pi-utils";
 import { aiCredit } from "../../../src/trailcam/hooks/ai-credit";
 import { hooksFilePath } from "../../../src/trailcam/hooks/file";
 import { repoDeleteGuard, repoDeleteProblem } from "../../../src/trailcam/hooks/repo-delete-guard";
-import { restartClaim, restartClaimGuard } from "../../../src/trailcam/hooks/restart-claim-guard";
 import { spawnGuard } from "../../../src/trailcam/hooks/spawn-guard";
 import { lastFired } from "../../../src/trailcam/hooks/state";
 
@@ -165,65 +164,6 @@ describe("spawn-guard", () => {
 	test("switched off does not fire", async () => {
 		await hooksYml("trailcam:\n  spawn-guard: off\n");
 		expect(await open([builder]).call("task", { name: "Builder", task: "t" })).toBeUndefined();
-	});
-});
-
-describe("restart-claim-guard", () => {
-	test.each([
-		"I'm back. The tests pass.",
-		"I’m back after the restart.",
-		"I've just restarted and the build passes.",
-		"Trailcam restarted, so I lost the plan.",
-		"The session was restarted.",
-		"Since the restart I have no context.",
-		"The guard caught the bug I mentioned after the restart.",
-		"It catches typos. Trailcam restarted.",
-	])("finds the claim in %j", reply => {
-		expect(restartClaim(reply)).toBeString();
-	});
-
-	test.each([
-		"The tests pass.",
-		"The log says `after the restart`.",
-		'The reply said "I\'m back" twice.',
-		"> I'm back",
-		"| guard | Trailcam restarted |",
-		"```\nTrailcam restarted\n```",
-		"The pod is back after a restart of the node.",
-		"I restarted the server.",
-		"It catches me saying Trailcam restarted.",
-		"The hook sends back a reply that wrongly says Trailcam restarted.",
-		"When a reply says I'm back, the guard checks the start time.",
-	])("finds none in %j", reply => {
-		expect(restartClaim(reply)).toBeUndefined();
-	});
-
-	const stop = (text: string, active = false) => ({
-		stop_hook_active: active,
-		messages: [
-			{ role: "user", timestamp: 500, attribution: "user", content: "Build it." },
-			{ role: "assistant", timestamp: 1000, stopReason: "stop", content: [{ type: "text", text: "Building." }] },
-			{ role: "user", timestamp: 2000, attribution: "user", content: "Status?" },
-		],
-		last_assistant_message: {
-			role: "assistant",
-			timestamp: 2100,
-			stopReason: "stop",
-			content: [{ type: "text", text }],
-		},
-	});
-
-	test("sends a false claim back once and lets a true one pass", async () => {
-		const ranThrough = bind(pi => restartClaimGuard(pi, dir.path(), 100));
-		expect(await ranThrough.emit("session_stop", stop("I'm back."))).toMatchObject({
-			continue: true,
-			additionalContext: expect.stringContaining("I'm back"),
-		});
-		expect(await ranThrough.emit("session_stop", stop("I'm back.", true))).toBeUndefined();
-		const restarted = bind(pi => restartClaimGuard(pi, dir.path(), 1500));
-		expect(await restarted.emit("session_stop", stop("I'm back."))).toBeUndefined();
-		await hooksYml("trailcam:\n  restart-claim-guard: off\n");
-		expect(await ranThrough.emit("session_stop", stop("I'm back."))).toBeUndefined();
 	});
 });
 

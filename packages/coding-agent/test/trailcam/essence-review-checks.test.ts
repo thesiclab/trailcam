@@ -275,12 +275,12 @@ test("a visible correction happens once; disabled and compatibility-owned checks
 		if (r.op === "check.list")
 			return {
 				baseHash: "x",
-				rules: [{ id: "sign-off", reason: "Omit farewell.", enabled }],
+				rules: [{ id: "no-farewell", reason: "Omit farewell.", enabled }],
 			};
 		expect(r.op).toBe("check.evaluate");
-		expect(r.args.enabledIds).toEqual(["sign-off"]);
+		expect(r.args.enabledIds).toEqual(["no-farewell"]);
 		evaluations++;
-		return { fired: { id: "sign-off", reason: "Omit farewell." } };
+		return { fired: { id: "no-farewell", reason: "Omit farewell." } };
 	});
 	const owners = new LearningOwners(),
 		checks = new NativeChecks(profile, c, owners, Settings.isolated()),
@@ -295,7 +295,7 @@ test("a visible correction happens once; disabled and compatibility-owned checks
 	expect(await checks.settle(e, user.ui)).toBeUndefined();
 	expect(user.notices).toEqual([]);
 	expect(profile.read()).toMatchObject({
-		checks: { last: { id: "sign-off", outcome: "completed" } },
+		checks: { last: { id: "no-farewell", outcome: "completed" } },
 	});
 	enabled = false;
 	expect(await checks.settle(turn(e.signal, 2), user.ui)).toBeUndefined();
@@ -314,10 +314,10 @@ test("interrupt during evaluation does not request or record a correction", asyn
 			if (r.op === "check.list")
 				return {
 					baseHash: "x",
-					rules: [{ id: "sign-off", reason: "Omit farewell.", enabled: true }],
+					rules: [{ id: "no-farewell", reason: "Omit farewell.", enabled: true }],
 				};
 			abort.abort();
-			return { fired: { id: "sign-off", reason: "Omit farewell." } };
+			return { fired: { id: "no-farewell", reason: "Omit farewell." } };
 		}),
 		new LearningOwners(),
 		Settings.isolated(),
@@ -502,21 +502,24 @@ test("local checks correct first without calling the companion; the menu can tur
 	const e = turn(new AbortController().signal);
 	const reply = {
 		...e,
-		last_assistant_message: { ...e.last_assistant_message!, content: [{ type: "text", text: "Good night!" }] },
+		last_assistant_message: {
+			...e.last_assistant_message!,
+			content: [{ type: "text", text: "- **Read-only:** Contents, Metadata" }],
+		},
 	} as SessionStopEvent;
 	const ui = operator("", "").ui;
 	expect(await checks.settle(reply, ui)).toMatchObject({
 		continue: true,
 		textOnly: true,
-		additionalContext: expect.stringContaining('"id":"sign-off"'),
+		additionalContext: expect.stringContaining('"id":"unsourced-settings"'),
 	});
 	expect(ops).toEqual([]);
 	await checks.settle({ ...reply, stop_hook_active: true }, ui);
 	const select = (async (_title: string, options: string[]) =>
-		options.find(option => option.endsWith("sign-off (built-in)")) ??
+		options.find(option => option.endsWith("unsourced-settings (built-in)")) ??
 		"Turn rule off") as ExtensionUIContext["select"];
 	await checks.menu({ ...ui, select }, profile.read() as Bound, engine);
-	expect(cfgEssenceBuiltinOff.get(settings)).toEqual(["sign-off"]);
+	expect(cfgEssenceBuiltinOff.get(settings)).toEqual(["unsourced-settings"]);
 	expect(await checks.settle({ ...reply, messages: turn(e.signal, 2).messages }, ui)).toBeUndefined();
 	expect(ops).toEqual(["check.list", "check.list"]);
 });

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Removed
+
+- The reply checks `sign-off`, `lesser-road` and `dry-run-line`, and the hook `restart-claim-guard`. A switch you saved for one of them does nothing and can stay ([#565](https://github.com/thesiclab/trailcam/issues/565)).
+
 ## [3.0.2] - 2026-12-25
 
 ### Fixed

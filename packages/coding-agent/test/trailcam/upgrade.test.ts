@@ -124,7 +124,10 @@ if (process.env[ownHome] !== launchHome) {
 		await write(path.join(cwd, SOURCE_PATHS.native.projectDir, "hooks/pre/repo.ts"), "export default () => {};\n");
 		const store = path.join(home, "store");
 		await write(path.join(store, "repo-delete.json"), { allowed_owners: ["my-account"] });
-		await write(path.join(store, ".essence-check-switches.json"), { "restart-claim": false, "brush-rules": false });
+		await write(path.join(store, ".essence-check-switches.json"), {
+			"restart-claim": false,
+			"spawn-guard": false,
+		});
 		await bind(store);
 		await approve(
 			cwd,
@@ -162,7 +165,7 @@ if (process.env[ownHome] !== launchHome) {
 		// The popup asks before a guard is loosened.
 		expect(shippedHookOn(agentDir, "config-guard")).toBe(true);
 		expect(trailcam).toEqual({
-			"restart-claim-guard": { switch: "off" },
+			"spawn-guard": { switch: "off" },
 			"config-guard": { switch: "off" },
 			"repo-delete-guard": { allow: ["my-account"] },
 			"ticket-guard": { "in-title": "refuse", repos: { "acme/*": "required" } },
