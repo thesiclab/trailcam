@@ -4273,7 +4273,7 @@ describe("computer.takeover opt-in modes, where omp decides", () => {
 				const native = deciding();
 				const { message } = await worker(native).error(code, { takeover: mode });
 				expect(message, code).toContain(`computer.takeover setting is "${mode}"`);
-				expect(message, code).toContain("omp decides when input takes over; nothing was sent");
+				expect(message, code).toContain("Trailcam decides when input takes over; nothing was sent");
 				expect(native.sent, code).toEqual([]);
 			}
 		}
@@ -4294,7 +4294,7 @@ describe("computer.takeover opt-in modes, where omp decides", () => {
 			takeover: "foreground",
 		});
 		expect(note).toStartWith("move ran in the background, which gives the app no hover");
-		expect(note).toEndWith("where omp takes over its input so a click reaches the control");
+		expect(note).toEndWith("where Trailcam takes over its input so a click reaches the control");
 		expect(note).not.toContain("takeover: true");
 	});
 });
@@ -4531,7 +4531,7 @@ describe("computer background fallback", () => {
 			throw new Error(opts?.takeover === true ? "InputFailed: window 42 rejected the event" : failing.refusal);
 		};
 		expect(await failure(failing, clickTarget)).toBe(
-			`InputFailed: click failed on both routes and omp does not retry it. Background: ${reason}; nothing was sent. Takeover fallback: window 42 rejected the event. The takeover may have delivered some or all of the input: read the window to see what took effect before sending more.`,
+			`InputFailed: click failed on both routes and Trailcam does not retry it. Background: ${reason}; nothing was sent. Takeover fallback: window 42 rejected the event. The takeover may have delivered some or all of the input: read the window to see what took effect before sending more.`,
 		);
 		expect(failing.sent).toEqual([{}, { takeover: true, returnFocus: true }]);
 	});
@@ -4561,7 +4561,7 @@ describe("computer background fallback", () => {
 			new RefusingSession(),
 			'await (await desktop.window("42")).click(1, 2, { takeover: false })',
 		);
-		expect(explicit).toContain("without takeover: false, omp would have rerun it in takeover");
+		expect(explicit).toContain("without takeover: false, Trailcam would have rerun it in takeover");
 		expect(explicit).toContain("Repeating the call takes the same route");
 		const refused = await failure(new RefusingSession(), clickTarget, "refuse");
 		expect(refused).toContain("no takeover happened. Repeating the call takes the same route");
@@ -4573,7 +4573,7 @@ describe("computer background fallback", () => {
 		stepped.refusal = "UserIntervened: the user was typing in Wish; nothing was sent";
 		const message = await failure(stepped, clickTarget);
 		expect(message).toStartWith(
-			"UserIntervened: the user was typing in Wish; nothing was sent; omp does not retry it",
+			"UserIntervened: the user was typing in Wish; nothing was sent; Trailcam does not retry it",
 		);
 		expect(message).toContain("wait for the user to pause, take one fresh read of this app");
 		expect(stepped.sent).toEqual([{}]);

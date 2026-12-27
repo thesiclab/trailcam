@@ -8,9 +8,9 @@ Control the host desktop from JavaScript or Python Eval with the global `compute
 - Verify every UI change with a fresh `ax()` or screenshot. A `StaleRef` means re-read the tree, never guess a ref.
 - Draw from scratch with `win.canvasBasis()` (window dimensions), `win.canvas()` (scene) and `win.presentCanvas()` (show); no screen read or sleep needed. `win.captureScoped({purpose})` gives exact pixels for frame feeds, gestures, paste or viewer inspection. Sensitive scopes need fresh local approval; a task grant cannot authorize recording machine-wide audio or remote input.
 {% if takeover == "always" %}
-- omp takes over every window and element input call, real pointer and keyboard that the user's Escape stops. Input helpers take no `takeover` option.
+- Trailcam takes over every window and element input call, real pointer and keyboard that the user's Escape stops. Input helpers take no `takeover` option.
 {% elif takeover == "foreground" %}
-- omp takes over input to a window the user has in front; other input runs in the background, and reruns in takeover when the background route is unavailable. Input helpers take no `takeover` option.
+- Trailcam takes over input to a window the user has in front; other input runs in the background, and reruns in takeover when the background route is unavailable. Input helpers take no `takeover` option.
 {% elif takeover == "refuse" %}
 - Input runs in the background and never takes over. `{ takeover: true }` is refused; when the background route fails, use AX or tell the user the step needs their screen.
 {% else %}

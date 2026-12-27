@@ -1,12 +1,12 @@
 # Developing `@oh-my-pi/pi-coding-agent`
 
-This package is the `omp` CLI. This file is a **developer's map**: where things live
+This package is the `trailcam` CLI. This file is a **developer's map**: where things live
 in `src/`, how to run the local loops, and — for each subsystem — which document in
 the repo [`docs/`](../../docs/) tree is the authoritative reference.
 
 The long architecture walkthrough that used to live here drifted out of date faster
 than anyone re-read it. The `docs/` tree is kept current (and indexed for the
-in-agent `omp://` docs surface), so this file links there instead of
+in-agent `manual://` docs surface), so this file links there instead of
 duplicating prose that goes stale.
 
 ## Local development
@@ -109,7 +109,7 @@ Top-level entry modules: `cli.ts`, `main.ts`, `sdk.ts`, `index.ts` (SDK barrel),
 | `capability/`, `discovery/`                              | Capability registry + provider discovery modules          | [extension-loading.md](../../docs/extension-loading.md), [context-files.md](../../docs/context-files.md)                                                     |
 | `advisor/`, `autolearn/`, `autoresearch/`                | Advisor/watchdog, managed skills, background research     | [advisor-watchdog.md](../../docs/advisor-watchdog.md), [autoresearch.md](../../docs/autoresearch.md)                                                         |
 | `memories/`, `memory-backend/`, `mnemopi/`, `hindsight/` | Memory subsystems and backends                            | [memory.md](../../docs/memory.md), [mnemosyne-memory-backend.md](../../docs/mnemosyne-memory-backend.md)                                                     |
-| `internal-urls/`                                         | Router + handlers (`agent://`, `omp://`, `rule://`, …)    | [tools/read.md](../../docs/tools/read.md#internal-urls), [tools/write.md](../../docs/tools/write.md#writable-internal-resources-and-tool-devices)            |
+| `internal-urls/`                                         | Router + handlers (`agent://`, `manual://`, `rule://`, …)    | [tools/read.md](../../docs/tools/read.md#internal-urls), [tools/write.md](../../docs/tools/write.md#writable-internal-resources-and-tool-devices)            |
 | `collab/`                                                | Live session sharing                                      | [collab.md](../../docs/collab.md)                                                                                                                            |
 | `tts/`, `stt/`                                           | Text-to-speech / speech-to-text                           | —                                                                                                                                                            |
 | `tiny/`, `auto-thinking/`                                | Embedded tiny-model experiments, auto thinking level      | [local-models.md](../../docs/local-models.md)                                                                                                                |
@@ -193,7 +193,7 @@ Top-level entry modules: `cli.ts`, `main.ts`, `sdk.ts`, `index.ts` (SDK barrel),
 
 - [macos-signing-notarization.md](../../docs/macos-signing-notarization.md)
 
-## Extending omp
+## Extending Trailcam
 
 | To add…                     | Start here                                                                                                                                                                                                            |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -2,13 +2,18 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The manual that Trailcam brings along, the docs of its tools and settings, is now at `manual://` instead of `omp://`. `trailcam://` still holds the product docs. An old session with an `omp://` address still opens the same page ([#604](https://github.com/thesiclab/trailcam/issues/604)).
+- Prompts, command help, messages, menus, settings, docs and the Chrome extension call the program Trailcam, and the commands they name are `trailcam` commands. Folders are named as they are: your own files are in `~/.trailcam`, a project's in `.omp`. The Chrome tab group of the browser relay is named Trailcam ([#604](https://github.com/thesiclab/trailcam/issues/604)).
 ### Added
 
 - `protected-files`: list files, folders or patterns in `hooks.yml`, and Trailcam asks you each time before an agent changes one of them. Without a person at the terminal the change is refused. Nothing is listed by default ([#605](https://github.com/thesiclab/trailcam/issues/605)).
+- Working rule 21 says when to suggest a checksum: only for a full application that people outside might also use. Rules 21 to 24 are now 22 to 25 ([#636](https://github.com/thesiclab/trailcam/issues/636)).
 
 ### Changed
 
-- The main system prompt is much shorter and in plain sentences. The 24 rules are the same. What the agent needs only sometimes is on two pages it opens itself, `help://building` and `help://replies`, and the details of each address are in `help://read/urls` ([#614](https://github.com/thesiclab/trailcam/issues/614)).
+- The main system prompt is much shorter and in plain sentences. The working rules keep their text. What the agent needs only sometimes is on two pages it opens itself, `help://building` and `help://replies`, and the details of each address are in `help://read/urls` ([#614](https://github.com/thesiclab/trailcam/issues/614)).
 - With Essence on and an Identity filled in, that Identity is the prompt's "Who you are". Otherwise it is one plain line ([#614](https://github.com/thesiclab/trailcam/issues/614)).
 - `find --json` no longer has the `ranking` object. Its list of the files that were read, `read`, is now at the top level ([#617](https://github.com/thesiclab/trailcam/issues/617)).
 - The setting `compaction.spotlightTargetTokens` is now `compaction.targetTokens`: the context size that `shake` and `smolscan` trim down to. A saved value carries over ([#617](https://github.com/thesiclab/trailcam/issues/617)).

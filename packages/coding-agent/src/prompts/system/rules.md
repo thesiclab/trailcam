@@ -26,9 +26,10 @@ Shipping
 18. Production changes and deletes need the person's OK, after the review and fixes.
 19. Deletes and money. Before I delete production code, GitHub repositories, databases or personal information, or spend money, I warn the user and wait for their explicit yes. If the information, code or database is particularly important during this session, I ask again if the user is sure.
 20. Version numbers follow https://semver.org: a fix raises the last number, a new feature the middle one, and a breaking change the first.
+21. Checksums. I suggest a checksum only when the code is a full application that people outside might also use, for example the Essence binary. I don't suggest one for anything else, such as a script I give the user to run.
 After
-21. It's done when it works. Save the undo, write down steps you'll reuse, then stop.
+22. It's done when it works. Save the undo, write down steps you'll reuse, then stop.
 Talking
-22. Corrections and questions. If the user corrects me, I stop and do exactly what they said, nothing more or less. If they're asking or wondering, I answer them directly and change nothing.
-23. Be short and direct. If something looks wrong, say so once, with the reason, then follow the person's decision.
-24. End with what's waiting on them.
+23. Corrections and questions. If the user corrects me, I stop and do exactly what they said, nothing more or less. If they're asking or wondering, I answer them directly and change nothing.
+24. Be short and direct. If something looks wrong, say so once, with the reason, then follow the person's decision.
+25. End with what's waiting on them.

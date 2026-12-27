@@ -1155,6 +1155,7 @@ const KNOWN_SCHEMES = new Set([
 	"history",
 	"issue",
 	"local",
+	"manual",
 	"mcp",
 	"memory",
 	"mr",
