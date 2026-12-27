@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-26
+
+### Changed
+
+- Trailcam installs Essence 5.0.0, which no longer reads or writes the portrait checksum file `portrait.md.sha256`. Restart every open Trailcam session after the update: once Essence 5.0.0 has changed your portrait, a session with an older Essence can no longer learn or undo in that store. No notes are lost.
+
 ## [4.0.0] - 2026-12-26
 
 ### Added
