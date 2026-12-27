@@ -57,16 +57,15 @@ describe("ManualProtocolHandler", () => {
 		expect((await router.enumerate("omp://"))?.map(doc => doc.url)).toContain("omp://tools/read.md");
 		expect(router.locateSync("omp://tools/read.md")).toBe(router.locateSync("manual://tools/read.md"));
 		expect(await router.complete("omp", "tools")).toEqual([]);
-		expect(
-			router
-				.describe({
-					skillUriAccess: true,
-					ruleCount: 0,
-					securityEnabled: true,
-					settingsApproval: true,
-					subagent: false,
-				})
-				.join("\n"),
-		).not.toContain("omp://");
+		const host = {
+			skillUriAccess: true,
+			ruleCount: 0,
+			securityEnabled: true,
+			settingsApproval: true,
+			subagent: false,
+			canRead: true,
+		};
+		expect([...router.describe(host), ...router.reference(host)].join("\n")).not.toContain("omp://");
+		expect(router.reference(host).join("\n")).toContain("manual://");
 	});
 });

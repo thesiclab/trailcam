@@ -4531,7 +4531,7 @@ describe("computer background fallback", () => {
 			throw new Error(opts?.takeover === true ? "InputFailed: window 42 rejected the event" : failing.refusal);
 		};
 		expect(await failure(failing, clickTarget)).toBe(
-			`InputFailed: click failed on both routes and omp does not retry it. Background: ${reason}; nothing was sent. Takeover fallback: window 42 rejected the event. The takeover may have delivered some or all of the input: read the window to see what took effect before sending more.`,
+			`InputFailed: click failed on both routes and Trailcam does not retry it. Background: ${reason}; nothing was sent. Takeover fallback: window 42 rejected the event. The takeover may have delivered some or all of the input: read the window to see what took effect before sending more.`,
 		);
 		expect(failing.sent).toEqual([{}, { takeover: true, returnFocus: true }]);
 	});
@@ -4573,7 +4573,7 @@ describe("computer background fallback", () => {
 		stepped.refusal = "UserIntervened: the user was typing in Wish; nothing was sent";
 		const message = await failure(stepped, clickTarget);
 		expect(message).toStartWith(
-			"UserIntervened: the user was typing in Wish; nothing was sent; omp does not retry it",
+			"UserIntervened: the user was typing in Wish; nothing was sent; Trailcam does not retry it",
 		);
 		expect(message).toContain("wait for the user to pause, take one fresh read of this app");
 		expect(stepped.sent).toEqual([{}]);

@@ -521,7 +521,9 @@ describe("jfind cascade", () => {
 		expect(one.stats.listed).toBe(1);
 		expect(one.hits.map(hit => resolveSearchResultPath(single.path, hit.rel))).toEqual(["manual://tools/read.md"]);
 
-		const docs = new Set(((await InternalUrlRouter.instance().complete("manual", "")) ?? []).map(entry => entry.value));
+		const docs = new Set(
+			((await InternalUrlRouter.instance().complete("manual", "")) ?? []).map(entry => entry.value),
+		);
 		const root = await jfindTree.resolveSearchRoot(filesystem, "manual://", process.cwd());
 		const judge = new FakeJudge((request, key) => {
 			const state = stateOf(request);
