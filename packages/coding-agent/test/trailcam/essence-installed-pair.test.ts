@@ -173,7 +173,7 @@ describe.skipIf(!installed)(
 			const identity = portraitIdentity(before.text)!;
 			const portraitFile = path.join(root, "portrait.md");
 			expect(before.baseHash).toMatch(/^[a-f0-9]{64}$/);
-			expect(f.file("read", `${portraitFile}.sha256`).split(/\s+/)[0]).toBe(f.file("sha256", portraitFile));
+			expect(await f.document(`${portraitFile}.sha256`).exists()).toBe(false);
 			expect([...before.text.matchAll(/^### (\d+)\. /gm)].map(m => Number(m[1]))).toEqual(
 				Array.from({ length: 11 }, (_, i) => i + 1),
 			);
@@ -552,10 +552,7 @@ describe.skipIf(!installed)(
 			await s.quit();
 			const doc = f.document(path.join(store, "portrait.md")),
 				original = await doc.text();
-			const stamp = f.document(path.join(store, "portrait.md.sha256"));
-			const readStamp = async () => ((await stamp.exists()) ? stamp.text() : null);
-			const originalStamp = await readStamp();
-			// Kill at the real durability barrier after the portrait exchange but before publishing its digest.
+			// Kill at the real durability barrier right after the portrait exchange.
 			const crash = `import hashlib, os, runpy, sys
 entry, portrait, before = sys.argv[1:]
 def stop(frame, event, function):
@@ -592,7 +589,6 @@ runpy.run_path(entry, run_name='__main__')`;
 			);
 			expect(await proc.exited, await proc.stderr.text()).toBe(72);
 			expect(await doc.text()).toContain(preference);
-			expect(await readStamp()).toBe(originalStamp);
 			s = f.launch(profile, true);
 			await inspectReview(s, true);
 			expect(await doc.text()).toBe(original);
