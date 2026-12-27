@@ -15,6 +15,55 @@ import { displayPath } from "../../src/trailcam/trust-store";
 
 const sha256 = new Bun.CryptoHasher("sha256").update("changed source").digest("hex");
 
+test("a project config turns the WebKit engine on only after the person approves it", async () => {
+	const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "trust-webkit-")));
+	try {
+		const home = path.join(root, "home");
+		const cwd = path.join(root, "project");
+		const config = path.join(cwd, ".omp", "config.yml");
+		await fs.mkdir(home);
+		await Bun.write(config, "browser:\n  webkit: true\n  headless: false\n");
+		const run = Bun.spawn(
+			[
+				process.execPath,
+				"--no-env-file",
+				"--no-install",
+				"-e",
+				`
+import { Settings } from "../../src/config/settings";
+import { cfgBrowserHeadless, cfgBrowserWebKit } from "../../src/tools/browser/settings";
+import { enableTrailcam } from "../../src/trailcam/policy";
+import { editApprovals, fingerprint } from "../../src/trailcam/trust-store";
+enableTrailcam();
+const [cwd, config] = [process.env.TEST_PROJECT, process.env.TEST_CONFIG];
+const read = async () => {
+	const settings = await Settings.loadReadOnly({ cwd });
+	return { webkit: cfgBrowserWebKit.get(settings), headless: cfgBrowserHeadless.get(settings) };
+};
+const before = await read();
+await editApprovals(cwd, () => [{ path: config, ...fingerprint(config), project: true }]);
+console.log(JSON.stringify({ before, after: await read() }));`,
+			],
+			{
+				cwd: import.meta.dir,
+				env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home, TEST_PROJECT: cwd, TEST_CONFIG: config },
+				stdout: "pipe",
+				stderr: "pipe",
+			},
+		);
+		const [status, stdout, stderr] = await Promise.all([run.exited, run.stdout.text(), run.stderr.text()]);
+		if (status !== 0) throw new Error(stderr);
+		// The ordinary preference beside it applies either way.
+		expect(JSON.parse(stdout)).toEqual({
+			before: { webkit: false, headless: false },
+			after: { webkit: true, headless: false },
+		});
+		expect(stderr.match(/Trailcam blocked untrusted code or executable config at .*config\.yml/g)).toHaveLength(1);
+	} finally {
+		await fs.rm(root, { recursive: true, force: true });
+	}
+});
+
 test("policy reports current hashes and distinguishes new paths, stale file and directory approvals, and unsafe sources", async () => {
 	const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "trust-banner-")));
 	try {

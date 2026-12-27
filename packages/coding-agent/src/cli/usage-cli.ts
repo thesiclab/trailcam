@@ -1493,7 +1493,7 @@ async function runUsageResetCommand(
 	settings: Settings,
 	authStorage: AuthStorage,
 ): Promise<void> {
-	let providers = ["openai-codex", "anthropic", "stencil"];
+	let providers = ["openai-codex", "anthropic"];
 	if (cmd.target) {
 		const target = parseResetUsageTarget(cmd.target, RESET_COMMAND);
 		if ("error" in target) {
@@ -1511,7 +1511,7 @@ async function runUsageResetCommand(
 		const provider = normalizeResetProvider(cmd.provider);
 		if (!provider) {
 			failUsageReset(
-				"Saved resets exist only for Codex, Claude and omp pass accounts. Use --provider openai-codex, anthropic or stencil.",
+				"Saved resets exist only for Codex and Claude accounts. Use --provider openai-codex or anthropic.",
 			);
 			return;
 		}

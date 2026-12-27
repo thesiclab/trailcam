@@ -556,40 +556,6 @@ export const cfgSkillful = register({
 	},
 });
 
-/** Personality preset. */
-export type Personality = SettingValueOf<typeof cfgPersonality>;
-
-export const cfgPersonality = register({
-	id: "personality",
-	type: "enum",
-	values: ["default", "friendly", "pragmatic", "none"] as const,
-	default: "default",
-	ui: {
-		tab: "model",
-		group: "Prompt",
-		label: "Personality",
-		description: "Communication style rendered into the system prompt's personality block",
-		options: [
-			{
-				value: "default",
-				label: "Default",
-				description: "Terse, evidence-first engineer; dense, action-oriented replies",
-			},
-			{
-				value: "friendly",
-				label: "Friendly",
-				description: "Warm, encouraging collaborator focused on momentum and morale",
-			},
-			{
-				value: "pragmatic",
-				label: "Pragmatic",
-				description: "Direct, efficient engineer focused on clarity and rigor",
-			},
-			{ value: "none", label: "None", description: "Omit the personality block entirely" },
-		],
-	},
-});
-
 // Sampling
 export const cfgTemperature = register({
 	id: "temperature",
@@ -1321,20 +1287,6 @@ export const cfgProvidersOpenaiResponsesWebsockets = register({
 		group: "Protocol",
 		label: "OpenAI Responses WebSockets",
 		description: "Opt in for catalog-supported standard Responses models; model or request false disables it",
-	},
-});
-
-/** Whether omp pass (`stencil` provider) session turns go through the WebSocket delta tunnel; a refused upgrade falls back to HTTP. */
-export const cfgProvidersStencilDeltaTunnel = register({
-	id: "providers.stencilDeltaTunnel",
-	type: "boolean",
-	default: true,
-	ui: {
-		tab: "providers",
-		group: "Protocol",
-		label: "Stencil Delta Tunnel",
-		description:
-			"Send omp pass requests over one WebSocket per session, uploading only what changed since the previous request; falls back to HTTP when the server refuses it",
 	},
 });
 

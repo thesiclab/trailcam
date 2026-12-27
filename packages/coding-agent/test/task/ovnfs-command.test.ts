@@ -3,9 +3,19 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { buildSystemPrompt } from "@oh-my-pi/pi-coding-agent/system-prompt";
 import { ovnfsCommand } from "@oh-my-pi/pi-coding-agent/task/settings";
+import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
+import { BashTool } from "@oh-my-pi/pi-coding-agent/tools/bash";
 import { $ } from "bun";
+
+const bashDescription = (ovnfs: string) =>
+	new BashTool({
+		cwd: os.tmpdir(),
+		hasUI: false,
+		getSessionFile: () => null,
+		getSessionSpawns: () => "*",
+		settings: Settings.isolated({ "ovnfs.path": ovnfs }),
+	} as ToolSession).description;
 
 describe("ovnfsCommand", () => {
 	// Bash strips backslashes: `C:\Users\…\ovnfs.exe` pasted into a command runs as `C:Users…ovnfs.exe`.
@@ -16,28 +26,24 @@ describe("ovnfsCommand", () => {
 	});
 
 	// The checkout guidance is pasted into bash: spaces, `$` and quotes must not split or expand the path.
-	it("renders checkout guidance whose command parses back to the configured path", async () => {
-		const ovnfs = "C:/Program Files/$HOME/it's/ovnfs.exe";
-		const project = await fs.mkdtemp(path.join(os.tmpdir(), "ovnfs-guidance-"));
-		try {
-			const prompt = await buildSystemPrompt({
-				cwd: project,
-				contextFiles: [],
-				rules: [],
-				toolNames: ["bash"],
-				ovnfs,
-			});
-			const text = prompt.systemPrompt.join("\n");
-			const line = text.split("\n").find(row => row.includes(" new --name <name>"));
-			const pasted = line?.match(/`cd <folder> && (.+) new --name <name>`/)?.[1];
-			expect(pasted).toBeDefined();
-			// Script on stdin: a Windows command line would re-quote an argv script before bash sees it.
-			const script = new Response(`printf %s ${pasted}`);
-			const parsed = await $`bash -s < ${script}`.quiet().text();
-			expect(parsed).toBe(ovnfs);
-		} finally {
-			await fs.rm(project, { recursive: true, force: true });
-		}
-		// A cold system-prompt build takes ~4s; under a parallel build it ran past the 5s default.
-	}, 30_000);
+	it.skipIf(process.platform === "win32")(
+		"puts checkout guidance in bash's description, with a command that parses back to the configured path",
+		async () => {
+			const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ovnfs $HOME it's-"));
+			const ovnfs = path.join(dir, "ovnfs");
+			try {
+				await fs.writeFile(ovnfs, "#!/bin/sh\n", { mode: 0o755 });
+				const pasted = bashDescription(ovnfs).match(/`cd <folder> && (.+) new --name <name>`/)?.[1];
+				expect(pasted).toBeDefined();
+				const script = new Response(`printf %s ${pasted}`);
+				expect(await $`bash -s < ${script}`.quiet().text()).toBe(ovnfs);
+			} finally {
+				await fs.rm(dir, { recursive: true, force: true });
+			}
+		},
+	);
+
+	it("leaves the checkout guidance out when the ovnfs program is not there", () => {
+		expect(bashDescription("/nonexistent/ovnfs")).not.toContain("ovnfs");
+	});
 });

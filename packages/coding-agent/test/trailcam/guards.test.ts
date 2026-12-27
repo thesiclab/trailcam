@@ -107,6 +107,12 @@ test("shell config reads and mentions are allowed, but writing the file is not",
 		"dd if=copy.json of=tsconfig.json",
 		"sed -i -e s/true/false/ tsconfig.json",
 		"perl -pi -e s/true/false/ tsconfig.json",
+		"sed -Ei s/true/false/ tsconfig.json",
+		"sed -ri s/true/false/ tsconfig.json",
+		"sed -zi s/true/false/ tsconfig.json",
+		"perl -0pi -e s/true/false/ tsconfig.json",
+		"perl -lpi -e s/true/false/ tsconfig.json",
+		"perl -wpi -e s/true/false/ tsconfig.json",
 		"git -C repo restore -- tsconfig.json",
 	]) {
 		expect((await call("bash", { command }))?.reason, command).toContain("from the shell");

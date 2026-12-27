@@ -1,6 +1,6 @@
 import { type } from "@oh-my-pi/omptype";
 import type { AgentTool, AgentToolContext, AgentToolResult, AgentToolUpdateCallback } from "@oh-my-pi/pi-agent-core";
-import type { ImageContent, ToolExample } from "@oh-my-pi/pi-ai";
+import type { ImageContent } from "@oh-my-pi/pi-ai";
 import { formatBackgroundNotice, formatExitCodeNotice, formatTimeoutClampNotice } from "./details/bash";
 import { replaceTabs, truncateToWidth } from "../utils/text-width";
 import { earlierCalls, OBSERVED_BY } from "./earlier-calls";
@@ -56,13 +56,13 @@ import { ToolAbortError, ToolError, throwIfAborted } from "./tool-errors";
 import { hasWaitTool } from "./wait";
 import { toolResult } from "./tool-result";
 import { clampTimeout, TOOL_TIMEOUTS } from "./tool-timeouts";
+import { isSubagentToolSession } from "../irc/messaging";
 import { docTopicsReadable } from "./doc-topics";
 import { FileChanges } from "./file-changes";
 
 import { cfgEvalAutoProvision, cfgEvalToolsEnabled } from "../eval/settings";
 import { cfgTaskMaxRecursionDepth, perCallModelEnabled } from "../task/settings";
 import { getPerCallModelAdvertisement } from "../task/model-approval";
-import { shapeToolResult } from "../spotlight";
 import { cfgToolsMaxTimeout } from "./settings";
 
 /** Language tokens the eval tool accepts, in stable display order. */
@@ -72,11 +72,6 @@ const EVAL_LANGUAGES: Record<EvalLanguageToken, { runtime: string; name: string 
 	py: { runtime: '"py": Python', name: "Python" },
 	js: { runtime: '"js": Bun', name: "JavaScript" },
 };
-
-/** Whether a cell of the call read the session archive: the `archive` prelude leaves a status event per call. */
-function readsArchive(details: EvalToolDetails | undefined): boolean {
-	return details?.cells?.some(cell => cell.statusEvents?.some(event => event.op === "archive")) ?? false;
-}
 
 /** Join names as an English "or" list: ["A"]→"A", ["A","B"]→"A or B", 3+→"A, B, or C". */
 function joinWithOr(items: readonly string[]): string {
@@ -151,6 +146,8 @@ export function getEvalToolDescription(options: EvalToolDescriptionOptions = {})
 		firstCallPreludes: firstCallPreludes.length > 0 ? firstCallPreludes : undefined,
 		toolNames: options.toolNames,
 		inlineTopics: inlineTopics !== undefined,
+		checkWeb: !options.subagent && options.preludes?.some(prelude => prelude.name === "browser"),
+		checkDesktop: !options.subagent && options.preludes?.some(prelude => prelude.name === "computer"),
 	});
 	for (const name in inlineTopics) description.block("inlineTopics").append(inlineTopics[name]);
 	return description.render();
@@ -285,6 +282,8 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 			evalTools: cfgEvalToolsEnabled.get(session.settings),
 			eagerDelegation: sessionDelegationBias(session) === "eager",
 			waitTool: hasWaitTool(session),
+			// `tanFork` is left out: a `/tan` copy keeps the main chat's prompt and checks its own work.
+			subagent: isSubagentToolSession({ taskDepth: session.taskDepth, advisor: session.advisor }),
 			preludes: session.getAdvertisedEvalPreludes?.() ?? getEnabledEvalPreludes(session.getEvalPreludes?.() ?? []),
 			inlineTopics: !docTopicsReadable(session),
 			firstCallGuides: session.noteEvalPreludeCall !== undefined,
@@ -294,18 +293,6 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 			toolNames: session.getAdvertisedEvalToolNames?.(),
 			maxTimeout: cfgToolsMaxTimeout.get(session.settings),
 		};
-	}
-
-	/** Only syntax not obvious from the field schema; filtered by enabled language. */
-	static readonly #examples: readonly ToolExample<typeof evalSchema.infer>[] = [
-		{
-			caption: "Load a script with spaces without echoing its source",
-			call: { language: "py", code: '%load "scripts/my setup.py"' },
-		},
-	];
-	get examples(): readonly ToolExample<typeof evalSchema.infer>[] {
-		const langs = new Set(this.#enabledLanguages());
-		return EvalTool.#examples.filter(ex => "call" in ex && langs.has(ex.call.language));
 	}
 
 	/** Session-scoped schema advertising only the enabled runtimes and the configured timeout ceiling. */
@@ -359,23 +346,7 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 		// kernel runs one foreground cell at a time in the order the model wrote them.
 		const earlier = earlierCalls(ctx, signal, call => call.name === "eval" || OBSERVED_BY.exec(call));
 		if (earlier) await earlier;
-		const result = await this.#execute(toolCallId, params, signal, onUpdate, ctx);
-		if (!this.session) return result;
-		// Output shaped by the session's Spotlight experiment no longer matches the sink's line ranges.
-		return shapeToolResult(
-			this.session,
-			toolCallId,
-			{
-				tool: "eval",
-				command: params.code,
-				source: params.code,
-				exitCode: result.isError ? 1 : 0,
-				archive: readsArchive(result.details),
-			},
-			result,
-			signal,
-			{ dropTruncation: true },
-		);
+		return this.#execute(toolCallId, params, signal, onUpdate, ctx);
 	}
 
 	async #execute(

@@ -4,6 +4,7 @@ import { $which } from "@oh-my-pi/pi-utils";
 import { isSettingsInitialized, settings } from "../config/settings";
 
 import vaultDoc from "../prompts/internal-urls/vault.md" with { type: "text" };
+import vaultReferenceDoc from "../prompts/internal-urls/vault-reference.md" with { type: "text" };
 import {
 	containedRealPath,
 	contentTypeForPath,
@@ -640,6 +641,10 @@ export class VaultProtocolHandler implements ProtocolHandler {
 	/** Advertised only when vault:// is enabled and the Obsidian CLI is available. */
 	promptDoc(): string | undefined {
 		return hasObsidian() ? vaultDoc.trim() : undefined;
+	}
+
+	promptReference(): string | undefined {
+		return hasObsidian() ? vaultReferenceDoc.trim() : undefined;
 	}
 
 	/**

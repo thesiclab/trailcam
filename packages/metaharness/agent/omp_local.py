@@ -332,7 +332,7 @@ class OmpLocal(BaseInstalledAgent):
         raw_settings = _env("OMP_BENCH_SETTINGS")
         self._settings: dict[str, object] = json.loads(raw_settings) if raw_settings else {}
         # Extra env the runner forwards into the in-container omp run (explicit
-        # --env, plus STENCIL_API_KEY under --spotlight), JSON-encoded in
+        # --env), JSON-encoded in
         # OMP_BENCH_FORWARD_ENV.
         self._forward_env = self._parse_forward_env()
         # Source-mount paths (defaults must match the runner's compose overlay).

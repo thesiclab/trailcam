@@ -352,7 +352,7 @@ describe("createAgentSession defaultInactive tool activation", () => {
 		grantAuth("anthropic", "openai", "google", "xai");
 		const unsupported = getBundledModel("xai", "grok-4");
 		const session = await open({ settings: Settings.isolated({ externalThinking: true }), model: unsupported });
-		const thinkPrompt = "other tools become callable when it completes";
+		const thinkPrompt = "Your other tools become available when it finishes.";
 		expect(session.getActiveToolNames()).not.toContain("think");
 		for (const [model, exposed] of [
 			[getBundledModel("anthropic", "claude-fable-5"), true],
@@ -1180,9 +1180,11 @@ describe("createAgentSession defaultInactive tool activation", () => {
 	it("renders report-issue guidance only for unrestricted sessions", async () => {
 		const settings = () => Settings.isolated({ "dev.autoqa": true });
 		const normal = await open({ settings: settings() });
-		const restricted = await open({ settings: settings(), toolNames: ["read"], restrictToolNames: true });
-		expect(promptText(normal)).toContain("report_issue");
-		expect(promptText(restricted)).not.toContain("report_issue");
+		const restricted = await open({ settings: settings(), toolNames: ["read", "bash"], restrictToolNames: true });
+		const off = await open({});
+		const bash = (session: AgentSession) => session.agent.state.tools.find(tool => tool.name === "bash")!.description;
+		expect(bash(normal)).toContain("run `report_issue ");
+		for (const session of [restricted, off]) expect(bash(session)).not.toContain("report_issue");
 	});
 
 	it("ignores an inherited MCP manager when MCP is disabled", async () => {

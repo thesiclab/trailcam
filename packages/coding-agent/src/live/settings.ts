@@ -7,7 +7,7 @@ import type { HostDeviceChoice } from "./routes";
 import { LIVE_VOICE_OPTIONS } from "./voices";
 
 /** Values of `live.provider`: which service runs live calls when `live.endpoint` is unset. */
-export const LIVE_PROVIDER_CHOICES = ["auto", "codex", "stencil"] as const;
+export const LIVE_PROVIDER_CHOICES = ["auto", "codex"] as const;
 export type LiveProviderChoice = (typeof LIVE_PROVIDER_CHOICES)[number];
 
 export const cfgLiveProvider = register({
@@ -24,14 +24,9 @@ export const cfgLiveProvider = register({
 			{
 				value: "auto",
 				label: "Auto",
-				description: "Codex with an OpenAI Codex login, else Stencil Cloud with a Stencil account",
+				description: "Codex, once you are signed in to it",
 			},
 			{ value: "codex", label: "Codex", description: "GPT-Live through your OpenAI Codex (ChatGPT) login" },
-			{
-				value: "stencil",
-				label: "Stencil Cloud",
-				description: "GPT-Live through Stencil Cloud, billed to your omp pass",
-			},
 		],
 	},
 });
@@ -45,7 +40,7 @@ export const cfgLiveVoice = register({
 		group: "Services",
 		label: "Live Voice",
 		description:
-			"Voice of realtime voice sessions, by id or name; empty uses the voice selected in your ChatGPT account (Stencil Cloud: marin). Stencil Cloud and a custom live endpoint take other names (set in config)",
+			"Voice of realtime voice sessions, by id or name; empty uses the voice selected in your ChatGPT account. A custom live endpoint takes other names (set in config)",
 		options: LIVE_VOICE_OPTIONS,
 	},
 });
@@ -135,7 +130,7 @@ export const cfgLiveEndpoint = register({
 		group: "Services",
 		label: "Live Endpoint",
 		description:
-			"Base URL of an OpenAI Realtime WebRTC-compatible server (e.g. http://127.0.0.1:8080/v1) used for live voice instead of Codex or Stencil Cloud; empty uses live.provider",
+			"Base URL of an OpenAI Realtime WebRTC-compatible server (e.g. http://127.0.0.1:8080/v1) used for live voice instead of Codex; empty uses live.provider",
 	},
 });
 

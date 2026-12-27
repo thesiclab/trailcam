@@ -3456,8 +3456,19 @@ export class Settings {
 		delete raw.collapseChangelog;
 		delete raw["startup.changelogMode"];
 
-		// encourageEdits was retired: the system prompt always forbids python edits.
+		// encourageEdits was retired: no prompt reads it.
 		delete raw.encourageEdits;
+
+		// personality was retired: "Who you are" is the Essence Identity, or one plain line without it.
+		delete raw.personality;
+
+		// task.eager was retired: the main agent always gives big jobs to helpers, as `preferred` did.
+		if (isRecord(raw.task)) {
+			const task = raw.task as Record<string, unknown>;
+			delete task.eager;
+			if (Object.keys(task).length === 0) delete raw.task;
+		}
+		delete raw["task.eager"];
 
 		// provider.appendOnlyContext was retired: every session now pins a committed
 		// request head and transforms messages prefix-causally.
@@ -3467,6 +3478,57 @@ export class Settings {
 			if (Object.keys(providerObj).length === 0) delete raw.provider;
 		}
 		delete raw["provider.appendOnlyContext"];
+
+		// skills.registryUrl was retired with the online skills registry.
+		if (isRecord(raw.skills)) {
+			const skillsObj = raw.skills as Record<string, unknown>;
+			delete skillsObj.registryUrl;
+			if (Object.keys(skillsObj).length === 0) delete raw.skills;
+		}
+		delete raw["skills.registryUrl"];
+
+		// stream.serverUrl was retired with live streams and clips.
+		if (isRecord(raw.stream)) {
+			const streamObj = raw.stream as Record<string, unknown>;
+			delete streamObj.serverUrl;
+			if (Object.keys(streamObj).length === 0) delete raw.stream;
+		}
+		delete raw["stream.serverUrl"];
+
+		// Spotlight was retired: its settings go, a compaction order loses the `spotlight` method (an order of nothing
+		// else falls back to the default), and the target budget it shared with shake and smolscan has a neutral name.
+		delete raw.spotlight;
+		for (const id in raw) if (id.startsWith("spotlight.")) delete raw[id];
+		if (isRecord(raw.models)) {
+			delete raw.models.noSpotlight;
+			if (Object.keys(raw.models).length === 0) delete raw.models;
+		}
+		delete raw["models.noSpotlight"];
+		for (const [holder, prefix] of [[raw.compaction, ""] as const, [raw, "compaction."] as const]) {
+			if (!isRecord(holder)) continue;
+			for (const leaf of ["methodOrder", "idleMethodOrder"]) {
+				const order = holder[prefix + leaf];
+				if (!Array.isArray(order) || !order.includes("spotlight")) continue;
+				const rest = order.filter(method => method !== "spotlight");
+				if (rest.length > 0) holder[prefix + leaf] = rest;
+				else delete holder[prefix + leaf];
+			}
+			const target = holder[`${prefix}spotlightTargetTokens`];
+			if (target !== undefined) holder[`${prefix}targetTokens`] ??= target;
+			delete holder[`${prefix}spotlightTargetTokens`];
+		}
+
+		// Stencil Cloud was retired: a call saved to run on it falls back to the default, and its tunnel switch goes.
+		if (isRecord(raw.live) && raw.live.provider === "stencil") {
+			delete raw.live.provider;
+			if (Object.keys(raw.live).length === 0) delete raw.live;
+		}
+		if (raw["live.provider"] === "stencil") delete raw["live.provider"];
+		if (isRecord(raw.providers) && "stencilDeltaTunnel" in raw.providers) {
+			delete raw.providers.stencilDeltaTunnel;
+			if (Object.keys(raw.providers).length === 0) delete raw.providers;
+		}
+		delete raw["providers.stencilDeltaTunnel"];
 
 		// Migrate old flat "theme" string to nested theme.dark/theme.light
 		if (typeof raw.theme === "string") {
@@ -3510,11 +3572,8 @@ export class Settings {
 			delete taskObj.simple;
 		}
 
-		// task.eager / todo.eager: boolean -> enum (default | preferred | always).
+		// todo.eager: boolean -> enum (default | preferred | always).
 		// `true` reproduced the previous "on" behavior, which is now `always`.
-		if (taskObj && typeof taskObj.eager === "boolean") {
-			taskObj.eager = taskObj.eager ? "always" : "default";
-		}
 		const todoObj = raw.todo as Record<string, unknown> | undefined;
 		if (todoObj && typeof todoObj.eager === "boolean") {
 			todoObj.eager = todoObj.eager ? "always" : "default";

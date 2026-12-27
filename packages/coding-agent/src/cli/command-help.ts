@@ -45,10 +45,6 @@ export const collabHelp = {
 		"List active local Collab host metadata without URLs; use collab link <instanceId|pid> to retrieve a control link (--view for view-only)",
 } satisfies CommandMetadata;
 
-export const clipHelp = {
-	description: "Upload a /record recording to live.omp.sh as a public clip and print its URL",
-} satisfies CommandMetadata;
-
 export const commitHelp = { description: "Generate a commit message and update changelogs" } satisfies CommandMetadata;
 
 export const completionsHelp = {
@@ -202,21 +198,13 @@ export function nativeShellHelp(name: keyof typeof NATIVE_SHELL_DESCRIPTIONS) {
 }
 
 export const skillHelp = {
-	description: "Install, search, publish, and manage skills on the Skillshare registry (skills.omp.sh)",
-} satisfies CommandMetadata;
-export const spotHelp = {
-	description:
-		"Print the first 1 MiB of a file (or stdin) heat-tinted, ranking its nonblank lines together with Stencil Spotlight",
+	description: "List local skills, bump a skill's version, and uninstall skill packages",
 } satisfies CommandMetadata;
 
 export const sshHelp = { description: "Manage SSH host configurations" } satisfies CommandMetadata;
 
 export const statsHelp = {
 	description: "View usage statistics and composer prediction acceptance",
-} satisfies CommandMetadata;
-
-export const streamHelp = {
-	description: "Broadcast local omp session screens and chat to your public live channel",
 } satisfies CommandMetadata;
 
 export const tinyModelsHelp = {

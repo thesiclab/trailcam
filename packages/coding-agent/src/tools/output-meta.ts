@@ -720,57 +720,23 @@ async function wrappedExecute(
 ): Promise<AgentToolResult> {
 	const originalExecute = this[kUnwrappedExecute];
 
-	let own: AgentToolResult;
-	let result: AgentToolResult;
 	try {
 		const raw = await originalExecute.call(this, toolCallId, params, signal, onUpdate, context);
-		own = context?.toolSecrets?.transformResult(raw, this.name) ?? raw;
+		const own = context?.toolSecrets?.transformResult(raw, this.name) ?? raw;
 		// A program parses the result: elision markers and notices would corrupt its payload, so it
 		// gets the tool's own result with truncation left structured in `details.meta`.
 		if (context?.programmatic) return own;
 
 		// Spill large results to artifact, truncate to tail
-		result = await spillLargeResultToArtifact(own, this.name, context);
+		const result = await spillLargeResultToArtifact(own, this.name, context);
 
 		// Append notices from meta
 		const meta: OutputMeta | undefined = result.details?.meta;
-		if (meta) {
-			result = {
-				...result,
-				content: appendOutputNotice(result.content, meta),
-			};
-		}
+		return meta ? { ...result, content: appendOutputNotice(result.content, meta) } : result;
 	} catch (e) {
 		// Re-throw with formatted message so agent-loop sets isError flag
 		throw new Error(renderError(e));
 	}
-	// The Spotlight experiment shapes what the agent's own calls return; calls a tool or script makes stay whole.
-	const shape = context?.spotlightShape;
-	if (shape && isAgentCall(this, toolCallId, context)) {
-		result = await shape({
-			tool: this.name,
-			toolCallId,
-			args: context.toolSecrets?.sanitizeArguments(params, this.name) ?? params,
-			own,
-			result,
-			signal,
-		});
-	}
-	return result;
-}
-
-/**
- * Whether call `toolCallId` of `tool` is one the agent made: the loop's batch lists it under this tool's name. Calls
- * dispatched under another tool's call (a tool command inside `bash`) or outside the loop (eval's tool bridge, an
- * advisor) are not.
- */
-function isAgentCall(tool: AgentTool, toolCallId: string, context: AgentToolContext): boolean {
-	const calls = context.toolCall?.toolCalls;
-	if (!calls) return false;
-	for (const call of calls) {
-		if (call.id === toolCallId) return call.name === tool.name || call.name === tool.customWireName;
-	}
-	return false;
 }
 
 /**

@@ -62,12 +62,21 @@ if (process.env[ownHome] !== launchHome) {
 		return found;
 	}
 	const said: string[] = [];
-	const run = (action: Parameters<typeof runUpgradeCommand>[1], answer: boolean | "no terminal" = true) => {
+	const run = (
+		action: Parameters<typeof runUpgradeCommand>[1],
+		answer: boolean | "no terminal" = true,
+		items?: string[],
+	) => {
 		said.length = 0;
-		return runUpgradeCommand(where, action, {
-			confirm: answer === "no terminal" ? undefined : async () => answer,
-			write: line => void said.push(line),
-		});
+		return runUpgradeCommand(
+			where,
+			action,
+			{
+				confirm: answer === "no terminal" ? undefined : async () => answer,
+				write: line => void said.push(line),
+			},
+			items,
+		);
 	};
 
 	async function oldSetup() {
@@ -277,11 +286,165 @@ if (process.env[ownHome] !== launchHome) {
 		await write(file, { ...record, ...old });
 		expect(await upgradeFrom2(where)).toContain("still to look at: 1");
 		expect(await run("show")).toBe(0);
-		expect(said.join("")).toContain("- SKIP tidy.md: unsupported");
+		expect(said.join("")).toContain("1. SKIP tidy.md: unsupported");
 		await run("dismiss");
 		expect(await upgradeFrom2(where)).toBeUndefined();
 		expect(await run("undo")).toBe(0);
 		expect(await snapshot()).toEqual(before);
+	});
+
+	/** The numbers and texts `trailcam upgrade-2x` lists. */
+	const listed = async () => {
+		await run("show");
+		return Object.fromEntries([...said.join("").matchAll(/^(\d+)\. (.+)$/gm)].map(([, n, item]) => [n, item]));
+	};
+	const recordFile = mine("upgrade-3.0/record.json");
+	/** An upgrade whose record holds only these texts, each twice, as 3.0.0 wrote them. */
+	async function oldRecord(texts: string[]) {
+		await upgradeFrom2(where);
+		const record = JSON.parse(await text(recordFile));
+		await write(recordFile, { ...record, open: [...texts, ...texts].map(item => ({ text: item })) });
+	}
+	const counted = async () => Number(/still to look at: (\d+)/.exec((await upgradeFrom2(where)) ?? "")?.[1] ?? 0);
+
+	test("a record by 3.0.0 counts each item once, and an item goes away once it is solved", async () => {
+		await oldSetup();
+		await write(claude("settings.json"), { model: "opus", hooks: { Notification: [], PreCompact: [] } });
+		for (const name of ["gone", "copied", "waiting", "linked", "turned"])
+			await write(claude(`skills/${name}/SKILL.md`), "---\nname: x\n---\n");
+		await write(claude("skills/linked/inner"), "stands for a link\n");
+		await write(claude("agents/checker.md"), "a");
+		await write(claude("commands/team/tidy.md"), "---\ncolor: red\n---\n");
+		await write(claude("skills/shared/SKILL.md"), "a");
+		await write(mine("skills/shared/SKILL.md"), "b");
+		await write(mine("hooks-archive/ticket-guard/copy.py"), "a");
+		const frontmatter = "unsupported frontmatter: color, hooks";
+		const texts = [
+			`SKIP ${claude("skills/gone")}: ${frontmatter}`,
+			`SKIP ${claude("skills/copied")}: ${frontmatter}`,
+			`SKIP ${claude("skills/waiting")}: ${frontmatter}`,
+			`SKIP ${claude("skills/linked/inner")}: a link or special file`,
+			`SKIP ${claude("agents/checker.md")}: tool allowlist has no exact equivalent`,
+			`SKIP ${claude("commands/team/tidy.md")}: ${frontmatter}`,
+			`KEEP ${mine("skills/shared")}: yours stays; ${claude("skills/shared")} is different`,
+			"KEEP modelRoles.default: a/one; Claude Code has a/two",
+			"settings.json: hooks.Notification stays with Claude Code: Trailcam has no hooks for this event",
+			"settings.json: hooks.PreCompact stays with Claude Code: Trailcam has no hooks for this event",
+			`ticket-guard: only the pull request part is built in. Anything else your script checked, such as database logins, no longer runs. The copy is in ${mine("hooks-archive/ticket-guard")}`,
+			`ticket-guard: only the pull request part is built in. Anything else your script checked, such as database logins, no longer runs. The copy is in ${mine("one")} and ${mine("two")}`,
+			`SKIP ${claude("skills/nowhere")}: a reason nobody knows`,
+			"something else entirely",
+			`SKIP ${claude("skills/turned")}: ${frontmatter}`,
+		];
+		await oldRecord(texts);
+		expect(await counted()).toBe(texts.length);
+		expect(Object.values(await listed())).toEqual(texts);
+
+		await fs.rm(claude("skills/gone"), { recursive: true });
+		await write(mine("skills/copied/SKILL.md"), "mine");
+		// Having the skill does not bring the file that was left out of it.
+		await write(mine("skills/linked/SKILL.md"), "mine");
+		await write(mine("agents/checker.md"), "mine");
+		// A skill that became a command.
+		await write(mine("commands/turned.md"), "mine");
+		await write(mine("commands/team:tidy.md"), "mine");
+		await write(claude("settings.json"), { model: "opus", hooks: { PreCompact: [] } });
+		expect(Object.keys(await listed())).toEqual(["3", "4", "7", "8", "10", "11", "12", "13", "14"]);
+
+		await fs.rm(claude("skills/shared"), { recursive: true });
+		await fs.rm(mine("hooks-archive/ticket-guard"), { recursive: true });
+		// Unreadable settings do not show that a hook is gone.
+		await write(claude("settings.json"), "{ half written");
+		expect(Object.keys(await listed())).toEqual(["3", "4", "8", "9", "10", "12", "13", "14"]);
+		await fs.rm(claude("settings.json"));
+		expect(Object.keys(await listed())).toEqual(["3", "4", "12", "13", "14"]);
+		expect(await counted()).toBe(5);
+	});
+
+	test("a record by 3.0.0 keeps an item whose name was changed when it was saved", async () => {
+		await oldSetup();
+		const skipped = (name: string) => `SKIP ${claude(`skills/${name}`)}: unsupported frontmatter: color`;
+		for (const name of ["with\ttab", "with\u0007bell", "two\tnames", "two names"])
+			await write(claude(`skills/${name}/SKILL.md`), "---\ncolor: red\n---\n");
+		await write(claude("settings.json"), { hooks: { "Odd\tEvent": [] } });
+		await oldRecord([
+			skipped("with tab"),
+			skipped("withbell"),
+			skipped("two names"),
+			"settings.json: hooks.Odd Event stays with Claude Code: Trailcam has no hooks for this event",
+		]);
+		expect(Object.keys(await listed())).toEqual(["1", "2", "3", "4"]);
+		// The text means both skills, and Trailcam has only one of them.
+		await write(mine("skills/two names/SKILL.md"), "mine");
+		expect(Object.keys(await listed())).toEqual(["1", "2", "3", "4"]);
+
+		await fs.rm(claude("skills/with\ttab"), { recursive: true });
+		await write(mine("skills/with\u0007bell/SKILL.md"), "mine");
+		await fs.rm(claude("skills/two\tnames"), { recursive: true });
+		await write(claude("settings.json"), {});
+		expect(await listed()).toEqual({});
+	});
+
+	test("a record by 3.0.0 clears a skill with a linked SKILL.md, not another link inside a skill", async () => {
+		await oldSetup();
+		await write(path.join(home, "elsewhere.md"), "---\nname: linked\n---\n");
+		for (const file of ["SKILL.md", "inner.md", "deep/SKILL.md"]) {
+			await fs.mkdir(path.dirname(claude(`skills/linked/${file}`)), { recursive: true });
+			await fs.symlink(path.join(home, "elsewhere.md"), claude(`skills/linked/${file}`));
+		}
+		await oldRecord(
+			["SKILL.md", "inner.md", "deep/SKILL.md"].map(
+				file => `SKIP ${claude(`skills/linked/${file}`)}: a link or special file`,
+			),
+		);
+		expect(Object.keys(await listed())).toEqual(["1", "2", "3"]);
+		await write(mine("skills/linked/SKILL.md"), "mine");
+		expect(Object.keys(await listed())).toEqual(["2", "3"]);
+	});
+
+	test("the Essence store is no longer listed once Essence uses one outside Claude Code's folder", async () => {
+		const store = claude("essence");
+		await write(path.join(store, "note.md"), "a");
+		await bind(store);
+		await write(mine("config.yml"), "theme:\n  dark: x\n");
+		await upgradeFrom2(where);
+		expect(await counted()).toBe(1);
+		const other = path.join(home, "store");
+		await write(path.join(other, "note.md"), "a");
+		await profile().save(
+			profile().read(),
+			{ mode: "fresh", path: other, scope: "personal", learning: false },
+			async () => storeIdentity(other),
+		);
+		expect(await counted()).toBe(0);
+	});
+
+	test("single items can be dismissed, a wrong number changes nothing, and undo still works", async () => {
+		await oldSetup();
+		const before = await snapshot();
+		await oldRecord(["one", "two", "three", "four"]);
+		const saved = await text(recordFile);
+		for (const items of [["2", "9"], ["0"], ["two"], ["1.0"], [""], [","]]) {
+			expect(await run("dismiss", true, items)).toBe(1);
+			expect(said.join("")).toContain("Nothing changed");
+			expect(await text(recordFile)).toBe(saved);
+		}
+		await run("dismiss", true, ["9,2"]);
+		expect(said.join("")).toContain("Not in the list: 9.");
+
+		expect(await run("dismiss", true, ["1,3"])).toBe(0);
+		expect(await counted()).toBe(2);
+		// The numbers of the list the user has on screen still hold.
+		expect(await listed()).toEqual({ 2: "two", 4: "four" });
+		expect(await run("dismiss", true, ["3"])).toBe(1);
+		expect(await run("dismiss", true, ["4"])).toBe(0);
+		expect(await listed()).toEqual({ 2: "two" });
+		await run("dismiss");
+		expect(await upgradeFrom2(where)).toBeUndefined();
+		expect(await run("undo")).toBe(0);
+		expect(await snapshot()).toEqual(before);
+		expect(await run("again")).toBe(0);
+		expect(await counted()).toBeGreaterThan(0);
 	});
 
 	test("undo puts everything back, and asks before it replaces what the user changed", async () => {
@@ -565,6 +728,29 @@ if (process.env[ownHome] !== launchHome) {
 		await expect(run("move-essence")).rejects.toThrow("is a link");
 		expect(profile().read()).toMatchObject({ path: old });
 	});
+
+	test("the real command takes numbers only with --dismiss", async () => {
+		await oldSetup();
+		await oldRecord(["one", "two", "three"]);
+		const command = async (...args: string[]) => {
+			const child = Bun.spawn([path.resolve(import.meta.dir, "../../../../trailcam"), "upgrade-2x", ...args], {
+				cwd,
+				env: { HOME: home, PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin` },
+				stdin: "ignore",
+				stdout: "ignore",
+				stderr: "ignore",
+				timeout: 30_000,
+			});
+			return child.exited;
+		};
+		const saved = await text(recordFile);
+		for (const args of [["1"], ["--undo", "1"], ["--dismiss", "7"], ["--dismiss="]]) {
+			expect(await command(...args)).not.toBe(0);
+			expect(await text(recordFile)).toBe(saved);
+		}
+		expect(await command("--dismiss", "1,3")).toBe(0);
+		expect(await listed()).toEqual({ 2: "two" });
+	}, 60_000);
 
 	test("the real program shows the notice without a terminal and does not wait", async () => {
 		await oldSetup();

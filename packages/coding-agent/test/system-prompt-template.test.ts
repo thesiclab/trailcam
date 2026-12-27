@@ -14,13 +14,13 @@ import { compileModelPatterns } from "@oh-my-pi/pi-coding-agent/utils/model-patt
 import { __resetDirsFromEnvForTests, CONFIG_DIR_NAME, getAgentDir, logger, TempDir } from "@oh-my-pi/pi-utils";
 import { YAML } from "bun";
 import coreRules from "../src/prompts/system/rules.md" with { type: "text" };
-import eagerTasksTemplate from "./fixtures/system-prompt-template/eager-tasks.md" with { type: "text" };
+import branchTemplate from "./fixtures/system-prompt-template/subagent-branch.md" with { type: "text" };
 import literalDataTemplate from "./fixtures/system-prompt-template/literal-data.md" with { type: "text" };
 import liveDataTemplate from "./fixtures/system-prompt-template/live-data.md" with { type: "text" };
 import { beginSettingsTest, restoreEnvValue, restoreSettingsTestState } from "./helpers/settings-test-state";
 
 const LITERAL = "literal prompt text";
-const MALFORMED = "{% if eagerTasks %}";
+const MALFORMED = "{% if subagent %}";
 
 interface DiscoveryPaths {
 	cwd: string;
@@ -81,13 +81,13 @@ describe("system prompt templates", () => {
 	const ancestorRows: DiscoveryRow[] = [CONFIG_DIR_NAME, ".agents"].flatMap(dir => [
 		{
 			name: `ancestor ${dir}/SYSTEM.md over a user template`,
-			files: { [`${dir}/SYSTEM.md`]: LITERAL, "user/SYSTEM_TEMPLATE.md": eagerTasksTemplate },
+			files: { [`${dir}/SYSTEM.md`]: LITERAL, "user/SYSTEM_TEMPLATE.md": branchTemplate },
 			winner: `${dir}/SYSTEM.md`,
 			nested: true,
 		},
 		{
 			name: `ancestor ${dir}/SYSTEM_TEMPLATE.md over a user SYSTEM.md`,
-			files: { [`${dir}/SYSTEM_TEMPLATE.md`]: eagerTasksTemplate, "user/SYSTEM.md": LITERAL },
+			files: { [`${dir}/SYSTEM_TEMPLATE.md`]: branchTemplate, "user/SYSTEM.md": LITERAL },
 			winner: `${dir}/SYSTEM_TEMPLATE.md`,
 			nested: true,
 		},
@@ -95,19 +95,19 @@ describe("system prompt templates", () => {
 	it.each<DiscoveryRow>([
 		{
 			name: "project SYSTEM.md over project SYSTEM_TEMPLATE.md",
-			files: { "project/SYSTEM.md": LITERAL, "project/SYSTEM_TEMPLATE.md": eagerTasksTemplate },
+			files: { "project/SYSTEM.md": LITERAL, "project/SYSTEM_TEMPLATE.md": branchTemplate },
 			winner: "project/SYSTEM.md",
 			nested: false,
 		},
 		{
 			name: "project SYSTEM.md over user SYSTEM_TEMPLATE.md",
-			files: { "project/SYSTEM.md": LITERAL, "user/SYSTEM_TEMPLATE.md": eagerTasksTemplate },
+			files: { "project/SYSTEM.md": LITERAL, "user/SYSTEM_TEMPLATE.md": branchTemplate },
 			winner: "project/SYSTEM.md",
 			nested: false,
 		},
 		{
 			name: "user SYSTEM.md over user SYSTEM_TEMPLATE.md",
-			files: { "user/SYSTEM.md": LITERAL, "user/SYSTEM_TEMPLATE.md": eagerTasksTemplate },
+			files: { "user/SYSTEM.md": LITERAL, "user/SYSTEM_TEMPLATE.md": branchTemplate },
 			winner: "user/SYSTEM.md",
 			nested: false,
 		},
@@ -129,8 +129,8 @@ describe("system prompt templates", () => {
 			expect(override).toMatchObject({ kind: template ? "template" : "text", path: resolve(winner) });
 			if (!template) expect(override?.content).toBe(LITERAL);
 			if (nested && !template) expect(await loadSystemPromptFiles({ cwd: from })).toBe(LITERAL);
-			const { text } = await render(from, { eagerTasks: true });
-			if (template) expect(text).toContain("TASK_BRANCH=eager");
+			const { text } = await render(from, { subagent: true });
+			if (template) expect(text).toContain("TASK_BRANCH=subagent");
 			else {
 				expect(text).toContain(LITERAL);
 				expect(text).not.toContain("TASK_BRANCH=");
@@ -142,8 +142,8 @@ describe("system prompt templates", () => {
 		await withDiscoveryHome(async ({ cwd, projectConfig }) => {
 			await Bun.write(path.join(projectConfig, "SYSTEM_TEMPLATE.md"), liveDataTemplate);
 
-			const explicitTemplate = await render(cwd, { systemPromptTemplate: eagerTasksTemplate, eagerTasks: true });
-			expect(explicitTemplate.text).toContain("TASK_BRANCH=eager");
+			const explicitTemplate = await render(cwd, { systemPromptTemplate: branchTemplate, subagent: true });
+			expect(explicitTemplate.text).toContain("TASK_BRANCH=subagent");
 			expect(explicitTemplate.text).not.toContain("TOOLS=");
 			const explicitCustom = await render(cwd, { customPrompt: "explicit custom prompt" });
 			expect(explicitCustom.text).toContain("explicit custom prompt");
@@ -177,21 +177,20 @@ describe("system prompt templates", () => {
 			const { text } = await render(cwd);
 			// The literal wins without the template rendering; otherwise the bundled prompt applies.
 			expect(text.includes(LITERAL)).toBe(literal);
-			expect(text.includes("⁂ Tool Policy")).toBe(!literal);
+			expect(text.includes("# What comes first")).toBe(!literal);
 			expect(text).not.toContain("TASK_BRANCH=");
 		});
 	});
 
-	it("uses the current eager-task flags to select the rendered branch", async () => {
+	it("uses the subagent flag to select the rendered branch", async () => {
 		using tempDir = TempDir.createSync("omp-system-prompt-template-branches-");
 		const branch = async (flags: Partial<BuildSystemPromptOptions>) =>
-			(await render(tempDir.path(), { systemPromptTemplate: eagerTasksTemplate, ...flags })).text.match(
+			(await render(tempDir.path(), { systemPromptTemplate: branchTemplate, ...flags })).text.match(
 				/TASK_BRANCH=\w+/g,
 			);
 
-		expect(await branch({})).toEqual(["TASK_BRANCH=default"]);
-		expect(await branch({ eagerTasks: true })).toEqual(["TASK_BRANCH=eager"]);
-		expect(await branch({ eagerTasksAlways: true })).toEqual(["TASK_BRANCH=always"]);
+		expect(await branch({})).toEqual(["TASK_BRANCH=main"]);
+		expect(await branch({ subagent: true })).toEqual(["TASK_BRANCH=subagent"]);
 	});
 
 	it("refreshes live tools and command docs while retaining the footer and prelude guidance", async () => {
@@ -215,7 +214,6 @@ describe("system prompt templates", () => {
 			expect(result.text).toContain(`TOOLS=${tools}`);
 			expect(result.text).toContain(`COMMANDS=${commands}`);
 			expect(result.text).toContain(`DOCS=${docs}`);
-			expect(result.text).toContain("COMPUTER=enabled");
 			expect(result.text).toContain("<workstation>");
 			expect(result.text).toContain("COMPUTER-GUIDANCE");
 			expect(result.toolCommandCatalogNames).toEqual([catalog]);
@@ -236,27 +234,27 @@ describe("system prompt templates", () => {
 
 	it("never expands template syntax in inserted data or a literal custom prompt", async () => {
 		using tempDir = TempDir.createSync("omp-system-prompt-template-literal-");
-		const inserted = "literal data {{eagerTasks}}";
+		const inserted = "literal data {{subagent}}";
 		const templated = await render(tempDir.path(), {
 			systemPromptTemplate: literalDataTemplate,
-			eagerTasks: true,
+			subagent: true,
 			toolCommandDocs: inserted,
 		});
 		expect(templated.text).toContain(`INSERTED=${inserted}`);
 
-		const literal = "legacy custom {{eagerTasks}}";
-		const custom = await render(tempDir.path(), { customPrompt: literal, eagerTasks: true });
+		const literal = "legacy custom {{subagent}}";
+		const custom = await render(tempDir.path(), { customPrompt: literal, subagent: true });
 		expect(custom.text).toContain(literal);
 		expect(custom.text).not.toContain("legacy custom true");
 	});
 
 	it.each([
 		{
-			options: { systemPromptTemplate: eagerTasksTemplate, customPrompt: "x" },
+			options: { systemPromptTemplate: branchTemplate, customPrompt: "x" },
 			error: "systemPromptTemplate cannot be combined with a literal custom system prompt",
 		},
 		{
-			options: { systemPromptTemplate: eagerTasksTemplate, resolvedCustomPrompt: "x" },
+			options: { systemPromptTemplate: branchTemplate, resolvedCustomPrompt: "x" },
 			error: "systemPromptTemplate cannot be combined with a literal custom system prompt",
 		},
 		{ options: { systemPromptTemplate: MALFORMED }, error: "Invalid system prompt template" },

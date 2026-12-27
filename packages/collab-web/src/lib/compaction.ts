@@ -31,8 +31,8 @@ export function compactionNotice(
 	const diagnostic = event.errorMessage ? `: ${event.errorMessage}` : "";
 	if (event.aborted) return { compaction: "ended", level: "info", message: `${label} cancelled${diagnostic}` };
 	if (event.skipped) return { compaction: "ended", level: "info", message: `${label} skipped${diagnostic}` };
-	// Model-only shake/spotlight and legacy handoffs can succeed without returning a summary.
-	const modelOnly = action === "shake" || action === "spotlight" || action === "handoff";
+	// Model-only shakes and legacy handoffs can succeed without returning a summary.
+	const modelOnly = action === "shake" || action === "handoff";
 	if (committed || event.result || (modelOnly && !event.errorMessage)) {
 		const done = compactionLabel(method, "done", portableCompactionSymbols, committed?.trigger);
 		return { compaction: "ended", level: event.errorMessage ? "warning" : "info", message: done + diagnostic };

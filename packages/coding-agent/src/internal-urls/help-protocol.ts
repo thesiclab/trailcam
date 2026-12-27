@@ -1,10 +1,38 @@
+import { prompt } from "@oh-my-pi/pi-utils";
+import { isSubagentToolSession } from "../irc/messaging";
 import { ToolError } from "../tools/tool-errors";
 import { getEnabledEvalPreludes } from "../eval/preludes";
+import buildingPage from "../prompts/help/building.md" with { type: "text" };
+import repliesPage from "../prompts/help/replies.md" with { type: "text" };
 import helpReferenceDoc from "../prompts/internal-urls/help-reference.md" with { type: "text" };
-import type { ToolSession } from "../tools";
+import type { ReplyFormats, ToolSession } from "../tools";
 import { parseHelpUrl } from "../tools/doc-topics";
 import { getEvalDocTopics } from "../tools/eval-doc-topics";
-import type { InternalResource, InternalUrl, ProtocolHandler, ResolveContext, SchemeSpec } from "./types";
+import type { InternalResource, InternalUrl, ProtocolHandler, ResolveContext, SchemeHost, SchemeSpec } from "./types";
+
+/** Pages the system prompt links that belong to no tool, by name. */
+const HELP_PAGES: Readonly<Record<string, (session: ToolSession) => string>> = {
+	// A `/tan` copy keeps the main chat's prompt, so it gets the page that prompt describes: `tanFork` is left out.
+	building: ({ taskDepth, advisor }) =>
+		prompt.render(buildingPage, { subagent: isSubagentToolSession({ taskDepth, advisor }) }),
+	replies: session => {
+		const formats = session.replyFormats?.() ?? PLAIN_REPLIES;
+		return prompt.render(repliesPage, {
+			...formats,
+			visuals: formats.renderMermaid || formats.renderSvg || formats.renderEmbeds || formats.autoGraph,
+		});
+	},
+};
+
+const PLAIN_REPLIES: ReplyFormats = {
+	interactiveChrome: false,
+	renderMermaid: false,
+	renderSvg: false,
+	renderEmbeds: false,
+	autoGraph: false,
+	renderBlocks: false,
+	reactions: false,
+};
 
 /**
  * Handler for `help://<tool>/<topic>`: the reference docs a tool description
@@ -13,6 +41,7 @@ import type { InternalResource, InternalUrl, ProtocolHandler, ResolveContext, Sc
  * URL forms:
  * - help://<tool> - Lists that tool's doc topics
  * - help://<tool>/<topic> - Reads one topic
+ * - help://building, help://replies - Read a page that belongs to no tool
  */
 export class HelpProtocolHandler implements ProtocolHandler {
 	readonly scheme = "help";
@@ -23,8 +52,8 @@ export class HelpProtocolHandler implements ProtocolHandler {
 		compactTranscript: true,
 	};
 
-	promptReference(): string {
-		return helpReferenceDoc.trim();
+	promptReference(host: SchemeHost): string | undefined {
+		return host.canRead ? helpReferenceDoc.trim() : undefined;
 	}
 
 	async resolve(url: InternalUrl, context?: ResolveContext): Promise<InternalResource> {
@@ -34,7 +63,9 @@ export class HelpProtocolHandler implements ProtocolHandler {
 		if (!target) throw new ToolError(`Invalid help:// URL: ${url.href}. Use help://<tool-name>/<topic>.`);
 		const { tool, topic } = target;
 		if (!tool) throw new ToolError("help:// needs a tool and topic: use help://<tool>/<topic>.");
-		const content = topic === null ? this.#listTopics(session, tool) : this.#topic(session, tool, topic);
+		const page = topic === null && Object.hasOwn(HELP_PAGES, tool) ? HELP_PAGES[tool] : undefined;
+		const content =
+			page?.(session) ?? (topic === null ? this.#listTopics(session, tool) : this.#topic(session, tool, topic));
 		return { url: url.href, content, contentType: "text/plain", size: Buffer.byteLength(content) };
 	}
 

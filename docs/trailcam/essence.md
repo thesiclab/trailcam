@@ -20,6 +20,8 @@ Run `/essence interview` or choose **Identity interview** in `/essence`. The opt
 
 The agent writes its own Identity. While it is empty (after **Start fresh**, or in an existing store without one), the agent writes a short one by itself once it knows something real about you and your work. After that it changes it only when you tell it to, silently. It follows a correction or a remark about tone in the chat, without comment or an Identity edit. Trailcam shows you the exact text to confirm before each save.
 
+In a chat that carries memory, the Identity is the prompt's "Who you are". Without Essence, or while the Identity is empty, that is [one plain line](../system-prompt-customization.md#who-you-are).
+
 To rename the agent, give it a name or ask it to pick one. A greeting, mention or nickname doesn't count.
 
 `/essence` shows the current binding, store format and engine version. **Turn Essence off** is the off switch: it keeps all files, and `/essence` turns Essence back on with the same store. **Change store** can bind an existing store or **Start fresh** with a blank companion portrait rather than the Mabus starter.

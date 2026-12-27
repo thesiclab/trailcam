@@ -9,7 +9,7 @@
  */
 import * as path from "node:path";
 import { resolveContainedPath, resolveContainedPathSync } from "../discovery/contained-path";
-import manualDoc from "../prompts/internal-urls/manual.md" with { type: "text" };
+import manualReferenceDoc from "../prompts/internal-urls/manual-reference.md" with { type: "text" };
 import { getDocFilenames, getDocsDiskRoot, getEmbeddedDoc } from "./docs-index";
 import { manualDocFilename, manualDocRel, manualScopeEntries } from "./manual-scope";
 import type {
@@ -51,9 +51,9 @@ export class ManualProtocolHandler implements ProtocolHandler {
 	readonly scheme: string = "manual";
 	readonly spec: SchemeSpec = { backing: "virtual", selectors: "lines", immutable: true, linkable: true };
 
-	/** Always advertised: harness docs are embedded in every build. */
-	promptDoc(): string | undefined {
-		return manualDoc.trim();
+	/** Not in the prompt's address list: the harness docs are only for when the user asks. */
+	promptReference(): string | undefined {
+		return manualReferenceDoc.trim();
 	}
 
 	async resolve(url: InternalUrl): Promise<InternalResource> {
@@ -161,7 +161,7 @@ export class ManualProtocolHandler implements ProtocolHandler {
 export class OldManualProtocolHandler extends ManualProtocolHandler {
 	override readonly scheme = "omp";
 
-	override promptDoc(): undefined {
+	override promptReference(): undefined {
 		return undefined;
 	}
 

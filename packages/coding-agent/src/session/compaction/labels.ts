@@ -9,7 +9,6 @@ export const COMPACTION_LABELS = {
 	snapcompact: { pending: "Snapcompact", running: "Snapcompacting", done: "Snapcompacted" },
 	handoff: { pending: "Handoff", running: "Handing off", done: "Handed off" },
 	soft: { pending: "Soft compaction", running: "Soft compacting", done: "Soft compacted" },
-	spotlight: { pending: "Spotlight", running: "Spotlighting", done: "Spotlit" },
 	shake: { pending: "Shake", running: "Shaking", done: "Shaken" },
 	smolscan: { pending: "Smolscan", running: "Smolscanning", done: "Smolscanned" },
 } satisfies Record<CompactionMethod, { pending: string; running: string; done: string }>;
@@ -19,6 +18,11 @@ const GENERIC = { pending: "Compaction", running: "Compacting", done: "Compacted
 /** Whether a stored or configured method is supported by this version. */
 export function isCompactionMethod(value: unknown): value is CompactionMethod {
 	return typeof value === "string" && Object.hasOwn(COMPACTION_LABELS, value);
+}
+
+/** Whether a transcript marker's method is known, `spotlight` included: a retired method old chats still name. */
+function isRecordedCompactionMethod(value: unknown): value is CompactionMethod {
+	return isCompactionMethod(value) || value === "spotlight";
 }
 
 /** Custom transcript message for a completed idle compaction. */
@@ -46,7 +50,7 @@ export function isIdleCompactionMarkerInfo(value: unknown): value is IdleCompact
 	if (typeof value !== "object" || !value) return false;
 	return (
 		"method" in value &&
-		isCompactionMethod(value.method) &&
+		isRecordedCompactionMethod(value.method) &&
 		"trigger" in value &&
 		(value.trigger === "idle-timer" ||
 			value.trigger === "cold-resume" ||
@@ -56,7 +60,7 @@ export function isIdleCompactionMarkerInfo(value: unknown): value is IdleCompact
 		isTokenCount(value.tokensBefore) &&
 		(!("tokensAfter" in value) || value.tokensAfter === undefined || isTokenCount(value.tokensAfter)) &&
 		(!("tokensFreed" in value) || value.tokensFreed === undefined || isTokenCount(value.tokensFreed)) &&
-		(!("fallbackFrom" in value) || value.fallbackFrom === undefined || isCompactionMethod(value.fallbackFrom))
+		(!("fallbackFrom" in value) || value.fallbackFrom === undefined || isRecordedCompactionMethod(value.fallbackFrom))
 	);
 }
 

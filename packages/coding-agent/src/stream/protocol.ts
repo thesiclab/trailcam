@@ -1,33 +1,18 @@
 /**
- * Local protocol between an interactive session and the `omp stream` process
- * in the same working directory.
+ * Screen frames of one session, as recordings (`recording.ts`) store them.
  *
- * Transport: newline-delimited JSON over the native IPC endpoint at
- * {@link streamSocketEndpoint}. The streamer assigns each connected session a
- * wire pane id and forwards the session's frames as `StreamPaneFrame`s; the
- * session never learns about other panes or the stream server.
- *
- * Rows are already normalized and redacted when they cross this socket (see
- * `paint-encoder.ts`); the streamer is a pure multiplexer. The same screen
- * frames are persisted by session recordings (`recording.ts`).
+ * Rows are already normalized and redacted (see `paint-encoder.ts`).
  */
 import { type } from "@oh-my-pi/omptype";
-import { STREAM_HISTORY_LIMIT, type StreamChatMessage, type StreamRow } from "@oh-my-pi/pi-wire";
+import { STREAM_HISTORY_LIMIT, type StreamRow } from "@oh-my-pi/pi-wire";
 
-export const STREAM_LOCAL_PROTO = 1;
-
-/** Session → streamer. `hello` is the first frame on the socket. */
-export type StreamSessionFrame =
-	| { t: "hello"; proto: number; sessionId: string; title: string; cols: number; rows: number }
+/** One change of the recorded screen. */
+export type StreamScreenFrame =
 	| { t: "resize"; cols: number; rows: number }
 	| { t: "history"; rows: StreamRow[] }
 	| { t: "viewport"; rows: StreamRow[] }
 	| { t: "patch"; ops: [index: number, row: StreamRow][]; rows: number }
-	| { t: "reset" }
-	| { t: "paused"; paused: boolean };
-
-/** Screen-content frames: everything a session emits after `hello` except the pause flag. */
-export type StreamScreenFrame = Exclude<StreamSessionFrame, { t: "hello" } | { t: "paused" }>;
+	| { t: "reset" };
 
 /** Materialized screen of one session: bounded scrollback plus the live viewport. */
 export interface StreamScreen {
@@ -37,21 +22,7 @@ export interface StreamScreen {
 	viewport: StreamRow[];
 }
 
-/** Streamer → session. `welcome` answers `hello`; `bye` precedes an orderly close. */
-export type StreamStreamerFrame =
-	| { t: "welcome"; proto: number; channel: string; url: string }
-	| { t: "viewers"; n: number }
-	| { t: "chat"; msg: StreamChatMessage }
-	| { t: "bye"; reason: string };
-
-/** Longest line the streamer accepts from a session; a peer exceeding it is dropped. */
-export const MAX_LOCAL_LINE_BYTES = 4 * 1024 * 1024;
-
-/**
- * Apply one screen frame to a materialized screen. Shared by the streamer's
- * reconnect-replay state and recording playback so both reconstruct identical
- * screens from the same frame sequence.
- */
+/** Apply one screen frame to a materialized screen. */
 export function applyScreenFrame(screen: StreamScreen, frame: StreamScreenFrame): void {
 	switch (frame.t) {
 		case "resize":
@@ -94,23 +65,14 @@ function fitViewport(viewport: StreamRow[], rows: number): void {
 /** Non-negative integer terminal dimension. */
 const Dimension = type("number.integer >= 0");
 
-const SessionFrame = type({
-	t: "'hello'",
-	proto: "number.integer",
-	sessionId: "string",
-	title: "string",
-	cols: Dimension,
-	rows: Dimension,
-})
-	.or({ t: "'resize'", cols: Dimension, rows: Dimension })
+const ScreenFrame = type({ t: "'resize'", cols: Dimension, rows: Dimension })
 	.or({ t: "'history' | 'viewport'", rows: "string[]" })
 	.or({ t: "'patch'", rows: Dimension, ops: type(["number.integer", "string"]).array() })
-	.or({ t: "'reset'" })
-	.or({ t: "'paused'", paused: "boolean" });
+	.or({ t: "'reset'" });
 
-/** Structural validation of an untrusted session frame (socket peer or recording file). */
-export function isSessionFrame(value: unknown): value is StreamSessionFrame {
-	return SessionFrame.allows(value);
+/** Structural validation of an untrusted screen frame (recording file). */
+export function isScreenFrame(value: unknown): value is StreamScreenFrame {
+	return ScreenFrame.allows(value);
 }
 
 /** Non-negative integer terminal dimension. */

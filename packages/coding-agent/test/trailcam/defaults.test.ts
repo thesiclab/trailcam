@@ -11,7 +11,6 @@ import {
 } from "../../src/modes/settings";
 import { cfgHideThinkingBlock } from "../../src/session/settings";
 import { resolveApproval, resolveApprovalFromContext } from "../../src/tools/approval";
-import { cfgTaskEager } from "../../src/task/settings";
 import { trailcamValue } from "../../src/trailcam/defaults";
 
 const launcher = path.resolve(import.meta.dir, "../../../../trailcam");
@@ -36,20 +35,19 @@ test("Trailcam defaults yield to explicit settings without persisting them", asy
 	}
 	await Bun.write(
 		config,
-		`${content}tui:\n  screen: inline\ndisplay:\n  toolActivity: detailed\nhideThinkingBlock: false\ntask:\n  eager: default\n`,
+		`${content}tui:\n  screen: inline\ndisplay:\n  toolActivity: detailed\nhideThinkingBlock: false\n`,
 	);
 	await settings.reloadFromDisk();
 	expect(cfgTuiScreen.get(settings)).toBe("inline");
 	expect(cfgDisplayToolActivity.get(settings)).toBe("detailed");
 	expect(cfgHideThinkingBlock.get(settings)).toBe(false);
-	expect(cfgTaskEager.get(settings)).toBe("default");
 	const override = settings.overlay({ "tools.approvalMode": "always-ask", modelRoles: { task: "local/worker" } });
 	expect(worker(override)).toEqual(["local/worker"]);
 	expect(resolveApprovalFromContext({ settings: override }).approvalMode).toBe("always-ask");
-	expect(await Bun.file(config).text()).not.toContain("preferred");
+	expect(await Bun.file(config).text()).not.toContain("concise");
 });
 
-test("a clean Trailcam session gets the split-screen look, yolo approvals and eager delegation on the main model", async () => {
+test("a clean Trailcam session gets the split-screen look, yolo approvals and helpers on the main model", async () => {
 	using tmp = TempDir.createSync("trailcam-defaults-");
 	const settings = await Settings.loadReadOnly({ agentDir: tmp.path(), cwd: tmp.path() });
 	expect(cfgTuiScreen.get(settings)).toBe("fullscreen");
@@ -58,7 +56,6 @@ test("a clean Trailcam session gets the split-screen look, yolo approvals and ea
 	expect(cfgHideThinkingBlock.get(settings)).toBe(true);
 	expect(cfgDisplayToolActivity.get(settings)).toBe("concise");
 	expect(resolveApprovalFromContext({ settings }).approvalMode).toBe("yolo");
-	expect(cfgTaskEager.get(settings)).toBe("preferred");
 	expect(settings.getModelRole("task")).toBeUndefined();
 	expect(
 		resolveAgentModelSelection({ settings, agentModel: "@task", activeModelPattern: "local/main" }).patterns,
@@ -73,7 +70,7 @@ test("inline and single-pane preferences do not remove independently selected me
 });
 
 test.skipIf(process.platform === "win32")(
-	"a clean chat gets the reply footer and background-build instructions; --workshop is a no-op",
+	"a clean chat gets the reply footer and the helper instructions; --workshop is a no-op",
 	async () => {
 		using tmp = TempDir.createSync("trailcam-defaults-cli-");
 		const home = tmp.join("home");
@@ -150,7 +147,7 @@ test.skipIf(process.platform === "win32")(
 			expect(system).toContain("## About Trailcam");
 			expect(system).toContain("Still waiting on you");
 			expect(system).toContain("Nothing.");
-			expect(system).toContain("do not poll or wait in the foreground");
+			expect(system).toContain("Give a big job to a `task` helper in the background");
 			prompts.push(system);
 		}
 		expect(prompts[1]).toBe(prompts[0]);

@@ -683,7 +683,7 @@ describe("pending compaction", () => {
 			composer.setState({});
 			return true;
 		});
-		composer.setState({ pendingCompaction: { method: "spotlight", targetTokens: 64_000 } });
+		composer.setState({ pendingCompaction: { method: "shake", targetTokens: 64_000 } });
 
 		// Caret at end: Backspace deletes draft text, keeping the compaction.
 		type(BACKSPACE);

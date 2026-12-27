@@ -183,14 +183,14 @@ it("announces the method that ran and ends progress on warnings, skips and cance
 		errorMessage: "Freed fewer tokens than expected",
 	});
 	event({ type: "auto_compaction_end", action: "shake", aborted: false, skipped: true, willRetry: false });
-	event({ type: "auto_compaction_end", action: "spotlight", aborted: true, willRetry: false });
+	event({ type: "auto_compaction_end", action: "smolscan", aborted: true, willRetry: false });
 	event({ type: "auto_compaction_end", action: "soft", aborted: false, willRetry: false, errorMessage: "Timed out" });
 	event({ type: "auto_compaction_end", action: "shake", aborted: false, willRetry: false });
 	expect(snap().notices).toMatchObject([
 		{ compaction: "running", message: "📸 Snapcompacting (overflow)" },
 		{ compaction: "ended", level: "warning", message: "☁️ Server compacted: Freed fewer tokens than expected" },
 		{ compaction: "ended", level: "info", message: "🫨 Shake skipped" },
-		{ compaction: "ended", level: "info", message: "🔦 Spotlight cancelled" },
+		{ compaction: "ended", level: "info", message: "🤌 Smolscan cancelled" },
 		{ compaction: "ended", level: "error", message: "🪶 Soft compaction: Timed out" },
 		{ compaction: "ended", level: "info", message: "🫨 Shaken" },
 	]);

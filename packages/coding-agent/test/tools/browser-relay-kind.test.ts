@@ -252,7 +252,7 @@ describe("relay-only sessions (PI_BROWSER_RELAY=only)", () => {
 	it("refuses any other app", async () => {
 		for (const app of ["auto", "own", "http://127.0.0.1:9222"]) {
 			await expect(resolveBrowserKind({ action: "open", app }, sessionAt(0), only)).rejects.toThrow(
-				"This session drives the user's Chrome through the omp extension and has no other browser",
+				"This session drives the user's Chrome through the Trailcam extension and has no other browser",
 			);
 		}
 	});

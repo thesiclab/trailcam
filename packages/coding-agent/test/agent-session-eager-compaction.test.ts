@@ -21,10 +21,8 @@ import {
 
 // Re-injecting eager preludes after compaction: the first-message preludes are the
 // oldest messages, so compaction summarizes them away and the agent silently loses
-// the delegate-via-tasks / phased-todo guidance. The post-compaction auto-continuation
+// the phased-todo guidance. The post-compaction auto-continuation
 // turn must carry the gated reminders again (reminder-only — never a forced tool_choice).
-
-const TASK_DELEGATION_MARKER = "Task delegation enabled";
 
 type Continuation = { texts: string[]; options?: SimpleStreamOptions };
 
@@ -51,7 +49,6 @@ function createHarness(overrides: Record<string, unknown> = {}, opts: { sub?: bo
 		"compaction.asyncEnabled": false,
 		"compaction.autoContinue": true,
 		"compaction.methodOrder": ["soft"],
-		"task.eager": "always",
 		"todo.enabled": false,
 		"todo.eager": "default",
 		"todo.reminders": false,
@@ -133,39 +130,13 @@ async function runToContinuation(
 }
 
 describe("AgentSession eager prelude re-injection after compaction", () => {
-	it("re-injects the eager task reminder on the auto-continuation turn (task.eager always)", async () => {
-		const continuation = await runToContinuation(createHarness());
-
-		expect(continuation.texts.find(text => text.includes(TASK_DELEGATION_MARKER))).toContain("`task`");
-		// Reminder-only: the post-compaction nudge never forces a tool on the resumed turn.
-		expect(continuation.options?.toolChoice).toBeUndefined();
-	});
-
-	it.each([
-		["task.eager is default", () => createHarness({ "task.eager": "default" })],
-		["task.eager is preferred", () => createHarness({ "task.eager": "preferred" })],
-		["subagent sessions", () => createHarness({}, { sub: true })],
-		[
-			"plan mode",
-			() => {
-				const harness = createHarness();
-				harness.session.setPlanModeState({ enabled: true, planFilePath: harnessDir().join("plan.md") });
-				return harness;
-			},
-		],
-	])("does not re-inject the eager task reminder for %s", async (_, build) => {
-		const continuation = await runToContinuation(build());
-
-		expect(continuation.texts.some(text => text.includes(TASK_DELEGATION_MARKER))).toBe(false);
-	});
-
 	// `always` keeps the strong forced wording in the reminder text, but post-compaction
 	// never attaches the forced todo tool_choice.
 	it.each([
 		["preferred", "Consider calling"],
 		["always", "You MUST call"],
 	])("re-injects the eager todo reminder reminder-only (todo.eager %s)", async (eager, wording) => {
-		const harness = createHarness({ "task.eager": "default", "todo.enabled": true, "todo.eager": eager });
+		const harness = createHarness({ "todo.enabled": true, "todo.eager": eager });
 		const continuation = await runToContinuation(harness);
 
 		expect(continuation.texts.some(text => text.includes(wording))).toBe(true);
@@ -173,7 +144,7 @@ describe("AgentSession eager prelude re-injection after compaction", () => {
 	});
 
 	it("does not re-inject the eager todo reminder when todos survived compaction", async () => {
-		const harness = createHarness({ "task.eager": "default", "todo.enabled": true, "todo.eager": "preferred" });
+		const harness = createHarness({ "todo.enabled": true, "todo.eager": "preferred" });
 		// A surviving todo entry; pin firstKeptEntryId so compaction preserves it in the branch.
 		const continuation = await runToContinuation(harness, () =>
 			harness.sessionManager.appendCustomEntry(USER_TODO_EDIT_CUSTOM_TYPE, {

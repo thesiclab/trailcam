@@ -13,7 +13,6 @@ Reconstructed against the fork base: the supplied first-attempt diff was not rea
 | `omp agents unpack           - Export bundled subagents to ~/.omp/agent/agents (default)` | Root help, useful commands                             |
 | `omp agents unpack --project - Export bundled subagents to ./.omp/agents`                 | Root help, useful commands                             |
 | `omp auth export \| ssh host omp auth import -`                                           | Subcommand example, including the command run remotely |
-| `omp skill version minor && omp skill publish`                                            | Subcommand example with multiple commands              |
 | `Missing credential file. Usage: omp auth import <file\|->`                               | Framework usage error                                  |
 | `Usage: omp install <path \| npm-spec \| name@marketplace> [...]`                         | Direct usage error                                     |
 | `Usage: omp ssh remove <name> [--scope project\|user]`                                    | Direct usage error                                     |
@@ -30,7 +29,7 @@ Reconstructed against the fork base: the supplied first-attempt diff was not rea
 | `OMP_PROFILE`, `PI_PROFILE`, `PI_CODING_AGENT_DIR`, `OMP_APP_NAME` | Existing environment interfaces                       |
 | `@oh-my-pi/pi-coding-agent`, `@oh-my-pi/pi-utils`, `omp@1.2.3`     | Package identities, dependency specs and versions     |
 | `omp-work`, `./omp`, `C:\bin\omp.exe`, `/opt/omp`                  | Shell alias examples and explicit filesystem paths    |
-| `https://omp.sh/`, `skills.omp.sh`, `omp://docs`                   | Links, service hosts and protocol names               |
+| `https://omp.sh/`, `omp://docs`                                    | Links, service hosts and protocol names               |
 | `omp.welcome.wordmark`, `omp.setup.scene`, `builtin="omp"`         | Terminal roles and native asset key, not display text |
 
 ## Source identity and visuals

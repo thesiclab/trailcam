@@ -26,6 +26,8 @@ export interface EvalToolDescriptionOptions {
 		EvalPreludeDefinition,
 		"name" | "documentation" | "summary" | "firstCallDocumentation" | "hasFirstCallGuide" | "topics"
 	>[];
+	/** A subagent leaves checking to the main agent, so it is not told to open what it changed. */
+	subagent?: boolean;
 	/** The session can send first-call guides; without it such a prelude is listed as read-first. */
 	firstCallGuides?: boolean;
 	/** Inline every doc topic instead of linking `help://eval/<topic>` (the session cannot `read`). */

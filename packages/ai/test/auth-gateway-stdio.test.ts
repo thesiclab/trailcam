@@ -43,43 +43,6 @@ afterEach(() => {
 });
 
 describe("auth-gateway stdio transport", () => {
-	it.each(["zstd", "gzip"])(
-		"takes %s Spotlight bytes in a base64 frame and rejects malformed base64",
-		async encoding => {
-			const json = Buffer.from(JSON.stringify({ items: ["🔭星".repeat(190_000)] }));
-			const bytes = encoding === "zstd" ? await Bun.zstdCompress(json) : Bun.gzipSync(json);
-			const frame = { id: 1, path: "/v1/spotlight", encoding: `${encoding}+base64` };
-			const output = await serve(
-				[JSON.stringify({ ...frame, body: bytes.toBase64() }), JSON.stringify({ ...frame, id: 2, body: "%%%" })],
-				async req => {
-					expect(req.headers.get("content-encoding")).toBe(encoding);
-					expect(req.headers.get("content-type")).toBe("application/json");
-					expect(Buffer.compare(await req.bytes(), bytes)).toBe(0);
-					return Response.json({ ranked: true });
-				},
-			);
-			expect(output).toContainEqual({ id: 1, status: 200, body: { ranked: true } });
-			expect(output).toContainEqual({ id: 2, status: 400, body: { error: expect.any(Object) } });
-		},
-	);
-
-	it("answers a chat request line through the gateway routes", async () => {
-		const mock = createMockModel({
-			provider: "openrouter",
-			id: "mock/stdio-model",
-			responses: [{ content: ["hello"] }],
-		});
-		const output = await serveChat({ "mock/stdio-model": mock }, { openrouter: "test-key" });
-		expect(output).toMatchObject([
-			{ ready: true, version: "test" },
-			{
-				id: 0,
-				status: 200,
-				body: { object: "chat.completion", choices: [{ message: { role: "assistant", content: "hello" } }] },
-			},
-		]);
-	});
-
 	it("serves Apple chat without a stored credential while rejecting credential-required providers", async () => {
 		const apple = createMockModel({ provider: "apple", id: "on-device", responses: [{ content: ["ok"] }] });
 		// Unregistered provider: no env-var fallback, so a host `~/.env` key cannot satisfy it.

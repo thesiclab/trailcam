@@ -1,1 +1,1 @@
-help://<tool-name>/<topic>: reference docs for a tool, linked from its description; help://<tool-name> lists its topics.
+help://<tool-name>/<topic>: reference docs for a tool, linked from its description; help://<tool-name> lists its topics. help://building: which check fits which change, and how to write a good test. help://replies: what the user's screen can show in a reply.

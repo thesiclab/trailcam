@@ -110,7 +110,6 @@ export interface StatusModes {
 	precise?: boolean;
 	loop?: { state: "waiting" | "running" | "paused"; limit?: LoopLimitRuntime; condition?: LoopConditionConfig };
 	vim?: StatusFacts["vim"];
-	stream?: { viewers: number };
 	recording?: boolean;
 	pinned?: boolean;
 	subagentTreeCost?: number;
@@ -821,7 +820,6 @@ export class SessionStatusLine implements StatusLineModel {
 			...(modes.loop ? { loop: modes.loop } : {}),
 			...(modes.vim ? { vim: modes.vim } : {}),
 			...(collab ? { collab: { role: collab.role, participantCount: collab.participantCount } } : {}),
-			...(modes.stream ? { stream: modes.stream } : {}),
 			...(modes.recording ? { recording: true } : {}),
 			subagents: subagents.size,
 			activeMs,

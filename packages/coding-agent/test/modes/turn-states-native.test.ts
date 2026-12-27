@@ -10,7 +10,7 @@ import {
 	cfgCompactionIdleEnabled,
 	cfgCompactionIdleMethodOrder,
 	cfgCompactionIdleThresholdTokens,
-	cfgCompactionSpotlightTargetTokens,
+	cfgCompactionTargetTokens,
 } from "@oh-my-pi/pi-coding-agent/session/context-settings";
 import { cfgHideThinkingBlock } from "@oh-my-pi/pi-coding-agent/session/settings";
 import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
@@ -229,7 +229,7 @@ describe("turn states", () => {
 		cfgCompactionIdleEnabled.set(session.settings, true);
 		cfgCompactionIdleMethodOrder.set(session.settings, ["shake"]);
 		cfgCompactionIdleThresholdTokens.set(session.settings, 1);
-		cfgCompactionSpotlightTargetTokens.set(session.settings, 80_000);
+		cfgCompactionTargetTokens.set(session.settings, 80_000);
 		session.modelRegistry.authStorage.keys.setRuntime("openai", "test-key");
 		mode.eventController.subscribeToAgent();
 		new InputController(mode).setupKeyHandlers();

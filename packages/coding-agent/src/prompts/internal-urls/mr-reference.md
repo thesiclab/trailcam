@@ -1,1 +1,1 @@
-mr:// bare listing takes ?state=&limit=&author=&reviewer=&label=&source_branch=. Single MR takes ?comments=0&unresolved=1. MR diff: mr://<iid>/diff (files), /diff/<i>, /diff/all.
+mr://<iid> (mr://<host>/<group>/<project>/<iid> for other projects): GitLab merge request. Bare mr:// lists recent ones and takes ?state=&limit=&author=&reviewer=&label=&source_branch=. Single MR takes ?comments=0&unresolved=1. MR diff: mr://<iid>/diff (files), /diff/<i> one file, /diff/all full diff.

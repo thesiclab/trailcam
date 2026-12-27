@@ -191,7 +191,6 @@ import type { LspStartupServerInfo } from "../tools";
 import { listPlanFiles, readPlanFile, resolvePlanFilePath } from "../plan-mode/plan-files";
 import { resolveToCwd } from "../tools/path-utils";
 import type { StreamFrameSource } from "../stream/paint-encoder";
-import { StreamPublisher } from "../stream/publisher";
 import { newRecordingPath, SessionRecorder } from "../stream/recording";
 import { StreamRedactor } from "../stream/redactor";
 import {
@@ -210,9 +209,6 @@ import {
 	TODO_HUD_STATE_CUSTOM_TYPE,
 } from "../tools/todo";
 import { isClosedTodo, type TodoItem, type TodoPhase } from "../tools/details/todo";
-import type { SpotlightDetails } from "../tools/details/spotlight";
-import { readArtifactText } from "../spotlight/sink";
-import { hasSpotlightOriginal } from "./view-model/overlays/spotlight-sheet";
 import { vocalizer } from "../tts/vocalizer";
 
 import type { StartupChangelogSelection } from "../utils/changelog";
@@ -478,7 +474,7 @@ import {
 	cfgCompactionModelThresholds,
 	cfgCompactionModelThresholdsEnabled,
 	cfgCompactionReserveTokens,
-	cfgCompactionSpotlightTargetTokens,
+	cfgCompactionTargetTokens,
 	cfgCompactionThresholdPercent,
 	cfgCompactionThresholdTokens,
 } from "../session/context-settings";
@@ -526,7 +522,6 @@ import { CodexResetFireworks, FIREWORKS_SHEET } from "../ui/overlays/panels/code
 import { ErrorBanner, type ErrorBannerAction } from "../ui/overlays/panels/error-banner";
 import { PlanReview, planReviewSheet } from "../ui/overlays/panels/plan-review";
 import type { SecretPasteAnswer, SecretPasteQuestion } from "../ui/overlays/panels/secret-paste-prompt";
-import { SpotlightSheet, spotlightOverlay } from "../ui/overlays/panels/spotlight-sheet";
 import { renderAssistantText } from "../ui/transcript/messages/assistant-message";
 import { setActiveTodoDescriptions } from "../ui/tools/todo";
 import { PlanReviewModel } from "../ui/overlays/panels/plan-review-model";
@@ -589,7 +584,7 @@ const cfgLiveUiSettings = combine({
 	"compaction.idleThresholdTokens": cfgCompactionIdleThresholdTokens,
 	"compaction.idleMethodOrder": cfgCompactionIdleMethodOrder,
 	"compaction.idleTimeoutSeconds": cfgCompactionIdleTimeoutSeconds,
-	"compaction.spotlightTargetTokens": cfgCompactionSpotlightTargetTokens,
+	"compaction.targetTokens": cfgCompactionTargetTokens,
 	"recap.enabled": cfgRecapEnabled,
 	"recap.idleSeconds": cfgRecapIdleSeconds,
 	"composer.predictions": cfgComposerPredictions,
@@ -1469,7 +1464,6 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#collabGuest.set(guest);
 		if (!guest) this.#syncTranscriptPresenters();
 	}
-	#streamPublisher: StreamPublisher | undefined;
 	#recorder: SessionRecorder | undefined;
 	#recorderStarting = false;
 
@@ -1518,7 +1512,6 @@ export class InteractiveMode implements InteractiveModeContext {
 	#planReview: PlanReviewModel | undefined;
 	#planReviewOverlayHandle: OverlayHandle | undefined;
 	#sessionInfoOverlayHandle: OverlayHandle | undefined;
-	#spotlightSheetHandle: OverlayHandle | undefined;
 	#jobsSheetHandle: OverlayHandle | undefined;
 	#jobsSheetTimer: NodeJS.Timeout | undefined;
 	/** The last frame presented (seeds a new recorder or stream viewer). */
@@ -1787,8 +1780,6 @@ export class InteractiveMode implements InteractiveModeContext {
 	readonly #wordCompletion = new WordCompletionProvider(textPredictionBackend);
 	/** Bumped when state the composer hint reads may have changed. */
 	readonly #composerHintRevision = signal(0);
-	/** The Spotlight access probe whose answer re-syncs the composer's pending-compaction chip. */
-	#watchedSpotlightProbe: Promise<void> | undefined;
 	/** Agents the hub can show, running or not. */
 	#inspectableSubagentCount = 0;
 	#agentRegistryUnsubscribe?: () => void;
@@ -1986,7 +1977,6 @@ export class InteractiveMode implements InteractiveModeContext {
 				const view = this.viewSession;
 				return isLocalAgentSession(view) ? view.obfuscator : undefined;
 			},
-			openSpotlight: (spotlight, reduced) => void this.#showSpotlightSheet(spotlight, reduced),
 			onAssistantAction: (act, message, copyText) => this.#onTranscriptAction(act, message, copyText),
 			canReply: () => this.#selectorController.canReply(),
 			onReply: (sessionId, entryId) => this.#selectorController.replyToEntry(sessionId, entryId),
@@ -2321,7 +2311,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		await this.#frame.start({ clearHistory, resizeScrollback: cfgTuiResizeScrollback.get(this.settings) });
 	}
 
-	/** The terminal renderer's presented frames, for `/record` and the live stream (none natively). */
+	/** The terminal renderer's presented frames, for `/record` (none natively). */
 	#frameSource(): StreamFrameSource {
 		return {
 			size: () => untrack(this.shell.size),
@@ -2762,35 +2752,6 @@ export class InteractiveMode implements InteractiveModeContext {
 		);
 		this.#syncEditorMaxHeight();
 		this.isInitialized = true;
-
-		const streamCwd = this.sessionManager.getCwd();
-		this.#streamPublisher =
-			(await StreamPublisher.connectLazy({
-				cwd: streamCwd,
-				sessionId: this.sessionManager.getSessionId(),
-				title: path.basename(streamCwd),
-				frames: this.#frameSource(),
-				loadRedactor: () => StreamRedactor.load(streamCwd, cfgStreamRedactPatterns.get(this.settings)),
-				onStatus: status => this.statusLine.setModes({ stream: status ?? undefined }),
-				onChat: message => {
-					const chat = truncateToWidth(
-						replaceTabs(sanitizeText(`${message.name}: ${message.text}`)).replace(/[\r\n]+/g, " "),
-						TRUNCATE_LENGTHS.LINE,
-					);
-					this.showStatus(chat);
-				},
-			})) ?? undefined;
-		if (this.#streamPublisher) {
-			// Only the newest `stream.redactPatterns` edit's load applies, however the async loads interleave.
-			let redactorLoads = 0;
-			this.#eventBusUnsubscribers.push(
-				cfgStreamRedactPatterns.listen(this.settings, async patterns => {
-					const load = ++redactorLoads;
-					const redactor = await StreamRedactor.load(streamCwd, patterns);
-					if (load === redactorLoads) this.#streamPublisher?.setRedactor(redactor);
-				}),
-			);
-		}
 
 		// Host before extension hooks run so a `session_start` dialog is retained for the first writer to join.
 		if (options.autoStartCollab === true) this.collabController.autoStart();
@@ -4102,7 +4063,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				"compaction.idleEnabled",
 				"compaction.idleThresholdTokens",
 				"compaction.idleMethodOrder",
-				"compaction.spotlightTargetTokens",
+				"compaction.targetTokens",
 				// The model's own trigger lowers the idle threshold for a pending switch.
 				"compaction.enabled",
 				"compaction.thresholdPercent",
@@ -4403,12 +4364,6 @@ export class InteractiveMode implements InteractiveModeContext {
 		const viewing = this.#viewingLineage();
 		const tangent = untrack(this.#tangents.focused);
 		const pendingCompaction = this.viewSession.getPendingColdCompaction?.();
-		// The preview may have started a Spotlight access probe; its answer can change the chip's method.
-		const probe = this.viewSession.spotlightAccessProbe?.();
-		if (probe && probe !== this.#watchedSpotlightProbe) {
-			this.#watchedSpotlightProbe = probe;
-			void probe.then(() => this.syncComposerState());
-		}
 		this.composer.setState({
 			running: this.#working.kind !== undefined || this.session.isStreaming,
 			...(this.isBashMode
@@ -6973,8 +6928,6 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#hidePlanReview();
 		// Pending approvals deny; it stays aborted so queued ones deny on arrival.
 		this.#dialogLifetime.abort();
-		this.#streamPublisher?.dispose();
-		this.#streamPublisher = undefined;
 		void this.#recorder?.stop();
 		this.#recorder = undefined;
 		this.#working.clear();
@@ -7234,8 +7187,6 @@ export class InteractiveMode implements InteractiveModeContext {
 			this.showStatus("Still closing… (flushing memory backend / network)");
 		}, STILL_CLOSING_DELAY_MS);
 		try {
-			this.#streamPublisher?.dispose();
-			this.#streamPublisher = undefined;
 			await this.#recorder?.stop();
 			this.#recorder = undefined;
 			await this.collabController.shutdown("host exited");
@@ -7530,34 +7481,6 @@ export class InteractiveMode implements InteractiveModeContext {
 		for (const item of pending) this.present(item.factory, item.options);
 	}
 
-	/** The Spotlight sheet of a shaped tool result: the original beside the text the model saw (or would have). */
-	async #showSpotlightSheet(spotlight: SpotlightDetails, reduced: string): Promise<void> {
-		if (this.#spotlightSheetHandle || !hasSpotlightOriginal(spotlight)) return;
-		const sessionManager = this.viewSession.sessionManager;
-		const original = await readArtifactText(sessionManager, spotlight.original.url);
-		if (original === null) {
-			this.showWarning(`The original of this result is gone (${spotlight.original.url}).`);
-			return;
-		}
-		if (spotlight.holdout || spotlight.gated) {
-			const shapedUrl = spotlight.original.shapedUrl;
-			const shaped = shapedUrl ? await readArtifactText(sessionManager, shapedUrl) : null;
-			if (shaped === null) {
-				this.showWarning(`The would-be text of this held-out result is gone (${shapedUrl ?? "never saved"}).`);
-				return;
-			}
-			reduced = shaped;
-		}
-		if (this.#spotlightSheetHandle) return;
-		this.#spotlightSheetHandle = showSheet(
-			this.shell,
-			spotlightOverlay(spotlight),
-			() =>
-				jsx(SpotlightSheet, { spotlight, original, reduced, onClose: () => this.#spotlightSheetHandle?.close() }),
-			{ onClose: () => this.#onSheetClosed("spotlight") },
-		);
-	}
-
 	showSessionInfo(info: string, context?: ContextUsage): void {
 		this.#hideSessionInfo();
 		this.#sessionInfoOverlayHandle = showSheet(
@@ -7652,9 +7575,8 @@ export class InteractiveMode implements InteractiveModeContext {
 	 * A sheet closed: forget its handle. The overlay stack gives the keys back, to a prompt that asked
 	 * for them while the sheet hid it (#3349) or to whatever held them before.
 	 */
-	#onSheetClosed(sheet: "info" | "jobs" | "spotlight"): void {
+	#onSheetClosed(sheet: "info" | "jobs"): void {
 		if (sheet === "info") this.#sessionInfoOverlayHandle = undefined;
-		else if (sheet === "spotlight") this.#spotlightSheetHandle = undefined;
 		else {
 			this.#jobsSheetHandle = undefined;
 			clearInterval(this.#jobsSheetTimer);
@@ -8298,9 +8220,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			const elapsed = active.elapsedMs;
 			await active.stop();
 			this.statusLine.setModes({ recording: false });
-			this.showStatus(
-				`Saved ${formatDuration(elapsed)} recording to ${active.path} · replay: trailcam play · share: trailcam clip`,
-			);
+			this.showStatus(`Saved ${formatDuration(elapsed)} recording to ${active.path} · replay: trailcam play`);
 			return;
 		}
 		if (this.#recorderStarting) return;

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Removed
+
+- The Spotlight page of the stats dashboard ([#617](https://github.com/thesiclab/trailcam/issues/617)).
+
 ## [19.7.1] - 2026-12-17
 
 ### Added

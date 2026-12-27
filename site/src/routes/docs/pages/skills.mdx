@@ -99,44 +99,11 @@ Each skill is one folder directly inside a skills directory. `skills/postgres/SK
 
 omp does not read skills from another agent's home directory, such as `~/.claude/skills/` or `~/.codex/skills/`. Copy the ones you want into `~/.omp/agent/skills/`.
 
-When two different skills share a name, one keeps the plain name and the other stays reachable as `<namespace>/<name>`, for example `/skill:my-plugin/postgres`. A skill you wrote wins over one installed from the registry, and a skill in `skills.customDirectories` wins over the default locations. omp prints a warning that names both paths.
+When two different skills share a name, one keeps the plain name and the other stays reachable as `<namespace>/<name>`, for example `/skill:my-plugin/postgres`. A skill you wrote wins over an installed skill package, and a skill in `skills.customDirectories` wins over the default locations. omp prints a warning that names both paths.
 
 > **Warning:** A project skill is part of the repository, so a repository you clone can bring instructions with it. Read a skill and its scripts before you rely on it. Skills run with the permissions your session already has.
 
-## Install skills from the registry
-
-omp has a public skill registry at `https://skills.omp.sh`. Search and install from inside a session:
-
-```text
-/skills search postgres
-/skills install @alice/pdf-tools
-/skills installed
-/skills update
-```
-
-| Command | What it does |
-|---|---|
-| `/skills search <query>` | Searches the registry. |
-| `/skills install <@scope/name>` | Installs into this project. Add `-g` to install for your user. Add `@<range>` to pin a version range. |
-| `/skills installed` | Lists installed registry skills. |
-| `/skills update` | Updates installed skills within their version ranges. Name packages to update only those. |
-
-A project install is recorded in `.omp/skills.json`. Commit that file, and a teammate gets the same skills by running `omp skill install` with no arguments.
-
-If a skill ships scripts, omp asks **Install skill with scripts?** before it installs.
-
-The same actions work from a shell:
-
-```sh
-omp skill search "pdf" --sort downloads
-omp skill install @alice/pdf-tools
-omp skill install -g @alice/pdf-tools@^1.2
-omp skill update
-omp skill uninstall @alice/pdf-tools
-omp skill list
-```
-
-`omp skill list` prints the skills a session in the current directory would load, with any warnings. Run `omp skill` with no arguments for the full list of actions, including `publish` for sharing your own.
+`omp skill list` prints the skills a session in the current directory would load, with any warnings.
 
 ## Learned skills
 
@@ -192,7 +159,6 @@ A skill added during a session is found the first time you call it by name. To r
 | `/skill:<name>` is not offered. | Run `/reload keep`. Check that `skills.enableSkillCommands` is `true` and that the skill is on in `/extensions`. |
 | A skill from `~/.claude/skills/` is missing. | omp does not read that folder. Copy the skill to `~/.omp/agent/skills/`. |
 | Two skills have the same name. | The warning names both paths. Rename one, or call the second by its `<namespace>/<name>` form. |
-| `/skills install` fails with **This directory is not a project root; pass --global to install for your user.** | Run it inside a project, or add `-g`. |
 
 ## Related
 

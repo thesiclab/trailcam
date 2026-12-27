@@ -262,7 +262,7 @@ export function realizesServiceTierSetting(setting: ServiceTierInheritSettingVal
 	if (!tier) return true;
 	if (!isServiceTierForFamily(family, tier)) return false;
 	if (tier === "priority") return realizesPriorityServiceTier(tier, model);
-	if (tier === "ultrafast" && model.provider !== "stencil" && realizesPriorityServiceTier("priority", model)) {
+	if (tier === "ultrafast" && realizesPriorityServiceTier("priority", model)) {
 		return true;
 	}
 	return shouldSendServiceTier(tier, model);

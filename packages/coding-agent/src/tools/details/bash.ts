@@ -1,7 +1,6 @@
 import { type OutputMeta } from "../output-meta-format";
 import type { RenderResultOptions } from "./renderer";
 import { type ShellTrace } from "@oh-my-pi/pi-wire";
-import type { SpotlightDetails } from "./spotlight";
 import type { PublishedShellJob } from "../../exec/shell-job-controller";
 import { type ToolCommandRenderDispatch } from "./tool-commands";
 
@@ -64,8 +63,6 @@ export interface BashToolDetails {
 	changes?: ToolCommandRenderDispatch[];
 	/** Changed files past the {@link changes} caps, which got no card; absent when every change has one. */
 	changesOmitted?: number;
-	/** What the session's Spotlight shaping did to the output. */
-	spotlight?: SpotlightDetails;
 	/** Live ACP update only; completed results refer to released terminals. */
 	terminalId?: string;
 	service?: {

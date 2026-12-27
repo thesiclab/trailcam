@@ -161,6 +161,14 @@ describe("eval tool description", () => {
 		}
 	});
 
+	it("tells the main agent, not a helper, to look at a changed page when the browser is there", () => {
+		const browser = () => [{ ...fixturePrelude("Drives a browser."), name: "browser" }];
+		const line = "Changed a web page?";
+		expect(new EvalTool(makeSession({ preludes: browser })).description).toContain(line);
+		expect(new EvalTool(makeSession({ preludes: browser, taskDepth: 1 })).description).not.toContain(line);
+		expect(new EvalTool(makeSession({})).description).not.toContain(line);
+	});
+
 	it("read help://eval topics returns the moved API documentation", async () => {
 		const session = makeSession({});
 		const evalTool = new EvalTool(session);
@@ -217,7 +225,6 @@ describe("eval tool dynamic schema", () => {
 		expect(wireLanguages(tool)).toEqual(["js", "py"]);
 		cfgEvalPy.set(session.settings, false);
 		expect(wireLanguages(tool)).toEqual(["js"]);
-		expect(tool.examples.some(example => "call" in example && example.call.language === "py")).toBe(false);
 		cfgEvalPy.set(session.settings, true);
 		expect(wireLanguages(tool)).toEqual(["js", "py"]);
 	});

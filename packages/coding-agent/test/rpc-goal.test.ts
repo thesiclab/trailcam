@@ -659,8 +659,7 @@ describe("RpcGoalController continuation gate", () => {
 	}
 
 	test("a tool enabled during goal mode stays available after pause, resume and drop", async () => {
-		// The RPC client's get_state -> dumpTools path needs the native shellBuiltins export, so this reads
-		// the in-process controller's live tool roster directly.
+		// Reads the in-process controller's live tool roster directly.
 		const { session, controller, tools } = fakeSession();
 		session.setGoalModeState(undefined);
 		const has = (name: string) => tools().includes(name);

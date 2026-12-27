@@ -32,7 +32,6 @@ import { OutputActivity } from "./output-activity";
 import { listHostAudioDevices } from "./devices";
 import { type RemoteAudioEndpoints, remoteAudioEndpoints } from "./remote-audio";
 import { defaultLiveRoute, describeLiveRoute, type HostAudioDevices, type LiveRoute } from "./routes";
-import { STENCIL_LIVE_MODEL } from "./public-protocol";
 import { cfgLiveProvider, liveAudioProcessing, liveHostDeviceChoice } from "./settings";
 import {
 	type LiveEndpoint,
@@ -317,7 +316,7 @@ export class LiveSessionController {
 
 		try {
 			this.#endpoint = await resolveLiveEndpoint(this.#session.settings);
-			if (!this.#endpoint) this.#provider = await this.#resolveProvider();
+			if (!this.#endpoint) this.#provider = this.#resolveProvider();
 			if (this.#stopped) {
 				throw this.#failure ?? new Error("The live session stopped while starting.");
 			}
@@ -341,14 +340,14 @@ export class LiveSessionController {
 			logger.info("Live call started", {
 				voice: this.#voiceInUse,
 				endpoint: this.#endpoint?.baseUrl ?? this.#provider,
-				model: this.#model(),
+				model: LIVE_MODEL,
 			});
 			this.#callRecorded = true;
 			this.#persist(LIVE_CALL_ENTRY_TYPE, {
 				event: "start",
 				callId: this.#callRecordId,
 				voice: this.#voiceInUse,
-				model: this.#model(),
+				model: LIVE_MODEL,
 			});
 			if (route) this.#recordRoute(route, "default");
 			this.#refreshAudioPhase();
@@ -479,7 +478,6 @@ export class LiveSessionController {
 		const transport = new LiveTransport({
 			authStorage: this.#session.modelRegistry.authStorage,
 			endpoint: this.#endpoint,
-			provider: this.#provider,
 			sessionId: this.#session.sessionId,
 			instructions: this.#instructions,
 			voice: this.#voice,
@@ -575,7 +573,7 @@ export class LiveSessionController {
 			callId: this.#callRecordId,
 			mediaIndex: this.#mediaIndex,
 			voice: this.#voiceInUse,
-			model: this.#model(),
+			model: LIVE_MODEL,
 			route: description,
 			reason,
 			...(route.kind === "remote"
@@ -642,7 +640,7 @@ export class LiveSessionController {
 					event: "end",
 					callId: this.#callRecordId,
 					voice: this.#voiceInUse,
-					model: this.#model(),
+					model: LIVE_MODEL,
 					...(error ? { error: error.message } : {}),
 				});
 			} catch (cause) {
@@ -896,17 +894,12 @@ export class LiveSessionController {
 	 * `live.provider` resolved. Offline mode reaches only the session's provider, so there `auto` is the session
 	 * provider's own live service (Codex otherwise, which {@link #assertProviderAllowed} then refuses).
 	 */
-	async #resolveProvider(): Promise<LiveProvider> {
+	#resolveProvider(): LiveProvider {
 		const choice = cfgLiveProvider.get(this.#session.settings);
 		if (choice === "auto" && cfgOffline.get(this.#session.settings)) {
 			return liveProviderOf(this.#session.model?.provider) ?? "codex";
 		}
-		return await resolveLiveProvider(choice, this.#session.modelRegistry.authStorage);
-	}
-
-	/** The model the call runs: Stencil Cloud names OpenAI's; Codex and custom endpoints are recorded as Codex's. */
-	#model(): string {
-		return this.#provider === "stencil" ? STENCIL_LIVE_MODEL : LIVE_MODEL;
+		return resolveLiveProvider(choice, this.#session.modelRegistry.authStorage);
 	}
 
 	/** Offline mode reaches only the session's provider, unless `live.endpoint` names the voice server. */
@@ -918,7 +911,7 @@ export class LiveSessionController {
 	#assertProviderAllowed(): void {
 		if (!this.#providerAllowed()) {
 			throw new Error(
-				"Live audio in offline mode requires live.endpoint, or the session provider of the live service: openai-codex for Codex, stencil for Stencil Cloud.",
+				"Live audio in offline mode requires live.endpoint, or a session on the openai-codex provider.",
 			);
 		}
 	}

@@ -740,7 +740,7 @@ function formatPayloadValue(value: unknown, indent: number): string {
  * - multiline strings (manifests, scripts, policy documents) expanded into quoted blocks
  * - tabs sanitized to spaces
  */
-export function formatApprovalArguments(args: unknown, options?: { showEmpty?: boolean }): string[] {
+export function formatApprovalArguments(args: unknown, options?: { showEmpty?: boolean; maxChars?: number }): string[] {
 	if (args === undefined) {
 		return [];
 	}
@@ -748,7 +748,7 @@ export function formatApprovalArguments(args: unknown, options?: { showEmpty?: b
 		return [];
 	}
 	const formatted = formatPayloadValue(args, 0);
-	return [`Arguments:\n${truncateForPrompt(formatted)}`];
+	return [`Arguments:\n${truncateForPrompt(formatted, options?.maxChars)}`];
 }
 
 /** The prompt's header rows: tool name, MCP origin, and the reason it asks. */

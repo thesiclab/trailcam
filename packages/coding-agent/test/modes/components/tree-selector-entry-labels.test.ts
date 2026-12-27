@@ -50,14 +50,14 @@ function visibleRows(...keys: string[]): string {
 }
 
 describe("tree selector entry labels", () => {
-	it.each(["spotlight", "spotlit"])("finds a structured Spotlight delta by %s in the default tree", query => {
+	it.each(["smolscan", "smolscanned"])("finds a structured compaction delta by %s in the default tree", query => {
 		const root = messageNode("user", "start");
 		const delta = treeNode(
 			{
 				type: "custom",
 				customType: "shake-delta-v1",
 				data: {
-					marker: { method: "spotlight", trigger: "model-switch", tokensBefore: 710, tokensAfter: 220 },
+					marker: { method: "smolscan", trigger: "model-switch", tokensBefore: 710, tokensAfter: 220 },
 				},
 			},
 			root,
@@ -70,7 +70,7 @@ describe("tree selector entry labels", () => {
 		try {
 			term.type(query);
 			const rows = term.screen().join("\n");
-			expect(rows).toContain("Spotlit · on model switch · 710 → 220 tokens");
+			expect(rows).toContain("Smolscanned · on model switch · 710 → 220 tokens");
 			expect(rows).not.toContain("shake-delta-v1");
 		} finally {
 			term.dispose();

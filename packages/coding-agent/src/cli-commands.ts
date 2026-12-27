@@ -227,11 +227,6 @@ export const commands: CommandEntry[] = [
 		help: commandHelp.sayHelp,
 	},
 	{
-		name: "clip",
-		load: () => import("./commands/clip").then(m => m.default),
-		help: commandHelp.clipHelp,
-	},
-	{
 		name: "play",
 		load: () => import("./commands/play").then(m => m.default),
 		help: commandHelp.playHelp,
@@ -300,12 +295,6 @@ export const commands: CommandEntry[] = [
 		help: commandHelp.skillHelp,
 	},
 	{
-		name: "spot",
-		load: () => import("./commands/spot").then(m => m.default),
-		aliases: ["spotlight"],
-		help: commandHelp.spotHelp,
-	},
-	{
 		name: "ssh",
 		load: () => import("./commands/ssh").then(m => m.default),
 		help: commandHelp.sshHelp,
@@ -314,11 +303,6 @@ export const commands: CommandEntry[] = [
 		name: "stats",
 		load: () => import("./commands/stats").then(m => m.default),
 		help: commandHelp.statsHelp,
-	},
-	{
-		name: "stream",
-		load: () => import("./commands/stream").then(m => m.default),
-		help: commandHelp.streamHelp,
 	},
 	{
 		name: "doctor",

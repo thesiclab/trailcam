@@ -2400,7 +2400,7 @@ export class CommandController {
 			return;
 		}
 		this.ctx.statusLine.refresh();
-		const label = compactionLabel(result.usedSpotlight ? "spotlight" : "shake", "done", currentTheme().symbols);
+		const label = compactionLabel("shake", "done", currentTheme().symbols);
 		// The shake's token divider confirms it; the counts are text-terminal detail.
 		this.ctx.showStatus(formatShakeSummary(result, label), feedback.state);
 	}
@@ -2481,7 +2481,7 @@ export class CommandController {
 			if (inView()) {
 				const method = completedCompactionMethod(result, effectiveMode);
 				// Shakes edit only the model context and append their own divider; the transcript stays.
-				if (method !== "shake" && method !== "spotlight") {
+				if (method !== "shake") {
 					this.ctx.rebuildChatFromMessages();
 					// Rebuilding resets the transcript's emission ledger (#12140).
 					this.ctx.shell.host?.replayHistory({ preserveDock: true });

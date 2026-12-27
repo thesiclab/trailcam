@@ -511,6 +511,44 @@ if (process.env[ownHome] !== launchHome) {
 		expect(await main.bash(edit)).toBeUndefined();
 	});
 
+	test("the list of protected files cannot be shortened, switched off or deleted without the user", async () => {
+		const file = dir.join("mine.txt");
+		const listed = `trailcam:\n  protected-files:\n    files: [${JSON.stringify(file)}]\n`;
+		await write(listed);
+		answers = ["Approve"];
+		const main = await open();
+		const change = `echo x > '${file}'`;
+		for (const weaker of [
+			"trailcam:\n  protected-files:\n    files: []\n",
+			"trailcam:\n  protected-files: off\n",
+			"version: 1\n",
+			"trailcam: [",
+		]) {
+			await write(weaker);
+			answers = ["No", "No"];
+			expect(await main.bash(change), weaker).toContain("the person protects");
+			expect(await (await open("sub")).bash(change), weaker).toContain("the person protects");
+			answers = ["Not now"];
+			await main.say();
+		}
+		expect(popups.some(({ title }) => title.includes("protected-files:"))).toBe(true);
+		expect(popups.every(({ options }) => options.hostOnly)).toBe(true);
+	});
+
+	test("Trailcam's own change of a protected hooks.yml needs no popup, an agent's does", async () => {
+		await write(`trailcam:\n  protected-files:\n    files: [hooks.yml]\n`);
+		answers = ["Approve"];
+		const main = await open();
+		const before = popups.length;
+		await editUserHooks(dir.path(), file => {
+			file.trailcam["spawn-guard"] = "off";
+		});
+		expect(shippedHookOn(dir.path(), "spawn-guard")).toBe(false);
+		expect(popups.length).toBe(before);
+		expect(await main.bash(`echo x > '${hooksFilePath(dir.path())}'`)).toContain("the person protects");
+		expect(popups.length).toBe(before + 1);
+	});
+
 	test("a saved switch or approval of a hook that no longer ships asks nothing and changes nothing", async () => {
 		const part = `${hooksFilePath(trustStore.canonicalPath(dir.path())!)}#trailcam:`;
 		await write("trailcam:\n  restart-claim-guard: off\n");

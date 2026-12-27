@@ -31,7 +31,12 @@ beforeEach(async () => {
 	process.env.PI_BROWSER_WEBKIT_PATH = fake.dir;
 	const session = toolSession("/tmp", {
 		getSessionSpawns: () => null,
-		settings: Settings.isolated({ "browser.enabled": true, "browser.relay": false, "tools.maxTimeout": 0 }),
+		settings: Settings.isolated({
+			"browser.enabled": true,
+			"browser.webkit": true,
+			"browser.relay": false,
+			"tools.maxTimeout": 0,
+		}),
 	});
 	await createBrowserPrelude(session).invoke(
 		{ action: "open", name: TAB, timeout: 10 },

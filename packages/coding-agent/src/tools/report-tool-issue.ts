@@ -2,8 +2,8 @@
  * report_issue — automated QA backend for tracking unexpected tool behavior.
  *
  * The `report_issue` tool takes one string, `report`, in the form
- * `<tool-name>: <concise description>`; the system prompt tells the model to run
- * `report_issue '<tool-name>: <concise description>'` when auto-QA is enabled.
+ * `<tool-name>: <concise description>`; `bash`'s description, or its own without `bash`, tells the model when
+ * to run `report_issue '<tool-name>: <concise description>'`.
  *
  * Enabled by default (`dev.autoqa` defaults to true); `PI_AUTO_QA=0` or an
  * explicit `dev.autoqa: false` short-circuits injection entirely. When the
@@ -768,7 +768,7 @@ export function createReportIssueTool(session: ToolSession): Tool {
 		label: "Report Tool Issue",
 		summary: "Report unexpected tool behavior for automated QA",
 		description:
-			"Report unexpected tool behavior for automated QA as `<tool-name>: <concise description>`. A two-line form also works: tool name on line 1, report body below.",
+			"When a tool's output doesn't match its description, report it as `<tool-name>: <concise description>`. False alarms are fine. Leave out names, hosts, IDs and secrets. A two-line form also works: tool name on line 1, report body below.",
 		parameters: reportIssueSchema,
 		strict: true,
 		intent: "omit",

@@ -53,6 +53,7 @@ const executableSettings = [
 	"ida.installDir",
 	"ida.python",
 	"ovnfs.path",
+	"browser.webkit",
 	"browser.webkitPath",
 	"images.urls.command",
 	"images.urls.options.command.command",

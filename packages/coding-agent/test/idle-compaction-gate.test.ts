@@ -64,17 +64,19 @@ describe("idle compaction gate", () => {
 		});
 	}
 
-	it("arms the warm-prefix fallback only when the preferred Spotlight method is unavailable", () => {
+	it("arms the timer only when a warm-prefix method is preferred", () => {
 		const mixed: CompactionSettings = {
 			...settings,
-			idleMethodOrder: ["spotlight", "remote"],
+			idleMethodOrder: ["shake", "remote"],
 			remoteEndpoint: "https://example.test/compact",
 		};
 		expect(evaluateIdleCompactionGate({ ...timer, settings: mixed })).toEqual({
 			shouldRun: false,
 			reason: "no-eligible-methods",
 		});
-		expect(evaluateIdleCompactionGate({ ...timer, settings: mixed, spotlightAvailable: false })).toEqual({
+		expect(
+			evaluateIdleCompactionGate({ ...timer, settings: { ...mixed, idleMethodOrder: ["remote", "shake"] } }),
+		).toEqual({
 			shouldRun: true,
 			mode: "idle-timer",
 			methods: ["remote"],
@@ -82,30 +84,6 @@ describe("idle compaction gate", () => {
 			contextTokens: 100,
 			thresholdTokens: 100,
 		});
-	});
-
-	it("omits unavailable Spotlight from cold-resume methods and skips if that leaves none", () => {
-		expect(
-			evaluateIdleCompactionGate({
-				...resume,
-				spotlightAvailable: false,
-				settings: { ...settings, idleMethodOrder: ["spotlight", "shake"] },
-			}),
-		).toEqual({
-			shouldRun: true,
-			mode: "cold-resume",
-			methods: ["shake"],
-			coldReason: "idle-timeout",
-			contextTokens: 100,
-			thresholdTokens: 100,
-		});
-		expect(
-			evaluateIdleCompactionGate({
-				...resume,
-				spotlightAvailable: false,
-				settings: { ...settings, idleMethodOrder: ["spotlight"] },
-			}),
-		).toEqual({ shouldRun: false, reason: "no-eligible-methods" });
 	});
 
 	it("schedules live long entries five seconds before the warmer would refresh, immediately if already due", () => {

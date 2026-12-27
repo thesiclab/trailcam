@@ -2,7 +2,6 @@ import type { Agent, AgentMessage, AgentTool } from "@oh-my-pi/pi-agent-core";
 import type { AssistantMessage, Message, Model, TextContent, ToolChoice } from "@oh-my-pi/pi-ai";
 import { isRecord, logger, prompt, stringProperty } from "@oh-my-pi/pi-utils";
 import type { Settings } from "../config/settings";
-import eagerTaskPrompt from "../prompts/system/eager-task.md" with { type: "text" };
 import eagerTodoPrompt from "../prompts/system/eager-todo.md" with { type: "text" };
 import midRunTodoNudgePrompt from "../prompts/system/mid-run-todo-nudge.md" with { type: "text" };
 import { toolWireName } from "../tools/builtin-names";
@@ -12,7 +11,6 @@ import { buildNamedToolChoice } from "../utils/tool-choice";
 import type { AgentSessionEvent } from "./agent-session-events";
 import type { SessionManager } from "./session-manager";
 
-import { cfgTaskBatch, cfgTaskEager } from "../task/settings";
 import {
 	cfgTodoEager,
 	cfgTodoEnabled,
@@ -91,14 +89,12 @@ export interface TodoTrackerHost {
 	sessionManager: SessionManager;
 	settings: Settings;
 	model(): Model | undefined;
-	agentKind(): "main" | "sub";
 	emitSessionEvent(event: AgentSessionEvent): Promise<void>;
 	scheduleAgentContinue(options: { source: string; generation?: number }): void;
 	promptGeneration(): number;
 	/** Something outside the model (a background job, child agent or queued peer message) will resume the run. */
 	hasWakeSources(): boolean;
 	getActiveToolNames(): string[];
-	getEnabledToolNames(): string[];
 	toolRegistry(): Map<string, AgentTool>;
 	planModeEnabled(): boolean;
 	/** Whether the active goal's token budget is spent; the runtime has told the model to stop new work. */
@@ -206,7 +202,7 @@ export class TodoTracker {
 			role: "custom",
 			customType: EAGER_TODO_PRELUDE_MESSAGE_TYPE,
 			content: prompt.render(eagerTodoPrompt, {
-				...this.#buildEagerPreludeContext(),
+				toolRefs: this.#todoToolRefs(),
 				forced: toolChoice !== undefined,
 			}),
 			display: false,
@@ -224,33 +220,11 @@ export class TodoTracker {
 		return { message, toolChoice };
 	}
 
-	/** Builds the first-turn eager task-delegation prelude. */
-	createEagerTaskPrelude(promptText: string | undefined): AgentMessage | undefined {
-		if (cfgTaskEager.get(this.#host.settings) !== "always") return undefined;
-		if (this.#host.agentKind() === "sub" || this.#host.planModeEnabled()) return undefined;
-		if (promptText !== undefined) {
-			if (this.#host.agent.state.messages.some(message => message.role === "user")) return undefined;
-			const trimmed = promptText.trimEnd();
-			if (trimmed.endsWith("?") || trimmed.endsWith("!")) return undefined;
-		}
-		if (!this.#host.getEnabledToolNames().includes("task")) return undefined;
-		return {
-			role: "custom",
-			customType: "eager-task-prelude",
-			content: prompt.render(eagerTaskPrompt, this.#buildEagerPreludeContext()),
-			display: false,
-			attribution: "agent",
-			timestamp: Date.now(),
-		};
-	}
-
 	/** Builds reminder-only eager preludes after compaction. */
 	buildPostCompactionEagerNudges(): AgentMessage[] {
 		const nudges: AgentMessage[] = [];
 		const todo = this.createEagerTodoPrelude(undefined);
 		if (todo) nudges.push(todo.message);
-		const task = this.createEagerTaskPrelude(undefined);
-		if (task) nudges.push(task);
 		return nudges;
 	}
 
@@ -370,9 +344,8 @@ export class TodoTracker {
 		if (incomplete.length === 0) return null;
 		this.#mutationsSinceLastTouch = 0;
 		this.#midRunNudgeCount++;
-		const { toolRefs } = this.#buildEagerPreludeContext();
 		const reminder = prompt.render(midRunTodoNudgePrompt, {
-			toolRefs,
+			toolRefs: this.#todoToolRefs(),
 			incompleteCount: incomplete.length,
 			plural: incomplete.length !== 1,
 		});
@@ -390,12 +363,8 @@ export class TodoTracker {
 		};
 	}
 
-	#buildEagerPreludeContext(): { toolRefs: Record<string, string>; taskBatch: boolean } {
-		const registry = this.#host.toolRegistry();
-		return {
-			toolRefs: { task: toolWireName(registry, "task"), todo: toolWireName(registry, "todo") },
-			taskBatch: cfgTaskBatch.get(this.#host.settings),
-		};
+	#todoToolRefs(): { todo: string } {
+		return { todo: toolWireName(this.#host.toolRegistry(), "todo") };
 	}
 
 	#clonePhases(phases: TodoPhase[]): TodoPhase[] {

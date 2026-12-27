@@ -96,7 +96,7 @@ function build(entries: SessionEntry[], extra: Partial<Parameters<typeof buildTi
 
 it("reconstructs compaction dividers from stored facts and skips bookkeeping deltas", () => {
 	const base = { parentId: null, timestamp: "2026-01-01T00:00:00Z" };
-	const marker = { method: "spotlight", trigger: "cold-resume", tokensBefore: 800, tokensAfter: 500 };
+	const marker = { method: "smolscan", trigger: "cold-resume", tokensBefore: 800, tokensAfter: 500 };
 	const rows = build([
 		{ ...base, id: "ignored", type: "custom", customType: "shake-delta-v1", data: {} },
 		{
@@ -128,7 +128,7 @@ it("reconstructs compaction dividers from stored facts and skips bookkeeping del
 		},
 	]);
 	expect(rows).toMatchObject([
-		{ kind: "divider", label: "🔦 Spotlit ❄️ · 800 → 500 tokens" },
+		{ kind: "divider", label: "🤌 Smolscanned ❄️ · 800 → 500 tokens" },
 		{ kind: "divider", label: "🫨 Shaken · 200 tokens freed" },
 		{ kind: "divider", label: "🤌 Smolscanned · 900 → 300 tokens · retry needed", detail: "Notes" },
 	]);

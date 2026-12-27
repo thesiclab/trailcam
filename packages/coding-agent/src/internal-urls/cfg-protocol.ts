@@ -27,6 +27,7 @@ import { CFG_SAVE_SEGMENT, CFG_URL_PREFIX, parseCfgUrl } from "./cfg-url";
 import { type AnySetting, all, type Setting } from "../config/registry";
 import { PROVENANCE_LABELS, type SettingProvenance, type Settings } from "../config/settings";
 import cfgPromptDoc from "../prompts/internal-urls/cfg.md" with { type: "text" };
+import cfgReferenceDoc from "../prompts/internal-urls/cfg-reference.md" with { type: "text" };
 import cfgEnvShadowedTemplate from "../prompts/tools/cfg-env-shadowed.md" with { type: "text" };
 import cfgApprovalTimeoutTemplate from "../prompts/tools/cfg-approval-timeout.md" with { type: "text" };
 import cfgEntryConfiguredTemplate from "../prompts/tools/cfg-entry-configured.md" with { type: "text" };
@@ -126,14 +127,40 @@ export function setCfgApprovalHost(host: CfgApprovalHost | null): void {
 	sessionGrant = undefined;
 }
 
-/** Answers from the session grant when it covers this write; otherwise asks the host and records a new grant. */
+/** Saves the person allowed in another question before the write ran, by session and tool call. */
+const allowedSaves = new Map<string, { path: string; content: string }>();
+const callKey = (sessionId: string, toolCallId: string) => `${sessionId}\0${toolCallId}`;
+
+/** Let one tool call save exactly `content` to the setting `path` without the settings question. */
+export function allowSaveOnce(sessionId: string, toolCallId: string, path: string, content: string): void {
+	allowedSaves.set(callKey(sessionId, toolCallId), { path, content });
+}
+
+/** Take back what {@link allowSaveOnce} allowed a tool call. */
+export function takeAllowedSave(
+	sessionId: string | undefined,
+	toolCallId: string | undefined,
+): { path: string; content: string } | undefined {
+	if (sessionId === undefined || toolCallId === undefined) return undefined;
+	const key = callKey(sessionId, toolCallId);
+	const allowed = allowedSaves.get(key);
+	allowedSaves.delete(key);
+	return allowed;
+}
+
+/**
+ * Answers from the session grant when it covers this write; otherwise asks the host and records a new grant.
+ * `askAgain` leaves the grant aside.
+ */
 async function decide(
 	host: CfgApprovalHost,
 	request: CfgChangeRequest,
 	sessionId: string | undefined,
-	signal?: AbortSignal,
+	signal: AbortSignal | undefined,
+	askAgain: boolean,
 ): Promise<CfgApproval> {
-	const grant = sessionId !== undefined && sessionGrant?.sessionId === sessionId ? sessionGrant : undefined;
+	const grant =
+		!askAgain && sessionId !== undefined && sessionGrant?.sessionId === sessionId ? sessionGrant : undefined;
 	if (grant && (grant.save || !request.save)) return "once";
 	const answer = await host.approve(request, { signal });
 	if (answer === "session" && sessionId !== undefined) {
@@ -387,6 +414,58 @@ function writerSettings(context: WriteContext | undefined): Settings {
 	return session.settings;
 }
 
+/** The change a write of `content` to the URL `input` asks for. Throws when it names no single setting or does not fit it. */
+function readChange(input: string, content: string, settings: Settings) {
+	const target = parseCfgUrl(input);
+	const { path, leaf } = resolveSegments(target?.segments ?? []);
+	if (!leaf) {
+		const example = `${CFG_URL_PREFIX}${path ? `${path.replaceAll(".", "/")}/` : ""}<key>`;
+		throw new Error(`${path || CFG_URL_PREFIX} is a namespace; write a single setting, e.g. ${example}.`);
+	}
+	const save = target?.save ?? false;
+	const previous = leaf.get(settings);
+	// A record write is a patch naming only the entries it changes; `value` is the whole resulting record.
+	const patch = leaf.type === "record" ? parseRecordPatch(content) : undefined;
+	const value = patch ? applyPatch(previous, patch) : leaf.parse(content);
+	// Refuse before prompting: an approved change that fails validation would only fail afterwards.
+	leaf.assertWritable(value);
+	// Shadowing is judged on what the write names: a patch leaves the record's other entries alone.
+	const written = patch ?? value;
+	// A patched record shows only the entries the patch names, absent ones as `null`: the patch restoring them.
+	const shown = (current: unknown) =>
+		formatValue(
+			leaf,
+			patch ? Object.fromEntries(Object.keys(patch).map(key => [key, entryOf(current, key) ?? null])) : current,
+		);
+	const request: CfgChangeRequest = {
+		path: leaf.id,
+		previous: shown(previous),
+		value: formatValue(leaf, written),
+		save,
+	};
+	return { leaf, save, previous, patch, value, written, shown, request };
+}
+
+/** The layer that keeps a `/save` of `written` from taking effect here, as the question names it. */
+function saveShadow(host: CfgApprovalHost, leaf: AnySetting, settings: Settings, written: unknown): string | undefined {
+	// Saving may still be meant for other projects, so ask anyway, but name the layer that wins here.
+	// A session sharing the persistent instance drops or patches its own override on save, so it does not shadow.
+	const persistent = host.persistentSettings;
+	const above = ABOVE_GLOBAL.filter(
+		layer => !(layer === "env" && leaf.envFallback) && !(layer === "runtime" && settings === persistent),
+	);
+	const layer = saveShadowingLayer(leaf, persistent, written, above);
+	if (!layer) return undefined;
+	return layer === "env" && leaf.envName ? `environment variable ${leaf.envName}` : PROVENANCE_LABELS[layer];
+}
+
+/** A save as the settings question shows it, credentials hidden. Throws when the write itself would refuse it. */
+export function cfgSaveRequest(input: string, content: string, settings: Settings): CfgChangeRequest {
+	const { leaf, written, request } = readChange(input, content, settings);
+	const shadowedBy = approvalHost && saveShadow(approvalHost, leaf, settings, written);
+	return shadowedBy ? { ...request, shadowedBy } : request;
+}
+
 export class CfgProtocolHandler implements ProtocolHandler {
 	readonly scheme = "cfg";
 	readonly spec: SchemeSpec = {
@@ -399,6 +478,10 @@ export class CfgProtocolHandler implements ProtocolHandler {
 	/** Advertised only where writes can be approved; subagents and headless sessions never see `cfg://`. */
 	promptDoc(host: SchemeHost): string | undefined {
 		return host.settingsApproval ? cfgPromptDoc.trim() : undefined;
+	}
+
+	promptReference(host: SchemeHost): string | undefined {
+		return host.settingsApproval ? cfgReferenceDoc.trim() : undefined;
 	}
 
 	async resolve(url: InternalUrl, context?: ResolveContext): Promise<InternalResource> {
@@ -427,34 +510,15 @@ export class CfgProtocolHandler implements ProtocolHandler {
 	}
 
 	async write(url: InternalUrl, content: string, context?: WriteContext): Promise<InternalWriteResult> {
+		const sessionId = context?.session?.getSessionId?.() ?? undefined;
+		// Taken first, so that it is gone also when this write fails.
+		const allowed = takeAllowedSave(sessionId, context?.toolCall?.id);
 		const settings = writerSettings(context);
-		const target = parseCfgUrl(url.rawHref ?? url.href);
-		const { path, leaf } = resolveSegments(target?.segments ?? []);
-		if (!leaf) {
-			const example = `${CFG_URL_PREFIX}${path ? `${path.replaceAll(".", "/")}/` : ""}<key>`;
-			throw new Error(`${path || CFG_URL_PREFIX} is a namespace; write a single setting, e.g. ${example}.`);
-		}
-		const save = target?.save ?? false;
-		const previous = leaf.get(settings);
-		// A record write is a patch naming only the entries it changes; `value` is the whole resulting record.
-		const patch = leaf.type === "record" ? parseRecordPatch(content) : undefined;
-		const value = patch ? applyPatch(previous, patch) : leaf.parse(content);
-		// Refuse before prompting: an approved change that fails validation would only fail afterwards.
-		leaf.assertWritable(value);
-		// Shadowing is judged on what the write names: a patch leaves the record's other entries alone.
-		const written = patch ?? value;
-		// A patched record shows only the entries the patch names, absent ones as `null`: the patch restoring them.
-		const shown = (current: unknown) =>
-			formatValue(
-				leaf,
-				patch ? Object.fromEntries(Object.keys(patch).map(key => [key, entryOf(current, key) ?? null])) : current,
-			);
-		const request: CfgChangeRequest = {
-			path: leaf.id,
-			previous: shown(previous),
-			value: formatValue(leaf, written),
-			save,
-		};
+		const { leaf, save, previous, patch, value, written, shown, request } = readChange(
+			url.rawHref ?? url.href,
+			content,
+			settings,
+		);
 		const settingUrl = `${CFG_URL_PREFIX}${leaf.id.replaceAll(".", "/")}`;
 		const saveUrl = `${settingUrl}/${CFG_SAVE_SEGMENT}`;
 		const finish = (
@@ -517,29 +581,25 @@ export class CfgProtocolHandler implements ProtocolHandler {
 				`Changing settings requires user approval, but no interactive UI is attached. Ask the user to change \`${leaf.id}\` themselves.`,
 			);
 		}
-		if (save) {
-			// Saving may still be meant for other projects, so ask anyway, but name the layer that wins here.
-			// A session sharing the persistent instance drops or patches its own override on save, so it does not shadow.
-			const persistent = host.persistentSettings;
-			const above = ABOVE_GLOBAL.filter(
-				layer => !(layer === "env" && leaf.envFallback) && !(layer === "runtime" && settings === persistent),
-			);
-			const layer = saveShadowingLayer(leaf, persistent, written, above);
-			if (layer) {
-				request.shadowedBy =
-					layer === "env" && leaf.envName ? `environment variable ${leaf.envName}` : PROVENANCE_LABELS[layer];
+		// The person was asked about the placeholders of hidden secrets; the write gets the real values.
+		const isAllowed = () =>
+			allowed?.content === content ||
+			allowed?.content === context?.toolCall?.context?.toolSecrets?.sanitizeArguments({ content }, "write").content;
+		if (!(save && allowed?.path === leaf.id && isAllowed())) {
+			const shadowedBy = save ? saveShadow(host, leaf, settings, written) : undefined;
+			if (shadowedBy) request.shadowedBy = shadowedBy;
+			// When the person allowed something else, a grant does not answer for them.
+			const askAgain = allowed !== undefined;
+			const decision = approvalQueue.then(() => decide(host, request, sessionId, context?.signal, askAgain));
+			approvalQueue = decision.catch(() => undefined);
+			const answer = await decision;
+			if (answer === "timeout") {
+				throw new Error(
+					prompt.render(cfgApprovalTimeoutTemplate, { path: leaf.id, previous: request.previous }).trim(),
+				);
 			}
+			if (answer === "deny") return finish("declined");
 		}
-		const sessionId = callerSession(context).getSessionId?.() ?? undefined;
-		const decision = approvalQueue.then(() => decide(host, request, sessionId, context?.signal));
-		approvalQueue = decision.catch(() => undefined);
-		const answer = await decision;
-		if (answer === "timeout") {
-			throw new Error(
-				prompt.render(cfgApprovalTimeoutTemplate, { path: leaf.id, previous: request.previous }).trim(),
-			);
-		}
-		if (answer === "deny") return finish("declined");
 
 		if (!save) {
 			// A patch applies over the session's own override only, so the entries it leaves out keep the layer

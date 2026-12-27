@@ -5,15 +5,37 @@
 ### Changed
 
 - The manual that Trailcam brings along, the docs of its tools and settings, is now at `manual://` instead of `omp://`. `trailcam://` still holds the product docs. An old session with an `omp://` address still opens the same page ([#604](https://github.com/thesiclab/trailcam/issues/604)).
-- The texts the agent reads call the program Trailcam and name the folders it really uses, such as `~/.trailcam/agent/managed-skills`. The Chrome tab group of the browser relay is named Trailcam ([#604](https://github.com/thesiclab/trailcam/issues/604)).
+- Prompts, command help, messages, menus, settings, docs and the Chrome extension call the program Trailcam, and the commands they name are `trailcam` commands. Folders are named as they are: your own files are in `~/.trailcam`, a project's in `.omp`. The Chrome tab group of the browser relay is named Trailcam ([#604](https://github.com/thesiclab/trailcam/issues/604)).
+### Added
+
+- `protected-files`: list files, folders or patterns in `hooks.yml`, and Trailcam asks you each time before an agent changes one of them. Without a person at the terminal the change is refused. Nothing is listed by default ([#605](https://github.com/thesiclab/trailcam/issues/605)).
+
+### Changed
+
+- The main system prompt is much shorter and in plain sentences. The 24 rules are the same. What the agent needs only sometimes is on two pages it opens itself, `help://building` and `help://replies`, and the details of each address are in `help://read/urls` ([#614](https://github.com/thesiclab/trailcam/issues/614)).
+- With Essence on and an Identity filled in, that Identity is the prompt's "Who you are". Otherwise it is one plain line ([#614](https://github.com/thesiclab/trailcam/issues/614)).
+- `find --json` no longer has the `ranking` object. Its list of the files that were read, `read`, is now at the top level ([#617](https://github.com/thesiclab/trailcam/issues/617)).
+- The setting `compaction.spotlightTargetTokens` is now `compaction.targetTokens`: the context size that `shake` and `smolscan` trim down to. A saved value carries over ([#617](https://github.com/thesiclab/trailcam/issues/617)).
+- Browser tabs open in Chromium unless you turn on `browser.webkit`, which is now off by default. While it is off, the WebKit engine is neither used nor downloaded, and an agent that asks for `app: "webkit"` gets an error that says so. `PI_BROWSER_WEBKIT=1` still turns it on ([#608](https://github.com/thesiclab/trailcam/issues/608)).
+- The descriptions of the tools every chat starts with are shorter, so they take less room in each chat. Every tool stays, with the same name, parameters and behavior ([#598](https://github.com/thesiclab/trailcam/issues/598)).
 
 ### Fixed
 
+- With `config.yml` in `protected-files`, saving a hidden secret as a setting asks you once, not twice ([#619](https://github.com/thesiclab/trailcam/issues/619)).
+- `config-guard` also sees in-place edits with combined options, such as `sed -Ei` and `perl -0pi` ([#605](https://github.com/thesiclab/trailcam/issues/605)).
 - When `build-rules` sends a reply back for a review, the reply stays in the chat, and the agent says below it how the review ended and what changed. Before, the next answer took its place ([#576](https://github.com/thesiclab/trailcam/issues/576)).
+- The number of upgrade items still to look at is right for a setup upgraded with 3.0.0 or 3.0.1: each item counts once, and a skipped skill, command or agent goes away when you remove it or give Trailcam its own. Some items, such as skipped tool servers and tool approvals, only go away with `--dismiss`. `trailcam upgrade-2x` numbers the items, and `--dismiss 3,5` stops listing only those ([#593](https://github.com/thesiclab/trailcam/issues/593)).
 - The agent no longer changes its Identity on its own when you correct it or remark on its tone. It follows that in the chat without comment, and changes a filled-in Identity only when you tell it to, silently ([#595](https://github.com/thesiclab/trailcam/issues/595)).
+- The `task` tool now explains its `wake` option to the agent: get each background result as it lands, or hold them briefly to get them together, with a slow one arriving later. The option was there, but its explanation never showed ([#598](https://github.com/thesiclab/trailcam/issues/598)).
 
 ### Removed
 
+- The Stencil login and model provider: `/login stencil`, the `stencil/...` models, their usage and saved resets, `STENCIL_API_KEY`, and the setting `providers.stencilDeltaTunnel`. A saved login or model choice does nothing and can stay. Live voice runs on your ChatGPT (Codex) login or your own `live.endpoint`, and Parallel web search on its own key or its free public service ([#618](https://github.com/thesiclab/trailcam/issues/618)).
+- Spotlight, Stencil's paid ranking service: the tool-output shaping experiment, `trailcam spot`, `/compact spotlight`, `--no-spotlight`, and the settings `spotlight.*` and `models.noSpotlight`. `find` ranks with its judge as before, and compaction goes on with its other methods. Saved Spotlight settings do nothing and can stay ([#617](https://github.com/thesiclab/trailcam/issues/617)).
+- The online skills registry: `trailcam skill` no longer searches, installs, updates or publishes skills, `/skills` no longer has `search`, `install` and `update`, and the setting `skills.registryUrl` is gone. A saved `skills.registryUrl` does nothing and can stay. Local skills and skill packages you already installed keep working, and `trailcam skill list`, `version` and `uninstall` stay ([#607](https://github.com/thesiclab/trailcam/issues/607)).
+- Live streams and clips: `trailcam stream`, `trailcam clip`, the viewer count in the status line and the setting `stream.serverUrl`. A saved `stream.serverUrl` does nothing and can stay. `/record`, `trailcam play` and `stream.redactPatterns` work as before ([#606](https://github.com/thesiclab/trailcam/issues/606)).
+- The setting `task.eager` (**Prefer Task Delegation**) and the delegation reminder that `always` added to the first message. Every main chat now works as with `preferred`, the old Trailcam default: small jobs the agent does itself, big ones go to a background helper. If you had set `default` to stop that, it no longer does; tell the agent in `APPEND_SYSTEM.md` instead. A saved value does nothing and can stay ([#614](https://github.com/thesiclab/trailcam/issues/614)).
+- The three built-in personality styles, the `personality` setting and the `PERSONALITY.md` file. An old setting or file does nothing and can stay. For your own style, use the Essence Identity or `APPEND_SYSTEM.md` ([#614](https://github.com/thesiclab/trailcam/issues/614)).
 - Essence no longer checks at session start whether the portrait changed, so the warning about its recorded checksum is gone. A `portrait.md.sha256` file in your store does nothing and can stay ([#591](https://github.com/thesiclab/trailcam/issues/591)).
 
 ## [3.1.0] - 2026-12-26

@@ -5,7 +5,6 @@ import * as path from "node:path";
 import {
 	buildHarborEnv,
 	buildResumeArgs,
-	type Config,
 	collectForwardEnv,
 	dockerTaskArch,
 	parseArgs,
@@ -70,36 +69,6 @@ describe("generic agent-arg / env passthrough", () => {
 			if (saved.prompt === undefined) delete process.env.PI_INTENT_PROMPT;
 			else process.env.PI_INTENT_PROMPT = saved.prompt;
 		}
-	});
-});
-
-describe("--spotlight", () => {
-	const spotlightOf = (cfg: Config) => {
-		const env = buildHarborEnv(cfg, "/tmp/models.yml", null, "test");
-		const settings = JSON.parse(env.OMP_BENCH_SETTINGS ?? "{}") as Record<string, unknown>;
-		const forward = JSON.parse(env.OMP_BENCH_FORWARD_ENV ?? "{}") as Record<string, string>;
-		return {
-			enabled: settings["spotlight.experiment.enabled"],
-			url: settings["spotlight.url"],
-			key: forward.STENCIL_API_KEY,
-		};
-	};
-
-	it("routes Spotlight through the gateway's /v1/spotlight with the gateway token", () => {
-		expect(spotlightOf(parse("--spotlight", "--gateway-url", "http://gw:4000/", "--gateway-token", "tok"))).toEqual({
-			enabled: true,
-			url: "http://gw:4000/v1/spotlight",
-			key: "tok",
-		});
-		expect(spotlightOf(parse("--spotlight", "--environment", "apple-container")).url).toBe(
-			"http://192.168.64.1:4000/v1/spotlight",
-		);
-		expect(spotlightOf(parse())).toEqual({ enabled: undefined, url: undefined, key: undefined });
-	});
-
-	it("is rejected without the gateway", () => {
-		expect(() => parse("--spotlight", "--no-gateway")).toThrow("--spotlight needs the auth gateway");
-		expect(() => parse("--no-gateway", "--spotlight")).toThrow("--spotlight needs the auth gateway");
 	});
 });
 
@@ -227,7 +196,7 @@ describe("resume", () => {
 		const jobsDir = mkJob({
 			envType: "apple-container",
 			managerConfig: { model: "wrong/model" },
-			runnerConfig: { models: ["anthropic/claude-opus-4-8"], envType: "docker", spotlight: true },
+			runnerConfig: { models: ["anthropic/claude-opus-4-8"], envType: "docker" },
 		});
 		const cfg = resume(jobsDir, "--filter-error-type", "RewardFileNotFoundError");
 		// config.json's recorded backend wins (incl. the gateway host swap); resume knobs come from the CLI.
@@ -235,11 +204,8 @@ describe("resume", () => {
 			models: ["anthropic/claude-opus-4-8"],
 			envType: "apple-container",
 			filterErrorTypes: ["RewardFileNotFoundError"],
-			spotlight: true,
 		});
 		expect(cfg.gatewayUrl).toContain("192.168.64.1");
-		const settings = JSON.parse(buildHarborEnv(cfg, "/tmp/models.yml", null, "test").OMP_BENCH_SETTINGS ?? "{}");
-		expect(settings["spotlight.url"]).toBe("http://192.168.64.1:4000/v1/spotlight");
 	});
 
 	it("rejects a job dir without a recorded launch config or without harbor's config.json", () => {

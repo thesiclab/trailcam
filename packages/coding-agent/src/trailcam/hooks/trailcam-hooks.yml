@@ -13,6 +13,12 @@ hooks:
      starts: on
      settings: {}
 
+   - name: protected-files
+     description: Asks you before an agent changes a file you listed
+     starts: on
+     settings:
+        files: []
+
    - name: ai-credit
      description: Blocks AI credit lines in commits and pull requests
      starts: off

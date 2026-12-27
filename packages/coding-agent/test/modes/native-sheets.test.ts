@@ -4,7 +4,6 @@ import type { ExtensionRows } from "@oh-my-pi/pi-coding-agent/extensibility/exte
 import type { ExtensionCustomFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import { resolveLocalUrlToPath } from "@oh-my-pi/pi-coding-agent/internal-urls";
 import { executeBuiltinSlashCommand } from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-registry";
-import type { SpotlightDetails, SpotlightOriginal } from "@oh-my-pi/pi-coding-agent/tools/details/spotlight";
 import { createRoot, effect, type JSXNode, nativeRendering, signal } from "@oh-my-pi/pi-tui";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { withTimeout } from "@oh-my-pi/pi-utils";
@@ -19,7 +18,6 @@ import { CodexResetFireworks, FIREWORKS_SHEET } from "../../src/ui/overlays/pane
 import { PAUSE_SHEET, PauseScreen } from "../../src/ui/overlays/panels/pause-screen";
 import { PLAN_SAVE_SHEET, PlanSave } from "../../src/ui/overlays/panels/plan-save";
 import { CONSOLE_SHEET, PtyConsole, PtyConsoleModel } from "../../src/ui/overlays/panels/pty-console";
-import { SpotlightSheet, spotlightOverlay } from "../../src/ui/overlays/panels/spotlight-sheet";
 import { type SheetAttributes, sheetView, showSheet } from "../../src/ui/overlays/sheet";
 import { type NativeNode, nativeShell } from "../helpers/native-shell";
 import { useModeHarness } from "../helpers/tcodingagen19";
@@ -263,41 +261,6 @@ describe("sheets Tern draws", () => {
 		expect(ui.node("input").p.text).toBe("notes/plan.md");
 		ui.type(ENTER);
 		expect(results).toEqual([{ path: "notes/plan.md" }]);
-		closed();
-	});
-
-	it("mounts the spotlight sheet under its head line", async () => {
-		await using ui = await nativeShell(mode.shell);
-		const spotlight: SpotlightDetails & { original: SpotlightOriginal } = {
-			tool: "bash",
-			steps: ["window"],
-			inChars: 48_800,
-			outChars: 2_400,
-			inTokens: 52_000,
-			outTokens: 12_000,
-			savedTokens: 40_000,
-			original: {
-				url: "local://7.log",
-				lines: 3,
-				start: 1,
-				heat: "1-29",
-				kept: [[1, 1]],
-			},
-		};
-		const closed = await overDraft(ui, () =>
-			showClosable(spotlightOverlay(spotlight), onClose =>
-				SpotlightSheet({
-					spotlight,
-					original: "INFO boot\nINFO step\nERROR refused",
-					reduced: "INFO boot\n… [2-3]",
-					onClose,
-				}),
-			),
-		);
-
-		expectLayout(ui, "spotlight", "lg", "center", expect.stringMatching(/^⭐ Spotlight · bash · /));
-
-		ui.type(ESCAPE);
 		closed();
 	});
 

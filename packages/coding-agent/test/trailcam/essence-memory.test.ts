@@ -134,7 +134,22 @@ test("context follows the chat model, replaces the previous projection, never th
 		expect(await projection()).toContain("initial identity");
 		expect(await projection()).toContain("matched orchard");
 		expect(await projection()).toContain("[month:2026-12]\n- newest sketch");
+		// "Who you are" is the Identity, once, and never the plain line beside it.
+		const count = (needle: string) => projection()!.split(needle).length - 1;
+		expect(projection()).toContain("# Who you are\n[portrait]\ninitial identity");
+		expect([count("# Who you are"), count("initial identity"), count("Be a friendly, direct engineer.")]).toEqual([
+			1, 1, 0,
+		]);
 		const previousTurn = getPrivateChatReference(ctx.sessionManager)!;
+		// A prompt sent before Essence was turned on still says who: the block brings the Identity without a second heading.
+		const said = ["# Who you are\nBe a friendly, direct engineer. Use plain words, and say so when you don't know."];
+		await fire("before_agent_start", { reason: "continue", prompt: "", systemPrompt: said });
+		expect([count("# Who you are"), count("initial identity")]).toEqual([0, 1]);
+		await fire("before_agent_start", { reason: "continue", prompt: "", systemPrompt: [] });
+		// An empty Identity leaves the plain line, under the same heading.
+		marker = "### 1. IDENTITY\n\n<!-- Who the agent is. -->\n";
+		await fire("session_compact");
+		expect([count("# Who you are"), count("# Who you are\nBe a friendly, direct engineer.")]).toEqual([1, 1]);
 		marker = "compacted identity";
 		await fire("session_compact");
 		expect(projection()).toContain(marker);
@@ -149,7 +164,7 @@ test("context follows the chat model, replaces the previous projection, never th
 		marker = "resumed";
 		await fire("session_start");
 		expect(projection()).toContain(marker);
-		expect(events).toEqual(["start", "input", "compact", "switch", "resume"]);
+		expect(events).toEqual(["start", "input", "compact", "compact", "switch", "resume"]);
 		// Diagnostics, cache replay and compaction conversion do not opt into private chat.
 		expect(listeners.get("context")?.({ messages: [] }, ctx)).toBeUndefined();
 		// The Essence hook native replaced stays suppressed; an unrelated hook keeps running.

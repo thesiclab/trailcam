@@ -4273,7 +4273,7 @@ describe("computer.takeover opt-in modes, where omp decides", () => {
 				const native = deciding();
 				const { message } = await worker(native).error(code, { takeover: mode });
 				expect(message, code).toContain(`computer.takeover setting is "${mode}"`);
-				expect(message, code).toContain("omp decides when input takes over; nothing was sent");
+				expect(message, code).toContain("Trailcam decides when input takes over; nothing was sent");
 				expect(native.sent, code).toEqual([]);
 			}
 		}
@@ -4561,7 +4561,7 @@ describe("computer background fallback", () => {
 			new RefusingSession(),
 			'await (await desktop.window("42")).click(1, 2, { takeover: false })',
 		);
-		expect(explicit).toContain("without takeover: false, omp would have rerun it in takeover");
+		expect(explicit).toContain("without takeover: false, Trailcam would have rerun it in takeover");
 		expect(explicit).toContain("Repeating the call takes the same route");
 		const refused = await failure(new RefusingSession(), clickTarget, "refuse");
 		expect(refused).toContain("no takeover happened. Repeating the call takes the same route");

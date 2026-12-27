@@ -152,7 +152,7 @@ it("replays compaction methods, token counts, warnings and legacy handoffs along
 			...base,
 			type: "compaction",
 			id: "c",
-			method: "spotlight",
+			method: "snapcompact",
 			summary: "Earlier edits",
 			firstKeptEntryId: "u",
 			tokensBefore: 500,
@@ -220,7 +220,7 @@ it("replays compaction methods, token counts, warnings and legacy handoffs along
 	teardown.push(() => viewer.dispose());
 
 	const collapsed = viewer.text();
-	expect(collapsed).toContain("Spotlit · 500→75");
+	expect(collapsed).toContain("Snapcompacted · 500→75");
 	expect(collapsed.match(/Server compacted/g)).toHaveLength(1);
 	expect(collapsed).toContain("Server compacted · on model switch · 900→120");
 	expect(collapsed).toContain("Smolscanned · 300→20");
@@ -230,7 +230,7 @@ it("replays compaction methods, token counts, warnings and legacy handoffs along
 	expect(collapsed).not.toContain("Limited savings");
 	model.toggleExpanded();
 	const expanded = viewer.text();
-	expect(expanded).toContain("Spotlit from 500 to 75 tokens");
+	expect(expanded).toContain("Snapcompacted from 500 to 75 tokens");
 	expect(expanded).toContain("Limited savings");
 	expect(expanded).toContain("Pending edits");
 });

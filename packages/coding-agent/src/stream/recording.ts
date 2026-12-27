@@ -1,9 +1,9 @@
 /**
  * Session recordings (`/record`, `omp play`).
  *
- * A recording is the single-pane `omp stream` feed persisted to disk: the same
- * normalized, redacted screen frames {@link StreamPaintEncoder} produces for
- * live viewers, stamped with their offset from the start of the recording.
+ * A recording is the normalized, redacted screen frames
+ * {@link StreamPaintEncoder} produces, stamped with their offset from the
+ * start of the recording.
  *
  * File format (`.ompcast`, JSON Lines, asciicast-like):
  *
@@ -24,7 +24,7 @@ import * as path from "node:path";
 import type { PresentedFrame } from "@oh-my-pi/pi-tui";
 import { isEnoent } from "@oh-my-pi/pi-utils";
 import { STREAM_FLUSH_INTERVAL_MS, type StreamFrameSource, StreamPaintEncoder, seedFrame } from "./paint-encoder";
-import { isDimension, isSessionFrame, type StreamScreenFrame } from "./protocol";
+import { isDimension, isScreenFrame, type StreamScreenFrame } from "./protocol";
 import type { StreamRedactor } from "./redactor";
 
 export const RECORDING_VERSION = 1;
@@ -37,10 +37,6 @@ export interface RecordingHeader {
 	rows: number;
 	title: string;
 	createdAt: string;
-	/** Clip description, set by `omp clip --description`. */
-	description?: string;
-	/** Uploading Stencil username, stamped by the clip server. */
-	owner?: string;
 }
 
 /** One timestamped screen frame; `at` is milliseconds since the recording started. */
@@ -102,14 +98,7 @@ export function parseRecording(text: string): Recording {
 	if (header.ompcast !== RECORDING_VERSION) throw new Error(`unsupported recording version ${header.ompcast}`);
 	const events: RecordingEvent[] = [];
 	for (const [index, line] of lines.entries()) {
-		if (
-			!Array.isArray(line) ||
-			line.length !== 2 ||
-			!isDimension(line[0]) ||
-			!isSessionFrame(line[1]) ||
-			line[1].t === "hello" ||
-			line[1].t === "paused"
-		) {
+		if (!Array.isArray(line) || line.length !== 2 || !isDimension(line[0]) || !isScreenFrame(line[1])) {
 			throw new Error(`malformed recording event on line ${index + 2}`);
 		}
 		events.push({ at: line[0], frame: line[1] });

@@ -14,6 +14,7 @@ import * as fs from "node:fs/promises";
 import { getSessionsDir } from "@oh-my-pi/pi-utils/dirs";
 import { readerIncludesThinking } from "@oh-my-pi/snapcompact";
 import sessionPromptDoc from "../prompts/internal-urls/session.md" with { type: "text" };
+import sessionReferenceDoc from "../prompts/internal-urls/session-reference.md" with { type: "text" };
 import {
 	listAllSessionsForPicker,
 	listSessionsForPicker,
@@ -157,6 +158,10 @@ export class SessionProtocolHandler implements ProtocolHandler {
 
 	promptDoc(): string {
 		return sessionPromptDoc.trim();
+	}
+
+	promptReference(): string {
+		return sessionReferenceDoc.trim();
 	}
 
 	async resolve(url: InternalUrl, context?: ResolveContext): Promise<InternalResource> {
