@@ -70,13 +70,13 @@ Undo any wallet setup and job enrollment first, using the installers' recorded u
 
 ## Unattended jobs and long-running processes
 
-When the opt-in operator extension loads a valid `site.json`, the main agent and subagents are instructed to create unattended jobs with `newjob` (`agent-job` kind). Tool calls that create local cron jobs, systemd timers, `at` jobs or detached repeat loops are blocked, as are scheduler tool calls, user systemd service launches, detached terminal sessions, daemon launchers and file watchers. Normal foreground work and read-only status checks remain available. Remote schedulers configured through API calls are outside this check.
+Unattended work that can reach keys has to be an Item 17 job. When the opt-in operator extension loads a valid `site.json`, the main agent and subagents are instructed to create such a job with `newjob` (`agent-job` kind).
 
-If the main agent recommends a recurring or unattended scheduler without mentioning Item 17, `newjob` or `agent-job`, Trailcam adds “Implementing this job may be outside of the Item 17 safety net.” after the reply without starting another turn.
+Work without keys may run any way you like, including in the background, with cron or with timers. The extension does not refuse those commands, because a command does not show whether it can reach keys. Access to keys is controlled at the doors.
 
 ## Installed files and live config
 
-The extension protects its own `site.json`, `~/.trailcam/agent/access.md` and any optional `installed` paths in `site.json`. Use absolute paths, `/directory/**` for an entire tree, or `*` within the last path component. These files can be read; use an installer to change them. A valid ON reading from `sasStatus` lifts only the installed-file block, not the scheduler or GitHub door restrictions.
+The extension protects its own `site.json`, `~/.trailcam/agent/access.md` and any optional `installed` paths in `site.json`. Use absolute paths, `/directory/**` for an entire tree, or `*` within the last path component. These files can be read; use an installer to change them. A valid ON reading from `sasStatus` lifts only the installed-file block, not the GitHub door restrictions.
 
 ## GitHub tokens
 

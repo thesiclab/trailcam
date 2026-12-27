@@ -9,6 +9,7 @@
 ### Changed
 
 - The main system prompt is much shorter and in plain sentences. The 24 rules are the same. What the agent needs only sometimes is on two pages it opens itself, `help://building` and `help://replies`, and the details of each address are in `help://read/urls` ([#614](https://github.com/thesiclab/trailcam/issues/614)).
+- The Item 17 rule for unattended work now covers only work that can reach keys: that has to be an Item 17 job. Work without keys may run any way you like, so the extension no longer refuses background starts, cron, `at`, timers, `sleep` loops or scheduler tools, and no longer adds a note when a reply recommends one. Installed files, live config and the GitHub token stay protected, also inside commands such as `setsid`, `tmux` and `watchexec` and in text passed to `at` or `crontab` ([#625](https://github.com/thesiclab/trailcam/issues/625)).
 - With Essence on and an Identity filled in, that Identity is the prompt's "Who you are". Otherwise it is one plain line ([#614](https://github.com/thesiclab/trailcam/issues/614)).
 - `find --json` no longer has the `ranking` object. Its list of the files that were read, `read`, is now at the top level ([#617](https://github.com/thesiclab/trailcam/issues/617)).
 - The setting `compaction.spotlightTargetTokens` is now `compaction.targetTokens`: the context size that `shake` and `smolscan` trim down to. A saved value carries over ([#617](https://github.com/thesiclab/trailcam/issues/617)).

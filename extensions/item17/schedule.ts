@@ -1,25 +1,7 @@
 import * as path from "node:path";
 
-export const scheduleReason =
-	"This would run outside the Item 17 safety net. Unattended work is an Item 17 job: create it with newjob (agent-job kind).";
 export const installedReason =
 	"This is an installed Item 17 file or live config. Changes go through an installer, not hand edits.";
-export const scheduleNote = "Implementing this job may be outside of the Item 17 safety net.";
-
-export function schedulerTool(name: string): boolean {
-	// MCP server names are namespaces, not actions.
-	const tool = name.startsWith("mcp__") ? name.split("__").slice(2).join("__") : name;
-	return /(?:^|[^a-z0-9])(?:cron|schedule)(?:$|[^a-z0-9])/i.test(tool.replace(/([a-z0-9])([A-Z])/g, "$1_$2"));
-}
-
-export function recommendsScheduler(text: string): boolean {
-	if (/\b(?:item\s+17|newjob|agent-job)\b/i.test(text)) return false;
-	const cue =
-		/\b(?:every|daily|hourly|nightly|schedule[ds]?|recurr\w*|unattended|in the background|periodically|at (?:boot|startup))\b/i;
-	const scheduler =
-		/\b(?:cron(?:tab)?|systemd[ -]+timers?|systemd-run\b[^\n]*--on-[\w-]+|sleep\s+loops?)\b|\.timer\b|(?:^|[\s`])at(?:\s+(?:now|midnight|noon|teatime|today|tomorrow|\d[\d:]*)\b|\s+-|`)|\b(?:while\s+(?:true|:)|for\s*\(\(;;\)\))[\s\S]*?\bsleep\b/i;
-	return cue.test(text) && scheduler.test(text);
-}
 
 interface Word {
 	text: string;
@@ -29,45 +11,53 @@ interface Word {
 interface Clause {
 	words: Word[];
 	redirects: { target: string; writes: boolean; hereString: boolean; quoted: boolean }[];
+	/** Text from here-documents and here-strings. */
+	input: string[];
+	/** Index of the first clause piped into this one, or its own index. */
+	from: number;
 	end: string;
-	background: boolean;
 }
 
+const opens = /^(?:while|until|for|if|\{)$/;
+const closes = /^(?:done|fi|\})$/;
+
 // This is an input check for recognizable commands, not a shell interpreter. Keep quotes as word
-// boundaries, and discard here-documents before looking at any executable words or file operands.
+// boundaries, and keep here-documents apart from the executable words and file operands.
 const lexeme =
-	/[ \t]+|\n|#[^\n]*|for[ \t]+\(\([ \t]*;[ \t]*;[ \t]*\)\)|(?:\d+)?(?:<<<|<<-?|<>|<&|<|>>|>\||>&|>)|&>>?|&&|\|[|&]|[;&|()]|(?:'[^']*'|"(?:\\[\s\S]|[^"\\])*"|\\[\s\S]|[^ \t\n;&|()<>"'\\])+/gy;
+	/[ \t]+|\n|#[^\n]*|(?:\d+)?(?:<<<|<<-?|<>|<&|<|>>|>\||>&|>)|&>>?|&&|\|[|&]|[;&|()]|(?:'[^']*'|"(?:\\[\s\S]|[^"\\])*"|\\[\s\S]|[^ \t\n;&|()<>"'\\])+/gy;
 const wordPart = /'([^']*)'|"((?:\\[\s\S]|[^"\\])*)"|\\([\s\S])/g;
 const redirect = /^(?:\d+)?(?:<<<|<<-?|<>|<&|<|>>|>\||>&|>)$|^&>>?$/;
 
 function clauses(script: string): Clause[] {
 	const out: Clause[] = [];
-	const groups: { kind: "loop" | "group"; start: number }[] = [];
-	const heredocs: { delimiter: string; tabs: boolean }[] = [];
+	const heredocs: { delimiter: string; tabs: boolean; input: string[] }[] = [];
+	const groups: number[] = [];
 	const tokens = new RegExp(lexeme);
 	let words: Word[] = [];
 	let redirects: Clause["redirects"] = [];
+	let input: string[] = [];
 	let pending = "";
 	let closed: number | undefined;
+	let feed: number | undefined;
 	const flush = (end: string) => {
-		const first = words[0]?.text;
-		if (first === "while" || first === "until" || first === "for" || first === "for ((;;))" || first === "{") {
-			groups.push({ kind: first === "{" ? "group" : "loop", start: out.length });
-		} else if (first === "done" || first === "}") {
-			const kind = first === "done" ? "loop" : "group";
-			if (groups.at(-1)?.kind === kind) closed = groups.pop()?.start;
+		for (const { text } of words) {
+			if (opens.test(text)) groups.push(out.length);
+			else if (closes.test(text)) closed = groups.pop();
+			if (!Object.hasOwn(control, text)) break;
 		}
-		if (words.length || redirects.length) out.push({ words, redirects, end, background: false });
-		if (end === "(") groups.push({ kind: "group", start: out.length });
-		if (end === ")" && groups.at(-1)?.kind === "group") closed = groups.pop()?.start;
-		if (end === "&" && out.length) {
-			let start = closed ?? out.length - 1;
-			while (start > 0 && /^\|&?$/.test(out[start - 1].end)) start--;
-			for (let i = start; i < out.length; i++) out[i].background = true;
+		if (words.length || redirects.length || input.length) {
+			out.push({ words, redirects, input, from: feed ?? out.length, end });
+			feed = undefined;
 		}
-		if (end !== ")") closed = undefined;
+		if (end === "(") groups.push(out.length);
+		if (end === ")") closed = groups.pop();
+		else {
+			if (end === "|" || end === "|&") feed = out[closed ?? out.length - 1]?.from;
+			closed = undefined;
+		}
 		words = [];
 		redirects = [];
+		input = [];
 		pending = "";
 	};
 	for (let at = 0; at < script.length;) {
@@ -79,13 +69,15 @@ function clauses(script: string): Clause[] {
 		if (/^(?:\n|;|&&?|\|[|&]?|[()])$/.test(raw)) {
 			flush(raw);
 			if (raw === "\n") {
-				for (const { delimiter, tabs } of heredocs) {
+				for (const { delimiter, tabs, input } of heredocs) {
 					while (at < script.length) {
 						const next = script.indexOf("\n", at);
 						const end = next === -1 ? script.length : next;
-						const line = script.slice(at, end);
+						const raw = script.slice(at, end);
+						const line = tabs ? raw.replace(/^\t+/, "") : raw;
 						at = next === -1 ? end : end + 1;
-						if ((tabs ? line.replace(/^\t+/, "") : line) === delimiter) break;
+						if (line === delimiter) break;
+						input.push(line);
 					}
 				}
 				heredocs.length = 0;
@@ -106,8 +98,10 @@ function clauses(script: string): Clause[] {
 			),
 			quoted: /['"]/.test(raw),
 		};
-		if (pending === "<<" || pending === "<<-") heredocs.push({ delimiter: word.text, tabs: pending === "<<-" });
+		if (pending === "<<" || pending === "<<-")
+			heredocs.push({ delimiter: word.text, tabs: pending === "<<-", input });
 		else if (pending) {
+			if (pending === "<<<") input.push(word.text);
 			const descriptor = pending.endsWith("&") && /^(?:\d+|-)$/.test(word.text);
 			if (!descriptor)
 				redirects.push({
@@ -116,12 +110,7 @@ function clauses(script: string): Clause[] {
 					hereString: pending === "<<<",
 					quoted: word.quoted,
 				});
-		} else {
-			const arithmeticLoop = /^for[ \t]+\(\(/.test(raw);
-			if (arithmeticLoop) word.text = "for ((;;))";
-			words.push(word);
-			if (arithmeticLoop) flush("loop-head");
-		}
+		} else words.push(word);
 		pending = "";
 	}
 	flush("");
@@ -134,8 +123,6 @@ export interface ShellCommand {
 	words: Word[];
 	redirects: Clause["redirects"];
 	cwd: string;
-	detached: boolean;
-	repeating: boolean;
 }
 
 // Options with separate operands must not be mistaken for a command or a write target.
@@ -152,12 +139,144 @@ function operands(args: readonly Word[], takesValue: string[] = []): string[] {
 	return result;
 }
 
+const tmuxSession = ["-c", "-e", "-f", "-F", "-n", "-s", "-t", "-x", "-y"];
+const tmuxWindow = ["-c", "-e", "-F", "-l", "-n", "-p", "-t"];
+const tmuxRun = ["-c", "-d", "-t"];
+// The tmux subcommands that start a command. All take its working directory with `-c`.
+const tmuxCommands: Record<string, string[]> = {
+	new: tmuxSession,
+	"new-session": tmuxSession,
+	neww: tmuxWindow,
+	"new-window": tmuxWindow,
+	splitw: tmuxWindow,
+	"split-window": tmuxWindow,
+	respawnp: tmuxWindow,
+	"respawn-pane": tmuxWindow,
+	respawnw: tmuxWindow,
+	"respawn-window": tmuxWindow,
+	run: tmuxRun,
+	"run-shell": tmuxRun,
+};
+// Commands that start another command, with their options that take a separate operand.
 const wrapperValues: Record<string, string[]> = {
 	command: [],
 	exec: ["-a"],
 	env: ["-u", "--unset", "-C", "--chdir"],
 	nohup: [],
 	sudo: ["-u", "--user", "-g", "--group", "-h", "--host", "-C", "-D", "-R", "-p"],
+	setsid: [],
+	daemonize: ["-c", "-e", "-E", "-o", "-p", "-l", "-u"],
+	"start-stop-daemon": [
+		"-p",
+		"--pidfile",
+		"-d",
+		"--chdir",
+		"-c",
+		"--chuid",
+		"-n",
+		"--name",
+		"-u",
+		"--user",
+		"-g",
+		"--group",
+	],
+	screen: ["-S", "-c", "-e", "-h", "-p", "-r", "-s", "-t", "-T"],
+	entr: [],
+	watch: ["-n", "--interval", "-q", "--equexit", "-s", "--shotsdir"],
+	watchexec: [
+		"-d",
+		"--debounce",
+		"-e",
+		"--exts",
+		"-E",
+		"--env",
+		"-f",
+		"--filter",
+		"-F",
+		"--watch-file",
+		"-i",
+		"--ignore",
+		"-j",
+		"--filter-prog",
+		"-o",
+		"--on-busy-update",
+		"-s",
+		"--signal",
+		"-w",
+		"--watch",
+		"-W",
+		"--watch-non-recursive",
+		"--color",
+		"--delay-run",
+		"--emit-events-to",
+		"--filter-file",
+		"--fs-events",
+		"--ignore-file",
+		"--initial-events",
+		"--map-signal",
+		"--project-origin",
+		"--shell",
+		"--socket",
+		"--stop-signal",
+		"--stop-timeout",
+		"--timeout",
+		"--workdir",
+		"--wrap-process",
+	],
+	xargs: [
+		"-a",
+		"--arg-file",
+		"-d",
+		"--delimiter",
+		"-E",
+		"-I",
+		"-L",
+		"-n",
+		"--max-args",
+		"-P",
+		"--max-procs",
+		"-s",
+		"--max-chars",
+	],
+	"systemd-run": [
+		"-u",
+		"--unit",
+		"-p",
+		"--property",
+		"-E",
+		"--setenv",
+		"--slice",
+		"--description",
+		"--working-directory",
+		"--on-active",
+		"--on-boot",
+		"--on-startup",
+		"--on-unit-active",
+		"--on-unit-inactive",
+		"--on-calendar",
+		"--service-type",
+		"--uid",
+		"--gid",
+		"--nice",
+		"--timer-property",
+		"--path-property",
+		"--socket-property",
+		"-M",
+		"--machine",
+		"-H",
+		"--host",
+	],
+	tmux: ["-L", "-S", "-f"],
+	...tmuxCommands,
+};
+// The options above that set the working directory of the started command.
+const directoryOptions: Record<string, string[]> = {
+	env: ["-C", "--chdir"],
+	sudo: ["-D"],
+	daemonize: ["-c"],
+	"start-stop-daemon": ["-d", "--chdir"],
+	"systemd-run": ["--working-directory"],
+	watchexec: ["--workdir"],
 };
 const control: Record<string, true> = {
 	if: true,
@@ -173,107 +292,119 @@ const control: Record<string, true> = {
 };
 const assignment = /^[a-z_][a-z_0-9]*\+?=/i;
 
-function* shellCommands(
-	script: string,
-	cwd: string,
-	home: string,
-	detached = false,
-	depth = 0,
-): Generator<ShellCommand> {
+// The option in this flag that takes a value, also for combined short options such as `-dmS`.
+// Without a `value`, the next word holds it.
+function valueOption(flag: string, takesValue: readonly string[]): { option: string; value?: string } | undefined {
+	if (flag.startsWith("--")) {
+		const [option] = flag.split("=", 1);
+		if (!takesValue.includes(option)) return;
+		return { option, value: option === flag ? undefined : flag.slice(option.length + 1) };
+	}
+	for (let i = 1; i < flag.length; i++) {
+		const option = `-${flag[i]}`;
+		if (takesValue.includes(option)) return { option, value: flag.slice(i + 1) || undefined };
+	}
+}
+
+// The text `tmux send-keys` or `screen -X stuff` types into a session.
+function typed(args: readonly Word[]): string {
+	return operands(args, ["-c", "-N", "-t"])
+		.map(text => (/^(?:Enter|KPEnter|C-m)$/i.test(text) ? "\n" : text === "Space" ? " " : text))
+		.join("")
+		.replace(/^\$/, "") // From `$'...'`.
+		.replace(/\\[nr]|\\01[25]|\^[MJ]/g, "\n");
+}
+
+// The text `echo` or `printf` writes, as far as its arguments show it.
+function printed(name: string, args: readonly Word[]): string {
+	if (name !== "echo" && name !== "printf") return "";
+	const texts = args.map(({ text }) => text);
+	while (/^-(?:[neE]+|-)$/.test(texts[0] ?? "")) texts.shift();
+	let text = "";
+	if (name === "echo") text = texts.join(" ");
+	else {
+		const [format = "", ...values] = texts;
+		do text += format.replace(/%[a-z]/g, () => values.shift() ?? "");
+		while (values.length && /%[a-z]/.test(format));
+	}
+	return text.replaceAll("\\n", "\n");
+}
+
+const cronFile = /^\/(?:etc\/(?:crontab$|cron\.d\/)|var\/spool\/cron\/)/;
+const cronLine = /^\s*(?:@\w+|[^\s#=]+(?:\s+[^\s=]+){4})\s+(\S.*)$/;
+// A word that holds a whole script, as tmux, watch, watchexec and entr take it.
+const scriptWord = /[\s;&|<>]/;
+
+function* shellCommands(script: string, cwd: string, home: string, depth = 0, stdin = ""): Generator<ShellCommand> {
 	const parts = clauses(script);
+	const outputs: string[] = [];
 	for (let i = 0; i < parts.length; i++) {
-		const { words, redirects, background, end } = parts[i];
+		const { words, redirects, input, from, end } = parts[i];
 		let j = 0;
 		let name = "";
-		let nohup = false;
+		let dir = cwd;
 		while (j < words.length) {
 			const { text } = words[j++];
 			if (assignment.test(text) || Object.hasOwn(control, text)) continue;
-			name = path.basename(text);
+			name = scriptWord.test(text) ? text : path.basename(text);
 			if (!Object.hasOwn(wrapperValues, name)) break;
 			// `command -v` / `command -V` query rather than invoke their operands.
 			if (name === "command" && /^-[vV]/.test(words[j]?.text ?? "")) break;
-			nohup ||= name === "nohup";
 			while (j < words.length && words[j].text.startsWith("-")) {
 				const flag = words[j++].text;
 				if (flag === "--") break;
-				if (wrapperValues[name].includes(flag)) j++;
+				const set = valueOption(flag, wrapperValues[name]);
+				if (!set) continue;
+				const value = set.value ?? words[j++]?.text;
+				const directory = Object.hasOwn(tmuxCommands, name) ? ["-c"] : directoryOptions[name];
+				if (value && directory?.includes(set.option)) dir = absoluteTarget(value, dir, home);
 			}
 			name = "";
 		}
 		const args = words.slice(j);
-		const runningDetached = detached || background || nohup;
-		const first = words[0]?.text;
-		const infinite = first === "for ((;;))" || (first === "while" && ["true", ":"].includes(words[1]?.text ?? ""));
-		let repeating = false;
-		if (runningDetached && infinite) {
-			for (let k = i + 1, level = 0; k < parts.length; k++) {
-				const body = parts[k].words;
-				const head = body[0]?.text;
-				if (head === "done" && level-- === 0) break;
-				if (head === "for" || head === "for ((;;))" || head === "while" || head === "until") level++;
-				if (path.basename(body[head === "do" ? 1 : 0]?.text ?? "") === "sleep") {
-					repeating = true;
-					break;
-				}
-			}
-		}
-		yield { name, args, words, redirects, cwd, detached: runningDetached, repeating };
+		const command = { name, args, words, redirects, cwd: dir };
+		yield command;
 		if (name === "cd" && args.length === 1 && (end === ";" || end === "&&" || end === "\n")) {
 			cwd = absoluteTarget(args[0].text, cwd, home);
 		}
-		if (depth < 8 && /^(?:bash|sh|dash|zsh|ksh)$/.test(name)) {
+		const output = [printed(name, args), ...input].join("\n");
+		// The first command of a pipeline reads the script's own input, unless it has other text.
+		outputs.push(from === i && !output.trim() ? stdin : output);
+		if (depth >= 8) continue;
+		const text = outputs.slice(from, i + 1).join("\n");
+		if (name === "at" || name === "batch") yield* shellCommands(text, dir, home, depth + 1);
+		else if (text.trim()) {
+			let file: string | undefined;
+			if (name !== "crontab")
+				for (const target of shellWriteTargets(command)) {
+					const absolute = absoluteTarget(target, dir, home);
+					if (cronFile.test(absolute)) file = absolute;
+				}
+			if (file || name === "crontab")
+				for (const line of text.split("\n")) {
+					const job = cronLine.exec(line)?.[1];
+					// Lines in /etc name the user before the command. Cron starts in the home folder.
+					if (job)
+						yield* shellCommands(
+							file?.startsWith("/etc/") ? job.replace(/^\S+\s+/, "") : job,
+							home,
+							home,
+							depth + 1,
+						);
+				}
+		}
+		if (/^(?:bash|sh|dash|zsh|ksh)$/.test(name)) {
 			const option = args.findIndex(({ text }) => /^-[a-z]*c[a-z]*$/i.test(text));
-			if (option !== -1 && args[option + 1])
-				yield* shellCommands(args[option + 1].text, cwd, home, runningDetached, depth + 1);
-		}
-	}
-}
-
-function schedulerCommand({ name, args, detached, repeating }: ShellCommand): boolean {
-	if (repeating) return true;
-	const flag = (re: RegExp) => args.some(({ text }) => re.test(text));
-	switch (name) {
-		case "at":
-		case "batch":
-		case "disown":
-		case "setsid":
-		case "daemonize":
-		case "start-stop-daemon":
-		case "watchexec":
-		case "entr":
-			return true;
-		case "crontab":
-			return flag(/^-[^-]*e/) || operands(args, ["-u", "-T"]).length > 0;
-		case "systemd-run":
-			return flag(/^--on-(?:calendar|active|boot|startup|unit-active|unit-inactive)(?:=|$)/);
-		case "systemctl": {
-			if (flag(/^(?:-[HM].*|--(?:host|machine)(?:=|$))$/)) return false;
-			const [action, ...units] = operands(args, ["--root", "--image", "--type", "--state", "--job-mode"]);
-			return (
-				(flag(/^--user$/) && /^(?:enable|start|restart|reenable)$/.test(action) && units.length > 0) ||
-				(/^(?:enable|start)$/.test(action) && units.some(unit => unit.endsWith(".timer")))
-			);
-		}
-		case "tmux": {
-			const action = args.findIndex(({ text }) => text === "new" || text === "new-session");
-			if (action < 0 || !/^(?:new|new-session)$/.test(operands(args, ["-L", "-S", "-f"])[0])) return false;
-			for (let i = action + 1; i < args.length; i++) {
-				const { text } = args[i];
-				if (text === "--" || !text.startsWith("-")) break;
-				if (/^-[A-ZabCEdfkP]*d[A-ZabCEdfkP]*$/.test(text)) return true;
-				if (/^-[censFtxy]$/.test(text)) i++;
-			}
-			return false;
-		}
-		case "screen":
-			return flag(/^-[dm]*d[dm]*(?:S.*)?$/) && flag(/^-[dm]*m[dm]*(?:S.*)?$/);
-		case "inotifywait":
-			return flag(/^(?:-[a-z]*m[a-z]*|--monitor)$/i);
-		case "watch":
-			return detached && flag(/^(?:-[a-z]*n|--interval(?:=|$))/i);
-		default:
-			return false;
+			if (option !== -1) {
+				if (args[option + 1]) yield* shellCommands(args[option + 1].text, dir, home, depth + 1, text);
+			} else if (
+				args.some(({ text }) => /^-[a-z]*s[a-z]*$/.test(text)) ||
+				operands(args, ["-o", "-O", "--rcfile", "--init-file"]).every(file => file === "-")
+			)
+				// Without a script argument, a shell runs its input.
+				yield* shellCommands(text, dir, home, depth + 1);
+		} else if (/^(?:send|send-keys|stuff)$/.test(name)) yield* shellCommands(typed(args), dir, home, depth + 1);
+		else if (scriptWord.test(name)) yield* shellCommands(name, dir, home, depth + 1);
 	}
 }
 
@@ -281,16 +412,6 @@ function absoluteTarget(target: string, cwd: string, home: string): string {
 	return path.resolve(
 		cwd,
 		target.replace(/^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/, () => home),
-	);
-}
-
-function schedulerPath(target: string, home: string): boolean {
-	return (
-		target.startsWith(path.join(home, ".config/systemd/user") + path.sep) ||
-		target.startsWith("/etc/cron") ||
-		target === "/var/spool/cron" ||
-		target.startsWith("/var/spool/cron/") ||
-		(target.startsWith("/etc/systemd/system/") && target.endsWith(".timer"))
 	);
 }
 
@@ -357,17 +478,14 @@ export function localToolReason({
 		for (const target of targets) {
 			if (target.includes("://")) continue;
 			const file = absoluteTarget(target, cwd, home);
-			if (schedulerPath(file, home)) return scheduleReason;
 			changesInstalled ||= installed(file);
 		}
 	} else if (name === "Bash" && typeof input.command === "string") {
 		for (const command of shellCommands(input.command, cwd, home)) {
-			if (schedulerCommand(command)) return scheduleReason;
 			const tokenReason = inspectToken.commandReason(command);
 			if (tokenReason) return tokenReason;
-			for (const { target, scheduler } of shellWriteTargets(command)) {
+			for (const target of shellWriteTargets(command)) {
 				const file = absoluteTarget(target, command.cwd, home);
-				if (scheduler && schedulerPath(file, home)) return scheduleReason;
 				const reason = inspectToken.fileReason(file);
 				if (reason) return reason;
 				changesInstalled ||= installed(file);
@@ -379,13 +497,10 @@ export function localToolReason({
 
 const replacements: Record<string, true> = { cp: true, mv: true, install: true, ln: true, rsync: true };
 
-function* shellWriteTargets(command: ShellCommand): Generator<{ target: string; scheduler: boolean }> {
-	const { name, args, redirects } = command;
-	for (const { target, writes } of redirects) if (writes) yield { target, scheduler: true };
-	if (name === "tee") {
-		for (const target of operands(args, ["--output-error"])) yield { target, scheduler: true };
-	} else if (Object.hasOwn(replacements, name)) {
-		const scheduler = name !== "rsync";
+function* shellWriteTargets({ name, args, redirects }: ShellCommand): Generator<string> {
+	for (const { target, writes } of redirects) if (writes) yield target;
+	if (name === "tee") yield* operands(args, ["--output-error"]);
+	else if (Object.hasOwn(replacements, name)) {
 		let directory: string | undefined;
 		for (let i = 0; i < args.length; i++) {
 			const { text } = args[i];
@@ -409,13 +524,11 @@ function* shellWriteTargets(command: ShellCommand): Generator<{ target: string; 
 		const implicitDirectory = directory === undefined && name === "ln" && files.length === 1;
 		const target = directory ?? (implicitDirectory ? "." : files.pop());
 		if (target !== undefined) {
-			if (!implicitDirectory) yield { target, scheduler };
-			for (const file of files) yield { target: path.join(target, path.basename(file)), scheduler };
+			if (!implicitDirectory) yield target;
+			for (const file of files) yield path.join(target, path.basename(file));
 		}
-		if (name === "mv") for (const target of files) yield { target, scheduler: false };
-	} else {
-		for (const target of otherWriteOperands(name, args)) yield { target, scheduler: false };
-	}
+		if (name === "mv") yield* files;
+	} else yield* otherWriteOperands(name, args);
 }
 
 function* otherWriteOperands(name: string, args: readonly Word[]): Generator<string> {
