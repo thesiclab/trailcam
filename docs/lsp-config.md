@@ -1,6 +1,6 @@
-# LSP configuration in OMP
+# LSP configuration in Trailcam
 
-This guide explains how to configure language servers for the OMP coding agent.
+This guide explains how to configure language servers for the Trailcam coding agent.
 
 Source of truth in code:
 
@@ -10,7 +10,7 @@ Source of truth in code:
 
 ## Auto-detection
 
-OMP starts from the built-in server definitions, applies config overrides, then keeps enabled servers that meet both conditions:
+Trailcam starts from the built-in server definitions, applies config overrides, then keeps enabled servers that meet both conditions:
 
 1. The current working directory contains at least one of the server's `rootMarkers`.
 2. The server binary is available — checked in supported project-local bin directories first (for example `node_modules/.bin/`, Python virtual environments, Ruby binstubs, and project `bin/` for Go), then `$PATH`. A `command` containing a path separator is used as written and never joined onto a project bin directory. With `lsp.localBinaries: false`, only `$PATH` is searched.
@@ -21,13 +21,13 @@ When the server's directory holds a Python virtual environment (`.venv/` or `ven
 
 ## Config file locations
 
-OMP merges LSP config from multiple sources, lowest to highest precedence:
+Trailcam merges LSP config from multiple sources, lowest to highest precedence:
 
 | Precedence | Location                                                                            |
 | ---------: | ----------------------------------------------------------------------------------- |
 |     Lowest | `~/lsp.json`, `~/.lsp.json`, `~/lsp.yaml`, `~/.lsp.yaml`, `~/lsp.yml`, `~/.lsp.yml` |
 |            | Plugin LSP configs (marketplace / `--plugin-dir` roots)                             |
-|            | User config dir: active native agent directory (`~/.omp/agent/lsp.*`)               |
+|            | User config dir: active native agent directory (`~/.trailcam/agent/lsp.*`)               |
 |            | Cwd config dir: `<cwd>/.omp/lsp.*`                                                  |
 |    Highest | Cwd root: `<cwd>/lsp.*` and `<cwd>/.lsp.*`                                          |
 
@@ -35,7 +35,7 @@ Each location accepts `.json`, `.yaml`, and `.yml`, including hidden variants. W
 
 Merging is shallow per server: a higher-precedence server object overrides only its top-level fields, but object-valued fields such as `settings`, `initOptions`, `capabilities`, and `workspaceReadyTimings` replace the lower value as a whole rather than deep-merging it. Servers absent from override files remain at built-in defaults.
 
-The native user config directory is the active agent directory: it follows `PI_CONFIG_DIR`, active profiles, and, in the default profile, `PI_CODING_AGENT_DIR`; `~/.omp/agent/lsp.json` is the default-profile spelling.
+The native user config directory is the active agent directory: it follows `PI_CONFIG_DIR`, active profiles, and, in the default profile, `PI_CODING_AGENT_DIR`; `~/.trailcam/agent/lsp.json` is the default-profile spelling.
 
 **Recommended locations:**
 
@@ -99,7 +99,7 @@ Do not mix wrapped and flat server entries: when `servers` is an object, sibling
 | `disabled`              | `boolean`  |                        no | Set `true` to disable this server                                                                                                                                                                                                                                                                                                                   |
 | `warmupTimeoutMs`       | `number`   |                        no | Warmup initialize timeout in milliseconds (default 5000; built-in marksman uses 2000)                                                                                                                                                                                                                                                               |
 | `isLinter`              | `boolean`  |                        no | Dedicated linter/formatter: fallback for single-server actions; `rename_file` queries all matching LSP servers; preferred for `formatOnWrite`                                                                                                                                                                                                       |
-| `watchFiles`            | `boolean`  |                        no | Advertise `workspace/didChangeWatchedFiles` dynamic registration: omp watches the files the server registers and the server runs no watcher of its own. On by default; set `false` to keep a server's own watcher. A shared (mux) server keeps the setting of the session that started it; sessions that later reuse it get its watching either way |
+| `watchFiles`            | `boolean`  |                        no | Advertise `workspace/didChangeWatchedFiles` dynamic registration: Trailcam watches the files the server registers and the server runs no watcher of its own. On by default; set `false` to keep a server's own watcher. A shared (mux) server keeps the setting of the session that started it; sessions that later reuse it get its watching either way |
 | `capabilities`          | `object`   |                        no | Opt-in server-specific features; see [Capabilities](#capabilities)                                                                                                                                                                                                                                                                                  |
 | `workspaceReadyTimings` | `object`   |                        no | Advanced rust-analyzer workspace-readiness timing overrides; see below                                                                                                                                                                                                                                                                              |
 
@@ -109,7 +109,7 @@ For plugin-compatible definitions, `initializationOptions` is accepted when `ini
 
 ### Capabilities
 
-The `capabilities` object enables optional server-specific features that OMP supports on a per-server basis:
+The `capabilities` object enables optional server-specific features that Trailcam supports on a per-server basis:
 
 ```json
 {
@@ -224,7 +224,7 @@ Place the override in `<project>/.omp/lsp.json`:
 }
 ```
 
-The user-level config in `~/.omp/agent/lsp.json` is unaffected; pylsp is only suppressed in this project.
+The user-level config in `~/.trailcam/agent/lsp.json` is unaffected; pylsp is only suppressed in this project.
 
 ## Built-in server list
 

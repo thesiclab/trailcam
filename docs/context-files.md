@@ -1,6 +1,6 @@
 # Context files
 
-Context files are Markdown instruction files that `omp` discovers automatically before a session starts and injects into the agent's project context. Use them for repository conventions, architecture notes, test and review expectations, and instructions that should travel with a user account or a project.
+Context files are Markdown instruction files that `trailcam` discovers automatically before a session starts and injects into the agent's project context. Use them for repository conventions, architecture notes, test and review expectations, and instructions that should travel with a user account or a project.
 
 You never have to ask the agent to go read `AGENTS.md`, `CLAUDE.md`, or similar files — the relevant ones are already discovered, loaded, and placed in context when the session begins.
 
@@ -10,7 +10,7 @@ Four similarly named things behave differently. Keep them straight:
 
 - **Context files** are read as plain Markdown and shown to the agent in generated project instructions (inside `<repo-rules>` with the default prompt template). They are session-opening instructions and background for repository work.
 - **Sticky rules** come from a top-level native `RULES.md`. They are converted into an always-apply rule whose full body is carried on every request, so it stays in context and keeps its hold even after the visible conversation grows. See "Sticky rules vs normal context" below.
-- **Discovery providers** are the config-source adapters that know where each tool keeps its files. The full registry is `native`, `omp-plugins`, `claude`, `agent-plugins`, `codex`, `agents`, `claude-plugins`, `opencode`, `agents-md`, `claude-md`, `custom-context`, `mcp-json`, `ssh-json`, `ssh-config`, `skillshare`, `omp-managed`, and `builtin-defaults`. Only some contribute context files (`native`, `claude`, `codex`, `opencode`, `agents`, `agents-md`, `claude-md`, `custom-context`); the rest contribute other capabilities such as rules, MCP servers, skills, commands, tools, or SSH hosts. The same provider that contributes context files may also contribute MCP servers, slash commands, skills, tools, prompts, and settings.
+- **Discovery providers** are the config-source adapters that know where each tool keeps its files. The full registry is `native`, `omp-plugins`, `claude`, `agent-plugins`, `codex`, `agents`, `claude-plugins`, `opencode`, `agents-md`, `claude-md`, `custom-context`, `mcp-json`, `ssh-json`, `ssh-config`, `skillshare`, `Trailcam-managed`, and `builtin-defaults`. Only some contribute context files (`native`, `claude`, `codex`, `opencode`, `agents`, `agents-md`, `claude-md`, `custom-context`); the rest contribute other capabilities such as rules, MCP servers, skills, commands, tools, or SSH hosts. The same provider that contributes context files may also contribute MCP servers, slash commands, skills, tools, prompts, and settings.
 - **Model providers** are inference backends such as `anthropic`, `openai`, `google`, `groq`, `ollama`, and `openrouter`. They have nothing to do with context files except that both kinds of id share the one `disabledProviders` list — see "Disabling discovery providers" below and [Providers](./providers.md).
 
 Authoring **skills** and **rule** files (as opposed to the sticky `RULES.md`) is covered in [Skills](./skills.md). Customizing the system prompt with `SYSTEM.md` is covered in [System prompt customization](./system-prompt-customization.md).
@@ -21,9 +21,9 @@ The native provider is the recommended format for new projects. It reads from yo
 
 | File                                          | Scope   | Behavior                                                                                                                                                                                                                                                                                                                      |
 | --------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `~/.omp/agent/AGENTS.md`                      | User    | User-level context unless the `native` provider is disabled. Main sessions and advisors receive it; task subagents do not, including when they rediscover additional workspace roots. See [Inputs by session type](system-prompt-customization.md#inputs-by-session-type).                                                    |
-| `<nearest-non-empty-ancestor>/.omp/AGENTS.md` | Project | Project context, but only when `AGENTS.md` exists in the **nearest non-empty `.omp/` directory** found while walking from cwd toward the repository root. OMP does not continue to a farther `.omp/` directory when the nearest one lacks this file. Main sessions and advisors receive it; task subagents do not inherit it. |
-| `~/.omp/agent/RULES.md`                       | User    | User-level sticky rule content. Loaded as an always-apply rule, not as a context file.                                                                                                                                                                                                                                        |
+| `~/.trailcam/agent/AGENTS.md`                      | User    | User-level context unless the `native` provider is disabled. Main sessions and advisors receive it; task subagents do not, including when they rediscover additional workspace roots. See [Inputs by session type](system-prompt-customization.md#inputs-by-session-type).                                                    |
+| `<nearest-non-empty-ancestor>/.omp/AGENTS.md` | Project | Project context, but only when `AGENTS.md` exists in the **nearest non-empty `.omp/` directory** found while walking from cwd toward the repository root. Trailcam does not continue to a farther `.omp/` directory when the nearest one lacks this file. Main sessions and advisors receive it; task subagents do not inherit it. |
+| `~/.trailcam/agent/RULES.md`                       | User    | User-level sticky rule content. Loaded as an always-apply rule, not as a context file.                                                                                                                                                                                                                                        |
 | `<nearest-non-empty-ancestor>/.omp/RULES.md`  | Project | Project sticky content, but only when `RULES.md` exists in the same nearest non-empty `.omp/` directory selected by the walk.                                                                                                                                                                                                 |
 
 Two details matter:
@@ -31,7 +31,7 @@ Two details matter:
 - **The nearest non-empty `.omp/` directory owns native project discovery.** Discovery starts in the current working directory and climbs toward the repository root. Once it finds a non-empty `.omp/`, it stops; native `AGENTS.md` and `RULES.md` are each read from that directory only. A missing file does not make discovery continue upward.
 - **Empty directories and files contribute nothing.** An empty `.omp/` directory is skipped during the walk. In the selected non-empty directory, an empty `AGENTS.md` or `RULES.md` contributes nothing.
 
-`~/.omp/agent` is shorthand for the active native agent directory. `PI_CODING_AGENT_DIR` relocates it. A named profile (`omp --profile <name>`, `OMP_PROFILE`, or `PI_PROFILE`) uses `~/.omp/profiles/<name>/agent` by default.
+`~/.trailcam/agent` is shorthand for the active native agent directory. `PI_CODING_AGENT_DIR` relocates it. A named profile (`trailcam --profile <name>`, `OMP_PROFILE`, or `PI_PROFILE`) uses `~/.trailcam/profiles/<name>/agent` by default.
 
 ### Monorepo example
 
@@ -54,27 +54,27 @@ Put broad, durable project background in `AGENTS.md`. Reserve `RULES.md` for sho
 
 ## Other supported context conventions
 
-`omp` also discovers the project-level context files of other agent tools so existing repositories keep working without migration. Other tools' home-directory config (`~/.claude`, `~/.codex`, `~/.config/opencode`, …) is never read; user-level context comes only from the native agent directory and `~/.agent` / `~/.agents`. If you previously opted into those sources with `enabledProviders`, omp offers a one-time migration on the first interactive launch that copies or symlinks what you were inheriting into `~/.omp/agent`.
+`trailcam` also discovers the project-level context files of other agent tools so existing repositories keep working without migration. Other tools' home-directory config (`~/.claude`, `~/.codex`, `~/.config/opencode`, …) is never read; user-level context comes only from the native agent directory and `~/.agent` / `~/.agents`. If you previously opted into those sources with `enabledProviders`, Trailcam offers a one-time migration on the first interactive launch that copies or symlinks what you were inheriting into `~/.trailcam/agent`.
 
 | Provider id      | Convention path                         | Scope          | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ---------------- | --------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `native`         | `.omp/AGENTS.md`                        | User + project | Recommended OMP format. User file in the active native agent directory; project file is read only from the nearest non-empty `.omp/` directory walking toward the repo root.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `native`         | `.omp/AGENTS.md`                        | User + project | Recommended Trailcam format. User file in the active native agent directory; project file is read only from the nearest non-empty `.omp/` directory walking toward the repo root.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `claude`         | `.claude/CLAUDE.md`                     | Project        | `<cwd>/.claude/CLAUDE.md` only (no ancestor walk-up).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `agents`         | `.agent/AGENTS.md`, `.agents/AGENTS.md` | User + project | User files from `~/.agent/` and `~/.agents/`; project files discovered while walking up from the current directory to the repository root.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `agents-md`      | `AGENTS.md`                             | Project        | Standalone (non-config-directory) `AGENTS.md` files, discovered by walking up from the current directory to the repository root and, when that repository is nested under the user's home directory, through enclosing workspace directories up to but not including the home directory. With no repository root, discovery uses the home directory as the boundary for sessions under home and includes that boundary file. Files whose parent directory name starts with `.` are ignored — those belong to a config-directory provider instead — unless that directory is the repository root (or the current directory when there is no repository), so a repository cloned to `~/.dotfiles` loads its own file. |
 | `claude-md`      | `CLAUDE.md`                             | Project        | Standalone (non-config-directory) `CLAUDE.md` files, discovered by walking up from the current directory to the repository root and, when that repository is nested under the user's home directory, through enclosing workspace directories up to but not including the home directory. With no repository root, discovery uses the home directory as the boundary for sessions under home and includes that boundary file. Files whose parent directory name starts with `.` are ignored, with the same repository-root exception as `agents-md`.                                                                                                                                                                 |
 | `custom-context` | names in `contextFiles.extra`           | User + project | Opt-in basenames such as `AGENTS.local.md`. Project walk matches `agents-md`. Also the user agent directory, and the primary checkout root when the session is a linked worktree. Additive: does not take or shadow the one-per-depth slot. Empty until configured.                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
-Providers marked "(no ancestor walk-up)" only look in the current working directory's config directory. If you need ancestor walk-up behavior, prefer the native `.omp/AGENTS.md` format or a standalone `AGENTS.md` or `CLAUDE.md` (the `agents-md` / `claude-md` providers), or launch `omp` from the directory that holds the config directory.
+Providers marked "(no ancestor walk-up)" only look in the current working directory's config directory. If you need ancestor walk-up behavior, prefer the native `.omp/AGENTS.md` format or a standalone `AGENTS.md` or `CLAUDE.md` (the `agents-md` / `claude-md` providers), or launch `trailcam` from the directory that holds the config directory.
 
-The discovery registry also holds providers that contribute no context files at all: `codex` (`<cwd>/.codex/config.toml` MCP servers and `.codex/skills`), `opencode` (`opencode.json[c]` MCP servers, `.opencode/skills`, `.opencode/commands`), `mcp-json` (MCP servers), `claude-plugins` (OMP marketplace installs, project plugin registry, `--plugin-dir`: skills, commands, rules, tools, MCP servers), `omp-plugins` (OMP plugins: skills, commands, rules, prompts, tools, MCP servers), `agent-plugins` (Agent Plugins standard packages: skills and MCP servers), `ssh-json` (SSH hosts), `ssh-config` (`Host` aliases from `~/.ssh/config` and `/etc/ssh/ssh_config`), `skillshare` (skill packages installed from a registry earlier), `omp-managed` (auto-learn skills under `~/.omp/agent/managed-skills`), and `builtin-defaults` (built-in default rules). These become relevant for rules and other capabilities, and for the shared `disabledProviders` switch below.
+The discovery registry also holds providers that contribute no context files at all: `codex` (`<cwd>/.codex/config.toml` MCP servers and `.codex/skills`), `opencode` (`opencode.json[c]` MCP servers, `.opencode/skills`, `.opencode/commands`), `mcp-json` (MCP servers), `claude-plugins` (Trailcam marketplace installs, project plugin registry, `--plugin-dir`: skills, commands, rules, tools, MCP servers), `omp-plugins` (Trailcam plugins: skills, commands, rules, prompts, tools, MCP servers), `agent-plugins` (Agent Plugins standard packages: skills and MCP servers), `ssh-json` (SSH hosts), `ssh-config` (`Host` aliases from `~/.ssh/config` and `/etc/ssh/ssh_config`), `skillshare` (skill packages installed from a registry earlier), `Trailcam-managed` (auto-learn skills under `~/.trailcam/agent/managed-skills`), and `builtin-defaults` (built-in default rules). These become relevant for rules and other capabilities, and for the shared `disabledProviders` switch below.
 
 ## Extra filenames
 
 Built-in discovery only recognizes fixed names (`AGENTS.md`, `CLAUDE.md`). List any other basename in `contextFiles.extra` to load it as well:
 
 ```yaml
-# ~/.omp/agent/config.yml
+# ~/.trailcam/agent/config.yml
 contextFiles:
    extra:
       - AGENTS.local.md
@@ -88,7 +88,7 @@ Each name is found the same way as a standalone `AGENTS.md` (the `agents-md` wal
 
 Two more locations are checked for each name:
 
-- The active user agent directory (`~/.omp/agent/<name>`, or the profile / `PI_CODING_AGENT_DIR` directory), as a user-level file. Skipped when the effective list comes from a project config (`.omp/config.yml`), so a repository cannot pull files such as `config.yml` from your agent directory into the prompt.
+- The active user agent directory (`~/.trailcam/agent/<name>`, or the profile / `PI_CODING_AGENT_DIR` directory), as a user-level file. Skipped when the effective list comes from a project config (`.omp/config.yml`), so a repository cannot pull files such as `config.yml` from your agent directory into the prompt.
 - When the session is in a linked git worktree, `<primary-checkout>/<name>`. The normal walk stops at the worktree's `.git`, so this is what picks up a gitignored `AGENTS.local.md` that lives only in the main checkout. Only the primary checkout's root is checked, not the directory matching your cwd inside it.
 
 Extra files do not take the one-per-depth scope slot and are not shadowed by the file that does. `AGENTS.local.md` loads beside `AGENTS.md`. At the same depth the extra file is injected after the scope winner, so it is the more prominent of the two. `@` imports inside an extra file resolve from that file's own directory.
@@ -116,7 +116,7 @@ When two providers describe the _same_ scope, the higher-priority provider wins.
 
 Discovered files are then deduplicated by scope:
 
-- **One user context file** is kept across all providers. Because `native` has the highest priority, `~/.omp/agent/AGENTS.md` shadows every other user-level context file.
+- **One user context file** is kept across all providers. Because `native` has the highest priority, `~/.trailcam/agent/AGENTS.md` shadows every other user-level context file.
 - **Extra filenames do not use that slot.** A file from `contextFiles.extra` loads beside the scope winner. See [Extra filenames](#extra-filenames).
 - **One project context file per directory depth.** Depth is measured from the current directory: the cwd is depth 0, its parent depth 1, and so on. Config subdirectories of an ancestor (`.claude/`, `.omp/`, …) count as the same depth as that ancestor.
 - **At the same depth, the higher-priority provider shadows the rest.**
@@ -195,7 +195,7 @@ Use a normal context file (`AGENTS.md`, `CLAUDE.md`, `.claude/CLAUDE.md`, …) f
 Use a top-level **`RULES.md`** for the handful of hard requirements that must stay active even after a long conversation has pushed the opening context far up the transcript:
 
 ```markdown
-# ~/.omp/agent/RULES.md
+# ~/.trailcam/agent/RULES.md
 
 Never commit or push unless the user explicitly asks.
 Do not edit generated files.
@@ -203,9 +203,9 @@ Do not edit generated files.
 
 `RULES.md` is special:
 
-- It is read **only** at native locations: the active user agent directory and the nearest non-empty project `.omp/` directory selected by the cwd-to-repository-root walk. If that project directory has no `RULES.md`, OMP does not fall back to a farther `.omp/RULES.md`.
+- It is read **only** at native locations: the active user agent directory and the nearest non-empty project `.omp/` directory selected by the cwd-to-repository-root walk. If that project directory has no `RULES.md`, Trailcam does not fall back to a farther `.omp/RULES.md`.
 - It is loaded as an **always-apply rule**, not as a context file, so its full body is carried on every request — never demoted to an on-demand rulebook entry — and keeps its hold across long sessions. By default it rides in the system prompt; on vision models with `snapcompact.systemPrompt` imaging enabled the system prompt (this rule included) may instead ship as attached image frames, but the body travels with the request either way.
-- It is re-discovered from disk when a session starts and on session-scoped rebuilds such as `/clear` and `/new`, so creating or editing it while OMP is running takes effect at the next reset — no restart required.
+- It is re-discovered from disk when a session starts and on session-scoped rebuilds such as `/clear` and `/new`, so creating or editing it while Trailcam is running takes effect at the next reset — no restart required.
 - It is **always sticky**: frontmatter cannot make it non-sticky. If you want conditional or opt-in behavior, write a normal rule file instead (see [Skills](./skills.md)).
 - User and project candidates have distinct rule names: `RULES` and `RULES@project`. Both can load together. Rule deduplication is name-based, so avoid regular rules with these names: native regular rules load earlier and can shadow a sticky candidate.
 - Always-apply content already present in a custom prompt, append text, or context file is omitted from the generated always-apply section by normalized paragraph containment; the content still travels in the source that contains it.
@@ -214,7 +214,7 @@ Keep `RULES.md` short. Long background belongs in `AGENTS.md`; both generated co
 
 ## Disabling discovery providers
 
-Turn a provider off with the `disabledProviders` setting in `~/.omp/agent/config.yml`, a project's `.omp/config.yml`, or a `--config` overlay:
+Turn a provider off with the `disabledProviders` setting in `~/.trailcam/agent/config.yml`, a project's `.omp/config.yml`, or a `--config` overlay:
 
 ```yaml
 # .omp/config.yml
@@ -251,7 +251,7 @@ Remember that higher-precedence settings layers **replace** array settings rathe
 `disabledProviders` removes a whole config source. To drop one context file and keep the rest of what its provider contributes, list its extension id in `disabledExtensions`:
 
 ```yaml
-# ~/.omp/agent/config.yml, .omp/config.yml, or a --config overlay
+# ~/.trailcam/agent/config.yml, .omp/config.yml, or a --config overlay
 disabledExtensions:
    - context-file:project:CLAUDE.md
 ```
@@ -284,7 +284,7 @@ Browse the ids interactively with `/extensions`, which lists every discovered co
 - Native project context is read only from the nearest non-empty `.omp/` directory. That directory must contain a non-empty `AGENTS.md`; if it does not, discovery does not continue to a farther native directory.
 - A standalone `CLAUDE.md` is handled by `claude-md`, not `native`.
 - `.claude/CLAUDE.md` is read only from the current working directory's config directory — not from every ancestor.
-- Other tools' home-directory files (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, …) are never read. Move that guidance into `~/.omp/agent/AGENTS.md`.
+- Other tools' home-directory files (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, …) are never read. Move that guidance into `~/.trailcam/agent/AGENTS.md`.
 - Empty files contribute nothing for the native and standalone providers.
 - A disabled discovery provider contributes nothing — check `disabledProviders` across your global, project, and `--config` layers.
 - A single file can also be turned off on its own — check `disabledExtensions` for a matching `context-file:<level>:<basename>` entry, and remember that a project entry applies at every depth. `/extensions` shows the file as `disabled` when this is the cause.
@@ -296,7 +296,7 @@ At one user scope or project depth, the higher-priority provider shadows the oth
 
 ### User context disappeared
 
-Only one user-level context file survives, and `~/.omp/agent/AGENTS.md` has the highest priority; it shadows `~/.agent`/`~/.agents` files. Other tools' user-level files (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, …) are not read at all; consolidate that guidance into the native file.
+Only one user-level context file survives, and `~/.trailcam/agent/AGENTS.md` has the highest priority; it shadows `~/.agent`/`~/.agents` files. Other tools' user-level files (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, …) are not read at all; consolidate that guidance into the native file.
 
 ### A `RULES.md` file is ignored
 

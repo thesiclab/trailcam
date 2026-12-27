@@ -29,7 +29,7 @@ This document describes operator-visible behavior for session export, sharing, c
 | `/clear`                                  | Interactive slash command    | Yes (clears live/model conversation context)  | Retains identity/file/history; a lazy session still follows the normal persistence gate                                                                                      | Appends `reset_boundary`                                                            |
 | `/delete`                                 | Interactive slash command    | Yes (starts an empty conversation)            | Attempts to delete the current persisted session and artifacts, then switches to a lazy successor (no empty file until content)                                              | None                                                                                |
 | `/fork`                                   | Interactive slash command    | Yes (active session identity changes)         | Creates new session file and switches current session to it (persistent mode only)                                                                                           | Copies artifact directory to new session namespace when present                     |
-| `/fork pane`, `/fork window`, `/fork tab` | Interactive slash command    | No (parent session retained)                  | Opens a child OMP process from the flushed current transcript in a multiplexer pane/group (tmux window, Zellij/Herdr/Orca tab, or CMUX workspace)                            | Child receives a separate forked session                                            |
+| `/fork pane`, `/fork window`, `/fork tab` | Interactive slash command    | No (parent session retained)                  | Opens a child Trailcam process from the flushed current transcript in a multiplexer pane/group (tmux window, Zellij/Herdr/Orca tab, or CMUX workspace)                            | Child receives a separate forked session                                            |
 | `--fork <id\|path>`                       | CLI startup                  | Yes after session creation                    | Creates a new session fork from the selected source into current cwd/session dir                                                                                             | Copies source artifacts recursively by default                                      |
 | `/resume [id\|@claude\|@codex\|@agy]`     | Interactive slash command    | Yes (active in-memory state replaced)         | Switches to a selected/matched session, or imports a selected foreign session                                                                                                | None                                                                                |
 | `--resume`                                | CLI startup picker           | Yes after session creation                    | Opens selected existing session file (picker opens in current-folder scope; the global list is preloaded only for the empty-everything early exit and instant Tab switching) | None                                                                                |
@@ -128,7 +128,7 @@ a viewer link. Implementation: [`../packages/coding-agent/src/export/share.ts`](
 ### TUI phase 1: custom share handler (if present)
 
 The interactive TUI's `loadCustomShare()` checks the active agent directory
-(default `~/.omp/agent`) for the first existing candidate:
+(default `~/.trailcam/agent`) for the first existing candidate:
 
 - `share.ts`
 - `share.js`
@@ -238,7 +238,7 @@ keeping the conversation you can see.
   prompt-cache handles) and reports how many were pruned.
 - Mints a fresh provider session id and re-keys memory state, so the next turn
   rebuilds from the local conversation.
-- Leaves the local transcript, session file, and OMP session-manager identity
+- Leaves the local transcript, session file, and Trailcam session-manager identity
   unchanged; the provider-facing `AgentSession.sessionId` changes.
 
 Because it keeps both the visible and model-facing conversation, `/fresh`
@@ -290,7 +290,7 @@ for keyboard controls, follow-ups, persistence, and migration safety.
 ## Fork
 
 Bare `/fork` creates a new session from the current one and switches the active
-session identity. `/fork pane` opens a separate OMP process in a new pane;
+session identity. `/fork pane` opens a separate Trailcam process in a new pane;
 `/fork window` and `/fork tab` open it in a new multiplexer group (a tmux
 window, Zellij/Herdr/Orca tab, or CMUX workspace). The child starts from the current
 persisted transcript, while the parent session stays active and continues
@@ -308,7 +308,7 @@ an explicit error; use bare `/fork` there instead. Inside a Tern pane with no
 multiplexer running in it, Tern opens the fork: `/fork pane` (like bare `/fork`
 there) in a new pane beside this one, `/fork window` and `/fork tab` in a new
 tab right after this one's, held to that tab's resource limits. A Tern whose
-session daemon predates fork tabs opens a pane instead, and omp says so. Where
+session daemon predates fork tabs opens a pane instead, and Trailcam says so. Where
 bare `/fork` would fall back to forking in place, a placement reports why Tern
 did not open the fork.
 
@@ -349,7 +349,7 @@ Orca development checkout, then `orca-ide` on Linux outside an Orca terminal, th
 `orca`).
 
 Orca's CLI `--command` accepts shell text, not argv, and has no `--cwd`; after
-confirmation, OMP supplies `cd <quoted-cwd> && <quoted-command>` using shared
+confirmation, Trailcam supplies `cd <quoted-cwd> && <quoted-command>` using shared
 POSIX shell quoting. When Orca cannot show the new tab and starts the child in a
 background terminal instead, `/fork` reports that as a warning rather than a
 visible tab.
@@ -413,7 +413,7 @@ Startup `--fork` is resolved before normal session creation:
    The parent transcript is unchanged.
 5. Full-context forks automatically seed `providerPromptCacheKey` from the source header's inherited key, falling back to the source session id. Startup drops that automatic inheritance for explicit `--model`, `--thinking`, `--system-prompt`, `--system-prompt-template`, `--append-system-prompt`, `--tools`, or `--no-tools` overrides, or an applicable scoped-model override.
 
-Use `--prompt-cache-key <key>` to pin the provider prompt-cache identity explicitly and independently from both the OMP session id and `--provider-session-id`. `--provider-session-id` continues to control provider session/routing headers and sticky credential selection; `--prompt-cache-key` controls the OpenAI Responses `prompt_cache_key` payload where supported.
+Use `--prompt-cache-key <key>` to pin the provider prompt-cache identity explicitly and independently from both the Trailcam session id and `--provider-session-id`. `--provider-session-id` continues to control provider session/routing headers and sticky credential selection; `--prompt-cache-key` controls the OpenAI Responses `prompt_cache_key` payload where supported.
 
 ## Resume and continue
 
@@ -429,7 +429,7 @@ Without an argument:
 With an argument:
 
 - `/resume <id>` resolves an id/filename prefix with local-first, then global fallback, and opens the copy `resolveResumeTarget` picks, the same one the CLI's `--resume <id>` opens (see CLI `--resume <value>`); an unknown value reports `Session "<value>" not found`.
-- `/resume @claude`, `/resume @codex`, and `/resume @agy` open a foreign-session picker. Selecting one converts and persists it under a fresh OMP session identity, then switches to that new session.
+- `/resume @claude`, `/resume @codex`, and `/resume @agy` open a foreign-session picker. Selecting one converts and persists it under a fresh Trailcam session identity, then switches to that new session.
 
 ## CLI `--resume`
 
@@ -474,7 +474,7 @@ replaced under a session that went on in a sibling (see above).
 `--restore [value]` selects and opens its session exactly as `--resume [value]`
 does, then, once the interactive TUI is up, goes on with what the session's last
 process left unfinished when it ended (`task/restore.ts`, `restoreSession`). Tern's
-session daemon relaunches omp panes with it after a crash: omp reports
+session daemon relaunches Trailcam panes with it after a crash: Trailcam reports
 `omp_restore=1` (OSC 1337 user variable) beside its session file to say it
 understands the flag. `/restart` relaunches with it too.
 
