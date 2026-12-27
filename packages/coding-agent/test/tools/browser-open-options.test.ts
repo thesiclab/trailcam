@@ -485,11 +485,11 @@ describe("browser open options CDP helpers", () => {
 		listeners.get("OMP.downloadSeen")!({
 			targetId: "PAGEx.1",
 			url: "https://other.example/report.pdf",
-			reason: "it started in another tab omp drives",
+			reason: "it started in another tab Trailcam drives",
 		});
 		expect(downloads.list()).toEqual([]);
 		expect(downloads.timeoutNote(since)).toBe(
-			"a download of https://other.example/report.pdf started but is not this tab's: it started in another tab omp drives",
+			"a download of https://other.example/report.pdf started but is not this tab's: it started in another tab Trailcam drives",
 		);
 	});
 });

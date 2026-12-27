@@ -85,4 +85,4 @@ export function describeWithheldPage(page: WithheldPage): string {
 }
 
 /** How a PDF the tab shows in Chrome's viewer can still be had, for a message about a `pdf` page. */
-export const PDF_FETCH_HINT = "to save the PDF, call tab.fetchFile(url) on a tab omp drives";
+export const PDF_FETCH_HINT = "to save the PDF, call tab.fetchFile(url) on a tab Trailcam drives";

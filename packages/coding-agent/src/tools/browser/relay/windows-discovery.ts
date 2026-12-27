@@ -173,6 +173,6 @@ export async function discoverWindowsRelay(
 	}
 	throwIfAborted(signal);
 	throw new ToolError(
-		"No omp browser relay found on Windows. Open Chrome with the omp extension, make sure WSL interop is enabled, or configure browser.relayUrl.",
+		"No Trailcam browser relay found on Windows. Open Chrome with the Trailcam extension, make sure WSL interop is enabled, or configure browser.relayUrl.",
 	);
 }

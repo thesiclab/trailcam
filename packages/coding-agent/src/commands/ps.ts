@@ -41,15 +41,15 @@ export default class Ps extends Command {
 	};
 
 	static examples = [
-		"omp ps",
-		"omp ps --all",
-		"omp ps logs web --follow",
-		"omp ps stop web",
-		"omp ps kill web",
-		"omp ps send web 'rs\\n'",
-		"omp ps send web --signal SIGINT",
-		"omp ps mode web persist",
-		"omp ps info web",
+		"trailcam ps",
+		"trailcam ps --all",
+		"trailcam ps logs web --follow",
+		"trailcam ps stop web",
+		"trailcam ps kill web",
+		"trailcam ps send web 'rs\\n'",
+		"trailcam ps send web --signal SIGINT",
+		"trailcam ps mode web persist",
+		"trailcam ps info web",
 	];
 
 	async run(): Promise<void> {

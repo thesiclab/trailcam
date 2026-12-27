@@ -699,7 +699,7 @@ describe("Gemini Interactions errors", () => {
 		const message = await streamGoogleInteractions(hydrogen, userTurn, { apiKey: "k", fetch, ...noWait }).result();
 
 		expect(captured.bodies).toHaveLength(1);
-		expect(message.errorMessage).toContain("Google has turned off Gemini access for omp's sign-in");
+		expect(message.errorMessage).toContain("Google has turned off Gemini access for Trailcam's sign-in");
 		expect(message.errorMessage).toContain("signing in again will not help");
 		expect(message.errorMessage).not.toContain("one.google.com");
 		expect(AIError.isAuthRetryableError(message)).toBe(false);

@@ -292,7 +292,7 @@ describe("session worktree helpers (real git and ovnfs checkouts)", () => {
 		expect(exitPlan.map(p => p.worktree.branch)).toEqual(["wt/newer", "wt/older"]);
 		process.chdir(newer.path);
 		expect(await removeExitWorktrees(exitPlan)).toEqual([
-			`Removed worktree ${shortenPath(newer.path)}. Resuming opens in the directory you launch omp from.`,
+			`Removed worktree ${shortenPath(newer.path)}. Resuming opens in the directory you launch Trailcam from.`,
 		]);
 		expect(await fs.realpath(process.cwd())).toBe(repo);
 		expect(worktreePaths(repo)).toEqual([repo]);
@@ -329,7 +329,7 @@ describe("session worktree helpers (real git and ovnfs checkouts)", () => {
 		expect(await removeExitWorktrees(exitPlan)).toEqual(
 			inside
 				? [
-						`Removed worktree ${shortenPath(wt.path)}. Resuming opens in the directory you launch omp from; its commits are on branch ${branch}.`,
+						`Removed worktree ${shortenPath(wt.path)}. Resuming opens in the directory you launch Trailcam from; its commits are on branch ${branch}.`,
 					]
 				: [],
 		);

@@ -20,7 +20,7 @@ export default class Wrapped extends Command {
 		}),
 	};
 
-	static examples = ["omp wrapped", "omp wrapped 2026"];
+	static examples = ["trailcam wrapped", "trailcam wrapped 2026"];
 
 	async run(): Promise<void> {
 		const { args } = await this.parse(Wrapped);
@@ -29,7 +29,7 @@ export default class Wrapped extends Command {
 			throw new CliUsageError(`Expected a four-digit year, got "${args.year}"`);
 		}
 		if (process.stdout.isTTY !== true || process.stdin.isTTY !== true) {
-			console.error("omp wrapped is interactive and requires a TTY");
+			console.error("trailcam wrapped is interactive and requires a TTY");
 			process.exit(1);
 		}
 		await Settings.init({ cwd: getProjectDir() });

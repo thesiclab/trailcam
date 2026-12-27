@@ -703,7 +703,7 @@ def _make_browser():
             return value if isinstance(value, list) else []
 
         async def chromeDialogs(self):
-            """List the browser's native popups over omp's tabs (macOS): id, tab, kind, title, text, buttons, size."""
+            """List the browser's native popups over Trailcam's tabs (macOS): id, tab, kind, title, text, buttons, size."""
             details = await _invoke("chromeDialogs", {}, quiet=True)
             value = details.get("value")
             return value if isinstance(value, list) else []

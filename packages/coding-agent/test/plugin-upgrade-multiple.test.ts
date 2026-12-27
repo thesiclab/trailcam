@@ -51,7 +51,7 @@ test("plugin upgrade applies every explicit target (#16829)", async () => {
 		try {
 			await new Plugin(args, CLI_CONFIG).run();
 		} catch (error) {
-			throw new Error(`omp plugin ${args.join(" ")}: ${stderr.join(" ")}`, { cause: error });
+			throw new Error(`trailcam plugin ${args.join(" ")}: ${stderr.join(" ")}`, { cause: error });
 		}
 		return stdout.join(" ");
 	}

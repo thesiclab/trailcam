@@ -19,7 +19,7 @@ export type WrappedCategory = "intro" | "time" | "voice" | "models" | "agent" | 
 
 /** Category titles, in deck order. */
 export const WRAPPED_CATEGORY_TITLES: Readonly<Record<WrappedCategory, string>> = {
-	intro: "omp Wrapped",
+	intro: "Trailcam Wrapped",
 	time: "Time & Devotion",
 	voice: "Your Voice",
 	models: "Model Explorer",
@@ -273,10 +273,10 @@ function timeCards(report: WrappedReport): CardDraft[] {
 		const share = time.hours / Math.max(1, report.days * 24);
 		cards.push({
 			id: "hours",
-			kicker: "Hours with omp",
+			kicker: "Hours with Trailcam",
 			hero: num(time.hours),
 			unit: time.hours === 1 ? "hour" : "hours",
-			copy: `That's how long you and omp spent together in ${year}${parts.length > 0 ? `: ${parts.join(", or ")}` : ""}.`,
+			copy: `That's how long you and Trailcam spent together in ${year}${parts.length > 0 ? `: ${parts.join(", or ")}` : ""}.`,
 			visual: { kind: "ring", value: share, label: pct(share), caption: `of every hour of ${year}` },
 			foot: "Parallel sessions merged on one timeline; 15-min idle gap.",
 		});
@@ -313,7 +313,7 @@ function timeCards(report: WrappedReport): CardDraft[] {
 			kicker: "Your latest night",
 			hero: clockLabel(end),
 			unit: "when you finally stopped",
-			copy: `On ${dateLabel(start, true)} you sat down with omp at ${clockLabel(start, start.getMinutes() >= 10)}. Your last prompt came at ${clockLabel(end).replace(/ [AP]M$/, "")}${nextDay ? " the next morning" : ""}, ${dec(hours)} hours and ${plural(night.prompts, "prompt")} later.`,
+			copy: `On ${dateLabel(start, true)} you sat down with Trailcam at ${clockLabel(start, start.getMinutes() >= 10)}. Your last prompt came at ${clockLabel(end).replace(/ [AP]M$/, "")}${nextDay ? " the next morning" : ""}, ${dec(hours)} hours and ${plural(night.prompts, "prompt")} later.`,
 			visual: {
 				kind: "timeline",
 				night: true,
@@ -364,7 +364,7 @@ function timeCards(report: WrappedReport): CardDraft[] {
 				kicker: "Night owl",
 				hero: pct(late / prompts),
 				unit: "of prompts after midnight",
-				copy: `${plural(late, "prompt")} between midnight and 5 AM. omp kept the lights on.`,
+				copy: `${plural(late, "prompt")} between midnight and 5 AM. Trailcam kept the lights on.`,
 				visual: { kind: "bars", values: time.promptsByHour, labels: hourLabels, hot: [0, 1, 2, 3, 4] },
 			});
 		} else {
@@ -374,7 +374,7 @@ function timeCards(report: WrappedReport): CardDraft[] {
 				kicker: "Your hour",
 				hero: clockLabel(new Date(2000, 0, 1, peak), false),
 				unit: "your peak hour",
-				copy: `${plural(time.promptsByHour[peak]!, "prompt")} in that hour alone. omp kept office hours with you.`,
+				copy: `${plural(time.promptsByHour[peak]!, "prompt")} in that hour alone. Trailcam kept office hours with you.`,
 				visual: { kind: "bars", values: time.promptsByHour, labels: hourLabels, hot: [peak] },
 			});
 		}
@@ -412,7 +412,7 @@ function voiceCards(report: WrappedReport): CardDraft[] {
 			to < from
 				? "You don't explain yourself anymore. You don't have to."
 				: to > from
-					? "You started spelling it out. omp appreciates the detail."
+					? "You started spelling it out. Trailcam appreciates the detail."
 					: "Same length all year. You found your voice early.";
 		cards.push({
 			id: "sentences",
@@ -433,7 +433,7 @@ function voiceCards(report: WrappedReport): CardDraft[] {
 			kicker: "The swear jar",
 			hero: money(voice.swears),
 			unit: "owed at $1 a swear",
-			copy: go ? `Your go-to: ${quote(go)}.${runners}` : "omp heard every one of them.",
+			copy: go ? `Your go-to: ${quote(go)}.${runners}` : "Trailcam heard every one of them.",
 			visual: { kind: "token", style: "jar", label: "SWEAR JAR" },
 		});
 	} else {
@@ -442,7 +442,7 @@ function voiceCards(report: WrappedReport): CardDraft[] {
 			kicker: "The swear jar",
 			hero: "$0",
 			unit: "clean mouth",
-			copy: "Not a single swear all year. omp noticed, and it's grateful.",
+			copy: "Not a single swear all year. Trailcam noticed, and it's grateful.",
 			visual: { kind: "token", style: "jar", label: "EMPTY" },
 		});
 	}
@@ -490,7 +490,7 @@ function voiceCards(report: WrappedReport): CardDraft[] {
 			kicker: "The patient one",
 			hero: num(voice.esc),
 			unit: voice.esc === 1 ? "time you hit Esc" : "times you hit Esc",
-			copy: "You let omp finish what it started. Almost every time.",
+			copy: "You let Trailcam finish what it started. Almost every time.",
 			visual: { kind: "token", style: "key", label: "esc" },
 		});
 	}
@@ -555,7 +555,7 @@ function modelCards(report: WrappedReport): CardDraft[] {
 			unit: eras.length === 1 ? "one crown all year" : "one crown, many heads",
 			copy:
 				eras.length === 1
-					? `${last.model} led every month you used omp. Loyal to the core.`
+					? `${last.model} led every month you used Trailcam. Loyal to the core.`
 					: `The month's top model changed ${plural(eras.length - 1, "time")}. ${last.model} has held the crown since ${MONTHS[last.from - 1]}${last.share >= 0.5 ? `, with ${pct(last.share)} of your prompts` : ""}.`,
 			visual: { kind: "eras", months, eras: eras.map(e => ({ label: e.model, from: e.from, to: e.to })) },
 		});
@@ -593,7 +593,7 @@ function modelCards(report: WrappedReport): CardDraft[] {
 			copy: caching,
 			visual: {
 				kind: "receipt",
-				title: `omp · ${report.year}`,
+				title: `Trailcam · ${report.year}`,
 				lines: [
 					{ label: "Model usage", value: money(models.apiCost + models.cacheSaved) },
 					{ label: "Caching discount", value: `−${money(models.cacheSaved)}` },
@@ -658,7 +658,7 @@ function agentCards(report: WrappedReport): CardDraft[] {
 				: `${num(agent.toolOutputChars / 2000)} pages`;
 		cards.push({
 			id: "read-library",
-			kicker: "omp read a library",
+			kicker: "Trailcam read a library",
 			hero: bytes(agent.toolOutputChars),
 			unit: "of tool output read",
 			copy: `File contents, grep hits, command output: ${worth}. A human reading nonstop would need ${reading}.`,
@@ -697,7 +697,7 @@ function agentCards(report: WrappedReport): CardDraft[] {
 			kicker: "You type once",
 			hero: ratio >= 10 ? num(ratio) : dec(ratio),
 			unit: ratio === 1 ? "tool call per prompt" : "tool calls per prompt",
-			copy: `You typed ${plural(voice.prompts, "prompt")}. omp answered with ${plural(agent.toolCalls, "tool call")}.`,
+			copy: `You typed ${plural(voice.prompts, "prompt")}. Trailcam answered with ${plural(agent.toolCalls, "tool call")}.`,
 			visual: { kind: "tree", levels: [Math.max(1, Math.min(13, Math.round(ratio)))], caption: "one prompt" },
 		});
 	}
@@ -712,7 +712,7 @@ function agentCards(report: WrappedReport): CardDraft[] {
 			kicker: "Your army",
 			hero: num(agent.subagents),
 			unit: "subagents spawned",
-			copy: `Work you handed off, and omp handed off again.${biggest}`,
+			copy: `Work you handed off, and Trailcam handed off again.${biggest}`,
 			visual: {
 				kind: "tree",
 				levels: agent.subagents >= 50 ? [7, 21] : [Math.min(agent.subagents, 7)],
@@ -777,7 +777,7 @@ function projectCards(report: WrappedReport): CardDraft[] {
 			kicker: "Ride-or-die project",
 			hero: plural(lead.days, "day"),
 			unit: `in ${lead.name}`,
-			copy: `${pct(lead.days / Math.max(1, time.activeDays))} of the days you used omp, you were in ${lead.name}.${projects.projects >= 2 ? ` It got ${pct(projects.topShare)} of everything you typed.` : ""}`,
+			copy: `${pct(lead.days / Math.max(1, time.activeDays))} of the days you used Trailcam, you were in ${lead.name}.${projects.projects >= 2 ? ` It got ${pct(projects.topShare)} of everything you typed.` : ""}`,
 			visual: {
 				kind: "meters",
 				rows: projects.top.map(p => ({ label: p.name, value: p.days / most, text: `${num(p.days)}d` })),
@@ -834,15 +834,15 @@ function projectCards(report: WrappedReport): CardDraft[] {
 				id: "growth",
 				kicker: "Growth curve",
 				hero: `${dec(growth)}×`,
-				unit: typedGrowth < 1.5 ? "more omp, same you" : "more omp",
-				copy: `${same} omp did ${dec(growth)}× more with it: ${num(requests[firstMonth]!)} requests became ${num(requests[peak]!)}.`,
+				unit: typedGrowth < 1.5 ? "more Trailcam, same you" : "more Trailcam",
+				copy: `${same} Trailcam did ${dec(growth)}× more with it: ${num(requests[firstMonth]!)} requests became ${num(requests[peak]!)}.`,
 				visual: {
 					kind: "bars",
 					values: requests,
 					second: typed,
 					labels: MONTHS.map(m => m[0]!),
 					hot: [peak],
-					legend: ["omp requests", "your prompts"],
+					legend: ["Trailcam requests", "your prompts"],
 				},
 			});
 		}
@@ -858,13 +858,13 @@ export function buildWrappedCards(report: WrappedReport): WrappedCard[] {
 			id: "intro",
 			category: "intro",
 			ord: "",
-			kicker: "omp crew presents",
+			kicker: "Trailcam crew presents",
 			hero: `${year}`,
-			unit: `omp Wrapped ${year}`,
+			unit: `Trailcam Wrapped ${year}`,
 			copy: `${plural(time.activeDays, "day")}. ${plural(voice.prompts, "prompt")}. One terminal. Here's your year.`,
 			visual: {
 				kind: "stars",
-				scroller: `*** omp Wrapped ${year} *** cracked by the omp crew *** ${plural(time.hours, "hour")} · ${plural(voice.prompts, "prompt")} · ${plural(models.models, "model")} *** greetz to every subagent who never complained *** press → to start ***`,
+				scroller: `*** Trailcam Wrapped ${year} *** cracked by the Trailcam crew *** ${plural(time.hours, "hour")} · ${plural(voice.prompts, "prompt")} · ${plural(models.models, "model")} *** greetz to every subagent who never complained *** press → to start ***`,
 			},
 		},
 	];
@@ -890,10 +890,10 @@ export function buildWrappedCards(report: WrappedReport): WrappedCard[] {
 		id: "outro",
 		category: "outro",
 		ord: "",
-		kicker: `omp Wrapped ${year}`,
+		kicker: `Trailcam Wrapped ${year}`,
 		hero: "GG",
 		unit: "that's a wrap",
-		copy: `Thanks for building with omp. See you in ${year + 1}.`,
+		copy: `Thanks for building with Trailcam. See you in ${year + 1}.`,
 		visual: { kind: "summary", rows: summary },
 	});
 	return cards;

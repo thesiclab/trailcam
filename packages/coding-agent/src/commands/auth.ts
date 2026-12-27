@@ -108,10 +108,10 @@ export function parseAuthExport(text: string, source = "credential file"): AuthE
 	} catch {
 		throw new AuthTransferError(`${source} is not valid JSON.`);
 	}
-	if (!isRecord(value)) throw new AuthTransferError(`${source} is not an \`omp auth export\` document.`);
+	if (!isRecord(value)) throw new AuthTransferError(`${source} is not an \`trailcam auth export\` document.`);
 	if (value.version !== AUTH_EXPORT_VERSION) {
 		throw new AuthTransferError(
-			`${source} has export version ${JSON.stringify(value.version)}; this omp reads version ${AUTH_EXPORT_VERSION}.`,
+			`${source} has export version ${JSON.stringify(value.version)}; this Trailcam reads version ${AUTH_EXPORT_VERSION}.`,
 		);
 	}
 	if (!Array.isArray(value.credentials)) throw new AuthTransferError(`${source} has no credentials array.`);
@@ -191,7 +191,7 @@ async function runKey(value: string | undefined): Promise<void> {
 		const text = (value === "-" ? await Bun.stdin.text() : value).trim();
 		const key = Buffer.from(text, "base64");
 		if (key.length !== 32 || key.toString("base64") !== text) {
-			throw new Error("a master key is 32 bytes, base64-encoded, as `omp auth key` prints it");
+			throw new Error("a master key is 32 bytes, base64-encoded, as `trailcam auth key` prints it");
 		}
 		const store = await SqliteAuthCredentialStore.open(getAgentDbPath());
 		try {
@@ -203,7 +203,7 @@ async function runKey(value: string | undefined): Promise<void> {
 	} catch (error) {
 		if (error instanceof CredentialRekeyError) {
 			process.stderr.write(
-				`${chalk.red(`error: ${error.message}. Run \`omp auth key -\` with the previous key below to restore it.`)}\n`,
+				`${chalk.red(`error: ${error.message}. Run \`trailcam auth key -\` with the previous key below to restore it.`)}\n`,
 			);
 			process.stdout.write(`${error.previousMasterKey}\n`);
 			process.exitCode = 1;
@@ -225,33 +225,33 @@ export default class Auth extends Command {
 		}),
 		file: Args.string({
 			description:
-				"File written by `omp auth export`, or - for stdin (import); a new master key, or - for stdin (key)",
+				"File written by `trailcam auth export`, or - for stdin (import); a new master key, or - for stdin (key)",
 			required: false,
 		}),
 	};
 
 	static examples = [
-		"# Write every stored credential to a file (keep it secret)\n  omp auth export > credentials.json",
-		"# Merge them into this machine's credential store\n  omp auth import credentials.json",
-		"# Copy credentials to another machine over SSH\n  omp auth export | ssh host omp auth import -",
-		"# Print the master key that encrypts this machine's agent.db (keep it secret)\n  omp auth key",
-		"# Give another machine the same master key, re-encrypting its stored credentials\n  omp auth key | ssh host omp auth key -",
+		"# Write every stored credential to a file (keep it secret)\n  trailcam auth export > credentials.json",
+		"# Merge them into this machine's credential store\n  trailcam auth import credentials.json",
+		"# Copy credentials to another machine over SSH\n  trailcam auth export | ssh host trailcam auth import -",
+		"# Print the master key that encrypts this machine's agent.db (keep it secret)\n  trailcam auth key",
+		"# Give another machine the same master key, re-encrypting its stored credentials\n  trailcam auth key | ssh host trailcam auth key -",
 	];
 
 	async run(): Promise<void> {
 		const { args, argv } = await this.parse(Auth);
 		const action = args.action;
 		if (action === "export" && argv.length > 1) {
-			throw new CliUsageError(`Unexpected argument "${argv[1]}". Usage: omp auth export`);
+			throw new CliUsageError(`Unexpected argument "${argv[1]}". Usage: trailcam auth export`);
 		}
 		if (action === "import" && !args.file) {
-			throw new CliUsageError("Missing credential file. Usage: omp auth import <file|->");
+			throw new CliUsageError("Missing credential file. Usage: trailcam auth import <file|->");
 		}
 		if (action === "import" && argv.length > 2) {
-			throw new CliUsageError(`Unexpected argument "${argv[2]}". Usage: omp auth import <file|->`);
+			throw new CliUsageError(`Unexpected argument "${argv[2]}". Usage: trailcam auth import <file|->`);
 		}
 		if (action === "key" && argv.length > 2) {
-			throw new CliUsageError(`Unexpected argument "${argv[2]}". Usage: omp auth key [<key>|-]`);
+			throw new CliUsageError(`Unexpected argument "${argv[2]}". Usage: trailcam auth key [<key>|-]`);
 		}
 		// The master key protects this machine's agent.db, broker or not.
 		if (action === "key") {
@@ -262,8 +262,8 @@ export default class Auth extends Command {
 		const broker = await resolveAuthBrokerConfig();
 		if (broker) {
 			process.stderr.write(
-				`${chalk.red(`error: omp uses the auth broker at ${broker.url}; credentials live there, not in this machine's agent.db.`)}\n` +
-					"Run this on the broker host, or disable the broker (`omp config reset auth.broker.url`) first.\n",
+				`${chalk.red(`error: Trailcam uses the auth broker at ${broker.url}; credentials live there, not in this machine's agent.db.`)}\n` +
+					"Run this on the broker host, or disable the broker (`trailcam config reset auth.broker.url`) first.\n",
 			);
 			process.exitCode = 1;
 			return;

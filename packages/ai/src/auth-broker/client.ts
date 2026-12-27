@@ -612,7 +612,7 @@ export class AuthBrokerClient {
 		if (!brokerVersion || brokerVersion === this.#brokerVersion) return;
 		this.#brokerVersion = brokerVersion;
 		if (brokerVersion === VERSION) return;
-		logger.warn("auth-broker runs a different omp version than this client", {
+		logger.warn("auth-broker runs a different Trailcam version than this client", {
 			url: this.#baseUrl,
 			brokerVersion,
 			clientVersion: VERSION,

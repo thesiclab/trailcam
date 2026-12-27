@@ -25,7 +25,8 @@ import { resolvePathKey } from "../py/runtime";
 import { TOUCH_ID_ENV, TOUCH_SOCK_ENV, TOUCH_SYNC_ENV } from "../touch-hook/env";
 
 /** First line the stub writes to stderr; the smoke test recognizes the stub by it. */
-export const BUN_STUB_MESSAGE = "bun: not installed; install bun from https://bun.sh to use it from an omp eval cell";
+export const BUN_STUB_MESSAGE =
+	"bun: not installed; install bun from https://bun.sh to use it from a Trailcam eval cell";
 
 /** Stub file name and content: a POSIX script, or a cmd script on Windows. */
 function bunStub(): { name: string; script: string } {

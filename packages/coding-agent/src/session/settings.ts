@@ -251,7 +251,7 @@ export const cfgProvidersMaxInFlightRequests = register({
 		group: "Services",
 		label: "Max In-Flight Requests",
 		description:
-			'Maximum concurrent LLM requests per provider id (for example "openai" or "anthropic"), shared across local OMP processes with this config root. Omitted providers use their auth rule\'s cap, if any, and are otherwise unlimited; an entry may lower that cap but never raise it.',
+			'Maximum concurrent LLM requests per provider id (for example "openai" or "anthropic"), shared across local Trailcam processes with this config root. Omitted providers use their auth rule\'s cap, if any, and are otherwise unlimited; an entry may lower that cap but never raise it.',
 	},
 });
 effect(cfgProvidersMaxInFlightRequests, limits =>
@@ -1055,7 +1055,7 @@ export const cfgProvidersAnthropicDumpRefusals = register({
 		group: "Privacy",
 		label: "Save Refused Requests",
 		description:
-			"When Claude refuses a request, save the request and the reply streamed before the refusal to ~/.omp/logs/http-400-requests/ (kept 7 days, 64 MB total); the error names the file",
+			"When Claude refuses a request, save the request and the reply streamed before the refusal to ~/.trailcam/logs/http-400-requests/ (kept 7 days, 64 MB total); the error names the file",
 	},
 });
 

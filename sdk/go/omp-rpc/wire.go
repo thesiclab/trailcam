@@ -2595,14 +2595,14 @@ type SessionState struct {
 	ThinkingLevel *ThinkingLevel `json:"thinkingLevel,omitempty"`
 	// The user's thinking selector: `auto` while auto mode picks the effort, else `thinkingLevel`.
 	ConfiguredThinkingLevel *ConfiguredThinkingLevel `json:"configuredThinkingLevel,omitempty"`
-	// Selectors the active model accepts, as omp's thinking selector lists them: `off`, `auto`, then its efforts.
+	// Selectors the active model accepts, as Trailcam's thinking selector lists them: `off`, `auto`, then its efforts.
 	ThinkingLevels []ConfiguredThinkingLevel `json:"thinkingLevels,omitempty"`
 	IsStreaming    bool                      `json:"isStreaming"`
 	IsCompacting   bool                      `json:"isCompacting"`
 	SteeringMode   QueueMode                 `json:"steeringMode"`
 	FollowUpMode   QueueMode                 `json:"followUpMode"`
 	InterruptMode  InterruptMode             `json:"interruptMode"`
-	// Texts that, submitted alone, are omp's continue shortcut: clients send `resume` instead of a prompt. Absent from hosts that predate it, where they are `.` and `c`.
+	// Texts that, submitted alone, are Trailcam's continue shortcut: clients send `resume` instead of a prompt. Absent from hosts that predate it, where they are `.` and `c`.
 	ContinueShortcuts     []string `json:"continueShortcuts,omitempty"`
 	SessionFile           *string  `json:"sessionFile,omitempty"`
 	SessionName           *string  `json:"sessionName,omitempty"`
@@ -2919,7 +2919,7 @@ func (v *ModelPickerRole) decodeFrom(raw map[string]json.RawMessage) error {
 	return nil
 }
 
-// One row of omp's session model picker.
+// One row of Trailcam's session model picker.
 type ModelPickerRow struct {
 	Provider string `json:"provider"`
 	ID       string `json:"id"`
@@ -3460,7 +3460,7 @@ func (v *AvailableSlashCommand) decodeFrom(raw map[string]json.RawMessage) error
 	return nil
 }
 
-// OMP-native session entries in append order.
+// Trailcam-native session entries in append order.
 type SessionEntries struct {
 	Entries []map[string]json.RawMessage `json:"entries"`
 	LeafID  *string                      `json:"leafId"`
@@ -5176,12 +5176,12 @@ func (v *PromptStatus) UnmarshalJSON(data []byte) error {
 // Failure detail of a `prompt_result` with `status: "error"`.
 type PromptError struct {
 	Message string `json:"message"`
-	// Transient: resubmitting later may succeed (omp's own retries are exhausted).
+	// Transient: resubmitting later may succeed (Trailcam's own retries are exhausted).
 	Retryable  bool    `json:"retryable"`
 	Provider   *string `json:"provider,omitempty"`
 	Model      *string `json:"model,omitempty"`
 	HTTPStatus *int64  `json:"httpStatus,omitempty"`
-	// `cost_cap`: the session reached `session.maxCost` (`--max-cost`) and omp did not send the next request.
+	// `cost_cap`: the session reached `session.maxCost` (`--max-cost`) and Trailcam did not send the next request.
 	Code *PromptErrorCode `json:"code,omitempty"`
 }
 
@@ -8742,7 +8742,7 @@ type GetModelPickerCommand struct {
 	Limit *int64 `json:"limit,omitempty"`
 }
 
-// GetModelPicker sends "get_model_picker": Model picker rows ordered and ranked as omp's session model picker shows them; a query starting with `@` lists quick roles.
+// GetModelPicker sends "get_model_picker": Model picker rows ordered and ranked as Trailcam's session model picker shows them; a query starting with `@` lists quick roles.
 func (c Commands) GetModelPicker(ctx context.Context, p GetModelPickerCommand) (ModelPickerResult, error) {
 	var out ModelPickerResult
 	err := c.call(ctx, "get_model_picker", p, 0, &out)
@@ -8751,7 +8751,7 @@ func (c Commands) GetModelPicker(ctx context.Context, p GetModelPickerCommand) (
 
 // SetThinkingLevelCommand holds the parameters of "set_thinking_level".
 type SetThinkingLevelCommand struct {
-	// `auto` lets omp pick the effort per turn.
+	// `auto` lets Trailcam pick the effort per turn.
 	Level ConfiguredThinkingLevel `json:"level"`
 }
 

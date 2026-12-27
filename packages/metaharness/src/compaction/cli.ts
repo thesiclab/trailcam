@@ -48,9 +48,9 @@ type Method = (typeof METHODS)[number];
 const HELP = `Usage: bun src/compaction/cli.ts <baseline|arm> [options]
 
 Common:
-  --model <p/m[@up]>      omp model (default openrouter/deepseek/deepseek-v4.1-flash@fireworks)
-  --tools <a,b>           omp tool allowlist (default bash,read,write,edit,grep,glob)
-  --stop-tokens <n>       Stop resuming once a request is this large (default 900000: omp reserves
+  --model <p/m[@up]>      Trailcam model (default openrouter/deepseek/deepseek-v4.1-flash@fireworks)
+  --tools <a,b>           Trailcam tool allowlist (default bash,read,write,edit,grep,glob)
+  --stop-tokens <n>       Stop resuming once a request is this large (default 900000: Trailcam reserves
                           the model's max output, 131k for DeepSeek V4.1 Flash, so a 1M window
                           rejects input past ~917k)
   --wall-hours <h>        Agent wall-clock budget from the task start (default 6)
@@ -58,7 +58,7 @@ Common:
   --host <ssh-host>       Docker bench host (default xeon.internal)
   --remote-root <path>    Bench root on the host (default $HOME/cbench there)
   --jobs-dir <path>       Local artifacts root (default <repo>/runs/compaction)
-  --gateway-url <url>     Local omp auth gateway (default http://127.0.0.1:4000)
+  --gateway-url <url>     Local Trailcam auth gateway (default http://127.0.0.1:4000)
   --gateway-token <t>     Gateway token (default no-auth)
 
 baseline:

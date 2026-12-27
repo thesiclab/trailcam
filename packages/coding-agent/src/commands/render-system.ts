@@ -12,7 +12,7 @@ export default class RenderSystem extends Command {
 	static flags = {
 		print: Flags.boolean({
 			char: "p",
-			description: "Render what print mode (`omp -p`) sends: no TUI rendering notes",
+			description: "Render what print mode (`trailcam -p`) sends: no TUI rendering notes",
 		}),
 		model: Flags.string({
 			description: "Model the session starts on, as `--model` takes it (default: the launch default)",
@@ -34,13 +34,12 @@ export default class RenderSystem extends Command {
 	};
 
 	static examples = [
-		"omp render-system",
-		"omp render-system | omp spot",
-		"omp render-system --no-project --no-skills | omp spot --name system-prompt.md",
-		"omp render-system --system-prompt-template ./variant.md | omp spot --name system-prompt.md",
-		"omp render-system --tool-prompts",
-		"omp render-system --tool bash | omp spot --name bash.md",
-		"omp render-system -p --model sonnet",
+		"trailcam render-system",
+		"trailcam render-system --no-project --no-skills",
+		"trailcam render-system --system-prompt-template ./variant.md",
+		"trailcam render-system --tool-prompts",
+		"trailcam render-system --tool bash",
+		"trailcam render-system -p --model sonnet",
 	];
 
 	async run(): Promise<void> {

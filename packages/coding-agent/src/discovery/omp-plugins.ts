@@ -44,7 +44,7 @@ import { listOmpExtensionRoots, type OmpExtensionRoot } from "./omp-extension-ro
 import { resolvePluginStdioPaths } from "./substitute-plugin-root";
 
 const PROVIDER_ID = "omp-plugins";
-const DISPLAY_NAME = "OMP Extension Packages";
+const DISPLAY_NAME = "Trailcam Extension Packages";
 const DESCRIPTION = "Sub-discovery (skills, tools, commands, rules, prompts, .mcp.json) inside extension packages";
 const PRIORITY = 90;
 

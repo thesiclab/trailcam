@@ -273,7 +273,7 @@ export async function resolveScheduleWhen(
 			return {
 				kind: "unknown-reset",
 				message:
-					"omp does not know when the current provider's rate limit resets. Use a duration (2h30m) or a clock time (14:05).",
+					"Trailcam does not know when the current provider's rate limit resets. Use a duration (2h30m) or a clock time (14:05).",
 			};
 		}
 		return { dueAt: at + RESET_GRACE_MS };

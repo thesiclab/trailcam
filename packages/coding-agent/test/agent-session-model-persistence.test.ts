@@ -492,7 +492,7 @@ describe("AgentSession model persistence", () => {
 				model: sonnet45.id,
 				content: [],
 				stopReason: "aborted",
-				errorMessage: "Previous OMP process exited before completing the turn.",
+				errorMessage: "Previous Trailcam process exited before completing the turn.",
 			});
 			expect(
 				messages.filter(message => message.role === "assistant" && message.stopReason === "aborted"),

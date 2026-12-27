@@ -431,7 +431,7 @@ export function annotateSqliteError(error: unknown, dbPath: string): Error {
 	annotated.message = `Database "${dbPath}": ${annotated.message}`;
 	if (isSqliteBusyError(annotated)) {
 		annotated.message +=
-			". Another connection kept the database locked; close other omp sessions (especially ones started before an update) and try again";
+			". Another connection kept the database locked; close other Trailcam sessions (especially ones started before an update) and try again";
 	}
 	return annotated;
 }

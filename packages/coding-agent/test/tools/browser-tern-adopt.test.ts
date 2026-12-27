@@ -211,7 +211,7 @@ describe("Tern open result", () => {
 		const text = await open(await startWindow({ shown: false }), "hidden-pip");
 		expect(text).toStartWith('Opened tab "hidden-pip" on Tern browser picture-in-picture (pane 3)');
 		expect(text).toContain("Not on screen");
-		expect(text).toContain("this omp pane (block 3)");
+		expect(text).toContain("this Trailcam pane (block 3)");
 	});
 
 	it("names the user's adopted block and that closing releases it", async () => {

@@ -523,7 +523,7 @@ export class AskTool implements AgentTool<typeof askSchema, AskToolDetails>, Fil
 		const method = cfgAskNotify.get(this.session.settings);
 		if (method === "off") return;
 		notifyTerminal({
-			title: "omp",
+			title: "Trailcam",
 			body: "Waiting for input",
 			type: "ask",
 			urgency: "normal",

@@ -332,7 +332,7 @@ describe("RelayBridge tab grouping", () => {
 		// What holds the tab, and what to do about it.
 		[
 			"Another debugger is already attached to the tab with id: 9.",
-			/already attached to the tab with id: 9\. The omp extension already debugs this tab for another omp session.*Reload the omp extension.*app: "own"/,
+			/already attached to the tab with id: 9\. The Trailcam extension already debugs this tab for another Trailcam session.*Reload the Trailcam extension.*app: "own"/,
 		],
 	])(
 		"fails Target.createTarget and closes the new tab when Chrome refuses its attach: %s",
@@ -2268,7 +2268,7 @@ describe("RelayBridge downloads", () => {
 		expect(events(mail, "OMP.download")).toEqual([]);
 		expect(events(mail, "OMP.downloadSeen")[0]?.params).toMatchObject({
 			targetId: pageId(2),
-			reason: "it started in another tab omp drives",
+			reason: "it started in another tab Trailcam drives",
 		});
 	});
 
@@ -2298,7 +2298,7 @@ describe("RelayBridge downloads", () => {
 		expect(events(first, "OMP.download")).toHaveLength(1);
 		expect(events(second, "OMP.download")).toEqual([]);
 		expect(events(second, "OMP.downloadSeen").at(-1)?.params).toMatchObject({
-			reason: "it fits 2 tabs omp drives (this one included), so omp gave it to none",
+			reason: "it fits 2 tabs Trailcam drives (this one included), so Trailcam gave it to none",
 		});
 	});
 
@@ -2336,7 +2336,7 @@ describe("RelayBridge downloads", () => {
 		const id = await arm(bridge, connId, 1, { wait: true });
 		expect(ext.rpcs("allowDownloads")).toEqual([]);
 		expect(cdp.reply(id)).toMatchObject({
-			error: { message: expect.stringContaining("run `omp browser-relay install`") },
+			error: { message: expect.stringContaining("run `trailcam browser-relay install`") },
 		});
 	});
 });

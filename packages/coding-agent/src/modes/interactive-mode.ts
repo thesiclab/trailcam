@@ -7903,12 +7903,12 @@ export class InteractiveMode implements InteractiveModeContext {
 		const target = year ?? defaultWrappedYear(now);
 		const load = this.#beginWrappedLoad();
 		const loading = loadWrappedReport(target, load.signal);
-		this.showStatus(`Wrapping up your ${target} in omp…`, { key: "wrapped", until: loading });
+		this.showStatus(`Wrapping up your ${target} in Trailcam…`, { key: "wrapped", until: loading });
 		let report: WrappedReport | null;
 		try {
 			report = await loading;
 		} catch (error) {
-			if (!load.signal.aborted) this.showError(`omp Wrapped failed: ${errorMessage(error)}`);
+			if (!load.signal.aborted) this.showError(`Trailcam Wrapped failed: ${errorMessage(error)}`);
 			return;
 		} finally {
 			if (this.#wrappedLoad === load) this.#wrappedLoad = undefined;
@@ -7942,7 +7942,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			},
 			(error: unknown) => {
 				if (this.#wrappedLoad === load) this.#wrappedLoad = undefined;
-				if (!load.signal.aborted) logger.warn("omp Wrapped report failed", { year, error: String(error) });
+				if (!load.signal.aborted) logger.warn("Trailcam Wrapped report failed", { year, error: String(error) });
 			},
 		);
 	}
@@ -7978,7 +7978,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		if (!storage || !claimWrappedOffer(storage, report.year)) return;
 		this.#wrappedOverlay = showWrappedOffer(this.shell, report, {
 			onAccept: () => this.#playWrapped(report),
-			onDecline: () => logger.debug("omp Wrapped offer declined", { year: report.year }),
+			onDecline: () => logger.debug("Trailcam Wrapped offer declined", { year: report.year }),
 		});
 	}
 

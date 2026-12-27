@@ -36,13 +36,13 @@ export default class Cleanse extends Command {
 	};
 
 	static examples = [
-		"omp cleanse",
-		"omp cleanse --all",
-		'omp cleanse "ts errors"',
-		"omp cleanse -n 8",
-		"omp cleanse -m opus",
-		"omp cleanse -t",
-		"omp cleanse --agents 12 --model anthropic/claude-opus-4-6",
+		"trailcam cleanse",
+		"trailcam cleanse --all",
+		'trailcam cleanse "ts errors"',
+		"trailcam cleanse -n 8",
+		"trailcam cleanse -m opus",
+		"trailcam cleanse -t",
+		"trailcam cleanse --agents 12 --model anthropic/claude-opus-4-6",
 	];
 
 	async run(): Promise<void> {

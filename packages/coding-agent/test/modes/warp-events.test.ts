@@ -262,7 +262,7 @@ describe("Warp CLI-agent events", () => {
 		expect(bodies().at(-1)).toEqual({
 			event: "permission_request",
 			tool_name: "bash",
-			summary: "omp wants to run bash",
+			summary: "Trailcam wants to run bash",
 			...envelope(),
 		});
 	});

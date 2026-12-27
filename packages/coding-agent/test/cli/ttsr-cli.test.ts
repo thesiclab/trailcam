@@ -65,7 +65,7 @@ async function writeSnippet(content: string, ext: string): Promise<string> {
 
 const AST_ASSERTION = "($X as { $$$BODY }).$PROP";
 
-describe("omp ttsr test", () => {
+describe("trailcam ttsr test", () => {
 	it("infers tool/edit context from a .ts file positional and defaults to text for inline snippets", async () => {
 		const rule = await writeRule(": any", "tool:edit(*.ts)");
 		const fromFile = await run({
@@ -148,7 +148,7 @@ it("omp ttsr list emits a JSON array of rule objects", async () => {
 		expect(Object.keys(rule)).toEqual(expect.arrayContaining(["name", "path", "condition", "astCondition", "scope"]));
 });
 
-describe("omp ttsr scan", () => {
+describe("trailcam ttsr scan", () => {
 	let originalCwd: string;
 	beforeEach(() => {
 		originalCwd = getProjectDir();

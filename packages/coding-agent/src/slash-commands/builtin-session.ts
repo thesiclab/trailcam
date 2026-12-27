@@ -616,7 +616,7 @@ export const BUILTIN_SESSION_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> = [
 	{
 		name: "wrapped",
 		icon: "rocket",
-		description: "Replay your year in omp, Wrapped-style",
+		description: "Replay your year in Trailcam, Wrapped-style",
 		inlineHint: "[year]",
 		allowArgs: true,
 		handleTui: clearThen(async (ctx, command) => {

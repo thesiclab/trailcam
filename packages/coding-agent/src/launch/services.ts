@@ -533,7 +533,7 @@ export async function adoptService(
 ): Promise<{ unit: UnitSnapshot; retiredJobId?: string }> {
 	if (!cfgLaunchEnabled.get(session.settings)) throw new ToolError("Service launch is disabled in this session.");
 	if (!SERVICE_NAME.test(name)) throw new ToolError(SERVICE_NAME_RULE);
-	if (pid === process.pid) throw new ToolError(`pid ${pid} is this omp process`);
+	if (pid === process.pid) throw new ToolError(`pid ${pid} is this Trailcam process`);
 	const retire =
 		session.asyncJobManager &&
 		shellJobController(session.asyncJobManager).prepareAdoption(pid, {
@@ -620,7 +620,7 @@ export async function modeService(
 	// Detaching relaunches the service, which would start the shared Chrome on an
 	// unprepared profile and reopen its previous pages.
 	if (mode === "detached" && isSharedBrowserUnit((await request(session, { op: "describe", unit: ref }, signal)).unit))
-		throw new Error(`${name} is omp's project-shared browser and cannot be detached`);
+		throw new Error(`${name} is Trailcam's project-shared browser and cannot be detached`);
 	// A session-held service lives on a lease and `mode` takes none: hold one first, or the
 	// daemon's idle policy (idleMs 0) stops the service the moment it turns session-held.
 	const lease =

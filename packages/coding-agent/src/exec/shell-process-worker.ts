@@ -50,7 +50,7 @@ async function awaitReaped(pids: ReadonlySet<number>): Promise<void> {
 export async function runShellProcess(args: readonly string[]): Promise<never> {
 	const spec = parseShellProcessArgs(args);
 	if (!spec) {
-		process.stderr.write("omp: malformed shell process arguments\n");
+		process.stderr.write("Trailcam: malformed shell process arguments\n");
 		process.exit(2);
 	}
 	const shell = new Shell({
@@ -94,7 +94,7 @@ export async function runShellProcess(args: readonly string[]): Promise<never> {
 		const result = await shell.run({ command: spec.command, cwd: spec.cwd, signal: abort.signal });
 		status = signalStatus ?? result.exitCode ?? 1;
 	} catch (error) {
-		process.stderr.write(`omp: ${error instanceof Error ? error.message : String(error)}\n`);
+		process.stderr.write(`Trailcam: ${error instanceof Error ? error.message : String(error)}\n`);
 		status = 1;
 	}
 	// The cancel abandons the running programs; they are reaped after `run` settles.

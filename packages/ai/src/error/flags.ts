@@ -1213,11 +1213,11 @@ export function isOpenCodeFreeTierGateMessage(errorMessage: string | undefined):
 
 /**
  * omp's own copy for a provider that switched off omp's OAuth client or API
- * ("Google has turned off Gemini access for omp's sign-in right now"). The
+ * ("Google has turned off Gemini access for Trailcam's sign-in right now"). The
  * outage is omp-wide, not the account's: refreshing, rotating siblings, signing
  * in again, or disabling the credential cannot help.
  */
-const CLIENT_ACCESS_DISABLED_PATTERN = /\bhas turned off [^\n]{0,60}\baccess for omp's sign-in\b/i;
+const CLIENT_ACCESS_DISABLED_PATTERN = /\bhas turned off [^\n]{0,60}\baccess for (?:Trailcam|omp)'s sign-in\b/i;
 
 /** Whether `errorMessage` is a transport's client-disabled copy (see {@link CLIENT_ACCESS_DISABLED_PATTERN}). */
 export function isClientAccessDisabledMessage(errorMessage: string | undefined): boolean {

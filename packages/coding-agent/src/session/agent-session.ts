@@ -1146,7 +1146,7 @@ const SESSION_CWD_CHANGE_REJECTED = Symbol("sessionCwdChangeRejected");
 export function powerAssertionOptions(mode: "off" | "idle" | "display" | "system"): PowerAssertionOptions | undefined {
 	if (mode === "off") return undefined;
 	return {
-		reason: "omp agent session",
+		reason: "Trailcam agent session",
 		idle: true,
 		display: mode === "display" || mode === "system",
 		system: mode === "system",
@@ -4429,7 +4429,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		if (!atom && this.#secrets.enabled) {
 			this.emitNotice(
 				"warning",
-				`Unknown secret @s:${id} — add it with /secrets add ${id} or omp secrets add ${id}`,
+				`Unknown secret @s:${id} — add it with /secrets add ${id} or trailcam secrets add ${id}`,
 			);
 		}
 		return atom;

@@ -55,7 +55,7 @@ export async function runIfBenchCommand(
 	deps: IfBenchDependencies = {},
 ): Promise<IfBenchSummary> {
 	if (command.models.length === 0) {
-		throw new Error("Pass at least one model selector, e.g. `omp if-bench opus gpt-5.2`");
+		throw new Error("Pass at least one model selector, e.g. `trailcam if-bench opus gpt-5.2`");
 	}
 	const maxTurns = normalizePositiveInteger("turns", command.flags.turns, DEFAULT_TURNS);
 	const arrayLength = normalizePositiveInteger("length", command.flags.length, DEFAULT_ARRAY_LENGTH);

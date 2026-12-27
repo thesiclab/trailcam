@@ -266,9 +266,9 @@ it("ends on process exit, rejecting pending and future calls with the host error
 	const exited = { code: 1, stderr: "boom\nfatal: no provider\n" };
 	worker.emit({ event: "rpcSessions", sessions: [{ ...INFO, exited }] });
 	expect(snap()).toMatchObject({ phase: "ended", working: false });
-	expect(snap().endedReason).toBe("omp exited with code 1: boom\nfatal: no provider");
-	await expect(models).rejects.toThrow("omp exited with code 1");
-	await expect(session.abort()).rejects.toThrow("omp exited");
+	expect(snap().endedReason).toBe("Trailcam exited with code 1: boom\nfatal: no provider");
+	await expect(models).rejects.toThrow("Trailcam exited with code 1");
+	await expect(session.abort()).rejects.toThrow("Trailcam exited");
 	session.close();
 	expect(worker.closed).toEqual(["s1"]);
 });

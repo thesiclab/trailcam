@@ -14,6 +14,7 @@ import {
 	createInterruptedTurnAbortMessage,
 	hasRestorableTurn,
 	INTERRUPTED_TURN_ERROR,
+	isInterruptedTurnAbort,
 	SESSION_EXIT_CUSTOM_TYPE,
 	TOOL_EXECUTION_START_CUSTOM_TYPE,
 } from "@oh-my-pi/pi-coding-agent/session/exit-diagnostics";
@@ -270,7 +271,12 @@ describe("AgentSession.restoreInterruptedTurn (omp --restore)", () => {
 		const label = manager.getJob("bg_1")?.label ?? "";
 		expect(label).toMatch(/^[^\n]{117}\.\.\.$/);
 		const proc = await new ProcProtocolHandler().resolve(parseInternalUrl("proc://bg_1"), { session: toolSession });
-		for (const text of ["bg_1", "Previous OMP process exited", "outcome is unknown", "verify before rerunning"]) {
+		for (const text of [
+			"bg_1",
+			"Previous Trailcam process exited",
+			"outcome is unknown",
+			"verify before rerunning",
+		]) {
 			expect(replayedText()).toContain(text);
 			expect(proc.content).toContain(text);
 		}
@@ -389,6 +395,12 @@ describe("AgentSession.restoreInterruptedTurn (omp --restore)", () => {
 		expect(await session.restoreInterruptedTurn()).toBe(restored);
 		await session.waitForIdle();
 		expect(mock.calls.length).toBe(restored ? 1 : 0);
+	});
+
+	it("recognizes the interrupted-turn record of a session written under the old name", () => {
+		const errorMessage = "Previous OMP process exited before completing the turn.";
+		expect(isInterruptedTurnAbort(abort({ errorMessage }))).toBe(true);
+		expect(isInterruptedTurnAbort(userAbort())).toBe(false);
 	});
 
 	it("goes on again with a restored turn a second shutdown cut off, never running its started call again", async () => {

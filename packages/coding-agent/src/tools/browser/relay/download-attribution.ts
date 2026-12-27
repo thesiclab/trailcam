@@ -159,7 +159,7 @@ export class DownloadAttributor {
 	): DownloadOwner {
 		if (reportedBy !== undefined) {
 			for (const tabKey of this.#lineage(reportedBy)) if (driven(tabKey)) return { kind: "tab", tabKey };
-			return { kind: "none", reason: "it started in a tab omp does not drive" };
+			return { kind: "none", reason: "it started in a tab Trailcam does not drive" };
 		}
 		const origins = new Set<string>();
 		for (const url of [item.referrer, item.url, item.finalUrl]) {
@@ -171,7 +171,7 @@ export class DownloadAttributor {
 		);
 		if (matched.length === 1) return { kind: "tab", tabKey: matched[0]! };
 		if (matched.length > 1) return { kind: "ambiguous", tabKeys: matched };
-		return { kind: "none", reason: "neither its page nor its URL belongs to a tab omp drives" };
+		return { kind: "none", reason: "neither its page nor its URL belongs to a tab Trailcam drives" };
 	}
 
 	/** `tabKey`, then the tab that opened it, and so on. */

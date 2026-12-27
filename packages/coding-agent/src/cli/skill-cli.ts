@@ -21,7 +21,7 @@ export interface SkillCommandArgs extends SkillInvocation {
 	action: SkillAction;
 }
 
-export const SKILL_USAGE = `Usage: omp skill <action> [...]
+export const SKILL_USAGE = `Usage: trailcam skill <action> [...]
 
   list [dir] [--json]                             Skills a session in dir resolves, with warnings
   version <patch|minor|major|x.y.z> [dir]         Bump metadata.version in SKILL.md
@@ -30,14 +30,14 @@ export const SKILL_USAGE = `Usage: omp skill <action> [...]
 
 async function handleVersion(cmd: SkillInvocation): Promise<number> {
 	const kind = cmd.args[0];
-	if (!kind) throw new CliUsageError("usage: omp skill version <patch|minor|major|x.y.z> [dir]");
+	if (!kind) throw new CliUsageError("usage: trailcam skill version <patch|minor|major|x.y.z> [dir]");
 	const version = await bumpVersion(path.resolve(cmd.cwd, cmd.args[1] ?? "."), kind);
 	process.stdout.write(`v${version}\n`);
 	return 0;
 }
 
 async function handleUninstall({ args, flags, cwd }: SkillInvocation): Promise<number> {
-	if (args.length === 0) throw new CliUsageError("usage: omp skill uninstall <@scope/name...> [-g]");
+	if (args.length === 0) throw new CliUsageError("usage: trailcam skill uninstall <@scope/name...> [-g]");
 	const removed = await uninstallSkillPackages({ names: args, global: flags.global === true, cwd });
 	for (const id of removed) process.stdout.write(`- ${id}\n`);
 	return 0;

@@ -173,11 +173,11 @@ it("does not list peer instances to a subagent with peer messaging off (#20963)"
 			(error: Error) => error.message,
 		);
 	};
-	expect(await peers(true)).toContain("No other omp instances");
-	expect(await peers(false)).not.toContain("No other omp instances");
+	expect(await peers(true)).toContain("No other Trailcam instances");
+	expect(await peers(false)).not.toContain("No other Trailcam instances");
 	// An advisor shares the primary's depth 0 but is a subagent all the same.
-	expect(await peers(false, { taskDepth: 0, advisor: true })).not.toContain("No other omp instances");
-	expect(await peers(false, { taskDepth: 0 })).toContain("No other omp instances");
+	expect(await peers(false, { taskDepth: 0, advisor: true })).not.toContain("No other Trailcam instances");
+	expect(await peers(false, { taskDepth: 0 })).toContain("No other Trailcam instances");
 });
 
 it("leaves out the messaging guidance when the session cannot message other agents (#20963)", () => {

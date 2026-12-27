@@ -68,14 +68,14 @@ export default class Worktree extends Command {
 	};
 
 	static examples = [
-		"omp worktree",
-		"omp worktree list --json",
-		"omp worktree add ../feature",
-		"omp worktree add -b feature ../feature origin/main",
-		"omp worktree add --detach ../review HEAD~2",
-		"omp worktree clear",
-		"omp worktree clear --dry-run",
-		"omp worktree clear --all",
+		"trailcam worktree",
+		"trailcam worktree list --json",
+		"trailcam worktree add ../feature",
+		"trailcam worktree add -b feature ../feature origin/main",
+		"trailcam worktree add --detach ../review HEAD~2",
+		"trailcam worktree clear",
+		"trailcam worktree clear --dry-run",
+		"trailcam worktree clear --all",
 	];
 
 	async run(): Promise<void> {

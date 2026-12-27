@@ -122,7 +122,7 @@ function runExtensionWorker(script: string, port: number, manifest: object): () 
 	};
 }
 
-describe("omp browser-relay install", () => {
+describe("trailcam browser-relay install", () => {
 	let dir: TempDir;
 	let relay: RelayServer | undefined;
 	let stopWorker: (() => void) | undefined;
@@ -196,7 +196,7 @@ describe("omp browser-relay install", () => {
 		expect(result.text()).not.toContain("Google Chrome (Chris)");
 	});
 
-	it("reports the omp that installed the running script when Chrome restarts onto a newer manifest", async () => {
+	it("reports the Trailcam that installed the running script when Chrome restarts onto a newer manifest", async () => {
 		// After reinstalling, a Chrome restart re-reads manifest.json but keeps running the old service worker.
 		const port = await findFreeCdpPort();
 		const settled = Promise.withResolvers<void>();
@@ -215,7 +215,7 @@ describe("omp browser-relay install", () => {
 		stopWorker = runExtensionWorker(runningScript, port, manifestOnDisk);
 		await settled.promise;
 		expect(await relayExtensionNotice(`http://127.0.0.1:${port}`)).toContain(
-			`installed by omp 18.6.1; this is omp ${VERSION}`,
+			`installed by Trailcam 18.6.1; this is Trailcam ${VERSION}`,
 		);
 	});
 });

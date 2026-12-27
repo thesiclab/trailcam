@@ -1,7 +1,7 @@
 import type { CommandMetadata } from "@oh-my-pi/pi-utils/cli";
 
 export const acpHelp = {
-	description: "Run omp as an ACP (Agent Client Protocol) server over stdio",
+	description: "Run Trailcam as an ACP (Agent Client Protocol) server over stdio",
 } satisfies CommandMetadata;
 
 export const agentsHelp = { description: "Manage bundled task agents" } satisfies CommandMetadata;
@@ -17,7 +17,7 @@ export const authHelp = {
 } satisfies CommandMetadata;
 
 export const authBrokerHelp = {
-	description: "Manage the omp auth-broker (credential vault)",
+	description: "Manage the Trailcam auth-broker (credential vault)",
 } satisfies CommandMetadata;
 
 export const authGatewayHelp = {
@@ -33,7 +33,7 @@ export const benchHelp = {
 /** Root help description for managing omp's Chrome extension and relay. */
 export const browserRelayHelp = {
 	description:
-		"Install or sync the omp Chrome extension (its native host serves the browser relay), or restart Chrome without its debugging infobar",
+		"Install or sync the Trailcam Chrome extension (its native host serves the browser relay), or restart Chrome without its debugging infobar",
 } satisfies CommandMetadata;
 
 export const cleanseHelp = {
@@ -61,7 +61,7 @@ export const configHelp = { description: "Manage configuration settings" } satis
 
 export const debugHelp = {
 	description:
-		"Profile, dump a report bundle, or collect memory stats of a running omp from another terminal (SIGUSR2; results in ~/.omp/reports). Signals only an omp session that advertises the handler in ~/.omp/debug/<pid>.ready. The target's main event loop must come back to answer: a wedged main thread cannot",
+		"Profile, dump a report bundle, or collect memory stats of a running Trailcam from another terminal (SIGUSR2; results in ~/.trailcam/reports). Signals only a Trailcam session that advertises the handler in ~/.trailcam/debug/<pid>.ready. The target's main event loop must come back to answer: a wedged main thread cannot",
 } satisfies CommandMetadata;
 
 export const dryBalanceHelp = {
@@ -126,7 +126,7 @@ export const pluginHelp = { description: "Manage plugins (install, uninstall, li
 
 /** Help shared by the command registry and `omp mv --help`. */
 export const mvHelp = {
-	description: "Move a folder and its OMP sessions, prompt history, and recaps",
+	description: "Move a folder and its Trailcam sessions, prompt history, and recaps",
 } satisfies CommandMetadata;
 
 export const playHelp = {
@@ -243,7 +243,7 @@ export const usageHelp = {
 } satisfies CommandMetadata;
 
 export const wrappedHelp = {
-	description: "Replay your year in omp, Wrapped-style, with its soundtrack",
+	description: "Replay your year in Trailcam, Wrapped-style, with its soundtrack",
 } satisfies CommandMetadata;
 
 export const worktreeHelp = {

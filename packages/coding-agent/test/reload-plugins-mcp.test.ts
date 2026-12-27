@@ -83,7 +83,7 @@ describe("/reload keep runtime refresh", () => {
 		expect(showStatus).toHaveBeenCalledTimes(1);
 		const status = showStatus.mock.calls[0]?.[0];
 		expect(status).toContain("Reloaded; the model already has the current context.");
-		expect(status).toContain("Extension hooks and tools are unchanged; restart omp");
+		expect(status).toContain("Extension hooks and tools are unchanged; restart Trailcam");
 	});
 
 	test("honors mcp.enableProjectConfig=false so opted-out project servers are not started on reload", async () => {

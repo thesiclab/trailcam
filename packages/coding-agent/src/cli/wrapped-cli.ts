@@ -19,7 +19,7 @@ import { createSyncProgressReporter } from "./stats-cli";
 export async function runWrappedCommand(year: number | undefined): Promise<void> {
 	const now = new Date();
 	const target = year ?? defaultWrappedYear(now);
-	process.stderr.write(`Wrapping up your ${target} in omp…\n`);
+	process.stderr.write(`Wrapping up your ${target} in Trailcam…\n`);
 	const report = await loadReport(target);
 	if (!report || !isWrappedEligible(report)) {
 		process.stderr.write(`${notEnoughActivityMessage(target)}\n`);
@@ -28,7 +28,7 @@ export async function runWrappedCommand(year: number | undefined): Promise<void>
 	}
 	const storage = settings.getStorage();
 	if (storage) spendWrappedOffer(storage, target, now);
-	await withStandaloneShell({ title: `omp Wrapped ${target}` }, shell => {
+	await withStandaloneShell({ title: `Trailcam Wrapped ${target}` }, shell => {
 		const { promise, resolve } = Promise.withResolvers<void>();
 		playWrapped(shell, report, resolve);
 		return promise;

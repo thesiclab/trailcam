@@ -232,7 +232,7 @@ async function installLocked(engineDir: string, options: InstallWebKitEngineOpti
 	}
 	const target = path.join(versionsDir, build.version);
 	if (hostExecutableAt(target, process.platform) === null) {
-		logger.warn(installed === null ? "Downloading omp's WebKit engine" : "Updating omp's WebKit engine", {
+		logger.warn(installed === null ? "Downloading Trailcam's WebKit engine" : "Updating Trailcam's WebKit engine", {
 			version: build.version,
 			file: build.file.name,
 			engineDir,

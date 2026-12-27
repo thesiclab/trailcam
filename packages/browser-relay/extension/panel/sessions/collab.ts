@@ -29,7 +29,7 @@ export class CollabPanelSession implements PanelSession {
 	get title(): string {
 		const { header, state } = this.#client.getSnapshot();
 		const cwd = header?.cwd ?? state?.cwd ?? "";
-		return state?.sessionName || header?.title || cwd.split(/[\\/]/).filter(Boolean).at(-1) || "omp";
+		return state?.sessionName || header?.title || cwd.split(/[\\/]/).filter(Boolean).at(-1) || "Trailcam";
 	}
 
 	subscribe(listener: () => void): () => void {

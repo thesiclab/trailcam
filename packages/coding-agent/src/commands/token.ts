@@ -76,11 +76,11 @@ export default class Token extends Command {
 	};
 
 	static examples = [
-		"# Get API key for Anthropic\n  omp token anthropic",
-		"# Get raw Copilot credential JSON\n  omp token github-copilot --raw",
-		"# Force refresh and get a Codex token\n  omp token openai-codex --force-refresh",
-		"# List Anthropic OAuth accounts\n  omp token anthropic --list",
-		"# Get the 2nd Anthropic OAuth account's token\n  omp token anthropic --account 2",
+		"# Get API key for Anthropic\n  trailcam token anthropic",
+		"# Get raw Copilot credential JSON\n  trailcam token github-copilot --raw",
+		"# Force refresh and get a Codex token\n  trailcam token openai-codex --force-refresh",
+		"# List Anthropic OAuth accounts\n  trailcam token anthropic --list",
+		"# Get the 2nd Anthropic OAuth account's token\n  trailcam token anthropic --account 2",
 	];
 
 	async run(): Promise<void> {

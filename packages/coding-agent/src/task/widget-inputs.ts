@@ -18,7 +18,7 @@ import { RemoteAsyncJobManager } from "../thread/services/async-jobs-remote";
 import type { SubagentToolResult } from "./executor";
 
 /** Label of the `tools` source (`TOOLS_SOURCE_ID` in `job-widgets/types`), for the widget author. */
-export const TOOLS_SOURCE_LABEL = `subagent tool calls: \`${TOOL_CALL_MARK}<tool-name> <intent>\` (omp's marker) then the result text`;
+export const TOOLS_SOURCE_LABEL = `subagent tool calls: \`${TOOL_CALL_MARK}<tool-name> <intent>\` (Trailcam's marker) then the result text`;
 /** Most of one tool result kept in the tap: its last 64 Ki characters. */
 const MAX_TOOL_RESULT_CHARS = 64 * 1024;
 

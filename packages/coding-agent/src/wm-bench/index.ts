@@ -55,7 +55,7 @@ export async function runWmBenchCommand(
 	deps: WmBenchDependencies = {},
 ): Promise<WmBenchSummary> {
 	if (command.models.length === 0) {
-		throw new Error("Pass at least one model selector, e.g. `omp wm-bench opus:off sonnet:off`");
+		throw new Error("Pass at least one model selector, e.g. `trailcam wm-bench opus:off sonnet:off`");
 	}
 	const { flags } = command;
 	const start = normalizePositiveInteger("start", flags.start, DEFAULT_START);
