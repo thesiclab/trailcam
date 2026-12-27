@@ -607,7 +607,8 @@ pub(super) fn prepare(context: &Context) -> Result<Snapshot> {
 			&& bundle_id.starts_with(BUNDLE_PREFIX)
 		{
 			bail!(
-				"stale Trailcam callback handler {bundle_id} has no recovery journal; remove it and retry"
+				"stale Trailcam callback handler {bundle_id} has no recovery journal; remove it and \
+				 retry"
 			);
 		}
 		Ok(Snapshot {

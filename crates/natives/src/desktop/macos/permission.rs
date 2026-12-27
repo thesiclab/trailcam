@@ -51,8 +51,8 @@ pub(super) fn screen_recording_pane() -> &'static str {
 pub(super) fn denied(pane: &str) -> DesktopError {
 	let message = match responsible_app(RESPONSIBLE_PID) {
 		Some(app) => format!(
-			"macOS {pane} permission is not granted to {app}, which macOS holds responsible for Trailcam; \
-			 enable {app} in System Settings > Privacy & Security > {pane}"
+			"macOS {pane} permission is not granted to {app}, which macOS holds responsible for \
+			 Trailcam; enable {app} in System Settings > Privacy & Security > {pane}"
 		),
 		None => format!(
 			"macOS {pane} permission is not granted to the app that launched Trailcam; enable that \

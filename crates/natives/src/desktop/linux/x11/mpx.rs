@@ -285,8 +285,8 @@ impl Mpx {
 				// the fresh pointer: the case the probe is kept plugged for.
 				if slave == pointer_slave {
 					return Err(DesktopError::input_busy(
-						"Trailcam's virtual pointer was re-registered with the X server during setup and its \
-						 device id went to the next pointer plugged",
+						"Trailcam's virtual pointer was re-registered with the X server during setup \
+						 and its device id went to the next pointer plugged",
 					));
 				}
 				pointer_slave = slave;
@@ -961,8 +961,8 @@ impl Mpx {
 				&& seat != Seat::Ours
 			{
 				return Err(DesktopError::input_failed(format!(
-					"Trailcam's virtual {} left its master pair while this action ran (it is now {}), so \
-					 input sent after that may have reached the user's focused window or no window; \
+					"Trailcam's virtual {} left its master pair while this action ran (it is now {}), \
+					 so input sent after that may have reached the user's focused window or no window; \
 					 inspect the desktop before retrying",
 					route.device,
 					seat.describe()

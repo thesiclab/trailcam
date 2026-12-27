@@ -137,8 +137,10 @@ impl Units {
 				>= limit as usize
 		{
 			return Err(
-				format!("Trailcam: background job limit reached ({limit}); wait for a job or cancel one")
-					.into(),
+				format!(
+					"Trailcam: background job limit reached ({limit}); wait for a job or cancel one"
+				)
+				.into(),
 			);
 		}
 		Ok(origin)
