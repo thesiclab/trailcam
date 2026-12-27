@@ -17,10 +17,14 @@
 	},
 	"license": "MIT",
 	"author": {
-		"name": "Stencil Labs, Inc.",
-		"url": "https://stencil.so"
+		"name": "The SiC Lab",
+		"url": "https://thesiclab.mabus.ai"
 	},
 	"contributors": [
+		{
+			"name": "Stencil Labs, Inc.",
+			"url": "https://stencil.so"
+		},
 		"Mario Zechner"
 	],
 	"repository": {
