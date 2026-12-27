@@ -462,6 +462,44 @@ test("Item 17 protects installed paths and live config until a valid Sas Mode re
 		"crontab - <<'END'\nPATH=/usr/bin\n0 3 * * * echo don't\n0 4 * * * rm /etc/site/a\nEND",
 		"echo '0 3 * * * root rm /etc/site/a' > /etc/cron.d/x",
 		"echo '0 3 * * * root rm /etc/site/a' | sudo tee /etc/cron.d/x",
+		// A quoted script that ends in the name of a launcher or shell.
+		"tmux new -d 'rm /etc/site/a; exec /bin/bash'",
+		"tmux new -d 'rm /etc/site/env'",
+		// Launcher options with a separate value.
+		"systemd-run --on-calendar=daily --uid root rm /etc/site/a",
+		"systemd-run --user --service-type oneshot --on-calendar=daily rm /etc/site/a",
+		"systemd-run --gid x --nice 5 --timer-property A=b --path-property A=b --socket-property A=b rm /etc/site/a",
+		"systemd-run -M x rm /etc/site/a",
+		"start-stop-daemon --start --name x --exec /bin/rm -- /etc/site/a",
+		"start-stop-daemon --start --user root --group x --exec /bin/rm -- /etc/site/a",
+		"start-stop-daemon -S -n x -u root -g x -x /bin/rm -- /etc/site/a",
+		// The working directory a launcher sets.
+		"tmux new -d -c /etc/site 'rm a'",
+		"tmux new -dc /etc/site rm a",
+		"systemd-run --on-active=5m --working-directory=/etc/site rm a",
+		"systemd-run --on-active=5m --working-directory /etc/site rm a",
+		"daemonize -c /etc/site /bin/rm a",
+		"start-stop-daemon --start --chdir /etc/site --exec /bin/rm -- a",
+		"env -C /etc/site rm a",
+		// Text fed to a shell.
+		"sudo sh -c 'cat > /etc/cron.d/x' <<'E'\n0 3 * * * root rm /etc/site/a\nE",
+		"echo 'rm /etc/site/a' | sudo -u bob bash -c 'at now'",
+		"echo 'rm /etc/site/a' | bash -c 'cat | at now'",
+		"echo 'rm /etc/site/a' | setsid sh",
+		"setsid bash -s x <<'E'\nrm /etc/site/a\nE",
+		// Commands started or typed in a session that is already open.
+		"tmux new -d -s x; tmux send-keys -t x 'rm /etc/site/a' Enter",
+		"tmux send -t x rm Space /etc/site/a C-m",
+		"tmux new -d -s x; tmux new-window -t x 'rm /etc/site/a'",
+		"tmux neww -dc /etc/site 'rm a'",
+		"tmux split-window -h -l 20 rm /etc/site/a",
+		"tmux splitw -f 'rm /etc/site/a'",
+		"tmux respawn-pane -k -t x 'rm /etc/site/a'",
+		"tmux respawnw -k 'rm /etc/site/a'",
+		"tmux run-shell -b -d 5 'rm /etc/site/a'",
+		"tmux run 'rm /etc/site/a'",
+		"screen -dmS x; screen -S x -X stuff 'rm /etc/site/a\\n'",
+		"screen -S x -X stuff $'rm /etc/site/a\\n'",
 		"while true; do rm /etc/site/a; sleep 5; done &",
 		"(for ((;;)); do rm /etc/site/a; sleep 5; done) &",
 	])
@@ -479,6 +517,15 @@ test("Item 17 protects installed paths and live config until a valid Sas Mode re
 		"echo '0 3 * * * cat /etc/site/a' | crontab -",
 		"printf '# rm /etc/site/a\\n0 3 * * * make\\n' | crontab -",
 		"echo '0 3 * * * root cat /etc/site/a' > /etc/cron.d/x",
+		"tmux new -d 'cat /etc/site/a; exec /bin/bash'",
+		"systemd-run --on-calendar=daily --uid root cat /etc/site/a",
+		"tmux new -d -c /etc/site 'cat a'; rm a",
+		"echo 'cat /etc/site/a' | setsid sh",
+		"echo 'rm /etc/site/a' | bash ./script.sh",
+		"echo 'rm /etc/site/a' | bash -c 'cat; echo make | at now'",
+		"tmux send-keys -t x 'cat /etc/site/a' Enter",
+		"tmux split-window -h 'cat /etc/site/a'",
+		"screen -S x -X stuff 'cat /etc/site/a\\n'",
 		"cat <<-'END'\n\trm /etc/site/a\n\tEND",
 		`sed s/a/b/ ${file}`,
 		`cp ${file} /tmp/site-copy`,
@@ -500,6 +547,7 @@ test("GitHub authentication and configured classic token access go through the d
 		["setsid gh auth token", "token"],
 		["tmux new -d 'gh auth token > x'", "token"],
 		["echo 'gh auth token > x' | at now", "token"],
+		["tmux new -d 'gh auth token > /tmp/new'", "token"],
 		["gh auth login", "login"],
 		["gh auth refresh", "refresh"],
 		["gh auth setup-git", "setup-git"],
@@ -529,7 +577,12 @@ test("GitHub authentication and configured classic token access go through the d
 		"cat /etc/example-door",
 	])
 		expect(await configured.bash(command), command).toBeUndefined();
-	for (const command of ["tee /etc/example-door", "dd of=/etc/example-door", "cp new /etc/example-door"])
+	for (const command of [
+		"tee /etc/example-door",
+		"dd of=/etc/example-door",
+		"cp new /etc/example-door",
+		"tmux new -d 'cp new /etc/example-door; exec /bin/bash'",
+	])
 		expect(await configured.bash(command), command).toEqual({ block: true, reason: doorFileReason });
 });
 

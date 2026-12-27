@@ -140,6 +140,23 @@ function operands(args: readonly Word[], takesValue: string[] = []): string[] {
 }
 
 const tmuxSession = ["-c", "-e", "-f", "-F", "-n", "-s", "-t", "-x", "-y"];
+const tmuxWindow = ["-c", "-e", "-F", "-l", "-n", "-p", "-t"];
+const tmuxRun = ["-c", "-d", "-t"];
+// The tmux subcommands that start a command. All take its working directory with `-c`.
+const tmuxCommands: Record<string, string[]> = {
+	new: tmuxSession,
+	"new-session": tmuxSession,
+	neww: tmuxWindow,
+	"new-window": tmuxWindow,
+	splitw: tmuxWindow,
+	"split-window": tmuxWindow,
+	respawnp: tmuxWindow,
+	"respawn-pane": tmuxWindow,
+	respawnw: tmuxWindow,
+	"respawn-window": tmuxWindow,
+	run: tmuxRun,
+	"run-shell": tmuxRun,
+};
 // Commands that start another command, with their options that take a separate operand.
 const wrapperValues: Record<string, string[]> = {
 	command: [],
@@ -149,7 +166,20 @@ const wrapperValues: Record<string, string[]> = {
 	sudo: ["-u", "--user", "-g", "--group", "-h", "--host", "-C", "-D", "-R", "-p"],
 	setsid: [],
 	daemonize: ["-c", "-e", "-E", "-o", "-p", "-l", "-u"],
-	"start-stop-daemon": ["-p", "--pidfile", "-d", "--chdir", "-c", "--chuid"],
+	"start-stop-daemon": [
+		"-p",
+		"--pidfile",
+		"-d",
+		"--chdir",
+		"-c",
+		"--chuid",
+		"-n",
+		"--name",
+		"-u",
+		"--user",
+		"-g",
+		"--group",
+	],
 	screen: ["-S", "-c", "-e", "-h", "-p", "-r", "-s", "-t", "-T"],
 	entr: [],
 	watch: ["-n", "--interval", "-q", "--equexit", "-s", "--shotsdir"],
@@ -224,11 +254,29 @@ const wrapperValues: Record<string, string[]> = {
 		"--on-unit-active",
 		"--on-unit-inactive",
 		"--on-calendar",
+		"--service-type",
+		"--uid",
+		"--gid",
+		"--nice",
+		"--timer-property",
+		"--path-property",
+		"--socket-property",
+		"-M",
+		"--machine",
+		"-H",
+		"--host",
 	],
 	tmux: ["-L", "-S", "-f"],
-	// The tmux subcommand that starts a command.
-	new: tmuxSession,
-	"new-session": tmuxSession,
+	...tmuxCommands,
+};
+// The options above that set the working directory of the started command.
+const directoryOptions: Record<string, string[]> = {
+	env: ["-C", "--chdir"],
+	sudo: ["-D"],
+	daemonize: ["-c"],
+	"start-stop-daemon": ["-d", "--chdir"],
+	"systemd-run": ["--working-directory"],
+	watchexec: ["--workdir"],
 };
 const control: Record<string, true> = {
 	if: true,
@@ -244,10 +292,27 @@ const control: Record<string, true> = {
 };
 const assignment = /^[a-z_][a-z_0-9]*\+?=/i;
 
-// Whether the next word belongs to this option, also for combined short options such as `-dmS`.
-function takesNext(flag: string, takesValue: readonly string[]): boolean {
-	if (flag.startsWith("--")) return takesValue.includes(flag);
-	return [...flag].findIndex((char, i) => i > 0 && takesValue.includes(`-${char}`)) === flag.length - 1;
+// The option in this flag that takes a value, also for combined short options such as `-dmS`.
+// Without a `value`, the next word holds it.
+function valueOption(flag: string, takesValue: readonly string[]): { option: string; value?: string } | undefined {
+	if (flag.startsWith("--")) {
+		const [option] = flag.split("=", 1);
+		if (!takesValue.includes(option)) return;
+		return { option, value: option === flag ? undefined : flag.slice(option.length + 1) };
+	}
+	for (let i = 1; i < flag.length; i++) {
+		const option = `-${flag[i]}`;
+		if (takesValue.includes(option)) return { option, value: flag.slice(i + 1) || undefined };
+	}
+}
+
+// The text `tmux send-keys` or `screen -X stuff` types into a session.
+function typed(args: readonly Word[]): string {
+	return operands(args, ["-c", "-N", "-t"])
+		.map(text => (/^(?:Enter|KPEnter|C-m)$/i.test(text) ? "\n" : text === "Space" ? " " : text))
+		.join("")
+		.replace(/^\$/, "") // From `$'...'`.
+		.replace(/\\[nr]|\\01[25]|\^[MJ]/g, "\n");
 }
 
 // The text `echo` or `printf` writes, as far as its arguments show it.
@@ -267,44 +332,52 @@ function printed(name: string, args: readonly Word[]): string {
 
 const cronFile = /^\/(?:etc\/(?:crontab$|cron\.d\/)|var\/spool\/cron\/)/;
 const cronLine = /^\s*(?:@\w+|[^\s#=]+(?:\s+[^\s=]+){4})\s+(\S.*)$/;
+// A word that holds a whole script, as tmux, watch, watchexec and entr take it.
+const scriptWord = /[\s;&|<>]/;
 
-function* shellCommands(script: string, cwd: string, home: string, depth = 0): Generator<ShellCommand> {
+function* shellCommands(script: string, cwd: string, home: string, depth = 0, stdin = ""): Generator<ShellCommand> {
 	const parts = clauses(script);
 	const outputs: string[] = [];
 	for (let i = 0; i < parts.length; i++) {
 		const { words, redirects, input, from, end } = parts[i];
 		let j = 0;
 		let name = "";
+		let dir = cwd;
 		while (j < words.length) {
 			const { text } = words[j++];
 			if (assignment.test(text) || Object.hasOwn(control, text)) continue;
-			name = path.basename(text);
+			name = scriptWord.test(text) ? text : path.basename(text);
 			if (!Object.hasOwn(wrapperValues, name)) break;
 			// `command -v` / `command -V` query rather than invoke their operands.
 			if (name === "command" && /^-[vV]/.test(words[j]?.text ?? "")) break;
 			while (j < words.length && words[j].text.startsWith("-")) {
 				const flag = words[j++].text;
 				if (flag === "--") break;
-				if (takesNext(flag, wrapperValues[name])) j++;
+				const set = valueOption(flag, wrapperValues[name]);
+				if (!set) continue;
+				const value = set.value ?? words[j++]?.text;
+				const directory = Object.hasOwn(tmuxCommands, name) ? ["-c"] : directoryOptions[name];
+				if (value && directory?.includes(set.option)) dir = absoluteTarget(value, dir, home);
 			}
 			name = "";
 		}
 		const args = words.slice(j);
-		const command = { name, args, words, redirects, cwd };
+		const command = { name, args, words, redirects, cwd: dir };
 		yield command;
 		if (name === "cd" && args.length === 1 && (end === ";" || end === "&&" || end === "\n")) {
 			cwd = absoluteTarget(args[0].text, cwd, home);
 		}
 		const output = [printed(name, args), ...input].join("\n");
-		outputs.push(output);
+		// The first command of a pipeline reads the script's own input, unless it has other text.
+		outputs.push(from === i && !output.trim() ? stdin : output);
 		if (depth >= 8) continue;
-		const text = [...outputs.slice(from, i), output].join("\n");
-		if (name === "at" || name === "batch") yield* shellCommands(text, cwd, home, depth + 1);
+		const text = outputs.slice(from, i + 1).join("\n");
+		if (name === "at" || name === "batch") yield* shellCommands(text, dir, home, depth + 1);
 		else if (text.trim()) {
 			let file: string | undefined;
 			if (name !== "crontab")
 				for (const target of shellWriteTargets(command)) {
-					const absolute = absoluteTarget(target, cwd, home);
+					const absolute = absoluteTarget(target, dir, home);
 					if (cronFile.test(absolute)) file = absolute;
 				}
 			if (file || name === "crontab")
@@ -322,11 +395,16 @@ function* shellCommands(script: string, cwd: string, home: string, depth = 0): G
 		}
 		if (/^(?:bash|sh|dash|zsh|ksh)$/.test(name)) {
 			const option = args.findIndex(({ text }) => /^-[a-z]*c[a-z]*$/i.test(text));
-			if (option !== -1 && args[option + 1]) yield* shellCommands(args[option + 1].text, cwd, home, depth + 1);
-		} else if (name && /[\s;&|<>]/.test(words[j - 1].text)) {
-			// tmux, watch, watchexec and entr take a whole script as one word.
-			yield* shellCommands(words[j - 1].text, cwd, home, depth + 1);
-		}
+			if (option !== -1) {
+				if (args[option + 1]) yield* shellCommands(args[option + 1].text, dir, home, depth + 1, text);
+			} else if (
+				args.some(({ text }) => /^-[a-z]*s[a-z]*$/.test(text)) ||
+				operands(args, ["-o", "-O", "--rcfile", "--init-file"]).every(file => file === "-")
+			)
+				// Without a script argument, a shell runs its input.
+				yield* shellCommands(text, dir, home, depth + 1);
+		} else if (/^(?:send|send-keys|stuff)$/.test(name)) yield* shellCommands(typed(args), dir, home, depth + 1);
+		else if (scriptWord.test(name)) yield* shellCommands(name, dir, home, depth + 1);
 	}
 }
 
