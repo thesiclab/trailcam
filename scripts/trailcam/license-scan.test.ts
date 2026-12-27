@@ -35,7 +35,6 @@ async function fixture() {
 		);
 	await Promise.all([
 		npm("", {}),
-		npm("site", {}),
 		npm(".omp/tools", {}),
 		write(
 			"packages/coding-agent/examples/extensions/with-deps/package-lock.json",
@@ -195,10 +194,10 @@ offlineTest("an AND obligation, unapproved WITH exception, or malformed alternat
 	const f = await fixture();
 	try {
 		await Promise.all([
-			f.npm("site", { mixed: entry("mixed"), exception: entry("exception"), malformed: entry("malformed") }),
-			f.manifest("site/node_modules/mixed", "mixed", "MIT AND (Apache-2.0 OR GPL-3.0-only) AND MPL-2.0"),
-			f.manifest("site/node_modules/exception", "exception", "Apache-2.0 WITH OpenSSL-exception"),
-			f.manifest("site/node_modules/malformed", "malformed", "MIT OR ("),
+			f.npm(".omp/tools", { mixed: entry("mixed"), exception: entry("exception"), malformed: entry("malformed") }),
+			f.manifest(".omp/tools/node_modules/mixed", "mixed", "MIT AND (Apache-2.0 OR GPL-3.0-only) AND MPL-2.0"),
+			f.manifest(".omp/tools/node_modules/exception", "exception", "Apache-2.0 WITH OpenSSL-exception"),
+			f.manifest(".omp/tools/node_modules/malformed", "malformed", "MIT OR ("),
 		]);
 		const result = await f.run("--notices");
 		expect(result.code).toBe(1);
