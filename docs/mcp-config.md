@@ -523,7 +523,7 @@ The list matches server names after discovery, so a same-named entry from a high
 `trailcam acp` sessions load only the MCP servers the ACP host passes in `session/new.mcpServers`; on-disk configs are not discovered. To use on-disk servers with a host that cannot pass them, name them in `mcp.acpServers`, for example in a `--config` overlay the host's launch command passes:
 
 ```yaml
-# acp-mcp.yml, used as: Trailcam acp --config acp-mcp.yml
+# acp-mcp.yml, used as: trailcam acp --config acp-mcp.yml
 mcp:
    acpServers: [linear, github]
 ```

@@ -19,13 +19,13 @@ bun scripts/web-bench/bench.ts score --holdout
 
 ## Local files and gold review
 
-Everything generated goes under `~/.trailcam/web-corpus/`, never into this checkout. Keep the directory private: recordings contain response headers and can include cookies or pages from private holdout URLs.
+Everything generated goes under `~/.omp/web-corpus/`, never into this checkout. Keep the directory private: recordings contain response headers and can include cookies or pages from private holdout URLs.
 
 - `recording.json` and `exchange-*.raw`: ordered requests, final URLs/status/headers, and unmodified response bytes from `HttpSession` and the headless browser. Browser-off and browser-on traces have separate cookie jars. Wall and app-shell pages get a browser capture even if the reader would not escalate. Re-record if score reports that a new reader request has no captured response.
 - `page.html`: decoded input for `renderHtml`. `lynx.txt` and `trafilatura.md` are generated from the original bytes with `lynx -stdin -dump -nolist -width 250` (with charset flags) and `trafilatura --output-format markdown`. Browser DOM gets the same references under `browser-*`.
 - `gold.draft.toml`: `record` writes only this draft. Review it against both references, then save your reviewed copy as `gold.toml`; `score` prefers it and uses the draft if no reviewed copy exists. For a substantial page, keep 10–20 verbatim `must` snippets spread across the content and include a code line, table cell, or comment where relevant. A tiny response may only have one snippet; do not gold-list a block message as content. Remove legitimate excerpts from `must_not` and add missing boilerplate such as cookie notices, navigation, and related links. Set minimum heading, code fence, and link counts in `structure`. `[browser]` has its own fixtures and counts; review that section independently.
 - `ours-*.md` and `ours-*.txt`: local renderer outputs in each of the two modes (`auto`, `full`) and format, with an `ours-browser-` prefix for browser recoveries. `ours-full.txt` includes hidden content for comparison with stock Lynx; `ours-full-visible.txt` is the default full-text render. `ours-reader-off.json` and `ours-reader-on.json` contain the outputs used for the verdict gate.
-- `~/.trailcam/web-corpus/score.json`: the most recent `score` run, with per-page results, gate totals, and any scoring errors.
+- `~/.omp/web-corpus/score.json`: the most recent `score` run, with per-page results, gate totals, and any scoring errors.
 
 To compare holdout recall and noise with the old renderer, set `OMP_WEB_BASELINE_ADDON` to a pre-cutover native `.node` addon built for your host. `record` and `score` do not need it.
 

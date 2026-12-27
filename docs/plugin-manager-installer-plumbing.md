@@ -20,7 +20,7 @@ trailcam plugin <npm/link action> ...
   -> direct loaders resolve manifest-declared tool/extension entries
   -> `omp-plugins` capability discovery scans conventional skills/tools/commands/rules/prompts/MCP content; task discovery scans `agents/`
 
-trailcam plugin install name@marketplace / Trailcam install name@marketplace
+trailcam plugin install name@marketplace / trailcam install name@marketplace
   -> MarketplaceManager
   -> mutate scope registry and shared cache
   -> symlink the cached package into the scope's node_modules and update omp-plugins.lock.json

@@ -25,7 +25,7 @@ bun run serve --port 4700
    `baseUrl`s at the host pm2 auth-gateway; the gateway resolves credentials
    host-side. The runner asks the gateway which providers it serves (startup
    fails if it is unreachable); providers it does not serve but the host
-   `~/.trailcam/agent/models.yml` defines go through a per-run loopback forwarder
+   `~/.omp/agent/models.yml` defines go through a per-run loopback forwarder
    that attaches their configured `headers`/`apiKey` on the host. OAuth
    providers and per-model `headers`/`baseUrl` overrides cannot be forwarded
    and fail at startup.
@@ -147,7 +147,7 @@ on the same URL.
   task VMs.
 - **Host-defined providers.** The gateway ignores the host `models.yml`, so a
   `--model` whose provider the gateway's `/v1/models` does not list but
-  `~/.trailcam/agent/models.yml` defines goes through a
+  `~/.omp/agent/models.yml` defines goes through a
   per-run loopback forwarder instead. It resolves that provider's `headers`
   and `apiKey` on the host and proxies to its real `baseUrl`; guests get the
   definition through the same tunnel with `baseUrl` pointed at the forwarder
