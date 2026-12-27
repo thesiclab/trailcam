@@ -9,13 +9,13 @@
 ### Changed
 
 - The main system prompt is much shorter and in plain sentences. The 24 rules are the same. What the agent needs only sometimes is on two pages it opens itself, `help://building` and `help://replies`, and the details of each address are in `help://read/urls` ([#614](https://github.com/thesiclab/trailcam/issues/614)).
+- Item 17 no longer refuses commands that start something in the background, such as a server or a test VM with `setsid`, `tmux` or `systemctl --user start`. It still refuses scheduling: cron, `at`, systemd timers and background `sleep` loops ([#625](https://github.com/thesiclab/trailcam/issues/625)).
 - With Essence on and an Identity filled in, that Identity is the prompt's "Who you are". Otherwise it is one plain line ([#614](https://github.com/thesiclab/trailcam/issues/614)).
 - Browser tabs open in Chromium unless you turn on `browser.webkit`, which is now off by default. While it is off, the WebKit engine is neither used nor downloaded, and an agent that asks for `app: "webkit"` gets an error that says so. `PI_BROWSER_WEBKIT=1` still turns it on ([#608](https://github.com/thesiclab/trailcam/issues/608)).
 - The descriptions of the tools every chat starts with are shorter, so they take less room in each chat. Every tool stays, with the same name, parameters and behavior ([#598](https://github.com/thesiclab/trailcam/issues/598)).
 
 ### Fixed
 
-- With Item 17, an agent can start a local test VM (`qemu` or `qemu-system-*`) with `setsid`, `daemonize` or a detached `tmux` or `screen` session. Before, that was refused as unattended work ([#625](https://github.com/thesiclab/trailcam/issues/625)).
 - With `config.yml` in `protected-files`, saving a hidden secret as a setting asks you once, not twice ([#619](https://github.com/thesiclab/trailcam/issues/619)).
 - `config-guard` also sees in-place edits with combined options, such as `sed -Ei` and `perl -0pi` ([#605](https://github.com/thesiclab/trailcam/issues/605)).
 - When `build-rules` sends a reply back for a review, the reply stays in the chat, and the agent says below it how the review ended and what changed. Before, the next answer took its place ([#576](https://github.com/thesiclab/trailcam/issues/576)).

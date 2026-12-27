@@ -70,7 +70,7 @@ Undo any wallet setup and job enrollment first, using the installers' recorded u
 
 ## Unattended jobs and long-running processes
 
-When the opt-in operator extension loads a valid `site.json`, the main agent and subagents are instructed to create unattended jobs with `newjob` (`agent-job` kind). Tool calls that create local cron jobs, systemd timers, `at` jobs or detached repeat loops are blocked, as are scheduler tool calls, user systemd service launches, detached terminal sessions, daemon launchers and file watchers. Normal foreground work and read-only status checks remain available. Remote schedulers configured through API calls are outside this check.
+When the opt-in operator extension loads a valid `site.json`, the main agent and subagents are instructed to create unattended jobs with `newjob` (`agent-job` kind). Tool calls that create local cron jobs, systemd timers, `at` jobs or background loops that repeat with `sleep` are blocked, as are scheduler tool calls. Starting something in the background, such as a server or a test VM, is allowed. Normal foreground work and read-only status checks remain available. Remote schedulers configured through API calls are outside this check.
 
 If the main agent recommends a recurring or unattended scheduler without mentioning Item 17, `newjob` or `agent-job`, Trailcam adds “Implementing this job may be outside of the Item 17 safety net.” after the reply without starting another turn.
 

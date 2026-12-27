@@ -134,12 +134,7 @@ export interface ShellCommand {
 	words: Word[];
 	redirects: Clause["redirects"];
 	cwd: string;
-	detached: boolean;
 	repeating: boolean;
-	/** Inside a loop that can start it again and again. */
-	looped: boolean;
-	/** For a command that detaches another one: the words it starts. */
-	launched?: Word[];
 }
 
 // Options with separate operands must not be mistaken for a command or a write target.
@@ -156,13 +151,24 @@ function operands(args: readonly Word[], takesValue: string[] = []): string[] {
 	return result;
 }
 
+const tmuxSession = ["-c", "-e", "-f", "-F", "-n", "-s", "-ds", "-t", "-x", "-y"];
 const wrapperValues: Record<string, string[]> = {
 	command: [],
 	exec: ["-a"],
 	env: ["-u", "--unset", "-C", "--chdir"],
 	nohup: [],
 	sudo: ["-u", "--user", "-g", "--group", "-h", "--host", "-C", "-D", "-R", "-p"],
+	setsid: [],
+	daemonize: ["-c", "-e", "-E", "-o", "-p", "-l", "-u"],
+	"start-stop-daemon": ["-p", "--pidfile", "-d", "--chdir", "-c", "--chuid"],
+	screen: ["-S", "-dmS", "-c", "-e", "-h", "-p", "-r", "-s", "-t", "-T"],
+	tmux: ["-L", "-S", "-f"],
+	// The tmux subcommand that starts a command.
+	new: tmuxSession,
+	"new-session": tmuxSession,
 };
+const detaches = /^(?:nohup|setsid|daemonize|start-stop-daemon)$/;
+const detachesWithFlag = /^(?:screen|new|new-session)$/;
 const control: Record<string, true> = {
 	if: true,
 	then: true,
@@ -176,92 +182,6 @@ const control: Record<string, true> = {
 	time: true,
 };
 const assignment = /^[a-z_][a-z_0-9]*\+?=/i;
-const virtualMachine = /^qemu(?:-system-[\w-]+)?$/;
-
-// The command that runs once assignments, control words and wrappers are skipped; its arguments start at `next`.
-function executable(words: readonly Word[]): { name: string; next: number; nohup: boolean; loop: boolean } {
-	let name = "";
-	let next = 0;
-	let nohup = false;
-	let loop = false;
-	while (next < words.length) {
-		const { text } = words[next++];
-		loop ||= text === "while" || text === "until";
-		if (assignment.test(text) || Object.hasOwn(control, text)) continue;
-		name = path.basename(text);
-		if (!Object.hasOwn(wrapperValues, name)) break;
-		// `command -v` / `command -V` query rather than invoke their operands.
-		if (name === "command" && /^-[vV]/.test(words[next]?.text ?? "")) break;
-		nohup ||= name === "nohup";
-		while (next < words.length && words[next].text.startsWith("-")) {
-			const flag = words[next++].text;
-			if (flag === "--") break;
-			if (wrapperValues[name].includes(flag)) next++;
-		}
-		name = "";
-	}
-	return { name, next, nohup, loop };
-}
-
-function inlineScript(name: string, args: readonly Word[]): string | undefined {
-	if (!/^(?:bash|sh|dash|zsh|ksh)$/.test(name)) return;
-	const option = args.findIndex(({ text }) => /^-[a-z]*c[a-z]*$/i.test(text));
-	return option < 0 ? undefined : args[option + 1]?.text;
-}
-
-function afterOptions(args: readonly Word[], start = 0, takesValue?: RegExp): Word[] {
-	let i = start;
-	while (i < args.length && args[i].text.startsWith("-")) {
-		const flag = args[i++].text;
-		if (flag === "--") break;
-		if (takesValue?.test(flag)) i++;
-	}
-	return args.slice(i);
-}
-
-// The words a detaching command starts, empty if it names none; undefined for any other command.
-function launchedWords(name: string, args: readonly Word[]): Word[] | undefined {
-	switch (name) {
-		case "setsid":
-			return afterOptions(args);
-		case "daemonize":
-			return afterOptions(args, 0, /^-[av]*[ceEoplu]$/);
-		case "tmux": {
-			const action = args.findIndex(({ text }) => text === "new" || text === "new-session");
-			if (action < 0 || !/^(?:new|new-session)$/.test(operands(args, ["-L", "-S", "-f"])[0])) return;
-			for (let i = action + 1; i < args.length; i++) {
-				const { text } = args[i];
-				if (text === "--" || !text.startsWith("-")) break;
-				if (/^-[A-ZabCEdfkP]*d[A-ZabCEdfkP]*$/.test(text)) {
-					// A trailing `;` starts another tmux command.
-					if (args.some(arg => arg.text.endsWith(";"))) return [];
-					const words = afterOptions(args, action + 1, /^-[ADEPXd]*[cefnstxyF]$/);
-					// tmux runs a single argument through a shell.
-					return words.length === 1
-						? [{ text: "sh", quoted: false }, { text: "-c", quoted: false }, words[0]]
-						: words;
-				}
-				if (/^-[censFtxy]$/.test(text)) i++;
-			}
-			return;
-		}
-		case "screen": {
-			const flag = (re: RegExp) => args.some(({ text }) => re.test(text));
-			if (!flag(/^-[dm]*d[dm]*(?:S.*)?$/) || !flag(/^-[dm]*m[dm]*(?:S.*)?$/)) return;
-			return afterOptions(args, 0, /^-(?:[dmaADiLOqRrUx]*[cehpsStT]|Logfile)$/);
-		}
-	}
-}
-
-// A local VM is a test machine, not unattended work. A script counts when it does nothing but start VMs.
-function startsVm(words: readonly Word[]): boolean {
-	const { name, next } = executable(words);
-	if (virtualMachine.test(name)) return true;
-	const script = inlineScript(name, words.slice(next));
-	if (script === undefined) return false;
-	const started = clauses(script).filter(part => executable(part.words).name !== "cd");
-	return started.length > 0 && started.every(part => startsVm(part.words));
-}
 
 function* shellCommands(
 	script: string,
@@ -269,21 +189,31 @@ function* shellCommands(
 	home: string,
 	detached = false,
 	depth = 0,
-	insideLoop = false,
 ): Generator<ShellCommand> {
 	const parts = clauses(script);
-	const loops: boolean[] = [];
 	for (let i = 0; i < parts.length; i++) {
 		const { words, redirects, background, end } = parts[i];
-		const { name, next, nohup, loop } = executable(words);
-		const args = words.slice(next);
-		// `for x in ...` ends by itself; `for ((...))` leaves no words after `for`.
-		if (loop) loops.push(true);
-		else if (name === "for" || name === "for ((;;))") loops.push(args.length === 0);
-		else if (name === "done") loops.pop();
-		const looped = insideLoop || loops.includes(true);
-		const launched = launchedWords(name, args);
-		const runningDetached = detached || background || nohup;
+		let j = 0;
+		let name = "";
+		let detaching = false;
+		while (j < words.length) {
+			const { text } = words[j++];
+			if (assignment.test(text) || Object.hasOwn(control, text)) continue;
+			name = path.basename(text);
+			if (!Object.hasOwn(wrapperValues, name)) break;
+			// `command -v` / `command -V` query rather than invoke their operands.
+			if (name === "command" && /^-[vV]/.test(words[j]?.text ?? "")) break;
+			detaching ||= detaches.test(name);
+			while (j < words.length && words[j].text.startsWith("-")) {
+				const flag = words[j++].text;
+				if (flag === "--") break;
+				detaching ||= detachesWithFlag.test(name) && /^-[A-Za-z]*d/.test(flag);
+				if (wrapperValues[name].includes(flag)) j++;
+			}
+			name = "";
+		}
+		const args = words.slice(j);
+		const runningDetached = detached || background || detaching;
 		const first = words[0]?.text;
 		const infinite = first === "for ((;;))" || (first === "while" && ["true", ":"].includes(words[1]?.text ?? ""));
 		let repeating = false;
@@ -299,30 +229,27 @@ function* shellCommands(
 				}
 			}
 		}
-		yield { name, args, words, redirects, cwd, detached: runningDetached, repeating, looped, launched };
+		yield { name, args, words, redirects, cwd, repeating };
 		if (name === "cd" && args.length === 1 && (end === ";" || end === "&&" || end === "\n")) {
 			cwd = absoluteTarget(args[0].text, cwd, home);
 		}
-		if (depth < 8) {
-			const inner = launched && executable(launched);
-			const nested = inner ? inlineScript(inner.name, launched.slice(inner.next)) : inlineScript(name, args);
-			if (nested !== undefined)
-				yield* shellCommands(nested, cwd, home, runningDetached || !!launched, depth + 1, looped);
+		if (depth < 8 && /^(?:bash|sh|dash|zsh|ksh)$/.test(name)) {
+			const option = args.findIndex(({ text }) => /^-[a-z]*c[a-z]*$/i.test(text));
+			if (option !== -1 && args[option + 1])
+				yield* shellCommands(args[option + 1].text, cwd, home, runningDetached, depth + 1);
+		} else if (depth < 8 && name && /\s/.test(words[j - 1].text)) {
+			// tmux takes a whole script as one word.
+			yield* shellCommands(words[j - 1].text, cwd, home, runningDetached, depth + 1);
 		}
 	}
 }
 
-function schedulerCommand({ name, args, detached, repeating, looped, launched }: ShellCommand): boolean {
+function schedulerCommand({ name, args, repeating }: ShellCommand): boolean {
 	if (repeating) return true;
-	if (launched) return looped || !startsVm(launched);
 	const flag = (re: RegExp) => args.some(({ text }) => re.test(text));
 	switch (name) {
 		case "at":
 		case "batch":
-		case "disown":
-		case "start-stop-daemon":
-		case "watchexec":
-		case "entr":
 			return true;
 		case "crontab":
 			return flag(/^-[^-]*e/) || operands(args, ["-u", "-T"]).length > 0;
@@ -331,15 +258,9 @@ function schedulerCommand({ name, args, detached, repeating, looped, launched }:
 		case "systemctl": {
 			if (flag(/^(?:-[HM].*|--(?:host|machine)(?:=|$))$/)) return false;
 			const [action, ...units] = operands(args, ["--root", "--image", "--type", "--state", "--job-mode"]);
-			return (
-				(flag(/^--user$/) && /^(?:enable|start|restart|reenable)$/.test(action) && units.length > 0) ||
-				(/^(?:enable|start)$/.test(action) && units.some(unit => unit.endsWith(".timer")))
-			);
+			const starts = flag(/^--user$/) ? /^(?:enable|start|restart|reenable)$/ : /^(?:enable|start)$/;
+			return starts.test(action) && units.some(unit => unit.endsWith(".timer"));
 		}
-		case "inotifywait":
-			return flag(/^(?:-[a-z]*m[a-z]*|--monitor)$/i);
-		case "watch":
-			return detached && flag(/^(?:-[a-z]*n|--interval(?:=|$))/i);
 		default:
 			return false;
 	}
@@ -354,7 +275,7 @@ function absoluteTarget(target: string, cwd: string, home: string): string {
 
 function schedulerPath(target: string, home: string): boolean {
 	return (
-		target.startsWith(path.join(home, ".config/systemd/user") + path.sep) ||
+		(target.startsWith(path.join(home, ".config/systemd/user") + path.sep) && /\.timer(?:\.d\/|$)/.test(target)) ||
 		target.startsWith("/etc/cron") ||
 		target === "/var/spool/cron" ||
 		target.startsWith("/var/spool/cron/") ||
