@@ -180,7 +180,7 @@ Dataset / scale:
   -d, --dataset <name@ver>       Default terminal-bench@2.0
 
 Gateway (auth, no keys in container; providers the gateway doesn't serve but
-~/.trailcam/agent/models.yml defines go through a host-side credential forwarder):
+~/.omp/agent/models.yml defines go through a host-side credential forwarder):
       --gateway-url <url>        Default http://host.docker.internal:4000
       --gateway-token <tok>      Default "no-auth" (gateway runs --no-auth)
       --providers <csv>          Providers to route (default: model provider + anthropic,openai-codex)

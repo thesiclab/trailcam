@@ -910,7 +910,7 @@ export class PiTuiImportError extends Error {
 		readonly importerPath: string,
 	) {
 		super(
-			`${importerPath} imports "${specifier}", which omp no longer provides: its component API was ` +
+			`${importerPath} imports "${specifier}", which Trailcam no longer provides: its component API was ` +
 				`replaced by the reactive @oh-my-pi/pi-tui. Return pi-tui nodes (JSX from "@oh-my-pi/pi-tui") or a { render(width): string[] } ` +
 				`rows object from renderers, ctx.ui.custom and ctx.ui.setWidget; replace ctx.ui.setEditorComponent ` +
 				`with the ctx.ui.composer hooks; import Theme types from "@oh-my-pi/pi-coding-agent". ` +

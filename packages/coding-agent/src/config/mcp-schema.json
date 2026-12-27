@@ -125,7 +125,7 @@
         "requestIdFormat": {
           "type": "string",
           "enum": ["string", "number"],
-          "description": "Encoding for outgoing JSON-RPC request ids (default: \"number\"). Use \"string\" for servers that need collision-resistant snowflake string ids instead of per-transport integers. Trailcam-specific: set it in an Trailcam-owned config (`.omp/mcp.json`, `~/.trailcam/agent/mcp.json`, a project `mcp.json`/`.mcp.json`, or an Trailcam plugin). Servers imported from another tool's config (Claude, Cursor, VS Code, Gemini, OpenCode, Windsurf) ignore it, since that key is not part of those formats."
+          "description": "Encoding for outgoing JSON-RPC request ids (default: \"number\"). Use \"string\" for servers that need collision-resistant snowflake string ids instead of per-transport integers. Trailcam-specific: set it in a Trailcam-owned config (`.omp/mcp.json`, `~/.trailcam/agent/mcp.json`, a project `mcp.json`/`.mcp.json`, or a Trailcam plugin). Servers imported from another tool's config (Claude, Cursor, VS Code, Gemini, OpenCode, Windsurf) ignore it, since that key is not part of those formats."
         },
         "instructions": {
           "type": "boolean",
