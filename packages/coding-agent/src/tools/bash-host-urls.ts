@@ -51,10 +51,10 @@ function urlStart(text: string): number | undefined {
 	return URL_ROOT.test(text.slice(at)) ? at : undefined;
 }
 
-/** Whether `word` names the `omp` program, by any path. */
-function isOmp(word: string): boolean {
+/** Whether `word` names the `trailcam` or `omp` program, by any path. */
+function isTrailcam(word: string): boolean {
 	const name = word.slice(Math.max(word.lastIndexOf("/"), word.lastIndexOf("\\")) + 1).toLowerCase();
-	return name === "omp" || name === "omp.exe";
+	return /^(?:trailcam|omp)(?:\.exe)?$/.test(name);
 }
 
 /** `text` as one literal shell word. */
@@ -97,7 +97,7 @@ function substitutionEnd(text: string, start: number): number {
 /**
  * `command` as `shell` should run it: every word naming a URL that `backing` resolves is rewritten
  * to the host file, attached options, redirections, variable assignments and `$(…)` included.
- * `omp` commands, here-document bodies, message text, and URLs nothing backs stay as written.
+ * `trailcam` and `omp` commands, here-document bodies, message text, and URLs nothing backs stay as written.
  */
 export async function hostCommandUrls(command: string, backing: UrlBacking, shell?: string): Promise<string> {
 	if (!command.includes("://")) return command;
@@ -116,23 +116,23 @@ export async function hostCommandUrls(command: string, backing: UrlBacking, shel
 	async function code(text: string): Promise<string> {
 		if (!text.includes("://")) return text;
 		let out = "";
-		// `omp` resolves the URLs it is given itself (`omp read skill://x:1-20`): once a command
-		// names it ahead of any URL, the rest of that command is its own.
-		let omp = false;
+		// `trailcam` resolves the URLs it is given itself (`trailcam read skill://x:1-20`): once a
+		// command names it ahead of any URL, the rest of that command is its own.
+		let own = false;
 		let sawUrl = false;
 		for (const token of lexShellCommand(text)) {
 			if (token.kind === "separator") {
 				if (/[\n;&|()]/.test(token.raw)) {
-					omp = false;
+					own = false;
 					sawUrl = false;
 				}
 				out += token.raw;
 			} else if (!token.value.includes("://")) {
-				omp ||= !sawUrl && isOmp(token.value);
+				own ||= !sawUrl && isTrailcam(token.value);
 				out += token.raw;
 			} else {
 				sawUrl = true;
-				out += omp ? token.raw : await word(token.raw, token.value);
+				out += own ? token.raw : await word(token.raw, token.value);
 			}
 		}
 		return out;

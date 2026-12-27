@@ -578,29 +578,36 @@ async fn commands_run_through_a_wrapper_receive_host_paths_for_url_arguments() {
 	assert_eq!(run.stdout.lines().collect::<Vec<_>>(), expected);
 }
 
-/// `omp` resolves the URLs it is given itself, selectors included, so its
-/// arguments and environment reach it as written: run by name, by path, or
-/// through a program that execs it.
+/// `trailcam` and `omp` resolve the URLs they are given themselves, selectors
+/// included, so their arguments and environment reach them as written: run by
+/// name, by path, or through a program that execs them.
 #[cfg(unix)]
 #[tokio::test]
-async fn omp_receives_its_url_arguments_as_written() {
+async fn own_commands_receive_their_url_arguments_as_written() {
+	for name in ["trailcam", "omp"] {
+		assert_url_arguments_as_written(name).await;
+	}
+}
+
+#[cfg(unix)]
+async fn assert_url_arguments_as_written(name: &str) {
 	let directory = tempfile::tempdir().expect("isolated provider filesystem");
 	let docs = directory.path().join("docs");
 	fs::create_dir(&docs).expect("provider directory");
 	fs::write(docs.join("a.txt"), b"alpha\n").expect("document");
 	let bin = tempfile::tempdir().expect("program directory");
-	let omp = bin.path().join("omp");
+	let program = bin.path().join(name);
 	omp_shell::testkit::program::write(
-		&omp,
+		&program,
 		"#!/bin/sh\nprintf '%s\\n' \"$@\" \"ref=$REF\"\n",
 		0o755,
 	);
 	let script = format!(
-		"PATH='{bin}':$PATH; REF=virtual://docs/a.txt omp read virtual://docs/a.txt:1-2 \
-		 --from=virtual://docs/a.txt; nice omp read virtual://docs; '{omp}' read \
+		"PATH='{bin}':$PATH; REF=virtual://docs/a.txt {name} read virtual://docs/a.txt:1-2 \
+		 --from=virtual://docs/a.txt; nice {name} read virtual://docs; '{program}' read \
 		 @virtual://docs/a.txt",
 		bin = bin.path().display(),
-		omp = omp.display(),
+		program = program.display(),
 	);
 	let run = run_virtual(directory.path(), &script).await;
 	assert_eq!(run.status, Some(0), "{}", run.stderr);

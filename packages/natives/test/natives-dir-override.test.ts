@@ -6,7 +6,7 @@ import { initLoaderContext, prepareNativeVersionDir } from "../native/loader-sta
 import packageJson from "../package.json" with { type: "json" };
 import { useTempDirs } from "./helpers/tnatives1";
 
-const ENV_KEYS = ["HOME", "USERPROFILE", "PI_NATIVES_DIR", "XDG_DATA_HOME"];
+const ENV_KEYS = ["HOME", "USERPROFILE", "PI_NATIVES_DIR", "PI_CONFIG_DIR", "PI_XDG_APP_NAME", "XDG_DATA_HOME"];
 const tempDir = useTempDirs();
 const versionedDir = () => initLoaderContext({ isCompiledBinary: true }).versionedDir;
 
@@ -59,6 +59,18 @@ describe("native addon directory override", () => {
 	])("expands the home-relative override %p before appending the package version", (override, segments) => {
 		process.env.PI_NATIVES_DIR = override;
 		expect(versionedDir()).toBe(path.join(home, ...segments, packageJson.version));
+	});
+
+	it("follows the launcher's config folder and XDG app name, defaulting to omp's", async () => {
+		expect(versionedDir()).toBe(path.join(home, ".omp", "natives", packageJson.version));
+		process.env.PI_CONFIG_DIR = ".trailcam";
+		process.env.PI_XDG_APP_NAME = "trailcam";
+		expect(versionedDir()).toBe(path.join(home, ".trailcam", "natives", packageJson.version));
+		// Only `$XDG_DATA_HOME/omp` exists: not this app's.
+		process.env.XDG_DATA_HOME = xdgData;
+		expect(versionedDir()).toBe(path.join(home, ".trailcam", "natives", packageJson.version));
+		await fs.mkdir(path.join(xdgData, "trailcam"));
+		expect(versionedDir()).toBe(path.join(xdgData, "trailcam", "natives", packageJson.version));
 	});
 
 	it.each([

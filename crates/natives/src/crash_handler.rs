@@ -50,7 +50,7 @@ use std::{
 
 /// Default directory name for OMP's per-user state (overridable via
 /// `PI_CONFIG_DIR`, matching `packages/utils/src/dirs.ts`).
-const DEFAULT_CONFIG_DIR: &str = ".omp";
+pub(crate) const DEFAULT_CONFIG_DIR: &str = ".omp";
 
 /// App name used as the XDG-root subdirectory (`$XDG_STATE_HOME/omp/`),
 /// matching `APP_NAME` in `packages/utils/src/dirs.ts`.
@@ -642,7 +642,7 @@ fn default_agent_dir(home: &Path, config_dir_override: Option<&OsStr>) -> PathBu
 	base.join("agent")
 }
 
-fn config_root_dir(home: &Path, config_dir: &OsStr) -> PathBuf {
+pub(crate) fn config_root_dir(home: &Path, config_dir: &OsStr) -> PathBuf {
 	let mut base = PathBuf::from(home);
 	for component in Path::new(config_dir).components() {
 		match component {

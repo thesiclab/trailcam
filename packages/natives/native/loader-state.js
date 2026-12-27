@@ -64,10 +64,11 @@ function getNativesDir() {
 		if (path.isAbsolute(dir)) return path.normalize(dir);
 	}
 	const xdgDataHome = process.env.XDG_DATA_HOME;
-	if (xdgDataHome && fs.existsSync(path.join(xdgDataHome, "omp"))) {
-		return path.join(xdgDataHome, "omp", "natives");
+	const xdgAppName = process.env.PI_XDG_APP_NAME || "omp";
+	if (xdgDataHome && fs.existsSync(path.join(xdgDataHome, xdgAppName))) {
+		return path.join(xdgDataHome, xdgAppName, "natives");
 	}
-	return path.join(os.homedir(), ".omp", "natives");
+	return path.join(os.homedir(), process.env.PI_CONFIG_DIR || ".omp", "natives");
 }
 
 /**

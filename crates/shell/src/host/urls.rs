@@ -10,9 +10,9 @@
 //! an identifier or as part of a message (`bm read memory://notes/x`,
 //! `log.sh 'agent://A; agent://B'`) as it is handed a path. Only a program
 //! or working directory the provider rejects fails the spawn, since nothing
-//! could run there. `omp` resolves the URLs it is given itself (with their
-//! selectors: `omp read skill://x:1-20`), so its arguments and environment
-//! are never rewritten.
+//! could run there. `trailcam` (or `omp`) resolves the URLs it is given itself
+//! (with their selectors: `trailcam read skill://x:1-20`), so its arguments and
+//! environment are never rewritten.
 //!
 //! A spawn that names a URL is taken apart ([`split`]) into the [`Names`] to
 //! resolve and the [`Rest`] it moves untouched; the provider is awaited
@@ -103,27 +103,31 @@ impl Rest {
 pub(super) fn names_url(spec: &SpawnSpec<'_>) -> bool {
 	is_url(spec.path)
 		|| is_url(spec.cwd)
-		|| (!runs_omp(spec.argv)
+		|| (!runs_trailcam(spec.argv)
 			&& (spec.argv.iter().skip(1).any(|arg| arg.contains_str("://"))
 				|| spec.env.iter().any(|(name, value)| env_url(name, value))))
 }
 
-/// Whether `argv` runs `omp`: as the program, or as the command a wrapper
-/// (`nice omp …`, `npx omp …`) is given ahead of any URL.
-fn runs_omp(argv: &[BString]) -> bool {
+/// Whether `argv` runs `trailcam` (or `omp`): as the program, or as the
+/// command a wrapper (`nice trailcam …`, `npx omp …`) is given ahead of any
+/// URL.
+fn runs_trailcam(argv: &[BString]) -> bool {
 	argv
 		.iter()
 		.take_while(|arg| !arg.contains_str("://"))
-		.any(|arg| is_omp(arg))
+		.any(|arg| is_trailcam(arg))
 }
 
-/// Whether `word` names the `omp` program, by any path.
-fn is_omp(word: &[u8]) -> bool {
+/// Whether `word` names the `trailcam` or `omp` program, by any path.
+fn is_trailcam(word: &[u8]) -> bool {
 	let name = word
 		.rsplit(|&b| b == b'/' || (cfg!(windows) && b == b'\\'))
 		.next()
 		.unwrap_or(word);
-	name == b"omp" || (cfg!(windows) && name.eq_ignore_ascii_case(b"omp.exe"))
+	name == b"trailcam"
+		|| name == b"omp"
+		|| (cfg!(windows)
+			&& (name.eq_ignore_ascii_case(b"trailcam.exe") || name.eq_ignore_ascii_case(b"omp.exe")))
 }
 
 /// Whether the environment variable `name` holds a URL to resolve. `PWD`
@@ -238,7 +242,7 @@ pub(super) async fn resolve(fs: &omp_vfs::Fs, names: &Names) -> io::Result<Names
 		},
 		_ => names.path.clone(),
 	};
-	let literal = runs_omp(&names.argv);
+	let literal = runs_trailcam(&names.argv);
 	let mut argv = Vec::with_capacity(names.argv.len());
 	for (i, arg) in names.argv.iter().enumerate() {
 		let host = if i == 0 || literal {

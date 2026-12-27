@@ -40,7 +40,12 @@ export interface ProfileAliasInstallResult {
 	reloadedWith: string;
 }
 
-const DEFAULT_ALIAS_COMMAND: ProfileAliasCommand = { display: "omp", posix: "omp", fish: "omp", powerShell: "omp" };
+const DEFAULT_ALIAS_COMMAND: ProfileAliasCommand = {
+	display: "trailcam",
+	posix: "trailcam",
+	fish: "trailcam",
+	powerShell: "trailcam",
+};
 
 const ALIAS_NAME_RE = /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/;
 
@@ -121,7 +126,7 @@ const SHELLS: Record<ProfileAliasShell, ShellSpec> = {
 				"omp-profiles.fish",
 			),
 		body: (aliasName, profile, command) => [
-			`function ${aliasName} --wraps omp --description 'Trailcam profile ${profile}'`,
+			`function ${aliasName} --wraps trailcam --description 'Trailcam profile ${profile}'`,
 			`    command ${command.fish} --profile=${profile} $argv`,
 			"end",
 		],
@@ -153,7 +158,9 @@ function validateAliasName(aliasName: string, shell: ProfileAliasShell): string 
 		throw new Error(`Invalid alias "${aliasName}". Alias names must match ${ALIAS_NAME_RE.source}.`);
 	}
 	const lower = normalized.toLowerCase();
-	if (lower === "omp") throw new Error('Invalid alias "omp". Refusing to shadow the base omp command.');
+	if (lower === "trailcam" || lower === "omp") {
+		throw new Error(`Invalid alias "${lower}". Refusing to shadow the base ${lower} command.`);
+	}
 	if (SHELLS[shell].reserved.has(lower)) {
 		throw new Error(`Invalid alias "${aliasName}". Refusing to create a ${shell} reserved word.`);
 	}
