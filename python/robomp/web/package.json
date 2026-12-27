@@ -5,7 +5,10 @@
 	"description": "Flat SolidJS operations console bundled by Vite and served by robomp's FastAPI app.",
 	"homepage": "https://omp.sh",
 	"license": "MIT",
-	"author": "Stencil Labs, Inc.",
+	"author": { "name": "The SiC Lab", "url": "https://thesiclab.mabus.ai" },
+	"contributors": [
+		{ "name": "Stencil Labs, Inc.", "url": "https://stencil.so" }
+	],
 	"type": "module",
 	"scripts": {
 		"dev": "vite",

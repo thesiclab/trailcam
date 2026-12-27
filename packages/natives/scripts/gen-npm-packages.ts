@@ -17,7 +17,8 @@ export interface BuildLeafManifestInput extends LeafTarget {
 export interface LeafManifest {
 	name: string;
 	version: string;
-	author: string;
+	author: { name: string; url: string };
+	contributors: { name: string; url: string }[];
 	os: string[];
 	cpu: string[];
 	main: string;
@@ -88,7 +89,8 @@ export function buildLeafManifest({ tag, os, cpu, files, version }: BuildLeafMan
 	return {
 		name: `@oh-my-pi/pi-natives-${tag}`,
 		version,
-		author: "Stencil Labs, Inc.",
+		author: { name: "The SiC Lab", url: "https://thesiclab.mabus.ai" },
+		contributors: [{ name: "Stencil Labs, Inc.", url: "https://stencil.so" }],
 		os: [os],
 		cpu: [cpu],
 		main: `./${main}`,

@@ -4,9 +4,15 @@
 	"homepage": "https://trailcam.sh",
 	"license": "MIT",
 	"author": {
-		"name": "Stencil Labs, Inc.",
-		"url": "https://stencil.so"
+		"name": "The SiC Lab",
+		"url": "https://thesiclab.mabus.ai"
 	},
+	"contributors": [
+		{
+			"name": "Stencil Labs, Inc.",
+			"url": "https://stencil.so"
+		}
+	],
 	"workspaces": {
 		"packages": [
 			"packages/*",
@@ -77,8 +83,6 @@
 		"collab:relay": "bun --cwd=packages/collab-web run relay",
 		"collab:mock-host": "bun --cwd=packages/collab-web run mock-host",
 		"collab:web:build": "bun --cwd=packages/collab-web run build",
-		"site:dev": "bun --cwd=site run dev",
-		"site:deploy": "bun --cwd=site run deploy",
 		"meta": "bun --cwd=packages/metaharness run dev",
 		"claude:trace": "bun scripts/claude-trace.ts",
 		"build": "bun run --workspaces --if-present build",
