@@ -26,7 +26,8 @@ describe("generated native npm leaf packages", () => {
 			os: [os],
 			cpu: [cpu],
 			files: LEAF_FILES,
-			author: "Stencil Labs, Inc.",
+			author: { name: "The SiC Lab", url: "https://thesiclab.mabus.ai" },
+			contributors: [{ name: "Stencil Labs, Inc.", url: "https://stencil.so" }],
 			license: "MIT",
 			repository: { type: "git", url: "git+https://github.com/can1357/oh-my-pi.git", directory: "packages/natives" },
 		});

@@ -162,7 +162,7 @@ async function scanNpm(root: string, notices: boolean, fetchMissing: boolean, ve
 		path.join(Bun.env.BUN_INSTALL || path.join(os.homedir(), ".bun"), "install/cache");
 	const cacheListings = new Map<string, Promise<string[]>>();
 	const packages = new Map<string, { row: Row; installed: Set<string>; canUseCache: boolean; integrity?: string }>();
-	for (const project of ["", "site", ".omp/tools"]) {
+	for (const project of ["", ".omp/tools"]) {
 		const dir = path.join(root, project);
 		const lock = Bun.JSON5.parse(await Bun.file(path.join(dir, "bun.lock")).text()) as BunLock;
 		if (lock.lockfileVersion !== 1 && lock.lockfileVersion !== 2) {
