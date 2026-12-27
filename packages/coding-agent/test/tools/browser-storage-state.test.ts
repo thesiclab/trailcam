@@ -2,7 +2,12 @@ import { afterAll, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { type BrowserCookie, normalizeCookieArguments } from "@oh-my-pi/pi-coding-agent/tools/browser/storage-state";
+import {
+	type BrowserCookie,
+	normalizeCookieArguments,
+	storageStatePath,
+} from "@oh-my-pi/pi-coding-agent/tools/browser/storage-state";
+import { __resetDirsFromEnvForTests } from "@oh-my-pi/pi-utils/dirs";
 import { browserHost, disposeBrowsers, serveHtml } from "../helpers/Ucodingagen6";
 import { chromiumAvailable } from "./chromium-probe";
 
@@ -31,6 +36,30 @@ afterAll(async () => {
 	server.stop(true);
 	await disposeBrowsers();
 	await fs.rm(root, { recursive: true, force: true });
+});
+
+describe("tab.saveState() default path", () => {
+	it.each([
+		[".trailcam", ".trailcam"],
+		[undefined, ".omp"],
+	])("is below the config folder with PI_CONFIG_DIR=%s", (configDir, folder) => {
+		const keys = ["PI_CONFIG_DIR", "OMP_PROFILE", "PI_PROFILE"];
+		const saved = keys.map(key => [key, process.env[key]] as const);
+		for (const key of keys) delete process.env[key];
+		if (configDir) process.env.PI_CONFIG_DIR = configDir;
+		__resetDirsFromEnvForTests();
+		try {
+			expect(storageStatePath("main", undefined, root)).toBe(
+				path.join(os.homedir(), folder, "browser-state", "main.json"),
+			);
+		} finally {
+			for (const [key, value] of saved) {
+				if (value === undefined) delete process.env[key];
+				else process.env[key] = value;
+			}
+			__resetDirsFromEnvForTests();
+		}
+	});
 });
 
 describe("tab.setCookies() arguments", () => {
