@@ -11,11 +11,18 @@ interface Word {
 interface Clause {
 	words: Word[];
 	redirects: { target: string; writes: boolean; hereString: boolean; quoted: boolean }[];
+	/** Text from here-documents and here-strings. */
+	input: string[];
+	/** Index of the first clause piped into this one, or its own index. */
+	from: number;
 	end: string;
 }
 
+const opens = /^(?:while|until|for|if|\{)$/;
+const closes = /^(?:done|fi|\})$/;
+
 // This is an input check for recognizable commands, not a shell interpreter. Keep quotes as word
-// boundaries, and discard here-documents before looking at any executable words or file operands.
+// boundaries, and keep here-documents apart from the executable words and file operands.
 const lexeme =
 	/[ \t]+|\n|#[^\n]*|(?:\d+)?(?:<<<|<<-?|<>|<&|<|>>|>\||>&|>)|&>>?|&&|\|[|&]|[;&|()]|(?:'[^']*'|"(?:\\[\s\S]|[^"\\])*"|\\[\s\S]|[^ \t\n;&|()<>"'\\])+/gy;
 const wordPart = /'([^']*)'|"((?:\\[\s\S]|[^"\\])*)"|\\([\s\S])/g;
@@ -23,15 +30,34 @@ const redirect = /^(?:\d+)?(?:<<<|<<-?|<>|<&|<|>>|>\||>&|>)$|^&>>?$/;
 
 function clauses(script: string): Clause[] {
 	const out: Clause[] = [];
-	const heredocs: { delimiter: string; tabs: boolean }[] = [];
+	const heredocs: { delimiter: string; tabs: boolean; input: string[] }[] = [];
+	const groups: number[] = [];
 	const tokens = new RegExp(lexeme);
 	let words: Word[] = [];
 	let redirects: Clause["redirects"] = [];
+	let input: string[] = [];
 	let pending = "";
+	let closed: number | undefined;
+	let feed: number | undefined;
 	const flush = (end: string) => {
-		if (words.length || redirects.length) out.push({ words, redirects, end });
+		for (const { text } of words) {
+			if (opens.test(text)) groups.push(out.length);
+			else if (closes.test(text)) closed = groups.pop();
+			if (!Object.hasOwn(control, text)) break;
+		}
+		if (words.length || redirects.length || input.length) {
+			out.push({ words, redirects, input, from: feed ?? out.length, end });
+			feed = undefined;
+		}
+		if (end === "(") groups.push(out.length);
+		if (end === ")") closed = groups.pop();
+		else {
+			if (end === "|" || end === "|&") feed = out[closed ?? out.length - 1]?.from;
+			closed = undefined;
+		}
 		words = [];
 		redirects = [];
+		input = [];
 		pending = "";
 	};
 	for (let at = 0; at < script.length;) {
@@ -43,13 +69,15 @@ function clauses(script: string): Clause[] {
 		if (/^(?:\n|;|&&?|\|[|&]?|[()])$/.test(raw)) {
 			flush(raw);
 			if (raw === "\n") {
-				for (const { delimiter, tabs } of heredocs) {
+				for (const { delimiter, tabs, input } of heredocs) {
 					while (at < script.length) {
 						const next = script.indexOf("\n", at);
 						const end = next === -1 ? script.length : next;
-						const line = script.slice(at, end);
+						const raw = script.slice(at, end);
+						const line = tabs ? raw.replace(/^\t+/, "") : raw;
 						at = next === -1 ? end : end + 1;
-						if ((tabs ? line.replace(/^\t+/, "") : line) === delimiter) break;
+						if (line === delimiter) break;
+						input.push(line);
 					}
 				}
 				heredocs.length = 0;
@@ -70,8 +98,10 @@ function clauses(script: string): Clause[] {
 			),
 			quoted: /['"]/.test(raw),
 		};
-		if (pending === "<<" || pending === "<<-") heredocs.push({ delimiter: word.text, tabs: pending === "<<-" });
+		if (pending === "<<" || pending === "<<-")
+			heredocs.push({ delimiter: word.text, tabs: pending === "<<-", input });
 		else if (pending) {
+			if (pending === "<<<") input.push(word.text);
 			const descriptor = pending.endsWith("&") && /^(?:\d+|-)$/.test(word.text);
 			if (!descriptor)
 				redirects.push({
@@ -109,7 +139,7 @@ function operands(args: readonly Word[], takesValue: string[] = []): string[] {
 	return result;
 }
 
-const tmuxSession = ["-c", "-e", "-f", "-F", "-n", "-s", "-ds", "-t", "-x", "-y"];
+const tmuxSession = ["-c", "-e", "-f", "-F", "-n", "-s", "-t", "-x", "-y"];
 // Commands that start another command, with their options that take a separate operand.
 const wrapperValues: Record<string, string[]> = {
 	command: [],
@@ -120,7 +150,64 @@ const wrapperValues: Record<string, string[]> = {
 	setsid: [],
 	daemonize: ["-c", "-e", "-E", "-o", "-p", "-l", "-u"],
 	"start-stop-daemon": ["-p", "--pidfile", "-d", "--chdir", "-c", "--chuid"],
-	screen: ["-S", "-dmS", "-c", "-e", "-h", "-p", "-r", "-s", "-t", "-T"],
+	screen: ["-S", "-c", "-e", "-h", "-p", "-r", "-s", "-t", "-T"],
+	entr: [],
+	watch: ["-n", "--interval", "-q", "--equexit", "-s", "--shotsdir"],
+	watchexec: [
+		"-d",
+		"--debounce",
+		"-e",
+		"--exts",
+		"-E",
+		"--env",
+		"-f",
+		"--filter",
+		"-F",
+		"--watch-file",
+		"-i",
+		"--ignore",
+		"-j",
+		"--filter-prog",
+		"-o",
+		"--on-busy-update",
+		"-s",
+		"--signal",
+		"-w",
+		"--watch",
+		"-W",
+		"--watch-non-recursive",
+		"--color",
+		"--delay-run",
+		"--emit-events-to",
+		"--filter-file",
+		"--fs-events",
+		"--ignore-file",
+		"--initial-events",
+		"--map-signal",
+		"--project-origin",
+		"--shell",
+		"--socket",
+		"--stop-signal",
+		"--stop-timeout",
+		"--timeout",
+		"--workdir",
+		"--wrap-process",
+	],
+	xargs: [
+		"-a",
+		"--arg-file",
+		"-d",
+		"--delimiter",
+		"-E",
+		"-I",
+		"-L",
+		"-n",
+		"--max-args",
+		"-P",
+		"--max-procs",
+		"-s",
+		"--max-chars",
+	],
 	"systemd-run": [
 		"-u",
 		"--unit",
@@ -157,10 +244,35 @@ const control: Record<string, true> = {
 };
 const assignment = /^[a-z_][a-z_0-9]*\+?=/i;
 
+// Whether the next word belongs to this option, also for combined short options such as `-dmS`.
+function takesNext(flag: string, takesValue: readonly string[]): boolean {
+	if (flag.startsWith("--")) return takesValue.includes(flag);
+	return [...flag].findIndex((char, i) => i > 0 && takesValue.includes(`-${char}`)) === flag.length - 1;
+}
+
+// The text `echo` or `printf` writes, as far as its arguments show it.
+function printed(name: string, args: readonly Word[]): string {
+	if (name !== "echo" && name !== "printf") return "";
+	const texts = args.map(({ text }) => text);
+	while (/^-(?:[neE]+|-)$/.test(texts[0] ?? "")) texts.shift();
+	let text = "";
+	if (name === "echo") text = texts.join(" ");
+	else {
+		const [format = "", ...values] = texts;
+		do text += format.replace(/%[a-z]/g, () => values.shift() ?? "");
+		while (values.length && /%[a-z]/.test(format));
+	}
+	return text.replaceAll("\\n", "\n");
+}
+
+const cronFile = /^\/(?:etc\/(?:crontab$|cron\.d\/)|var\/spool\/cron\/)/;
+const cronLine = /^\s*(?:@\w+|[^\s#=]+(?:\s+[^\s=]+){4})\s+(\S.*)$/;
+
 function* shellCommands(script: string, cwd: string, home: string, depth = 0): Generator<ShellCommand> {
 	const parts = clauses(script);
+	const outputs: string[] = [];
 	for (let i = 0; i < parts.length; i++) {
-		const { words, redirects, end } = parts[i];
+		const { words, redirects, input, from, end } = parts[i];
 		let j = 0;
 		let name = "";
 		while (j < words.length) {
@@ -173,20 +285,46 @@ function* shellCommands(script: string, cwd: string, home: string, depth = 0): G
 			while (j < words.length && words[j].text.startsWith("-")) {
 				const flag = words[j++].text;
 				if (flag === "--") break;
-				if (wrapperValues[name].includes(flag)) j++;
+				if (takesNext(flag, wrapperValues[name])) j++;
 			}
 			name = "";
 		}
 		const args = words.slice(j);
-		yield { name, args, words, redirects, cwd };
+		const command = { name, args, words, redirects, cwd };
+		yield command;
 		if (name === "cd" && args.length === 1 && (end === ";" || end === "&&" || end === "\n")) {
 			cwd = absoluteTarget(args[0].text, cwd, home);
 		}
-		if (depth < 8 && /^(?:bash|sh|dash|zsh|ksh)$/.test(name)) {
+		const output = [printed(name, args), ...input].join("\n");
+		outputs.push(output);
+		if (depth >= 8) continue;
+		const text = [...outputs.slice(from, i), output].join("\n");
+		if (name === "at" || name === "batch") yield* shellCommands(text, cwd, home, depth + 1);
+		else if (text.trim()) {
+			let file: string | undefined;
+			if (name !== "crontab")
+				for (const target of shellWriteTargets(command)) {
+					const absolute = absoluteTarget(target, cwd, home);
+					if (cronFile.test(absolute)) file = absolute;
+				}
+			if (file || name === "crontab")
+				for (const line of text.split("\n")) {
+					const job = cronLine.exec(line)?.[1];
+					// Lines in /etc name the user before the command. Cron starts in the home folder.
+					if (job)
+						yield* shellCommands(
+							file?.startsWith("/etc/") ? job.replace(/^\S+\s+/, "") : job,
+							home,
+							home,
+							depth + 1,
+						);
+				}
+		}
+		if (/^(?:bash|sh|dash|zsh|ksh)$/.test(name)) {
 			const option = args.findIndex(({ text }) => /^-[a-z]*c[a-z]*$/i.test(text));
 			if (option !== -1 && args[option + 1]) yield* shellCommands(args[option + 1].text, cwd, home, depth + 1);
-		} else if (depth < 8 && name && /\s/.test(words[j - 1].text)) {
-			// tmux takes a whole script as one word.
+		} else if (name && /[\s;&|<>]/.test(words[j - 1].text)) {
+			// tmux, watch, watchexec and entr take a whole script as one word.
 			yield* shellCommands(words[j - 1].text, cwd, home, depth + 1);
 		}
 	}
