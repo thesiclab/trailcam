@@ -2,7 +2,7 @@
   "type": "module",
   "name": "@oh-my-pi/pi-mnemopi",
   "version": "19.8.2",
-  "description": "Local SQLite memory engine for omp agents",
+  "description": "Local SQLite memory engine for Trailcam agents",
   "homepage": "https://omp.sh",
   "author": { "name": "Stencil Labs, Inc.", "url": "https://stencil.so" },
   "contributors": [

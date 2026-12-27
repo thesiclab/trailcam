@@ -12,8 +12,8 @@ bun run serve --port 4700
 
 ## How Harbor runs execute
 
-1. **Local omp, not npm.** By default the runner bind-mounts the repo
-   read-only into each task container (`--install source`) and runs omp
+1. **Local Trailcam, not npm.** By default the runner bind-mounts the repo
+   read-only into each task container (`--install source`) and runs Trailcam
    straight from `packages/coding-agent/src/cli.ts` — TS edits apply to the
    next trial with no rebuild. A cached linux `node_modules` tree (built once
    per lockfile change inside `oven/bun`, stored in `<jobs-dir>/_bench/_deps/`)
@@ -25,7 +25,7 @@ bun run serve --port 4700
    `baseUrl`s at the host pm2 auth-gateway; the gateway resolves credentials
    host-side. The runner asks the gateway which providers it serves (startup
    fails if it is unreachable); providers it does not serve but the host
-   `~/.omp/agent/models.yml` defines go through a per-run loopback forwarder
+   `~/.trailcam/agent/models.yml` defines go through a per-run loopback forwarder
    that attaches their configured `headers`/`apiKey` on the host. OAuth
    providers and per-model `headers`/`baseUrl` overrides cannot be forwarded
    and fail at startup.
@@ -96,7 +96,7 @@ stays the source of truth and historical CLI runs are auto-discovered.
 ## Native Terminal-Bench 2.1 runner
 
 `bench:tb` bypasses Harbor and Docker. It runs each task's published OCI
-image as an x86_64 KVM microVM on the Vibemon cluster, streams omp's
+image as an x86_64 KVM microVM on the Vibemon cluster, streams Trailcam's
 `--mode rpc` protocol through a long-lived guest process, runs the verifier in
 the same mutated VM, and writes resumable epochs plus artifacts under
 `runs/tb`.
@@ -139,15 +139,15 @@ on the same URL.
   from its registry and applied to every command, which runs as root under
   `/bin/sh -c`.
 - **Auth stays on the host.** Sandboxes cannot open connections to private
-  or tailscale addresses, so the loopback omp auth gateway
+  or tailscale addresses, so the loopback Trailcam auth gateway
   (`--gateway-url`, default `http://127.0.0.1:4000`) is tunnelled the other
-  way: a relay (`src/tb/guest-relay.ts`, run by the uploaded omp binary as
+  way: a relay (`src/tb/guest-relay.ts`, run by the uploaded Trailcam binary as
   Bun) listens on guest loopback and carries each connection over its stdio
   to the runner, which dials the gateway. Provider credentials never enter
   task VMs.
 - **Host-defined providers.** The gateway ignores the host `models.yml`, so a
   `--model` whose provider the gateway's `/v1/models` does not list but
-  `~/.omp/agent/models.yml` defines goes through a
+  `~/.trailcam/agent/models.yml` defines goes through a
   per-run loopback forwarder instead. It resolves that provider's `headers`
   and `apiKey` on the host and proxies to its real `baseUrl`; guests get the
   definition through the same tunnel with `baseUrl` pointed at the forwarder
@@ -161,7 +161,7 @@ orchestration tools are omitted from the benchmark prompt.
 ## Compaction benchmark (ProgramBench baseline)
 
 `bench:compaction baseline` runs one ProgramBench task (default
-`bellard__quickjs.d7ae12a`) with omp's auto-compaction off, records every
+`bellard__quickjs.d7ae12a`) with Trailcam's auto-compaction off, records every
 turn's request size, and captures the fork point every compaction arm
 resumes from: at the first turn whose request reaches `--fork-tokens`
 (default 300k) it runs `docker commit`, which pauses the container, so the
@@ -174,7 +174,7 @@ bun --cwd packages/metaharness run bench:compaction baseline --run qjs-ds41-1
 - **Docker over SSH, official sandbox.** Trials run on `--host` (default
   `xeon.internal`, x86_64) with ProgramBench's inference limits:
   `--network none --cpus 20 --memory 60g --cap-drop SYS_PTRACE`, user `agent`,
-  6 h wall clock. omp runs detached per segment (`--mode json`, `--continue`
+  6 h wall clock. Trailcam runs detached per segment (`--mode json`, `--continue`
   after the first); the runner follows its event log and reconnects on drops.
 - **Auth stays on the host.** An SSH remote forward of a unix socket, owned by
   the runner, ends at the local auth gateway; a relay inside the container
@@ -188,12 +188,12 @@ bun --cwd packages/metaharness run bench:compaction baseline --run qjs-ds41-1
   `score_instance` (ignored branches/tests as on the leaderboard).
 
 Outputs in `runs/compaction/<run>/`: `summary.json`, `report.md` (context
-crossings per 100k), `turns.json`, `logs/` (omp event streams), `sessions/`,
+crossings per 100k), `turns.json`, `logs/` (Trailcam event streams), `sessions/`,
 and `fork-sessions/` (the session as captured in the fork image).
 
 ## Scope & speed benchmark
 
-`bench:scope` measures whether omp works the way we want on narrowly scoped
+`bench:scope` measures whether Trailcam works the way we want on narrowly scoped
 requests, and how long it takes: work statically (read, edit), run no checks
 while working, then verify the finished change before yielding, with the
 cheapest checks that cover it. Each task in `adapters/scope/tasks/<id>/`
@@ -277,9 +277,9 @@ bun run bench:scope rescore ../../runs/scope/*/result.json   # after changing ta
 | `-d, --dataset <name>`                    | `terminal-bench@2.0`               | Any Harbor dataset id                                                                                                                                                                                           |
 | `-i/-x, --include/--exclude <glob>`       | —                                  | Task filters (repeatable)                                                                                                                                                                                       |
 | `--timeout-multiplier <x>`                | —                                  | Scales task agent/verifier timeouts                                                                                                                                                                             |
-| `--agent-arg <arg>`                       | —                                  | Extra arg forwarded verbatim to the in-container omp CLI (repeatable)                                                                                                                                           |
-| `--env <KEY[=VALUE]>`                     | —                                  | Forward env into the omp container (repeatable); `KEY` alone forwards the host value. Nothing else from the host env reaches the container                                                                      |
-| `--binary <path>`                         | —                                  | Prebuilt omp binary (repeat for arm64+x64)                                                                                                                                                                      |
+| `--agent-arg <arg>`                       | —                                  | Extra arg forwarded verbatim to the in-container Trailcam CLI (repeatable)                                                                                                                                           |
+| `--env <KEY[=VALUE]>`                     | —                                  | Forward env into the Trailcam container (repeatable); `KEY` alone forwards the host value. Nothing else from the host env reaches the container                                                                      |
+| `--binary <path>`                         | —                                  | Prebuilt Trailcam binary (repeat for arm64+x64)                                                                                                                                                                      |
 | `--install <source\|local\|published>`    | `source`                           | `source` = repo bind-mount, `local` = tarball pack, `published` = npm `@oh-my-pi/pi-coding-agent`                                                                                                               |
 | `--environment <docker\|apple-container>` | `docker`                           | `apple-container` runs trials via Apple's `container` CLI (no Docker); source/deps mounts go through `harbor --mounts` and the gateway is auto-forwarded from `192.168.64.1:4000` to the loopback-bound gateway |
 | `--isolate-verifier-logs <auto\|on\|off>` | `auto`                             | Keep `/logs/verifier` inside the container so a verifier's permission hardening holds; `auto` turns it on for VM-backed Docker hosts (macOS, OrbStack, Docker Desktop), whose bind mounts ignore permissions    |
@@ -304,7 +304,7 @@ bun run bench:scope rescore ../../runs/scope/*/result.json   # after changing ta
 notices in place, then a Story Arc and — for failed runs — a failure analysis).
 It map/reduces the normalized trace through two cheap OpenRouter models
 (defaults: `inclusionai/ling-2.6-flash` per turn, `openai/gpt-oss-120b` for the
-arc; ~$0.001 per report). API keys resolve through omp's auth storage.
+arc; ~$0.001 per report). API keys resolve through Trailcam's auth storage.
 
 ```bash
 bun scripts/trace-report.ts <run> <trace> [--focus "reviewer notes"] [--out report.md]
@@ -335,11 +335,11 @@ known-correct fix for a failed task), `--concurrency` (default 8).
 - **`--install local` reflects local TS changes** (inlined into `dist/cli.js`),
   but **not** uncommitted Rust natives — rebuild `packages/natives` per target
   first (the version sentinel must match).
-- **Agent-started services outlive omp.** The verifier runs after omp exits,
+- **Agent-started services outlive Trailcam.** The verifier runs after Trailcam exits,
   in the same container or VM, so both runners set
-  `OMP_DAEMON_IDLE_GRACE_MS` to 24 h for the omp process: services the agent
+  `OMP_DAEMON_IDLE_GRACE_MS` to 24 h for the Trailcam process: services the agent
   started with the bash tool's `name` stay up until teardown instead of
-  stopping 3 s after omp exits. An explicit `--env OMP_DAEMON_IDLE_GRACE_MS=<ms>`
+  stopping 3 s after Trailcam exits. An explicit `--env OMP_DAEMON_IDLE_GRACE_MS=<ms>`
   wins.
 - **The agent is told its real time limit.** When Harbor enforces an agent
   timeout other than the task's own (`--timeout-multiplier`,

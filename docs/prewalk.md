@@ -2,17 +2,17 @@
 
 Prewalk is a one-shot handoff from the active model to a faster or cheaper model after planning reaches implementation. It lets the starting model inspect the repository, create a todo list, and begin the change before the target model continues the session.
 
-Prewalk is off by default. Its target is `prewalk.into`, which defaults to the model assigned to the `@smol` role. To have OMP decide per task whether a prompt is worth it, see [Auto-prewalk](#auto-prewalk).
+Prewalk is off by default. Its target is `prewalk.into`, which defaults to the model assigned to the `@smol` role. To have Trailcam decide per task whether a prompt is worth it, see [Auto-prewalk](#auto-prewalk).
 
 ## Enable prewalk
 
 Enable prewalk persistently in the global config:
 
 ```bash
-omp config set prewalk.enabled true
+trailcam config set prewalk.enabled true
 ```
 
-The equivalent YAML in `~/.omp/agent/config.yml` or a project `.omp/config.yml` is:
+The equivalent YAML in `~/.trailcam/agent/config.yml` or a project `.omp/config.yml` is:
 
 ```yaml
 prewalk:
@@ -38,12 +38,12 @@ The configured setting arms new sessions, not resumed/imported sessions. Explici
 For example:
 
 ```bash
-omp --prewalk
-omp --prewalk-into @smol
-omp --prewalk-into openai/gpt-5-mini
+trailcam --prewalk
+trailcam --prewalk-into @smol
+trailcam --prewalk-into openai/gpt-5-mini
 ```
 
-At startup, OMP resolves the target with the normal model-role and model-matching rules, trying configured role candidates in order for an authenticated, enabled provider. Extension-provided targets may resolve after extension registration. If no usable target remains, OMP prints a warning and starts with prewalk unarmed.
+At startup, Trailcam resolves the target with the normal model-role and model-matching rules, trying configured role candidates in order for an authenticated, enabled provider. Extension-provided targets may resolve after extension registration. If no usable target remains, Trailcam prints a warning and starts with prewalk unarmed.
 
 `--no-prewalk` cannot be combined with `--prewalk` or `--prewalk-into`. An explicit `--prewalk-into @default` resolves against the default role from before `--model` overrides it.
 
@@ -57,7 +57,7 @@ A model or thinking-level selection made while the handoff is still switching wi
 
 An armed prewalk injects a planning nudge after the first completed assistant turn, never into the task's first request, so the planning model can look at the code before it is asked for a plan. That nudge asks for a todo list, so prewalk adds the `todo` tool even when `todo.enabled` is `false`; it keeps it for the rest of the session, so the target can work through the list, until `/new`. Any successful `todo` call, including the read-only `view` operation, opens the handoff gate. A session limited to an exact tool list without `todo` has no gate.
 
-OMP switches at the completed assistant-turn boundary containing the first eligible `edit` or `write` result, after persisting that turn's assistant message and tool results. Unlike the todo gate, the edit/write trigger does not require a successful result.
+Trailcam switches at the completed assistant-turn boundary containing the first eligible `edit` or `write` result, after persisting that turn's assistant message and tool results. Unlike the todo gate, the edit/write trigger does not require a successful result.
 
 Calls to other tools do not trigger the handoff. Neither do `write` calls that change no files: messages to `agent://` peers, replies, and `proc://` stdin, mode, or kill writes. A `bash` call that ran tool commands counts only when its dispatch records classify the run as a workspace write; a read-only dispatch such as LSP navigation or a `<tool> --help` lookup does not arm the handoff, and neither does an execution-tier dispatch such as a test runner or remote command.
 
@@ -71,7 +71,7 @@ In a top-level session, changing `prewalk.enabled` live also takes effect:
 turning it on arms the `prewalk.into` target when none is armed; turning it off
 disarms a pending handoff. This does not control subagent prewalk.
 
-Run these slash commands without restarting OMP:
+Run these slash commands without restarting Trailcam:
 
 ```text
 /prewalk [into]
@@ -89,7 +89,7 @@ If prewalk is already armed, `/prewalk` leaves the existing target in place. `/p
 
 ## Auto-prewalk
 
-`prewalk.enabled` and `/prewalk` unconditionally arm a one-shot handoff. Auto-prewalk asks OMP's native judge, per task, whether prewalk is worthwhile, and arms the same handoff from the active model when it is. It is a prewalk-suitability check, not a difficulty rating or a general model router: under `on` it never picks a different planning model, and under `escalate` the only other model it plans on is the one `prewalk.from` names.
+`prewalk.enabled` and `/prewalk` unconditionally arm a one-shot handoff. Auto-prewalk asks Trailcam's native judge, per task, whether prewalk is worthwhile, and arms the same handoff from the active model when it is. It is a prewalk-suitability check, not a difficulty rating or a general model router: under `on` it never picks a different planning model, and under `escalate` the only other model it plans on is the one `prewalk.from` names.
 
 ```yaml
 prewalk:
@@ -118,7 +118,7 @@ prewalk:
    autoTarget: "@initial"
 ```
 
-Under `escalate`, the judge runs on the model the task starts on. When it is confident, OMP switches to `prewalk.from` before the rest of setup, so memory recall, hooks, attachments, and auto thinking all run on the planner, and the switch shows as a model change in the session. The handoff then goes from the planner to `prewalk.autoTarget`. With `autoTarget: "@initial"`, it hands back to the model and thinking level the task started on; when the planner is the same model at a different thinking level, these moves only change the thinking level, which keeps the provider session. `@initial` needs a task `escalate` moved: under `on` it warns once and hands off to `@smol` instead, a task that stayed where it started (see below) is already there and is not armed, and subagents always use `@smol` for it.
+Under `escalate`, the judge runs on the model the task starts on. When it is confident, Trailcam switches to `prewalk.from` before the rest of setup, so memory recall, hooks, attachments, and auto thinking all run on the planner, and the switch shows as a model change in the session. The handoff then goes from the planner to `prewalk.autoTarget`. With `autoTarget: "@initial"`, it hands back to the model and thinking level the task started on; when the planner is the same model at a different thinking level, these moves only change the thinking level, which keeps the provider session. `@initial` needs a task `escalate` moved: under `on` it warns once and hands off to `@smol` instead, a task that stayed where it started (see below) is already there and is not armed, and subagents always use `@smol` for it.
 
 Only a task `escalate` can move waits for the judge before setup starts, so then the judge is capped at `prewalk.escalateTimeoutMs` (default 1000, in milliseconds) instead of 4 seconds, and the planner's metadata and credential load while it runs. Raise it for a judge that routinely answers in more than a second, such as one reached through a gateway; every task `escalate` can move then waits up to that long before setup. It caps the whole judgment, not each candidate: while a `retry.fallbackChains.judge` entry remains after a native judge, [`judgment.attemptTimeoutMs`](./settings.md) (default 3000) still cuts that judge off, so a budget above 3 seconds needs both raised. A model or thinking-level selection made while the judge runs keeps the task where you put it. When `prewalk.from` already is the active model and thinking level, or cannot be resolved, nothing waits and the judge keeps its usual budget, as under `on`. An unusable `prewalk.from` (unresolvable, or without a credential) warns once and leaves the task on the active model; it is then handled as under `on`, except that `@initial` has nothing to hand back to. `suggest` adds the planner `escalate` would move to, for example `Auto-prewalk: prewalk 0.84; escalate would plan on anthropic/claude-opus-4-5`.
 
@@ -138,7 +138,7 @@ The judge sorts each task by where its expensive reasoning belongs, not by how h
 | `primary` | Strong reasoning stays necessary while implementing, debugging, or validating, so the first edit is too early to hand off. | Unresolved races or invariants; subtle lifecycle changes; a bug whose cause will still be unclear after a first look; high-risk or algorithmically hard changes.                                                                                               |
 | `direct`  | There is no up-front phase worth handing off from.                                                                         | Explanations and read-only questions; trivial, mechanical, or fully specified edits; tiny localized fixes.                                                                                                                                                     |
 
-Volume of work alone and difficulty alone never make a task a prewalk candidate, and a wrong handoff costs more than a missed one: between `prewalk` and `primary` the judge is told to choose `primary`, and for a small task to choose `direct`. OMP arms only when `prewalk` wins **and** its probability is at least 0.70. That threshold is fixed, and a `prewalk` winner below it counts as a "no".
+Volume of work alone and difficulty alone never make a task a prewalk candidate, and a wrong handoff costs more than a missed one: between `prewalk` and `primary` the judge is told to choose `primary`, and for a small task to choose `direct`. Trailcam arms only when `prewalk` wins **and** its probability is at least 0.70. That threshold is fixed, and a `prewalk` winner below it counts as a "no".
 
 `suggest` reports one line per judged task:
 
@@ -153,7 +153,7 @@ Under `on`, a confident decision shows the usual `Prewalk: armed for …` notice
 
 ### One task at a time
 
-An automatic handoff belongs to the task that armed it. When the next task starts, OMP returns to the model and thinking level that task started on (before an `escalate` switch to the planner, if it made one), then judges the new task, so a `primary` task is never left on the handoff target. `/new` does the same. This return happens whatever `prewalk.auto` is set to by then, including after `/prewalk off`. An auto arm that its task never used is dropped at the next task, which is judged on its own. An Esc while the task is still on the planner leaves the session there, and the next task returns to where the interrupted one started.
+An automatic handoff belongs to the task that armed it. When the next task starts, Trailcam returns to the model and thinking level that task started on (before an `escalate` switch to the planner, if it made one), then judges the new task, so a `primary` task is never left on the handoff target. `/new` does the same. This return happens whatever `prewalk.auto` is set to by then, including after `/prewalk off`. An auto arm that its task never used is dropped at the next task, which is judged on its own. An Esc while the task is still on the planner leaves the session there, and the next task returns to where the interrupted one started.
 
 An explicit model or thinking-level selection after the handoff takes ownership: the session stays where you put it. Such a selection also cancels a pending auto arm before it switches; this includes the switches plan mode makes on entry and exit, model presets, and extension or ACP selections. Pending arms made by `/prewalk`, `--prewalk`, or `prewalk.enabled` stay armed, and their handoffs are never restored by auto-prewalk.
 

@@ -35,7 +35,7 @@ Extensions can combine all of the following in one module:
 - custom message rendering
 - session/message injection APIs (`sendMessage`, `sendUserMessage`, `appendEntry`)
 
-Import host values from the package root, `@oh-my-pi/pi-coding-agent`, and UI from `@oh-my-pi/pi-tui` (nodes, JSX, signals). Both resolve to the host's own copy inside the omp binary. Deeper coding-agent paths also resolve, but they name internal files: when a file moves, a static import of it stops the whole extension from loading. `@oh-my-pi/pi-tui` is gone; an extension importing it does not load (see [Migrating from pi-tui](#migrating-from-pi-tui)). Besides the extension types and the theme service (`getThemeByName`, `onThemeChange`, …), the root exports these helpers:
+Import host values from the package root, `@oh-my-pi/pi-coding-agent`, and UI from `@oh-my-pi/pi-tui` (nodes, JSX, signals). Both resolve to the host's own copy inside the Trailcam binary. Deeper coding-agent paths also resolve, but they name internal files: when a file moves, a static import of it stops the whole extension from loading. `@oh-my-pi/pi-tui` is gone; an extension importing it does not load (see [Migrating from pi-tui](#migrating-from-pi-tui)). Besides the extension types and the theme service (`getThemeByName`, `onThemeChange`, …), the root exports these helpers:
 
 - `formatKeyHint` and `formatKeyHints` for key hints
 - `ansiSpans` to turn ANSI-styled text into `TspText` spans, such as a transcript presenter's `{ compact: { label, rows } }`
@@ -149,15 +149,15 @@ labeling action. `getAllTools()` returns tool schemas and source metadata, while
 
 ### Keyboard shortcuts
 
-Register shortcuts in the extension factory; omp binds them before `session_start`, so a later registration applies on the next start.
+Register shortcuts in the extension factory; Trailcam binds them before `session_start`, so a later registration applies on the next start.
 
 `getShortcutConflict(chord)` returns `undefined` for a free chord, otherwise the first holder of:
 
-- `{ kind: "reserved" }`: omp keeps the chord (see [Constraints and pitfalls](#constraints-and-pitfalls)); a shortcut on it is never bound.
+- `{ kind: "reserved" }`: Trailcam keeps the chord (see [Constraints and pitfalls](#constraints-and-pitfalls)); a shortcut on it is never bound.
 - `{ kind: "keybinding", keybindings }`: keymap actions bound to it in the editor (Ctrl+Enter counts for approve and follow-up when their bindings are emptied). `app.*` actions usually take the key first where they apply; editing keys (`tui.editor.*`, `tui.input.*`, e.g. `alt+y` yank-pop) lose it to the shortcut.
 - `{ kind: "extension", extensionPath }`: another extension's shortcut. When several extensions register one chord, in any spelling, only the last one loaded is bound.
 
-Chords compare as the TUI matches them: `alt+ctrl+x` is `ctrl+alt+x`, and `?` also covers `shift+?`. The caller's own registrations don't count. Keybindings come from the session's TUI keymap, user remaps included; sessions without a TUI (print, RPC, ACP, SDK) use omp's defaults.
+Chords compare as the TUI matches them: `alt+ctrl+x` is `ctrl+alt+x`, and `?` also covers `shift+?`. The caller's own registrations don't count. Keybindings come from the session's TUI keymap, user remaps included; sessions without a TUI (print, RPC, ACP, SDK) use Trailcam's defaults.
 
 It throws while extensions are loading, so call it from a handler (a command, `session_start`), e.g. to validate a chord the user picks; the factory then registers it on the next start.
 
@@ -258,7 +258,7 @@ These overrides last only while the registration is active. Unregistering the pr
 
 #### Lending credentials
 
-`credentials` adds OAuth logins that something else keeps fresh, such as a CLIProxyAPI server or a vault, to a provider's pool. They sit beside the logins omp stores or its auth broker serves and are selected, rotated, and rate-limited the same way:
+`credentials` adds OAuth logins that something else keeps fresh, such as a CLIProxyAPI server or a vault, to a provider's pool. They sit beside the logins Trailcam stores or its auth broker serves and are selected, rotated, and rate-limited the same way:
 
 ```ts
 pi.registerProvider("openai-codex", {
@@ -270,12 +270,12 @@ pi.registerProvider("openai-codex", {
 });
 ```
 
-- omp never persists a lent login, never sends it to an auth broker, and never refreshes it: the row holds no refresh token. When its access token is within the provider's refresh window, or the provider rejects it, omp calls `fetch(key)` and uses the token returned. If the source fails, returns the same token, or returns an expired one, omp keeps an unexpired token in service and otherwise skips the login for a while. A source failure never disables a login.
+- Trailcam never persists a lent login, never sends it to an auth broker, and never refreshes it: the row holds no refresh token. When its access token is within the provider's refresh window, or the provider rejects it, Trailcam calls `fetch(key)` and uses the token returned. If the source fails, returns the same token, or returns an expired one, Trailcam keeps an unexpired token in service and otherwise skips the login for a while. A source failure never disables a login.
 - `list()` runs at registration, every `pollMs` (default 60 s), and on credential revalidation. Logins it stops listing leave the pool. A failed listing keeps the logins it listed before. Startup does not wait for the first listing, so a provider whose only logins are lent has none for the first moments, and a credential-scoped catalog such as `openai-codex` is only discovered once a login exists.
 - `key` names the login within the source. Row ids derive from it, so session pins and rate-limit blocks survive re-lists.
-- A lent login for an account omp already holds is hidden behind the stored one. Fill `email` and the provider's org or account fields the way its `/login` would, so the accounts match (`openai-codex`: `accountId` and `orgId` set to the ChatGPT account id; `anthropic`: `accountId`, `orgId` set to the organization UUID, `orgName`).
+- A lent login for an account Trailcam already holds is hidden behind the stored one. Fill `email` and the provider's org or account fields the way its `/login` would, so the accounts match (`openai-codex`: `accountId` and `orgId` set to the ChatGPT account id; `anthropic`: `accountId`, `orgId` set to the organization UUID, `orgName`).
 - Disabling a lent login, or logging out of its provider, hides it until its source lends a different access token. Its rate-limit blocks stay in memory.
-- Usage for lent logins is probed from this machine, never through the broker; `omp usage` and the status line show them beside the broker's accounts.
+- Usage for lent logins is probed from this machine, never through the broker; `trailcam usage` and the status line show them beside the broker's accounts.
 
 Sources run on the main thread. Subagent workers use their logins through the main thread's credential pool.
 
@@ -312,7 +312,7 @@ export default function (pi: ExtensionAPI) {
 		api: "local-command-api",
 		streamSimple(model, context, options) {
 			const stream = new AssistantMessageEventStream();
-			// Spawn the command, translate its output, and push canonical OMP events.
+			// Spawn the command, translate its output, and push canonical Trailcam events.
 			// The implementation owns process cleanup, cancellation, and errors; the
 			// helper needs `context` for the conversation and `options` for `signal`,
 			// `cwd`, and the stable `sessionId`.
@@ -358,7 +358,7 @@ Also exposed:
 
 ### Todo backends (`registerTodoBackend`)
 
-A todo backend copies the session's todo list into an external store: a task tracker, a file, a dashboard. omp keeps the list and its own `todo` tool, HUD, `/todo` and reminders. The backend the `todo.backend` setting names (default `native`: none) is handed the whole list after every change.
+A todo backend copies the session's todo list into an external store: a task tracker, a file, a dashboard. Trailcam keeps the list and its own `todo` tool, HUD, `/todo` and reminders. The backend the `todo.backend` setting names (default `native`: none) is handed the whole list after every change.
 
 ```ts
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
@@ -375,10 +375,10 @@ export default function (pi: ExtensionAPI) {
 }
 ```
 
-- **What.** The whole list after every committed change to the main session's list, never an operation; tasks carry `content` and `status` only. While a call runs, later lists collapse into the newest. Two calls are skipped: an unchanged list for the backend that just took it, and an empty list while omp has not called a backend yet (`/new` does not start that over).
+- **What.** The whole list after every committed change to the main session's list, never an operation; tasks carry `content` and `status` only. While a call runs, later lists collapse into the newest. Two calls are skipped: an unchanged list for the backend that just took it, and an empty list while Trailcam has not called a backend yet (`/new` does not start that over).
 - **Sessions.** Key your store by `ctx.sessionManager.getSessionId()`, read before the first `await`. After `/new` the id is new and the empty list follows under it. Calls are not ordered against `session_*` events, and there is no per-session instance: release state on `session_shutdown`.
-- **Failure.** `replace` cannot refuse a change and gets no abort signal. A throw, or no answer within the extension handler timeout, is reported as an extension error; omp's list stays as committed and the next change sends the whole list again. After a timeout that next call can start while the old one still runs: a late write must not overwrite a newer list. On exit omp waits for a call still running for as long as a `session_shutdown` handler may take.
-- **Refusing a `todo` call (`apply`).** The main session's `todo` calls are asked before they commit, eval cells included; `/todo`, RPC, Cursor's built-in todo sync and subagents are not. Return `{ block: true, reason }` to refuse: the call fails as `Todo backend "<id>" did not accept this change: <reason>`, list unchanged; the reason is shown on one line (newlines become spaces, control sequences are removed). A throw is an extension error, like a timeout, and fails the call without refusing it. Writes in `apply` are tolerated; once `apply` settles (on exit at the latest), omp resyncs through `replace`, unchanged list or not. omp commits only on an in-time accept (about 10 s) of an unchanged list in the same session; any other outcome (refusal, throw, timeout, late answer, list, session or backend changed, abort) leaves the list unchanged. A call made or still deciding once the session is closing fails.
+- **Failure.** `replace` cannot refuse a change and gets no abort signal. A throw, or no answer within the extension handler timeout, is reported as an extension error; Trailcam's list stays as committed and the next change sends the whole list again. After a timeout that next call can start while the old one still runs: a late write must not overwrite a newer list. On exit Trailcam waits for a call still running for as long as a `session_shutdown` handler may take.
+- **Refusing a `todo` call (`apply`).** The main session's `todo` calls are asked before they commit, eval cells included; `/todo`, RPC, Cursor's built-in todo sync and subagents are not. Return `{ block: true, reason }` to refuse: the call fails as `Todo backend "<id>" did not accept this change: <reason>`, list unchanged; the reason is shown on one line (newlines become spaces, control sequences are removed). A throw is an extension error, like a timeout, and fails the call without refusing it. Writes in `apply` are tolerated; once `apply` settles (on exit at the latest), Trailcam resyncs through `replace`, unchanged list or not. Trailcam commits only on an in-time accept (about 10 s) of an unchanged list in the same session; any other outcome (refusal, throw, timeout, late answer, list, session or backend changed, abort) leaves the list unchanged. A call made or still deciding once the session is closing fails.
 - **Selection.** `todo.backend` holds a registered `id` (letters, digits, `.`, `_`, `-`; `native` is reserved). A missing `replace` or an `apply` that is not a function throws at registration. When several extensions register the selected id, the first one loaded keeps it and the others are reported as extension errors. A selected id no enabled extension registers is reported once as an extension error (again if it is selected again after another id), and todos work as with `native`. A backend selected mid-session gets the list with the next change, or at once when picked in `/settings`.
 - **Scope.** Main session only: subagents and `/tan` clones are not mirrored.
 - **Settings.** `/settings` → Tools → Todos → "Todo Backend" lists `Native` and every backend an enabled extension registers, with its `label` (the `id` when omitted) and `description`. Both are optional; a blank one throws at registration.
@@ -487,7 +487,7 @@ Handlers and tool `execute` receive `ctx` with:
 - `getSystemPrompt()`
 - `skills` — the session's skills, read-only and live (reflects skill reloads and re-pointing); skills hidden from the listing are included
 - `hideSkill(name)` / `unhideSkill(name)` — hide a skill (exact name) from the system prompt's `<skills>` listing and from the skill notices, for this session only (never persisted). A hidden skill stays loadable: `/skill:<name>` and `skill://<name>` keep working. Subagents spawned afterwards see it hidden too. Before the first message the system prompt is rebuilt at once; mid-session the prompt stays byte-stable (provider cache intact) until its next rebuild, and a skill shown again is announced by the skill notice
-- `isProjectTrusted()` — always `true`; OMP does not ask for per-directory trust before loading project inputs
+- `isProjectTrusted()` — always `true`; Trailcam does not ask for per-directory trust before loading project inputs
 - `agent` — the agent this session runs: `{ kind: "main" | "sub", id, name, depth, parentId? }`. Always populated, on every context (event handlers including `tool_call`/`tool_result`, commands, tool `execute`) in every session: main, task subagents, eval agents, `/tan` clones, and revived subagents, so a deny-by-default `tool_call` gate on `ctx.agent.kind` is supported. Factories are rebound to every subagent session (task tool, eval `agent()`, `/tan` clones), so a handler can check `ctx.agent.kind === "sub"` or the lowercased agent definition `name` (for example `"explore"`) to act only in subagents. Use `kind`, not `depth`: `depth` counts `task` nesting only, so `/tan` clones are subagents at depth 0 and report `name: "sub"`. An advisor's own tool calls reach the session's `tool_call`/`tool_result` handlers with `{ kind: "sub", id: "advisor", name: "advisor", depth: 0, parentId }`, so `kind === "main"` also excludes advisor activity
 - `runEphemeralTurn(...)` (optional; see below)
 - `startLive(...)` (optional; interactive mode only; see below)
@@ -570,10 +570,10 @@ const { id } = await ctx.startAgent!(
 ```
 
 - It is listed in the roster, the Agent Hub, the tray, the subagent HUD and RPC subagent channels; a `task` job tracks each turn, so `wait` blocks on it and `cancel`, `proc://<id>/kill`, the Agent Hub or tray kill and RPC `cancel_subagent` abort `signal`. It has no local session: opening it (Agent Hub Enter, the tray, the HUD) shows its transcript, and the tray's stop kills it.
-- omp keeps its transcript from the messages `run` appends, beside the session's other subagent transcripts. `agent://<id>`, `history://<id>`, the Agent Hub transcript view and RPC `get_subagent_messages` read it during and after the run, and after a restart. Tokens, requests, cost, tool counts and active time in its progress come from the appended assistant messages and its turns.
+- Trailcam keeps its transcript from the messages `run` appends, beside the session's other subagent transcripts. `agent://<id>`, `history://<id>`, the Agent Hub transcript view and RPC `get_subagent_messages` read it during and after the run, and after a restart. Tokens, requests, cost, tool counts and active time in its progress come from the appended assistant messages and its turns.
 - `run`'s string is its result, written to `agent://<id>` and delivered to the agent; a rejection fails it. Both are capped like `startAsyncJob`'s. `run` should honour `signal`; a turn ends at its abort either way, and a late result is dropped.
 - Messages sent while a turn runs reach `spec.onMessage`: from agents (`write agent://<id>`, peer messaging, with `broadcast: true` for a main-agent broadcast) and from the operator (Agent Hub chat, the tray composer, collab chat, RPC `steer_subagent`, with `from: "user"` and `operator: true`). Throwing there fails that send with the error; without `onMessage` the agent refuses direct messages mid-turn. A broadcast it cannot take (no `onMessage`, or between turns) is dropped rather than reported as failed. The agent cannot message back: its results reach its owner as job results, and a peer `wait`ing on a reply from it is told so.
-- omp records what the operator types to it as a user message in its transcript; set `spec.recordOperatorMessages: false` when the remote side echoes those into what `run` appends. Messages from other agents are not recorded; `append` them if the remote side does not.
+- Trailcam records what the operator types to it as a user message in its transcript; set `spec.recordOperatorMessages: false` when the remote side echoes those into what `run` appends. Messages from other agents are not recorded; `append` them if the remote side does not.
 - Without `spec.onFollowUp`, the agent is parked once `run` settles: its transcript stays readable, but it cannot be revived or messaged. Start a new agent to continue.
 - With `spec.onFollowUp(message, turn)`, a turn that completes or fails leaves the agent idle, with no timeout. A direct or operator message to an idle agent starts the next turn: a new `task` job running `onFollowUp`, appending to the same transcript and delivering its result to the owner like the first. A message sent while a turn is ending is refused with a retry hint. RPC `steer_subagent`, like for local subagents, reaches only a running turn.
 - `close()` ends the agent for good, parked rather than killed, for when its remote side is gone or done: a running turn is cancelled (its result dropped), an idle agent stops taking messages.
@@ -584,7 +584,7 @@ const { id } = await ctx.startAgent!(
 
 ### Live voice on your own peer (`ctx.startLive`)
 
-Start a `/live` session whose audio runs on a WebRTC peer the extension owns, for example a browser on a phone, instead of the host's microphone and speakers. omp keeps everything else: signaling (Codex with the session's OpenAI Codex sign-in, or the [custom live endpoint](./rpc.md#custom-live-endpoint) when `live.endpoint` is set), the bundled live prompt, delegations into this session as ordinary turns, and transcripts. The TUI shows its live visualizer, and `/live` or the stop key ends the call.
+Start a `/live` session whose audio runs on a WebRTC peer the extension owns, for example a browser on a phone, instead of the host's microphone and speakers. Trailcam keeps everything else: signaling (Codex with the session's OpenAI Codex sign-in, or the [custom live endpoint](./rpc.md#custom-live-endpoint) when `live.endpoint` is set), the bundled live prompt, delegations into this session as ordinary turns, and transcripts. The TUI shows its live visualizer, and `/live` or the stop key ends the call.
 
 ```ts
 if (!ctx.startLive) throw new Error("This host does not run live sessions");
@@ -598,9 +598,9 @@ await peer.setRemoteDescription({ type: "answer", sdp: live.sdpAnswer });
 // later: await live.stop();
 ```
 
-The promise resolves once the call is signaled and its control socket is open; apply `sdpAnswer` right away. It rejects without a non-empty `sdpOffer` and while another live session is active. `voice` and `instructions` work as for RPC `live_start`. The peer does its own echo cancellation and mute: the TUI mute key only moves the phase to `muted`, so silence the peer's microphone track while that phase lasts. omp reports no audio levels and no `speaking` phase for these calls. `onEnd` is called exactly once, including when the call fails to start (before the promise rejects). Observer callbacks that throw are logged and do not end the call.
+The promise resolves once the call is signaled and its control socket is open; apply `sdpAnswer` right away. It rejects without a non-empty `sdpOffer` and while another live session is active. `voice` and `instructions` work as for RPC `live_start`. The peer does its own echo cancellation and mute: the TUI mute key only moves the phase to `muted`, so silence the peer's microphone track while that phase lasts. Trailcam reports no audio levels and no `speaking` phase for these calls. `onEnd` is called exactly once, including when the call fails to start (before the promise rejects). Observer callbacks that throw are logged and do not end the call.
 
-omp has no media peer for these calls, so it cannot tell when yours goes away. Call `live.stop()` when the peer disconnects (`connectionstatechange` to `failed` or `closed`, or your relay socket closing); otherwise the call stays open and the TUI keeps the live visualizer up.
+Trailcam has no media peer for these calls, so it cannot tell when yours goes away. Call `live.stop()` when the peer disconnects (`connectionstatechange` to `failed` or `closed`, or your relay socket closing); otherwise the call stays open and the TUI keeps the live visualizer up.
 
 Whoever holds the peer steers this session by voice, including delegated work that runs tools, so authenticate the page or relay that hands you the offer.
 
@@ -676,7 +676,7 @@ source. Its `session_start` still runs (it is delivered when the extension
 binds), and the first submitted message and every model turn wait until it is
 loaded, so its tools, commands, and `input`/`before_agent_start` hooks apply from
 the first request. Events emitted before it binds are not replayed. Resumed
-sessions, `--tools`, and launches with flags omp does not recognize load every
+sessions, `--tools`, and launches with flags Trailcam does not recognize load every
 extension before the session starts.
 
 `session_clear` receives `{ type: "session_clear" }` after a successful in-place
@@ -933,7 +933,7 @@ supports it. Repeats (compared ignoring surrounding whitespace) are dropped at t
 identical to an earlier handler's on the same call, and a call's joined context identical to an earlier
 call's in the same batch. Raw tool output and other untrusted data must stay in the ordinary tool result.
 
-Distinct non-empty context from every non-blocking handler is preserved in registration order. OMP waits
+Distinct non-empty context from every non-blocking handler is preserved in registration order. Trailcam waits
 until the tool batch settles, then emits the context after the corresponding tool results in
 assistant tool-call order and before the next provider request. Handler context is delivered only when
 the call actually runs and returns a non-error result: if the call is blocked by this or a later
@@ -1218,7 +1218,7 @@ a native pane ID exists. Every function takes the environment explicitly (pass
 The TUI host injects this capability; extensions do not need to import dispatcher
 code to use it.
 
-Built-in OMP callers can pass `detectTerminalLaunchMultiplexer(env)` (the classified
+Built-in Trailcam callers can pass `detectTerminalLaunchMultiplexer(env)` (the classified
 multiplexer, else Herdr in a Herdr desktop terminal) to
 `getTerminalLaunchPlacement(...)` for support and presentation metadata or as the
 first argument to `createDefaultTerminalLaunchRequest(...)` for a validated
@@ -1471,7 +1471,7 @@ for (const entry of ctx.sessionManager.getBranch()) {
 
 ## Rendering extension points
 
-Extensions draw with `@oh-my-pi/pi-tui`, the same UI library omp's own screens use. Every renderer and custom view returns an **extension render**:
+Extensions draw with `@oh-my-pi/pi-tui`, the same UI library Trailcam's own screens use. Every renderer and custom view returns an **extension render**:
 
 - **pi-tui nodes**: JSX (a `.tsx` file starting with `/** @jsxImportSource @oh-my-pi/pi-tui */`), node objects, strings, arrays or accessors. Lowercase tags are TSP node kinds (`col`, `row`, `text`, `md`, `code`, `card`, `spinner`, …); a Tern terminal draws them natively and the terminal paints them. Signals (`signal`, `computed`) make them live: a node repaints when a signal it read changes.
 - **a rows object** `{ render(width): string[] }`, the escape hatch for row renderers: drawn as a `canvas` node (a `rows` node in Tern). Rows wider than `width` are cut. It repaints when its host redraws it (`ui.requestRender()` in factories that receive a `ui`, after each input it handles in `ctx.ui.custom`). Optional `isTranscriptBlockCompact()`, `handleInput(data)` and `dispose()` keep their pi-tui meaning.
@@ -1645,15 +1645,15 @@ Chooses how each block of the main session's transcript is drawn, in the plain t
    - `{ type: "message", id, message }` for a session message drawn as its own block: `custom` messages with `customType` `advisor`, `skill-prompt`, `lsp-late-diagnostic`, `async-result` (background job completions), `async-notify` (output a running background job or service reports) and `launch-completion` (supervised process exits), and user `!`/`$` runs (`bashExecution`, `pythonExecution`). `id` is `String(message.timestamp)`, the same live and after a resume; messages recorded in the same millisecond share it, as they share `rerenderMessage`'s timestamp. A `!`/`$` run still going has a provisional message and id; it is asked again with the recorded message once the session records the run.
    - `{ type: "event", id, event }` for a TTSR rule hit (`ttsr_triggered`) or an incomplete-todo reminder (`todo_reminder`), shaped like the extension event of the same type. These exist only in the session that raised them; `id` is unique within the process.
 
-   `args`, `result`, `message` and `event` are not copies: they are the live objects omp draws the block from, often the session's own message data, so never mutate them.
+   `args`, `result`, `message` and `event` are not copies: they are the live objects Trailcam draws the block from, often the session's own message data, so never mutate them.
 
-- **Answers.** `undefined` defers to the next presenter. `"full"` is omp's own drawing. `"hidden"` draws nothing, as `display.toolActivity: hidden` does. `"compact"` is one row of omp's own summary. A tool call no presenter answers for draws as `display.toolActivity` says: under `concise`, one activity row (time, status, tool, intent). `{ compact: { label, rows } }` replaces that row's text with `label` and adds one row per entry of `rows` below it; both take `TspText` (a string or theme-token spans). Presenters answer synchronously and run while the transcript draws, so keep them cheap: any other value (a misspelt mode, the Promise of an `async` presenter) draws the block in full and is reported like a throw.
+- **Answers.** `undefined` defers to the next presenter. `"full"` is Trailcam's own drawing. `"hidden"` draws nothing, as `display.toolActivity: hidden` does. `"compact"` is one row of Trailcam's own summary. A tool call no presenter answers for draws as `display.toolActivity` says: under `concise`, one activity row (time, status, tool, intent). `{ compact: { label, rows } }` replaces that row's text with `label` and adds one row per entry of `rows` below it; both take `TspText` (a string or theme-token spans). Presenters answer synchronously and run while the transcript draws, so keep them cheap: any other value (a misspelt mode, the Promise of an `async` presenter) draws the block in full and is reported like a throw.
 - **Precedence.** Presenters are asked in extension load order and the first answer that is not `undefined` wins. A suspended extension's presenter is skipped. A presenter that throws answers `"full"` for that block: the block is drawn in full and later presenters are not asked for it. Its first failure (a throw or an unknown answer) is reported once through the extension error channel (event `transcript_presenter`). A block the user expanded, with `Ctrl+O` or its own toggle in Tern, is always drawn in full, and `display.hideToolActivity` still hides tool activity.
 - **Tern.** A compact tool call keeps its `tool` node as one inline, collapsed row; with `rows`, its body is one text node of those rows, all shown. Other blocks become an inline row with their full drawing folded below it. The row's toggle opens the full block.
 - **Spacing.** Consecutive compact blocks draw as tight rows, with no blank row between them in the terminal and no gap in Tern; blocks that draw nothing between them (hidden ones, a reply holding only tool calls) don't break the run. A block drawn in full keeps its blank row or gap on both sides. Extension message renderers can join a run too (see [Compact rows](#compact-rows)).
-- **When omp asks.** Whenever a block's data changes (arguments stream, a result lands). Call `ctx.ui.refreshTranscript(ids)` when the presenter's own state changes, as the `agent_end` handler above does. Registering a presenter, disposing it (`registerTranscriptPresenter` returns the disposer) and suspending or resuming its extension redraw every block.
-- **Same block, same answer.** omp may ask again at any time, for example when a setting change rebuilds the transcript, and keeps no earlier answer. Make the answer a function of the block and the extension's own state only, and key that state by block `id` as above: state reset per run (on `agent_start`) would redraw earlier runs' blocks with the new run's answer once a rebuild asks again.
-- **Scrollback.** In a plain terminal, settled blocks stay in the live viewport until the screen fills (or more than 256 blocks are live, hidden ones included), so a turn that fits on screen just repaints when its blocks change. If a changed block already has rows in terminal scrollback, omp erases and replays the scrollback once for the whole batch of changes (as toggling thinking visibility does). Late results that change such blocks (a presenter answering from `isPartial`, say, with background jobs finishing) share one replay per frame, but each replay still redraws the whole transcript, so its cost grows with the session. Tern never replays. Avoid changing old blocks often.
+- **When Trailcam asks.** Whenever a block's data changes (arguments stream, a result lands). Call `ctx.ui.refreshTranscript(ids)` when the presenter's own state changes, as the `agent_end` handler above does. Registering a presenter, disposing it (`registerTranscriptPresenter` returns the disposer) and suspending or resuming its extension redraw every block.
+- **Same block, same answer.** Trailcam may ask again at any time, for example when a setting change rebuilds the transcript, and keeps no earlier answer. Make the answer a function of the block and the extension's own state only, and key that state by block `id` as above: state reset per run (on `agent_start`) would redraw earlier runs' blocks with the new run's answer once a rebuild asks again.
+- **Scrollback.** In a plain terminal, settled blocks stay in the live viewport until the screen fills (or more than 256 blocks are live, hidden ones included), so a turn that fits on screen just repaints when its blocks change. If a changed block already has rows in terminal scrollback, Trailcam erases and replays the scrollback once for the whole batch of changes (as toggling thinking visibility does). Late results that change such blocks (a presenter answering from `isPartial`, say, with background jobs finishing) share one replay per frame, but each replay still redraws the whole transcript, so its cost grows with the session. Tern never replays. Avoid changing old blocks often.
 - **Main transcript only.** A focused subagent's transcript, a collab guest's view of the host's session, and the overlays that replay a transcript (link browser, rewind and `/copy` pickers, agent transcript viewer) draw stock cards, as if no presenter were registered.
 - **Late diagnostics.** In Tern, late LSP diagnostics join the edit/write card they belong to and are drawn with it; while a presenter draws that card compact or hidden, they show as a block of their own right after it. Late diagnostics no card takes (all of them in a plain terminal) are `lsp-late-diagnostic` message blocks, asked like any other.
 
@@ -1674,9 +1674,9 @@ pi.on("link_activate", ({ url }) => {
 - **Untrusted input.** `url` comes from whatever drew the link, not only from your renderer: the model, or tool output it repeats, can write `[Continue](cc-stretch:delete/all)`, and since the URL is hidden the user sees only `Continue`. Validate `url` and treat it like user input: parse it strictly, reject unknown operations, and confirm before anything destructive.
 - **Handler.** A `link_activate` handler runs like a command, without the event-handler timeout, so it may await a dialog (`ctx.ui.confirm`, `ctx.ui.select`, …). A handler that throws is reported as an extension error.
 - **Fallback.** `ctx.ui.getLinkClicksAvailable()` is true only while claimed links can be picked: interactive mode, a plain terminal, `extensionRenderers.assistantText` on, and the hint key bound or `tui.mouse` on. A subagent's copy of the extension gets the same answer, since its links are picked on the same screen. Changing the setting, `tui.mouse` while the hint key is unbound, Tern's native view opening or closing, or suspending or resuming an extension (a live `disabledExtensions` edit) re-runs the assistant text renderers, so a renderer can check it on each call and draw content inline instead of behind a link nobody can pick.
-- **Ownership.** Scheme names are case-insensitive and at least two characters long, so no scheme captures a Windows drive path such as `C:/notes.md`. When two extensions claim one scheme, the first loaded gets its clicks; a suspended extension's schemes are released until it resumes. Web, file and mail schemes (`http`, `https`, `file`, `mailto`, …) and omp's internal URL schemes (`local`, `skill`, `agent`, …) are reserved: claiming one throws and fails the extension's load. Only links omp draws itself are picked: a raw terminal hyperlink of a claimed scheme in tool output stays an ordinary hyperlink.
+- **Ownership.** Scheme names are case-insensitive and at least two characters long, so no scheme captures a Windows drive path such as `C:/notes.md`. When two extensions claim one scheme, the first loaded gets its clicks; a suspended extension's schemes are released until it resumes. Web, file and mail schemes (`http`, `https`, `file`, `mailto`, …) and Trailcam's internal URL schemes (`local`, `skill`, `agent`, …) are reserved: claiming one throws and fails the extension's load. Only links Trailcam draws itself are picked: a raw terminal hyperlink of a claimed scheme in tool output stays an ordinary hyperlink.
 - **Registration.** Claim schemes in the extension's factory. A scheme claimed later (from `session_start` or another handler) is ignored until `extensionRenderers.assistantText` changes or an extension is suspended or resumed.
-- **Tern.** Tern's native view draws such links as its own links and does not route their clicks back to omp; handle them there with a Tern plugin.
+- **Tern.** Tern's native view draws such links as its own links and does not route their clicks back to Trailcam; handle them there with a Tern plugin.
 
 ### Link browser
 

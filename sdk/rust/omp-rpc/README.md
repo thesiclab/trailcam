@@ -1,6 +1,6 @@
 # omp-rpc (Rust)
 
-Rust client for the omp RPC protocol: JSON lines over the stdio of `omp --mode rpc`.
+Rust client for the Trailcam RPC protocol: JSON lines over the stdio of `trailcam --mode rpc`.
 
 - `src/wire.rs` is **generated** from the wire schema (`packages/coding-agent/src/modes/rpc/wire/rpc-wire.schema.json`). It contains serde types for every frame and the `RpcNotification`, `RpcServerFrame`, and `RpcInbound` unions; a frame of an unrecognized type decodes to `Unknown(Value)`. Each command gets a `<Name>Command` struct that implements `Command`. Do not edit the file by hand; regenerate it from the repository root with `bun run gen:rpc`.
 - `src/client.rs` is a blocking transport over any reader/writer pair (`Client::spawn` for a process, `Client::from_io` for pipes). It can:
@@ -14,12 +14,12 @@ Rust client for the omp RPC protocol: JSON lines over the stdio of `omp --mode r
 
    Every other frame reaches you through the event receiver as an `Event`.
 
-- `src/launch.rs` holds `LaunchOptions`: typed `omp --mode rpc` startup flags (`session_id`, `model`, …) that `process()` turns into the command for `Client::spawn`.
+- `src/launch.rs` holds `LaunchOptions`: typed `trailcam --mode rpc` startup flags (`session_id`, `model`, …) that `process()` turns into the command for `Client::spawn`.
 
 ```rust
 use omp_rpc::*;
 
-// Opens the session with this id, or starts one under it; `process()` builds `omp --mode rpc ...`.
+// Opens the session with this id, or starts one under it; `process()` builds `trailcam --mode rpc ...`.
 let options = LaunchOptions { session_id: Some(host_id), ..LaunchOptions::default() };
 let (client, events) = Client::spawn(options.process(), ClientOptions::default())?; // waits for `ready`, negotiates v2
 let state = client.call(&GetStateCommand {})?;

@@ -1,6 +1,6 @@
 # dsm
 
-> Open, inspect, edit, and script binary analysis databases (IDA Pro via idalib, Ghidra via PyGhidra, or Binary Ninja via its Python API) from eval. Databases are hosted by the omp daemon and shared by every omp process.
+> Open, inspect, edit, and script binary analysis databases (IDA Pro via idalib, Ghidra via PyGhidra, or Binary Ninja via its Python API) from eval. Databases are hosted by the Trailcam daemon and shared by every Trailcam process.
 
 `dsm` is an eval prelude namespace, not a standalone tool: it exists as a global in JavaScript and Python cells, with model-facing documentation at `help://eval/dsm`. There is no `ida`, `ghidra`, or `binja` tool or command.
 
@@ -15,7 +15,7 @@
    - `packages/coding-agent/src/disasm/backend.ts` — per-backend contract (`DISASM_BACKENDS`): store dir, database naming, worker script, interrupt mechanism
    - `packages/coding-agent/src/disasm/store.ts` — executable sniffing, universal Mach-O slice selection, database location
    - `packages/coding-agent/src/disasm/metadata.ts` — on-disk Mach-O/ELF/PE metadata for bare `read`
-   - `packages/coding-agent/src/disasm/client.ts` — omp-side access: opens/attaches daemon units, forwards NDJSON requests
+   - `packages/coding-agent/src/disasm/client.ts` — Trailcam-side access: opens/attaches daemon units, forwards NDJSON requests
    - `packages/coding-agent/src/daemon/modules/disasm.ts` — `disasm` daemon module: one unit per open database, reference leases, LRU eviction, idle close
    - `packages/coding-agent/src/disasm/supervisor.ts` — `DisasmWorker`: the backend Python worker, request queue, interrupts, autosave
    - `packages/coding-agent/src/ida/` — IDA install detection, interpreter discovery, `ida.python` / `ida.installDir`, `worker.py`
@@ -34,7 +34,7 @@
    - `none`: analysis disabled.
 - With a resolved backend, `sdk.ts` adds the `dsm` prelude to eval (only when the `eval` tool is active). With none, `dsm` is absent, `read` analysis selectors fail, and bare executable reads still return metadata.
 - IDA install lookup: `ida.installDir` when set (authoritative), else `$IDADIR`, `Paths.ida-install-dir` in `ida-config.json`, else standard install locations. `ida.python` overrides the interpreter, which must import `ida_domain` and `idapro`.
-- Ghidra install lookup: `ghidra.installDir` (Ghidra 12+), else `$GHIDRA_INSTALL_DIR`, else Homebrew prefixes, else a managed download of Ghidra 12.2 under the omp data dir. A JDK 25+ comes from `JAVA_HOME` or a managed Temurin JDK 25 download. `ghidra.python` overrides the interpreter (must import `pyghidra`); otherwise a managed venv is built from the install's bundled wheels. Provisioning is lazy: it happens on first analysis, never on bare reads.
+- Ghidra install lookup: `ghidra.installDir` (Ghidra 12+), else `$GHIDRA_INSTALL_DIR`, else Homebrew prefixes, else a managed download of Ghidra 12.2 under the Trailcam data dir. A JDK 25+ comes from `JAVA_HOME` or a managed Temurin JDK 25 download. `ghidra.python` overrides the interpreter (must import `pyghidra`); otherwise a managed venv is built from the install's bundled wheels. Provisioning is lazy: it happens on first analysis, never on bare reads.
 - Binary Ninja install lookup: `binja.installDir` when set (authoritative; the core-library directory or the macOS `.app` bundle), else `$BN_INSTALL_DIR`, the `lastrun` file in the Binary Ninja user folder, else the default install locations. `binja.python` overrides the interpreter; otherwise the first Python 3 that can import `binaryninja` from the install's API directory is used. Headless use needs a license that permits it. `BN_LICENSE` is never passed to workers: they read `license.dat` in the user folder (`$BN_USER_DIRECTORY` when set). User and repository plugins are disabled in workers.
 - Approval tiers: `list`, `get`, `view` → read; `exec` → exec; every other action → write.
 
@@ -67,7 +67,7 @@ Handles expose `id`, `backend`, `ref`, `path`, and `info`. Targets accept a symb
 ## Flow
 
 1. `dsm.open` resolves the path (or parses a handle), locates the database, and calls `acquireDatabase`. It attaches to a running `disasm` daemon unit keyed `<backend>:<id>` or asks the daemon to start one, then waits for the open. Opens are not cancellable once analysis starts; an open that outlasts the wait fails with `<Backend> is still analyzing … Retry later`, and a Ghidra install in progress fails with `Ghidra is still being installed (…); it continues in the background. Retry later.`
-2. Each open database is a global-scope daemon unit listed by `omp ps` as `omp.ida.<id>` / `omp.ghidra.<id>`, hosting one long-lived Python worker. All omp processes share it.
+2. Each open database is a global-scope daemon unit listed by `trailcam ps` as `omp.ida.<id>` / `omp.ghidra.<id>`, hosting one long-lived Python worker. All Trailcam processes share it.
 3. Every `open` or `get` takes an independent reference lease. `close()` releases only that lease; the final release closes the database. Retained references pin the database against idle close and LRU eviction.
 4. Opening beyond `disassembler.maxOpen` (default 4, across all backends) evicts the least recently used unreferenced idle database.
 5. Requests are serialized per database. Structured edits, views, and `save` use a 120 s request timeout; `exec` defaults to 120 s, clamped by `clampTimeout("dsm", …)` (positive `tools.maxTimeout` cap, then `1..3600`). A timeout or abort interrupts the running request (SIGINT for IDA and Binary Ninja on Unix, an interrupt frame for Ghidra and on Windows); a worker that does not answer within 5 s is killed.
@@ -89,7 +89,7 @@ IDA additionally preloads `db` (ida_domain `Database`), `ida_domain`, `ida_*` mo
 
 - Executables are analyzed in managed databases under the agent directory (`getAgentDir()`): `idbs/<sha16>-<name>[.<arch>]/` for IDA, `ghidra-projects/<sha16>-<name>[.<arch>]/` for Ghidra, `bndbs/<sha16>-<name>[.<arch>]/` for Binary Ninja. Source binaries are never modified. IDA `.i64`/`.idb` and Binary Ninja `.bndb` files open in place; Ghidra project paths do not open in place. A database file opens only under the backend that owns it.
 - Universal Mach-O: only the selected slice is staged. The default slice matches the host CPU (else the first); `:@<arch>` picks another. Each slice gets its own database.
-- Dirty databases autosave after ~10 s idle; `save()` forces it. `close()` requests a save by default; the final release honors any owner's save request, so unsaved changes are discarded only when every released reference chose `save: false`. Orderly `omp ps stop` saves; a crash, forced kill, or unresponsive-worker kill loses changes since the last save.
+- Dirty databases autosave after ~10 s idle; `save()` forces it. `close()` requests a save by default; the final release honors any owner's save request, so unsaved changes are discarded only when every released reference chose `save: false`. Orderly `trailcam ps stop` saves; a crash, forced kill, or unresponsive-worker kill loses changes since the last save.
 - Ghidra `exec` database changes roll back on error or interruption (Python variables do not). IDA changes made before an `exec` failure remain. Binary Ninja reverts undo-recorded changes when an `exec` fails or is interrupted; auto-level changes (`define_auto_symbol`) and metadata (`bv.store_metadata`) remain, as do Python variables.
 - An `exec` counts as a possible edit: a saving close after one can rewrite the database file even when the code only read. Close with `save: false` after read-only work on a file that must stay byte-identical.
 - Unreferenced databases idle for `disassembler.idleCloseSec` (default 900, `0` = never) are saved and closed.
@@ -103,6 +103,6 @@ IDA additionally preloads `db` (ida_domain `Database`), `ida_domain`, `ida_*` mo
 - `Database reference is closed or expired; reopen with dsm.open(path or handle).`
 - `dsm handle has expired; the original database is no longer open. Ask its owner for a live handle.`
 - `<Label> database <id> is in use by another process`
-- `<Label> worker for <id> exited (<code>)…` — the worker died; see `omp ps logs`.
+- `<Label> worker for <id> exited (<code>)…` — the worker died; see `trailcam ps logs`.
 - `<Label> databases require disassembler.backend=<id> with <Label> installed. Read the bare database path for metadata.` — `read` analysis selector on a database file owned by another backend (`.i64`/`.idb` → `ida`, `.bndb` → `binja`).
 - `<Label> database <path> cannot be opened with the active <Label> backend; set disassembler.backend to <id>.` — `dsm.open` on a database file owned by another backend.

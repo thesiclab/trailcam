@@ -1,11 +1,11 @@
 ---
 name: authoring-extensions
-description: Use when creating a new omp extension. Covers ExtensionAPI, factory signature, tool/command/event registration, and local-dev testing.
+description: Use when creating a new Trailcam extension. Covers ExtensionAPI, factory signature, tool/command/event registration, and local-dev testing.
 ---
 
 # Authoring Extensions
 
-Extensions are the primary way to add capabilities to `omp`. A single extension module can register tools the LLM can call, slash commands users can invoke, and event handlers that run throughout the session lifecycle — all from one TypeScript file. Its default factory may initialize synchronously or return a promise.
+Extensions are the primary way to add capabilities to `trailcam`. A single extension module can register tools the LLM can call, slash commands users can invoke, and event handlers that run throughout the session lifecycle — all from one TypeScript file. Its default factory may initialize synchronously or return a promise.
 
 ## Minimum viable extension
 
@@ -19,7 +19,7 @@ export default function (pi: ExtensionAPI) {
 }
 ```
 
-That is a working extension. Drop it into `~/.omp/agent/extensions/hello.ts` and restart omp to see the notification.
+That is a working extension. Drop it into `~/.trailcam/agent/extensions/hello.ts` and restart Trailcam to see the notification.
 
 ## Full example
 
@@ -75,28 +75,28 @@ export default function myExtension(pi: ExtensionAPI) {
 
 ## Discovery paths
 
-omp loads extension modules from these sources:
+Trailcam loads extension modules from these sources:
 
 1. Native `.omp` locations discovered through the capability system:
    - `<cwd>/.omp/extensions/` (the launch directory only; ancestor `.omp/extensions/` directories are not scanned, so launch from that directory or pass a parent module explicitly with `--extension`)
-   - `~/.omp/agent/extensions/`
-   - legacy extension paths listed in `.omp/settings.json#extensions` or `~/.omp/agent/settings.json#extensions`
-2. Enabled installed plugins under `~/.omp/plugins/node_modules` or a project plugin root — including npm, marketplace, and `omp plugin link` installs — via their `omp.extensions`/`pi.extensions` manifests.
-3. Explicit configured paths passed by the CLI (`omp --extension ./my-ext.ts`, also `-e`) and by the `extensions:` setting in config.
+   - `~/.trailcam/agent/extensions/`
+   - legacy extension paths listed in `.omp/settings.json#extensions` or `~/.trailcam/agent/settings.json#extensions`
+2. Enabled installed plugins under `~/.trailcam/plugins/node_modules` or a project plugin root — including npm, marketplace, and `trailcam plugin link` installs — via their `omp.extensions`/`pi.extensions` manifests.
+3. Explicit configured paths passed by the CLI (`trailcam --extension ./my-ext.ts`, also `-e`) and by the `extensions:` setting in config.
 
 The runtime de-duplicates by resolved absolute path — first seen wins.
 
 `--no-extensions` disables ambient discovery but still permits explicit `--extension` paths and their bundled capabilities. For an exact module-file allowlist, repeat `--trusted-extension /absolute/path/to/module.ts`: paths must exist and be files, ambient extension discovery is disabled, and those files are not treated as package roots for sibling capability discovery. It cannot be combined with `--extension` or `-e`; a trusted-module load error aborts startup. This is discovery control, not a sandbox for extension code.
 
-The user directory is the active profile's agent directory: the default is `~/.omp/agent`, while `omp --profile <name>` uses `~/.omp/profiles/<name>/agent` under the default layout. `PI_CODING_AGENT_DIR` overrides the default profile's agent directory; named profiles derive their own directory instead. Initialized XDG roots can change these locations.
+The user directory is the active profile's agent directory: the default is `~/.trailcam/agent`, while `trailcam --profile <name>` uses `~/.trailcam/profiles/<name>/agent` under the default layout. `PI_CODING_AGENT_DIR` overrides the default profile's agent directory; named profiles derive their own directory instead. Initialized XDG roots can change these locations.
 
-When a path points to a directory, omp resolves the entry point in this order:
+When a path points to a directory, Trailcam resolves the entry point in this order:
 
 1. `package.json` with `omp.extensions` (or legacy `pi.extensions`) field
 2. `index.ts`
 3. `index.js`
 
-When scanning an `extensions/` directory, omp also loads direct `*.ts`/`*.js` files and one-level subdirectories that have `index.ts`, `index.js`, or a manifest.
+When scanning an `extensions/` directory, Trailcam also loads direct `*.ts`/`*.js` files and one-level subdirectories that have `index.ts`, `index.js`, or a manifest.
 
 Extension packages can also bundle sibling capability directories. When a package is loaded through `extensions:` or `--extension`/`-e`, the `omp-plugins` provider discovers its `skills/`, `tools/`, `commands/`, `rules/`, `prompts/`, and `.mcp.json`.
 
@@ -235,7 +235,7 @@ pi.on("agent_end", (event, ctx) => {
 		for (const part of message.content) if (part.type === "toolCall") ids.push(part.id);
 	}
 	for (const id of ids) finished.add(id);
-	ctx.ui.refreshTranscript(ids); // omp asks on its own only when a block's data changes
+	ctx.ui.refreshTranscript(ids); // Trailcam asks on its own only when a block's data changes
 });
 pi.registerTranscriptPresenter(block => {
 	if (block.type !== "toolCall") return undefined;
@@ -243,19 +243,19 @@ pi.registerTranscriptPresenter(block => {
 });
 ```
 
-- omp asks again when a block's data changes and whenever it rebuilds the transcript; call `ctx.ui.refreshTranscript(ids)` after your own state changes. Answer from the block and state keyed by its `id`, never per-run state. Presenters run while the transcript draws: keep them cheap.
+- Trailcam asks again when a block's data changes and whenever it rebuilds the transcript; call `ctx.ui.refreshTranscript(ids)` after your own state changes. Answer from the block and state keyed by its `id`, never per-run state. Presenters run while the transcript draws: keep them cheap.
 - Focused subagents, collab guests and transcript overlays (link browser, rewind, `/copy`) draw stock cards.
-- Expanded blocks (`Ctrl+O`, Tern's toggle) always draw in full; display only, the session and model context are untouched. `block.args` and `block.result` are omp's live objects: read them, never mutate them.
+- Expanded blocks (`Ctrl+O`, Tern's toggle) always draw in full; display only, the session and model context are untouched. `block.args` and `block.result` are Trailcam's live objects: read them, never mutate them.
 - Changing a block that already scrolled into terminal scrollback replays the whole scrollback once; avoid changing old blocks often.
 
 Details: [transcript presenter](../extensions.md#transcript-presenter).
 
 ## Debugging
 
-omp writes structured logs under the active state root's `logs/` directory (by default `~/.omp/logs/`; debug level is always on, and nothing is written to the console because that would corrupt the TUI). Records are written in batches, so a debug line can take up to a second to appear while `warn` and `error` lines are written immediately. Each filename includes the process ID, and a process creates its file only when it first logs. Tail today's default-profile logs to see extension load diagnostics:
+Trailcam writes structured logs under the active state root's `logs/` directory (by default `~/.trailcam/logs/`; debug level is always on, and nothing is written to the console because that would corrupt the TUI). Records are written in batches, so a debug line can take up to a second to appear while `warn` and `error` lines are written immediately. Each filename includes the process ID, and a process creates its file only when it first logs. Tail today's default-profile logs to see extension load diagnostics:
 
 ```
-tail -f ~/.omp/logs/omp.$(date +%F).*.log
+tail -f ~/.trailcam/logs/omp.$(date +%F).*.log
 ```
 
 Failed extension loads are logged with their path and error. Loaded extensions may also emit their own debug logs via `pi.logger`.
@@ -263,7 +263,7 @@ Failed extension loads are logged with their path and error. Loaded extensions m
 To temporarily disable a specific extension module by name without removing the file:
 
 ```yaml
-# ~/.omp/agent/config.yml
+# ~/.trailcam/agent/config.yml
 disabledExtensions:
    - extension-module:my-ext
 ```

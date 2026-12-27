@@ -1,14 +1,14 @@
 # @oh-my-pi/pi-utils
 
-Shared utilities for [omp](https://github.com/can1357/oh-my-pi) packages. Zero ceremony, Bun-first.
+Shared utilities for [Trailcam](https://github.com/thesiclab/trailcam) packages. Zero ceremony, Bun-first.
 
 ## Notable modules
 
 | Module                                                                                                             | Purpose                                                                                      |
 | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| `logger`                                                                                                           | Centralized logger writing to `~/.omp/logs/` (`bun test`: temp dir), rotating, never stdout  |
+| `logger`                                                                                                           | Centralized logger writing to `~/.trailcam/logs/` (`bun test`: temp dir), rotating, never stdout  |
 | `prompt`                                                                                                           | Jinja-style prompt templating and formatting helpers                                         |
-| `dirs`                                                                                                             | Path helpers for omp config directories (`~/.omp`, XDG-aware on Linux)                       |
+| `dirs`                                                                                                             | Path helpers for Trailcam config directories (`~/.trailcam`, XDG-aware on Linux)                       |
 | `stream`                                                                                                           | `readStream` / `readLines` helpers over `ReadableStream`                                     |
 | `ptree` / `procmgr`                                                                                                | Process trees, `ChildProcess` wrapper, process lifecycle management                          |
 | `postmortem`                                                                                                       | Cleanup callbacks on exit, signals, and fatal exceptions                                     |
