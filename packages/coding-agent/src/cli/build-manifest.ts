@@ -40,10 +40,9 @@ export const MAX_BUILD_MANIFEST_SIGNATURE_BYTES = 1024;
 /**
  * Public keys (SPKI PEM) of Stencil Labs, Inc.'s Cloud KMS signing key
  * (`stencil-labs-authenticode`, RSA 3072), which also signs the Windows binaries and
- * `SHA256SUMS.txt`. A key rotation adds the new key here, and in `scripts/install.sh` and
- * `scripts/install.ps1`, a release before CI signs with it. CI signs through the key's
- * certificate (`scripts/codesign-chain.pem`, valid to 2027-12-03): renewing it must keep this
- * key or rotate it as above, else releases cannot be signed.
+ * `SHA256SUMS.txt`. A key rotation adds the new key here, a release before CI signs with it.
+ * CI signs through the key's certificate (`scripts/codesign-chain.pem`, valid to 2027-12-03):
+ * renewing it must keep this key or rotate it as above, else releases cannot be signed.
  */
 export const STENCIL_RELEASE_KEYS: readonly string[] = [
 	`-----BEGIN PUBLIC KEY-----
