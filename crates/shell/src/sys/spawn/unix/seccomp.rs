@@ -379,7 +379,7 @@ pub(super) struct ParentChannel {
 
 /// Written by a child that installed the filter but could not pass on its
 /// listener.
-const LOST_LISTENER: &[u8] = b"omp: file-change tracking: cannot pass the seccomp listener on\n";
+const LOST_LISTENER: &[u8] = b"Trailcam: file-change tracking: cannot pass the seccomp listener on\n";
 
 impl ChildSetup {
 	/// Both halves of a tracked spawn; builds the filter, so the forked

@@ -298,7 +298,7 @@ impl PulseStream {
 		let stream = unsafe {
 			(api.simple_new)(
 				ptr::null(),
-				c"omp".as_ptr(),
+				c"Trailcam".as_ptr(),
 				direction,
 				device.map_or(ptr::null(), CStr::as_ptr),
 				c"voice".as_ptr(),

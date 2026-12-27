@@ -112,7 +112,7 @@ impl Units {
 		token: JobToken,
 	) -> Result<Option<Admission>, BString> {
 		match records.get(&token) {
-			Some(r) if r.cancelled => Err("omp: background job cancelled".into()),
+			Some(r) if r.cancelled => Err("Trailcam: background job cancelled".into()),
 			Some(r) if r.streams.is_some() => Ok(Some(r.origin)),
 			_ => Ok(None),
 		}
@@ -137,7 +137,7 @@ impl Units {
 				>= limit as usize
 		{
 			return Err(
-				format!("omp: background job limit reached ({limit}); wait for a job or cancel one")
+				format!("Trailcam: background job limit reached ({limit}); wait for a job or cancel one")
 					.into(),
 			);
 		}

@@ -168,7 +168,7 @@ enum Seat {
 impl Seat {
 	fn describe(self) -> String {
 		match self {
-			Self::Ours => "on omp's master pair".to_owned(),
+			Self::Ours => "on Trailcam's master pair".to_owned(),
 			Self::Moved(Some(master)) => format!(
 				"attached to another master (device {master}), such as the user's core pointer or \
 				 keyboard"
@@ -961,7 +961,7 @@ impl Mpx {
 				&& seat != Seat::Ours
 			{
 				return Err(DesktopError::input_failed(format!(
-					"omp's virtual {} left its master pair while this action ran (it is now {}), so \
+					"Trailcam's virtual {} left its master pair while this action ran (it is now {}), so \
 					 input sent after that may have reached the user's focused window or no window; \
 					 inspect the desktop before retrying",
 					route.device,
@@ -1333,7 +1333,7 @@ fn seat_of(info: Option<&XIDeviceInfo>, session: &str, route: &Route) -> Seat {
 
 fn route_lost(route: &Route, why: &str) -> DesktopError {
 	DesktopError::background_unavailable(format!(
-		"the background input route is lost: omp's virtual {} {why}; no input was sent",
+		"the background input route is lost: Trailcam's virtual {} {why}; no input was sent",
 		route.device
 	))
 }
