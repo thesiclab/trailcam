@@ -519,7 +519,7 @@ fn recover_legacy_registration(context: &Context) -> Result<()> {
 	let expected_after = match &before {
 		ApplicationState::Found { app_path, bundle_id } if bundle_id == &record.bundle_id => {
 			if app_path != &record.app_path {
-				bail!("legacy Trailcam callback bundle resolves to an unexpected application path");
+				bail!("legacy omp callback bundle resolves to an unexpected application path");
 			}
 			if record.previous_handler.is_empty() {
 				unregister_application(context, &record.app_path)?;
@@ -528,7 +528,7 @@ fn recover_legacy_registration(context: &Context) -> Result<()> {
 					 &after,
 					 ApplicationState::Found { bundle_id, .. } if bundle_id == &record.bundle_id
 				) {
-					bail!("macOS still uses the legacy Trailcam callback application");
+					bail!("macOS still uses the legacy omp callback application");
 				}
 				after
 			} else {
@@ -550,13 +550,13 @@ fn recover_legacy_registration(context: &Context) -> Result<()> {
 				unregister_application(context, &record.app_path)?;
 				let after = query_scheme(context, &record.scheme)?;
 				if !same_application(&after, &restored) {
-					bail!("legacy URL handler changed while unregistering the Trailcam application");
+					bail!("legacy URL handler changed while unregistering the omp application");
 				}
 				after
 			}
 		},
 		ApplicationState::Found { bundle_id, .. } if bundle_id.starts_with(BUNDLE_PREFIX) => {
-			bail!("an unrelated Trailcam callback application owns the legacy URL scheme")
+			bail!("an unrelated omp callback application owns the legacy URL scheme")
 		},
 		ApplicationState::Absent | ApplicationState::Found { .. } => {
 			unregister_application(context, &record.app_path)?;
@@ -573,7 +573,7 @@ fn recover_legacy_registration(context: &Context) -> Result<()> {
 		 &expected_after,
 		 ApplicationState::Found { bundle_id, .. } if bundle_id == &record.bundle_id
 	) {
-		bail!("macOS still resolves the legacy Trailcam callback application");
+		bail!("macOS still resolves the legacy omp callback application");
 	}
 	match fs::remove_dir_all(&record.app_path) {
 		Ok(()) => {},

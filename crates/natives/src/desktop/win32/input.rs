@@ -1775,7 +1775,7 @@ mod foreground {
 		// SAFETY: IsHungAppWindow only reads the window's responsiveness state.
 		if unsafe { IsHungAppWindow(reader) } != 0 {
 			return Some(format!(
-				"{name} is not responding, so omp could not wait for it to read the typed text; the \
+				"{name} is not responding, so Trailcam could not wait for it to read the typed text; the \
 				 rest may reach whichever window is in front next"
 			));
 		}

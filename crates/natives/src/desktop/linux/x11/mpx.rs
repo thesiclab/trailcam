@@ -285,7 +285,7 @@ impl Mpx {
 				// the fresh pointer: the case the probe is kept plugged for.
 				if slave == pointer_slave {
 					return Err(DesktopError::input_busy(
-						"omp's virtual pointer was re-registered with the X server during setup and its \
+						"Trailcam's virtual pointer was re-registered with the X server during setup and its \
 						 device id went to the next pointer plugged",
 					));
 				}
