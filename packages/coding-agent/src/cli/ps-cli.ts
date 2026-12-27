@@ -154,7 +154,7 @@ export async function runPsCommand(cmd: PsCommandArgs): Promise<void> {
 			const { flags } = cmd;
 			if (!flags.json && !flags.plain && process.stdout.isTTY === true && process.stdin.isTTY === true) {
 				const host = createPsTopHost();
-				await runStandalone({ title: "omp ps" }, screen => {
+				await runStandalone({ title: "trailcam ps" }, screen => {
 					const done = Promise.withResolvers<void>();
 					const model = new PsTopModel(host, {
 						all: flags.all,
@@ -171,7 +171,7 @@ export async function runPsCommand(cmd: PsCommandArgs): Promise<void> {
 			return;
 		}
 		if (!cmd.name) {
-			console.error(chalk.red(`${cmd.action} requires a unit name or id. Run \`omp ps\` to list units.`));
+			console.error(chalk.red(`${cmd.action} requires a unit name or id. Run \`trailcam ps\` to list units.`));
 			process.exitCode = 1;
 			return;
 		}

@@ -205,7 +205,7 @@ describe("profile alias installer", () => {
 		{ options: { shellPath: "/bin/sh", platform: "linux" }, error: 'Unsupported shell "sh"' },
 		{
 			options: { profile: "work'; touch /tmp/pwn; #", shellPath: "/bin/bash", platform: "linux" },
-			error: "Invalid OMP profile",
+			error: "Invalid Trailcam profile",
 		},
 	] as Array<{ options: Partial<ProfileAliasInstallOptions>; error: string }>)(
 		"rejects $options before writing",

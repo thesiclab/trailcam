@@ -428,7 +428,7 @@ export class MCPAddWizardModel {
 			case "transport":
 				return this.#choice({
 					title: "How does Trailcam reach it?",
-					lead: `Pick how ${s.name} talks to omp.`,
+					lead: `Pick how ${s.name} talks to Trailcam.`,
 					choices: TRANSPORTS.map(transport => ({ ...TRANSPORT_CHOICES[transport], tag: transport })),
 					escape: "go back",
 				});

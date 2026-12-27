@@ -259,9 +259,9 @@ function untilAborted<T>(promise: Promise<T>, signal: AbortSignal | undefined, o
 
 function unreachableError(lastError: Error | undefined): Error {
 	return new Error(
-		`The omp daemon did not answer at ${daemonAddress()} within ${START_TIMEOUT_MS / 1000}s: ` +
+		`The Trailcam daemon did not answer at ${daemonAddress()} within ${START_TIMEOUT_MS / 1000}s: ` +
 			`${lastError?.message ?? "endpoint unavailable"}. Runtime dir: ${daemonDir()}. ` +
-			"Run `omp --smoke-test` to verify daemon startup, or `omp ps` to inspect it.",
+			"Run `trailcam --smoke-test` to verify daemon startup, or `trailcam ps` to inspect it.",
 	);
 }
 
@@ -295,7 +295,7 @@ function handshake(conn: IpcConnection, token: string, handlers: LinkHandlers): 
 	let welcomed = false;
 	const timer = setTimeout(() => {
 		conn.destroy();
-		reject(new DaemonTimeoutError("The omp daemon did not answer the hello"));
+		reject(new DaemonTimeoutError("The Trailcam daemon did not answer the hello"));
 	}, HELLO_TIMEOUT_MS);
 	conn.start(
 		line => {
@@ -331,7 +331,7 @@ function handshake(conn: IpcConnection, token: string, handlers: LinkHandlers): 
 				// Accepted, then dropped by a daemon that is closing its transport.
 				reject(
 					new DaemonTransientError(
-						`The omp daemon closed the connection during the hello${reason ? `: ${reason}` : ""}`,
+						`The Trailcam daemon closed the connection during the hello${reason ? `: ${reason}` : ""}`,
 					),
 				);
 				return;
@@ -726,7 +726,7 @@ class DaemonConnection implements DaemonClient {
 		} else {
 			// Never create anything for a daemon that may not exist.
 			const existing = await readToken();
-			if (!existing && !this.#options.strictProbe) throw new Error("No omp daemon is running");
+			if (!existing && !this.#options.strictProbe) throw new Error("No Trailcam daemon is running");
 			token = existing ?? "";
 		}
 		let link = await this.#establish(token, this.#options.spawn ? "start" : "probe");
@@ -809,7 +809,7 @@ class DaemonConnection implements DaemonClient {
 
 	/** Ask an older daemon to re-exec into this build, then dial its successor. */
 	async #upgrade(link: Link, token: string): Promise<Link> {
-		logger.debug("Upgrading the omp daemon", { from: link.welcome.daemon.build, to: daemonBuildId() });
+		logger.debug("Upgrading the Trailcam daemon", { from: link.welcome.daemon.build, to: daemonBuildId() });
 		let accepted = false;
 		try {
 			// This upgrade is part of connecting; waiting for a connection here would await itself.
@@ -829,7 +829,7 @@ class DaemonConnection implements DaemonClient {
 			await withTimeout(
 				link.closed,
 				START_TIMEOUT_MS,
-				"The omp daemon did not restart after an upgrade request; keeping the older build",
+				"The Trailcam daemon did not restart after an upgrade request; keeping the older build",
 			);
 		} catch (error) {
 			logger.warn(toError(error).message, { build: link.welcome.daemon.build });
@@ -850,7 +850,7 @@ class DaemonConnection implements DaemonClient {
 			}
 		}
 		if (isOlderBuild(next.welcome.daemon.build)) {
-			logger.warn("The omp daemon is still an older build after an upgrade", {
+			logger.warn("The Trailcam daemon is still an older build after an upgrade", {
 				build: next.welcome.daemon.build,
 				client: daemonBuildId(),
 			});
@@ -871,7 +871,7 @@ class DaemonConnection implements DaemonClient {
 		if (this.#upgradeRetryLink !== link) {
 			this.#upgradeRetryLink = link;
 			this.#upgradeRetryDelayMs = UPGRADE_RETRY_MIN_MS;
-			logger.warn("The omp daemon deferred its upgrade while busy; retrying", {
+			logger.warn("The Trailcam daemon deferred its upgrade while busy; retrying", {
 				build: link.welcome.daemon.build,
 				client: daemonBuildId(),
 			});
@@ -885,7 +885,7 @@ class DaemonConnection implements DaemonClient {
 				result => {
 					if (result.reexec) {
 						// The daemon closes this link; the next connection meets the successor.
-						logger.debug("The omp daemon accepted a deferred upgrade", { from: link.welcome.daemon.build });
+						logger.debug("The Trailcam daemon accepted a deferred upgrade", { from: link.welcome.daemon.build });
 					} else if (upgradeIsDeferred(result.reason)) {
 						this.#deferUpgrade(link);
 					}

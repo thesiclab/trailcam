@@ -40,7 +40,7 @@ export async function runDebugCommand(args: DebugCommandArgs): Promise<void> {
 			if (!result.ok) process.exitCode = 1;
 			return;
 		}
-		if (!result.ok) throw new Error(`omp debug ${result.action} failed in the target: ${result.error}`);
+		if (!result.ok) throw new Error(`trailcam debug ${result.action} failed in the target: ${result.error}`);
 		process.stdout.write(`${chalk.green(`${result.action} saved:`)} ${result.path}\n`);
 		if (result.summary) process.stdout.write(`${result.summary}\n`);
 	} catch (error) {
@@ -56,7 +56,7 @@ export async function runDebugCommand(args: DebugCommandArgs): Promise<void> {
 export async function requestDebugAction(args: DebugCommandArgs, dir?: string): Promise<DebugResult> {
 	const pid = Number(args.pid);
 	if (!Number.isSafeInteger(pid) || pid <= 0) throw new Error(`pid must be a positive integer, got ${args.pid}`);
-	if (pid === process.pid) throw new Error("omp debug cannot target itself");
+	if (pid === process.pid) throw new Error("trailcam debug cannot target itself");
 	if (!isPidAlive(pid)) throw new Error(`No process with pid ${pid}`);
 	const seconds =
 		args.action === "profile" ? validateProfileSeconds(args.seconds ?? DEFAULT_PROFILE_SECONDS) : undefined;

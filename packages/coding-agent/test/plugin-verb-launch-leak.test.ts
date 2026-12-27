@@ -15,7 +15,7 @@ test.each([
 ] as const)("redirects %j to its documented plugin command", (args, action) => {
 	const result = resolveCliArgv([...args]);
 	expect(result).not.toHaveProperty("argv");
-	expect(result).toMatchObject({ error: expect.stringContaining(`omp plugin ${action}`) });
+	expect(result).toMatchObject({ error: expect.stringContaining(`trailcam plugin ${action}`) });
 });
 
 test.each(

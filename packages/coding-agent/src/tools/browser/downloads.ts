@@ -380,7 +380,7 @@ export class DownloadManager {
 		if (setting.changed && !this.#toldOrigins.has(setting.origin)) {
 			this.#toldOrigins.add(setting.origin);
 			this.#tell(
-				`omp let ${setting.origin} download several files without Chrome's "download multiple files" prompt (Chrome's automatic-downloads setting for the site is now Allow).`,
+				`Trailcam let ${setting.origin} download several files without Chrome's "download multiple files" prompt (Chrome's automatic-downloads setting for the site is now Allow).`,
 			);
 		}
 	}
@@ -562,14 +562,14 @@ export class DownloadManager {
 		if (target === download.path) return download;
 		if (!(await savedFileAppears(download.path))) {
 			this.#tell(
-				`Chrome saved ${download.filename} at ${download.path}, which is not on this machine, so omp could not move it to ${target}.`,
+				`Chrome saved ${download.filename} at ${download.path}, which is not on this machine, so Trailcam could not move it to ${target}.`,
 			);
 			return download;
 		}
 		try {
 			await moveDownload(download.path, target);
 		} catch (error) {
-			this.#tell(`omp could not move ${download.path} to ${target}: ${toError(error).message}`);
+			this.#tell(`Trailcam could not move ${download.path} to ${target}: ${toError(error).message}`);
 			return download;
 		}
 		// The listed entry is the same object: `downloads()` shows where the file is now.
@@ -595,14 +595,14 @@ export class DownloadManager {
 		this.#navigationDownloads.add(url);
 		if (request.method() !== "GET") {
 			this.#tell(
-				`The page opened a PDF from a ${request.method()} request to ${url}; omp did not save it, since requesting it again could repeat what the request did.`,
+				`The page opened a PDF from a ${request.method()} request to ${url}; Trailcam did not save it, since requesting it again could repeat what the request did.`,
 			);
 			return;
 		}
 		if (this.#relay) {
 			// Chrome detaches omp from its PDF viewer; the relay has Chrome download the file as this tab's.
 			this.#tell(
-				`The page opened a PDF at ${url}; omp saves it as this tab's download (tab.waitForDownload() and tab.downloads() have it).`,
+				`The page opened a PDF at ${url}; Trailcam saves it as this tab's download (tab.waitForDownload() and tab.downloads() have it).`,
 			);
 			return;
 		}
@@ -621,7 +621,7 @@ export class DownloadManager {
 			const download = await fetchFileFromPage(this.#page, url, { directory: this.folder() });
 			this.record(download, true);
 		} catch (error) {
-			this.#tell(`The page opened a PDF at ${url}, but omp could not save it: ${toError(error).message}`);
+			this.#tell(`The page opened a PDF at ${url}, but Trailcam could not save it: ${toError(error).message}`);
 		}
 	}
 }

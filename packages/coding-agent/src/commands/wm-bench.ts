@@ -25,9 +25,9 @@ export default class WmBench extends Command {
 	};
 
 	static examples = [
-		"# Estimate direct working-memory span across models\n  omp wm-bench opus:off sonnet:off --seed 42",
-		"# Resume above a previous pass without bisection\n  omp wm-bench opus --start 512 --refine 0 --seed 1",
-		"# Replay a single list size as JSON\n  omp wm-bench opus --start 128 --max 128 --seed 42 --json",
+		"# Estimate direct working-memory span across models\n  trailcam wm-bench opus:off sonnet:off --seed 42",
+		"# Resume above a previous pass without bisection\n  trailcam wm-bench opus --start 512 --refine 0 --seed 1",
+		"# Replay a single list size as JSON\n  trailcam wm-bench opus --start 128 --max 128 --seed 42 --json",
 	];
 
 	async run(): Promise<void> {

@@ -66,5 +66,5 @@ export function spendWrappedOffer(storage: Pick<AgentStorageApi, "claimNotice">,
 
 /** What `/wrapped` and `omp wrapped` report when `year` has too little activity to present. */
 export function notEnoughActivityMessage(year: number): string {
-	return `Not enough omp activity in ${year} yet`;
+	return `Not enough Trailcam activity in ${year} yet`;
 }

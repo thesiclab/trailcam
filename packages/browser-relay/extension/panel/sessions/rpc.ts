@@ -270,7 +270,7 @@ export class RpcPanelSession implements PanelSession {
 			this.#rpcState?.sessionName ||
 			this.#info.title ||
 			this.#info.cwd.split(/[\\/]/).filter(Boolean).at(-1) ||
-			"omp"
+			"Trailcam"
 		);
 	}
 
@@ -580,7 +580,7 @@ export class RpcPanelSession implements PanelSession {
 		try {
 			this.#applyFrame(frame);
 		} catch (error) {
-			console.warn("omp panel: failed to apply rpc frame", frame.type, error);
+			console.warn("Trailcam panel: failed to apply rpc frame", frame.type, error);
 		}
 	}
 
@@ -820,7 +820,7 @@ export class RpcPanelSession implements PanelSession {
 	#endExited(exited: NonNullable<RpcSessionInfo["exited"]>): void {
 		const tail = exited.stderr.trim().split("\n").slice(-3).join("\n");
 		const code = exited.code === null ? "a signal" : `code ${exited.code}`;
-		this.#end(tail ? `omp exited with ${code}: ${tail}` : `omp exited with ${code}`);
+		this.#end(tail ? `Trailcam exited with ${code}: ${tail}` : `Trailcam exited with ${code}`);
 	}
 
 	#end(reason: string): void {

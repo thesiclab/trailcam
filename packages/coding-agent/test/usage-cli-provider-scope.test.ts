@@ -22,8 +22,8 @@ afterEach(() => {
 });
 
 test.each([
-	["omp usage --provider", undefined, "claude"],
-	["omp usage invalidate", "invalidate" as const, "nosuch"],
+	["trailcam usage --provider", undefined, "claude"],
+	["trailcam usage invalidate", "invalidate" as const, "nosuch"],
 ])("%s with no stored credentials names the providers that have them", async (_name, action, provider) => {
 	await runUsageCommand({ action, provider, noExtensions: true });
 	const message = Bun.stripANSI(out.stderr);

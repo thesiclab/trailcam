@@ -225,7 +225,7 @@ async function assertCompleteReadProjection(
 	if (currentContent === undefined) {
 		// No source to discard, but the new file would be a silently incomplete copy ending in the notice.
 		throw new ToolError(
-			`Refusing to create '${displayPath}' from an incomplete read projection: the content ends with an omp read truncation notice, so the new file would be missing the omitted content and contain the notice. Re-read the omitted ranges and write the complete file.`,
+			`Refusing to create '${displayPath}' from an incomplete read projection: the content ends with a Trailcam read truncation notice, so the new file would be missing the omitted content and contain the notice. Re-read the omitted ranges and write the complete file.`,
 		);
 	}
 	// A column-cap notice (or a truncation notice carrying the column clause) proves the page lossy
@@ -237,8 +237,8 @@ async function assertCompleteReadProjection(
 	}
 	throw new ToolError(
 		columnCut
-			? `Refusing to overwrite '${displayPath}' with an incomplete read projection: the content ends with an omp read column-cap notice, so its cut lines would replace the full ones. Re-read the cut lines in raw mode and write the complete file, or use edit for a partial change.`
-			: `Refusing to overwrite '${displayPath}' with an incomplete read projection: the content ends with an omp read truncation notice and covers less than the current source, so it would discard unseen content. Re-read the omitted ranges and write the complete file, or use edit for a partial change.`,
+			? `Refusing to overwrite '${displayPath}' with an incomplete read projection: the content ends with a Trailcam read column-cap notice, so its cut lines would replace the full ones. Re-read the cut lines in raw mode and write the complete file, or use edit for a partial change.`
+			: `Refusing to overwrite '${displayPath}' with an incomplete read projection: the content ends with a Trailcam read truncation notice and covers less than the current source, so it would discard unseen content. Re-read the omitted ranges and write the complete file, or use edit for a partial change.`,
 	);
 }
 

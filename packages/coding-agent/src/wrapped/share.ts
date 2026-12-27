@@ -126,7 +126,7 @@ export async function renderWrappedGif(cards: readonly WrappedCard[], year: numb
 		return rgba.pixels;
 	};
 	const ahead: { pixels: Promise<Uint8Array>; ms: number }[] = [];
-	for (const { scene, ms } of shareScenes(cards, `omp Wrapped ${year}`)) {
+	for (const { scene, ms } of shareScenes(cards, `Trailcam Wrapped ${year}`)) {
 		const pixels = render(scene);
 		// A frame behind a failed one is never awaited; its own failure must not surface as unhandled.
 		pixels.catch(() => {});
@@ -166,7 +166,7 @@ export async function smokeTestWrappedGifWorker(): Promise<void> {
 		category: "outro",
 		ord: "",
 		kicker: "smoke test",
-		hero: "omp",
+		hero: "Trailcam",
 		unit: "",
 		copy: "",
 		visual: { kind: "none" },

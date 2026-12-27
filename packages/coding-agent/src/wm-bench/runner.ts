@@ -242,7 +242,7 @@ async function runTarget(
 	const sessionId = options.randomSessionId();
 	const preflight = await options.runtime.modelRegistry.getApiKey(model, sessionId);
 	if (!preflight) {
-		const error = `No credentials for provider "${model.provider}". Run \`omp\` and use /login, or set the provider API key.`;
+		const error = `No credentials for provider "${model.provider}". Run \`trailcam\` and use /login, or set the provider API key.`;
 		const failedAttempt: WmBenchAttempt = {
 			size: options.start,
 			phase: "double",

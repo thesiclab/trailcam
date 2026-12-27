@@ -48,7 +48,7 @@ describe("legacy native addon loading", () => {
 
 	it("keeps resident old addons restart-only", async () => {
 		const bindings = { __piNativesV17_2_7: () => {}, ...legacy };
-		expect(await validate("17.2.8", bindings, stamped("17.2.8"))).toContain("restart omp");
+		expect(await validate("17.2.8", bindings, stamped("17.2.8"))).toContain("restart Trailcam");
 	});
 });
 
@@ -64,7 +64,8 @@ describe("loaded addon release validation", () => {
 	it("reports a mid-session upgrade (restart) only when disk has the expected stamp", async () => {
 		for (const resident of [reporting("16.3.10"), { __piNativesV16_3_10: () => {}, grep: () => {} }]) {
 			const message = await validate("16.3.11", resident, stamped("16.3.11"));
-			for (const part of ["16.3.10", "restart omp", "Disk is already consistent"]) expect(message).toContain(part);
+			for (const part of ["16.3.10", "restart Trailcam", "Disk is already consistent"])
+				expect(message).toContain(part);
 			expect(message).not.toContain("reinstall to re-sync");
 		}
 	});
@@ -73,7 +74,7 @@ describe("loaded addon release validation", () => {
 		const message = await validate("16.3.11", reporting("16.3.10"), stamped("16.3.10"));
 		expect(message).toContain("from a different release than this loader");
 		expect(message).toContain("reinstall to re-sync");
-		expect(message).not.toContain("restart omp");
+		expect(message).not.toContain("restart Trailcam");
 	});
 
 	it("does not treat a longer version with the expected prefix as the expected stamp", async () => {

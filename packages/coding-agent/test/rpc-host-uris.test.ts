@@ -84,7 +84,7 @@ describe("RpcHostUriBridge", () => {
 		const { bridge } = hostBridge();
 		for (const scheme of ["security", "local", "Agent", "mcp"]) {
 			expect(() => bridge.setSchemes([{ scheme, writable: true }])).toThrow(
-				`Host URI scheme is reserved by OMP: ${scheme.toLowerCase()}://`,
+				`Host URI scheme is reserved by Trailcam: ${scheme.toLowerCase()}://`,
 			);
 		}
 		bridge.clear("test cleanup");

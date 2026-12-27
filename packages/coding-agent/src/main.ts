@@ -1031,7 +1031,7 @@ function isForeignSessionImport(parsed: Pick<Args, "fromClaude" | "fromCodex" | 
 }
 
 const SESSION_NOT_FOUND_HINT =
-	"Run `omp --resume` without an argument to pick from recent sessions, or `omp` to start a new one.";
+	"Run `trailcam --resume` without an argument to pick from recent sessions, or `trailcam` to start a new one.";
 
 function sessionNotFound(sessionArg: string): SessionResolutionError {
 	return new SessionResolutionError(`Session "${sessionArg}" not found.`, SESSION_NOT_FOUND_HINT);
@@ -1113,7 +1113,7 @@ async function openRelocatedSession(
 		// Its directory is gone, so it cannot be resumed in place either.
 		throw new SessionResolutionError(
 			err.message,
-			"Close the session in the other omp process, then resume it again.",
+			"Close the session in the other Trailcam process, then resume it again.",
 		);
 	}
 }
@@ -2240,7 +2240,7 @@ export async function runRootCommand(
 		// SQLite runs on OFD locks; without them reading a live store in-process can corrupt it (#15586).
 		if (process.platform === "linux" && !ensureSqliteLockShim()) {
 			startupWarning(
-				"SQLite lock protection is unavailable with this Bun build: reading omp's own databases from inside omp (e.g. `grep -r ~/.omp`, `cp ~/.omp/agent/agent.db`) can corrupt them. Avoid it, and report this with your Bun version (#15586).",
+				"SQLite lock protection is unavailable with this Bun build: reading Trailcam's own databases from inside Trailcam (e.g. `grep -r ~/.trailcam`, `cp ~/.trailcam/agent/agent.db`) can corrupt them. Avoid it, and report this with your Bun version (#15586).",
 			);
 		}
 		const buildStartupSessionOptions = async (manager: SessionManager | undefined) => {

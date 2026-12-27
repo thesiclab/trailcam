@@ -479,7 +479,7 @@ async function handleReload(command: ParsedSlashCommand, runtime: SlashCommandRu
 			: changed
 				? "Applied the held context changes. The next request rewrites the cached prompt (one cache break)."
 				: "Nothing to apply; the model already has the current context.",
-		"Extension hooks and tools are unchanged; restart omp to apply their changes.",
+		"Extension hooks and tools are unchanged; restart Trailcam to apply their changes.",
 	];
 	if (tree) {
 		const result = await session.reloadSubagents(keepCache);
@@ -967,7 +967,7 @@ export const BUILTIN_LIFECYCLE_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> =
 	{
 		name: "restart",
 		icon: "restart",
-		description: "Restart omp with the same launch flags, resuming this session and its running subagents",
+		description: "Restart Trailcam with the same launch flags, resuming this session and its running subagents",
 		handleTui: clearThen(ctx => ctx.restart()),
 	},
 ];

@@ -24,9 +24,9 @@ export default class Skill extends Command {
 	};
 
 	static examples = [
-		"omp skill list",
-		"omp skill version minor ./skills/pdf-tools",
-		"omp skill uninstall @alice/pdf-tools",
+		"trailcam skill list",
+		"trailcam skill version minor ./skills/pdf-tools",
+		"trailcam skill uninstall @alice/pdf-tools",
 	];
 
 	async run(): Promise<void> {

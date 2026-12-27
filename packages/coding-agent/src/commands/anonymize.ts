@@ -16,9 +16,9 @@ export default class Anonymize extends Command {
 	};
 
 	static examples = [
-		"omp anonymize",
-		"omp anonymize 01a0285c -o ./bug-report",
-		"omp anonymize ~/.omp/agent/sessions/--work-pi--/session.jsonl",
+		"trailcam anonymize",
+		"trailcam anonymize 01a0285c -o ./bug-report",
+		"trailcam anonymize ~/.trailcam/agent/sessions/--work-pi--/session.jsonl",
 	];
 
 	async run(): Promise<void> {

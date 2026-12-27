@@ -2439,7 +2439,7 @@ def _start_windows_interrupt_watcher() -> None:
     kernel32.WaitForSingleObject.restype = wintypes.DWORD
     handle = kernel32.OpenEventW(_SYNCHRONIZE, False, name)
     if not handle:
-        sys.__stderr__.write(f"omp: cannot open interrupt event {name}: WinError {ctypes.get_last_error()}\n")
+        sys.__stderr__.write(f"Trailcam: cannot open interrupt event {name}: WinError {ctypes.get_last_error()}\n")
         return
 
     def watch() -> None:

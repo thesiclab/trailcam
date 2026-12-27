@@ -323,7 +323,7 @@ describe("ACP builtin slash commands", () => {
 		expect(reloads).toBe(1);
 		expect(folds).toBe(0);
 		expect(output).toEqual([
-			"Reloaded. Changes are held for the warm prompt cache; `/reload` applies them now.\nExtension hooks and tools are unchanged; restart omp to apply their changes.",
+			"Reloaded. Changes are held for the warm prompt cache; `/reload` applies them now.\nExtension hooks and tools are unchanged; restart Trailcam to apply their changes.",
 		]);
 	});
 

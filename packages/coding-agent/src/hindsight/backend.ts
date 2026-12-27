@@ -288,7 +288,7 @@ export async function rebindMemoryBackendForCwd(
 	// Startup is best-effort, but a forward move must not take away memory that ran.
 	if (before?.memoryRan) throw new Error("Mnemopi backend failed to initialise for the destination cwd.");
 	// Memory was already off, or this returns to where the session was: the move makes nothing worse.
-	return `Memory is off: Mnemopi did not start in ${shortenPath(session.sessionManager.getCwd())}. The omp log has the cause.`;
+	return `Memory is off: Mnemopi did not start in ${shortenPath(session.sessionManager.getCwd())}. The Trailcam log has the cause.`;
 }
 
 /**

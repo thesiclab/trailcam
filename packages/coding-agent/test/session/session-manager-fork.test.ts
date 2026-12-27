@@ -615,7 +615,7 @@ describe("SessionManager.forkFrom", () => {
 		expect(createInterruptedTurnAbortMessage(branch)?.stopReason).toBe("aborted");
 		const [result] = createInterruptedToolResults(branch);
 		expect(result?.toolCallId).toBe("toolu_crashed");
-		expect(hasText(result?.content ?? [], "Previous OMP process exited")).toBe(true);
+		expect(hasText(result?.content ?? [], "Previous Trailcam process exited")).toBe(true);
 	});
 
 	it("pairs a length-stopped call without a start marker with the truncation guard", async () => {

@@ -199,7 +199,7 @@ describe("global --profile flag", () => {
 		using root = TempDir.createSync("omp-profile-cli-env-bad-");
 		const [stdout, stderr, exit] = await runProbe(["--version"], '"HANDLED"', { OMP_PROFILE: ".." }, root.path());
 		expect(stdout, stderr).toContain("HANDLED");
-		expect(stderr).toContain("Invalid OMP profile");
+		expect(stderr).toContain("Invalid Trailcam profile");
 		expect(exit).toBe(1);
 	}, 30_000);
 });

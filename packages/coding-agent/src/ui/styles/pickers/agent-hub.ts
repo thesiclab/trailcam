@@ -496,7 +496,7 @@ function rosterPanel(
 			: [
 					`${theme.fg("muted", pen.glyph("status.shadowed"))} ${theme.style("strong", "No agents in this session")}`,
 					theme.fg("dim", "Finished, parked, and killed subagents remain with the session that created them."),
-					theme.fg("dim", "Resume that session with omp-dev --continue, or spawn a task here."),
+					theme.fg("dim", "Resume that session with trailcam --continue, or spawn a task here."),
 				];
 		for (const line of empty.slice(0, budget)) {
 			lines.push(line);

@@ -328,7 +328,7 @@ export const BUILTIN_COLLABORATION_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpe
 		inlineHint: "[start|view|list|stop|status] [relayUrl]",
 		subcommands: subcommands({
 			view: "Share a read-only link (guests can watch, not prompt)",
-			list: "List active local Collab hosts (no links; use `omp collab link`)",
+			list: "List active local Collab hosts (no links; use `trailcam collab link`)",
 			status: "Show link + participants",
 			stop: "Stop sharing",
 		}),

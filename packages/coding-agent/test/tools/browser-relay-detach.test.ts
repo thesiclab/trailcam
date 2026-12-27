@@ -564,7 +564,7 @@ describe.skipIf(!CHROMIUM_AVAILABLE)("relay tabs Chrome detaches omp from", () =
 					if (mode === "refused") {
 						// Chrome refused the re-adoption over another extension's frame: the open fails, the tab stays.
 						if (!("error" in outcome)) throw new Error("expected open to fail");
-						expect(String(outcome.error)).toContain("omp kept the tab open");
+						expect(String(outcome.error)).toContain("Trailcam kept the tab open");
 						expect(getTab(name)).toBeDefined();
 						expect(page?.isClosed()).toBe(false);
 						return;
@@ -670,7 +670,7 @@ describe.skipIf(!CHROMIUM_AVAILABLE)("relay tabs Chrome detaches omp from", () =
 		await handled;
 		const next = await invoke(readMark);
 		expect(next.value).toBe("kept");
-		expect(next.text).toContain("Chrome had detached omp from this tab since the last call");
+		expect(next.text).toContain("Chrome had detached Trailcam from this tab since the last call");
 	});
 
 	relayTest("runs a call on the re-adopted tab when Chrome detached omp before its code started", async () => {
@@ -684,7 +684,7 @@ describe.skipIf(!CHROMIUM_AVAILABLE)("relay tabs Chrome detaches omp from", () =
 		const result = await next;
 		expect(result.value).toBe("kept");
 		expect(result.text).toContain(
-			"omp reattached to the same tab on a new worker, without reloading it, and then ran this call",
+			"Trailcam reattached to the same tab on a new worker, without reloading it, and then ran this call",
 		);
 	});
 
@@ -743,21 +743,21 @@ describe.skipIf(!CHROMIUM_AVAILABLE)("relay tabs Chrome detaches omp from", () =
 		ext.refuseAttach = FOREIGN_FRAME_REFUSAL;
 		const failure = await detachRunning(ext);
 		expect(failure).toContain("Chrome detached omp from this tab (target_closed) during this call");
-		expect(failure).toContain("omp kept the tab open");
+		expect(failure).toContain("Trailcam kept the tab open");
 		expect(getTab(name)).toBeDefined();
 		// While the frame stays, each call says so and the tab stays.
 		const refused = String(await invoke(readMark).catch((error: unknown) => error));
-		expect(refused).toContain("Chrome still keeps omp out of tab");
+		expect(refused).toContain("Chrome still keeps Trailcam out of tab");
 		expect(getTab(name)).toBeDefined();
 		// An open of the same tab re-adopts it too, rather than reporting it reused with no worker driving it.
 		const reopened = String(await invoke(open).catch((error: unknown) => error));
-		expect(reopened).toContain("Chrome still keeps omp out of tab");
+		expect(reopened).toContain("Chrome still keeps Trailcam out of tab");
 		expect(getTab(name)).toBeDefined();
 		// Once it is gone, the next call reattaches to the same page, its state intact, and says so.
 		ext.refuseAttach = undefined;
 		const later = await invoke(readMark);
 		expect(later.value).toBe("kept");
-		expect(later.text).toContain("Chrome had kept omp out of this tab");
+		expect(later.text).toContain("Chrome had kept Trailcam out of this tab");
 	});
 
 	relayTest("keeps a tab that went to Chrome's PDF viewer, says so, and reattaches once it leaves", async () => {
@@ -776,7 +776,7 @@ describe.skipIf(!CHROMIUM_AVAILABLE)("relay tabs Chrome detaches omp from", () =
 		ext.urlChanged(pageUrl);
 		const later = await invoke(readMark);
 		expect(later.value).toBe("kept");
-		expect(later.text).toContain(`the tab showed Chrome's PDF viewer at ${pdfUrl}; omp reattached when it left`);
+		expect(later.text).toContain(`the tab showed Chrome's PDF viewer at ${pdfUrl}; Trailcam reattached when it left`);
 	});
 
 	relayTest("names the page a detach went to when omp gets back in at once", async () => {
@@ -784,7 +784,7 @@ describe.skipIf(!CHROMIUM_AVAILABLE)("relay tabs Chrome detaches omp from", () =
 		const pdfUrl = `${site!.url}statements/april.pdf`;
 		const failure = await detachRunning(ext, HANG, "target_closed", pdfUrl);
 		expect(failure).toContain(`The tab went to Chrome's PDF viewer at ${pdfUrl}`);
-		expect(failure).toContain("omp reattached to the same tab on a new worker");
+		expect(failure).toContain("Trailcam reattached to the same tab on a new worker");
 	});
 
 	it.each([
@@ -797,7 +797,7 @@ describe.skipIf(!CHROMIUM_AVAILABLE)("relay tabs Chrome detaches omp from", () =
 			const pdfUrl = `${site!.url}statements/may.pdf`;
 			ext.urlChanged(pdfUrl);
 			ext.refuseAttach = FOREIGN_FRAME_REFUSAL;
-			expect(await detachRunning(ext, HANG, "target_closed", pdfUrl)).toContain("omp kept the tab as it is");
+			expect(await detachRunning(ext, HANG, "target_closed", pdfUrl)).toContain("Trailcam kept the tab as it is");
 			// Any other call still fails, and says how to get the tab back.
 			const refused = String(await invoke(readMark).catch((error: unknown) => error));
 			expect(refused).toContain("call tab.back() or tab.goto(url) on it");
@@ -827,7 +827,7 @@ describe.skipIf(!CHROMIUM_AVAILABLE)("relay tabs Chrome detaches omp from", () =
 		await ext.chromeDetach("target_closed", extensionPage);
 		const failure = String(await invoke(readMark).catch((error: unknown) => error));
 		expect(failure).toContain(`it shows another extension's page at ${extensionPage}`);
-		expect(failure).toContain("omp kept the tab as it is");
+		expect(failure).toContain("Trailcam kept the tab as it is");
 		expect(getTab(name)).toBeDefined();
 		ext.urlChanged(pageUrl);
 		expect((await invoke(readMark)).value).toBe("kept");
@@ -852,7 +852,7 @@ describe.skipIf(!CHROMIUM_AVAILABLE)("relay tabs Chrome detaches omp from", () =
 			const original = page!;
 			const originalTab = getTab(name);
 			ext.refuseAttach = FOREIGN_FRAME_REFUSAL;
-			expect(await detachRunning(ext)).toContain("omp kept the tab open");
+			expect(await detachRunning(ext)).toContain("Trailcam kept the tab open");
 			const attempts = ext.attachAttempts;
 			const started = Date.now();
 			await invoke({ action: "open", app: "relay", url: pageUrl, dialogs: "accept", timeout: 20 });
@@ -870,7 +870,7 @@ describe.skipIf(!CHROMIUM_AVAILABLE)("relay tabs Chrome detaches omp from", () =
 			await openRelayTab("", mode === "release");
 			const ext = extension!;
 			ext.refuseAttach = FOREIGN_FRAME_REFUSAL;
-			expect(await detachRunning(ext)).toContain("omp kept the tab open");
+			expect(await detachRunning(ext)).toContain("Trailcam kept the tab open");
 			// Chrome's close event can reach this test's Puppeteer connection after the supervisor's close reply.
 			const closed = Promise.withResolvers<void>();
 			page!.once("close", closed.resolve);

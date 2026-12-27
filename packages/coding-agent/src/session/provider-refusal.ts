@@ -102,7 +102,7 @@ export function formatRefusalReport(message: AssistantMessage): string {
 	const dump = rawHttpRequestDumpPath(message.errorMessage ?? "");
 	const timing = refusalTiming(message);
 	const lines = [
-		"omp refusal report",
+		"Trailcam refusal report",
 		`request-id: ${message.requestId?.trim() || "not reported by the provider"}`,
 		...(message.responseId ? [`message-id: ${message.responseId}`] : []),
 		`client call start (UTC): ${new Date(message.timestamp).toISOString()}`,

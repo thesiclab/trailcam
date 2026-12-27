@@ -39,7 +39,7 @@ export const updatesScene: SetupScene = {
 						spans={[
 							{
 								s: "muted",
-								t: "Updates install through whatever installed omp: the standalone binary, Homebrew, mise, bun, or npm. Change this later in /settings.",
+								t: "Updates install through whatever installed Trailcam: the standalone binary, Homebrew, mise, bun, or npm. Change this later in /settings.",
 							},
 						]}
 					/>

@@ -8,7 +8,7 @@ import type { ToolSession } from "@oh-my-pi/pi-coding-agent/sdk";
 import { createBrowserPrelude } from "@oh-my-pi/pi-coding-agent/tools/browser";
 
 const STALL_ERROR =
-	'tab.waitForDownload() on tab "main" got no answer within its 200ms budget plus 100ms for cleanup, so omp stopped waiting and cancelled it';
+	'tab.waitForDownload() on tab "main" got no answer within its 200ms budget plus 100ms for cleanup, so Trailcam stopped waiting and cancelled it';
 
 interface HungBrowser {
 	session: ToolSession;

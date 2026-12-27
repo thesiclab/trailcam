@@ -98,7 +98,7 @@ const browserSchema = type({
 	"name?": type("string").describe("tab id (default 'main')"),
 	"url?": type("string").describe("url to open"),
 	"app?": type("string").describe(
-		"browser to drive: 'relay' (the user's Chrome), 'tern' (Tern picture-in-picture), 'webkit' (needs the browser.webkit setting), 'chromium' (managed), 'own' (omp's own browser: WebKit if turned on and installed, else Chromium), 'auto' (default choice without the relay), a CDP endpoint URL to attach to, or an executable path to spawn",
+		"browser to drive: 'relay' (the user's Chrome), 'tern' (Tern picture-in-picture), 'webkit' (needs the browser.webkit setting), 'chromium' (managed), 'own' (Trailcam's own browser: WebKit if turned on and installed, else Chromium), 'auto' (default choice without the relay), a CDP endpoint URL to attach to, or an executable path to spawn",
 	),
 	"argv?": type("string[]").describe("extra cli args when app is an executable path"),
 	"target?": type("string").describe(
@@ -129,7 +129,7 @@ const browserSchema = type({
 	"all?": type("boolean").describe("release every managed tab this agent opened"),
 	"kill?": type("boolean").describe("also kill spawned-app browsers"),
 	"persist?": type("boolean").describe(
-		"keep tab live across turn settle and idle close; on a relay tab omp opened, keep it open after the session ends",
+		"keep tab live across turn settle and idle close; on a relay tab Trailcam opened, keep it open after the session ends",
 	),
 	"dialog?": type("string").describe("answerChromeDialog: the popup id browser.chromeDialogs() listed"),
 	"button?": type("string").describe("answerChromeDialog: the button to press, or 'Escape'"),
@@ -498,13 +498,13 @@ async function openBrowser(
 			failures.push({ backend: "webkit", reason: chromiumOnly });
 			kind = chromiumKind(params, session);
 		}
-		const opened = kind.kind === "webkit" ? "omp's WebKit browser" : "Chromium";
+		const opened = kind.kind === "webkit" ? "Trailcam's WebKit browser" : "Chromium";
 		const notes = failures.map(failure =>
 			failure.backend === "tern"
 				? `Tern cannot show a browser here (${failure.reason}); opened ${opened} instead. Pass app: "own" to skip Tern, or app: "tern" to require it.`
 				: failure.backend === "cmux"
 					? `cmux could not open a browser surface here (${failure.reason}); opened ${opened} instead. Pass app: "own" to skip cmux.`
-					: `omp's WebKit browser could not take this open (${failure.reason}); opened Chromium instead. Pass app: "chromium" to skip it, or app: "webkit" to require it.`,
+					: `Trailcam's WebKit browser could not take this open (${failure.reason}); opened Chromium instead. Pass app: "chromium" to skip it, or app: "webkit" to require it.`,
 		);
 		const remainingMs = Math.max(1, timeoutMs - (performance.now() - startedAt));
 		try {
@@ -580,7 +580,7 @@ async function installWebKitForOpen(
 		} catch (error) {
 			if (signal?.aborted) throw error;
 			failedWebKitUpdates.add(engineDir);
-			logger.warn("Could not update omp's WebKit engine; running the installed one", {
+			logger.warn("Could not update Trailcam's WebKit engine; running the installed one", {
 				engineDir,
 				error: error instanceof Error ? error.message : String(error),
 			});
@@ -600,7 +600,9 @@ async function installWebKitForOpen(
 		if (signal?.aborted) throw error;
 		const cause = error instanceof Error ? error.message : String(error);
 		if (explicit)
-			throw new ToolError(`app: "webkit" requires omp's WebKit engine, which could not be downloaded: ${cause}`);
+			throw new ToolError(
+				`app: "webkit" requires Trailcam's WebKit engine, which could not be downloaded: ${cause}`,
+			);
 		return `its engine could not be downloaded: ${cause}`;
 	}
 }
@@ -701,13 +703,13 @@ async function openOnKind(
 	// Chrome's extension debugger API exposes no Security domain, so the relay cannot honor the override.
 	if (params.insecure && kind.kind === "relay") {
 		throw new ToolError(
-			'insecure is not supported through the Chrome relay: the extension debugger API does not expose the CDP Security domain. Pass app: "chromium" to use omp\'s Chromium instead.',
+			'insecure is not supported through the Chrome relay: the extension debugger API does not expose the CDP Security domain. Pass app: "chromium" to use Trailcam\'s Chromium instead.',
 		);
 	}
 	// Chrome never lets an extension choose where downloads go. Refused here, before an existing tab is closed to reopen.
 	if (params.downloads !== undefined && kind.kind === "relay") {
 		throw new ToolError(
-			"The omp browser relay cannot point a tab's downloads at a folder: open the tab without `downloads`, and pass `{ dir, filename }` to tab.waitForDownload() to have each file named and moved; tab.downloads() reports where each file is.",
+			"The Trailcam browser relay cannot point a tab's downloads at a folder: open the tab without `downloads`, and pass `{ dir, filename }` to tab.waitForDownload() to have each file named and moved; tab.downloads() reports where each file is.",
 		);
 	}
 
@@ -871,7 +873,7 @@ async function listTargets(
 	const resolved = await resolveBrowserKind({ ...params, target: params.target ?? "" }, session);
 	if (resolved.kind !== "tern" && resolved.kind !== "relay" && resolved.kind !== "connected") {
 		throw new ToolError(
-			`No pages to adopt here (the browser would be ${describeKind(resolved)}): targets exist only inside a Tern pane (its browser blocks), with the omp relay (app: "relay" or the browser.relay setting), or at a CDP endpoint (app: "http://127.0.0.1:9222" or the browser.cdpUrl setting).`,
+			`No pages to adopt here (the browser would be ${describeKind(resolved)}): targets exist only inside a Tern pane (its browser blocks), with the Trailcam relay (app: "relay" or the browser.relay setting), or at a CDP endpoint (app: "http://127.0.0.1:9222" or the browser.cdpUrl setting).`,
 		);
 	}
 	details.browser = resolved.kind;
@@ -942,7 +944,7 @@ async function allowDownloads(
 	const resolved = await resolveBrowserKind(params, session);
 	if (resolved.kind !== "relay") {
 		throw new ToolError(
-			`browser.allowDownloads() sets the user's Chrome's automatic-downloads setting through the omp relay (app: "relay"); ${describeKind(resolved)} asks nobody before a download, so it has no such setting.`,
+			`browser.allowDownloads() sets the user's Chrome's automatic-downloads setting through the Trailcam relay (app: "relay"); ${describeKind(resolved)} asks nobody before a download, so it has no such setting.`,
 		);
 	}
 	details.browser = resolved.kind;
@@ -972,7 +974,7 @@ async function allowDownloads(
 			const text = blocked
 				? `Chrome still blocks ${origin} from starting several downloads: a policy holds the setting.`
 				: unknown
-					? `Chrome exposes no content settings to the omp extension in this browser, so omp could not change the setting for ${origin}; run \`omp browser-relay install\` and reload the extension in chrome://extensions.`
+					? `Chrome exposes no content settings to the Trailcam extension in this browser, so Trailcam could not change the setting for ${origin}; run \`trailcam browser-relay install\` and reload the extension in chrome://extensions.`
 					: `${origin} may now download several files without Chrome's "download multiple files" prompt.`;
 			return toolResult(details).text(text).done();
 		} finally {
@@ -1028,7 +1030,7 @@ async function listRelayPages(
 	);
 	const targets: CdpTarget[] = [];
 	const lines = [
-		`Chrome pages via the relay. ${relays.length} relays are running, one per Chrome profile with the omp extension: target adopts a page from any of them, and a new tab opens in the first unless app is another relay's URL.`,
+		`Chrome pages via the relay. ${relays.length} relays are running, one per Chrome profile with the Trailcam extension: target adopts a page from any of them, and a new tab opens in the first unless app is another relay's URL.`,
 	];
 	for (const { relay, pages: listed, answering } of dedupeRelayTargets(listings)) {
 		for (const page of listed) targets.push({ ...page, relay });
@@ -1150,8 +1152,8 @@ function describeBrowser(tab: TabSession): string {
 	}
 	if (tab.backend === "webkit") {
 		return tab.browser.webkit.isShown(tab.ternTab.block)
-			? "omp's WebKit browser (in a window)"
-			: "omp's headless WebKit browser";
+			? "Trailcam's WebKit browser (in a window)"
+			: "Trailcam's headless WebKit browser";
 	}
 	const handle = tab.browser;
 	if (!("browser" in handle)) {
@@ -1160,8 +1162,8 @@ function describeBrowser(tab: TabSession): string {
 	switch (handle.kind.kind) {
 		case "headless":
 			return handle.kind.headless
-				? `omp's headless Chromium${handle.sharedDaemon ? " (shared)" : ""}`
-				: `omp's Chromium (in a window${handle.sharedDaemon ? ", shared" : ""})`;
+				? `Trailcam's headless Chromium${handle.sharedDaemon ? " (shared)" : ""}`
+				: `Trailcam's Chromium (in a window${handle.sharedDaemon ? ", shared" : ""})`;
 		case "spawned":
 			return `spawned ${handle.kind.path} (pid ${handle.pid ?? "?"})`;
 		case "connected":
@@ -1196,7 +1198,7 @@ function ternNotes(tab: TernTabSession, requested: { width: number; height: numb
 		notes.push(
 			adopted
 				? `Not on screen: the user is viewing another Tern tab or session. Block ${adopted.block} shows once they switch to the tab holding it; tell them where it is.`
-				: `Not on screen: the user hid pictures in picture (⌃⌥⌘P), or this Tern shows them only in the tab holding this omp pane (block ${tab.browser.kind.pane}); tell them where it is.`,
+				: `Not on screen: the user hid pictures in picture (⌃⌥⌘P), or this Tern shows them only in the tab holding this Trailcam pane (block ${tab.browser.kind.pane}); tell them where it is.`,
 		);
 	}
 	return notes;
@@ -1217,6 +1219,6 @@ function describeKind(kind: BrowserKind): string {
 		case "tern":
 			return `tern:pane ${kind.pane}`;
 		case "webkit":
-			return "omp's headless WebKit";
+			return "Trailcam's headless WebKit";
 	}
 }

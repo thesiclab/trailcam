@@ -374,7 +374,7 @@ def rename(t, name):
     table = program.getSymbolTable()
     symbol = table.getPrimarySymbol(address)
     old = str(symbol.getName()) if symbol is not None else ""
-    with pyghidra.transaction(program, "omp rename"):
+    with pyghidra.transaction(program, "Trailcam rename"):
         f = program.getFunctionManager().getFunctionAt(address)
         if f is not None:
             f.setName(name, SourceType.USER_DEFINED)
@@ -390,7 +390,7 @@ def comment(t, text, repeatable=False):
     ea = resolve(t)
     program = _program()
     address = _address(ea)
-    with pyghidra.transaction(program, "omp comment"):
+    with pyghidra.transaction(program, "Trailcam comment"):
         kind = CommentType.REPEATABLE if repeatable else CommentType.EOL
         program.getListing().setComment(address, kind, text)
         f = program.getFunctionManager().getFunctionAt(address)
@@ -409,7 +409,7 @@ def set_type(t, decl):
     address = _address(ea)
     dtm = program.getDataTypeManager()
     declaration = decl.rstrip("; ")
-    with pyghidra.transaction(program, "omp set_type"):
+    with pyghidra.transaction(program, "Trailcam set_type"):
         f = program.getFunctionManager().getFunctionAt(address)
         if f is not None:
             signature = FunctionSignatureParser(dtm, None).parse(f.getSignature(), declaration)
@@ -429,7 +429,7 @@ def make_function(t):
     ea = resolve(t)
     program = _program()
     address = _address(ea)
-    with pyghidra.transaction(program, "omp make_function"):
+    with pyghidra.transaction(program, "Trailcam make_function"):
         if program.getListing().getInstructionAt(address) is None:
             cmd = DisassembleCommand(address, None, True)
             if not cmd.applyTo(program):
@@ -555,7 +555,7 @@ def _seed_objc_types(program):
     types = program.getDataTypeManager()
     category = Objc2Constants.CATEGORY_PATH
     added = False
-    with pyghidra.transaction(program, "omp: Objective-C types"):
+    with pyghidra.transaction(program, "Trailcam: Objective-C types"):
         for name, base in (("ID", VoidDataType.dataType), ("SEL", CharDataType.dataType)):
             if types.getDataType(category, name) is None:
                 pointer = PointerDataType(base, program.getDefaultPointerSize())
@@ -577,7 +577,7 @@ def _repair_objc_retain(program):
     FunctionUpdateType = jpype.JClass("ghidra.program.model.listing.Function$FunctionUpdateType")
     List = jpype.JClass("java.util.List")
     pointer = PointerDataType(VoidDataType.dataType, program.getDefaultPointerSize())
-    with pyghidra.transaction(program, "omp: Objective-C retain registers"):
+    with pyghidra.transaction(program, "Trailcam: Objective-C retain registers"):
         for function in _iter(program.getFunctionManager().getFunctions(True)):
             match = re.fullmatch(r"_objc_retain_x([0-9]+)", str(function.getName()))
             if (match is None or function.getCallFixup() is None or
@@ -619,7 +619,7 @@ def _rpc_open(params):
             results.save(MONITOR)
     PROGRAM, CONSUMER = pyghidra.consume_program(PROJECT, "/" + name)
     _DATABASE_PATH = os.path.join(directory, "omp.gpr")
-    with pyghidra.transaction(PROGRAM, "omp: analysis"):
+    with pyghidra.transaction(PROGRAM, "Trailcam: analysis"):
         macho = str(PROGRAM.getExecutableFormat()) == "Mac OS X Mach-O"
         seeded = _seed_objc_types(PROGRAM) if macho and _has_objc_metadata(PROGRAM) else False
         # Revisit old databases whose message analyzer skipped the missing types.
@@ -630,7 +630,7 @@ def _rpc_open(params):
         if macho:
             _repair_objc_retain(PROGRAM)
     if PROGRAM.isChanged():
-        PROGRAM.save("omp: analysis", MONITOR)
+        PROGRAM.save("Trailcam: analysis", MONITOR)
     FLAT = FlatProgramAPI(PROGRAM)
     NS.clear()
     NS.update({
@@ -680,7 +680,7 @@ def _rpc_exec(params):
     error = None
     tid = None
     try:
-        tid = program.startTransaction("omp exec")
+        tid = program.startTransaction("Trailcam exec")
         tree = ast.parse(code, _EXEC_FILE, "exec")
         last = None
         if tree.body and isinstance(tree.body[-1], ast.Expr):

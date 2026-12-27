@@ -44,7 +44,7 @@ describe("listClaudePluginRoots", () => {
 		const results = await Promise.all([1, 2, 3].map(() => listClaudePluginRoots(ctx.home)));
 		const later = await listClaudePluginRoots(ctx.home);
 
-		const message = `Failed to parse OMP plugin registry: ${registryPath}`;
+		const message = `Failed to parse Trailcam plugin registry: ${registryPath}`;
 		for (const result of results) expect(result.warnings).toEqual([message]);
 		expect(later).toBe(results[0]);
 		expect(warnSpy.mock.calls.filter(([m]) => m === message)).toHaveLength(1);

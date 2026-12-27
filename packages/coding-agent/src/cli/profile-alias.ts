@@ -121,7 +121,7 @@ const SHELLS: Record<ProfileAliasShell, ShellSpec> = {
 				"omp-profiles.fish",
 			),
 		body: (aliasName, profile, command) => [
-			`function ${aliasName} --wraps omp --description 'OMP profile ${profile}'`,
+			`function ${aliasName} --wraps omp --description 'Trailcam profile ${profile}'`,
 			`    command ${command.fish} --profile=${profile} $argv`,
 			"end",
 		],

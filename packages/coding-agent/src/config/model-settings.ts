@@ -133,7 +133,7 @@ export const cfgUsageRefreshInterval = register({
 		group: "Services",
 		label: "Usage Refresh",
 		description:
-			"How often omp polls provider usage endpoints for the status-line quota and account ranking. Off: no background polls; usage comes from response headers, /usage and resets. An auth broker polls on its own schedule",
+			"How often Trailcam polls provider usage endpoints for the status-line quota and account ranking. Off: no background polls; usage comes from response headers, /usage and resets. An auth broker polls on its own schedule",
 		options: [
 			{ value: "30s", label: "30 seconds" },
 			{ value: "1m", label: "1 minute" },

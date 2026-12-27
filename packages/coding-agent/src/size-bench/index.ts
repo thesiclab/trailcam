@@ -50,7 +50,7 @@ export async function runSizeBenchCommand(
 	deps: SizeBenchDependencies = {},
 ): Promise<SizeBenchSummary> {
 	if (command.models.length === 0) {
-		throw new Error("Pass at least one model selector, e.g. `omp size-bench opus sonnet`");
+		throw new Error("Pass at least one model selector, e.g. `trailcam size-bench opus sonnet`");
 	}
 	const { flags } = command;
 	const probesPerFamily = normalizePositiveInteger("probes", flags.probes, DEFAULT_PROBES_PER_FAMILY);

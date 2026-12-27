@@ -1097,13 +1097,13 @@ export const cfgComputerTakeover = register({
 				value: "foreground",
 				label: "Foreground",
 				description:
-					"omp, never the agent, decides: take over input to a window already in front of you, and a call whose background route is unavailable; stay in the background otherwise",
+					"Trailcam, never the agent, decides: take over input to a window already in front of you, and a call whose background route is unavailable; stay in the background otherwise",
 			},
 			{
 				value: "always",
 				label: "Always",
 				description:
-					"omp, never the agent, decides: take over every window and element input call, bringing the target forward for that call and then returning focus to your app",
+					"Trailcam, never the agent, decides: take over every window and element input call, bringing the target forward for that call and then returning focus to your app",
 			},
 			{
 				value: "refuse",
@@ -1233,7 +1233,7 @@ export const cfgGithubCacheEnabled = register({
 		tab: "tools",
 		group: "GitHub",
 		label: "GitHub View Cache",
-		description: "Cache forge overviews and diffs in ~/.omp/cache/github-cache.db",
+		description: "Cache forge overviews and diffs in ~/.trailcam/cache/github-cache.db",
 	},
 });
 
@@ -1283,7 +1283,7 @@ export const cfgSecurityEnabled = register({
 		group: "Available Tools",
 		label: "Security",
 		description:
-			"Enable OMP-native security scan planning, execution, and the read-only security:// resource namespace",
+			"Enable Trailcam-native security scan planning, execution, and the read-only security:// resource namespace",
 	},
 });
 

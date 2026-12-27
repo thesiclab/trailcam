@@ -180,7 +180,7 @@ export async function runRenderCommand(args: RenderCommandArgs): Promise<number>
 			await mode?.shell.stop();
 			await session?.dispose();
 		} catch (err) {
-			logger.debug("omp render teardown failed", { error: String(err) });
+			logger.debug("trailcam render teardown failed", { error: String(err) });
 		}
 		tempDir.removeSync();
 	}

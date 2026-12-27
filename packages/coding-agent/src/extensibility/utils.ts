@@ -62,7 +62,7 @@ export class ExtensionExitError extends Error {
 	) {
 		super(
 			`Module called ${alias}(${code === undefined ? "" : String(code)}) during guarded extension loading; ` +
-				`OMP extension modules must not terminate the host process.`,
+				`Trailcam extension modules must not terminate the host process.`,
 		);
 		this.name = "ExtensionExitError";
 		this.code = code;

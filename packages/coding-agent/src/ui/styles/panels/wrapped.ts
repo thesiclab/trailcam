@@ -245,7 +245,7 @@ defineRolePainter("col", "omp.wrapped.offer", (node, cx): Block => {
 		const pad = inner - visibleWidth(shown);
 		return `${lead}${edge(box.vertical, 0)} ${shown}${" ".repeat(pad)} ${edge(box.vertical, width - 1)}`;
 	};
-	const title = `✦ Your omp Wrapped ${term.year ?? ""} is ready`;
+	const title = `✦ Your Trailcam Wrapped ${term.year ?? ""} is ready`;
 	const keys = `${theme.fg("accent", keyLabel(theme, "enter"))} ${theme.style("strong", "Play")}   ${theme.fg("accent", keyLabel(theme, "escape"))} ${theme.fg("dim", "Not now")}`;
 	const rows = [
 		`${lead}${edge(`${box.topLeft}${box.horizontal.repeat(Math.max(0, width - 2))}${box.topRight}`, 0)}`,

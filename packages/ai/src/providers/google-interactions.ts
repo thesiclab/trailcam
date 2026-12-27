@@ -495,7 +495,7 @@ function httpError(
 	// Copy stays classifiable: AIError.isClientAccessDisabledMessage keeps it out of refresh and rotation.
 	if (status === 403 && (error?.reason === "SERVICE_DISABLED" || CLIENT_NOT_AUTHORIZED_PATTERN.test(detail))) {
 		return fail(
-			`Google has turned off Gemini access for omp's sign-in right now; signing in again will not help. Try again later or ${GEMINI_API_KEY_HINT}.`,
+			`Google has turned off Gemini access for Trailcam's sign-in right now; signing in again will not help. Try again later or ${GEMINI_API_KEY_HINT}.`,
 		);
 	}
 	// The sign-in stays stored: a grant without the scope (declined, or turned off at Google) is off, not dead.
@@ -507,7 +507,7 @@ function httpError(
 	// Every other 403 is the plan-eligibility refusal: no Ultra plan, or it lapsed during the grant.
 	if (status === 403 && !PERMISSION_PROPAGATION_PATTERN.test(detail)) {
 		return fail(
-			`Using your Google AI Ultra plan in omp requires an active Google AI Ultra subscription. Upgrade to Google AI Ultra at ${GOOGLE_AI_ULTRA_UPGRADE_URL}, or ${GEMINI_API_KEY_HINT}.`,
+			`Using your Google AI Ultra plan in Trailcam requires an active Google AI Ultra subscription. Upgrade to Google AI Ultra at ${GOOGLE_AI_ULTRA_UPGRADE_URL}, or ${GEMINI_API_KEY_HINT}.`,
 		);
 	}
 	if (status === 400 && UNSUPPORTED_LOCATION_PATTERN.test(detail)) {

@@ -302,7 +302,7 @@ describe("cloud-drive blob uploaders", () => {
 			device_iden: "device-id",
 			type: "file",
 			file_url: publicFileUrl,
-			body: "Sent via omp",
+			body: "Sent via Trailcam",
 			file_type: "image/png",
 		});
 		expect(publication).toEqual({

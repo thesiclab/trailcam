@@ -185,9 +185,9 @@ it.each([
 });
 
 it.each([
-	["../work", "Invalid OMP profile"],
-	["work/team", "Invalid OMP profile"],
-	["WORK", "Invalid OMP profile"],
+	["../work", "Invalid Trailcam profile"],
+	["work/team", "Invalid Trailcam profile"],
+	["WORK", "Invalid Trailcam profile"],
 	["work.", "cannot end with"],
 	["con", "Windows reserved device name"],
 	["PRN", "Windows reserved device name"],

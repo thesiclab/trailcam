@@ -8,7 +8,7 @@ import {
 	resolvePythonEvalWarning,
 } from "@oh-my-pi/pi-coding-agent/eval/startup-warning";
 
-const FIX_HINT = "Install Python 3.8+ or set python.interpreter, then verify with `omp setup python --check`.";
+const FIX_HINT = "Install Python 3.8+ or set python.interpreter, then verify with `trailcam setup python --check`.";
 const CWD = "/tmp/eval-startup-warning";
 
 const savedEnv = { PI_PY: Bun.env.PI_PY, PI_JS: Bun.env.PI_JS };

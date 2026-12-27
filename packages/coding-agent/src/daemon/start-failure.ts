@@ -106,7 +106,7 @@ export function describeStartFailure(failure: DaemonStartFailure): string {
 		hint = ` The runtime dir must be on a local filesystem that supports Unix sockets; set ${DAEMON_DIR_ENV} to move it.`;
 	}
 	return (
-		`The omp daemon failed to start${times} at ${failure.address}: ${failure.message}${code}. ` +
+		`The Trailcam daemon failed to start${times} at ${failure.address}: ${failure.message}${code}. ` +
 		`Runtime dir: ${daemonDir()}.${hint}`
 	);
 }

@@ -395,20 +395,20 @@ export function isSubcommand(first: string | undefined): boolean {
 // fires vs. when the argv still falls through to `launch`.
 const RESERVED_TOP_LEVEL_WORDS: Record<string, string> = {
 	extensions:
-		'`omp extensions` is not a management command. Use `omp plugin list` / `omp plugin install`, or run `omp launch extensions` if you meant to send "extensions" as a prompt.',
-	list: '`omp list` is not a top-level command. Use `omp plugin list` to list installed plugins, or run `omp launch list` if you meant to send "list" as a prompt.',
+		'`trailcam extensions` is not a management command. Use `trailcam plugin list` / `trailcam plugin install`, or run `trailcam launch extensions` if you meant to send "extensions" as a prompt.',
+	list: '`trailcam list` is not a top-level command. Use `trailcam plugin list` to list installed plugins, or run `trailcam launch list` if you meant to send "list" as a prompt.',
 	remove:
-		'`omp remove` is not a top-level command. Use `omp plugin uninstall <name>` to remove a plugin, or run `omp launch remove` if you meant to send "remove" as a prompt.',
+		'`trailcam remove` is not a top-level command. Use `trailcam plugin uninstall <name>` to remove a plugin, or run `trailcam launch remove` if you meant to send "remove" as a prompt.',
 	marketplace:
-		'`omp marketplace` is not a top-level command. Use `omp plugin marketplace <add|remove|update|list>` to manage marketplaces, or run `omp launch marketplace` if you meant to send "marketplace" as a prompt.',
+		'`trailcam marketplace` is not a top-level command. Use `trailcam plugin marketplace <add|remove|update|list>` to manage marketplaces, or run `trailcam launch marketplace` if you meant to send "marketplace" as a prompt.',
 	discover:
-		'`omp discover` is not a top-level command. Use `omp plugin discover [marketplace]` to browse available plugins, or run `omp launch discover` if you meant to send "discover" as a prompt.',
+		'`trailcam discover` is not a top-level command. Use `trailcam plugin discover [marketplace]` to browse available plugins, or run `trailcam launch discover` if you meant to send "discover" as a prompt.',
 	upgrade:
-		'`omp upgrade` is not a top-level command. Use `omp plugin upgrade [name]` to upgrade plugins, or run `omp launch upgrade` if you meant to send "upgrade" as a prompt.',
+		'`trailcam upgrade` is not a top-level command. Use `trailcam plugin upgrade [name]` to upgrade plugins, or run `trailcam launch upgrade` if you meant to send "upgrade" as a prompt.',
 	enable:
-		'`omp enable` is not a top-level command. Use `omp plugin enable <name@marketplace>` to enable a plugin, or run `omp launch enable` if you meant to send "enable" as a prompt.',
+		'`trailcam enable` is not a top-level command. Use `trailcam plugin enable <name@marketplace>` to enable a plugin, or run `trailcam launch enable` if you meant to send "enable" as a prompt.',
 	disable:
-		'`omp disable` is not a top-level command. Use `omp plugin disable <name@marketplace>` to disable a plugin, or run `omp launch disable` if you meant to send "disable" as a prompt.',
+		'`trailcam disable` is not a top-level command. Use `trailcam plugin disable <name@marketplace>` to disable a plugin, or run `trailcam launch disable` if you meant to send "disable" as a prompt.',
 };
 
 // Sub-actions that make `omp marketplace <sub>` unambiguously a management

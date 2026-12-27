@@ -123,7 +123,7 @@ export function showWrapped(
 
 /** The offer's screen: title, teaser and the two buttons (the terminal paints its own frame and keys). */
 function WrappedOffer(props: { year: number; teaser: string; settle(accept: boolean): void }): JSXNode {
-	const title = `✦ Your omp Wrapped ${props.year} is ready`;
+	const title = `✦ Your Trailcam Wrapped ${props.year} is ready`;
 	if (elDeck()) installWrappedStylesheet();
 	return (
 		<col

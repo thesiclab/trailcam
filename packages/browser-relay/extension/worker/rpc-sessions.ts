@@ -108,7 +108,7 @@ export class RpcSessions {
 		};
 		let relay: { receive(line: string): void; close(): void } | undefined;
 		const timer = setTimeout(() => {
-			ready.reject(new Error(`omp native host did not start omp within ${READY_TIMEOUT_MS / 1000}s`));
+			ready.reject(new Error(`Trailcam native host did not start Trailcam within ${READY_TIMEOUT_MS / 1000}s`));
 			clearInterval(live.heartbeat);
 			port.disconnect();
 			this.#live.delete(info.sessionKey);
@@ -120,7 +120,7 @@ export class RpcSessions {
 			this.#live.delete(info.sessionKey);
 			clearTimeout(timer);
 			if (!started) {
-				ready.reject(new Error(stderr.trim() || `omp native host exited (${code ?? "disconnected"})`));
+				ready.reject(new Error(stderr.trim() || `Trailcam native host exited (${code ?? "disconnected"})`));
 				return;
 			}
 			info.exited = { code, stderr };
@@ -166,7 +166,7 @@ export class RpcSessions {
 		});
 		port.onDisconnect.addListener(() => {
 			relay?.close();
-			exit(null, chrome.runtime.lastError?.message ?? "omp native host disconnected");
+			exit(null, chrome.runtime.lastError?.message ?? "Trailcam native host disconnected");
 		});
 		const open: ToNativeHost = {
 			t: "open",

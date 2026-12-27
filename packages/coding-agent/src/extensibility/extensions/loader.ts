@@ -350,7 +350,7 @@ class ConcreteExtensionAPI implements ExtensionAPI, IExtensionRuntime {
 		}
 		// `=== true`: inherited keys such as `constructor` are not reserved.
 		if (STANDARD_LINK_SCHEMES[normalized] === true || InternalUrlRouter.instance().isBuiltin(normalized)) {
-			throw new Error(`registerLinkScheme: "${scheme}" is reserved for standard or omp-internal links`);
+			throw new Error(`registerLinkScheme: "${scheme}" is reserved for standard or Trailcam-internal links`);
 		}
 		if (!this.extension.linkSchemes.includes(normalized)) this.extension.linkSchemes.push(normalized);
 	}
@@ -382,7 +382,7 @@ class ConcreteExtensionAPI implements ExtensionAPI, IExtensionRuntime {
 			);
 		}
 		if (id === NATIVE_TODO_BACKEND) {
-			throw new Error(`Todo backend id "${id}" is reserved for omp's own todo list`);
+			throw new Error(`Todo backend id "${id}" is reserved for Trailcam's own todo list`);
 		}
 		for (const field of ["label", "description"] as const) {
 			const text = definition[field];

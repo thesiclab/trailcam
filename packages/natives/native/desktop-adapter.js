@@ -91,6 +91,6 @@ function outdatedAddonMessage(missing, addon) {
 		: "";
 	return (
 		`Unsupported: the desktop native addon is older than this host (missing ${missing.join(", ")}).${loaded} ` +
-		"Rebuild it with `bun run build:native` from the repository root, or reinstall omp; computer use stays unavailable until then."
+		"Rebuild it with `bun run build:native` from the repository root, or reinstall Trailcam; computer use stays unavailable until then."
 	);
 }

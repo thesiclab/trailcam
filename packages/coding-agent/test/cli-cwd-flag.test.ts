@@ -57,7 +57,7 @@ describe("parseArgs — --cwd flag", () => {
 			});
 			try {
 				const hint = code
-					? " On macOS, grant omp Files & Folders or Full Disk Access permission for the target directory."
+					? " On macOS, grant Trailcam Files & Folders or Full Disk Access permission for the target directory."
 					: "";
 				await expect(applyStartupCwd(parseArgs(["--cwd", target]))).rejects.toMatchObject({
 					message: `Cannot change working directory to ${target}: operation not permitted.${hint}`,

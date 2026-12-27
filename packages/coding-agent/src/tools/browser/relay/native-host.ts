@@ -83,7 +83,7 @@ export async function runNativeHost(relayPort = 0): Promise<void> {
 			spawnRpcChild(resume === undefined ? command : [...command, "--resume", resume], cwd, relayUrl),
 		relayPort,
 		log: message => {
-			process.stderr.write(`omp native host: ${message}\n`);
+			process.stderr.write(`Trailcam native host: ${message}\n`);
 		},
 	});
 	// Deliver the final `exit` frame, then leave: nothing else may keep the host alive once Chrome is gone.
@@ -259,7 +259,7 @@ export async function serveNativeHost(io: NativeHostIo): Promise<void> {
 	if (open.t !== "open") return fail("the first message must be open{cwd} or link{extensionId}");
 	if (open.extensionId === undefined) {
 		return fail(
-			"Chrome is running an older omp extension worker. Reload omp at chrome://extensions, then reopen the side panel.",
+			"Chrome is running an older Trailcam extension worker. Reload Trailcam at chrome://extensions, then reopen the side panel.",
 		);
 	}
 	const cwd = resolveSessionCwd(open.cwd);
@@ -278,7 +278,7 @@ export async function serveNativeHost(io: NativeHostIo): Promise<void> {
 		child = io.spawn(cwd, `http://127.0.0.1:${relay.port}`, open.resume);
 	} catch (error) {
 		relay?.stop();
-		return fail(`failed to start omp: ${errorMessage(error)}`);
+		return fail(`failed to start Trailcam: ${errorMessage(error)}`);
 	}
 	send({ t: "linked" });
 	send({ t: "ready", pid: child.pid });

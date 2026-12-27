@@ -169,7 +169,7 @@ describe("omp debug target check", () => {
 	const request = () => requestDebugAction({ action: "report", pid: String(child.pid), json: false }, tmp.path());
 
 	it("refuses a pid without a ready record and never signals it", async () => {
-		await expect(request()).rejects.toThrow("does not advertise the omp debug handler");
+		await expect(request()).rejects.toThrow("does not advertise the Trailcam debug handler");
 		expect(child.exitCode).toBeNull();
 		expect(isPidAlive(child.pid)).toBe(true);
 		expect(await Bun.file(debugRequestPath(child.pid, tmp.path())).exists()).toBe(false);
@@ -181,7 +181,7 @@ describe("omp debug target check", () => {
 		const ready = debugReadyPath(child.pid, tmp.path());
 		await Bun.write(ready, JSON.stringify({ pid: child.pid, startedAt: startedAt - 60_000 }));
 
-		await expect(request()).rejects.toThrow("is not the omp that advertised");
+		await expect(request()).rejects.toThrow("is not the Trailcam that advertised");
 		expect(isPidAlive(child.pid)).toBe(true);
 		expect(await Bun.file(ready).exists()).toBe(false);
 	});

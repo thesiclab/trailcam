@@ -45,7 +45,7 @@ function basename(file: string): string {
 
 /** Download `url` with the user's session for tab `tabId` (relay `download`); its items name that tab. */
 export async function downloadForTab(tabId: number, url: string): Promise<{ downloadId: number }> {
-	if (chrome.downloads === undefined) throw new Error("this browser exposes no downloads API to the omp extension");
+	if (chrome.downloads === undefined) throw new Error("this browser exposes no downloads API to the Trailcam extension");
 	relayRequests.set(url, tabId);
 	try {
 		return { downloadId: await chrome.downloads.download({ url }) };

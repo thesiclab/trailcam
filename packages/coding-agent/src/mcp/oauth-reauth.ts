@@ -424,8 +424,8 @@ export async function resolveMcpOAuthEndpointsFromServer(
 		const usesMcpRemote = [config.command, ...(config.args ?? [])].some(part => part?.includes("mcp-remote"));
 		throw new McpReauthRefusalError(
 			usesMcpRemote
-				? `this server proxies OAuth through mcp-remote, which caches tokens machine-wide in ~/.mcp-auth (shared across every OMP profile). Clear ~/.mcp-auth to force a fresh login, or replace the proxy with ${httpHint} so OMP manages OAuth per profile.`
-				: `stdio servers manage their own credentials, so OMP has no OAuth to reauthorize. If the service supports OAuth over HTTP, configure it as ${httpHint} instead.`,
+				? `this server proxies OAuth through mcp-remote, which caches tokens machine-wide in ~/.mcp-auth (shared across every Trailcam profile). Clear ~/.mcp-auth to force a fresh login, or replace the proxy with ${httpHint} so Trailcam manages OAuth per profile.`
+				: `stdio servers manage their own credentials, so Trailcam has no OAuth to reauthorize. If the service supports OAuth over HTTP, configure it as ${httpHint} instead.`,
 		);
 	}
 	let connectionSucceeded = false;

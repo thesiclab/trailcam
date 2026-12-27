@@ -34,7 +34,7 @@ export function ConnectScreen({ defaultName, error, onConnect }: ConnectScreenPr
 			<div className="sh-connect-top">
 				<div className="sh-brand">
 					<OmpMark />
-					<span>omp</span>
+					<span>Trailcam</span>
 					<span className="sh-brand-slash">/</span>
 					<span className="sh-brand-app">collab</span>
 				</div>
@@ -44,7 +44,8 @@ export function ConnectScreen({ defaultName, error, onConnect }: ConnectScreenPr
 				<div className="sh-connect-head">
 					<h1 className="sh-connect-title">Join a live session</h1>
 					<p className="sh-connect-sub">
-						Watch an omp agent work in real time — transcript, tool calls and subagents — and prompt it from here.
+						Watch a Trailcam agent work in real time — transcript, tool calls and subagents — and prompt it from
+						here.
 					</p>
 				</div>
 				<label className="sh-field">
@@ -60,7 +61,7 @@ export function ConnectScreen({ defaultName, error, onConnect }: ConnectScreenPr
 						autoFocus
 					/>
 					<span className="sh-field-hint">
-						Run <code>/collab</code> in any omp session to get one.
+						Run <code>/collab</code> in any Trailcam session to get one.
 					</span>
 				</label>
 				<label className="sh-field">

@@ -167,7 +167,7 @@ async function runProfile(request: DebugRequest, reportsDir: string): Promise<De
 async function writeProfileCapture(dir: string, seconds: number, captures: readonly ThreadCapture[]): Promise<void> {
 	await fs.mkdir(dir, { recursive: true });
 	const summary = [
-		"# omp debug profile",
+		"# Trailcam debug profile",
 		"",
 		`pid ${process.pid}, ${seconds} s window, captured ${new Date().toISOString()}`,
 	];

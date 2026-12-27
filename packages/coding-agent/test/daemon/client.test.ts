@@ -473,7 +473,7 @@ describe("daemon client", () => {
 		// A store that is not a database fails every start the same way, before the daemon listens.
 		// Everything stays local: no endpoint is ever reachable, so each dial fails at once.
 		await Bun.write(daemonDbPath(), "not a sqlite database, not a sqlite database, not a sqlite database");
-		await expect(daemonClient()).rejects.toThrow(/omp daemon failed to start at /);
+		await expect(daemonClient()).rejects.toThrow(/Trailcam daemon failed to start at /);
 		// Let any daemon still starting from that dial finish failing.
 		await waitFor(() => !daemonLockHeld(), "failed daemon exit", 10_000);
 		const recorded = await fs.readFile(daemonStartFailurePath(), "utf8");
