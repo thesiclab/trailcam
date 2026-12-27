@@ -145,9 +145,9 @@ done
 
 # 4. Pack the coding agent with its *published* manifest: release swaps
 #    `bin.trailcam` from `src/cli.ts` to the prepack bundle `dist/cli.js`. The repo
-#    manifest keeps pointing at source so `bun link`/`install.sh --source`
-#    work without a build, so the swap must be reproduced here for the smoke
-#    to exercise the bundled worker-host entry the published package ships.
+#    manifest keeps pointing at source so `bun link` works without a build, so
+#    the swap must be reproduced here for the smoke to exercise the bundled
+#    worker-host entry the published package ships.
 #    Always restore the working-tree manifest.
 agent_pkg_backup="$WORK_DIR/coding-agent-package.json.orig"
 cp "$ROOT_DIR/packages/coding-agent/package.json" "$agent_pkg_backup"
