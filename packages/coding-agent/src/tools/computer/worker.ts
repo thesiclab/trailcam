@@ -411,7 +411,7 @@ function windowNotListed(id: string): string {
 const USER_INTERVENED = "UserIntervened: ";
 /** What to do after the user's activity stopped a call; native refusals that already say how to read again keep theirs. */
 const USER_INTERVENED_NEXT =
-	"omp does not retry it: wait for the user to pause, take one fresh read of this app (win.ax(), win.observe() or win.screenshot()), and reconsider the intent before sending input again";
+	"Trailcam does not retry it: wait for the user to pause, take one fresh read of this app (win.ax(), win.observe() or win.screenshot()), and reconsider the intent before sending input again";
 
 function nativeError(error: unknown): ToolError {
 	const message = error instanceof Error ? error.message : String(error);
@@ -934,7 +934,7 @@ async function sendInput<O extends InputOptions>(
 	const mode = context.snapshot.takeover;
 	if (takeover !== undefined && !modelChoosesTakeover(mode)) {
 		throw new ToolError(
-			`${method} with takeover: ${takeover}: the user's computer.takeover setting is "${mode}", under which omp decides when input takes over; nothing was sent. Call it without takeover.`,
+			`${method} with takeover: ${takeover}: the user's computer.takeover setting is "${mode}", under which Trailcam decides when input takes over; nothing was sent. Call it without takeover.`,
 		);
 	}
 	if (takeover === undefined && (await takesOver(session, context, target))) {
@@ -968,7 +968,7 @@ async function sendInput<O extends InputOptions>(
 			const fallback =
 				refuse || !session.capabilities.takeover
 					? ""
-					: "; without takeover: false, omp would have rerun it in takeover under the user's setting";
+					: "; without takeover: false, Trailcam would have rerun it in takeover under the user's setting";
 			throw new ToolError(`${error.message}${fallback}. ${BACKGROUND_NEXT}`);
 		}
 		if (takeover !== undefined) throw error;
@@ -993,7 +993,7 @@ async function sendInput<O extends InputOptions>(
 			const [, code, detail] = /^(\w+): ([\s\S]*)$/.exec(message) ?? [];
 			const failed = code === undefined ? message : detail!;
 			throw new ToolError(
-				`${code === undefined ? "" : `${code}: `}${method} failed on both routes and omp does not retry it. Background: ${why}; nothing was sent. Takeover fallback: ${failed}. ${takeoverDelivery(failed)}`,
+				`${code === undefined ? "" : `${code}: `}${method} failed on both routes and Trailcam does not retry it. Background: ${why}; nothing was sent. Takeover fallback: ${failed}. ${takeoverDelivery(failed)}`,
 			);
 		}
 		const pid = typeof target === "object" ? target.pid : undefined;

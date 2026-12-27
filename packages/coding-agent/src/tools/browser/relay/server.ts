@@ -51,7 +51,7 @@ type RelayWebSocket = Bun.ServerWebSocket<SocketData>;
 const WS_KEEPALIVE_MS = 30_000;
 /** Screenshots travel base64-encoded through both websocket legs. */
 const MAX_PAYLOAD_BYTES = 256 * 1024 * 1024;
-const DEFAULT_GROUP = { title: "omp", color: "cyan" } as const;
+const DEFAULT_GROUP = { title: "Trailcam", color: "cyan" } as const;
 
 /** True when `raw` is a URL-parseable `ws://` authority without whitespace, slashes, userinfo, fragments or controls. */
 function isWsAuthority(raw: string): boolean {

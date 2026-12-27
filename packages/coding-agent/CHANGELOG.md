@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The manual that Trailcam brings along, the docs of its tools and settings, is now at `manual://` instead of `omp://`. `trailcam://` still holds the product docs. An old session with an `omp://` address still opens the same page ([#604](https://github.com/thesiclab/trailcam/issues/604)).
+- Prompts, command help, messages, menus, settings, docs and the Chrome extension call the program Trailcam, and the commands they name are `trailcam` commands. Folders are named as they are: your own files are in `~/.trailcam`, a project's in `.omp`. The Chrome tab group of the browser relay is named Trailcam ([#604](https://github.com/thesiclab/trailcam/issues/604)).
 ### Added
 
 - `protected-files`: list files, folders or patterns in `hooks.yml`, and Trailcam asks you each time before an agent changes one of them. Without a person at the terminal the change is refused. Nothing is listed by default ([#605](https://github.com/thesiclab/trailcam/issues/605)).

@@ -18,14 +18,14 @@ export default class Read extends Command {
 	};
 
 	static examples = [
-		"omp read src/foo.ts",
-		"omp read src/foo.ts:50-100",
-		"omp read src/foo.ts:raw",
-		"omp read https://example.com",
-		"omp read omp://",
-		"omp read issue://123",
-		"omp read path/to/archive.zip:dir/file.ts",
-		"omp read path/to/db.sqlite:users:42",
+		"trailcam read src/foo.ts",
+		"trailcam read src/foo.ts:50-100",
+		"trailcam read src/foo.ts:raw",
+		"trailcam read https://example.com",
+		"trailcam read manual://",
+		"trailcam read issue://123",
+		"trailcam read path/to/archive.zip:dir/file.ts",
+		"trailcam read path/to/db.sqlite:users:42",
 	];
 
 	async run(): Promise<void> {
