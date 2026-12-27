@@ -721,7 +721,7 @@ fn busy() -> DesktopError {
 /// `InputBusy` naming the agent whose session in omp `pid` owns control.
 fn held_by(agent: &str, pid: u32) -> DesktopError {
 	DesktopError::input_busy(format!(
-		"agent {agent:?} (omp pid {pid}) owns input/focus control; no input was sent"
+		"agent {agent:?} (Trailcam pid {pid}) owns input/focus control; no input was sent"
 	))
 }
 
@@ -1663,7 +1663,7 @@ mod tests {
 			Some(Arc::from("CursorChecks.Scout")),
 		);
 		let held = InputLease::acquire(&holder.token(), false).expect("the holder takes control");
-		let named = format!("agent \"CursorChecks.Scout\" (omp pid {})", std::process::id());
+		let named = format!("agent \"CursorChecks.Scout\" (Trailcam pid {})", std::process::id());
 		// Another session of this omp.
 		let waiter = CancellationSource::default();
 		let (refused, _) = acquire_on_test_clock(&waiter.token(), Instant::now(), |_| {});

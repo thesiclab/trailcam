@@ -1571,7 +1571,7 @@ mod tests {
 		assert!(
 			result
 				.stdout
-				.contains("omp: background job limit reached (1)")
+				.contains("Trailcam: background job limit reached (1)")
 		);
 		let fields: Vec<_> = result
 			.stdout

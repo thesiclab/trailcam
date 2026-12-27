@@ -177,7 +177,8 @@ impl PulseSession {
 			return Err("pa_mainloop_new failed".to_owned());
 		}
 		// SAFETY: `mainloop` is live; the name is NUL-terminated.
-		let context = unsafe { (api.context_new)((api.mainloop_get_api)(mainloop), c"omp".as_ptr()) };
+		let context =
+			unsafe { (api.context_new)((api.mainloop_get_api)(mainloop), c"Trailcam".as_ptr()) };
 		let session = Self { api, mainloop, context, deadline: Instant::now() + PULSE_TIMEOUT };
 		if context.is_null() {
 			return Err("pa_context_new failed".to_owned());

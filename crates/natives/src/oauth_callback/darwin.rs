@@ -405,11 +405,11 @@ fn remove_own_registration(
 		 &after,
 		 ApplicationState::Found { bundle_id, .. } if bundle_id == &snapshot.bundle_id
 	) {
-		bail!("macOS still resolves {} URLs to the temporary omp application", context.scheme);
+		bail!("macOS still resolves {} URLs to the temporary Trailcam application", context.scheme);
 	}
 	if !same_application(&after, expected_handler) {
 		bail!(
-			"the external {} URL handler changed while removing the omp application",
+			"the external {} URL handler changed while removing the Trailcam application",
 			context.scheme
 		);
 	}
@@ -607,7 +607,8 @@ pub(super) fn prepare(context: &Context) -> Result<Snapshot> {
 			&& bundle_id.starts_with(BUNDLE_PREFIX)
 		{
 			bail!(
-				"stale omp callback handler {bundle_id} has no recovery journal; remove it and retry"
+				"stale Trailcam callback handler {bundle_id} has no recovery journal; remove it and \
+				 retry"
 			);
 		}
 		Ok(Snapshot {
@@ -659,7 +660,7 @@ pub(super) fn restore(context: &Context, snapshot: &Snapshot) -> Result<()> {
 	let own_active = match &active {
 		ApplicationState::Found { app_path, bundle_id } if bundle_id == &snapshot.bundle_id => {
 			if app_path != &snapshot.app_path {
-				bail!("active omp callback bundle has an unexpected application path");
+				bail!("active Trailcam callback bundle has an unexpected application path");
 			}
 			true
 		},
@@ -709,7 +710,7 @@ pub(super) fn restore(context: &Context, snapshot: &Snapshot) -> Result<()> {
 					 &after,
 					 ApplicationState::Found { bundle_id, .. } if bundle_id == &snapshot.bundle_id
 				) {
-					bail!("macOS still resolves URLs to the temporary omp application");
+					bail!("macOS still resolves URLs to the temporary Trailcam application");
 				}
 				remove_transaction_applications(context, snapshot)
 			},

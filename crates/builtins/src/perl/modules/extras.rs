@@ -327,7 +327,7 @@ fn myconfig(interp: &mut Interp<'_>, _: Vec<Sv>, _: Cx) -> PResult<Ret> {
 	let hv = interp.hv("Config::Config");
 	let map = hv.entries();
 	let prop = |name: &str| map.get(&key(name)).map_or_else(String::new, |s| config_value(s).to_string_lossy().into_owned());
-	Ok(Ret::One(Value::str(&format!("Summary of my perl5 (revision 5 version 34 subversion 1) configuration:\n  Platform:\n    osname={}, osvers={}, archname={}\n    interpreter=omp, useithreads={}, usemultiplicity={}\n  Compiler:\n    cc='{}', ptrsize={}, ivsize={}, nvsize={}, byteorder={}\n",
+	Ok(Ret::One(Value::str(&format!("Summary of my perl5 (revision 5 version 34 subversion 1) configuration:\n  Platform:\n    osname={}, osvers={}, archname={}\n    interpreter=Trailcam, useithreads={}, usemultiplicity={}\n  Compiler:\n    cc='{}', ptrsize={}, ivsize={}, nvsize={}, byteorder={}\n",
 		prop("osname"), prop("osvers"), prop("archname"), prop("useithreads"), prop("usemultiplicity"),
 		prop("cc"), prop("ptrsize"), prop("ivsize"), prop("nvsize"), prop("byteorder")))))
 }
