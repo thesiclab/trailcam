@@ -619,7 +619,7 @@ pub(super) fn uipi_block(hwnd: HWND) -> Option<String> {
 	(target > own).then(|| {
 		format!(
 			"process {pid} runs at {} integrity, above this process's {} integrity, so Windows UIPI \
-			 discards input sent to it; run omp at the same integrity level to drive it",
+			 discards input sent to it; run Trailcam at the same integrity level to drive it",
 			integrity_name(target),
 			integrity_name(own),
 		)
@@ -631,8 +631,8 @@ pub(super) fn uipi_block(hwnd: HWND) -> Option<String> {
 const UNREADABLE_TARGET_HINT: &str = "the target may run elevated, as another user or service, or \
                                       as a protected or restricted process, and Windows would \
                                       silently discard input it cannot deliver, so no input was \
-                                      sent. Run omp at the target's integrity level and user, or \
-                                      use an accessibility action the app exposes instead";
+                                      sent. Run Trailcam at the target's integrity level and \
+                                      user, or use an accessibility action the app exposes instead";
 
 /// Mandatory integrity-level RID of `process`, or the failing Win32 call and
 /// its OS error when the token is unreadable.

@@ -1,55 +1,55 @@
 # CLI reference
 
-`omp` is invoked as:
+`trailcam` is invoked as:
 
 ```sh
-omp [command] [flags] [messages...]
+trailcam [command] [flags] [messages...]
 ```
 
-When the first positional argument is **not** a registered subcommand, `omp`
+When the first positional argument is **not** a registered subcommand, `trailcam`
 normally routes to the default [`launch`](#launch-the-default-command) command.
-So `omp "fix the build"` launches a session with that message, while `omp models`
+So `trailcam "fix the build"` launches a session with that message, while `trailcam models`
 runs the `models` subcommand. Bare plugin-management words such as `marketplace`,
-`uninstall`, or `extensions` instead produce a hint to use `omp plugin …`;
-use `omp launch <word>` when such a word is the intended prompt.
+`uninstall`, or `extensions` instead produce a hint to use `trailcam plugin …`;
+use `trailcam launch <word>` when such a word is the intended prompt.
 
 A recognized subcommand can follow leading launch flags. Those flags are
 forwarded to `launch` and `acp`, but recognized launch-only flags before other
-subcommands are stripped, not applied (for example, `omp --cwd dir update`).
+subcommands are stripped, not applied (for example, `trailcam --cwd dir update`).
 
 `--profile` is applied before subcommand routing, so it also scopes commands
 such as `config`, `models`, and `update`.
 
 Runtime help is also available:
 
-- `omp --help` lists user-facing subcommands and common launch flags.
-- `omp <command> --help` prints that command's public flags and examples.
+- `trailcam --help` lists user-facing subcommands and common launch flags.
+- `trailcam <command> --help` prints that command's public flags and examples.
 
 This page is the consolidated reference for the shared **launch surface** (the
-flags accepted by `omp` / `omp launch`) and every top-level **subcommand**.
-Per-subcommand flags (for example `omp auth-broker --json`) are documented by
+flags accepted by `trailcam` / `trailcam launch`) and every top-level **subcommand**.
+Per-subcommand flags (for example `trailcam auth-broker --json`) are documented by
 each command's `--help`.
 
 ## Launch (the default command)
 
-`omp` and `omp launch` start a coding session. Positional arguments become the
+`trailcam` and `trailcam launch` start a coding session. Positional arguments become the
 initial message(s):
 
 ```sh
 # Interactive session
-omp
+trailcam
 
 # Interactive session with an initial prompt
-omp "List all .ts files in src/"
+trailcam "List all .ts files in src/"
 
 # Attach files/images to the initial message (prefix with @)
-omp @prompt.md @image.png "What color is the sky?"
+trailcam @prompt.md @image.png "What color is the sky?"
 
 # Non-interactive: process the prompt and exit (headless / print mode)
-omp -p "List all .ts files in src/"
+trailcam -p "List all .ts files in src/"
 
 # Continue the previous session
-omp --continue "What did we discuss?"
+trailcam --continue "What did we discuss?"
 ```
 
 Argument handling:
@@ -88,9 +88,9 @@ Argument handling:
 | `--restore [id]`                        | Resume a session as `--resume` does, then go on with what its last process left unfinished when it crashed or was killed: the interrupted turn and the subagents it was running. Interactive only; takes no prompt. See [session operations](./session-operations-export-share-fork-resume.md#cli---restore).                                                                                                                                                                                                           |
 | `--fork <session>`                      | Fork a saved session (by ID prefix or path) into a new session. See [session operations](./session-operations-export-share-fork-resume.md).                                                                                                                                                                                                                                                                                                                                                                             |
 | `--session-id <uuid>`                   | Open the saved session with this ID (a lowercase UUID) as `--resume <uuid>` does, or start a new session under it when none exists, so a launcher can pass the same ID every time. With `--session-dir`, it looks only there. `--fork` and `--no-session` always start a session under the ID, which must then be unused. Fails beside `--continue`, `--resume` or `--restore`, or when the ID is unused where it looked but taken elsewhere. The provider session ID follows it unless `--provider-session-id` is set. |
-| `--from-claude`                         | Import a Claude Code session into OMP.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `--from-codex`                          | Import a Codex session into OMP.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `--from-agy`                            | Import an Antigravity CLI (`agy`) session into OMP.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `--from-claude`                         | Import a Claude Code session into Trailcam.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `--from-codex`                          | Import a Codex session into Trailcam.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `--from-agy`                            | Import an Antigravity CLI (`agy`) session into Trailcam.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `--export <session>`                    | Export a session file to HTML and exit.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `--no-title`                            | Disable title auto-generation (equivalent to the `PI_NO_TITLE` [environment variable](./environment-variables.md)).                                                                                                                                                                                                                                                                                                                                                                                                     |
 
@@ -197,28 +197,28 @@ See [providers](./providers.md) and [models](./models.md) for model resolution.
 
 | Flag              | Description                                   |
 | ----------------- | --------------------------------------------- |
-| `--help`, `-h`    | Show help for `omp` or a subcommand and exit. |
+| `--help`, `-h`    | Show help for `trailcam` or a subcommand and exit. |
 | `--version`, `-v` | Print the installed version and exit.         |
 
 ### Headless / print mode
 
-`--print` / `-p` runs `omp` non-interactively: it processes the prompts, writes
+`--print` / `-p` runs `trailcam` non-interactively: it processes the prompts, writes
 the last assistant response to stdout, and exits without entering the TUI. Text
 output is emitted after the turn completes, not token-by-token; a `Working...`
 indicator goes to stderr. This is the entry point for scripting and automation.
 
 ```sh
 # Print the answer and exit
-omp -p "Summarize the changes in the last commit"
+trailcam -p "Summarize the changes in the last commit"
 
 # Include the model's thinking blocks in the printed text
-omp -p --print-thoughts "Explain your reasoning for this refactor"
+trailcam -p --print-thoughts "Explain your reasoning for this refactor"
 
 # Machine-readable output for pipelines
-omp -p --mode json "List every TODO in src/" > todos.json
+trailcam -p --mode json "List every TODO in src/" > todos.json
 
 # Pipe a prompt via stdin
-echo "review this diff" | omp -p
+echo "review this diff" | trailcam -p
 ```
 
 Related flags for headless runs:
@@ -249,12 +249,12 @@ answering if you need any other job's results.
 Interactive sessions stop unregistered background work at session end, even
 with `nohup` or `disown`. Print, JSON, RPC, and ACP do not perform this cleanup
 and do not offer `o2ctl services`. Shell builtins still running in the background
-end when omp exits. Named services launched with bash's `name` option are
+end when Trailcam exits. Named services launched with bash's `name` option are
 available in every mode when `launch.enabled` is on.
 
 ```sh
 # Run a long command directly and use its result in the same session
-omp -p --max-time 2h "Run the integration suite and fix what fails"
+trailcam -p --max-time 2h "Run the integration suite and fix what fails"
 ```
 
 `--mode json` emits a session header followed by events as JSON lines.
@@ -275,7 +275,7 @@ out while `yield` is required, unless prewalk claims it. `task` subagents the ru
 starts default to the same schema and mode.
 
 ```sh
-omp -p --no-tools --output-schema schema.json "Classify this change: $(git diff)" > result.json
+trailcam -p --no-tools --output-schema schema.json "Classify this change: $(git diff)" > result.json
 ```
 
 - Text mode prints only the result as JSON and a newline on stdout; trust it only
@@ -319,13 +319,13 @@ print-mode disposal semantics when the advisor runtime is enabled.
 
 ## Subcommands
 
-Run `omp <command> --help` for each command's own flags and examples.
+Run `trailcam <command> --help` for each command's own flags and examples.
 
 | Command                     | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | See also                                                                                                                                             |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `launch`                    | Start a coding session (the default command).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | [Launch flags](#launch-flags)                                                                                                                        |
-| `acp`                       | Run omp as an ACP (Agent Client Protocol) server over stdio.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | [approval mode](./approval-mode.md#acp-sessions)                                                                                                     |
-| `auth-broker`               | Manage the omp auth-broker (credential vault).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | [auth broker / gateway](./auth-broker-gateway.md)                                                                                                    |
+| `acp`                       | Run Trailcam as an ACP (Agent Client Protocol) server over stdio.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | [approval mode](./approval-mode.md#acp-sessions)                                                                                                     |
+| `auth-broker`               | Manage the Trailcam auth-broker (credential vault).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | [auth broker / gateway](./auth-broker-gateway.md)                                                                                                    |
 | `auth-gateway`              | Run an auth-gateway: an HTTP forward proxy backed by the configured broker (`serve`), or JSON lines on stdin/stdout for a parent process with your own credentials (`stdio`).                                                                                                                                                                                                                                                                                                                                                                                                                                          | [auth broker / gateway](./auth-broker-gateway.md)                                                                                                    |
 | `agents`                    | Manage bundled task agents.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | [task agent discovery](./task-agent-discovery.md)                                                                                                    |
 | `bench`                     | Benchmark models: TTFT/prefill vs decode throughput with p50/p95 across chat, prefill, generation, and prompt-cache workloads, rendered in a live dashboard (`--prefill-bytes` sizes the synthetic prefill input). `--detailed` runs single-user, `--par`-way parallel (aggregate tok/s and scaling), and prefill phases per model.                                                                                                                                                                                                                                                                                    |                                                                                                                                                      |
@@ -336,7 +336,7 @@ Run `omp <command> --help` for each command's own flags and examples.
 | `completions`               | Print a shell completion script (bash, zsh, or fish).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |                                                                                                                                                      |
 | `compress`                  | Rewrite a text file into the dense prompt register, reporting what it drops.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |                                                                                                                                                      |
 | `config`                    | Manage configuration settings.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | [config usage](./config-usage.md), [settings](./settings.md)                                                                                         |
-| `debug`                     | Profile (main thread and every subagent worker), dump a report bundle, or collect memory stats of a running omp session from another terminal over SIGUSR2; results land in `~/.omp/reports`. Only signals a session that advertises the handler (`~/.omp/debug/<pid>.ready`), and needs the target's main event loop to come back: a wedged main thread cannot answer.                                                                                                                                                                                                                                                |                                                                                                                                                      |
+| `debug`                     | Profile (main thread and every subagent worker), dump a report bundle, or collect memory stats of a running Trailcam session from another terminal over SIGUSR2; results land in `~/.trailcam/reports`. Only signals a session that advertises the handler (`~/.trailcam/debug/<pid>.ready`), and needs the target's main event loop to come back: a wedged main thread cannot answer.                                                                                                                                                                                                                                                |                                                                                                                                                      |
 | `dry-balance`               | Dry-run OAuth account balancing across random session ids.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |                                                                                                                                                      |
 | `find`                      | Semantic search for implementing files and line ranges.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |                                                                                                                                                      |
 | `gc`                        | Run storage garbage collection.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |                                                                                                                                                      |
@@ -382,7 +382,7 @@ Run `omp <command> --help` for each command's own flags and examples.
 ### Working-memory benchmark
 
 ```bash
-omp wm-bench opus:off sonnet:off --seed 42
+trailcam wm-bench opus:off sonnet:off --seed 42
 ```
 
 Each model or effort gets the same seeded lists in fresh requests, starting at
@@ -403,7 +403,7 @@ estimates, and token counts.
 ### Parameter-size benchmark
 
 ```bash
-omp size-bench opus sonnet haiku
+trailcam size-bench opus sonnet haiku
 ```
 
 Estimates total parameter count from two deterministic, zero-judge probe sets
@@ -431,7 +431,7 @@ stratified half-run.
 
 ### Worktree clones
 
-When `worktree.clone` is enabled, `omp worktree add` and other clone-first
+When `worktree.clone` is enabled, `trailcam worktree add` and other clone-first
 worktree callers carry relocatable ignored caches such as `node_modules`.
 Directories containing `pyvenv.cfg` or `CMakeCache.txt` are not carried, even
 when they are nested or ignore themselves. Recreate Python environments and

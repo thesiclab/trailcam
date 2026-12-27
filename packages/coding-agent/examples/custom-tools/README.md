@@ -13,8 +13,8 @@ registers one tool named `hello` that takes a name and returns a greeting.
 
 ## Usage
 
-omp discovers custom tools in two places: `.omp/tools/` in the current project
-and `~/.omp/agent/tools/` in your home directory. Both locations pick up `.ts`
+Trailcam discovers custom tools in two places: `.omp/tools/` in the current project
+and `~/.trailcam/agent/tools/` in your home directory. Both locations pick up `.ts`
 and `.js` modules, plus any immediate subdirectory that contains an `index.ts`.
 
 From this directory, install the example into one project:
@@ -23,18 +23,18 @@ From this directory, install the example into one project:
 mkdir -p /path/to/your-project/.omp/tools
 cp -r hello /path/to/your-project/.omp/tools/
 cd /path/to/your-project
-omp --tools hello
+trailcam --tools hello
 ```
 
 Or install it for every project (default profile):
 
 ```bash
-mkdir -p ~/.omp/agent/tools
-cp -r hello ~/.omp/agent/tools/
+mkdir -p ~/.trailcam/agent/tools
+cp -r hello ~/.trailcam/agent/tools/
 ```
 
 With a named profile (`OMP_PROFILE` or `--profile`), use that profile's tools
-dir instead: `~/.omp/profiles/<name>/agent/tools`.
+dir instead: `~/.trailcam/profiles/<name>/agent/tools`.
 
 `--tools` selects registered tool names, never file paths. `hello` is the name
 the factory in `hello/index.ts` returns. Without the flag the tool is still
@@ -43,7 +43,7 @@ the session's tools to just `hello`, which keeps the demo focused but drops
 built-ins such as `read` and `bash`; list them too (`--tools read,bash,hello`)
 to keep them.
 
-Then in omp:
+Then in Trailcam:
 
 ```
 > greet Ada with the hello tool

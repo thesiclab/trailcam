@@ -1,6 +1,6 @@
 # Local web reader benchmark
 
-Run from the repo root with the current native addon built. Recording also requires `lynx` and `trafilatura` on `PATH` (the original measurements used Lynx 2.9.3 and trafilatura 2.0.0) and the normal headless-browser setup for omp's browser fallback.
+Run from the repo root with the current native addon built. Recording also requires `lynx` and `trafilatura` on `PATH` (the original measurements used Lynx 2.9.3 and trafilatura 2.0.0) and the normal headless-browser setup for Trailcam's browser fallback.
 
 ```sh
 bun scripts/web-bench/bench.ts record

@@ -10,7 +10,7 @@ Config sources (.omp/.claude/.codex/opencode.json, mcp.json, etc.)
   -> loadAllMCPConfigs supplies scope filters and user enablement suppression
   -> capability loader dedupes by server name and equivalent connection (higher priority wins)
   -> MCPManager attaches to the MCP host for each server (auth/header/env resolved first) and lists tools
-  -> the host (omp daemon, or in-process) owns the server process or connection and shares it between sessions
+  -> the host (Trailcam daemon, or in-process) owns the server process or connection and shares it between sessions
   -> manager best-effort loads resources/prompts and subscribes to resource updates when enabled
   -> MCPTool bridge exposes tools as mcp__<server>_<tool>
   -> AgentSession.refreshMCPTools replaces live MCP tools immediately
@@ -27,8 +27,8 @@ Config sources (.omp/.claude/.codex/opencode.json, mcp.json, etc.)
 
 `timeout` is in milliseconds, defaults to 30,000, and accepts `0` to disable
 client-side timeouts. A valid `OMP_MCP_TIMEOUT_MS` environment value overrides
-the per-server timeout. `requestIdFormat` and `instructions` are OMP-specific;
-native configs, standalone MCP JSON, and OMP plugins parse them, while foreign
+the per-server timeout. `requestIdFormat` and `instructions` are Trailcam-specific;
+native configs, standalone MCP JSON, and Trailcam plugins parse them, while foreign
 tool-format providers generally do not.
 
 `validateServerConfig()` (`src/mcp/config.ts`) enforces transport basics:
@@ -85,7 +85,7 @@ The dedicated fallback provider in `src/discovery/mcp-json.ts` reads project-roo
 
 In practice MCP servers also come from higher-priority providers (for example native `.omp/...` and tool-specific config dirs). Authoring guidance:
 
-- Prefer `.omp/mcp.json` (project) or `<getAgentDir()>/mcp.json` (user, default `~/.omp/agent/mcp.json`) for explicit control. Native user MCP config follows the active profile.
+- Prefer `.omp/mcp.json` (project) or `<getAgentDir()>/mcp.json` (user, default `~/.trailcam/agent/mcp.json`) for explicit control. Native user MCP config follows the active profile.
 - Use root `mcp.json` / `.mcp.json` when you need fallback compatibility.
 - Reusing the same server name in multiple sources causes precedence shadowing, not merge.
 
@@ -102,7 +102,7 @@ Key behavior:
 
 ### Environment expansion during discovery
 
-OMP-native MCP config (`.omp/mcp.json`, `~/.omp/agent/mcp.json`, plus their `.mcp.json` variants) expands `${VAR}` and `${VAR:-default}` placeholders recursively before converting to runtime config. It also accepts boolean/string forms for `enabled` (`true`, `false`, `1`, `0`) and numeric strings for `timeout`. `requestIdFormat` accepts only `"number"` or `"string"`; other values warn and fall back to numeric IDs.
+Trailcam-native MCP config (`.omp/mcp.json`, `~/.trailcam/agent/mcp.json`, plus their `.mcp.json` variants) expands `${VAR}` and `${VAR:-default}` placeholders recursively before converting to runtime config. It also accepts boolean/string forms for `enabled` (`true`, `false`, `1`, `0`) and numeric strings for `timeout`. `requestIdFormat` accepts only `"number"` or `"string"`; other values warn and fall back to numeric IDs.
 
 The standalone fallback provider in `src/discovery/mcp-json.ts` reads project-root `mcp.json` and `.mcp.json`, expands the same `${...}` placeholders in endpoint/auth fields, and type-checks `enabled`/`timeout` without coercing string values. Both providers require a finite, non-negative timeout and validate `requestIdFormat` and boolean `instructions`.
 
@@ -116,12 +116,12 @@ Invalid `enabled`/`timeout` values are ignored with warnings rather than failing
 
 For `http`/`sse` servers, an `auth: { type: "oauth", credentialId: "..." }`
 block is optional. An explicit `auth.type: "apikey"` disables OAuth credential
-lookup. OMP honors an explicit arbitrary or legacy OAuth credential ID when
+lookup. Trailcam honors an explicit arbitrary or legacy OAuth credential ID when
 it resolves. A managed, profile-scoped
 `mcp_oauth:profile:<profile>:<url>` ID is accepted only when its profile is
 active and its URL matches the server's expanded or literal URL; a mismatch is
 ignored. If the accepted explicit ID does not resolve—or if there is no `auth`
-block—OMP looks for a credential under deterministic IDs derived from the
+block—Trailcam looks for a credential under deterministic IDs derived from the
 expanded and literal server URL. These URL-keyed credentials are scoped to the
 active profile, so a shared, definition-only server entry can use each
 profile's independently stored OAuth credential.
@@ -136,8 +136,8 @@ When lookup succeeds:
 - `http`/`sse`: injects `Authorization: Bearer <access_token>` header
 - `stdio`: injects `OAUTH_ACCESS_TOKEN` env var
 
-If no credential resolves, OMP connects without injecting an OAuth value.
-Refresh or credential-resolution failures are logged; when possible, OMP
+If no credential resolves, Trailcam connects without injecting an OAuth value.
+Refresh or credential-resolution failures are logged; when possible, Trailcam
 continues with the existing access token.
 
 ### Header/env value resolution
@@ -327,11 +327,11 @@ For robust MCP authoring in this codebase:
 
 ## 8) What the protocol revision of your server changes
 
-OMP probes each server once: a server that answers `server/discover` is treated as MCP 2026-07-28, anything else as handshake-era (see [`mcp-protocol-transports.md`](./mcp-protocol-transports.md)).
+Trailcam probes each server once: a server that answers `server/discover` is treated as MCP 2026-07-28, anything else as handshake-era (see [`mcp-protocol-transports.md`](./mcp-protocol-transports.md)).
 
 - A 2026-07-28 server runs as **one process for all of a user's sessions** with the same configuration, is started on first use, and is stopped after `mcp.idleStopMinutes` idle. It must keep no per-connection state: return explicit handles from tools and accept them as arguments, as the specification requires. State kept in process memory is lost on an idle stop and is visible to every session sharing the process.
-- Declare honest `ttlMs` on `tools/list`, `prompts/list` and `resources/list`. OMP serves those lists from its store for that long without starting your server; `ttlMs: 0` makes every new session start it.
-- Send `notifications/tools/list_changed` on a `subscriptions/listen` stream when your tool set changes; OMP fans it out to every attached session.
+- Declare honest `ttlMs` on `tools/list`, `prompts/list` and `resources/list`. Trailcam serves those lists from its store for that long without starting your server; `ttlMs: 0` makes every new session start it.
+- Send `notifications/tools/list_changed` on a `subscriptions/listen` stream when your tool set changes; Trailcam fans it out to every attached session.
 - A handshake-era server gets one process per session and is never idle-stopped, so in-process state keeps working, at the cost of one process per session that calls it.
 
 ## Implementation files

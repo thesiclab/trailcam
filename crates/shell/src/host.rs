@@ -1103,7 +1103,7 @@ impl crate::bash::Host for PiHost {
 				Err(message) => UnitAdmission::Refused { message },
 			},
 			Err(e) => UnitAdmission::Refused {
-				message: format!("omp: could not capture background job: {e}").into(),
+				message: format!("Trailcam: could not capture background job: {e}").into(),
 			},
 		}
 	}

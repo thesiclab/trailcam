@@ -168,7 +168,7 @@ enum Seat {
 impl Seat {
 	fn describe(self) -> String {
 		match self {
-			Self::Ours => "on omp's master pair".to_owned(),
+			Self::Ours => "on Trailcam's master pair".to_owned(),
 			Self::Moved(Some(master)) => format!(
 				"attached to another master (device {master}), such as the user's core pointer or \
 				 keyboard"
@@ -285,8 +285,8 @@ impl Mpx {
 				// the fresh pointer: the case the probe is kept plugged for.
 				if slave == pointer_slave {
 					return Err(DesktopError::input_busy(
-						"omp's virtual pointer was re-registered with the X server during setup and its \
-						 device id went to the next pointer plugged",
+						"Trailcam's virtual pointer was re-registered with the X server during setup \
+						 and its device id went to the next pointer plugged",
 					));
 				}
 				pointer_slave = slave;
@@ -961,8 +961,8 @@ impl Mpx {
 				&& seat != Seat::Ours
 			{
 				return Err(DesktopError::input_failed(format!(
-					"omp's virtual {} left its master pair while this action ran (it is now {}), so \
-					 input sent after that may have reached the user's focused window or no window; \
+					"Trailcam's virtual {} left its master pair while this action ran (it is now {}), \
+					 so input sent after that may have reached the user's focused window or no window; \
 					 inspect the desktop before retrying",
 					route.device,
 					seat.describe()
@@ -1333,7 +1333,7 @@ fn seat_of(info: Option<&XIDeviceInfo>, session: &str, route: &Route) -> Seat {
 
 fn route_lost(route: &Route, why: &str) -> DesktopError {
 	DesktopError::background_unavailable(format!(
-		"the background input route is lost: omp's virtual {} {why}; no input was sent",
+		"the background input route is lost: Trailcam's virtual {} {why}; no input was sent",
 		route.device
 	))
 }

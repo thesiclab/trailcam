@@ -60,7 +60,7 @@ Supported frontmatter fields on the skill type:
 - additional keys are preserved as unknown metadata by conventional scanners
 - `enabled: false` skips a skill in conventional scanners and Skillshare discovery
 
-`globs` and `alwaysApply` are metadata here, not automatic skill-invocation controls. Agent Plugins packages use stricter Agent Skills validation instead of the permissive scanner: required name/description, directory-name agreement, valid naming, and a closed frontmatter field set. OMP-specific fields such as `hide` and `enabled` are not accepted there.
+`globs` and `alwaysApply` are metadata here, not automatic skill-invocation controls. Agent Plugins packages use stricter Agent Skills validation instead of the permissive scanner: required name/description, directory-name agreement, valid naming, and a closed frontmatter field set. Trailcam-specific fields such as `hide` and `enabled` are not accepted there.
 
 Current runtime behavior:
 
@@ -90,7 +90,7 @@ Current registered skill providers:
 
 1. `native` (priority 100) — `.omp` user/project skills via `src/discovery/builtin.ts`
 2. `skillshare` (priority 95) — packages pinned in project `.omp/skills.lock.json` or the user agent directory's `skills.lock.json`, loaded from the Skillshare store; authored skills still outrank these on name collisions
-3. `omp-plugins` (priority 90) — `skills/` bundled next to extension packages loaded through `extensions:`, `--extension`/`-e`, or installed plugins under `~/.omp/plugins/node_modules`
+3. `omp-plugins` (priority 90) — `skills/` bundled next to extension packages loaded through `extensions:`, `--extension`/`-e`, or installed plugins under `~/.trailcam/plugins/node_modules`
 4. `claude` (priority 80)
 5. `agent-plugins` (priority 75) — portable packages with a standard root `plugin.json`; conventional plugin providers defer their skills/MCP discovery to this provider
 6. priority 70 group (in registration order):
@@ -98,7 +98,7 @@ Current registered skill providers:
    - `agents`
    - `codex`
 7. `opencode` (priority 55)
-8. `omp-managed` (priority 5) — auto-learn skills under `~/.omp/agent/managed-skills`, registered in `src/discovery/builtin.ts` and discovered unconditionally (only writing/nudging is gated by `autolearn.enabled`); always defers to a same-named authored skill. Each carries `x-omp-provenance` frontmatter (writing tool, created/updated, contributing sessions and projects); `/skills learned` lists them with that provenance, including shadowed ones, and `/skills forget <name>` deletes one
+8. `omp-managed` (priority 5) — auto-learn skills under `~/.trailcam/agent/managed-skills`, registered in `src/discovery/builtin.ts` and discovered unconditionally (only writing/nudging is gated by `autolearn.enabled`); always defers to a same-named authored skill. Each carries `x-omp-provenance` frontmatter (writing tool, created/updated, contributing sessions and projects); `/skills learned` lists them with that provenance, including shadowed ones, and `/skills forget <name>` deletes one
 
 Capability dedup key is skill name; the first item with a given name wins in the deduped `items` view. `loadSkills()` resolves same-name collisions itself (see "Collision and duplicate handling").
 
@@ -118,7 +118,7 @@ Filter order is:
 3. not ignored
 4. included (if include list present)
 
-The `agents` provider (`.agent[s]/skills`) has its own `enableAgentsUser`/`enableAgentsProject` toggles — disabling Claude/Codex/Pi does **not** turn it off. Claude, Codex, and OpenCode skills load only from project roots (`.claude/skills`, `.codex/skills`, `.opencode/skills`); their home-directory skills are never read. Native OMP sources and marketplace plugins registered under `~/.omp/plugins` load by default.
+The `agents` provider (`.agent[s]/skills`) has its own `enableAgentsUser`/`enableAgentsProject` toggles — disabling Claude/Codex/Pi does **not** turn it off. Claude, Codex, and OpenCode skills load only from project roots (`.claude/skills`, `.codex/skills`, `.opencode/skills`); their home-directory skills are never read. Native Trailcam sources and marketplace plugins registered under `~/.trailcam/plugins` load by default.
 
 ### Manual-only skills
 
@@ -129,7 +129,7 @@ skills:
    manualSkills: ["third-party-*", "pdf"]
 ```
 
-- Matches stay reachable through `/skill:<name>` (when skill commands are enabled) and `skill://<name>`, and report `hide: true` in `omp skill list --json`.
+- Matches stay reachable through `/skill:<name>` (when skill commands are enabled) and `skill://<name>`, and report `hide: true` in `trailcam skill list --json`.
 - Each pattern is tested against the raw frontmatter name and the final name. Matching the raw name covers every collision alias: `calendar` also hides `second/calendar` and `second/calendar~2`. A `<namespace>/*` pattern matches only collision aliases, because a skill gets a namespace only when its name collides; it does not select every skill of a plugin.
 - `*` does not cross `/`; use `**` to match namespaced names as well.
 - `manualSkills` only adds hiding: frontmatter-hidden skills stay hidden, and `ignoredSkills` still removes a skill entirely.
@@ -170,7 +170,7 @@ Task tool subagents receive the session's discovered/provided skills list via no
 
 If `skills.enableSkillCommands` is true, interactive mode registers one slash command per discovered skill.
 
-A CLI prompt that starts with one (`omp "/skill:implement fix the bug"`, also with `-p`) runs the skill the same way. Only the positional prompt selects a skill: piped stdin and `@file` text are passed to the skill as context, and a `/skill:` token inside them is never invoked.
+A CLI prompt that starts with one (`trailcam "/skill:implement fix the bug"`, also with `-p`) runs the skill the same way. Only the positional prompt selects a skill: piped stdin and `@file` text are passed to the skill as context, and a `/skill:` token inside them is never invoked.
 
 `/skill:<name> [args]` behavior:
 
@@ -239,7 +239,7 @@ MCP-advertised skills:
 - The read waits for MCP servers that are still connecting or listing their resources, exactly as an `mcp://` read does, before reporting `Unknown skill`; the wait is bounded by the MCP connect/request timeouts and ends when the read is cancelled.
 - Actions that need a local file (`%load`, plan-mode write checks, the `:img` selector) report `Unknown skill` without contacting MCP.
 - MCP-served text keeps `read`'s normal result limits; only local skill files read whole.
-- `omp read` starts MCP servers only when a read reaches an MCP resource, so reading a local skill never spawns them.
+- `trailcam read` starts MCP servers only when a read reaches an MCP resource, so reading a local skill never spawns them.
 
 ## Skills vs AGENTS.md, commands, tools, hooks
 

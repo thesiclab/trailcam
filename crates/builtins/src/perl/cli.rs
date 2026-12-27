@@ -174,7 +174,7 @@ impl Options {
 							self.module(b'M', &name)?;
 							flags = b"";
 						} else {
-							return Err("Perl debugger is not available in the omp builtin".into());
+							return Err("Perl debugger is not available in the Trailcam builtin".into());
 						}
 					},
 					b'D' => {
@@ -451,7 +451,7 @@ fn load(host: &mut Host, script: &[u8], search: bool) -> Result<(Vec<u8>, Option
 fn display_text(kind: Display) -> Cow<'static, str> {
 	match kind {
 		Display::Help => Cow::Borrowed(HELP),
-		Display::Version => Cow::Owned(format!("\nThis is perl 5, version 34, subversion 1 (v5.34.1) built for {} (omp in-process builtin)\nSee perldoc perl for documentation.\n", modules::archname())),
+		Display::Version => Cow::Owned(format!("\nThis is perl 5, version 34, subversion 1 (v5.34.1) built for {} (Trailcam in-process builtin)\nSee perldoc perl for documentation.\n", modules::archname())),
 	}
 }
 
@@ -652,7 +652,7 @@ fn startup(invocation: &[OsString], args: &[&[u8]], host: &mut Host) -> Result<i
 			return Ok(interp.compile_status());
 		},
 	};
-	if options.dump { return Err(("Core dumps are not available in the omp builtin.".into(), 134)); }
+	if options.dump { return Err(("Core dumps are not available in the Trailcam builtin.".into(), 134)); }
 	if options.check {
 		interp.flush_outputs();
 		let _ = writeln!(interp.host().stderr, "{file} syntax OK");

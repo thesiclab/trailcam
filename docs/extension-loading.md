@@ -34,10 +34,10 @@ Extension loading builds an ordered list of module entry files, imports the modu
 Native `extension-module` discovery comes from:
 
 - Project directory: `<cwd>/.omp/extensions`
-- User directory: the active agent directory's `extensions/` (default `~/.omp/agent/extensions`)
+- User directory: the active agent directory's `extensions/` (default `~/.trailcam/agent/extensions`)
 - Native legacy/settings JSON entries: `<cwd>/.omp/settings.json#extensions` and the active agent directory's `settings.json#extensions`
 
-The project root is the native provider's `.omp` directory (`SOURCE_PATHS.native.projectDir`), cwd-only; it does not walk ancestors. Native discovery uses its `LoadContext.agentDir` when supplied, otherwise `getAgentDir()`. With the default user config root, `omp --profile <name>` selects `~/.omp/profiles/<name>/agent/extensions`. `PI_CONFIG_DIR` changes that user config root; `PI_CODING_AGENT_DIR` overrides the agent directory only in the default profile, not named profiles. See [Profiles](./config-usage.md#profiles).
+The project root is the native provider's `.omp` directory (`SOURCE_PATHS.native.projectDir`), cwd-only; it does not walk ancestors. Native discovery uses its `LoadContext.agentDir` when supplied, otherwise `getAgentDir()`. With the default user config root, `trailcam --profile <name>` selects `~/.trailcam/profiles/<name>/agent/extensions`. `PI_CONFIG_DIR` changes that user config root; `PI_CODING_AGENT_DIR` overrides the agent directory only in the default profile, not named profiles. See [Profiles](./config-usage.md#profiles).
 
 Notes:
 
@@ -69,7 +69,7 @@ Configured path sources in the main session startup path (`sdk.ts`):
 
 Native settings files:
 
-- User: the active agent directory's `config.yml`, with `config.yaml` as a fallback (default root `~/.omp/agent`; named profiles use `~/.omp/profiles/<name>/agent`). Agent-directory overrides follow the profile rules above.
+- User: the active agent directory's `config.yml`, with `config.yaml` as a fallback (default root `~/.trailcam/agent`; named profiles use `~/.trailcam/profiles/<name>/agent`). Agent-directory overrides follow the profile rules above.
 - Project/native settings capability: `<cwd>/.omp/config.yml` and `<cwd>/.omp/settings.json`
 
 Other enabled settings providers and `--config` overlays can also supply the
@@ -77,13 +77,13 @@ effective `extensions` value. See [Settings](./config-usage.md).
 
 Native extension-module discovery also reads legacy JSON extension lists from:
 
-- The active agent directory's `settings.json` (default `~/.omp/agent/settings.json`)
+- The active agent directory's `settings.json` (default `~/.trailcam/agent/settings.json`)
 - `<cwd>/.omp/settings.json`
 
 Examples:
 
 ```yaml
-# ~/.omp/agent/config.yml
+# ~/.trailcam/agent/config.yml
 extensions:
    - ~/my-exts/safety.ts
    - ./local/ext-pack
@@ -112,7 +112,7 @@ Behavior split:
 - CLI: `--no-extensions` follows the same explicit-only contract. Explicit
   `-e/--extension` paths still load, and only sibling capability
   roots from explicitly named extension packages remain eligible. Project/user
-  `extensions:` settings and installed OMP extension packages are excluded from
+  `extensions:` settings and installed Trailcam extension packages are excluded from
   that sibling surface.
 - Executable custom tool and custom command modules follow the same
   explicit-only contract: ambient `.omp/tools`,
@@ -121,7 +121,7 @@ Behavior split:
   `tools/` directories still load.
 
 This flag governs extension factories, executable custom tool/command modules,
-and OMP extension-package sibling roots; it is not a whole-process
+and Trailcam extension-package sibling roots; it is not a whole-process
 capability-isolation switch. Skills, MCP servers, prompts, rules, and the
 launch directory's `.env` retain their own controls.
 
@@ -174,7 +174,7 @@ sessions (`--no-extensions` / `disableExtensionDiscovery`) also omit the setting
 disable list entirely.
 
 `/extensions` lists every module this filter governs — native modules, installed-plugin
-entries, and entries expanded from configured directories (under OMP Extension
+entries, and entries expanded from configured directories (under Trailcam Extension
 Packages) — and toggles the same ids. Configured file paths have no row because
 the list cannot disable them.
 
@@ -380,7 +380,7 @@ described in [Extensions](./extensions.md#background-work-ctxsetinterval--ctxset
 ### User-level
 
 ```text
-~/.omp/agent/
+~/.trailcam/agent/
   config.yml
   extensions/
     guardrails.ts

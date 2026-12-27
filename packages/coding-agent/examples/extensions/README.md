@@ -9,7 +9,7 @@ Example extensions for pi-coding-agent.
 pi --extension examples/extensions/safety-hook
 
 # Or copy to extensions directory for auto-discovery
-cp -r safety-hook ~/.omp/agent/extensions/
+cp -r safety-hook ~/.trailcam/agent/extensions/
 ```
 
 ## Examples

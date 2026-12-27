@@ -696,7 +696,7 @@ impl TapThread {
 			let _ = worker.join();
 			return Err(DesktopError::permission_denied(format!(
 				"cannot start the {label} monitor: macOS refused its event tap, so no input was sent; \
-				 check Accessibility for the app that launched omp"
+				 check Accessibility for the app that launched Trailcam"
 			)));
 		};
 		Ok(Self { thread: Some(worker), run_loop, stop_source })
