@@ -73,13 +73,13 @@ Tool-call hooks inspect the proposed input, not changes made later by another tr
 
 ## Unattended jobs and long-running processes
 
-With a valid `site.json`, Item 17 tells the main agent and subagents to use `newjob` with the `agent-job` kind for unattended work. Each job runs under its own identity, with sealed credentials and the gateway. The extension blocks only scheduling: local cron, `at`/`batch`, systemd timers, scheduler tool calls and background loops that repeat with `sleep`. Starting something in the background is allowed, for example a server or a test VM with `&`, `nohup`, `setsid`, `tmux`, `screen` or `systemctl --user start`. The extension does not inspect remote schedulers configured through API calls.
+Unattended work that can reach keys has to be an Item 17 job. With a valid `site.json`, Item 17 tells the main agent and subagents to create such a job with `newjob` and the `agent-job` kind. Each job runs under its own identity, with sealed credentials and the gateway.
 
-If the main agent recommends a recurring or unattended scheduler without mentioning Item 17, `newjob` or `agent-job`, Trailcam adds a visible note after its reply. The note does not start another turn.
+Work without keys may run any way you like, including in the background, with cron or with timers. The extension does not refuse those commands, because a command does not show whether it can reach keys. Access to keys is controlled at the doors.
 
 ## Installed files and live config
 
-Set optional `installed` to absolute file paths or patterns such as `/etc/example/**` (the directory and its descendants) or `/srv/pub/*-mode` (`*` matches within the last path component). The extension always protects its own `site.json` and `~/.trailcam/agent/access.md`. Use an installer to change these files; reading is allowed. Only a valid ON reading from `sasStatus` lifts this installed-file block. Sas Mode does not lift scheduler or GitHub door restrictions.
+Set optional `installed` to absolute file paths or patterns such as `/etc/example/**` (the directory and its descendants) or `/srv/pub/*-mode` (`*` matches within the last path component). The extension always protects its own `site.json` and `~/.trailcam/agent/access.md`. Use an installer to change these files; reading is allowed. Only a valid ON reading from `sasStatus` lifts this installed-file block. Sas Mode does not lift GitHub door restrictions.
 
 ## GitHub tokens
 

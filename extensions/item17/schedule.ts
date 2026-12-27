@@ -1,25 +1,7 @@
 import * as path from "node:path";
 
-export const scheduleReason =
-	"This would run outside the Item 17 safety net. Unattended work is an Item 17 job: create it with newjob (agent-job kind).";
 export const installedReason =
 	"This is an installed Item 17 file or live config. Changes go through an installer, not hand edits.";
-export const scheduleNote = "Implementing this job may be outside of the Item 17 safety net.";
-
-export function schedulerTool(name: string): boolean {
-	// MCP server names are namespaces, not actions.
-	const tool = name.startsWith("mcp__") ? name.split("__").slice(2).join("__") : name;
-	return /(?:^|[^a-z0-9])(?:cron|schedule)(?:$|[^a-z0-9])/i.test(tool.replace(/([a-z0-9])([A-Z])/g, "$1_$2"));
-}
-
-export function recommendsScheduler(text: string): boolean {
-	if (/\b(?:item\s+17|newjob|agent-job)\b/i.test(text)) return false;
-	const cue =
-		/\b(?:every|daily|hourly|nightly|schedule[ds]?|recurr\w*|unattended|in the background|periodically|at (?:boot|startup))\b/i;
-	const scheduler =
-		/\b(?:cron(?:tab)?|systemd[ -]+timers?|systemd-run\b[^\n]*--on-[\w-]+|sleep\s+loops?)\b|\.timer\b|(?:^|[\s`])at(?:\s+(?:now|midnight|noon|teatime|today|tomorrow|\d[\d:]*)\b|\s+-|`)|\b(?:while\s+(?:true|:)|for\s*\(\(;;\)\))[\s\S]*?\bsleep\b/i;
-	return cue.test(text) && scheduler.test(text);
-}
 
 interface Word {
 	text: string;
@@ -30,42 +12,24 @@ interface Clause {
 	words: Word[];
 	redirects: { target: string; writes: boolean; hereString: boolean; quoted: boolean }[];
 	end: string;
-	background: boolean;
 }
 
 // This is an input check for recognizable commands, not a shell interpreter. Keep quotes as word
 // boundaries, and discard here-documents before looking at any executable words or file operands.
 const lexeme =
-	/[ \t]+|\n|#[^\n]*|for[ \t]+\(\([ \t]*;[ \t]*;[ \t]*\)\)|(?:\d+)?(?:<<<|<<-?|<>|<&|<|>>|>\||>&|>)|&>>?|&&|\|[|&]|[;&|()]|(?:'[^']*'|"(?:\\[\s\S]|[^"\\])*"|\\[\s\S]|[^ \t\n;&|()<>"'\\])+/gy;
+	/[ \t]+|\n|#[^\n]*|(?:\d+)?(?:<<<|<<-?|<>|<&|<|>>|>\||>&|>)|&>>?|&&|\|[|&]|[;&|()]|(?:'[^']*'|"(?:\\[\s\S]|[^"\\])*"|\\[\s\S]|[^ \t\n;&|()<>"'\\])+/gy;
 const wordPart = /'([^']*)'|"((?:\\[\s\S]|[^"\\])*)"|\\([\s\S])/g;
 const redirect = /^(?:\d+)?(?:<<<|<<-?|<>|<&|<|>>|>\||>&|>)$|^&>>?$/;
 
 function clauses(script: string): Clause[] {
 	const out: Clause[] = [];
-	const groups: { kind: "loop" | "group"; start: number }[] = [];
 	const heredocs: { delimiter: string; tabs: boolean }[] = [];
 	const tokens = new RegExp(lexeme);
 	let words: Word[] = [];
 	let redirects: Clause["redirects"] = [];
 	let pending = "";
-	let closed: number | undefined;
 	const flush = (end: string) => {
-		const first = words[0]?.text;
-		if (first === "while" || first === "until" || first === "for" || first === "for ((;;))" || first === "{") {
-			groups.push({ kind: first === "{" ? "group" : "loop", start: out.length });
-		} else if (first === "done" || first === "}") {
-			const kind = first === "done" ? "loop" : "group";
-			if (groups.at(-1)?.kind === kind) closed = groups.pop()?.start;
-		}
-		if (words.length || redirects.length) out.push({ words, redirects, end, background: false });
-		if (end === "(") groups.push({ kind: "group", start: out.length });
-		if (end === ")" && groups.at(-1)?.kind === "group") closed = groups.pop()?.start;
-		if (end === "&" && out.length) {
-			let start = closed ?? out.length - 1;
-			while (start > 0 && /^\|&?$/.test(out[start - 1].end)) start--;
-			for (let i = start; i < out.length; i++) out[i].background = true;
-		}
-		if (end !== ")") closed = undefined;
+		if (words.length || redirects.length) out.push({ words, redirects, end });
 		words = [];
 		redirects = [];
 		pending = "";
@@ -116,12 +80,7 @@ function clauses(script: string): Clause[] {
 					hereString: pending === "<<<",
 					quoted: word.quoted,
 				});
-		} else {
-			const arithmeticLoop = /^for[ \t]+\(\(/.test(raw);
-			if (arithmeticLoop) word.text = "for ((;;))";
-			words.push(word);
-			if (arithmeticLoop) flush("loop-head");
-		}
+		} else words.push(word);
 		pending = "";
 	}
 	flush("");
@@ -134,7 +93,6 @@ export interface ShellCommand {
 	words: Word[];
 	redirects: Clause["redirects"];
 	cwd: string;
-	repeating: boolean;
 }
 
 // Options with separate operands must not be mistaken for a command or a write target.
@@ -152,6 +110,7 @@ function operands(args: readonly Word[], takesValue: string[] = []): string[] {
 }
 
 const tmuxSession = ["-c", "-e", "-f", "-F", "-n", "-s", "-ds", "-t", "-x", "-y"];
+// Commands that start another command, with their options that take a separate operand.
 const wrapperValues: Record<string, string[]> = {
 	command: [],
 	exec: ["-a"],
@@ -162,13 +121,28 @@ const wrapperValues: Record<string, string[]> = {
 	daemonize: ["-c", "-e", "-E", "-o", "-p", "-l", "-u"],
 	"start-stop-daemon": ["-p", "--pidfile", "-d", "--chdir", "-c", "--chuid"],
 	screen: ["-S", "-dmS", "-c", "-e", "-h", "-p", "-r", "-s", "-t", "-T"],
+	"systemd-run": [
+		"-u",
+		"--unit",
+		"-p",
+		"--property",
+		"-E",
+		"--setenv",
+		"--slice",
+		"--description",
+		"--working-directory",
+		"--on-active",
+		"--on-boot",
+		"--on-startup",
+		"--on-unit-active",
+		"--on-unit-inactive",
+		"--on-calendar",
+	],
 	tmux: ["-L", "-S", "-f"],
 	// The tmux subcommand that starts a command.
 	new: tmuxSession,
 	"new-session": tmuxSession,
 };
-const detaches = /^(?:nohup|setsid|daemonize|start-stop-daemon)$/;
-const detachesWithFlag = /^(?:screen|new|new-session)$/;
 const control: Record<string, true> = {
 	if: true,
 	then: true,
@@ -183,19 +157,12 @@ const control: Record<string, true> = {
 };
 const assignment = /^[a-z_][a-z_0-9]*\+?=/i;
 
-function* shellCommands(
-	script: string,
-	cwd: string,
-	home: string,
-	detached = false,
-	depth = 0,
-): Generator<ShellCommand> {
+function* shellCommands(script: string, cwd: string, home: string, depth = 0): Generator<ShellCommand> {
 	const parts = clauses(script);
 	for (let i = 0; i < parts.length; i++) {
-		const { words, redirects, background, end } = parts[i];
+		const { words, redirects, end } = parts[i];
 		let j = 0;
 		let name = "";
-		let detaching = false;
 		while (j < words.length) {
 			const { text } = words[j++];
 			if (assignment.test(text) || Object.hasOwn(control, text)) continue;
@@ -203,66 +170,25 @@ function* shellCommands(
 			if (!Object.hasOwn(wrapperValues, name)) break;
 			// `command -v` / `command -V` query rather than invoke their operands.
 			if (name === "command" && /^-[vV]/.test(words[j]?.text ?? "")) break;
-			detaching ||= detaches.test(name);
 			while (j < words.length && words[j].text.startsWith("-")) {
 				const flag = words[j++].text;
 				if (flag === "--") break;
-				detaching ||= detachesWithFlag.test(name) && /^-[A-Za-z]*d/.test(flag);
 				if (wrapperValues[name].includes(flag)) j++;
 			}
 			name = "";
 		}
 		const args = words.slice(j);
-		const runningDetached = detached || background || detaching;
-		const first = words[0]?.text;
-		const infinite = first === "for ((;;))" || (first === "while" && ["true", ":"].includes(words[1]?.text ?? ""));
-		let repeating = false;
-		if (runningDetached && infinite) {
-			for (let k = i + 1, level = 0; k < parts.length; k++) {
-				const body = parts[k].words;
-				const head = body[0]?.text;
-				if (head === "done" && level-- === 0) break;
-				if (head === "for" || head === "for ((;;))" || head === "while" || head === "until") level++;
-				if (path.basename(body[head === "do" ? 1 : 0]?.text ?? "") === "sleep") {
-					repeating = true;
-					break;
-				}
-			}
-		}
-		yield { name, args, words, redirects, cwd, repeating };
+		yield { name, args, words, redirects, cwd };
 		if (name === "cd" && args.length === 1 && (end === ";" || end === "&&" || end === "\n")) {
 			cwd = absoluteTarget(args[0].text, cwd, home);
 		}
 		if (depth < 8 && /^(?:bash|sh|dash|zsh|ksh)$/.test(name)) {
 			const option = args.findIndex(({ text }) => /^-[a-z]*c[a-z]*$/i.test(text));
-			if (option !== -1 && args[option + 1])
-				yield* shellCommands(args[option + 1].text, cwd, home, runningDetached, depth + 1);
+			if (option !== -1 && args[option + 1]) yield* shellCommands(args[option + 1].text, cwd, home, depth + 1);
 		} else if (depth < 8 && name && /\s/.test(words[j - 1].text)) {
 			// tmux takes a whole script as one word.
-			yield* shellCommands(words[j - 1].text, cwd, home, runningDetached, depth + 1);
+			yield* shellCommands(words[j - 1].text, cwd, home, depth + 1);
 		}
-	}
-}
-
-function schedulerCommand({ name, args, repeating }: ShellCommand): boolean {
-	if (repeating) return true;
-	const flag = (re: RegExp) => args.some(({ text }) => re.test(text));
-	switch (name) {
-		case "at":
-		case "batch":
-			return true;
-		case "crontab":
-			return flag(/^-[^-]*e/) || operands(args, ["-u", "-T"]).length > 0;
-		case "systemd-run":
-			return flag(/^--on-(?:calendar|active|boot|startup|unit-active|unit-inactive)(?:=|$)/);
-		case "systemctl": {
-			if (flag(/^(?:-[HM].*|--(?:host|machine)(?:=|$))$/)) return false;
-			const [action, ...units] = operands(args, ["--root", "--image", "--type", "--state", "--job-mode"]);
-			const starts = flag(/^--user$/) ? /^(?:enable|start|restart|reenable)$/ : /^(?:enable|start)$/;
-			return starts.test(action) && units.some(unit => unit.endsWith(".timer"));
-		}
-		default:
-			return false;
 	}
 }
 
@@ -270,16 +196,6 @@ function absoluteTarget(target: string, cwd: string, home: string): string {
 	return path.resolve(
 		cwd,
 		target.replace(/^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/, () => home),
-	);
-}
-
-function schedulerPath(target: string, home: string): boolean {
-	return (
-		(target.startsWith(path.join(home, ".config/systemd/user") + path.sep) && /\.timer(?:\.d\/|$)/.test(target)) ||
-		target.startsWith("/etc/cron") ||
-		target === "/var/spool/cron" ||
-		target.startsWith("/var/spool/cron/") ||
-		(target.startsWith("/etc/systemd/system/") && target.endsWith(".timer"))
 	);
 }
 
@@ -346,17 +262,14 @@ export function localToolReason({
 		for (const target of targets) {
 			if (target.includes("://")) continue;
 			const file = absoluteTarget(target, cwd, home);
-			if (schedulerPath(file, home)) return scheduleReason;
 			changesInstalled ||= installed(file);
 		}
 	} else if (name === "Bash" && typeof input.command === "string") {
 		for (const command of shellCommands(input.command, cwd, home)) {
-			if (schedulerCommand(command)) return scheduleReason;
 			const tokenReason = inspectToken.commandReason(command);
 			if (tokenReason) return tokenReason;
-			for (const { target, scheduler } of shellWriteTargets(command)) {
+			for (const target of shellWriteTargets(command)) {
 				const file = absoluteTarget(target, command.cwd, home);
-				if (scheduler && schedulerPath(file, home)) return scheduleReason;
 				const reason = inspectToken.fileReason(file);
 				if (reason) return reason;
 				changesInstalled ||= installed(file);
@@ -368,13 +281,10 @@ export function localToolReason({
 
 const replacements: Record<string, true> = { cp: true, mv: true, install: true, ln: true, rsync: true };
 
-function* shellWriteTargets(command: ShellCommand): Generator<{ target: string; scheduler: boolean }> {
-	const { name, args, redirects } = command;
-	for (const { target, writes } of redirects) if (writes) yield { target, scheduler: true };
-	if (name === "tee") {
-		for (const target of operands(args, ["--output-error"])) yield { target, scheduler: true };
-	} else if (Object.hasOwn(replacements, name)) {
-		const scheduler = name !== "rsync";
+function* shellWriteTargets({ name, args, redirects }: ShellCommand): Generator<string> {
+	for (const { target, writes } of redirects) if (writes) yield target;
+	if (name === "tee") yield* operands(args, ["--output-error"]);
+	else if (Object.hasOwn(replacements, name)) {
 		let directory: string | undefined;
 		for (let i = 0; i < args.length; i++) {
 			const { text } = args[i];
@@ -398,13 +308,11 @@ function* shellWriteTargets(command: ShellCommand): Generator<{ target: string; 
 		const implicitDirectory = directory === undefined && name === "ln" && files.length === 1;
 		const target = directory ?? (implicitDirectory ? "." : files.pop());
 		if (target !== undefined) {
-			if (!implicitDirectory) yield { target, scheduler };
-			for (const file of files) yield { target: path.join(target, path.basename(file)), scheduler };
+			if (!implicitDirectory) yield target;
+			for (const file of files) yield path.join(target, path.basename(file));
 		}
-		if (name === "mv") for (const target of files) yield { target, scheduler: false };
-	} else {
-		for (const target of otherWriteOperands(name, args)) yield { target, scheduler: false };
-	}
+		if (name === "mv") yield* files;
+	} else yield* otherWriteOperands(name, args);
 }
 
 function* otherWriteOperands(name: string, args: readonly Word[]): Generator<string> {

@@ -307,8 +307,6 @@ test("the guard lets an empty Write to proc://<id>/kill cancel a job but refuses
 	expect(guardTargets("Write", { path: "local://proc://x/kill", content: "" }, () => [])).toEqual(block);
 });
 
-const jobReason =
-	"This would run outside the Item 17 safety net. Unattended work is an Item 17 job: create it with newjob (agent-job kind).";
 const installerReason =
 	"This is an installed Item 17 file or live config. Changes go through an installer, not hand edits.";
 const tokenReason = "The classic GitHub token is used only through its door command; never read it into a shell.";
@@ -321,7 +319,6 @@ async function item17Hooks(
 	const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "item17-hooks-"));
 	const siteFile = path.join(cwd, "site.json");
 	const listeners = new Map<string, (event: object, ctx: ExtensionContext) => unknown>();
-	const sent: unknown[][] = [];
 	const pi = {
 		on: (name: string, handler: (event: object, ctx: ExtensionContext) => unknown) => listeners.set(name, handler),
 		registerCommand() {},
@@ -329,7 +326,7 @@ async function item17Hooks(
 		registerTool() {},
 		zod,
 		getAllTools: () => [{ name: "mcp__test__alias", mcpServerName: "test", mcpToolName: "create_schedule" }],
-		sendMessage: (...args: unknown[]) => sent.push(args),
+		sendMessage() {},
 	} as unknown as ExtensionAPI;
 	const ctx = { cwd, agent: { kind: "main" }, sessionManager: { getSessionId: () => "test-session" } };
 	try {
@@ -354,7 +351,6 @@ async function item17Hooks(
 	return {
 		fire,
 		tool,
-		sent,
 		siteFile,
 		bash: (command: string) => tool("bash", { command }),
 		async [Symbol.asyncDispose]() {
@@ -363,98 +359,42 @@ async function item17Hooks(
 	};
 }
 
-test("Item 17 blocks local schedulers and background sleep loops without blocking prose or background starts", async () => {
+test("Item 17 lets background starts, cron, timers and scheduler tools through", async () => {
 	await using hooks = await item17Hooks({});
-	const blocked = { block: true, reason: jobReason };
 	for (const command of [
-		"crontab -e",
-		"crontab jobs.txt",
-		"echo '* * * * * x' | crontab -",
-		"at now + 1 hour",
-		"batch",
-		"systemd-run --user --on-calendar=daily x",
-		"systemd-run --on-unit-inactive 5m x",
-		"systemctl --user enable --now x.timer",
-		"systemctl enable x.timer",
-		"systemctl --user restart x.timer",
-		"systemctl --user reenable x.timer",
-		"cat > ~/.config/systemd/user/x.timer",
-		'cat >"$HOME/.config/systemd/user/x.timer.d/override.conf"',
-		"cp x.timer ~/.config/systemd/user/",
-		"tee /etc/cron.d/x",
-		"cp x.timer /etc/systemd/system/",
-		"mv x /var/spool/cron/x",
-		"install x /etc/cron.hourly/x",
-		"ln -s x /etc/systemd/system/x.timer",
-		"nohup bash -c 'while true; do x; sleep 60; done' &",
-		"while :; do sleep 5; done &",
-		"(for ((;;)); do x; sleep 5; done) &",
-		"for ((;;)) do sleep 5; done &",
-		"while true; do x; sleep 60; done & disown",
-		"setsid bash -c 'while true; do x; sleep 60; done'",
-		"setsid -f nohup sh -c 'while :; do x; sleep 60; done' &",
-		"daemonize -p /tmp/x.pid /bin/bash -c 'while true; do x; sleep 60; done'",
-		"start-stop-daemon --start --pidfile /tmp/x.pid --exec /bin/sh -- -c 'while :; do sleep 5; done'",
-		"tmux new -d -s x 'while true; do x; sleep 60; done'",
-		"tmux -L test new-session -d -s x bash -c 'while true; do x; sleep 60; done'",
-		"screen -dmS x bash -c 'while true; do x; sleep 60; done'",
-		"screen -d -m sh -c 'while true; do x; sleep 60; done'",
-		"setsid crontab jobs.txt",
-		"setsid at now + 1 hour",
-		"tmux new -d 'crontab jobs.txt'",
-		"echo allowed; /usr/bin/crontab -e",
-		"cat <<'END'\ncrontab -l\nEND\nat now",
-	])
-		expect(await hooks.bash(command), command).toEqual(blocked);
-	for (const command of [
-		"crontab -l",
-		"crontab -u example -l",
-		"systemctl --user status x.timer",
-		'echo "use crontab -e"',
-		"grep at file",
-		"sleep 5",
-		"nohup cmd",
 		"nohup ./server &",
 		"setsid python3 -m http.server &",
 		"./server & disown",
 		"daemonize cmd",
 		"start-stop-daemon --start --exec cmd",
-		"tmux new -d -s x cmd",
-		"tmux new-session -d",
 		"tmux new -d -s x 'cd /tmp/x && ./server'",
 		"screen -dmS x cmd",
 		"systemd-run --user --unit=x ./server",
-		"systemctl --user start x.service",
 		"systemctl --user enable --now x.service",
-		"cat > ~/.config/systemd/user/x.service",
 		"setsid qemu-system-x86_64 -m 2G < /dev/null > vm.log 2>&1 &",
-		"qemu-system-x86_64 -m 2G -daemonize",
-		"setsid bash -c 'cd /tmp/vm && qemu-system-x86_64 -m 2G' &",
 		"watchexec -- make",
-		"inotifywait -m dir",
-		"nohup watch -n 1 cmd",
-		"watch -n 1 cmd",
-		"cat < /etc/crontab",
-		"cp /etc/crontab /tmp/copy",
-		"tmux list-sessions",
-		"tmux new echo -d",
-		"screen -d existing-session",
-		"inotifywait dir",
-		"cat <<-'END'\n\tcrontab -e\n\tEND",
-		"sleep 5; echo done &",
-		"while true; do echo 'sleep'; done &",
-		"kubectl create cronjob x --schedule='0 0 * * *' --image=example",
-		"gh workflow run example.yml",
+		"crontab -e",
+		"echo '* * * * * x' | crontab -",
+		"tee /etc/cron.d/x",
+		"at now + 1 hour",
+		"batch",
+		"systemd-run --user --on-calendar=daily x",
+		"systemctl --user enable --now x.timer",
+		"cat > ~/.config/systemd/user/x.timer",
+		"cp x.timer /etc/systemd/system/",
+		"while true; do x; sleep 60; done &",
+		"(for ((;;)); do x; sleep 5; done) &",
+		"setsid bash -c 'while true; do x; sleep 60; done'",
 	])
 		expect(await hooks.bash(command), command).toBeUndefined();
-	expect(await hooks.tool("write", { path: "~/.config/systemd/user/x.timer" })).toEqual(blocked);
-	expect(await hooks.tool("edit", { path: "elsewhere" }, ["/etc/cron.d/x"], "subagent")).toEqual(blocked);
+	const timer = "~/.config/systemd/user/x.timer";
+	expect(await hooks.tool("write", { path: timer }, [timer])).toBeUndefined();
+	expect(await hooks.tool("edit", { path: "elsewhere" }, ["/etc/cron.d/x"], "subagent")).toBeUndefined();
 	for (const name of ["mcp__test__create_schedule", "mcp__test__alias", "cron_create"])
-		expect(await hooks.tool(name, {})).toEqual(blocked);
-	expect(await hooks.tool("mcp__schedule__get_status", {})).toBeUndefined();
+		expect(await hooks.tool(name, {}), name).toBeUndefined();
 });
 
-test("Item 17 protects installed paths and live config until a valid Sas Mode reading, without exempting schedulers", async () => {
+test("Item 17 protects installed paths and live config until a valid Sas Mode reading, also inside launchers and loops", async () => {
 	let wire = "";
 	const config = { installed: ["/etc/site/**", "/srv/pub/*-mode"] };
 	await using noSocket = await item17Hooks(config);
@@ -483,10 +423,23 @@ test("Item 17 protects installed paths and live config until a valid Sas Mode re
 		`dd if=/dev/zero of=${file}`,
 		`cat >${file} <<'END'\nexample\nEND`,
 		"cd /etc/site && rm a",
+		"nohup rm /etc/site/a &",
+		"setsid -f rm /etc/site/a",
+		"daemonize -p /tmp/x.pid /bin/rm /etc/site/a",
+		"start-stop-daemon --start --pidfile /tmp/x.pid --exec /bin/rm -- /etc/site/a",
+		"tmux new -d -s x 'cd /etc/site && rm a'",
+		"tmux -L test new-session -d -s x rm /etc/site/a",
+		"screen -dmS x bash -c 'rm /etc/site/a'",
+		"systemd-run --user --on-calendar daily rm /etc/site/a",
+		"systemd-run --user --unit=x bash -c 'rm /etc/site/a'",
+		"while true; do rm /etc/site/a; sleep 5; done &",
+		"(for ((;;)); do rm /etc/site/a; sleep 5; done) &",
 	])
 		expect(await hooks.bash(command), command).toEqual(blocked);
 	for (const command of [
 		"cat /etc/site/a",
+		"setsid cat /etc/site/a",
+		"cat <<-'END'\n\trm /etc/site/a\n\tEND",
 		`sed s/a/b/ ${file}`,
 		`cp ${file} /tmp/site-copy`,
 		"echo on > /srv/pub/sub/x-mode",
@@ -496,7 +449,6 @@ test("Item 17 protects installed paths and live config until a valid Sas Mode re
 	expect(await hooks.tool("write", write)).toEqual(blocked);
 	wire = JSON.stringify({ mode: "active", seconds_left: 20, valid_for_ms: 1000 });
 	expect(await hooks.tool("write", write, [write.path])).toBeUndefined();
-	expect(await hooks.bash("crontab -e")).toEqual({ block: true, reason: jobReason });
 });
 
 test("GitHub authentication and configured classic token access go through the door", async () => {
@@ -505,6 +457,8 @@ test("GitHub authentication and configured classic token access go through the d
 	}));
 	for (const [command, sub] of [
 		["gh auth token", "token"],
+		["setsid gh auth token", "token"],
+		["tmux new -d 'gh auth token > x'", "token"],
 		["gh auth login", "login"],
 		["gh auth refresh", "refresh"],
 		["gh auth setup-git", "setup-git"],
@@ -536,29 +490,6 @@ test("GitHub authentication and configured classic token access go through the d
 		expect(await configured.bash(command), command).toBeUndefined();
 	for (const command of ["tee /etc/example-door", "dd of=/etc/example-door", "cp new /etc/example-door"])
 		expect(await configured.bash(command), command).toEqual({ block: true, reason: doorFileReason });
-});
-
-test("only the final main-agent reply gets one scheduler warning, including mentions in code blocks", async () => {
-	await using hooks = await item17Hooks({});
-	const reply = (text: string) => ({ role: "assistant", stopReason: "stop", content: [{ type: "text", text }] });
-	const end = (text: string) => ({ messages: [reply(text)] });
-	const cron = end("Add a cron entry that runs it every night");
-	await hooks.fire("agent_end", cron, "subagent");
-	await hooks.fire("agent_end", { ...cron, willContinue: true });
-	await hooks.fire("agent_end", end("Add a cron entry that runs it every night, or use newjob."));
-	expect(hooks.sent).toEqual([]);
-	await hooks.fire("agent_end", cron);
-	await hooks.fire("agent_end", cron);
-	await hooks.fire("agent_end", end("Run it daily with:\n```sh\nsystemd-run --on-calendar=daily x\n```"));
-	const note = [
-		{
-			customType: "item17-schedule",
-			content: "Implementing this job may be outside of the Item 17 safety net.",
-			display: true,
-			attribution: "agent",
-		},
-	];
-	expect(hooks.sent).toEqual([note, note]);
 });
 
 test("only a valid site explains Item 17 jobs and Sas Mode to the main agent and subagents", async () => {

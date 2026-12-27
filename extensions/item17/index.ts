@@ -14,10 +14,6 @@ import {
 	installedMatcher,
 	installedReason,
 	localToolReason,
-	recommendsScheduler,
-	scheduleNote,
-	scheduleReason,
-	schedulerTool,
 	type TokenInspector,
 	validInstalledPath,
 } from "./schedule";
@@ -420,19 +416,8 @@ export default async function item17(
 		sasDialog?.abort();
 	});
 	pi.on("session_shutdown", stop);
-	if (config) {
+	if (config)
 		pi.on("before_agent_start", event => ({ systemPrompt: [...event.systemPrompt, agentInstructions.trimEnd()] }));
-		const warned = new WeakSet<object>();
-		pi.on("agent_end", (event, ctx) => {
-			if (ctx.agent.kind !== "main" || event.willContinue) return;
-			const reply = event.messages.findLast(message => message.role === "assistant" || message.role === "user");
-			if (reply?.role !== "assistant" || reply.stopReason === "toolUse" || warned.has(reply)) return;
-			const text = reply.content.map(part => (part.type === "text" ? part.text : "")).join("\n");
-			if (!recommendsScheduler(text)) return;
-			warned.add(reply);
-			pi.sendMessage({ customType: "item17-schedule", content: scheduleNote, display: true, attribution: "agent" });
-		});
-	}
 	pi.on("tool_call", async (event, ctx) => {
 		if (!config) return { block: true, reason: badConfig };
 		let name = names.get(event.toolName) ?? event.toolName;
@@ -441,8 +426,6 @@ export default async function item17(
 			if (tool?.mcpServerName && tool.mcpToolName) name = `mcp__${tool.mcpServerName}__${tool.mcpToolName}`;
 		}
 		const block = (reason: string) => ({ block: true as const, reason });
-		if (schedulerTool(event.toolName) || (name !== event.toolName && schedulerTool(name)))
-			return block(scheduleReason);
 		const input = event.input as Record<string, unknown>;
 		const approvalTargets =
 			name === "Write" || name === "Edit" || name === "Read" ? event.getApprovalTargets?.() : undefined;
