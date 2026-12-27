@@ -72,10 +72,8 @@ describe("hostCommandUrls", () => {
 		);
 	});
 
-	it("leaves Trailcam's own URLs, message text, and what nothing backs as written", async () => {
+	it("leaves omp's own URLs, message text, and what nothing backs as written", async () => {
 		for (const command of [
-			"trailcam read local://data.txt",
-			"C:/tools/trailcam.exe read local://data.txt",
 			"omp read 'skill://tdd:1-14' local://x.md",
 			"sudo /usr/local/bin/omp read local://x.md",
 			"curl https://example.com/a.txt -H 'Referer: https://example.com/?next=local://x'",
@@ -86,9 +84,9 @@ describe("hostCommandUrls", () => {
 		]) {
 			expect(await host(command)).toBe(command);
 		}
-		// The next command after `trailcam` is no longer its own.
-		expect(await host("trailcam read local://x.md && cat local://x.md | trailcam -p local://y")).toBe(
-			"trailcam read local://x.md && cat /host/x.md | trailcam -p local://y",
+		// The next command after `omp` is no longer its own.
+		expect(await host("omp read local://x.md && cat local://x.md | omp -p local://y")).toBe(
+			"omp read local://x.md && cat /host/x.md | omp -p local://y",
 		);
 	});
 

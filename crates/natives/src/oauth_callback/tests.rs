@@ -96,7 +96,6 @@ fn environment(extra: &[(&str, &str)]) -> BTreeMap<String, String> {
 fn core(home: PathBuf, env: BTreeMap<String, String>) -> Core {
 	Core {
 		home,
-		config_dir: ".trailcam".to_owned(),
 		scheme: "omp-test".to_owned(),
 		env,
 		state: Mutex::new(State {
@@ -133,7 +132,7 @@ fn remote_start_is_unsupported_without_creating_storage() {
 		start_blocking(&core, CancelToken::default()).unwrap(),
 		StartOutcome::Unsupported
 	));
-	assert!(!home.join(".trailcam").exists());
+	assert!(!home.join(".omp").exists());
 	fs::remove_dir_all(home).unwrap();
 }
 
@@ -147,7 +146,7 @@ fn wsl_env_is_unsupported_without_creating_storage() {
 		start_blocking(&core, CancelToken::default()).unwrap(),
 		StartOutcome::Unsupported
 	));
-	assert!(!home.join(".trailcam").exists());
+	assert!(!home.join(".omp").exists());
 	fs::remove_dir_all(home).unwrap();
 }
 
@@ -174,7 +173,7 @@ fn activation_failure_restores_even_after_mutating_os_state() {
 	assert!(error.to_string().contains("injected activation failure"));
 	assert!(!home.join(".oauth-owner-omp-test").exists());
 	assert!(
-		!storage_root(&home, ".trailcam", "omp-test")
+		!storage_root(&home, "omp-test")
 			.join("registration.json")
 			.exists()
 	);
@@ -193,21 +192,23 @@ fn uncertain_restore_retains_journal_and_ownership() {
 	assert!(error.to_string().contains("recovery journal retained"));
 	assert!(home.join(".oauth-owner-omp-test").exists());
 	assert!(
-		storage_root(&home, ".trailcam", "omp-test")
+		storage_root(&home, "omp-test")
 			.join("registration.json")
 			.exists()
 	);
 	fs::remove_dir_all(home).unwrap();
 }
 
-/// Leave the registration a crashed process would below `config_dir`; returns
-/// its storage root.
-fn leave_stale_registration(home: &Path, config_dir: &str, old_id: &str) -> PathBuf {
-	let root = storage_root(home, config_dir, "omp-test");
+#[test]
+fn stale_journal_is_recovered_before_successor_activation() {
+	let _serial = TEST_SERIAL.blocking_lock();
+	let home = temp_home("stale");
+	let root = storage_root(&home, "omp-test");
 	ensure_storage_root(&root).unwrap();
+	let old_id = "0123456789abcdef0123456789abcdef";
 	let old_env = environment(&[]);
 	let old_context = Context::new(
-		home.to_owned(),
+		home.clone(),
 		root.join(old_id),
 		"omp-test".to_owned(),
 		old_id.to_owned(),
@@ -226,53 +227,14 @@ fn leave_stale_registration(home: &Path, config_dir: &str, old_id: &str) -> Path
 	};
 	atomic_write(&root.join("registration.json"), &serde_json::to_vec(&journal).unwrap(), 0o600)
 		.unwrap();
-	root
-}
 
-#[test]
-fn stale_journal_is_recovered_before_successor_activation() {
-	let _serial = TEST_SERIAL.blocking_lock();
-	let old_id = "0123456789abcdef0123456789abcdef";
-	// `.omp` is where versions before the configurable folder registered.
-	for config_dir in [".trailcam", ".omp"] {
-		let home = temp_home("stale");
-		let old_root = leave_stale_registration(&home, config_dir, old_id);
-		let core = core(home.clone(), environment(&[]));
-		let mut registration = active(start_blocking(&core, CancelToken::default()).unwrap());
-		assert_ne!(registration.context.id, old_id);
-		assert_eq!(
-			fs::read_to_string(home.join(".oauth-owner-omp-test")).unwrap(),
-			registration.context.id
-		);
-		assert!(
-			registration
-				.journal_path
-				.starts_with(home.join(".trailcam"))
-		);
-		assert!(!old_root.join(old_id).exists());
-		cleanup_registration(&mut registration, CancelToken::default()).unwrap();
-		assert!(!old_root.join("registration.json").exists());
-		assert!(!home.join(".oauth-owner-omp-test").exists());
-		fs::remove_dir_all(home).unwrap();
-	}
-}
-
-#[test]
-fn live_registration_below_the_old_folder_is_left_alone() {
-	let _serial = TEST_SERIAL.blocking_lock();
-	let home = temp_home("old-live");
-	let mut old = core(home.clone(), environment(&[]));
-	old.config_dir = ".omp".to_owned();
-	let mut registration = active(start_blocking(&old, CancelToken::default()).unwrap());
-	let successor = core(home.clone(), environment(&[]));
-	assert!(
-		start_blocking(&successor, CancelToken::default())
-			.err()
-			.expect("a live owner should be refused")
-			.to_string()
-			.contains("another process owns")
+	let core = core(home.clone(), environment(&[]));
+	let mut registration = active(start_blocking(&core, CancelToken::default()).unwrap());
+	assert_ne!(registration.context.id, old_id);
+	assert_eq!(
+		fs::read_to_string(home.join(".oauth-owner-omp-test")).unwrap(),
+		registration.context.id
 	);
-	assert!(registration.journal_path.exists());
 	cleanup_registration(&mut registration, CancelToken::default()).unwrap();
 	fs::remove_dir_all(home).unwrap();
 }
@@ -303,7 +265,7 @@ async fn cancellation_prevents_start_and_wait_claims_once() {
 	let mut cancel = CancelToken::default();
 	cancel.emplace_abort_token().abort(AbortReason::User);
 	assert!(start_blocking(&core, cancel).is_err());
-	assert!(!home.join(".trailcam").exists());
+	assert!(!home.join(".omp").exists());
 
 	let callback = home.join("callback.url");
 	fs::write(&callback, b"omp-test://callback?code=one").unwrap();

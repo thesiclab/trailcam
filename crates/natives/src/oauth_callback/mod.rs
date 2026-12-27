@@ -38,7 +38,6 @@ mod unsupported {
 use std::sync::LazyLock;
 use std::{
 	collections::BTreeMap,
-	ffi::OsStr,
 	fs::{self, File},
 	io::{self, Read},
 	path::{Path, PathBuf},
@@ -67,7 +66,6 @@ use unsupported as platform;
 use windows as platform;
 
 use crate::{
-	crash_handler::{DEFAULT_CONFIG_DIR, config_root_dir},
 	file_lock::FileLock,
 	task::{self, AbortReason, AbortToken, CancelToken},
 };
@@ -109,11 +107,7 @@ const HELPER_BYTES: &[u8] = include_bytes!(env!("OMP_OAUTH_RELAY_BINARY"));
 #[napi(object)]
 pub struct NativeOAuthCallbackOptions {
 	/// Custom URL scheme to register.
-	pub scheme:     String,
-	/// Config folder below the user's home that holds the recovery data
-	/// (default `.omp`). Passed in because native code does not see a
-	/// `PI_CONFIG_DIR` that JavaScript set.
-	pub config_dir: Option<String>,
+	pub scheme: String,
 }
 
 /// A transactional, process-owned native OAuth callback receiver.
@@ -123,12 +117,11 @@ pub struct NativeOAuthCallback {
 }
 
 struct Core {
-	home:       PathBuf,
-	config_dir: String,
-	scheme:     String,
-	env:        BTreeMap<String, String>,
-	state:      Mutex<State>,
-	operation:  Mutex<()>,
+	home:      PathBuf,
+	scheme:    String,
+	env:       BTreeMap<String, String>,
+	state:     Mutex<State>,
+	operation: Mutex<()>,
 }
 
 struct State {
@@ -177,10 +170,6 @@ impl NativeOAuthCallback {
 		Ok(Self {
 			core: Arc::new(Core {
 				home,
-				config_dir: options
-					.config_dir
-					.filter(|dir| !dir.is_empty())
-					.unwrap_or_else(|| DEFAULT_CONFIG_DIR.to_owned()),
 				scheme: options.scheme,
 				env,
 				state: Mutex::new(State {
@@ -363,23 +352,16 @@ fn start_blocking(core: &Core, cancel: CancelToken) -> AnyResult<StartOutcome> {
 	{
 		let home = fs::canonicalize(&core.home)
 			.with_context(|| format!("failed to resolve user home {}", core.home.display()))?;
-		let root = storage_root(&home, &core.config_dir, &core.scheme);
+		let root = storage_root(&home, &core.scheme);
 		ensure_storage_root(&root)?;
-		let lease = acquire_lease(&root, &core.scheme)?;
+		let lease_path = root.join("lease");
+		let lease = FileLock::try_acquire_path(&lease_path)?;
+		if !lease.is_acquired() {
+			bail!("another process owns the native OAuth callback for {}", core.scheme);
+		}
 		let journal_path = root.join("registration.json");
 		if journal_path.exists() {
-			recover_stale(core, &home, &root, &journal_path, cancel.clone())?;
-		}
-		// Earlier versions always registered below `.omp`; a registration left
-		// there still owns the scheme.
-		let default_root = storage_root(&home, DEFAULT_CONFIG_DIR, &core.scheme);
-		let default_journal = default_root.join("registration.json");
-		if default_root != root && default_journal.exists() {
-			let _lease = acquire_lease(&default_root, &core.scheme)?;
-			// Its owner may have finished while the lease was being taken.
-			if default_journal.exists() {
-				recover_stale(core, &home, &default_root, &default_journal, cancel.clone())?;
-			}
+			recover_stale(core, &root, &journal_path, cancel.clone())?;
 		}
 		cancel
 			.heartbeat()
@@ -481,17 +463,8 @@ fn finish_start(core: &Core, operation: u64, result: AnyResult<StartOutcome>) ->
 	}
 }
 
-fn acquire_lease(root: &Path, scheme: &str) -> AnyResult<FileLock> {
-	let lease = FileLock::try_acquire_path(&root.join("lease"))?;
-	if !lease.is_acquired() {
-		bail!("another process owns the native OAuth callback for {scheme}");
-	}
-	Ok(lease)
-}
-
 fn recover_stale(
 	core: &Core,
-	home: &Path,
 	root: &Path,
 	journal_path: &Path,
 	cancel: CancelToken,
@@ -506,8 +479,13 @@ fn recover_stale(
 			environment.insert(key.to_owned(), value.clone());
 		}
 	}
+	let home = root
+		.ancestors()
+		.nth(5)
+		.ok_or_else(|| anyhow!("invalid native OAuth storage root"))?
+		.to_owned();
 	let context = Context::new(
-		home.to_owned(),
+		home,
 		directory,
 		journal.scheme.clone(),
 		journal.id.clone(),
@@ -751,8 +729,9 @@ fn environment_home(env: &BTreeMap<String, String>) -> Option<PathBuf> {
 		.or_else(|| Some(PathBuf::from(format!("{}{}", env.get("HOMEDRIVE")?, env.get("HOMEPATH")?))))
 }
 
-fn storage_root(home: &Path, config_dir: &str, scheme: &str) -> PathBuf {
-	config_root_dir(home, OsStr::new(config_dir))
+fn storage_root(home: &Path, scheme: &str) -> PathBuf {
+	home
+		.join(".omp")
 		.join("oauth")
 		.join("native")
 		.join(platform_name())

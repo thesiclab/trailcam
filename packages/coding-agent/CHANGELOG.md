@@ -22,9 +22,8 @@
 
 ### Fixed
 
-- Downloaded syntax grammars, saved browser state and the browser sign-in callback now use Trailcam's own folder, `~/.trailcam`, instead of `~/.omp`. Files already in `~/.omp` stay there; to load a browser state saved before, give its full path ([#640](https://github.com/thesiclab/trailcam/issues/640)).
+- Saved browser state now goes to Trailcam's own folder, `~/.trailcam/browser-state`, instead of `~/.omp/browser-state`. Files already in `~/.omp` stay there; to load a browser state saved before, give its full path ([#640](https://github.com/thesiclab/trailcam/issues/640)).
 - `trailcam --profile <name> --alias <command>` creates a shortcut that runs `trailcam`, not `omp`, and refuses `trailcam` as the shortcut's name. Run it again to correct a shortcut you already have ([#640](https://github.com/thesiclab/trailcam/issues/640)).
-- A `trailcam` command that the agent runs in its shell receives addresses such as `local://data.txt` as written, not as a disk path ([#640](https://github.com/thesiclab/trailcam/issues/640)).
 - With `config.yml` in `protected-files`, saving a hidden secret as a setting asks you once, not twice ([#619](https://github.com/thesiclab/trailcam/issues/619)).
 - `config-guard` also sees in-place edits with combined options, such as `sed -Ei` and `perl -0pi` ([#605](https://github.com/thesiclab/trailcam/issues/605)).
 - When `build-rules` sends a reply back for a review, the reply stays in the chat, and the agent says below it how the review ended and what changed. Before, the next answer took its place ([#576](https://github.com/thesiclab/trailcam/issues/576)).

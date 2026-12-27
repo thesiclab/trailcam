@@ -1,5 +1,4 @@
 import { NativeOAuthCallback } from "@oh-my-pi/pi-natives";
-import { getConfigDirName } from "@oh-my-pi/pi-utils";
 
 /** Native callback lifetime exposed to the provider-independent OAuth flow. */
 export interface NativeSchemeCallbackReceiver {
@@ -20,7 +19,7 @@ export async function createNativeSchemeCallbackReceiver(
 	options: NativeSchemeCallbackOptions = {},
 ): Promise<NativeSchemeCallbackReceiver | undefined> {
 	options.signal?.throwIfAborted();
-	const receiver = new NativeOAuthCallback({ scheme, configDir: getConfigDirName() });
+	const receiver = new NativeOAuthCallback({ scheme });
 	const cancel = () => receiver.cancel();
 	const detach = () => options.signal?.removeEventListener("abort", cancel);
 	options.signal?.addEventListener("abort", cancel, { once: true });

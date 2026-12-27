@@ -4403,12 +4403,6 @@ export declare function mmrRerankIndices(contents: Array<string>, scores: Float6
 export interface NativeOAuthCallbackOptions {
   /** Custom URL scheme to register. */
   scheme: string
-  /**
-   * Config folder below the user's home that holds the recovery data
-   * (default `.omp`). Passed in because native code does not see a
-   * `PI_CONFIG_DIR` that JavaScript set.
-   */
-  configDir?: string
 }
 
 /**

@@ -17,7 +17,7 @@ A successful call is not memoized by JS. Repeated calls rely on `openNativeAddon
 - `platformTag`: `${platform}-${process.arch}`;
 - package version (the expected addon release, subject to the pre-sentinel compatibility exception below);
 - package-local `nativeDir` and the directory of `process.execPath`;
-- `nativesDir`: `PI_NATIVES_DIR` first (trimmed, `~`-expanded, and normalized; empty or relative values are ignored), then `$XDG_DATA_HOME/<app>/natives` only when `$XDG_DATA_HOME/<app>` exists, otherwise `~/<config folder>/natives`. `<app>` is `PI_XDG_APP_NAME` (default `omp`) and the config folder is `PI_CONFIG_DIR` (default `.omp`); the `trailcam` command sets them to `trailcam` and `.trailcam`;
+- `nativesDir`: `PI_NATIVES_DIR` first (trimmed, `~`-expanded, and normalized; empty or relative values are ignored), then `$XDG_DATA_HOME/omp/natives` only when `$XDG_DATA_HOME/omp` exists, otherwise `~/.omp/natives`;
 - `versionedDir`: `<nativesDir>/<packageVersion>`;
 - legacy compiled-binary directory: `%LOCALAPPDATA%/omp` (or `~/AppData/Local/omp`) on Windows, `~/.local/bin` elsewhere;
 - workspace/install/compiled mode, optional leaf directory, Windows staging policy, the single `addonFilename` (`pi_natives.<platformTag>.node`), and ordered candidates.
