@@ -200,10 +200,6 @@ export function nativeShellHelp(name: keyof typeof NATIVE_SHELL_DESCRIPTIONS) {
 export const skillHelp = {
 	description: "List local skills, bump a skill's version, and uninstall skill packages",
 } satisfies CommandMetadata;
-export const spotHelp = {
-	description:
-		"Print the first 1 MiB of a file (or stdin) heat-tinted, ranking its nonblank lines together with Stencil Spotlight",
-} satisfies CommandMetadata;
 
 export const sshHelp = { description: "Manage SSH host configurations" } satisfies CommandMetadata;
 

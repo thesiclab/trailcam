@@ -5,6 +5,11 @@
 ### Fixed
 
 - Hide Secrets now redacts credentials in nested tool result details before sending them to providers or the pi-native gateway.
+
+### Removed
+
+- The auth gateway no longer serves `/v1/spotlight` ([#617](https://github.com/thesiclab/trailcam/issues/617)).
+
 ## [19.8.2] - 2026-12-18
 
 ### Added

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Removed
+
+- The benchmark option `--spotlight` and the `spotlight` compaction arm ([#617](https://github.com/thesiclab/trailcam/issues/617)).
+
 ## [19.8.0] - 2026-12-17
 
 ### Fixed

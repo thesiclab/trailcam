@@ -71,9 +71,6 @@ Your tools can open these like files.{% if "read" in tools %} Details: help://re
 {% if secretsEnabled %}
 - `$$SEC1$$` stands for a secret. Pass it to a tool exactly as written. NEVER guess or decode it.
 {% endif %}
-{% if resultShaping %}
-{{resultShaping}}
-{% endif %}
 
 {% if skills %}
 # Skills

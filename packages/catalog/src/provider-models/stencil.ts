@@ -51,7 +51,7 @@ function remoteCompactionFor(api: Api, capabilities: readonly unknown[]): Remote
  * name, context window, capabilities (`compaction`: see {@link remoteCompactionFor}) and list price
  * (`pricing-status "included"` strikes it through); the output budget and thinking ladder come from the
  * vendor's bundled row for the same bare id.
- * Rows Cloud does not stream (Spotlight's ranker) or marks unavailable are skipped.
+ * Rows Cloud does not stream or marks unavailable are skipped.
  */
 export function mapStencilModel(
 	entry: OpenAICompatibleModelRecord,

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Removed
+
+- Removed `MAX_SPOTLIGHT_BODY_BYTES` ([#617](https://github.com/thesiclab/trailcam/issues/617)).
+
 ## [19.8.0] - 2026-12-17
 
 ### Breaking Changes

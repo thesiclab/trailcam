@@ -24,7 +24,6 @@ import { isSilentAbort, USER_INTERRUPT_LABEL } from "../session/messages";
 import { flushTelemetryExport } from "../telemetry-export";
 import { parseSlashCommand, parseSubcommand } from "../slash-commands/helpers/parse";
 import type { SlashCommandRuntime } from "../slash-commands/types";
-import { SPOTLIGHT_NOTICE_SOURCE } from "../spotlight/session";
 import { finalizeSubprocessOutput } from "../task/executor";
 import type { StructuredSubagentSchemaMode, YieldItem } from "../task/task-details";
 import {
@@ -500,15 +499,13 @@ async function runPrintModeCore(
 				event.source === COST_GATE_NOTICE_SOURCE ||
 				event.source === HINDSIGHT_NOTICE_SOURCE ||
 				event.source === MNEMOPI_NOTICE_SOURCE ||
-				event.source === SPOTLIGHT_NOTICE_SOURCE ||
 				event.source === BEHAVIOR_LIST_NOTICE_SOURCE)
 		) {
 			// Text mode renders no session notices, but an automatic sign-out must not stay
 			// hidden behind a sibling account that quietly answers the prompt, a run must
 			// say when it crossed its cost thresholds, a memory failure must not pass
-			// as an answer that used memories, Spotlight must say when it lost its
-			// credential or Cloud access and fell back to unranked cuts, and a changed
-			// advisor behavior list steers every later session.
+			// as an answer that used memories, and a changed advisor behavior list
+			// steers every later session.
 			writeStderrLine(
 				event.source === COST_GATE_NOTICE_SOURCE || event.source === BEHAVIOR_LIST_NOTICE_SOURCE
 					? event.message

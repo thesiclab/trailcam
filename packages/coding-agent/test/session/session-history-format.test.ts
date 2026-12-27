@@ -82,13 +82,13 @@ describe("formatSessionHistoryMarkdown", () => {
 				content: "\uF017 stale label",
 				display: true,
 				excludeFromContext: true,
-				details: { method: "spotlight", trigger: "cold-resume", tokensBefore: 720, tokensAfter: 320 },
+				details: { method: "smolscan", trigger: "cold-resume", tokensBefore: 720, tokensAfter: 320 },
 				timestamp: 2,
 			},
 		];
 		const display = formatSessionHistoryMarkdown(history, { audience: "human" });
 		expect(display).toContain("[☁️ Server compacted] resume point");
-		expect(display).toContain("🔦 Spotlit ❄️ · 720 → 320 tokens");
+		expect(display).toContain("🤌 Smolscanned ❄️ · 720 → 320 tokens");
 		expect(display).not.toContain("stale label");
 		expect(formatSessionHistoryMarkdown(history).trim()).toBe("[compaction] resume point");
 	});

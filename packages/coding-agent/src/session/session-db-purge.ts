@@ -63,6 +63,7 @@ const STATS_SESSION_TABLES = [
 	"file_offsets",
 	"session_rollup",
 	"session_dirty",
+	// Filled by older versions only; a deleted session still leaves them.
 	"spotlight_sessions",
 	"spotlight_results",
 	"spotlight_calls",

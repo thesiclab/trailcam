@@ -63,7 +63,6 @@ import { FileChanges } from "./file-changes";
 import { cfgEvalAutoProvision, cfgEvalToolsEnabled } from "../eval/settings";
 import { cfgTaskMaxRecursionDepth, perCallModelEnabled } from "../task/settings";
 import { getPerCallModelAdvertisement } from "../task/model-approval";
-import { shapeToolResult } from "../spotlight";
 import { cfgToolsMaxTimeout } from "./settings";
 
 /** Language tokens the eval tool accepts, in stable display order. */
@@ -73,11 +72,6 @@ const EVAL_LANGUAGES: Record<EvalLanguageToken, { runtime: string; name: string 
 	py: { runtime: '"py": Python', name: "Python" },
 	js: { runtime: '"js": Bun', name: "JavaScript" },
 };
-
-/** Whether a cell of the call read the session archive: the `archive` prelude leaves a status event per call. */
-function readsArchive(details: EvalToolDetails | undefined): boolean {
-	return details?.cells?.some(cell => cell.statusEvents?.some(event => event.op === "archive")) ?? false;
-}
 
 /** Join names as an English "or" list: ["A"]→"A", ["A","B"]→"A or B", 3+→"A, B, or C". */
 function joinWithOr(items: readonly string[]): string {
@@ -352,23 +346,7 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 		// kernel runs one foreground cell at a time in the order the model wrote them.
 		const earlier = earlierCalls(ctx, signal, call => call.name === "eval" || OBSERVED_BY.exec(call));
 		if (earlier) await earlier;
-		const result = await this.#execute(toolCallId, params, signal, onUpdate, ctx);
-		if (!this.session) return result;
-		// Output shaped by the session's Spotlight experiment no longer matches the sink's line ranges.
-		return shapeToolResult(
-			this.session,
-			toolCallId,
-			{
-				tool: "eval",
-				command: params.code,
-				source: params.code,
-				exitCode: result.isError ? 1 : 0,
-				archive: readsArchive(result.details),
-			},
-			result,
-			signal,
-			{ dropTruncation: true },
-		);
+		return this.#execute(toolCallId, params, signal, onUpdate, ctx);
 	}
 
 	async #execute(

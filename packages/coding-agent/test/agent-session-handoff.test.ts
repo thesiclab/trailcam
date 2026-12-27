@@ -615,7 +615,6 @@ describe("AgentSession handoff", () => {
 			"remote",
 			"snapcompact",
 			"handoff",
-			"spotlight",
 			"shake",
 			"smolscan",
 			"soft",

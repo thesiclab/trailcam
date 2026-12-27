@@ -7,12 +7,11 @@ import { stencilModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models
 import type { FetchImpl } from "@oh-my-pi/pi-catalog/types";
 import {
 	STENCIL_SEARCH_URL_ENV,
-	STENCIL_SPOTLIGHT_URL_ENV,
 	stencilCloudTunnelUrl,
 	stencilCloudUrl,
 } from "@oh-my-pi/pi-catalog/wire/stencil-cloud";
 
-const ENV_NAMES = ["STENCIL_CLOUD_URL", STENCIL_SPOTLIGHT_URL_ENV, STENCIL_SEARCH_URL_ENV] as const;
+const ENV_NAMES = ["STENCIL_CLOUD_URL", STENCIL_SEARCH_URL_ENV] as const;
 const savedEnv = Object.fromEntries(ENV_NAMES.map(name => [name, Bun.env[name]]));
 
 function setEnv(values: Partial<Record<(typeof ENV_NAMES)[number], string>>): void {
@@ -38,16 +37,11 @@ describe("Stencil Cloud endpoint resolution", () => {
 
 		setEnv({ STENCIL_CLOUD_URL: "https://cloud.example.test/" });
 		expect(stencilCloudUrl("/v1/search", STENCIL_SEARCH_URL_ENV)).toBe("https://cloud.example.test/v1/search");
-		expect(stencilCloudUrl("/v1/spotlight", STENCIL_SPOTLIGHT_URL_ENV)).toBe(
-			"https://cloud.example.test/v1/spotlight",
-		);
 
 		setEnv({ STENCIL_CLOUD_URL: "https://cloud.example.test", STENCIL_SEARCH_URL: "https://search.example.test/q" });
 		expect(stencilCloudUrl("/v1/search", STENCIL_SEARCH_URL_ENV)).toBe("https://search.example.test/q");
 		// One endpoint's override never moves another.
-		expect(stencilCloudUrl("/v1/spotlight", STENCIL_SPOTLIGHT_URL_ENV)).toBe(
-			"https://cloud.example.test/v1/spotlight",
-		);
+		expect(stencilCloudUrl("/v1/models")).toBe("https://cloud.example.test/v1/models");
 	});
 });
 

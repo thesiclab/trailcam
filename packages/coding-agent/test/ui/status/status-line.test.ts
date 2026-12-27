@@ -148,7 +148,7 @@ test("a queued compaction marks its target on the context gauge, dotting the sha
 			const gauge = () => Bun.stripANSI(paintNode(env, band, 60).rows[0] ?? "");
 
 			// 150k of 200k used, the target 50k: the mark a quarter in, the used half past it dotted.
-			queue({ method: "spotlight", reason: "idle-timeout", targetTokens: 50_000 });
+			queue({ method: "shake", reason: "idle-timeout", targetTokens: 50_000 });
 			expect(gauge()).toMatch(new RegExp(`─{9}${shrink}┄{18}75%─+200K`));
 			// No target (a summary): the mark ends the fill.
 			queue({ method: "remote" });
@@ -161,7 +161,7 @@ test("a queued compaction marks its target on the context gauge, dotting the sha
 
 			// Without the gauge carrying the context, its segment takes the mark.
 			settings.set({ ...settings(), contextLine: "percentage" });
-			queue({ method: "spotlight", targetTokens: 50_000 });
+			queue({ method: "shake", targetTokens: 50_000 });
 			expect(gauge()).toMatch(new RegExp(`75\\.0%/200K ${shrink}`));
 		} finally {
 			dispose();

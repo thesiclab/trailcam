@@ -57,9 +57,9 @@ describe("/tree Branches tab", () => {
 		treeNode({ type: "model_usage", purpose: "task" }, fork);
 		treeNode({ type: "model_usage", purpose: "task" }, treeNode({ type: "model_usage", purpose: "title" }, answer));
 		treeNode({ type: "custom", customType: "session_exit" }, runThem);
-		const spotlight = treeNode({ type: "custom", customType: "spotlight:session" });
+		const custom = treeNode({ type: "custom", customType: "extension:session" });
 		const rows = treeListRows(
-			{ roots: [spotlight, root], currentLeafId: runThem.entry.id, initialFilterMode: "branches" },
+			{ roots: [custom, root], currentLeafId: runThem.entry.id, initialFilterMode: "branches" },
 			{ columns: 120, rows: 40 },
 		);
 		// A regression adds a "nothing new yet" end per record, a lane each, and drops the root split row.

@@ -22,11 +22,11 @@
  * reclaimed only by collapsing its whole `(toolCall, toolResult)` exchange into
  * a stub pair (emptied call + harness note in the result).
  *
- * Relevance scores may come from an external contextual ranker (such as
- * Spotlight given a followup query) or fall back to deterministic algorithmic
+ * Relevance scores may come from an external contextual ranker (given a
+ * followup query) or fall back to deterministic algorithmic
  * ranking (recency + region kind + dead-weight signals). This module is the
  * pure layer — region detection, progressive planning, and in-place mutation
- * only. Artifact offload, persistence, Spotlight RPC, and provider-session
+ * only. Artifact offload, persistence, and provider-session
  * teardown are orchestrated by the caller (`SessionMaintenance`).
  *
  * Layering mirrors `pruning.ts`: no I/O here.
@@ -862,7 +862,7 @@ export function collectShakeRegions(entries: SessionEntry[], tokenizer: Tokenize
  * assistant thinking (when the config measures it), Stage 4 prose candidates,
  * paired `toolExchange` candidates (all when budgeted, otherwise those with an
  * oversized call input), and regions inside `protectTokens` (flagged with
- * `inProtectTail: true`). Used by external contextual rankers (Spotlight) and
+ * `inProtectTail: true`). Used by external contextual rankers and
  * budget-targeted progressive trimming.
  */
 export function collectAllShakeRegions(
@@ -924,7 +924,7 @@ export function scoreShakeRegionsAlgorithmically(
 
 /** Options for {@link planProgressiveShake}. */
 export interface PlanProgressiveShakeOptions {
-	/** External relevance scores in `[0, 1]` keyed by {@link shakeRegionKey} (e.g. from Spotlight). Missing entries fall back to algorithmic scores. */
+	/** External relevance scores in `[0, 1]` keyed by {@link shakeRegionKey}. Missing entries fall back to algorithmic scores. */
 	scores?: ReadonlyMap<string, number>;
 	/** Recovery artifact ID to embed in placeholders and compaction footers. */
 	artifactId?: string;

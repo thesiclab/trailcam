@@ -19,7 +19,6 @@ import { isEnoent } from "@oh-my-pi/pi-utils";
 import { prepareAgentBinaries } from "../tb/agent";
 import { FreshStart } from "./fresh";
 import { jevKeepScorer } from "./jev";
-import { spotlightKeepScorer } from "./spotlight";
 import { AGENT_WALL_SEC, programBenchTask } from "./programbench";
 import { RemoteHost, shq } from "./remote";
 import { agentConfigYaml, runTrial, SESSION_DIR, type TrialConfig, type TrialSummary, type TurnRecord } from "./trial";
@@ -30,9 +29,8 @@ const REPO_ROOT = path.resolve(import.meta.dir, "../../../..");
  * Context policies an arm can run. omp methods: `snapcompact`, `handoff`, `soft`, `remote`
  * (`soft` stands in for remote where the provider has no server compaction). Session rebuilds
  * (`fresh.ts`): `fresh` keeps the recent tail, `fresh-index` adds a one-line index of archived
- * turns, `fresh-min` keeps only the last turn, `jev` splits the same budget between the tail and
- * older turns TypeSafe Jev rates worth keeping, and `spotlight` does the same with Stencil Spotlight's
- * ranking under the probes in `prompts/spotlight-keep.json`.
+ * turns, `fresh-min` keeps only the last turn, and `jev` splits the same budget between the tail and
+ * older turns TypeSafe Jev rates worth keeping.
  */
 const METHODS = [
 	"control",
@@ -44,7 +42,6 @@ const METHODS = [
 	"fresh-index",
 	"fresh-min",
 	"jev",
-	"spotlight",
 ] as const;
 type Method = (typeof METHODS)[number];
 
@@ -75,10 +72,10 @@ arm:
   --rep <n>               Replicate number, part of the run id (default 1)
   --threshold <n>         Compaction / reset threshold in request tokens (default 300000)
   --tail-chars <n>        Session rebuilds: verbatim budget in characters (default 80000; jev splits
-                          it evenly between the recent tail and Jev/Spotlight-selected older turns)
+                          it evenly between the recent tail and Jev-selected older turns)
   --jev-model <id>        TypeSafe judge model for jev (default jev-latest; key from TYPESAFE_API_KEY)`;
 
-/** The session-rebuild policy for a `fresh*`/`jev`/`spotlight` arm. Throws for jev without TYPESAFE_API_KEY. */
+/** The session-rebuild policy for a `fresh*`/`jev` arm. Throws for jev without TYPESAFE_API_KEY. */
 function freshFor(
 	method: Method,
 	threshold: number,
@@ -88,17 +85,8 @@ function freshFor(
 ): FreshStart {
 	if (method === "fresh-min") return new FreshStart({ threshold, tailChars: 1, index: false });
 	if (method === "fresh-index") return new FreshStart({ threshold, tailChars, index: true });
-	if (method !== "jev" && method !== "spotlight") return new FreshStart({ threshold, tailChars, index: false });
+	if (method !== "jev") return new FreshStart({ threshold, tailChars, index: false });
 	const half = Math.floor(tailChars / 2);
-	if (method === "spotlight") {
-		// Spotlight scores are comparable only within a request: keep by rank, no absolute floor.
-		return new FreshStart({
-			threshold,
-			tailChars: half,
-			index: false,
-			keep: { score: spotlightKeepScorer({ log }), budgetChars: tailChars - half, minProbability: 0 },
-		});
-	}
 	const apiKey = process.env.TYPESAFE_API_KEY;
 	if (!apiKey) throw new Error("jev needs TYPESAFE_API_KEY");
 	return new FreshStart({
@@ -219,7 +207,7 @@ async function main(argv: string[]): Promise<void> {
 		const capTimer = setInterval(() => void refreshCap(), 30_000);
 		stopCapWatch = () => clearInterval(capTimer);
 		const threshold = Number(values.threshold);
-		const rebuild = method.startsWith("fresh") || method === "jev" || method === "spotlight";
+		const rebuild = method.startsWith("fresh") || method === "jev";
 		const runName = values.run ?? `${from}-${method}-r${values.rep}`;
 		config = {
 			...common,

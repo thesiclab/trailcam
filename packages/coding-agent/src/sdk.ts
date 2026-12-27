@@ -296,17 +296,6 @@ import { extractSessionInit, SessionManager } from "./session/session-manager";
 import { customSessionStorage } from "./session/session-storage";
 import { messageReplyTarget } from "./session/transcript/reply";
 import { cfgOffline } from "./config/auxiliary-model-policy";
-import { SHAPE_RULE } from "./spotlight/shape";
-import { buildCallContext } from "./spotlight/context";
-import { type CalledToolShaper, shapeCalledTool } from "./spotlight";
-import {
-	accessDeniedNotice,
-	NO_CREDENTIAL_NOTICE,
-	SPOTLIGHT_INTENT_DESCRIPTION,
-	SPOTLIGHT_INTENT_GUIDANCE,
-	SPOTLIGHT_NOTICE_SOURCE,
-	startSpotlightExperiment,
-} from "./spotlight/session";
 import {
 	collectMountedMCPToolRoutes,
 	projectMountedMCPToolCommandGuidance,
@@ -3190,16 +3179,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			workPoolWorker:
 				options.workPoolWorker ?? extractSessionInit(sessionManager.getEntries())?.workPoolYieldItems !== undefined,
 			getToolCallIntent: toolCallId => resolveToolCallIntent(session?.messages ?? [], toolCallId),
-			getCallContext: (toolCallId, source) => {
-				const messages = session?.messages ?? [];
-				return buildCallContext(messages, toolCallId, source, resolveToolCallIntent(messages, toolCallId));
-			},
-			getContextMessages: () =>
-				convertToLlm(
-					withoutPrivateTurnHistory(sessionManager, session?.messages ?? []),
-					session?.model,
-					secrets.obfuscator,
-				),
 			noteEvalPreludeCall: name => session?.noteEvalPreludeCall(name),
 			setWorkPoolYieldItems: items => session.setWorkPoolYieldItems(items),
 			getCheckpointState: () => session.getCheckpointState(),
@@ -3245,14 +3224,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			// Tools and nested subagents use this root's manager, never another root's singleton.
 			asyncJobManager: scopedAsyncJobManager,
 		};
-		// The Spotlight experiment starts before the first prompt build: its shaping rule rides the system prompt
-		// and its shaping replaces the native read summarizer / bash minimizer for the session.
-		// Helper sessions (security scan, spec generation) stay out of it.
-		const spotlightExperiment =
-			options.bindProcessState === false
-				? undefined
-				: startSpotlightExperiment(settings, sessionManager, () => toolSession.getActiveModel?.()?.provider);
-		if (spotlightExperiment) toolSession.spotlight = spotlightExperiment;
 		let browserPrelude: EvalPreludeDefinition | undefined;
 		let computerPrelude: EvalPreludeDefinition | undefined;
 		let ratchetPrelude: EvalPreludeDefinition | undefined;
@@ -4417,10 +4388,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			void extensionRunner.emitCredentialDisabled(event);
 		}
 
-		// Every tool's result crosses the meta wrapper with this session's tool context, which carries the hook.
-		const spotlightShape: CalledToolShaper | undefined = spotlightExperiment
-			? call => shapeCalledTool(toolSession, call)
-			: undefined;
 		function prepareSecretArguments(
 			obfuscator: SecretObfuscator | undefined,
 			args: Record<string, unknown>,
@@ -4484,7 +4451,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			localProtocolOptions,
 			autoApprove: options.autoApprove ?? false,
 			toolSecrets: toolSecretBoundary(),
-			spotlightShape,
 			approvalBroker: extensionRunner.approvalBroker,
 		});
 		const toolContextStore = new ToolContextStore(getSessionContext, trackUserWait);
@@ -5189,12 +5155,8 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				inlineToolDescriptors,
 				nativeTools,
 				intentField: intentTracingActive(settings) ? INTENT_FIELD : undefined,
-				// Spotlight ranks output against the call's intent: experiment sessions ask what each call's output is for.
-				intentGuidance: spotlightExperiment ? SPOTLIGHT_INTENT_GUIDANCE : undefined,
 				delegationBias: sessionDelegationBias(toolSession),
 				secretsEnabled: isSecretsPasteEnabled(cfgSecretsEnabled.get(settings)),
-				// Shaping needs `read` to bring cut lines back; without it nothing is shaped (`shapingExperiment`).
-				resultShaping: spotlightExperiment && toolNames.includes("read") ? SHAPE_RULE : undefined,
 				workspaceTree: workspaceTreePromise ?? emptyWorkspaceTree,
 				includeWorkspaceTree,
 				memoryBackend: memoryBackend?.id,
@@ -5927,7 +5889,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			resolveFallbackTool: resolveToolCommandTool,
 			suggestFallbackToolNames: suggestToolCommandNames,
 			intentTracing: intentTracingActive(settings),
-			intentDescription: spotlightExperiment ? SPOTLIGHT_INTENT_DESCRIPTION : undefined,
 			pruneToolDescriptions,
 			// Per request against the model actually requested, so `tools.format`
 			// changes and model switches reach the next provider call.
@@ -6606,14 +6567,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 		// runs after the session is live, so `--resume` no longer scales with the
 		// advisor transcript size (issue #9553).
 		session.beginInitialAdvisorCostRestore();
-		// Lines already seen follow the live context on their own (`getContextMessages`); a new session file starts over.
-		if (spotlightExperiment) {
-			session.registerSessionChangeCallback(() => spotlightExperiment.onSessionChange());
-			spotlightExperiment.client.onCredentialMissing = () =>
-				session.emitNotice("warning", NO_CREDENTIAL_NOTICE, SPOTLIGHT_NOTICE_SOURCE);
-			spotlightExperiment.client.onAccessDenied = reason =>
-				session.emitNotice("warning", accessDeniedNotice(reason), SPOTLIGHT_NOTICE_SOURCE);
-		}
 		// Extension factories normally register tools before session construction,
 		// but Pi-compatible extensions may discover them asynchronously from a
 		// session_start handler. Install those late registrations into the live

@@ -185,16 +185,6 @@ import {
 	selToOffsetLimit,
 } from "./read-selector";
 import { splitAddressableFileLines } from "./hashline-format";
-import { formatSingleLine } from "./details/read";
-import {
-	nativeShapingOff,
-	type ShapePart,
-	shapesOutput,
-	shapeToolParts,
-	shapeToolResult,
-	shapingExperiment,
-} from "../spotlight";
-import type { ShapeInput } from "../spotlight/types";
 import { readBinary, resolveBinaryViewPath } from "./read-binary";
 import { readSqlite, resolveSqliteReadPath } from "./read-sqlite";
 import {
@@ -206,14 +196,7 @@ import {
 	resolveLocatedJsonReadPath,
 	splitJsonQueryTarget,
 } from "./read-json";
-import {
-	isProseSummaryPath,
-	MAX_SUMMARY_BYTES,
-	MAX_SUMMARY_LINES,
-	renderSummary,
-	routeReadThroughBridge,
-	trySummarize,
-} from "./read-summary";
+import { isProseSummaryPath, renderSummary, routeReadThroughBridge, trySummarize } from "./read-summary";
 import { isSqliteFile, parseSqlitePathCandidates } from "./sqlite-reader";
 import { formatBytes } from "@oh-my-pi/pi-utils";
 import { shortenPath } from "../utils/render-utils";
@@ -950,8 +933,6 @@ interface FilesystemReadOptions {
 	signal?: AbortSignal;
 	/** The read's tool context: `rawImages` keeps image routing under `:raw`, and split reads pass it on. */
 	toolContext?: AgentToolContext;
-	/** Page a whole-file read as the plain result does, though the session shapes output (a held-out result). */
-	plainWindow?: boolean;
 }
 
 /**
@@ -1322,19 +1303,6 @@ export type ReadToolInput = typeof readSchema.infer;
 
 type ReadParams = ReadToolInput;
 
-/**
- * The source window a text read showed, on the result's details (never serialized), for the Spotlight
- * experiment's shaping. Recorded only while the session shapes tool output.
- */
-const kSpotlightWindow = Symbol("read.spotlightWindow");
-
-/**
- * Marks a result whose file was gathered past the plain window for shaping (a whole-file read): its plain
- * equivalent, which the trace sizes and a held-out result shows, takes a read of its own. A whole file that fits
- * the plain read's smallest page is not marked: the plain read is the same.
- */
-const kSpotlightWide = Symbol("read.spotlightWide");
-
 /** Split `text` on `;` outside quotes and `()`/`[]`/`{}` nesting, where a jq filter keeps its own `;`. */
 function splitTopLevelSemicolons(text: string): string[] {
 	const parts: string[] = [];
@@ -1378,76 +1346,55 @@ async function splitQueryPathList(readPath: string, cwd: string): Promise<string
 }
 
 /**
- * A `;`/`,` path list's structure, on its joined result: {@link ReadTool.execute} shapes its parts as blocks of one
- * call and joins them again ({@link joinReadList}).
+ * A `;`/`,` path list's structure, on its joined result: {@link ReadTool.execute} joins its parts again with their
+ * repeat-read hints ({@link joinReadList}).
  */
 const kReadList = Symbol("read.list");
 
-interface ReadDetailsWithWindow extends ReadToolDetails {
-	[kSpotlightWindow]?: ShapeInput["read"];
-	[kSpotlightWide]?: true;
+interface ReadDetailsWithList extends ReadToolDetails {
 	[kReadList]?: ReadList;
+}
+
+/** One part of a path list: its own target as written, and its result. */
+interface ReadPart {
+	path: string;
+	result: AgentToolResult<ReadToolDetails>;
 }
 
 /** A `;`/`,` path list as read: its note, then in order each part read, a nested list, or a part that failed. */
 interface ReadList {
 	notice: string;
-	entries: ({ part: ShapePart<ReadToolDetails> } | { list: ReadList } | { error: string })[];
+	entries: ({ part: ReadPart } | { list: ReadList } | { error: string })[];
 }
 
 /**
- * The content of `list` with each part's result as `resultOf` gives it, and the layout of its joined text: the
- * list's notes, the blank lines between entries and each part's repeat-read hint (`hints`, after its text) are
- * literal text, each part with text is a slot (its index in `parts`). Entries' texts join with a blank line into one
- * text block until an image ends it; a nested list's entries join as the outer list's. A part's text is placed whole
- * where its first text block was, its images after it.
+ * The content of `list`: its notes and entries' texts join with a blank line into one text block until an image ends
+ * it; a nested list's entries join as the outer list's. A part's text is placed whole where its first text block was,
+ * `hintOf` its text after it, its images last.
  */
-function joinReadList(
-	list: ReadList,
-	resultOf: (part: ShapePart<ReadToolDetails>) => AgentToolResult<ReadToolDetails>,
-	hints?: ReadonlyMap<ShapePart<ReadToolDetails>, string>,
-): { content: Array<UserContentBlock>; layout: (string | number)[]; parts: ShapePart<ReadToolDetails>[] } {
+function joinReadList(list: ReadList, hintOf?: (part: ReadPart) => string | undefined): Array<UserContentBlock> {
 	const content: Array<UserContentBlock> = [];
-	const layout: (string | number)[] = [];
-	const parts: ShapePart<ReadToolDetails>[] = [];
-	let block: (string | number)[] = [];
 	let pendingText = "";
-	let wroteText = false;
-	const append = (piece: string | number, text: string) => {
-		if (pendingText.length > 0) {
-			pendingText += "\n\n";
-			block.push("\n\n");
-		}
+	const append = (text: string) => {
+		if (pendingText.length > 0) pendingText += "\n\n";
 		pendingText += text;
-		block.push(piece);
 	};
 	const flush = () => {
-		if (pendingText.length > 0) {
-			// The joined text of a result's text blocks puts a newline between blocks.
-			if (wroteText) layout.push("\n");
-			content.push({ type: "text", text: pendingText });
-			layout.push(...block);
-			wroteText = true;
-		}
-		block = [];
+		if (pendingText.length > 0) content.push({ type: "text", text: pendingText });
 		pendingText = "";
 	};
 	const walk = (current: ReadList) => {
-		append(current.notice, current.notice);
+		append(current.notice);
 		for (const entry of current.entries) {
-			if ("error" in entry) append(`[${entry.error}]`, `[${entry.error}]`);
+			if ("error" in entry) append(`[${entry.error}]`);
 			else if ("list" in entry) walk(entry.list);
 			else {
-				const result = resultOf(entry.part);
+				const { result } = entry.part;
 				const texts = result.content.filter((item): item is TextContent => item.type === "text");
 				if (texts.length) {
-					parts.push(entry.part);
-					append(parts.length - 1, texts.map(item => item.text).join("\n"));
-					const hint = hints?.get(entry.part);
-					if (hint) {
-						pendingText += `\n\n${hint}`;
-						block.push(`\n\n${hint}`);
-					}
+					append(texts.map(item => item.text).join("\n"));
+					const hint = hintOf?.(entry.part);
+					if (hint) pendingText += `\n\n${hint}`;
 				}
 				for (const item of result.content) {
 					if (item.type === "text") continue;
@@ -1459,7 +1406,7 @@ function joinReadList(
 	};
 	walk(list);
 	flush();
-	return { content, layout, parts };
+	return content;
 }
 
 /**
@@ -1723,8 +1670,7 @@ export class ReadTool implements AgentTool<typeof readSchema, ReadToolDetails>, 
 	}
 
 	/**
-	 * Read each part as its own read, unshaped: {@link execute} shapes the parts as blocks of the list's one call.
-	 * `toolContext` carries flags such as `rawImages` into every part.
+	 * Read each part as its own read. `toolContext` carries flags such as `rawImages` into every part.
 	 */
 	async #readDelimitedParts(
 		parts: string[],
@@ -1736,25 +1682,19 @@ export class ReadTool implements AgentTool<typeof readSchema, ReadToolDetails>, 
 		const list: ReadList = { notice, entries: [] };
 		const displayReadTargets: string[] = [];
 		const displayReadTargetLinks: Array<string | null> = [];
-		const readPart = (part: string, plainWindow?: boolean) =>
-			this.#executeInner("read-delimited-part", { path: part }, signal, undefined, toolContext, plainWindow);
 
 		for (const part of parts) {
 			try {
-				const result = await readPart(part);
-				const partDetails: ReadDetailsWithWindow | undefined = result.details;
-				const nested = partDetails?.[kReadList];
-				list.entries.push(
-					nested
-						? { list: nested }
-						: {
-								part: {
-									request: { path: part, raw: partDetails?.raw, read: partDetails?.[kSpotlightWindow] },
-									result,
-									plain: partDetails?.[kSpotlightWide] ? () => readPart(part, true) : undefined,
-								},
-							},
+				const result = await this.#executeInner(
+					"read-delimited-part",
+					{ path: part },
+					signal,
+					undefined,
+					toolContext,
 				);
+				const partDetails: ReadDetailsWithList | undefined = result.details;
+				const nested = partDetails?.[kReadList];
+				list.entries.push(nested ? { list: nested } : { part: { path: part, result } });
 				const nestedTargets = result.details?.displayReadTargets;
 				if (nestedTargets?.length) {
 					const nestedLinks = result.details?.displayReadTargetLinks;
@@ -1777,10 +1717,8 @@ export class ReadTool implements AgentTool<typeof readSchema, ReadToolDetails>, 
 			}
 		}
 
-		const details: ReadDetailsWithWindow = { notes, displayReadTargets, displayReadTargetLinks, [kReadList]: list };
-		return toolResult<ReadToolDetails>(details)
-			.content(joinReadList(list, part => part.result).content)
-			.done();
+		const details: ReadDetailsWithList = { notes, displayReadTargets, displayReadTargetLinks, [kReadList]: list };
+		return toolResult<ReadToolDetails>(details).content(joinReadList(list)).done();
 	}
 
 	/**
@@ -2394,69 +2332,23 @@ export class ReadTool implements AgentTool<typeof readSchema, ReadToolDetails>, 
 			: earlierCalls(toolContext, signal, fileOrder("read", this.touchedFiles(effectiveParams)));
 		if (earlier) await earlier;
 		const inner = await this.#executeInner(toolCallId, effectiveParams, signal, onUpdate, toolContext);
-		const innerDetails: ReadDetailsWithWindow | undefined = inner.details;
+		const innerDetails: ReadDetailsWithList | undefined = inner.details;
 		const list = innerDetails?.[kReadList];
+		// Each part of a list gets its own repeat-read hint after its text. A raw part's notice goes to notes, not its
+		// bytes (`appendReadNotice`); a list keeps no part's notes.
 		const result = list
-			? await this.#shapeList(toolCallId, effectiveParams, inner, list, signal)
-			: await shapeToolResult(
-					this.session,
-					toolCallId,
-					{
-						tool: "read",
-						source: `read ${effectiveParams.path}`,
-						path: effectiveParams.path,
-						raw: innerDetails?.raw,
-						read: innerDetails?.[kSpotlightWindow],
-					},
-					inner,
-					signal,
-					{
-						plain: innerDetails?.[kSpotlightWide]
-							? () => this.#executeInner(toolCallId, effectiveParams, signal, undefined, toolContext, true)
-							: undefined,
-					},
-				);
+			? {
+					...inner,
+					content: joinReadList(list, part => {
+						const notice = repeatReadNotice(this.session, part.path, part.result);
+						return part.result.details?.raw ? undefined : notice;
+					}),
+				}
+			: inner;
 		const displayTarget = InternalUrlRouter.instance().locateSync(effectiveParams.path);
 		if (displayTarget && result.details) result.details.displayTarget = displayTarget;
 		appendRepeatReadHint(this.session, effectiveParams.path, result);
 		return result;
-	}
-
-	/**
-	 * A `;`/`,` path list's parts shaped as blocks of one call (each part file-aware: its window, `:raw` or bounded
-	 * range decides for it), joined again with each part's repeat-read hint after it; the list carries the call's one
-	 * trace. A hint is literal text of the list, outside the part it follows, so the trace's map counts its lines.
-	 */
-	async #shapeList(
-		toolCallId: string,
-		params: ReadParams,
-		inner: AgentToolResult<ReadToolDetails>,
-		list: ReadList,
-		signal: AbortSignal | undefined,
-	): Promise<AgentToolResult<ReadToolDetails>> {
-		const read = joinReadList(list, part => part.result);
-		const hints = new Map<ShapePart<ReadToolDetails>, string>();
-		for (const part of read.parts) {
-			const notice = repeatReadNotice(this.session, part.request.path ?? "", part.result);
-			// A raw part's notice goes to notes, not its bytes (`appendReadNotice`); a list keeps no part's notes.
-			if (notice && !part.request.raw) hints.set(part, notice);
-		}
-		const layout = read.layout.flatMap(piece => {
-			const hint = typeof piece === "number" ? hints.get(read.parts[piece]) : undefined;
-			return hint ? [piece, `\n\n${hint}`] : [piece];
-		});
-		const shaped = await shapeToolParts(
-			this.session,
-			toolCallId,
-			{ tool: "read", source: `read ${params.path}` },
-			layout,
-			read.parts,
-			signal,
-		);
-		const results = new Map(read.parts.map((part, i) => [part, shaped.results[i]]));
-		const { content } = joinReadList(list, part => results.get(part) ?? part.result, hints);
-		const details = shaped.spotlight ? { ...inner.details, spotlight: shaped.spotlight } : inner.details;
-		return { ...inner, content, details };
 	}
 
 	async #executeInner(
@@ -2465,7 +2357,6 @@ export class ReadTool implements AgentTool<typeof readSchema, ReadToolDetails>, 
 		signal?: AbortSignal,
 		_onUpdate?: AgentToolUpdateCallback<ReadToolDetails>,
 		toolContext?: AgentToolContext,
-		plainWindow?: boolean,
 	): Promise<AgentToolResult<ReadToolDetails>> {
 		const programmatic = toolContext?.programmatic === true;
 		let { path: readPath } = params;
@@ -2651,7 +2542,6 @@ export class ReadTool implements AgentTool<typeof readSchema, ReadToolDetails>, 
 				question,
 				signal,
 				toolContext,
-				plainWindow,
 			});
 		}
 		// A located URL reads its backing file through the filesystem pipeline (images, `:img`,
@@ -2662,7 +2552,6 @@ export class ReadTool implements AgentTool<typeof readSchema, ReadToolDetails>, 
 			questionPath: readPath,
 			signal,
 			toolContext,
-			plainWindow,
 		});
 		const details: ReadToolDetails = result.details ?? {};
 		details.resolvedPath ??= located.path;
@@ -2703,7 +2592,7 @@ export class ReadTool implements AgentTool<typeof readSchema, ReadToolDetails>, 
 		options: FilesystemReadOptions,
 		media: { path?: string },
 	): Promise<AgentToolResult<ReadToolDetails>> {
-		const { located, questionPath, signal, toolContext, plainWindow } = options;
+		const { located, questionPath, signal, toolContext } = options;
 		let { question } = options;
 		const rawImages = toolContext?.rawImages === true;
 		const programmatic = toolContext?.programmatic === true;
@@ -3192,7 +3081,6 @@ export class ReadTool implements AgentTool<typeof readSchema, ReadToolDetails>, 
 			if (
 				parsed.kind === "none" &&
 				cfgReadSummarizeEnabled.get(this.session.settings) &&
-				!nativeShapingOff(this.session) &&
 				(cfgReadSummarizeProse.get(this.session.settings) || !isProseSummaryPath(absolutePath))
 			) {
 				const summary = await trySummarize(this.session, absolutePath, fileSize, signal, buffered?.strippedText);
@@ -3303,20 +3191,8 @@ export class ReadTool implements AgentTool<typeof readSchema, ReadToolDetails>, 
 					let startLine = requestedStart - leadingContext;
 					let startLineDisplay = startLine + 1;
 
-					// Spotlight shaping outlines a whole-file read in place of the summarizer, so it collects
-					// the file up to the summarizer's own caps instead of one page; the shaped text then goes
-					// through the inline cap and spill like any result.
-					const wholeFileShaping =
-						offset === undefined &&
-						limit === undefined &&
-						!rawSelector &&
-						fileSize <= MAX_SUMMARY_BYTES &&
-						!plainWindow &&
-						shapesOutput(this.session, "read");
-					const lineCap = wholeFileShaping ? MAX_SUMMARY_LINES : DEFAULT_MAX_LINES;
-					const DEFAULT_LIMIT = wholeFileShaping ? MAX_SUMMARY_LINES : this.#defaultLimit;
-					const effectiveLimit = limit ?? DEFAULT_LIMIT;
-					let maxLinesToCollect = Math.min(effectiveLimit + leadingContext + trailingContext, lineCap);
+					const effectiveLimit = limit ?? this.#defaultLimit;
+					let maxLinesToCollect = Math.min(effectiveLimit + leadingContext + trailingContext, DEFAULT_MAX_LINES);
 					let selectedLineLimit = effectiveLimit + leadingContext + trailingContext;
 					// Scale byte budget with line limit so the configured line count actually fits
 					// (~512 bytes/line, never below the shared default). Pages that would otherwise
@@ -3326,7 +3202,6 @@ export class ReadTool implements AgentTool<typeof readSchema, ReadToolDetails>, 
 					// their worst-case width is reserved (at most half the threshold). Pages of a scheme
 					// whose files never spill (`unspilledPages`) keep the full budget.
 					const budgetFor = (firstLine: number, lineCount: number): number => {
-						if (wholeFileShaping) return MAX_SUMMARY_BYTES;
 						const scaled = Math.max(DEFAULT_MAX_BYTES, lineCount * 512);
 						if (located?.spec.unspilledPages) return scaled;
 						const threshold = resolveArtifactSpillThreshold(this.session.settings);
@@ -3671,15 +3546,6 @@ export class ReadTool implements AgentTool<typeof readSchema, ReadToolDetails>, 
 					}
 					if (reachedEof) details.totalLines = totalFileLines;
 					details.rowPrefixes = shouldAddHashLines || shouldAddLineNumbers;
-					if (
-						wholeFileShaping &&
-						(collectedLines.length < totalFileLines ||
-							collectedLines.length > this.#defaultLimit ||
-							collectedBytes >
-								Math.min(DEFAULT_MAX_BYTES, resolveArtifactSpillThreshold(this.session.settings) / 2))
-					) {
-						(details as ReadDetailsWithWindow)[kSpotlightWide] = true;
-					}
 
 					if (hashContext?.tag) {
 						recordFullySeenRows(
@@ -3749,25 +3615,6 @@ export class ReadTool implements AgentTool<typeof readSchema, ReadToolDetails>, 
 					}
 
 					content = [{ type: "text", text: outputText }];
-					const experiment = shapingExperiment(this.session);
-					if (experiment && collectedLines.length) {
-						const shown = rawSelector
-							? displayLines
-							: displayLines.map((line, i) =>
-									formatSingleLine(startLineDisplay + i, line, shouldAddHashLines, shouldAddLineNumbers),
-								);
-						// Shaping replaces the window where it appears verbatim in the text; a window the text
-						// renders otherwise is shaped as plain text.
-						if (outputText.includes(shown.join("\n"))) {
-							(details as ReadDetailsWithWindow)[kSpotlightWindow] = {
-								path: resolvedDisplayPath,
-								lines: collectedLines,
-								shown,
-								firstLine: startLineDisplay,
-								selected: offset !== undefined || limit !== undefined,
-							};
-						}
-					}
 					// `maxBytesForRead` bounds only the selected source lines; row prefixes and
 					// off-window block context ride on top. Skip the spill only while the final page
 					// still fits the inline cap, so block context can never bypass the bound.

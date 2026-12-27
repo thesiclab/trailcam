@@ -3495,6 +3495,29 @@ export class Settings {
 		}
 		delete raw["stream.serverUrl"];
 
+		// Spotlight was retired: its settings go, a compaction order loses the `spotlight` method (an order of nothing
+		// else falls back to the default), and the target budget it shared with shake and smolscan has a neutral name.
+		delete raw.spotlight;
+		for (const id in raw) if (id.startsWith("spotlight.")) delete raw[id];
+		if (isRecord(raw.models)) {
+			delete raw.models.noSpotlight;
+			if (Object.keys(raw.models).length === 0) delete raw.models;
+		}
+		delete raw["models.noSpotlight"];
+		for (const [holder, prefix] of [[raw.compaction, ""] as const, [raw, "compaction."] as const]) {
+			if (!isRecord(holder)) continue;
+			for (const leaf of ["methodOrder", "idleMethodOrder"]) {
+				const order = holder[prefix + leaf];
+				if (!Array.isArray(order) || !order.includes("spotlight")) continue;
+				const rest = order.filter(method => method !== "spotlight");
+				if (rest.length > 0) holder[prefix + leaf] = rest;
+				else delete holder[prefix + leaf];
+			}
+			const target = holder[`${prefix}spotlightTargetTokens`];
+			if (target !== undefined) holder[`${prefix}targetTokens`] ??= target;
+			delete holder[`${prefix}spotlightTargetTokens`];
+		}
+
 		// Migrate old flat "theme" string to nested theme.dark/theme.light
 		if (typeof raw.theme === "string") {
 			const oldTheme = raw.theme;

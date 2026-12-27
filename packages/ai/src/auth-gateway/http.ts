@@ -388,7 +388,8 @@ export function isOpenAIServiceTier(value: unknown): value is ServiceTier {
 	return value === "auto" || value === "default" || value === "flex" || value === "scale" || value === "priority";
 }
 
-const CORS_HEADERS: Record<string, string> = {
+/** The CORS headers of a preflight and of every response. */
+export const CORS_HEADERS: Readonly<Record<string, string>> = {
 	"Access-Control-Allow-Origin": "*",
 	"Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 	"Access-Control-Allow-Headers":
@@ -399,25 +400,13 @@ const CORS_HEADERS: Record<string, string> = {
 };
 
 /**
- * Allow browser uploads with `Content-Encoding` only on the Spotlight route.
- */
-export function corsHeaders(req: Request): Record<string, string> {
-	const headers = { ...CORS_HEADERS };
-	if (req.method === "OPTIONS" && new URL(req.url).pathname === "/v1/spotlight") {
-		headers["Access-Control-Allow-Headers"] += ", content-encoding";
-	}
-	return headers;
-}
-
-/**
  * Re-emit `response` with CORS headers merged. The original response body is
  * passed through unchanged. Used by the gateway wrapper so every outbound
  * format-endpoint response carries the same CORS surface as the preflight.
  */
-export function withCors(response: Response, req: Request): Response {
+export function withCors(response: Response): Response {
 	const headers = new Headers(response.headers);
-	const cors = corsHeaders(req);
-	for (const k in cors) headers.set(k, cors[k]);
+	for (const k in CORS_HEADERS) headers.set(k, CORS_HEADERS[k]);
 	return new Response(response.body, {
 		status: response.status,
 		statusText: response.statusText,
