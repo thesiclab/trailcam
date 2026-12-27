@@ -49,7 +49,7 @@ test("a host-route call hands the native peer the configured devices and microph
 		callbacks: { onPhase: () => {}, onLevels: () => {}, onTranscript: () => {}, onTerminal: () => {} },
 	});
 
-	await expect(controller.start()).rejects.toThrow("No Codex OAuth credential");
+	await expect(controller.start()).rejects.toThrow("Live voice needs an OpenAI Codex (ChatGPT) login");
 	expect(peerOptions).toEqual([
 		{
 			inputDeviceId: "usb-mic",

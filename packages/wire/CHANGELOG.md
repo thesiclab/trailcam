@@ -5,6 +5,7 @@
 ### Removed
 
 - Removed `MAX_SPOTLIGHT_BODY_BYTES` ([#617](https://github.com/thesiclab/trailcam/issues/617)).
+- Removed `STREAM_AUTH_PROVIDER`, `STREAM_AUTH_ENV` and the `STENCIL_*_HEADER` names ([#618](https://github.com/thesiclab/trailcam/issues/618)).
 
 ## [19.8.0] - 2026-12-17
 

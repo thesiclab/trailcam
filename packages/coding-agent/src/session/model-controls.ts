@@ -845,7 +845,6 @@ export class ModelControls {
 		if (!model) return false;
 		const family = serviceTierFamily(model);
 		const tier = family ? this.#serviceTierByFamily[family] : undefined;
-		if (model.provider === "stencil" && !shouldSendServiceTier(tier, model)) return false;
 		return tier === "priority" || tier === "ultrafast";
 	}
 
@@ -855,8 +854,7 @@ export class ModelControls {
 		return (
 			model !== undefined &&
 			serviceTierFamily(model) === "openai" &&
-			this.#serviceTierByFamily.openai === "ultrafast" &&
-			(model.provider !== "stencil" || shouldSendServiceTier("ultrafast", model))
+			this.#serviceTierByFamily.openai === "ultrafast"
 		);
 	}
 
@@ -970,9 +968,7 @@ export class ModelControls {
 			if (tier === "priority" || tier === "ultrafast") this.setServiceTierFamily(family, undefined);
 			return true;
 		}
-		if ((family === "openai" || model.provider === "stencil") && !shouldSendServiceTier("priority", model)) {
-			return false;
-		}
+		if (family === "openai" && !shouldSendServiceTier("priority", model)) return false;
 		if (family === "anthropic" && this.#serviceTierByFamily.anthropic === "priority") {
 			clearAnthropicFastModeFallback(this.#host.providerSessionState);
 		}

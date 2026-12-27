@@ -314,17 +314,6 @@ Base URL resolution: option `azureBaseUrl` → env `AZURE_OPENAI_BASE_URL` → o
 
 `GOOGLE_CLOUD_ACCESS_TOKEN` (or the compatible `CLOUDSDK_AUTH_ACCESS_TOKEN` fallback) supplies an explicit Google OAuth access token and bypasses ADC token acquisition.
 
-### Stencil Cloud (omp pass)
-
-| Variable                | Default / behavior                                                                                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `STENCIL_API_KEY`       | Stencil credential (a personal `sk-omp-…` key); wins over the `/login stencil` account for the `stencil` model provider, usage and web search |
-| `STENCIL_CLOUD_URL`     | Stencil Cloud origin (default `https://cloud.stencil.so`; trailing slashes and a trailing `/v1` are dropped). Every Cloud route derives from it: `/v1/models`, inference, `/v1/usage`, `/v1/search`, `/v1/systemone` |
-| `STENCIL_SEARCH_URL`    | Full URL of the web search endpoint; wins over `STENCIL_CLOUD_URL` (default `<STENCIL_CLOUD_URL>/v1/search`)                                                         |
-| `STENCIL_AUTH_URL`      | OIDC issuer of `/login stencil` (default `https://auth.stencil.so`)                                                                                                 |
-
-An endpoint's own variable wins over `STENCIL_CLOUD_URL`, which wins over the production default.
-
 ### Kimi
 
 | Variable                   | Default / behavior                                                                                    |
@@ -449,7 +438,7 @@ therefore completes through the paste-code path.
 | `MOONSHOT_SEARCH_BASE_URL` / `KIMI_SEARCH_BASE_URL` | Kimi/Moonshot search endpoint override                                                                                                                         |
 | `KAGI_API_KEY`                                      | Kagi search provider                                                                                                                                           |
 | `JINA_API_KEY`                                      | Jina search provider                                                                                                                                           |
-| `PARALLEL_API_KEY`                                  | Parallel search provider; without a key, searches through Stencil Cloud with a Stencil credential, else the keyless public MCP (see below)                      |
+| `PARALLEL_API_KEY`                                  | Parallel search provider; without a key, searches through the keyless public MCP (see below)                      |
 | `OLLAMA_CLOUD_API_KEY`                              | Ollama web search provider                                                                                                                                     |
 | `SEARXNG_ENDPOINT`, `SEARXNG_TOKEN`                 | SearXNG endpoint and optional bearer token; fallbacks for `searxng.endpoint` / `searxng.token`, used when the setting is unset, `null`, or blank               |
 | `SEARXNG_BASIC_USERNAME`, `SEARXNG_BASIC_PASSWORD`  | SearXNG HTTP Basic Auth credentials; fallbacks used only when the matching `searxng.basic*` setting is unset or `null` (an empty string is a valid credential) |

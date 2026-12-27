@@ -3518,6 +3518,18 @@ export class Settings {
 			delete holder[`${prefix}spotlightTargetTokens`];
 		}
 
+		// Stencil Cloud was retired: a call saved to run on it falls back to the default, and its tunnel switch goes.
+		if (isRecord(raw.live) && raw.live.provider === "stencil") {
+			delete raw.live.provider;
+			if (Object.keys(raw.live).length === 0) delete raw.live;
+		}
+		if (raw["live.provider"] === "stencil") delete raw["live.provider"];
+		if (isRecord(raw.providers) && "stencilDeltaTunnel" in raw.providers) {
+			delete raw.providers.stencilDeltaTunnel;
+			if (Object.keys(raw.providers).length === 0) delete raw.providers;
+		}
+		delete raw["providers.stencilDeltaTunnel"];
+
 		// Migrate old flat "theme" string to nested theme.dark/theme.light
 		if (typeof raw.theme === "string") {
 			const oldTheme = raw.theme;

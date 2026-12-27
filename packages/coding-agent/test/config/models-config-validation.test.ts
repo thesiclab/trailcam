@@ -217,6 +217,55 @@ describe("models.yml input modality the catalog cannot express (#16342)", () => 
 });
 
 describe("models.yml values older files may carry", () => {
+	test.each([
+		["a provider", { old: { baseUrl, apiKey: "K", api: "stencil-systemone", models: [{ id: "jev" }] } }, []],
+		[
+			"one model",
+			{
+				old: {
+					baseUrl,
+					apiKey: "K",
+					api: "openai-completions",
+					models: [{ id: "jev", api: "stencil-systemone" }, { id: "kept" }],
+				},
+			},
+			["old/kept"],
+		],
+		[
+			"a provider's only model",
+			{ old: { baseUrl, apiKey: "K", models: [{ id: "jev", api: "stencil-systemone" }] } },
+			[],
+		],
+		[
+			"a model override",
+			{
+				old: {
+					baseUrl,
+					apiKey: "K",
+					api: "openai-completions",
+					models: [{ id: "kept" }],
+					modelOverrides: { jev: { api: "stencil-systemone" } },
+				},
+			},
+			["old/kept"],
+		],
+	])("the retired stencil-systemone api on %s drops only that entry, with a warning", async (_at, old, kept) => {
+		const file = path.join(TempDir.createSync("models-config-retired-").path(), "models.yml");
+		const works = { baseUrl, apiKey: "K", api: "openai-completions", models: [{ id: "m" }] };
+		fs.writeFileSync(file, JSON.stringify({ providers: { ...old, works } }));
+		const authStorage = await AuthStorage.create(":memory:");
+		try {
+			const registry = new ModelRegistry(authStorage, file);
+			expect(registry.getError()).toBeUndefined();
+			const custom = registry.getAll().filter(model => model.provider === "old" || model.provider === "works");
+			expect(custom.map(model => `${model.provider}/${model.id}`).sort()).toEqual([...kept, "works/m"]);
+			const warnings = registry.drainConfigWarnings().filter(warning => warning.includes("stencil-systemone"));
+			expect(warnings).toEqual([expect.stringContaining('provider "old"')]);
+		} finally {
+			authStorage.close();
+		}
+	});
+
 	test("an unknown endpoint type or reasoningDisableMode maps to the closest value, or is ignored when none is close", () => {
 		const file = path.join(TempDir.createSync("models-config-lenient-").path(), "models.yml");
 		fs.writeFileSync(
