@@ -108,7 +108,7 @@ export function parseAuthExport(text: string, source = "credential file"): AuthE
 	} catch {
 		throw new AuthTransferError(`${source} is not valid JSON.`);
 	}
-	if (!isRecord(value)) throw new AuthTransferError(`${source} is not an \`trailcam auth export\` document.`);
+	if (!isRecord(value)) throw new AuthTransferError(`${source} is not a \`trailcam auth export\` document.`);
 	if (value.version !== AUTH_EXPORT_VERSION) {
 		throw new AuthTransferError(
 			`${source} has export version ${JSON.stringify(value.version)}; this Trailcam reads version ${AUTH_EXPORT_VERSION}.`,

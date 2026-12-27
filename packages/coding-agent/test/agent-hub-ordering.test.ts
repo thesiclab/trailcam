@@ -151,7 +151,7 @@ describe("Agent hub row ordering", () => {
 		const rendered = text(makeHub(new AgentRegistry()));
 		expect(rendered).toContain("No agents in this session");
 		expect(rendered).toContain("Finished, parked, and killed subagents remain with the session");
-		expect(rendered).toContain("Resume that session with omp-dev --continue, or spawn a task here.");
+		expect(rendered).toContain("Resume that session with trailcam --continue, or spawn a task here.");
 	});
 
 	it("captures initial ranking when agents load after empty construction", () => {

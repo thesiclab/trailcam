@@ -27,7 +27,7 @@ it("pins a fixed-port remote login to its SSH forward", () => {
 		"-o",
 		"ExitOnForwardFailure=yes",
 		"user@broker",
-		`env ${BROKER_CALLBACK_PORT_ENV}=1455 omp auth-broker login openai-codex`,
+		`env ${BROKER_CALLBACK_PORT_ENV}=1455 trailcam auth-broker login openai-codex`,
 	]);
 });
 
