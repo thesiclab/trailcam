@@ -18,6 +18,7 @@ function helpersIn(cwd: string, roots: Record<string, string>) {
 		writeText: async (file, text) => {
 			await Bun.write(file, text);
 		},
+		checkBinaryWrite: async () => {},
 		emitStatus: () => {},
 	});
 }

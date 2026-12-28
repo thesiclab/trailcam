@@ -18,7 +18,7 @@ function buildContext(cwd: string, repoRoot: string): ActiveRepoContext {
 }
 
 /** Whether `cwd` already sits inside a VCS repository. */
-function insideRepository(cwd: string): boolean {
+export function insideRepository(cwd: string): boolean {
 	try {
 		return vcs.repo(cwd) !== null;
 	} catch {

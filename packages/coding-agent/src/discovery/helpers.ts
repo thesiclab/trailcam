@@ -442,12 +442,13 @@ export function compareSkillOrder(aName: string, aPath: string, bName: string, b
 }
 
 export async function scanSkillsFromDir(
-	_ctx: LoadContext,
+	ctx: LoadContext,
 	options: ScanSkillsFromDirOptions,
 ): Promise<LoadResult<Skill>> {
 	const items: Skill[] = [];
 	const warnings: string[] = [];
 	const { dir, level, providerId, requireDescription = false } = options;
+	ctx.onSkillDir?.(dir, options.includeSelf);
 
 	let entries: fs.Dirent[];
 	try {

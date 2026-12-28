@@ -18,6 +18,7 @@ import { bindMainScreen } from "./ask";
 import { buildRules } from "./build-rules";
 import type { HookWhen } from "./file";
 import { registerHooksMenu } from "./menu";
+import { notesGuard } from "./notes-guard";
 import { prHelperGuard } from "./pr-helper-guard";
 import { prOpened, startPrHelpers } from "./pr-opened";
 import { protectedFiles } from "./protected-files";
@@ -178,6 +179,7 @@ export async function bindToolHooks(
 	extensions.push(await bind(pi => ticketGuard(pi, agentDir, env), "<trailcam-ticket-guard>"));
 	// After the other guards: nobody is asked about a call one of them blocks.
 	extensions.push(await bind(pi => protectedFiles(pi, agentDir), "<trailcam-protected-files>"));
+	extensions.push(await bind(pi => notesGuard(pi, agentDir), "<trailcam-notes-guard>"));
 	if (!env) return extensions;
 	const modules = moduleHooks(agentDir, env, cwd, eventBus, runtime);
 	let joined = Promise.resolve();

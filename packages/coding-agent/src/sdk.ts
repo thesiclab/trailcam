@@ -139,6 +139,7 @@ import type {
 } from "./extensibility/custom-tools/types";
 import {
 	bindPreparedExtensions,
+	checkToolCall,
 	discoverAndLoadExtensions,
 	discoverExtensionPaths,
 	EXTENSION_HANDLER_TIMEOUT_MS,
@@ -3140,6 +3141,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			getClientBridge: () => session?.clientBridge,
 			emitBeforeSubagentSpawn: (event, signal) =>
 				session?.extensionRunner?.emitBeforeSubagentSpawn(event, signal) ?? Promise.resolve(undefined),
+			checkToolCall: (call, signal) => checkToolCall(session?.extensionRunner, call, signal),
 			queueDeferredDiagnostics: entry => session?.yieldQueue.enqueue(LSP_LATE_DIAGNOSTIC_MESSAGE_TYPE, entry),
 			openAsyncNotify: job => session?.openAsyncNotify(job) ?? (() => {}),
 			queueServiceNotify: entry => session?.queueServiceNotify(entry),
@@ -6069,6 +6071,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				}: typeof CursorBridgeTools = require("./cursor-bridge-tools");
 				const advisorSession = createAdvisorToolSession();
 				advisorSession.getAgentId = () => agent.id;
+				advisorSession.checkToolCall = (call, signal) => checkToolCall(extensionRunner, call, signal, agent);
 				// Descriptions, schemas, and execute-time gates read this live. A name
 				// is active only once its factory returns a tool, so a grant for an
 				// unavailable built-in (lsp with language servers off) is not advertised.

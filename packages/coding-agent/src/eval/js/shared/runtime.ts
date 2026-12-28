@@ -272,6 +272,9 @@ export class JsRuntime {
 				if (hooks) await hooks.callTool("__write__", { path: filePath, content: text });
 				else await Bun.write(filePath, text);
 			},
+			checkBinaryWrite: async (filePath, text) => {
+				await this.#activeHooks("write")?.callTool("__write__", { path: filePath, content: text, binary: true });
+			},
 			emitStatus: event => this.#activeHooks("emitStatus")?.onDisplay({ type: "status", event }),
 		});
 		this.#install(opts.extraGlobals);

@@ -22,10 +22,12 @@ export interface HelperContext {
 	 */
 	localRoots(): Record<string, string>;
 	/**
-	 * Write text to an absolute path through the host, which journals it for `commit.draft()`;
-	 * binary writes stay local, since the journal records only text.
+	 * Write text to an absolute path through the host, which checks it with the session's hooks and journals it for
+	 * `commit.draft()`; binary writes stay local, since the journal records only text.
 	 */
 	writeText(filePath: string, text: string): Promise<void>;
+	/** Let the session's hooks check a binary write that starts with `text`, as far as it reads as text. Throws when one blocks it. */
+	checkBinaryWrite(filePath: string, text: string): Promise<void>;
 	emitStatus(event: JsStatusEvent): void;
 }
 
@@ -44,6 +46,10 @@ export interface HelperBundle {
 }
 
 const utf8Encoder = new TextEncoder();
+/** Larger data is written as binary, without reading it whole. */
+const maxText = 16 * 1024 * 1024;
+/** The bytes of a binary write that the hooks see. */
+const maxChecked = 256 * 1024;
 
 export function createHelpers(ctx: HelperContext): HelperBundle {
 	return {
@@ -68,12 +74,17 @@ export function createHelpers(ctx: HelperContext): HelperBundle {
 				throw new ToolError("write() expects string, Blob, ArrayBuffer, or TypedArray data");
 			}
 			const filePath = resolveHelperPath(ctx, rawPath, "write");
-			if (typeof data === "string") {
-				await ctx.writeText(filePath, data);
-			} else if (data instanceof Blob || data instanceof ArrayBuffer) {
-				await Bun.write(filePath, data);
+			const text = typeof data === "string" ? data : await textOf(data);
+			if (text !== undefined) {
+				await ctx.writeText(filePath, text);
 			} else {
-				await Bun.write(filePath, new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+				await ctx.checkBinaryWrite(filePath, new TextDecoder().decode(await bytesOf(data, maxChecked)));
+				await Bun.write(
+					filePath,
+					ArrayBuffer.isView(data)
+						? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+						: (data as Blob),
+				);
 			}
 			ctx.emitStatus({ op: "write", path: filePath, bytes: getDataSize(data) });
 			return filePath;
@@ -98,6 +109,26 @@ export function createHelpers(ctx: HelperContext): HelperBundle {
 			return match !== null && Object.hasOwn(ctx.localRoots(), match[1].toLowerCase());
 		},
 	};
+}
+
+/** The first `limit` bytes of `data`. */
+async function bytesOf(data: string | Blob | ArrayBuffer | ArrayBufferView, limit: number): Promise<Uint8Array> {
+	if (typeof data === "string") return utf8Encoder.encode(data).subarray(0, limit);
+	if (data instanceof Blob) return new Uint8Array(await data.slice(0, limit).arrayBuffer());
+	const bytes = ArrayBuffer.isView(data)
+		? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+		: new Uint8Array(data);
+	return bytes.subarray(0, limit);
+}
+
+/** Bytes that are UTF-8 text, as that text; undefined for other data. */
+async function textOf(data: Blob | ArrayBuffer | ArrayBufferView): Promise<string | undefined> {
+	if (getDataSize(data) > maxText) return undefined;
+	try {
+		return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await bytesOf(data, maxText));
+	} catch {
+		return undefined;
+	}
 }
 
 function getMergedEnv(ctx: HelperContext): Record<string, string> {

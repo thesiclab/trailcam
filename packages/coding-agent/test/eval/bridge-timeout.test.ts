@@ -1,6 +1,7 @@
 import { afterAll, afterEach, describe, expect, it, vi } from "bun:test";
 import { type } from "@oh-my-pi/omptype";
 import type { AgentTool } from "@oh-my-pi/pi-agent-core";
+import { TempDir } from "@oh-my-pi/pi-utils";
 import { Settings } from "../../src/config/settings";
 import {
 	EVAL_TIMEOUT_PAUSE_OP,
@@ -294,4 +295,56 @@ it("expires the wall-clock timeout through the shield so blocked bridge calls un
 	expect((kernelAbortReason as DOMException).name).toBe("TimeoutError");
 	expect(result.cancelled).toBe(true);
 	expect(result.output).toContain("kernel timed out");
+});
+
+it("a write from the cleanup code of an interrupted cell is checked and still lands", async () => {
+	using tmp = TempDir.createSync("eval-cleanup-write-");
+	const bridge = await pyToolBridge.ensurePyToolBridge();
+	const abortController = new AbortController();
+	const seen: unknown[] = [];
+	const toolSession = {
+		...makeToolSession({
+			name: "unused",
+			label: "Unused",
+			description: "Not called",
+			parameters: type({}),
+			execute: async () => ({ content: [] }),
+		}),
+		checkToolCall: async (call: { input: Record<string, unknown> }, signal?: AbortSignal) => {
+			signal?.throwIfAborted();
+			seen.push(call.input);
+			if (String(call.input.path).endsWith("no.log")) throw new Error("Not this file");
+			return undefined;
+		},
+	} as ToolSession;
+	const bridgeSessionId = `bridge-${crypto.randomUUID()}`;
+	const replies: unknown[] = [];
+	await runKernel(
+		async (_code, options) => {
+			abortController.abort(new Error("external interrupt"));
+			for (const name of ["yes.log", "no.log"]) {
+				const response = await fetch(`${bridge.url}/v1/tool`, {
+					method: "POST",
+					headers: { authorization: `Bearer ${bridge.token}` },
+					body: JSON.stringify({
+						session: bridgeSessionId,
+						run: options.id,
+						name: "__write__",
+						args: { path: tmp.join(name), content: "kept" },
+					}),
+				});
+				replies.push(await response.json());
+			}
+			return { status: "error", cancelled: true, timedOut: false };
+		},
+		{ signal: abortController.signal, toolSession, bridgeSessionId },
+		"write('yes.log', 'kept')",
+	);
+	expect(seen).toHaveLength(2);
+	expect(replies).toEqual([
+		{ ok: true, value: tmp.join("yes.log") },
+		{ ok: false, error: "Not this file" },
+	]);
+	expect(await Bun.file(tmp.join("yes.log")).text()).toBe("kept");
+	expect(await Bun.file(tmp.join("no.log")).exists()).toBe(false);
 });

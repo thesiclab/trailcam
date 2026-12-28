@@ -18,8 +18,7 @@ import type { Settings } from "../../config/settings";
 import { resolveApproval, resolveApprovalFromContext } from "../../tools/approval";
 import type { LearningOwners } from "./learning-owners";
 import { learningSession } from "./learning-journal";
-import { maskSecretShapes } from "./learning-slice";
-import { choosePage, recentTurns } from "./page-picker";
+import { choosePage, masker, recentTurns } from "./page-picker";
 import { rememberWord, wantsRemembered } from "./remember";
 import notes from "./session-notes.md" with { type: "text" };
 import identityInstructions from "./identity-instructions.md" with { type: "text" };
@@ -98,8 +97,6 @@ function emptyIdentity(core: Selection) {
 		.replace(nameLine, "")
 		.trim();
 }
-/** Hides known session secrets and secret-shaped values before a small model reads a text. */
-const masker = (ctx: ExtensionContext) => (text: string) => maskSecretShapes(ctx.redactJobLabel?.(text) ?? text);
 /** The act a tool call is about, for the cards shown before it, and whom or what it is about. */
 function moment(event: ToolCallEvent, agents: Pick<AgentRegistryApi, "list">) {
 	const input = event.input as Record<string, unknown>;

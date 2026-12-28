@@ -1,7 +1,7 @@
-import { logger, prompt, untilAborted } from "@oh-my-pi/pi-utils";
+import { prompt } from "@oh-my-pi/pi-utils";
 import type { ExtensionContext } from "../../extensibility/extensions/types";
 import type { SessionEntry } from "../../session/session-entries";
-import { askModel, clip, ownSmallModel, recentTurns } from "./page-picker";
+import { askYesNo, clip, recentTurns } from "./page-picker";
 import questionPrompt from "./remember-question.md" with { type: "text" };
 import systemPrompt from "./remember.md" with { type: "text" };
 
@@ -41,18 +41,14 @@ export async function wantsRemembered(
 	branch: readonly SessionEntry[],
 	mask: (text: string) => string,
 ): Promise<boolean | undefined> {
-	const deadline = AbortSignal.timeout(limitMs);
-	try {
-		const model = ownSmallModel(ctx);
-		if (!model) return;
-		const reply = recentTurns(branch, mask).findLast(turn => turn.role === "assistant")?.text ?? "";
-		const question = prompt.render(questionPrompt, { reply: clip(reply, 900), message: clipMessage(mask(message)) });
-		const answer = await untilAborted(deadline, () =>
-			askModel(ctx, model, "essence-remember", systemPrompt, question, deadline),
-		);
-		const word = /^\W*(yes|no)\b/i.exec(answer ?? "")?.[1];
-		return word ? word.toLowerCase() === "yes" : undefined;
-	} catch (e) {
-		logger.debug("Essence remember question failed; no note", { error: String(e) });
-	}
+	return askYesNo(
+		ctx,
+		"essence-remember",
+		systemPrompt,
+		() => {
+			const reply = recentTurns(branch, mask).findLast(turn => turn.role === "assistant")?.text ?? "";
+			return prompt.render(questionPrompt, { reply: clip(reply, 900), message: clipMessage(mask(message)) });
+		},
+		limitMs,
+	);
 }

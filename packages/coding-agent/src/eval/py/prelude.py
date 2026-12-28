@@ -135,15 +135,9 @@ if "__omp_prelude_loaded__" not in globals():
             return path
         p = _resolve_omp_path(path)
         if _tool_bridge_available():
-            # The host writes it (`eval/write-bridge.ts`) so the session's change journal records it.
-            try:
-                _bridge_call("__write__", {"path": os.path.abspath(p), "content": content})
-            except RuntimeError as exc:
-                # An interrupted cell's bridge rejects new calls; cleanup code (`finally:`) still writes.
-                if "eval cell was interrupted" not in str(exc):
-                    raise
-                p.parent.mkdir(parents=True, exist_ok=True)
-                p.write_text(content, encoding="utf-8", newline="")
+            # The host writes it (`eval/write-bridge.ts`), also for cleanup code (`finally:`) of an interrupted cell,
+            # so the session's hooks check it and its change journal records it.
+            _bridge_call("__write__", {"path": os.path.abspath(p), "content": content})
         else:
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(content, encoding="utf-8", newline="")
