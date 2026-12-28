@@ -348,7 +348,7 @@ export class LearningQueue {
 		this.#access(db => {
 			db.run("DELETE FROM work WHERE revision != ?", [revision]);
 			db.run(
-				"INSERT INTO control VALUES(1,?,0,1) ON CONFLICT(singleton) DO UPDATE SET revision=excluded.revision, paused=0, generation=generation+1 WHERE revision != excluded.revision",
+				"INSERT INTO control VALUES(1,?,0,1) ON CONFLICT(singleton) DO UPDATE SET revision=excluded.revision, generation=generation+1 WHERE revision != excluded.revision",
 				[revision],
 			);
 		});

@@ -97,6 +97,23 @@ test("revoking or replacing consent and pause/cancel fence late results from oth
 	expect(q.list("r")).toEqual([]);
 });
 
+test("a pause survives a new consent revision until Resume; a running queue keeps running", () => {
+	const q = new LearningQueue(root, key);
+	q.bind("r");
+	q.bind("running");
+	expect(q.active("running")).toBeTrue();
+	q.pause("running", true);
+	q.bind("paused");
+	const next = { ...ref, revision: "paused" };
+	expect(q.active("paused")).toBeFalse();
+	q.enqueue(next, idAt);
+	expect(q.list("paused")).toEqual([]);
+	q.pause("paused", false);
+	expect(q.active("paused")).toBeTrue();
+	q.enqueue(next, idAt);
+	expect(q.next("paused")?.firstId).toBe("a");
+});
+
 test("a stale queue snapshot cannot roll back a durable submission", () => {
 	const q = new LearningQueue(root, key);
 	q.bind("r");
