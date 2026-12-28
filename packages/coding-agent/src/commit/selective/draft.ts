@@ -18,7 +18,6 @@ import * as path from "node:path";
 import type { VcsGitRepo } from "@oh-my-pi/pi-natives";
 import * as vcs from "@oh-my-pi/pi-natives/vcs";
 import { BINARY_SNIFF_BYTES, isEnoent, isProbablyBinaryHeader } from "@oh-my-pi/pi-utils";
-import { parseDirtyPathsWithStatus } from "../../autoresearch/git";
 import {
 	type Attribution,
 	attribute,
@@ -39,6 +38,7 @@ import {
 	toLines,
 	UNRECORDED,
 } from "./attribution";
+import { parseDirtyPaths } from "./dirty-paths";
 import type { ChangeJournal, ChangeRecord } from "./journal";
 import { formatTextPatch } from "./patch";
 
@@ -322,7 +322,7 @@ export async function createDraft(source: DraftSource): Promise<Draft> {
 		repo.statusPorcelain({ untracked: "all", nulTerminated: true }, source.signal),
 		repo.changedFiles({ cached: true }, source.signal),
 	]);
-	const dirty = parseDirtyPathsWithStatus(statusText);
+	const dirty = parseDirtyPaths(statusText);
 	const tracked = dirty.filter(entry => !entry.untracked).map(entry => entry.path);
 	const headModes = new Map(
 		head && tracked.length > 0

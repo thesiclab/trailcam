@@ -12,7 +12,6 @@ import "./lsp";
 import "./web-search";
 import "./mcp";
 import "./memory";
-import "./autoresearch";
 import "./goal";
 import "./debug";
 import "./github";

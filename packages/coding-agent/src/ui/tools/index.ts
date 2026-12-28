@@ -8,7 +8,6 @@ import "./find";
 import "./lsp";
 import "./web-search";
 import "./memory";
-import "./autoresearch";
 import "./goal";
 import "./debug";
 import "./github";

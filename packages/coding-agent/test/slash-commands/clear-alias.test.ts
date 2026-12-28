@@ -8,7 +8,7 @@ import { CombinedAutocompleteProvider } from "@oh-my-pi/pi-coding-agent/autocomp
 describe("/clear slash command", () => {
 	it("resolves /clear to the context reset command and removed /clear alias from /new", async () => {
 		const provider = new CombinedAutocompleteProvider(
-			[...BUILTIN_SLASH_COMMANDS, { name: "autoresearch", description: "Clear stale research results" }],
+			[...BUILTIN_SLASH_COMMANDS, { name: "research", description: "Clear stale research results" }],
 			process.cwd(),
 		);
 
