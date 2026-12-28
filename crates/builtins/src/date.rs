@@ -30,6 +30,7 @@ mod format_modifiers {
 	//! ### Width
 	//! - One or more digits specifying minimum field width
 	//! - Field will be padded to this width using the padding character
+	//! - For `%N` it is the number of leading digits, padded on the right
 	//!
 	//! ### Examples
 	//! - `%10Y`: Year padded to 10 digits with zeros (0000001999)
@@ -37,6 +38,7 @@ mod format_modifiers {
 	//! - `%-d`: Day without padding (1 instead of 01)
 	//! - `%^B`: Month name in uppercase (JUNE)
 	//! - `%+4C`: Century with sign, padded to 4 characters (+019)
+	//! - `%3N`: Milliseconds (012 for 12345678 nanoseconds)
 
 	use std::{fmt, ops::Range};
 
@@ -267,6 +269,44 @@ mod format_modifiers {
 		value.to_string()
 	}
 
+	/// Apply width and flag modifiers to the nine digits of `%N`.
+	///
+	/// GNU date treats them as a fraction: the width keeps the leading digits,
+	/// padding goes on the right, and `-` and `_` drop trailing zeros. A plain
+	/// `%-N` means the clock's resolution, which is all nine digits.
+	fn apply_nanosecond_modifiers(
+		digits: &str,
+		flags: &str,
+		width: usize,
+	) -> Result<String, FormatError> {
+		if flags == "-" && width == 0 {
+			return Ok(digits.to_string());
+		}
+		let width = if width == 0 {
+			get_default_width("N")
+		} else {
+			width
+		};
+		let kept = &digits[..width.min(digits.len())];
+		let significant = match kept.trim_end_matches('0') {
+			"" => "0",
+			trimmed => trimmed,
+		};
+		let pad_char = match flags
+			.chars()
+			.rfind(|flag| matches!(flag, '-' | '_' | '0' | '+'))
+		{
+			Some('-') => return Ok(significant.to_string()),
+			Some('_') => ' ',
+			_ => '0',
+		};
+		let padding = width - significant.len();
+		let mut result = try_alloc_padded(significant.len(), padding, width, "N")?;
+		result.push_str(significant);
+		result.extend(std::iter::repeat_n(pad_char, padding));
+		Ok(result)
+	}
+
 	/// Apply width and flag modifiers to a formatted value.
 	///
 	/// The `specifier` parameter is the format specifier (e.g., "d", "B", "Y")
@@ -284,6 +324,10 @@ mod format_modifiers {
 		specifier: &str,
 		explicit_width: bool,
 	) -> Result<String, FormatError> {
+		if specifier == "N" {
+			return apply_nanosecond_modifiers(value, flags, width);
+		}
+
 		let mut result = value.to_string();
 
 		// Determine default pad character based on specifier type
@@ -2139,6 +2183,35 @@ mod tests {
 		assert_eq!(code, 0);
 		assert_eq!(capture.out(), "1970-01-01 00:00:00 +0000\n");
 		assert_eq!(capture.err(), "");
+	}
+
+	/// Expected values are the output of GNU date 9.4.
+	#[test]
+	fn nanosecond_width_and_flags_match_gnu() {
+		let format = "+%N|%1N|%3N|%6N|%12N|%s%3N|%-N|%-3N|%-12N|%_N|%_3N|%_12N|%03N|%+3N|%-_3N|%_-3N";
+		for (time, expected) in [
+			(
+				"2026-12-27 10:00:00.012345678",
+				"012345678|0|012|012345|012345678000|1798365600012|012345678|012|012345678|012345678|012|\
+				 012345678   |012|012|012|012\n",
+			),
+			(
+				"2026-12-27 10:00:00.120000000",
+				"120000000|1|120|120000|120000000000|1798365600120|120000000|12|12|12       |12 |\
+				 12          |120|120|12 |12\n",
+			),
+			(
+				"2026-12-27 10:00:00",
+				"000000000|0|000|000000|000000000000|1798365600000|000000000|0|0|0        |0  |\
+				 0           |000|000|0  |0\n",
+			),
+		] {
+			let (code, capture) = run_util::<Date>(&["-u", "-d", time, format], "", "/");
+
+			assert_eq!(code, 0, "{time}");
+			assert_eq!(capture.out(), expected, "{time}");
+			assert_eq!(capture.err(), "", "{time}");
+		}
 	}
 
 	#[test]
