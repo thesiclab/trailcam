@@ -21,26 +21,6 @@ reason = "Not distributed. Used by terminal tests and .omp/tools; no release bun
 [[excluded]]
 ecosystem = "npm"
 source = "npm registry"
-license = "MPL-2.0"
-packages = [
-	"lightningcss@1.33.0",
-	"lightningcss-android-arm64@1.33.0",
-	"lightningcss-darwin-arm64@1.33.0",
-	"lightningcss-darwin-x64@1.33.0",
-	"lightningcss-freebsd-x64@1.33.0",
-	"lightningcss-linux-arm-gnueabihf@1.33.0",
-	"lightningcss-linux-arm64-gnu@1.33.0",
-	"lightningcss-linux-arm64-musl@1.33.0",
-	"lightningcss-linux-x64-gnu@1.33.0",
-	"lightningcss-linux-x64-musl@1.33.0",
-	"lightningcss-win32-arm64-msvc@1.33.0",
-	"lightningcss-win32-x64-msvc@1.33.0",
-]
-reason = "Not distributed. CSS tooling in the workspace lockfile; neither the JavaScript package nor its platform binaries contribute to the release payload."
-
-[[excluded]]
-ecosystem = "npm"
-source = "npm registry"
 license = "BlueOak-1.0.0"
 packages = [
 	"@isaacs/nonrecursive-glob-match@1.1.0",
@@ -63,10 +43,3 @@ source = "npm registry"
 license = "PSF-2.0"
 packages = ["argparse@3.0.4"]
 reason = "Not distributed. js-yaml uses argparse in the native build CLI; it contributes no bytes to the release payload."
-
-[[excluded]]
-ecosystem = "npm"
-source = "npm registry"
-license = "CC-BY-4.0"
-packages = ["caniuse-lite@1.0.30001810"]
-reason = "Not distributed. Browserslist uses this data through Babel in the robomp-web development toolchain; the dataset is absent from the CLI and embedded clients."
