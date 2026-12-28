@@ -10,6 +10,7 @@
 
 ### Changed
 
+- Trailcam installs Essence 6.0.0. Restart every open Trailcam session after the update: in a store that Essence 6.0.0 created, an older Essence does not load the portrait and cannot learn ([#649](https://github.com/thesiclab/trailcam/issues/649)).
 - **Breaking:** Essence learning changes landscapes only, never the portrait. It no longer saves lessons about how the agent acts with you, and your action-rules landscape is a target only when its own triggers match. With Essence 5.0.0 or older learning does not run, and `/essence` → Learning says so ([#649](https://github.com/thesiclab/trailcam/issues/649)).
 - A new store and **Start fresh** both start with the Identity that Essence ships. Existing stores stay as they are ([#649](https://github.com/thesiclab/trailcam/issues/649)).
 - Ask the agent to remember something in your own words, anywhere in a message, and it saves the fact on the right Essence page and tells you where. When your message contains the word "remember", a small model of your chat model's own company first reads whether you mean that. The old "remember this" prefix is gone ([#651](https://github.com/thesiclab/trailcam/issues/651)).
