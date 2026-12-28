@@ -4,8 +4,8 @@
  * Rules from `.omp/rules`, `.agent(s)/rules`, and plugin rule directories
  * (Markdown with optional frontmatter), translated to a canonical shape.
  */
-import { logger } from "@oh-my-pi/pi-utils";
-import { LinearRegExp } from "@oh-my-pi/pi-utils/regex";
+import { logger } from "@thesiclab/trailcam-utils";
+import { LinearRegExp } from "@thesiclab/trailcam-utils/regex";
 import { defineCapability } from ".";
 import type { SourceMeta } from "./types";
 

@@ -1,31 +1,34 @@
 import { afterEach, describe, expect, test, vi } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { LiveSessionController, type LiveSessionControllerOptions } from "@oh-my-pi/pi-coding-agent/live/controller";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import {
+	LiveSessionController,
+	type LiveSessionControllerOptions,
+} from "@thesiclab/trailcam-coding-agent/live/controller";
 import {
 	buildSessionClose,
 	type LiveClientMessage,
 	type LiveServerEvent,
-} from "@oh-my-pi/pi-coding-agent/live/protocol";
+} from "@thesiclab/trailcam-coding-agent/live/protocol";
 import {
 	type RemoteAudioEndpoints,
 	type RemoteAudioHandlers,
 	type RemoteAudioLink,
 	type RemoteAudioState,
 	TspRemoteAudio,
-} from "@oh-my-pi/pi-coding-agent/live/remote-audio";
+} from "@thesiclab/trailcam-coding-agent/live/remote-audio";
 import {
 	defaultLiveRoute,
 	type HostAudioDevices,
 	type LiveRoute,
 	liveDevicePickerItems,
 	liveRouteChange,
-} from "@oh-my-pi/pi-coding-agent/live/routes";
-import * as liveTransport from "@oh-my-pi/pi-coding-agent/live/transport";
-import type { LiveTransportOptions } from "@oh-my-pi/pi-coding-agent/live/transport";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session-events";
-import type { TspEvent, TspQuery, TspReply } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-coding-agent/live/routes";
+import * as liveTransport from "@thesiclab/trailcam-coding-agent/live/transport";
+import type { LiveTransportOptions } from "@thesiclab/trailcam-coding-agent/live/transport";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session-events";
+import type { TspEvent, TspQuery, TspReply } from "@thesiclab/trailcam-wire";
 
 afterEach(() => {
 	vi.useRealTimers();

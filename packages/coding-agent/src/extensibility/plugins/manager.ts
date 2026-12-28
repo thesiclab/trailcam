@@ -11,7 +11,7 @@ import {
 	isEnoent,
 	logger,
 	normalizePathForComparison,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { JSONC } from "bun";
 import { clearPluginRootsAndCaches, resolveActiveProjectRegistryPath } from "../../discovery/helpers";
 import { loadExtensions } from "../extensions/loader";

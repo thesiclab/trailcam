@@ -1,7 +1,7 @@
 // A live tool card renders the model's intent, as a card rebuilt from the transcript does.
 import { describe, expect, it } from "bun:test";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import type { PendingTool } from "@oh-my-pi/pi-coding-agent/modes/types";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import type { PendingTool } from "@thesiclab/trailcam-coding-agent/modes/types";
 import { createInteractiveModeContext } from "../../helpers/interactive-mode-context";
 import { assistantMessage, toolStart, useControllerEnv } from "../../helpers/ucodingagen14";
 

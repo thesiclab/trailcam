@@ -6,10 +6,10 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EditTool } from "@oh-my-pi/pi-coding-agent/edit";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EditTool } from "@thesiclab/trailcam-coding-agent/edit";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { liveAfterGc } from "./helpers/gc";
 
 /** Tools per case: the collector may pin the most recently dropped one (see `liveAfterGc`). */

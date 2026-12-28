@@ -1,7 +1,12 @@
 import { describe, expect, it } from "bun:test";
-import { buildChart, guessNaming, planChart, tableTakeaways } from "@oh-my-pi/pi-coding-agent/auto-graph/chart-plan";
-import { renderChartSvg } from "@oh-my-pi/pi-coding-agent/auto-graph/chart-svg";
-import { analyzeTable } from "@oh-my-pi/pi-coding-agent/auto-graph/table-data";
+import {
+	buildChart,
+	guessNaming,
+	planChart,
+	tableTakeaways,
+} from "@thesiclab/trailcam-coding-agent/auto-graph/chart-plan";
+import { renderChartSvg } from "@thesiclab/trailcam-coding-agent/auto-graph/chart-svg";
+import { analyzeTable } from "@thesiclab/trailcam-coding-agent/auto-graph/table-data";
 
 /** Widths at 13px of the labels below, read from DejaVu Sans' (and, for bold, DejaVu Sans Bold's) hmtx tables. */
 const DEJAVU_WIDTH: Record<string, number> = {

@@ -24,7 +24,7 @@ import {
 	isEnoent,
 	isRecord,
 	sanitizeText,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { JSONC } from "bun";
 import { resolveClaudePaths } from "../config/claude-paths";
 import type { RawSettings } from "../config/settings";

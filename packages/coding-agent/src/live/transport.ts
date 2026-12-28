@@ -1,9 +1,9 @@
-import { type AuthStorage, type OAuthAccess, withOAuthAccess } from "@oh-my-pi/pi-ai";
-import { getProxyForUrl, wrapFetchForProxy } from "@oh-my-pi/pi-ai/utils/proxy";
-import { CODEX_BASE_URL, getCodexAccountId, OPENAI_HEADERS } from "@oh-my-pi/pi-catalog/wire/codex";
-import { getCodexClientVersion } from "@oh-my-pi/pi-catalog/wire/codex-version";
-import { LiveWebRtcPeer } from "@oh-my-pi/pi-natives";
-import { $env, isRecord, logger, toError } from "@oh-my-pi/pi-utils";
+import { type AuthStorage, type OAuthAccess, withOAuthAccess } from "@thesiclab/trailcam-ai";
+import { getProxyForUrl, wrapFetchForProxy } from "@thesiclab/trailcam-ai/utils/proxy";
+import { CODEX_BASE_URL, getCodexAccountId, OPENAI_HEADERS } from "@thesiclab/trailcam-catalog/wire/codex";
+import { getCodexClientVersion } from "@thesiclab/trailcam-catalog/wire/codex-version";
+import { LiveWebRtcPeer } from "@thesiclab/trailcam-natives";
+import { $env, isRecord, logger, toError } from "@thesiclab/trailcam-utils";
 import type { ScopeLike } from "../config/registry";
 import { resolveConfigValue } from "../config/resolve-config-value";
 import { generateCodexAttestation } from "./attestation";

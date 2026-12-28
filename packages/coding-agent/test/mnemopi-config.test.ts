@@ -1,9 +1,9 @@
 import { expect, it } from "bun:test";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { loadMnemopiConfig, type MnemopiBackendConfig } from "@oh-my-pi/pi-coding-agent/mnemopi/config";
-import { getMemoriesDir } from "@oh-my-pi/pi-utils";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { loadMnemopiConfig, type MnemopiBackendConfig } from "@thesiclab/trailcam-coding-agent/mnemopi/config";
+import { getMemoriesDir } from "@thesiclab/trailcam-utils";
 
 function config(overrides: Record<string, unknown>, agentDir = "/tmp/mnemopi-config-test"): MnemopiBackendConfig {
 	return loadMnemopiConfig(Settings.isolated({ "mnemopi.scoping": "global", ...overrides }), agentDir);

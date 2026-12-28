@@ -1,22 +1,22 @@
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { afterEach, beforeAll, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import * as mcpModule from "@oh-my-pi/pi-coding-agent/mcp";
-import { MCPManager } from "@oh-my-pi/pi-coding-agent/mcp/manager";
+import * as mcpModule from "@thesiclab/trailcam-coding-agent/mcp";
+import { MCPManager } from "@thesiclab/trailcam-coding-agent/mcp/manager";
 import {
 	MCP_CONNECTION_STATUS_EVENT_CHANNEL,
 	type McpConnectionStatusEvent,
-} from "@oh-my-pi/pi-coding-agent/mcp/startup-events";
-import { MCPCommandController } from "@oh-my-pi/pi-coding-agent/modes/controllers/mcp-command-controller";
+} from "@thesiclab/trailcam-coding-agent/mcp/startup-events";
+import { MCPCommandController } from "@thesiclab/trailcam-coding-agent/modes/controllers/mcp-command-controller";
 import {
 	type MCPAddWizardDeps,
 	MCPAddWizardModel,
 	type MCPAddWizardOAuthResult,
-} from "@oh-my-pi/pi-coding-agent/ui/overlays/panels/mcp-add-wizard-model";
-import { initTheme } from "@oh-my-pi/pi-coding-agent/ui/theme/service";
-import * as piUtils from "@oh-my-pi/pi-utils";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import { corpusEnvironment } from "@oh-my-pi/pi-tui/testing/corpus";
+} from "@thesiclab/trailcam-coding-agent/ui/overlays/panels/mcp-add-wizard-model";
+import { initTheme } from "@thesiclab/trailcam-coding-agent/ui/theme/service";
+import * as piUtils from "@thesiclab/trailcam-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import { corpusEnvironment } from "@thesiclab/trailcam-tui/testing/corpus";
 import { createInteractiveModeContext, renderTranscript } from "../helpers/interactive-mode-context";
 import { transcriptText } from "../helpers/mode-terminal";
 import { useModeHarness } from "../helpers/tcodingagen19";

@@ -1,5 +1,5 @@
-import { type Accessor, signal } from "@oh-my-pi/pi-tui/reactive";
-import { logger } from "@oh-my-pi/pi-utils";
+import { type Accessor, signal } from "@thesiclab/trailcam-tui/reactive";
+import { logger } from "@thesiclab/trailcam-utils";
 import { maskNonProse } from "./markdown-prose";
 import { isProseWord, lineContext, ProseSource } from "./prose-gate";
 

@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { IsoBackendKind } from "@oh-my-pi/pi-natives";
-import { needsNativeTeardown } from "@oh-my-pi/pi-coding-agent/task/isolation-ownership";
+import { IsoBackendKind } from "@thesiclab/trailcam-natives";
+import { needsNativeTeardown } from "@thesiclab/trailcam-coding-agent/task/isolation-ownership";
 
 // The sidecar set decides which retained workspaces `omp worktree clear`
 // routes through native `isoStop` instead of plain recursive `rm`.

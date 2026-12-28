@@ -1,11 +1,11 @@
 import { afterEach, expect, it, vi } from "bun:test";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { runCommitAgentSession } from "@oh-my-pi/pi-coding-agent/commit/agentic/agent";
-import type { CommitAgentState } from "@oh-my-pi/pi-coding-agent/commit/agentic/state";
-import * as tools from "@oh-my-pi/pi-coding-agent/commit/agentic/tools";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as sdk from "@oh-my-pi/pi-coding-agent/sdk";
-import type { PromptOptions } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { runCommitAgentSession } from "@thesiclab/trailcam-coding-agent/commit/agentic/agent";
+import type { CommitAgentState } from "@thesiclab/trailcam-coding-agent/commit/agentic/state";
+import * as tools from "@thesiclab/trailcam-coding-agent/commit/agentic/tools";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as sdk from "@thesiclab/trailcam-coding-agent/sdk";
+import type { PromptOptions } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 
 afterEach(() => vi.restoreAllMocks());
 

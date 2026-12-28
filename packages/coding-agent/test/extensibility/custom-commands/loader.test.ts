@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import { discoverCustomCommands, loadCustomCommands } from "../../../src/extensibility/custom-commands/loader";
 import { SYMLINKS_USABLE } from "../../helpers/symlink-support";
 

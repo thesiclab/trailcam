@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
-import { type Context, type Model, type ModelSpec, OPENAI_MAX_OUTPUT_TOKENS } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
+import { type Context, type Model, type ModelSpec, OPENAI_MAX_OUTPUT_TOKENS } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { withEnv } from "./helpers";
 import { testModel } from "./helpers/uai2";
 

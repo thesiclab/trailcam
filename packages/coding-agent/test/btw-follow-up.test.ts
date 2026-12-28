@@ -2,21 +2,28 @@ import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AssistantMessage, ImageContent, Message } from "@oh-my-pi/pi-ai";
-import { KeybindingsManager } from "@oh-my-pi/pi-coding-agent/config/keybindings/keybindings";
-import { SPACE_HOLD_RELEASE_MS, type SpaceHoldHandler } from "@oh-my-pi/pi-coding-agent/config/keybindings/space-hold";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { BtwController } from "@oh-my-pi/pi-coding-agent/modes/controllers/btw-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { type BtwHistoryRecord, BtwHistoryStore, getBtwTurns } from "@oh-my-pi/pi-coding-agent/session/btw-history";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import type { DictationTarget } from "@oh-my-pi/pi-coding-agent/stt";
-import { BtwHistoryModel } from "@oh-my-pi/pi-coding-agent/ui/overlays/panels/btw-history-panel-model";
-import { printRows } from "@oh-my-pi/pi-coding-agent/ui/print-rows";
-import { Shell } from "@oh-my-pi/pi-coding-agent/ui/shell/index";
-import * as atomicFile from "@oh-my-pi/pi-coding-agent/utils/atomic-file";
-import * as clipboard from "@oh-my-pi/pi-coding-agent/utils/clipboard";
-import { TRUNCATE_LENGTHS } from "@oh-my-pi/pi-coding-agent/utils/render-utils";
+import type { AssistantMessage, ImageContent, Message } from "@thesiclab/trailcam-ai";
+import { KeybindingsManager } from "@thesiclab/trailcam-coding-agent/config/keybindings/keybindings";
+import {
+	SPACE_HOLD_RELEASE_MS,
+	type SpaceHoldHandler,
+} from "@thesiclab/trailcam-coding-agent/config/keybindings/space-hold";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { BtwController } from "@thesiclab/trailcam-coding-agent/modes/controllers/btw-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import {
+	type BtwHistoryRecord,
+	BtwHistoryStore,
+	getBtwTurns,
+} from "@thesiclab/trailcam-coding-agent/session/btw-history";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import type { DictationTarget } from "@thesiclab/trailcam-coding-agent/stt";
+import { BtwHistoryModel } from "@thesiclab/trailcam-coding-agent/ui/overlays/panels/btw-history-panel-model";
+import { printRows } from "@thesiclab/trailcam-coding-agent/ui/print-rows";
+import { Shell } from "@thesiclab/trailcam-coding-agent/ui/shell/index";
+import * as atomicFile from "@thesiclab/trailcam-coding-agent/utils/atomic-file";
+import * as clipboard from "@thesiclab/trailcam-coding-agent/utils/clipboard";
+import { TRUNCATE_LENGTHS } from "@thesiclab/trailcam-coding-agent/utils/render-utils";
 import { BtwHistoryPanel } from "../src/ui/overlays/panels/btw-history-panel";
 import { btwShellMembers, historySheet, inlineText } from "./helpers/btw-ui";
 import { keyEvent } from "./helpers/input-harness";

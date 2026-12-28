@@ -1,15 +1,15 @@
 import { describe, expect, it, spyOn } from "bun:test";
-import { defaultConvertToLlm } from "@oh-my-pi/pi-agent-core/compaction";
-import type { AssistantMessage, Model } from "@oh-my-pi/pi-ai";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { convertToLlm, LIVE_DELEGATION_MESSAGE_TYPE } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { buildSessionContext, type SessionContext } from "@oh-my-pi/pi-coding-agent/session/session-context";
+import { defaultConvertToLlm } from "@thesiclab/trailcam-agent-core/compaction";
+import type { AssistantMessage, Model } from "@thesiclab/trailcam-ai";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { convertToLlm, LIVE_DELEGATION_MESSAGE_TYPE } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { buildSessionContext, type SessionContext } from "@thesiclab/trailcam-coding-agent/session/session-context";
 import type {
 	CompactionEntry,
 	SessionEntry,
 	SessionMessageEntry,
-} from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+} from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 
 const T = "2025-01-01T00:00:00Z";
 const usage = {

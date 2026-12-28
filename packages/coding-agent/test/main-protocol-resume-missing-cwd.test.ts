@@ -2,16 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "bun:
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as readlinePromises from "node:readline/promises";
-import { closeModelCache } from "@oh-my-pi/pi-catalog/model-cache";
-import { parseArgs } from "@oh-my-pi/pi-coding-agent/cli/args";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { clearOmpExtensionCliRoots } from "@oh-my-pi/pi-coding-agent/discovery/omp-extension-roots";
-import { runRootCommand } from "@oh-my-pi/pi-coding-agent/main";
-import * as rpcInputModule from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-input";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { loadEntriesFromFile } from "@oh-my-pi/pi-coding-agent/session/session-loader";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { createSessionWorktree } from "@oh-my-pi/pi-coding-agent/session/session-worktree";
+import { closeModelCache } from "@thesiclab/trailcam-catalog/model-cache";
+import { parseArgs } from "@thesiclab/trailcam-coding-agent/cli/args";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { clearOmpExtensionCliRoots } from "@thesiclab/trailcam-coding-agent/discovery/omp-extension-roots";
+import { runRootCommand } from "@thesiclab/trailcam-coding-agent/main";
+import * as rpcInputModule from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-input";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { loadEntriesFromFile } from "@thesiclab/trailcam-coding-agent/session/session-loader";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { createSessionWorktree } from "@thesiclab/trailcam-coding-agent/session/session-worktree";
 import * as themeService from "../src/ui/theme/service";
 import {
 	__resetDirsFromEnvForTests,
@@ -23,7 +23,7 @@ import {
 	setInteractiveHost,
 	setProjectDir,
 	TempDir,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { $ } from "bun";
 import { restoreEnvValue } from "./helpers/settings-test-state";
 import { makeAssistantMessage } from "./session-manager/helpers";

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test, vi } from "bun:test";
-import type { AuthStorage } from "@oh-my-pi/pi-ai";
-import * as attestation from "@oh-my-pi/pi-coding-agent/live/attestation";
-import { buildLiveInitialItems, type LiveSessionPayload } from "@oh-my-pi/pi-coding-agent/live/protocol";
-import { LiveTransport } from "@oh-my-pi/pi-coding-agent/live/transport";
+import type { AuthStorage } from "@thesiclab/trailcam-ai";
+import * as attestation from "@thesiclab/trailcam-coding-agent/live/attestation";
+import { buildLiveInitialItems, type LiveSessionPayload } from "@thesiclab/trailcam-coding-agent/live/protocol";
+import { LiveTransport } from "@thesiclab/trailcam-coding-agent/live/transport";
 
 afterEach(() => {
 	vi.restoreAllMocks();

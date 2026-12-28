@@ -1,5 +1,5 @@
-import { type Context, type ImageContent, type Model, messageImageBlocks } from "@oh-my-pi/pi-ai/types";
-import { logger } from "@oh-my-pi/pi-utils";
+import { type Context, type ImageContent, type Model, messageImageBlocks } from "@thesiclab/trailcam-ai/types";
+import { logger } from "@thesiclab/trailcam-utils";
 import { contextHasImages, decorateContextProviderFiles } from "./context-images";
 import {
 	hashProviderFileContent,

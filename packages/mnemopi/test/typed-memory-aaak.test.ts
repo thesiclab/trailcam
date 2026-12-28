@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { encode } from "@oh-my-pi/pi-mnemopi/core/aaak";
+import { encode } from "@thesiclab/trailcam-mnemopi/core/aaak";
 
 it.each([
 	[

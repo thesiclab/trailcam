@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "bun:test";
-import type { ToolResultMessage } from "@oh-my-pi/pi-ai";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import { TRUNCATE_LENGTHS } from "@oh-my-pi/pi-coding-agent/utils/render-utils";
-import { isSettled } from "@oh-my-pi/pi-tui";
+import type { ToolResultMessage } from "@thesiclab/trailcam-ai";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import { TRUNCATE_LENGTHS } from "@thesiclab/trailcam-coding-agent/utils/render-utils";
+import { isSettled } from "@thesiclab/trailcam-tui";
 import type { TranscriptBlock } from "../src/ui/shell";
 import { createInteractiveModeContext } from "./helpers/interactive-mode-context";
 import { sessionEvent, useEventControllerEnv } from "./helpers/t-coding-agen-1";

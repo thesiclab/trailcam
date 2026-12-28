@@ -2,7 +2,7 @@
  * `tabs` input: ←/→ and Tab/Shift+Tab step to the neighbouring tab (wrapping,
  * skipping muted ones) and send `select` with its id, as a click on it does.
  */
-import type { TspTabsProps } from "@oh-my-pi/pi-wire";
+import type { TspTabsProps } from "@thesiclab/trailcam-wire";
 import type { UiNode } from "../../node";
 import { defineWidget, type WidgetContext } from "../widgets";
 

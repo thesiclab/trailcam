@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { fixtureModel } from "./helpers/ucatalog1";
 
 const current = "claude-fable-5-1";

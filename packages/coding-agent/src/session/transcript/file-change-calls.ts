@@ -7,7 +7,7 @@
  * last frame instead, which the session records (`JOB_RESULT_CUSTOM_TYPE`). Nothing reaches the model.
  */
 import * as path from "node:path";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { isRecord } from "@thesiclab/trailcam-utils";
 
 /** Tools whose results list the files they changed. */
 const REPORTERS: Readonly<Record<string, true>> = { bash: true, eval: true };

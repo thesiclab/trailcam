@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { resolveProviderModels } from "@oh-my-pi/pi-catalog/model-manager";
-import { syntheticModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
-import type { FetchImpl } from "@oh-my-pi/pi-catalog/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { resolveProviderModels } from "@thesiclab/trailcam-catalog/model-manager";
+import { syntheticModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
+import type { FetchImpl } from "@thesiclab/trailcam-catalog/types";
 
 const apiKey = "syn-test-key";
 const glm = "hf:zai-org/GLM-5.2";

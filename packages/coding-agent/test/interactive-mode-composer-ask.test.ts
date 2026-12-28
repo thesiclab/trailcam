@@ -4,11 +4,11 @@
  * warning; without it the user skips the questions with a plain-looking Send.
  */
 import { beforeEach, describe, expect, it, vi } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { createRoot } from "@oh-my-pi/pi-tui";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { describeTree } from "@oh-my-pi/pi-tui/testing/corpus";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { createRoot } from "@thesiclab/trailcam-tui";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { describeTree } from "@thesiclab/trailcam-tui/testing/corpus";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { useModeHarness } from "./helpers/tcodingagen19";
 
 /** A node as the native backend describes it. */

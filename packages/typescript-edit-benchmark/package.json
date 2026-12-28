@@ -1,5 +1,5 @@
 {
-	"name": "@oh-my-pi/typescript-edit-benchmark",
+	"name": "@thesiclab/trailcam-typescript-edit-benchmark",
 	"version": "0.0.1",
 	"private": true,
 	"description": "Edit benchmark suite using TypeScript source code mutations",
@@ -43,11 +43,11 @@
 		"@babel/parser": "catalog:",
 		"@babel/traverse": "catalog:",
 		"@babel/types": "catalog:",
-		"@oh-my-pi/pi-agent-core": "catalog:",
-		"@oh-my-pi/pi-ai": "catalog:",
-		"@oh-my-pi/pi-coding-agent": "catalog:",
-		"@oh-my-pi/pi-natives": "catalog:",
-		"@oh-my-pi/pi-utils": "catalog:",
+		"@thesiclab/trailcam-agent-core": "catalog:",
+		"@thesiclab/trailcam-ai": "catalog:",
+		"@thesiclab/trailcam-coding-agent": "catalog:",
+		"@thesiclab/trailcam-natives": "catalog:",
+		"@thesiclab/trailcam-utils": "catalog:",
 		"prettier": "catalog:",
 		"regexp-tree": "catalog:"
 	},

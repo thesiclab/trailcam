@@ -2,18 +2,18 @@ import { afterEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { RpcClient } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-client";
-import { RpcGoalController, type RpcGoalSession } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-goal";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { RpcClient } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-client";
+import { RpcGoalController, type RpcGoalSession } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-goal";
 import {
 	RpcSessionSettleWatcher,
 	watchedScheduledTurnProbe,
-} from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-session-settle";
-import type { RpcSessionState } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-types";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { isSessionSettled, type SessionSettleState } from "@oh-my-pi/pi-coding-agent/session/session-settle";
-import type { GoalModeState } from "@oh-my-pi/pi-coding-agent/goals/state";
-import { removeWithRetries, withTimeout } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-session-settle";
+import type { RpcSessionState } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-types";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { isSessionSettled, type SessionSettleState } from "@thesiclab/trailcam-coding-agent/session/session-settle";
+import type { GoalModeState } from "@thesiclab/trailcam-coding-agent/goals/state";
+import { removeWithRetries, withTimeout } from "@thesiclab/trailcam-utils";
 import { settleFlags } from "./helpers/settle-session";
 
 function nextMacrotask(): Promise<void> {

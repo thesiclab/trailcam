@@ -1,18 +1,18 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
-import { disposeAllVmContexts } from "@oh-my-pi/pi-coding-agent/eval/js/context-manager";
+import { disposeAllVmContexts } from "@thesiclab/trailcam-coding-agent/eval/js/context-manager";
 import {
 	acquireBrowser,
 	holdBrowser,
 	type PuppeteerBrowserHandle,
 	releaseBrowser,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/registry";
-import { releaseTab } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/registry";
+import { releaseTab } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
 import {
 	WebMcpController,
 	type WebMcpEventsResult,
 	type WebMcpInvokeResult,
 	type WebMcpListResult,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/webmcp";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/webmcp";
 import type { Page } from "puppeteer-core";
 import { rejectionOf } from "../helpers/rejection";
 import { chromiumHost } from "../helpers/Ucodingagen3";

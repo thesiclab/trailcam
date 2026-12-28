@@ -7,13 +7,19 @@
  * was transient (preview, terminal appearance) or should also redraw history.
  */
 import * as path from "node:path";
-import { getCustomThemesDir } from "@oh-my-pi/pi-utils/dirs";
-import { capabilitiesFromEnv, isWsl } from "@oh-my-pi/pi-tui/driver/caps/env";
-import { detectTerminalId } from "@oh-my-pi/pi-tui/driver/caps/identity";
-import type { TerminalDriver } from "@oh-my-pi/pi-tui/driver/contract";
-import { colorHex, isLightColor, paletteHex } from "@oh-my-pi/pi-tui/theme/color";
-import { builtinThemes, listThemes, loadTheme, loadThemeJson, loadThemeJsonSync } from "@oh-my-pi/pi-tui/theme/loader";
-import { untrack } from "@oh-my-pi/pi-tui/reactive";
+import { getCustomThemesDir } from "@thesiclab/trailcam-utils/dirs";
+import { capabilitiesFromEnv, isWsl } from "@thesiclab/trailcam-tui/driver/caps/env";
+import { detectTerminalId } from "@thesiclab/trailcam-tui/driver/caps/identity";
+import type { TerminalDriver } from "@thesiclab/trailcam-tui/driver/contract";
+import { colorHex, isLightColor, paletteHex } from "@thesiclab/trailcam-tui/theme/color";
+import {
+	builtinThemes,
+	listThemes,
+	loadTheme,
+	loadThemeJson,
+	loadThemeJsonSync,
+} from "@thesiclab/trailcam-tui/theme/loader";
+import { untrack } from "@thesiclab/trailcam-tui/reactive";
 import {
 	currentTheme,
 	setCurrentTheme,
@@ -22,10 +28,10 @@ import {
 	ThemeController,
 	type ThemeLoadError,
 	type ThemeResult,
-} from "@oh-my-pi/pi-tui/theme/runtime";
-export type { ThemeCapabilities } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { ColorValue, SymbolPreset, ThemeJson } from "@oh-my-pi/pi-tui/theme/schema";
-import { type ResolvedTheme, resolveColorValue } from "@oh-my-pi/pi-tui/theme/theme";
+} from "@thesiclab/trailcam-tui/theme/runtime";
+export type { ThemeCapabilities } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { ColorValue, SymbolPreset, ThemeJson } from "@thesiclab/trailcam-tui/theme/schema";
+import { type ResolvedTheme, resolveColorValue } from "@thesiclab/trailcam-tui/theme/theme";
 
 /** Theme preferences (the `theme.dark`, `theme.light`, `symbolPreset` and `colorBlindMode` settings). */
 export interface ThemePreferences {

@@ -1,12 +1,12 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-storage";
-import { getProviderDefinition } from "@oh-my-pi/pi-ai/registry";
-import { stream } from "@oh-my-pi/pi-ai/stream";
-import type { Model } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { parseCloudflareCredential, serializeCloudflareCredential } from "@oh-my-pi/pi-catalog/wire/cloudflare";
-import { CLOUDFLARE_AI_GATEWAY_ANTHROPIC_BASE_URL } from "@oh-my-pi/pi-catalog/wire/cloudflare-ai-gateway";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-storage";
+import { getProviderDefinition } from "@thesiclab/trailcam-ai/registry";
+import { stream } from "@thesiclab/trailcam-ai/stream";
+import type { Model } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { parseCloudflareCredential, serializeCloudflareCredential } from "@thesiclab/trailcam-catalog/wire/cloudflare";
+import { CLOUDFLARE_AI_GATEWAY_ANTHROPIC_BASE_URL } from "@thesiclab/trailcam-catalog/wire/cloudflare-ai-gateway";
 import { withEnv } from "./helpers";
 
 const GATEWAY = "https://gateway.ai.cloudflare.com/v1/account-id/my-gateway";

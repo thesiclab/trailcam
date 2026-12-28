@@ -1,9 +1,14 @@
 import { Database } from "bun:sqlite";
 import { vi } from "bun:test";
-import { AuthStorage, type AuthStorageOptions, type OAuthCredential, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
-import { runUsageCommand, type UsageCommandArgs } from "@oh-my-pi/pi-coding-agent/cli/usage-cli";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as sdkModule from "@oh-my-pi/pi-coding-agent/sdk";
+import {
+	AuthStorage,
+	type AuthStorageOptions,
+	type OAuthCredential,
+	SqliteAuthCredentialStore,
+} from "@thesiclab/trailcam-ai";
+import { runUsageCommand, type UsageCommandArgs } from "@thesiclab/trailcam-coding-agent/cli/usage-cli";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as sdkModule from "@thesiclab/trailcam-coding-agent/sdk";
 
 /** Captured process output; fields grow as the spied streams are written. */
 export interface CapturedOutput {

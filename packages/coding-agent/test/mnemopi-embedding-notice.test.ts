@@ -1,5 +1,8 @@
 import { expect, it } from "bun:test";
-import { embeddingFailureNotifier, MNEMOPI_NOTICE_SOURCE } from "@oh-my-pi/pi-coding-agent/mnemopi/embedding-notice";
+import {
+	embeddingFailureNotifier,
+	MNEMOPI_NOTICE_SOURCE,
+} from "@thesiclab/trailcam-coding-agent/mnemopi/embedding-notice";
 
 const baseUrl = "https://embeddings.example.com/v1";
 const model = "embed-model";

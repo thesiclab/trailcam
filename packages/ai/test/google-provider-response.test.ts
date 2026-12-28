@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { streamGoogle } from "@oh-my-pi/pi-ai/providers/google";
-import { streamGoogleVertex } from "@oh-my-pi/pi-ai/providers/google-vertex";
+import { streamGoogle } from "@thesiclab/trailcam-ai/providers/google";
+import { streamGoogleVertex } from "@thesiclab/trailcam-ai/providers/google-vertex";
 import type {
 	AssistantMessage,
 	Context,
 	FetchImpl,
 	ProviderResponseMetadata,
 	StreamOptions,
-} from "@oh-my-pi/pi-ai/types";
+} from "@thesiclab/trailcam-ai/types";
 import { geminiModel, userMessage } from "./helpers/uai7";
 
 const context: Context = { messages: [userMessage("hi", 1)] };

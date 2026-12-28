@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { BUILTIN_TOOL_NAMES } from "@oh-my-pi/pi-coding-agent/tools/builtin-names";
+import { BUILTIN_TOOL_NAMES } from "@thesiclab/trailcam-coding-agent/tools/builtin-names";
 
 const docsToolsDir = path.resolve(import.meta.dir, "../../../../docs/tools");
 

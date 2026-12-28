@@ -1,8 +1,8 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, it } from "bun:test";
-import { BeamMemory } from "@oh-my-pi/pi-mnemopi/core/beam";
-import { type DiagnosticSummary, inspectDatabase, runDiagnostics } from "@oh-my-pi/pi-mnemopi/diagnose";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { BeamMemory } from "@thesiclab/trailcam-mnemopi/core/beam";
+import { type DiagnosticSummary, inspectDatabase, runDiagnostics } from "@thesiclab/trailcam-mnemopi/diagnose";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { closing } from "./helpers/Umnemopi2";
 
 function status(summary: DiagnosticSummary, check: string): string | undefined {

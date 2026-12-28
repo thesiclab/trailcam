@@ -5,9 +5,9 @@
  * working directory.
  */
 import { describe, expect, it } from "bun:test";
-import type { StatusLineSettings } from "@oh-my-pi/pi-coding-agent/modes/view-model/status-line/types";
-import { effectiveStatusSettings, segmentView } from "@oh-my-pi/pi-coding-agent/ui/status/segments";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import type { StatusLineSettings } from "@thesiclab/trailcam-coding-agent/modes/view-model/status-line/types";
+import { effectiveStatusSettings, segmentView } from "@thesiclab/trailcam-coding-agent/ui/status/segments";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import { segmentText, statusFacts, statusText } from "./helpers/session-status-line";
 import { useInMemorySettings } from "./helpers/ucodingagen13";
 

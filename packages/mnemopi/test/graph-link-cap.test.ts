@@ -2,9 +2,9 @@ import { environment, owned } from "./helpers/Umnemopi1";
 import { describe, expect, it } from "bun:test";
 import "./setup";
 import type { Database } from "bun:sqlite";
-import { BeamMemory } from "@oh-my-pi/pi-mnemopi/core/beam";
-import { EpisodicGraph, type GraphEdge, MAX_LINKS_PER_TYPE } from "@oh-my-pi/pi-mnemopi/core/episodic-graph";
-import { openDatabase } from "@oh-my-pi/pi-mnemopi/db";
+import { BeamMemory } from "@thesiclab/trailcam-mnemopi/core/beam";
+import { EpisodicGraph, type GraphEdge, MAX_LINKS_PER_TYPE } from "@thesiclab/trailcam-mnemopi/core/episodic-graph";
+import { openDatabase } from "@thesiclab/trailcam-mnemopi/db";
 
 const LINK_TYPES = ["related_to", "references", "ctx"] as const;
 

@@ -5,13 +5,13 @@
  * ranks by keyword, while the rebuild's own embeddings still land once the embedder answers.
  */
 import { afterEach, expect, it } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { loadMnemopiConfig } from "@oh-my-pi/pi-coding-agent/mnemopi/config";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { loadMnemopiConfig } from "@thesiclab/trailcam-coding-agent/mnemopi/config";
 import { Database } from "bun:sqlite";
-import { loadMnemopi, loadMnemopiCore } from "@oh-my-pi/pi-coding-agent/mnemopi/module";
-import { MnemopiSessionState } from "@oh-my-pi/pi-coding-agent/mnemopi/state";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { loadMnemopi, loadMnemopiCore } from "@thesiclab/trailcam-coding-agent/mnemopi/module";
+import { MnemopiSessionState } from "@thesiclab/trailcam-coding-agent/mnemopi/state";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 // Mnemopi is lazy-loaded at runtime; preload it for synchronous state construction.
 await Promise.all([loadMnemopi(), loadMnemopiCore()]);

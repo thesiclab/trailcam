@@ -1,4 +1,4 @@
-import { mmrRerankIndices } from "@oh-my-pi/pi-natives";
+import { mmrRerankIndices } from "@thesiclab/trailcam-natives";
 
 export interface MmrResult {
 	readonly content?: string;

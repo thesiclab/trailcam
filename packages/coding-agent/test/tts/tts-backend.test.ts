@@ -2,14 +2,14 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, spyOn, test, vi } from "bun:test";
-import type { FetchImpl, Model } from "@oh-my-pi/pi-ai";
-import { type GeneratedProvider, getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { resolveSpeechCandidates, ttsTool } from "@oh-my-pi/pi-coding-agent/tools/tts";
-import { ttsClient } from "@oh-my-pi/pi-coding-agent/tts/tts-client";
+import type { FetchImpl, Model } from "@thesiclab/trailcam-ai";
+import { type GeneratedProvider, getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { resolveSpeechCandidates, ttsTool } from "@thesiclab/trailcam-coding-agent/tools/tts";
+import { ttsClient } from "@thesiclab/trailcam-coding-agent/tts/tts-client";
 
 function requireModel(provider: GeneratedProvider, id: string): Model {
 	const model = getBundledModel(provider, id);

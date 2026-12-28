@@ -4,11 +4,11 @@
  */
 import { Database } from "bun:sqlite";
 import { afterEach, expect, it, vi } from "bun:test";
-import * as envApiKey from "@oh-my-pi/pi-ai/env-api-key";
-import { opencodeGoUsageProvider } from "@oh-my-pi/pi-ai/usage/opencode-go";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
+import * as envApiKey from "@thesiclab/trailcam-ai/env-api-key";
+import { opencodeGoUsageProvider } from "@thesiclab/trailcam-ai/usage/opencode-go";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
 import { useSessionHarness } from "./helpers/agent-session-9";
 
 /** Mirrors USAGE_LIMIT_BOOKKEEPING_TIMEOUT_MS in turn-recovery.ts. */

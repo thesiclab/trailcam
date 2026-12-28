@@ -1,13 +1,13 @@
 import { dirname } from "node:path";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
 import type {
 	MemoryFacadeStats,
 	MnemopiOptions,
 	RecallResult,
 	RememberFacadeOptions,
 	RememberInput,
-} from "@oh-my-pi/pi-mnemopi";
-import { logger, prompt, toError, untilAborted, withLoopPhase } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-mnemopi";
+import { logger, prompt, toError, untilAborted, withLoopPhase } from "@thesiclab/trailcam-utils";
 import {
 	composeRecallQuery,
 	prepareEmbeddableRetentionTranscript,

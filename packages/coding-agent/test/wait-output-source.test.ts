@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { PipeStreamInfo, PipeStreams } from "@oh-my-pi/pi-natives";
+import type { PipeStreamInfo, PipeStreams } from "@thesiclab/trailcam-natives";
 import type { AsyncJob } from "../src/async/job-manager";
 import { jobOutputSources, LineJournal, runJobOutputs, type JobOutputSet } from "../src/async/job-output";
 import { collectElapsedTails, TailCursorStore, TAIL_LIMITS } from "../src/async/wait-output";

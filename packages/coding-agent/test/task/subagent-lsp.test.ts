@@ -1,21 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import type { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import type { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	cfgLspDiagnosticsOnEdit,
 	cfgLspDiagnosticsOnWrite,
 	cfgLspFormatOnWrite,
-} from "@oh-my-pi/pi-coding-agent/lsp/settings";
-import type { PlanModeState } from "@oh-my-pi/pi-coding-agent/plan-mode/state";
-import type { AgentSession, PromptOptions } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { TaskTool } from "@oh-my-pi/pi-coding-agent/task";
-import type { TaskParams } from "@oh-my-pi/pi-coding-agent/task/task-details";
-import type { IsolationHandle, WorktreeBaseline } from "@oh-my-pi/pi-coding-agent/task/worktree";
-import * as worktreeModule from "@oh-my-pi/pi-coding-agent/task/worktree";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import "@oh-my-pi/pi-coding-agent/tools/yield";
+} from "@thesiclab/trailcam-coding-agent/lsp/settings";
+import type { PlanModeState } from "@thesiclab/trailcam-coding-agent/plan-mode/state";
+import type { AgentSession, PromptOptions } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { TaskTool } from "@thesiclab/trailcam-coding-agent/task";
+import type { TaskParams } from "@thesiclab/trailcam-coding-agent/task/task-details";
+import type { IsolationHandle, WorktreeBaseline } from "@thesiclab/trailcam-coding-agent/task/worktree";
+import * as worktreeModule from "@thesiclab/trailcam-coding-agent/task/worktree";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import "@thesiclab/trailcam-coding-agent/tools/yield";
 import {
 	assistantStop,
 	childSessionDefaults,

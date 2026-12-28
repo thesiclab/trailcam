@@ -21,7 +21,7 @@
  * first (`onKey`). Navigation reads the node's props through
  * {@link pickerNavIds}, so the widget works whichever painter (role) draws it.
  */
-import type { TspPickerAction, TspPickerProps } from "@oh-my-pi/pi-wire";
+import type { TspPickerAction, TspPickerProps } from "@thesiclab/trailcam-wire";
 import type { KeyEvent } from "../../events";
 import type { UiNode } from "../../node";
 import { PICKER_HOVER, pickerNavIds, pickerPage, pickerTerm } from "../painters/picker";

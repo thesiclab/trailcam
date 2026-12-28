@@ -3,18 +3,22 @@
  * regardless of heartbeats; newly spawned agents appear above existing rows.
  */
 import { afterEach, describe, expect, it, setSystemTime, vi } from "bun:test";
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { IrcBus } from "@oh-my-pi/pi-coding-agent/irc/bus";
-import { createAgentHubRuntime } from "@oh-my-pi/pi-coding-agent/modes/agent-hub-runtime";
-import { type AgentRef, AgentRegistry, type RegisterInput } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { IrcBus } from "@thesiclab/trailcam-coding-agent/irc/bus";
+import { createAgentHubRuntime } from "@thesiclab/trailcam-coding-agent/modes/agent-hub-runtime";
+import {
+	type AgentRef,
+	AgentRegistry,
+	type RegisterInput,
+} from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import {
 	type ObservableSession,
 	SessionObserverRegistry,
-} from "@oh-my-pi/pi-coding-agent/task/session-observer-registry";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+} from "@thesiclab/trailcam-coding-agent/task/session-observer-registry";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { AgentActivityIndex, type AgentActivityRow } from "../src/activity";
 import { agentColored, agentColorHex, agentPalette } from "../src/ui/tools/agent-identity";
 import { type HubProps, type MountedHub, mountAgentHub } from "./helpers/agent-hub";

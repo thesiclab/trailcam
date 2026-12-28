@@ -1,17 +1,20 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { PowerAssertion } from "@oh-my-pi/pi-natives";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ExtensionLiveStartOptions } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { LiveSessionController, type LiveSessionControllerOptions } from "@oh-my-pi/pi-coding-agent/live/controller";
-import type { LiveServerEvent } from "@oh-my-pi/pi-coding-agent/live/protocol";
-import * as liveTransport from "@oh-my-pi/pi-coding-agent/live/transport";
-import type { LiveTransportOptions } from "@oh-my-pi/pi-coding-agent/live/transport";
-import { LiveCommandController } from "@oh-my-pi/pi-coding-agent/modes/controllers/live-command-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session-events";
-import { type OverlayHandle, Shell } from "@oh-my-pi/pi-coding-agent/ui/shell/index";
-import { type JSXNode, resolveChildren, signal } from "@oh-my-pi/pi-tui";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { PowerAssertion } from "@thesiclab/trailcam-natives";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ExtensionLiveStartOptions } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import {
+	LiveSessionController,
+	type LiveSessionControllerOptions,
+} from "@thesiclab/trailcam-coding-agent/live/controller";
+import type { LiveServerEvent } from "@thesiclab/trailcam-coding-agent/live/protocol";
+import * as liveTransport from "@thesiclab/trailcam-coding-agent/live/transport";
+import type { LiveTransportOptions } from "@thesiclab/trailcam-coding-agent/live/transport";
+import { LiveCommandController } from "@thesiclab/trailcam-coding-agent/modes/controllers/live-command-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session-events";
+import { type OverlayHandle, Shell } from "@thesiclab/trailcam-coding-agent/ui/shell/index";
+import { type JSXNode, resolveChildren, signal } from "@thesiclab/trailcam-tui";
 import { keyEvent } from "../../helpers/input-harness";
 
 /** Fake InteractiveModeContext on a real shell, recording every dialog mounted in the composer's place. */

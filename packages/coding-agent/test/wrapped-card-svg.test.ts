@@ -1,15 +1,15 @@
 import { expect, it } from "bun:test";
-import type { WrappedReport } from "@oh-my-pi/omp-stats/shared-types";
-import { buildWrappedCards } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/wrapped";
+import type { WrappedReport } from "@thesiclab/trailcam-stats/shared-types";
+import { buildWrappedCards } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/wrapped";
 import {
 	WRAPPED_ENTRANCE_MS,
 	WRAPPED_SCENE_HEIGHT,
 	WRAPPED_SCENE_WIDTH,
 	wrappedCardMoves,
 	wrappedSceneSvg,
-} from "@oh-my-pi/pi-coding-agent/wrapped/card-svg";
-import { rasterizeSvg } from "@oh-my-pi/pi-natives";
-import { parseImageMetadata } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/wrapped/card-svg";
+import { rasterizeSvg } from "@thesiclab/trailcam-natives";
+import { parseImageMetadata } from "@thesiclab/trailcam-utils";
 
 const start = new Date(2026, 0, 1).getTime();
 const end = new Date(2026, 2, 10).getTime();

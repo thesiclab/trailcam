@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Sign in: connect one or more providers. Picking is the provider sheet
  * (`OAuthSelector` as a setup sheet); signing in is the login dialog, shown
@@ -6,14 +6,14 @@
  * scene never advances on its own: Escape on the sheet leaves it, reading
  * "Continue" once a sign-in succeeded.
  */
-import { PASTE_CODE_LOGIN_PROVIDERS } from "@oh-my-pi/pi-ai";
-import { LoginCancelledError } from "@oh-my-pi/pi-ai/error";
-import { getOAuthProviders } from "@oh-my-pi/pi-ai/oauth";
-import { batch, computed, type JSXNode, signal, untrack } from "@oh-my-pi/pi-tui";
-import type { TspText } from "@oh-my-pi/pi-wire";
-import { getAgentDbPath } from "@oh-my-pi/pi-utils/dirs";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
+import { PASTE_CODE_LOGIN_PROVIDERS } from "@thesiclab/trailcam-ai";
+import { LoginCancelledError } from "@thesiclab/trailcam-ai/error";
+import { getOAuthProviders } from "@thesiclab/trailcam-ai/oauth";
+import { batch, computed, type JSXNode, signal, untrack } from "@thesiclab/trailcam-tui";
+import type { TspText } from "@thesiclab/trailcam-wire";
+import { getAgentDbPath } from "@thesiclab/trailcam-utils/dirs";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
 import { LoginDialog, LoginDialogState } from "../../overlays/panels/login-dialog";
 import { OAuthSelector, type OAuthSelectorSheet } from "../../overlays/pickers/oauth-selector";
 import { findNode } from "../../node-tree";
@@ -28,7 +28,7 @@ import {
 } from "../../../config/ollama-address";
 import { keyLabel } from "./choice";
 import { actionKeyId } from "../../keys/hints";
-import { formatKey } from "@oh-my-pi/pi-tui/theme/keys";
+import { formatKey } from "@thesiclab/trailcam-tui/theme/keys";
 
 const SCENE_TITLE = "Sign in to your providers";
 const SHEET_ROLE = "omp.setup.sheet";

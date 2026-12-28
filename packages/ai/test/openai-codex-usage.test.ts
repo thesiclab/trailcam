@@ -4,10 +4,10 @@
  * (GPT-5.3-Codex-Spark) MUST surface as separate `UsageLimit` entries with `spark` in the id.
  */
 import { describe, expect, it } from "bun:test";
-import { ProviderHttpError } from "@oh-my-pi/pi-ai/error";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
-import type { UsageReport } from "@oh-my-pi/pi-ai/usage";
-import { codexRankingStrategy, openaiCodexUsageProvider } from "@oh-my-pi/pi-ai/usage/openai-codex";
+import { ProviderHttpError } from "@thesiclab/trailcam-ai/error";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
+import type { UsageReport } from "@thesiclab/trailcam-ai/usage";
+import { codexRankingStrategy, openaiCodexUsageProvider } from "@thesiclab/trailcam-ai/usage/openai-codex";
 
 const CREDENTIAL = { type: "oauth", accessToken: "tok", accountId: "acct-1" } as const;
 const ACCOUNT_URLS = [

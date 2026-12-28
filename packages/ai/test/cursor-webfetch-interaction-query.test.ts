@@ -1,8 +1,12 @@
 import { describe, expect, it } from "bun:test";
-import { handleServerMessage, processInteractionUpdate, type ToolCallState } from "@oh-my-pi/pi-ai/providers/cursor";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai/types";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import type { InteractionQuery, InteractionResponse } from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
+import {
+	handleServerMessage,
+	processInteractionUpdate,
+	type ToolCallState,
+} from "@thesiclab/trailcam-ai/providers/cursor";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai/types";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import type { InteractionQuery, InteractionResponse } from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
 import {
 	type AgentClientMessage,
 	AgentClientMessageSchema,
@@ -10,8 +14,8 @@ import {
 	FetchArgsSchema,
 	InteractionQuerySchema,
 	WebFetchRequestQuerySchema,
-} from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
-import { create, fromBinary, toBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+} from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
+import { create, fromBinary, toBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 import { cursorAssistant, cursorBlockState } from "./helpers/tai9";
 
 function decodeClientFrame(frame: Buffer): AgentClientMessage {

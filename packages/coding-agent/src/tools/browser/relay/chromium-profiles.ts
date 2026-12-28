@@ -5,8 +5,8 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { chromiumExit, chromiumProcesses } from "@oh-my-pi/pi-natives";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { chromiumExit, chromiumProcesses } from "@thesiclab/trailcam-natives";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import type { RelayBrowserId, RelayBrowserPreference } from "../settings";
 
 /** A supported Chromium browser; directories are `/`-separated and relative to each platform's base. */

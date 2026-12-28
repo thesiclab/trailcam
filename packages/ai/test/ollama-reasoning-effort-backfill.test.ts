@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
-import { streamOpenAIResponses } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { clampThinkingLevelForModel, getSupportedEfforts } from "@oh-my-pi/pi-catalog/model-thinking";
+import { streamOpenAIResponses } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { clampThinkingLevelForModel, getSupportedEfforts } from "@thesiclab/trailcam-catalog/model-thinking";
 import { inspectPayload, modelFixture, userContext } from "./helpers/uai9";
 
 it("resolves Ollama's provider ladder and sends native max on the wire", async () => {

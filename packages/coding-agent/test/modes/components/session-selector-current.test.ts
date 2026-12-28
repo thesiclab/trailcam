@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "bun:test";
 import { mountSessionSelector, sessionEntry } from "../../helpers/session-selector";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 
 const restoreTheme = currentTheme();
 afterAll(() => setCurrentTheme(restoreTheme));

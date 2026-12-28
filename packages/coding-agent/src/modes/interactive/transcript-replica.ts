@@ -9,8 +9,8 @@
  * request's usage row, which the replay flushes when the next entry starts,
  * stays with the turn it measures. Entries that draw nothing have no turn.
  */
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { type Signal, signal } from "@oh-my-pi/pi-tui";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { type Signal, signal } from "@thesiclab/trailcam-tui";
 import { getAssistantMessageLinkTargets } from "../../session/transcript/link-targets";
 import { ServedModelTracker } from "../../session/transcript/served-model-marker";
 import {

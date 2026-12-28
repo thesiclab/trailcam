@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { Type, type } from "@oh-my-pi/omptype";
-import * as wireSchemas from "@oh-my-pi/pi-ai/auth-broker/wire-schemas";
+import { Type, type } from "@thesiclab/trailcam-omptype";
+import * as wireSchemas from "@thesiclab/trailcam-ai/auth-broker/wire-schemas";
 
 const REFRESHER = {
 	enabled: false,

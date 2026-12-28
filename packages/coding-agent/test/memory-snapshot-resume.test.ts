@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	buildMemoryToolDeveloperInstructions,
 	refreshMemoryToolDeveloperInstructionsCacheAfterStartup,
 	saveLearnedLesson,
-} from "@oh-my-pi/pi-coding-agent/memories";
-import { localBackend } from "@oh-my-pi/pi-coding-agent/memory-backend/local-backend";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/memories";
+import { localBackend } from "@thesiclab/trailcam-coding-agent/memory-backend/local-backend";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { ZERO_USAGE } from "./helpers/agent-session-9";
 
 describe("resumed session memory block (issue #15704)", () => {

@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { CreateAgentSessionOptions } from "@oh-my-pi/pi-coding-agent/sdk";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { CreateAgentSessionOptions } from "@thesiclab/trailcam-coding-agent/sdk";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 
 // An explicit `toolNames` whitelist would drop force-included tools from the active set, so the SDK must

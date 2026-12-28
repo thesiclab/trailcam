@@ -16,7 +16,7 @@
  * docs edit neither needs verification nor resets one.
  */
 
-import { patchInputPaths } from "@oh-my-pi/pi-utils/edit-input-paths";
+import { patchInputPaths } from "@thesiclab/trailcam-utils/edit-input-paths";
 
 /** Work a command segment performs. `scan` = a search rooted at `/`, `~`, or a top-level system directory. */
 export type CheckKind = "test" | "typecheck" | "lint" | "build" | "install" | "run" | "scan";

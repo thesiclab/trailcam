@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { createAgentSession } from "@oh-my-pi/pi-coding-agent/sdk";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { createAgentSession } from "@thesiclab/trailcam-coding-agent/sdk";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import {
 	anthropicChunks,
 	type CapturedRequest,

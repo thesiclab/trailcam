@@ -1,5 +1,5 @@
-import { judgeQuestions } from "@oh-my-pi/pi-ai";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { judgeQuestions } from "@thesiclab/trailcam-ai";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import { combine, register } from "../config/registry";
 import { cfgAutolearnEnabled } from "../autolearn/settings";
 import { cfgBashEnabled } from "../exec/settings";

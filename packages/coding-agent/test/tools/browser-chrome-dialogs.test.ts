@@ -1,16 +1,16 @@
 import { describe, expect, test } from "bun:test";
-import type { AxNode, DesktopRosterWindow } from "@oh-my-pi/pi-natives";
+import type { AxNode, DesktopRosterWindow } from "@thesiclab/trailcam-natives";
 import {
 	answerChromeDialog,
 	type ChromeDialogSources,
 	listChromeDialogs,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/chrome-dialogs";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/chrome-dialogs";
 import {
 	type ChromeDialogKind,
 	classifyChromeDialog,
 	type PopupAx,
 	popupContent,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/native-windows";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/native-windows";
 
 const BROWSER = 501;
 

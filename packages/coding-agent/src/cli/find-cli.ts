@@ -3,8 +3,8 @@
  * search as the tool, printed as a ranked, colored digest (or JSON).
  */
 import { ToolError } from "../tools/tool-errors";
-import { formatBytes, formatDuration, formatNumber } from "@oh-my-pi/pi-utils";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+import { formatBytes, formatDuration, formatNumber } from "@thesiclab/trailcam-utils";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import { cfgNoJudge, cfgOffline } from "../config/auxiliary-model-policy";
 import { InternalUrlFilesystem, isUrlPath } from "../internal-urls/url-filesystem";
 import { openStandaloneJudge } from "../judgment/standalone";

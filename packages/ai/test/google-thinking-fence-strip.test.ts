@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import { ThinkingFenceStripper } from "@oh-my-pi/pi-ai/dialect/thinking-fence-strip";
-import { consumeGoogleStream } from "@oh-my-pi/pi-ai/providers/google-shared";
-import type { GenerateContentResponse, Part } from "@oh-my-pi/pi-ai/providers/google-types";
-import type { AssistantMessageEvent } from "@oh-my-pi/pi-ai/types";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
+import { ThinkingFenceStripper } from "@thesiclab/trailcam-ai/dialect/thinking-fence-strip";
+import { consumeGoogleStream } from "@thesiclab/trailcam-ai/providers/google-shared";
+import type { GenerateContentResponse, Part } from "@thesiclab/trailcam-ai/providers/google-types";
+import type { AssistantMessageEvent } from "@thesiclab/trailcam-ai/types";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
 import { assistantMessage } from "./helpers/tai8";
 import { geminiModel } from "./helpers/uai7";
 

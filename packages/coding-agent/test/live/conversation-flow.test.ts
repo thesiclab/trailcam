@@ -1,13 +1,16 @@
 import { afterEach, describe, expect, test, vi } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, Message } from "@oh-my-pi/pi-ai";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { LiveSessionController, type LiveSessionControllerOptions } from "@oh-my-pi/pi-coding-agent/live/controller";
-import type { LiveServerEvent } from "@oh-my-pi/pi-coding-agent/live/protocol";
-import * as liveTransport from "@oh-my-pi/pi-coding-agent/live/transport";
-import type { LiveTransportOptions } from "@oh-my-pi/pi-coding-agent/live/transport";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session-events";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, Message } from "@thesiclab/trailcam-ai";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import {
+	LiveSessionController,
+	type LiveSessionControllerOptions,
+} from "@thesiclab/trailcam-coding-agent/live/controller";
+import type { LiveServerEvent } from "@thesiclab/trailcam-coding-agent/live/protocol";
+import * as liveTransport from "@thesiclab/trailcam-coding-agent/live/transport";
+import type { LiveTransportOptions } from "@thesiclab/trailcam-coding-agent/live/transport";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session-events";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
 
 afterEach(() => {
 	vi.restoreAllMocks();

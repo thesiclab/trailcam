@@ -1,4 +1,4 @@
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import type { ToolDefinition } from "../../extensibility/extensions/types";
 import { PROJECT_STEP_KINDS, type ProjectCommand, type ProjectSnapshot, type ProjectStepAddress } from "./domain";
 import { projectManagerId } from "./routing";

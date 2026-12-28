@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * A mid-turn side answer in the transcript (`steeringTarget: aside`): one per message sent while the agent works,
  * drawn like the agent's own output behind an accent rail. A muted head line carries the message; the answer
@@ -8,10 +8,10 @@
  *
  * Terminal look: `omp.btw.aside` (`src/ui/styles/messages/btw-aside.ts`); Tern: `btw-aside.css`.
  */
-import { type Accessor, type JSXNode } from "@oh-my-pi/pi-tui";
-import { installNativeStylesheet } from "@oh-my-pi/pi-tui/native/stylesheets";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import { type Accessor, type JSXNode } from "@thesiclab/trailcam-tui";
+import { installNativeStylesheet } from "@thesiclab/trailcam-tui/native/stylesheets";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { sanitizeDisplayText } from "../../extensibility/inventory/display-text";
 import { type BtwHistoryTurn, formatBtwInjectText } from "../../session/btw-history-model";
 import { splitBtwInject } from "../../session/btw-inject";

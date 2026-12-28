@@ -4,11 +4,11 @@
  * turns and the archive's text, planned within 60% of the trigger.
  */
 import { describe, expect, it, vi } from "bun:test";
-import type { AssistantMessage, Model } from "@oh-my-pi/pi-ai";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+import type { AssistantMessage, Model } from "@thesiclab/trailcam-ai";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import { rejectionOf } from "./helpers/rejection";
 import {
 	archiveResult,

@@ -2,10 +2,10 @@ import { clearSubmittedText, runWithDetachedDraft } from "./helpers/draft";
 import { feedback } from "../modes/view-model/chrome/status-notice";
 import { stripDraftPrefix } from "../modes/view-model/prompt/queue-input";
 import * as path from "node:path";
-import type { Api, Model } from "@oh-my-pi/pi-ai";
-import { serviceTierFamily } from "@oh-my-pi/pi-ai/types";
-import { AgentBusyError } from "@oh-my-pi/pi-agent-core";
-import { errorMessage, prompt } from "@oh-my-pi/pi-utils";
+import type { Api, Model } from "@thesiclab/trailcam-ai";
+import { serviceTierFamily } from "@thesiclab/trailcam-ai/types";
+import { AgentBusyError } from "@thesiclab/trailcam-agent-core";
+import { errorMessage, prompt } from "@thesiclab/trailcam-utils";
 import {
 	formatModelString,
 	getModelMatchPreferences,

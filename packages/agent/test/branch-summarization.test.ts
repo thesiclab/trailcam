@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { type AgentMessage, Tokenizer } from "@oh-my-pi/pi-agent-core";
+import { type AgentMessage, Tokenizer } from "@thesiclab/trailcam-agent-core";
 import {
 	type GenerateBranchSummaryOptions,
 	generateBranchSummary,
 	prepareBranchEntries,
 	type SessionEntry,
-} from "@oh-my-pi/pi-agent-core/compaction";
-import type { AssistantMessage, Model } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+} from "@thesiclab/trailcam-agent-core/compaction";
+import type { AssistantMessage, Model } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { createAssistantMessage } from "./helpers";
 
 const MODEL: Model = buildModel({

@@ -24,15 +24,15 @@ import {
 	signal,
 	type UiEvent,
 	type UiNode,
-} from "@oh-my-pi/pi-tui";
-import { bubbleEvent, bubbleKey, keypathOf, pathTo } from "@oh-my-pi/pi-tui/dispatch";
-import type { MouseEvent } from "@oh-my-pi/pi-tui/driver/contract";
-import { decodeKey } from "@oh-my-pi/pi-tui/driver/input/keys";
-import { decodeMouse } from "@oh-my-pi/pi-tui/driver/input/mouse";
-import { paintNode, type StaticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { widgetFor, widgetState, type WidgetContext } from "@oh-my-pi/pi-tui/term/widgets";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { firstCellDiff } from "@oh-my-pi/pi-tui/testing/cells";
+} from "@thesiclab/trailcam-tui";
+import { bubbleEvent, bubbleKey, keypathOf, pathTo } from "@thesiclab/trailcam-tui/dispatch";
+import type { MouseEvent } from "@thesiclab/trailcam-tui/driver/contract";
+import { decodeKey } from "@thesiclab/trailcam-tui/driver/input/keys";
+import { decodeMouse } from "@thesiclab/trailcam-tui/driver/input/mouse";
+import { paintNode, type StaticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { widgetFor, widgetState, type WidgetContext } from "@thesiclab/trailcam-tui/term/widgets";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { firstCellDiff } from "@thesiclab/trailcam-tui/testing/cells";
 import {
 	CORPUS_DIR,
 	type CorpusCase,
@@ -40,7 +40,7 @@ import {
 	describeTree,
 	firstDiff,
 	stageNative,
-} from "@oh-my-pi/pi-tui/testing/corpus";
+} from "@thesiclab/trailcam-tui/testing/corpus";
 import { captureStage, deviationsAt, skipsAt } from "../../deviations";
 
 /** What a step may do to the mounted screen. */

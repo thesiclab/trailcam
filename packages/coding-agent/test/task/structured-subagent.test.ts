@@ -2,55 +2,55 @@ import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { unregisterCustomApis } from "@oh-my-pi/pi-ai/api-registry";
-import { createMockModel, registerMockApi } from "@oh-my-pi/pi-ai/providers/mock";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { unregisterCustomApis } from "@thesiclab/trailcam-ai/api-registry";
+import { createMockModel, registerMockApi } from "@thesiclab/trailcam-ai/providers/mock";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import {
 	disableProvider,
 	enableProvider,
 	getDisabledProviders,
 	isProviderEnabled,
 	setDisabledProviders,
-} from "@oh-my-pi/pi-coding-agent/capability";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { parseModelPattern } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { BeforeSubagentSpawnEvent } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
+} from "@thesiclab/trailcam-coding-agent/capability";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { parseModelPattern } from "@thesiclab/trailcam-coding-agent/config/model-resolver";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { BeforeSubagentSpawnEvent } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
 import {
 	artifactsDirsFromRegistry,
 	resetRegisteredArtifactDirsForTests,
-} from "@oh-my-pi/pi-coding-agent/internal-urls/registry-helpers";
-import * as planHandoff from "@oh-my-pi/pi-coding-agent/plan-mode/plan-handoff";
-import { AgentLifecycleManager } from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import * as sdkModule from "@oh-my-pi/pi-coding-agent/sdk";
+} from "@thesiclab/trailcam-coding-agent/internal-urls/registry-helpers";
+import * as planHandoff from "@thesiclab/trailcam-coding-agent/plan-mode/plan-handoff";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import * as sdkModule from "@thesiclab/trailcam-coding-agent/sdk";
 
-import { getBundledAgent } from "@oh-my-pi/pi-coding-agent/task/agents";
-import * as discoveryModule from "@oh-my-pi/pi-coding-agent/task/discovery";
-import { createEvalCustomTools } from "@oh-my-pi/pi-coding-agent/task/eval-tools";
-import * as executorModule from "@oh-my-pi/pi-coding-agent/task/executor";
-import * as isolationRunner from "@oh-my-pi/pi-coding-agent/task/isolation-runner";
+import { getBundledAgent } from "@thesiclab/trailcam-coding-agent/task/agents";
+import * as discoveryModule from "@thesiclab/trailcam-coding-agent/task/discovery";
+import { createEvalCustomTools } from "@thesiclab/trailcam-coding-agent/task/eval-tools";
+import * as executorModule from "@thesiclab/trailcam-coding-agent/task/executor";
+import * as isolationRunner from "@thesiclab/trailcam-coding-agent/task/isolation-runner";
 import {
 	buildStructuredSubagentRecoveryHint,
 	resolveEffectiveSubagentPolicy,
 	runStructuredSubagent,
 	StructuredSubagentError,
 	type StructuredSubagentRequest,
-} from "@oh-my-pi/pi-coding-agent/task/structured-subagent";
-import type { AgentDefinition } from "@oh-my-pi/pi-coding-agent/task/types";
-import type { SingleResult } from "@oh-my-pi/pi-coding-agent/task/task-details";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { getProjectAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/task/structured-subagent";
+import type { AgentDefinition } from "@thesiclab/trailcam-coding-agent/task/types";
+import type { SingleResult } from "@thesiclab/trailcam-coding-agent/task/task-details";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { getProjectAgentDir, TempDir } from "@thesiclab/trailcam-utils";
 import { runProjectHelper } from "../../src/trailcam/project-manager/native";
 import { liveAfterGc } from "../helpers/gc";
 
-import { cfgRetryModelFallback } from "@oh-my-pi/pi-coding-agent/session/settings";
-import { cfgEvalToolsEnabled } from "@oh-my-pi/pi-coding-agent/eval/settings";
-import { cfgTaskEnableEffort } from "@oh-my-pi/pi-coding-agent/task/settings";
+import { cfgRetryModelFallback } from "@thesiclab/trailcam-coding-agent/session/settings";
+import { cfgEvalToolsEnabled } from "@thesiclab/trailcam-coding-agent/eval/settings";
+import { cfgTaskEnableEffort } from "@thesiclab/trailcam-coding-agent/task/settings";
 
 type Request = Partial<StructuredSubagentRequest>;
 type Config = Record<string, unknown>;

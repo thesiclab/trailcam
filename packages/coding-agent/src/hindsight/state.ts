@@ -1,5 +1,5 @@
-import { logger } from "@oh-my-pi/pi-utils";
-import { getAgentDir } from "@oh-my-pi/pi-utils/dirs";
+import { logger } from "@thesiclab/trailcam-utils";
+import { getAgentDir } from "@thesiclab/trailcam-utils/dirs";
 import { shortenPath } from "../utils/render-utils";
 import { memoryNoticeErrorText } from "../memory-backend/messages";
 import { findPersistedRecall, persistRecall } from "../memory-backend/recall-entry";

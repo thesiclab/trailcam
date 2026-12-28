@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
-import { callToolJson, handleJsonRpc, runStdio } from "@oh-my-pi/pi-mnemopi/mcp-server";
-import { handleToolCall } from "@oh-my-pi/pi-mnemopi/mcp-tools";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { callToolJson, handleJsonRpc, runStdio } from "@thesiclab/trailcam-mnemopi/mcp-server";
+import { handleToolCall } from "@thesiclab/trailcam-mnemopi/mcp-tools";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { env } from "./helpers/Umnemopi2";
 
 function toolEnv(root: TempDir, bank?: string): Disposable {

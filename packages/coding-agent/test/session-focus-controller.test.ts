@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import { SessionFocusController } from "@oh-my-pi/pi-coding-agent/modes/controllers/session-focus-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { AgentLifecycleManager } from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { AgentRegistry, MAIN_AGENT_ID } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession, AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+import { SessionFocusController } from "@thesiclab/trailcam-coding-agent/modes/controllers/session-focus-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { AgentRegistry, MAIN_AGENT_ID } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession, AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 
 type Listener = (event: AgentSessionEvent) => Promise<void> | void;
 type StubOptions = { isStreaming?: boolean; sessionId?: string; steering?: string[] };

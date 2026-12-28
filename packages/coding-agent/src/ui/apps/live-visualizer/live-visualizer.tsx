@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The realtime-call panel: the call's voice as a wave, the user's streaming
  * transcript, then the phase (a spinner while the model works) beside the
@@ -10,8 +10,8 @@
  * call's frame counter (the `omp.app.live` look); natively the host animates
  * the wave meter, so the frame ticks leave the tree unchanged.
  */
-import type { JSXNode, KeyEvent } from "@oh-my-pi/pi-tui";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import type { JSXNode, KeyEvent } from "@thesiclab/trailcam-tui";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { formatTooltipKey } from "../../keys/hints";
 import { ActionButton, IconButton } from "../../overlays/panels/common";
 import "../../styles/apps/live-visualizer/look";

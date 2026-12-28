@@ -1,17 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { Api, AssistantMessage, Model } from "@oh-my-pi/pi-ai";
-import * as ai from "@oh-my-pi/pi-ai";
-import { EditTool } from "@oh-my-pi/pi-coding-agent/edit";
-import { attemptEditAutoRepair } from "@oh-my-pi/pi-coding-agent/edit/auto-repair";
-import type { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { CostCapError, CostGate } from "@oh-my-pi/pi-coding-agent/session/cost-gate";
-import type { ModelUsageEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { Api, AssistantMessage, Model } from "@thesiclab/trailcam-ai";
+import * as ai from "@thesiclab/trailcam-ai";
+import { EditTool } from "@thesiclab/trailcam-coding-agent/edit";
+import { attemptEditAutoRepair } from "@thesiclab/trailcam-coding-agent/edit/auto-repair";
+import type { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { CostCapError, CostGate } from "@thesiclab/trailcam-coding-agent/session/cost-gate";
+import type { ModelUsageEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 
 const PREV = ["export function beta(b: number): number {", "\tconst doubled = b * 2;", "\treturn doubled;", "}"].join(

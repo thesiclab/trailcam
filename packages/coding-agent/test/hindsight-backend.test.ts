@@ -3,15 +3,15 @@
  * `subscribe` we dispatch manually; HindsightApi is spied on its prototype.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	hindsightBackend,
 	rebindMemoryBackendForCwd,
 	reloadMentalModelsForSession,
-} from "@oh-my-pi/pi-coding-agent/hindsight/backend";
-import { HindsightApi } from "@oh-my-pi/pi-coding-agent/hindsight/client";
-import type { HindsightScoping } from "@oh-my-pi/pi-coding-agent/hindsight/config";
+} from "@thesiclab/trailcam-coding-agent/hindsight/backend";
+import { HindsightApi } from "@thesiclab/trailcam-coding-agent/hindsight/client";
+import type { HindsightScoping } from "@thesiclab/trailcam-coding-agent/hindsight/config";
 import {
 	cfgHindsightBankId,
 	cfgHindsightBankIdPrefix,
@@ -19,11 +19,11 @@ import {
 	cfgHindsightRecallBudget,
 	cfgHindsightRetainMission,
 	cfgHindsightScoping,
-} from "@oh-my-pi/pi-coding-agent/hindsight/settings";
-import { HindsightRetainQueue, type HindsightSessionState } from "@oh-my-pi/pi-coding-agent/hindsight/state";
-import type { AgentSessionEventListener } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import { getAgentDir, setAgentDir } from "@oh-my-pi/pi-utils/dirs";
+} from "@thesiclab/trailcam-coding-agent/hindsight/settings";
+import { HindsightRetainQueue, type HindsightSessionState } from "@thesiclab/trailcam-coding-agent/hindsight/state";
+import type { AgentSessionEventListener } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import { getAgentDir, setAgentDir } from "@thesiclab/trailcam-utils/dirs";
 
 interface FakeSessionDeps {
 	sessionId: string;

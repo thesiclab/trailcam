@@ -1,5 +1,5 @@
-import { resolveCatalogAxis } from "@oh-my-pi/pi-catalog/compat/resolve";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { resolveCatalogAxis } from "@thesiclab/trailcam-catalog/compat/resolve";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import { LIVE_MODEL } from "./protocol";
 
 /** Published Codex budget equivalent, not a charge or an account's actual credit spend. */

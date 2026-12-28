@@ -14,8 +14,8 @@
  *   remote server needs `management.allow-remote: true`. Five wrong keys in a
  *   row ban the client IP for about 30 minutes.
  */
-import type { CredentialSource, SourcedCredential, SourcedOAuthCredential } from "@oh-my-pi/pi-ai";
-import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
+import type { CredentialSource, SourcedCredential, SourcedOAuthCredential } from "@thesiclab/trailcam-ai";
+import type { ExtensionAPI } from "@thesiclab/trailcam-coding-agent";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 /** Both providers' sources list in the same poll; one listing serves them. */

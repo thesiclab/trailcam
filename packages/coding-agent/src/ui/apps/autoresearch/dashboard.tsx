@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The autoresearch dashboard: a widget above the composer (one line of run
  * counts, the running baseline, or the expanded summary with the latest runs)
@@ -9,9 +9,9 @@
  * `omp.widget.autoresearch` and `omp.app.autoresearch` looks); the sheet
  * scrolls with ↑/↓ j/k PgUp PgDn g G and closes with Esc or q.
  */
-import { type JSXNode, type KeyEvent, signal } from "@oh-my-pi/pi-tui";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import type { TspScrollBy, TspSpan, TspTableColumn, TspText } from "@oh-my-pi/pi-wire";
+import { type JSXNode, type KeyEvent, signal } from "@thesiclab/trailcam-tui";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import type { TspScrollBy, TspSpan, TspTableColumn, TspText } from "@thesiclab/trailcam-wire";
 import {
 	currentResults,
 	findBaselineMetric,

@@ -2,19 +2,22 @@ import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { AuthStorage, type CredentialDisabledEvent, getOAuthProviders } from "@oh-my-pi/pi-ai";
-import * as oauthUtils from "@oh-my-pi/pi-ai/oauth";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ExtensionError, ExtensionFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import { ExtensionRuntime, loadExtensionFromFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { type CreateAgentSessionOptions, createAgentSession } from "@oh-my-pi/pi-coding-agent/sdk";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { CREDENTIAL_DISABLED_NOTICE_SOURCE } from "@oh-my-pi/pi-coding-agent/session/credential-disabled-notice";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import { removeSyncWithRetries, Snowflake } from "@oh-my-pi/pi-utils";
+import { AuthStorage, type CredentialDisabledEvent, getOAuthProviders } from "@thesiclab/trailcam-ai";
+import * as oauthUtils from "@thesiclab/trailcam-ai/oauth";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ExtensionError, ExtensionFactory } from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import {
+	ExtensionRuntime,
+	loadExtensionFromFactory,
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { type CreateAgentSessionOptions, createAgentSession } from "@thesiclab/trailcam-coding-agent/sdk";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { CREDENTIAL_DISABLED_NOTICE_SOURCE } from "@thesiclab/trailcam-coding-agent/session/credential-disabled-notice";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import { removeSyncWithRetries, Snowflake } from "@thesiclab/trailcam-utils";
 import {
 	bareSessionOptions,
 	initializeRunnerForTest,

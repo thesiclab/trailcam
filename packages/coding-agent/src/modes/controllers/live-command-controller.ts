@@ -1,5 +1,5 @@
-import { batch } from "@oh-my-pi/pi-tui";
-import { logger, toError } from "@oh-my-pi/pi-utils";
+import { batch } from "@thesiclab/trailcam-tui";
+import { logger, toError } from "@thesiclab/trailcam-utils";
 import { LiveSessionController, type LiveSessionControllerOptions, type LiveTranscript } from "../../live/controller";
 import { spokenAssistantMessage } from "../../session/transcript/transcript-render-helpers";
 import { vocalizer } from "../../tts/vocalizer";

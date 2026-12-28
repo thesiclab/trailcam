@@ -1,24 +1,24 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, spyOn, vi } from "bun:test";
-import { agentLoop, type AgentToolContext } from "@oh-my-pi/pi-agent-core";
-import type { AgentLoopConfig } from "@oh-my-pi/pi-agent-core/types";
-import * as ai from "@oh-my-pi/pi-ai";
-import type { Api, AssistantMessage, Message, Model } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { agentLoop, type AgentToolContext } from "@thesiclab/trailcam-agent-core";
+import type { AgentLoopConfig } from "@thesiclab/trailcam-agent-core/types";
+import * as ai from "@thesiclab/trailcam-ai";
+import type { Api, AssistantMessage, Message, Model } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import type {
 	ExtensionFormDialogResult,
 	ExtensionUIDialogOptions,
 	ExtensionUISelectItem,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { AskTool, recoverAskHtml } from "@oh-my-pi/pi-coding-agent/tools/ask";
-import { ToolAbortError } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
-import * as terminalSession from "@oh-my-pi/pi-tui/driver/session";
-import { tagImageAttachmentSource } from "@oh-my-pi/pi-coding-agent/utils/image-source";
-import { ToolError } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { AskTool, recoverAskHtml } from "@thesiclab/trailcam-coding-agent/tools/ask";
+import { ToolAbortError } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
+import * as terminalSession from "@thesiclab/trailcam-tui/driver/session";
+import { tagImageAttachmentSource } from "@thesiclab/trailcam-coding-agent/utils/image-source";
+import { ToolError } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 
 const restoreTheme = currentTheme();
 afterAll(() => setCurrentTheme(restoreTheme));

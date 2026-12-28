@@ -1,11 +1,15 @@
 import { environment, owned } from "./helpers/Umnemopi1";
 import { afterEach, describe, expect, it } from "bun:test";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import "./setup";
-import { configureRecallFeatures } from "@oh-my-pi/pi-mnemopi/config";
-import { BeamMemory } from "@oh-my-pi/pi-mnemopi/core/beam";
-import { type EpisodicGraph, MAX_LINKS_PER_TYPE, type RelatedMemory } from "@oh-my-pi/pi-mnemopi/core/episodic-graph";
-import { Mnemopi } from "@oh-my-pi/pi-mnemopi/core/memory";
+import { configureRecallFeatures } from "@thesiclab/trailcam-mnemopi/config";
+import { BeamMemory } from "@thesiclab/trailcam-mnemopi/core/beam";
+import {
+	type EpisodicGraph,
+	MAX_LINKS_PER_TYPE,
+	type RelatedMemory,
+} from "@thesiclab/trailcam-mnemopi/core/episodic-graph";
+import { Mnemopi } from "@thesiclab/trailcam-mnemopi/core/memory";
 import { transaction } from "../src/db";
 
 const previousProactive = process.env.MNEMOPI_PROACTIVE_LINKING;

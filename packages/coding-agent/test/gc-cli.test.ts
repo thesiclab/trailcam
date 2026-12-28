@@ -4,20 +4,20 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { withStatsSyncLock } from "@oh-my-pi/omp-stats/aggregator";
+import { withStatsSyncLock } from "@thesiclab/trailcam-stats/aggregator";
 import {
 	GC_AUTO_COMPRESS_INTERVAL_MS,
 	GC_AUTO_COMPRESS_LOG,
 	scheduleGcAutoCompress,
-} from "@oh-my-pi/pi-coding-agent/cli/gc-auto-compress";
-import { type GcCommandFlags, type GcResult, runGcCommand } from "@oh-my-pi/pi-coding-agent/cli/gc-cli";
-import * as gcCompress from "@oh-my-pi/pi-coding-agent/cli/gc-compress";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import { BlobStore, blobStagingPath } from "@oh-my-pi/pi-coding-agent/session/blob-store";
-import * as sessionContext from "@oh-my-pi/pi-coding-agent/session/session-context";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { FileSessionStorage, sessionStagingPath } from "@oh-my-pi/pi-coding-agent/session/session-storage";
+} from "@thesiclab/trailcam-coding-agent/cli/gc-auto-compress";
+import { type GcCommandFlags, type GcResult, runGcCommand } from "@thesiclab/trailcam-coding-agent/cli/gc-cli";
+import * as gcCompress from "@thesiclab/trailcam-coding-agent/cli/gc-compress";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import { BlobStore, blobStagingPath } from "@thesiclab/trailcam-coding-agent/session/blob-store";
+import * as sessionContext from "@thesiclab/trailcam-coding-agent/session/session-context";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { FileSessionStorage, sessionStagingPath } from "@thesiclab/trailcam-coding-agent/session/session-storage";
 import {
 	getBlobsDir,
 	getCustomSessionFilesDir,
@@ -27,7 +27,7 @@ import {
 	hashPath,
 	setAgentDir,
 	setProjectDir,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { runCli } from "../src/cli";
 import { beginSettingsTest, restoreSettingsTestState, type SettingsTestState } from "./helpers/settings-test-state";
 

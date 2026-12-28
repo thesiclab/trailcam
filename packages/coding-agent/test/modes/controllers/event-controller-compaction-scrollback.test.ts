@@ -4,12 +4,12 @@
  * whole transcript over native scrollback (#12140).
  */
 import { describe, expect, it, vi } from "bun:test";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { CommandController } from "@oh-my-pi/pi-coding-agent/modes/controllers/command-controller";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import { compactionLabel } from "@oh-my-pi/pi-coding-agent/session/compaction/labels";
-import { setCompactionPresentation } from "@oh-my-pi/pi-coding-agent/session/compaction/presentation";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { CommandController } from "@thesiclab/trailcam-coding-agent/modes/controllers/command-controller";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import { compactionLabel } from "@thesiclab/trailcam-coding-agent/session/compaction/labels";
+import { setCompactionPresentation } from "@thesiclab/trailcam-coding-agent/session/compaction/presentation";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { createInteractiveModeContext } from "../../helpers/interactive-mode-context";
 import { useControllerEnv } from "../../helpers/ucodingagen14";
 

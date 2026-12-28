@@ -1,15 +1,15 @@
 import { describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { syncAllSessions } from "@oh-my-pi/omp-stats/aggregator";
+import { syncAllSessions } from "@thesiclab/trailcam-stats/aggregator";
 import {
 	buildSessionTrace,
 	buildSessionTraceFromSnapshots,
 	getTraceEntry,
 	listSessionSummaries,
 	TracePathError,
-} from "@oh-my-pi/omp-stats/trace";
-import type { SessionEntry, SessionHeader } from "@oh-my-pi/omp-stats/types";
-import { getSessionsDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-stats/trace";
+import type { SessionEntry, SessionHeader } from "@thesiclab/trailcam-stats/types";
+import { getSessionsDir } from "@thesiclab/trailcam-utils";
 import { installStatsTestIsolation } from "./helpers/temp-agent";
 
 installStatsTestIsolation("pi-stats-trace-");

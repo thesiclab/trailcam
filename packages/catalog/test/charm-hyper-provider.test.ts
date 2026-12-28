@@ -1,13 +1,13 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from "bun:test";
-import { getProviderDefinition } from "@oh-my-pi/pi-ai/registry";
-import { getOAuthProviders } from "@oh-my-pi/pi-ai/registry/oauth";
-import { getEnvApiKey } from "@oh-my-pi/pi-ai/env-api-key";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { normalizeCharmHyperBaseUrl } from "@oh-my-pi/pi-catalog/wire/charm-hyper";
-import { isCatalogDescriptor, resolveModelCacheProviderId } from "@oh-my-pi/pi-catalog/provider-models";
-import { PROVIDER_DESCRIPTORS } from "@oh-my-pi/pi-catalog/provider-models/descriptors";
-import { charmHyperModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
-import type { FetchImpl, Model, ModelSpec } from "@oh-my-pi/pi-catalog/types";
+import { getProviderDefinition } from "@thesiclab/trailcam-ai/registry";
+import { getOAuthProviders } from "@thesiclab/trailcam-ai/registry/oauth";
+import { getEnvApiKey } from "@thesiclab/trailcam-ai/env-api-key";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { normalizeCharmHyperBaseUrl } from "@thesiclab/trailcam-catalog/wire/charm-hyper";
+import { isCatalogDescriptor, resolveModelCacheProviderId } from "@thesiclab/trailcam-catalog/provider-models";
+import { PROVIDER_DESCRIPTORS } from "@thesiclab/trailcam-catalog/provider-models/descriptors";
+import { charmHyperModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
+import type { FetchImpl, Model, ModelSpec } from "@thesiclab/trailcam-catalog/types";
 
 function row(
 	id: string,

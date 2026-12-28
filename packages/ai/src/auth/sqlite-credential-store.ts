@@ -7,10 +7,10 @@
 import type { Database, Statement } from "bun:sqlite";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { authPolicyFor } from "@oh-my-pi/pi-catalog/compat/auth";
-import { parseAlibabaTokenPlanCredential } from "@oh-my-pi/pi-catalog/wire/alibaba-token-plan";
-import { parseCloudflareCredential } from "@oh-my-pi/pi-catalog/wire/cloudflare";
-import { parseOtariCredential } from "@oh-my-pi/pi-catalog/wire/otari";
+import { authPolicyFor } from "@thesiclab/trailcam-catalog/compat/auth";
+import { parseAlibabaTokenPlanCredential } from "@thesiclab/trailcam-catalog/wire/alibaba-token-plan";
+import { parseCloudflareCredential } from "@thesiclab/trailcam-catalog/wire/cloudflare";
+import { parseOtariCredential } from "@thesiclab/trailcam-catalog/wire/otari";
 import {
 	getAgentDbPath,
 	getDbBusyTimeoutMs,
@@ -21,7 +21,7 @@ import {
 	openQuarantinedStoreForSalvage,
 	openSqliteDatabase,
 	readSalvageableRows,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import {
 	CredentialCipher,
 	credentialVaultAvailable,
@@ -166,7 +166,7 @@ const CREDENTIAL_BLOCK_SWEEP_INTERVAL_MS = 60_000;
 
 // SQLite error classifiers live in pi-utils so the credential store and the
 // model cache share one implementation; re-exported here to preserve the
-// pre-existing `@oh-my-pi/pi-ai/auth-storage` surface.
+// pre-existing `@thesiclab/trailcam-ai/auth-storage` surface.
 export { isSqliteBusyError, isSqliteCorruptionError };
 
 function normalizeStoredAccountId(accountId: string | null | undefined): string | null {

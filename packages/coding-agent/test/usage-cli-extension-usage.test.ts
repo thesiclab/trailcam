@@ -4,11 +4,11 @@
  */
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, expect, test, vi } from "bun:test";
-import { AuthStorage, SqliteAuthCredentialStore, type UsageReport } from "@oh-my-pi/pi-ai";
-import type { UsageCommandArgs } from "@oh-my-pi/pi-coding-agent/cli/usage-cli";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as utils from "@oh-my-pi/pi-utils";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { AuthStorage, SqliteAuthCredentialStore, type UsageReport } from "@thesiclab/trailcam-ai";
+import type { UsageCommandArgs } from "@thesiclab/trailcam-coding-agent/cli/usage-cli";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as utils from "@thesiclab/trailcam-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { memoryAuthStorage, runUsageJson, useUsageEnv } from "./helpers/tcodingagen35-usage";
 
 /** Registers `provider` with a usage endpoint; `extra` adds provider config fields. */

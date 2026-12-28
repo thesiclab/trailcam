@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { hasPendingMigration, migrate } from "@oh-my-pi/pi-mnemopi/core/migrations/e6-triplestore-split";
-import { TripleStore } from "@oh-my-pi/pi-mnemopi/core/triples";
-import { openDatabase } from "@oh-my-pi/pi-mnemopi/db";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { hasPendingMigration, migrate } from "@thesiclab/trailcam-mnemopi/core/migrations/e6-triplestore-split";
+import { TripleStore } from "@thesiclab/trailcam-mnemopi/core/triples";
+import { openDatabase } from "@thesiclab/trailcam-mnemopi/db";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { owned } from "./helpers/Umnemopi1";
 
 const seed = (dbPath: string, rows: readonly (readonly [string, string, string, string, number])[]) => {

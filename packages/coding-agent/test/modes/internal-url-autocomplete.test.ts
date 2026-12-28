@@ -1,20 +1,20 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import * as capability from "@oh-my-pi/pi-coding-agent/capability";
-import type { Rule } from "@oh-my-pi/pi-coding-agent/capability/rule";
-import { resetActiveRulesForTests, setActiveRules } from "@oh-my-pi/pi-coding-agent/capability/rule";
-import type { SSHHost } from "@oh-my-pi/pi-coding-agent/capability/ssh";
-import type { CapabilityResult } from "@oh-my-pi/pi-coding-agent/capability/types";
-import type { Skill } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import { resetActiveSkillsForTests, setActiveSkills } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import { InternalUrlRouter } from "@oh-my-pi/pi-coding-agent/internal-urls/router";
+import * as capability from "@thesiclab/trailcam-coding-agent/capability";
+import type { Rule } from "@thesiclab/trailcam-coding-agent/capability/rule";
+import { resetActiveRulesForTests, setActiveRules } from "@thesiclab/trailcam-coding-agent/capability/rule";
+import type { SSHHost } from "@thesiclab/trailcam-coding-agent/capability/ssh";
+import type { CapabilityResult } from "@thesiclab/trailcam-coding-agent/capability/types";
+import type { Skill } from "@thesiclab/trailcam-coding-agent/extensibility/skills";
+import { resetActiveSkillsForTests, setActiveSkills } from "@thesiclab/trailcam-coding-agent/extensibility/skills";
+import { InternalUrlRouter } from "@thesiclab/trailcam-coding-agent/internal-urls/router";
 import {
 	applyInternalUrlCompletion,
 	extractInternalUrlContext,
 	getInternalUrlSuggestions,
 	isInternalUrlPrefix,
-} from "@oh-my-pi/pi-coding-agent/internal-urls/completion";
-import { PromptActionAutocompleteProvider } from "@oh-my-pi/pi-coding-agent/autocomplete/prompt-actions";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+} from "@thesiclab/trailcam-coding-agent/internal-urls/completion";
+import { PromptActionAutocompleteProvider } from "@thesiclab/trailcam-coding-agent/autocomplete/prompt-actions";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 
 const restoreTheme = currentTheme();
 afterAll(() => setCurrentTheme(restoreTheme));

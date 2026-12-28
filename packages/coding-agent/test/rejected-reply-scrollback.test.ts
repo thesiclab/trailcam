@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import { assistantMessage, feed } from "./helpers/tcodingagen17";
 import { interactiveFixture } from "./helpers/ucodingagen25";
 

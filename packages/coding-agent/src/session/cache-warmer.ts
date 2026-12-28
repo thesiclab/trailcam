@@ -42,11 +42,11 @@ import {
 	resolveCacheRetention,
 	type SimpleStreamOptions,
 	type Usage,
-} from "@oh-my-pi/pi-ai";
-import { claudeCacheKeepaliveHeldUntil } from "@oh-my-pi/pi-ai/providers/anthropic-cache-keepalive";
-import { type PromptCacheRefresh, promptCacheRefresh } from "@oh-my-pi/pi-catalog/compat/prompt-cache-refresh";
-import { calculateCost } from "@oh-my-pi/pi-catalog/models";
-import { isAnthropicOAuthToken } from "@oh-my-pi/pi-catalog/utils";
+} from "@thesiclab/trailcam-ai";
+import { claudeCacheKeepaliveHeldUntil } from "@thesiclab/trailcam-ai/providers/anthropic-cache-keepalive";
+import { type PromptCacheRefresh, promptCacheRefresh } from "@thesiclab/trailcam-catalog/compat/prompt-cache-refresh";
+import { calculateCost } from "@thesiclab/trailcam-catalog/models";
+import { isAnthropicOAuthToken } from "@thesiclab/trailcam-catalog/utils";
 import type { CacheWarmingDecisionEvent, CacheWarmingDecisionEventResult } from "../extensibility/shared-events";
 
 export type { CacheWarmingDecisionEvent, CacheWarmingDecisionEventResult };

@@ -1,22 +1,28 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { Args } from "@oh-my-pi/pi-coding-agent/cli/args";
-import type { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EVAL_STATE_CONTEXT_TYPE } from "@oh-my-pi/pi-coding-agent/eval/state";
-import { createSessionManager } from "@oh-my-pi/pi-coding-agent/main";
+import type { Args } from "@thesiclab/trailcam-coding-agent/cli/args";
+import type { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EVAL_STATE_CONTEXT_TYPE } from "@thesiclab/trailcam-coding-agent/eval/state";
+import { createSessionManager } from "@thesiclab/trailcam-coding-agent/main";
 import {
 	findRpcOpenSessionTarget,
 	openRpcSession,
 	type RpcOpenSessionSession,
-} from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-mode";
-import { SESSION_EXIT_CUSTOM_TYPE } from "@oh-my-pi/pi-coding-agent/session/exit-diagnostics";
-import { findSessionContinuation, type SessionContinuation } from "@oh-my-pi/pi-coding-agent/session/session-listing";
-import { readSessionHeaderId } from "@oh-my-pi/pi-coding-agent/session/session-loader";
-import { SessionManager, type SessionPersistenceNotice } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { writeTerminalBreadcrumb } from "@oh-my-pi/pi-coding-agent/session/session-paths";
-import { FileSessionStorage } from "@oh-my-pi/pi-coding-agent/session/session-storage";
-import { __resetDirsFromEnvForTests, getTerminalSessionsDir, setAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-mode";
+import { SESSION_EXIT_CUSTOM_TYPE } from "@thesiclab/trailcam-coding-agent/session/exit-diagnostics";
+import {
+	findSessionContinuation,
+	type SessionContinuation,
+} from "@thesiclab/trailcam-coding-agent/session/session-listing";
+import { readSessionHeaderId } from "@thesiclab/trailcam-coding-agent/session/session-loader";
+import {
+	SessionManager,
+	type SessionPersistenceNotice,
+} from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { writeTerminalBreadcrumb } from "@thesiclab/trailcam-coding-agent/session/session-paths";
+import { FileSessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
+import { __resetDirsFromEnvForTests, getTerminalSessionsDir, setAgentDir, TempDir } from "@thesiclab/trailcam-utils";
 import { IsolatedDaemon } from "../fixtures/daemon-harness";
 
 const SESSION_MANAGER_MODULE = path.join(import.meta.dir, "../../src/session/session-manager.ts");

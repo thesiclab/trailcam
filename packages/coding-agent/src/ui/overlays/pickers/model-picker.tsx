@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The alt+p model switcher: pick a model for this session (role models stay
  * as they are), with the thinking slider for the highlighted model; the
@@ -12,14 +12,14 @@
  * clears the query then closes. The catalog is read at once and refreshed
  * in the background when stale; a refresh error shows in the head.
  */
-import type { Model } from "@oh-my-pi/pi-ai";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { getSupportedEfforts } from "@oh-my-pi/pi-catalog/model-thinking";
-import { batch, computed, effect, type JSXNode, type KeyEvent, signal } from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { TspPickerLevel, TspPickerScope } from "@oh-my-pi/pi-wire";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { getSupportedEfforts } from "@thesiclab/trailcam-catalog/model-thinking";
+import { batch, computed, effect, type JSXNode, type KeyEvent, signal } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { TspPickerLevel, TspPickerScope } from "@thesiclab/trailcam-wire";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
 import type { ScopedModelItem } from "../../../modes/view-model/overlays/model-hub";
 import {
 	buildSessionModelScope,

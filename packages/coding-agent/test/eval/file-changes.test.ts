@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { EvalTool } from "@oh-my-pi/pi-coding-agent/tools/eval";
-import type { FileChange } from "@oh-my-pi/pi-coding-agent/tools/file-changes";
-import { TempDir } from "@oh-my-pi/pi-utils/temp";
+import { EvalTool } from "@thesiclab/trailcam-coding-agent/tools/eval";
+import type { FileChange } from "@thesiclab/trailcam-coding-agent/tools/file-changes";
+import { TempDir } from "@thesiclab/trailcam-utils/temp";
 import { evalToolSandbox, PYTHON_INTEGRATION } from "../helpers/codingagen-11";
 import { commitFiles, initRepo } from "../helpers/tcodingagen38";
 

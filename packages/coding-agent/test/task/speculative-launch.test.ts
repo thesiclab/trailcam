@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import type { AgentToolCall, SpeculativeLaunchAuthorizer } from "@oh-my-pi/pi-agent-core";
-import type { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async/job-manager";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { createSpeculativeToolExecutionConfig } from "@oh-my-pi/pi-coding-agent/speculation/host";
-import { TaskTool } from "@oh-my-pi/pi-coding-agent/task";
-import * as executorModule from "@oh-my-pi/pi-coding-agent/task/executor";
-import { BatchArgsScanner, type TaskLaunchSession } from "@oh-my-pi/pi-coding-agent/task/speculative-launch";
-import { AgentLifecycleManager } from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
+import type { AgentToolCall, SpeculativeLaunchAuthorizer } from "@thesiclab/trailcam-agent-core";
+import type { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async/job-manager";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { createSpeculativeToolExecutionConfig } from "@thesiclab/trailcam-coding-agent/speculation/host";
+import { TaskTool } from "@thesiclab/trailcam-coding-agent/task";
+import * as executorModule from "@thesiclab/trailcam-coding-agent/task/executor";
+import { BatchArgsScanner, type TaskLaunchSession } from "@thesiclab/trailcam-coding-agent/task/speculative-launch";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
 import { mockDiscovery, taskResult, taskSession, testAgent, useJobManagers } from "../helpers/Ucodingagen10";
 import { fakeSession, mockCreateAgentSession } from "../helpers/ucodingagen9";
 

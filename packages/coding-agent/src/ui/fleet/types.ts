@@ -4,7 +4,7 @@
  * mention opens, and a job's run for a wait card's console. `modes/fleet-threads.ts` implements
  * it; reads are reactive.
  */
-import type { TspSpan, TspTrayStatus } from "@oh-my-pi/pi-wire";
+import type { TspSpan, TspTrayStatus } from "@thesiclab/trailcam-wire";
 import type { JobSnapshot } from "../../tools/details/wait";
 import type { TrayEvent } from "../dock/tray";
 

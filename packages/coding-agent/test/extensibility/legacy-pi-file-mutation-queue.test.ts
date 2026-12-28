@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { withFileMutationQueue } from "@oh-my-pi/pi-coding-agent/extensibility/legacy-pi-coding-agent-shim";
+import { withFileMutationQueue } from "@thesiclab/trailcam-coding-agent/extensibility/legacy-pi-coding-agent-shim";
 
 const SERIAL = ["start:op1", "end:op1", "start:op2", "end:op2"];
 

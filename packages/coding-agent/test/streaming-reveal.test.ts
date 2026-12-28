@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { signal } from "@oh-my-pi/pi-tui";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { signal } from "@thesiclab/trailcam-tui";
 import {
 	BlockUnitCounter,
 	buildDisplayMessage,
@@ -10,8 +10,8 @@ import {
 	STREAMING_REVEAL_FRAME_MS,
 	StreamingRevealController,
 	visibleUnits,
-} from "@oh-my-pi/pi-coding-agent/modes/controllers/streaming-reveal";
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+} from "@thesiclab/trailcam-coding-agent/modes/controllers/streaming-reveal";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
 
 type TextBlock = Extract<AssistantMessage["content"][number], { type: "text" }>;
 

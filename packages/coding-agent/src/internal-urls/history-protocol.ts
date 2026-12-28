@@ -22,11 +22,11 @@
  *   `?detail=`, `?budget=`, or `?turns=` either reads as a `history://<id>` transcript.
  * - history://current/tool/<entryId> - One recorded tool call and result on the caller's current branch.
  */
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, Model } from "@oh-my-pi/pi-ai";
-import { LRUCache } from "@oh-my-pi/pi-utils/lru";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import { readerIncludesThinking, textWithoutThinking } from "@oh-my-pi/snapcompact";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, Model } from "@thesiclab/trailcam-ai";
+import { LRUCache } from "@thesiclab/trailcam-utils/lru";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import { readerIncludesThinking, textWithoutThinking } from "@thesiclab/trailcam-snapcompact";
 import type { AgentRef } from "../registry/agent-registry";
 import { type AgentSessionHandle, isAgentViewSession } from "../session/agent-session-handle";
 import { AgentRegistry } from "../registry/agent-registry";

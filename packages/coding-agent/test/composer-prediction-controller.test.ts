@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, it } from "bun:test";
-import { type AgentMessage, ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { Message, Model } from "@oh-my-pi/pi-ai";
+import { type AgentMessage, ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { Message, Model } from "@thesiclab/trailcam-ai";
 import {
 	AggregationTemporality,
 	type DataPoint,
@@ -10,17 +10,20 @@ import {
 	MeterProvider,
 	PeriodicExportingMetricReader,
 } from "@opentelemetry/sdk-metrics";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EVAL_STATE_CONTEXT_TYPE } from "@oh-my-pi/pi-coding-agent/eval/state";
-import { ComposerPredictionController } from "@oh-my-pi/pi-coding-agent/modes/controllers/composer-prediction-controller";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EVAL_STATE_CONTEXT_TYPE } from "@thesiclab/trailcam-coding-agent/eval/state";
+import { ComposerPredictionController } from "@thesiclab/trailcam-coding-agent/modes/controllers/composer-prediction-controller";
 import {
 	parseComposerPrediction,
 	parseComposerPredictions,
-} from "@oh-my-pi/pi-coding-agent/session/composer-prediction";
-import type { EphemeralTurnOptions, EphemeralTurnResult } from "@oh-my-pi/pi-coding-agent/session/agent-session-types";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { createRoot, effect } from "@oh-my-pi/pi-tui";
-import { getHistoryDbPath, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/composer-prediction";
+import type {
+	EphemeralTurnOptions,
+	EphemeralTurnResult,
+} from "@thesiclab/trailcam-coding-agent/session/agent-session-types";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { createRoot, effect } from "@thesiclab/trailcam-tui";
+import { getHistoryDbPath, TempDir } from "@thesiclab/trailcam-utils";
 import { Composer } from "../src/ui/composer/composer";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { useTempAgentDir } from "./helpers/session-dirs-3";

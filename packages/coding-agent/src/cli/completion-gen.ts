@@ -7,7 +7,7 @@
  * baked in; model and session flags call back into `<bin> __complete <kind>` (`commands/complete.ts`).
  * {@link NAMED_SOURCES} is the only manual knob, keyed by flag name.
  */
-import type { ArgDescriptor, CliConfig, CommandMetadata, FlagDescriptor } from "@oh-my-pi/pi-utils/cli";
+import type { ArgDescriptor, CliConfig, CommandMetadata, FlagDescriptor } from "@thesiclab/trailcam-utils/cli";
 import { BUILTIN_TOOL_NAMES } from "../tools/builtin-names";
 
 export type Shell = "bash" | "zsh" | "fish";

@@ -3,8 +3,8 @@
  * viewer (`remote-audio.ts`). Microphone and speaker always move together, so the viewer that
  * hosts one hosts both.
  */
-import type { AudioDevice } from "@oh-my-pi/pi-natives";
-import type { TspPickerItem } from "@oh-my-pi/pi-wire";
+import type { AudioDevice } from "@thesiclab/trailcam-natives";
+import type { TspPickerItem } from "@thesiclab/trailcam-wire";
 import type { RemoteAudioState } from "./remote-audio";
 
 /** The host's audio devices. */

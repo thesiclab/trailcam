@@ -1,7 +1,7 @@
 import * as os from "node:os";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { logger, prompt, toError } from "@oh-my-pi/pi-utils";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { logger, prompt, toError } from "@thesiclab/trailcam-utils";
 import { cfgOffline } from "../config/auxiliary-model-policy";
 import type { AgentSession } from "../session/agent-session";
 import type { AgentSessionEvent } from "../session/agent-session-events";

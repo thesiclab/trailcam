@@ -2,17 +2,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { loadSkillsFromDir } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import { InternalUrlRouter } from "@oh-my-pi/pi-coding-agent/internal-urls";
-import { readMcpResource } from "@oh-my-pi/pi-coding-agent/internal-urls/mcp-protocol";
-import { parseInternalUrl } from "@oh-my-pi/pi-coding-agent/internal-urls/parse";
-import { InternalUrlFilesystem } from "@oh-my-pi/pi-coding-agent/internal-urls/url-filesystem";
-import { MCPManager } from "@oh-my-pi/pi-coding-agent/mcp/manager";
-import type { MCPResource, MCPResourceReadResult, MCPResourceTemplate } from "@oh-my-pi/pi-coding-agent/mcp/types";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { withTimeout } from "@oh-my-pi/pi-utils";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { loadSkillsFromDir } from "@thesiclab/trailcam-coding-agent/extensibility/skills";
+import { InternalUrlRouter } from "@thesiclab/trailcam-coding-agent/internal-urls";
+import { readMcpResource } from "@thesiclab/trailcam-coding-agent/internal-urls/mcp-protocol";
+import { parseInternalUrl } from "@thesiclab/trailcam-coding-agent/internal-urls/parse";
+import { InternalUrlFilesystem } from "@thesiclab/trailcam-coding-agent/internal-urls/url-filesystem";
+import { MCPManager } from "@thesiclab/trailcam-coding-agent/mcp/manager";
+import type {
+	MCPResource,
+	MCPResourceReadResult,
+	MCPResourceTemplate,
+} from "@thesiclab/trailcam-coding-agent/mcp/types";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { withTimeout } from "@thesiclab/trailcam-utils";
 import { readText } from "../helpers/ucodingagen8";
 
 type Catalog = { resources: MCPResource[]; templates: MCPResourceTemplate[] };

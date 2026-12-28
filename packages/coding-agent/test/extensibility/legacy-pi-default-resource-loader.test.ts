@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	DefaultPackageManager,
 	DefaultResourceLoader,
 	createAgentSession as legacyCreateAgentSession,
-} from "@oh-my-pi/pi-coding-agent/extensibility/legacy-pi-coding-agent-shim";
-import type { CreateAgentSessionOptions, CreateAgentSessionResult } from "@oh-my-pi/pi-coding-agent/sdk";
-import * as sdkModule from "@oh-my-pi/pi-coding-agent/sdk";
+} from "@thesiclab/trailcam-coding-agent/extensibility/legacy-pi-coding-agent-shim";
+import type { CreateAgentSessionOptions, CreateAgentSessionResult } from "@thesiclab/trailcam-coding-agent/sdk";
+import * as sdkModule from "@thesiclab/trailcam-coding-agent/sdk";
 import { useFixtureDirs } from "../helpers/tcodingagen27";
 
 // Issue #4567: subagent-spawning pi extensions hand a `DefaultResourceLoader` to

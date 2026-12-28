@@ -1,40 +1,44 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Agent, AgentBusyError, ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import * as registry from "@oh-my-pi/pi-coding-agent/collab/registry";
-import { MAX_REPLICATED_PAYLOAD_BYTES } from "@oh-my-pi/pi-coding-agent/collab/replication-shrink";
-import type { CollabFrame } from "@oh-my-pi/pi-coding-agent/collab/protocol";
-import { withPrivateDialog } from "@oh-my-pi/pi-coding-agent/modes/controllers/private-dialog";
-import { KeybindingsManager, setKeybindings } from "@oh-my-pi/pi-coding-agent/config/keybindings/keybindings";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { Agent, AgentBusyError, ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import * as registry from "@thesiclab/trailcam-coding-agent/collab/registry";
+import { MAX_REPLICATED_PAYLOAD_BYTES } from "@thesiclab/trailcam-coding-agent/collab/replication-shrink";
+import type { CollabFrame } from "@thesiclab/trailcam-coding-agent/collab/protocol";
+import { withPrivateDialog } from "@thesiclab/trailcam-coding-agent/modes/controllers/private-dialog";
+import { KeybindingsManager, setKeybindings } from "@thesiclab/trailcam-coding-agent/config/keybindings/keybindings";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import type {
 	Extension,
 	ExtensionContext,
 	ExtensionEvent,
 	PlanReviewRequestedEvent,
 	PlanReviewResolvedEvent,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import { ExtensionRuntime } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
-import { resolveLocalUrlToPath } from "@oh-my-pi/pi-coding-agent/internal-urls";
-import { InteractiveMode } from "@oh-my-pi/pi-coding-agent/modes/interactive-mode";
-import type { SubmittedUserInput } from "@oh-my-pi/pi-coding-agent/modes/types";
-import type { HookSelectorSlider } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/hook-selector";
-import type { PlanReviewAnnotationState } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/plan-review-overlay";
-import { planSaveFileName } from "@oh-my-pi/pi-coding-agent/plan-mode/plan-autosave";
-import { cfgPlanAutosave, cfgPlanAutosaveDir } from "@oh-my-pi/pi-coding-agent/plan-mode/settings";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { convertToLlm, SILENT_ABORT_MARKER, USER_INTERRUPT_LABEL } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { AUTO_THINKING } from "@oh-my-pi/pi-coding-agent/thinking/levels";
-import * as clipboard from "@oh-my-pi/pi-coding-agent/utils/clipboard";
-import { formatNumber, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import { ExtensionRuntime } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
+import { resolveLocalUrlToPath } from "@thesiclab/trailcam-coding-agent/internal-urls";
+import { InteractiveMode } from "@thesiclab/trailcam-coding-agent/modes/interactive-mode";
+import type { SubmittedUserInput } from "@thesiclab/trailcam-coding-agent/modes/types";
+import type { HookSelectorSlider } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/hook-selector";
+import type { PlanReviewAnnotationState } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/plan-review-overlay";
+import { planSaveFileName } from "@thesiclab/trailcam-coding-agent/plan-mode/plan-autosave";
+import { cfgPlanAutosave, cfgPlanAutosaveDir } from "@thesiclab/trailcam-coding-agent/plan-mode/settings";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import {
+	convertToLlm,
+	SILENT_ABORT_MARKER,
+	USER_INTERRUPT_LABEL,
+} from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { AUTO_THINKING } from "@thesiclab/trailcam-coding-agent/thinking/levels";
+import * as clipboard from "@thesiclab/trailcam-coding-agent/utils/clipboard";
+import { formatNumber, TempDir } from "@thesiclab/trailcam-utils";
 import { PlanReviewModel } from "../src/ui/overlays/panels/plan-review-model";
 import { initTheme } from "../src/ui/theme/service";
 import { installInMemoryRelay, uninstallInMemoryRelay } from "./collab/helpers/in-memory-relay";

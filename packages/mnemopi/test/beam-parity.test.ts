@@ -1,7 +1,7 @@
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { environment, owned } from "./helpers/Umnemopi1";
 import { describe, expect, it } from "bun:test";
-import { BeamMemory } from "@oh-my-pi/pi-mnemopi/core/beam";
+import { BeamMemory } from "@thesiclab/trailcam-mnemopi/core/beam";
 
 const WEIGHT_ENV = {
 	MNEMOPI_STATED_WEIGHT: undefined,

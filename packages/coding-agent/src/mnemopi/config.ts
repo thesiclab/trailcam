@@ -1,8 +1,8 @@
 import { Database } from "bun:sqlite";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { MnemopiOptions } from "@oh-my-pi/pi-mnemopi";
-import { $envExact, getMemoriesDir, logger, withLoopPhase } from "@oh-my-pi/pi-utils";
+import type { MnemopiOptions } from "@thesiclab/trailcam-mnemopi";
+import { $envExact, getMemoriesDir, logger, withLoopPhase } from "@thesiclab/trailcam-utils";
 import type { Settings } from "../config/settings";
 import { expandTilde } from "../tools/path-utils";
 

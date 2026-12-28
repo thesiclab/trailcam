@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { normalizedRecallWeights } from "@oh-my-pi/pi-mnemopi/config";
-import { BeamMemory, type BeamMemoryOptions } from "@oh-my-pi/pi-mnemopi/core/beam";
+import { normalizedRecallWeights } from "@thesiclab/trailcam-mnemopi/config";
+import { BeamMemory, type BeamMemoryOptions } from "@thesiclab/trailcam-mnemopi/core/beam";
 
 import { closing, env } from "./helpers/Umnemopi2";
 

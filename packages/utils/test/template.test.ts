@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { compile, TemplateError } from "@oh-my-pi/pi-utils/template";
+import { compile, TemplateError } from "@thesiclab/trailcam-utils/template";
 
 const render = (source: string, params: Record<string, unknown> = {}): string => compile(source).render(params).text;
 

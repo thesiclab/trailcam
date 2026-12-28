@@ -1,7 +1,10 @@
 import { Database } from "bun:sqlite";
 import { afterEach, expect, it } from "bun:test";
-import { remember } from "@oh-my-pi/pi-mnemopi/core/beam/store";
-import { resetEmbeddingProviderForTests, setEmbeddingProviderForTests } from "@oh-my-pi/pi-mnemopi/core/embeddings";
+import { remember } from "@thesiclab/trailcam-mnemopi/core/beam/store";
+import {
+	resetEmbeddingProviderForTests,
+	setEmbeddingProviderForTests,
+} from "@thesiclab/trailcam-mnemopi/core/embeddings";
 import { beamState } from "./helpers/Umnemopi1";
 
 afterEach(resetEmbeddingProviderForTests);

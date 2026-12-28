@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The /agents hub: every agent definition (project, user, bundled) with its
  * per-agent settings, a scope sidebar, and an AI-drafted "New agent" flow.
@@ -15,9 +15,9 @@
  * the selected agent's summary pinned under it (or the browser / the create
  * flow), and the footer's hints or chip strip.
  */
-import type { Model } from "@oh-my-pi/pi-ai";
-import { computed, type JSXNode, type KeyEvent, signal, type UiEvent, untrack } from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { computed, type JSXNode, type KeyEvent, signal, type UiEvent, untrack } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import type {
 	TspKvProps,
 	TspPickerAction,
@@ -26,7 +26,7 @@ import type {
 	TspPickerProps,
 	TspPickerScope,
 	TspSpan,
-} from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-wire";
 import { sanitizeDisplaySingleLine } from "../../../extensibility/inventory/display-text";
 import {
 	buildBrowserItems,

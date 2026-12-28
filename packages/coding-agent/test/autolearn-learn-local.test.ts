@@ -1,19 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	buildMemoryToolDeveloperInstructions,
 	getMemoryRoot,
 	refreshMemoryToolDeveloperInstructionsCacheAfterStartup,
 	saveLearnedLesson,
-} from "@oh-my-pi/pi-coding-agent/memories";
-import { localBackend } from "@oh-my-pi/pi-coding-agent/memory-backend/local-backend";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { LearnTool } from "@oh-my-pi/pi-coding-agent/tools/learn";
-import { getManagedSkillsDir, readManagedSkillProvenance } from "@oh-my-pi/pi-coding-agent/autolearn/managed-skills";
-import { parseFrontmatter, TempDir } from "@oh-my-pi/pi-utils";
-import { getAgentDir, setAgentDir } from "@oh-my-pi/pi-utils/dirs";
+} from "@thesiclab/trailcam-coding-agent/memories";
+import { localBackend } from "@thesiclab/trailcam-coding-agent/memory-backend/local-backend";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { LearnTool } from "@thesiclab/trailcam-coding-agent/tools/learn";
+import {
+	getManagedSkillsDir,
+	readManagedSkillProvenance,
+} from "@thesiclab/trailcam-coding-agent/autolearn/managed-skills";
+import { parseFrontmatter, TempDir } from "@thesiclab/trailcam-utils";
+import { getAgentDir, setAgentDir } from "@thesiclab/trailcam-utils/dirs";
 
 Bun.env.PI_PYTHON_SKIP_CHECK = "1";
 

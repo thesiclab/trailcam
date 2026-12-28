@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { createAutoresearchExtension } from "@oh-my-pi/pi-coding-agent/autoresearch";
-import { closeAllAutoresearchStorages } from "@oh-my-pi/pi-coding-agent/autoresearch/storage";
+import { createAutoresearchExtension } from "@thesiclab/trailcam-coding-agent/autoresearch";
+import { closeAllAutoresearchStorages } from "@thesiclab/trailcam-coding-agent/autoresearch/storage";
 import type {
 	BeforeAgentStartEvent,
 	BeforeAgentStartEventResult,
@@ -8,10 +8,10 @@ import type {
 	ExtensionContext,
 	ExtensionHandler,
 	SessionStartEvent,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import type { VcsGitRepo } from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import type { VcsGitRepo } from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 /** Registers the autoresearch extension against a stub API and starts its session in `cwd`. */
 async function startedHandler(cwd: string) {

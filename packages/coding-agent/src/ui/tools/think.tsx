@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Think: the model's private reasoning, as muted Markdown under no head.
  * Only the call shows; the result adds nothing.

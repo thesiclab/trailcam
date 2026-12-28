@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { memoryBeforeCwdMove, rebindMemoryBackendForCwd } from "@oh-my-pi/pi-coding-agent/hindsight/backend";
-import type { CreateAgentSessionOptions } from "@oh-my-pi/pi-coding-agent/sdk";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { executeAcpBuiltinSlashCommand } from "@oh-my-pi/pi-coding-agent/slash-commands/acp-builtins";
-import { getProjectAgentDir, getProjectDir, setProjectDir } from "@oh-my-pi/pi-utils";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { memoryBeforeCwdMove, rebindMemoryBackendForCwd } from "@thesiclab/trailcam-coding-agent/hindsight/backend";
+import type { CreateAgentSessionOptions } from "@thesiclab/trailcam-coding-agent/sdk";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { executeAcpBuiltinSlashCommand } from "@thesiclab/trailcam-coding-agent/slash-commands/acp-builtins";
+import { getProjectAgentDir, getProjectDir, setProjectDir } from "@thesiclab/trailcam-utils";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 
 describe("createAgentSession cwd after /move", () => {

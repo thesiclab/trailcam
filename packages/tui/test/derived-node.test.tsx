@@ -1,7 +1,7 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /** A derived node: another node's kind, key and children under mapped props and its own handlers. */
 import { expect, it } from "bun:test";
-import { createRoot, derivedNode, resolveChildren, signal } from "@oh-my-pi/pi-tui";
+import { createRoot, derivedNode, resolveChildren, signal } from "@thesiclab/trailcam-tui";
 
 it("lays mapped props over the node and follows both the node and the mapping", () => {
 	createRoot(dispose => {

@@ -3,8 +3,8 @@
  * turned into IDF weights and a file score that ranks candidates before any
  * judgment is spent.
  */
-import * as natives from "@oh-my-pi/pi-natives";
-import { ptree, untilAborted } from "@oh-my-pi/pi-utils";
+import * as natives from "@thesiclab/trailcam-natives";
+import { ptree, untilAborted } from "@thesiclab/trailcam-utils";
 import { countOccurrences } from "./text";
 
 export interface GrepIndex {

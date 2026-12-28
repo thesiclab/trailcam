@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, spyOn, vi } from "bun:test";
 import * as path from "node:path";
-import * as configModule from "@oh-my-pi/pi-coding-agent/config";
-import * as shim from "@oh-my-pi/pi-coding-agent/extensibility/legacy-pi-coding-agent-shim";
-import * as utils from "@oh-my-pi/pi-utils";
+import * as configModule from "@thesiclab/trailcam-coding-agent/config";
+import * as shim from "@thesiclab/trailcam-coding-agent/extensibility/legacy-pi-coding-agent-shim";
+import * as utils from "@thesiclab/trailcam-utils";
 
 // Issue #5968: the legacy package root must expose pi's string-valued `getPackageDir`.
 describe("legacy shim getPackageDir", () => {

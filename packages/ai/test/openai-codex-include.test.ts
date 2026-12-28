@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { transformRequestBody } from "@oh-my-pi/pi-ai/providers/openai-codex/request-transformer";
+import { transformRequestBody } from "@thesiclab/trailcam-ai/providers/openai-codex/request-transformer";
 import { createCodexModel } from "./helpers";
 
 it.each([[["foo"]], [["foo", "reasoning.encrypted_content"]]])(

@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { type AuthStorage, Effort } from "@oh-my-pi/pi-ai";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { runAgenticCommit } from "@oh-my-pi/pi-coding-agent/commit/agentic";
-import * as agentModule from "@oh-my-pi/pi-coding-agent/commit/agentic/agent";
-import type { CommitAgentInput } from "@oh-my-pi/pi-coding-agent/commit/agentic/agent";
-import type { CommitAgentState } from "@oh-my-pi/pi-coding-agent/commit/agentic/state";
-import * as modelSelection from "@oh-my-pi/pi-coding-agent/commit/model-selection";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as sdkModule from "@oh-my-pi/pi-coding-agent/sdk";
-import type { VcsGitRepo } from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
+import { type AuthStorage, Effort } from "@thesiclab/trailcam-ai";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { runAgenticCommit } from "@thesiclab/trailcam-coding-agent/commit/agentic";
+import * as agentModule from "@thesiclab/trailcam-coding-agent/commit/agentic/agent";
+import type { CommitAgentInput } from "@thesiclab/trailcam-coding-agent/commit/agentic/agent";
+import type { CommitAgentState } from "@thesiclab/trailcam-coding-agent/commit/agentic/state";
+import * as modelSelection from "@thesiclab/trailcam-coding-agent/commit/model-selection";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as sdkModule from "@thesiclab/trailcam-coding-agent/sdk";
+import type { VcsGitRepo } from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
 
 import { createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 

@@ -39,9 +39,9 @@ export {
 	type TranscriptPresentation,
 	type TranscriptPresenter,
 } from "./render-types";
-import type { type as ArkType } from "@oh-my-pi/omptype";
-import type * as TypeBox from "@oh-my-pi/omptype/typebox";
-import type * as zod from "@oh-my-pi/omptype/zod";
+import type { type as ArkType } from "@thesiclab/trailcam-omptype";
+import type * as TypeBox from "@thesiclab/trailcam-omptype/typebox";
+import type * as zod from "@thesiclab/trailcam-omptype/zod";
 import type {
 	AgentMessage,
 	AgentToolContext,
@@ -50,8 +50,8 @@ import type {
 	ThinkingLevel,
 	ToolApproval,
 	ToolLoadMode,
-} from "@oh-my-pi/pi-agent-core";
-import type { CompactionResult } from "@oh-my-pi/pi-agent-core/compaction";
+} from "@thesiclab/trailcam-agent-core";
+import type { CompactionResult } from "@thesiclab/trailcam-agent-core/compaction";
 import type { ContextUsage } from "../../modes/view-model/status-line/types";
 import type { LoopConditionConfig } from "../../modes/view-model/status-line/loop";
 import type { LivePhase } from "../../modes/view-model/apps/live-visualizer";
@@ -78,15 +78,15 @@ import type {
 	TSchema,
 	UsageProvider,
 	UserMessage,
-} from "@oh-my-pi/pi-ai";
-import type { OAuthCredentials, OAuthLoginCallbacks } from "@oh-my-pi/pi-ai/oauth/types";
-import type { KeyEvent } from "@oh-my-pi/pi-tui";
-import type { MouseTracking } from "@oh-my-pi/pi-tui/driver/io";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+} from "@thesiclab/trailcam-ai";
+import type { OAuthCredentials, OAuthLoginCallbacks } from "@thesiclab/trailcam-ai/oauth/types";
+import type { KeyEvent } from "@thesiclab/trailcam-tui";
+import type { MouseTracking } from "@thesiclab/trailcam-tui/driver/io";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import type { Keybinding } from "../../config/keybindings/app-keybindings";
 import type { AutocompleteItem, AutocompleteProvider } from "../../autocomplete/autocomplete";
 import type { KeyId } from "../../config/keybindings/key-id";
-import type { logger as PiLogger } from "@oh-my-pi/pi-utils";
+import type { logger as PiLogger } from "@thesiclab/trailcam-utils";
 import type { KeybindingsManager } from "../../config/keybindings/keybindings";
 import type { ComposerDecorator, SubmitTransform } from "../../ui/composer/composer";
 import type { VimMode } from "../../ui/composer/vim";

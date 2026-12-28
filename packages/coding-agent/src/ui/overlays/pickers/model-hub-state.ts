@@ -14,15 +14,15 @@
  * Every view reads it reactively through {@link ModelHubState.version}; the
  * terminal look is `styles/pickers/model-hub`, the native tree `model-hub.tsx`.
  */
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { getOAuthProviders } from "@oh-my-pi/pi-ai/oauth";
-import { providerEntry } from "@oh-my-pi/pi-catalog/compat/providers";
-import { getSupportedEfforts } from "@oh-my-pi/pi-catalog/model-thinking";
-import { MODEL_KINDS, type ModelKind, modelKind } from "@oh-my-pi/pi-catalog/types";
-import { batch, type KeyEvent, nativeRendering, signal } from "@oh-my-pi/pi-tui";
-import { errorMessage } from "@oh-my-pi/pi-utils";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { getOAuthProviders } from "@thesiclab/trailcam-ai/oauth";
+import { providerEntry } from "@thesiclab/trailcam-catalog/compat/providers";
+import { getSupportedEfforts } from "@thesiclab/trailcam-catalog/model-thinking";
+import { MODEL_KINDS, type ModelKind, modelKind } from "@thesiclab/trailcam-catalog/types";
+import { batch, type KeyEvent, nativeRendering, signal } from "@thesiclab/trailcam-tui";
+import { errorMessage } from "@thesiclab/trailcam-utils";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { isValidModelPresetName } from "../../../config/model-presets";
 import { formatModelSelectorValue, parseModelString, splitUpstreamRouting } from "../../../config/model-selector";
 import { configuredProviderIconValue, ternLogo } from "../../../config/provider-icons";
@@ -31,7 +31,7 @@ import {
 	providerDisplayName,
 	providerManageUrl,
 	providerRequiredScope,
-} from "@oh-my-pi/pi-catalog/compat/auth";
+} from "@thesiclab/trailcam-catalog/compat/auth";
 import {
 	buildSessionModelScope,
 	CHAT_MODEL_ROLE_IDS,

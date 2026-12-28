@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import * as os from "node:os";
 import * as path from "node:path";
-import { initDb, insertMessageStats, insertUserMessageStats } from "@oh-my-pi/omp-stats/db";
-import type { UserMessageStats } from "@oh-my-pi/omp-stats/types";
-import { computeWrappedReport } from "@oh-my-pi/omp-stats/wrapped";
+import { initDb, insertMessageStats, insertUserMessageStats } from "@thesiclab/trailcam-stats/db";
+import type { UserMessageStats } from "@thesiclab/trailcam-stats/types";
+import { computeWrappedReport } from "@thesiclab/trailcam-stats/wrapped";
 import { message } from "./helpers/ustats2";
 import { installStatsTestIsolation } from "./helpers/temp-agent";
 

@@ -1,24 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Agent } from "@oh-my-pi/pi-agent-core";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as bashExecutor from "@oh-my-pi/pi-coding-agent/exec/bash-executor";
-import { cfgShellPath } from "@oh-my-pi/pi-coding-agent/exec/settings";
-import type { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as bashExecutor from "@thesiclab/trailcam-coding-agent/exec/bash-executor";
+import { cfgShellPath } from "@thesiclab/trailcam-coding-agent/exec/settings";
+import type { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
 import {
 	type BashSpawnContext,
 	type BashSpawnHook,
 	createBashTool,
-} from "@oh-my-pi/pi-coding-agent/extensibility/legacy-pi-coding-agent-shim";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import type { SessionEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { $which, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/extensibility/legacy-pi-coding-agent-shim";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import type { SessionEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { $which, TempDir } from "@thesiclab/trailcam-utils";
 import { createAssistantMessage, createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 
 const bashResult = {

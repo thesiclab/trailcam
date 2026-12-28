@@ -1,16 +1,19 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, spyOn, vi } from "bun:test";
 import * as path from "node:path";
-import { CollabGuestLink } from "@oh-my-pi/pi-coding-agent/collab/guest";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { ExtensionRuntime, loadExtensionFromFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
-import type { Extension, ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { AgentLifecycleManager } from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { initTheme } from "@oh-my-pi/pi-coding-agent/ui/theme/service";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import * as runStatus from "@oh-my-pi/pi-coding-agent/utils/run-status";
-import * as terminalSession from "@oh-my-pi/pi-tui/driver/session";
+import { CollabGuestLink } from "@thesiclab/trailcam-coding-agent/collab/guest";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import {
+	ExtensionRuntime,
+	loadExtensionFromFactory,
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
+import type { Extension, ExtensionAPI } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { initTheme } from "@thesiclab/trailcam-coding-agent/ui/theme/service";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import * as runStatus from "@thesiclab/trailcam-coding-agent/utils/run-status";
+import * as terminalSession from "@thesiclab/trailcam-tui/driver/session";
 import { createModeHarness, type ModeHarness } from "../helpers/tcodingagen19";
 import { useControllerEnv } from "../helpers/ucodingagen14";
 

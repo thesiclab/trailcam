@@ -4,12 +4,12 @@ import {
 	embed,
 	embedQuery,
 	resetEmbeddingProviderForTests,
-} from "@oh-my-pi/pi-mnemopi/core/embeddings";
+} from "@thesiclab/trailcam-mnemopi/core/embeddings";
 import {
 	type EmbeddingRequestFailure,
 	type ResolvedMnemopiEmbeddingRuntimeOptions,
 	withMnemopiRuntimeOptions,
-} from "@oh-my-pi/pi-mnemopi/core/runtime-options";
+} from "@thesiclab/trailcam-mnemopi/core/runtime-options";
 import { embeddingServer } from "./helpers/Umnemopi1";
 
 const MODEL = "nv-embedqa-e5-v5";

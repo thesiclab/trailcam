@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { disposeAllKernelSessions, executePython } from "@oh-my-pi/pi-coding-agent/eval/py/executor";
-import { getSafeProjectCwd, TempDir } from "@oh-my-pi/pi-utils";
+import { disposeAllKernelSessions, executePython } from "@thesiclab/trailcam-coding-agent/eval/py/executor";
+import { getSafeProjectCwd, TempDir } from "@thesiclab/trailcam-utils";
 
 // A session cwd removed mid-session (e.g. a merged worktree) must not make eval
 // unusable: kernels start from an existing directory and keep serving (#16376).

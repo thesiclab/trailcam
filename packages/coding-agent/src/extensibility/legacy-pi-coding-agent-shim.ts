@@ -1,6 +1,6 @@
 /**
  * Compatibility shim for legacy extensions importing the package root of
- * `@oh-my-pi/pi-coding-agent` (or one of its aliased scopes like
+ * `@thesiclab/trailcam-coding-agent` (or one of its aliased scopes like
  * `@earendil-works/pi-coding-agent` or `@mariozechner/pi-coding-agent`).
  *
  * The coding-agent package's own barrel (`./src/index.ts`) cannot be listed
@@ -9,7 +9,7 @@
  * Routing legacy plugin imports through this sibling shim sidesteps that
  * conflict: bun bundles a distinct entry whose path differs from the CLI
  * entry, while still re-exporting the canonical surface so plugins observe
- * the same module identity as a direct `@oh-my-pi/pi-coding-agent` import.
+ * the same module identity as a direct `@thesiclab/trailcam-coding-agent` import.
  */
 
 import { Database } from "bun:sqlite";
@@ -21,20 +21,20 @@ import {
 	type AgentToolUpdateCallback,
 	type MessageCountOptions,
 	Tokenizer,
-} from "@oh-my-pi/pi-agent-core";
-import { findCutPoint as computeCutPoint, type CutPointResult } from "@oh-my-pi/pi-agent-core/compaction";
-import type { SessionEntry as CompactionSessionEntry } from "@oh-my-pi/pi-agent-core/compaction/entries";
+} from "@thesiclab/trailcam-agent-core";
+import { findCutPoint as computeCutPoint, type CutPointResult } from "@thesiclab/trailcam-agent-core/compaction";
+import type { SessionEntry as CompactionSessionEntry } from "@thesiclab/trailcam-agent-core/compaction/entries";
 import {
 	createBranchSummaryMessage,
 	createCompactionSummaryMessage,
 	createCustomMessage,
-} from "@oh-my-pi/pi-agent-core/compaction/messages";
-import { type AuthCredential, SqliteAuthCredentialStore, type TSchema } from "@oh-my-pi/pi-ai";
-import { unlockedCredentialCipher } from "@oh-my-pi/pi-ai/auth/credential-cipher";
-import { piEscapeRegexLiteral, piJoinPath } from "@oh-my-pi/pi-ai/providers/cursor-pi-args";
-import { highlightCode as highlightWithTheme } from "@oh-my-pi/pi-tui/text/highlight";
-import { wrap } from "@oh-my-pi/pi-tui/text/width";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+} from "@thesiclab/trailcam-agent-core/compaction/messages";
+import { type AuthCredential, SqliteAuthCredentialStore, type TSchema } from "@thesiclab/trailcam-ai";
+import { unlockedCredentialCipher } from "@thesiclab/trailcam-ai/auth/credential-cipher";
+import { piEscapeRegexLiteral, piJoinPath } from "@thesiclab/trailcam-ai/providers/cursor-pi-args";
+import { highlightCode as highlightWithTheme } from "@thesiclab/trailcam-tui/text/highlight";
+import { wrap } from "@thesiclab/trailcam-tui/text/width";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import type { ExtensionRows } from "./extensions/render-types";
 import type { Keybinding } from "../config/keybindings/app-keybindings";
 import { getKeybindings } from "../config/keybindings/keybindings";
@@ -46,7 +46,7 @@ import {
 	isCompiledBinary,
 	parseFrontmatter as parseOmpFrontmatter,
 	prompt,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import legacyAvailableSkillsTemplate from "./legacy-pi-available-skills.md" with { type: "text" };
 import { getPackageDir as getOmpPackageDir } from "../config";
 import { formatKeyHints } from "../ui/keys/hints";
@@ -75,7 +75,7 @@ import { BashTool } from "../tools/bash";
 import { GlobTool } from "../tools/glob";
 import { GrepTool } from "../tools/grep";
 import { ReadTool } from "../tools/read";
-import { formatBytes } from "@oh-my-pi/pi-utils";
+import { formatBytes } from "@thesiclab/trailcam-utils";
 import { WriteTool } from "../tools/write";
 import { expandTilde, resolveToCwd } from "../tools/path-utils";
 import { EventBus } from "../utils/event-bus";
@@ -1532,10 +1532,10 @@ export function readStoredCredential(provider: string): AuthCredential | undefin
 }
 
 // Pi SDK path helpers. `export * from "../index"` above only forwards
-// `getAgentDir`; `getProjectDir` (a `@oh-my-pi/pi-utils` helper) and
+// `getAgentDir`; `getProjectDir` (a `@thesiclab/trailcam-utils` helper) and
 // `getPackageDir` are absent from that barrel, so legacy extensions importing
 // either fail Bun's static export check during validation (issue #5968).
-export { getProjectDir } from "@oh-my-pi/pi-utils";
+export { getProjectDir } from "@thesiclab/trailcam-utils";
 
 /**
  * Coding-agent package install directory, matching pi's string-valued
@@ -1558,10 +1558,10 @@ export function getPackageDir(): string {
 // Legacy pi's `@earendil-works/pi-coding-agent` re-exported `estimateTokens`,
 // `compact`, `serializeConversation`, and `calculateContextTokens` from its
 // package root (via `./core/compaction/index.ts`). In omp these live in
-// `@oh-my-pi/pi-agent-core/compaction`, and the coding-agent barrel below does
+// `@thesiclab/trailcam-agent-core/compaction`, and the coding-agent barrel below does
 // not forward them, so legacy extensions importing them fail Bun's static
 // export check during validation (issues #6583, #7174, #7403, #10278).
-export { calculateContextTokens, compact, serializeConversation } from "@oh-my-pi/pi-agent-core/compaction";
+export { calculateContextTokens, compact, serializeConversation } from "@thesiclab/trailcam-agent-core/compaction";
 
 const legacyTokenizer = new Tokenizer();
 
@@ -1578,7 +1578,7 @@ export function estimateTokens(message: AgentMessage, tokenizer?: Tokenizer, opt
 
 // Legacy pi's `@earendil-works/pi-coding-agent` also exported `findCutPoint` and
 // `sessionEntryToContextMessages` from its package root (upstream Pi 0.84.2
-// public API). In omp `findCutPoint` moved to `@oh-my-pi/pi-agent-core/compaction`
+// public API). In omp `findCutPoint` moved to `@thesiclab/trailcam-agent-core/compaction`
 // AND grew a required `Tokenizer` parameter, and `sessionEntryToContextMessages`
 // has no canonical equivalent, so neither reaches the barrel below and legacy
 // extensions importing them (e.g. NVlabs/SoL-Pi's online-context-compact) fail
@@ -1647,15 +1647,15 @@ export function sessionEntryToContextMessages(entry: SessionEntry): AgentMessage
 
 // Same barrel gap for two more legacy package-root exports: pi re-exported the
 // `CONFIG_DIR_NAME` constant and the CLI parser `parseArgs`. In omp
-// `CONFIG_DIR_NAME` lives in `@oh-my-pi/pi-utils` and `parseArgs` in
+// `CONFIG_DIR_NAME` lives in `@thesiclab/trailcam-utils` and `parseArgs` in
 // `../cli/args`, neither of which the barrel below forwards, so legacy
 // extensions importing either fail Bun's static export check during validation.
-export { CONFIG_DIR_NAME } from "@oh-my-pi/pi-utils";
+export { CONFIG_DIR_NAME } from "@thesiclab/trailcam-utils";
 export { parseArgs } from "../cli/args";
 
 export * from "../index";
 export { getLanguageFromPath } from "../utils/lang-from-path";
-export { formatBytes as formatSize } from "@oh-my-pi/pi-utils";
+export { formatBytes as formatSize } from "@thesiclab/trailcam-utils";
 
 /** Upstream's `highlightCode(code, lang?)`: ANSI-highlighted lines in the current theme. */
 export function highlightCode(code: string, lang?: string): string[] {

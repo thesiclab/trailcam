@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, setDefaultTimeout } from "bun:test";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { disposeAllVmContexts } from "@oh-my-pi/pi-coding-agent/eval/js/context-manager";
-import { executeJs } from "@oh-my-pi/pi-coding-agent/eval/js/executor";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { disposeAllVmContexts } from "@thesiclab/trailcam-coding-agent/eval/js/context-manager";
+import { executeJs } from "@thesiclab/trailcam-coding-agent/eval/js/executor";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 /**
  * Registers a temp-dir sandbox for worker-backed JS cells and returns a runner

@@ -1,5 +1,5 @@
-import { logger, untilAborted } from "@oh-my-pi/pi-utils";
-import * as prompt from "@oh-my-pi/pi-utils/prompt";
+import { logger, untilAborted } from "@thesiclab/trailcam-utils";
+import * as prompt from "@thesiclab/trailcam-utils/prompt";
 import { privateChatBaseUrl, setPrivateChatReference } from "../../session/private-chat-reference";
 import { collabGuestConnected, privateTurnId, shouldHidePrivateTurnHistory } from "../../session/collab-private-turn";
 import { withPrivateDialog } from "../../modes/controllers/private-dialog";

@@ -6,11 +6,11 @@ import {
 	formatContext,
 	recall,
 	recallEnhanced,
-} from "@oh-my-pi/pi-mnemopi/core/beam/recall";
-import { currentEmbeddingModel } from "@oh-my-pi/pi-mnemopi/core/embeddings";
-import { invalidate } from "@oh-my-pi/pi-mnemopi/core/beam/store";
-import type { BeamMemoryState } from "@oh-my-pi/pi-mnemopi/core/beam/types";
-import { currentLoopPhase } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-mnemopi/core/beam/recall";
+import { currentEmbeddingModel } from "@thesiclab/trailcam-mnemopi/core/embeddings";
+import { invalidate } from "@thesiclab/trailcam-mnemopi/core/beam/store";
+import type { BeamMemoryState } from "@thesiclab/trailcam-mnemopi/core/beam/types";
+import { currentLoopPhase } from "@thesiclab/trailcam-utils";
 
 function makeBeam() {
 	const beam = beamState("s1");

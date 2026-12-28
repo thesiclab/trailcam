@@ -1,6 +1,6 @@
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import { getConfigRootDir, isRecord, untilAborted } from "@oh-my-pi/pi-utils";
+import { type } from "@thesiclab/trailcam-omptype";
+import { getConfigRootDir, isRecord, untilAborted } from "@thesiclab/trailcam-utils";
 import type { Cookie, CookieParam, Page } from "puppeteer-core";
 import { resolveToCwd } from "../path-utils";
 import { ToolError, throwIfAborted } from "../tool-errors";

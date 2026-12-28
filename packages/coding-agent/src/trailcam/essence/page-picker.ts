@@ -1,10 +1,10 @@
-import { completeSimple, type Model } from "@oh-my-pi/pi-ai";
-import { getCustomApi } from "@oh-my-pi/pi-ai/api-registry";
-import { getProviderHooks } from "@oh-my-pi/pi-ai/provider-hooks";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { clampThinkingLevelForModel } from "@oh-my-pi/pi-catalog/model-thinking";
-import { logger, prompt, untilAborted } from "@oh-my-pi/pi-utils";
+import { completeSimple, type Model } from "@thesiclab/trailcam-ai";
+import { getCustomApi } from "@thesiclab/trailcam-ai/api-registry";
+import { getProviderHooks } from "@thesiclab/trailcam-ai/provider-hooks";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { clampThinkingLevelForModel } from "@thesiclab/trailcam-catalog/model-thinking";
+import { logger, prompt, untilAborted } from "@thesiclab/trailcam-utils";
 import { cfgOffline } from "../../config/auxiliary-model-policy";
 import { resolveModelOverride, rolePriorityDefaults } from "../../config/model-resolver";
 import type { Settings } from "../../config/settings";

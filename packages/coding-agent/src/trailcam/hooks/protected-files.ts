@@ -1,10 +1,10 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { editDiffPreview, editInspect } from "@oh-my-pi/pi-natives";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
-import { MAIN_CONFIG_FILENAMES, pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
-import { expandTilde } from "@oh-my-pi/pi-utils/path";
-import { errorMessage, isRecord } from "@oh-my-pi/pi-utils/type-guards";
+import { editDiffPreview, editInspect } from "@thesiclab/trailcam-natives";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
+import { MAIN_CONFIG_FILENAMES, pathIsWithinLexical } from "@thesiclab/trailcam-utils/dirs";
+import { expandTilde } from "@thesiclab/trailcam-utils/path";
+import { errorMessage, isRecord } from "@thesiclab/trailcam-utils/type-guards";
 import { findScopedSettings } from "../../config/settings";
 import type { ExtensionAPI, ExtensionContext, ToolCallEvent } from "../../extensibility/extensions/types";
 import {

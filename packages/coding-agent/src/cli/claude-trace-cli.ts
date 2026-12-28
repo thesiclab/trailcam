@@ -9,10 +9,10 @@ import * as net from "node:net";
 import * as path from "node:path";
 import * as tls from "node:tls";
 import * as zlib from "node:zlib";
-import { classifyModel } from "@oh-my-pi/pi-catalog/identity";
-import { PtySession } from "@oh-my-pi/pi-natives";
-import { errorMessage } from "@oh-my-pi/pi-utils";
-import xterm from "@oh-my-pi/pi-utils/vterm";
+import { classifyModel } from "@thesiclab/trailcam-catalog/identity";
+import { PtySession } from "@thesiclab/trailcam-natives";
+import { errorMessage } from "@thesiclab/trailcam-utils";
+import xterm from "@thesiclab/trailcam-utils/vterm";
 
 const DEFAULT_PROXY_HOST = "127.0.0.1";
 const DEFAULT_PROXY_PORT = 8080;

@@ -25,24 +25,24 @@
  * - While a block streams, the rows before it and its finished head are
  *   reported stable.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, type Hit, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { paintImage } from "@oh-my-pi/pi-tui/term/painters/image";
-import { styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
-import { spinnerFrame } from "@oh-my-pi/pi-tui/term/painters/spinner";
-import { routedLinkSchemes } from "@oh-my-pi/pi-tui/term/painters/md";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, type Hit, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { paintImage } from "@thesiclab/trailcam-tui/term/painters/image";
+import { styledText } from "@thesiclab/trailcam-tui/term/painters/layout";
+import { spinnerFrame } from "@thesiclab/trailcam-tui/term/painters/spinner";
+import { routedLinkSchemes } from "@thesiclab/trailcam-tui/term/painters/md";
 import {
 	type MarkdownLook,
 	type MarkdownOptions,
 	markdownLook,
 	renderMarkdownFrame,
 	takeExtensionLinks,
-} from "@oh-my-pi/pi-tui/text/markdown/index";
-import { type CopyRow, placeCopyRows } from "@oh-my-pi/pi-tui/text/copy-rows";
-import { replaceTabs, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { formatNumber } from "@oh-my-pi/pi-utils";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui/text/markdown/index";
+import { type CopyRow, placeCopyRows } from "@thesiclab/trailcam-tui/text/copy-rows";
+import { replaceTabs, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { formatNumber } from "@thesiclab/trailcam-utils";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import type { RichTextTermChip } from "../../../atoms";
 import { providerDisplayText } from "../../transcript/provider-text";
 import { terminalPaddingX } from "../terminal-padding";

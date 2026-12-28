@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { filterModelsDevCatalogRows } from "@oh-my-pi/pi-catalog/provider-models/models-dev-policies";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
+import { filterModelsDevCatalogRows } from "@thesiclab/trailcam-catalog/provider-models/models-dev-policies";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
 
 function anthropicModel(id: string, provider = "anthropic"): ModelSpec<"anthropic-messages"> {
 	return {

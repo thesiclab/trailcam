@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { cosineSimilarity } from "@oh-my-pi/pi-mnemopi/core/binary-vectors";
+import { cosineSimilarity } from "@thesiclab/trailcam-mnemopi/core/binary-vectors";
 
 describe("binary vector helpers", () => {
 	it("computes cosine similarity with zero-vector fallback", () => {

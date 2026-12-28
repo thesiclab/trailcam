@@ -9,11 +9,15 @@
  * the log while the driver runs (see `terminal-output-guard`).
  */
 import * as tty from "node:tty";
-import { isolateThreadStartsFromConsole } from "@oh-my-pi/pi-natives";
-import { logger } from "@oh-my-pi/pi-utils";
-import * as postmortem from "@oh-my-pi/pi-utils/postmortem";
-import { guardTerminalOutput, releaseTerminalOutput, terminalOutputFd } from "@oh-my-pi/pi-utils/terminal-output-guard";
-import { TSP_APC_ID } from "@oh-my-pi/pi-wire";
+import { isolateThreadStartsFromConsole } from "@thesiclab/trailcam-natives";
+import { logger } from "@thesiclab/trailcam-utils";
+import * as postmortem from "@thesiclab/trailcam-utils/postmortem";
+import {
+	guardTerminalOutput,
+	releaseTerminalOutput,
+	terminalOutputFd,
+} from "@thesiclab/trailcam-utils/terminal-output-guard";
+import { TSP_APC_ID } from "@thesiclab/trailcam-wire";
 import { setJamoWidth } from "../text/width";
 import { resolveJamoWidth } from "./caps/identity";
 import { isWsl } from "./caps/env";

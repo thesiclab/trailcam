@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "bun:test";
 import * as http2 from "node:http2";
-import { AuthGatewaySessionStateStore } from "@oh-my-pi/pi-ai/auth-gateway";
+import { AuthGatewaySessionStateStore } from "@thesiclab/trailcam-ai/auth-gateway";
 import {
 	buildCursorAllowedToolsHeader,
 	buildGrpcRequest,
 	type CursorOptions,
 	streamCursor,
-} from "@oh-my-pi/pi-ai/providers/cursor";
+} from "@thesiclab/trailcam-ai/providers/cursor";
 import type {
 	AssistantMessage,
 	Message,
@@ -14,10 +14,10 @@ import type {
 	Tool,
 	ToolCall,
 	ToolResultMessage,
-} from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import * as proto from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
-import { create, encodeJsonValue, fromBinary, toBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+} from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import * as proto from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
+import { create, encodeJsonValue, fromBinary, toBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 
 // An auth-gateway runs Cursor for a client that owns every tool and is reached
 // only through the pi-native wire, which carries no `kCursorExecResolved`

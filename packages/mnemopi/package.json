@@ -1,6 +1,6 @@
 {
   "type": "module",
-  "name": "@oh-my-pi/pi-mnemopi",
+  "name": "@thesiclab/trailcam-mnemopi",
   "version": "19.8.2",
   "description": "Local SQLite memory engine for Trailcam agents",
   "homepage": "https://omp.sh",
@@ -40,10 +40,10 @@
     "fmt": "oxfmt --no-error-on-unmatched-pattern 'src/**/*.{ts,tsx}' '{test,bench,examples,scripts}/**/*.ts' '*.ts'"
   },
   "dependencies": {
-    "@oh-my-pi/pi-ai": "catalog:",
-    "@oh-my-pi/pi-catalog": "catalog:",
-    "@oh-my-pi/pi-natives": "catalog:",
-    "@oh-my-pi/pi-utils": "catalog:"
+    "@thesiclab/trailcam-ai": "catalog:",
+    "@thesiclab/trailcam-catalog": "catalog:",
+    "@thesiclab/trailcam-natives": "catalog:",
+    "@thesiclab/trailcam-utils": "catalog:"
   },
   "peerDependencies": {
     "fastembed": "3.0.0",

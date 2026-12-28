@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { matchesReplacementCredential } from "@oh-my-pi/pi-ai/auth/sqlite-credential-store";
-import { resolveOpenAIRequestSetup } from "@oh-my-pi/pi-ai/providers/openai-shared";
+import { matchesReplacementCredential } from "@thesiclab/trailcam-ai/auth/sqlite-credential-store";
+import { resolveOpenAIRequestSetup } from "@thesiclab/trailcam-ai/providers/openai-shared";
 import { withEnv } from "./helpers";
 import { captureFetch, expectBearerProbe, loginWith } from "./helpers/uai9";
 

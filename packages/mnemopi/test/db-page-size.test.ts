@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite";
 import { expect, it } from "bun:test";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { openDatabase } from "../src/db";
 import { closing } from "./helpers/Umnemopi2";
 

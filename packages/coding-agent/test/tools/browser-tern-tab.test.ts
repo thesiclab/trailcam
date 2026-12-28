@@ -2,20 +2,20 @@ import { afterEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import { pathToFileURL } from "node:url";
-import { RunOutput } from "@oh-my-pi/pi-coding-agent/tools/browser/run-output";
-import type { ScreenshotResult } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-protocol";
+import { RunOutput } from "@thesiclab/trailcam-coding-agent/tools/browser/run-output";
+import type { ScreenshotResult } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-protocol";
 import {
 	TernElementHandle,
 	type TernOpenOptions,
 	TernTab,
 	userSourceFunction,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/tern/tern-tab";
-import { parseTernSelector } from "@oh-my-pi/pi-coding-agent/tools/browser/tern/selectors";
-import { TernError, TernSocketClient } from "@oh-my-pi/pi-coding-agent/tools/browser/tern/wire";
-import { ToolError } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
-import { encodeRawPng } from "@oh-my-pi/pi-coding-agent/utils/png-encode";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import { isRecord } from "@oh-my-pi/pi-utils/type-guards";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/tern/tern-tab";
+import { parseTernSelector } from "@thesiclab/trailcam-coding-agent/tools/browser/tern/selectors";
+import { TernError, TernSocketClient } from "@thesiclab/trailcam-coding-agent/tools/browser/tern/wire";
+import { ToolError } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
+import { encodeRawPng } from "@thesiclab/trailcam-coding-agent/utils/png-encode";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import { isRecord } from "@thesiclab/trailcam-utils/type-guards";
 import { type FakeAnswer, type FakeDaemon, startFakeDaemon } from "./tern-fake-daemon";
 
 interface FakePage {

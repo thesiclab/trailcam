@@ -1,11 +1,11 @@
 import { afterEach, beforeEach } from "bun:test";
 import type { Database } from "bun:sqlite";
-import type { CliContext } from "@oh-my-pi/pi-mnemopi/cli";
-import { initBeam } from "@oh-my-pi/pi-mnemopi/core/beam/schema";
-import type { BeamMemoryState } from "@oh-my-pi/pi-mnemopi/core/beam/types";
-import { VeracityConsolidator } from "@oh-my-pi/pi-mnemopi/core/veracity-consolidation";
-import { openDatabase } from "@oh-my-pi/pi-mnemopi/db";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { CliContext } from "@thesiclab/trailcam-mnemopi/cli";
+import { initBeam } from "@thesiclab/trailcam-mnemopi/core/beam/schema";
+import type { BeamMemoryState } from "@thesiclab/trailcam-mnemopi/core/beam/types";
+import { VeracityConsolidator } from "@thesiclab/trailcam-mnemopi/core/veracity-consolidation";
+import { openDatabase } from "@thesiclab/trailcam-mnemopi/db";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 export function owned<T extends { close(): void }>(resource: T): T & Disposable {
 	return Object.assign(resource, { [Symbol.dispose]: () => resource.close() });

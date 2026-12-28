@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { requestDebugAction } from "@oh-my-pi/pi-coding-agent/cli/debug-cli";
-import { processStartTime } from "@oh-my-pi/pi-coding-agent/daemon/children";
+import { requestDebugAction } from "@thesiclab/trailcam-coding-agent/cli/debug-cli";
+import { processStartTime } from "@thesiclab/trailcam-coding-agent/daemon/children";
 import {
 	checkDebugTarget,
 	DEFAULT_DEBUG_REQUEST,
@@ -11,10 +11,10 @@ import {
 	debugRequestPath,
 	parseDebugRequest,
 	parseDebugResult,
-} from "@oh-my-pi/pi-coding-agent/debug/debug-request";
-import { type DebugActionRunner, handleDebugSignal } from "@oh-my-pi/pi-coding-agent/debug/debug-signal";
-import { parseCpuProfile } from "@oh-my-pi/pi-coding-agent/utils/cpuprofile";
-import { isPidAlive, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/debug/debug-request";
+import { type DebugActionRunner, handleDebugSignal } from "@thesiclab/trailcam-coding-agent/debug/debug-signal";
+import { parseCpuProfile } from "@thesiclab/trailcam-coding-agent/utils/cpuprofile";
+import { isPidAlive, TempDir } from "@thesiclab/trailcam-utils";
 
 const PID = 424242;
 

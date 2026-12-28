@@ -1,12 +1,12 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * GitLab: the operation as the title (`GitLab MR Discussions`), its subject
  * (MR/issue/pipeline/path/repo/query) after it. Pipeline watch renders stage-
  * grouped jobs and failed job log tails using the shared `github` terminal look.
  */
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
-import type { TspTone } from "@oh-my-pi/pi-wire";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
+import type { TspTone } from "@thesiclab/trailcam-wire";
 import type {
 	GlPipelineWatchFailedLogDetails,
 	GlPipelineWatchJobDetails,

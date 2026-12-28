@@ -6,8 +6,8 @@
  * tallest height it has had since the sheet opened, so a query that narrows
  * the results never moves the screen around the sheet.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, Hit, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, Hit, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
 import {
 	boxedSheet,
 	definePickerLook,
@@ -17,11 +17,11 @@ import {
 	pointer,
 	scrollbar,
 	scrollWindow,
-} from "@oh-my-pi/pi-tui/term/painters/picker";
-import { nodeState } from "@oh-my-pi/pi-tui/term/widgets";
-import { padTo, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import type { TspPickerProps } from "@oh-my-pi/pi-wire";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+} from "@thesiclab/trailcam-tui/term/painters/picker";
+import { nodeState } from "@thesiclab/trailcam-tui/term/widgets";
+import { padTo, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import type { TspPickerProps } from "@thesiclab/trailcam-wire";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { keyLabel } from "../../keys/hints";
 import { bindingGlyph, selectNavGlyphs } from "../panels/common";
 import { caretField, highlightRanges, keyHintRows, tokenHits } from "./common";

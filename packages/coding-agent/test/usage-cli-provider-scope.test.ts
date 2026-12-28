@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, expect, test, vi } from "bun:test";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
-import { runUsageCommand } from "@oh-my-pi/pi-coding-agent/cli/usage-cli";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai";
+import { runUsageCommand } from "@thesiclab/trailcam-coding-agent/cli/usage-cli";
 import { type CapturedOutput, captureOutput, useUsageEnv } from "./helpers/tcodingagen35-usage";
 
 let db: Database;

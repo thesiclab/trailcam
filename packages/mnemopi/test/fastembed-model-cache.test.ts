@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { isFastembedModelCached } from "../src/core/fastembed-model-cache";
 
 it("recognizes only complete fastembed@3 models in the Qdrant layout", async () => {

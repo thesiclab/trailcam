@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { BeamMemory } from "@oh-my-pi/pi-mnemopi/core/beam";
-import { TripleStore } from "@oh-my-pi/pi-mnemopi/core/triples";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { BeamMemory } from "@thesiclab/trailcam-mnemopi/core/beam";
+import { TripleStore } from "@thesiclab/trailcam-mnemopi/core/triples";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { environment, owned } from "./helpers/Umnemopi1";
 
 const SESSION = "s1";

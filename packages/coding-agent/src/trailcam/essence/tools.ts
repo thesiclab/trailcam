@@ -1,5 +1,5 @@
-import { type } from "@oh-my-pi/omptype";
-import type { ToolApprovalDecision } from "@oh-my-pi/pi-agent-core";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { ToolApprovalDecision } from "@thesiclab/trailcam-agent-core";
 import type { ExtensionContext, ToolDefinition } from "../../extensibility/extensions/types";
 import { type Description, EssenceError } from "./client";
 import { type Content, display, kinds, type ListedKind, kindOf, searchText } from "./content";

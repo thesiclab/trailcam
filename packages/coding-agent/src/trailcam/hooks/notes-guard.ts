@@ -1,11 +1,11 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { prompt } from "@oh-my-pi/pi-utils";
-import { CONFIG_DIR_NAME, getActiveProfile, pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
-import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
-import { expandTilde } from "@oh-my-pi/pi-utils/path";
-import { isRecord } from "@oh-my-pi/pi-utils/type-guards";
+import { prompt } from "@thesiclab/trailcam-utils";
+import { CONFIG_DIR_NAME, getActiveProfile, pathIsWithinLexical } from "@thesiclab/trailcam-utils/dirs";
+import { getLaunchShellEnv } from "@thesiclab/trailcam-utils/env";
+import { expandTilde } from "@thesiclab/trailcam-utils/path";
+import { isRecord } from "@thesiclab/trailcam-utils/type-guards";
 import { findScopedSettings } from "../../config/settings";
 import { AGENT_DIR_CANDIDATES } from "../../discovery/agents";
 import type { ExtensionAPI, ExtensionContext } from "../../extensibility/extensions/types";

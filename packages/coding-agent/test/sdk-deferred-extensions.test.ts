@@ -5,14 +5,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { loadExtensions } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { loadExtensions } from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
 import {
 	partitionStartupExtensions,
 	recordStartupVerdicts,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions/startup-deferral";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/startup-deferral";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 
 const logSessionStart = (logPath: string, label: string) =>

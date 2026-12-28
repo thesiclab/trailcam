@@ -1,7 +1,7 @@
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { syncOpenAIResponsesHistoryTexts } from "@oh-my-pi/pi-ai/utils";
-import * as prompt from "@oh-my-pi/pi-utils/prompt";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { syncOpenAIResponsesHistoryTexts } from "@thesiclab/trailcam-ai/utils";
+import * as prompt from "@thesiclab/trailcam-utils/prompt";
 import { applyReplace } from "../edit/magic-tools";
 import { normalizeToLF } from "../edit/normalize";
 import correctionPrompt from "../prompts/system/reply-correction.md" with { type: "text" };

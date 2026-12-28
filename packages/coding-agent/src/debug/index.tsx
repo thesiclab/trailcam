@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * `/debug`: the debug tools menu (profiling, report bundles, log and raw SSE
  * viewers, system/terminal state, the terminal protocol probe, the JS remote
@@ -12,13 +12,13 @@
  */
 import * as fs from "node:fs/promises";
 import * as url from "node:url";
-import { getWorkProfile } from "@oh-my-pi/pi-natives";
-import { type JSXNode, nativeRendering, onCleanup, signal, untrack } from "@oh-my-pi/pi-tui";
-import { isNotificationSuppressed, type TerminalNotification } from "@oh-my-pi/pi-tui/driver/notify";
-import { padTo } from "@oh-my-pi/pi-tui/text/width";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
-import { APP_NAME, formatBytes, getSessionsDir } from "@oh-my-pi/pi-utils";
+import { getWorkProfile } from "@thesiclab/trailcam-natives";
+import { type JSXNode, nativeRendering, onCleanup, signal, untrack } from "@thesiclab/trailcam-tui";
+import { isNotificationSuppressed, type TerminalNotification } from "@thesiclab/trailcam-tui/driver/notify";
+import { padTo } from "@thesiclab/trailcam-tui/text/width";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
+import { APP_NAME, formatBytes, getSessionsDir } from "@thesiclab/trailcam-utils";
 import { getKeybindings } from "../config/keybindings/keybindings";
 import type { Settings } from "../config/settings";
 import { buildSampleImage } from "../modes/view-model/apps/debug/protocol-probe";

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The git app's sidebar (the changes sheet): a head with the change count,
  * the branch and a Path/Tree switch; one file `list` per section under a
@@ -8,8 +8,8 @@
  * nodes only while they own the keys. The terminal draws the whole sheet
  * through the `omp.app.git.side` look from the {@link SidebarModel}.
  */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import type { ChangedFile, HeadCommit } from "../../../cli/git-tui/model/state";
 import "../../styles/apps/git/sidebar";
 import { KIND_LETTER, KIND_TONE } from "../../styles/apps/git/sidebar";

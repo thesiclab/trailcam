@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import type { FetchImpl } from "@oh-my-pi/pi-ai";
-import { registerMockApi } from "@oh-my-pi/pi-ai/providers/mock";
-import { resetHostLlmBackendForTests } from "@oh-my-pi/pi-mnemopi/core/llm-backends";
-import { callRemoteLlm, llmAvailable } from "@oh-my-pi/pi-mnemopi/core/local-llm";
+import type { FetchImpl } from "@thesiclab/trailcam-ai";
+import { registerMockApi } from "@thesiclab/trailcam-ai/providers/mock";
+import { resetHostLlmBackendForTests } from "@thesiclab/trailcam-mnemopi/core/llm-backends";
+import { callRemoteLlm, llmAvailable } from "@thesiclab/trailcam-mnemopi/core/local-llm";
 import { environment } from "./helpers/Umnemopi1";
 
 const REMOTE_ENV = { MNEMOPI_LLM_ENABLED: "true", MNEMOPI_LLM_BASE_URL: "http://remote.test/v1" };

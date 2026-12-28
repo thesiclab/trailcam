@@ -1,4 +1,4 @@
-import { completeSimple } from "@oh-my-pi/pi-ai";
+import { completeSimple } from "@thesiclab/trailcam-ai";
 import type { ExtensionContext } from "../../extensibility/extensions/types";
 
 export interface RoomLine {

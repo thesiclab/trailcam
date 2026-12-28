@@ -7,17 +7,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fsp from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { Args } from "@oh-my-pi/pi-coding-agent/cli/args";
-import type { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { createSessionManager, SessionResolutionError, writeStartupNotice } from "@oh-my-pi/pi-coding-agent/main";
+import type { Args } from "@thesiclab/trailcam-coding-agent/cli/args";
+import type { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import {
+	createSessionManager,
+	SessionResolutionError,
+	writeStartupNotice,
+} from "@thesiclab/trailcam-coding-agent/main";
 import {
 	collectPendingToolCalls,
 	TOOL_EXECUTION_START_CUSTOM_TYPE,
-} from "@oh-my-pi/pi-coding-agent/session/exit-diagnostics";
-import * as sessionListingModule from "@oh-my-pi/pi-coding-agent/session/session-listing";
-import { loadEntriesFromFile, loadSessionFile } from "@oh-my-pi/pi-coding-agent/session/session-loader";
-import { ForkSourceNotFoundError, SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { FileSessionStorage } from "@oh-my-pi/pi-coding-agent/session/session-storage";
+} from "@thesiclab/trailcam-coding-agent/session/exit-diagnostics";
+import * as sessionListingModule from "@thesiclab/trailcam-coding-agent/session/session-listing";
+import { loadEntriesFromFile, loadSessionFile } from "@thesiclab/trailcam-coding-agent/session/session-loader";
+import { ForkSourceNotFoundError, SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { FileSessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
 
 const args = (overrides: Partial<Args>): Args => ({
 	messages: [],

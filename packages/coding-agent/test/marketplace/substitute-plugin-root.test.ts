@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { substitutePluginRoot } from "@oh-my-pi/pi-coding-agent/discovery/substitute-plugin-root";
+import { substitutePluginRoot } from "@thesiclab/trailcam-coding-agent/discovery/substitute-plugin-root";
 
 // Concatenation avoids the noTemplateCurlyInString lint rule on the literal placeholders.
 const CLAUDE_VAR = "$" + "{CLAUDE_PLUGIN_ROOT}";

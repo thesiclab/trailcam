@@ -2,21 +2,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as bashExecutor from "@oh-my-pi/pi-coding-agent/exec/bash-executor";
-import type { BashResult } from "@oh-my-pi/pi-coding-agent/exec/bash-executor";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { BashTool } from "@oh-my-pi/pi-coding-agent/tools/bash";
-import { getOrFetchPrDiff } from "@oh-my-pi/pi-coding-agent/tools/gh-pr-diff";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as bashExecutor from "@thesiclab/trailcam-coding-agent/exec/bash-executor";
+import type { BashResult } from "@thesiclab/trailcam-coding-agent/exec/bash-executor";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { BashTool } from "@thesiclab/trailcam-coding-agent/tools/bash";
+import { getOrFetchPrDiff } from "@thesiclab/trailcam-coding-agent/tools/gh-pr-diff";
 import {
 	getCached,
 	putCached,
 	resetForTests,
 	resolveGithubCacheAuthKey,
-} from "@oh-my-pi/pi-coding-agent/tools/github-cache";
-import { github } from "@oh-my-pi/pi-coding-agent/utils/github";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
+} from "@thesiclab/trailcam-coding-agent/tools/github-cache";
+import { github } from "@thesiclab/trailcam-coding-agent/utils/github";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
 import { $ } from "bun";
 import { toolSession } from "../helpers/ucodingagen7";
 

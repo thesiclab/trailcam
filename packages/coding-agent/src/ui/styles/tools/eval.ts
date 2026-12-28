@@ -9,15 +9,15 @@
  *
  * Reads {@link EvalTerm}.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { jsonRows } from "@oh-my-pi/pi-tui/term/painters/json";
-import { spinnerIndex } from "@oh-my-pi/pi-tui/term/painters/spinner";
-import { renderMarkdown } from "@oh-my-pi/pi-tui/text/markdown/index";
-import { replaceTabs, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { formatDuration, formatNumber, sanitizeText } from "@oh-my-pi/pi-utils";
-import { splitAroundViews } from "@oh-my-pi/pi-utils/view-split";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { jsonRows } from "@thesiclab/trailcam-tui/term/painters/json";
+import { spinnerIndex } from "@thesiclab/trailcam-tui/term/painters/spinner";
+import { renderMarkdown } from "@thesiclab/trailcam-tui/text/markdown/index";
+import { replaceTabs, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { formatDuration, formatNumber, sanitizeText } from "@thesiclab/trailcam-utils";
+import { splitAroundViews } from "@thesiclab/trailcam-utils/view-split";
 import { formatChangesOmitted } from "../../../tools/details/bash";
 import type { EvalStatusEvent } from "../../../tools/details/eval";
 import { formatArtifactErrorNotice, formatTruncationMetaNotice } from "../../../tools/output-meta-format";

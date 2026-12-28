@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "bun:test";
-import { HindsightApi } from "@oh-my-pi/pi-coding-agent/hindsight/client";
+import { HindsightApi } from "@thesiclab/trailcam-coding-agent/hindsight/client";
 import { asGlobalFetch } from "./helpers/fetch-mock";
 
 const client = () => new HindsightApi({ baseUrl: "http://hindsight.local" });

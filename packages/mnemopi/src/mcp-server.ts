@@ -1,4 +1,4 @@
-import { readLines } from "@oh-my-pi/pi-utils/stream";
+import { readLines } from "@thesiclab/trailcam-utils/stream";
 import { getToolDefinitions, handleToolCall, type ToolArguments, type ToolDefinition } from "./mcp-tools";
 
 export interface JsonRpcRequest {

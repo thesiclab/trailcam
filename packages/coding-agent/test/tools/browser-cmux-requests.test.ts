@@ -1,7 +1,7 @@
 import { expect, it, spyOn } from "bun:test";
-import { CmuxTab } from "@oh-my-pi/pi-coding-agent/tools/browser/cmux/cmux-tab";
-import { CmuxSocketClient } from "@oh-my-pi/pi-coding-agent/tools/browser/cmux/socket-client";
-import { ToolError } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
+import { CmuxTab } from "@thesiclab/trailcam-coding-agent/tools/browser/cmux/cmux-tab";
+import { CmuxSocketClient } from "@thesiclab/trailcam-coding-agent/tools/browser/cmux/socket-client";
+import { ToolError } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
 
 const RECORDS = [
 	{ id: 1, ts: 1, method: "GET", resourceType: "fetch", url: "https://example.test/api/users", status: 200 },

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from "bun:test";
-import type { MouseEvent } from "@oh-my-pi/pi-tui/driver/contract";
+import type { MouseEvent } from "@thesiclab/trailcam-tui/driver/contract";
 import type { GitTuiHost } from "../../../../src/cli/git-tui/model/git-tui";
 import type {
 	AssetFileContents,
@@ -10,7 +10,7 @@ import type {
 } from "../../../../src/cli/git-tui/model/state";
 import { GitApp, GitAppModel } from "../../../../src/ui/apps/git";
 import { presentGitApp } from "../../../../src/cli/git-tui";
-import { setKeyHintPlatform } from "@oh-my-pi/pi-tui/theme/keys";
+import { setKeyHintPlatform } from "@thesiclab/trailcam-tui/theme/keys";
 import { ensureTheme } from "../../../../src/ui/theme/service";
 import { createModeTerminal, type ModeTerminal } from "../../../helpers/mode-terminal";
 import { nativeShell } from "../../../helpers/native-shell";

@@ -5,30 +5,30 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, mock, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Type } from "@oh-my-pi/omptype/typebox";
-import type { AgentMessage, AgentTool, AgentToolContext } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, ImageContent, TSchema } from "@oh-my-pi/pi-ai";
-import { streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
-import type { MessageCreateParams } from "@oh-my-pi/pi-ai/providers/anthropic-wire";
+import { Type } from "@thesiclab/trailcam-omptype/typebox";
+import type { AgentMessage, AgentTool, AgentToolContext } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, ImageContent, TSchema } from "@thesiclab/trailcam-ai";
+import { streamAnthropic } from "@thesiclab/trailcam-ai/providers/anthropic";
+import type { MessageCreateParams } from "@thesiclab/trailcam-ai/providers/anthropic-wire";
 import {
 	isPerCallContextMessage,
 	kCursorExecResolved,
 	kStreamingBlockIndex,
-} from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { requestBodyText } from "@oh-my-pi/pi-ai/utils/request-body";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { disposeVmContextsByOwner } from "@oh-my-pi/pi-coding-agent/eval/js/context-manager";
-import { disposeKernelSessionsByOwner } from "@oh-my-pi/pi-coding-agent/eval/py/executor";
-import { ExtensionRuntime, loadExtensions } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
+} from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { requestBodyText } from "@thesiclab/trailcam-ai/utils/request-body";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { disposeVmContextsByOwner } from "@thesiclab/trailcam-coding-agent/eval/js/context-manager";
+import { disposeKernelSessionsByOwner } from "@thesiclab/trailcam-coding-agent/eval/py/executor";
+import { ExtensionRuntime, loadExtensions } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
 import {
 	EXTENSION_HANDLER_TIMEOUT_MS,
 	ExtensionRunner,
 	SESSION_SHUTDOWN_HANDLER_TIMEOUT_MS,
 	testSetExtensionHandlerTimeoutMs,
 	testSetSessionShutdownHandlerTimeoutMs,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
 import type {
 	ContextEvent,
 	Extension,
@@ -45,25 +45,25 @@ import type {
 	LoadExtensionsResult,
 	SessionStopEvent,
 	ToolResultEvent,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { ExtensionToolWrapper } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/wrapper";
-import type { MemoryRuntimeContext } from "@oh-my-pi/pi-coding-agent/memory-backend/types";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { ExtensionToolWrapper } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/wrapper";
+import type { MemoryRuntimeContext } from "@thesiclab/trailcam-coding-agent/memory-backend/types";
 import {
 	deobfuscateToolArguments,
 	obfuscateToolArguments,
 	obfuscateToolResult,
-} from "@oh-my-pi/pi-coding-agent/secrets/message-transform";
-import { SecretObfuscator } from "@oh-my-pi/pi-coding-agent/secrets/obfuscator";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { convertToLlm, wrapSteeringForModel } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { createEvalCustomTools, describeEvalTools } from "@oh-my-pi/pi-coding-agent/task/eval-tools";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { releaseShellSessions } from "@oh-my-pi/pi-coding-agent/exec/bash-executor";
-import { BashTool } from "@oh-my-pi/pi-coding-agent/tools/bash";
-import type { ToolCommandState } from "@oh-my-pi/pi-coding-agent/tools/tool-commands";
-import { EvalTool } from "@oh-my-pi/pi-coding-agent/tools/eval";
-import { getProjectAgentDir, logger, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/secrets/message-transform";
+import { SecretObfuscator } from "@thesiclab/trailcam-coding-agent/secrets/obfuscator";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { convertToLlm, wrapSteeringForModel } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { createEvalCustomTools, describeEvalTools } from "@thesiclab/trailcam-coding-agent/task/eval-tools";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { releaseShellSessions } from "@thesiclab/trailcam-coding-agent/exec/bash-executor";
+import { BashTool } from "@thesiclab/trailcam-coding-agent/tools/bash";
+import type { ToolCommandState } from "@thesiclab/trailcam-coding-agent/tools/tool-commands";
+import { EvalTool } from "@thesiclab/trailcam-coding-agent/tools/eval";
+import { getProjectAgentDir, logger, TempDir } from "@thesiclab/trailcam-utils";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 
 /** Extension source: `body` runs inside the default export with `pi` in scope. */

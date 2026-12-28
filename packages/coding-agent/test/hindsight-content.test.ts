@@ -12,7 +12,7 @@ import {
 	stripMemoryTags,
 	stripRetentionProtocolMarkers,
 	truncateRecallQuery,
-} from "@oh-my-pi/pi-coding-agent/hindsight/content";
+} from "@thesiclab/trailcam-coding-agent/hindsight/content";
 
 const turn =
 	(role: HindsightMessage["role"]) =>

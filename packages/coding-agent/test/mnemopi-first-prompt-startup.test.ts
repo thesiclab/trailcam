@@ -5,17 +5,17 @@
  * RPC clients prompt the moment the session exists (#22729).
  */
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { mnemopiBackend } from "@oh-my-pi/pi-coding-agent/mnemopi/backend";
-import { getMnemopiSessionState } from "@oh-my-pi/pi-coding-agent/mnemopi/state";
-import { AgentLifecycleManager } from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import * as sdk from "@oh-my-pi/pi-coding-agent/sdk";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import * as settingsStream from "@oh-my-pi/pi-coding-agent/session/settings-stream-fn";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { mnemopiBackend } from "@thesiclab/trailcam-coding-agent/mnemopi/backend";
+import { getMnemopiSessionState } from "@thesiclab/trailcam-coding-agent/mnemopi/state";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import * as sdk from "@thesiclab/trailcam-coding-agent/sdk";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import * as settingsStream from "@thesiclab/trailcam-coding-agent/session/settings-stream-fn";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 import { LEAN_STARTUP } from "./helpers/sdk-lean-session";
 

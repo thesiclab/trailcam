@@ -29,8 +29,8 @@
  * focused node's widget (Tern forwards keys raw: an `editor` edits as in a
  * terminal and reports `edit` events), then to `options.onKey`.
  */
-import { logger } from "@oh-my-pi/pi-utils";
-import type { TspEvent, TspFrame, TspOp, TspOpen, TspStylesheet } from "@oh-my-pi/pi-wire";
+import { logger } from "@thesiclab/trailcam-utils";
+import type { TspEvent, TspFrame, TspOp, TspOpen, TspStylesheet } from "@thesiclab/trailcam-wire";
 import { bubbleEvent, bubbleKey, bubblePaste, keypathOf, pathTo } from "../dispatch";
 import type { InputEvent } from "../driver/contract";
 import type { KeyEvent, UiEvent } from "../events";

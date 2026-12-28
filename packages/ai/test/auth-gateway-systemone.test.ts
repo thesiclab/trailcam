@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { type ImageContent, type JudgmentRequest, NativeJudge } from "@oh-my-pi/pi-ai";
-import { buildGatewayApiKeyResolver } from "@oh-my-pi/pi-ai/auth-gateway/dispatch";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
+import { type ImageContent, type JudgmentRequest, NativeJudge } from "@thesiclab/trailcam-ai";
+import { buildGatewayApiKeyResolver } from "@thesiclab/trailcam-ai/auth-gateway/dispatch";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
 import { type Gateway, GW_TOKEN, startGateway, type UpstreamCall } from "./helpers/tai7";
 
 const REQUEST = {

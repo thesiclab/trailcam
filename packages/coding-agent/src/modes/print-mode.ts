@@ -5,10 +5,10 @@
  * - `omp -p "prompt"` - text output
  * - `omp --mode json "prompt"` - JSON event stream
  */
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, AudioContent, ImageContent } from "@oh-my-pi/pi-ai";
-import { presentNarrationAsAnswer } from "@oh-my-pi/pi-ai/utils/narration";
-import { $flag, isRecord, logger, postmortem, sanitizeText, stringifyJsonLine } from "@oh-my-pi/pi-utils";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, AudioContent, ImageContent } from "@thesiclab/trailcam-ai";
+import { presentNarrationAsAnswer } from "@thesiclab/trailcam-ai/utils/narration";
+import { $flag, isRecord, logger, postmortem, sanitizeText, stringifyJsonLine } from "@thesiclab/trailcam-utils";
 import { BEHAVIOR_LIST_NOTICE_SOURCE } from "../advisor/behaviors";
 import { getSkillSlashCommandName } from "../extensibility/skills";
 import { HINDSIGHT_NOTICE_SOURCE } from "../hindsight/state";

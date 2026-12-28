@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { validateJsonSchemaValue } from "@oh-my-pi/pi-ai/utils/schema/json-schema-validator";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { validateJsonSchemaValue } from "@thesiclab/trailcam-ai/utils/schema/json-schema-validator";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import mcpSchema from "../../src/config/mcp-schema.json" with { type: "json" };
 import {
 	addMCPServer,

@@ -11,19 +11,19 @@
  * the terminal and never below ten rows; the column scrolls inside it,
  * following the highlighted row.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
+import type { UiNode } from "@thesiclab/trailcam-tui";
 import {
 	type Block,
 	defineRolePainter,
 	EMPTY_BLOCK,
 	type PaintContext,
 	type Painter,
-} from "@oh-my-pi/pi-tui/term/paint";
-import { defineRoleWidget, type Widget } from "@oh-my-pi/pi-tui/term/widgets";
-import { highlightCode } from "@oh-my-pi/pi-tui/text/highlight";
-import { renderMarkdown } from "@oh-my-pi/pi-tui/text/markdown/index";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { padTo, replaceTabs, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
+} from "@thesiclab/trailcam-tui/term/paint";
+import { defineRoleWidget, type Widget } from "@thesiclab/trailcam-tui/term/widgets";
+import { highlightCode } from "@thesiclab/trailcam-tui/text/highlight";
+import { renderMarkdown } from "@thesiclab/trailcam-tui/text/markdown/index";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { padTo, replaceTabs, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
 import type { AskDialogModel, AskFoldSummary, AskPill, AskRow } from "../../overlays/panels/ask-dialog";
 import { foldPills, inlineCodeSpans, inlineText } from "../../overlays/panels/ask-dialog";
 import { bindingGlyph, boxRows, keyGlyph, termOf } from "./common";

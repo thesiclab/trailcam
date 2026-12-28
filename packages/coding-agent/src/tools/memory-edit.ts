@@ -1,6 +1,6 @@
-import { type } from "@oh-my-pi/omptype";
-import { prompt } from "@oh-my-pi/pi-utils";
-import type { AgentTool, AgentToolResult } from "@oh-my-pi/pi-agent-core";
+import { type } from "@thesiclab/trailcam-omptype";
+import { prompt } from "@thesiclab/trailcam-utils";
+import type { AgentTool, AgentToolResult } from "@thesiclab/trailcam-agent-core";
 import memoryEditDescription from "../prompts/tools/memory-edit.md" with { type: "text" };
 import type { ToolSession } from ".";
 import { cfgMemoryBackend } from "../memory-backend/settings";

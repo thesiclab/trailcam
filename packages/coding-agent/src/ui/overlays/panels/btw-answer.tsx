@@ -1,7 +1,7 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /** A side answer's body: markdown, its `<inject>` block (the drafted steering prompt) shown apart as a card. */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { sanitizeDisplayText } from "../../../extensibility/inventory/display-text";
 import {
 	BTW_INJECT_LABEL,

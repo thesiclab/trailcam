@@ -4,7 +4,7 @@ import {
 	type AuthCredentialStore,
 	AuthStorage,
 	type StoredAuthCredential,
-} from "@oh-my-pi/pi-ai/auth-storage";
+} from "@thesiclab/trailcam-ai/auth-storage";
 import { seededAuthStore } from "./helpers/uai1";
 
 function oauthRow(id: number): StoredAuthCredential {

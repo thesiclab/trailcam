@@ -16,7 +16,7 @@ import type {
 	RecallResult,
 	RememberFacadeOptions,
 	RememberInput,
-} from "@oh-my-pi/pi-mnemopi";
+} from "@thesiclab/trailcam-mnemopi";
 import type { RpcMethod } from "../thread/rpc";
 
 /** Exported-class kind of a bank the worker opened. */

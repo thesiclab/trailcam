@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { HindsightApi } from "@oh-my-pi/pi-coding-agent/hindsight/client";
-import { loadHindsightConfig } from "@oh-my-pi/pi-coding-agent/hindsight/config";
-import { HindsightSessionState } from "@oh-my-pi/pi-coding-agent/hindsight/state";
-import { extractMessages } from "@oh-my-pi/pi-coding-agent/hindsight/transcript";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { SessionEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { HindsightApi } from "@thesiclab/trailcam-coding-agent/hindsight/client";
+import { loadHindsightConfig } from "@thesiclab/trailcam-coding-agent/hindsight/config";
+import { HindsightSessionState } from "@thesiclab/trailcam-coding-agent/hindsight/state";
+import { extractMessages } from "@thesiclab/trailcam-coding-agent/hindsight/transcript";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { SessionEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
 
 import { asGlobalFetch } from "./helpers/fetch-mock";
 import { hindsightConfig } from "./helpers/Ucodingagen27";

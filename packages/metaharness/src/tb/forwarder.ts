@@ -8,8 +8,8 @@
  * definition with `baseUrl` pointed at the forwarder and no credentials.
  */
 import * as path from "node:path";
-import { resolveConfigHeaders, resolveConfigValue } from "@oh-my-pi/pi-coding-agent/config/resolve-config-value";
-import { getAgentDir, isRecord } from "@oh-my-pi/pi-utils";
+import { resolveConfigHeaders, resolveConfigValue } from "@thesiclab/trailcam-coding-agent/config/resolve-config-value";
+import { getAgentDir, isRecord } from "@thesiclab/trailcam-utils";
 import type { ForwarderConfig, ProviderRoutes } from "./types";
 
 /** Definition fields that carry credentials or routing the forwarder owns. */

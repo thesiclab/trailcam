@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { buildBinjaEnv, probeBinjaRuntime, resolveBinjaRuntime } from "@oh-my-pi/pi-coding-agent/binja/runtime";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { buildBinjaEnv, probeBinjaRuntime, resolveBinjaRuntime } from "@thesiclab/trailcam-coding-agent/binja/runtime";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { toolSession } from "../helpers/tcodingagen12";
 
 const PYTHON_DIR = path.join("opt", "binaryninja", "python");

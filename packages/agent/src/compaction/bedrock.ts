@@ -1,6 +1,6 @@
-import { getProviderDefinition } from "@oh-my-pi/pi-ai/registry";
-import type { FetchImpl, Model } from "@oh-my-pi/pi-ai/types";
-import { transportFetch } from "@oh-my-pi/pi-ai/utils/transport-fetch";
+import { getProviderDefinition } from "@thesiclab/trailcam-ai/registry";
+import type { FetchImpl, Model } from "@thesiclab/trailcam-ai/types";
+import { transportFetch } from "@thesiclab/trailcam-ai/utils/transport-fetch";
 
 export interface BedrockCompactionRequest {
 	model: Model;

@@ -1,11 +1,11 @@
 /**
- * Lazy loaders for `@oh-my-pi/pi-mnemopi`, shared by the main thread and the
+ * Lazy loaders for `@thesiclab/trailcam-mnemopi`, shared by the main thread and the
  * store worker. The package pulls the embeddings stack, so it stays off the CLI
  * startup module graph and loads at the async boundaries that need it.
  */
-import type * as MnemopiNs from "@oh-my-pi/pi-mnemopi";
-import type * as MnemopiCoreNs from "@oh-my-pi/pi-mnemopi/core";
-import type { LocalModelInitializer } from "@oh-my-pi/pi-mnemopi/core";
+import type * as MnemopiNs from "@thesiclab/trailcam-mnemopi";
+import type * as MnemopiCoreNs from "@thesiclab/trailcam-mnemopi/core";
+import type { LocalModelInitializer } from "@thesiclab/trailcam-mnemopi/core";
 import { mnemopiEmbedClient } from "./embed-client";
 
 let mnemopiMod: typeof MnemopiNs | undefined;
@@ -28,7 +28,7 @@ function installLocalModelInitializer(setInitializer: (initializer: LocalModelIn
 }
 
 /**
- * Lazily load `@oh-my-pi/pi-mnemopi` (memoized) and route fastembed loads
+ * Lazily load `@thesiclab/trailcam-mnemopi` (memoized) and route fastembed loads
  * through the machine-shared embedding server. The override is installed once
  * per thread — before any consumer gets the chance to call `embed()` — so
  * `onnxruntime-node`'s NAPI constructor + finalizer never run inside the
@@ -38,16 +38,16 @@ function installLocalModelInitializer(setInitializer: (initializer: LocalModelIn
  */
 export async function loadMnemopi(): Promise<typeof MnemopiNs> {
 	if (!mnemopiMod) {
-		mnemopiMod = await import("@oh-my-pi/pi-mnemopi");
+		mnemopiMod = await import("@thesiclab/trailcam-mnemopi");
 		installLocalModelInitializer(mnemopiMod.setLocalModelInitializer);
 	}
 	return mnemopiMod;
 }
 
-/** Lazily load `@oh-my-pi/pi-mnemopi/core` (memoized). */
+/** Lazily load `@thesiclab/trailcam-mnemopi/core` (memoized). */
 export async function loadMnemopiCore(): Promise<typeof MnemopiCoreNs> {
 	if (!mnemopiCoreMod) {
-		mnemopiCoreMod = await import("@oh-my-pi/pi-mnemopi/core");
+		mnemopiCoreMod = await import("@thesiclab/trailcam-mnemopi/core");
 		installLocalModelInitializer(mnemopiCoreMod.setLocalModelInitializer);
 	}
 	return mnemopiCoreMod;

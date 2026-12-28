@@ -1,6 +1,6 @@
 import { withDb } from "./helpers/Umnemopi1";
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { computeFactId } from "@oh-my-pi/pi-mnemopi/core/veracity-consolidation";
+import { computeFactId } from "@thesiclab/trailcam-mnemopi/core/veracity-consolidation";
 
 afterEach(() => {
 	vi.restoreAllMocks();

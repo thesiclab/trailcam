@@ -14,9 +14,9 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { roleDefaultModels } from "@oh-my-pi/pi-catalog/compat/behavior";
-import { type GeneratedProvider, getBundledModels } from "@oh-my-pi/pi-catalog/models";
-import { type Api, type Model, modelKind } from "@oh-my-pi/pi-catalog/types";
+import { roleDefaultModels } from "@thesiclab/trailcam-catalog/compat/behavior";
+import { type GeneratedProvider, getBundledModels } from "@thesiclab/trailcam-catalog/models";
+import { type Api, type Model, modelKind } from "@thesiclab/trailcam-catalog/types";
 import {
 	expandTilde,
 	getAgentDbPath,
@@ -30,9 +30,9 @@ import {
 	MAIN_CONFIG_FILENAMES,
 	pathIsWithinLexical,
 	procmgr,
-} from "@oh-my-pi/pi-utils";
-import { pollFile } from "@oh-my-pi/pi-natives/file-poll";
-import { withFileLock } from "@oh-my-pi/pi-utils/file-lock";
+} from "@thesiclab/trailcam-utils";
+import { pollFile } from "@thesiclab/trailcam-natives/file-poll";
+import { withFileLock } from "@thesiclab/trailcam-utils/file-lock";
 import { JSONC, YAML } from "bun";
 import { configOverlayPaths, readConfigOverlay } from "./config-overlays";
 import { invalidate as invalidateCapabilityFsCache } from "../capability/fs";
@@ -44,7 +44,7 @@ import { type CompactionMethod, DEFAULT_COMPACTION_METHOD_ORDER } from "../sessi
 import { trailcamValue } from "../trailcam/defaults";
 import { writeFileAtomically } from "../utils/atomic-file";
 import { isRegisteredSearchEngine } from "../web/search/provider";
-import { stringifyYamlConfig } from "@oh-my-pi/pi-utils/yaml-config";
+import { stringifyYamlConfig } from "@thesiclab/trailcam-utils/yaml-config";
 import { reconcileYamlConfig } from "./yaml-reconcile";
 import {
 	type AnySetting,

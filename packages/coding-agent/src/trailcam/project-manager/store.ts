@@ -1,7 +1,12 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { logger } from "@oh-my-pi/pi-utils";
-import { type FileLockHandle, isFileLockHeld, tryAcquireFileLock, withFileLock } from "@oh-my-pi/pi-utils/file-lock";
+import { logger } from "@thesiclab/trailcam-utils";
+import {
+	type FileLockHandle,
+	isFileLockHeld,
+	tryAcquireFileLock,
+	withFileLock,
+} from "@thesiclab/trailcam-utils/file-lock";
 import { writeFileAtomicallySync } from "../../utils/atomic-file";
 import { trustedDirectory } from "../essence/trusted-path";
 import {

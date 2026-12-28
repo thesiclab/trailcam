@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import * as path from "node:path";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { resolveProviderModels } from "@oh-my-pi/pi-catalog/model-manager";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { scalewayModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { resolveProviderModels } from "@thesiclab/trailcam-catalog/model-manager";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { scalewayModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
 import { listFetch, spec, withTempDir } from "./helpers/ucatalog2";
 
 /** A row as `/v1/models` reports it with no bundled reference: no capabilities, limits, or prices. */

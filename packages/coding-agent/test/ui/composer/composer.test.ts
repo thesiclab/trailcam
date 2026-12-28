@@ -3,13 +3,13 @@
  * submit transform), extension hooks, the shape registry, undo and Vim.
  */
 import { describe, expect, test, vi } from "bun:test";
-import { createRoot, setNativeRenderingForTest, signal } from "@oh-my-pi/pi-tui";
-import { bubbleEvent, pathTo } from "@oh-my-pi/pi-tui/dispatch";
-import { corpusEnvironment } from "@oh-my-pi/pi-tui/testing/corpus";
-import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { cellRow, plainRows } from "@oh-my-pi/pi-tui/testing/cells";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { createRoot, setNativeRenderingForTest, signal } from "@thesiclab/trailcam-tui";
+import { bubbleEvent, pathTo } from "@thesiclab/trailcam-tui/dispatch";
+import { corpusEnvironment } from "@thesiclab/trailcam-tui/testing/corpus";
+import { paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { cellRow, plainRows } from "@thesiclab/trailcam-tui/testing/cells";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import {
 	type AutocompleteItem,
 	type AutocompleteProvider,

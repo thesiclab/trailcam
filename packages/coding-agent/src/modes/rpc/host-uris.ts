@@ -1,4 +1,4 @@
-import { Snowflake } from "@oh-my-pi/pi-utils";
+import { Snowflake } from "@thesiclab/trailcam-utils";
 import { type HostRequestHandlers, registerHostRequest } from "./host-request";
 import { InternalUrlRouter, posixCksum, RemoteEditConflictError } from "../../internal-urls";
 import type {

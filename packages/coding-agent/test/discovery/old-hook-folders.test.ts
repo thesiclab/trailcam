@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import * as path from "node:path";
-import { discoverAndLoadExtensions } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { getAgentDir, getPluginsDir } from "@oh-my-pi/pi-utils";
+import { discoverAndLoadExtensions } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { getAgentDir, getPluginsDir } from "@thesiclab/trailcam-utils";
 import { useTempHome, writeFiles, writeRegistry } from "../helpers/tcodingagen30-discovery-plugins";
 
 const ctx = useTempHome("omp-old-hook-folders-");

@@ -10,14 +10,14 @@
  *
  * Everything comes from the presenter's `term.edit` (see `EditTerm`).
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { renderDiff, wrapDiffRow } from "@oh-my-pi/pi-tui/text/diff";
-import { languageFromPath } from "@oh-my-pi/pi-tui/text/lang";
-import { shortenHome } from "@oh-my-pi/pi-tui/text/sanitize";
-import { padTo, replaceTabs, truncate, truncateMiddle, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { renderDiff, wrapDiffRow } from "@thesiclab/trailcam-tui/text/diff";
+import { languageFromPath } from "@thesiclab/trailcam-tui/text/lang";
+import { shortenHome } from "@thesiclab/trailcam-tui/text/sanitize";
+import { padTo, replaceTabs, truncate, truncateMiddle, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import type { EditBodyPart, EditCard, EditTerm } from "../../tools/edit";
 import { displayPath } from "../../tools/file-common";
 import { diagnosticsRows, fileLink } from "./file-common";

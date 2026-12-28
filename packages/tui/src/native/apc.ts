@@ -12,7 +12,14 @@
  * Decoding is tolerant: unknown fields survive, unknown verbs and events are
  * dropped, and a message missing a required field decodes to null.
  */
-import { TSP_APC_ID, TSP_VERSION, type TspEvent, type TspQuery, type TspReply, type TspVerb } from "@oh-my-pi/pi-wire";
+import {
+	TSP_APC_ID,
+	TSP_VERSION,
+	type TspEvent,
+	type TspQuery,
+	type TspReply,
+	type TspVerb,
+} from "@thesiclab/trailcam-wire";
 
 const APC_START = "\x1b_";
 const ST = "\x1b\\";

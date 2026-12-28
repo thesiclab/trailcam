@@ -6,7 +6,7 @@ import {
 	type AgentTool,
 	type StreamFn,
 	ThinkingLevel,
-} from "@oh-my-pi/pi-agent-core";
+} from "@thesiclab/trailcam-agent-core";
 import {
 	type Api,
 	type AssistantMessage,
@@ -20,44 +20,47 @@ import {
 	type SimpleStreamOptions,
 	type TextContent,
 	type ToolResultMessage,
-} from "@oh-my-pi/pi-ai";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { requestBodyText } from "@oh-my-pi/pi-ai/utils/request-body";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { ExtensionRuntime, loadExtensionFromFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
+} from "@thesiclab/trailcam-ai";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { requestBodyText } from "@thesiclab/trailcam-ai/utils/request-body";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import {
+	ExtensionRuntime,
+	loadExtensionFromFactory,
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
 import {
 	EXTENSION_HANDLER_TIMEOUT_MS,
 	ExtensionRunner,
 	testSetExtensionHandlerTimeoutMs,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
-import { RegisteredToolAdapter } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/wrapper";
-import * as memoryBackend from "@oh-my-pi/pi-coding-agent/memory-backend";
-import { MEMORY_RECALL_CHANGES_MESSAGE_TYPE } from "@oh-my-pi/pi-coding-agent/memory-backend/recall-entry";
-import type { MemoryBackend } from "@oh-my-pi/pi-coding-agent/memory-backend/types";
-import { type MnemopiSessionState, setMnemopiSessionState } from "@oh-my-pi/pi-coding-agent/mnemopi/state";
-import { runPrintMode } from "@oh-my-pi/pi-coding-agent/modes/print-mode";
-import { initializeExtensions } from "@oh-my-pi/pi-coding-agent/modes/runtime-init";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
+import { RegisteredToolAdapter } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/wrapper";
+import * as memoryBackend from "@thesiclab/trailcam-coding-agent/memory-backend";
+import { MEMORY_RECALL_CHANGES_MESSAGE_TYPE } from "@thesiclab/trailcam-coding-agent/memory-backend/recall-entry";
+import type { MemoryBackend } from "@thesiclab/trailcam-coding-agent/memory-backend/types";
+import { type MnemopiSessionState, setMnemopiSessionState } from "@thesiclab/trailcam-coding-agent/mnemopi/state";
+import { runPrintMode } from "@thesiclab/trailcam-coding-agent/modes/print-mode";
+import { initializeExtensions } from "@thesiclab/trailcam-coding-agent/modes/runtime-init";
 import {
 	type CreateAgentSessionOptions,
 	createAgentSession,
 	type ExtensionContext,
 	type ExtensionFactory,
-} from "@oh-my-pi/pi-coding-agent/sdk";
-import { obfuscateProviderContext, SecretObfuscator } from "@oh-my-pi/pi-coding-agent/secrets";
-import { cfgSecretsEnabled } from "@oh-my-pi/pi-coding-agent/secrets/settings";
-import { AgentSession, type AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { AgentSessionConfig } from "@oh-my-pi/pi-coding-agent/session/agent-session-types";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { convertToLlm, INTERRUPTED_THINKING_MESSAGE_TYPE } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { cfgTemperature, cfgTopP } from "@oh-my-pi/pi-coding-agent/session/settings";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/sdk";
+import { obfuscateProviderContext, SecretObfuscator } from "@thesiclab/trailcam-coding-agent/secrets";
+import { cfgSecretsEnabled } from "@thesiclab/trailcam-coding-agent/secrets/settings";
+import { AgentSession, type AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { AgentSessionConfig } from "@thesiclab/trailcam-coding-agent/session/agent-session-types";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { convertToLlm, INTERRUPTED_THINKING_MESSAGE_TYPE } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { cfgTemperature, cfgTopP } from "@thesiclab/trailcam-coding-agent/session/settings";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { createClaudeHookExtension } from "../src/trailcam/hooks/runner";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { acpSlash, tuiSlash } from "./helpers/codingagen-29";

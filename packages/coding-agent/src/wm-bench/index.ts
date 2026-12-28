@@ -5,8 +5,8 @@
  * (Hanzi) names a model can filter and numerically sort without error, doubling
  * to bracket the cliff and bisecting to narrow the estimate.
  */
-import { streamSimple } from "@oh-my-pi/pi-ai";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+import { streamSimple } from "@thesiclab/trailcam-ai";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import {
 	type BenchOutputDeps,
 	type BenchRuntime,

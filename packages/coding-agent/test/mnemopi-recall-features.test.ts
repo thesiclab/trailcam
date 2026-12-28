@@ -1,12 +1,12 @@
 import { afterEach, expect, it } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { loadMnemopiConfig } from "@oh-my-pi/pi-coding-agent/mnemopi/config";
-import { loadMnemopi, loadMnemopiCore } from "@oh-my-pi/pi-coding-agent/mnemopi/module";
-import { MnemopiSessionState, setMnemopiSessionState } from "@oh-my-pi/pi-coding-agent/mnemopi/state";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools/index";
-import { MemoryRecallTool } from "@oh-my-pi/pi-coding-agent/tools/memory-recall";
-import { MemoryRetainTool } from "@oh-my-pi/pi-coding-agent/tools/memory-retain";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { loadMnemopiConfig } from "@thesiclab/trailcam-coding-agent/mnemopi/config";
+import { loadMnemopi, loadMnemopiCore } from "@thesiclab/trailcam-coding-agent/mnemopi/module";
+import { MnemopiSessionState, setMnemopiSessionState } from "@thesiclab/trailcam-coding-agent/mnemopi/state";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools/index";
+import { MemoryRecallTool } from "@thesiclab/trailcam-coding-agent/tools/memory-recall";
+import { MemoryRetainTool } from "@thesiclab/trailcam-coding-agent/tools/memory-retain";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 // Mnemopi is lazy-loaded at runtime; preload it for synchronous state construction.
 await Promise.all([loadMnemopi(), loadMnemopiCore()]);

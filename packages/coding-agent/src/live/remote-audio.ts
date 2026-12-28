@@ -6,8 +6,8 @@
  * levels (`live-levels`) and its end (`live-ended`). Each media connection is an omp-generated
  * `call` token; every reply is matched to its query by verb and `call`.
  */
-import { nativeTspConnection } from "@oh-my-pi/pi-tui";
-import type { TspAudioEndpoint, TspEvent, TspQuery, TspReply } from "@oh-my-pi/pi-wire";
+import { nativeTspConnection } from "@thesiclab/trailcam-tui";
+import type { TspAudioEndpoint, TspEvent, TspQuery, TspReply } from "@thesiclab/trailcam-wire";
 
 /** TSP feature both sides list for remote live audio. */
 export const LIVE_AUDIO_FEATURE = "live-audio";

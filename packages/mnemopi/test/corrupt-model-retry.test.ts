@@ -1,7 +1,7 @@
 import { expect, spyOn, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { getFastembedCacheDir, TempDir } from "@oh-my-pi/pi-utils";
+import { getFastembedCacheDir, TempDir } from "@thesiclab/trailcam-utils";
 import { defaultLocalModelInitializer } from "../src/core/embeddings";
 import * as runtime from "../src/core/fastembed-runtime";
 

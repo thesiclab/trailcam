@@ -3,9 +3,9 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { getOrCreateClient, sendRequest, shutdownAll } from "@oh-my-pi/pi-coding-agent/lsp/client";
-import { configCache, getConfig } from "@oh-my-pi/pi-coding-agent/lsp/config";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { getOrCreateClient, sendRequest, shutdownAll } from "@thesiclab/trailcam-coding-agent/lsp/client";
+import { configCache, getConfig } from "@thesiclab/trailcam-coding-agent/lsp/config";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const FIXTURE = path.join(import.meta.dir, "..", "fixtures", "fake-lsp-server.ts");
 const SERVER = "fake-python-lsp";

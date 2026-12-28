@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { Agent } from "@oh-my-pi/pi-agent-core";
+import { type } from "@thesiclab/trailcam-omptype";
+import { Agent } from "@thesiclab/trailcam-agent-core";
 import {
 	agentLoop,
 	agentLoopContinue,
@@ -8,8 +8,8 @@ import {
 	resolveToolEffect,
 	TERMINAL_TOOL_RESULT_ABORT_REASON,
 	TOOL_INTERRUPT_ABORT_REASON,
-} from "@oh-my-pi/pi-agent-core/agent-loop";
-import { SpeculativeOperationCoordinator } from "@oh-my-pi/pi-agent-core/speculative-execution";
+} from "@thesiclab/trailcam-agent-core/agent-loop";
+import { SpeculativeOperationCoordinator } from "@thesiclab/trailcam-agent-core/speculative-execution";
 import type {
 	AgentContext,
 	AgentEvent,
@@ -22,8 +22,8 @@ import type {
 	ToolCallContext,
 	ToolChoiceDirective,
 	ToolSpeculationStreamSession,
-} from "@oh-my-pi/pi-agent-core/types";
-import { ASIDE_MESSAGE_COMMIT, ASIDE_MESSAGE_DISCARD } from "@oh-my-pi/pi-agent-core/types";
+} from "@thesiclab/trailcam-agent-core/types";
+import { ASIDE_MESSAGE_COMMIT, ASIDE_MESSAGE_DISCARD } from "@thesiclab/trailcam-agent-core/types";
 import type {
 	AssistantMessage,
 	AssistantMessageEvent,
@@ -33,19 +33,19 @@ import type {
 	ToolEffect,
 	ToolResultMessage,
 	TSchema,
-} from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-ai";
 import {
 	createMockModel,
 	type MockModel,
 	type MockResponse,
 	type MockResponseSource,
-} from "@oh-my-pi/pi-ai/providers/mock";
-import { transformMessages } from "@oh-my-pi/pi-ai/providers/transform-messages";
-import { kCursorExecResolved, setStreamingPartialJson } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import type { HarmonyDetection } from "@oh-my-pi/pi-ai/utils/harmony-leak";
-import * as harmonyLeak from "@oh-my-pi/pi-ai/utils/harmony-leak";
-import { INTENT_FIELD } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-ai/providers/mock";
+import { transformMessages } from "@thesiclab/trailcam-ai/providers/transform-messages";
+import { kCursorExecResolved, setStreamingPartialJson } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import type { HarmonyDetection } from "@thesiclab/trailcam-ai/utils/harmony-leak";
+import * as harmonyLeak from "@thesiclab/trailcam-ai/utils/harmony-leak";
+import { INTENT_FIELD } from "@thesiclab/trailcam-wire";
 import {
 	createAssistantMessage,
 	createHarmonyMitigationModel,
@@ -54,7 +54,7 @@ import {
 	withToolCall,
 } from "./helpers";
 
-declare module "@oh-my-pi/pi-agent-core/types" {
+declare module "@thesiclab/trailcam-agent-core/types" {
 	interface CustomAgentMessages {
 		advisor: {
 			role: "custom";

@@ -6,10 +6,10 @@ import { constants } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AgentTool } from "@oh-my-pi/pi-agent-core";
-import type { ToolExample, TSchema } from "@oh-my-pi/pi-ai";
-import { type InbandTool, renderToolInventory } from "@oh-my-pi/pi-ai/dialect";
-import type { DelegationBias } from "@oh-my-pi/pi-catalog/compat/delegation";
+import type { AgentTool } from "@thesiclab/trailcam-agent-core";
+import type { ToolExample, TSchema } from "@thesiclab/trailcam-ai";
+import { type InbandTool, renderToolInventory } from "@thesiclab/trailcam-ai/dialect";
+import type { DelegationBias } from "@thesiclab/trailcam-catalog/compat/delegation";
 import {
 	$env,
 	type CgroupLimits,
@@ -21,7 +21,7 @@ import {
 	logger,
 	prompt,
 	readCgroupLimits,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { contextFileCapability } from "./capability/context-file";
 import { systemPromptCapability } from "./capability/system-prompt";
 import { findConfigFile } from "./config";

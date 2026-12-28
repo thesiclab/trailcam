@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, setSystemTime, vi } from "bun:test";
-import * as envApiKey from "@oh-my-pi/pi-ai/env-api-key";
-import { SessionMaintenance } from "@oh-my-pi/pi-coding-agent/session/session-maintenance";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { RemoteAgentSession } from "@oh-my-pi/pi-coding-agent/thread/remote-agent-session";
+import * as envApiKey from "@thesiclab/trailcam-ai/env-api-key";
+import { SessionMaintenance } from "@thesiclab/trailcam-coding-agent/session/session-maintenance";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { RemoteAgentSession } from "@thesiclab/trailcam-coding-agent/thread/remote-agent-session";
 import { useSessionHarness } from "../helpers/agent-session-9";
 import { disposeStatusLines, flushStatus, statusLine, statusSession } from "../helpers/session-status-line";
 import { useInMemorySettings } from "../helpers/ucodingagen13";

@@ -1,14 +1,14 @@
 import { describe, expect, it } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	redactMemorySecrets,
 	redactMemoryTextFields,
 	redactRememberWrite,
-} from "@oh-my-pi/pi-coding-agent/memory-backend/redact";
-import { loadMnemopiConfig } from "@oh-my-pi/pi-coding-agent/mnemopi/config";
-import { loadMnemopi, loadMnemopiCore } from "@oh-my-pi/pi-coding-agent/mnemopi/module";
-import { MnemopiSessionState } from "@oh-my-pi/pi-coding-agent/mnemopi/state";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/memory-backend/redact";
+import { loadMnemopiConfig } from "@thesiclab/trailcam-coding-agent/mnemopi/config";
+import { loadMnemopi, loadMnemopiCore } from "@thesiclab/trailcam-coding-agent/mnemopi/module";
+import { MnemopiSessionState } from "@thesiclab/trailcam-coding-agent/mnemopi/state";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const NPM_TOKEN = `npm_${"a1B2c3D4e5F6g7H8i9J0kLmNoPqRsTuVwXy".slice(0, 36)}`;
 const AWS_KEY = "AKIAIOSFODNN7EXAMPLE";

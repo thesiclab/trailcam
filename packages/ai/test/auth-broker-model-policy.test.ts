@@ -1,9 +1,9 @@
 import { expect, test, vi } from "bun:test";
-import { AuthBrokerClient, RemoteAuthCredentialStore, startAuthBroker } from "@oh-my-pi/pi-ai/auth-broker";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-storage";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import * as oauthUtils from "@oh-my-pi/pi-ai/registry/oauth";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { AuthBrokerClient, RemoteAuthCredentialStore, startAuthBroker } from "@thesiclab/trailcam-ai/auth-broker";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-storage";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import * as oauthUtils from "@thesiclab/trailcam-ai/registry/oauth";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { withEnv } from "./helpers";
 
 const MODEL_ID = "claude-mythos-5-2";

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { validateAgentToolArguments } from "@oh-my-pi/pi-agent-core";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { ReadTool, translateReadRangeArguments } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { validateAgentToolArguments } from "@thesiclab/trailcam-agent-core";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { ReadTool, translateReadRangeArguments } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { fileToolSession } from "./helpers/Ucodingagen24";
 
 describe("read range arguments", () => {

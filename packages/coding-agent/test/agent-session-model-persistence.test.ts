@@ -1,27 +1,30 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import * as path from "node:path";
-import { Agent, type AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { type Api, type Context, Effort, type ImageContent, type Model } from "@oh-my-pi/pi-ai";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { formatModelStringWithRouting, parseModelPattern } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { createAgentSession } from "@oh-my-pi/pi-coding-agent/sdk";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { getRestorableSessionModels } from "@oh-my-pi/pi-coding-agent/session/session-context";
+import { Agent, type AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { type Api, type Context, Effort, type ImageContent, type Model } from "@thesiclab/trailcam-ai";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import {
+	formatModelStringWithRouting,
+	parseModelPattern,
+} from "@thesiclab/trailcam-coding-agent/config/model-resolver";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { createAgentSession } from "@thesiclab/trailcam-coding-agent/sdk";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { getRestorableSessionModels } from "@thesiclab/trailcam-coding-agent/session/session-context";
 import {
 	EPHEMERAL_MODEL_CHANGE_ROLE,
 	PREWALK_MODEL_CHANGE_ROLE,
 	TEMPORARY_MODEL_CHANGE_ROLE,
-} from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { AUTO_THINKING, resolveProvisionalAutoLevel } from "@oh-my-pi/pi-coding-agent/thinking/levels";
-import { encodeRawPng } from "@oh-my-pi/pi-coding-agent/utils/png-encode";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+} from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { AUTO_THINKING, resolveProvisionalAutoLevel } from "@thesiclab/trailcam-coding-agent/thinking/levels";
+import { encodeRawPng } from "@thesiclab/trailcam-coding-agent/utils/png-encode";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 
 function anthropic(id: string): Model<Api> {

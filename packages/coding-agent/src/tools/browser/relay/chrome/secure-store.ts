@@ -7,8 +7,8 @@
  */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { chromiumDeviceId } from "@oh-my-pi/pi-natives";
-import { isEnoent, isRecord } from "@oh-my-pi/pi-utils";
+import { chromiumDeviceId } from "@thesiclab/trailcam-natives";
+import { isEnoent, isRecord } from "@thesiclab/trailcam-utils";
 import { writeFileAtomically } from "../../../../utils/atomic-file";
 import { authenticator, authenticatorSamples, discoverSeed, plainHash } from "./authenticators";
 import type { JsonValue } from "./canonical-json";

@@ -1,5 +1,5 @@
 import { expect, it, vi } from "bun:test";
-import { parseHTML } from "@oh-my-pi/pi-utils/dom";
+import { parseHTML } from "@thesiclab/trailcam-utils/dom";
 import { Pointer } from "../extension/overlay/pointer";
 
 it("interrupts a glide at press and follows the held pointer through release before gliding again", () => {

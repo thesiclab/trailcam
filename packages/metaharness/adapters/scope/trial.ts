@@ -11,10 +11,10 @@ import {
 	createAgentSession,
 	SessionManager,
 	type SessionStats,
-} from "@oh-my-pi/pi-coding-agent";
-import type { ConfiguredThinkingLevel } from "@oh-my-pi/pi-coding-agent/utils/render-utils";
-import { isEnoent, logger, TempDir } from "@oh-my-pi/pi-utils";
-import type { SharedInfra } from "@oh-my-pi/typescript-edit-benchmark/in-process-client";
+} from "@thesiclab/trailcam-coding-agent";
+import type { ConfiguredThinkingLevel } from "@thesiclab/trailcam-coding-agent/utils/render-utils";
+import { isEnoent, logger, TempDir } from "@thesiclab/trailcam-utils";
+import type { SharedInfra } from "@thesiclab/trailcam-typescript-edit-benchmark/in-process-client";
 import { analyzeCalls, type ToolCallRecord, verifies } from "./checks";
 import type { ScopeRun } from "./result";
 import type { ScopeTask, VerifySpec } from "./tasks";

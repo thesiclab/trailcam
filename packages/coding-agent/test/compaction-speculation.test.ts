@@ -1,20 +1,23 @@
 import { asGlobalFetch } from "./helpers/fetch-mock";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from "bun:test";
-import { Agent, type AgentMessage } from "@oh-my-pi/pi-agent-core";
-import * as compactionModule from "@oh-my-pi/pi-agent-core/compaction";
-import type { AssistantMessage, Context, Model, ToolResultMessage, UserMessage } from "@oh-my-pi/pi-ai";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { type CompactionMethod, resolveSpeculationMethod } from "@oh-my-pi/pi-coding-agent/session/compaction";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionMaintenance, type SessionMaintenanceHost } from "@oh-my-pi/pi-coding-agent/session/session-maintenance";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { cfgMemoryBackend } from "@oh-my-pi/pi-coding-agent/memory-backend/settings";
-import { hindsightBackend } from "@oh-my-pi/pi-coding-agent/hindsight/backend";
-import * as snapcompactModule from "@oh-my-pi/snapcompact";
+import { Agent, type AgentMessage } from "@thesiclab/trailcam-agent-core";
+import * as compactionModule from "@thesiclab/trailcam-agent-core/compaction";
+import type { AssistantMessage, Context, Model, ToolResultMessage, UserMessage } from "@thesiclab/trailcam-ai";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { type CompactionMethod, resolveSpeculationMethod } from "@thesiclab/trailcam-coding-agent/session/compaction";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import {
+	SessionMaintenance,
+	type SessionMaintenanceHost,
+} from "@thesiclab/trailcam-coding-agent/session/session-maintenance";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { cfgMemoryBackend } from "@thesiclab/trailcam-coding-agent/memory-backend/settings";
+import { hindsightBackend } from "@thesiclab/trailcam-coding-agent/hindsight/backend";
+import * as snapcompactModule from "@thesiclab/trailcam-snapcompact";
 
 import {
 	cfgCompaction,
@@ -22,7 +25,7 @@ import {
 	cfgCompactionKeepRecentTokens,
 	cfgCompactionMethodOrder,
 	cfgCompactionRemoteEndpoint,
-} from "@oh-my-pi/pi-coding-agent/session/context-settings";
+} from "@thesiclab/trailcam-coding-agent/session/context-settings";
 
 const CONTEXT_WINDOW = 100_000;
 const THRESHOLD = 50_000;

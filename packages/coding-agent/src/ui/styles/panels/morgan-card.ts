@@ -1,7 +1,7 @@
-import type { TspCardProps, TspCommonProps } from "@oh-my-pi/pi-wire";
-import { defineRolePainter, EMPTY_BLOCK } from "@oh-my-pi/pi-tui/term/paint";
-import { borderOf, boxRows } from "@oh-my-pi/pi-tui/term/painters/card";
-import { offsetBlock, styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
+import type { TspCardProps, TspCommonProps } from "@thesiclab/trailcam-wire";
+import { defineRolePainter, EMPTY_BLOCK } from "@thesiclab/trailcam-tui/term/paint";
+import { borderOf, boxRows } from "@thesiclab/trailcam-tui/term/painters/card";
+import { offsetBlock, styledText } from "@thesiclab/trailcam-tui/term/painters/layout";
 
 // The generic card draws its children's rows but doesn't carry their mouse hits.
 // Paint the Morgan card's interactive body as a block and keep its hits inside the frame.

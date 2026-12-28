@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { getOrFetchIssue, getOrFetchPr } from "@oh-my-pi/pi-coding-agent/tools/gh";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { getOrFetchIssue, getOrFetchPr } from "@thesiclab/trailcam-coding-agent/tools/gh";
 import { Database } from "bun:sqlite";
 import {
 	type CacheLookupOptions,
@@ -22,10 +22,10 @@ import {
 	resetForTests as resetCacheForTests,
 	resolveGitlabCacheAuthKey,
 	retainCachedGeneration,
-} from "@oh-my-pi/pi-coding-agent/tools/github-cache";
-import { ToolAbortError, throwIfAborted } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
-import { github } from "@oh-my-pi/pi-coding-agent/utils/github";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/tools/github-cache";
+import { ToolAbortError, throwIfAborted } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
+import { github } from "@thesiclab/trailcam-coding-agent/utils/github";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 
 const TEST_REPO = "owner/example";
 const TEST_AUTH_KEY = "test-auth";

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import type { Api, Model } from "@oh-my-pi/pi-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import type { Api, Model } from "@thesiclab/trailcam-ai";
 import {
 	type LearningCall,
 	runSynthesis,

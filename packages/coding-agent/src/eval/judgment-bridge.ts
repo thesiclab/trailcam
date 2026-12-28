@@ -23,10 +23,10 @@ import type {
 	Question,
 	Questions,
 	ScoreQuestion,
-} from "@oh-my-pi/pi-ai";
-import { idMap } from "@oh-my-pi/pi-ai";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import { isEmbeddedImageContent } from "@oh-my-pi/pi-ai/images/shared";
+} from "@thesiclab/trailcam-ai";
+import { idMap } from "@thesiclab/trailcam-ai";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import { isEmbeddedImageContent } from "@thesiclab/trailcam-ai/images/shared";
 import type { LoadedImageInput } from "../utils/image-loading";
 import { loadImageAttachmentInput, loadImageInput, loadSvgImageInput } from "../utils/image-loading";
 import {

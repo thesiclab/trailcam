@@ -5,12 +5,12 @@ import {
 	readResource,
 	serverSupportsResourceSubscriptions,
 	serverSupportsResources,
-} from "@oh-my-pi/pi-coding-agent/mcp/client";
+} from "@thesiclab/trailcam-coding-agent/mcp/client";
 import type {
 	MCPResourceReadResult,
 	MCPResourcesListResult,
 	MCPResourceTemplatesListResult,
-} from "@oh-my-pi/pi-coding-agent/mcp/types";
+} from "@thesiclab/trailcam-coding-agent/mcp/types";
 import { createMockConnection, createMockTransport } from "./mcp-test-utils";
 
 it("does not list resources or templates when resources are unsupported", async () => {

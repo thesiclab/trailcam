@@ -1,14 +1,14 @@
 import { describe, expect, it } from "bun:test";
-import { convertAnthropicMessages } from "@oh-my-pi/pi-ai/providers/anthropic";
-import { convertMessages as convertGoogleMessages } from "@oh-my-pi/pi-ai/providers/google-shared";
-import { convertCodexResponsesMessages } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import { convertMessages as convertOpenAICompletionsMessages } from "@oh-my-pi/pi-ai/providers/openai-completions";
+import { convertAnthropicMessages } from "@thesiclab/trailcam-ai/providers/anthropic";
+import { convertMessages as convertGoogleMessages } from "@thesiclab/trailcam-ai/providers/google-shared";
+import { convertCodexResponsesMessages } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import { convertMessages as convertOpenAICompletionsMessages } from "@thesiclab/trailcam-ai/providers/openai-completions";
 import {
 	appendResponsesToolResultMessages,
 	convertResponsesInputContent,
-} from "@oh-my-pi/pi-ai/providers/openai-shared";
-import { NON_VISION_IMAGE_PLACEHOLDER as PLACEHOLDER } from "@oh-my-pi/pi-ai/providers/vision-guard";
-import type { Api, Context, ImageContent, Model, ToolResultMessage } from "@oh-my-pi/pi-ai/types";
+} from "@thesiclab/trailcam-ai/providers/openai-shared";
+import { NON_VISION_IMAGE_PLACEHOLDER as PLACEHOLDER } from "@thesiclab/trailcam-ai/providers/vision-guard";
+import type { Api, Context, ImageContent, Model, ToolResultMessage } from "@thesiclab/trailcam-ai/types";
 import { assistantMessage, testModel, toolResultMessage } from "./helpers/uai2";
 
 const IMAGE: ImageContent = { type: "image", mimeType: "image/png", data: "ZmFrZQ==" };

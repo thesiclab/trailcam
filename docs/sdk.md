@@ -1,6 +1,6 @@
 # SDK
 
-The SDK is the in-process integration surface for `@oh-my-pi/pi-coding-agent`.
+The SDK is the in-process integration surface for `@thesiclab/trailcam-coding-agent`.
 Use it when you want direct access to agent state, event streaming, tool wiring, and session control from a Bun process.
 
 If you need cross-language/process isolation, use RPC mode instead.
@@ -8,7 +8,7 @@ If you need cross-language/process isolation, use RPC mode instead.
 ## Installation
 
 ```bash
-bun add @oh-my-pi/pi-coding-agent
+bun add @thesiclab/trailcam-coding-agent
 ```
 
 Requires Bun 1.4.4 or newer. Before the first model-backed prompt, configure
@@ -18,7 +18,7 @@ available model, but prompting cannot.
 
 ## Entry points
 
-The package root, `@oh-my-pi/pi-coding-agent`, is the complete embedding surface. It includes `createAgentSession` and the focused `/sdk` exports, plus lower-level session, auth, model, mode, extension, and tool APIs.
+The package root, `@thesiclab/trailcam-coding-agent`, is the complete embedding surface. It includes `createAgentSession` and the focused `/sdk` exports, plus lower-level session, auth, model, mode, extension, and tool APIs.
 
 Import these core embedding APIs from the package root:
 
@@ -32,14 +32,14 @@ Import these core embedding APIs from the package root:
 - Discovery helpers (`discoverExtensions`, `discoverSkills`, `discoverContextFiles`, `discoverPromptTemplates`, `discoverSlashCommands`, `discoverCustomTSCommands`, `discoverMCPServers`)
 - Tool factory surface (`createTools`, `BUILTIN_TOOLS`, tool classes)
 
-The narrower `@oh-my-pi/pi-coding-agent/sdk` subpath exports `createAgentSession`, its option/result types, `Settings`, `AgentRegistry`, discovery and system-prompt helpers, workspace-tree helpers, selected extension/MCP/tool types, and selected tool classes/factories. It does **not** export `SessionManager`, `AuthStorage`, or `ModelRegistry`; import those three from the package root as the examples below do.
+The narrower `@thesiclab/trailcam-coding-agent/sdk` subpath exports `createAgentSession`, its option/result types, `Settings`, `AgentRegistry`, discovery and system-prompt helpers, workspace-tree helpers, selected extension/MCP/tool types, and selected tool classes/factories. It does **not** export `SessionManager`, `AuthStorage`, or `ModelRegistry`; import those three from the package root as the examples below do.
 
 The injected `api.pi` in extensions, custom commands, and custom tools resolves the host SDK on first access. Registering callbacks or loading bundled commands does not eagerly load the full SDK and interactive composer.
 
 ## Quick start (auto-discovery defaults)
 
 ```ts
-import { createAgentSession } from "@oh-my-pi/pi-coding-agent";
+import { createAgentSession } from "@thesiclab/trailcam-coding-agent";
 
 const { session, modelFallbackMessage } = await createAgentSession();
 
@@ -60,7 +60,7 @@ await session.dispose();
 
 ## Process shutdown
 
-Importing the SDK installs no signal or fatal-error handlers; the host owns its process lifecycle. Trailcam's registered cleanup still runs when the process exits. To run it earlier in an asynchronous shutdown, call `postmortem.cleanup()` from `@oh-my-pi/pi-utils` after disposing sessions.
+Importing the SDK installs no signal or fatal-error handlers; the host owns its process lifecycle. Trailcam's registered cleanup still runs when the process exits. To run it earlier in an asynchronous shutdown, call `postmortem.cleanup()` from `@thesiclab/trailcam-utils` after disposing sessions.
 
 ## What `createAgentSession()` discovers by default
 
@@ -106,7 +106,7 @@ only one `"Main"` identity per generation.
 ### File-backed (default)
 
 ```ts
-import { createAgentSession, SessionManager } from "@oh-my-pi/pi-coding-agent";
+import { createAgentSession, SessionManager } from "@thesiclab/trailcam-coding-agent";
 
 const { session } = await createAgentSession({
 	sessionManager: SessionManager.create(process.cwd()),
@@ -122,7 +122,7 @@ console.log(session.sessionFile); // absolute .jsonl path
 ### In-memory
 
 ```ts
-import { createAgentSession, SessionManager } from "@oh-my-pi/pi-coding-agent";
+import { createAgentSession, SessionManager } from "@thesiclab/trailcam-coding-agent";
 
 const { session } = await createAgentSession({
 	sessionManager: SessionManager.inMemory(),
@@ -138,7 +138,7 @@ console.log(session.sessionFile); // undefined
 ### Resume/open/list helpers
 
 ```ts
-import { SessionManager } from "@oh-my-pi/pi-coding-agent";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent";
 
 const recent = await SessionManager.continueRecent(process.cwd());
 const listed = await SessionManager.list(process.cwd());
@@ -156,7 +156,7 @@ divergent stores.
 ### Explicit wiring
 
 ```ts
-import { createAgentSession, discoverAuthStorage, ModelRegistry, SessionManager } from "@oh-my-pi/pi-coding-agent";
+import { createAgentSession, discoverAuthStorage, ModelRegistry, SessionManager } from "@thesiclab/trailcam-coding-agent";
 
 const authStorage = await discoverAuthStorage();
 const modelRegistry = new ModelRegistry(authStorage);
@@ -291,7 +291,7 @@ Call `await session.dispose()` when the embedder is completely done with a sessi
 `beginDispose()` is the synchronous admission barrier for wrappers that must await their own teardown before calling `dispose()`. Call it before the wrapper's first `await`; otherwise deferred work can enter the gap. It immediately marks the session disposed, cancels memory startup, title generation, and auto-learn capture, clears queued yield/asides, stops advisor runtime, detaches aside delivery, and rejects new eval executions. Deferred session work checks the disposed state and is dropped or skipped. `beginDispose()` is also idempotent, and the later `dispose()` call remains required to finish asynchronous cleanup.
 
 ```ts
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent";
 
 async function closeEmbeddedSession(session: AgentSession, closeHostInputAndUi: () => Promise<void>): Promise<void> {
 	session.beginDispose(); // no new deferred work may enter after this point
@@ -460,7 +460,7 @@ import {
 	ModelRegistry,
 	SessionManager,
 	Settings,
-} from "@oh-my-pi/pi-coding-agent";
+} from "@thesiclab/trailcam-coding-agent";
 
 const authStorage = await discoverAuthStorage();
 const modelRegistry = new ModelRegistry(authStorage);

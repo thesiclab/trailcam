@@ -1,4 +1,4 @@
-# @oh-my-pi/pi-metaharness
+# @thesiclab/trailcam-metaharness
 
 One manager for repository benchmarks. Harbor, TypeScript edit, and SnapCompact
 runs use the same experiment → run → trace model, SQLite store, REST/SSE API,
@@ -280,7 +280,7 @@ bun run bench:scope rescore ../../runs/scope/*/result.json   # after changing ta
 | `--agent-arg <arg>`                       | —                                  | Extra arg forwarded verbatim to the in-container Trailcam CLI (repeatable)                                                                                                                                           |
 | `--env <KEY[=VALUE]>`                     | —                                  | Forward env into the Trailcam container (repeatable); `KEY` alone forwards the host value. Nothing else from the host env reaches the container                                                                      |
 | `--binary <path>`                         | —                                  | Prebuilt Trailcam binary (repeat for arm64+x64)                                                                                                                                                                      |
-| `--install <source\|local\|published>`    | `source`                           | `source` = repo bind-mount, `local` = tarball pack, `published` = npm `@oh-my-pi/pi-coding-agent`                                                                                                               |
+| `--install <source\|local\|published>`    | `source`                           | `source` = repo bind-mount, `local` = tarball pack, `published` = npm `@thesiclab/trailcam-coding-agent`                                                                                                               |
 | `--environment <docker\|apple-container>` | `docker`                           | `apple-container` runs trials via Apple's `container` CLI (no Docker); source/deps mounts go through `harbor --mounts` and the gateway is auto-forwarded from `192.168.64.1:4000` to the loopback-bound gateway |
 | `--isolate-verifier-logs <auto\|on\|off>` | `auto`                             | Keep `/logs/verifier` inside the container so a verifier's permission hardening holds; `auto` turns it on for VM-backed Docker hosts (macOS, OrbStack, Docker Desktop), whose bind mounts ignore permissions    |
 | `--gateway-url <url>`                     | `http://host.docker.internal:4000` | `http://192.168.64.1:4000` under `--environment apple-container`                                                                                                                                                |

@@ -10,14 +10,14 @@
  * The session's tool commands run in it too, each reported as a status event
  * under its tool name, and so does `o2ctl` while the session serves it.
  */
-import { ShellDeadline, type ShellCommandRequest } from "@oh-my-pi/pi-natives";
+import { ShellDeadline, type ShellCommandRequest } from "@thesiclab/trailcam-natives";
 import { cfgToolsMaxTimeout } from "../tools/settings";
 import { TOOL_TIMEOUTS } from "../tools/tool-timeouts";
 import { shellJobLaunch, shellJobNotice, validateShellJobTimeout } from "../exec/shell-job-controller";
 import { ToolError } from "../tools/tool-errors";
 import { bashInterception } from "../tools/bash-interceptor";
 import { extractLeadingCdTarget } from "../tools/shell-tokenize";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import { checkEvalCall, type EvalCallOptions } from "./tool-call-check";
 import { recordEvalChange } from "./touch-log";
 import { executeBash, sessionShellEnv } from "../exec/bash-executor";

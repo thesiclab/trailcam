@@ -1,6 +1,6 @@
 import { observeCollabGuests } from "../../src/session/collab-private-turn";
 import { getPrivateChatReference } from "../../src/session/private-chat-reference";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { expect, test } from "bun:test";
 import * as fs from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,7 +12,7 @@ import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { MemoryRuntime } from "../../src/trailcam/essence/memory";
 import { pageModel } from "../../src/trailcam/essence/page-picker";
 import { Settings } from "../../src/config/settings";
-import { getProjectAgentDir } from "@oh-my-pi/pi-utils";
+import { getProjectAgentDir } from "@thesiclab/trailcam-utils";
 import type { ExtensionAPI, ExtensionContext } from "../../src/extensibility/extensions/types";
 
 const model = {

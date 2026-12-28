@@ -1,5 +1,5 @@
-import { formatDuration, SHELL_PROCESS_SELECTOR } from "@oh-my-pi/pi-utils";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+import { formatDuration, SHELL_PROCESS_SELECTOR } from "@thesiclab/trailcam-utils";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import type { DaemonState, ProcSpec, UnitScope, UnitSnapshot } from "../daemon/daemon-types";
 
 /** The daemon answering the board, absent when the board was read from its store offline. */

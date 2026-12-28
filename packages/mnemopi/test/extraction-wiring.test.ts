@@ -1,8 +1,8 @@
 import { describe, expect, it, spyOn } from "bun:test";
-import { embed } from "@oh-my-pi/pi-mnemopi/core/embeddings";
-import { callRemoteLlm } from "@oh-my-pi/pi-mnemopi/core/local-llm";
-import { Mnemopi, type MnemopiOptions } from "@oh-my-pi/pi-mnemopi/core/memory";
-import { withMnemopiRuntimeOptions } from "@oh-my-pi/pi-mnemopi/core/runtime-options";
+import { embed } from "@thesiclab/trailcam-mnemopi/core/embeddings";
+import { callRemoteLlm } from "@thesiclab/trailcam-mnemopi/core/local-llm";
+import { Mnemopi, type MnemopiOptions } from "@thesiclab/trailcam-mnemopi/core/memory";
+import { withMnemopiRuntimeOptions } from "@thesiclab/trailcam-mnemopi/core/runtime-options";
 import { environment, owned } from "./helpers/Umnemopi1";
 
 function memory(llm: MnemopiOptions["llm"]) {

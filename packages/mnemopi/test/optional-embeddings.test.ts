@@ -11,10 +11,10 @@ import {
 	setEmbeddingProviderForTests,
 	setLocalModelInitializerForTests,
 	type StandardEmbeddingModel,
-} from "@oh-my-pi/pi-mnemopi/core/embeddings";
-import { Mnemopi } from "@oh-my-pi/pi-mnemopi/core/memory";
-import { withMnemopiRuntimeOptions } from "@oh-my-pi/pi-mnemopi/core/runtime-options";
-import { getFastembedCacheDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-mnemopi/core/embeddings";
+import { Mnemopi } from "@thesiclab/trailcam-mnemopi/core/memory";
+import { withMnemopiRuntimeOptions } from "@thesiclab/trailcam-mnemopi/core/runtime-options";
+import { getFastembedCacheDir } from "@thesiclab/trailcam-utils";
 import packageJson from "../package.json" with { type: "json" };
 
 beforeEach(resetEmbeddingProviderForTests);

@@ -1,6 +1,6 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { createRoot, effect, runWithOwner } from "@oh-my-pi/pi-tui";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { createRoot, effect, runWithOwner } from "@thesiclab/trailcam-tui";
 import { generateGitCommit } from "../commit/conventional/service";
 import type { ModelUsageLedger } from "../session/model-usage-journal";
 import { type FullscreenShell, presentFullscreen, withStandaloneShell } from "../ui/apps/fullscreen";

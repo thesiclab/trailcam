@@ -1,12 +1,12 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { afterEach, beforeAll, describe, expect, it, vi } from "bun:test";
-import { type DownloadActivity, onDownloadActivity } from "@oh-my-pi/pi-coding-agent/downloads/activity";
-import { ModelDownloadActivity } from "@oh-my-pi/pi-coding-agent/downloads/model-downloads";
-import { ModelWorkerHost } from "@oh-my-pi/pi-coding-agent/subprocess/model-worker-host";
-import { TinyTitleClient } from "@oh-my-pi/pi-coding-agent/tiny/title-client";
-import { initTheme } from "@oh-my-pi/pi-coding-agent/ui/theme/service";
-import { createRoot, resolveChildren, type UiNode } from "@oh-my-pi/pi-tui";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
+import { type DownloadActivity, onDownloadActivity } from "@thesiclab/trailcam-coding-agent/downloads/activity";
+import { ModelDownloadActivity } from "@thesiclab/trailcam-coding-agent/downloads/model-downloads";
+import { ModelWorkerHost } from "@thesiclab/trailcam-coding-agent/subprocess/model-worker-host";
+import { TinyTitleClient } from "@thesiclab/trailcam-coding-agent/tiny/title-client";
+import { initTheme } from "@thesiclab/trailcam-coding-agent/ui/theme/service";
+import { createRoot, resolveChildren, type UiNode } from "@thesiclab/trailcam-tui";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
 import { CleansePanel, CleanseRun } from "../../src/ui/overlays/panels/cleanse-panel";
 import { LoginDialog, LoginDialogState } from "../../src/ui/overlays/panels/login-dialog";
 

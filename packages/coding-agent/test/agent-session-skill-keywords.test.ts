@@ -1,13 +1,13 @@
 import { afterEach, expect, it, vi } from "bun:test";
-import type { Args } from "@oh-my-pi/pi-coding-agent/cli/args";
-import { buildInitialMessage } from "@oh-my-pi/pi-coding-agent/cli/initial-message";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { Skill } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import { renderWorkflowNotice } from "@oh-my-pi/pi-coding-agent/modes/magic-keywords";
-import { submitCliPrompt } from "@oh-my-pi/pi-coding-agent/modes/skill-command";
-import { SessionSecrets } from "@oh-my-pi/pi-coding-agent/secrets/session-secrets";
-import * as memoryBackend from "@oh-my-pi/pi-coding-agent/memory-backend";
-import { SKILL_PROMPT_MESSAGE_TYPE, type SkillPromptDetails } from "@oh-my-pi/pi-coding-agent/session/messages";
+import type { Args } from "@thesiclab/trailcam-coding-agent/cli/args";
+import { buildInitialMessage } from "@thesiclab/trailcam-coding-agent/cli/initial-message";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { Skill } from "@thesiclab/trailcam-coding-agent/extensibility/skills";
+import { renderWorkflowNotice } from "@thesiclab/trailcam-coding-agent/modes/magic-keywords";
+import { submitCliPrompt } from "@thesiclab/trailcam-coding-agent/modes/skill-command";
+import { SessionSecrets } from "@thesiclab/trailcam-coding-agent/secrets/session-secrets";
+import * as memoryBackend from "@thesiclab/trailcam-coding-agent/memory-backend";
+import { SKILL_PROMPT_MESSAGE_TYPE, type SkillPromptDetails } from "@thesiclab/trailcam-coding-agent/session/messages";
 import { stubTool, useSessionHarness } from "./helpers/agent-session-9";
 
 afterEach(() => {

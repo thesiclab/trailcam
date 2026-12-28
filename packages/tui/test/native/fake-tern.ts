@@ -7,9 +7,9 @@
  * messages queue until {@link FakeTern.pump}, as a real terminal answers
  * asynchronously; a {@link ManualClock} drives timers.
  */
-import type { InputEvent, TerminalCapabilities, TerminalDriver } from "@oh-my-pi/pi-tui/driver/contract";
-import type { NativeClock } from "@oh-my-pi/pi-tui/native/connection";
-import { TSP_KINDS, type TspEvent, type TspFrame, type TspNode, type TspOp } from "@oh-my-pi/pi-wire";
+import type { InputEvent, TerminalCapabilities, TerminalDriver } from "@thesiclab/trailcam-tui/driver/contract";
+import type { NativeClock } from "@thesiclab/trailcam-tui/native/connection";
+import { TSP_KINDS, type TspEvent, type TspFrame, type TspNode, type TspOp } from "@thesiclab/trailcam-wire";
 
 export interface FakeTernOptions {
 	cols?: number;

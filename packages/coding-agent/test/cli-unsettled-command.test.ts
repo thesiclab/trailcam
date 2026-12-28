@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { isolatedCliEnv } from "./helpers/Ucodingagen29";
 
 // #12441: a drained event loop with a pending command must not report success.

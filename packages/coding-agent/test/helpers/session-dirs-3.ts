@@ -2,12 +2,12 @@ import { afterEach, beforeEach } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import type { CreateAgentSessionOptions } from "@oh-my-pi/pi-coding-agent/sdk";
-import { closeSessionIndex } from "@oh-my-pi/pi-coding-agent/session/session-index";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { closeTranscriptIndex } from "@oh-my-pi/pi-coding-agent/session/transcript-index";
-import { __saveDirsForTests, removeSyncWithRetries, setAgentDir } from "@oh-my-pi/pi-utils";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import type { CreateAgentSessionOptions } from "@thesiclab/trailcam-coding-agent/sdk";
+import { closeSessionIndex } from "@thesiclab/trailcam-coding-agent/session/session-index";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { closeTranscriptIndex } from "@thesiclab/trailcam-coding-agent/session/transcript-index";
+import { __saveDirsForTests, removeSyncWithRetries, setAgentDir } from "@thesiclab/trailcam-utils";
 
 /**
  * Points the agent dir at a fresh temp dir (with a `project` cwd inside) for each test, then puts back the profile and

@@ -1,15 +1,15 @@
 import { owned } from "./helpers/Umnemopi1";
 import type { Database } from "bun:sqlite";
 import { describe, expect, it, spyOn } from "bun:test";
-import { Mnemopi, type MnemopiOptions } from "@oh-my-pi/pi-mnemopi/core/memory";
+import { Mnemopi, type MnemopiOptions } from "@thesiclab/trailcam-mnemopi/core/memory";
 import {
 	GRAPH_VOICE_MAX_DEPTH,
 	GRAPH_VOICE_MAX_RESULTS,
 	PolyphonicRecallEngine,
 	type VoiceRecallResult,
-} from "@oh-my-pi/pi-mnemopi/core/polyphonic-recall";
-import { VeracityConsolidator } from "@oh-my-pi/pi-mnemopi/core/veracity-consolidation";
-import { currentLoopPhase, logger, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-mnemopi/core/polyphonic-recall";
+import { VeracityConsolidator } from "@thesiclab/trailcam-mnemopi/core/veracity-consolidation";
+import { currentLoopPhase, logger, TempDir } from "@thesiclab/trailcam-utils";
 
 function seedBackfill(writer: Mnemopi): string {
 	const id = writer.remember("Our primary database keeps the billing ledger", { veracity: "stated" });

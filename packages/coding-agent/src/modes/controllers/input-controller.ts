@@ -1,13 +1,13 @@
 import * as os from "node:os";
 import * as path from "node:path";
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { AudioContent, ImageContent, MessageReplyTarget } from "@oh-my-pi/pi-ai";
-import { createRoot, effect, type KeyEvent, type PasteEvent, type UiNode, untrack } from "@oh-my-pi/pi-tui";
-import type { InputEvent } from "@oh-my-pi/pi-tui/driver/index";
-import { emergencyTerminalRestore } from "@oh-my-pi/pi-tui/driver/session";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { isEnoent, logger, postmortem, sanitizeText } from "@oh-my-pi/pi-utils";
-import { flattenRichText, type RichText, type RichTextAtom, type RichTextPart } from "@oh-my-pi/pi-wire";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { AudioContent, ImageContent, MessageReplyTarget } from "@thesiclab/trailcam-ai";
+import { createRoot, effect, type KeyEvent, type PasteEvent, type UiNode, untrack } from "@thesiclab/trailcam-tui";
+import type { InputEvent } from "@thesiclab/trailcam-tui/driver/index";
+import { emergencyTerminalRestore } from "@thesiclab/trailcam-tui/driver/session";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { isEnoent, logger, postmortem, sanitizeText } from "@thesiclab/trailcam-utils";
+import { flattenRichText, type RichText, type RichTextAtom, type RichTextPart } from "@thesiclab/trailcam-wire";
 import {
 	compactAudioAtoms,
 	compactImageAtoms,

@@ -7,18 +7,18 @@
  * the call's final output and those files.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import type { ToolResultMessage } from "@oh-my-pi/pi-ai";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import type { PendingTool } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { UiHelpers } from "@oh-my-pi/pi-coding-agent/modes/utils/ui-helpers";
-import type { SessionContext } from "@oh-my-pi/pi-coding-agent/session/session-context";
-import type { TaskToolDetails } from "@oh-my-pi/pi-coding-agent/task/task-details";
-import { JOB_RESULT_CUSTOM_TYPE } from "@oh-my-pi/pi-coding-agent/session/transcript/tool-execution";
-import { type BashToolDetails, formatBackgroundNotice } from "@oh-my-pi/pi-coding-agent/tools/details/bash";
-import type { CoordinationDetails } from "@oh-my-pi/pi-coding-agent/tools/details/wait";
-import { isSettled } from "@oh-my-pi/pi-tui";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
+import type { ToolResultMessage } from "@thesiclab/trailcam-ai";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import type { PendingTool } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { UiHelpers } from "@thesiclab/trailcam-coding-agent/modes/utils/ui-helpers";
+import type { SessionContext } from "@thesiclab/trailcam-coding-agent/session/session-context";
+import type { TaskToolDetails } from "@thesiclab/trailcam-coding-agent/task/task-details";
+import { JOB_RESULT_CUSTOM_TYPE } from "@thesiclab/trailcam-coding-agent/session/transcript/tool-execution";
+import { type BashToolDetails, formatBackgroundNotice } from "@thesiclab/trailcam-coding-agent/tools/details/bash";
+import type { CoordinationDetails } from "@thesiclab/trailcam-coding-agent/tools/details/wait";
+import { isSettled } from "@thesiclab/trailcam-tui";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
 import { TranscriptPresenter } from "../../../src/modes/interactive/transcript";
 import { initTheme } from "../../../src/ui/theme/service";
 import { createInteractiveModeContext } from "../../helpers/interactive-mode-context";

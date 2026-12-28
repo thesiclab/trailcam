@@ -31,13 +31,13 @@ import {
 	startHost,
 	type UiNode,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import type { InputEvent, TerminalDriverOptions } from "@oh-my-pi/pi-tui/driver/index";
-import type { MouseTracking } from "@oh-my-pi/pi-tui/driver/io";
-import { insideMultiplexer } from "@oh-my-pi/pi-tui/driver/mux/detect";
-import type { TranscriptScroll } from "@oh-my-pi/pi-tui/term/backend";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { renderBlock } from "@oh-my-pi/pi-tui/term/render";
+} from "@thesiclab/trailcam-tui";
+import type { InputEvent, TerminalDriverOptions } from "@thesiclab/trailcam-tui/driver/index";
+import type { MouseTracking } from "@thesiclab/trailcam-tui/driver/io";
+import { insideMultiplexer } from "@thesiclab/trailcam-tui/driver/mux/detect";
+import type { TranscriptScroll } from "@thesiclab/trailcam-tui/term/backend";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { renderBlock } from "@thesiclab/trailcam-tui/term/render";
 
 let terminalStylesLoaded = false;
 /**
@@ -50,7 +50,7 @@ function ensureTerminalStylesLoaded(): void {
 	terminalStylesLoaded = true;
 	require("../styles");
 }
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { copyToClipboard, isClipboardTerminalLocal } from "../../utils/clipboard";
 import { Dock, type DockSlot, NATIVE_DOCK, NATIVE_TAIL, TERMINAL_DOCK } from "./dock";
 import { Overlays } from "./overlays";

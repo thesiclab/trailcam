@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { EpisodicGraph, type GraphEdge } from "@oh-my-pi/pi-mnemopi/core/episodic-graph";
-import { openDatabase } from "@oh-my-pi/pi-mnemopi/db";
+import { EpisodicGraph, type GraphEdge } from "@thesiclab/trailcam-mnemopi/core/episodic-graph";
+import { openDatabase } from "@thesiclab/trailcam-mnemopi/db";
 
 function edge(source: string, target: string, edgeType: string, weight: number): GraphEdge {
 	return { source, target, edgeType, weight, timestamp: "2026-05-30T00:00:00.000Z" };

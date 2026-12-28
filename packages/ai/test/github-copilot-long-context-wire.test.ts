@@ -4,10 +4,10 @@
  * `requestModelId`, never the local variant id, on every Copilot API path.
  */
 import { describe, expect, it } from "bun:test";
-import { streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
-import { streamOpenAICompletions } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import { type OpenAIResponsesOptions, streamOpenAIResponses } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import type { Api, Context, Model, ModelSpec } from "@oh-my-pi/pi-ai/types";
+import { streamAnthropic } from "@thesiclab/trailcam-ai/providers/anthropic";
+import { streamOpenAICompletions } from "@thesiclab/trailcam-ai/providers/openai-completions";
+import { type OpenAIResponsesOptions, streamOpenAIResponses } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import type { Api, Context, Model, ModelSpec } from "@thesiclab/trailcam-ai/types";
 import { copilotModel, wireBody } from "./helpers/tai10-copilot";
 
 const apiKey = "ghu_test_copilot_token";

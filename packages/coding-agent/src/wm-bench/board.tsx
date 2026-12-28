@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Live board and scoreboard for `omp wm-bench`.
  *
@@ -7,8 +7,8 @@
  * verdicts scroll above it; non-TTY runs emit a plain per-probe trace plus the
  * ranked scoreboard table.
  */
-import { formatDuration, formatNumber } from "@oh-my-pi/pi-utils";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import { formatDuration, formatNumber } from "@thesiclab/trailcam-utils";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { formatBenchCost } from "../cli/bench-runtime";
 import { createLiveBoard, type LiveBoardOutput } from "../modes/view-model/chrome/live-board";
 import { printRows } from "../ui/print-rows";

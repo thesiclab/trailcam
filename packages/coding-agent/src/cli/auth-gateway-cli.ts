@@ -27,21 +27,21 @@ import {
 	completeSimple,
 	type Model,
 	type OAuthRequestIdentity,
-} from "@oh-my-pi/pi-ai";
-import { AuthBrokerClient, openAuthCredentialStore, type SnapshotResponse } from "@oh-my-pi/pi-ai/auth-broker";
+} from "@thesiclab/trailcam-ai";
+import { AuthBrokerClient, openAuthCredentialStore, type SnapshotResponse } from "@thesiclab/trailcam-ai/auth-broker";
 import {
 	type AuthGatewayClient,
 	DEFAULT_AUTH_GATEWAY_BIND,
 	type ModelResolveOptions,
 	parseAuthGatewayClients,
 	startAuthGateway,
-} from "@oh-my-pi/pi-ai/auth-gateway";
-import { authPolicyFor } from "@oh-my-pi/pi-catalog/compat/auth";
-import { buildModelProviderPriorityRank } from "@oh-my-pi/pi-catalog/identity";
-import { type GeneratedProvider, getBundledModels, getEffectiveTokenCost } from "@oh-my-pi/pi-catalog/models";
-import { modelKind } from "@oh-my-pi/pi-catalog/types";
-import { getConfigRootDir, logger, VERSION } from "@oh-my-pi/pi-utils";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+} from "@thesiclab/trailcam-ai/auth-gateway";
+import { authPolicyFor } from "@thesiclab/trailcam-catalog/compat/auth";
+import { buildModelProviderPriorityRank } from "@thesiclab/trailcam-catalog/identity";
+import { type GeneratedProvider, getBundledModels, getEffectiveTokenCost } from "@thesiclab/trailcam-catalog/models";
+import { modelKind } from "@thesiclab/trailcam-catalog/types";
+import { getConfigRootDir, logger, VERSION } from "@thesiclab/trailcam-utils";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import { ModelRegistry } from "../config/model-registry";
 import { cfgDisabledProviders, cfgModelProviderOrder } from "../config/model-settings";
 import { resolveExplicitModelRole, resolveProviderModelReference, resolveRoleChain } from "../config/model-resolver";

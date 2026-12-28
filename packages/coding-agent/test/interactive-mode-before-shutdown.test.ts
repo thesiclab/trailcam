@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "bun:test";
-import { ExtensionRuntime } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
+import { ExtensionRuntime } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
 import type {
 	Extension,
 	ExtensionActions,
@@ -9,13 +9,13 @@ import type {
 	ExtensionHandler,
 	SessionBeforeShutdownEvent,
 	SessionBeforeShutdownResult,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { ExtensionUiController } from "@oh-my-pi/pi-coding-agent/modes/controllers/extension-ui-controller";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import { InteractiveMode } from "@oh-my-pi/pi-coding-agent/modes/interactive-mode";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { postmortem } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { ExtensionUiController } from "@thesiclab/trailcam-coding-agent/modes/controllers/extension-ui-controller";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import { InteractiveMode } from "@thesiclab/trailcam-coding-agent/modes/interactive-mode";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { postmortem } from "@thesiclab/trailcam-utils";
 import { useModeHarness } from "./helpers/tcodingagen19";
 
 describe("InteractiveMode pre-quit extension gate", () => {

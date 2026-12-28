@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { RpcClient } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-client";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+import { RpcClient } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-client";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 
 describe("RPC bash context exclusion", () => {
 	let client: RpcClient;

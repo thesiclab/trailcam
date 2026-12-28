@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { getProjectDir, setProjectDir, TempDir } from "@oh-my-pi/pi-utils";
+import { getProjectDir, setProjectDir, TempDir } from "@thesiclab/trailcam-utils";
 import { expectConfigExit, runConfig, runConfigJson, useTempAgentDir } from "./helpers/ucodingagen22";
 
 const agentDir = useTempAgentDir("omp-config-cli-");

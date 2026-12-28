@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { compact, generateSummary, type SummaryOptions } from "@oh-my-pi/pi-agent-core/compaction";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
+import { compact, generateSummary, type SummaryOptions } from "@thesiclab/trailcam-agent-core/compaction";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
 import {
 	HISTORY_TEXT,
 	makePreparation,

@@ -15,8 +15,8 @@
  * a role painter; such nodes are theirs to draw and drive (the widget leaves
  * them alone).
  */
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
-import type { TspPrefsControl, TspPrefsProps, TspPrefsRow } from "@oh-my-pi/pi-wire";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
+import type { TspPrefsControl, TspPrefsProps, TspPrefsRow } from "@thesiclab/trailcam-wire";
 import type { UiNode } from "../../node";
 import type { Theme } from "../../theme/contract";
 import { sliceCells, spaces, truncate, visibleWidth, wrap } from "../../text/width";

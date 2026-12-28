@@ -1,10 +1,10 @@
 import { constants as fsConstants } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { AuthStorage } from "@oh-my-pi/pi-ai";
-import { openLocalAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-broker";
-import { getBundledModels } from "@oh-my-pi/pi-catalog";
-import { $which, type FetchImpl, formatBytes, isEnoent, isRecord } from "@oh-my-pi/pi-utils";
+import { AuthStorage } from "@thesiclab/trailcam-ai";
+import { openLocalAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-broker";
+import { getBundledModels } from "@thesiclab/trailcam-catalog";
+import { $which, type FetchImpl, formatBytes, isEnoent, isRecord } from "@thesiclab/trailcam-utils";
 import {
 	type BlobDestinationId,
 	type BlobDestinationMetadata,

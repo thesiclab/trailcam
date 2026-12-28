@@ -8,7 +8,7 @@ import {
 	type RawTspMessage,
 	stringifyTspJson,
 	TspChunkReader,
-} from "@oh-my-pi/pi-tui/native/apc";
+} from "@thesiclab/trailcam-tui/native/apc";
 
 const encoder = new TextEncoder();
 

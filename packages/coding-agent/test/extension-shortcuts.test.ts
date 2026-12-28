@@ -1,17 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import type { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { ExtensionRuntime, loadExtensionFromFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
-import type { Extension, ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import { type KeyId } from "@oh-my-pi/pi-coding-agent/config/keybindings/key-id";
+import type { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import {
+	ExtensionRuntime,
+	loadExtensionFromFactory,
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
+import type { Extension, ExtensionAPI } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import { type KeyId } from "@thesiclab/trailcam-coding-agent/config/keybindings/key-id";
 import {
 	getKeybindings,
 	KeybindingsManager,
 	setKeybindings,
-} from "@oh-my-pi/pi-coding-agent/config/keybindings/keybindings";
-import { logger } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/config/keybindings/keybindings";
+import { logger } from "@thesiclab/trailcam-utils";
 import { noopContextActions, noopExtensionActions } from "./helpers/sdk-bare-session";
 
 const noop = (): void => {};

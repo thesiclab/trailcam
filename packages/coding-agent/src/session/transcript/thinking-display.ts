@@ -1,5 +1,5 @@
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { isDotPlaceholder, isReasoningPlaceholder } from "@oh-my-pi/pi-ai/utils/reasoning-source";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { isDotPlaceholder, isReasoningPlaceholder } from "@thesiclab/trailcam-ai/utils/reasoning-source";
 import { closesFence, openingFence } from "../../utils/render-utils";
 
 // Small per-mode MRU memo for formatThinkingForDisplay. During a streaming

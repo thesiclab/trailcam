@@ -20,22 +20,22 @@ import {
 	signal,
 	type UiEvent,
 	type UiNode,
-} from "@oh-my-pi/pi-tui";
-import { bubbleEvent, bubbleKey, keypathOf, pathTo } from "@oh-my-pi/pi-tui/dispatch";
-import { decodeKey } from "@oh-my-pi/pi-tui/driver/input/keys";
-import { paintNode, releasePaintCache, type StaticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { type WidgetContext, widgetFor, widgetState } from "@oh-my-pi/pi-tui/term/widgets";
-import { firstCellDiff } from "@oh-my-pi/pi-tui/testing/cells";
+} from "@thesiclab/trailcam-tui";
+import { bubbleEvent, bubbleKey, keypathOf, pathTo } from "@thesiclab/trailcam-tui/dispatch";
+import { decodeKey } from "@thesiclab/trailcam-tui/driver/input/keys";
+import { paintNode, releasePaintCache, type StaticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { type WidgetContext, widgetFor, widgetState } from "@thesiclab/trailcam-tui/term/widgets";
+import { firstCellDiff } from "@thesiclab/trailcam-tui/testing/cells";
 import {
 	CORPUS_DIR,
 	type CorpusCase,
 	corpusEnvironment,
 	describeTree,
 	stageNative,
-} from "@oh-my-pi/pi-tui/testing/corpus";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+} from "@thesiclab/trailcam-tui/testing/corpus";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { captureStage, skipsAt } from "../deviations";
 
 /** What a step may do to the mounted screen. */

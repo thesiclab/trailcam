@@ -5,10 +5,10 @@
  * search line (`Type to search` / `Search: query` with its caret), the empty
  * copy and the last activation's warning under it.
  */
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
-import type { TspPickerProps } from "@oh-my-pi/pi-wire";
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, Hit, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
+import type { TspPickerProps } from "@thesiclab/trailcam-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, Hit, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
 import {
 	boxedSheet,
 	definePickerLook,
@@ -18,10 +18,10 @@ import {
 	pointer,
 	scrollbar,
 	scrollWindow,
-} from "@oh-my-pi/pi-tui/term/painters/picker";
-import { nodeState } from "@oh-my-pi/pi-tui/term/widgets";
-import { spinnerFrame } from "@oh-my-pi/pi-tui/term/painters/spinner";
-import { padTo, truncate } from "@oh-my-pi/pi-tui/text/width";
+} from "@thesiclab/trailcam-tui/term/painters/picker";
+import { nodeState } from "@thesiclab/trailcam-tui/term/widgets";
+import { spinnerFrame } from "@thesiclab/trailcam-tui/term/painters/spinner";
+import { padTo, truncate } from "@thesiclab/trailcam-tui/text/width";
 
 /** A provider's credential state as the row shows it. */
 export type OAuthRowStatus = "checking" | "invalid" | "valid" | "none";

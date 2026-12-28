@@ -42,9 +42,7 @@ test("the main package installs our platform packages under the names its loader
 	const manifest = await read(main, "package.json").json();
 	expect(manifest).toMatchObject({ name: NATIVES_PACKAGE, version });
 	expect(manifest.optionalDependencies).toEqual(
-		Object.fromEntries(
-			LEAF_TARGETS.map(({ tag }) => [`@oh-my-pi/pi-natives-${tag}`, `npm:${NATIVES_PACKAGE}-${tag}@${version}`]),
-		),
+		Object.fromEntries(LEAF_TARGETS.map(({ tag }) => [`${NATIVES_PACKAGE}-${tag}`, version])),
 	);
 	expect(JSON.stringify(manifest)).not.toContain("catalog:");
 	const packed = await files(main);

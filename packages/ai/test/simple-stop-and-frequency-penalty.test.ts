@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { createAuthGatewayRouter } from "@oh-my-pi/pi-ai/auth-gateway";
-import { AuthStorage } from "@oh-my-pi/pi-ai/auth-storage";
-import { clearGitLabDuoDirectAccessCache } from "@oh-my-pi/pi-ai/providers/gitlab-duo";
-import { getGitLabDuoModels } from "@oh-my-pi/pi-catalog/provider-models";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { Api, Context, Model, SimpleStreamOptions } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
+import { createAuthGatewayRouter } from "@thesiclab/trailcam-ai/auth-gateway";
+import { AuthStorage } from "@thesiclab/trailcam-ai/auth-storage";
+import { clearGitLabDuoDirectAccessCache } from "@thesiclab/trailcam-ai/providers/gitlab-duo";
+import { getGitLabDuoModels } from "@thesiclab/trailcam-catalog/provider-models";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type { Api, Context, Model, SimpleStreamOptions } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
 import { withOfficialAnthropicEndpoint } from "./helpers";
 import {
 	anthropicChunks,

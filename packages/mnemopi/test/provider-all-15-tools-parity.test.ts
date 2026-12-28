@@ -2,7 +2,7 @@ import { isolatedDataDir } from "./helpers/Umnemopi1";
 import { describe, expect, it } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { handleToolCall, TOOLS } from "@oh-my-pi/pi-mnemopi/mcp-tools";
+import { handleToolCall, TOOLS } from "@thesiclab/trailcam-mnemopi/mcp-tools";
 
 const root = isolatedDataDir({ MNEMOPI_MCP_BANK: undefined, MNEMOPI_SHARED_SURFACE_DB: undefined });
 

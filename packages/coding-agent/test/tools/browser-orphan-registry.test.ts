@@ -17,8 +17,8 @@ import {
 	resetOrphanRegistryForTest,
 	retryUnclosedSharedTargets,
 	type SharedTargetScope,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/orphan-registry";
-import { getDaemonRuntimeDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/orphan-registry";
+import { getDaemonRuntimeDir } from "@thesiclab/trailcam-utils";
 import type { Browser } from "puppeteer-core";
 
 /** Unique per-test scope so registry dirs never collide across the suite. */

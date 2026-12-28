@@ -19,7 +19,7 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { getAgentCacheDir } from "@oh-my-pi/pi-utils";
+import { getAgentCacheDir } from "@thesiclab/trailcam-utils";
 import { stageRunnerFiles } from "../runner-cache";
 import PYHOOK from "./_omp_pyhook.py" with { type: "text" };
 // @ts-expect-error Bun imports this JavaScript source as text instead of evaluating its module shape.

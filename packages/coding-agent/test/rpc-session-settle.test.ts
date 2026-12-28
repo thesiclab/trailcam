@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { RpcClient } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-client";
-import { RpcSessionSettleWatcher } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-session-settle";
-import type { RpcPromptResultFrame } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-types";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { removeWithRetries, withTimeout } from "@oh-my-pi/pi-utils";
+import { RpcClient } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-client";
+import { RpcSessionSettleWatcher } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-session-settle";
+import type { RpcPromptResultFrame } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-types";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { removeWithRetries, withTimeout } from "@thesiclab/trailcam-utils";
 import { fakeSettleSession } from "./helpers/settle-session";
 import { createExtensionSession, disposeTestSessions } from "./helpers/t-agent-session-7";
 

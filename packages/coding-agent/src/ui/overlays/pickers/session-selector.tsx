@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Resume a session (`/resume`): compact results with a matching passage when one
  * exists. Tab widens the results to every project without changing the query;
@@ -24,12 +24,12 @@ import {
 	structural,
 	type UiNode,
 	untrack,
-} from "@oh-my-pi/pi-tui";
+} from "@thesiclab/trailcam-tui";
 import type { OverlayHandle, OverlayOptions } from "../../shell/overlays";
-import { formatBytes, logger, sanitizeText } from "@oh-my-pi/pi-utils";
-import { flattenLine } from "@oh-my-pi/pi-tui/text/sanitize";
+import { formatBytes, logger, sanitizeText } from "@thesiclab/trailcam-utils";
+import { flattenLine } from "@thesiclab/trailcam-tui/text/sanitize";
 import * as path from "node:path";
-import type { TspPickerAction, TspPickerItem, TspSpan } from "@oh-my-pi/pi-wire";
+import type { TspPickerAction, TspPickerItem, TspSpan } from "@thesiclab/trailcam-wire";
 import { excerptAround, wordQuery } from "../../../session/search-query";
 import type { SessionForkTrigger } from "../../../session/session-entries";
 import { type FamilyTreeLeafRow, foldSessionFamilies } from "../../../modes/view-model/overlays/session-families";

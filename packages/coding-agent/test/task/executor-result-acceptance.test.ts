@@ -7,35 +7,35 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
 import { setImmediate } from "node:timers/promises";
-import { AgentBusyError, type AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, ToolCall } from "@oh-my-pi/pi-ai";
-import { type CursorExecResolvedCarrier, kCursorExecResolved } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { AsyncJobManager, type AsyncJobManagerOptions } from "@oh-my-pi/pi-coding-agent/async/job-manager";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { InternalUrlRouter } from "@oh-my-pi/pi-coding-agent/internal-urls";
-import { resetRegisteredArtifactDirsForTests } from "@oh-my-pi/pi-coding-agent/internal-urls/registry-helpers";
-import { IrcBus } from "@oh-my-pi/pi-coding-agent/irc/bus";
-import type { IrcMessage } from "@oh-my-pi/pi-coding-agent/irc/irc-types";
-import { AgentLifecycleManager } from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { type AgentRef, AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { IrcBridge, type IrcBridgeHost } from "@oh-my-pi/pi-coding-agent/session/irc-bridge";
+import { AgentBusyError, type AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, ToolCall } from "@thesiclab/trailcam-ai";
+import { type CursorExecResolvedCarrier, kCursorExecResolved } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { AsyncJobManager, type AsyncJobManagerOptions } from "@thesiclab/trailcam-coding-agent/async/job-manager";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { InternalUrlRouter } from "@thesiclab/trailcam-coding-agent/internal-urls";
+import { resetRegisteredArtifactDirsForTests } from "@thesiclab/trailcam-coding-agent/internal-urls/registry-helpers";
+import { IrcBus } from "@thesiclab/trailcam-coding-agent/irc/bus";
+import type { IrcMessage } from "@thesiclab/trailcam-coding-agent/irc/irc-types";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { type AgentRef, AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { IrcBridge, type IrcBridgeHost } from "@thesiclab/trailcam-coding-agent/session/irc-bridge";
 import {
 	attachIrcWakeTurnMonitor,
 	type IrcWakeTurnMonitorOptions,
 	runSubagentFollowUpTurn,
 	runSubprocess,
-} from "@oh-my-pi/pi-coding-agent/task/executor";
+} from "@thesiclab/trailcam-coding-agent/task/executor";
 import {
 	SessionObserverRegistry,
 	type SubagentLifecyclePayload,
 	TASK_SUBAGENT_LIFECYCLE_CHANNEL,
-} from "@oh-my-pi/pi-coding-agent/task/session-observer-registry";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { WaitTool } from "@oh-my-pi/pi-coding-agent/tools/wait";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/task/session-observer-registry";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { WaitTool } from "@thesiclab/trailcam-coding-agent/tools/wait";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { fakeSession, mockCreateAgentSession, taskAgent } from "../helpers/ucodingagen9";
 
 const AGENT_ID = "accepted-result";

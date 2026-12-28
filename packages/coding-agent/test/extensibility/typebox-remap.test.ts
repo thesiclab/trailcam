@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { toolWireSchema } from "@oh-my-pi/pi-ai/utils/schema";
-import { Type as TypeBoxShimType } from "@oh-my-pi/pi-coding-agent/extensibility/legacy-typebox";
-import { installLegacyPiSpecifierShim } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/legacy-pi-compat";
+import { toolWireSchema } from "@thesiclab/trailcam-ai/utils/schema";
+import { Type as TypeBoxShimType } from "@thesiclab/trailcam-coding-agent/extensibility/legacy-typebox";
+import { installLegacyPiSpecifierShim } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/legacy-pi-compat";
 import { loadLegacy, useFixtureDirs } from "../helpers/tcodingagen27";
 
 // Bare `@sinclair/typebox` / `typebox` specifiers redirect to the omptype-backed shim, so legacy

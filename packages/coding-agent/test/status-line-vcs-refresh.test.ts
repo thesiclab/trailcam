@@ -6,8 +6,8 @@
  * repository's facts.
  */
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import type { VcsRepo } from "@oh-my-pi/pi-natives";
-import * as utils from "@oh-my-pi/pi-utils";
+import type { VcsRepo } from "@thesiclab/trailcam-natives";
+import * as utils from "@thesiclab/trailcam-utils";
 import { disposeStatusLines, flushStatus, lineText, statusLine, statusSession } from "./helpers/session-status-line";
 import { bar, type GitStatus, gitRepo, mockRepos, paint, refHead, useInMemorySettings } from "./helpers/ucodingagen13";
 

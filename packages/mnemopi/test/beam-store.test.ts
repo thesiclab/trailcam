@@ -1,6 +1,6 @@
 import { beamState, owned } from "./helpers/Umnemopi1";
 import { afterEach, describe, expect, it } from "bun:test";
-import { recallEnhanced } from "@oh-my-pi/pi-mnemopi/core/beam/recall";
+import { recallEnhanced } from "@thesiclab/trailcam-mnemopi/core/beam/recall";
 import {
 	exportToDict,
 	forgetWorking,
@@ -16,10 +16,10 @@ import {
 	scratchpadRead,
 	scratchpadWrite,
 	updateWorking,
-} from "@oh-my-pi/pi-mnemopi/core/beam/store";
-import type { BeamEvent, BeamMemoryState } from "@oh-my-pi/pi-mnemopi/core/beam/types";
-import { EpisodicGraph } from "@oh-my-pi/pi-mnemopi/core/episodic-graph";
-import { Mnemopi } from "@oh-my-pi/pi-mnemopi/core/memory";
+} from "@thesiclab/trailcam-mnemopi/core/beam/store";
+import type { BeamEvent, BeamMemoryState } from "@thesiclab/trailcam-mnemopi/core/beam/types";
+import { EpisodicGraph } from "@thesiclab/trailcam-mnemopi/core/episodic-graph";
+import { Mnemopi } from "@thesiclab/trailcam-mnemopi/core/memory";
 
 const states: BeamMemoryState[] = [];
 

@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 import * as os from "node:os";
-import { executeBash } from "@oh-my-pi/pi-coding-agent/exec/bash-executor";
-import { PipeStreams } from "@oh-my-pi/pi-natives";
+import { executeBash } from "@thesiclab/trailcam-coding-agent/exec/bash-executor";
+import { PipeStreams } from "@thesiclab/trailcam-natives";
 import { JobWidgetRuntime, PipeTextSources } from "../../src/job-widgets";
 
 it("keeps a pipe carrying binary data out of the widget's lines and stage", async () => {

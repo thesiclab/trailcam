@@ -3,10 +3,10 @@
 // history-bearing root it keeps the client's history verbatim, so a root without
 // its own `<rules>` entry lost omp's system prompt from the second turn on.
 import { describe, expect, it } from "bun:test";
-import { buildGrpcRequest } from "@oh-my-pi/pi-ai/providers/cursor";
-import type { AssistantMessage, Context, Message, Model } from "@oh-my-pi/pi-ai/types";
-import * as proto from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
-import { create } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+import { buildGrpcRequest } from "@thesiclab/trailcam-ai/providers/cursor";
+import type { AssistantMessage, Context, Message, Model } from "@thesiclab/trailcam-ai/types";
+import * as proto from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
+import { create } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 import { modelFixture } from "./helpers/uai9";
 
 const model: Model<"cursor-agent"> = modelFixture({

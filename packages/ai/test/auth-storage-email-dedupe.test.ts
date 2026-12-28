@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { AuthStorage, type OAuthCredential, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
-import { TempDir } from "@oh-my-pi/pi-utils/temp";
+import { AuthStorage, type OAuthCredential, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai";
+import { TempDir } from "@thesiclab/trailcam-utils/temp";
 import { registerOAuthProvider, unregisterOAuthProviders } from "../src/registry/oauth";
 import { authSchemaVersion, createLegacyCredentialSchema, oauthCredential } from "./helpers/uai1";
 

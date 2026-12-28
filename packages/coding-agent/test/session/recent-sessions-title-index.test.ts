@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { getRecentSessions } from "@oh-my-pi/pi-coding-agent/session/session-listing";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import { getRecentSessions } from "@thesiclab/trailcam-coding-agent/session/session-listing";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import { useTempAgentDir, writeJsonl } from "../helpers/session-dirs-3";
 import { makeAssistantMessage } from "../session-manager/helpers";
 

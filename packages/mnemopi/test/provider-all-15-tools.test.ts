@@ -1,6 +1,6 @@
 import { isolatedDataDir } from "./helpers/Umnemopi1";
 import { describe, expect, it } from "bun:test";
-import { handleToolCall } from "@oh-my-pi/pi-mnemopi/mcp-tools";
+import { handleToolCall } from "@thesiclab/trailcam-mnemopi/mcp-tools";
 
 isolatedDataDir({ MNEMOPI_MCP_BANK: undefined, MNEMOPI_SHARED_SURFACE_DB: undefined });
 

@@ -4,7 +4,7 @@
  * Uses the embedded bash engine through native bindings for shell
  * execution.
  */
-import type { ImageContent } from "@oh-my-pi/pi-ai";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
 import {
 	hasSeccompTracking,
 	type HeldProcess,
@@ -18,14 +18,14 @@ import {
 	type ShellFilesystem,
 	type ShellRunResult,
 	type ShellSpeech,
-} from "@oh-my-pi/pi-natives";
-import { isShellTrace, type ShellTrace } from "@oh-my-pi/pi-wire";
-import { isRecord, logger } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-natives";
+import { isShellTrace, type ShellTrace } from "@thesiclab/trailcam-wire";
+import { isRecord, logger } from "@thesiclab/trailcam-utils";
 import { formatOutputIncompleteNotice, formatTimeoutNotice } from "../tools/details/bash";
 import { formatRawOutputNotice } from "../tools/output-meta-format";
-import { $env } from "@oh-my-pi/pi-utils/env";
-import { isCmdShell, isExecutable, type ShellConfig } from "@oh-my-pi/pi-utils/procmgr";
-import { TerminalQueryResponder } from "@oh-my-pi/pi-utils/vterm";
+import { $env } from "@thesiclab/trailcam-utils/env";
+import { isCmdShell, isExecutable, type ShellConfig } from "@thesiclab/trailcam-utils/procmgr";
+import { TerminalQueryResponder } from "@thesiclab/trailcam-utils/vterm";
 import { Settings } from "../config/settings";
 import type { MinimizedMeta } from "../tools/output-meta-format";
 import { type ArtifactAllocator, OutputSink, type OutputSummary } from "../tools/streaming-output";

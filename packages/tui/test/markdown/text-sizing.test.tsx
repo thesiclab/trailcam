@@ -1,9 +1,9 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { describe, expect, it } from "bun:test";
-import { signal } from "@oh-my-pi/pi-tui";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { renderBlock } from "@oh-my-pi/pi-tui/term/render";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
+import { signal } from "@thesiclab/trailcam-tui";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { renderBlock } from "@thesiclab/trailcam-tui/term/render";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
 import { capabilitiesFromEnv } from "../../src/driver/caps/env";
 import { plainRows } from "../../src/testing/cells";
 import { stripEscapes } from "../../src/text/ansi";

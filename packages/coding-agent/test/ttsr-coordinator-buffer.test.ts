@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, type Mock, setSystemTime, vi } from "bun:test";
-import type { AfterToolCallContext, Agent, AgentEvent, AgentMessage, AgentTool } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, AssistantMessageEvent, ToolCall } from "@oh-my-pi/pi-ai";
-import type { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { Rule } from "@oh-my-pi/pi-coding-agent/capability/rule";
-import { TtsrManager } from "@oh-my-pi/pi-coding-agent/export/ttsr";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session-events";
-import { TtsrCoordinator, type TtsrCoordinatorHost } from "@oh-my-pi/pi-coding-agent/session/ttsr-coordinator";
-import type { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import type { TtsrTool } from "@oh-my-pi/pi-coding-agent/session/ttsr-outputs";
+import type { AfterToolCallContext, Agent, AgentEvent, AgentMessage, AgentTool } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, AssistantMessageEvent, ToolCall } from "@thesiclab/trailcam-ai";
+import type { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { Rule } from "@thesiclab/trailcam-coding-agent/capability/rule";
+import { TtsrManager } from "@thesiclab/trailcam-coding-agent/export/ttsr";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session-events";
+import { TtsrCoordinator, type TtsrCoordinatorHost } from "@thesiclab/trailcam-coding-agent/session/ttsr-coordinator";
+import type { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import type { TtsrTool } from "@thesiclab/trailcam-coding-agent/session/ttsr-outputs";
 
 const CONDITION = "FORBIDDEN";
 

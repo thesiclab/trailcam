@@ -19,13 +19,13 @@
  * whose `term.browser` is its {@link ModelBrowserState}; its widget routes
  * the pointer (wheel pans, motion hovers, a press selects then activates).
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { defineRolePainter, type Hit } from "@oh-my-pi/pi-tui/term/paint";
-import { scrollbar } from "@oh-my-pi/pi-tui/term/painters/picker";
-import { defineRoleWidget } from "@oh-my-pi/pi-tui/term/widgets";
-import { padTo, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { defineRolePainter, type Hit } from "@thesiclab/trailcam-tui/term/paint";
+import { scrollbar } from "@thesiclab/trailcam-tui/term/painters/picker";
+import { defineRoleWidget } from "@thesiclab/trailcam-tui/term/widgets";
+import { padTo, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
 import {
 	type DetailView,
 	type ModelBrowserState,

@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
-import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
+import { getLaunchShellEnv } from "@thesiclab/trailcam-utils/env";
 import { hookChanges, isHooksPart } from "./hooks/approval";
 import { hooksFilePath, readUserHooks } from "./hooks/file";
 import {

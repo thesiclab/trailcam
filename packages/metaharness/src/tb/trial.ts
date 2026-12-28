@@ -1,9 +1,9 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { RpcClient } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-client";
+import { RpcClient } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-client";
 
-import { errorMessage } from "@oh-my-pi/pi-utils";
+import { errorMessage } from "@thesiclab/trailcam-utils";
 import { configureAgent, installAgent } from "./agent";
 import type { AgentBinaries, AgentConfig, GatewayConfig, TbTask, TrialResult, TrialUsage, VmonConfig } from "./types";
 import { TrialVm } from "./vmon";

@@ -1,27 +1,27 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import * as ai from "@oh-my-pi/pi-ai";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import * as ai from "@thesiclab/trailcam-ai";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	renderSharpshooterSessions,
 	runSharpshooterConsolidation,
 	sharpshooterConsolidationMaxTokens,
 	sharpshooterNextConsolidationAt,
-} from "@oh-my-pi/pi-coding-agent/sharpshooter/consolidate";
+} from "@thesiclab/trailcam-coding-agent/sharpshooter/consolidate";
 import {
 	readSharpshooterState,
 	sharpshooterBankDir,
 	sharpshooterMemoryFilePath,
 	writeSharpshooterState,
-} from "@oh-my-pi/pi-coding-agent/sharpshooter/paths";
+} from "@thesiclab/trailcam-coding-agent/sharpshooter/paths";
 import {
 	appendSharpshooterDelta,
 	listSharpshooterDeltas,
 	type SharpshooterSessionDeltas,
-} from "@oh-my-pi/pi-coding-agent/sharpshooter/queue";
-import type { SharpshooterDelta } from "@oh-my-pi/pi-coding-agent/sharpshooter/types";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/sharpshooter/queue";
+import type { SharpshooterDelta } from "@thesiclab/trailcam-coding-agent/sharpshooter/types";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { createAssistantMessage, createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 
 interface Harness {

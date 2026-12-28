@@ -1,6 +1,6 @@
 import * as path from "node:path";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { getAgentDir } from "@oh-my-pi/pi-utils";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { getAgentDir } from "@thesiclab/trailcam-utils";
 import type { ContextFile } from "../../capability/context-file";
 import { readFile } from "../../capability/fs";
 import type { LoadContext, LoadResult } from "../../capability/types";

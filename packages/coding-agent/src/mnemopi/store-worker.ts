@@ -11,10 +11,10 @@
  * they block this thread, never main, until main answers.
  */
 import { MessagePort, parentPort } from "node:worker_threads";
-import { installGlobalProxyFetch } from "@oh-my-pi/pi-ai/utils/proxy";
-import type { Mnemopi } from "@oh-my-pi/pi-mnemopi";
-import { logger } from "@oh-my-pi/pi-utils";
-import { consumeWorkerInbox } from "@oh-my-pi/pi-utils/worker-host";
+import { installGlobalProxyFetch } from "@thesiclab/trailcam-ai/utils/proxy";
+import type { Mnemopi } from "@thesiclab/trailcam-mnemopi";
+import { logger } from "@thesiclab/trailcam-utils";
+import { consumeWorkerInbox } from "@thesiclab/trailcam-utils/worker-host";
 import { type RpcFrame, RpcLink, type RpcServe } from "../thread/rpc";
 import { loadMnemopi } from "./module";
 import {

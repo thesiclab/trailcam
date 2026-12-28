@@ -3,7 +3,7 @@
  * line, the list markers' accent, and Tern's inline prefix.
  */
 import { afterEach, describe, expect, test } from "bun:test";
-import { setNativeRenderingForTest } from "@oh-my-pi/pi-tui";
+import { setNativeRenderingForTest } from "@thesiclab/trailcam-tui";
 import { Composer } from "../../../src/ui/composer";
 import { attachQueueShorthand } from "../../../src/ui/composer/queue-shorthand";
 import { inTerminal, useTruecolorTheme } from "../../helpers/tcodingagen30-composer";

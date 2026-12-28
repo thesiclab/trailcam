@@ -1,7 +1,7 @@
 /**
  * List and manage local skills.
  */
-import { Args, Command, Flags, formatCliText } from "@oh-my-pi/pi-utils/cli";
+import { Args, Command, Flags, formatCliText } from "@thesiclab/trailcam-utils/cli";
 import { skillHelp as commandHelp } from "../cli/command-help";
 import { runSkillCommand, SKILL_ACTIONS, SKILL_USAGE, type SkillAction } from "../cli/skill-cli";
 

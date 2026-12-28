@@ -1,15 +1,15 @@
 import { type DebugToolDetails, formatLocation, formatSessionSnapshot } from "./details/debug";
 import * as fs from "node:fs/promises";
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import type {
 	AgentTool,
 	AgentToolContext,
 	AgentToolResult,
 	AgentToolUpdateCallback,
 	ToolApprovalDecision,
-} from "@oh-my-pi/pi-agent-core";
-import type { ToolExample } from "@oh-my-pi/pi-ai";
-import { isEnoent, prompt } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-agent-core";
+import type { ToolExample } from "@thesiclab/trailcam-ai";
+import { isEnoent, prompt } from "@thesiclab/trailcam-utils";
 import type {
 	DapBreakpointRecord,
 	DapCapabilities,

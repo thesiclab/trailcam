@@ -10,7 +10,7 @@ import {
 	openMemoryDb,
 	tryClaimGlobalPhase2Job,
 	upsertThreads,
-} from "@oh-my-pi/pi-coding-agent/memories/storage";
+} from "@thesiclab/trailcam-coding-agent/memories/storage";
 
 /** Opens an in-memory db with one thread, stage1 output, and dirty Phase 2 job per `cwds` entry. */
 function withProjects(cwds: string[], run: (db: Database) => void): void {

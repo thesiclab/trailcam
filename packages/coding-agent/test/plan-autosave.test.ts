@@ -1,19 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as os from "node:os";
 import * as path from "node:path";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { resolveLocalUrlToPath } from "@oh-my-pi/pi-coding-agent/internal-urls";
-import { getSettingsForTab } from "@oh-my-pi/pi-coding-agent/config/settings-defs";
-import { createSettingsHost } from "@oh-my-pi/pi-coding-agent/config/settings-ui";
-import { autosaveApprovedPlan, resolvePlanAutosaveDir } from "@oh-my-pi/pi-coding-agent/plan-mode/plan-autosave";
-import type { PlanModeState } from "@oh-my-pi/pi-coding-agent/plan-mode/state";
-import type { PlanYolo } from "@oh-my-pi/pi-coding-agent/session/agent-session-types";
-import { PrewalkCoordinator, type PrewalkCoordinatorHost } from "@oh-my-pi/pi-coding-agent/session/prewalk";
-import type { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { resolveLocalUrlToPath } from "@thesiclab/trailcam-coding-agent/internal-urls";
+import { getSettingsForTab } from "@thesiclab/trailcam-coding-agent/config/settings-defs";
+import { createSettingsHost } from "@thesiclab/trailcam-coding-agent/config/settings-ui";
+import { autosaveApprovedPlan, resolvePlanAutosaveDir } from "@thesiclab/trailcam-coding-agent/plan-mode/plan-autosave";
+import type { PlanModeState } from "@thesiclab/trailcam-coding-agent/plan-mode/state";
+import type { PlanYolo } from "@thesiclab/trailcam-coding-agent/session/agent-session-types";
+import { PrewalkCoordinator, type PrewalkCoordinatorHost } from "@thesiclab/trailcam-coding-agent/session/prewalk";
+import type { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
-import { cfgPlanAutosave, cfgPlanEnabled } from "@oh-my-pi/pi-coding-agent/plan-mode/settings";
+import { cfgPlanAutosave, cfgPlanEnabled } from "@thesiclab/trailcam-coding-agent/plan-mode/settings";
 
 let tempDir: TempDir | undefined;
 

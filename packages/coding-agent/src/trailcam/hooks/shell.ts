@@ -1,6 +1,6 @@
 import * as path from "node:path";
-import { AstMatchStrictness, astMatch } from "@oh-my-pi/pi-natives";
-import { expandTilde } from "@oh-my-pi/pi-utils/path";
+import { AstMatchStrictness, astMatch } from "@thesiclab/trailcam-natives";
+import { expandTilde } from "@thesiclab/trailcam-utils/path";
 import { isShellEnvironmentAssignment, lexShellCommand, readShellWord } from "../../tools/shell-tokenize";
 import { launchHome } from "../trust-store";
 

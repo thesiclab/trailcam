@@ -1,6 +1,6 @@
 import { afterEach, expect, it, mock, spyOn } from "bun:test";
-import { loadSherpaRuntime, SHERPA_PACKAGE } from "@oh-my-pi/pi-coding-agent/stt/sherpa-runtime";
-import * as utils from "@oh-my-pi/pi-utils";
+import { loadSherpaRuntime, SHERPA_PACKAGE } from "@thesiclab/trailcam-coding-agent/stt/sherpa-runtime";
+import * as utils from "@thesiclab/trailcam-utils";
 
 afterEach(() => mock.restore());
 

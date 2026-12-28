@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Command output queued while the agent streams (`deferredCommand` slot):
  * `/usage` and friends answer at once from the dock, and the real panels
@@ -11,8 +11,8 @@
  *   panels' rows, then the dim note; past `maxRows` the panels are cut and the
  *   note counts the rows left out.
  */
-import { For, type JSXNode, signal } from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { For, type JSXNode, signal } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { keyLabel } from "../keys/hints";
 import "../styles/dock";
 

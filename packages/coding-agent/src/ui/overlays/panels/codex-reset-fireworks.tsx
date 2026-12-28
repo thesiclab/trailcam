@@ -1,6 +1,6 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /** The Codex quota celebration (early weekly reset, banked resets): a centered card; the terminal draws fireworks. */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
 import type { CodexResetFireworksEvent } from "../../../modes/view-model/overlays/codex-reset-fireworks";
 import "../../styles/panels/codex-reset-fireworks";
 import { ActionButton } from "./common";

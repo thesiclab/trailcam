@@ -5,8 +5,8 @@
  * Gutenberg verbatim next-word memorization (16 classics), calibrated via
  * log-linear regression on 30 open-weight models (3B–1,000B, LOO R²=0.87).
  */
-import { streamSimple } from "@oh-my-pi/pi-ai";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+import { streamSimple } from "@thesiclab/trailcam-ai";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import {
 	type BenchOutputDeps,
 	type BenchRuntime,

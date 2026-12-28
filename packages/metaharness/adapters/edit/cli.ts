@@ -12,10 +12,10 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
-import { type ResolvedThinkingLevel, ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import { THINKING_EFFORTS } from "@oh-my-pi/pi-ai";
-import { postmortem } from "@oh-my-pi/pi-utils";
-import { loadTasksFromDir, validateFixturesFromDir } from "@oh-my-pi/typescript-edit-benchmark/tasks";
+import { type ResolvedThinkingLevel, ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import { THINKING_EFFORTS } from "@thesiclab/trailcam-ai";
+import { postmortem } from "@thesiclab/trailcam-utils";
+import { loadTasksFromDir, validateFixturesFromDir } from "@thesiclab/trailcam-typescript-edit-benchmark/tasks";
 import { runInProcessCli } from "../../src/in-process-cli";
 import { LiveProgress } from "./live-progress";
 import { generateJsonReport, generateReport } from "./report";

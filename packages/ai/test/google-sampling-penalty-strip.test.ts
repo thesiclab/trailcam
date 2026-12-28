@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import type { FetchImpl } from "@oh-my-pi/pi-ai";
-import { streamGoogle } from "@oh-my-pi/pi-ai/providers/google";
-import type { Context, Model } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { fetchGeminiModels } from "@oh-my-pi/pi-catalog/discovery/gemini";
+import type { FetchImpl } from "@thesiclab/trailcam-ai";
+import { streamGoogle } from "@thesiclab/trailcam-ai/providers/google";
+import type { Context, Model } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { fetchGeminiModels } from "@thesiclab/trailcam-catalog/discovery/gemini";
 import { modelFixture, userContext } from "./helpers/uai9";
 
 // Regression for #12784: the Gemini API (public and Vertex) has no

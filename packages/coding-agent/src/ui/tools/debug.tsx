@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Debug (DAP): `Debug launch ./a.out` for calls; results show the session
  * snapshot (adapter, status, stop reason, location) and the debuggee's
@@ -7,9 +7,9 @@
  * Terminal look: `debug` (`src/ui/styles/tools/debug.ts`): one line while
  * pending, then a card with Session and Output sections.
  */
-import type { TspSpan } from "@oh-my-pi/pi-wire";
-import { stripControl } from "@oh-my-pi/pi-tui/text/sanitize";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
+import { stripControl } from "@thesiclab/trailcam-tui/text/sanitize";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
 import type { ToolPresenter, ToolView } from "./contract";
 import { resultText } from "./default";
 import { registerToolPresenter } from "./registry";

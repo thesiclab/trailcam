@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import type { Tier, TierChange } from "../../../../extensions/item17/api";
 import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
 import { approvalHost, item17Tls } from "./fixtures/item17-tls";

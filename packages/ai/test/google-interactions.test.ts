@@ -1,10 +1,17 @@
 import { describe, expect, it } from "bun:test";
-import { Effort } from "@oh-my-pi/pi-ai";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { streamGoogleInteractions } from "@oh-my-pi/pi-ai/providers/google-interactions";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { AssistantMessage, AssistantMessageEvent, Context, FetchImpl, Model, Tool } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import { Effort } from "@thesiclab/trailcam-ai";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { streamGoogleInteractions } from "@thesiclab/trailcam-ai/providers/google-interactions";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type {
+	AssistantMessage,
+	AssistantMessageEvent,
+	Context,
+	FetchImpl,
+	Model,
+	Tool,
+} from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { Type } from "@sinclair/typebox";
 
 // Gemini Interactions (per-user quota) contract, against frames captured from

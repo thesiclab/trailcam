@@ -4,8 +4,8 @@ import * as path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGunzip, createGzip } from "node:zlib";
-import { withStatsSyncLock } from "@oh-my-pi/omp-stats/aggregator";
-import { isCompressScratchPath } from "@oh-my-pi/omp-stats/parser";
+import { withStatsSyncLock } from "@thesiclab/trailcam-stats/aggregator";
+import { isCompressScratchPath } from "@thesiclab/trailcam-stats/parser";
 import {
 	errorMessage,
 	formatBytes,
@@ -24,7 +24,7 @@ import {
 	normalizePathForComparison,
 	pathExists,
 	readLines,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { Settings } from "../config/settings";
 import type { Setting } from "../config/registry";
 

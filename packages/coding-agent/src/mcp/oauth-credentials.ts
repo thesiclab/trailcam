@@ -2,10 +2,10 @@ import {
 	type DisabledCredentialSummary,
 	REMOTE_REFRESH_SENTINEL,
 	type StoredOAuthRefreshResult,
-} from "@oh-my-pi/pi-ai";
-import { isDefinitiveOAuthFailure } from "@oh-my-pi/pi-ai/error";
-import type { OAuthCredentials } from "@oh-my-pi/pi-ai/oauth/types";
-import { getActiveProfile } from "@oh-my-pi/pi-utils/dirs";
+} from "@thesiclab/trailcam-ai";
+import { isDefinitiveOAuthFailure } from "@thesiclab/trailcam-ai/error";
+import type { OAuthCredentials } from "@thesiclab/trailcam-ai/oauth/types";
+import { getActiveProfile } from "@thesiclab/trailcam-utils/dirs";
 import { expandEnvVarsDeep } from "../discovery/helpers";
 import type { AuthStorage } from "../session/auth-storage";
 import {

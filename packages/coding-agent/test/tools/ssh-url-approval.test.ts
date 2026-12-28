@@ -1,15 +1,15 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "bun:test";
 import * as os from "node:os";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { InternalUrlRouter } from "@oh-my-pi/pi-coding-agent/internal-urls/router";
-import { InternalUrlFilesystem } from "@oh-my-pi/pi-coding-agent/internal-urls/url-filesystem";
-import { AstGrepTool } from "@oh-my-pi/pi-coding-agent/tools/ast-grep";
-import { GlobTool } from "@oh-my-pi/pi-coding-agent/tools/glob";
-import { GrepTool } from "@oh-my-pi/pi-coding-agent/tools/grep";
-import { FindTool } from "@oh-my-pi/pi-coding-agent/tools/jfind";
-import { resolveToolSearchScope } from "@oh-my-pi/pi-coding-agent/tools/path-utils";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { WriteTool } from "@oh-my-pi/pi-coding-agent/tools/write";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { InternalUrlRouter } from "@thesiclab/trailcam-coding-agent/internal-urls/router";
+import { InternalUrlFilesystem } from "@thesiclab/trailcam-coding-agent/internal-urls/url-filesystem";
+import { AstGrepTool } from "@thesiclab/trailcam-coding-agent/tools/ast-grep";
+import { GlobTool } from "@thesiclab/trailcam-coding-agent/tools/glob";
+import { GrepTool } from "@thesiclab/trailcam-coding-agent/tools/grep";
+import { FindTool } from "@thesiclab/trailcam-coding-agent/tools/jfind";
+import { resolveToolSearchScope } from "@thesiclab/trailcam-coding-agent/tools/path-utils";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { WriteTool } from "@thesiclab/trailcam-coding-agent/tools/write";
 import { toolSession } from "../helpers/tcodingagen12";
 
 // Approval is pure over its args, and the write selector reject throws before any SSH access.

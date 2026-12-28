@@ -1,19 +1,19 @@
 import { describe, expect, it } from "bun:test";
 import * as vm from "node:vm";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentTool } from "@oh-my-pi/pi-agent-core";
-import { type DownloadActivity, onDownloadActivity } from "@oh-my-pi/pi-coding-agent/downloads/activity";
-import { SkillDescriptionStore } from "@oh-my-pi/pi-coding-agent/extensibility/skill-descriptions";
-import { resolveLocalUrlToPath } from "@oh-my-pi/pi-coding-agent/internal-urls/local-protocol";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentTool } from "@thesiclab/trailcam-agent-core";
+import { type DownloadActivity, onDownloadActivity } from "@thesiclab/trailcam-coding-agent/downloads/activity";
+import { SkillDescriptionStore } from "@thesiclab/trailcam-coding-agent/extensibility/skill-descriptions";
+import { resolveLocalUrlToPath } from "@thesiclab/trailcam-coding-agent/internal-urls/local-protocol";
 import {
 	EVAL_MCP_BRIDGE_NAME,
 	groupMCPNamespaces,
 	MCPEvalNamespaceCatalog,
 	mcpNamespaceValue,
-} from "@oh-my-pi/pi-coding-agent/mcp/eval-namespaces";
-import { getEvalDocTopics } from "@oh-my-pi/pi-coding-agent/tools/eval-doc-topics";
-import { createMCPToolName } from "@oh-my-pi/pi-coding-agent/mcp/tool-bridge";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/mcp/eval-namespaces";
+import { getEvalDocTopics } from "@thesiclab/trailcam-coding-agent/tools/eval-doc-topics";
+import { createMCPToolName } from "@thesiclab/trailcam-coding-agent/mcp/tool-bridge";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 function mcpTool(server: string, tool: string, description = `${tool} on ${server}`): AgentTool {
 	// A registry entry carries its MCP route beside the AgentTool fields.

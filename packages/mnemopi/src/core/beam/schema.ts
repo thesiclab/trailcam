@@ -1,5 +1,5 @@
 import type { Database } from "bun:sqlite";
-import { initializeSqliteSchema } from "@oh-my-pi/pi-utils";
+import { initializeSqliteSchema } from "@thesiclab/trailcam-utils";
 
 type PragmaTableInfoRow = {
 	name: string;

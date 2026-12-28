@@ -4,11 +4,17 @@
  */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { type Agent, AgentBusyError, type AgentMessage, agentPauseGate, ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { CompactionOutcome } from "@oh-my-pi/pi-agent-core/compaction";
-import type { AssistantMessage, AudioContent, ImageContent, Model, Usage, UsageReport } from "@oh-my-pi/pi-ai";
-import { routedModelsAreEqual } from "@oh-my-pi/pi-catalog/models";
-import { execReplace } from "@oh-my-pi/pi-natives";
+import {
+	type Agent,
+	AgentBusyError,
+	type AgentMessage,
+	agentPauseGate,
+	ThinkingLevel,
+} from "@thesiclab/trailcam-agent-core";
+import type { CompactionOutcome } from "@thesiclab/trailcam-agent-core/compaction";
+import type { AssistantMessage, AudioContent, ImageContent, Model, Usage, UsageReport } from "@thesiclab/trailcam-ai";
+import { routedModelsAreEqual } from "@thesiclab/trailcam-catalog/models";
+import { execReplace } from "@thesiclab/trailcam-natives";
 import type { AutocompleteProvider, SlashCommand } from "../autocomplete/autocomplete";
 import type { KeyId } from "../config/keybindings/key-id";
 import type { ModelSpeed } from "../config/service-tier";
@@ -26,7 +32,7 @@ import type { JobWidgetRegistry } from "../job-widgets/types";
 import { type TrackSegment } from "./view-model/chrome/segment-track";
 import { actionKey } from "../ui/keys/hints";
 
-import { flattenRichText, type RichText, type RichTextPart, type TspText } from "@oh-my-pi/pi-wire";
+import { flattenRichText, type RichText, type RichTextPart, type TspText } from "@thesiclab/trailcam-wire";
 import { legacyTextToRichText, obfuscateRichText, richTextToPlainCopy, shiftImageAtoms } from "../atoms";
 import {
 	$env,
@@ -44,8 +50,8 @@ import {
 	prompt,
 	sanitizeText,
 	setProjectDir,
-} from "@oh-my-pi/pi-utils";
-import type { WrappedReport } from "@oh-my-pi/omp-stats/shared-types";
+} from "@thesiclab/trailcam-utils";
+import type { WrappedReport } from "@thesiclab/trailcam-stats/shared-types";
 import { loadWrappedReport } from "../stats/activity-client";
 import { showWrappedOffer } from "../ui/overlays/panels/wrapped";
 import {
@@ -58,7 +64,7 @@ import {
 	wrappedSeasonYear,
 } from "../wrapped/offer";
 import { playWrapped } from "../wrapped/play";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 
 import { requestSupervisedRestart } from "../cli/restart-supervisor";
 import type { CollabGuestLink } from "../collab/guest";
@@ -70,8 +76,8 @@ import {
 	resolveExactModelIdentity,
 	resolveModelRoleValue,
 } from "../config/model-resolver";
-import { layoutCell } from "@oh-my-pi/pi-tui/driver/images/fit";
-import { notifyTerminal } from "@oh-my-pi/pi-tui/driver/session";
+import { layoutCell } from "@thesiclab/trailcam-tui/driver/images/fit";
+import { notifyTerminal } from "@thesiclab/trailcam-tui/driver/session";
 import { isSettingsInitialized, Settings, settings } from "../config/settings";
 import type {
 	AutocompleteProviderFactory,
@@ -493,11 +499,11 @@ import {
 	type Signal,
 	signal,
 	untrack,
-} from "@oh-my-pi/pi-tui";
+} from "@thesiclab/trailcam-tui";
 
-import { insideMultiplexer } from "@oh-my-pi/pi-tui/driver/mux/detect";
-import { setLinkSchemes } from "@oh-my-pi/pi-tui/term/painters/md";
-import { setMarkdownLook } from "@oh-my-pi/pi-tui/text/markdown/look";
+import { insideMultiplexer } from "@thesiclab/trailcam-tui/driver/mux/detect";
+import { setLinkSchemes } from "@thesiclab/trailcam-tui/term/painters/md";
+import { setMarkdownLook } from "@thesiclab/trailcam-tui/text/markdown/look";
 import { KeybindingsManager } from "../config/keybindings/keybindings";
 import { appInterruptKeys } from "../config/keybindings/matchers";
 import { setExtensionLinkClicksProvider } from "../extensibility/extensions/link-clicks";
@@ -517,7 +523,7 @@ import {
 	TODO_COMPACT_ROWS,
 	type WorkingSpec,
 } from "../ui/dock";
-import { markdownFenceFor } from "@oh-my-pi/pi-utils/template";
+import { markdownFenceFor } from "@thesiclab/trailcam-utils/template";
 import { CodexResetFireworks, FIREWORKS_SHEET } from "../ui/overlays/panels/codex-reset-fireworks";
 import { ErrorBanner, type ErrorBannerAction } from "../ui/overlays/panels/error-banner";
 import { PlanReview, planReviewSheet } from "../ui/overlays/panels/plan-review";
@@ -556,7 +562,7 @@ import { TranscriptReplica } from "./interactive/transcript-replica";
 import { WorkingRows } from "./interactive/working";
 import { resolveComposerHint } from "./view-model/prompt/composer-hints";
 import { WordCompletionProvider } from "./view-model/prompt/word-completion";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 
 import { composerBorderColor } from "./interactive/border-color";
 import { sharedStartupCache } from "./interactive/startup-cache";

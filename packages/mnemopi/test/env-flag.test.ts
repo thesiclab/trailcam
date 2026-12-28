@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { envFlag } from "@oh-my-pi/pi-mnemopi/util/env";
+import { envFlag } from "@thesiclab/trailcam-mnemopi/util/env";
 
 it.each([
 	[undefined, true, true],

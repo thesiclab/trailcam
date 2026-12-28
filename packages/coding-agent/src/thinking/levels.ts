@@ -1,14 +1,14 @@
-import type { ResolvedThinkingLevel } from "@oh-my-pi/pi-agent-core/thinking";
+import type { ResolvedThinkingLevel } from "@thesiclab/trailcam-agent-core/thinking";
 import type { ConfiguredThinkingLevel } from "../utils/render-utils";
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core/thinking";
-import { Effort, STANDARD_EFFORTS, THINKING_EFFORTS } from "@oh-my-pi/pi-catalog/effort";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core/thinking";
+import { Effort, STANDARD_EFFORTS, THINKING_EFFORTS } from "@thesiclab/trailcam-catalog/effort";
 import {
 	clampThinkingLevelForModel,
 	getSupportedEfforts,
 	getSupportedStandardEfforts,
-} from "@oh-my-pi/pi-catalog/model-thinking";
-import { routedModelsAreEqual } from "@oh-my-pi/pi-catalog/models";
-import type { Model } from "@oh-my-pi/pi-catalog/types";
+} from "@thesiclab/trailcam-catalog/model-thinking";
+import { routedModelsAreEqual } from "@thesiclab/trailcam-catalog/models";
+import type { Model } from "@thesiclab/trailcam-catalog/types";
 
 /**
  * Metadata used to render thinking selector values in the coding-agent UI.

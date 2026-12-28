@@ -1,8 +1,8 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, it, spyOn } from "bun:test";
-import { initBeam } from "@oh-my-pi/pi-mnemopi/core/beam";
-import { Mnemopi } from "@oh-my-pi/pi-mnemopi/core/memory";
-import { logger } from "@oh-my-pi/pi-utils";
+import { initBeam } from "@thesiclab/trailcam-mnemopi/core/beam";
+import { Mnemopi } from "@thesiclab/trailcam-mnemopi/core/memory";
+import { logger } from "@thesiclab/trailcam-utils";
 import { environment, owned } from "./helpers/Umnemopi1";
 
 const OLD_MODEL = "BAAI/bge-small-en-v1.5";

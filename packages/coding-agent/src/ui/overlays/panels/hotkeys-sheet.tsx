@@ -1,7 +1,7 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /** `/hotkeys` under a native terminal: per shortcut group a key/action table (keys as `key` spans), then Close. */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import type { KeybindingsManager } from "../../../config/keybindings/keybindings";
 import { matchesSelectCancel } from "../../../config/keybindings/matchers";
 import { type HotkeyPart, type HotkeyRow, hotkeyGroups } from "../../keys/hotkeys";

@@ -1,11 +1,11 @@
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { fetchOpenAICompatibleModels } from "@oh-my-pi/pi-catalog/discovery/openai-compatible";
-import { Effort, STANDARD_EFFORTS } from "@oh-my-pi/pi-catalog/effort";
-import { resolveProviderModels } from "@oh-my-pi/pi-catalog/model-manager";
-import { clampThinkingLevelForModel, withoutUnverifiedThinking } from "@oh-my-pi/pi-catalog/model-thinking";
-import { toModelSpec } from "@oh-my-pi/pi-catalog/provider-models/bundled-references";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { fetchOpenAICompatibleModels } from "@thesiclab/trailcam-catalog/discovery/openai-compatible";
+import { Effort, STANDARD_EFFORTS } from "@thesiclab/trailcam-catalog/effort";
+import { resolveProviderModels } from "@thesiclab/trailcam-catalog/model-manager";
+import { clampThinkingLevelForModel, withoutUnverifiedThinking } from "@thesiclab/trailcam-catalog/model-thinking";
+import { toModelSpec } from "@thesiclab/trailcam-catalog/provider-models/bundled-references";
 import {
 	applyThinkingCapability,
 	readThinkingCapability,
@@ -13,9 +13,9 @@ import {
 	type ThinkingEnableCapability,
 	withThinkingCapability,
 	writeThinkingCapability,
-} from "@oh-my-pi/pi-catalog/thinking-capability";
-import type { Api, ModelSpec } from "@oh-my-pi/pi-catalog/types";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-catalog/thinking-capability";
+import type { Api, ModelSpec } from "@thesiclab/trailcam-catalog/types";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { fixtureModel } from "./helpers/ucatalog1";
 
 const baseUrl = "https://gateway.example/v1";

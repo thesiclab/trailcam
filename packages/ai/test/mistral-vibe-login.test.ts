@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { LoginCancelledError } from "@oh-my-pi/pi-ai/error";
-import { getProviderDefinition } from "@oh-my-pi/pi-ai/registry";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
+import { LoginCancelledError } from "@thesiclab/trailcam-ai/error";
+import { getProviderDefinition } from "@thesiclab/trailcam-ai/registry";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
 import { diskAuthFixture } from "./helpers/uai1";
 
 const SIGN_IN_URL = "https://console.mistral.ai/api/vibe/sign-in";

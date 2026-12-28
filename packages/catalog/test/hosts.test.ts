@@ -5,7 +5,7 @@ import {
 	isVertexRawPredictUrl,
 	modelMatchesHost,
 	resolveVertexEndpointHost,
-} from "@oh-my-pi/pi-catalog/hosts";
+} from "@thesiclab/trailcam-catalog/hosts";
 
 type HostFamily = Parameters<typeof hostMatchesUrl>[1];
 

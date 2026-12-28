@@ -1,7 +1,7 @@
 /** The `memory` look (retain, recall, reflect): a status head, then the memories or matched lines. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
 import type { MemoryTerm } from "../../tools/memory";
 import { expandHint, standaloneErrorRows } from "./frame";
 import { defineToolLook, toolProps } from "./look";

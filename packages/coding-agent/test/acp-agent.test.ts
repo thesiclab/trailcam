@@ -2,56 +2,62 @@ import { afterEach, describe, expect, it, spyOn, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import { AgentBusyError, type AgentTool } from "@oh-my-pi/pi-agent-core";
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core/thinking";
+import { type } from "@thesiclab/trailcam-omptype";
+import { AgentBusyError, type AgentTool } from "@thesiclab/trailcam-agent-core";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core/thinking";
 import { Database } from "bun:sqlite";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
-import type { Message, Model } from "@oh-my-pi/pi-ai";
-import type { MockResponse } from "@oh-my-pi/pi-ai/providers/mock";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { type ResolvedModelRoleValue, resolveModelRoleValue } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
-import type { ExtensionAskDialogResult, ExtensionUIContext } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import { cfgExtensions } from "@oh-my-pi/pi-coding-agent/extensibility/settings";
-import { ExtensionRuntime } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
-import { buildSkillPromptMessage } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import { resolveLocalUrlToPath } from "@oh-my-pi/pi-coding-agent/internal-urls";
-import { disposeLocalMcpHost } from "@oh-my-pi/pi-coding-agent/mcp/host/local";
-import * as oauthFlowModule from "@oh-my-pi/pi-coding-agent/mcp/oauth-flow";
-import * as statsDashboard from "@oh-my-pi/pi-coding-agent/slash-commands/helpers/stats-dashboard";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai";
+import type { Message, Model } from "@thesiclab/trailcam-ai";
+import type { MockResponse } from "@thesiclab/trailcam-ai/providers/mock";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import {
+	type ResolvedModelRoleValue,
+	resolveModelRoleValue,
+} from "@thesiclab/trailcam-coding-agent/config/model-resolver";
+import type {
+	ExtensionAskDialogResult,
+	ExtensionUIContext,
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import { cfgExtensions } from "@thesiclab/trailcam-coding-agent/extensibility/settings";
+import { ExtensionRuntime } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
+import { buildSkillPromptMessage } from "@thesiclab/trailcam-coding-agent/extensibility/skills";
+import { resolveLocalUrlToPath } from "@thesiclab/trailcam-coding-agent/internal-urls";
+import { disposeLocalMcpHost } from "@thesiclab/trailcam-coding-agent/mcp/host/local";
+import * as oauthFlowModule from "@thesiclab/trailcam-coding-agent/mcp/oauth-flow";
+import * as statsDashboard from "@thesiclab/trailcam-coding-agent/slash-commands/helpers/stats-dashboard";
 import {
 	ACP_BOOTSTRAP_RACE_GUARD_MS,
 	AcpAgent,
 	createAcpExtensionUiContext,
-} from "@oh-my-pi/pi-coding-agent/modes/acp/acp-agent";
-import { createAcpConnection } from "@oh-my-pi/pi-coding-agent/modes/acp/acp-mode";
-import type { PlanModeState } from "@oh-my-pi/pi-coding-agent/plan-mode/state";
-import { sumSubagentTreeCost } from "@oh-my-pi/pi-coding-agent/modes/agent-hub-runtime";
-import type { AgentTreeSpend } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/agent-hub-projection";
-import { type AgentRef, AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { registerPersistedSubagents } from "@oh-my-pi/pi-coding-agent/registry/persisted-agents";
+} from "@thesiclab/trailcam-coding-agent/modes/acp/acp-agent";
+import { createAcpConnection } from "@thesiclab/trailcam-coding-agent/modes/acp/acp-mode";
+import type { PlanModeState } from "@thesiclab/trailcam-coding-agent/plan-mode/state";
+import { sumSubagentTreeCost } from "@thesiclab/trailcam-coding-agent/modes/agent-hub-runtime";
+import type { AgentTreeSpend } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/agent-hub-projection";
+import { type AgentRef, AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { registerPersistedSubagents } from "@thesiclab/trailcam-coding-agent/registry/persisted-agents";
 import type {
 	AgentSession,
 	AgentSessionEvent,
 	UsageFallbackConfirmation,
-} from "@oh-my-pi/pi-coding-agent/session/agent-session";
+} from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import {
 	type CustomMessage,
 	type HookMessage,
 	SILENT_ABORT_MARKER,
 	USER_INTERRUPT_LABEL,
-} from "@oh-my-pi/pi-coding-agent/session/messages";
-import type { ClientBridge } from "@oh-my-pi/pi-coding-agent/session/client-bridge";
-import { closeSessionIndex } from "@oh-my-pi/pi-coding-agent/session/session-index";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { TaskTool } from "@oh-my-pi/pi-coding-agent/task";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import type { ConfiguredThinkingLevel } from "@oh-my-pi/pi-coding-agent/utils/render-utils";
-import { getConfigRootDir, setAgentDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/messages";
+import type { ClientBridge } from "@thesiclab/trailcam-coding-agent/session/client-bridge";
+import { closeSessionIndex } from "@thesiclab/trailcam-coding-agent/session/session-index";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { TaskTool } from "@thesiclab/trailcam-coding-agent/task";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import type { ConfiguredThinkingLevel } from "@thesiclab/trailcam-coding-agent/utils/render-utils";
+import { getConfigRootDir, setAgentDir } from "@thesiclab/trailcam-utils";
 import type {
 	AgentSideConnection,
 	ClientCapabilities,
@@ -61,7 +67,7 @@ import type {
 	RequestPermissionRequest,
 	SessionNotification,
 	Validator,
-} from "@oh-my-pi/pi-utils/acp";
+} from "@thesiclab/trailcam-utils/acp";
 import {
 	ClientSideConnection,
 	ndJsonStream,
@@ -71,12 +77,16 @@ import {
 	zNewSessionResponse,
 	zPromptResponse,
 	zSessionNotification,
-} from "@oh-my-pi/pi-utils/acp";
+} from "@thesiclab/trailcam-utils/acp";
 import { TOOL_NAME as DELAYED_MCP_TOOL_NAME } from "./fixtures/delayed-tool-mcp";
 import { createTestSession, disposeTestSessions, harnessDir } from "./helpers/t-agent-session-7";
 
-import { cfgMcpAcpServers, cfgMcpStartupTimeoutMs } from "@oh-my-pi/pi-coding-agent/mcp/settings";
-import { cfgPlanAutosave, cfgPlanAutosaveDir, cfgPlanEnabled } from "@oh-my-pi/pi-coding-agent/plan-mode/settings";
+import { cfgMcpAcpServers, cfgMcpStartupTimeoutMs } from "@thesiclab/trailcam-coding-agent/mcp/settings";
+import {
+	cfgPlanAutosave,
+	cfgPlanAutosaveDir,
+	cfgPlanEnabled,
+} from "@thesiclab/trailcam-coding-agent/plan-mode/settings";
 
 /** Validates an ACP wire payload against the in-house protocol schemas. */
 function expectAcpStructure(schema: Validator<unknown>, value: unknown): void {

@@ -1,13 +1,13 @@
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { describe, expect, it, spyOn } from "bun:test";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { Api, Context, Model, SimpleStreamOptions } from "@oh-my-pi/pi-ai/types";
-import { Effort, STANDARD_EFFORTS } from "@oh-my-pi/pi-catalog/effort";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type { Api, Context, Model, SimpleStreamOptions } from "@thesiclab/trailcam-ai/types";
+import { Effort, STANDARD_EFFORTS } from "@thesiclab/trailcam-catalog/effort";
 import { sseResponse } from "./helpers/tai8";
 import { mockFetch } from "./helpers/fetch-mock";
-import { readThinkingCapability } from "@oh-my-pi/pi-catalog/thinking-capability";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
-import { isRecord, TempDir, untilAborted } from "@oh-my-pi/pi-utils";
+import { readThinkingCapability } from "@thesiclab/trailcam-catalog/thinking-capability";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
+import { isRecord, TempDir, untilAborted } from "@thesiclab/trailcam-utils";
 
 const context: Context = { messages: [{ role: "user", content: "the real task", timestamp: 1 }] };
 

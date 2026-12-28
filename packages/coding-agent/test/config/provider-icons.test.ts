@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { AuthStorage } from "@oh-my-pi/pi-ai";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
+import { AuthStorage } from "@thesiclab/trailcam-ai";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
 import {
 	configuredProviderIconValue,
 	providerIconPng,
@@ -11,10 +11,10 @@ import {
 	setConfiguredProviderIcons,
 	showProviderIconsFrom,
 	writeProviderIconValue,
-} from "@oh-my-pi/pi-coding-agent/config/provider-icons";
-import { readRgba } from "@oh-my-pi/pi-coding-agent/utils/image-resize";
-import { encodeRawPng } from "@oh-my-pi/pi-coding-agent/utils/png-encode";
-import { removeSyncWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/config/provider-icons";
+import { readRgba } from "@thesiclab/trailcam-coding-agent/utils/image-resize";
+import { encodeRawPng } from "@thesiclab/trailcam-coding-agent/utils/png-encode";
+import { removeSyncWithRetries } from "@thesiclab/trailcam-utils";
 
 /** RGBA at (`x`, `y`) of a decoded PNG. */
 async function pixelReader(png: Uint8Array): Promise<(x: number, y: number) => number[]> {

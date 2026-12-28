@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, setDefaultTimeout, vi } fr
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { IpcConnection, IpcServer, Process } from "@oh-my-pi/pi-natives";
-import { procmgr, withTimeout } from "@oh-my-pi/pi-utils";
-import { getSessionsDir } from "@oh-my-pi/pi-utils/dirs";
+import { IpcConnection, IpcServer, Process } from "@thesiclab/trailcam-natives";
+import { procmgr, withTimeout } from "@thesiclab/trailcam-utils";
+import { getSessionsDir } from "@thesiclab/trailcam-utils/dirs";
 import { SESSION_LEASES_CAPABILITY } from "../../src/session/move-control";
 import { sessionDirForCwd } from "../../src/session/session-paths";
 import { daemonBuildId } from "../../src/daemon/build";
@@ -175,7 +175,7 @@ it("a daemon declining a lease handoff does not block saving a session or moving
 				process.execPath,
 				"-e",
 				`
-			import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+			import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 			const manager = SessionManager.create(process.argv[1]);
 			manager.appendCustomEntry("saved-on-old-daemon", { value: 42 });
 			await manager.ensureOnDisk();

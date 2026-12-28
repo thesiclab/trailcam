@@ -10,7 +10,7 @@ import type {
 	ServiceTierByFamily,
 	TextContent,
 	Usage,
-} from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-ai";
 import {
 	$env,
 	directoryIsEnterable,
@@ -30,13 +30,13 @@ import {
 	stringifyJson,
 	toError,
 	withLoopPhase,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { isTaskToolDetails } from "../task/task-details";
 import { isUserRequestEntry } from "./transcript/transcript-entry";
 import { sessionHeaderFromPrefix } from "./session-header-id";
 import { type AiuCall, callAiu, sessionAiu } from "./aiu-billing";
 import type { SessionTreePosition } from "../modes/view-model/status-line/host";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import { moveFileAcrossDevices } from "../utils/atomic-file";
 import { hasAnnotationDraftsSync } from "../extensibility/custom-commands/bundled/annotate/draft-store";
 import { resolveLocalRoot } from "../internal-urls/local-root";
@@ -44,7 +44,7 @@ import { ArtifactManager, type ArtifactManagerApi } from "./artifacts";
 import { type ProjectPathMove, remapMovePath } from "./move-control";
 import { ProjectMoveWriter } from "./project-move-writer";
 import { type BlobPutOptions, type BlobPutResult, BlobStore, lazyImageDataSync } from "./blob-store";
-import { invalidateMessageCache } from "@oh-my-pi/pi-agent-core/compaction";
+import { invalidateMessageCache } from "@thesiclab/trailcam-agent-core/compaction";
 import { ColdStore, readColdTransiently } from "./cold-store";
 import { privateTurnId } from "./collab-private-turn";
 import type { CompactionMethod } from "./compaction";

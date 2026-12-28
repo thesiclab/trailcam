@@ -1,4 +1,4 @@
-import type { ExtensionUIContext } from "@oh-my-pi/pi-coding-agent";
+import type { ExtensionUIContext } from "@thesiclab/trailcam-coding-agent";
 import { isRecord, operatorApi, requestIdPattern, type Tier } from "./api";
 
 interface TierRow {

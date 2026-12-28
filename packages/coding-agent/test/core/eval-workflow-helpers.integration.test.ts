@@ -8,9 +8,9 @@
 
 import { afterEach, describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { disposeAllKernelSessions, executePythonWithKernel } from "@oh-my-pi/pi-coding-agent/eval/py/executor";
-import { PythonKernel } from "@oh-my-pi/pi-coding-agent/eval/py/kernel";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { disposeAllKernelSessions, executePythonWithKernel } from "@thesiclab/trailcam-coding-agent/eval/py/executor";
+import { PythonKernel } from "@thesiclab/trailcam-coding-agent/eval/py/kernel";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 /** Runs `lines` in a fresh kernel whose `local://` root is `<tmp>/local`; returns the result and that root. */
 async function runPython(tempDir: TempDir, lines: string[]) {

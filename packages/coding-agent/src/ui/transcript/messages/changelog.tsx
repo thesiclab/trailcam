@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The startup changelog under the welcome card: a "What's New" card (newest version and release count beside the
  * head) with one foldable section per category, its count in the head. The setting picks how it opens: `summary`
@@ -7,8 +7,8 @@
  * Terminal look: `omp.changelog` (`src/ui/styles/messages/changelog.ts`): an accent "What's New" and `term.notes`
  * (the counts summary with its `/changelog` hint, or the release notes as Markdown) between two rules.
  */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { bold } from "@oh-my-pi/pi-tui/theme/theme";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { bold } from "@thesiclab/trailcam-tui/theme/theme";
 import { formatStartupChangelogSummary, type StartupChangelogSelection } from "../../../utils/changelog";
 import { AnsiText } from "../ansi-text";
 

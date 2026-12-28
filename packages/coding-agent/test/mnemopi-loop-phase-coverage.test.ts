@@ -2,14 +2,17 @@ import { Database, type Statement } from "bun:sqlite";
 import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { mnemopiBackend } from "@oh-my-pi/pi-coding-agent/mnemopi/backend";
-import { extendRecallWithLegacyBanks, type MnemopiBackendConfig } from "@oh-my-pi/pi-coding-agent/mnemopi/config";
-import * as content from "@oh-my-pi/pi-coding-agent/hindsight/content";
-import { loadMnemopi, loadMnemopiCore } from "@oh-my-pi/pi-coding-agent/mnemopi/module";
-import { MnemopiSessionState, setMnemopiSessionState } from "@oh-my-pi/pi-coding-agent/mnemopi/state";
-import { resetMemoryForTests } from "@oh-my-pi/pi-mnemopi";
-import { currentLoopPhase, TempDir } from "@oh-my-pi/pi-utils";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { mnemopiBackend } from "@thesiclab/trailcam-coding-agent/mnemopi/backend";
+import {
+	extendRecallWithLegacyBanks,
+	type MnemopiBackendConfig,
+} from "@thesiclab/trailcam-coding-agent/mnemopi/config";
+import * as content from "@thesiclab/trailcam-coding-agent/hindsight/content";
+import { loadMnemopi, loadMnemopiCore } from "@thesiclab/trailcam-coding-agent/mnemopi/module";
+import { MnemopiSessionState, setMnemopiSessionState } from "@thesiclab/trailcam-coding-agent/mnemopi/state";
+import { resetMemoryForTests } from "@thesiclab/trailcam-mnemopi";
+import { currentLoopPhase, TempDir } from "@thesiclab/trailcam-utils";
 import { memoryRelevanceJudge } from "./helpers/memory-relevance-judge";
 
 // Main still resolves bank paths and clips recall previews with the preloaded modules.

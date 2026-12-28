@@ -8,9 +8,9 @@ import {
 	type JsonSchemaValidationIssue,
 	type JsonSchemaValidationResult,
 	validateJsonSchemaValue,
-} from "@oh-my-pi/pi-ai/utils/schema";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import { LRUCache } from "@oh-my-pi/pi-utils/lru";
+} from "@thesiclab/trailcam-ai/utils/schema";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import { LRUCache } from "@thesiclab/trailcam-utils/lru";
 import { jtdToJsonSchema, normalizeSchema } from "./jtd-to-json-schema";
 
 type SchemaRecord = Record<string, unknown>;

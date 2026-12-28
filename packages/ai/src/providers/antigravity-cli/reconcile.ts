@@ -1,7 +1,7 @@
 /** Maps omp's per-step transcript onto one stateful agy turn. */
-import { prompt, stableStringifyJson } from "@oh-my-pi/pi-utils";
-import type { ContentBlock } from "@oh-my-pi/pi-utils/acp";
-import { matchesShakenText } from "@oh-my-pi/pi-utils/shake-text";
+import { prompt, stableStringifyJson } from "@thesiclab/trailcam-utils";
+import type { ContentBlock } from "@thesiclab/trailcam-utils/acp";
+import { matchesShakenText } from "@thesiclab/trailcam-utils/shake-text";
 import { PROVIDER_IMAGE_OMISSION_TEXT, parseProviderImageOmission } from "../../images/shared";
 import type {
 	AntigravityCliCheckpoint,

@@ -40,10 +40,10 @@
  * questions); the event controller wires the per-session model source and
  * enhancer via {@link Vocalizer.setModelSource} and {@link Vocalizer.setEnhancer}.
  */
-import type { Api, ApiKeyResolver, Model } from "@oh-my-pi/pi-ai";
-import { isSpeechApi, speechModelSupportsFormat } from "@oh-my-pi/pi-ai/speech";
+import type { Api, ApiKeyResolver, Model } from "@thesiclab/trailcam-ai";
+import { isSpeechApi, speechModelSupportsFormat } from "@thesiclab/trailcam-ai/speech";
 import type { ModelBrowserRegistry } from "../modes/view-model/overlays/model-browser";
-import { logger } from "@oh-my-pi/pi-utils";
+import { logger } from "@thesiclab/trailcam-utils";
 import { cfgOffline } from "../config/auxiliary-model-policy";
 import { resolveRoleChain } from "../config/model-resolver";
 import { roleCandidatePool } from "../config/model-roles";

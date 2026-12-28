@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { clearCache, readDirEntries } from "@oh-my-pi/pi-coding-agent/capability/fs";
-import type { Rule } from "@oh-my-pi/pi-coding-agent/capability/rule";
-import { OmfgController } from "@oh-my-pi/pi-coding-agent/modes/controllers/omfg-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { Shell } from "@oh-my-pi/pi-coding-agent/ui/shell/index";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { clearCache, readDirEntries } from "@thesiclab/trailcam-coding-agent/capability/fs";
+import type { Rule } from "@thesiclab/trailcam-coding-agent/capability/rule";
+import { OmfgController } from "@thesiclab/trailcam-coding-agent/modes/controllers/omfg-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { Shell } from "@thesiclab/trailcam-coding-agent/ui/shell/index";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { assistantMessage } from "../../helpers/ucodingagen14";
 
 type RunEphemeralTurn = (args: {

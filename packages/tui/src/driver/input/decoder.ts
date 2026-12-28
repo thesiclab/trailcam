@@ -2,7 +2,7 @@
  * The stdin decoder: raw reads in, {@link InputEvent}s and
  * {@link TerminalReply}s out. Replies never reach the input listeners.
  */
-import { logger } from "@oh-my-pi/pi-utils";
+import { logger } from "@thesiclab/trailcam-utils";
 import type { InputEvent } from "../contract";
 import { decodeKey } from "./keys";
 import { decodeMouse } from "./mouse";

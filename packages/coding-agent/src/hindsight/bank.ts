@@ -21,8 +21,8 @@
  */
 
 import * as path from "node:path";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { logger } from "@oh-my-pi/pi-utils";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { logger } from "@thesiclab/trailcam-utils";
 import type { HindsightClientApi } from "./client";
 import type { HindsightConfig } from "./config";
 

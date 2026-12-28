@@ -1,6 +1,6 @@
 /** Dependency tracking: what a computation reruns for, and what it stops rerunning for. */
 import { describe, expect, it } from "bun:test";
-import { batch, computed, createRoot, effect, onCleanup, signal } from "@oh-my-pi/pi-tui";
+import { batch, computed, createRoot, effect, onCleanup, signal } from "@thesiclab/trailcam-tui";
 
 describe("reactive tracking", () => {
 	it("runs a diamond's effect once per write, with both sides updated", () => {

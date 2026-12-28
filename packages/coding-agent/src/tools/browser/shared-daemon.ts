@@ -15,7 +15,7 @@ import {
 	logger,
 	sanitizeText,
 	withTimeout,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { daemonClient } from "../../daemon/client";
 import type { UnitPolicy, UnitSnapshot } from "../../daemon/daemon-types";
 import { canonicalProjectDir } from "../../daemon/paths";

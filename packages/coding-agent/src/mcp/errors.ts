@@ -1,5 +1,5 @@
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import { MCPErrorCode } from "./protocol";
 import type { JsonRpcError } from "./types";
 

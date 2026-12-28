@@ -3,7 +3,7 @@ import {
 	SPACE_HOLD_MECHANICAL_RUN,
 	SPACE_HOLD_RELEASE_MS,
 	SpaceHoldGesture,
-} from "@oh-my-pi/pi-coding-agent/config/keybindings/space-hold";
+} from "@thesiclab/trailcam-coding-agent/config/keybindings/space-hold";
 
 afterEach(() => {
 	vi.useRealTimers();

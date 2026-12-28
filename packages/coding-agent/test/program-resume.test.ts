@@ -10,8 +10,8 @@ import {
 	reportProgramResume,
 	resendProgramResume,
 	resetProgramResumeForTests,
-} from "@oh-my-pi/pi-coding-agent/utils/program-resume";
-import { getProgramResumeToken, OSC_7577_TOKEN_ENV } from "@oh-my-pi/pi-coding-agent/utils/program-resume-token";
+} from "@thesiclab/trailcam-coding-agent/utils/program-resume";
+import { getProgramResumeToken, OSC_7577_TOKEN_ENV } from "@thesiclab/trailcam-coding-agent/utils/program-resume-token";
 import { captureTerminalWrites } from "./helpers/Ucodingagen27";
 
 const SPEC_TOKEN = "dummy-token-replace-me";
@@ -222,10 +222,13 @@ describe("OSC 7577 program resume reporting", () => {
 	it.skipIf(process.platform === "win32")(
 		"keeps the captured token out of native shell commands",
 		async () => {
-			const tokenModule = Bun.resolveSync("@oh-my-pi/pi-coding-agent/utils/program-resume-token", import.meta.dir);
+			const tokenModule = Bun.resolveSync(
+				"@thesiclab/trailcam-coding-agent/utils/program-resume-token",
+				import.meta.dir,
+			);
 			const script = `
 				import { captureProgramResumeToken } from ${JSON.stringify(tokenModule)};
-				import { executeShell } from "@oh-my-pi/pi-natives";
+				import { executeShell } from "@thesiclab/trailcam-natives";
 				const captured = captureProgramResumeToken();
 				let shellOut = "";
 				const shell = await executeShell({ command: "printenv OSC7577_TOKEN" }, (err, chunk) => {

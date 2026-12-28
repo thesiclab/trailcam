@@ -1,9 +1,13 @@
 import { Database } from "bun:sqlite";
 import { beforeEach, describe, expect, it } from "bun:test";
-import { initBeam } from "@oh-my-pi/pi-mnemopi/core/beam";
-import { EMBEDDING_PROBE_TEXT, embed, resetEmbeddingProviderForTests } from "@oh-my-pi/pi-mnemopi/core/embeddings";
-import { Mnemopi } from "@oh-my-pi/pi-mnemopi/core/memory";
-import { withMnemopiRuntimeOptions } from "@oh-my-pi/pi-mnemopi/core/runtime-options";
+import { initBeam } from "@thesiclab/trailcam-mnemopi/core/beam";
+import {
+	EMBEDDING_PROBE_TEXT,
+	embed,
+	resetEmbeddingProviderForTests,
+} from "@thesiclab/trailcam-mnemopi/core/embeddings";
+import { Mnemopi } from "@thesiclab/trailcam-mnemopi/core/memory";
+import { withMnemopiRuntimeOptions } from "@thesiclab/trailcam-mnemopi/core/runtime-options";
 import { type EmbeddingRequest, embeddingServer, owned } from "./helpers/Umnemopi1";
 
 const MODEL = "text-embedding-v4";

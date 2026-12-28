@@ -7,11 +7,17 @@
  * nothing drawn above, a blank row leads. Every row is cut to the width. A
  * click on a job's row sends `jobs.open=<id>`, on the count `jobs.open`.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, EMPTY_BLOCK, type Hit, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { formatDuration } from "@oh-my-pi/pi-utils";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import {
+	type Block,
+	defineRolePainter,
+	EMPTY_BLOCK,
+	type Hit,
+	type PaintContext,
+} from "@thesiclab/trailcam-tui/term/paint";
+import { truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { formatDuration } from "@thesiclab/trailcam-utils";
 import { type JobLine, type JobLinesModel, jobLinesLayout } from "../../dock/jobs";
 import { termOf } from "../messages/fill";
 import { terminalPaddingX } from "../terminal-padding";

@@ -1,6 +1,12 @@
 import { describe, expect, it, mock as spyFunction } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { Agent, type AgentMessage, type AgentOptions, type AgentTool, type StreamFn } from "@oh-my-pi/pi-agent-core";
+import { type } from "@thesiclab/trailcam-omptype";
+import {
+	Agent,
+	type AgentMessage,
+	type AgentOptions,
+	type AgentTool,
+	type StreamFn,
+} from "@thesiclab/trailcam-agent-core";
 import type {
 	AssistantMessage,
 	FetchImpl,
@@ -9,25 +15,25 @@ import type {
 	Tool,
 	ToolResultMessage,
 	Usage,
-} from "@oh-my-pi/pi-ai";
-import { streamGoogle } from "@oh-my-pi/pi-ai/providers/google";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { streamOpenAIResponses } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import type { ResponseInput, ResponseOutputItem } from "@oh-my-pi/pi-ai/providers/openai-responses-wire";
-import { createOpenAIResponsesHistoryPayload } from "@oh-my-pi/pi-ai/utils";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { AutoLearnController, buildAutoLearnInstructions } from "@oh-my-pi/pi-coding-agent/autolearn/controller";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+} from "@thesiclab/trailcam-ai";
+import { streamGoogle } from "@thesiclab/trailcam-ai/providers/google";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { streamOpenAIResponses } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import type { ResponseInput, ResponseOutputItem } from "@thesiclab/trailcam-ai/providers/openai-responses-wire";
+import { createOpenAIResponsesHistoryPayload } from "@thesiclab/trailcam-ai/utils";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { AutoLearnController, buildAutoLearnInstructions } from "@thesiclab/trailcam-coding-agent/autolearn/controller";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	type AutoLearnCaptureRunnerOptions,
 	type AutoLearnCaptureStop,
 	createAutoLearnCaptureRunner,
-} from "@oh-my-pi/pi-coding-agent/sdk";
-import type { AgentSession, AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
+} from "@thesiclab/trailcam-coding-agent/sdk";
+import type { AgentSession, AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
 import { restoreEnvValue } from "./helpers/settings-test-state";
 
-import { cfgAutolearnEnabled } from "@oh-my-pi/pi-coding-agent/autolearn/settings";
+import { cfgAutolearnEnabled } from "@thesiclab/trailcam-coding-agent/autolearn/settings";
 
 class FakeSession {
 	readonly listeners: Array<(event: AgentSessionEvent) => void> = [];

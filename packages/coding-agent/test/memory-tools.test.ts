@@ -5,31 +5,31 @@ import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { getManagedSkillsDir } from "@oh-my-pi/pi-coding-agent/autolearn/managed-skills";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { HindsightApi } from "@oh-my-pi/pi-coding-agent/hindsight/client";
-import { type HindsightConfig, loadHindsightConfig } from "@oh-my-pi/pi-coding-agent/hindsight/config";
-import { HindsightSessionState } from "@oh-my-pi/pi-coding-agent/hindsight/state";
-import { mnemopiBackend } from "@oh-my-pi/pi-coding-agent/mnemopi/backend";
-import type { MnemopiBank } from "@oh-my-pi/pi-coding-agent/mnemopi/bank";
-import { loadMnemopiConfig, type MnemopiBackendConfig } from "@oh-my-pi/pi-coding-agent/mnemopi/config";
-import { loadMnemopi, loadMnemopiCore } from "@oh-my-pi/pi-coding-agent/mnemopi/module";
+import { getManagedSkillsDir } from "@thesiclab/trailcam-coding-agent/autolearn/managed-skills";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { HindsightApi } from "@thesiclab/trailcam-coding-agent/hindsight/client";
+import { type HindsightConfig, loadHindsightConfig } from "@thesiclab/trailcam-coding-agent/hindsight/config";
+import { HindsightSessionState } from "@thesiclab/trailcam-coding-agent/hindsight/state";
+import { mnemopiBackend } from "@thesiclab/trailcam-coding-agent/mnemopi/backend";
+import type { MnemopiBank } from "@thesiclab/trailcam-coding-agent/mnemopi/bank";
+import { loadMnemopiConfig, type MnemopiBackendConfig } from "@thesiclab/trailcam-coding-agent/mnemopi/config";
+import { loadMnemopi, loadMnemopiCore } from "@thesiclab/trailcam-coding-agent/mnemopi/module";
 import {
 	getMnemopiScopedDbPaths,
 	getMnemopiSessionState,
 	MnemopiSessionState,
 	setMnemopiSessionState,
-} from "@oh-my-pi/pi-coding-agent/mnemopi/state";
-import type { AgentSessionEventListener } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools/index";
-import { LearnTool } from "@oh-my-pi/pi-coding-agent/tools/learn";
-import { MemoryEditTool } from "@oh-my-pi/pi-coding-agent/tools/memory-edit";
-import { MemoryRecallTool } from "@oh-my-pi/pi-coding-agent/tools/memory-recall";
-import { MemoryReflectTool } from "@oh-my-pi/pi-coding-agent/tools/memory-reflect";
-import { MemoryRetainTool } from "@oh-my-pi/pi-coding-agent/tools/memory-retain";
-import { resetMemoryForTests } from "@oh-my-pi/pi-mnemopi";
-import { currentLoopPhase, isEnoent, logger, TempDir } from "@oh-my-pi/pi-utils";
-import { getAgentDir, setAgentDir } from "@oh-my-pi/pi-utils/dirs";
+} from "@thesiclab/trailcam-coding-agent/mnemopi/state";
+import type { AgentSessionEventListener } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools/index";
+import { LearnTool } from "@thesiclab/trailcam-coding-agent/tools/learn";
+import { MemoryEditTool } from "@thesiclab/trailcam-coding-agent/tools/memory-edit";
+import { MemoryRecallTool } from "@thesiclab/trailcam-coding-agent/tools/memory-recall";
+import { MemoryReflectTool } from "@thesiclab/trailcam-coding-agent/tools/memory-reflect";
+import { MemoryRetainTool } from "@thesiclab/trailcam-coding-agent/tools/memory-retain";
+import { resetMemoryForTests } from "@thesiclab/trailcam-mnemopi";
+import { currentLoopPhase, isEnoent, logger, TempDir } from "@thesiclab/trailcam-utils";
+import { getAgentDir, setAgentDir } from "@thesiclab/trailcam-utils/dirs";
 
 // Mnemopi is lazy-loaded at runtime; preload it for synchronous state construction.
 await Promise.all([loadMnemopi(), loadMnemopiCore()]);

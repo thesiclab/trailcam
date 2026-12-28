@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { embeddingDimFor, isApiModel } from "@oh-my-pi/pi-mnemopi/core/embeddings";
+import { embeddingDimFor, isApiModel } from "@thesiclab/trailcam-mnemopi/core/embeddings";
 import { env } from "./helpers/Umnemopi2";
 
 it("resolves known embedding dimensions and lets an explicit dimension override both lookup and fallback", () => {

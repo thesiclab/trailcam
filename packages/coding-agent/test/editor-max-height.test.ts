@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { computeEditorMaxHeight } from "@oh-my-pi/pi-coding-agent/modes/interactive-mode";
+import { computeEditorMaxHeight } from "@thesiclab/trailcam-coding-agent/modes/interactive-mode";
 
 it.each([
 	[30, 18],

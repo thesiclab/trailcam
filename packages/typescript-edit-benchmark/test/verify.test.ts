@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import { verifyExpectedFiles } from "@oh-my-pi/typescript-edit-benchmark/verify";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import { verifyExpectedFiles } from "@thesiclab/trailcam-typescript-edit-benchmark/verify";
 
 type Files = Record<string, string>;
 

@@ -6,19 +6,19 @@ import {
 	SqliteAuthCredentialStore,
 	withAuth,
 	withOAuthAccess,
-} from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-ai";
 import {
 	AuthBrokerClient,
 	AuthBrokerRefresher,
 	type AuthBrokerServerHandle,
 	RemoteAuthCredentialStore,
 	startAuthBroker,
-} from "@oh-my-pi/pi-ai/auth-broker";
-import { buildGatewayApiKeyResolver } from "@oh-my-pi/pi-ai/auth-gateway/dispatch";
-import { OAuthError } from "@oh-my-pi/pi-ai/error";
-import { registerOAuthProvider, unregisterOAuthProviders } from "@oh-my-pi/pi-ai/registry/oauth";
-import type { Api, Model } from "@oh-my-pi/pi-ai/types";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/auth-broker";
+import { buildGatewayApiKeyResolver } from "@thesiclab/trailcam-ai/auth-gateway/dispatch";
+import { OAuthError } from "@thesiclab/trailcam-ai/error";
+import { registerOAuthProvider, unregisterOAuthProviders } from "@thesiclab/trailcam-ai/registry/oauth";
+import type { Api, Model } from "@thesiclab/trailcam-ai/types";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const PROVIDER = "unit-broker-refresh-backoff";
 const SOURCE = "auth-broker-refresh-backoff-test";

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "bun:test";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
-import { resolveCodexResponsesUrl } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import { CODEX_BASE_URL } from "@oh-my-pi/pi-catalog/wire/codex";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import { searchCodex } from "@oh-my-pi/pi-coding-agent/web/search/providers/codex";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
+import { resolveCodexResponsesUrl } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import { CODEX_BASE_URL } from "@thesiclab/trailcam-catalog/wire/codex";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import { searchCodex } from "@thesiclab/trailcam-coding-agent/web/search/providers/codex";
 import { createInMemoryAuthStorage } from "../../helpers/agent-session-setup";
 
 const sseEvents = [

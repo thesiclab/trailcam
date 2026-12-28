@@ -13,9 +13,9 @@
  * teardown and a zero grace, so no wall-clock timers are needed.
  */
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import type { AgentSession, AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { runSubprocess } from "@oh-my-pi/pi-coding-agent/task/executor";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import type { AgentSession, AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { runSubprocess } from "@thesiclab/trailcam-coding-agent/task/executor";
 import {
 	assistantStop,
 	childSessionDefaults,

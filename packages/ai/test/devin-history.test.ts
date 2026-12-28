@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { gunzipSync } from "node:zlib";
-import { streamDevin } from "@oh-my-pi/pi-ai/providers/devin";
-import type { AssistantMessage, Context, StreamOptions, ToolResultMessage } from "@oh-my-pi/pi-ai/types";
+import { streamDevin } from "@thesiclab/trailcam-ai/providers/devin";
+import type { AssistantMessage, Context, StreamOptions, ToolResultMessage } from "@thesiclab/trailcam-ai/types";
 import {
 	ChatToolCallSchema,
 	type GetChatMessageRequest,
@@ -9,8 +9,8 @@ import {
 	type GetChatMessageResponse,
 	GetChatMessageResponseSchema,
 	GetUserJwtResponseSchema,
-} from "@oh-my-pi/pi-catalog/discovery/devin-proto";
-import { create, fromBinary, toBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+} from "@thesiclab/trailcam-catalog/discovery/devin-proto";
+import { create, fromBinary, toBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 import { testModel, userMessage } from "./helpers/uai7";
 import { assistantTurn } from "./helpers/uai8";
 

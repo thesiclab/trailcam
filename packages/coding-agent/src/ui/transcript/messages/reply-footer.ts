@@ -1,4 +1,4 @@
-import { lexMarkdown, type Tokens } from "@oh-my-pi/pi-tui/text/markdown/lexer";
+import { lexMarkdown, type Tokens } from "@thesiclab/trailcam-tui/text/markdown/lexer";
 
 const LINE = /^Still waiting on you$/gm;
 

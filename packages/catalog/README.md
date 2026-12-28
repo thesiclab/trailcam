@@ -1,4 +1,4 @@
-# @oh-my-pi/pi-catalog
+# @thesiclab/trailcam-catalog
 
 Model catalog for [Trailcam](https://github.com/thesiclab/trailcam): bundled model database, provider discovery, model identity, classification, and equivalence.
 
@@ -17,7 +17,7 @@ Model catalog for [Trailcam](https://github.com/thesiclab/trailcam): bundled mod
 | `wire`                          | Wire-level helpers: Codex, Gemini headers, GitHub Copilot                                                                                                                                                                                    |
 | `effort`                        | Reasoning-effort level definitions                                                                                                                                                                                                           |
 
-Import from subpaths (`@oh-my-pi/pi-catalog/<module>`) or the root barrel.
+Import from subpaths (`@thesiclab/trailcam-catalog/<module>`) or the root barrel.
 
 ## models.json and rules.json are generated
 
@@ -33,7 +33,7 @@ Model- or provider-conditional policy (identity, effort ladders, wire quirks, mo
 ## Install
 
 ```sh
-bun add @oh-my-pi/pi-catalog
+bun add @thesiclab/trailcam-catalog
 ```
 
 Ships TypeScript source directly (no build step); requires Bun ≥ 1.4.4.

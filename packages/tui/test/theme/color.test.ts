@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { bgSgr, builtinThemes, createTheme, depthOf, fgSgr } from "@oh-my-pi/pi-tui/theme/index";
+import { bgSgr, builtinThemes, createTheme, depthOf, fgSgr } from "@thesiclab/trailcam-tui/theme/index";
 
 describe("color depth", () => {
 	it("follows the driver's capabilities", () => {

@@ -1,9 +1,9 @@
 /** The move dialog: a `Move to directory` box with the path field, the suggestions and the key hints. */
-import { type Block, defineRolePainter, EMPTY_BLOCK } from "@oh-my-pi/pi-tui/term/paint";
-import { styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
-import { inputLine } from "@oh-my-pi/pi-tui/term/painters/prefs";
-import { truncate } from "@oh-my-pi/pi-tui/text/width";
-import type { TspCardProps, TspInputProps, TspItemProps, TspListProps } from "@oh-my-pi/pi-wire";
+import { type Block, defineRolePainter, EMPTY_BLOCK } from "@thesiclab/trailcam-tui/term/paint";
+import { styledText } from "@thesiclab/trailcam-tui/term/painters/layout";
+import { inputLine } from "@thesiclab/trailcam-tui/term/painters/prefs";
+import { truncate } from "@thesiclab/trailcam-tui/text/width";
+import type { TspCardProps, TspInputProps, TspItemProps, TspListProps } from "@thesiclab/trailcam-wire";
 import { keyLabel } from "../../keys/hints";
 import { bindingGlyph, boxRows, plainText, propsOf, selectNavGlyphs } from "./common";
 import { findNode } from "../../node-tree";

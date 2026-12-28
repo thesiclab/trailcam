@@ -1,6 +1,6 @@
-import type { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { prompt, sanitizeText } from "@oh-my-pi/pi-utils";
+import type { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { prompt, sanitizeText } from "@thesiclab/trailcam-utils";
 import composerPredictionPrompt from "../prompts/system/composer-prediction-user.md" with { type: "text" };
 import { PLACEHOLDER_RE } from "../secrets/placeholder";
 import { shouldDisableReasoning, takesPerMessageEffort } from "../thinking/levels";

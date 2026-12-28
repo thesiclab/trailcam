@@ -1,12 +1,12 @@
 import { expect, it } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { carriesReasoning } from "@oh-my-pi/pi-catalog/compat/reasoning-carry";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { carriesReasoning } from "@thesiclab/trailcam-catalog/compat/reasoning-carry";
 import {
 	kimiCodeModelManagerOptions,
 	modelsDevCatalogFallback,
 	moonshotModelManagerOptions,
-} from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
-import type { FetchImpl } from "@oh-my-pi/pi-catalog/types";
+} from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
+import type { FetchImpl } from "@thesiclab/trailcam-catalog/types";
 
 const pro = "k3.1-pro";
 const highspeed = "k3.1-pro-highspeed";

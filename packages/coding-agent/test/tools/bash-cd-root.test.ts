@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as daemonClients from "@oh-my-pi/pi-coding-agent/daemon/client";
-import type { DaemonClient, DaemonOp } from "@oh-my-pi/pi-coding-agent/daemon/protocol";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { BashTool } from "@oh-my-pi/pi-coding-agent/tools/bash";
-import type { UnitSnapshot } from "@oh-my-pi/pi-coding-agent/daemon/daemon-types";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as daemonClients from "@thesiclab/trailcam-coding-agent/daemon/client";
+import type { DaemonClient, DaemonOp } from "@thesiclab/trailcam-coding-agent/daemon/protocol";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { BashTool } from "@thesiclab/trailcam-coding-agent/tools/bash";
+import type { UnitSnapshot } from "@thesiclab/trailcam-coding-agent/daemon/daemon-types";
 import { toolSession } from "../helpers/ucodingagen7";
 
 const MARKER = "omp-bash-cd-root-marker";

@@ -6,7 +6,7 @@ import {
 	tinyMlxSupported,
 	tinyModelDeviceLoadOrder,
 	tinyModelDeviceSettingToEnv,
-} from "@oh-my-pi/pi-coding-agent/tiny/device";
+} from "@thesiclab/trailcam-coding-agent/tiny/device";
 
 const loadOrder = (device: string | undefined) => tinyModelDeviceLoadOrder(resolveTinyModelDevicePreference(device));
 

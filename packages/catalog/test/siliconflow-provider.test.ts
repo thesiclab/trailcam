@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { providerEntry } from "@oh-my-pi/pi-catalog/compat/providers";
-import { getBundledModelReferenceIndex } from "@oh-my-pi/pi-catalog/identity/bundled";
-import { resolveModelReference } from "@oh-my-pi/pi-catalog/identity/reference";
+import { providerEntry } from "@thesiclab/trailcam-catalog/compat/providers";
+import { getBundledModelReferenceIndex } from "@thesiclab/trailcam-catalog/identity/bundled";
+import { resolveModelReference } from "@thesiclab/trailcam-catalog/identity/reference";
 import {
 	MODELS_DEV_PROVIDER_DESCRIPTORS,
 	siliconflowCnModelManagerOptions,
 	siliconflowModelManagerOptions,
-} from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
+} from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
 import { discoverById, jsonFetch } from "./helpers/ucatalog2";
 
 const glm = (name: string, input: number, output: number) => ({

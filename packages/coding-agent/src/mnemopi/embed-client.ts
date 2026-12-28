@@ -7,8 +7,8 @@
  * bound), and stops it once idle.
  */
 import * as path from "node:path";
-import { isFastembedModelCached } from "@oh-my-pi/pi-mnemopi/core/fastembed-model-cache";
-import { $env, getFastembedCacheDir, logger, withTimeout } from "@oh-my-pi/pi-utils";
+import { isFastembedModelCached } from "@thesiclab/trailcam-mnemopi/core/fastembed-model-cache";
+import { $env, getFastembedCacheDir, logger, withTimeout } from "@thesiclab/trailcam-utils";
 import {
 	INFER_CONNECTION_CLOSED,
 	INFER_EMBED_INIT_TIMEOUT_MS,

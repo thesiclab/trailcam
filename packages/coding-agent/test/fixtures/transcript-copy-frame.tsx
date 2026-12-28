@@ -1,6 +1,6 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
 import { AppFrame } from "../../src/modes/interactive/frame";
 import { initTheme } from "../../src/ui/theme/service";
 import { AssistantMessageBlock } from "../../src/ui/transcript/messages/assistant-message";

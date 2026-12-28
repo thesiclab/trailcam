@@ -1,7 +1,7 @@
 /** The relay extension's files as omp installs them, and the checks that let a relay rewrite an installed copy in place. */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { getBrowserRelayDir, isEnoent } from "@oh-my-pi/pi-utils";
+import { getBrowserRelayDir, isEnoent } from "@thesiclab/trailcam-utils";
 import { replaceFileAtomically } from "../../../utils/atomic-file";
 import { embeddedRelayExtensionZstPath } from "./embedded-extension";
 import {

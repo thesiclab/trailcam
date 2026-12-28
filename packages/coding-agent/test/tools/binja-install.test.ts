@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { type BinjaHost, binjaPythonDir, locateBinjaInstall } from "@oh-my-pi/pi-coding-agent/binja/install";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { type BinjaHost, binjaPythonDir, locateBinjaInstall } from "@thesiclab/trailcam-coding-agent/binja/install";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const CORE_LIBRARY: Partial<Record<NodeJS.Platform, string>> = {
 	linux: "libbinaryninjacore.so.1",

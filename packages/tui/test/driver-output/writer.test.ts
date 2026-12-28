@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { anchoredRows } from "@oh-my-pi/pi-tui/driver/images/anchor";
-import { drawRow } from "@oh-my-pi/pi-tui/driver/output/ansi";
+import { anchoredRows } from "@thesiclab/trailcam-tui/driver/images/anchor";
+import { drawRow } from "@thesiclab/trailcam-tui/driver/output/ansi";
 import { duplicated, lines, Vt } from "./vt";
 
 const CURSOR_HIDE = "\x1b[?25l";

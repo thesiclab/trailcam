@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgCompaction } from "@oh-my-pi/pi-coding-agent/session/context-settings";
-import { resolveSpeculationMethod } from "@oh-my-pi/pi-coding-agent/session/compaction";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgCompaction } from "@thesiclab/trailcam-coding-agent/session/context-settings";
+import { resolveSpeculationMethod } from "@thesiclab/trailcam-coding-agent/session/compaction";
 
 /** Resolve Bedrock support from the authored identity and compat rules, not generated model data. */
 function getBedrockCompactionModel() {

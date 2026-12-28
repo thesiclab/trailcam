@@ -1,6 +1,6 @@
 import * as path from "node:path";
-import { AstMatchStrictness, astMatch } from "@oh-my-pi/pi-natives";
-import { expandTilde } from "@oh-my-pi/pi-utils/path";
+import { AstMatchStrictness, astMatch } from "@thesiclab/trailcam-natives";
+import { expandTilde } from "@thesiclab/trailcam-utils/path";
 import { isShellEnvironmentAssignment, lexShellCommand, tokenizeShellSegments } from "../../tools/shell-tokenize";
 
 /** A pull request a tool call opens or merges. */

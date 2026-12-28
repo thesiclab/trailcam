@@ -1,8 +1,8 @@
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { describe, expect, it } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { BankManager, bankDbPath, ValueError } from "@oh-my-pi/pi-mnemopi/core/banks";
+import { BankManager, bankDbPath, ValueError } from "@thesiclab/trailcam-mnemopi/core/banks";
 
 describe("BankManager", () => {
 	it("creates, lists, renames, stats, and deletes isolated bank directories", () => {

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { applyRpcQueueModeCommand } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-mode";
-import { cfgFollowUpMode, cfgInterruptMode, cfgSteeringMode } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { applyRpcQueueModeCommand } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-mode";
+import { cfgFollowUpMode, cfgInterruptMode, cfgSteeringMode } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import { useSessionHarness } from "../helpers/agent-session-9";
 
 // #11555: RPC queue-mode commands (`persist: false`) configure only the calling session, never config.yml or the

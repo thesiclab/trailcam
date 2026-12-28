@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The live transcript blocks the interactive mode presents: assistant
  * replies, tool calls (cards, read groups) and user `!`/`$`
@@ -14,8 +14,8 @@
  * settles too, though a later update may still replace it; a live one that
  * completed tasks stays live while their strike plays.
  */
-import type { AgentMessage, AgentTool } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
+import type { AgentMessage, AgentTool } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
 import {
 	type Accessor,
 	batch,
@@ -30,10 +30,10 @@ import {
 	type Signal,
 	signal,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import type { TspText } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import type { TspText } from "@thesiclab/trailcam-wire";
 import type {
 	TranscriptBlock as PresentedTranscriptBlock,
 	TranscriptEvent,
@@ -86,7 +86,7 @@ import { ThinkingRateMeter } from "../../session/transcript/thinking-speed";
 import { ReplyLink, type Thumb } from "../../ui/transcript/messages/reply-link";
 import type { ToolDetails } from "../../ui/transcript/tool-details";
 import { SpeakerFrame } from "../../ui/transcript/messages/speaker-frame";
-import type { UiNode } from "@oh-my-pi/pi-tui";
+import type { UiNode } from "@thesiclab/trailcam-tui";
 import { ReadGroup, ReadGroupBlock, type ReadPresenter } from "../../ui/transcript/read-group";
 import {
 	sameToolResult,

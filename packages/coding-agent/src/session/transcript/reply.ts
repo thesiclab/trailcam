@@ -1,7 +1,7 @@
-import type { AssistantMessage, MessageReplyTarget } from "@oh-my-pi/pi-ai";
-import { presentNarrationAsAnswer } from "@oh-my-pi/pi-ai/utils/narration";
-import { singleLine, stripControl } from "@oh-my-pi/pi-tui/text/sanitize";
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+import type { AssistantMessage, MessageReplyTarget } from "@thesiclab/trailcam-ai";
+import { presentNarrationAsAnswer } from "@thesiclab/trailcam-ai/utils/narration";
+import { singleLine, stripControl } from "@thesiclab/trailcam-tui/text/sanitize";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
 import type { SessionEntry } from "../session-entries";
 import { type SessionMessageEntryLike, textContent } from "./transcript-entry";
 

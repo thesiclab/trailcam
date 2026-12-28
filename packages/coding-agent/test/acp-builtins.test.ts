@@ -1,21 +1,25 @@
 import { beforeAll, describe, expect, it, spyOn } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Tokenizer } from "@oh-my-pi/pi-agent-core";
-import type { ResetCreditTarget, UsageReport } from "@oh-my-pi/pi-ai";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { PluginManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins";
-import { MarketplaceManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace";
-import * as mcpConfigWriter from "@oh-my-pi/pi-coding-agent/mcp/config-writer";
-import { cfgMemoryBackend } from "@oh-my-pi/pi-coding-agent/memory-backend/settings";
-import type { AgentSession, AsyncJobSnapshotItem, SessionStats } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { cfgExtendedContext } from "@oh-my-pi/pi-coding-agent/session/context-settings";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { executeAcpBuiltinSlashCommand as run } from "@oh-my-pi/pi-coding-agent/slash-commands/acp-builtins";
-import * as sshConfigWriter from "@oh-my-pi/pi-coding-agent/ssh/config-writer";
-import { cfgOvnfsPath, cfgWorktreeCleanSource } from "@oh-my-pi/pi-coding-agent/task/settings";
-import { cfgBrowserEnabled, cfgBrowserHeadless } from "@oh-my-pi/pi-coding-agent/tools/browser/settings";
-import { getProjectDir, setProjectDir, TempDir } from "@oh-my-pi/pi-utils";
+import { Tokenizer } from "@thesiclab/trailcam-agent-core";
+import type { ResetCreditTarget, UsageReport } from "@thesiclab/trailcam-ai";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { PluginManager } from "@thesiclab/trailcam-coding-agent/extensibility/plugins";
+import { MarketplaceManager } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace";
+import * as mcpConfigWriter from "@thesiclab/trailcam-coding-agent/mcp/config-writer";
+import { cfgMemoryBackend } from "@thesiclab/trailcam-coding-agent/memory-backend/settings";
+import type {
+	AgentSession,
+	AsyncJobSnapshotItem,
+	SessionStats,
+} from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { cfgExtendedContext } from "@thesiclab/trailcam-coding-agent/session/context-settings";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { executeAcpBuiltinSlashCommand as run } from "@thesiclab/trailcam-coding-agent/slash-commands/acp-builtins";
+import * as sshConfigWriter from "@thesiclab/trailcam-coding-agent/ssh/config-writer";
+import { cfgOvnfsPath, cfgWorktreeCleanSource } from "@thesiclab/trailcam-coding-agent/task/settings";
+import { cfgBrowserEnabled, cfgBrowserHeadless } from "@thesiclab/trailcam-coding-agent/tools/browser/settings";
+import { getProjectDir, setProjectDir, TempDir } from "@thesiclab/trailcam-utils";
 import { initTheme } from "../src/ui/theme/service";
 import { makeAssistantMessage } from "./session-manager/helpers";
 

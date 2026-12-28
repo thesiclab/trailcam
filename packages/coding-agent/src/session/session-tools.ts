@@ -8,8 +8,8 @@ import {
 	type WireTools,
 	wireModelKey,
 	wireToolsHash,
-} from "@oh-my-pi/pi-agent-core";
-import { type Model, toolWireSchema } from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-agent-core";
+import { type Model, toolWireSchema } from "@thesiclab/trailcam-ai";
 import {
 	isRecord,
 	logger,
@@ -18,7 +18,7 @@ import {
 	structuredCloneJSON,
 	untilAborted,
 	VERSION,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { reset as resetCapabilities } from "../capability";
 import type { EffectiveExtensionRoots } from "../capability/types";
 import type { ModelRegistry } from "../config/model-registry";
@@ -107,7 +107,7 @@ import { resolveToolWireName } from "../utils/tool-wire-name";
 import type { CustomMessage } from "./messages";
 import { SESSION_AGENT_NOTICE_TYPE } from "./queued-messages";
 import type { SessionManager } from "./session-manager";
-import { carriesToolChanges } from "@oh-my-pi/pi-ai/utils/tool-carry";
+import { carriesToolChanges } from "@thesiclab/trailcam-ai/utils/tool-carry";
 import { cfgApplyToolChangesImmediately } from "./context-settings";
 import { cfgDisabledExtensions, cfgSkills, type SkillsSettings } from "../extensibility/settings";
 import {
@@ -119,7 +119,7 @@ import {
 } from "./settings";
 import { shouldInlineToolDescriptors } from "../config/inline-tool-descriptors-mode";
 import { matchModelPattern } from "../utils/model-patterns";
-import { resolveDelegationBias } from "@oh-my-pi/pi-catalog/compat/delegation";
+import { resolveDelegationBias } from "@thesiclab/trailcam-catalog/compat/delegation";
 import { cfgStartupQuiet } from "../modes/settings";
 import {
 	cfgSecurityEnabled,

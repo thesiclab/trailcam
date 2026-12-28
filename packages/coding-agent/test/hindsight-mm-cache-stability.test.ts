@@ -9,13 +9,13 @@ import type {
 	HindsightApi,
 	MentalModelListResponse,
 	MentalModelSummary,
-} from "@oh-my-pi/pi-coding-agent/hindsight/client";
-import { loadHindsightConfig } from "@oh-my-pi/pi-coding-agent/hindsight/config";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { renderMentalModelsBlock } from "@oh-my-pi/pi-coding-agent/hindsight/mental-models";
-import type { AgentSessionEventListener } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { HindsightSessionState } from "@oh-my-pi/pi-coding-agent/hindsight/state";
-import { SessionMemory, type SessionMemoryHost } from "@oh-my-pi/pi-coding-agent/session/session-memory";
+} from "@thesiclab/trailcam-coding-agent/hindsight/client";
+import { loadHindsightConfig } from "@thesiclab/trailcam-coding-agent/hindsight/config";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { renderMentalModelsBlock } from "@thesiclab/trailcam-coding-agent/hindsight/mental-models";
+import type { AgentSessionEventListener } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { HindsightSessionState } from "@thesiclab/trailcam-coding-agent/hindsight/state";
+import { SessionMemory, type SessionMemoryHost } from "@thesiclab/trailcam-coding-agent/session/session-memory";
 
 function makeConfig() {
 	return {

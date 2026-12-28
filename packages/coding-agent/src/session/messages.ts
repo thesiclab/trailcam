@@ -4,7 +4,7 @@
  * Extends the base AgentMessage type with coding-agent specific message types,
  * and provides a transformer to convert them to LLM-compatible messages.
  */
-import { type AgentMessage, toProviderReplayMessage } from "@oh-my-pi/pi-agent-core";
+import { type AgentMessage, toProviderReplayMessage } from "@thesiclab/trailcam-agent-core";
 import {
 	isUserInterruptAbort,
 	isCustomMessageContent,
@@ -64,12 +64,12 @@ export {
 	isUserTurnInitiator,
 	BTW_INJECT_MESSAGE_TYPE,
 } from "./transcript/messages";
-import { calculateContextTokens } from "@oh-my-pi/pi-agent-core/compaction";
+import { calculateContextTokens } from "@thesiclab/trailcam-agent-core/compaction";
 import {
 	invalidateMessageCache,
 	registerMessageCacheInvalidator,
-} from "@oh-my-pi/pi-agent-core/compaction/message-cache";
-import { convertMessageToLlm } from "@oh-my-pi/pi-agent-core/compaction/messages";
+} from "@thesiclab/trailcam-agent-core/compaction/message-cache";
+import { convertMessageToLlm } from "@thesiclab/trailcam-agent-core/compaction/messages";
 import type {
 	AssistantMessage,
 	ImageContent,
@@ -79,11 +79,11 @@ import type {
 	UserContentBlock,
 	UserMessage,
 	VideoReferenceContent,
-} from "@oh-my-pi/pi-ai";
-import { copyPerCallContextMessage, copySideRequestStart } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { isRecord, logger, prompt } from "@oh-my-pi/pi-utils";
-import { COLLAB_PROMPT_MESSAGE_TYPE, type RichText } from "@oh-my-pi/pi-wire";
-import { readerIncludesThinking } from "@oh-my-pi/snapcompact";
+} from "@thesiclab/trailcam-ai";
+import { copyPerCallContextMessage, copySideRequestStart } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { isRecord, logger, prompt } from "@thesiclab/trailcam-utils";
+import { COLLAB_PROMPT_MESSAGE_TYPE, type RichText } from "@thesiclab/trailcam-wire";
+import { readerIncludesThinking } from "@thesiclab/trailcam-snapcompact";
 import { richTextToLlmText } from "../atoms/format";
 import type { SecretObfuscator } from "../secrets/obfuscator";
 import liveEndedTemplate from "../live/prompts/live-ended.md" with { type: "text" };
@@ -98,7 +98,7 @@ export {
 	createBranchSummaryMessage,
 	createCompactionSummaryMessage,
 	createCustomMessage,
-} from "@oh-my-pi/pi-agent-core/compaction/messages";
+} from "@thesiclab/trailcam-agent-core/compaction/messages";
 
 import { formatExitCodeNotice } from "../tools/details/bash";
 import { formatOutputNotice } from "../tools/output-meta-format";

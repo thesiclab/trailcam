@@ -21,7 +21,7 @@
  * - anything else → text `pong`
  */
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 
 const chatRequestSchema = type({
 	"messages?": type({ role: "string", "content?": "unknown" }).array(),

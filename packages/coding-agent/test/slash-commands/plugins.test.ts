@@ -3,18 +3,18 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { stripVTControlCharacters } from "node:util";
-import type { EffectiveExtensionRoots } from "@oh-my-pi/pi-coding-agent/capability/types";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { PluginManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins";
+import type { EffectiveExtensionRoots } from "@thesiclab/trailcam-coding-agent/capability/types";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { PluginManager } from "@thesiclab/trailcam-coding-agent/extensibility/plugins";
 import {
 	MarketplaceManager,
 	writeInstalledPluginsRegistry,
-} from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace";
-import { loadSkills } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import { printRows } from "@oh-my-pi/pi-coding-agent/ui/print-rows";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import * as piUtils from "@oh-my-pi/pi-utils";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace";
+import { loadSkills } from "@thesiclab/trailcam-coding-agent/extensibility/skills";
+import { printRows } from "@thesiclab/trailcam-coding-agent/ui/print-rows";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import * as piUtils from "@thesiclab/trailcam-utils";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 import { tuiSlash } from "../helpers/codingagen-29";
 
 // A session refreshes skills with its own effective roots, never the process-wide CLI injection

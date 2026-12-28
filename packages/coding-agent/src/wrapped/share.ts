@@ -5,9 +5,9 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { WrappedReport } from "@oh-my-pi/omp-stats/shared-types";
-import { rasterizeSvg } from "@oh-my-pi/pi-natives";
-import { workerHostEntry } from "@oh-my-pi/pi-utils/worker-host";
+import type { WrappedReport } from "@thesiclab/trailcam-stats/shared-types";
+import { rasterizeSvg } from "@thesiclab/trailcam-natives";
+import { workerHostEntry } from "@thesiclab/trailcam-utils/worker-host";
 import { WRAPPED_GIF_WORKER_ARG } from "../cli/worker-selectors";
 import { buildWrappedCards, WRAPPED_TRANSITION_MS, type WrappedCard } from "../modes/view-model/overlays/wrapped";
 import { BUILTIN_TOOL_NAMES, HIDDEN_TOOL_NAMES, normalizeToolName } from "../tools/builtin-names";

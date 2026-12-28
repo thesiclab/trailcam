@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * `/context`: a read-only snapshot of what fills the context window, in three
  * states — the Overview (usage summary and stacked meter, the category legend
@@ -8,10 +8,10 @@
  * {@link ContextViewerModel} holds the navigation; the native tree and the
  * terminal look (a box with an occupancy map beside the legend) both read it.
  */
-import { type Accessor, type JSXNode, type ScrollRequest, signal, untrack } from "@oh-my-pi/pi-tui";
-import { wrap } from "@oh-my-pi/pi-tui/text/width";
-import { formatNumber, sanitizeText } from "@oh-my-pi/pi-utils";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import { type Accessor, type JSXNode, type ScrollRequest, signal, untrack } from "@thesiclab/trailcam-tui";
+import { wrap } from "@thesiclab/trailcam-tui/text/width";
+import { formatNumber, sanitizeText } from "@thesiclab/trailcam-utils";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import type {
 	ContextCategoryId,
 	ContextThinkingGroup,

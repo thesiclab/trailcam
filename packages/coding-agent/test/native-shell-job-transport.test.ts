@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { Process, Shell, type ShellJobEvent, type ShellJobInfo } from "@oh-my-pi/pi-natives";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { Process, Shell, type ShellJobEvent, type ShellJobInfo } from "@thesiclab/trailcam-natives";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 it("cancels a disowned nohup unit during another native run without disturbing its sibling or root", async () => {
 	const dir = TempDir.createSync("omp-unit-transport-");

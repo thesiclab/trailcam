@@ -1,7 +1,7 @@
 /** The `autoresearch` looks: call headers, run results with the output tail, running benchmarks, logged experiments. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { replaceTabs, truncate, wrap } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { replaceTabs, truncate, wrap } from "@thesiclab/trailcam-tui/text/width";
 import type { AutoresearchTerm } from "../../tools/autoresearch";
 import { defineToolLook, toolProps } from "./look";
 

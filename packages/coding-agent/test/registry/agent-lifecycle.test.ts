@@ -5,17 +5,17 @@ import {
 	type AgentLifecycleApi,
 	AgentLifecycleManager,
 	type PersistedSubagentReviverFactory,
-} from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
+} from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
 import {
 	type AgentRef,
 	AgentRegistry,
 	type AgentRegistryApi,
 	MAIN_AGENT_ID,
 	type RegisterInput,
-} from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { registerPersistedSubagents } from "@oh-my-pi/pi-coding-agent/registry/persisted-agents";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { registerPersistedSubagents } from "@thesiclab/trailcam-coding-agent/registry/persisted-agents";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 interface SessionStub {
 	session: AgentSession;

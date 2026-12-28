@@ -17,8 +17,8 @@ import {
 	sleep,
 	sleepAllSessions,
 	update,
-} from "@oh-my-pi/pi-mnemopi/core/memory";
-import { openDatabase } from "@oh-my-pi/pi-mnemopi/db";
+} from "@thesiclab/trailcam-mnemopi/core/memory";
+import { openDatabase } from "@thesiclab/trailcam-mnemopi/db";
 import { environment, isolatedDataDir, owned } from "./helpers/Umnemopi1";
 
 afterEach(resetDefaultInstanceForTests);

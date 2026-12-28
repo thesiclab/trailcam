@@ -1,11 +1,18 @@
 import { describe, expect, it } from "bun:test";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { streamGoogle } from "@oh-my-pi/pi-ai/providers/google";
-import { buildGoogleGenerateContentParams, mapGoogleUsage } from "@oh-my-pi/pi-ai/providers/google-shared";
-import { streamGoogleVertex } from "@oh-my-pi/pi-ai/providers/google-vertex";
-import { parseRequest as parsePiNativeRequest } from "@oh-my-pi/pi-ai/providers/pi-native-server";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { ApiOptionsMap, AssistantMessageEvent, Context, FetchImpl, Model, Tool } from "@oh-my-pi/pi-ai/types";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { streamGoogle } from "@thesiclab/trailcam-ai/providers/google";
+import { buildGoogleGenerateContentParams, mapGoogleUsage } from "@thesiclab/trailcam-ai/providers/google-shared";
+import { streamGoogleVertex } from "@thesiclab/trailcam-ai/providers/google-vertex";
+import { parseRequest as parsePiNativeRequest } from "@thesiclab/trailcam-ai/providers/pi-native-server";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type {
+	ApiOptionsMap,
+	AssistantMessageEvent,
+	Context,
+	FetchImpl,
+	Model,
+	Tool,
+} from "@thesiclab/trailcam-ai/types";
 import { assistantMessage, testModel } from "./helpers/uai2";
 
 const CACHE_NAME = "cachedContents/caller-owned-corpus-abc";

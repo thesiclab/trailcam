@@ -21,10 +21,10 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
-import { CLI_THINKING_LEVELS } from "@oh-my-pi/pi-coding-agent/thinking/cli-levels";
-import { parseCliThinkingLevel } from "@oh-my-pi/pi-coding-agent/thinking/levels";
-import { postmortem } from "@oh-my-pi/pi-utils";
-import { discoverSharedInfra } from "@oh-my-pi/typescript-edit-benchmark/in-process-client";
+import { CLI_THINKING_LEVELS } from "@thesiclab/trailcam-coding-agent/thinking/cli-levels";
+import { parseCliThinkingLevel } from "@thesiclab/trailcam-coding-agent/thinking/levels";
+import { postmortem } from "@thesiclab/trailcam-utils";
+import { discoverSharedInfra } from "@thesiclab/trailcam-typescript-edit-benchmark/in-process-client";
 import { BENCH_SETTINGS } from "../../src/bench-settings";
 import { runInProcessCli } from "../../src/in-process-cli";
 import { renderComparison, renderReport, type ScopeResult, type ScopeRun, summarize } from "./result";

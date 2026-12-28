@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { Mnemopi } from "@oh-my-pi/pi-mnemopi/core/memory";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { Mnemopi } from "@thesiclab/trailcam-mnemopi/core/memory";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { closing, env } from "./helpers/Umnemopi2";
 
 it("persists identity, defaults anonymous channels, and filters recall and stats", async () => {

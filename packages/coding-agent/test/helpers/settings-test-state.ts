@@ -1,6 +1,6 @@
 import { vi } from "bun:test";
-import { resetSettingsForTest } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { getAgentDir, getProjectDir, setAgentDir, setProjectDir } from "@oh-my-pi/pi-utils";
+import { resetSettingsForTest } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { getAgentDir, getProjectDir, setAgentDir, setProjectDir } from "@thesiclab/trailcam-utils";
 
 export interface SettingsTestState {
 	agentDir: string;

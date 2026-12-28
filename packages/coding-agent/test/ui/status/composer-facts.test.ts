@@ -6,14 +6,14 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, test } from "bun:test";
-import { createRoot, isUiNode, type JSXNode, signal } from "@oh-my-pi/pi-tui";
+import { createRoot, isUiNode, type JSXNode, signal } from "@thesiclab/trailcam-tui";
 import {
 	CORPUS_DIR,
 	type CorpusCase,
 	corpusEnvironment,
 	describeTree,
 	stageNative,
-} from "@oh-my-pi/pi-tui/testing/corpus";
+} from "@thesiclab/trailcam-tui/testing/corpus";
 import type { StatusLineSegmentOptions } from "../../../src/modes/view-model/status-line/types";
 import type { ComposerPendingCompaction } from "../../../src/ui/composer/composer";
 import { composerFacts } from "../../../src/ui/status/composer-facts";

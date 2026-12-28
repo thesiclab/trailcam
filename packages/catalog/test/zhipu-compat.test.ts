@@ -1,15 +1,15 @@
 import { describe, expect, it } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { resolveModelPolicy } from "@oh-my-pi/pi-catalog/compat/resolve";
-import { resolveProviderModels } from "@oh-my-pi/pi-catalog/model-manager";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { resolveModelPolicy } from "@thesiclab/trailcam-catalog/compat/resolve";
+import { resolveProviderModels } from "@thesiclab/trailcam-catalog/model-manager";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import {
 	MODELS_DEV_PROVIDER_DESCRIPTORS,
 	mapModelsDevToModels,
 	zaiModelManagerOptions,
 	zhipuCodingPlanModelManagerOptions,
-} from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
-import type { FetchImpl } from "@oh-my-pi/pi-catalog/types";
+} from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
+import type { FetchImpl } from "@thesiclab/trailcam-catalog/types";
 import { fixtureModel } from "./helpers/ucatalog1";
 
 const zhipu = "zhipu-coding-plan";

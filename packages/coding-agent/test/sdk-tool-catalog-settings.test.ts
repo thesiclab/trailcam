@@ -1,13 +1,13 @@
 import { afterAll, afterEach, describe, expect, it, vi } from "bun:test";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgEvalJs } from "@oh-my-pi/pi-coding-agent/eval/settings";
-import { cfgStartupQuiet } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import type { CreateAgentSessionOptions } from "@oh-my-pi/pi-coding-agent/sdk";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import * as discoveryModule from "@oh-my-pi/pi-coding-agent/task/discovery";
-import { cfgTaskSteps } from "@oh-my-pi/pi-coding-agent/task/settings";
-import { cfgToolsMaxTimeout } from "@oh-my-pi/pi-coding-agent/tools/settings";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgEvalJs } from "@thesiclab/trailcam-coding-agent/eval/settings";
+import { cfgStartupQuiet } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import type { CreateAgentSessionOptions } from "@thesiclab/trailcam-coding-agent/sdk";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import * as discoveryModule from "@thesiclab/trailcam-coding-agent/task/discovery";
+import { cfgTaskSteps } from "@thesiclab/trailcam-coding-agent/task/settings";
+import { cfgToolsMaxTimeout } from "@thesiclab/trailcam-coding-agent/tools/settings";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 
 // Gemini renders every tool's description and parameters into the system prompt, while the wire schema

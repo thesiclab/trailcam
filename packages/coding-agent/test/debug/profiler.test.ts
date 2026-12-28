@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { startCpuProfile } from "@oh-my-pi/pi-coding-agent/debug/profiler";
+import { startCpuProfile } from "@thesiclab/trailcam-coding-agent/debug/profiler";
 
 // Regression (oven-sh/bun#1702): `node:v8` `setFlagsFromString` throws on Bun; the profiler must not call it.
 it("starts and stops a CPU profile under Bun", async () => {

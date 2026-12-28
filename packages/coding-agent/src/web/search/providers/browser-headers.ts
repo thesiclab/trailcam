@@ -1,4 +1,9 @@
-import { BROWSER_ACCEPT_ENCODING, chromeUserAgent, HeaderGenerator, latestMajor } from "@oh-my-pi/pi-utils/headers";
+import {
+	BROWSER_ACCEPT_ENCODING,
+	chromeUserAgent,
+	HeaderGenerator,
+	latestMajor,
+} from "@thesiclab/trailcam-utils/headers";
 
 const generator = new HeaderGenerator({
 	browserListQuery: "last 3 versions",

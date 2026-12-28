@@ -1,13 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { clearCustomApis } from "@oh-my-pi/pi-ai/api-registry";
-import { type AuthGatewayClient, hashAuthGatewayToken, parseAuthGatewayClients } from "@oh-my-pi/pi-ai/auth-gateway";
-import { AuthStorage } from "@oh-my-pi/pi-ai/auth-storage";
-import { ProviderHttpError } from "@oh-my-pi/pi-ai/error";
-import { THINKING_BINDING_CONTROLS_BETA } from "@oh-my-pi/pi-ai/providers/anthropic-wire";
-import { createMockModel, registerMockApi } from "@oh-my-pi/pi-ai/providers/mock";
-import * as oauthUtils from "@oh-my-pi/pi-ai/registry/oauth";
-import type { Api, FetchImpl, Model, SimpleStreamOptions } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import { clearCustomApis } from "@thesiclab/trailcam-ai/api-registry";
+import {
+	type AuthGatewayClient,
+	hashAuthGatewayToken,
+	parseAuthGatewayClients,
+} from "@thesiclab/trailcam-ai/auth-gateway";
+import { AuthStorage } from "@thesiclab/trailcam-ai/auth-storage";
+import { ProviderHttpError } from "@thesiclab/trailcam-ai/error";
+import { THINKING_BINDING_CONTROLS_BETA } from "@thesiclab/trailcam-ai/providers/anthropic-wire";
+import { createMockModel, registerMockApi } from "@thesiclab/trailcam-ai/providers/mock";
+import * as oauthUtils from "@thesiclab/trailcam-ai/registry/oauth";
+import type { Api, FetchImpl, Model, SimpleStreamOptions } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { anthropicChunks, completionsChunks } from "./helpers/factory-droid";
 import { type Gateway, startGateway } from "./helpers/tai7";
 

@@ -12,10 +12,10 @@
  */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { calculateUsageCost } from "@oh-my-pi/pi-catalog/models";
-import type { ModelCost, Usage } from "@oh-my-pi/pi-catalog/types";
-import { isEnoent, isRecord, pathExists } from "@oh-my-pi/pi-utils";
-import { seededRandom } from "@oh-my-pi/pi-utils/seeded-random";
+import { calculateUsageCost } from "@thesiclab/trailcam-catalog/models";
+import type { ModelCost, Usage } from "@thesiclab/trailcam-catalog/types";
+import { isEnoent, isRecord, pathExists } from "@thesiclab/trailcam-utils";
+import { seededRandom } from "@thesiclab/trailcam-utils/seeded-random";
 
 export const RATCHET_ROOT = path.join(".omp", "ratchet");
 export const RATCHET_STAGES = ["inputs", "grader", "plan"] as const;

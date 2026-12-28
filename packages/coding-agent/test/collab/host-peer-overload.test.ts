@@ -6,7 +6,7 @@
  * sharing for everyone.
  */
 import { afterEach, expect, it } from "bun:test";
-import { COLLAB_PROTO } from "@oh-my-pi/pi-coding-agent/collab/protocol";
+import { COLLAB_PROTO } from "@thesiclab/trailcam-coding-agent/collab/protocol";
 import { cleanupCollab, collabEnded, drainUntil, hostFixture, startHost } from "../helpers/ucodingagen12";
 import { FakeWebSocket, installInMemoryRelay } from "./helpers/in-memory-relay";
 import { instrumentRelay, makeSnapshot, waitFor } from "./helpers/throttled-host";

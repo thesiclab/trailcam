@@ -18,8 +18,8 @@
  * The heavy coding-agent import lives here; probe.ts stays pi-ai-only.
  */
 import { parseArgs } from "node:util";
-import { toolWireSchema } from "@oh-my-pi/pi-ai";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { toolWireSchema } from "@thesiclab/trailcam-ai";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	BUILTIN_TOOLS,
 	GithubTool,
@@ -27,7 +27,7 @@ import {
 	type Tool,
 	type ToolFactory,
 	type ToolSession,
-} from "@oh-my-pi/pi-coding-agent/tools";
+} from "@thesiclab/trailcam-coding-agent/tools";
 import { probe } from "./probe.ts";
 
 const OPEN_TAG = /^<[a-z_][\w-]*>$/i;

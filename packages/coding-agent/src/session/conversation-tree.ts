@@ -1,4 +1,4 @@
-import { singleLine, stripControl } from "@oh-my-pi/pi-tui/text/sanitize";
+import { singleLine, stripControl } from "@thesiclab/trailcam-tui/text/sanitize";
 import { isUserRequestEntry, textContent } from "./transcript/transcript-entry";
 
 /** Characters of a prompt or reply the conversation tree keeps: enough to tell sibling branches apart. */

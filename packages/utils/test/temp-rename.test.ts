@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import * as fsPromises from "node:fs/promises";
-import { renameWithRetries } from "@oh-my-pi/pi-utils/temp";
+import { renameWithRetries } from "@thesiclab/trailcam-utils/temp";
 
 const platformDescriptor = Object.getOwnPropertyDescriptor(process, "platform")!;
 

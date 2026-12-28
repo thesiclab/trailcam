@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { seedModels } from "@oh-my-pi/pi-catalog/compat/providers";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { buildNamedToolChoice } from "@oh-my-pi/pi-coding-agent/utils/tool-choice";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { seedModels } from "@thesiclab/trailcam-catalog/compat/providers";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { buildNamedToolChoice } from "@thesiclab/trailcam-coding-agent/utils/tool-choice";
 import { stubTool, useSessionHarness } from "../helpers/agent-session-9";
 import { tuiSlash } from "../helpers/codingagen-29";
 

@@ -1,8 +1,8 @@
 import { describe, expect, it, spyOn } from "bun:test";
-import { HighlightStream } from "@oh-my-pi/pi-natives";
-import { Highlighter, highlightCode, highlightSpans, renderSpans } from "@oh-my-pi/pi-tui/text/highlight";
-import { languageFromPath } from "@oh-my-pi/pi-tui/text/lang";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { HighlightStream } from "@thesiclab/trailcam-natives";
+import { Highlighter, highlightCode, highlightSpans, renderSpans } from "@thesiclab/trailcam-tui/text/highlight";
+import { languageFromPath } from "@thesiclab/trailcam-tui/text/lang";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 
 const theme = loadThemeSync("dark");
 

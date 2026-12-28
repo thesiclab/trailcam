@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { cfgSpeechEnabled, cfgSpeechMode } from "@oh-my-pi/pi-coding-agent/tts/settings";
-import { vocalizer } from "@oh-my-pi/pi-coding-agent/tts/vocalizer";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { cfgSpeechEnabled, cfgSpeechMode } from "@thesiclab/trailcam-coding-agent/tts/settings";
+import { vocalizer } from "@thesiclab/trailcam-coding-agent/tts/vocalizer";
 import { createInteractiveModeContext } from "./helpers/interactive-mode-context";
 import { assistant, sessionEvent, useEventControllerEnv } from "./helpers/t-coding-agen-1";
 

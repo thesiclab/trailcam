@@ -1,10 +1,18 @@
 import * as path from "node:path";
-import { AgentBusyError, type AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, Model } from "@oh-my-pi/pi-ai";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { stripRawHttpRequestDiagnostics } from "@oh-my-pi/pi-ai/utils/http-inspector";
-import { routedModelsAreEqual } from "@oh-my-pi/pi-catalog/models";
-import { getAgentDir, getBlobsDir, isEnoent, logger, type postmortem, prompt, VERSION } from "@oh-my-pi/pi-utils";
+import { AgentBusyError, type AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, Model } from "@thesiclab/trailcam-ai";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { stripRawHttpRequestDiagnostics } from "@thesiclab/trailcam-ai/utils/http-inspector";
+import { routedModelsAreEqual } from "@thesiclab/trailcam-catalog/models";
+import {
+	getAgentDir,
+	getBlobsDir,
+	isEnoent,
+	logger,
+	type postmortem,
+	prompt,
+	VERSION,
+} from "@thesiclab/trailcam-utils";
 import {
 	type Agent,
 	type AgentSideConnection,
@@ -45,7 +53,7 @@ import {
 	type SetSessionModeRequest,
 	type SetSessionModeResponse,
 	type Usage,
-} from "@oh-my-pi/pi-utils/acp";
+} from "@thesiclab/trailcam-utils/acp";
 import { disableProvider, enableProvider } from "../../capability";
 import acpPlanNotApprovedPrompt from "../../prompts/system/acp-plan-not-approved.md" with { type: "text" };
 import { formatModelStringWithRouting, resolveExactModelIdentity } from "../../config/model-resolver";
@@ -130,7 +138,7 @@ import {
 	cfgMcpStartupTimeoutMs,
 } from "../../mcp/settings";
 import { cfgPlanEnabled } from "../../plan-mode/settings";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { extensionTheme } from "../../ui/extensions/render-output";
 
 const ACP_DEFAULT_MODE_ID = "default";

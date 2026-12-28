@@ -10,7 +10,7 @@ Extensions are the primary way to add capabilities to `trailcam`. A single exten
 ## Minimum viable extension
 
 ```ts
-import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
+import type { ExtensionAPI } from "@thesiclab/trailcam-coding-agent";
 
 export default function (pi: ExtensionAPI) {
 	pi.on("session_start", async (_event, ctx) => {
@@ -26,7 +26,7 @@ That is a working extension. Drop it into `~/.trailcam/agent/extensions/hello.ts
 The following extension registers a slash command, a tool, and a session-start hook:
 
 ```ts
-import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
+import type { ExtensionAPI } from "@thesiclab/trailcam-coding-agent";
 
 export default function myExtension(pi: ExtensionAPI) {
 	const z = pi.zod;

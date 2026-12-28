@@ -1,26 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { createAutoresearchExtension } from "@oh-my-pi/pi-coding-agent/autoresearch";
+import { createAutoresearchExtension } from "@thesiclab/trailcam-coding-agent/autoresearch";
 import {
 	buildExperimentState,
 	computeConfidence,
 	findBestKeptMetric,
 	reconstructControlState,
-} from "@oh-my-pi/pi-coding-agent/autoresearch/state";
+} from "@thesiclab/trailcam-coding-agent/autoresearch/state";
 import {
 	AutoresearchStorage,
 	closeAllAutoresearchStorages,
 	type OpenSessionParams,
-} from "@oh-my-pi/pi-coding-agent/autoresearch/storage";
-import type { ExperimentResult } from "@oh-my-pi/pi-coding-agent/autoresearch/tool-details";
-import { findBaselineMetric, findBaselineRunNumber } from "@oh-my-pi/pi-coding-agent/autoresearch/results-data";
+} from "@thesiclab/trailcam-coding-agent/autoresearch/storage";
+import type { ExperimentResult } from "@thesiclab/trailcam-coding-agent/autoresearch/tool-details";
+import { findBaselineMetric, findBaselineRunNumber } from "@thesiclab/trailcam-coding-agent/autoresearch/results-data";
 import type {
 	ExtensionAPI,
 	ExtensionCommandContext,
 	RegisteredCommand,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import type { VcsGitRepo, VcsGitRepoInfo } from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import type { VcsGitRepo, VcsGitRepoInfo } from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 afterEach(() => {
 	vi.restoreAllMocks();

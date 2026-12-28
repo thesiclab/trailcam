@@ -1,4 +1,4 @@
-import { isRecord, withLoopPhase } from "@oh-my-pi/pi-utils";
+import { isRecord, withLoopPhase } from "@thesiclab/trailcam-utils";
 import { type ExtractionDiagnostics, type ExtractionTier, getDiagnostics, safeForLog } from "./extraction/diagnostics";
 import { getHostLlmBackend } from "./llm-backends";
 import {

@@ -22,7 +22,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { logger } from "@oh-my-pi/pi-utils";
+import { logger } from "@thesiclab/trailcam-utils";
 import { isServeKind } from "./destinations";
 import { type ExposureConfig, probeExposureHealth, startExposure } from "./exposure";
 import type {

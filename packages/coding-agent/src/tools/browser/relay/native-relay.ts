@@ -3,8 +3,8 @@
  * relay port leads (serves `server.ts`, links its browser in-process), the rest forward to the leader's `/ext`, and
  * they elect again when the leader goes. The extension hears `linked` per relay (then says hello) and `unlinked`.
  */
-import { logger } from "@oh-my-pi/pi-utils";
-import { VERSION } from "@oh-my-pi/pi-utils/dirs";
+import { logger } from "@thesiclab/trailcam-utils";
+import { VERSION } from "@thesiclab/trailcam-utils/dirs";
 import type { RelaySocket } from "./bridge";
 import { publishRelayEndpoint } from "./discovery";
 import { type FromNativeHost, isOlderOmpVersion, type ToNativeHost } from "./protocol";

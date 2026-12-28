@@ -2,11 +2,11 @@ import { Database } from "bun:sqlite";
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { syncAllSessions } from "@oh-my-pi/omp-stats/aggregator";
-import { closeDb, getRecentRequests } from "@oh-my-pi/omp-stats/db";
-import { parseSessionFile } from "@oh-my-pi/omp-stats/parser";
-import { getOverallStats } from "@oh-my-pi/omp-stats/rollup";
-import { getSessionsDir, getStatsDbPath } from "@oh-my-pi/pi-utils";
+import { syncAllSessions } from "@thesiclab/trailcam-stats/aggregator";
+import { closeDb, getRecentRequests } from "@thesiclab/trailcam-stats/db";
+import { parseSessionFile } from "@thesiclab/trailcam-stats/parser";
+import { getOverallStats } from "@thesiclab/trailcam-stats/rollup";
+import { getSessionsDir, getStatsDbPath } from "@thesiclab/trailcam-utils";
 import { installStatsTestIsolation } from "./helpers/temp-agent";
 
 installStatsTestIsolation("pi-stats-priority-");

@@ -1,22 +1,22 @@
 import { Database } from "bun:sqlite";
 import * as os from "node:os";
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import type { AgentTool } from "@oh-my-pi/pi-agent-core";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { SecretObfuscator } from "@oh-my-pi/pi-coding-agent/secrets/obfuscator";
-import type { Tool, ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { cfgDevAutoqa } from "@oh-my-pi/pi-coding-agent/tools/settings";
-import * as reportIssue from "@oh-my-pi/pi-coding-agent/tools/report-tool-issue";
+import type { AgentTool } from "@thesiclab/trailcam-agent-core";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { SecretObfuscator } from "@thesiclab/trailcam-coding-agent/secrets/obfuscator";
+import type { Tool, ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { cfgDevAutoqa } from "@thesiclab/trailcam-coding-agent/tools/settings";
+import * as reportIssue from "@thesiclab/trailcam-coding-agent/tools/report-tool-issue";
 import {
 	__awaitAutoQaRecordPipelineForTests,
 	__resetAutoQaFlushStateForTests,
 	isReportIssueToolCall,
 	flushGrievances,
 	isAutoQaEnabled,
-} from "@oh-my-pi/pi-coding-agent/tools/report-tool-issue";
-import * as piUtils from "@oh-my-pi/pi-utils";
-import { specialToolCommands } from "@oh-my-pi/pi-coding-agent/tools/resolve";
-import { REPORT_ISSUE_COMMAND_NAME } from "@oh-my-pi/pi-coding-agent/tools/report-issue-command";
+} from "@thesiclab/trailcam-coding-agent/tools/report-tool-issue";
+import * as piUtils from "@thesiclab/trailcam-utils";
+import { specialToolCommands } from "@thesiclab/trailcam-coding-agent/tools/resolve";
+import { REPORT_ISSUE_COMMAND_NAME } from "@thesiclab/trailcam-coding-agent/tools/report-issue-command";
 import { type FetchHandler, mockFetch } from "../helpers/fetch-mock";
 
 function openTempDb(): Database {

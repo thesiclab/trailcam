@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { type ToolInputLoop, ToolInputLoopDetector } from "@oh-my-pi/pi-ai/utils/tool-input-loop";
+import { type ToolInputLoop, ToolInputLoopDetector } from "@thesiclab/trailcam-ai/utils/tool-input-loop";
 
 /** Feed `deltas` in order until the detector reports a loop; returns it and the characters fed. */
 function feed(detector: ToolInputLoopDetector, deltas: Iterable<string>): { loop?: ToolInputLoop; chars: number } {

@@ -6,11 +6,11 @@
  */
 import { afterAll, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { type CustomToolAPI, loadCustomTools } from "@oh-my-pi/pi-coding-agent/extensibility/custom-tools";
-import { loadExtensions } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import type { LoadExtensionsResult } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { type CustomToolAPI, loadCustomTools } from "@thesiclab/trailcam-coding-agent/extensibility/custom-tools";
+import { loadExtensions } from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import type { LoadExtensionsResult } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
 import { createNoOpUIContext } from "../src/extensibility/utils";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 

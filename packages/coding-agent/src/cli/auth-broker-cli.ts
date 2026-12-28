@@ -29,21 +29,29 @@ import {
 	matchesReplacementCredential,
 	type OAuthCredential,
 	SqliteAuthCredentialStore,
-} from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-ai";
 import {
 	AuthBrokerClient,
 	DEFAULT_AUTH_BROKER_BIND,
 	openLocalAuthCredentialStore,
 	startAuthBroker,
-} from "@oh-my-pi/pi-ai/auth-broker";
-import { refreshOAuthToken } from "@oh-my-pi/pi-ai/oauth";
-import type { OAuthCredentials } from "@oh-my-pi/pi-ai/oauth/types";
-import { BROKER_CALLBACK_PORT_ENV, resolveCallbackPort } from "@oh-my-pi/pi-ai/registry/engine/oauth-code";
-import { authPolicyFor, providerDeviceBound } from "@oh-my-pi/pi-catalog/compat/auth";
-import { $which, APP_NAME, getAgentDbPath, getConfigRootDir, logger, postmortem, VERSION } from "@oh-my-pi/pi-utils";
-import chalk from "@oh-my-pi/pi-utils/chalk";
-import { CliUsageError } from "@oh-my-pi/pi-utils/cli";
-import { setTransports as setLoggerTransports } from "@oh-my-pi/pi-utils/logger";
+} from "@thesiclab/trailcam-ai/auth-broker";
+import { refreshOAuthToken } from "@thesiclab/trailcam-ai/oauth";
+import type { OAuthCredentials } from "@thesiclab/trailcam-ai/oauth/types";
+import { BROKER_CALLBACK_PORT_ENV, resolveCallbackPort } from "@thesiclab/trailcam-ai/registry/engine/oauth-code";
+import { authPolicyFor, providerDeviceBound } from "@thesiclab/trailcam-catalog/compat/auth";
+import {
+	$which,
+	APP_NAME,
+	getAgentDbPath,
+	getConfigRootDir,
+	logger,
+	postmortem,
+	VERSION,
+} from "@thesiclab/trailcam-utils";
+import chalk from "@thesiclab/trailcam-utils/chalk";
+import { CliUsageError } from "@thesiclab/trailcam-utils/cli";
+import { setTransports as setLoggerTransports } from "@thesiclab/trailcam-utils/logger";
 import { $ } from "bun";
 import { refreshManagedMcpOAuthCredential } from "../mcp/oauth-credentials";
 import { isManagedMCPOAuthCredentialId, mcpOAuthServerUrlFromCredentialId } from "../mcp/oauth-flow";

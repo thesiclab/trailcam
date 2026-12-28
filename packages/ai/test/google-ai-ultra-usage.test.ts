@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
-import type { UsageFetchParams, UsageStatus } from "@oh-my-pi/pi-ai/usage";
-import { googleAiUltraRankingStrategy, googleAiUltraUsageProvider } from "@oh-my-pi/pi-ai/usage/google-ai-ultra";
-import { USER_AGENT } from "@oh-my-pi/pi-utils";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
+import type { UsageFetchParams, UsageStatus } from "@thesiclab/trailcam-ai/usage";
+import { googleAiUltraRankingStrategy, googleAiUltraUsageProvider } from "@thesiclab/trailcam-ai/usage/google-ai-ultra";
+import { USER_AGENT } from "@thesiclab/trailcam-utils";
 
 const params: UsageFetchParams = {
 	provider: "google-ai-ultra",

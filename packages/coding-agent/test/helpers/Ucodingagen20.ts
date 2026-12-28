@@ -1,8 +1,8 @@
-import type { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async/job-manager";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ExecutorOptions } from "@oh-my-pi/pi-coding-agent/task/executor";
-import type { SingleResult } from "@oh-my-pi/pi-coding-agent/task/task-details";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
+import type { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async/job-manager";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ExecutorOptions } from "@thesiclab/trailcam-coding-agent/task/executor";
+import type { SingleResult } from "@thesiclab/trailcam-coding-agent/task/task-details";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
 
 export function vibeParent(
 	asyncJobManager: AsyncJobManager,

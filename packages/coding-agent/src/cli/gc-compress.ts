@@ -11,8 +11,8 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { $ } from "bun";
 import { dlopen, FFIType, ptr } from "bun:ffi";
-import { COMPRESS_SCRATCH_PREFIX } from "@oh-my-pi/omp-stats/parser";
-import { errorMessage, isEnoent } from "@oh-my-pi/pi-utils";
+import { COMPRESS_SCRATCH_PREFIX } from "@thesiclab/trailcam-stats/parser";
+import { errorMessage, isEnoent } from "@thesiclab/trailcam-utils";
 import { FileSessionStorage } from "../session/session-storage";
 import { sha256File } from "../utils/file-hash";
 

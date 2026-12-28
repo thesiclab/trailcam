@@ -7,24 +7,24 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { buildOpenAiNativeHistory } from "@oh-my-pi/pi-agent-core/compaction";
-import type { AssistantMessage, Context, ImageContent, Message } from "@oh-my-pi/pi-ai";
-import { convertMessages } from "@oh-my-pi/pi-ai/providers/google-shared";
-import { buildParams } from "@oh-my-pi/pi-ai/providers/openai-responses";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { buildOpenAiNativeHistory } from "@thesiclab/trailcam-agent-core/compaction";
+import type { AssistantMessage, Context, ImageContent, Message } from "@thesiclab/trailcam-ai";
+import { convertMessages } from "@thesiclab/trailcam-ai/providers/google-shared";
+import { buildParams } from "@thesiclab/trailcam-ai/providers/openai-responses";
 import type {
 	ResponseFileSearchToolCall,
 	ResponseFunctionWebSearch,
 	ResponseInputItem,
 	ResponseToolSearchOutputItemParam,
-} from "@oh-my-pi/pi-ai/providers/openai-responses-wire";
-import { buildResponsesInput } from "@oh-my-pi/pi-ai/providers/openai-shared";
-import { isJsonSchemaValueValid } from "@oh-my-pi/pi-ai/utils/schema/json-schema-validator";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { richTextFromProviderText, richTextToMarkdownView } from "@oh-my-pi/pi-coding-agent/atoms/format";
-import type { AsyncJob } from "@oh-my-pi/pi-coding-agent/async";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+} from "@thesiclab/trailcam-ai/providers/openai-responses-wire";
+import { buildResponsesInput } from "@thesiclab/trailcam-ai/providers/openai-shared";
+import { isJsonSchemaValueValid } from "@thesiclab/trailcam-ai/utils/schema/json-schema-validator";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { richTextFromProviderText, richTextToMarkdownView } from "@thesiclab/trailcam-coding-agent/atoms/format";
+import type { AsyncJob } from "@thesiclab/trailcam-coding-agent/async";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	buildSecretObfuscator,
 	builtinCredentialSecretEntries,
@@ -33,7 +33,7 @@ import {
 	getSecretPlaceholderKey,
 	getSecretPlaceholderKeySync,
 	loadSecrets,
-} from "@oh-my-pi/pi-coding-agent/secrets";
+} from "@thesiclab/trailcam-coding-agent/secrets";
 import {
 	collectNativeReplayRegexSecretValues,
 	deobfuscateToolArguments,
@@ -42,21 +42,21 @@ import {
 	obfuscateProviderContext,
 	obfuscateToolArguments,
 	obfuscateToolResult,
-} from "@oh-my-pi/pi-coding-agent/secrets/message-transform";
-import { type SecretEntry, SecretObfuscator } from "@oh-my-pi/pi-coding-agent/secrets/obfuscator";
+} from "@thesiclab/trailcam-coding-agent/secrets/message-transform";
+import { type SecretEntry, SecretObfuscator } from "@thesiclab/trailcam-coding-agent/secrets/obfuscator";
 import {
 	sanitizeSecretFriendlyName,
 	secretEntriesNeedPlaceholderKey,
 	secretEntryNeedsPlaceholderKey,
 	stripPendingSecretPlaceholderSuffix,
-} from "@oh-my-pi/pi-coding-agent/secrets/placeholder";
-import { compileSecretRegex } from "@oh-my-pi/pi-coding-agent/secrets/regex";
-import { regexRematchesInContext } from "@oh-my-pi/pi-coding-agent/secrets/replacement";
-import { cfgSecretsEnabled } from "@oh-my-pi/pi-coding-agent/secrets/settings";
-import { buildAsyncResultBatchMessage } from "@oh-my-pi/pi-coding-agent/session/async-job-delivery";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import { getActiveProfile, getAgentDir, setProfile } from "@oh-my-pi/pi-utils/dirs";
+} from "@thesiclab/trailcam-coding-agent/secrets/placeholder";
+import { compileSecretRegex } from "@thesiclab/trailcam-coding-agent/secrets/regex";
+import { regexRematchesInContext } from "@thesiclab/trailcam-coding-agent/secrets/replacement";
+import { cfgSecretsEnabled } from "@thesiclab/trailcam-coding-agent/secrets/settings";
+import { buildAsyncResultBatchMessage } from "@thesiclab/trailcam-coding-agent/session/async-job-delivery";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import { getActiveProfile, getAgentDir, setProfile } from "@thesiclab/trailcam-utils/dirs";
 
 type AssistantContent = AssistantMessage["content"][number];
 

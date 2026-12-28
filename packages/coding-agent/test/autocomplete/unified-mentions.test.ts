@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it, spyOn, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { createRoot, setNativeRenderingForTest, type UiNode } from "@oh-my-pi/pi-tui";
-import { bubbleEvent } from "@oh-my-pi/pi-tui/dispatch";
-import { paintNode } from "@oh-my-pi/pi-tui/term/paint";
-import { plainRows } from "@oh-my-pi/pi-tui/testing/cells";
-import { corpusEnvironment } from "@oh-my-pi/pi-tui/testing/corpus";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import type { TspPickerProps } from "@oh-my-pi/pi-wire";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { createRoot, setNativeRenderingForTest, type UiNode } from "@thesiclab/trailcam-tui";
+import { bubbleEvent } from "@thesiclab/trailcam-tui/dispatch";
+import { paintNode } from "@thesiclab/trailcam-tui/term/paint";
+import { plainRows } from "@thesiclab/trailcam-tui/testing/cells";
+import { corpusEnvironment } from "@thesiclab/trailcam-tui/testing/corpus";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import type { TspPickerProps } from "@thesiclab/trailcam-wire";
 import {
 	arbitrateMentions,
 	ChatMentionSource,

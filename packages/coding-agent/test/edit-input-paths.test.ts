@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { getEditInputPaths } from "@oh-my-pi/pi-coding-agent/tools/details/edit";
-import { patchInputDialect, patchInputPaths } from "@oh-my-pi/pi-utils/edit-input-paths";
+import { getEditInputPaths } from "@thesiclab/trailcam-coding-agent/tools/details/edit";
+import { patchInputDialect, patchInputPaths } from "@thesiclab/trailcam-utils/edit-input-paths";
 
 it("keeps apply-patch targets when unchanged source contains a sloppy marker", () => {
 	const input = "*** Begin Patch\n*** Update File: target.txt\n@@\n @@:open literal.txt\n-old\n+new\n*** End Patch";

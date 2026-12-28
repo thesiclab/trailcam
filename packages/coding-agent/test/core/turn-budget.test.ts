@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { parseTurnBudget } from "@oh-my-pi/pi-coding-agent/modes/turn-budget";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import { parseTurnBudget } from "@thesiclab/trailcam-coding-agent/modes/turn-budget";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 
 describe("parseTurnBudget", () => {
 	it.each([

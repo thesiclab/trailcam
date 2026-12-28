@@ -1,6 +1,6 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { RpcAgentProcess } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-client";
+import type { RpcAgentProcess } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-client";
 import {
 	CommandExitError,
 	type CommandHandle,

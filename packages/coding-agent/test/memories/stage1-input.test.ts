@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { buildStage1RolloutItems } from "@oh-my-pi/pi-coding-agent/memories";
-import { parseJsonlLenient } from "@oh-my-pi/pi-utils";
+import { buildStage1RolloutItems } from "@thesiclab/trailcam-coding-agent/memories";
+import { parseJsonlLenient } from "@thesiclab/trailcam-utils";
 
 /** Reference: the whole-file read + stringify + head/tail truncation the streaming builder replaces. */
 function referenceItems(raw: string, tokenLimit: number): string {

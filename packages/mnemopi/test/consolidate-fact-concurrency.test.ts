@@ -1,7 +1,7 @@
 import { withDb } from "./helpers/Umnemopi1";
 import { describe, expect, it } from "bun:test";
-import { VeracityConsolidator } from "@oh-my-pi/pi-mnemopi/core/veracity-consolidation";
-import { closeQuietly } from "@oh-my-pi/pi-mnemopi/db";
+import { VeracityConsolidator } from "@thesiclab/trailcam-mnemopi/core/veracity-consolidation";
+import { closeQuietly } from "@thesiclab/trailcam-mnemopi/db";
 
 describe("consolidate_fact SQLite serialization", () => {
 	it("records repeated same-SPO observations as one row with compounded confidence", () => {

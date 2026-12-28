@@ -1,11 +1,11 @@
 /** Side-answer looks: the `<inject>` card and the `/btw` sheet. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { imageRows } from "@oh-my-pi/pi-tui/term/painters/image";
-import { styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { TspTextProps } from "@oh-my-pi/pi-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { imageRows } from "@thesiclab/trailcam-tui/term/painters/image";
+import { styledText } from "@thesiclab/trailcam-tui/term/painters/layout";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { TspTextProps } from "@thesiclab/trailcam-wire";
 import { boxRows, hintText, plainText, propsOf, roleOf, termOf } from "./common";
 
 defineRolePainter("card", "omp.btw.inject", (node, cx): Block => {

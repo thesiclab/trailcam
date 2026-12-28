@@ -3,20 +3,20 @@ import { heapStats } from "bun:jsc";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import {
 	type CommitOutcome,
 	type CommitRequest,
 	commitSelection,
-} from "@oh-my-pi/pi-coding-agent/commit/selective/apply";
-import { createDraft, type Draft, type DraftSource } from "@oh-my-pi/pi-coding-agent/commit/selective/draft";
-import { ChangeJournal } from "@oh-my-pi/pi-coding-agent/commit/selective/journal";
-import { createCommitPrelude } from "@oh-my-pi/pi-coding-agent/commit/selective/prelude-definition";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/sdk";
-import type { VcsGitRepo } from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { $which } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/commit/selective/apply";
+import { createDraft, type Draft, type DraftSource } from "@thesiclab/trailcam-coding-agent/commit/selective/draft";
+import { ChangeJournal } from "@thesiclab/trailcam-coding-agent/commit/selective/journal";
+import { createCommitPrelude } from "@thesiclab/trailcam-coding-agent/commit/selective/prelude-definition";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/sdk";
+import type { VcsGitRepo } from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { $which } from "@thesiclab/trailcam-utils";
 import { cleanupTempDirs, commitFiles, git, initRepo, tempDir, trackTempPath } from "./helpers/tcodingagen38";
 
 afterEach(async () => {

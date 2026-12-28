@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { RpcClient } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-client";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { RpcClient } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-client";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 test("manual RPC compaction opens and closes its own progress events on success and skip", async () => {
 	using dir = TempDir.createSync("omp-rpc-progress-");

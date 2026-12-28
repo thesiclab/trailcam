@@ -1,8 +1,8 @@
 /** `omp.app.live`: the call panel, a box around a two-row energy spectrum and the transcript, status and hints on its bottom edge. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter } from "@oh-my-pi/pi-tui/term/paint";
-import { padTo, truncate, truncateStart, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import type { TspTextProps } from "@oh-my-pi/pi-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter } from "@thesiclab/trailcam-tui/term/paint";
+import { padTo, truncate, truncateStart, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import type { TspTextProps } from "@thesiclab/trailcam-wire";
 import type { LiveCardTerm } from "../../../apps/live-visualizer/live-visualizer";
 import { type LivePhase, PHASE_COLORS, PHASE_ICONS } from "../../../apps/live-visualizer/model";
 import { keyLabel } from "../../../keys/hints";

@@ -573,22 +573,6 @@
     url = "https://registry.npmjs.org/@octokit/types/-/types-18.0.0.tgz";
     hash = "sha512-l6bAF43PNxkJp6g+W4PjoUSSkxHomXw2nOum5CTftJz1NlV3vu93NImgOYtLf6CbBUb5j+fiuzW0PPQ5JTSvZA==";
   };
-  "@oh-my-pi/browser-relay" = copyPathToStore ../packages/browser-relay;
-  "@oh-my-pi/collab-web" = copyPathToStore ../packages/collab-web;
-  "@oh-my-pi/omp-stats" = copyPathToStore ../packages/stats;
-  "@oh-my-pi/omptype" = copyPathToStore ../packages/omptype;
-  "@oh-my-pi/pi-agent-core" = copyPathToStore ../packages/agent;
-  "@oh-my-pi/pi-ai" = copyPathToStore ../packages/ai;
-  "@oh-my-pi/pi-catalog" = copyPathToStore ../packages/catalog;
-  "@oh-my-pi/pi-coding-agent" = copyPathToStore ../packages/coding-agent;
-  "@oh-my-pi/pi-metaharness" = copyPathToStore ../packages/metaharness;
-  "@oh-my-pi/pi-mnemopi" = copyPathToStore ../packages/mnemopi;
-  "@oh-my-pi/pi-natives" = copyPathToStore ../packages/natives;
-  "@oh-my-pi/pi-tui" = copyPathToStore ../packages/tui;
-  "@oh-my-pi/pi-utils" = copyPathToStore ../packages/utils;
-  "@oh-my-pi/pi-wire" = copyPathToStore ../packages/wire;
-  "@oh-my-pi/snapcompact" = copyPathToStore ../packages/snapcompact;
-  "@oh-my-pi/typescript-edit-benchmark" = copyPathToStore ../packages/typescript-edit-benchmark;
   "@opentelemetry/api@1.10.0" = fetchurl {
     url = "https://registry.npmjs.org/@opentelemetry/api/-/api-1.10.0.tgz";
     hash = "sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==";
@@ -937,6 +921,22 @@
     url = "https://registry.npmjs.org/@tailwindcss/vite/-/vite-4.3.5.tgz";
     hash = "sha512-BCNiY0a1ZjdOHVqw7kyb7U72BwfMF3dfUuN+tQsLWky/J5JOI/r7abibglXfygrZhVO/3u3V+E25kkKTeMkXaQ==";
   };
+  "@thesiclab/trailcam-agent-core" = copyPathToStore ../packages/agent;
+  "@thesiclab/trailcam-ai" = copyPathToStore ../packages/ai;
+  "@thesiclab/trailcam-browser-relay" = copyPathToStore ../packages/browser-relay;
+  "@thesiclab/trailcam-catalog" = copyPathToStore ../packages/catalog;
+  "@thesiclab/trailcam-coding-agent" = copyPathToStore ../packages/coding-agent;
+  "@thesiclab/trailcam-collab-web" = copyPathToStore ../packages/collab-web;
+  "@thesiclab/trailcam-metaharness" = copyPathToStore ../packages/metaharness;
+  "@thesiclab/trailcam-mnemopi" = copyPathToStore ../packages/mnemopi;
+  "@thesiclab/trailcam-natives" = copyPathToStore ../packages/natives;
+  "@thesiclab/trailcam-omptype" = copyPathToStore ../packages/omptype;
+  "@thesiclab/trailcam-snapcompact" = copyPathToStore ../packages/snapcompact;
+  "@thesiclab/trailcam-stats" = copyPathToStore ../packages/stats;
+  "@thesiclab/trailcam-tui" = copyPathToStore ../packages/tui;
+  "@thesiclab/trailcam-typescript-edit-benchmark" = copyPathToStore ../packages/typescript-edit-benchmark;
+  "@thesiclab/trailcam-utils" = copyPathToStore ../packages/utils;
+  "@thesiclab/trailcam-wire" = copyPathToStore ../packages/wire;
   "@ts-morph/common@0.29.0" = fetchurl {
     url = "https://registry.npmjs.org/@ts-morph/common/-/common-0.29.0.tgz";
     hash = "sha512-35oUmphHbJvQ/+UTwFNme/t2p3FoKiGJ5auTjjpNTop2dyREspirjMy82PLSC1pnDJ8ah1GU98hwpVt64YXQsg==";

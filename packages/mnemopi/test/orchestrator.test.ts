@@ -1,9 +1,9 @@
 import type { Database } from "bun:sqlite";
 import { describe, expect, it } from "bun:test";
-import { type BeamMemoryState, initBeam, type RecallResult } from "@oh-my-pi/pi-mnemopi/core/beam";
-import { orchestrateRecall } from "@oh-my-pi/pi-mnemopi/core/orchestrator";
-import { PolyphonicRecallEngine } from "@oh-my-pi/pi-mnemopi/core/polyphonic-recall";
-import { openDatabase } from "@oh-my-pi/pi-mnemopi/db";
+import { type BeamMemoryState, initBeam, type RecallResult } from "@thesiclab/trailcam-mnemopi/core/beam";
+import { orchestrateRecall } from "@thesiclab/trailcam-mnemopi/core/orchestrator";
+import { PolyphonicRecallEngine } from "@thesiclab/trailcam-mnemopi/core/polyphonic-recall";
+import { openDatabase } from "@thesiclab/trailcam-mnemopi/db";
 import { beamState, closing, env } from "./helpers/Umnemopi2";
 
 interface FakeBeam extends BeamMemoryState {

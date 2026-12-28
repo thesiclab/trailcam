@@ -9,13 +9,13 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import path from "node:path";
-import type { AgentEvent, AgentIdentity, AgentMessage, AgentTelemetryConfig } from "@oh-my-pi/pi-agent-core";
-import { AgentBusyError, extractIntent, recordHandoff, resolveTelemetry } from "@oh-my-pi/pi-agent-core";
-import type { Api, AssistantMessageEvent, Model, ServiceTierByFamily, ToolCall, Usage } from "@oh-my-pi/pi-ai";
-import { SERVICE_TIER_FAMILIES } from "@oh-my-pi/pi-ai/types";
-import { isCursorExecResolved } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { flattenLine } from "@oh-my-pi/pi-tui/text/sanitize";
-import { isShellTrace, type ShellTrace, type TspTapeCommand } from "@oh-my-pi/pi-wire";
+import type { AgentEvent, AgentIdentity, AgentMessage, AgentTelemetryConfig } from "@thesiclab/trailcam-agent-core";
+import { AgentBusyError, extractIntent, recordHandoff, resolveTelemetry } from "@thesiclab/trailcam-agent-core";
+import type { Api, AssistantMessageEvent, Model, ServiceTierByFamily, ToolCall, Usage } from "@thesiclab/trailcam-ai";
+import { SERVICE_TIER_FAMILIES } from "@thesiclab/trailcam-ai/types";
+import { isCursorExecResolved } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { flattenLine } from "@thesiclab/trailcam-tui/text/sanitize";
+import { isShellTrace, type ShellTrace, type TspTapeCommand } from "@thesiclab/trailcam-wire";
 import {
 	isRecord,
 	logger,
@@ -25,7 +25,7 @@ import {
 	pushLoopPhase,
 	sanitizeText,
 	untilAborted,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import {
 	ASYNC_JOB_MANAGER_SHUTDOWN_REASON,
 	AsyncJobError,

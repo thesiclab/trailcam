@@ -1,5 +1,5 @@
 import * as path from "node:path";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import { type Decision, sourceJson } from "./store";
 
 /** What a 2.x import approved for one level: references into Claude Code's folder, never copies. */

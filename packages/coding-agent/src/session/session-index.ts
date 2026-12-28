@@ -33,10 +33,10 @@ import {
 	readSalvageableRows,
 	sqliteFileIdentity,
 	type SqliteFileIdentity,
-} from "@oh-my-pi/pi-utils";
-import { getHistoryDbPath, isTestOnRealAgentDir } from "@oh-my-pi/pi-utils/dirs";
-import { getDbBusyTimeoutMs } from "@oh-my-pi/pi-utils/env";
-import * as logger from "@oh-my-pi/pi-utils/logger";
+} from "@thesiclab/trailcam-utils";
+import { getHistoryDbPath, isTestOnRealAgentDir } from "@thesiclab/trailcam-utils/dirs";
+import { getDbBusyTimeoutMs } from "@thesiclab/trailcam-utils/env";
+import * as logger from "@thesiclab/trailcam-utils/logger";
 import type { TimeWindow } from "./time-window";
 
 const SESSION_INDEX_DDL = `

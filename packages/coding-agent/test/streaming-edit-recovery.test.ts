@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import type { Agent, AgentEvent } from "@oh-my-pi/pi-agent-core";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { StreamingEditGuard } from "@oh-my-pi/pi-coding-agent/session/stream-guards";
-import type { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import type { Agent, AgentEvent } from "@thesiclab/trailcam-agent-core";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { StreamingEditGuard } from "@thesiclab/trailcam-coding-agent/session/stream-guards";
+import type { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 
 const failure: AgentEvent = {
 	type: "tool_stream_update",

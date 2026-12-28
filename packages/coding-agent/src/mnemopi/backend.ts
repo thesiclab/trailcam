@@ -1,11 +1,11 @@
 import { rm } from "node:fs/promises";
-import { type ApiKeyResolver, completeSimple, retryTransientCompletion } from "@oh-my-pi/pi-ai";
-import { hostMatchesUrl } from "@oh-my-pi/pi-catalog/hosts";
-import { clampThinkingLevelForModel } from "@oh-my-pi/pi-catalog/model-thinking";
-import type { MnemopiLlmCompleteOptions } from "@oh-my-pi/pi-mnemopi/core/runtime-options";
-import type * as MnemopiDiagnoseNs from "@oh-my-pi/pi-mnemopi/diagnose";
-import type { DiagnosticSummary } from "@oh-my-pi/pi-mnemopi/diagnose";
-import { logger, withLoopPhase } from "@oh-my-pi/pi-utils";
+import { type ApiKeyResolver, completeSimple, retryTransientCompletion } from "@thesiclab/trailcam-ai";
+import { hostMatchesUrl } from "@thesiclab/trailcam-catalog/hosts";
+import { clampThinkingLevelForModel } from "@thesiclab/trailcam-catalog/model-thinking";
+import type { MnemopiLlmCompleteOptions } from "@thesiclab/trailcam-mnemopi/core/runtime-options";
+import type * as MnemopiDiagnoseNs from "@thesiclab/trailcam-mnemopi/diagnose";
+import type { DiagnosticSummary } from "@thesiclab/trailcam-mnemopi/diagnose";
+import { logger, withLoopPhase } from "@thesiclab/trailcam-utils";
 import { cfgOffline } from "../config/auxiliary-model-policy";
 import type { ModelRegistry } from "../config/model-registry";
 import { roleCandidatePool } from "../config/model-roles";
@@ -56,7 +56,7 @@ let mnemopiDiagnoseMod: typeof MnemopiDiagnoseNs | undefined;
 
 async function loadMnemopiDiagnose(): Promise<typeof MnemopiDiagnoseNs> {
 	if (!mnemopiDiagnoseMod) {
-		mnemopiDiagnoseMod = await import("@oh-my-pi/pi-mnemopi/diagnose");
+		mnemopiDiagnoseMod = await import("@thesiclab/trailcam-mnemopi/diagnose");
 	}
 	return mnemopiDiagnoseMod;
 }

@@ -1,7 +1,7 @@
 import { owned } from "./helpers/Umnemopi1";
 import { describe, expect, it } from "bun:test";
-import { BeamMemory } from "@oh-my-pi/pi-mnemopi/core/beam";
-import { storeFactStrings } from "@oh-my-pi/pi-mnemopi/core/beam/consolidate";
+import { BeamMemory } from "@thesiclab/trailcam-mnemopi/core/beam";
+import { storeFactStrings } from "@thesiclab/trailcam-mnemopi/core/beam/consolidate";
 
 const makeBeam = () => owned(new BeamMemory({ sessionId: "precision", dbPath: ":memory:" }));
 

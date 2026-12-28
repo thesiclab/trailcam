@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { stripVTControlCharacters } from "node:util";
-import { closeModelCache } from "@oh-my-pi/pi-catalog/model-cache";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { __resetDirsFromEnvForTests, setAgentDir, TempDir } from "@oh-my-pi/pi-utils";
-import { cfgRetryFallbackChains } from "@oh-my-pi/pi-coding-agent/session/settings";
+import { closeModelCache } from "@thesiclab/trailcam-catalog/model-cache";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { __resetDirsFromEnvForTests, setAgentDir, TempDir } from "@thesiclab/trailcam-utils";
+import { cfgRetryFallbackChains } from "@thesiclab/trailcam-coding-agent/session/settings";
 import { runSearchCommand } from "../../../src/cli/web-search-cli";
 
 const originalAgentDir = process.env.PI_CODING_AGENT_DIR;

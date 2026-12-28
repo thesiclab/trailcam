@@ -1,16 +1,16 @@
 import { isReadableUrlPath, type ReadToolDetails } from "./details/read";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { notebookToEditableText } from "@oh-my-pi/pi-natives";
-import { type } from "@oh-my-pi/omptype";
+import { notebookToEditableText } from "@thesiclab/trailcam-natives";
+import { type } from "@thesiclab/trailcam-omptype";
 import type {
 	AgentTool,
 	AgentToolContext,
 	AgentToolResult,
 	AgentToolUpdateCallback,
 	ToolTier,
-} from "@oh-my-pi/pi-agent-core";
-import { completeSimple, type ImageContent, type TextContent, type UserContentBlock } from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-agent-core";
+import { completeSimple, type ImageContent, type TextContent, type UserContentBlock } from "@thesiclab/trailcam-ai";
 import {
 	BINARY_SNIFF_BYTES,
 	type ImageMetadata,
@@ -25,8 +25,8 @@ import {
 	parseSpillUrl,
 	prompt,
 	readImageMetadata,
-} from "@oh-my-pi/pi-utils";
-import { peekFile } from "@oh-my-pi/pi-utils/peek-file";
+} from "@thesiclab/trailcam-utils";
+import { peekFile } from "@thesiclab/trailcam-utils/peek-file";
 import { cfgDisasmBackend, databaseOwner, isExecutableFile } from "../disasm";
 import { normalizeToLF } from "../edit/normalize";
 import { isRemoteTextWritable, writeRemoteMirror } from "../edit/remote-mirror";
@@ -198,7 +198,7 @@ import {
 } from "./read-json";
 import { isProseSummaryPath, renderSummary, routeReadThroughBridge, trySummarize } from "./read-summary";
 import { isSqliteFile, parseSqlitePathCandidates } from "./sqlite-reader";
-import { formatBytes } from "@oh-my-pi/pi-utils";
+import { formatBytes } from "@thesiclab/trailcam-utils";
 import { shortenPath } from "../utils/render-utils";
 import { ToolAbortError, throwIfAborted } from "./tool-errors";
 import { getToolConversationState } from "./tool-state";

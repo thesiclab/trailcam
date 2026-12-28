@@ -9,7 +9,7 @@
  * `omp debug report`) write `agents.md` and `raw-sse/<id>.txt` from
  * {@link snapshotAgents}.
  */
-import { withTimeout } from "@oh-my-pi/pi-utils";
+import { withTimeout } from "@thesiclab/trailcam-utils";
 import type { AgentStatus } from "../registry/agent-hub-types";
 import { type AgentKind, type AgentRef, AgentRegistry, type AgentRegistryApi } from "../registry/agent-registry";
 import { type AgentViewSession, isAgentViewSession } from "../session/agent-session-handle";

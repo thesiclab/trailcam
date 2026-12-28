@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import type { Rule } from "@oh-my-pi/pi-coding-agent/capability/rule";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+import type { Rule } from "@thesiclab/trailcam-coding-agent/capability/rule";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 
-import { cfgTtsrDisabledRules, cfgTtsrEnabled } from "@oh-my-pi/pi-coding-agent/export/ttsr-settings";
+import { cfgTtsrDisabledRules, cfgTtsrEnabled } from "@thesiclab/trailcam-coding-agent/export/ttsr-settings";
 
 const guard: Rule = {
 	name: "live-guard",

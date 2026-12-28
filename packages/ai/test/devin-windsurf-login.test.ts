@@ -2,9 +2,9 @@ import { expect, it } from "bun:test";
 import {
 	ExchangePKCEAuthorizationCodeRequestSchema,
 	ExchangePKCEAuthorizationCodeResponseSchema,
-} from "@oh-my-pi/pi-catalog/discovery/devin-proto";
-import { create, fromBinary, toBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
-import { exchangeWindsurfCode, loginDevinWindsurfHook } from "@oh-my-pi/pi-ai/registry/oauth/devin-windsurf";
+} from "@thesiclab/trailcam-catalog/discovery/devin-proto";
+import { create, fromBinary, toBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
+import { exchangeWindsurfCode, loginDevinWindsurfHook } from "@thesiclab/trailcam-ai/registry/oauth/devin-windsurf";
 import { captureFetch } from "./helpers/uai9";
 
 const EXCHANGE_URL =

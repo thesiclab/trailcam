@@ -1,10 +1,10 @@
-import { type Type, type } from "@oh-my-pi/omptype";
-import type { AgentToolResult, ToolApprovalDecision } from "@oh-my-pi/pi-agent-core";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { classifyModel } from "@oh-my-pi/pi-catalog/identity";
-import type { DesktopCapabilities } from "@oh-my-pi/pi-natives";
-import { once } from "@oh-my-pi/pi-utils";
-import * as prompt from "@oh-my-pi/pi-utils/prompt";
+import { type Type, type } from "@thesiclab/trailcam-omptype";
+import type { AgentToolResult, ToolApprovalDecision } from "@thesiclab/trailcam-agent-core";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { classifyModel } from "@thesiclab/trailcam-catalog/identity";
+import type { DesktopCapabilities } from "@thesiclab/trailcam-natives";
+import { once } from "@thesiclab/trailcam-utils";
+import * as prompt from "@thesiclab/trailcam-utils/prompt";
 import { callSessionTool } from "../eval/js/tool-bridge";
 import type { EvalPreludeContext, HostEvalPreludeDefinition } from "../eval/preludes";
 import computerUsePrompt from "../prompts/system/computer-use.md" with { type: "text" };

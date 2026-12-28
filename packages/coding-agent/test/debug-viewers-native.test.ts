@@ -7,8 +7,8 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { getLogPath } from "@oh-my-pi/pi-utils";
-import type { TspNode, TspPickerProps } from "@oh-my-pi/pi-wire";
+import { getLogPath } from "@thesiclab/trailcam-utils";
+import type { TspNode, TspPickerProps } from "@thesiclab/trailcam-wire";
 import { DEBUG_TOOLS, type DebugTool } from "../src/debug/menu";
 import { setImageBlobWriter } from "../src/ui/transcript/image-links";
 import { nativeShell } from "./helpers/native-shell";

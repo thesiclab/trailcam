@@ -6,12 +6,12 @@
  * description, commit button). The selected row carries an accent bar or,
  * while the sidebar has the keyboard, the selection band.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { defineRolePainter } from "@oh-my-pi/pi-tui/term/paint";
-import { padTo, spaces, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { hslToHex } from "@oh-my-pi/pi-utils/color";
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { defineRolePainter } from "@thesiclab/trailcam-tui/term/paint";
+import { padTo, spaces, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { hslToHex } from "@thesiclab/trailcam-utils/color";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
 import type { ChangedFile } from "../../../../cli/git-tui/model/state";
 import { type SidebarLayout, type SidebarModel, type SidebarRow, SUMMARY_LIMIT } from "../../../apps/git/sidebar-model";
 import type { LineState } from "../../../overlays/settings/line-edit";

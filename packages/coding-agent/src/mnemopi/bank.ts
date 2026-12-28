@@ -15,9 +15,9 @@ import type {
 	RecallResult,
 	RememberFacadeOptions,
 	RememberInput,
-} from "@oh-my-pi/pi-mnemopi";
-import { logger } from "@oh-my-pi/pi-utils";
-import { workerHostEntry } from "@oh-my-pi/pi-utils/worker-host";
+} from "@thesiclab/trailcam-mnemopi";
+import { logger } from "@thesiclab/trailcam-utils";
+import { workerHostEntry } from "@thesiclab/trailcam-utils/worker-host";
 import { MNEMOPI_STORE_WORKER_ARG } from "../cli/worker-selectors";
 import { type RpcFrame, RpcLink, remoteClass } from "../thread/rpc";
 import {

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The transcript: the main region's blocks, in order.
  *
@@ -39,11 +39,11 @@ import {
 	type UiNode,
 	untrack,
 	useContext,
-} from "@oh-my-pi/pi-tui";
-import { holdsImage } from "@oh-my-pi/pi-tui/driver/images/anchor";
-import type { ReplayOptions } from "@oh-my-pi/pi-tui/term/backend";
-import { type Block, defineRolePainter, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
+} from "@thesiclab/trailcam-tui";
+import { holdsImage } from "@thesiclab/trailcam-tui/driver/images/anchor";
+import type { ReplayOptions } from "@thesiclab/trailcam-tui/term/backend";
+import { type Block, defineRolePainter, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
 import { mountNode, type ViewEntry, ViewList } from "./views";
 
 const replayIdentity = Symbol("transcript.replayIdentity");

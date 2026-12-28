@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { type AuthCredentialStore, AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-storage";
-import type { CredentialRankingStrategy, UsageProvider, UsageReport } from "@oh-my-pi/pi-ai/usage";
-import { opencodeGoRankingStrategy } from "@oh-my-pi/pi-ai/usage/opencode-go";
+import { type AuthCredentialStore, AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-storage";
+import type { CredentialRankingStrategy, UsageProvider, UsageReport } from "@thesiclab/trailcam-ai/usage";
+import { opencodeGoRankingStrategy } from "@thesiclab/trailcam-ai/usage/opencode-go";
 import { removeWithRetries } from "../../utils/src/temp";
 
 const MINUTE_MS = 60 * 1000;

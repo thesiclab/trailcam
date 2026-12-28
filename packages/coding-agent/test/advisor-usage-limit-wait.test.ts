@@ -7,7 +7,7 @@ import { describe, expect, it } from "bun:test";
 import {
 	type AdvisorUsageLimitWaitArgs,
 	planAdvisorUsageLimitWait,
-} from "@oh-my-pi/pi-coding-agent/session/session-advisors";
+} from "@thesiclab/trailcam-coding-agent/session/session-advisors";
 
 const NOW = 1_000_000;
 const RETRY = { enabled: true, baseDelayMs: 500, maxDelayMs: 5 * 60 * 1000, maxRetries: 10 };

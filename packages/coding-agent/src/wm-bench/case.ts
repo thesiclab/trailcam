@@ -1,4 +1,4 @@
-import { seededRandom } from "@oh-my-pi/pi-utils/seeded-random";
+import { seededRandom } from "@thesiclab/trailcam-utils/seeded-random";
 import namePools from "./names.json";
 
 interface NamePool {

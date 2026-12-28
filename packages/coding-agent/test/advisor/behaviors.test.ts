@@ -6,16 +6,16 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import { Agent, type AgentTool } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
+import { type } from "@thesiclab/trailcam-omptype";
+import { Agent, type AgentTool } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
 import {
 	createMockModel,
 	type MockHandler,
 	type MockModelOptions,
 	type MockResponse,
-} from "@oh-my-pi/pi-ai/providers/mock";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+} from "@thesiclab/trailcam-ai/providers/mock";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import {
 	type BehaviorLogEntry,
 	behaviorPaths,
@@ -23,17 +23,17 @@ import {
 	loadBehaviors,
 	parseBehaviorAnswers,
 	synthesizeBehaviors,
-} from "@oh-my-pi/pi-coding-agent/advisor/behaviors";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { runPrintMode } from "@oh-my-pi/pi-coding-agent/modes/print-mode";
-import { observeSubagentRun } from "@oh-my-pi/pi-coding-agent/task/executor";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import { COLLAB_PROMPT_MESSAGE_TYPE } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-coding-agent/advisor/behaviors";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { runPrintMode } from "@thesiclab/trailcam-coding-agent/modes/print-mode";
+import { observeSubagentRun } from "@thesiclab/trailcam-coding-agent/task/executor";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import { COLLAB_PROMPT_MESSAGE_TYPE } from "@thesiclab/trailcam-wire";
 
 const SILENT: MockResponse = { content: [], stopReason: "stop" };
 const cleanups: (() => Promise<void> | void)[] = [];

@@ -1,6 +1,6 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import type { UiEvent } from "@oh-my-pi/pi-tui";
-import { corpusEnvironment } from "@oh-my-pi/pi-tui/testing/corpus";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import type { UiEvent } from "@thesiclab/trailcam-tui";
+import { corpusEnvironment } from "@thesiclab/trailcam-tui/testing/corpus";
 import { PlanReview } from "../../../../src/ui/overlays/panels/plan-review";
 import {
 	type PlanReviewOptions,

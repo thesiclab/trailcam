@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, it } from "bun:test";
-import { recall } from "@oh-my-pi/pi-mnemopi/core/beam/recall";
+import { recall } from "@thesiclab/trailcam-mnemopi/core/beam/recall";
 import { beamState } from "./helpers/Umnemopi1";
 
 const LIVE = "live0000000000aa";

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * pi-tui engine benchmark: Markdown, the md painter and the terminal frame engine.
  *
@@ -15,17 +15,17 @@
  * before the tick frames, as finished transcript history is.
  */
 import { parseArgs } from "node:util";
-import type { UiNode } from "@oh-my-pi/pi-tui";
+import type { UiNode } from "@thesiclab/trailcam-tui";
 
 // Dynamic imports on purpose: `importMs` times loading the engine.
 const T0 = performance.now();
-const ui = await import("@oh-my-pi/pi-tui");
-const { TermBackend } = await import("@oh-my-pi/pi-tui/term/backend");
-await import("@oh-my-pi/pi-tui/term/painters/index");
-const { paintNode, staticEnvironment } = await import("@oh-my-pi/pi-tui/term/paint");
-const { renderMarkdown } = await import("@oh-my-pi/pi-tui/text/markdown/index");
-const { loadThemeSync } = await import("@oh-my-pi/pi-tui/theme/loader");
-const { createTerminalDriver } = await import("@oh-my-pi/pi-tui/driver/index");
+const ui = await import("@thesiclab/trailcam-tui");
+const { TermBackend } = await import("@thesiclab/trailcam-tui/term/backend");
+await import("@thesiclab/trailcam-tui/term/painters/index");
+const { paintNode, staticEnvironment } = await import("@thesiclab/trailcam-tui/term/paint");
+const { renderMarkdown } = await import("@thesiclab/trailcam-tui/text/markdown/index");
+const { loadThemeSync } = await import("@thesiclab/trailcam-tui/theme/loader");
+const { createTerminalDriver } = await import("@thesiclab/trailcam-tui/driver/index");
 const importMs = performance.now() - T0;
 
 const { values: flags } = parseArgs({

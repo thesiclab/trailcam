@@ -1,9 +1,9 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, it, spyOn } from "bun:test";
-import type { BeamMemoryState } from "@oh-my-pi/pi-mnemopi/core/beam";
-import { currentEmbeddingModel } from "@oh-my-pi/pi-mnemopi/core/embeddings";
-import { PolyphonicRecallEngine, polyphonicRecall } from "@oh-my-pi/pi-mnemopi/core/polyphonic-recall";
-import { currentLoopPhase } from "@oh-my-pi/pi-utils";
+import type { BeamMemoryState } from "@thesiclab/trailcam-mnemopi/core/beam";
+import { currentEmbeddingModel } from "@thesiclab/trailcam-mnemopi/core/embeddings";
+import { PolyphonicRecallEngine, polyphonicRecall } from "@thesiclab/trailcam-mnemopi/core/polyphonic-recall";
+import { currentLoopPhase } from "@thesiclab/trailcam-utils";
 import { beamState, environment } from "./helpers/Umnemopi1";
 
 const VOICE_GATES = {

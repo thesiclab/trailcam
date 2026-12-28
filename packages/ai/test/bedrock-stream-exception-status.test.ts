@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { retriable } from "@oh-my-pi/pi-ai/error";
-import { bedrockStreamExceptionStatus, streamBedrock } from "@oh-my-pi/pi-ai/providers/amazon-bedrock";
+import { retriable } from "@thesiclab/trailcam-ai/error";
+import { bedrockStreamExceptionStatus, streamBedrock } from "@thesiclab/trailcam-ai/providers/amazon-bedrock";
 import {
 	bedrockStreamExceptionFrame,
 	bedrockTestModel,

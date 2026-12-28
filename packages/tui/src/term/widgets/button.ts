@@ -2,7 +2,7 @@
  * `button` input: ⏎/␣ on a focused button runs its click action (⏎: the
  * widget keymap's `select.confirm` keys; a click goes through the backend's hit).
  */
-import type { TspButtonProps } from "@oh-my-pi/pi-wire";
+import type { TspButtonProps } from "@thesiclab/trailcam-wire";
 import { clickAction } from "../painters/button";
 import { widgetKeyMatches } from "../keymap";
 import { defineWidget } from "../widgets";

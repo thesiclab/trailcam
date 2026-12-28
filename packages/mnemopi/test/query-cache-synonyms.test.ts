@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import { QueryCache } from "@oh-my-pi/pi-mnemopi/core/query-cache";
-import { getSynonyms } from "@oh-my-pi/pi-mnemopi/core/synonyms";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { QueryCache } from "@thesiclab/trailcam-mnemopi/core/query-cache";
+import { getSynonyms } from "@thesiclab/trailcam-mnemopi/core/synonyms";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { closing } from "./helpers/Umnemopi2";
 
 function cache(options: ConstructorParameters<typeof QueryCache>[0] = {}) {

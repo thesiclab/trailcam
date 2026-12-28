@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
-import { initBeam } from "@oh-my-pi/pi-mnemopi/core/beam";
-import { remember } from "@oh-my-pi/pi-mnemopi/core/beam/store";
-import type { BeamMemoryState } from "@oh-my-pi/pi-mnemopi/core/beam/types";
-import { openDatabase } from "@oh-my-pi/pi-mnemopi/db";
+import { initBeam } from "@thesiclab/trailcam-mnemopi/core/beam";
+import { remember } from "@thesiclab/trailcam-mnemopi/core/beam/store";
+import type { BeamMemoryState } from "@thesiclab/trailcam-mnemopi/core/beam/types";
+import { openDatabase } from "@thesiclab/trailcam-mnemopi/db";
 import { beamState, closing } from "./helpers/Umnemopi2";
 
 const SESSION = "session-a";

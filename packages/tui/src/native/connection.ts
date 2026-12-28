@@ -16,7 +16,7 @@
  * {@link BLOB_REPLY_MS}, they are uploaded anyway. Later blobs are uploaded
  * inline ahead of their frame. A `gone` naming a held blob re-uploads it.
  */
-import { logger } from "@oh-my-pi/pi-utils";
+import { logger } from "@thesiclab/trailcam-utils";
 import {
 	TSP_DEFAULT_APC_LIMIT,
 	TSP_DEFAULT_CREDITS,
@@ -26,7 +26,7 @@ import {
 	type TspEvent,
 	type TspReply,
 	type TspVerb,
-} from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-wire";
 import type { InputEvent, TerminalDriver } from "../driver/contract";
 import { CONPTY_CHUNK_BYTES } from "../driver/output/sink";
 import { type Accessor, batch, type Signal, signal } from "../reactive";

@@ -1,10 +1,10 @@
 import { expect, it } from "bun:test";
 import * as path from "node:path";
-import * as PiCodingAgent from "@oh-my-pi/pi-coding-agent";
-import { loadCustomCommands } from "@oh-my-pi/pi-coding-agent/extensibility/custom-commands/loader";
-import { loadCustomTools } from "@oh-my-pi/pi-coding-agent/extensibility/custom-tools/loader";
-import { loadExtensions } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import * as PiCodingAgent from "@thesiclab/trailcam-coding-agent";
+import { loadCustomCommands } from "@thesiclab/trailcam-coding-agent/extensibility/custom-commands/loader";
+import { loadCustomTools } from "@thesiclab/trailcam-coding-agent/extensibility/custom-tools/loader";
+import { loadExtensions } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 declare global {
 	var __ompHostPiForLoaderIdentityTest: typeof PiCodingAgent | undefined;

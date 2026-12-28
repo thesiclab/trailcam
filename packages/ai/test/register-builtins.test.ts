@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import * as BedrockProvider from "@oh-my-pi/pi-ai/providers/amazon-bedrock";
-import { setBedrockProviderModule, streamBedrock } from "@oh-my-pi/pi-ai/providers/register-builtins";
-import type { AssistantMessage, Context, Model } from "@oh-my-pi/pi-ai/types";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import * as BedrockProvider from "@thesiclab/trailcam-ai/providers/amazon-bedrock";
+import { setBedrockProviderModule, streamBedrock } from "@thesiclab/trailcam-ai/providers/register-builtins";
+import type { AssistantMessage, Context, Model } from "@thesiclab/trailcam-ai/types";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { assistant } from "./helpers/uai5";
 
 // The transport override is process-global: put the built-in back so later files stream for real.

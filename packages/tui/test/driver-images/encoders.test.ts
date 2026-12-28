@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import * as path from "node:path";
 import { Glob } from "bun";
-import { anchoredRows, RESERVED_ROW } from "@oh-my-pi/pi-tui/driver/images/anchor";
-import { fitImage } from "@oh-my-pi/pi-tui/driver/images/fit";
-import { itermImage } from "@oh-my-pi/pi-tui/driver/images/iterm";
+import { anchoredRows, RESERVED_ROW } from "@thesiclab/trailcam-tui/driver/images/anchor";
+import { fitImage } from "@thesiclab/trailcam-tui/driver/images/fit";
+import { itermImage } from "@thesiclab/trailcam-tui/driver/images/iterm";
 import {
 	KITTY_CHUNK_SIZE,
 	KITTY_PLACEHOLDER,
@@ -20,10 +20,10 @@ import {
 	kittyTransmit,
 	kittyTransmitAndDisplay,
 	kittyVirtualPlace,
-} from "@oh-my-pi/pi-tui/driver/images/kitty";
-import { sixelBackground } from "@oh-my-pi/pi-tui/driver/images/sixel";
-import { CORPUS_DIR, hasCorpus } from "@oh-my-pi/pi-tui/testing/corpus";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+} from "@thesiclab/trailcam-tui/driver/images/kitty";
+import { sixelBackground } from "@thesiclab/trailcam-tui/driver/images/sixel";
+import { CORPUS_DIR, hasCorpus } from "@thesiclab/trailcam-tui/testing/corpus";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 
 const tmux = (payload: string) => `\x1bPtmux;${payload.replaceAll("\x1b", "\x1b\x1b")}\x1b\\`;
 

@@ -5,7 +5,7 @@
     "": {
       "name": "omp",
       "devDependencies": {
-        "@oh-my-pi/pi-coding-agent": "workspace:*",
+        "@thesiclab/trailcam-coding-agent": "workspace:*",
         "@types/bun": "catalog:",
         "lint-staged": "catalog:",
         "oxfmt": "catalog:",
@@ -15,45 +15,45 @@
       },
     },
     "packages/agent": {
-      "name": "@oh-my-pi/pi-agent-core",
+      "name": "@thesiclab/trailcam-agent-core",
       "version": "19.8.2",
       "dependencies": {
-        "@oh-my-pi/pi-ai": "catalog:",
-        "@oh-my-pi/pi-catalog": "catalog:",
-        "@oh-my-pi/pi-natives": "catalog:",
-        "@oh-my-pi/pi-utils": "catalog:",
-        "@oh-my-pi/pi-wire": "catalog:",
-        "@oh-my-pi/snapcompact": "catalog:",
         "@opentelemetry/api": "catalog:",
+        "@thesiclab/trailcam-ai": "catalog:",
+        "@thesiclab/trailcam-catalog": "catalog:",
+        "@thesiclab/trailcam-natives": "catalog:",
+        "@thesiclab/trailcam-snapcompact": "catalog:",
+        "@thesiclab/trailcam-utils": "catalog:",
+        "@thesiclab/trailcam-wire": "catalog:",
       },
       "devDependencies": {
-        "@oh-my-pi/omptype": "catalog:",
         "@opentelemetry/context-async-hooks": "catalog:",
         "@opentelemetry/sdk-trace": "catalog:",
+        "@thesiclab/trailcam-omptype": "catalog:",
         "@types/bun": "catalog:",
       },
     },
     "packages/ai": {
-      "name": "@oh-my-pi/pi-ai",
+      "name": "@thesiclab/trailcam-ai",
       "version": "19.8.2",
       "dependencies": {
-        "@oh-my-pi/omptype": "catalog:",
-        "@oh-my-pi/pi-catalog": "catalog:",
-        "@oh-my-pi/pi-natives": "catalog:",
-        "@oh-my-pi/pi-utils": "catalog:",
-        "@oh-my-pi/pi-wire": "catalog:",
+        "@thesiclab/trailcam-catalog": "catalog:",
+        "@thesiclab/trailcam-natives": "catalog:",
+        "@thesiclab/trailcam-omptype": "catalog:",
+        "@thesiclab/trailcam-utils": "catalog:",
+        "@thesiclab/trailcam-wire": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
       },
     },
     "packages/browser-relay": {
-      "name": "@oh-my-pi/browser-relay",
+      "name": "@thesiclab/trailcam-browser-relay",
       "version": "0.1.0",
       "dependencies": {
-        "@oh-my-pi/collab-web": "workspace:*",
-        "@oh-my-pi/pi-utils": "catalog:",
-        "@oh-my-pi/pi-wire": "catalog:",
+        "@thesiclab/trailcam-collab-web": "workspace:*",
+        "@thesiclab/trailcam-utils": "catalog:",
+        "@thesiclab/trailcam-wire": "catalog:",
         "gifenc": "1.0.3",
         "lucide-react": "catalog:",
         "react": "catalog:",
@@ -68,37 +68,26 @@
       },
     },
     "packages/catalog": {
-      "name": "@oh-my-pi/pi-catalog",
+      "name": "@thesiclab/trailcam-catalog",
       "version": "19.8.2",
       "dependencies": {
-        "@oh-my-pi/omptype": "catalog:",
-        "@oh-my-pi/pi-utils": "catalog:",
+        "@thesiclab/trailcam-omptype": "catalog:",
+        "@thesiclab/trailcam-utils": "catalog:",
       },
       "devDependencies": {
         "@bgotink/kdl": "0.4.2",
-        "@oh-my-pi/pi-ai": "catalog:",
+        "@thesiclab/trailcam-ai": "catalog:",
         "@types/bun": "catalog:",
       },
     },
     "packages/coding-agent": {
-      "name": "@oh-my-pi/pi-coding-agent",
+      "name": "@thesiclab/trailcam-coding-agent",
       "version": "19.8.2",
       "bin": {
         "trailcam": "src/cli.ts",
       },
       "dependencies": {
         "@babel/parser": "catalog:",
-        "@oh-my-pi/omp-stats": "catalog:",
-        "@oh-my-pi/omptype": "catalog:",
-        "@oh-my-pi/pi-agent-core": "catalog:",
-        "@oh-my-pi/pi-ai": "catalog:",
-        "@oh-my-pi/pi-catalog": "catalog:",
-        "@oh-my-pi/pi-mnemopi": "catalog:",
-        "@oh-my-pi/pi-natives": "catalog:",
-        "@oh-my-pi/pi-tui": "catalog:",
-        "@oh-my-pi/pi-utils": "catalog:",
-        "@oh-my-pi/pi-wire": "catalog:",
-        "@oh-my-pi/snapcompact": "catalog:",
         "@opentelemetry/api": "catalog:",
         "@opentelemetry/context-async-hooks": "catalog:",
         "@opentelemetry/exporter-logs-otlp-proto": "catalog:",
@@ -108,6 +97,17 @@
         "@opentelemetry/sdk-logs": "catalog:",
         "@opentelemetry/sdk-metrics": "catalog:",
         "@opentelemetry/sdk-trace": "catalog:",
+        "@thesiclab/trailcam-agent-core": "catalog:",
+        "@thesiclab/trailcam-ai": "catalog:",
+        "@thesiclab/trailcam-catalog": "catalog:",
+        "@thesiclab/trailcam-mnemopi": "catalog:",
+        "@thesiclab/trailcam-natives": "catalog:",
+        "@thesiclab/trailcam-omptype": "catalog:",
+        "@thesiclab/trailcam-snapcompact": "catalog:",
+        "@thesiclab/trailcam-stats": "catalog:",
+        "@thesiclab/trailcam-tui": "catalog:",
+        "@thesiclab/trailcam-utils": "catalog:",
+        "@thesiclab/trailcam-wire": "catalog:",
         "axe-core": "4.14.1",
         "devtools-protocol": "catalog:",
         "puppeteer-core": "catalog:",
@@ -121,12 +121,12 @@
       },
     },
     "packages/collab-web": {
-      "name": "@oh-my-pi/collab-web",
+      "name": "@thesiclab/trailcam-collab-web",
       "version": "16.3.6",
       "dependencies": {
-        "@oh-my-pi/omp-stats": "catalog:",
-        "@oh-my-pi/pi-utils": "catalog:",
-        "@oh-my-pi/pi-wire": "catalog:",
+        "@thesiclab/trailcam-stats": "catalog:",
+        "@thesiclab/trailcam-utils": "catalog:",
+        "@thesiclab/trailcam-wire": "catalog:",
         "katex": "catalog:",
         "lucide-react": "catalog:",
         "react": "catalog:",
@@ -139,19 +139,19 @@
       },
     },
     "packages/metaharness": {
-      "name": "@oh-my-pi/pi-metaharness",
+      "name": "@thesiclab/trailcam-metaharness",
       "version": "0.0.1",
       "bin": {
         "metaharness": "src/server.ts",
       },
       "dependencies": {
-        "@oh-my-pi/pi-agent-core": "catalog:",
-        "@oh-my-pi/pi-ai": "catalog:",
-        "@oh-my-pi/pi-catalog": "catalog:",
-        "@oh-my-pi/pi-coding-agent": "catalog:",
-        "@oh-my-pi/pi-natives": "catalog:",
-        "@oh-my-pi/pi-utils": "catalog:",
-        "@oh-my-pi/typescript-edit-benchmark": "workspace:*",
+        "@thesiclab/trailcam-agent-core": "catalog:",
+        "@thesiclab/trailcam-ai": "catalog:",
+        "@thesiclab/trailcam-catalog": "catalog:",
+        "@thesiclab/trailcam-coding-agent": "catalog:",
+        "@thesiclab/trailcam-natives": "catalog:",
+        "@thesiclab/trailcam-typescript-edit-benchmark": "workspace:*",
+        "@thesiclab/trailcam-utils": "catalog:",
         "e2b": "2.67.1",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -163,16 +163,16 @@
       },
     },
     "packages/mnemopi": {
-      "name": "@oh-my-pi/pi-mnemopi",
+      "name": "@thesiclab/trailcam-mnemopi",
       "version": "19.8.2",
       "bin": {
         "mnemopi": "src/cli.ts",
       },
       "dependencies": {
-        "@oh-my-pi/pi-ai": "catalog:",
-        "@oh-my-pi/pi-catalog": "catalog:",
-        "@oh-my-pi/pi-natives": "catalog:",
-        "@oh-my-pi/pi-utils": "catalog:",
+        "@thesiclab/trailcam-ai": "catalog:",
+        "@thesiclab/trailcam-catalog": "catalog:",
+        "@thesiclab/trailcam-natives": "catalog:",
+        "@thesiclab/trailcam-utils": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -189,7 +189,7 @@
       ],
     },
     "packages/natives": {
-      "name": "@oh-my-pi/pi-natives",
+      "name": "@thesiclab/trailcam-natives",
       "version": "19.8.2",
       "devDependencies": {
         "@napi-rs/cli": "catalog:",
@@ -203,7 +203,7 @@
       },
     },
     "packages/omptype": {
-      "name": "@oh-my-pi/omptype",
+      "name": "@thesiclab/trailcam-omptype",
       "version": "19.8.2",
       "devDependencies": {
         "@sinclair/typebox": "^0.34.0",
@@ -211,30 +211,30 @@
       },
     },
     "packages/snapcompact": {
-      "name": "@oh-my-pi/snapcompact",
+      "name": "@thesiclab/trailcam-snapcompact",
       "version": "19.8.2",
       "dependencies": {
-        "@oh-my-pi/omptype": "catalog:",
-        "@oh-my-pi/pi-ai": "catalog:",
-        "@oh-my-pi/pi-catalog": "catalog:",
-        "@oh-my-pi/pi-natives": "catalog:",
-        "@oh-my-pi/pi-utils": "catalog:",
-        "@oh-my-pi/pi-wire": "catalog:",
+        "@thesiclab/trailcam-ai": "catalog:",
+        "@thesiclab/trailcam-catalog": "catalog:",
+        "@thesiclab/trailcam-natives": "catalog:",
+        "@thesiclab/trailcam-omptype": "catalog:",
+        "@thesiclab/trailcam-utils": "catalog:",
+        "@thesiclab/trailcam-wire": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
       },
     },
     "packages/stats": {
-      "name": "@oh-my-pi/omp-stats",
+      "name": "@thesiclab/trailcam-stats",
       "version": "19.8.2",
       "bin": {
         "omp-stats": "./src/index.ts",
       },
       "dependencies": {
-        "@oh-my-pi/pi-ai": "catalog:",
-        "@oh-my-pi/pi-catalog": "catalog:",
-        "@oh-my-pi/pi-utils": "catalog:",
+        "@thesiclab/trailcam-ai": "catalog:",
+        "@thesiclab/trailcam-catalog": "catalog:",
+        "@thesiclab/trailcam-utils": "catalog:",
         "lucide-react": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
@@ -246,30 +246,30 @@
       },
     },
     "packages/tui": {
-      "name": "@oh-my-pi/pi-tui",
+      "name": "@thesiclab/trailcam-tui",
       "version": "19.8.2",
       "dependencies": {
-        "@oh-my-pi/pi-natives": "catalog:",
-        "@oh-my-pi/pi-utils": "catalog:",
-        "@oh-my-pi/pi-wire": "catalog:",
+        "@thesiclab/trailcam-natives": "catalog:",
+        "@thesiclab/trailcam-utils": "catalog:",
+        "@thesiclab/trailcam-wire": "catalog:",
       },
       "devDependencies": {
         "kitty-vt-wasm": "catalog:",
       },
     },
     "packages/typescript-edit-benchmark": {
-      "name": "@oh-my-pi/typescript-edit-benchmark",
+      "name": "@thesiclab/trailcam-typescript-edit-benchmark",
       "version": "0.0.1",
       "dependencies": {
         "@babel/generator": "catalog:",
         "@babel/parser": "catalog:",
         "@babel/traverse": "catalog:",
         "@babel/types": "catalog:",
-        "@oh-my-pi/pi-agent-core": "catalog:",
-        "@oh-my-pi/pi-ai": "catalog:",
-        "@oh-my-pi/pi-coding-agent": "catalog:",
-        "@oh-my-pi/pi-natives": "catalog:",
-        "@oh-my-pi/pi-utils": "catalog:",
+        "@thesiclab/trailcam-agent-core": "catalog:",
+        "@thesiclab/trailcam-ai": "catalog:",
+        "@thesiclab/trailcam-coding-agent": "catalog:",
+        "@thesiclab/trailcam-natives": "catalog:",
+        "@thesiclab/trailcam-utils": "catalog:",
         "prettier": "catalog:",
         "regexp-tree": "catalog:",
       },
@@ -278,18 +278,18 @@
       },
     },
     "packages/utils": {
-      "name": "@oh-my-pi/pi-utils",
+      "name": "@thesiclab/trailcam-utils",
       "version": "19.8.2",
       "dependencies": {
-        "@oh-my-pi/omptype": "catalog:",
-        "@oh-my-pi/pi-natives": "catalog:",
+        "@thesiclab/trailcam-natives": "catalog:",
+        "@thesiclab/trailcam-omptype": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
       },
     },
     "packages/wire": {
-      "name": "@oh-my-pi/pi-wire",
+      "name": "@thesiclab/trailcam-wire",
       "version": "19.8.2",
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -320,18 +320,6 @@
     "@babel/traverse": "^8.1.3",
     "@babel/types": "^8.1.3",
     "@napi-rs/cli": "3.11.1",
-    "@oh-my-pi/omp-stats": "19.8.2",
-    "@oh-my-pi/omptype": "19.8.2",
-    "@oh-my-pi/pi-agent-core": "19.8.2",
-    "@oh-my-pi/pi-ai": "19.8.2",
-    "@oh-my-pi/pi-catalog": "19.8.2",
-    "@oh-my-pi/pi-coding-agent": "19.8.2",
-    "@oh-my-pi/pi-mnemopi": "19.8.2",
-    "@oh-my-pi/pi-natives": "19.8.2",
-    "@oh-my-pi/pi-tui": "19.8.2",
-    "@oh-my-pi/pi-utils": "19.8.2",
-    "@oh-my-pi/pi-wire": "19.8.2",
-    "@oh-my-pi/snapcompact": "19.8.2",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/context-async-hooks": "3.1.1",
     "@opentelemetry/exporter-logs-otlp-proto": "^0.301.2",
@@ -342,6 +330,18 @@
     "@opentelemetry/sdk-metrics": "3.1.1",
     "@opentelemetry/sdk-trace": "3.1.1",
     "@tailwindcss/vite": "^4.3.5",
+    "@thesiclab/trailcam-agent-core": "19.8.2",
+    "@thesiclab/trailcam-ai": "19.8.2",
+    "@thesiclab/trailcam-catalog": "19.8.2",
+    "@thesiclab/trailcam-coding-agent": "19.8.2",
+    "@thesiclab/trailcam-mnemopi": "19.8.2",
+    "@thesiclab/trailcam-natives": "19.8.2",
+    "@thesiclab/trailcam-omptype": "19.8.2",
+    "@thesiclab/trailcam-snapcompact": "19.8.2",
+    "@thesiclab/trailcam-stats": "19.8.2",
+    "@thesiclab/trailcam-tui": "19.8.2",
+    "@thesiclab/trailcam-utils": "19.8.2",
+    "@thesiclab/trailcam-wire": "19.8.2",
     "@types/bun": "^1.4.5",
     "@types/chrome": "0.3.8",
     "@types/react": "^19.3.1",
@@ -611,38 +611,6 @@
 
     "@octokit/types": ["@octokit/types@18.0.0", "", { "dependencies": { "@octokit/openapi-types": "^29.0.1" } }, "sha512-l6bAF43PNxkJp6g+W4PjoUSSkxHomXw2nOum5CTftJz1NlV3vu93NImgOYtLf6CbBUb5j+fiuzW0PPQ5JTSvZA=="],
 
-    "@oh-my-pi/browser-relay": ["@oh-my-pi/browser-relay@workspace:packages/browser-relay"],
-
-    "@oh-my-pi/collab-web": ["@oh-my-pi/collab-web@workspace:packages/collab-web"],
-
-    "@oh-my-pi/omp-stats": ["@oh-my-pi/omp-stats@workspace:packages/stats"],
-
-    "@oh-my-pi/omptype": ["@oh-my-pi/omptype@workspace:packages/omptype"],
-
-    "@oh-my-pi/pi-agent-core": ["@oh-my-pi/pi-agent-core@workspace:packages/agent"],
-
-    "@oh-my-pi/pi-ai": ["@oh-my-pi/pi-ai@workspace:packages/ai"],
-
-    "@oh-my-pi/pi-catalog": ["@oh-my-pi/pi-catalog@workspace:packages/catalog"],
-
-    "@oh-my-pi/pi-coding-agent": ["@oh-my-pi/pi-coding-agent@workspace:packages/coding-agent"],
-
-    "@oh-my-pi/pi-metaharness": ["@oh-my-pi/pi-metaharness@workspace:packages/metaharness"],
-
-    "@oh-my-pi/pi-mnemopi": ["@oh-my-pi/pi-mnemopi@workspace:packages/mnemopi"],
-
-    "@oh-my-pi/pi-natives": ["@oh-my-pi/pi-natives@workspace:packages/natives"],
-
-    "@oh-my-pi/pi-tui": ["@oh-my-pi/pi-tui@workspace:packages/tui"],
-
-    "@oh-my-pi/pi-utils": ["@oh-my-pi/pi-utils@workspace:packages/utils"],
-
-    "@oh-my-pi/pi-wire": ["@oh-my-pi/pi-wire@workspace:packages/wire"],
-
-    "@oh-my-pi/snapcompact": ["@oh-my-pi/snapcompact@workspace:packages/snapcompact"],
-
-    "@oh-my-pi/typescript-edit-benchmark": ["@oh-my-pi/typescript-edit-benchmark@workspace:packages/typescript-edit-benchmark"],
-
     "@opentelemetry/api": ["@opentelemetry/api@1.10.0", "", {}, "sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ=="],
 
     "@opentelemetry/context-async-hooks": ["@opentelemetry/context-async-hooks@3.1.1", "", { "peerDependencies": { "@opentelemetry/api": ">=1.0.0 <1.11.0" } }, "sha512-xOosgbes1+6bHPhVnYCd3EihFN8MpafEQwzmxeZ2zKXwWwV4F4780Pb097E326RZjCHTvUkwOYnXOALTfRfHVg=="],
@@ -816,6 +784,38 @@
     "@tailwindcss/oxide-win32-x64-msvc": ["@tailwindcss/oxide-win32-x64-msvc@4.3.5", "", { "os": "win32", "cpu": "x64" }, "sha512-XiKFfIy1RWe7qK4WqByxNW7Oz1/nkOy8o/BWhHminyV1PmpUd8Eedj5v2A8h2kpqeVlz6xRnwk9Fr/ZXNLcZfg=="],
 
     "@tailwindcss/vite": ["@tailwindcss/vite@4.3.5", "", { "dependencies": { "@tailwindcss/node": "4.3.5", "@tailwindcss/oxide": "4.3.5", "tailwindcss": "4.3.5" }, "peerDependencies": { "vite": "^5.2.0 || ^6 || ^7 || ^8" } }, "sha512-BCNiY0a1ZjdOHVqw7kyb7U72BwfMF3dfUuN+tQsLWky/J5JOI/r7abibglXfygrZhVO/3u3V+E25kkKTeMkXaQ=="],
+
+    "@thesiclab/trailcam-agent-core": ["@thesiclab/trailcam-agent-core@workspace:packages/agent"],
+
+    "@thesiclab/trailcam-ai": ["@thesiclab/trailcam-ai@workspace:packages/ai"],
+
+    "@thesiclab/trailcam-browser-relay": ["@thesiclab/trailcam-browser-relay@workspace:packages/browser-relay"],
+
+    "@thesiclab/trailcam-catalog": ["@thesiclab/trailcam-catalog@workspace:packages/catalog"],
+
+    "@thesiclab/trailcam-coding-agent": ["@thesiclab/trailcam-coding-agent@workspace:packages/coding-agent"],
+
+    "@thesiclab/trailcam-collab-web": ["@thesiclab/trailcam-collab-web@workspace:packages/collab-web"],
+
+    "@thesiclab/trailcam-metaharness": ["@thesiclab/trailcam-metaharness@workspace:packages/metaharness"],
+
+    "@thesiclab/trailcam-mnemopi": ["@thesiclab/trailcam-mnemopi@workspace:packages/mnemopi"],
+
+    "@thesiclab/trailcam-natives": ["@thesiclab/trailcam-natives@workspace:packages/natives"],
+
+    "@thesiclab/trailcam-omptype": ["@thesiclab/trailcam-omptype@workspace:packages/omptype"],
+
+    "@thesiclab/trailcam-snapcompact": ["@thesiclab/trailcam-snapcompact@workspace:packages/snapcompact"],
+
+    "@thesiclab/trailcam-stats": ["@thesiclab/trailcam-stats@workspace:packages/stats"],
+
+    "@thesiclab/trailcam-tui": ["@thesiclab/trailcam-tui@workspace:packages/tui"],
+
+    "@thesiclab/trailcam-typescript-edit-benchmark": ["@thesiclab/trailcam-typescript-edit-benchmark@workspace:packages/typescript-edit-benchmark"],
+
+    "@thesiclab/trailcam-utils": ["@thesiclab/trailcam-utils@workspace:packages/utils"],
+
+    "@thesiclab/trailcam-wire": ["@thesiclab/trailcam-wire@workspace:packages/wire"],
 
     "@ts-morph/common": ["@ts-morph/common@0.29.0", "", { "dependencies": { "minimatch": "^10.0.1", "path-browserify": "^1.0.1", "tinyglobby": "^0.2.14" } }, "sha512-35oUmphHbJvQ/+UTwFNme/t2p3FoKiGJ5auTjjpNTop2dyREspirjMy82PLSC1pnDJ8ah1GU98hwpVt64YXQsg=="],
 

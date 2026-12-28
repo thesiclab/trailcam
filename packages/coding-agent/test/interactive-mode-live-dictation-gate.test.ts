@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "bun:test";
-import { settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { LiveCommandController } from "@oh-my-pi/pi-coding-agent/modes/controllers/live-command-controller";
-import { STTController } from "@oh-my-pi/pi-coding-agent/stt";
-import { cfgSttEnabled } from "@oh-my-pi/pi-coding-agent/stt/settings";
+import { settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { LiveCommandController } from "@thesiclab/trailcam-coding-agent/modes/controllers/live-command-controller";
+import { STTController } from "@thesiclab/trailcam-coding-agent/stt";
+import { cfgSttEnabled } from "@thesiclab/trailcam-coding-agent/stt/settings";
 import { nativeShell } from "./helpers/native-shell";
 import { useModeHarness } from "./helpers/tcodingagen19";
 

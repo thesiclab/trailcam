@@ -5,9 +5,9 @@ import {
 	resetEmbeddingProviderForTests,
 	setEmbeddingProviderForTests,
 	setLocalModelInitializerForTests,
-} from "@oh-my-pi/pi-mnemopi/core/embeddings";
-import { withMnemopiRuntimeOptions } from "@oh-my-pi/pi-mnemopi/core/runtime-options";
-import { logger } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-mnemopi/core/embeddings";
+import { withMnemopiRuntimeOptions } from "@thesiclab/trailcam-mnemopi/core/runtime-options";
+import { logger } from "@thesiclab/trailcam-utils";
 import { environment, LOCAL_EMBEDDING_ENV } from "./helpers/Umnemopi1";
 
 const EMBED_FAILED = "mnemopi: embedding provider failed";

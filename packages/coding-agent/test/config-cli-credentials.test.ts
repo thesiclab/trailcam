@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { all, lookup } from "@oh-my-pi/pi-coding-agent/config/registry";
-import { getSettingDef } from "@oh-my-pi/pi-coding-agent/config/settings-defs";
+import { all, lookup } from "@thesiclab/trailcam-coding-agent/config/registry";
+import { getSettingDef } from "@thesiclab/trailcam-coding-agent/config/settings-defs";
 import { createSettingsHost } from "../src/config/settings-ui";
 import { runConfig, runConfigJson, useTempAgentDir } from "./helpers/ucodingagen22";
 

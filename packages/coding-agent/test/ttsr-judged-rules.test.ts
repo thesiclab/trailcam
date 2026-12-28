@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "bun:test";
-import type { Agent, AgentEvent } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, Judge, JudgmentRequest, NoulAnswer } from "@oh-my-pi/pi-ai";
-import type { Rule } from "@oh-my-pi/pi-coding-agent/capability/rule";
-import type { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { JUDGED_CONTENT_MAX_TOKENS, TtsrManager } from "@oh-my-pi/pi-coding-agent/export/ttsr";
-import type { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { TtsrCoordinator, type TtsrCoordinatorHost } from "@oh-my-pi/pi-coding-agent/session/ttsr-coordinator";
-import { countTokens, Encoding } from "@oh-my-pi/pi-natives";
+import type { Agent, AgentEvent } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, Judge, JudgmentRequest, NoulAnswer } from "@thesiclab/trailcam-ai";
+import type { Rule } from "@thesiclab/trailcam-coding-agent/capability/rule";
+import type { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { JUDGED_CONTENT_MAX_TOKENS, TtsrManager } from "@thesiclab/trailcam-coding-agent/export/ttsr";
+import type { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { TtsrCoordinator, type TtsrCoordinatorHost } from "@thesiclab/trailcam-coding-agent/session/ttsr-coordinator";
+import { countTokens, Encoding } from "@thesiclab/trailcam-natives";
 
 function judgedRule(name: string, fields: Partial<Rule>): Rule {
 	return {

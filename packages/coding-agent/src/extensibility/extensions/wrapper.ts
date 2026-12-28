@@ -7,10 +7,10 @@ import {
 	type AgentToolResult,
 	type AgentToolUpdateCallback,
 	type ToolLoadMode,
-} from "@oh-my-pi/pi-agent-core";
-import type { ComputerSafetyCheck, Static, TSchema, UserContentBlock } from "@oh-my-pi/pi-ai";
-import { prompt, sanitizeText, untilAborted, toError } from "@oh-my-pi/pi-utils";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+} from "@thesiclab/trailcam-agent-core";
+import type { ComputerSafetyCheck, Static, TSchema, UserContentBlock } from "@thesiclab/trailcam-ai";
+import { prompt, sanitizeText, untilAborted, toError } from "@thesiclab/trailcam-utils";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { extensionTheme } from "../../ui/extensions/render-output";
 import nativeDelegationTemplate from "../../prompts/tools/native-delegation.md" with { type: "text" };
 import {

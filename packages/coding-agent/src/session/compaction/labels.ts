@@ -1,6 +1,6 @@
-import type { IdleCompactionInfo } from "@oh-my-pi/pi-agent-core/compaction/idle";
-import type { SymbolSet } from "@oh-my-pi/pi-tui/theme/contract";
-import { formatNumber } from "@oh-my-pi/pi-utils/format";
+import type { IdleCompactionInfo } from "@thesiclab/trailcam-agent-core/compaction/idle";
+import type { SymbolSet } from "@thesiclab/trailcam-tui/theme/contract";
+import { formatNumber } from "@thesiclab/trailcam-utils/format";
 import type { CompactionMethod } from "./types";
 
 /** Method names for the picker and action tenses for the composer, working row and transcript. */

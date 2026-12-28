@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { UserMessage } from "@oh-my-pi/pi-ai";
+import type { UserMessage } from "@thesiclab/trailcam-ai";
 import type { SessionEntry, SessionHeader, SessionMessageEntry } from "../../src/session/session-entries";
 import type { ReadonlySessionManager } from "../../src/session/session-manager";
 import { serializeTitleSlot } from "../../src/session/session-title-slot";

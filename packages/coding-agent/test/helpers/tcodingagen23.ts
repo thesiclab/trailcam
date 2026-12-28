@@ -1,6 +1,6 @@
 import { expect, vi } from "bun:test";
-import type { Api, AssistantMessage, Context, ImageContent, Model } from "@oh-my-pi/pi-ai";
-import * as ai from "@oh-my-pi/pi-ai";
+import type { Api, AssistantMessage, Context, ImageContent, Model } from "@thesiclab/trailcam-ai";
+import * as ai from "@thesiclab/trailcam-ai";
 import { EVAL_HANDLE_CONCURRENCY, evalRequestSlots } from "../../src/eval/completion-bridge";
 
 export function makeModel(provider: string, id: string, extra: Partial<Model<Api>> = {}): Model<Api> {

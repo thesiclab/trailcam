@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import * as path from "node:path";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { resolveProviderModels } from "@oh-my-pi/pi-catalog/model-manager";
-import { getSupportedEfforts } from "@oh-my-pi/pi-catalog/model-thinking";
-import { getBundledModel, getBundledModels } from "@oh-my-pi/pi-catalog/models";
-import { seedModels } from "@oh-my-pi/pi-catalog/compat/providers";
-import { openaiModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
-import type { Api, ModelSpec } from "@oh-my-pi/pi-catalog/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { resolveProviderModels } from "@thesiclab/trailcam-catalog/model-manager";
+import { getSupportedEfforts } from "@thesiclab/trailcam-catalog/model-thinking";
+import { getBundledModel, getBundledModels } from "@thesiclab/trailcam-catalog/models";
+import { seedModels } from "@thesiclab/trailcam-catalog/compat/providers";
+import { openaiModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
+import type { Api, ModelSpec } from "@thesiclab/trailcam-catalog/types";
 import { applyGeneratedModelPolicies } from "../scripts/generated-policies";
 import { listFetch, withTempDir } from "./helpers/ucatalog2";
 

@@ -7,13 +7,13 @@ import type {
 	Model,
 	SimpleStreamOptions,
 	Usage,
-} from "@oh-my-pi/pi-ai/types";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
+} from "@thesiclab/trailcam-ai/types";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
 import { encodeBedrockFrame as encodeBedrockTestFrame } from "../../ai/test/helpers/bedrock-stream";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import type { Api, ModelSpec } from "@oh-my-pi/pi-catalog/types";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import type { Api, ModelSpec } from "@thesiclab/trailcam-catalog/types";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import {
 	CacheWarmer,
 	type CacheWarmerDeps,

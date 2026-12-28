@@ -1,18 +1,18 @@
 import { describe, expect, test } from "bun:test";
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import {
 	buildBrowserItems,
 	type ModelBrowserItem,
 	type ModelBrowserRoleInfo,
-} from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/model-browser";
+} from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/model-browser";
 import {
 	frontierChart,
 	frontierModels,
 	frontierPoints,
 	frontierPointIds,
-} from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/model-frontier";
+} from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/model-frontier";
 
 interface Spec {
 	name?: string;

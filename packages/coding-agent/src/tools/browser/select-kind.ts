@@ -1,4 +1,4 @@
-import { getWebKitHostPath } from "@oh-my-pi/pi-utils";
+import { getWebKitHostPath } from "@thesiclab/trailcam-utils";
 import type { ToolSession } from "../registry";
 import { resolveToCwd } from "../path-utils";
 import { ToolError } from "../tool-errors";

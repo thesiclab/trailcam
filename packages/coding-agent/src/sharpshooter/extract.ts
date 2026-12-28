@@ -1,9 +1,9 @@
-import { type } from "@oh-my-pi/omptype";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { completeSimple, Effort, type Model, retryTransientCompletion } from "@oh-my-pi/pi-ai";
-import { clampThinkingLevelForModel } from "@oh-my-pi/pi-catalog/model-thinking";
-import { logger, prompt } from "@oh-my-pi/pi-utils";
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { completeSimple, Effort, type Model, retryTransientCompletion } from "@thesiclab/trailcam-ai";
+import { clampThinkingLevelForModel } from "@thesiclab/trailcam-catalog/model-thinking";
+import { logger, prompt } from "@thesiclab/trailcam-utils";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
 import { cfgOffline } from "../config/auxiliary-model-policy";
 import type { ModelRegistry } from "../config/model-registry";
 import { getModelMatchPreferences, resolveModelRoleValue, resolveRoleSelection } from "../config/model-resolver";

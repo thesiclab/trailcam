@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from "bun:test";
 import { stripVTControlCharacters } from "node:util";
-import type { UsageReport } from "@oh-my-pi/pi-ai";
-import { renderUsageReports } from "@oh-my-pi/pi-coding-agent/modes/controllers/command-controller";
+import type { UsageReport } from "@thesiclab/trailcam-ai";
+import { renderUsageReports } from "@thesiclab/trailcam-coding-agent/modes/controllers/command-controller";
 import { initTheme } from "../src/ui/theme/service";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 
 const HOUR = 3_600_000;
 const NOW = Date.parse("2026-01-01T00:00:00Z");

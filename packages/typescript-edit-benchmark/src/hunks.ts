@@ -9,7 +9,7 @@
  * answer. Prompt prose itself lives in the templates under
  * `src/prompts/`; this module only supplies the block data.
  */
-import { diffLines } from "@oh-my-pi/pi-natives";
+import { diffLines } from "@thesiclab/trailcam-natives";
 
 /** Replace `oldLen` lines at `start` (0-based index into the input) with `newLines`. */
 export interface Placement {

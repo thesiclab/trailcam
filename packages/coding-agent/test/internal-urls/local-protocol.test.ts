@@ -8,8 +8,8 @@ import {
 	resolveLocalRoot,
 	listLocalFiles,
 	resolveLocalUrlToPath,
-} from "@oh-my-pi/pi-coding-agent/internal-urls";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/internal-urls";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 describe("LocalProtocolHandler", () => {
 	let tmp: TempDir;

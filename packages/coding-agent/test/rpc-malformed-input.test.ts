@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { readRpcInputFrames } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-input";
-import { MAX_RPC_REASSEMBLED_BYTES } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-frame";
+import { readRpcInputFrames } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-input";
+import { MAX_RPC_REASSEMBLED_BYTES } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-frame";
 
 /**
  * Regression test for issue #5194: a non-JSON stdin line crashed the whole RPC

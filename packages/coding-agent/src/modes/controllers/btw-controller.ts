@@ -1,9 +1,9 @@
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, ImageContent, Message } from "@oh-my-pi/pi-ai";
-import { jsx, type KeyEvent, type PasteEvent, type Signal, signal, untrack } from "@oh-my-pi/pi-tui";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, ImageContent, Message } from "@thesiclab/trailcam-ai";
+import { jsx, type KeyEvent, type PasteEvent, type Signal, signal, untrack } from "@thesiclab/trailcam-tui";
 import { replaceTabs } from "../../utils/text-width";
-import type { RichTextPart, TspMenuEntry } from "@oh-my-pi/pi-wire";
-import { logger, Snowflake, toError, withTimeout } from "@oh-my-pi/pi-utils";
+import type { RichTextPart, TspMenuEntry } from "@thesiclab/trailcam-wire";
+import { logger, Snowflake, toError, withTimeout } from "@thesiclab/trailcam-utils";
 import {
 	type BtwHistoryRecord,
 	type BtwHistoryTurn,

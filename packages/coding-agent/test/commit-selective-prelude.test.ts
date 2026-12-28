@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import * as path from "node:path";
 import { createContext, runInContext } from "node:vm";
-import { createCommitPrelude } from "@oh-my-pi/pi-coding-agent/commit/selective/prelude-definition";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { executeJs } from "@oh-my-pi/pi-coding-agent/eval/js/executor";
-import { executePython } from "@oh-my-pi/pi-coding-agent/eval/py/executor";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/sdk";
+import { createCommitPrelude } from "@thesiclab/trailcam-coding-agent/commit/selective/prelude-definition";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { executeJs } from "@thesiclab/trailcam-coding-agent/eval/js/executor";
+import { executePython } from "@thesiclab/trailcam-coding-agent/eval/py/executor";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/sdk";
 import { evalToolSandbox, PYTHON_INTEGRATION } from "./helpers/codingagen-11";
 import { initRepo } from "./helpers/tcodingagen38";
 

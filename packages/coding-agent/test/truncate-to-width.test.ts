@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { truncateToWidth } from "@oh-my-pi/pi-coding-agent/utils/text-width";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import { truncateToWidth } from "@thesiclab/trailcam-coding-agent/utils/text-width";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 
 it.each([
 	["mixed-width text", "🎉 Celebration! 世界 🚀 Launch"],

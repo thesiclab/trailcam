@@ -4,7 +4,7 @@ import {
 	type RenderedHunk,
 	renderHunks,
 	solveRenderedHunks,
-} from "@oh-my-pi/typescript-edit-benchmark/hunks";
+} from "@thesiclab/trailcam-typescript-edit-benchmark/hunks";
 
 const filler = Array.from({ length: 10 }, (_, i) => `line${i}();`).join("\n");
 const repeated = Array.from({ length: 4 }, () => "value += 1;");

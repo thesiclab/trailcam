@@ -13,13 +13,13 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { type AgentMessage, ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { ImageContent, Model } from "@oh-my-pi/pi-ai";
-import { OAuthError } from "@oh-my-pi/pi-ai/error";
-import { getOAuthProviders, isLoginListed } from "@oh-my-pi/pi-ai/oauth";
-import { toolWireSchema } from "@oh-my-pi/pi-ai/utils/schema";
-import { routedModelsAreEqual } from "@oh-my-pi/pi-catalog/models";
-import { $env, isRecord, logger, Snowflake, stringifyJsonLine, toError } from "@oh-my-pi/pi-utils";
+import { type AgentMessage, ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { ImageContent, Model } from "@thesiclab/trailcam-ai";
+import { OAuthError } from "@thesiclab/trailcam-ai/error";
+import { getOAuthProviders, isLoginListed } from "@thesiclab/trailcam-ai/oauth";
+import { toolWireSchema } from "@thesiclab/trailcam-ai/utils/schema";
+import { routedModelsAreEqual } from "@thesiclab/trailcam-catalog/models";
+import { $env, isRecord, logger, Snowflake, stringifyJsonLine, toError } from "@thesiclab/trailcam-utils";
 import { clearPluginRootsAndCaches, resolveActiveProjectRegistryPath } from "../../discovery/helpers";
 import {
 	type ExtensionAskDialogQuestion,
@@ -138,8 +138,8 @@ import type {
 	RpcSessionState,
 	RpcSubagentSubscriptionLevel,
 } from "./rpc-types";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import type { ExtensionTheme } from "../../extensibility/extensions/render-types";
 import { extensionTheme } from "../../ui/extensions/render-output";
 

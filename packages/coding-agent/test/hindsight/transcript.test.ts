@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { countUserTurns, extractMessages } from "@oh-my-pi/pi-coding-agent/hindsight/transcript";
-import { stripImagesFromMessage } from "@oh-my-pi/pi-coding-agent/session/messages";
-import type { SessionMessageEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { countUserTurns, extractMessages } from "@thesiclab/trailcam-coding-agent/hindsight/transcript";
+import { stripImagesFromMessage } from "@thesiclab/trailcam-coding-agent/session/messages";
+import type { SessionMessageEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
 
 it("countUserTurns recounts a user message after its images are stripped in place", () => {
 	const message: AgentMessage = {

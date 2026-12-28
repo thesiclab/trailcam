@@ -7,10 +7,10 @@
  * terminal's device pixels per px, and padded with transparency to whole
  * cells so a terminal places it 1:1.
  */
-import { rasterizeSvg } from "@oh-my-pi/pi-natives";
-import { registerBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { oklabDistance, relativeLuminance } from "@oh-my-pi/pi-utils";
+import { rasterizeSvg } from "@thesiclab/trailcam-natives";
+import { registerBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { oklabDistance, relativeLuminance } from "@thesiclab/trailcam-utils";
 import { accentAtHue } from "../../theme/accent-hue";
 
 /** CSS px per terminal row. */

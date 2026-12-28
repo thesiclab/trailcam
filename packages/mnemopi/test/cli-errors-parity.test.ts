@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { runCli } from "@oh-my-pi/pi-mnemopi/cli";
+import { runCli } from "@thesiclab/trailcam-mnemopi/cli";
 import { capture, isolatedDataDir } from "./helpers/Umnemopi1";
 
 const root = isolatedDataDir();

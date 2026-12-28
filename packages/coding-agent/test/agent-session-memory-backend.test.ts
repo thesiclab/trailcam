@@ -1,38 +1,45 @@
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, it, spyOn, vi } from "bun:test";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import { Agent, type AgentTool } from "@oh-my-pi/pi-agent-core";
-import * as ai from "@oh-my-pi/pi-ai";
-import type { Api, AssistantMessage, Model } from "@oh-my-pi/pi-ai";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { cfgAutolearnEnabled } from "@oh-my-pi/pi-coding-agent/autolearn/settings";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { type } from "@thesiclab/trailcam-omptype";
+import { Agent, type AgentTool } from "@thesiclab/trailcam-agent-core";
+import * as ai from "@thesiclab/trailcam-ai";
+import type { Api, AssistantMessage, Model } from "@thesiclab/trailcam-ai";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { cfgAutolearnEnabled } from "@thesiclab/trailcam-coding-agent/autolearn/settings";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	hindsightBackend,
 	memoryBeforeCwdMove,
 	rebindMemoryBackendForCwd,
-} from "@oh-my-pi/pi-coding-agent/hindsight/backend";
-import { cfgHindsightApiUrl, cfgHindsightMentalModelsEnabled } from "@oh-my-pi/pi-coding-agent/hindsight/settings";
-import { cfgMemoryBackend } from "@oh-my-pi/pi-coding-agent/memory-backend/settings";
-import { MEMORY_BACKEND_TOOL_NAMES } from "@oh-my-pi/pi-coding-agent/memory-backend/tool-names";
-import { mnemopiBackend } from "@oh-my-pi/pi-coding-agent/mnemopi/backend";
-import { computeMnemopiBankScope } from "@oh-my-pi/pi-coding-agent/mnemopi/config";
-import { cfgMnemopiBank, cfgMnemopiRecallLimit, cfgMnemopiScoping } from "@oh-my-pi/pi-coding-agent/mnemopi/settings";
-import { getMnemopiSessionState } from "@oh-my-pi/pi-coding-agent/mnemopi/state";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import type { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { executeAcpBuiltinSlashCommand } from "@oh-my-pi/pi-coding-agent/slash-commands/acp-builtins";
-import type { SlashCommandRuntime } from "@oh-my-pi/pi-coding-agent/slash-commands/types";
-import { tinyModelClient } from "@oh-my-pi/pi-coding-agent/tiny/title-client";
-import { BUILTIN_TOOLS, type ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { resetMemoryForTests } from "@oh-my-pi/pi-mnemopi";
-import { getProjectAgentDir, getProjectDir, setProjectDir, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/hindsight/backend";
+import {
+	cfgHindsightApiUrl,
+	cfgHindsightMentalModelsEnabled,
+} from "@thesiclab/trailcam-coding-agent/hindsight/settings";
+import { cfgMemoryBackend } from "@thesiclab/trailcam-coding-agent/memory-backend/settings";
+import { MEMORY_BACKEND_TOOL_NAMES } from "@thesiclab/trailcam-coding-agent/memory-backend/tool-names";
+import { mnemopiBackend } from "@thesiclab/trailcam-coding-agent/mnemopi/backend";
+import { computeMnemopiBankScope } from "@thesiclab/trailcam-coding-agent/mnemopi/config";
+import {
+	cfgMnemopiBank,
+	cfgMnemopiRecallLimit,
+	cfgMnemopiScoping,
+} from "@thesiclab/trailcam-coding-agent/mnemopi/settings";
+import { getMnemopiSessionState } from "@thesiclab/trailcam-coding-agent/mnemopi/state";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import type { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { executeAcpBuiltinSlashCommand } from "@thesiclab/trailcam-coding-agent/slash-commands/acp-builtins";
+import type { SlashCommandRuntime } from "@thesiclab/trailcam-coding-agent/slash-commands/types";
+import { tinyModelClient } from "@thesiclab/trailcam-coding-agent/tiny/title-client";
+import { BUILTIN_TOOLS, type ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { resetMemoryForTests } from "@thesiclab/trailcam-mnemopi";
+import { getProjectAgentDir, getProjectDir, setProjectDir, TempDir } from "@thesiclab/trailcam-utils";
 import { shortenPath } from "../src/utils/render-utils";
 import { createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 

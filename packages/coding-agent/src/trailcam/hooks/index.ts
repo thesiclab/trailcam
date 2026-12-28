@@ -1,6 +1,6 @@
 import { getEnvironmentData, setEnvironmentData } from "node:worker_threads";
-import { logger } from "@oh-my-pi/pi-utils";
-import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
+import { logger } from "@thesiclab/trailcam-utils";
+import { getLaunchShellEnv } from "@thesiclab/trailcam-utils/env";
 import { loadExtensionFromFactory, loadExtensions } from "../../extensibility/extensions/loader";
 import type {
 	Extension,

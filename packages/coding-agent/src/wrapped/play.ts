@@ -2,7 +2,7 @@
  * omp Wrapped with its soundtrack: the presentation over the keygen chiptune, which stops when the
  * presentation closes, however it closes. Shared by `/wrapped`, the startup offer and `omp wrapped`.
  */
-import type { WrappedReport } from "@oh-my-pi/omp-stats/shared-types";
+import type { WrappedReport } from "@thesiclab/trailcam-stats/shared-types";
 import { showWrapped, type WrappedShell } from "../ui/overlays/panels/wrapped";
 import type { OverlayHandle } from "../ui/shell/overlays";
 import { playKeygenMusic } from "./music";

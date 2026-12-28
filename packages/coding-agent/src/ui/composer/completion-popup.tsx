@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The completion popup's list (`omp.autocomplete`): the composer's `/command`
  * and path rows, and the `@` paths of dialog fields (ask answers and notes).
  */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { flattenLine, stripControl } from "@oh-my-pi/pi-tui/text/sanitize";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { flattenLine, stripControl } from "@thesiclab/trailcam-tui/text/sanitize";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import type { PopupItemTerm, PopupTerm } from "../styles/composer/popup";
 import "../styles/composer/popup";
 import type { AutocompleteItem } from "./autocomplete";

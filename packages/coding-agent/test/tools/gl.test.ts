@@ -2,18 +2,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import type { GlToolDetails } from "@oh-my-pi/pi-coding-agent/tools/details/gitlab";
-import { getCached, putCached, resetForTests as resetGithubCache } from "@oh-my-pi/pi-coding-agent/tools/github-cache";
-import { GitlabTool } from "@oh-my-pi/pi-coding-agent/tools/gl";
-import { parseCanonicalGitlabProject } from "@oh-my-pi/pi-coding-agent/tools/gl-common";
-import { mrLocalBranchName } from "@oh-my-pi/pi-coding-agent/tools/gl-mr-checkout";
-import { toGitlabIsoDateBound } from "@oh-my-pi/pi-coding-agent/tools/gl-search";
-import { resetDefaultGitlabProjectMemoForTests } from "@oh-my-pi/pi-coding-agent/tools/glab-mr";
-import { ToolError } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
-import { gitlab } from "@oh-my-pi/pi-coding-agent/utils/gitlab";
-import { removeWithRetries, spillFileName } from "@oh-my-pi/pi-utils";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import type { GlToolDetails } from "@thesiclab/trailcam-coding-agent/tools/details/gitlab";
+import {
+	getCached,
+	putCached,
+	resetForTests as resetGithubCache,
+} from "@thesiclab/trailcam-coding-agent/tools/github-cache";
+import { GitlabTool } from "@thesiclab/trailcam-coding-agent/tools/gl";
+import { parseCanonicalGitlabProject } from "@thesiclab/trailcam-coding-agent/tools/gl-common";
+import { mrLocalBranchName } from "@thesiclab/trailcam-coding-agent/tools/gl-mr-checkout";
+import { toGitlabIsoDateBound } from "@thesiclab/trailcam-coding-agent/tools/gl-search";
+import { resetDefaultGitlabProjectMemoForTests } from "@thesiclab/trailcam-coding-agent/tools/glab-mr";
+import { ToolError } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
+import { gitlab } from "@thesiclab/trailcam-coding-agent/utils/gitlab";
+import { removeWithRetries, spillFileName } from "@thesiclab/trailcam-utils";
 import { mockSchedulerWaitWithClock } from "../helpers/mock-scheduler-clock";
 
 const ENV: Record<string, string | undefined> = {

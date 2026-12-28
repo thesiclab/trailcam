@@ -2,10 +2,10 @@
  * The startup changelog's terminal look (`card` `omp.changelog`): a rule, the head in bold accent with the standard
  * inset, a blank row, the card's `term.notes` (its native sections are not drawn), a blank row and a closing rule.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
-import type { TspText } from "@oh-my-pi/pi-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { styledText } from "@thesiclab/trailcam-tui/term/painters/layout";
+import type { TspText } from "@thesiclab/trailcam-wire";
 import { paddedText, propsOf, termOf } from "./fill";
 
 function paintChangelog(node: UiNode, cx: PaintContext): Block {

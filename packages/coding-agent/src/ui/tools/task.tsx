@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Task (subagent spawns): the batch's shared context, then one `agent` node
  * per subagent: pending while the call streams, live from progress
@@ -11,9 +11,9 @@
  * markdown, the spawn list or agent rows, the run footer. Agent names take
  * their session identity colour (`agent-identity.ts`).
  */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { formatDuration, formatNumber, pluralize, sanitizeText } from "@oh-my-pi/pi-utils";
-import type { TspAgentProps, TspPropNode, TspSpan, TspTone } from "@oh-my-pi/pi-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { formatDuration, formatNumber, pluralize, sanitizeText } from "@thesiclab/trailcam-utils";
+import type { TspAgentProps, TspPropNode, TspSpan, TspTone } from "@thesiclab/trailcam-wire";
 import { repairDoubleEncodedJsonString } from "../../task/repair-args";
 import {
 	type AgentProgress,

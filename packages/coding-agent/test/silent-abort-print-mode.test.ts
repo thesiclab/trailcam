@@ -1,15 +1,15 @@
 /** Print-mode exit status: silent aborts stay off stderr and exit 0; real final errors print and return 1. */
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { runPrintMode } from "@oh-my-pi/pi-coding-agent/modes/print-mode";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { runPrintMode } from "@thesiclab/trailcam-coding-agent/modes/print-mode";
 import {
 	type AgentSession,
 	type AgentSessionDisposeOptions,
 	SHUTDOWN_CONSOLIDATE_BUDGET_MS,
-} from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SILENT_ABORT_MARKER } from "@oh-my-pi/pi-coding-agent/session/messages";
+} from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SILENT_ABORT_MARKER } from "@thesiclab/trailcam-coding-agent/session/messages";
 import * as telemetryExport from "../src/telemetry-export";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 

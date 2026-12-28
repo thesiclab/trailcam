@@ -8,7 +8,7 @@
  * the final shipped behavior belongs in release notes.
  *
  * For every non-empty `[Unreleased]` section this script hands the whole section
- * to a model (default `openai-codex/gpt-6.2-sol` via `@oh-my-pi/pi-ai`),
+ * to a model (default `openai-codex/gpt-6.2-sol` via `@thesiclab/trailcam-ai`),
  * and asks for a complete replacement grouped by changelog category. The model
  * returns structured sections/items; markdown is rendered locally so only the
  * Unreleased section changes and formatting stays deterministic.
@@ -32,7 +32,7 @@
 
 import * as path from "node:path";
 import { parseArgs } from "node:util";
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import {
 	type Api,
 	type ApiKey,
@@ -42,9 +42,9 @@ import {
 	type Model,
 	type Tool,
 	type ToolCall,
-} from "@oh-my-pi/pi-ai";
-import { discoverAuthStorage } from "@oh-my-pi/pi-ai/auth-broker";
-import { resolveBundledModelSpec } from "@oh-my-pi/pi-catalog/models";
+} from "@thesiclab/trailcam-ai";
+import { discoverAuthStorage } from "@thesiclab/trailcam-ai/auth-broker";
+import { resolveBundledModelSpec } from "@thesiclab/trailcam-catalog/models";
 import {
 	type ChangelogDocument,
 	changelogPaths,

@@ -1,4 +1,4 @@
-import type { WrappedReport } from "@oh-my-pi/omp-stats/shared-types";
+import type { WrappedReport } from "@thesiclab/trailcam-stats/shared-types";
 
 export const start = new Date(2026, 0, 1).getTime();
 export const day = 86_400_000;

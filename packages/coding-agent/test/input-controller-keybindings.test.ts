@@ -1,20 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "bun:test";
-import type { AudioContent, ImageContent } from "@oh-my-pi/pi-ai";
-import type { KeybindingsConfig } from "@oh-my-pi/pi-coding-agent/config/keybindings/config-file";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import type { ComposerOwner, InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
+import type { AudioContent, ImageContent } from "@thesiclab/trailcam-ai";
+import type { KeybindingsConfig } from "@thesiclab/trailcam-coding-agent/config/keybindings/config-file";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import type { ComposerOwner, InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
 import {
 	beginCollabTurn,
 	endCollabTurn,
 	observeCollabGuests,
-} from "@oh-my-pi/pi-coding-agent/session/collab-private-turn";
-import { RequestMonitor } from "@oh-my-pi/pi-coding-agent/session/request-trace";
-import { imageAttachmentSource } from "@oh-my-pi/pi-coding-agent/utils/image-source";
-import { encodeRawPng } from "@oh-my-pi/pi-coding-agent/utils/png-encode";
-import type { KeyEvent, UiNode } from "@oh-my-pi/pi-tui";
-import type { InputEvent } from "@oh-my-pi/pi-tui/driver/index";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/collab-private-turn";
+import { RequestMonitor } from "@thesiclab/trailcam-coding-agent/session/request-trace";
+import { imageAttachmentSource } from "@thesiclab/trailcam-coding-agent/utils/image-source";
+import { encodeRawPng } from "@thesiclab/trailcam-coding-agent/utils/png-encode";
+import type { KeyEvent, UiNode } from "@thesiclab/trailcam-tui";
+import type { InputEvent } from "@thesiclab/trailcam-tui/driver/index";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import type { HtmlFormData, HtmlFormResult } from "../src/tools/html-form/data";
 import { parseHtmlForm } from "../src/tools/html-form/parse";
 import type { Composer } from "../src/ui/composer/composer";

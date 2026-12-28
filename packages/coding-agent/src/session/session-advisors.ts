@@ -10,7 +10,7 @@ import {
 	TERMINAL_TOOL_RESULT_ABORT_REASON,
 	ThinkingLevel,
 	type ToolCallContext,
-} from "@oh-my-pi/pi-agent-core";
+} from "@thesiclab/trailcam-agent-core";
 import {
 	canReplayRemoteCompaction,
 	type CompactionResult,
@@ -25,7 +25,7 @@ import {
 	type SessionMessageEntry,
 	shouldCompact,
 	shouldUseProviderNativeCompaction,
-} from "@oh-my-pi/pi-agent-core/compaction";
+} from "@thesiclab/trailcam-agent-core/compaction";
 import type {
 	AssistantMessage,
 	CodexCompactionContext,
@@ -36,12 +36,12 @@ import type {
 	ProviderSessionState,
 	ServiceTier,
 	SimpleStreamOptions,
-} from "@oh-my-pi/pi-ai";
-import { completeSimple, isUsageLimitOutcome, resolveModelServiceTier, streamSimple } from "@oh-my-pi/pi-ai";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { extractProviderRetryHint } from "@oh-my-pi/pi-ai/utils/retry-after";
-import { modelsAreEqual } from "@oh-my-pi/pi-catalog/models";
-import { extractHttpStatusFromError, logger, prompt, sanitizeText, untilAborted } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai";
+import { completeSimple, isUsageLimitOutcome, resolveModelServiceTier, streamSimple } from "@thesiclab/trailcam-ai";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { extractProviderRetryHint } from "@thesiclab/trailcam-ai/utils/retry-after";
+import { modelsAreEqual } from "@thesiclab/trailcam-catalog/models";
+import { extractHttpStatusFromError, logger, prompt, sanitizeText, untilAborted } from "@thesiclab/trailcam-utils";
 import type { AdvisorConfig } from "../advisor/advisor-config-types";
 import {
 	BEHAVIOR_LIST_NOTICE_SOURCE,

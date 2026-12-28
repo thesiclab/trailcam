@@ -1,5 +1,5 @@
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import { Ellipsis } from "@oh-my-pi/pi-natives";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import { Ellipsis } from "@thesiclab/trailcam-natives";
 import type { AutocompleteProvider } from "../../../ui/composer/autocomplete";
 import { replaceTabs, truncateToWidth, wrapTextWithAnsi } from "../../../utils/text-width";
 

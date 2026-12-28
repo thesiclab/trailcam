@@ -1,12 +1,12 @@
 import { afterAll, expect, it } from "bun:test";
 import * as path from "node:path";
-import { Settings, settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { createSettingsHost } from "@oh-my-pi/pi-coding-agent/config/settings-ui";
-import { createPluginSettingsHost } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/settings-host";
-import { cfgTaskPerCallModelAllow } from "@oh-my-pi/pi-coding-agent/task/settings";
-import { cfgSearxngEndpoint } from "@oh-my-pi/pi-coding-agent/web/settings";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { Settings, settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { createSettingsHost } from "@thesiclab/trailcam-coding-agent/config/settings-ui";
+import { createPluginSettingsHost } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/settings-host";
+import { cfgTaskPerCallModelAllow } from "@thesiclab/trailcam-coding-agent/task/settings";
+import { cfgSearxngEndpoint } from "@thesiclab/trailcam-coding-agent/web/settings";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { SettingsWindow } from "../../src/ui/overlays/settings/settings";
 import { readYaml, useSettingsSandbox, writeYaml } from "../helpers/tcodingagen35-settings";
 

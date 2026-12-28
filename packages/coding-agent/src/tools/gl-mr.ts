@@ -1,11 +1,11 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
 import { pushLine } from "./gh-format";
 import type { GlToolDetails } from "./details/gitlab";
 import { ToolError } from "./tool-errors";
-import { logger } from "@oh-my-pi/pi-utils";
+import { logger } from "@thesiclab/trailcam-utils";
 import { gitlab } from "../utils/gitlab";
 import { normalizeBlock, normalizeOptionalString, requireNonEmpty } from "./gh-common";
 import { formatGitlabProjectArg } from "./glab-mr";

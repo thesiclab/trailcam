@@ -1,7 +1,7 @@
 import * as path from "node:path";
 // Deep import: the pi-utils barrel loads the host native addon, which is
 // absent on cross-compiling release runners.
-import { APP_NAME, USER_AGENT, VERSION } from "@oh-my-pi/pi-utils/dirs";
+import { APP_NAME, USER_AGENT, VERSION } from "@thesiclab/trailcam-utils/dirs";
 import { embeddedAddonFiles, type NativeEmbedTarget } from "../../natives/scripts/embed-native";
 import { author } from "../package.json" with { type: "json" };
 import { buildDocsIndexPayload, buildTrailcamDocsPayload } from "./generate-docs-index";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import {
 	Agent,
 	AgentBusyError,
@@ -10,9 +10,9 @@ import {
 	ThinkingLevel,
 	TOOL_RESULT_ADDITIONAL_CONTEXT,
 	type ToolResultWithAdditionalContext,
-} from "@oh-my-pi/pi-agent-core";
-import { agentLoop } from "@oh-my-pi/pi-agent-core/agent-loop";
-import type { AgentMessage, AgentState, StreamFn } from "@oh-my-pi/pi-agent-core/types";
+} from "@thesiclab/trailcam-agent-core";
+import { agentLoop } from "@thesiclab/trailcam-agent-core/agent-loop";
+import type { AgentMessage, AgentState, StreamFn } from "@thesiclab/trailcam-agent-core/types";
 import {
 	type AssistantMessage,
 	type Context,
@@ -23,14 +23,14 @@ import {
 	streamSimple,
 	type ToolCall,
 	type ToolResultMessage,
-} from "@oh-my-pi/pi-ai";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { createMockModel, type MockHandler } from "@oh-my-pi/pi-ai/providers/mock";
-import { transformMessages } from "@oh-my-pi/pi-ai/providers/transform-messages";
-import { kCursorExecResolved } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { logger } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { createMockModel, type MockHandler } from "@thesiclab/trailcam-ai/providers/mock";
+import { transformMessages } from "@thesiclab/trailcam-ai/providers/transform-messages";
+import { kCursorExecResolved } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { logger } from "@thesiclab/trailcam-utils";
 import { createAssistantMessage, createUserMessage, earlierSettledOf, withToolCall } from "./helpers";
 
 const baseModel = createMockModel({ responses: [] }).model;

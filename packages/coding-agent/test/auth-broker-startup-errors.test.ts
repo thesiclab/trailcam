@@ -3,12 +3,12 @@
  * surface recovery guidance and a clean `process.exit(1)`, not a raw uncaught `AuthBrokerError`.
  */
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { AuthBrokerError, MissingApiKeyError } from "@oh-my-pi/pi-ai/error";
-import { parseArgs } from "@oh-my-pi/pi-coding-agent/cli/args";
-import { clearOmpExtensionCliRoots } from "@oh-my-pi/pi-coding-agent/discovery/omp-extension-roots";
-import { runRootCommand } from "@oh-my-pi/pi-coding-agent/main";
-import { describeAuthBrokerStartupError } from "@oh-my-pi/pi-coding-agent/session/auth-broker-config";
-import { setInteractiveHost } from "@oh-my-pi/pi-utils";
+import { AuthBrokerError, MissingApiKeyError } from "@thesiclab/trailcam-ai/error";
+import { parseArgs } from "@thesiclab/trailcam-coding-agent/cli/args";
+import { clearOmpExtensionCliRoots } from "@thesiclab/trailcam-coding-agent/discovery/omp-extension-roots";
+import { runRootCommand } from "@thesiclab/trailcam-coding-agent/main";
+import { describeAuthBrokerStartupError } from "@thesiclab/trailcam-coding-agent/session/auth-broker-config";
+import { setInteractiveHost } from "@thesiclab/trailcam-utils";
 
 class ProcessExitSignal extends Error {
 	constructor(readonly code: number) {

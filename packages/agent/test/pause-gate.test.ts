@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { Agent, agentLoop, agentPauseGate } from "@oh-my-pi/pi-agent-core";
-import type { AgentLoopConfig, AgentMessage, AgentTool } from "@oh-my-pi/pi-agent-core/types";
-import type { Message } from "@oh-my-pi/pi-ai";
-import { createMockModel, type MockModel } from "@oh-my-pi/pi-ai/providers/mock";
+import { type } from "@thesiclab/trailcam-omptype";
+import { Agent, agentLoop, agentPauseGate } from "@thesiclab/trailcam-agent-core";
+import type { AgentLoopConfig, AgentMessage, AgentTool } from "@thesiclab/trailcam-agent-core/types";
+import type { Message } from "@thesiclab/trailcam-ai";
+import { createMockModel, type MockModel } from "@thesiclab/trailcam-ai/providers/mock";
 import { createUserMessage } from "./helpers";
 
 function identityConverter(messages: AgentMessage[]): Message[] {

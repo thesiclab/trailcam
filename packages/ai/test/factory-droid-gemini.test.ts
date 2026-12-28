@@ -1,6 +1,6 @@
 import { describe, expect, it, mock } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { type } from "@thesiclab/trailcam-omptype";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import * as AIError from "../src/error";
 import { type FactoryDroidGeminiOptions, streamFactoryDroidGemini } from "../src/providers/factory-droid/gemini";
 import { SKIP_THOUGHT_SIGNATURE } from "../src/providers/google-shared";

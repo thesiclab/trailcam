@@ -1,9 +1,9 @@
 import * as net from "node:net";
-import type { FetchImpl } from "@oh-my-pi/pi-ai";
-import type { ReaderHeader, ReaderResponse } from "@oh-my-pi/pi-natives";
-import { errorMessage, sleepLong, untilAborted } from "@oh-my-pi/pi-utils";
-import { readBoundedBody } from "@oh-my-pi/pi-utils/bounded-json";
-import { BROWSER_ACCEPT_ENCODING } from "@oh-my-pi/pi-utils/headers";
+import type { FetchImpl } from "@thesiclab/trailcam-ai";
+import type { ReaderHeader, ReaderResponse } from "@thesiclab/trailcam-natives";
+import { errorMessage, sleepLong, untilAborted } from "@thesiclab/trailcam-utils";
+import { readBoundedBody } from "@thesiclab/trailcam-utils/bounded-json";
+import { BROWSER_ACCEPT_ENCODING } from "@thesiclab/trailcam-utils/headers";
 
 const DEFAULT_TIMEOUT_MS = 20_000;
 const DEFAULT_MAX_BYTES = 50 * 1024 * 1024;

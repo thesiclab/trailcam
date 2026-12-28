@@ -9,8 +9,8 @@ import {
 	type RawHttpRequestDump,
 	rewriteClinePassError,
 	shouldDumpRejectedRequest,
-} from "@oh-my-pi/pi-ai/utils/http-inspector";
-import { TempDir } from "@oh-my-pi/pi-utils/temp";
+} from "@thesiclab/trailcam-ai/utils/http-inspector";
+import { TempDir } from "@thesiclab/trailcam-utils/temp";
 
 class HttpError extends Error {
 	constructor(

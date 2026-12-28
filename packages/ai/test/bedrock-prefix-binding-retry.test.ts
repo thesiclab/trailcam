@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { streamBedrock } from "@oh-my-pi/pi-ai/providers/amazon-bedrock";
-import type { AssistantMessage, Context, FetchImpl, Model, Tool } from "@oh-my-pi/pi-ai/types";
-import { logger } from "@oh-my-pi/pi-utils";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { type } from "@thesiclab/trailcam-omptype";
+import { streamBedrock } from "@thesiclab/trailcam-ai/providers/amazon-bedrock";
+import type { AssistantMessage, Context, FetchImpl, Model, Tool } from "@thesiclab/trailcam-ai/types";
+import { logger } from "@thesiclab/trailcam-utils";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import {
 	bedrockEvent,
 	bedrockHappyPathFrames,

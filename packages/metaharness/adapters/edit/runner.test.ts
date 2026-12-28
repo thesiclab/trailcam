@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { formatSessionDumpText, SessionManager } from "@oh-my-pi/pi-coding-agent";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import type { EditTask } from "@oh-my-pi/typescript-edit-benchmark/tasks";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { formatSessionDumpText, SessionManager } from "@thesiclab/trailcam-coding-agent";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import type { EditTask } from "@thesiclab/trailcam-typescript-edit-benchmark/tasks";
 import { generateReport } from "./report";
 import { type BenchmarkConfig, buildBenchmarkResult, type TaskRunResult, writeConversationDump } from "./runner";
 

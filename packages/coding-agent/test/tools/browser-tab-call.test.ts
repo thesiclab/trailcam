@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { renderTabCall, type TabCallStep } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-call";
+import { renderTabCall, type TabCallStep } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-call";
 
 const call = (method: string, ...args: unknown[]) => ({ method, args });
 

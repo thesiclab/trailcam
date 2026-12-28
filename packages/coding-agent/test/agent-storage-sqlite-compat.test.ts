@@ -1,9 +1,9 @@
 import { Database } from "bun:sqlite";
 import { afterEach, expect, it, spyOn } from "bun:test";
-import { closeMemoryDb, openMemoryDb } from "@oh-my-pi/pi-coding-agent/memories/storage";
-import { AgentStorage, SCHEMA_VERSION } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import { UsageCounter } from "@oh-my-pi/pi-coding-agent/utils/usage-counter";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { closeMemoryDb, openMemoryDb } from "@thesiclab/trailcam-coding-agent/memories/storage";
+import { AgentStorage, SCHEMA_VERSION } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import { UsageCounter } from "@thesiclab/trailcam-coding-agent/utils/usage-counter";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { readTableSql } from "./helpers/sqlite-inspect";
 
 const LEGACY_TIMESTAMP = 1_700_000_000;

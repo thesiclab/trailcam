@@ -2,15 +2,19 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, spyOn, test, vi } from "bun:test";
-import { ProviderHttpError, ValidationError } from "@oh-my-pi/pi-ai/error";
-import * as speech from "@oh-my-pi/pi-ai/speech";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { AudioChunkChannel, ttsClient } from "@oh-my-pi/pi-coding-agent/tts/tts-client";
-import { resolveVocalizerSpeechChain, Vocalizer, type VocalizerPlayer } from "@oh-my-pi/pi-coding-agent/tts/vocalizer";
-import { encodeWav } from "@oh-my-pi/pi-coding-agent/tts/wav";
-import { logger } from "@oh-my-pi/pi-utils";
+import { ProviderHttpError, ValidationError } from "@thesiclab/trailcam-ai/error";
+import * as speech from "@thesiclab/trailcam-ai/speech";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { AudioChunkChannel, ttsClient } from "@thesiclab/trailcam-coding-agent/tts/tts-client";
+import {
+	resolveVocalizerSpeechChain,
+	Vocalizer,
+	type VocalizerPlayer,
+} from "@thesiclab/trailcam-coding-agent/tts/vocalizer";
+import { encodeWav } from "@thesiclab/trailcam-coding-agent/tts/wav";
+import { logger } from "@thesiclab/trailcam-utils";
 import { createAssistantMessage } from "../helpers/agent-session-setup";
 
 let authStorage: AuthStorage;

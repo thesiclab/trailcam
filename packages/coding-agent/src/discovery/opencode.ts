@@ -12,7 +12,7 @@
  */
 import * as os from "node:os";
 import * as path from "node:path";
-import { isRecord, logger, parseFrontmatter } from "@oh-my-pi/pi-utils";
+import { isRecord, logger, parseFrontmatter } from "@thesiclab/trailcam-utils";
 import { JSONC } from "bun";
 import { registerProvider } from "../capability";
 import { readFile } from "../capability/fs";

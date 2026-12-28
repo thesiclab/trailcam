@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { getEnvApiKey } from "@oh-my-pi/pi-ai/env-api-key";
-import { getOAuthProviders } from "@oh-my-pi/pi-ai/registry/oauth";
+import { getEnvApiKey } from "@thesiclab/trailcam-ai/env-api-key";
+import { getOAuthProviders } from "@thesiclab/trailcam-ai/registry/oauth";
 import { restoreEnvAfterEach } from "./helpers/ucatalog2";
 
 restoreEnvAfterEach("DEEPSEEK_API_KEY");

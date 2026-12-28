@@ -1,11 +1,16 @@
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { Agent } from "@oh-my-pi/pi-agent-core";
-import { agentLoop } from "@oh-my-pi/pi-agent-core/agent-loop";
-import type { AgentLoopConfig, AgentMessage, AgentTool, SoftToolRequirement } from "@oh-my-pi/pi-agent-core/types";
-import type { Message, Model, ToolChoice } from "@oh-my-pi/pi-ai";
-import { createMockModel, type MockModelOptions, type MockResponse } from "@oh-my-pi/pi-ai/providers/mock";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { type } from "@thesiclab/trailcam-omptype";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import { agentLoop } from "@thesiclab/trailcam-agent-core/agent-loop";
+import type {
+	AgentLoopConfig,
+	AgentMessage,
+	AgentTool,
+	SoftToolRequirement,
+} from "@thesiclab/trailcam-agent-core/types";
+import type { Message, Model, ToolChoice } from "@thesiclab/trailcam-ai";
+import { createMockModel, type MockModelOptions, type MockResponse } from "@thesiclab/trailcam-ai/providers/mock";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { createHarmonyMitigationModel, createUserMessage } from "./helpers";
 
 const convertToLlm = (messages: AgentMessage[]): Message[] =>

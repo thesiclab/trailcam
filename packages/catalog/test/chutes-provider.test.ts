@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import * as path from "node:path";
-import { createModelManager } from "@oh-my-pi/pi-catalog/model-manager";
-import { getBundledModels } from "@oh-my-pi/pi-catalog/models";
-import { chutesModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
+import { createModelManager } from "@thesiclab/trailcam-catalog/model-manager";
+import { getBundledModels } from "@thesiclab/trailcam-catalog/models";
+import { chutesModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
 import { discoverById, listFetch, withTempDir } from "./helpers/ucatalog2";
 
 // Mirrors live `llm.chutes.ai/v1/models` rows; `chutes-test/` ids are never bundled.

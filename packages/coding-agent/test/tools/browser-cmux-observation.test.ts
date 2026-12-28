@@ -7,13 +7,13 @@ import {
 	mapWaitUntil,
 	resolveCmuxKind,
 	serializeEval,
-} from "@oh-my-pi/pi-coding-agent/tools/browser";
-import { CmuxTab } from "@oh-my-pi/pi-coding-agent/tools/browser/cmux/cmux-tab";
-import { serializeEvalWithEnvelope, unwrapEvalEnvelope } from "@oh-my-pi/pi-coding-agent/tools/browser/cmux/rpc";
-import { RunOutput } from "@oh-my-pi/pi-coding-agent/tools/browser/run-output";
-import { ToolError } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
-import { encodeRawPng } from "@oh-my-pi/pi-coding-agent/utils/png-encode";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/tools/browser";
+import { CmuxTab } from "@thesiclab/trailcam-coding-agent/tools/browser/cmux/cmux-tab";
+import { serializeEvalWithEnvelope, unwrapEvalEnvelope } from "@thesiclab/trailcam-coding-agent/tools/browser/cmux/rpc";
+import { RunOutput } from "@thesiclab/trailcam-coding-agent/tools/browser/run-output";
+import { ToolError } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
+import { encodeRawPng } from "@thesiclab/trailcam-coding-agent/utils/png-encode";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const SOCKET = "/tmp/cmux.sock";
 const PNG = encodeRawPng(new Uint8Array(3), 1, 1, 3).toBase64();
@@ -219,10 +219,10 @@ describe("CmuxTab", () => {
 		];
 		const probe = `
 import { spyOn } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { CmuxSocketClient } from "@oh-my-pi/pi-coding-agent/tools/browser/cmux/socket-client";
-import { acquireBrowser } from "@oh-my-pi/pi-coding-agent/tools/browser/registry";
-import { acquireTab, releaseTab, runInTab } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { CmuxSocketClient } from "@thesiclab/trailcam-coding-agent/tools/browser/cmux/socket-client";
+import { acquireBrowser } from "@thesiclab/trailcam-coding-agent/tools/browser/registry";
+import { acquireTab, releaseTab, runInTab } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
 
 const cwd = process.cwd();
 spyOn(CmuxSocketClient.prototype, "connect").mockResolvedValue(undefined);

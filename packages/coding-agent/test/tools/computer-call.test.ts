@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { isReadOnlyComputerCall, renderComputerCall } from "@oh-my-pi/pi-coding-agent/tools/computer/call";
+import { isReadOnlyComputerCall, renderComputerCall } from "@thesiclab/trailcam-coding-agent/tools/computer/call";
 
 type Chain = Parameters<typeof renderComputerCall>[0];
 const method = (method: string, ...args: unknown[]): Chain[number] => ({ method, args });

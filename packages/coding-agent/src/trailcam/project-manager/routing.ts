@@ -1,4 +1,4 @@
-import type { RichTextPart } from "@oh-my-pi/pi-wire";
+import type { RichTextPart } from "@thesiclab/trailcam-wire";
 import type { OperatorCommand } from "./domain";
 
 // IDs are safe to type, display and embed in host-generated handoff records.

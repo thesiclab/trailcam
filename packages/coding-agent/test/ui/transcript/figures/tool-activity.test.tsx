@@ -1,5 +1,5 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import { signal } from "@oh-my-pi/pi-tui";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import { signal } from "@thesiclab/trailcam-tui";
 import { ToolActivity } from "../../../../src/ui/transcript/messages/panel";
 import { single } from "../messages/harness";
 import { figureSuite } from "./harness";

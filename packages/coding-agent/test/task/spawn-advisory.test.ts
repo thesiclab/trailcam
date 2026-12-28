@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "bun:test";
-import { buildSpecializationAdvisory, TaskTool } from "@oh-my-pi/pi-coding-agent/task";
-import * as executorModule from "@oh-my-pi/pi-coding-agent/task/executor";
+import { buildSpecializationAdvisory, TaskTool } from "@thesiclab/trailcam-coding-agent/task";
+import * as executorModule from "@thesiclab/trailcam-coding-agent/task/executor";
 import { mockDiscovery, taskResult, taskSession, taskText, testAgent, useJobManagers } from "../helpers/Ucodingagen10";
 
 describe("buildSpecializationAdvisory", () => {

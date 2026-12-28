@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import type {
 	BankProfileResponse,
 	CreateBankOptions,
@@ -9,14 +9,14 @@ import type {
 	RetainBatchOptions,
 	RetainOptions,
 	RetainResponse,
-} from "@oh-my-pi/pi-coding-agent/hindsight/client";
-import { HindsightApi } from "@oh-my-pi/pi-coding-agent/hindsight/client";
-import { HindsightSessionState } from "@oh-my-pi/pi-coding-agent/hindsight/state";
-import type { HindsightConfig } from "@oh-my-pi/pi-coding-agent/hindsight/config";
-import type { OutboxEvent } from "@oh-my-pi/pi-coding-agent/hindsight/outbox";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session-events";
-import { SHUTDOWN_CONSOLIDATE_BUDGET_MS } from "@oh-my-pi/pi-coding-agent/session/agent-session-types";
+} from "@thesiclab/trailcam-coding-agent/hindsight/client";
+import { HindsightApi } from "@thesiclab/trailcam-coding-agent/hindsight/client";
+import { HindsightSessionState } from "@thesiclab/trailcam-coding-agent/hindsight/state";
+import type { HindsightConfig } from "@thesiclab/trailcam-coding-agent/hindsight/config";
+import type { OutboxEvent } from "@thesiclab/trailcam-coding-agent/hindsight/outbox";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session-events";
+import { SHUTDOWN_CONSOLIDATE_BUDGET_MS } from "@thesiclab/trailcam-coding-agent/session/agent-session-types";
 
 import { hindsightConfig } from "./helpers/Ucodingagen27";
 

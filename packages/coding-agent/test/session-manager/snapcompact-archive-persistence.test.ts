@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
 import * as path from "node:path";
-import type { Message } from "@oh-my-pi/pi-ai";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+import type { Message } from "@thesiclab/trailcam-ai";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import { useTempAgentDir } from "../helpers/session-dirs-3";
 import { makeAssistantMessage } from "./helpers";
 

@@ -1,4 +1,4 @@
-import type { RichText } from "@oh-my-pi/pi-wire";
+import type { RichText } from "@thesiclab/trailcam-wire";
 import {
 	richTextFromProviderText,
 	richTextToMarkdownView,

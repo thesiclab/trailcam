@@ -1,19 +1,19 @@
 // Ported from NousResearch/hermes-agent (MIT) — tools/tts_tool.py L167-171, L896-959.
 // Speech backends are catalog models selected through the speech role chain.
 
-import { type } from "@oh-my-pi/omptype";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { MissingApiKeyError, ProviderHttpError } from "@oh-my-pi/pi-ai/error";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { MissingApiKeyError, ProviderHttpError } from "@thesiclab/trailcam-ai/error";
 import {
 	DEFAULT_XAI_VOICE_ID,
 	isSpeechApi,
 	type SpeechApi,
 	speechModelSupportsFormat,
 	synthesizeSpeech,
-} from "@oh-my-pi/pi-ai/speech";
-import { prompt } from "@oh-my-pi/pi-utils";
-import { assertNotHeldOpen } from "@oh-my-pi/pi-utils/held-file";
+} from "@thesiclab/trailcam-ai/speech";
+import { prompt } from "@thesiclab/trailcam-utils";
+import { assertNotHeldOpen } from "@thesiclab/trailcam-utils/held-file";
 import { cfgOffline } from "../config/auxiliary-model-policy";
 import type { ModelRegistry } from "../config/model-registry";
 import { resolveRoleChain, type RoleChainCandidate } from "../config/model-resolver";

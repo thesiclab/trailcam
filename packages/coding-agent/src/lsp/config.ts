@@ -8,7 +8,7 @@ import {
 	pathIsWithinLexical,
 	WhichCachePolicy,
 	type WhichOptions,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { YAML } from "bun";
 import type { ClaudePluginRoot } from "../discovery/helpers";
 import {

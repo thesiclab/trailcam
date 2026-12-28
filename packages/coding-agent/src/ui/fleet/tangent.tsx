@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * A tangent's card (`omp.tan.note`, Tern only): a `/tan` agent in Main's transcript, built after
  * the `/btw` note. Its head is `tan`, the tangent's name, then what it was asked and its clock
@@ -10,8 +10,8 @@
  * A click on the head points the composer at the tangent (`tan.focus=<id>`), and the card the
  * composer talks to rings; every control sends `tan.<verb>=<id>` (`modes/tangents` runs them).
  */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { reportLine } from "../../utils/render-utils";
 import { TRAY_GLYPHS } from "../dock/tray";
 

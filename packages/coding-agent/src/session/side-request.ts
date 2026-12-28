@@ -4,8 +4,12 @@
  * role). One request is tried against each usable model of the role's chain,
  * under the session's credentials, cost gate, telemetry, and offline policy.
  */
-import { type AgentTelemetryConfig, instrumentedCompleteSimple, resolveTelemetry } from "@oh-my-pi/pi-agent-core";
-import { logger } from "@oh-my-pi/pi-utils";
+import {
+	type AgentTelemetryConfig,
+	instrumentedCompleteSimple,
+	resolveTelemetry,
+} from "@thesiclab/trailcam-agent-core";
+import { logger } from "@thesiclab/trailcam-utils";
 import {
 	type AssistantMessage,
 	type Model,
@@ -14,8 +18,8 @@ import {
 	type Tool,
 	type ToolChoice,
 	type UserMessage,
-} from "@oh-my-pi/pi-ai";
-import { markPerCallContextMessage } from "@oh-my-pi/pi-ai/utils/block-symbols";
+} from "@thesiclab/trailcam-ai";
+import { markPerCallContextMessage } from "@thesiclab/trailcam-ai/utils/block-symbols";
 import { cfgOffline } from "../config/auxiliary-model-policy";
 import type { ModelRegistry } from "../config/model-registry";
 import { resolveRoleChain } from "../config/model-resolver";

@@ -4,7 +4,7 @@
  * alive after the report is written, so the CLI exits explicitly once `main`
  * settles instead of waiting for the event loop to drain.
  */
-import { postmortem } from "@oh-my-pi/pi-utils";
+import { postmortem } from "@thesiclab/trailcam-utils";
 
 /** Runs `main` with postmortem handlers and exits when it settles: `process.exitCode` on success, 1 on error. */
 export function runInProcessCli(main: () => Promise<void>): void {

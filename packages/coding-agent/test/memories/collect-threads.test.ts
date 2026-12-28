@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { collectThreads } from "@oh-my-pi/pi-coding-agent/memories";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+import { collectThreads } from "@thesiclab/trailcam-coding-agent/memories";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 
 describe("collectThreads", () => {
 	let tempDir: string;

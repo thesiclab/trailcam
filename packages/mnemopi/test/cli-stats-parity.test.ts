@@ -2,9 +2,9 @@ import { capture, isolatedDataDir, owned } from "./helpers/Umnemopi1";
 import { describe, expect, it } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { memoryStats, runCli } from "@oh-my-pi/pi-mnemopi/cli";
-import { BeamMemory } from "@oh-my-pi/pi-mnemopi/core/beam";
-import { runDiagnostics } from "@oh-my-pi/pi-mnemopi/diagnose";
+import { memoryStats, runCli } from "@thesiclab/trailcam-mnemopi/cli";
+import { BeamMemory } from "@thesiclab/trailcam-mnemopi/core/beam";
+import { runDiagnostics } from "@thesiclab/trailcam-mnemopi/diagnose";
 
 const root = isolatedDataDir();
 

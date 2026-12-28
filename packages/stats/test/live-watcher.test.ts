@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { getRecentRequests, initDb } from "@oh-my-pi/omp-stats/db";
-import { StatsLive } from "@oh-my-pi/omp-stats/live";
-import type { LiveStatus } from "@oh-my-pi/omp-stats/shared-types";
-import { getSessionsDir } from "@oh-my-pi/pi-utils";
+import { getRecentRequests, initDb } from "@thesiclab/trailcam-stats/db";
+import { StatsLive } from "@thesiclab/trailcam-stats/live";
+import type { LiveStatus } from "@thesiclab/trailcam-stats/shared-types";
+import { getSessionsDir } from "@thesiclab/trailcam-utils";
 import { installStatsTestIsolation } from "./helpers/temp-agent";
 
 installStatsTestIsolation("pi-stats-live-watcher-");

@@ -12,11 +12,11 @@
  *   rows tall scrolled to `term.offset` with a scrollbar while it overflows,
  *   and the key-hint rule.
  */
-import { type Block, defineRolePainter, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { spinnerIndex } from "@oh-my-pi/pi-tui/term/painters/spinner";
-import { padTo, replaceTabs, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { PLAIN_THEME } from "@oh-my-pi/pi-tui/theme/plain";
+import { type Block, defineRolePainter, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { spinnerIndex } from "@thesiclab/trailcam-tui/term/painters/spinner";
+import { padTo, replaceTabs, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { PLAIN_THEME } from "@thesiclab/trailcam-tui/theme/plain";
 import { keyLabel } from "../../../keys/hints";
 import { keyLabels } from "../../panels/common";
 import { currentResults, formatElapsed } from "../../../../autoresearch/results-data";

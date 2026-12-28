@@ -1,4 +1,4 @@
-import { AudioCapture } from "@oh-my-pi/pi-natives";
+import { AudioCapture } from "@thesiclab/trailcam-natives";
 
 /** Receives each captured mono chunk, or the capture's failure. */
 export type MicrophoneAudio = (error: Error | null, samples: Float32Array) => void;

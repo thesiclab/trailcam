@@ -1,34 +1,34 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { Agent, type AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { dispatchRpcSkillPrompt } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-mode";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { Agent, type AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { dispatchRpcSkillPrompt } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-mode";
 import {
 	RpcExtensionUserMessageTracker,
 	RpcPromptResults,
-} from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-prompt-results";
-import { AgentSession, type AgentSessionConfig } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { parseTypedRichText, richTextToLlmText } from "@oh-my-pi/pi-coding-agent/atoms";
+} from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-prompt-results";
+import { AgentSession, type AgentSessionConfig } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { parseTypedRichText, richTextToLlmText } from "@thesiclab/trailcam-coding-agent/atoms";
 import {
 	convertToLlm,
 	projectSkillPromptText,
 	SKILL_PROMPT_MESSAGE_TYPE,
-} from "@oh-my-pi/pi-coding-agent/session/messages";
-import { expandModelMentionTags } from "@oh-my-pi/pi-coding-agent/session/model-mention-syntax";
+} from "@thesiclab/trailcam-coding-agent/session/messages";
+import { expandModelMentionTags } from "@thesiclab/trailcam-coding-agent/session/model-mention-syntax";
 import {
 	MODEL_MENTION_ENTRY_TYPE,
 	ModelMentionRegistry,
 	readModelMentions,
-} from "@oh-my-pi/pi-coding-agent/session/model-mentions";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { getBundledAgent } from "@oh-my-pi/pi-coding-agent/task/agents";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/model-mentions";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { getBundledAgent } from "@thesiclab/trailcam-coding-agent/task/agents";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const BASE = {
 	api: "openai-completions",

@@ -7,8 +7,8 @@ import type {
 	ToolResultMessage,
 	UserContentBlock,
 	UserMessage,
-} from "@oh-my-pi/pi-ai";
-import { prompt } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai";
+import { prompt } from "@thesiclab/trailcam-utils";
 import type { AgentMessage } from "../types";
 import type { SessionEntry } from "./entries";
 import type { IdleCompactionInfo } from "./idle";

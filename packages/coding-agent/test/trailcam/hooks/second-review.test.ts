@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
-import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { github } from "@oh-my-pi/pi-coding-agent/utils/github";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { ExtensionAPI } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { github } from "@thesiclab/trailcam-coding-agent/utils/github";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { hooksFilePath } from "../../../src/trailcam/hooks/file";
 import { secondReview } from "../../../src/trailcam/hooks/second-review";
 import { lastFired } from "../../../src/trailcam/hooks/state";

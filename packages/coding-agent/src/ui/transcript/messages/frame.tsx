@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Framed extension and hook messages: a card headed by the message's type
  * with its text as Markdown, or whatever the extension's renderer returns.
@@ -13,9 +13,9 @@
  *
  * Terminal look: `omp.custom*` / `omp.hook` (`src/ui/styles/messages/frame.ts`).
  */
-import { computed, type JSXNode, type Reactive, untrack } from "@oh-my-pi/pi-tui";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import type { TspTone } from "@oh-my-pi/pi-wire";
+import { computed, type JSXNode, type Reactive, untrack } from "@thesiclab/trailcam-tui";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import type { TspTone } from "@thesiclab/trailcam-wire";
 import { LIVE_DELEGATION_MESSAGE_TYPE } from "../../../session/transcript/messages";
 import { cardExpansion } from "../expansion";
 

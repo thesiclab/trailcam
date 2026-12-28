@@ -1,6 +1,6 @@
-import type { Api, AssistantMessage, FetchImpl, Model, ModelSpec } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { COPILOT_API_HEADERS } from "@oh-my-pi/pi-catalog/wire/github-copilot";
+import type { Api, AssistantMessage, FetchImpl, Model, ModelSpec } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { COPILOT_API_HEADERS } from "@thesiclab/trailcam-catalog/wire/github-copilot";
 
 /** One request seen by {@link captureFetch}. */
 export interface WireRequest {

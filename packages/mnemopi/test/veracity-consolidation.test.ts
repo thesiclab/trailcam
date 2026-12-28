@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { expect, it } from "bun:test";
-import { computeFactId, VeracityConsolidator } from "@oh-my-pi/pi-mnemopi/core/veracity-consolidation";
+import { computeFactId, VeracityConsolidator } from "@thesiclab/trailcam-mnemopi/core/veracity-consolidation";
 
 it("tracks single-valued contradictions and leaves the caller's database open", () => {
 	using db = new Database(":memory:");

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Memory tools: `retain` (the memories being stored, as a list), `recall`
  * (the query and what was found) and `reflect` (the query and the answer as
@@ -6,8 +6,8 @@
  *
  * Terminal look: `memory` (`src/ui/styles/tools/memory.ts`).
  */
-import type { TspSpan } from "@oh-my-pi/pi-wire";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
 import type { ToolPresenter, ToolResult, ToolView } from "./contract";
 import { resultText } from "./default";
 import { registerToolPresenter } from "./registry";

@@ -6,15 +6,15 @@ import {
 	disposeKernelSessionsByOwner,
 	executePython,
 	type PythonExecutorOptions,
-} from "@oh-my-pi/pi-coding-agent/eval/py/executor";
+} from "@thesiclab/trailcam-coding-agent/eval/py/executor";
 import {
 	type KernelExecuteOptions,
 	type KernelExecuteResult,
 	type KernelShutdownResult,
 	PythonKernel,
 	type PythonKernelStartOptions,
-} from "@oh-my-pi/pi-coding-agent/eval/py/kernel";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/eval/py/kernel";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const OK: KernelExecuteResult = { status: "ok", cancelled: false, timedOut: false, stdinRequested: false };
 

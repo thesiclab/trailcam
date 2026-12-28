@@ -1,18 +1,21 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { type TextContent, type UserContentBlock, validateToolArguments } from "@oh-my-pi/pi-ai";
-import { createSessionRuntime } from "@oh-my-pi/pi-coding-agent/autoresearch/state";
-import { closeAllAutoresearchStorages, openAutoresearchStorage } from "@oh-my-pi/pi-coding-agent/autoresearch/storage";
-import { createInitExperimentTool } from "@oh-my-pi/pi-coding-agent/autoresearch/tools/init-experiment";
-import { createLogExperimentTool } from "@oh-my-pi/pi-coding-agent/autoresearch/tools/log-experiment";
-import { createRunExperimentTool } from "@oh-my-pi/pi-coding-agent/autoresearch/tools/run-experiment";
-import { createUpdateNotesTool } from "@oh-my-pi/pi-coding-agent/autoresearch/tools/update-notes";
-import type { LogDetails, RunDetails } from "@oh-my-pi/pi-coding-agent/autoresearch/tool-details";
-import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import { type ReadonlySessionManager, SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { type TextContent, type UserContentBlock, validateToolArguments } from "@thesiclab/trailcam-ai";
+import { createSessionRuntime } from "@thesiclab/trailcam-coding-agent/autoresearch/state";
+import {
+	closeAllAutoresearchStorages,
+	openAutoresearchStorage,
+} from "@thesiclab/trailcam-coding-agent/autoresearch/storage";
+import { createInitExperimentTool } from "@thesiclab/trailcam-coding-agent/autoresearch/tools/init-experiment";
+import { createLogExperimentTool } from "@thesiclab/trailcam-coding-agent/autoresearch/tools/log-experiment";
+import { createRunExperimentTool } from "@thesiclab/trailcam-coding-agent/autoresearch/tools/run-experiment";
+import { createUpdateNotesTool } from "@thesiclab/trailcam-coding-agent/autoresearch/tools/update-notes";
+import type { LogDetails, RunDetails } from "@thesiclab/trailcam-coding-agent/autoresearch/tool-details";
+import type { ExtensionAPI, ExtensionContext } from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import { type ReadonlySessionManager, SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { $ } from "bun";
 
 function text(content: ReadonlyArray<UserContentBlock>): string {

@@ -1,7 +1,7 @@
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { logger, sanitizeText, spillUrl } from "@oh-my-pi/pi-utils";
-import type { VcsGitRepo } from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { logger, sanitizeText, spillUrl } from "@thesiclab/trailcam-utils";
+import type { VcsGitRepo } from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
 import { CwdLookupMemo } from "../utils/forge-cli";
 import { github } from "../utils/github";
 import type { ToolSession } from ".";

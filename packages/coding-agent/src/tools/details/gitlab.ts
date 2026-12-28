@@ -1,4 +1,4 @@
-import type { IsoBackendKind } from "@oh-my-pi/pi-natives";
+import type { IsoBackendKind } from "@thesiclab/trailcam-natives";
 import type { OutputMeta } from "../output-meta-format";
 
 /** Display metadata for GitLab operations. */

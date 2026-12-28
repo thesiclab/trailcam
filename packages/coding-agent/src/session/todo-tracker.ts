@@ -1,6 +1,6 @@
-import type { Agent, AgentMessage, AgentTool } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, Message, Model, TextContent, ToolChoice } from "@oh-my-pi/pi-ai";
-import { isRecord, logger, prompt, stringProperty } from "@oh-my-pi/pi-utils";
+import type { Agent, AgentMessage, AgentTool } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, Message, Model, TextContent, ToolChoice } from "@thesiclab/trailcam-ai";
+import { isRecord, logger, prompt, stringProperty } from "@thesiclab/trailcam-utils";
 import type { Settings } from "../config/settings";
 import eagerTodoPrompt from "../prompts/system/eager-todo.md" with { type: "text" };
 import midRunTodoNudgePrompt from "../prompts/system/mid-run-todo-nudge.md" with { type: "text" };

@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it, spyOn, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as dapModule from "@oh-my-pi/pi-coding-agent/dap";
-import { connectSocket, DapClient, waitForTcpServerListening } from "@oh-my-pi/pi-coding-agent/dap/client";
-import { DapSessionManager } from "@oh-my-pi/pi-coding-agent/dap/session";
-import type { DapResolvedAdapter } from "@oh-my-pi/pi-coding-agent/dap/types";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { DebugTool } from "@oh-my-pi/pi-coding-agent/tools/debug";
-import { cfgDebugEnabled } from "@oh-my-pi/pi-coding-agent/tools/settings";
-import { withTimeout } from "@oh-my-pi/pi-utils";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as dapModule from "@thesiclab/trailcam-coding-agent/dap";
+import { connectSocket, DapClient, waitForTcpServerListening } from "@thesiclab/trailcam-coding-agent/dap/client";
+import { DapSessionManager } from "@thesiclab/trailcam-coding-agent/dap/session";
+import type { DapResolvedAdapter } from "@thesiclab/trailcam-coding-agent/dap/types";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { DebugTool } from "@thesiclab/trailcam-coding-agent/tools/debug";
+import { cfgDebugEnabled } from "@thesiclab/trailcam-coding-agent/tools/settings";
+import { withTimeout } from "@thesiclab/trailcam-utils";
 import {
 	cleanupTempDirs,
 	FakeDapClient,

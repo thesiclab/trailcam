@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import type { BankScope } from "@oh-my-pi/pi-coding-agent/hindsight/bank";
-import type { HindsightApi, MentalModelSummary } from "@oh-my-pi/pi-coding-agent/hindsight/client";
+import type { BankScope } from "@thesiclab/trailcam-coding-agent/hindsight/bank";
+import type { HindsightApi, MentalModelSummary } from "@thesiclab/trailcam-coding-agent/hindsight/client";
 import {
 	diffMentalModelContent,
 	ensureMentalModels,
 	loadMentalModelsBlock,
 	renderMentalModelsBlock,
 	resolveSeedsForScope,
-} from "@oh-my-pi/pi-coding-agent/hindsight/mental-models";
+} from "@thesiclab/trailcam-coding-agent/hindsight/mental-models";
 
 const bank = "omp";
 function mental(id: string, content: string, extra: Partial<MentalModelSummary> = {}): MentalModelSummary {

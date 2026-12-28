@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The job lines (`jobs` slot): the main session's live background jobs (a
  * bash or eval call that went on in the background; a job that runs an agent
@@ -23,8 +23,8 @@
  * command, its state and its clock. A click shows the console again
  * (`console.show=<id>`); its context menu shows it or force-kills the program.
  */
-import { type Accessor, actionRef, type JSXNode, signal, untrack } from "@oh-my-pi/pi-tui";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import { type Accessor, actionRef, type JSXNode, signal, untrack } from "@thesiclab/trailcam-tui";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import { type AsyncJob, holdsOwnerRun } from "../../async/job-manager";
 import { jobDisplayLabel } from "../../async/job-label";
 import type { JobWidgetView } from "../../tools/details/job-widget";

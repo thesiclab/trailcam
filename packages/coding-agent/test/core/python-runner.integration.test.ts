@@ -7,17 +7,17 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	disposeAllKernelSessions,
 	executePython,
 	executePythonWithKernel,
 	type PythonExecutorOptions,
-} from "@oh-my-pi/pi-coding-agent/eval/py/executor";
-import { PythonKernel } from "@oh-my-pi/pi-coding-agent/eval/py/kernel";
-import { filterEnv, resolvePythonRuntime } from "@oh-my-pi/pi-coding-agent/eval/py/runtime";
-import type { EvalDisplayOutput } from "@oh-my-pi/pi-coding-agent/eval/types";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/eval/py/executor";
+import { PythonKernel } from "@thesiclab/trailcam-coding-agent/eval/py/kernel";
+import { filterEnv, resolvePythonRuntime } from "@thesiclab/trailcam-coding-agent/eval/py/runtime";
+import type { EvalDisplayOutput } from "@thesiclab/trailcam-coding-agent/eval/types";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const SHOULD_RUN = Bun.env.PI_PYTHON_INTEGRATION === "1";
 const PROJECT_CWD = process.cwd();

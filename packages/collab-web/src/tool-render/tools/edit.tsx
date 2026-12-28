@@ -1,6 +1,6 @@
 /** `edit` / `apply_patch` — file edits rendered as colored diffs. */
-import { visitSloppyHistory } from "@oh-my-pi/omp-stats/sloppy-history";
-import { patchInputDialect } from "@oh-my-pi/pi-utils/edit-input-paths";
+import { visitSloppyHistory } from "@thesiclab/trailcam-stats/sloppy-history";
+import { patchInputDialect } from "@thesiclab/trailcam-utils/edit-input-paths";
 import type { ReactNode } from "react";
 import { Badge, DiffBlock, InvalidArg, Kv, KvGrid, Note, Output, PathText, ResultText } from "../parts";
 import type { ToolRenderer, ToolRenderProps } from "../types";

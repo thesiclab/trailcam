@@ -2,17 +2,20 @@ import { afterEach, describe, expect, test, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import * as transcription from "@oh-my-pi/pi-ai/transcription";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { RpcClient } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-client";
-import { RpcDictationBridge, type RpcDictationController } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-dictation";
-import type { RpcDictationFrame } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-types";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { STTController, type SttCallbacks, type SttState, type SttTarget } from "@oh-my-pi/pi-coding-agent/stt";
-import * as asr from "@oh-my-pi/pi-coding-agent/stt/asr-client";
-import * as downloader from "@oh-my-pi/pi-coding-agent/stt/downloader";
-import { readLines, removeWithRetries } from "@oh-my-pi/pi-utils";
+import * as transcription from "@thesiclab/trailcam-ai/transcription";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { RpcClient } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-client";
+import {
+	RpcDictationBridge,
+	type RpcDictationController,
+} from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-dictation";
+import type { RpcDictationFrame } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-types";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { STTController, type SttCallbacks, type SttState, type SttTarget } from "@thesiclab/trailcam-coding-agent/stt";
+import * as asr from "@thesiclab/trailcam-coding-agent/stt/asr-client";
+import * as downloader from "@thesiclab/trailcam-coding-agent/stt/downloader";
+import { readLines, removeWithRetries } from "@thesiclab/trailcam-utils";
 
 class FakeController implements RpcDictationController {
 	state: SttState = "idle";

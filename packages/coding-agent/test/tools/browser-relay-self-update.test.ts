@@ -1,19 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn, vi } from "bun:test";
 import * as nodeFs from "node:fs";
 import * as fs from "node:fs/promises";
-import { RelayBridge, type RelaySocket } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/bridge";
+import { RelayBridge, type RelaySocket } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/bridge";
 import {
 	extensionIdForPath,
 	relayExtensionFiles,
 	writeRelayExtension,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/relay/extension-files";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/relay/extension-files";
 import type {
 	RelayExtensionStamp,
 	RelayToExtMessage,
 	TabSnapshot,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/relay/protocol";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import { VERSION } from "@oh-my-pi/pi-utils/dirs";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/relay/protocol";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import { VERSION } from "@thesiclab/trailcam-utils/dirs";
 
 const OLD = "18.6.1";
 const EXTENSION_ID = "abcdefghijklmnopabcdefghijklmnop";

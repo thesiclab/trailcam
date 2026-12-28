@@ -4,11 +4,11 @@ import {
 	applyOpenAIExtraBody,
 	type OpenAICompletionsParams,
 	resolveOpenAICompatPolicy,
-} from "@oh-my-pi/pi-ai/providers/openai-shared";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { filterModelsDevCatalogRows } from "@oh-my-pi/pi-catalog/provider-models/models-dev-policies";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { defaultSupportedEffort } from "@oh-my-pi/pi-catalog/model-thinking";
+} from "@thesiclab/trailcam-ai/providers/openai-shared";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { filterModelsDevCatalogRows } from "@thesiclab/trailcam-catalog/provider-models/models-dev-policies";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { defaultSupportedEffort } from "@thesiclab/trailcam-catalog/model-thinking";
 import { spec } from "./helpers/ucatalog2";
 
 const buildModular = (id: string) =>

@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, it, vi } from "bun:test";
-import type { AuthStorage } from "@oh-my-pi/pi-ai";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { buildRequestBody, searchTavily } from "@oh-my-pi/pi-coding-agent/web/search/providers/tavily";
+import type { AuthStorage } from "@thesiclab/trailcam-ai";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { buildRequestBody, searchTavily } from "@thesiclab/trailcam-coding-agent/web/search/providers/tavily";
 import { createInMemoryAuthStorage } from "../../helpers/agent-session-setup";
 
 const catalogAuthStorage = createInMemoryAuthStorage();

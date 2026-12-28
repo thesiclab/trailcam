@@ -3,10 +3,10 @@
  * whenever the displayable steering/follow-up queue actually changes, and never repeats an unchanged snapshot.
  */
 import { afterEach, describe, expect, it } from "bun:test";
-import type { Context, SimpleStreamOptions } from "@oh-my-pi/pi-ai";
-import type { MockHandler, MockResponse } from "@oh-my-pi/pi-ai/providers/mock";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
+import type { Context, SimpleStreamOptions } from "@thesiclab/trailcam-ai";
+import type { MockHandler, MockResponse } from "@thesiclab/trailcam-ai/providers/mock";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
 import { createTestSession, disposeTestSessions } from "./helpers/t-agent-session-7";
 
 interface QueueSnapshot {

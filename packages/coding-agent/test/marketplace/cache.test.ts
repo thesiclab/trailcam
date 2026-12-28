@@ -10,8 +10,8 @@ import {
 	isCached,
 	isValidVersionForCache,
 	removeCachedPlugin,
-} from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace";
-import { isEnoent, removeSyncWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace";
+import { isEnoent, removeSyncWithRetries } from "@thesiclab/trailcam-utils";
 
 describe("isValidVersionForCache", () => {
 	it("accepts up to 128 chars without path separators or traversal", () => {

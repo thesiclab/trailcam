@@ -3,13 +3,13 @@ import {
 	copyToClipboard as nativeCopyToClipboard,
 	readImageFromClipboard as nativeReadImageFromClipboard,
 	readTextFromClipboard as nativeReadTextFromClipboard,
-} from "@oh-my-pi/pi-natives/clipboard";
+} from "@thesiclab/trailcam-natives/clipboard";
 import { OMP_RICHTEXT_MIME } from "../atoms/clipboard";
-import { isSsh } from "@oh-my-pi/pi-tui/driver/mux/detect";
-import { activeTerminalDriver, writeTerminalSequence } from "@oh-my-pi/pi-tui/driver/session";
-import { isWsl } from "@oh-my-pi/pi-utils";
-import * as logger from "@oh-my-pi/pi-utils/logger";
-import { SUPPORTED_IMAGE_MIME_TYPES } from "@oh-my-pi/pi-utils/mime";
+import { isSsh } from "@thesiclab/trailcam-tui/driver/mux/detect";
+import { activeTerminalDriver, writeTerminalSequence } from "@thesiclab/trailcam-tui/driver/session";
+import { isWsl } from "@thesiclab/trailcam-utils";
+import * as logger from "@thesiclab/trailcam-utils/logger";
+import { SUPPORTED_IMAGE_MIME_TYPES } from "@thesiclab/trailcam-utils/mime";
 import MAC_FILE_URL_SCRIPT from "./mac-file-urls.applescript" with { type: "text" };
 
 type SpawnCaptureOptions = { input?: string; timeoutMs?: number; env?: Record<string, string | undefined> };

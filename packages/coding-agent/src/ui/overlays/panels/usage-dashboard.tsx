@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * `/usage`: a toolbar (Overview/Details tabs, report freshness, Refresh),
  * then the Overview — headline figures, one row per provider with quotas,
@@ -9,10 +9,10 @@
  * (`styles/panels/usage-dashboard.ts`): provider cards in columns, a
  * width-fitted calendar, the classic report under Details.
  */
-import { resolveUsedFraction, type UsageModelShare, type UsageReport } from "@oh-my-pi/pi-ai";
-import { type JSXNode, untrack } from "@oh-my-pi/pi-tui";
-import { formatDuration } from "@oh-my-pi/pi-utils";
-import type { TspSpan, TspTableColumn, TspText, TspTone } from "@oh-my-pi/pi-wire";
+import { resolveUsedFraction, type UsageModelShare, type UsageReport } from "@thesiclab/trailcam-ai";
+import { type JSXNode, untrack } from "@thesiclab/trailcam-tui";
+import { formatDuration } from "@thesiclab/trailcam-utils";
+import type { TspSpan, TspTableColumn, TspText, TspTone } from "@thesiclab/trailcam-wire";
 import { sanitizeDisplayLine } from "../../../extensibility/inventory/display-text";
 import { formatAiuCredits } from "../../../session/aiu-billing";
 import {

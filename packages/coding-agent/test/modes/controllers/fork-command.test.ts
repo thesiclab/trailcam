@@ -2,12 +2,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "bun:
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { parseArgs } from "@oh-my-pi/pi-coding-agent/cli/args";
-import { extractProfileFlags } from "@oh-my-pi/pi-coding-agent/cli/profile-bootstrap";
-import { CommandController } from "@oh-my-pi/pi-coding-agent/modes/controllers/command-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import type { ConfiguredThinkingLevel } from "@oh-my-pi/pi-coding-agent/utils/render-utils";
-import { classifyMultiplexer, type MultiplexerId } from "@oh-my-pi/pi-tui/driver/mux/detect";
+import { parseArgs } from "@thesiclab/trailcam-coding-agent/cli/args";
+import { extractProfileFlags } from "@thesiclab/trailcam-coding-agent/cli/profile-bootstrap";
+import { CommandController } from "@thesiclab/trailcam-coding-agent/modes/controllers/command-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import type { ConfiguredThinkingLevel } from "@thesiclab/trailcam-coding-agent/utils/render-utils";
+import { classifyMultiplexer, type MultiplexerId } from "@thesiclab/trailcam-tui/driver/mux/detect";
 import { Settings } from "../../../src/config/settings";
 import {
 	createTerminalLauncher,
