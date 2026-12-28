@@ -181,13 +181,14 @@ function validateMessage(value: unknown): void {
 	if (!isRecord(value) || typeof value.role !== "string" || !validLearningId(value.role))
 		throw new Error("invalid_source");
 	if (value.role !== "user" && value.role !== "assistant") return;
-	const { content, richText, attribution, synthetic, stopReason } = value;
+	const { content, richText, typed, attribution, synthetic, stopReason } = value;
 	if (value.role === "assistant" && (!Array.isArray(content) || typeof stopReason !== "string"))
 		throw new Error("invalid_source");
 	if (
 		value.role === "user" &&
 		((attribution !== undefined && typeof attribution !== "string") ||
-			(synthetic !== undefined && typeof synthetic !== "boolean"))
+			(synthetic !== undefined && typeof synthetic !== "boolean") ||
+			(typed !== undefined && typeof typed !== "string"))
 	)
 		throw new Error("invalid_source");
 	if (
