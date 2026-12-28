@@ -11,6 +11,7 @@
 - `notes-guard`: Trailcam asks you before an agent writes a note outside the places for notes, changes or deletes its always page, its portrait or a skill, changes a file that agents load as instructions, or saves a rule for itself in Essence. It starts on; switch it off in `/hooks` ([#681](https://github.com/thesiclab/trailcam/issues/681)).
 - The rules that ship with Trailcam have a section about Sas Mode, rules 26 to 29 ([#672](https://github.com/thesiclab/trailcam/issues/672)).
 - The rules that ship with Trailcam have a section about landscapes, strokes and brushes, rules 30 to 33: the agent shows you a rule about its own behavior before it saves one there ([#696](https://github.com/thesiclab/trailcam/issues/696)).
+- The rules that ship with Trailcam name the places for notes: rule 34 is new, and rule 22 says to save steps for reuse as a stroke ([#714](https://github.com/thesiclab/trailcam/issues/714)).
 - `trailcam item17 connector setup`, `check` and `remove` let the YubiKey that approves Item 17 requests stay plugged into your own computer. They need an Item 17 release with the connector; until Trailcam uses one, setup says so and changes nothing ([#688](https://github.com/thesiclab/trailcam/issues/688)).
 
 ### Changed
