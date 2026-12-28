@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- The `notes-guard` and `protected-files` popups say why the agent wants the change. A call without a proper reason goes back to the agent once; if it still gives none, the popup says so ([#742](https://github.com/thesiclab/trailcam/issues/742)).
+
 ### Removed
 
 - **Breaking:** The Hindsight and Mnemopi memory engines, with their tools `retain`, `recall`, `reflect` and `memory_edit`, the `/memory mm` commands, the global scope of `learn`, their settings and the `memory` model role. A config that still selects one of them starts with memory off and says so once; your data stays where it is. `--tools` skips the names of the removed tools and says so ([#726](https://github.com/thesiclab/trailcam/issues/726)).

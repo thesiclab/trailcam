@@ -25,6 +25,7 @@ import {
 	askAboutChange,
 	changeText,
 	editParts,
+	giveReason,
 	type Target,
 	targetPath,
 	targetsOf,
@@ -238,6 +239,7 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 				allow,
 			});
 			if (answer === "yes") return undefined;
+			if (answer === "no reason") return giveReason;
 			return answer === "no"
 				? "It did not get their yes, which only the person at the terminal can give."
 				: "It is too long to show the person in one question.";
@@ -254,6 +256,7 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 			const some = open.filter(hit => hit.place === place && !allowed.has(key(hit.file)));
 			if (!some.length) continue;
 			const why = await refused(some, wants, "Allow this file for this session");
+			if (why === giveReason) return { block: true, reason: why };
 			if (why) {
 				const essence = `${essenceFolders.join(", ")} in the Essence store${store ? ` (${store})` : ""}`;
 				return {
@@ -272,6 +275,7 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 			const some = open.filter(hit => hit.place === place);
 			if (!some.length) continue;
 			const why = await refused(some, wants, allowChange);
+			if (why === giveReason) return { block: true, reason: why };
 			if (why) {
 				return {
 					block: true,
@@ -300,6 +304,7 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 			await Promise.all(kept.map(({ from }) => fileText(from))),
 		);
 		if (!why) return;
+		if (why === giveReason) return { block: true, reason: why };
 		return {
 			block: true,
 			reason: `Blocked: this text tells you how to behave with the person, or who you are, and the person decides about that. ${why} Facts, product decisions, steps and technical traps can be saved without it. Tell the person which rule you wanted to keep and why.`,

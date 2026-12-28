@@ -6,10 +6,11 @@ import { type Call, launcher, scriptedHome, session, spawn } from "../../helpers
 
 const wasm = loadModuleSync(Bun.resolveSync("kitty-vt-wasm/kitty-vt.wasm", import.meta.dir));
 const hooks = "trailcam:\n  protected-files:\n    files: [mine.txt, config.yml]\n";
-const append = (text: string): Call => [
+const append = (text: string, i = "Writing"): Call => [
 	"bash",
-	{ command: `echo ${text} >> ~/.trailcam/agent/mine.txt`, i: "Writing" },
+	{ command: `echo ${text} >> ~/.trailcam/agent/mine.txt`, i },
 ];
+const reason = "The list misses one line, and the next step of this test reads it.";
 
 /** A home where mine.txt is listed, and the list is approved. */
 async function protectedHome(tmp: TempDir, script: Record<string, Call[][]>) {
@@ -100,16 +101,24 @@ async function openTerminal(run: Awaited<ReturnType<typeof protectedHome>>) {
 }
 
 test.skipIf(process.platform === "win32")(
-	"a started agent's change asks on the main screen, and yes lets that one change through",
+	"a started agent's change asks on the main screen with its reason, and yes lets that one change through",
 	async () => {
 		using tmp = TempDir.createSync("trailcam-protected-pty-");
-		const run = await protectedHome(tmp, { main: [[spawn]], child: [[append("one")], [append("two")]] });
+		const run = await protectedHome(tmp, {
+			main: [[spawn]],
+			child: [[append("one", reason)], [append("two")], [append("two")]],
+		});
 		using _server = run.server;
 		await using ui = await openTerminal(run);
 		await ui.start();
-		await ui.until(() => ui.asks("echo one") && ui.screen().includes("Allow this one change"), "the first question");
+		await ui.until(
+			() => ui.asks(`Why: ${reason}`) && ui.screen().includes("Allow this one change"),
+			"the first question",
+		);
 		await ui.allow();
-		await ui.until(() => ui.asks("echo two"), "the second question");
+		// "Writing" is no reason: that call goes back once, and the same call again asks.
+		await ui.until(() => ui.asks("Why: the agent gave no reason"), "the second question");
+		expect(run.seen.child.split("Send the same call again")).toHaveLength(2);
 		expect(await Bun.file(run.file).text()).toBe("first\none\n");
 		// Enter alone is No.
 		ui.write("\r");
@@ -123,7 +132,7 @@ test.skipIf(process.platform === "win32")(
 	"an agent that saves a setting to a protected config.yml asks once",
 	async () => {
 		using tmp = TempDir.createSync("trailcam-protected-save-");
-		const save: Call = ["write", { path: "cfg://advisor/syncBacklog/save", content: '"3"', i: "Saving" }];
+		const save: Call = ["write", { path: "cfg://advisor/syncBacklog/save", content: '"3"', i: reason }];
 		const run = await protectedHome(tmp, { main: [[save]] });
 		using _server = run.server;
 		const config = path.join(path.dirname(run.hooksFile), "config.yml");

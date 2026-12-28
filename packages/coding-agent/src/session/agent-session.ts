@@ -377,6 +377,7 @@ import {
 } from "../utils/title-card";
 import { generateSessionTitle, nerdGlyphsActive } from "../utils/title-generator";
 import { buildNamedToolChoice, isToolChoiceActive } from "../utils/tool-choice";
+import { schemaDeclaresIntentField } from "../utils/tool-schema";
 import type { PreciseModeState } from "../precise/state";
 import type { VibeModeState } from "../vibe/state";
 import type { AgentSessionEvent, AgentSessionEventListener, WakeSources } from "./agent-session-events";
@@ -7320,6 +7321,14 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		const eventArgs = computer
 			? { actions: computer.actions, pendingSafetyChecks: computer.pendingSafetyChecks }
 			: ctx.args;
+		const takesIntent =
+			this.agent.intentTracing &&
+			Bun.env.PI_NO_INTENT !== "1" &&
+			// A freeform call is raw text, without fields.
+			ctx.toolCall.customWireName === undefined &&
+			ctx.tool.intent !== "omit" &&
+			typeof ctx.tool.intent !== "function" &&
+			!schemaDeclaresIntentField(toolWireSchema(ctx.tool));
 		runner.markToolCallEmitted(ctx.toolCall.id, ctx.tool.name);
 		let callResult: Awaited<ReturnType<ExtensionRunner["emitToolCall"]>>;
 		try {
@@ -7330,6 +7339,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 					toolCallId: ctx.toolCall.id,
 					input: normalizeToolEventInput(ctx.tool.name, resolveToolEventInput(ctx.tool, eventArgs)),
 					getApprovalTargets: () => ctx.tool.approvalCacheTargets?.(eventArgs),
+					intent: ctx.toolCall.intent ?? (takesIntent ? "" : undefined),
 				},
 				signal,
 			);

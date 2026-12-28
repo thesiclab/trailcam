@@ -108,9 +108,16 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 				getArtifactsDir: () => dir.join("session"),
 			},
 		};
-		const call = (toolName: string, input: object, targets?: string[]) =>
+		const call = (toolName: string, input: object, targets?: string[], intent?: string) =>
 			withActiveSettings(Settings.isolated({ "contextFiles.extra": ["TEAM.md"] }), async () => {
-				const event = { type: "tool_call", toolName, toolCallId: "t", input, getApprovalTargets: () => targets };
+				const event = {
+					type: "tool_call",
+					toolName,
+					toolCallId: "t",
+					input,
+					getApprovalTargets: () => targets,
+					intent,
+				};
 				for (const handler of handlers) {
 					const answer = await handler(event, ctx);
 					if (answer) return answer;
@@ -123,6 +130,26 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 			bash: (command: string) => call("bash", { command }),
 		};
 	}
+
+	test("the popup says why, and a call without a proper reason goes back once", async () => {
+		const { call } = open();
+		const note = (name: string, intent?: string) =>
+			call("write", { path: dir.join(name), content: fact }, undefined, intent);
+		// One line, so that a reason cannot pass for another line of the popup.
+		await note("why.md", "I need a small fake note\nto test a pull request. I delete it after the test");
+		expect(title().split("\n").slice(1, 3)).toEqual([
+			"Why: I need a small fake note to test a pull request. I delete it after the test.",
+			expect.stringContaining("File: "),
+		]);
+		asked.mockClear();
+		expect((await note("short.md", "Writing the note"))?.reason).toContain("Send the same call again");
+		expect(asked).not.toHaveBeenCalled();
+		await note("short.md", "");
+		expect(title()).toContain("\nWhy: the agent gave no reason\nFile: ");
+		// A call that cannot carry a reason asks at once.
+		await note("eval.md");
+		expect(asked).toHaveBeenCalledTimes(2);
+	});
 
 	test("a new or old note outside the places is stopped without a yes, and the reason names the places", async () => {
 		await Bun.write(dir.join("old/list.txt"), "one\n");

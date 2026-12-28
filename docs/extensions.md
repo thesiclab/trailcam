@@ -807,6 +807,8 @@ and `/new`. Commands retain their explicit prefill and session-transition action
 
 `tool_call` handlers can use `event.getApprovalTargets?.()` to obtain the tool's own approval keys for the proposed input. For an edit these include move destinations and all files in a batch. Not all tools report targets; `undefined` does not mean that a call is safe.
 
+`event.intent` is what the agent says the call is for: its `i` field. It is empty when the agent could fill it in and did not, and `undefined` when the call cannot carry one, such as a call from eval or with `tools.intentTracing` off.
+
 `tool_result` is middleware-style: handlers run in extension order and each sees prior modifications. Distinct non-blank `additionalContext` from every handler is preserved in registration order (repeats, compared ignoring surrounding whitespace, are dropped) and delivered before that call's `tool_call` context.
 
 ### Answering tool approvals
