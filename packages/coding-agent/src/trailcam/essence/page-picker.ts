@@ -10,7 +10,15 @@ import { journalCompletion } from "../../session/model-usage-journal";
 import type { SessionEntry } from "../../session/session-entries";
 import questionPrompt from "./page-question.md" with { type: "text" };
 import systemPrompt from "./page-picker.md" with { type: "text" };
-import { clip, type ModelContext, ownSmallModel, sameCompany, smallModel, verifiedAddress } from "../small-model";
+import {
+	clip,
+	type ModelContext,
+	ollamaCloud,
+	ownSmallModel,
+	sameCompany,
+	smallModel,
+	verifiedAddress,
+} from "../small-model";
 import { display } from "./content";
 import { cfgEssencePageModel } from "./settings";
 import { visibleText } from "./transcript";
@@ -72,7 +80,7 @@ export function pageModel(ctx: ModelContext, settings: Settings): Model | undefi
 	const id = choice.slice(slash + 1);
 	const model = ctx.modelRegistry.find(choice.slice(0, slash), id);
 	if (model?.id !== id || !verifiedAddress(model)) return;
-	return (old || cfgOffline.get(settings)) && !sameCompany(model, ctx.model) ? undefined : model;
+	return (old || cfgOffline.get(settings)) && !sameCompany(model, ctx.model, settings) ? undefined : model;
 }
 
 /**
@@ -83,7 +91,7 @@ export async function choosePageModel(ctx: ModelContext & Pick<ExtensionContext,
 	const saved = cfgEssencePageModel.get(settings.grantAuthority());
 	const current = saved === "true" ? OLD_PICKER : saved;
 	const usable = ctx.modelRegistry.getAvailable().filter(model => verifiedAddress(model));
-	const own = usable.filter(model => sameCompany(model, ctx.model));
+	const own = usable.filter(model => sameCompany(model, ctx.model, settings));
 	const models = [...own, ...usable.filter(model => !own.includes(model))];
 	const name = (model: Model) => `${model.provider}/${model.id}`;
 	let selected = models.findIndex(model => name(model) === current);
@@ -94,6 +102,7 @@ export async function choosePageModel(ctx: ModelContext & Pick<ExtensionContext,
 	// In the option's own line: a long list leaves no room for descriptions.
 	const labels = models.map((model, i) => {
 		if (i < own.length) return display(name(model));
+		if (ollamaCloud(model)) return display(`${name(model)}: your messages will also go to Ollama's cloud`);
 		const host = URL.parse(verifiedAddress(model)!)?.host;
 		const company = `${providerDisplayName(model.provider)}${host ? ` (${host})` : ""}`;
 		return display(`${name(model)}: your messages will also go to ${company}`);
@@ -167,6 +176,7 @@ export async function askModel(
  */
 export async function askYesNo(
 	ctx: ModelContext & Pick<ExtensionContext, "sessionManager">,
+	settings: Settings | undefined,
 	purpose: string,
 	system: string,
 	question: () => string,
@@ -174,7 +184,7 @@ export async function askYesNo(
 ): Promise<boolean | undefined> {
 	const deadline = AbortSignal.timeout(limitMs);
 	try {
-		const model = ownSmallModel(ctx);
+		const model = ownSmallModel(ctx, settings);
 		if (!model) return;
 		const text = question();
 		const answer = await untilAborted(deadline, () => askModel(ctx, model, purpose, system, text, deadline));

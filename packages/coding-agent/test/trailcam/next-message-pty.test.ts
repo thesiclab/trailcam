@@ -20,6 +20,8 @@ test.skipIf(process.platform === "win32")(
 		}));
 		const asked: string[] = [];
 		let lastRequest = "";
+		let guessRequest = "";
+		let chatRequest = "";
 		using server = Bun.serve({
 			hostname: "127.0.0.1",
 			port: 0,
@@ -29,7 +31,10 @@ test.skipIf(process.platform === "win32")(
 				lastRequest = await request.text();
 				const { model } = JSON.parse(lastRequest) as { model: string };
 				const guess = lastRequest.includes("NO_PREDICTION");
-				if (guess) asked.push(model);
+				if (guess) {
+					asked.push(model);
+					guessRequest = lastRequest;
+				} else chatRequest = lastRequest;
 				const chunk = {
 					id: "reply",
 					object: "chat.completion.chunk",
@@ -107,9 +112,16 @@ test.skipIf(process.platform === "win32")(
 		}
 		try {
 			await see("❯");
+			// Long enough to become a chip, as any paste over ten lines.
+			const paste = Array.from({ length: 15 }, (_, i) => `pasted-line-${i}`).join("\n");
+			terminal.write(`\x1b[200~${paste}\x1b[201~`);
+			await see("#1");
 			terminal.write("Fix the parser.\r");
 			await see("yes, run the tests");
 			expect(asked).toEqual(["fixture-haiku"]);
+			expect(chatRequest).toContain("pasted-line-14");
+			expect(guessRequest).toContain("Fix the parser.");
+			expect(guessRequest).not.toContain("pasted-line");
 			// A guess is not the draft: typing after Tab continues the inserted text.
 			terminal.write("\t");
 			terminal.write(" twice");

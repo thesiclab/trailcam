@@ -62,6 +62,26 @@ describe("the model that guesses", () => {
 		);
 	});
 
+	it("is an Ollama cloud model only for a cloud chat or when the user names it, and never offline", () => {
+		const ollama = (id: string) => ({
+			...model("ollama", id, "openai-completions"),
+			baseUrl: "http://127.0.0.1:1/v1",
+		});
+		const [local, cloud, sized] = [
+			ollama("qwen3:32b"),
+			ollama("gemini-3.5-flash:cloud"),
+			ollama("gemini-3.5-flash:8b-cloud"),
+		];
+		const all = [local, cloud, sized];
+		const named = { modelRoles: { tiny: "ollama/gemini-3.5-flash:cloud" } };
+		const offline = { "models.offline": true };
+		expect(chosen(all, {}, local)).toBe("ollama/qwen3:32b");
+		expect(chosen(all, named, local)).toBe("ollama/gemini-3.5-flash:cloud");
+		expect(chosen(all, { ...named, ...offline }, local)).toBe("ollama/qwen3:32b");
+		expect(chosen([cloud], {}, cloud)).toBe("ollama/gemini-3.5-flash:cloud");
+		expect(chosen([cloud], { ...named, ...offline }, cloud)).toBeUndefined();
+	});
+
 	it("is never named by a project", async () => {
 		using dir = TempDir.createSync("trailcam-prediction-model-");
 		const cwd = dir.join("project");
@@ -79,7 +99,14 @@ describe("the model that guesses", () => {
 describe("what is sent", () => {
 	let clock = 0;
 	const typed = (content: string, extra: object = {}) =>
-		({ role: "user", attribution: "user", content, timestamp: ++clock, ...extra }) as AgentMessage;
+		({
+			role: "user",
+			attribution: "user",
+			content,
+			richText: [content],
+			timestamp: ++clock,
+			...extra,
+		}) as AgentMessage;
 	const reply = (content: string | AssistantMessage["content"]) =>
 		({
 			...createAssistantMessage(""),
@@ -133,12 +160,14 @@ describe("what is sent", () => {
 			},
 			{ role: "custom", customType: "note", content: "HIDDEN", display: false, timestamp: ++clock },
 			typed("AGENT", { attribution: "agent" }),
+			// The prompt of a built-in command such as `/commit`, or a repeat by `/loop`.
+			typed("COMMAND", { richText: undefined }),
 			typed("SYNTHETIC", { synthetic: true }),
 			reply("I read it."),
 		])!;
 		expect(text).toContain("read it");
 		expect(text).toContain("I read it.");
-		expect(text).not.toMatch(/PASTED|THOUGHT|CALL|RESULT|HIDDEN|AGENT|SYNTHETIC/);
+		expect(text).not.toMatch(/PASTED|THOUGHT|CALL|RESULT|HIDDEN|AGENT|COMMAND|SYNTHETIC/);
 	});
 
 	it("hides known secrets and secret-shaped values, also where a text is cut", () => {

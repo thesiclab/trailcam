@@ -112,7 +112,7 @@ interface HarnessOptions {
 const MODEL = { id: "claude-sonnet-4-5", provider: "anthropic", api: "anthropic-messages" } as Model;
 
 function userMessage(content: string, timestamp: number): Message {
-	return { role: "user", attribution: "user", content, timestamp } as Message;
+	return { role: "user", attribution: "user", content, richText: [content], timestamp } as Message;
 }
 
 /** One finished turn; returns the entry of the reply. */

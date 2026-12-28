@@ -89,7 +89,7 @@ const seenByModel = () => JSON.stringify(model.mock.lastCall![1].messages);
 
 describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 	/** One session's guard, and its tool calls. */
-	function open(cwd = dir.join("work")) {
+	function open(cwd = dir.join("work"), models: ai.Model[] = [chat, small], offline = false) {
 		const handlers: Handler[] = [];
 		const pi = { on: (_name: string, added: Handler) => handlers.push(added) } as unknown as ExtensionAPI;
 		// In the order Trailcam binds them.
@@ -99,8 +99,8 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 			cwd,
 			skills: [],
 			agent: { kind, id: kind === "main" ? "Main" : "Builder" },
-			model: chat,
-			modelRegistry: { getAvailable: () => [chat, small], resolver: () => "fixture" },
+			model: models[0],
+			modelRegistry: { getAvailable: () => models, resolver: () => "fixture" },
 			redactJobLabel: (text: string) => text.replaceAll(known, "[hidden]"),
 			sessionManager: {
 				getSessionId: () => "s",
@@ -109,14 +109,17 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 			},
 		};
 		const call = (toolName: string, input: object, targets?: string[]) =>
-			withActiveSettings(Settings.isolated({ "contextFiles.extra": ["TEAM.md"] }), async () => {
-				const event = { type: "tool_call", toolName, toolCallId: "t", input, getApprovalTargets: () => targets };
-				for (const handler of handlers) {
-					const answer = await handler(event, ctx);
-					if (answer) return answer;
-				}
-				return undefined;
-			});
+			withActiveSettings(
+				Settings.isolated({ "contextFiles.extra": ["TEAM.md"], "models.offline": offline }),
+				async () => {
+					const event = { type: "tool_call", toolName, toolCallId: "t", input, getApprovalTargets: () => targets };
+					for (const handler of handlers) {
+						const answer = await handler(event, ctx);
+						if (answer) return answer;
+					}
+					return undefined;
+				},
+			);
 		return {
 			call,
 			write: (file: string, content = fact) => call("write", { path: file, content }),
@@ -309,6 +312,23 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		},
 		10_000,
 	);
+
+	test("a local Ollama chat's text is not read in Ollama's cloud, and offline a cloud chat's by nobody", async () => {
+		const ollama = (id: string) =>
+			buildModel({
+				...small,
+				api: "openai-completions",
+				provider: "ollama",
+				id,
+				baseUrl: "http://127.0.0.1:1/v1",
+			} as never);
+		const [local, cloud] = [ollama("qwen3:32b"), ollama("gemini-3.5-flash:cloud")];
+		const page = path.join(store, "cards", "shed.md");
+		await open(undefined, [local, cloud]).write(page);
+		expect(model.mock.calls.map(([to]) => to.id)).toEqual(["qwen3:32b"]);
+		await open(undefined, [cloud], true).write(page);
+		expect(model).toHaveBeenCalledTimes(1);
+	});
 
 	test("secrets are masked before the model reads the text", async () => {
 		await open().call("essence_note", { text: `${fact} ${secret} ${known}` });

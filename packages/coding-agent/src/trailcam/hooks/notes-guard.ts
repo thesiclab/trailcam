@@ -287,6 +287,7 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 		if (!text) return;
 		const rule = await askYesNo(
 			ctx,
+			findScopedSettings(),
 			name,
 			systemPrompt,
 			() => prompt.render(questionPrompt, { text: clip(masker(ctx)(text), maxRead, true) }),

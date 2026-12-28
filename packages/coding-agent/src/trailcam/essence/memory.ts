@@ -491,7 +491,9 @@ export class MemoryRuntime {
 		const key = JSON.stringify([state.session, last, texts]);
 		let asked = this.#rememberAsked;
 		if (asked?.key !== key) {
-			const answers = Promise.all(texts.map(text => wantsRemembered(ctx, text, branch, masker(ctx))));
+			const answers = Promise.all(
+				texts.map(text => wantsRemembered(ctx, this.settings(), text, branch, masker(ctx))),
+			);
 			// A yes decides; otherwise one missing answer leaves the turn unanswered.
 			asked = {
 				key,

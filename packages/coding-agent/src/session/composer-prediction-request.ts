@@ -14,7 +14,7 @@ import questionPrompt from "../prompts/system/next-message-user.md" with { type:
 import { cfgSecretsEnabled, isSecretsScannerEnabled } from "../secrets/settings";
 import { typedText } from "../trailcam/essence/learning-slice";
 import { finalText } from "../trailcam/essence/transcript";
-import { clip, masker, ownSmallModel, sameCompany } from "../trailcam/small-model";
+import { clip, masker, ollamaCloud, ownSmallModel, sameCompany, verifiedAddress } from "../trailcam/small-model";
 import type { AgentSession } from "./agent-session";
 import { withoutPrivateTurnHistory } from "./collab-private-turn";
 import { COMPOSER_PREDICTION_SKIP_REPLY, MAX_PREDICTION_CHOICES } from "./composer-prediction";
@@ -32,7 +32,7 @@ const MAX_TOKENS = 1_024;
 /**
  * The model that guesses: the user's `modelRoles.tiny`, else a small model of the chat model's own company, else the
  * chat model. Only an exact `provider/model-id` in the user's own settings counts: a project, a role alias or a loose
- * name must not send messages to a company the user never named.
+ * name must not send messages to a company the user never named. With `models.offline`, never Ollama's cloud.
  */
 export function predictionModel(
 	session: Pick<AgentSession, "model" | "modelRegistry" | "settings">,
@@ -45,14 +45,16 @@ export function predictionModel(
 		settings,
 		{ exactOnly: true },
 	);
-	if (model && (!cfgOffline.get(settings) || sameCompany(model, chat))) return model;
-	return ownSmallModel({ model: chat, modelRegistry }) ?? chat;
+	const offline = cfgOffline.get(settings);
+	if (model && (!offline || sameCompany(model, chat, settings))) return model;
+	if (verifiedAddress(chat)) return ownSmallModel({ model: chat, modelRegistry }, settings);
+	return offline && ollamaCloud(chat) ? undefined : chat;
 }
 
 /**
  * The last few messages as one question, masked before they are cut; undefined when there is no typed message
- * or no reply to answer. Tool calls and results, attachments and hidden notes are left out, and private turns
- * while a collab guest is connected.
+ * or no reply to answer. Tool calls and results, attachments, pastes, commands and hidden notes are left out, and
+ * private turns while a collab guest is connected.
  */
 export function predictionQuestion(
 	session: Pick<AgentSession, "messages" | "obfuscator" | "sessionManager">,
@@ -73,7 +75,8 @@ export function predictionQuestion(
 		if (isExcludedFromContext(message)) continue;
 		if (message.role === "user") {
 			if (typed === TYPED_MESSAGES) break;
-			const text = typedText(message);
+			// Without a document it did not come from the composer: a loop's repeat, a built-in command's prompt, an extension.
+			const text = message.richText && typedText(message);
 			if (!text) continue;
 			turns.push({ who: "person", text: clip(mask(text), TYPED_CHARS) });
 			typed++;

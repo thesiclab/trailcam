@@ -167,14 +167,19 @@ export function readMessageRichText(message: AgentMessage): readonly RichTextPar
 		: undefined;
 }
 
-/** Structured contents of a queued chip; only messages from older sessions need marker parsing. */
+/** Structured contents of a queued chip, pastes shown inline. */
 export function queueChipRichText(message: AgentMessage): readonly RichTextPart[] {
+	return expandUnwrappedPastes(queuedRichText(message));
+}
+
+/** Structured contents of a queued message; only messages from older sessions need marker parsing. */
+function queuedRichText(message: AgentMessage): readonly RichTextPart[] {
 	const skill =
 		message.role === "custom" && message.customType === SKILL_PROMPT_MESSAGE_TYPE
 			? (message.details as Partial<SkillPromptDetails> | undefined)
 			: undefined;
 	const structured = readMessageRichText(message);
-	if (structured?.length) return expandUnwrappedPastes(structured);
+	if (structured?.length) return structured;
 	if (structured === undefined) {
 		const label = message.role === "custom" ? readQueueChipText(message.details) : undefined;
 		const text = label ?? skill?.prompt ?? queuedTextContent(message);
@@ -214,7 +219,7 @@ export function queueChipText(message: AgentMessage): string {
 
 /** Converts a queued user message to editor-restorable content. */
 export function toRestoredQueuedMessage(message: AgentMessage): RestoredQueuedMessage {
-	const richText = queueChipRichText(message);
+	const richText = queuedRichText(message);
 	const text = readMessageRichText(message) ? richTextToPlainCopy(richText) : queueChipText(message);
 	return {
 		text,
