@@ -7,6 +7,7 @@
 - **Edit Identity** in `/essence`, next to the interview, opens your agent's Identity in the editor and saves it when you confirm ([#649](https://github.com/thesiclab/trailcam/issues/649)).
 - The agent can save your name in its Identity, after you confirm the exact name. `/essence` can undo it in the same session. This needs an Essence newer than 5.0.0 ([#649](https://github.com/thesiclab/trailcam/issues/649)).
 - The agent can read, list and search Stories, the page for moments you shared, and `/essence browse` opens it. This needs an Essence newer than 5.0.0 ([#649](https://github.com/thesiclab/trailcam/issues/649)).
+- The rules that ship with Trailcam have a section about Sas Mode, rules 26 to 29 ([#672](https://github.com/thesiclab/trailcam/issues/672)).
 
 ### Changed
 
