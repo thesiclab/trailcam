@@ -347,7 +347,7 @@ merged roots.
 Caller-supplied `CreateAgentSessionOptions.extensions` are recorded in
 `preparedExtensions` under synthetic `<inline-N>` source IDs and rebind only in
 in-process children. `topLevelExtensions` (`@internal`; the interactive CLI's
-Warp event bridge) and the session's own autoresearch and custom-tool factories
+Warp event bridge) and the session's own custom-tool factories
 stay with that session. Worker threads re-import only entries whose
 `resolvedPath` is a filesystem path; `<inline-N>` entries arrive without a
 factory, and the main thread logs one warning per inline extension naming its

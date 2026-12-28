@@ -7,9 +7,6 @@ import { executeBuiltinSlashCommand } from "@oh-my-pi/pi-coding-agent/slash-comm
 import { createRoot, effect, type JSXNode, nativeRendering, signal } from "@oh-my-pi/pi-tui";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { withTimeout } from "@oh-my-pi/pi-utils";
-import { createDashboardController } from "../../src/autoresearch/dashboard";
-import { createExperimentState } from "../../src/autoresearch/state";
-import type { AutoresearchDashboardRuntime } from "../../src/ui/apps/autoresearch";
 import { presentFullscreen } from "../../src/ui/apps/fullscreen";
 import { GitHelp, gitHelpSheet } from "../../src/ui/apps/git";
 import { AnnotationReview, annotationReviewSheet } from "../../src/ui/overlays/panels/annotation-review";
@@ -375,42 +372,6 @@ describe("sheets Tern draws", () => {
 		expect(kill).toHaveBeenCalledTimes(1);
 
 		finish?.();
-		await shown;
-		closed();
-	});
-
-	it("titles the autoresearch sheet by the experiment and closes it on q", async () => {
-		await using ui = await nativeShell(mode.shell);
-		const runtime: AutoresearchDashboardRuntime = {
-			autoresearchMode: true,
-			dashboardExpanded: false,
-			state: { ...createExperimentState(), name: "Speed up the parser" },
-			lastRunSummary: { runNumber: 1, passed: true, parsedPrimary: 120 },
-			runningExperiment: { startedAt: Date.now(), command: "bun run bench" },
-		};
-		let shown: Promise<void> | undefined;
-		const closed = await overDraft(ui, async () => {
-			shown = createDashboardController().showOverlay(
-				{
-					hasUI: true,
-					ui: { setWidget: () => {}, custom: (factory, options) => mode.showHookCustom(factory, options) },
-				},
-				runtime,
-			);
-			await Promise.resolve();
-			await Promise.resolve();
-		});
-
-		expectLayout(
-			ui,
-			"autoresearch",
-			"lg",
-			"bottom",
-			[{ t: "Speed up the parser" }, { s: "muted", t: " · Autoresearch" }],
-			"omp.app.autoresearch",
-		);
-
-		ui.type("q");
 		await shown;
 		closed();
 	});
