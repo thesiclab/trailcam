@@ -1129,7 +1129,7 @@ The `tree` segment (in no preset; add it yourself) shows where the session sits 
 After each finished turn, Trailcam guesses your next message and shows it as grey text in the empty composer. `Tab` or `Right` inserts it; nothing is sent until you press `Enter`. Typing before the guess arrives cancels it.
 
 - **What is sent:** one small request with your last 6 typed messages and the last reply before each, plus the newest reply. Each of your messages is cut to about 500 characters, the newest reply to about 2,500 and earlier replies to about 300. Known secrets and secret-shaped values are masked first. Tool calls and results, attachments, pastes and hidden notes are left out.
-- **To whom:** a small model of your chat model's own company, at the same address, or the chat model itself when there is none.
+- **To whom:** a small model of your chat model's own company, at the same address. The chat model itself gets the request when there is no small one, or when Trailcam cannot verify the address. It can verify Anthropic, OpenAI Codex and Ollama.
 - **Another model:** name it exactly as `provider/model-id` in `modelRoles.tiny`, in your own settings. It may belong to another company. A role alias, a loose name or a project's setting does not count here. With `models.offline` on, only a model of the chat model's own company is used.
 - **Never:** in unattended runs, while you view a subagent, or as a guest in someone else's session. While a guest is connected to yours, private turns are left out.
 - **Off:** set `composer.predictions: false`.
