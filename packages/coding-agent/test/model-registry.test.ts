@@ -209,8 +209,6 @@ describe("ModelRegistry", () => {
 			const registry = create();
 			const runners = [
 				["local", "falcon-h1-90m", "tiny"],
-				["local", "phonon-31m", "tts"],
-				["local", "whisper-base", "stt"],
 				["web", "duckduckgo", "search"],
 			] as const;
 			const judge = expect.objectContaining({ provider: "typesafe", id: "jev-latest", kind: "judge" });
@@ -240,13 +238,12 @@ describe("ModelRegistry", () => {
 			);
 		});
 
-		test("keeps image and speech fallback runners across authoritative chat cache and refresh", async () => {
+		test("keeps image fallback runners across authoritative chat cache and refresh", async () => {
 			authStorage.keys.setRuntime("deepinfra", "deepinfra-test-key");
 			const image = "deepinfra/black-forest-labs/FLUX-2-pro";
-			const speech = "deepinfra/hexgrad/Kokoro-82M";
 			const roleSettings = Settings.isolated({
-				modelRoles: { image: "deepinfra/missing-image", speech: "deepinfra/missing-speech" },
-				"retry.fallbackChains": { image: [image], speech: [speech] },
+				modelRoles: { image: "deepinfra/missing-image" },
+				"retry.fallbackChains": { image: [image] },
 			});
 			const cachedChat = row(
 				"deepinfra",
@@ -258,20 +255,18 @@ describe("ModelRegistry", () => {
 			writeModelCache("deepinfra", Date.now(), [cachedChat], true, fingerprint, cacheDb);
 			const registry = create(undefined, { settings: roleSettings, fetch: async () => Response.json({ data: [] }) });
 			const runnerRoutes = () =>
-				["image", "speech"].flatMap(role =>
-					resolveRoleChain(role, roleSettings, roleCandidatePool(role, roleSettings, registry)).map(
-						({ model }) => `${model.provider}/${model.id}`,
-					),
+				resolveRoleChain("image", roleSettings, roleCandidatePool("image", roleSettings, registry)).map(
+					({ model }) => `${model.provider}/${model.id}`,
 				);
 			const deepinfraIds = () => providerModels(registry, "deepinfra").map(model => model.id);
 
-			expect(runnerRoutes()).toEqual([image, speech]);
+			expect(runnerRoutes()).toEqual([image]);
 			expect(deepinfraIds()).toEqual([cachedChat.id]);
-			expect(runnerRoutes()).toEqual([image, speech]);
+			expect(runnerRoutes()).toEqual([image]);
 
 			await registry.refreshProvider("deepinfra", "online");
 
-			expect(runnerRoutes()).toEqual([image, speech]);
+			expect(runnerRoutes()).toEqual([image]);
 			expect(deepinfraIds()).toEqual([]);
 		});
 

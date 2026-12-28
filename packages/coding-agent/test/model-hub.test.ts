@@ -98,7 +98,6 @@ function makeModel(provider: string, id: string, kind?: Model["kind"]): Model {
 
 const CHAT = makeModel("test", "chat-model");
 const IMAGE = makeModel("test", "image-model", "image");
-const STT = makeModel("local", "fluid-speech-pro", "stt");
 const HAIKU = makeModel("test", "claude-haiku-4.5");
 const MODEL_A = makeModel("test", "model-a");
 const MODEL_B = makeModel("test", "model-b");
@@ -727,13 +726,13 @@ describe("ModelHub", () => {
 
 		// After assigning the first chip, the thinking strip follows the model's real ladder: no invented
 		// max tier, a reasoner without an effort dial still gets the always-on levels, and a model with
-		// no reasoning surface (STT: first chip dictation) completes without a strip (#13111).
+		// no reasoning surface (first chip image) completes without a strip (#13111).
 		test.each([
 			[GPT_55, ["inherit", "xhigh"], ["max"]],
 			[GPT_56, ["xhigh", "max"], ["persistent"]],
 			[bundled("openai-codex", "gpt-6.3-astra"), ["max", "persistent"], ["ultra"]],
 			[bundled("xai", "grok-code-fast-1"), ["inherit", "off", "auto"], ["high"]],
-			[STT, [], ["inherit", "auto"]],
+			[IMAGE, [], ["inherit", "auto"]],
 		])("thinking strip for %#  follows the model's ladder", (model, shown, hidden) => {
 			const { hub, onAssign } = createHub([model], { scoped: true });
 			press(hub, ENTER, ENTER, ENTER);
@@ -755,11 +754,11 @@ describe("ModelHub", () => {
 		});
 
 		test("t and its hint stay inert on a role row whose model cannot reason", () => {
-			const settings = { modelRoles: { dictation: "local/fluid-speech-pro" } };
-			const { hub } = createHub([STT], { scoped: true, settings });
+			const settings = { modelRoles: { image: "test/image-model" } };
+			const { hub } = createHub([IMAGE], { scoped: true, settings });
 			press(hub, UP, ENTER);
-			for (let step = 0; step < 20 && !rowWith(hub, "❯").includes("DICTATION"); step++) press(hub, DOWN);
-			expect(rowWith(hub, "❯")).toContain("DICTATION");
+			for (let step = 0; step < 20 && !rowWith(hub, "❯").includes("IMAGE"); step++) press(hub, DOWN);
+			expect(rowWith(hub, "❯")).toContain("IMAGE");
 			expect(footer(hub)).not.toContain("t thinking");
 			press(hub, "t");
 			expect(footer(hub)).not.toContain("inherit");
@@ -902,7 +901,7 @@ describe("ModelHub", () => {
 			const { hub } = createHub([CHAT, makeModel("web", "perplexity", "search")], { scoped: true });
 			press(hub, "\t", ..."chat-model", ENTER);
 			const chatRoles = ["default", "smol", "judge", "retry-fallback"];
-			expectText(footer(hub, 400), chatRoles, ["image", "web", "speech", "dictation"]);
+			expectText(footer(hub, 400), chatRoles, ["image", "web"]);
 			press(hub, ESC, ESC, ..."perplexity", ENTER); // close strip, clear query
 			// Fallback chains feed chat-section roles: a search model is no chain key.
 			expectText(footer(hub, 400), ["web"], ["fallbacks:", ...chatRoles]);

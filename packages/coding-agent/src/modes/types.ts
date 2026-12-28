@@ -11,7 +11,6 @@ import type { CollabSessionState } from "../collab/protocol";
 import type { KeyId } from "../config/keybindings/key-id";
 import type { ModelSpeed } from "../config/service-tier";
 import type { KeybindingsManager } from "../config/keybindings/keybindings";
-import type { SpaceHoldHandler } from "../config/keybindings/space-hold";
 import type { Settings } from "../config/settings";
 import type { AiuTotals } from "../session/aiu-billing";
 import type {
@@ -27,8 +26,6 @@ import type {
 } from "../extensibility/extensions";
 import type {
 	CompactOptions,
-	ExtensionLiveSession,
-	ExtensionLiveStartOptions,
 	ExtensionSessionModes,
 	PlanReviewChoice,
 	PlanReviewRequestedEvent,
@@ -54,7 +51,6 @@ import type { CacheInvalidation } from "../session/transcript/cache-invalidation
 import type { BashExecutionMessage, PythonExecutionMessage } from "../session/transcript/messages";
 import type { ServedModelMismatch, ServedModelTracker } from "../session/transcript/served-model-marker";
 import type { TranscriptEntryLike } from "../session/transcript/transcript-entry";
-import type { DictationTarget } from "../stt";
 import type { LspStartupServerInfo } from "../tools";
 import type { TodoItem, TodoPhase } from "../tools/details/todo";
 import type { Composer } from "../ui/composer";
@@ -317,8 +313,6 @@ export interface PresentAssistantOptions {
 	readonly replyMarkerAtStart?: boolean;
 	/** Mount before this block instead of at the transcript's end. */
 	readonly before?: TranscriptBlock;
-	/** The voice model's spoken words, rather than a written reply. */
-	readonly spoken?: boolean;
 }
 
 /** A tool call about to get its transcript block. */
@@ -1097,14 +1091,6 @@ export interface InteractiveModeContext {
 	withBtwSessionMove(operation: () => Promise<boolean>): Promise<boolean>;
 	handleRenameCommand(title: string): Promise<void>;
 	handleMemoryCommand(text: string): Promise<void>;
-	handleSTTToggle(): Promise<void>;
-	/** Space-bar push-to-talk into `target`: a recognized hold starts dictation and its release stops
-	 *  it. Gated on `stt.enabled`, so a disabled STT leaves the space bar typing normally. */
-	dictationSpaceHold(target: DictationTarget): SpaceHoldHandler;
-	/** Start or stop the realtime voice session. */
-	handleLiveCommand(): Promise<void>;
-	/** Start a live session whose audio runs on an extension's own WebRTC peer (`ctx.startLive`). */
-	startRemoteLive(options: ExtensionLiveStartOptions): Promise<ExtensionLiveSession>;
 	/** Start a `/record` screen capture, or stop the running one. */
 	toggleRecording(): Promise<void>;
 	executeCompaction(

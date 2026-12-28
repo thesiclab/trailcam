@@ -3155,7 +3155,7 @@ export class SessionTools {
 	}
 
 	/**
-	 * Re-resolves settings-gated tools (built-in factories, image/speech generation,
+	 * Re-resolves settings-gated tools (built-in factories, image generation,
 	 * tool command mounting) against live settings: registers newly allowed tools,
 	 * unregisters disallowed ones, and reapplies the enabled set. By default, any
 	 * registry or tool-command delta forces a single prompt rebuild (keeping mounted

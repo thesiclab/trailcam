@@ -11,7 +11,7 @@
 
 import { defaultLocalModelInitializer, type StandardEmbeddingModel } from "@oh-my-pi/pi-mnemopi/core";
 import { logger } from "@oh-my-pi/pi-utils";
-import { claimWorkerStdout, type WorkerStdout } from "../daemon/modules/speech-frames";
+import { claimWorkerStdout, type WorkerStdout } from "../daemon/modules/worker-stdout";
 import { startParentWatchdog } from "../subprocess/parent-watchdog";
 import { lineReader } from "../utils/line-reader";
 import type { MnemopiEmbedModelId, MnemopiEmbedWorkerInbound, MnemopiEmbedWorkerOutbound } from "./embed-protocol";

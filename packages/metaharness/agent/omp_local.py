@@ -487,7 +487,7 @@ class OmpLocal(BaseInstalledAgent):
                 f"tar xzf {_TARBALL_DST} -C {shlex.quote(app)} --strip-components=1; "
                 f"cd {shlex.quote(app)}; "
                 # Bundle inlines workspace TS; only externalized deps are needed.
-                # Skip heavy optionals (transformers/sherpa) but add the native addon.
+                # Skip heavy optionals (transformers) but add the native addon.
                 "bun install --production --omit=optional; "
                 "arch=$(uname -m); "
                 'case "$arch" in aarch64|arm64) na=arm64 ;; x86_64|amd64) na=x64 ;; '

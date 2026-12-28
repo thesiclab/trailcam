@@ -52,7 +52,6 @@ export function hotkeyGroups(keybindings: KeybindingsManager, extensions: readon
 		});
 	if (quittingExitKeys.length > 0 || deletingExitKeys.length === 0)
 		exitRows.push({ keys: [{ keys: quittingExitKeys }], action: "Exit" });
-	const pushToTalk = keybindings.keysFor("app.stt.pushToTalk").length > 0;
 	const groups: HotkeyGroup[] = [
 		{
 			title: "Navigation",
@@ -122,13 +121,6 @@ export function hotkeyGroups(keybindings: KeybindingsManager, extensions: readon
 				{ keys: [act("app.local.open")], action: "Open a local:// file in external editor" },
 				{ keys: [act("app.retry")], action: "Retry last failed turn, or abort and retry the request in flight" },
 				{ keys: [act("app.clipboard.pasteImage")], action: "Paste image or text from clipboard" },
-				{
-					keys: pushToTalk ? [{ text: "Hold " }, act("app.stt.pushToTalk")] : [act("app.stt.pushToTalk")],
-					action: pushToTalk
-						? "Speech-to-text (push-to-talk): hold to record, release to transcribe"
-						: "Speech-to-text (push-to-talk) (disabled)",
-				},
-				{ keys: [act("app.live.toggle")], action: "Start/stop live voice mode (/live)" },
 				{
 					keys: [
 						act("app.agents.hub"),

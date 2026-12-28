@@ -8,7 +8,6 @@ import { notifyTerminal } from "@oh-my-pi/pi-tui/driver/session";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { APP_NAME, formatDuration, isRecord, logger, sanitizeText } from "@oh-my-pi/pi-utils";
 import { INTENT_FIELD, toolIntentLabel } from "@oh-my-pi/pi-wire";
-import { extractTextContent } from "../../commit/utils";
 import { settings } from "../../config/settings";
 import type { PlanApprovalDetails } from "../../plan-mode/approved-plan";
 import type { AgentSessionEvent } from "../../session/agent-session";
@@ -68,9 +67,6 @@ import {
 import { PROPOSE_COMMAND_NAME } from "../../tools/details/resolve";
 import type { TodoPhase } from "../../tools/details/todo";
 import { proposeDispatchDetails } from "../../tools/resolve";
-import { cfgSpeechEnabled, cfgSpeechMode } from "../../tts/settings";
-import { SpeechEnhancer } from "../../tts/speech-enhancer";
-import { vocalizer } from "../../tts/vocalizer";
 import type { TranscriptBlock } from "../../ui/shell";
 import { toolEditMode } from "../../ui/tools/edit";
 import { PREVIEW_LIMITS, previewLine, TRUNCATE_LENGTHS } from "../../utils/render-utils";
@@ -558,8 +554,7 @@ export class EventController {
 	// this window only the latest snapshot needs to rebuild streaming state — the
 	// intermediate rebuilds are redundant work. The TUI already caps the paint
 	// rate via its own render cadence; this caps the per-token handler work that
-	// feeds it. Speech stays intact: `#vocalizeDelta` runs at ARRIVAL for every
-	// delta before the snapshot is coalesced away.
+	// feeds it.
 	#pendingMessageUpdate: Extract<AgentSessionEvent, { type: "message_update" }> | undefined = undefined;
 	// Provider replay resets are not cumulative: retain the boundary even when
 	// the empty restart snapshot is replaced by a later delta before painting.
@@ -575,11 +570,6 @@ export class EventController {
 	/** The reply view a sent request holds until its assistant `message_start` adopts it (see #presentPendingReply). */
 	#pendingReply: AssistantView | undefined;
 	#unwatchRequests: (() => void) | undefined;
-	// Deltas already fed to speech at arrival by the coalescer. `#handleMessageUpdate`
-	// also vocalizes so the direct `handleEvent` path (tests, session focus replay)
-	// keeps working — the WeakSet makes the coalesced path speak each delta exactly
-	// once instead of twice.
-	#vocalizedMessageUpdates = new WeakSet<object>();
 	/**
 	 * The newest standalone usage row's step and the signal that captions it (`display.stepSummaries`), set
 	 * where the row is presented and taken at `turn_end`.
@@ -588,35 +578,10 @@ export class EventController {
 	static readonly #MESSAGE_UPDATE_COALESCE_MS = 33;
 
 	constructor(private ctx: InteractiveModeContext) {
-		// Enhanced speech (`speech.enhanced`) rewrites blocks through the
-		// tiny/smol role with this session's registry and credentials; the
-		// vocalizer falls back to mechanical cleanup when unset. Tolerates
-		// partial contexts (tests, minimal embeddings) by wiring null.
+		// Tolerates partial contexts (tests, minimal embeddings).
 		const session = ctx.session;
 		this.#detachToolApprovalPreviewWaiter = session?.extensionRunner?.setToolApprovalPreviewWaiter(toolCallId =>
 			this.#waitForToolApprovalPreview(toolCallId),
-		);
-		vocalizer.setModelSource(
-			session?.modelRegistry && session.settings
-				? {
-						settings: session.settings,
-						registry: session.modelRegistry,
-						getSessionProvider: () => session.model?.provider,
-						getSessionId: () => session.sessionId,
-					}
-				: null,
-		);
-		vocalizer.setEnhancer(
-			session?.modelRegistry && session.agent && session.settings
-				? new SpeechEnhancer({
-						settings: session.settings,
-						registry: session.modelRegistry,
-						sessionId: session.sessionId,
-						metadataResolver: provider => session.agent.metadataForProvider(provider),
-						getSessionProvider: () => session.model?.provider,
-						usageLedger: session.sessionManager,
-					})
-				: null,
 		);
 		this.#streamingReveal = new StreamingRevealController({
 			// Extension text renderers get the full text so far on each drawn update (deltas within one
@@ -638,7 +603,7 @@ export class EventController {
 			agent_pause: e => this.#handleAgentPause(e),
 			agent_end: e => this.#handleAgentEnd(e),
 			turn_start: async () => {},
-			turn_end: async e => this.#handleTurnEnd(e),
+			turn_end: async e => this.#captionStep(e),
 			message_start: e => this.#handleMessageStart(e),
 			message_update: e => this.#handleMessageUpdate(e),
 			message_end: e => this.#handleMessageEnd(e),
@@ -678,7 +643,6 @@ export class EventController {
 			irc_message: e => this.#handleIrcMessage(e),
 			notice: e => this.#handleNotice(e),
 			model_changed: async () => {
-				vocalizer.enforceProviderPolicy();
 				this.ctx.statusLine.refresh();
 				this.ctx.showActiveModelNotice();
 				this.ctx.syncComposerState();
@@ -1658,16 +1622,8 @@ export class EventController {
 		await link;
 	}
 
-	/**
-	 * Queue a streaming `message_update` for the next coalesced handler run.
-	 * Speech is per-delta, so the delta is vocalized at arrival before the
-	 * snapshot is (possibly) superseded by a newer one.
-	 */
+	/** Queue a streaming `message_update` for the next coalesced handler run. */
 	#enqueueMessageUpdate(event: Extract<AgentSessionEvent, { type: "message_update" }>): void {
-		// Speech is per-delta: every delta is spoken at arrival even when its
-		// cumulative snapshot is later superseded and never rebuilt.
-		this.#vocalizeDelta(event);
-		this.#vocalizedMessageUpdates.add(event);
 		this.#pendingMessageUpdate = event;
 		this.#pendingMessageRestart ||= event.assistantMessageEvent.type === "start";
 		if (this.#messageUpdateTimer) return;
@@ -1997,7 +1953,6 @@ export class EventController {
 				this.ctx.updatePendingMessagesDisplay();
 			}
 		} else if (event.message.role === "user") {
-			vocalizer.clear();
 			// A user-attributed prompt starts the turn's clock; an advisor's redirect does not.
 			this.#turnUsage.observe(event.message);
 			this.#rejectedReply.observe(event.message);
@@ -2413,41 +2368,6 @@ export class EventController {
 	}
 
 	/**
-	 * Speak streamed assistant output as a side effect of the turn. The mode
-	 * decides which deltas feed the vocalizer (the vocalizer re-checks enabled):
-	 * assistant|all speak text; all also speaks thinking; yield speaks nothing
-	 * live (the final message is spoken at turn end).
-	 */
-	#vocalizeDelta(event: Extract<AgentSessionEvent, { type: "message_update" }>): void {
-		if (!cfgSpeechEnabled.get(settings) || this.#rejectedReply.correcting) return;
-		const mode = cfgSpeechMode.get(settings);
-		const delta = event.assistantMessageEvent;
-		if (delta.type === "text_delta" && (mode === "assistant" || mode === "all")) {
-			vocalizer.pushDelta(delta.delta);
-		} else if (delta.type === "thinking_delta" && mode === "all") {
-			vocalizer.pushDelta(delta.delta);
-		}
-	}
-
-	/**
-	 * End-of-turn vocalization: yield mode speaks the final assistant message in
-	 * one shot here (the only mode that is post-hoc); every other mode just makes
-	 * sure the live buffer's trailing partial gets flushed.
-	 */
-	#handleTurnEnd(event: Extract<AgentSessionEvent, { type: "turn_end" }>): void {
-		this.#captionStep(event);
-		if (!cfgSpeechEnabled.get(settings)) return;
-		if (cfgSpeechMode.get(settings) !== "yield") {
-			vocalizer.flush();
-			return;
-		}
-		if (event.message.role !== "assistant") return;
-		if (event.message.stopReason === "aborted") return; // interrupted: never speak the aborted partial
-		const text = extractTextContent(event.message);
-		if (text) vocalizer.speak(text);
-	}
-
-	/**
 	 * Caption the step that just ended on its standalone usage row. Fire-and-forget: the caption shows
 	 * whenever the reply arrives, and the reply is saved on the session as a `model_usage` entry attached to
 	 * the step, which a rebuilt transcript reads its captions from.
@@ -2507,9 +2427,6 @@ export class EventController {
 	async #handleMessageUpdate(event: Extract<AgentSessionEvent, { type: "message_update" }>): Promise<void> {
 		const generation = this.#dispatchGeneration;
 		this.#ensureWorkingLoaderWhileStreaming();
-		if (!this.#vocalizedMessageUpdates.delete(event)) {
-			this.#vocalizeDelta(event);
-		}
 		if (event.assistantMessageEvent?.type === "start") {
 			await this.#restartAssistantStream(event.message);
 		}
@@ -2525,7 +2442,7 @@ export class EventController {
 		return { ...message, content: message.content.filter(block => block.type !== "text") };
 	}
 
-	/** Resync a cumulative snapshot without replay cleanup or speech side effects. */
+	/** Resync a cumulative snapshot without replay cleanup. */
 	async syncAssistantMessage(message: AssistantMessage): Promise<void> {
 		const generation = this.#dispatchGeneration;
 		const streaming = this.ctx.streaming;
@@ -2769,17 +2686,6 @@ export class EventController {
 		const unlockedThinkingVisibility =
 			event.message.role === "assistant" && this.ctx.noteDisplayableThinkingContent(event.message);
 		if (unlockedThinkingVisibility && this.ctx.streaming) this.#streamingReveal.resyncVisibility();
-		if (event.message.role === "assistant" && cfgSpeechEnabled.get(settings)) {
-			if (event.message.stopReason === "aborted") {
-				// Esc / Ctrl+C / interrupt: stop speaking now and drop the trailing partial.
-				vocalizer.clear();
-			} else {
-				const mode = cfgSpeechMode.get(settings);
-				// Speak the last partial sentence of a completed message; yield mode
-				// instead speaks the whole final message at turn end.
-				if (mode === "assistant" || mode === "all") vocalizer.flush();
-			}
-		}
 		const streaming = this.ctx.streaming;
 		if (streaming && event.message.role === "assistant") {
 			const generation = this.#dispatchGeneration;
@@ -3481,15 +3387,14 @@ export class EventController {
 	 * The run status a settled turn leaves: `done` with a result to read,
 	 * `error` with the failure, or `idle` when there is nothing new — the user
 	 * interrupted, a pending auto-retry will start the turn over (a cancelled
-	 * retry leaves the user at the prompt), or a voice call delegated the turn
-	 * (the call speaks its answer; no "ready" marker mid-conversation). Reads
+	 * retry leaves the user at the prompt). Reads
 	 * the turn's own `agent_end` messages for the reason `sendErrorNotification` does.
 	 */
 	#settledRunStatus(event: Extract<AgentSessionEvent, { type: "agent_end" }>, retryPending: boolean): RunFlowStatus {
 		if (retryPending) return { state: "idle" };
 		const last = event.messages.findLast((message): message is AssistantMessage => message.role === "assistant");
 		if (last?.stopReason === "error") return { state: "error", msg: last.errorMessage };
-		if (!last || last.stopReason === "aborted" || this.ctx.session.activeVoiceCall) return { state: "idle" };
+		if (!last || last.stopReason === "aborted") return { state: "idle" };
 		return { state: "done" };
 	}
 
@@ -3535,8 +3440,7 @@ export class EventController {
 		if (options?.interrupted) return;
 		if (this.#settledRunStatus(event, this.#retryPending).state === "done") this.composerPrediction.request();
 		this.sendErrorNotification(event);
-		// A voice call's delegated turn settles quietly (`#settledRunStatus`): no "Complete" toast mid-call.
-		if (!this.ctx.session.activeVoiceCall) this.sendCompletionNotification(event);
+		this.sendCompletionNotification(event);
 	}
 
 	/**

@@ -17,7 +17,6 @@ import {
 	type ShellDeadline,
 	type ShellFilesystem,
 	type ShellRunResult,
-	type ShellSpeech,
 } from "@oh-my-pi/pi-natives";
 import { isShellTrace, type ShellTrace } from "@oh-my-pi/pi-wire";
 import { isRecord, logger } from "@oh-my-pi/pi-utils";
@@ -123,8 +122,6 @@ export interface BashExecutorOptions {
 	 * `cwd` included). External shells and processes never see it.
 	 */
 	filesystem?: ShellFilesystem;
-	/** Speech synthesizer the embedded shell's `say` speaks through when the session has one set up. */
-	speech?: ShellSpeech;
 	/** Session tool commands the embedded shell resolves during this run. Other shells never see them. */
 	commands?: ShellCommands;
 	/**
@@ -1194,7 +1191,6 @@ export async function executeBash(command: string, options?: BashExecutorOptions
 				deadline: nativeTimeoutMs === undefined ? undefined : options?.deadline,
 				signal: runAbortController.signal,
 				filesystem: options?.filesystem,
-				speech: options?.speech,
 				commands: options?.commands,
 				streams: options?.streams,
 				trace: runTrace,

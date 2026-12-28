@@ -93,7 +93,6 @@ const COMPOSER_BAR_ACTIONS = [
 	"thinking.cycle",
 	"thinking.set",
 	"session.move",
-	"dictation.toggle",
 ] as const;
 
 /** A control on the native composer bar. */

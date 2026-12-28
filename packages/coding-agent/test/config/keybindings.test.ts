@@ -116,8 +116,7 @@ describe("KeybindingsManager", () => {
 describe("default keymap", () => {
 	afterEach(() => setKeybindings(inMemory()));
 
-	it("drops a default a user remap claims, except the Ctrl+L live toggle, explicit assignments and unknown actions", () => {
-		expectKeys(inMemory({ "app.model.select": "ctrl+l" }), { "app.live.toggle": ["ctrl+l"] });
+	it("drops a default a user remap claims, except explicit assignments and unknown actions", () => {
 		expectKeys(inMemory({ "app.session.new": "shift+up" }), { "app.message.dequeue": ["alt+up"] });
 		// #1903
 		expectKeys(inMemory({ "unknown.action": "ctrl+q" }), { "app.message.followUp": ["ctrl+q", "ctrl+enter"] });

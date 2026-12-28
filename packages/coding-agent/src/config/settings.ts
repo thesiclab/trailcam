@@ -16,7 +16,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { roleDefaultModels } from "@oh-my-pi/pi-catalog/compat/behavior";
 import { type GeneratedProvider, getBundledModels } from "@oh-my-pi/pi-catalog/models";
-import { type Api, type Model, modelKind } from "@oh-my-pi/pi-catalog/types";
+import { type Api, type Model } from "@oh-my-pi/pi-catalog/types";
 import {
 	expandTilde,
 	getAgentDbPath,
@@ -473,54 +473,16 @@ function pathMatchesPrefix(cwd: string, prefix: string): boolean {
 	return pathIsWithinLexical(normalizePathPrefix(prefix), path.resolve(cwd));
 }
 
-/**
- * Phonon voice replacing each retired Kokoro voice family, keyed by Kokoro's
- * accent/gender prefix (`af_heart` → American female → `harper`).
- */
-const PHONON_VOICE_FOR_KOKORO_PREFIX: Record<string, string> = {
-	af_: "harper",
-	am_: "easton",
-	bf_: "maeve",
-	bm_: "edwin",
-};
-
-/** Retired local speech models and the catalog model that replaced each. */
-const RETIRED_LOCAL_SPEECH_MODELS: Record<string, string> = {
-	"local/kokoro": "local/phonon-31m",
-	"local/parakeet-tdt-0.6b-v3": "local/fluid-speech-pro",
-};
-
-/**
- * Local speech models were replaced in place: Kokoro-82M by Phonon 31M (TTS)
- * and Parakeet TDT 0.6B v3 by Fluid Speech Pro (dictation). Rewrite the
- * `speech`/`dictation` roles and their fallback chains to the successors, and
- * configured Kokoro voice ids (`tts.localVoice`, `speech.voice`) to the Phonon
- * voice of the same accent and gender. Handles nested and quoted-dotted sources.
- */
-function migrateRetiredSpeechSettings(raw: RawSettings): void {
-	const phononVoice = (value: unknown): string | undefined =>
-		typeof value === "string" ? PHONON_VOICE_FOR_KOKORO_PREFIX[value.slice(0, 3)] : undefined;
-	const successor = (value: unknown): unknown =>
-		typeof value === "string" ? (RETIRED_LOCAL_SPEECH_MODELS[value] ?? value) : value;
-	const migrateRole = (value: unknown): unknown => (Array.isArray(value) ? value.map(successor) : successor(value));
-	const leaves: Array<[root: string, leaf: string, migrate: (value: unknown) => unknown]> = [
-		["tts", "localVoice", value => phononVoice(value) ?? value],
-		["speech", "voice", value => phononVoice(value) ?? value],
-		["modelRoles", "speech", migrateRole],
-		["modelRoles", "dictation", migrateRole],
-	];
+/** Voice is gone: drop its saved model roles and fallback chains, which would otherwise read as custom chat roles. */
+function removeVoiceRoles(raw: RawSettings): void {
+	const retry = raw.retry;
+	const chains = isRecord(retry) ? retry.fallbackChains : undefined;
 	for (const role of ["speech", "dictation"]) {
-		const retry = raw.retry;
-		const chains = isRecord(retry) ? retry.fallbackChains : raw["retry.fallbackChains"];
-		if (isRecord(chains) && role in chains) chains[role] = migrateRole(chains[role]);
-		const dotted = `retry.fallbackChains.${role}`;
-		if (dotted in raw) raw[dotted] = migrateRole(raw[dotted]);
-	}
-	for (const [root, leaf, migrate] of leaves) {
-		const rootObj = raw[root];
-		if (isRecord(rootObj) && leaf in rootObj) rootObj[leaf] = migrate(rootObj[leaf]);
-		const dotted = `${root}.${leaf}`;
-		if (dotted in raw) raw[dotted] = migrate(raw[dotted]);
+		for (const holder of [raw.modelRoles, chains, raw["retry.fallbackChains"]]) {
+			if (isRecord(holder)) delete holder[role];
+		}
+		delete raw[`modelRoles.${role}`];
+		delete raw[`retry.fallbackChains.${role}`];
 	}
 }
 
@@ -3518,12 +3480,7 @@ export class Settings {
 			delete holder[`${prefix}spotlightTargetTokens`];
 		}
 
-		// Stencil Cloud was retired: a call saved to run on it falls back to the default, and its tunnel switch goes.
-		if (isRecord(raw.live) && raw.live.provider === "stencil") {
-			delete raw.live.provider;
-			if (Object.keys(raw.live).length === 0) delete raw.live;
-		}
-		if (raw["live.provider"] === "stencil") delete raw["live.provider"];
+		// Stencil Cloud was retired: its tunnel switch goes.
 		if (isRecord(raw.providers) && "stencilDeltaTunnel" in raw.providers) {
 			delete raw.providers.stencilDeltaTunnel;
 			if (Object.keys(raw.providers).length === 0) delete raw.providers;
@@ -4179,7 +4136,7 @@ export class Settings {
 			value => typeof value === "number" && Number.isFinite(value),
 		);
 
-		migrateRetiredSpeechSettings(raw);
+		removeVoiceRoles(raw);
 		migrateBooleanSecretsEnabled(raw);
 		migrateBooleanEssencePageModel(raw);
 
@@ -4208,8 +4165,6 @@ export class Settings {
 		// key is removed after inspection so it cannot leak back into config.yml.
 		function migrateKindRoleSettings(): void {
 			const providerSettings = isRecord(raw.providers) ? raw.providers : undefined;
-			const ttsSettings = isRecord(raw.tts) ? raw.tts : undefined;
-			const sttSettings = isRecord(raw.stt) ? raw.stt : undefined;
 			const legacy = (root: Record<string, unknown> | undefined, key: string, flatKey: string): unknown =>
 				root && Object.hasOwn(root, key) ? root[key] : raw[flatKey];
 			const removeLegacy = (root: Record<string, unknown> | undefined, key: string, flatKey: string): void => {
@@ -4240,8 +4195,8 @@ export class Settings {
 			const legacyWebExclude = legacy(providerSettings, "webSearchExclude", "providers.webSearchExclude");
 			const legacyGeminiModel = legacy(providerSettings, "webSearchGeminiModel", "providers.webSearchGeminiModel");
 			// Legacy settings named a provider; its swap target is the catalog's
-			// resolved per-model policy (`web-search-model` / `image-model` / tts
-			// seed kind), uniform across that provider's bundled rows.
+			// resolved per-model policy (`web-search-model` / `image-model`),
+			// uniform across that provider's bundled rows.
 			const bundledSelector = (
 				provider: string,
 				pick: (model: Model<Api>) => string | undefined,
@@ -4343,27 +4298,6 @@ export class Settings {
 				setRoleChain("image", dedupe([...orderedImageSelectors, ...roleDefaultModels().image]));
 			}
 
-			const legacyTtsProvider = legacy(providerSettings, "tts", "providers.tts");
-			const speechSelector =
-				legacyTtsProvider === "local" || legacyTtsProvider === "xai" || legacyTtsProvider === "deepinfra"
-					? bundledSelector(legacyTtsProvider, model => (modelKind(model) === "tts" ? model.id : undefined))
-					: undefined;
-			if (speechSelector) setRoleChain("speech", [speechSelector]);
-
-			const legacySttModel = legacy(sttSettings, "modelName", "stt.modelName");
-			const dictationSelector =
-				legacySttModel === "fast" || legacySttModel === "whisper-base"
-					? "local/whisper-base"
-					: legacySttModel === "balanced" || legacySttModel === "whisper-small"
-						? "local/whisper-small"
-						: legacySttModel === "turbo" || legacySttModel === "whisper-large-v3-turbo"
-							? "local/whisper-large-v3-turbo"
-							: undefined;
-			if (dictationSelector && !Object.hasOwn(roles, "dictation")) {
-				roles.dictation = dictationSelector;
-				rolesChanged = true;
-			}
-
 			const legacyJudgmentProvider = legacy(providerSettings, "judgmentProvider", "providers.judgmentProvider");
 			const legacyAutoThinkingModel = legacy(providerSettings, "autoThinkingModel", "providers.autoThinkingModel");
 			const legacyUnexpectedStopModel = legacy(
@@ -4420,8 +4354,6 @@ export class Settings {
 			]) {
 				removeLegacy(providerSettings, key, `providers.${key}`);
 			}
-			removeLegacy(ttsSettings, "localModel", "tts.localModel");
-			removeLegacy(sttSettings, "modelName", "stt.modelName");
 
 			if (rolesChanged) raw.modelRoles = roles;
 			if (fallbackChainsChanged) {
@@ -4429,8 +4361,6 @@ export class Settings {
 				raw.retry = retrySettings;
 			}
 			if (providerSettings && Object.keys(providerSettings).length === 0) delete raw.providers;
-			if (ttsSettings && Object.keys(ttsSettings).length === 0) delete raw.tts;
-			if (sttSettings && Object.keys(sttSettings).length === 0) delete raw.stt;
 		}
 		migrateKindRoleSettings();
 

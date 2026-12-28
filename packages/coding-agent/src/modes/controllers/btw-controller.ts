@@ -1189,8 +1189,6 @@ export class BtwController {
 					: Promise.resolve(false),
 			onPasteImage: () => this.ctx.handleImagePaste(),
 			onPasteImagePath: path => this.ctx.handleImagePathPaste(path),
-			spaceHoldKeys: this.ctx.keybindings.keysFor("app.stt.pushToTalk").map(canonicalKeyId),
-			spaceHold: target => this.ctx.dictationSpaceHold(target),
 			inject: this.#injectEnabled()
 				? {
 						state: (record, turnIndex) => this.#injectState(record, turnIndex),
@@ -1250,7 +1248,6 @@ export class BtwController {
 	#historyClosed(handle: OverlayHandle): void {
 		if (this.#historyOverlay !== handle) return;
 		this.#historyOverlay = undefined;
-		this.#historyPanel?.dispose();
 		this.#historyPanel = undefined;
 		if (this.ctx.promptPasteTarget?.node === handle.node) this.ctx.promptPasteTarget = undefined;
 		// Closing while a BTW still answers keeps it running: text mode returns
