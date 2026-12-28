@@ -1,11 +1,10 @@
 name: Trailcam nightly
 
-# Merges the newest Oh My Pi release into a copy of main every night. A clean merge that passes CI and the
+# Off since #719: Trailcam no longer merges Oh My Pi, so this has no schedule and only runs when started by hand.
+# Merges the newest Oh My Pi release into a copy of main. A clean merge that passes CI and the
 # release build replaces the `nightly` GitHub prerelease; a conflict opens the `upstream: Oh My Pi <tag>` PR.
 # Never publishes to npm.
 "on":
-   schedule:
-      - cron: "23 3 * * *"
    workflow_dispatch:
 
 concurrency:
