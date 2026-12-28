@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Ask the agent to remember something in your own words, anywhere in a message, and it saves the fact on the right Essence page and tells you where. When your message contains the word "remember", a small model of your chat model's own company first reads whether you mean that. The old "remember this" prefix is gone ([#651](https://github.com/thesiclab/trailcam/issues/651)).
+
 ## [4.0.1] - 2026-12-26
 
 ### Changed

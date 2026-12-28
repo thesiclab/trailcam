@@ -50,10 +50,9 @@ function byLabel(facts: readonly Record<string, unknown>[]): string[] {
 /**
  * A recorded proposal's outcome: the edits the companion kept, and whether they were applied.
  * `output` is the model answer the companion has just accepted, so it is valid JSON; `reply` is its record reply.
- * With Essence 3.11.0 the reply lists each learned fact with its label and whether it waits for review, and
- * `remembered` counts the "remember this" messages saved before the model ran.
+ * With Essence 3.11.0 the reply lists each learned fact with its label and whether it waits for review.
  */
-export function recordedOutcome(output: string, reply: unknown, status: string, remembered = 0): [Outcome, string] {
+export function recordedOutcome(output: string, reply: unknown, status: string): [Outcome, string] {
 	const parsed: unknown = JSON.parse(output);
 	const r = isRecord(reply) ? reply : {};
 	const edits = isRecord(parsed) && Array.isArray(parsed.edits) ? parsed.edits.length : 0;
@@ -61,7 +60,7 @@ export function recordedOutcome(output: string, reply: unknown, status: string, 
 	const kept = [r.skipped, r.ask].reduce<number>((n, left) => n - (Array.isArray(left) ? left.length : 0), edits);
 	if (status === "rejected") return ["refused", "you rejected this range before"];
 	const facts = Array.isArray(r.facts) ? r.facts.filter(isRecord) : [];
-	if (!facts.length && !remembered) {
+	if (!facts.length) {
 		if (kept <= 0) return ["nothing to learn", "no lasting change in this range"];
 		return status === "approved"
 			? ["saved", `${changes(kept)} applied; undo in /essence → Changes`]
@@ -70,11 +69,11 @@ export function recordedOutcome(output: string, reply: unknown, status: string, 
 	const applied = facts.filter(f => f.held !== true);
 	const held = facts.filter(f => f.held === true);
 	const learned = [...byLabel(applied), ...(kept > 0 ? [plural(kept, "landscape edit")] : [])];
-	const parts = remembered ? [`remember this saved${remembered > 1 ? ` ×${remembered}` : ""}`] : [];
+	const parts: string[] = [];
 	if (learned.length) parts.push(`${learned.join(", ")} ${status === "approved" ? "applied" : "wait for review"}`);
 	if (held.length) parts.push(`${byLabel(held).join(", ")} wait${held.length === 1 ? "s" : ""} for review`);
 	const outcome: Outcome =
-		remembered || (learned.length && status === "approved")
+		learned.length && status === "approved"
 			? "saved"
 			: learned.length || held.length
 				? "proposed"

@@ -91,6 +91,17 @@ export function pageModel(ctx: ModelContext, settings: Settings): Model | undefi
 	return (old || cfgOffline.get(settings)) && !sameCompany(model, ctx.model) ? undefined : model;
 }
 
+/** A small model among `own`, the usable models of the chat model's company. */
+function smallModel(own: Model[]): Model | undefined {
+	return resolveModelOverride(rolePriorityDefaults("smol"), { getAvailable: () => own }).model;
+}
+
+/** The small model of the chat model's own company, else the chat model; undefined when its address is not verified. */
+export function ownSmallModel(ctx: ModelContext): Model | undefined {
+	if (!verifiedAddress(ctx.model)) return;
+	return smallModel(ctx.modelRegistry.getAvailable().filter(model => sameCompany(model, ctx.model))) ?? ctx.model;
+}
+
 /**
  * Ask which model chooses the memory page and save the answer; dismissing it changes nothing. Preselected: the
  * current choice, else a small model of the chat model's company, else off.
@@ -104,7 +115,7 @@ export async function choosePageModel(ctx: ModelContext & Pick<ExtensionContext,
 	const name = (model: Model) => `${model.provider}/${model.id}`;
 	let selected = models.findIndex(model => name(model) === current);
 	if (selected < 0 && !(current === "off" && cfgEssencePageModel.isConfigured(settings.grantAuthority()))) {
-		const small = resolveModelOverride(rolePriorityDefaults("smol"), { getAvailable: () => own }).model;
+		const small = smallModel(own);
 		selected = models.findIndex(model => model === small);
 	}
 	// In the option's own line: a long list leaves no room for descriptions.
@@ -128,7 +139,7 @@ export async function choosePageModel(ctx: ModelContext & Pick<ExtensionContext,
 }
 
 /** One line of at most about `size` characters: the start and the end of a longer text. */
-function clip(text: string, size: number) {
+export function clip(text: string, size: number) {
 	const line = text.trim().replace(/\s+/g, " ");
 	return line.length <= size
 		? line
@@ -156,48 +167,19 @@ function pageName(page: Candidate) {
 	return page.id.slice("landscape:".length);
 }
 
-/** Ask the picker model which page the message is about; the texts are masked already. Reads like {@link readChoice}. */
-export async function choosePage(
+/** One question to a small model, without tools or a cache; undefined when it did not finish its answer. */
+export async function askModel(
 	ctx: Pick<ExtensionContext, "modelRegistry" | "sessionManager">,
 	model: Model,
-	pages: readonly Candidate[],
-	message: string,
-	turns: readonly Turn[],
+	purpose: string,
+	system: string,
+	question: string,
 	signal: AbortSignal,
-): Promise<string | null | undefined> {
-	const last = turns.findLast(turn => turn.role === "assistant")?.text ?? "";
-	const at = last.indexOf(OPEN_QUESTIONS);
-	const journal = journalCompletion(ctx.sessionManager, { purpose: "essence-page", usageOnly: true });
+): Promise<string | undefined> {
+	const journal = journalCompletion(ctx.sessionManager, { purpose, usageOnly: true });
 	const response = await completeSimple(
 		model,
-		{
-			systemPrompt: [
-				prompt
-					.render(systemPrompt, {
-						pages: pages
-							.map(page => ({ name: pageName(page), about: page.about }))
-							.sort((a, b) => (a.name < b.name ? -1 : 1)),
-					})
-					.trim(),
-			],
-			messages: [
-				{
-					role: "user",
-					content: prompt
-						.render(questionPrompt, {
-							earlier: turns
-								.filter(turn => turn.role === "user")
-								.slice(-4)
-								.map(turn => clip(turn.text, 300)),
-							reply: clip(at < 0 ? last : last.slice(0, at), 900),
-							questions: at < 0 ? "" : clip(last.slice(at), 700),
-							message: clip(message, 2_500),
-						})
-						.trim(),
-					timestamp: Date.now(),
-				},
-			],
-		},
+		{ systemPrompt: [system.trim()], messages: [{ role: "user", content: question.trim(), timestamp: Date.now() }] },
 		{
 			apiKey: ctx.modelRegistry.resolver(model, ctx.sessionManager.getSessionId()),
 			reasoning: clampThinkingLevelForModel(model, Effort.Medium),
@@ -209,10 +191,41 @@ export async function choosePage(
 	);
 	journal?.(response);
 	if (response.stopReason !== "stop") return;
-	return readChoice(
-		visibleText(response.content)
-			.map(part => part.text)
-			.join(""),
-		pages,
+	return visibleText(response.content)
+		.map(part => part.text)
+		.join("");
+}
+
+/** Ask the picker model which page the message is about; the texts are masked already. Reads like {@link readChoice}. */
+export async function choosePage(
+	ctx: Pick<ExtensionContext, "modelRegistry" | "sessionManager">,
+	model: Model,
+	pages: readonly Candidate[],
+	message: string,
+	turns: readonly Turn[],
+	signal: AbortSignal,
+): Promise<string | null | undefined> {
+	const last = turns.findLast(turn => turn.role === "assistant")?.text ?? "";
+	const at = last.indexOf(OPEN_QUESTIONS);
+	const answer = await askModel(
+		ctx,
+		model,
+		"essence-page",
+		prompt.render(systemPrompt, {
+			pages: pages
+				.map(page => ({ name: pageName(page), about: page.about }))
+				.sort((a, b) => (a.name < b.name ? -1 : 1)),
+		}),
+		prompt.render(questionPrompt, {
+			earlier: turns
+				.filter(turn => turn.role === "user")
+				.slice(-4)
+				.map(turn => clip(turn.text, 300)),
+			reply: clip(at < 0 ? last : last.slice(0, at), 900),
+			questions: at < 0 ? "" : clip(last.slice(at), 700),
+			message: clip(message, 2_500),
+		}),
+		signal,
 	);
+	return answer === undefined ? undefined : readChoice(answer, pages);
 }
