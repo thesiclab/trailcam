@@ -1,5 +1,5 @@
 import { agentPauseGate } from "@oh-my-pi/pi-agent-core";
-import { getProjectDir, logger, setProjectDir } from "@oh-my-pi/pi-utils";
+import { getProjectDir, setProjectDir } from "@oh-my-pi/pi-utils";
 import { localAgentSessions } from "../thread/session-directory";
 import type { Settings } from "../config/settings";
 import { AgentRegistry } from "../registry/agent-registry";
@@ -137,8 +137,7 @@ async function apply(control: MoveControl): Promise<void> {
 				realm.rebound.add(session);
 			}
 			const cwd = session.sessionManager.getCwd();
-			const warning = await rescopeSessionToCwd(session, session.settings, cwd);
-			if (warning) logger.warn(warning, { cwd, session: session.sessionId });
+			await rescopeSessionToCwd(session, session.settings, cwd);
 			realm.rescoped.add(session);
 		}
 		realm.adopted = true;

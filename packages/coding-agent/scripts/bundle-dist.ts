@@ -17,7 +17,7 @@ const shebang = "#!/usr/bin/env bun\n";
 const obsoleteHtmlExportAssetPattern =
 	/^(?:template-[^.]+\.(?:css|html|js)|tool-views\.generated-[^.]+\.js|(?:marked|highlight)\.min-[^.]+\.js)$/;
 
-const ON_DEMAND_EXTERNAL = ["@huggingface/transformers", "fastembed", "onnxruntime-node"];
+const ON_DEMAND_EXTERNAL = ["@huggingface/transformers", "onnxruntime-node"];
 
 /**
  * Embeds `@oh-my-pi/pi-natives/THIRD-PARTY-NOTICES.txt` even though the natives package is external. An external

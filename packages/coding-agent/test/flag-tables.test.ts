@@ -82,6 +82,18 @@ describe("--tools", () => {
 			/Built-in tools: read, bash, edit,.*\. Other registered tools: goal, custom_tool\./,
 		);
 	});
+
+	it("skips the tools of the removed memory engines and says so in one line", () => {
+		const removed = ["retain", "recall", "reflect", "memory_edit"];
+		const line = validateToolNames(["read", ...removed], ["read"]);
+		expect(line).toContain("Skipped in --tools: retain, recall, reflect, memory_edit.");
+		expect(line).not.toContain("\n");
+		// An extension may have a tool with one of these names, and other unknown names stay an error.
+		expect(validateToolNames(["read", "recall"], ["read", "recall"])).toBeUndefined();
+		expect(() => validateToolNames(["read", "recall", "missing"], ["read"])).toThrow(
+			/Unknown tool in --tools: missing\./,
+		);
+	});
 });
 
 describe("enum validation", () => {

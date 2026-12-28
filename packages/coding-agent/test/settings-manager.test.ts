@@ -213,14 +213,6 @@ const migrationCases: MigrationCase[] = [
 		tinyRole,
 		{ ...tinyRole, providers: undefined, "providers.tinyModel": undefined },
 	],
-	[{ hindsight: { dynamicBankId: true } }, { "hindsight.scoping": "per-project" }],
-	[{ hindsight: { dynamicBankId: true, scoping: "global" } }, { "hindsight.scoping": "global" }],
-	[{ hindsight: { agentName: "ada-cli" } }, { "hindsight.bankId": "ada-cli" }],
-	[
-		{ memory: { backend: "mnemosyne" }, mnemosyne: { dbPath: "/tmp/old.db", scoping: "global" } },
-		{ "memory.backend": "mnemopi", "mnemopi.dbPath": "/tmp/old.db", "mnemopi.scoping": "global" },
-	],
-	[{ mnemosyne: { dbPath: "/tmp/old.db" }, mnemopi: { dbPath: "/tmp/new.db" } }, { "mnemopi.dbPath": "/tmp/new.db" }],
 	[
 		{
 			tts: { localVoice: "bm_george" },
@@ -1354,7 +1346,7 @@ describe("Settings", () => {
 			judgeCase("providers.autoThinkingModel", "qwen3-1.7b"),
 			judgeCase("providers.unexpectedStopModel", "gemma-3-1b"),
 			["providers.tinyModel", "lfm2.5-230m", { tiny: "local/lfm2.5-230m" }, {}],
-			["providers.memoryModel", "lfm2-1.2b", { memory: "local/lfm2-1.2b" }, {}],
+			["providers.memoryModel", "lfm2-1.2b", {}, {}],
 			["tts.localModel", "phonon-31m", {}, {}],
 			["stt.modelName", "fast", { dictation: "local/whisper-base" }, {}],
 			["stt.modelName", "balanced", { dictation: "local/whisper-small" }, {}],
@@ -1410,7 +1402,7 @@ describe("Settings", () => {
 			]);
 		});
 
-		it("preserves explicit roles and empty chains while prepending local tiny and memory models", async () => {
+		it("preserves explicit roles and empty chains while prepending the local tiny model", async () => {
 			const chains = { web: [], judge: [] };
 			await writeSettings({
 				modelRoles: {
@@ -1434,7 +1426,7 @@ describe("Settings", () => {
 				web: "custom/web",
 				judge: "custom/judge",
 				tiny: "local/lfm2.5-230m,custom/tiny,@smol",
-				memory: "local/lfm2-1.2b,custom/memory",
+				memory: "custom/memory",
 			});
 			expect(cfgRetryFallbackChains.get(settings)).toEqual(chains);
 		});

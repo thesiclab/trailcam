@@ -359,7 +359,7 @@ describe("role priorities and chains", () => {
 	test("role priority defaults accept arbitrary role names safely", () => {
 		expect(rolePriorityDefaults("not-a-built-in-role")).toEqual([]);
 		expect(rolePriorityDefaults("__proto__")).toEqual([]);
-		expect(rolePriorityDefaults("memory")).toEqual(rolePriorityDefaults("smol"));
+		expect(rolePriorityDefaults("widget")).toEqual(rolePriorityDefaults("smol"));
 	});
 
 	test("built-in smol priorities match `*-mini` ids but not gemini or minimax ids", () => {
@@ -426,11 +426,11 @@ describe("role priorities and chains", () => {
 		]);
 	});
 
-	test("memory inherits configured tiny without kind roles inheriting configured default", () => {
-		const tiny = rc("local", "tiny-model");
+	test("tiny inherits configured smol without kind roles inheriting configured default", () => {
+		const smol = rc("local", "smol-model");
 		const defaultModel = rc("local", "default-model");
-		const settings = roles({ default: "local/default-model", tiny: "local/tiny-model" });
-		expect(resolveRoleChain("memory", settings, [defaultModel, tiny])[0]?.model).toBe(tiny);
+		const settings = roles({ default: "local/default-model", smol: "local/smol-model" });
+		expect(resolveRoleChain("tiny", settings, [defaultModel, smol])[0]?.model).toBe(smol);
 		const image = rc("openai", "gpt-image-2");
 		expect(resolveRoleChain("image", settings, [defaultModel, image])[0]?.model).toBe(image);
 	});

@@ -17,9 +17,9 @@ const connection = new InferConnection<
 	{ type: string; id?: string; text?: string; error?: string }
 >(
 	async () => ({
-		key: "embed:issue-12067",
+		key: "tiny:issue-12067",
 		params: {
-			worker: "embed",
+			worker: "tiny",
 			label: "issue-12067 fake worker",
 			application: process.execPath,
 			args: [worker],

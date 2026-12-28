@@ -55,7 +55,7 @@ async function makeNodeModules(packages: Record<string, { manifest: Record<strin
 }
 
 test.each([
-	["fastembed", "fastembed", undefined],
+	["kokoro-js", "kokoro-js", undefined],
 	["tar/lib/extract", "tar", "lib/extract"],
 	["@anush008/tokenizers", "@anush008/tokenizers", undefined],
 	["@huggingface/transformers/types", "@huggingface/transformers", "types"],
@@ -65,7 +65,7 @@ test.each([
 
 test("resolves runtime-installed entries through require exports, main, or index.js (Bun #1763)", async () => {
 	const nodeModules = await makeNodeModules({
-		fastembed: {
+		"kokoro-js": {
 			manifest: {
 				exports: { ".": { import: { default: "./esm.js" }, require: { default: "./cjs.js" } } },
 				main: "./fallback.js",
@@ -80,7 +80,7 @@ test("resolves runtime-installed entries through require exports, main, or index
 		"esm-only": { manifest: { exports: { ".": { import: "./index.mjs" } } }, files: ["index.mjs"] },
 	});
 	for (const [request, result] of [
-		["fastembed", "fastembed/cjs.js"],
+		["kokoro-js", "kokoro-js/cjs.js"],
 		["@anush008/tokenizers", "@anush008/tokenizers/binding.node"],
 		["onnxruntime-node", "onnxruntime-node/dist/index.js"],
 		["onnxruntime-common", "onnxruntime-common/dist/index.js"],

@@ -1,9 +1,8 @@
 /**
  * Credential-shaped token redaction for memory writes, shared by every backend.
  *
- * `recall` puts stored memories back into the prompt, so a stored credential reaches
- * every provider on every later turn. The `local` and `sharpshooter` backends each
- * carried a private copy of this pattern list. `mnemopi` carried none.
+ * Stored memories go back into the prompt, so a stored credential would reach every
+ * provider on every later turn.
  */
 
 // Fixed-prefix provider tokens. Each is anchored on a literal, so it matches in one
@@ -146,87 +145,4 @@ export function redactMemorySecrets(input: string): string {
 	let out = redactJwts(redactKeywordSecrets(input));
 	for (const pattern of PATTERNS) out = out.replace(pattern, "[REDACTED]");
 	return out;
-}
-
-/**
- * Text-bearing fields a memory write can carry. The mnemopi facade accepts camelCase
- * and snake_case for the extraction and embedding overrides, and writes each to its own
- * column, so clearing `content` alone would leave a credential in `embed_text`.
- */
-const TEXT_FIELDS = [
-	"content",
-	"extractText",
-	"extract_text",
-	"embedText",
-	"embed_text",
-	// `source` is persisted, returned by search, and appended to prompt context by
-	// `formatRecallBlock`, and callers pass arbitrary strings for it.
-	"source",
-] as const;
-
-/**
- * `metadata` is serialized whole into `working_memory.metadata_json`, and callers put
- * free text in it (`mnemopi/backend.ts` copies `MemoryBackendSaveInput.context` to
- * `metadata.context`), so its strings need the same treatment as `content`.
- */
-function redactNested(value: unknown): unknown {
-	if (typeof value === "string") return redactMemorySecrets(value);
-	if (Array.isArray(value)) {
-		let changed = false;
-		const out = value.map(item => {
-			const next = redactNested(item);
-			if (next !== item) changed = true;
-			return next;
-		});
-		return changed ? out : value;
-	}
-	if (!value || typeof value !== "object") return value;
-	const source = value as Record<string, unknown>;
-	let out: Record<string, unknown> | undefined;
-	for (const [key, item] of Object.entries(source)) {
-		const next = redactNested(item);
-		if (next === item) continue;
-		out ??= { ...source };
-		out[key] = next;
-	}
-	return out ?? value;
-}
-
-/**
- * Copy `value` with every text-bearing field and all nested metadata strings redacted.
- * Returns `value` itself when nothing changed, so a clean write allocates nothing.
- */
-export function redactMemoryTextFields<T extends object>(value: T): T {
-	const source = value as Record<string, unknown>;
-	let out: Record<string, unknown> | undefined;
-	for (const field of TEXT_FIELDS) {
-		const text = source[field];
-		if (typeof text !== "string") continue;
-		const clean = redactMemorySecrets(text);
-		if (clean === text) continue;
-		out ??= { ...source };
-		out[field] = clean;
-	}
-	if ("metadata" in source) {
-		const metadata = redactNested(source.metadata);
-		if (metadata !== source.metadata) {
-			out ??= { ...source };
-			out.metadata = metadata;
-		}
-	}
-	return (out ?? value) as T;
-}
-
-/**
- * Scrub a `remember(memory, options)` call pair. `memory` is either the content string
- * or an input object. `options` is `undefined` when the caller takes the facade default.
- */
-export function redactRememberWrite<M extends string | object, O>(memory: M, options: O): [M, O] {
-	const scrubbedMemory = (
-		typeof memory === "string" ? redactMemorySecrets(memory) : redactMemoryTextFields(memory)
-	) as M;
-	const scrubbedOptions = (
-		options === undefined || options === null ? options : redactMemoryTextFields(options as object)
-	) as O;
-	return [scrubbedMemory, scrubbedOptions];
 }

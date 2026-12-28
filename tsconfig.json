@@ -20,9 +20,6 @@
 			"path": "./packages/collab-web"
 		},
 		{
-			"path": "./packages/mnemopi"
-		},
-		{
 			"path": "./packages/natives"
 		},
 		{

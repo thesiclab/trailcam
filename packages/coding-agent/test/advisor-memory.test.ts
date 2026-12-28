@@ -33,10 +33,6 @@ async function startAdvised(backend: string, inMemory = false) {
 		"advisor.enabled": true,
 		"compaction.enabled": false,
 		"memory.backend": backend,
-		"mnemopi.noEmbeddings": true,
-		"mnemopi.llmMode": "none",
-		"mnemopi.autoRecall": false,
-		"mnemopi.autoRetain": false,
 	});
 	settings.setModelRole("advisor", `${model.provider}/${model.id}`);
 	await settings.reloadForCwd(tempDir.path());
@@ -60,28 +56,20 @@ async function startAdvised(backend: string, inMemory = false) {
 }
 
 describe("advisor memory context", () => {
-	it("injects the sharpshooter summary into main and advisor prompts without a recall tool", async () => {
+	it("injects the sharpshooter summary into main and advisor prompts", async () => {
 		tempDir = TempDir.createSync("pi-advisor-memory-");
 		const decision = "Keep storage project-scoped for advisor memory test.";
 		const memoryFile = sharpshooterMemoryFilePath(tempDir.path(), tempDir.path(), "architecture.md");
 		await Bun.write(memoryFile, `- ${decision}\n`);
 
-		const { session, advisor, tools } = await startAdvised("sharpshooter");
+		const { session, advisor } = await startAdvised("sharpshooter");
 		expect(session.agent.state.systemPrompt.join("\n")).toContain(decision);
 		const advisorPrompt = advisor.state.systemPrompt.join("\n");
 		expect(advisorPrompt).toContain("<memory-context>");
 		expect(advisorPrompt).toContain(decision);
-		expect(tools.has("recall")).toBe(false);
 	});
 
-	it("grants the default advisor roster a recall tool when the backend builds one", async () => {
-		tempDir = TempDir.createSync("pi-advisor-memory-");
-		// Hindsight without apiUrl is inert at runtime but still builds the recall tool.
-		const { tools } = await startAdvised("hindsight");
-		expect(["recall", "read", "retain", "edit"].map(name => tools.has(name))).toEqual([true, true, false, false]);
-	});
-
-	it.each(["hindsight", "mnemopi"])("keeps in-memory advisor URL tools bound to the %s session", async backend => {
+	it("keeps in-memory advisor URL tools bound to the session's backend", async () => {
 		tempDir = TempDir.createSync("pi-advisor-memory-urls-");
 		const previousAgentDir = getAgentDir();
 		setAgentDir(tempDir.path());
@@ -90,10 +78,10 @@ describe("advisor memory context", () => {
 			await fs.mkdir(memoryRoot, { recursive: true });
 			await Bun.write(`${memoryRoot}/memory_summary.md`, "Advisor project summary marker.\n");
 
-			const { session, tools } = await startAdvised(backend, true);
+			const { session, tools } = await startAdvised("sharpshooter", true);
 			expect(session.sessionFile).toBeUndefined();
 			const call = (name: string, args: Record<string, string>) => tools.get(name)!.execute(name, args);
-			const unavailableRoot = `active backend: ${backend}`;
+			const unavailableRoot = "active backend: sharpshooter";
 			for (const [name, args] of [
 				["read", { path: "memory://root" }],
 				["grep", { path: "memory://root", pattern: "Advisor project summary marker" }],
@@ -101,22 +89,6 @@ describe("advisor memory context", () => {
 				["glob", { path: "memory://root/*.md" }],
 			] as const) {
 				await expect(call(name, args)).rejects.toThrow(unavailableRoot);
-			}
-
-			if (backend === "hindsight") {
-				await expect(call("read", { path: "memory://some-id" })).rejects.toThrow(
-					"Hindsight memories are not addressable via memory://",
-				);
-				return;
-			}
-			for (let attempt = 0; !session.getMnemopiSessionState() && attempt < 100; attempt++) await Bun.sleep(10);
-			const id = await session.getMnemopiSessionState()?.rememberInScope("Advisor scoped memory marker.");
-			const marker = "Advisor scoped memory marker";
-			for (const result of [
-				await call("read", { path: `memory://${id}` }),
-				await call("grep", { path: `memory://${id}`, pattern: marker }),
-			]) {
-				expect(JSON.stringify(result.content)).toContain(`${marker}.`);
 			}
 		} finally {
 			setAgentDir(previousAgentDir);

@@ -6,15 +6,12 @@
  * state they create in `start()` and tear it down on `clear()`.
  */
 
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
 import type { ModelRegistry } from "../config/model-registry";
 import type { Settings } from "../config/settings";
-import type { HindsightSessionStateApi } from "../hindsight/state";
-import type { MnemopiSessionStateApi } from "../mnemopi/state";
 import type { AgentSession } from "../session/agent-session";
 import type { SessionManager } from "../session/session-manager";
 
-export type MemoryBackendId = "off" | "local" | "hindsight" | "mnemopi" | "sharpshooter";
+export type MemoryBackendId = "off" | "local" | "sharpshooter";
 
 export interface MemoryBackendStatus {
 	backend: MemoryBackendId;
@@ -22,14 +19,6 @@ export interface MemoryBackendStatus {
 	writable: boolean;
 	searchable: boolean;
 	scope?: string;
-	retainBank?: string;
-	recallBanks?: string[];
-	workingCount?: number;
-	episodicCount?: number;
-	tripleCount?: number;
-	lastMemory?: string;
-	lastRecall?: boolean;
-	database?: string;
 	message?: string;
 	error?: string;
 }
@@ -89,21 +78,6 @@ export interface MemoryBackendStartOptions {
 	modelRegistry: ModelRegistry;
 	agentDir: string;
 	taskDepth: number;
-	parentHindsightSessionState?: HindsightSessionStateApi;
-	parentMnemopiSessionState?: MnemopiSessionStateApi;
-}
-
-/** A successful recall, including an empty result, staged until user-turn delivery. */
-export interface MemoryPromptPreparation {
-	context?: string;
-	/**
-	 * Model-facing note delivered with this turn's user message, e.g. what changed in the
-	 * memories a reused recall holds. Persisted in the transcript as a hidden custom message
-	 * whose `details` carry the backend's bookkeeping, so both land only once delivered.
-	 */
-	notice?: { content: string; details: unknown };
-	/** Commit synchronously after delivery validation; false rejects lost ownership without state writes. */
-	commit(): boolean;
 }
 
 export interface MemoryBackend {
@@ -163,38 +137,6 @@ export interface MemoryBackend {
 	diagnose?(agentDir: string, cwd: string, session?: AgentSession): Promise<string | undefined>;
 	/** Render pending deltas awaiting consolidation (`/memory queue`). */
 	queuePreview?(context: MemoryBackendOperationContext): Promise<string | undefined>;
-	/**
-	 * Optional hook to inject a backend-specific block into the current turn's
-	 * system prompt before the agent starts generating.
-	 *
-	 * This is the only place a backend can affect the very first answer of a
-	 * fresh session. Context is appended to the winning base prompt at delivery;
-	 * commit publishes the cached snippet and first-turn consumption together.
-	 * Return undefined when the turn should not count as the first one (ineligible or
-	 * cancelled); a context-less preparation consumes the turn without changing the prompt.
-	 */
-	beforeAgentStartPrompt?(
-		session: AgentSession,
-		promptText: string,
-		signal?: AbortSignal,
-	): Promise<MemoryPromptPreparation | undefined>;
-
-	/**
-	 * Optional hook to splice extra context into a compaction summarization.
-	 *
-	 * Called from the compaction call site before the LLM summary is requested.
-	 * Returning a string appends one entry to the compaction's `extraContext`
-	 * list (which becomes part of the summarization prompt). Return `undefined`
-	 * to inject nothing — the local backend takes this branch because its
-	 * summary is already part of the system prompt. `signal` aborts when the
-	 * compaction pass is cancelled or superseded.
-	 */
-	preCompactionContext?(
-		messages: AgentMessage[],
-		settings: Settings,
-		session?: AgentSession,
-		signal?: AbortSignal,
-	): Promise<string | undefined>;
 
 	/**
 	 * Optional hook to apply live edits to this backend's own `<id>.*` settings
