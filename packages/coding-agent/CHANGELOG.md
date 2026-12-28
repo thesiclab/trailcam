@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-28
+
 ### Added
 
 - **Edit Identity** in `/essence`, next to the interview, opens your agent's Identity in the editor and saves it when you confirm ([#649](https://github.com/thesiclab/trailcam/issues/649)).
