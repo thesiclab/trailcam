@@ -1,0 +1,10 @@
+#!/bin/sh
+# Start the mockup from any folder, in a home of its own: nothing of yours is read or written.
+self=$(readlink -f "$0")
+bun=$(command -v bun || echo /home/agent/.bun/bin/bun)
+scratch=$(mktemp -d) || exit 1
+trap 'rm -rf "$scratch"' EXIT
+trap 'exit 1' HUP TERM
+cd "$(dirname "$self")" || exit 1
+unset XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME
+HOME=$scratch "$bun" --no-env-file main.tsx
