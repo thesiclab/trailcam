@@ -5,7 +5,7 @@ The guards run in the main session and in every agent it starts. They work with 
 - **Tool input:** Trailcam blocks tool calls that contain recognizable credentials. Read secrets from the secret store inside the command that needs them instead of putting them in the call. Its switch is `secret-guard`.
 - **Config protection:** Trailcam blocks writes and edits to common lint, formatter, type-checker, and commit-hook configs. It also checks shell commands for common ways of writing those files. Reading them is allowed, and CI workflows are not protected. Its switch is `config-guard`.
 - **Files you protect:** Trailcam asks you each time before an agent changes a file you listed. Its switch is `protected-files`. See [below](#files-you-protect).
-- **Notes:** Trailcam asks you before an agent writes a `.md` or `.txt` file outside the places for notes, changes a file that agents load as instructions, or saves a rule for itself in Essence. Its switch is `notes-guard`. See [Hooks](hooks.md#notes-guard).
+- **Notes:** Trailcam asks you before an agent writes a note outside the places for notes, changes its always page, its portrait, a skill or a file that agents load as instructions, or saves a rule for itself in Essence. Its switch is `notes-guard`. See [Hooks](hooks.md#notes-guard).
 - **Deleting repositories:** Trailcam blocks shell commands that delete a GitHub repository: `gh repo delete`, and a `DELETE` request to the repository with `gh api`, `curl` or `wget`. Deleting something inside a repository, such as a branch or a label, is allowed. A command that names no owner, or that Trailcam cannot read and that could delete a repository, is blocked too. To allow your own accounts, list them under `allow`. Its switch is `repo-delete-guard`.
 
   ```yaml
@@ -52,8 +52,8 @@ This is not a security wall. It reads the tool call, not what a program does. It
 
 - a script or program that writes the file itself, such as `python3 fix.py`, a formatter or a build
 - other commands that write or delete, such as `curl -o`, `patch`, `tar`, `find -delete`, `unlink`, `sponge` and `sd`
-- code in the eval tool, its `write()` and `sh()` included
-- commands behind `bash -c`, `eval`, `sudo`, `xargs`, `ssh`, `env`, `time`, `nohup`, `timeout` or `exec`, and file names held in a variable
+- code in the eval tool that writes the file itself
+- commands behind `bash -c`, `eval`, `sudo`, `xargs`, `ssh`, `env`, `time`, `nohup`, `timeout` or `exec`, and file names in a variable that neither the command nor the environment sets
 - `git rm` and `git clean`, and git commands that do not name the file, such as switching branches, `git pull`, `git stash` or `git apply`
 - a write that resolves a merge conflict through a `conflict://` address, and writes to `vault://` addresses
 - deleting or moving a folder that holds a file listed by a pattern, such as `rm -rf project` with `**/.env`, or naming such a file with another pattern, such as `rm bun.*` with `~/work/*.lock`

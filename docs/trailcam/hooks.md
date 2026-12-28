@@ -44,7 +44,7 @@ Under `trailcam`, a hook is `on`, `off`, or a list of its settings. Settings can
 | `secret-guard`        | Blocks passwords and keys in tool calls                                    | On                     |
 | `config-guard`        | Blocks edits to lint, formatter, type-check and commit-hook settings       | On                     |
 | `protected-files`     | Asks you before an agent changes a file you listed                         | On, with an empty list |
-| `notes-guard`         | Asks you before an agent writes notes elsewhere or rules for itself        | On                     |
+| `notes-guard`         | Asks you before an agent writes notes elsewhere or changes its own rules   | On                     |
 | `ai-credit`           | Blocks AI credit lines in commits and pull requests                        | Off                    |
 | `repo-delete-guard`   | Blocks deleting GitHub repositories, except in the accounts you allow      | On                     |
 | `spawn-guard`         | Blocks starting the same agent twice                                       | On                     |
@@ -59,21 +59,29 @@ See [Built-in guards](guards.md) for what the guards check.
 
 ### notes-guard
 
-A note is a `.md` or `.txt` file. An agent may create and change notes in these places:
+A note is a `.md` file, or a `.txt` file whose text the agent wrote itself: with the write or edit tool, `echo`, `printf` or a heredoc. A command's output, a copied `.txt` file and lists that programs read, such as `requirements.txt`, `CMakeLists.txt` and `robots.txt`, are not notes. An agent may create and change notes in these places:
 
 - the `sketchbook`, `landscapes`, `cards`, `strokes` and `brushes` folders of your [Essence](essence.md) store
 - `trailcam-drafts` in the system's temporary folder, for texts on their way to GitHub
-- a git repository or worktree
+- a git repository or worktree, also one that the same command clones or creates. The Essence store is never free for this reason
 
-A popup asks you about three things. **No**, Enter alone and closing the popup refuse. Only the person at the terminal can answer, also when a started agent asks. Without a person at the terminal, such as with `-p`, the answer is no, and the agent is told where notes can go.
+A popup asks you about the changes below. **No**, Enter alone and closing the popup refuse. Only the person at the terminal can answer, also when a started agent asks. Without a person at the terminal, such as with `-p`, the answer is no.
 
-- **A note anywhere else**, new or old. **Allow this file for this session** covers that file for that agent until its session ends.
-- **A file that agents load as instructions**, such as `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SYSTEM.md`, `RULES.md`, `.cursorrules`, a file in `.claude/rules`, or a name in your `contextFiles.extra` setting. **Allow this one change** covers that change only.
-- **A rule for the agent in Essence.** Before a text is saved in the Essence folders above, by an Essence tool or directly, a small model of your chat model's own company reads it. When the text tells the agent how to behave with you, or who it is, you are asked. Facts, product decisions, steps and technical traps are saved without a question. Known secrets and secret-shaped values are hidden from the model, and of a text over 24,000 characters it reads the start and the end. Without a usable answer within 5 seconds the text is saved, and you are told once per session.
+**Allow this one change** covers that change only:
+
+- **The always page and the portrait** of your Essence store, `always.md` and `portrait.md`. Deleting, moving and `git checkout` ask too.
+- **A skill:** `SKILL.md` and the other `.md` files in its folder, in every place Trailcam loads skills from, in repositories and in your own folders. Deleting and moving ask too. A `git checkout` that does not name the skill does not ask.
+- **A file that agents load as instructions**, such as `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, a file in `.claude/rules`, or a name in your `contextFiles.extra` setting. `SYSTEM.md`, `RULES.md` and similar names count only in the folders Trailcam loads them from, such as `.omp`, `.agents` and your agent folder. Deleting or moving these files does not ask.
+- **A rule for the agent in Essence.** Before a text is saved in the Essence folders above, by an Essence tool or directly, a small model of your chat model's own company reads the text that is added. When it tells the agent how to behave with you, or who it is, you are asked. Facts, product decisions, steps and technical traps are saved without a question. Known secrets and secret-shaped values are hidden from the model, and of a text over 24,000 characters it reads the start and the end. Without a usable answer within 5 seconds the text is saved, and you are told once per session.
+
+**Allow this file for this session** covers that file for that agent until its session ends:
+
+- **Any other file of the Essence store** outside the five folders. Deleting and moving ask too.
+- **A note anywhere else**, new or old. Deleting it, or giving it another name or folder, does not ask.
 
 A file that you also list in `protected-files` asks once per change, not twice.
 
-The hook covers the write, edit, `ast_edit` and Essence tools, and the shell commands that [`protected-files`](guards.md#files-you-protect) reads, such as redirections, heredocs, `tee`, `cp`, `mv` and `sed -i`. Deleting a note does not ask. Trailcam's session files, `local://` files, saved tool output and what you type yourself are not notes. It judges by file type and place, so a script can still write elsewhere.
+The hook covers the write, edit, `ast_edit`, Essence and managed-skill tools, and the shell commands that [`protected-files`](guards.md#files-you-protect) reads, such as redirections, heredocs, `tee`, `cp`, `mv` and `sed -i`. It fills in shell variables that the command sets or the environment holds; a path it still cannot read is not judged. Trailcam's session files, `local://` files, saved tool output and what you type yourself are not notes. It judges by file type and place, so a script can still write elsewhere.
 
 ### build-rules
 

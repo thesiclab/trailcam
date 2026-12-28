@@ -20,7 +20,7 @@ hooks:
         files: []
 
    - name: notes-guard
-     description: Asks you before an agent writes a note outside the places for notes, or a rule for itself
+     description: Asks you before an agent writes notes outside their places, or changes its own rules, pages or skills
      starts: on
      settings: {}
 

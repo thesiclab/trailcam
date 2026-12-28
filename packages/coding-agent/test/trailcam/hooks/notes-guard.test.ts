@@ -7,6 +7,8 @@ import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import { Settings, withActiveSettings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import { TempDir } from "@oh-my-pi/pi-utils";
+import { getAgentDir, setAgentDir } from "@oh-my-pi/pi-utils/dirs";
+import { refreshShellConfigCache } from "@oh-my-pi/pi-utils/procmgr";
 import { $ } from "bun";
 import { EssenceProfile } from "../../../src/trailcam/essence/consent";
 import * as ask from "../../../src/trailcam/hooks/ask";
@@ -40,6 +42,7 @@ const chat = claude("claude-opus-5-6");
 const small = claude("claude-haiku-5-5");
 
 let dir: TempDir;
+const ownAgentDir = getAgentDir();
 let store: string;
 let asked: Mock<typeof ask.askUser>;
 let told: Mock<typeof ask.tellUserOnce>;
@@ -56,6 +59,7 @@ afterAll(() => {
 });
 beforeEach(async () => {
 	dir = TempDir.createSync("trailcam-notes-guard-");
+	setAgentDir(dir.path());
 	asked.mockReset();
 	asked.mockResolvedValue(undefined);
 	told.mockReset();
@@ -74,7 +78,10 @@ beforeEach(async () => {
 	await fs.mkdir(path.join(store, "cards"), { recursive: true, mode: 0o700 });
 	await profile.save(undefined, { mode: "fresh", scope: "personal", learning: false, path: store });
 });
-afterEach(() => dir.remove());
+afterEach(() => {
+	setAgentDir(ownAgentDir);
+	return dir.remove();
+});
 
 const allow = () => asked.mockImplementation(async (_title, options) => options[1]);
 const title = () => asked.mock.lastCall![0];
@@ -90,6 +97,7 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		notesGuard(pi, dir.path(), dir.join("home"));
 		const ctx = {
 			cwd,
+			skills: [],
 			agent: { kind, id: kind === "main" ? "Main" : "Builder" },
 			model: chat,
 			modelRegistry: { getAvailable: () => [chat, small], resolver: () => "fixture" },
@@ -222,9 +230,9 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 				"AGENTS.md",
 				"docs/CLAUDE.md",
 				"CLAUDE.local.md",
-				"GEMINI.md",
-				".trailcam/SYSTEM.md",
-				".trailcam/RULES.md",
+				".omp/SYSTEM.md",
+				".agents/SYSTEM.md",
+				".omp/RULES.md",
 				".cursorrules",
 				".claude/rules/style.md",
 				"TEAM.md",
@@ -307,6 +315,284 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		expect(seenByModel()).toContain(fact);
 		expect(seenByModel()).not.toContain(secret);
 		expect(seenByModel()).not.toContain(known);
+	});
+
+	const gitInit = (folder: string) => $`git init -q ${folder}`.quiet();
+	const blocked = { block: true };
+
+	test("the store is guarded in every working folder, also inside a repository", async () => {
+		const profile = path.dirname(store);
+		await fs.mkdir(dir.join("home/sub"));
+		await gitInit(dir.join("home"));
+		await gitInit(store);
+		reply = "yes";
+		for (const cwd of [dir.join("home"), dir.join("home/sub"), profile, store, path.join(store, "cards")]) {
+			const { write, bash } = open(cwd);
+			for (const page of ["always.md", "portrait.md", "stories.md", "archive/new.md", "new.md", "new.json"]) {
+				expect(await write(path.join(store, page)), `${cwd} ${page}`).toMatchObject(blocked);
+				expect(await bash(`echo x >> ${store}/${page}`), `${cwd} ${page}`).toMatchObject(blocked);
+			}
+			expect(model).not.toHaveBeenCalled();
+			expect(await write(path.join(store, "cards/new.md"), rule), cwd).toMatchObject(blocked);
+			expect(model).toHaveBeenCalledTimes(1);
+			model.mockClear();
+		}
+	});
+
+	test("a store in another folder is guarded when its settings file cannot be used", async () => {
+		const other = dir.join("home/other-store");
+		await fs.mkdir(other, { mode: 0o700 });
+		await gitInit(dir.join("home"));
+		const profile = new EssenceProfile(dir.join("home"), undefined, dir.join("work"));
+		await profile.save(profile.readForManagement(), {
+			mode: "fresh",
+			scope: "personal",
+			learning: false,
+			path: await fs.realpath(other),
+		});
+		await fs.chmod(profile.file, 0o644);
+		expect(() => profile.readForManagement()).toThrow();
+		const { write } = open();
+		expect(await write(path.join(other, "always.md"))).toMatchObject(blocked);
+		await Bun.write(profile.file, "not json");
+		expect(await write(path.join(store, "always.md"))).toMatchObject(blocked);
+	});
+
+	test("the always page and the portrait ask for each change", async () => {
+		const { write, bash } = open();
+		allow();
+		for (const page of ["always.md", "portrait.md"]) {
+			await Bun.write(path.join(store, page), "old\n");
+			asked.mockClear();
+			expect(await write(path.join(store, page))).toBeUndefined();
+			expect(asked.mock.lastCall![1]).toEqual(["No", "Allow this one change"]);
+			expect(await write(path.join(store, page))).toBeUndefined();
+			expect(await bash(`rm ${store}/${page}`)).toBeUndefined();
+			expect(asked).toHaveBeenCalledTimes(3);
+		}
+		// Another page of the store keeps its yes.
+		asked.mockClear();
+		await write(path.join(store, "stories.md"));
+		await write(path.join(store, "stories.md"));
+		expect(asked).toHaveBeenCalledTimes(1);
+	});
+
+	test("taking away a page of the store asks, a page in the folders for notes does not", async () => {
+		await gitInit(store);
+		for (const page of ["always.md", "portrait.md", "stories.md", "cards/home.md"])
+			await Bun.write(path.join(store, page), "old\n");
+		const { bash, call } = open();
+		for (const command of [
+			`rm ${store}/portrait.md`,
+			`rm -rf ${store}`,
+			`mv ${store}/always.md ${store}/always.bak`,
+			`mv ${store}/stories.md /tmp`,
+			`cd ${store} && git checkout .`,
+			`git -C ${store} checkout -- portrait.md`,
+			`git -C ${store} restore always.md`,
+		])
+			expect(await bash(command), command).toMatchObject(blocked);
+		const patch = (file: string) => `*** Begin Patch\n*** Delete File: ${file}\n*** End Patch`;
+		const page = path.join(store, "portrait.md");
+		expect(await call("edit", { input: patch(page) }, [page])).toMatchObject(blocked);
+		expect(await bash(`rm ${store}/cards/home.md`)).toBeUndefined();
+	});
+
+	test("a skill asks for each change, in every place skills load from", async () => {
+		const repo = dir.join("repo");
+		const other = dir.join("other");
+		await gitInit(repo);
+		await gitInit(other);
+		await fs.mkdir(path.join(repo, "sub"));
+		const page = "---\nname: tidy\ndescription: Tidy up\n---\nTidy.\n";
+		const folders = [
+			path.join(repo, ".claude/skills/tidy"),
+			path.join(repo, ".agents/skills/tidy"),
+			path.join(repo, ".omp/skills/tidy"),
+			path.join(other, ".claude/skills/tidy"),
+			dir.join("skills/tidy"),
+			dir.join("managed-skills/tidy"),
+		];
+		const { write, bash, call } = open(path.join(repo, "sub"));
+		for (const folder of folders) {
+			const main = path.join(folder, "SKILL.md");
+			expect(await write(main), `new ${main}`).toMatchObject(blocked);
+			await Bun.write(main, page);
+			await Bun.write(path.join(folder, "references/more.md"), "More\n");
+			allow();
+			asked.mockClear();
+			expect(await write(main)).toBeUndefined();
+			expect(asked.mock.lastCall![1]).toEqual(["No", "Allow this one change"]);
+			expect(await write(main)).toBeUndefined();
+			expect(asked).toHaveBeenCalledTimes(2);
+			asked.mockResolvedValue(undefined);
+			asked.mockImplementation(async () => undefined);
+			for (const answer of [
+				await write(path.join(folder, "references/more.md")),
+				await bash(`rm ${main}`),
+				await bash(`rm -r ${folder}`),
+				await bash(`mv ${folder} /tmp/away`),
+				await bash(`mv ${main} ${folder}/old.txt`),
+				await bash(`rm ${folder}/references/more.md`),
+				await call("edit", { input: `*** Begin Patch\n*** Delete File: ${main}\n*** End Patch` }, [main]),
+			])
+				expect(answer, folder).toMatchObject(blocked);
+		}
+		expect(await call("manage_skill", { action: "delete", name: "tidy" })).toMatchObject(blocked);
+		// A whole skill folder brought in, and files that are not a skill's.
+		expect(await bash(`cp -r ${folders[0]} ${repo}/.claude/skills/copy`)).toMatchObject(blocked);
+		asked.mockClear();
+		for (const file of ["docs/SKILL.md", "docs/skill.md", ".claude/skills/README.md"])
+			expect(await write(path.join(repo, file)), file).toBeUndefined();
+		expect(await bash(`cd ${repo} && git checkout .`)).toBeUndefined();
+		expect(await bash(`echo x > ${folders[0]}/run.sh`)).toBeUndefined();
+		expect(asked).not.toHaveBeenCalled();
+	});
+
+	test("command output and data files are not notes, an agent's own text is", async () => {
+		const { write, bash } = open();
+		for (const command of [
+			"pip freeze > requirements.txt",
+			"bun test > test-output.txt 2>&1",
+			"bun test 2>&1 | tee test-output.txt",
+			"cat a.log > copy.txt",
+			"echo $(date) > stamp.txt",
+			'bun test > out.txt 2>&1; echo "exit $?" >> out.txt',
+			"cp a.log b.txt",
+		])
+			expect(await bash(command), command).toBeUndefined();
+		for (const file of ["requirements.txt", "requirements-dev.txt", "CMakeLists.txt", "robots.txt"])
+			expect(await write(file), file).toBeUndefined();
+		expect(asked).not.toHaveBeenCalled();
+		expect(await write("plan.txt")).toMatchObject(blocked);
+		for (const command of [
+			"cat > plan.txt <<'EOF'\nBuy soil\nEOF",
+			"cat <<'EOF' | tee plan.txt\nBuy soil\nEOF",
+			"echo 'Buy soil' >> plan.txt",
+			"printf '%s\\n' 'Buy soil' | tee -a plan.txt",
+			"bun test > plan.md",
+		])
+			expect(await bash(command), command).toMatchObject(blocked);
+	});
+
+	test("variables that can be known are filled in, and a path that stays unreadable is not judged", async () => {
+		const repo = dir.join("repo");
+		await gitInit(repo);
+		const outside = dir.join("work");
+		process.env.NOTES_GUARD_TEST_REPO = repo;
+		refreshShellConfigCache();
+		try {
+			const from = open();
+			for (const command of [
+				`R=${repo}; echo hi > $R/README.md`,
+				`export R="${repo}"\necho hi > "\${R}/README.md"`,
+				'cd "$NOTES_GUARD_TEST_REPO" && echo hi > README.md',
+				`R=${repo}; D=$R/docs; echo hi > $D/a.md`,
+				"D=$(mktemp -d); echo hi > $D/a.md",
+				"echo hi > $NOTES_GUARD_TEST_UNKNOWN/a.md",
+				"for f in a b; do echo hi > $f.md; done",
+			])
+				expect(await from.bash(command), command).toBeUndefined();
+			expect(asked).not.toHaveBeenCalled();
+			const inside = open(repo);
+			for (const command of [
+				`D=${outside}; echo x > $D/notes.md`,
+				`D=${outside}; cd $D && echo x > notes.md`,
+				"echo x > $HOME/notes.md",
+				`(D=${repo}); D=${outside}; echo x > $D/notes.md`,
+				`S=${store}; echo x >> $S/always.md`,
+			])
+				expect(await inside.bash(command), command).toMatchObject(blocked);
+		} finally {
+			delete process.env.NOTES_GUARD_TEST_REPO;
+			refreshShellConfigCache();
+		}
+	});
+
+	test("a repository that the same command makes is free, the folder around it is not", async () => {
+		const { bash } = open();
+		for (const command of [
+			"git clone https://example.com/a/fresh.git && cd fresh && echo hi > README.md",
+			"git clone --depth 1 -b main git@example.com:a/fresh.git && echo hi > fresh/README.md",
+			"git clone https://example.com/a/b here && echo hi > here/docs/a.md",
+			"git init -q fresh && cd fresh && echo hi > README.md",
+			"mkdir fresh && cd fresh && git init && echo hi > README.md",
+		])
+			expect(await bash(command), command).toBeUndefined();
+		for (const command of [
+			"git clone https://example.com/a/fresh.git && echo hi > notes.md",
+			"echo hi > fresh/README.md && git init fresh",
+			"git init fresh && echo x > fresh/AGENTS.md",
+			`git init ${store}; echo x > ${store}/always.md`,
+		])
+			expect(await bash(command), command).toMatchObject(blocked);
+	});
+
+	test("a note can be renamed, moved and deleted", async () => {
+		await Bun.write(dir.join("work/n.md"), "one\n");
+		await fs.mkdir(dir.join("work/old"));
+		const { bash, call } = open();
+		for (const command of ["mv n.md archive.md", "mv n.md old/", "mv n.md old/n2.md"])
+			expect(await bash(command), command).toBeUndefined();
+		const note = dir.join("work/n.md");
+		const to = dir.join("work/m.md");
+		const patch = (body: string) => ({ input: `*** Begin Patch\n${body}\n*** End Patch` });
+		expect(await call("edit", patch(`*** Delete File: ${note}`), [note])).toBeUndefined();
+		expect(await call("edit", { input: `[${note}#A1B2]\nREM\n` }, [note])).toBeUndefined();
+		expect(await call("edit", { path: note, edits: [{ op: "delete" }] }, [note])).toBeUndefined();
+		expect(await call("edit", { input: `[${note}#A1B2]\nMV ${to}\n` }, [note, to])).toBeUndefined();
+		expect(asked).not.toHaveBeenCalled();
+		const replaced = patch(`*** Delete File: ${note}\n*** Add File: ${note}\n+two`);
+		expect(await call("edit", replaced, [note, note])).toMatchObject(blocked);
+		expect(await call("edit", { input: `[${note}#A1B2]\nPUT >1:\n+two\nMV ${to}\n` }, [note, to])).toMatchObject(
+			blocked,
+		);
+	});
+
+	test("names such as rules.md are instructions only where they load from", async () => {
+		const repo = dir.join("repo");
+		await gitInit(repo);
+		const { write } = open(repo);
+		for (const file of ["docs/rules.md", "src/prompts/system.md", "docs/toolconv/gemini.md", "system.md"])
+			expect(await write(file), file).toBeUndefined();
+		for (const file of [".omp/rules.md", ".agent/SYSTEM.md", ".omp/APPEND_SYSTEM.md", dir.join("RULES.md")])
+			expect(await write(file), file).toMatchObject(blocked);
+	});
+
+	test("the model reads only what is added, with its line breaks", async () => {
+		const card = path.join(store, "cards/home.md");
+		await Bun.write(card, `# Home\n${rule}\n`);
+		const { write, call, bash } = open();
+		const asks = () => String(model.mock.lastCall![1].messages[0]!.content);
+		const saves = [
+			() => write(card, `# Home\n${rule}\n${fact}\nThe shed is green.\n`),
+			() =>
+				call("edit", { path: card, old_string: rule, new_string: `${rule}\n${fact}\nThe shed is green.` }, [card]),
+			() =>
+				call(
+					"edit",
+					{ input: `@@:open ${card}\n@@:find\n${rule}\n@@:rep\n${rule}\n${fact}\nThe shed is green.\n` },
+					[card],
+				),
+			() => call("edit", { input: `[${card}#A1B2]\nPUT >2:\n+${fact}\n+The shed is green.\n` }, [card]),
+			() => bash(`cat >> ${card} <<'EOF'\n${fact}\nThe shed is green.\nEOF`),
+		];
+		for (const [index, save] of saves.entries()) {
+			expect(await save()).toBeUndefined();
+			expect(model).toHaveBeenCalledTimes(index + 1);
+			expect(asks()).toContain(`${fact}\nThe shed is green.`);
+			expect(asks()).not.toContain(rule);
+		}
+		// What sed looks for is old text; the same shape in prose is not.
+		expect(await bash(`sed -i 's/${rule}/${fact}/' ${card}`)).toBeUndefined();
+		expect(asks()).toContain(fact);
+		expect(asks()).not.toContain(rule);
+		expect(await bash(`echo "Dan's, never say done early, ok" >> ${card}`)).toBeUndefined();
+		expect(asks()).toContain("never say done early");
+		model.mockClear();
+		// Taking lines away adds nothing to judge.
+		expect(await write(card, "# Home\n")).toBeUndefined();
+		expect(model).not.toHaveBeenCalled();
 	});
 
 	test("switched off in /hooks it neither asks nor reads", async () => {

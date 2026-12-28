@@ -2,11 +2,12 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { prompt } from "@oh-my-pi/pi-utils";
-import { getActiveProfile, pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
+import { CONFIG_DIR_NAME, getActiveProfile, pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
 import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
 import { expandTilde } from "@oh-my-pi/pi-utils/path";
 import { isRecord } from "@oh-my-pi/pi-utils/type-guards";
 import { findScopedSettings } from "../../config/settings";
+import { AGENT_DIR_CANDIDATES } from "../../discovery/agents";
 import type { ExtensionAPI, ExtensionContext } from "../../extensibility/extensions/types";
 import { resolveLocalRoot } from "../../internal-urls/local-root";
 import { BUILTIN_CONTEXT_FILE_NAMES, cfgContextFilesExtra } from "../../session/context-settings";
@@ -24,64 +25,75 @@ import {
 	askAboutChange,
 	changeText,
 	editParts,
+	type Target,
 	targetPath,
 	targetsOf,
+	touched,
 } from "./protected-files";
 import { shippedHookOn } from "./shipped";
+import { managedSkillTarget, skillTargets } from "./skill-files";
 import { recordFired } from "./state";
 
 const name = "notes-guard";
 /** The folders of the Essence store that take notes. */
 const essenceFolders = ["sketchbook", "landscapes", "cards", "strokes", "brushes"];
+/** The pages of the store that say who the agent is and how it behaves. */
+const ownPages = ["always.md", "portrait.md"];
 /** In the system's temporary folder: texts on their way to GitHub. */
 const draftsFolder = "trailcam-drafts";
 /** The most a save waits for the small model, and the most characters it reads. */
 const limitMs = 5_000;
 const maxRead = 24_000;
-/** The largest copied file that is read. */
-const maxCopied = 256 * 1024;
+/** The largest file that is read for the small model. */
+const maxFile = 256 * 1024;
 
 const unchecked =
 	"Notes saved to Essence are not checked for rules about the agent's behavior right now: the small model gave no usable answer. They are saved anyway.";
 
-/** Files that agents load as instructions, beside those Trailcam's context files name. */
+/** Files that agents load as instructions from any folder, beside those Trailcam's context files name. */
 const instructionNames = new Set([
 	...Object.keys(BUILTIN_CONTEXT_FILE_NAMES),
-	"gemini.md",
-	"system.md",
-	"system_template.md",
-	"append_system.md",
-	"title_system.md",
-	"rules.md",
 	"watchdog.md",
-	"copilot-instructions.md",
 	".cursorrules",
 	".windsurfrules",
 	".clinerules",
 ]);
+/** Files that Trailcam loads as instructions only from its config folders. */
+const configNames = new Set(["system.md", "system_template.md", "append_system.md", "title_system.md", "rules.md"]);
+const configFolders = new Set<string>([CONFIG_DIR_NAME, ...AGENT_DIR_CANDIDATES]);
 
-function isInstructions(file: string): boolean {
+function isInstructions(file: string, agentDir: string): boolean {
 	const base = path.basename(file).toLowerCase();
 	// CLAUDE.local.md loads like CLAUDE.md, and so does each file in a folder such as .claude/rules.
 	if (instructionNames.has(base.replace(/\.local(?=\.md$)/, ""))) return true;
 	if (/[\\/]\.[\w-]+[\\/]rules[\\/].*\.mdc?$/i.test(file)) return true;
+	const folder = path.dirname(file);
+	if (
+		configNames.has(base) &&
+		(configFolders.has(path.basename(folder)) || folder === approvalCacheKeyForPath(agentDir))
+	)
+		return true;
 	const settings = findScopedSettings();
 	return !!settings && cfgContextFilesExtra.get(settings).some(extra => extra.trim().toLowerCase() === base);
 }
 
-const isNote = (file: string) => /\.(?:md|txt)$/i.test(file);
+/** Lists that programs read, not notes. */
+const dataFile = /^(?:[\w.-]*(?:requirements|constraints)[\w.-]*|cmakelists|robots)\.txt$/i;
+
+/** A `.md` file, or a `.txt` file when the call itself holds its text: a command's output or a copy is data. */
+function isNote(file: string, own: boolean | undefined): boolean {
+	return /\.md$/i.test(file) || (!!own && /\.txt$/i.test(file) && !dataFile.test(path.basename(file)));
+}
 
 /** The folder of this profile's Essence store, also while Essence is off. */
 function essenceStore(cwd: string, home: string): string | undefined {
 	const legacy = getLaunchShellEnv()?.ESSENCE_DIR;
 	if (legacy) return approvalCacheKeyForPath(path.resolve(cwd, expandTilde(legacy, home)));
 	try {
-		const profile = new EssenceProfile(home, getActiveProfile(), cwd);
-		const saved = profile.readForManagement();
-		if (!saved) return undefined;
-		return approvalCacheKeyForPath(saved.mode === "off" ? (saved.last?.path ?? profile.freshPath) : saved.path);
+		const saved = new EssenceProfile(home, getActiveProfile(), cwd).guardedStore();
+		return saved && approvalCacheKeyForPath(saved);
 	} catch {
-		// Without readable settings no store is known.
+		// Without a home folder there is no store.
 		return undefined;
 	}
 }
@@ -92,9 +104,52 @@ function inRepository(file: string): boolean {
 	return insideRepository(folder);
 }
 
-async function copiedText(file: string | undefined): Promise<string[]> {
+async function fileText(file: string | undefined): Promise<string> {
 	const stat = file ? fs.statSync(file, { throwIfNoEntry: false }) : undefined;
-	return file && stat?.isFile() && stat.size <= maxCopied ? [await Bun.file(file).text()] : [];
+	return file && stat?.isFile() && stat.size <= maxFile ? await Bun.file(file).text() : "";
+}
+
+/** What a call adds to `file`: its new lines, without those that are on the page already. */
+async function addedText(input: Record<string, unknown>, { file, from, part }: Target & { file: string }, cwd: string) {
+	const added: string[] = [];
+	const old = [await fileText(file)];
+	/** The lines that a diff adds. */
+	const plus = (diff: string) => diff.split("\n").flatMap(line => (line.startsWith("+") ? [line.slice(1)] : []));
+	const text = (value: unknown) => (typeof value === "string" ? value : "");
+	if (typeof input.command === "string") {
+		// The first half of `s/old/new/` is what sed looks for.
+		const edit = part && /^(?:\S*\/)?(?:sed|perl)\s/.test(part) ? part : "";
+		const without = edit.replace(/\bs([/|#,:@!])(?:\\.|(?!\1)[^\n\\])*\1/g, "s$1$1");
+		added.push(
+			input.command.replace(edit, () => without),
+			await fileText(from),
+		);
+	} else if (typeof input.input === "string") {
+		const parts = editParts(input.input, cwd, [{ path: file }]);
+		for (const part of parts) {
+			if (!part.startsWith("@@:open ")) added.push(...plus(part));
+			else {
+				let into: string[] | undefined;
+				for (const line of part.split("\n")) {
+					const header = /^@@:(\w+)/.exec(line)?.[1];
+					if (header) into = header === "find" ? old : header === "open" ? undefined : added;
+					else into?.push(line.replace(/^\\(?=\\*@@:)/, ""));
+				}
+			}
+		}
+		if (!parts.length) added.push(input.input);
+	} else {
+		const edits = Array.isArray(input.edits) ? input.edits.filter(isRecord) : [];
+		for (const edit of [input, ...edits]) {
+			old.push(text(edit.old_string));
+			added.push(text(edit.content), text(edit.new_string));
+			added.push(...(edit.op === "create" ? [text(edit.diff)] : plus(text(edit.diff))));
+		}
+		if (Array.isArray(input.ops)) added.push(...input.ops.filter(isRecord).map(op => text(op.out)));
+	}
+	const known = new Set(old.flatMap(part => part.split("\n")).map(line => line.trim()));
+	const lines = added.flatMap(part => part.split("\n")).filter(line => !line.trim() || !known.has(line.trim()));
+	return lines.join("\n").trim();
 }
 
 /** The text an Essence tool saves. Undefined for any other tool. */
@@ -104,10 +159,12 @@ function essenceToolText(tool: string, input: Record<string, unknown>): string |
 	return [title, input.text].filter(part => typeof part === "string").join("\n");
 }
 
+type Place = "own page" | "store" | "skill" | "instructions" | "elsewhere" | "essence" | "free";
+
 /**
- * Keeps an agent's notes in the places for them: a `.md` or `.txt` file elsewhere, and a file that agents load as
- * instructions, need a yes from the person at the terminal. So does text for Essence that a small model reads as a rule
- * about the agent's behavior or as its identity.
+ * Keeps an agent's notes in the places for them: a note elsewhere, a file that agents load as instructions, a skill,
+ * and the Essence pages outside the folders for notes need a yes from the person at the terminal. So does text for
+ * Essence that a small model reads as a rule about the agent's behavior or as its identity.
  */
 export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome): void {
 	/** The notes the person allowed, each in its session. */
@@ -117,27 +174,48 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 		if (!shippedHookOn(agentDir, name)) return;
 		const input = event.input as Record<string, unknown>;
 		const toolText = essenceToolText(event.toolName, input);
-		const targets = toolText === undefined ? await targetsOf(event, ctx.cwd, agentDir) : [];
-		const written = targets.flatMap(target => {
-			if (target.removes || target.address) return [];
-			const file = targetPath(target);
-			return isNote(file) || isInstructions(file) ? [{ ...target, file }] : [];
-		});
-		if (toolText === undefined && !written.length) return;
+		const targets =
+			toolText === undefined
+				? [...(await targetsOf(event, ctx.cwd, agentDir)), ...managedSkillTarget(event.toolName, input)].filter(
+						// The shell alone knows where a path with an unknown variable leads.
+						target =>
+							!target.address && !(target.part !== undefined && /[$`]/.test(target.path.replace(ctx.cwd, ""))),
+					)
+				: [];
+		if (toolText === undefined && !targets.length) return;
 
 		const store = essenceStore(ctx.cwd, home);
+		const skills = await skillTargets(targets, ctx);
 		// Not through a link in its place.
 		const drafts = path.join(approvalCacheKeyForPath(os.tmpdir()), draftsFolder);
-		const free = [drafts, ...sessionFolders(ctx)];
-		const placeOf = (file: string) => {
+		const placeOf = (target: Target): Place => {
+			const file = targetPath(target);
 			const within = (folder: string) => pathIsWithinLexical(folder, file);
-			if (store && within(store))
-				return essenceFolders.some(folder => within(path.join(store, folder))) ? "essence" : "elsewhere";
-			if (free.some(within)) return "free";
-			if (isInstructions(file)) return "instructions";
-			return inRepository(file) ? "free" : "elsewhere";
+			if (store && touched([{ path: store }], target) !== undefined) {
+				if (essenceFolders.some(folder => within(path.join(store, folder))))
+					return target.removes ? "free" : "essence";
+				const own = touched(
+					ownPages.map(page => ({ path: path.join(store, page) })),
+					target,
+				);
+				return own === undefined ? "store" : "own page";
+			}
+			if (skills.has(target)) return "skill";
+			const instructions = isInstructions(file, agentDir);
+			if (target.removes || !(instructions || isNote(file, target.own))) return "free";
+			if ([drafts, ...sessionFolders(ctx)].some(within)) return "free";
+			if (instructions) return "instructions";
+			if (inRepository(file)) return "free";
+			return target.repositories?.some(made => within(approvalCacheKeyForPath(made))) ? "free" : "elsewhere";
 		};
-		const hits = written.map(target => ({ ...target, place: placeOf(target.file) }));
+		const hits = targets.flatMap(target => {
+			const place = placeOf(target);
+			// A note that only gets another name or folder is not a new one.
+			const from = target.moved && target.from && fs.existsSync(target.from) ? target.from : undefined;
+			const renamed =
+				(place === "elsewhere" || place === "essence") && from && placeOf({ path: from, own: true }) === place;
+			return place === "free" || renamed ? [] : [{ ...target, file: targetPath(target), place }];
+		});
 
 		type Hit = (typeof hits)[number];
 		const partsOf = (some: Hit[]) =>
@@ -169,45 +247,48 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 		const key = (file: string) => `${ctx.sessionManager.getSessionId()}\0${file}`;
 		const agreed = agreedFiles(event);
 		const open = hits.filter(({ file }) => !agreed.includes(file));
-		const elsewhere = open.filter(({ place, file }) => place === "elsewhere" && !allowed.has(key(file)));
-		if (elsewhere.length) {
-			const why = await refused(
-				elsewhere,
-				"write a note outside the places for notes",
-				"Allow this file for this session",
-			);
+		for (const [place, wants, what] of [
+			["store", "change a page of Essence outside the folders for notes", "is a page of Essence"],
+			["elsewhere", "write a note outside the places for notes", "is a note"],
+		] as const) {
+			const some = open.filter(hit => hit.place === place && !allowed.has(key(hit.file)));
+			if (!some.length) continue;
+			const why = await refused(some, wants, "Allow this file for this session");
 			if (why) {
 				const essence = `${essenceFolders.join(", ")} in the Essence store${store ? ` (${store})` : ""}`;
 				return {
 					block: true,
-					reason: `Blocked: ${names(elsewhere)} is a note outside the places for notes. ${why} Notes go in ${essence}; a text for GitHub goes in ${drafts}. Use one of these, or tell the person what you wanted to write and why.`,
+					reason: `Blocked: ${names(some)} ${what} outside the places for notes. ${why} Notes go in ${essence}; a text for GitHub goes in ${drafts}. Use one of these, or tell the person what you wanted to change and why.`,
 				};
 			}
-			for (const { file } of elsewhere) allowed.add(key(file));
+			for (const { file } of some) allowed.add(key(file));
 		}
 
-		const instructions = open.filter(({ place }) => place === "instructions");
-		if (instructions.length) {
-			const why = await refused(instructions, "change instructions that agents load", allowChange);
+		for (const [place, wants, what] of [
+			["own page", "change its always page or portrait", "say who you are and how you behave"],
+			["skill", "change a skill", "belong to a skill that agents load"],
+			["instructions", "change instructions that agents load", "are instructions that agents load"],
+		] as const) {
+			const some = open.filter(hit => hit.place === place);
+			if (!some.length) continue;
+			const why = await refused(some, wants, allowChange);
 			if (why) {
 				return {
 					block: true,
-					reason: `Blocked: agents load ${names(instructions)} as instructions, so the person decides about each change. ${why} Leave the file as it is, and tell them which change you wanted to make and why.`,
+					reason: `Blocked: these files ${what}, so the person decides about each change: ${names(some)}. ${why} Leave them as they are, and tell the person which change you wanted to make and why.`,
 				};
 			}
 		}
 
-		const kept = hits.filter(({ place }) => place === "essence");
-		if (toolText === undefined && !kept.length) return;
-		const copied = (await Promise.all(kept.map(({ from }) => copiedText(from)))).flat();
-		const edited = typeof input.input === "string" ? partsOf(kept) : [];
+		const kept = hits.filter(({ place, file }) => place === "essence" && isNote(file, true));
 		const text =
-			toolText ?? [...(edited.length ? edited : [await changeText(event, kept[0].file)]), ...copied].join("\n");
+			toolText ?? [...new Set(await Promise.all(kept.map(hit => addedText(input, hit, ctx.cwd))))].join("\n").trim();
+		if (!text) return;
 		const rule = await askYesNo(
 			ctx,
 			name,
 			systemPrompt,
-			() => prompt.render(questionPrompt, { text: clip(masker(ctx)(text), maxRead) }),
+			() => prompt.render(questionPrompt, { text: clip(masker(ctx)(text), maxRead, true) }),
 			limitMs,
 		);
 		if (rule === undefined) await tellUserOnce(unchecked);
@@ -216,7 +297,7 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 			kept,
 			"save a rule about its own behavior, or who it is, in Essence",
 			allowChange,
-			copied,
+			await Promise.all(kept.map(({ from }) => fileText(from))),
 		);
 		if (!why) return;
 		return {

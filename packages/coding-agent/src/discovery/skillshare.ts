@@ -28,6 +28,7 @@ export const SKILLSHARE_PROVIDER_ID = "skillshare";
 const PRIORITY = 95;
 
 async function loadLockedSkill(
+	ctx: LoadContext,
 	id: string,
 	lock: SkillsLock,
 	level: "user" | "project",
@@ -37,6 +38,7 @@ async function loadLockedSkill(
 	// Ids are validated when the lock is parsed.
 	const { scope, name } = parseSkillId(id)!;
 	const storeDir = getSkillStorePath(scope, name, entry.version);
+	ctx.onSkillDir?.(storeDir, true);
 	// Only a completed unpack of the locked bytes counts.
 	if ((await readStoredIntegrity(storeDir)) !== entry.integrity) {
 		logger.debug("Skillshare skill missing from store", {
@@ -74,7 +76,12 @@ async function loadLockedSkill(
 	};
 }
 
-async function loadLock(lockPath: string, level: "user" | "project", warnings: string[]): Promise<Skill[]> {
+async function loadLock(
+	ctx: LoadContext,
+	lockPath: string,
+	level: "user" | "project",
+	warnings: string[],
+): Promise<Skill[]> {
 	let lock: SkillsLock;
 	try {
 		lock = await readSkillsLock(lockPath);
@@ -83,7 +90,7 @@ async function loadLock(lockPath: string, level: "user" | "project", warnings: s
 		return [];
 	}
 	const ids = Object.keys(lock.skills).sort();
-	const skills = await Promise.all(ids.map(id => loadLockedSkill(id, lock, level, warnings)));
+	const skills = await Promise.all(ids.map(id => loadLockedSkill(ctx, id, lock, level, warnings)));
 	return skills.filter((skill): skill is Skill => skill !== null);
 }
 
@@ -93,10 +100,10 @@ export async function loadSkillshareSkills(ctx: LoadContext): Promise<LoadResult
 	const projectLocks: Promise<Skill[]>[] = [];
 	for await (const { dir } of getProjectAncestorDirs(ctx)) {
 		projectLocks.push(
-			loadLock(path.join(dir, SOURCE_PATHS.native.projectDir, SKILLS_LOCK_FILE), "project", warnings),
+			loadLock(ctx, path.join(dir, SOURCE_PATHS.native.projectDir, SKILLS_LOCK_FILE), "project", warnings),
 		);
 	}
-	const userLock = loadLock(path.join(getAgentDir(), SKILLS_LOCK_FILE), "user", warnings);
+	const userLock = loadLock(ctx, path.join(getAgentDir(), SKILLS_LOCK_FILE), "user", warnings);
 	const results = await Promise.all([...projectLocks, userLock]);
 	return { items: results.flat(), warnings };
 }

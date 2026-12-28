@@ -143,9 +143,9 @@ export async function choosePageModel(ctx: ModelContext & Pick<ExtensionContext,
 	if (picked || answer === RANKING_ALONE) cfgEssencePageModel.set(settings, picked ? name(picked) : "off");
 }
 
-/** One line of at most about `size` characters: the start and the end of a longer text. */
-export function clip(text: string, size: number) {
-	const line = text.trim().replace(/\s+/g, " ");
+/** At most about `size` characters, on one line unless `keepLines`: the start and the end of a longer text. */
+export function clip(text: string, size: number, keepLines = false) {
+	const line = keepLines ? text.trim() : text.trim().replace(/\s+/g, " ");
 	return line.length <= size
 		? line
 		: `${line.slice(0, Math.floor((size * 2) / 3))} [...] ${line.slice(-Math.ceil(size / 3))}`.toWellFormed();
