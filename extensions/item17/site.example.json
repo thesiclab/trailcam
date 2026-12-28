@@ -4,7 +4,7 @@
 	"sasRenewShortcut": "ctrl+alt+r",
 	"approvalOrigin": "https://approval.example.org",
 	"agentDoor": "/run/mabus-upgrade/agent.sock",
-	"signers": "/srv/pub/mabus-approve/signers.json",
+	"signers": "/srv/pub/item17-approve/signers.json",
 	"sasStatus": "/run/trailcam-credential-status/status.sock",
 	"installed": ["/opt/example-item17/**", "/srv/pub/*-mode"],
 	"githubToken": {
