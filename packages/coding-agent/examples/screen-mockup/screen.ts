@@ -441,7 +441,7 @@ function keyRows(model: Model, width: number, paper: Paper): Line[] {
 	}
 	keys.push(["Tab", "places", "tab"], ["F2", paper.theme.dark ? "day" : "night", "theme"]);
 	keys.push(
-		["F3", model.folded ? "photo" : "no photo", "fold"],
+		["F3", "woods on/off", "fold"],
 		["F4", model.single ? "five jobs" : "one job", "single"],
 	);
 	keys.push(["F5", "replay", "replay"], ["Ctrl+C", typing ? "clear" : "quit", "quit"]);
