@@ -40,7 +40,7 @@ Only publishing a stable (non-prerelease) GitHub release starts the npm publish.
 Trailcam's native code is seven npm packages: `@thesiclab/trailcam-natives` and one per platform (Linux, macOS and Windows, each for x64 and arm64). Their version is `natives` in `trailcam.version.json`, separate from Trailcam's own. Raise it before every publish.
 
 1. Run [**Trailcam native packages**](https://github.com/thesiclab/trailcam/actions/workflows/trailcam-natives.yml) on `main`. It builds all six platforms and packs the seven tarballs with `SHA256SUMS`. It never publishes.
-2. On your trusted publishing machine, download and check them, with the run's number in place of `RUN_ID`:
+2. On your trusted publishing machine, download and check them. Replace `RUN_ID` with the long number at the end of the run's web address (`…/actions/runs/RUN_ID`), not the short `#` number beside its name:
 
    ```sh
    gh run download RUN_ID --repo thesiclab/trailcam --name trailcam-natives --dir trailcam-natives
@@ -48,11 +48,13 @@ Trailcam's native code is seven npm packages: `@thesiclab/trailcam-natives` and 
    sha256sum --check --strict SHA256SUMS
    ```
 
-3. Log in as `thesiclab-admin` and publish, the platform packages first because the main one depends on them:
+3. Log in as `thesiclab-admin` and publish, the platform packages first because the main one depends on them. If an upload fails, run the loop again: it skips what is already on npm.
 
    ```sh
    npm login --registry=https://registry.npmjs.org
    for file in ./trailcam-natives-[a-z]*.tgz ./trailcam-natives-[0-9]*.tgz; do
+     spec=$(tar -xOzf "$file" package/package.json | node -p 'const p = JSON.parse(require("fs").readFileSync(0)); p.name + "@" + p.version')
+     if [ -n "$(npm view "$spec" version --registry=https://registry.npmjs.org --@thesiclab:registry=https://registry.npmjs.org 2>/dev/null)" ]; then echo "$spec is already on npm"; continue; fi
      npm publish "$file" --access public --registry=https://registry.npmjs.org --@thesiclab:registry=https://registry.npmjs.org || break
    done
    npm logout --registry=https://registry.npmjs.org
