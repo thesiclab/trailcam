@@ -64,18 +64,14 @@ See the [fork documentation](docs/trailcam/) for Trailcam-specific behavior and 
 
 - **`latest`** (`npm install --global @thesiclab/trailcam`): releases a maintainer cuts and publishes to npm by hand.
 - **Release candidates** (GitHub prereleases, not on npm): a build of the next release to try before it ships: `trailcam update --rc`. See [releases](https://github.com/thesiclab/trailcam/releases).
-- **Nightly** (GitHub prerelease, not on npm): built automatically each night from `main` merged with the newest Oh My Pi release, when the merge is clean and CI and the release build pass: `trailcam update --nightly`.
 
-Each stable [release](https://github.com/thesiclab/trailcam/releases) attaches the tarball it published to npm, `trailcam-X.Y.Z.tgz`, with `SHA256SUMS`. When a release candidate was built at the same commit for that version, the stable release ships those tested bytes. Release candidates carry their tarball and checksum; the nightly carries its tarball too.
+Each stable [release](https://github.com/thesiclab/trailcam/releases) attaches the tarball it published to npm, `trailcam-X.Y.Z.tgz`, with `SHA256SUMS`. When a release candidate was built at the same commit for that version, the stable release ships those tested bytes. Release candidates carry their tarball and checksum.
 
 For an older updater that does not support these tarballs, use the URL on the GitHub release page: `bun add -g <tarball URL>` (npm: `npm install --global --allow-remote=all <tarball URL>`). Use the same tool you installed Trailcam with; `which -a trailcam` shows which one runs first. npm 12 refuses installs from a URL by default; `--allow-remote=all` allows it for that one command only.
 
 Switch back to `latest` with `bun add -g @thesiclab/trailcam@latest` (npm: `npm install --global @thesiclab/trailcam@latest`). See [releasing](docs/trailcam/releasing.md).
 
 Already on the unscoped `trailcam` package? Switch once the scoped package has a `latest` release. This only removes the old package if that check succeeds: `npm view @thesiclab/trailcam@latest version --registry=https://registry.npmjs.org && npm uninstall -g trailcam && npm i -g @thesiclab/trailcam` (Bun: run the same `npm view` check first, then `bun remove -g trailcam && bun add -g @thesiclab/trailcam`). Your command, settings and sessions stay the same.
-
-> [!WARNING]
-> Nightly builds merge new [Oh My Pi](https://github.com/can1357/oh-my-pi) releases automatically. No person reviews that upstream code before it ships. The only gates are a license and notice check on the merge and CI's build and smoke test, which prove it builds and starts, not that it is safe or correct. Use `latest` unless you want upstream changes the day they land.
 
 ## Attribution
 
