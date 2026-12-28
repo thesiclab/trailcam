@@ -237,6 +237,7 @@ class Connector(unittest.TestCase):
         self.assertIn('approve_connector.py --enrol trailcam-connector-v1 laptop PUBLICKEY\n', shown)
         self.assertIn('fingerprint 0123 4567 89ab cdef', shown)
         self.assertIn('systemctl restart trailcam-approve-web.service', shown)
+        self.assertIn('operator_devices = { laptop = "ADDRESS" }\n', shown)
         self.assertEqual(launcher.connector('check'), 0)
         self.assertEqual(launcher.connector('remove'), 0)
         self.assertFalse(self.running)
@@ -253,6 +254,39 @@ class Connector(unittest.TestCase):
         self.assertEqual(self.files(), first)
         self.assertEqual((self.home / '.config/trailcam-connector/config.json').read_bytes(), config)
         self.assertTrue(self.running)
+
+    def test_a_setup_finished_during_the_question_is_left_alone(self):
+        def finish_another_setup():
+            self.confirm.side_effect = None
+            self.setup_connector('other')
+            self.installed = self.files()
+            return True
+
+        self.confirm.side_effect = finish_another_setup
+        with self.assertRaisesRegex(ValueError, 'already set up'):
+            self.setup_connector()
+        self.assertEqual(self.files(), self.installed)
+        self.assertTrue(self.running)
+        self.assertEqual(launcher.connector('check'), 0)
+        config = json.loads((self.home / '.config/trailcam-connector/config.json').read_text())
+        self.assertEqual(config['name'], 'other')
+
+    def test_a_folder_made_during_the_question_is_left_alone(self):
+        for folder in ('.local/lib/trailcam-connector', '.config/trailcam-connector'):
+            with self.subTest(folder=folder):
+                mine = self.home / folder / 'mine.txt'
+
+                def make_folder():
+                    mine.parent.mkdir(parents=True)
+                    mine.write_text('not ours')
+                    return True
+
+                self.confirm.side_effect = make_folder
+                with self.assertRaisesRegex(ValueError, 'already set up'):
+                    self.setup_connector()
+                self.assertEqual(mine.read_text(), 'not ours')
+                mine.unlink()
+                mine.parent.rmdir()
 
     def test_a_failed_step_is_undone_completely(self):
         cases = [('no-key', ()), ('laptop', ('enable',)), ('laptop', ('is-active',)),

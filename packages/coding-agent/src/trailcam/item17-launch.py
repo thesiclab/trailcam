@@ -272,7 +272,11 @@ def connector(action, *values):
     unit = home / '.config/systemd/user' / CONNECTOR_SERVICE
     script = lib / 'trailcam_connector.py'
     program = ['/usr/bin/python3', '-I', str(script), '--config-dir', str(config)]
-    present = [str(p) for p in (lib, config, unit) if os.path.lexists(p)]
+
+    def existing():
+        return [str(p) for p in (lib, config, unit) if os.path.lexists(p)]
+
+    present = existing()
     if action != 'setup':
         if not present:
             raise ValueError('the YubiKey connector is not set up on this computer')
@@ -306,6 +310,9 @@ def connector(action, *values):
           'Undo: trailcam item17 connector remove', flush=True)
     if not confirm():
         return 1
+    # Again: another setup may have finished during the question, and the undo below would delete it.
+    if present := existing():
+        raise ValueError(f'already set up during the question ({", ".join(present)}); this setup changed nothing')
     try:
         lib.mkdir(parents=True, mode=0o700)
         script.write_bytes(source)
@@ -324,8 +331,10 @@ def connector(action, *values):
         connector_undo(lib, config, unit, failed_setup=True)
         raise
     print(f'''TEST passed: {CONNECTOR_SERVICE} runs. Now on the approval host, as root:
-1. Add this computer's private address to [approve] operator_devices in /etc/trailcam/site.toml and restart the
-   approval page. Until the restart, the check is refused:
+1. In /etc/trailcam/site.toml, under [approve], add this computer with its private IPv4 address in place of ADDRESS:
+  operator_devices = {{ {settings["name"]} = "ADDRESS" }}
+   If the list is already there, keep its entries and add this one after a comma. A malformed list shuts out every
+   device. Then restart the approval page. Until the restart, the check is refused:
   systemctl restart trailcam-approve-web.service
 2. Enrol this connector. Answer y only if it shows this {fingerprint}:
   python3 -I /usr/local/lib/trailcam-fw/adapt/approve_connector.py --enrol {enrolment}

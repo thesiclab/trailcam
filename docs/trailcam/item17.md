@@ -83,7 +83,7 @@ trailcam item17 connector setup https://approve.example.org laptop
 
 Setup then prints the remaining steps for the approval host, to run as root:
 
-1. Add your computer's private address to `[approve] operator_devices` in `/etc/trailcam/site.toml`, then run `systemctl restart trailcam-approve-web.service`. The page reads the list only when it starts, so the check is refused until you restart it.
+1. In `/etc/trailcam/site.toml`, under `[approve]`, add your computer with its private IPv4 address, for example `operator_devices = { laptop = "ADDRESS" }`. If the list is already there, keep its entries and add this one after a comma: a malformed list shuts out every device. Then run `systemctl restart trailcam-approve-web.service`. The page reads the list only when it starts, so the check is refused until you restart it.
 2. Run the printed enrol command and compare the fingerprints before you answer **y**.
 
 The printed commands use the prefix `trailcam`. If Item 17 on that host uses another one, put it in place of `trailcam` in `/etc/trailcam`, `trailcam-approve-web` and `trailcam-fw`. Leave `trailcam-connector-v1` in the enrol command as it is.
