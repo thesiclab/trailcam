@@ -376,26 +376,6 @@ export default async function item17(
 			ctx.ui.notify(config ? approvalsText(q) : badConfig, q?.reviews.length ? "warning" : "info");
 		},
 	});
-	if (config?.access)
-		pi.registerTool({
-			name: "access_note",
-			label: "Access note",
-			description:
-				"Record a finding about your own access in the access map (access.md), as a line marked learned under one thing, e.g. door:cloudflare or vault:udm-route. Use it when an access attempt fails or works in a way the map does not say. Never put a secret in the line.",
-			parameters: pi.zod.object({
-				thing: pi.zod.string().describe("The key in brackets after a heading of access.md, e.g. door:cloudflare"),
-				line: pi.zod.string().describe("The finding, one short line"),
-			}),
-			async execute(_id: string, params: { thing: string; line: string }) {
-				const error = access
-					? access.learn(params.thing, params.line)
-					: "The access map runs in the main session only.";
-				return {
-					content: [{ type: "text", text: error ?? `Added under ${params.thing} in access.md.` }],
-					isError: !!error,
-				};
-			},
-		});
 	pi.on("tool_result", async event => {
 		if (!event.isError) return;
 		const text = event.content.map(c => (c.type === "text" ? c.text : "")).join("\n");

@@ -3,8 +3,11 @@ import contextlib
 import hashlib
 import importlib.util
 import io
+import json
 import os
 from pathlib import Path
+import subprocess
+import tarfile
 import tempfile
 import unittest
 import types
@@ -146,6 +149,215 @@ class NativeLauncher(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, 'invalid native install identity'):
                 exec(launcher.STAGE, {})
             stage.assert_not_called()
+
+
+# Stands in for the release's connector: the same options, exit codes and --keygen output.
+CONNECTOR = b'''import json, pathlib, sys
+_, option, folder, action = sys.argv
+folder = pathlib.Path(folder)
+name = json.loads((folder / 'config.json').read_text())['name']
+if name == 'no-key': sys.exit(2)
+if action == '--keygen':
+    (folder / 'key.pem').write_text('key')
+    print('trailcam-connector-v1', name, 'PUBLICKEY')
+    print('fingerprint 0123 4567 89ab cdef')
+elif action == '--check':
+    sys.exit(0 if (folder / 'key.pem').exists() else 2)
+'''
+
+
+class Connector(unittest.TestCase):
+    """trailcam item17 connector, with the download, the home folder and systemd faked."""
+
+    def setUp(self):
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (self.home / '.config').mkdir()
+        (self.home / '.config/other.conf').write_text('not ours')
+        self.wants = self.home / '.config/systemd/user/default.target.wants/trailcam-connector.service'
+        self.fails = ()
+        self.running = False
+        self.real_run = subprocess.run
+        self.out = io.StringIO()
+        mocks = self.enterContext(contextlib.ExitStack())
+        for target, name, new in (
+            (os, 'geteuid', lambda: 1001),
+            (os, 'access', lambda *_: True),
+            (launcher.pwd, 'getpwuid', lambda _uid: types.SimpleNamespace(pw_dir=str(self.home))),
+            (launcher.subprocess, 'run', self.run_program),
+        ):
+            mocks.enter_context(patch.object(target, name, new))
+        self.confirm = mocks.enter_context(patch.object(launcher, 'confirm', return_value=True))
+        mocks.enter_context(contextlib.redirect_stdout(self.out))
+        self.release(launcher.CONNECTOR_MEMBER, CONNECTOR)
+        self.before = self.files()
+
+    def release(self, member, data):
+        archive = io.BytesIO()
+        with tarfile.open(fileobj=archive, mode='w') as tar:
+            info = tarfile.TarInfo(member)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+        blob = archive.getvalue()
+        opener = types.SimpleNamespace(open=lambda *_args, **_kwargs: Artifact(blob))
+        self.enterContext(patch.object(launcher.urllib.request, 'build_opener', return_value=opener))
+        pin = {'revision': 'a' * 40, 'sha256': hashlib.sha256(blob).hexdigest()}
+        self.enterContext(patch.object(launcher, 'RELEASE', pin, create=True))
+
+    def run_program(self, argv, **kwargs):
+        if argv[:2] != ['/usr/bin/systemctl', '--user']:
+            self.assertEqual(argv[0], '/usr/bin/python3')
+            return self.real_run(argv, **kwargs)
+        action = argv[2]
+        if action in self.fails:
+            return types.SimpleNamespace(returncode=1)
+        if action == 'enable':
+            self.wants.parent.mkdir()
+            self.wants.symlink_to(self.wants.parent.parent / self.wants.name)
+            self.running = 'is-active' not in self.fails
+        elif action == 'disable':
+            self.wants.unlink(missing_ok=True)
+            self.running = False
+        return types.SimpleNamespace(returncode=0 if action != 'is-active' or self.running else 3)
+
+    def files(self):
+        return sorted(str(p.relative_to(self.home)) for p in self.home.rglob('*'))
+
+    def setup_connector(self, name='laptop', *address):
+        return launcher.connector('setup', 'https://approve.example.org', name, *address)
+
+    def test_setup_check_and_removal(self):
+        self.assertEqual(self.setup_connector('laptop', '192.0.2.7'), 0)
+        self.assertTrue(self.running)
+        config = self.home / '.config/trailcam-connector'
+        self.assertEqual(config.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(json.loads((config / 'config.json').read_text()),
+                         {'v': 1, 'origin': 'https://approve.example.org', 'name': 'laptop', 'address': '192.0.2.7'})
+        self.assertEqual((self.home / '.local/lib/trailcam-connector/trailcam_connector.py').read_bytes(), CONNECTOR)
+        shown = self.out.getvalue()
+        self.assertIn('approve_connector.py --enrol trailcam-connector-v1 laptop PUBLICKEY\n', shown)
+        self.assertIn('fingerprint 0123 4567 89ab cdef', shown)
+        self.assertIn('systemctl restart trailcam-approve-web.service', shown)
+        self.assertIn('operator_devices = { laptop = "ADDRESS" }\n', shown)
+        self.assertEqual(launcher.connector('check'), 0)
+        self.assertEqual(launcher.connector('remove'), 0)
+        self.assertFalse(self.running)
+        self.assertEqual(self.files(), self.before)
+        with self.assertRaisesRegex(ValueError, 'not set up'):
+            launcher.connector('check')
+
+    def test_a_second_setup_changes_nothing(self):
+        self.setup_connector()
+        first = self.files()
+        config = (self.home / '.config/trailcam-connector/config.json').read_bytes()
+        with self.assertRaisesRegex(ValueError, 'already set up'):
+            self.setup_connector('other')
+        self.assertEqual(self.files(), first)
+        self.assertEqual((self.home / '.config/trailcam-connector/config.json').read_bytes(), config)
+        self.assertTrue(self.running)
+
+    def test_a_setup_finished_during_the_question_is_left_alone(self):
+        def finish_another_setup():
+            self.confirm.side_effect = None
+            self.setup_connector('other')
+            self.installed = self.files()
+            return True
+
+        self.confirm.side_effect = finish_another_setup
+        with self.assertRaisesRegex(ValueError, 'already set up'):
+            self.setup_connector()
+        self.assertEqual(self.files(), self.installed)
+        self.assertTrue(self.running)
+        self.assertEqual(launcher.connector('check'), 0)
+        config = json.loads((self.home / '.config/trailcam-connector/config.json').read_text())
+        self.assertEqual(config['name'], 'other')
+
+    def test_a_folder_made_during_the_question_is_left_alone(self):
+        for folder in ('.local/lib/trailcam-connector', '.config/trailcam-connector'):
+            with self.subTest(folder=folder):
+                mine = self.home / folder / 'mine.txt'
+
+                def make_folder():
+                    mine.parent.mkdir(parents=True)
+                    mine.write_text('not ours')
+                    return True
+
+                self.confirm.side_effect = make_folder
+                with self.assertRaisesRegex(ValueError, 'already set up'):
+                    self.setup_connector()
+                self.assertEqual(mine.read_text(), 'not ours')
+                mine.unlink()
+                mine.parent.rmdir()
+
+    def test_a_failed_step_is_undone_completely(self):
+        cases = [('no-key', ()), ('laptop', ('enable',)), ('laptop', ('is-active',)),
+                 ('laptop', ('daemon-reload', 'enable', 'disable')), ('laptop', ('is-active', 'disable'))]
+        for name, self.fails in cases:
+            with self.subTest(name=name, fails=self.fails):
+                with self.assertRaisesRegex(ValueError, 'everything was taken back'):
+                    self.setup_connector(name)
+                self.assertEqual(self.files(), self.before)
+                self.assertFalse(self.running)
+
+    def test_a_failed_setup_that_cannot_stop_the_service_says_so(self):
+        self.running = True
+        self.fails = ('enable', 'disable')
+        with self.assertRaisesRegex(ValueError, 'could not stop'):
+            self.setup_connector()
+
+    def test_values_the_connector_refuses_stop_before_the_download(self):
+        self.enterContext(patch.object(launcher, 'prepare', side_effect=AssertionError('downloaded')))
+        for values in (('https://approve.example.org', 'laptop', '999.1.1.1'),
+                       ('https://approve.example.org', 'laptop', '192.0.2'),
+                       ('https://approve.example.org', 'Laptop'),
+                       ('https://approve..example.org', 'laptop'),
+                       ('http://approve.example.org', 'laptop')):
+            with self.subTest(values=values), self.assertRaisesRegex(ValueError, 'is not a valid'):
+                launcher.connector('setup', *values)
+        self.assertEqual(self.files(), self.before)
+
+    def test_a_release_without_the_connector_is_named_and_changes_nothing(self):
+        self.release('framework/README.md', b'older release')
+        with self.assertRaisesRegex(ValueError, 'aaaaaaaaaaaa.* has no YubiKey connector'):
+            self.setup_connector()
+        self.confirm.assert_not_called()
+        self.assertEqual(self.files(), self.before)
+
+    def test_no_or_a_service_that_cannot_be_stopped_deletes_nothing(self):
+        self.confirm.return_value = False
+        self.assertEqual(self.setup_connector(), 1)
+        self.assertEqual(self.files(), self.before)
+        self.confirm.return_value = True
+        self.setup_connector()
+        installed = self.files()
+        self.confirm.return_value = False
+        self.assertEqual(launcher.connector('remove'), 1)
+        self.confirm.return_value = True
+        self.fails = ('disable',)
+        with self.assertRaisesRegex(ValueError, 'could not stop'):
+            launcher.connector('remove')
+        self.assertEqual(self.files(), installed)
+        self.assertTrue(self.running)
+
+
+class Confirm(unittest.TestCase):
+    def test_the_question_works_on_a_real_terminal(self):
+        for typed, expected in ((b'y\n', True), (b'\n', False), (b'no\n', False)):
+            with self.subTest(typed=typed):
+                ours, terminal = os.openpty()
+                real_open = open
+                # Not as our controlling terminal: closing it would then hang up this process.
+                no_ctty = lambda path, flags: os.open(path, flags | os.O_NOCTTY)
+                try:
+                    os.write(ours, typed)
+                    with (
+                        patch('builtins.open', lambda _path, *args, **kw: real_open(
+                            os.ttyname(terminal), *args, opener=no_ctty, **kw)),
+                        contextlib.redirect_stdout(io.StringIO()),
+                    ):
+                        self.assertIs(launcher.confirm(), expected)
+                finally:
+                    os.close(ours)
+                    os.close(terminal)
 
 
 if __name__ == '__main__':
