@@ -13,7 +13,7 @@ import { AgentRegistry, type AgentRegistryApi } from "../../registry/agent-regis
 import { browse, openDocument, pickDocument, searchMemory } from "./browser";
 import { type Description, EssenceClient, EssenceError } from "./client";
 import { type Consent, type EssenceProfile, storeIdentity } from "./consent";
-import { budget, Content, display, kindOf, type LoadEvent, type Moment } from "./content";
+import { budget, Content, display, kindOf, type LoadEvent, type Moment, nameLine } from "./content";
 import type { Settings } from "../../config/settings";
 import { resolveApproval, resolveApprovalFromContext } from "../../tools/approval";
 import type { LearningOwners } from "./learning-owners";
@@ -88,12 +88,14 @@ interface Selection {
 	/** The list of all landscapes, as the companion wrote it. */
 	list: string;
 }
-/** The Identity section holds at most the template's comment. */
+/** The Identity section holds at most the template's comment and the user's name. */
 function emptyIdentity(core: Selection) {
 	const section = core.documents.get("portrait") ?? "";
 	return !section
 		.replace(/^### 1\. [^\n]*/, "")
 		.replace(/<!--[\s\S]*?(?:-->|$)/g, "")
+		.trim()
+		.replace(nameLine, "")
 		.trim();
 }
 /** Hides known session secrets and secret-shaped values before a small model reads a text. */
@@ -130,6 +132,8 @@ export class MemoryRuntime {
 	#generation = 0;
 	#pending?: Promise<void>;
 	#unverified = new Set<string>();
+	/** The last name saved in this session, for its undo: the companion's change history does not list it. */
+	#named?: { receipt?: string; from: string; to: string; undo(): Promise<void> };
 	/** Counts Identity saves, so a load that read the store before one reads it again. */
 	#identityWrites = 0;
 	#tools?: (on: boolean) => Promise<void>;
@@ -279,28 +283,67 @@ export class MemoryRuntime {
 	}
 	/** Open an edit against this binding and portrait revision, refreshing chat memory only after a save. */
 	async identityEdit(bound: Bound) {
-		const store = this.store(bound, true, storeIdentity(bound.path));
-		const { body, save } = await store.identityEdit();
+		const edit = await this.store(bound, true, storeIdentity(bound.path)).identityEdit();
 		return {
-			body,
+			body: edit.body,
 			save: async (text: string) => {
-				await save(text);
-				const writes = ++this.#identityWrites;
-				const state = this.#loaded;
-				if (!state || state.receipt !== receipt(bound)) return;
-				const core = await this.core(bound, state.engine, "switch");
-				if (this.#loaded === state && writes === this.#identityWrites) state.core = core;
+				await edit.save(text);
+				// The text is saved by now: when the refresh fails, the next message loads memory again.
+				await this.identitySaved(bound).catch(() => {
+					this.#loaded = undefined;
+				});
+			},
+		};
+	}
+	private async identitySaved(bound: Bound) {
+		const writes = ++this.#identityWrites;
+		const state = this.#loaded;
+		if (!state || state.receipt !== receipt(bound)) return;
+		const core = await this.core(bound, state.engine, "switch");
+		if (this.#loaded === state && writes === this.#identityWrites) state.core = core;
+	}
+	private async nameEdit(bound: Bound) {
+		const store = this.store(bound, true, storeIdentity(bound.path));
+		if (!nameLine.test((await store.identityEdit()).body))
+			throw new Error(
+				"This Identity has no name line, so nothing was saved. The user can add one as its first line in /essence → Edit Identity: **The user's name:** not known yet",
+			);
+		return {
+			save: async (to: string) => {
+				const transaction = await store.setName(to);
+				// The name may have changed while the user was asked, so the companion says what undo restores.
+				const restored = await store.undoRestores(transaction).catch(() => "");
+				const from = nameLine.exec(restored)?.[1];
+				this.#named =
+					from === undefined
+						? undefined
+						: { receipt: receipt(bound), from, to, undo: () => store.undo(transaction) };
+				await this.identitySaved(bound);
+			},
+		};
+	}
+	/** The name change of this session that `/essence` can undo in this store. */
+	nameChange(bound: Bound) {
+		const named = this.#named;
+		if (!named || named.receipt !== receipt(bound)) return;
+		return {
+			from: display(named.from),
+			to: display(named.to),
+			undo: async () => {
+				await named.undo();
+				this.#named = undefined;
+				await this.identitySaved(bound);
 			},
 		};
 	}
 	register(pi: ExtensionAPI) {
-		const [read, search, note, propose, identity] = essenceTools(ctx => this.access(ctx));
+		const [read, search, note, propose, name] = essenceTools(ctx => this.access(ctx));
 		pi.registerTool(read);
 		pi.registerTool(search);
 		pi.registerTool(note);
 		pi.registerTool(propose);
-		pi.registerTool(identity);
-		const all = [read.name, search.name, note.name, propose.name, identity.name];
+		pi.registerTool(name);
+		const all = [read.name, search.name, note.name, propose.name, name.name];
 		this.#proposal = {
 			active: () => pi.getActiveTools().includes(propose.name),
 			denied: () => {
@@ -309,10 +352,11 @@ export class MemoryRuntime {
 			},
 		};
 		// The tools exist only while memory is attached, so a chat without Essence never sees them.
-		// Search needs a companion with localSearch v1 (Essence 3.10.0).
+		// Search needs a companion with localSearch v1 (Essence 3.10.0), and the name one with userName v1.
+		const needs: Record<string, string> = { [search.name]: "localSearch", [name.name]: "userName" };
 		this.#tools = async on => {
 			const names = on
-				? all.filter(name => name !== search.name || this.#loaded?.engine.capabilities.localSearch === 1)
+				? all.filter(tool => !needs[tool] || this.#loaded?.engine.capabilities[needs[tool]] === 1)
 				: all;
 			const active = pi.getActiveTools();
 			if (on && !names.every(name => active.includes(name)))
@@ -586,7 +630,7 @@ export class MemoryRuntime {
 			profileId: this.profile().name,
 			sessionId: ctx.sessionManager.getSessionId(),
 			model: { provider: model.provider, id: model.id },
-			identityEdit: () => this.identityEdit(bound),
+			nameEdit: () => this.nameEdit(bound),
 		};
 	}
 	/** True when memory is attached to the current model's requests; tools and instructions follow the same gate. */
@@ -608,7 +652,8 @@ export class MemoryRuntime {
 		// to the Identity itself.
 		let content = "Essence memory (your own notes):";
 		const empty = emptyIdentity(state.core);
-		if (state.writable) content += `\n${prompt.render(identityInstructions, { empty }).trim()}`;
+		if (state.writable)
+			content += `\n${prompt.render(identityInstructions, { empty, userName: state.engine.capabilities.userName === 1 }).trim()}`;
 		if (empty && !this.#promptSaysWho) content += `\n\n# Who you are\n${whoYouAre.trim()}`;
 		let bytes = Buffer.byteLength(content);
 		const cards = state.engine.capabilities.cards === 1;
@@ -660,7 +705,7 @@ export class MemoryRuntime {
 					writable ? "Append unavailable: companion lacks sketch v1." : "Read-only sketchbook.",
 					"info",
 				);
-			await browse(ctx.ui, store, writable, cmd === "sketch", append);
+			await browse(ctx.ui, store, writable, cmd === "sketch", append, engine.capabilities.stories === 1);
 			return true;
 		}
 		// A load in flight (a resume, a model switch) decides what is loaded.

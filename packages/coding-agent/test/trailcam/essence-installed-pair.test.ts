@@ -21,7 +21,9 @@ const reason = "Replace the tangled label.";
 const consentFile = (f: Pair, name: string) =>
 	f.document(path.join(path.dirname(f.store(name)), "essence-consent.json"));
 
-const portraitIdentity = (text: string) => text.match(/^### 1\. IDENTITY\s*([\s\S]*?)^### 2\./m)?.[1]?.trim();
+const portraitIdentity = (text: string) => text.split(/^### 1\. IDENTITY\n/m)[1]?.trim();
+/** The page the corrections about diagrams and drawings are learned into. */
+const drawings = (f: Pair, name = profile) => f.document(path.join(f.store(name), "landscapes/drawings.md"));
 
 /**
  * Essence is on by default: the first session with a chat model creates the profile's private store, grants learning
@@ -38,7 +40,8 @@ async function fresh(f: Pair, name = profile, keepLearning = true) {
 	const portrait = path.join(f.store(name), "portrait.md");
 	await eventually(() => f.document(portrait).exists(), Boolean, "Fresh portrait was not created");
 	const text = f.file("read", portrait);
-	expect(portraitIdentity(text)).toMatch(/^I am Mabus\./);
+	expect(portraitIdentity(text)).toStartWith("**The user's name:** not known yet\n\n");
+	expect(text).toContain("**I'm Mabus, ");
 	expect(consentFile(f, name).json().consent).toMatchObject({
 		mode: "fresh",
 		path: f.store(name),
@@ -61,8 +64,14 @@ async function menu(s: Screen, target: string) {
 	await s.command("/essence");
 	await s.pick("Essence: ", target);
 }
-/** Replace the default grant with an explicit synthesis model that reviews first. */
+/** Replace the default grant with an explicit synthesis model that reviews first, and give it a page to learn into. */
 async function learning(f: Pair, s: Screen, name = profile) {
+	await f.wire(f.store(name), "browse.create", {
+		kind: "landscape",
+		slug: "drawings",
+		title: "Drawings",
+		triggers: ["diagrams", "drawing"],
+	});
 	await menu(s, "Learning");
 	await s.pick("Learning:", "Change learning consent");
 	await s.pick("Which provider and model", "fixture/learn");
@@ -108,9 +117,9 @@ async function inspectReview(s: Screen, recoverInterrupted = false, line = prefe
 	await s.pick("Essence • Changes", "Learned changes");
 	await s.pick("Essence • Learned changes", "pending ·");
 	const diff = await s.see("a Approve");
-	expect(diff).toContain("Target: portrait / voice");
+	expect(diff).toContain("Target: landscape:drawings");
 	expect(diff).toContain("fixture/learn");
-	expect(diff).toContain(`+ - ${line}`);
+	expect(diff).toContain(line);
 	expect(diff).toContain("Range:");
 }
 async function applyReview(s: Screen, action: "approve" | "reject") {
@@ -136,7 +145,7 @@ async function identity(f: Pair, root: string, line: string) {
 	await f.wire(root, "browse.edit", {
 		id: "portrait",
 		baseHash: doc.baseHash,
-		text: doc.text.replace("### 1. IDENTITY\n", `### 1. IDENTITY\n\n${line}\n`),
+		text: `${doc.text.trimEnd()}\n\n${line}\n`,
 	});
 }
 /** Chat context is on by default; its only choice is an optional action-rules landscape. */
@@ -170,16 +179,12 @@ describe.skipIf(!installed)(
 			expect(f.calls).toEqual([]);
 			const root = f.store(profile);
 			const before = await f.wire<{ text: string; baseHash: string }>(root, "browse.read", { id: "portrait" });
-			const identity = portraitIdentity(before.text)!;
 			const portraitFile = path.join(root, "portrait.md");
 			expect(before.baseHash).toMatch(/^[a-f0-9]{64}$/);
 			expect(await f.document(`${portraitFile}.sha256`).exists()).toBe(false);
-			expect([...before.text.matchAll(/^### (\d+)\. /gm)].map(m => Number(m[1]))).toEqual(
-				Array.from({ length: 11 }, (_, i) => i + 1),
-			);
+			expect([...before.text.matchAll(/^### (\d+)\. /gm)].map(m => Number(m[1]))).toEqual([1]);
 			await say(f, s, "Observe the early purple comet.");
-			expect(JSON.stringify(f.byModel("chat")[0]!.body)).toContain("I am Mabus.");
-			expect(JSON.stringify(f.byModel("chat")[0]!.body)).not.toContain("### 5. LESSONS");
+			expect(JSON.stringify(f.byModel("chat")[0]!.body)).toContain("**I'm Mabus, ");
 			await learning(f, s);
 			expect(f.byModel("learn")).toEqual([]);
 			const privateTool = "Cinnabar reference card 71";
@@ -209,8 +214,8 @@ describe.skipIf(!installed)(
 				await s.see(`${f.chatLine} ${f.calls.indexOf(sent!) + 1}.`);
 			});
 			const p = await f.pending(profile),
-				portrait = f.document(path.join(f.store(profile), "portrait.md"));
-			expect(await portrait.text()).not.toContain(preference);
+				page = drawings(f);
+			expect(page.text()).not.toContain(preference);
 			expect(JSON.stringify(f.byModel("learn")[0]!.body)).not.toContain("early purple comet");
 			const learn = JSON.stringify(f.byModel("learn")[0]!.body);
 			for (const excluded of [privateTool, privatePaste, "current working directory"])
@@ -219,10 +224,8 @@ describe.skipIf(!installed)(
 			expect(learn).toMatch(/\[tool\] _?read: [^"\\]*reference\.txt/);
 			await review(s, "approve");
 			await accepted(f, p);
-			expect(await portrait.text()).toContain(preference);
-			const learned = await f.wire<{ text: string; baseHash: string }>(root, "browse.read", { id: "portrait" });
-			expect(learned.baseHash).not.toBe(before.baseHash);
-			expect(portraitIdentity(learned.text)).toBe(identity);
+			expect(page.text()).toContain(preference);
+			expect(f.document(portraitFile).text()).toBe(before.text);
 			// The restarted chat accepts keys immediately: neither the notice nor the answered question comes back.
 			await say(f, s, "Check the changed memory.");
 			expect(s.text()).not.toContain(notice);
@@ -256,7 +259,7 @@ describe.skipIf(!installed)(
 			}
 		}, 90_000);
 
-		test("a real Mabus portrait can be customized, renamed with confirmation, and carried into the next turn", async () => {
+		test("a real Mabus portrait can be customized, takes the user's name on confirm, and is carried into the next turn", async () => {
 			await using f = new Pair();
 			const s = await fresh(f, profile, false);
 			const portrait = path.join(f.store(profile), "portrait.md");
@@ -285,31 +288,33 @@ describe.skipIf(!installed)(
 			await s.pick("Your agent's Identity", "Save");
 			await s.see("Saved your agent's Identity.");
 			const interviewed = portraitIdentity(f.file("read", portrait))!;
-			expect(interviewed).toStartWith("I am Mabus. I am your tool.");
+			expect(interviewed).toStartWith("**The user's name:** not known yet\n\nI am Mabus. I am your tool.");
 			expect(f.calls).toEqual([]);
 
 			await say(f, s, "Hello, Kestrel.");
 			expect(f.file("read", portrait)).toContain(interviewed);
 
-			const renamed = interviewed.replace("I am Mabus.", "I'm Kestrel, named by you on 2026-04-02.");
-			f.nextIdentity = renamed;
-			await s.command("Please adopt the name Kestrel.");
-			await s.see("Save this as your Essence Identity?");
-			await s.see("I'm Kestrel, named by you on 2026-04-02.");
-			await s.pick("Save this as your Essence Identity?", "Yes");
+			const named = interviewed.replace("not known yet", "Robin Vale");
+			f.nextName = "Robin Vale";
+			await s.command("My name is Robin Vale.");
+			await s.see("Save this as your name in Essence?");
+			await s.pick("Save this as your name in Essence?", "Yes");
 			await eventually(
 				() => portraitIdentity(f.file("read", portrait)),
-				text => text === renamed,
-				"The confirmed rename was not written to the portrait",
+				text => text === named,
+				"The confirmed name was not written to the portrait",
 			);
 			await eventually(
 				() => f.byModel("chat"),
 				calls => calls.length === 3,
-				"Rename tool turn did not complete",
+				"Name tool turn did not complete",
 			);
 			await s.see(`${f.chatLine} ${f.calls.length}.`);
-			await say(f, s, "What is your current name?");
-			expect(JSON.stringify(f.byModel("chat").at(-1)!.body)).toContain("I'm Kestrel, named by you");
+			await say(f, s, "What is my name?");
+			expect(JSON.stringify(f.byModel("chat").at(-1)!.body)).toContain("**The user's name:** Robin Vale");
+			await menu(s, "Undo name change: Robin Vale back to not known yet");
+			await s.see("Undone.");
+			expect(portraitIdentity(f.file("read", portrait))).toBe(interviewed);
 			await s.quit();
 		}, 60_000);
 
@@ -501,8 +506,8 @@ describe.skipIf(!installed)(
 			await using f = new Pair();
 			let s = await fresh(f);
 			await learning(f, s);
-			const doc = f.document(path.join(f.store(profile), "portrait.md")),
-				original = await doc.text();
+			const doc = drawings(f),
+				original = doc.text();
 			const rejected = "Use violet instead of red for the first drawing.";
 			s = await capture(f, s, rejected);
 			const first = await f.pending(profile);
@@ -534,15 +539,15 @@ describe.skipIf(!installed)(
 			await s.pick("Essence • Changes", "Undo history");
 			await s.pick("Essence • Undo history", "approve ·");
 			await s.see("Essence • Undo preview");
-			await identity(f, f.store(profile), "I am the person who edited this later.");
-			const manual = await doc.text();
+			const manual = `${doc.text()}\nThe person edited this later.\n`;
+			f.file("write", path.join(f.store(profile), "landscapes/drawings.md"), manual);
 			s.key("u");
 			await s.see("No files were overwritten");
 			expect(await doc.text()).toBe(manual);
 			expect((await f.cursors(third.source)).accepted).toEqual([third.source]);
 		}, 120_000);
 
-		test("3b. crash after portrait replacement; restart restores original files and pending review", async () => {
+		test("3b. crash after page replacement; restart restores original files and pending review", async () => {
 			await using f = new Pair();
 			let s = await fresh(f);
 			const store = f.store(profile);
@@ -550,14 +555,14 @@ describe.skipIf(!installed)(
 			s = await capture(f, s, firstCorrection);
 			const p = await f.pending(profile);
 			await s.quit();
-			const doc = f.document(path.join(store, "portrait.md")),
-				original = await doc.text();
-			// Kill at the real durability barrier right after the portrait exchange.
+			const doc = drawings(f),
+				original = doc.text();
+			// Kill at the real durability barrier right after the page exchange.
 			const crash = `import hashlib, os, runpy, sys
-entry, portrait, before = sys.argv[1:]
+entry, page, before = sys.argv[1:]
 def stop(frame, event, function):
  if event == 'c_call' and function is os.fsync:
-  with open(portrait, 'rb') as f:
+  with open(page, 'rb') as f:
    if hashlib.sha256(f.read()).hexdigest() != before: os._exit(72)
 sys.setprofile(stop)
 runpy.run_path(entry, run_name='__main__')`;
@@ -568,7 +573,7 @@ runpy.run_path(entry, run_name='__main__')`;
 					"-c",
 					crash,
 					f.entry,
-					path.join(store, "portrait.md"),
+					path.join(store, "landscapes/drawings.md"),
 					new Bun.CryptoHasher("sha256").update(original).digest("hex"),
 				]),
 				{

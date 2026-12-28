@@ -350,7 +350,7 @@ describe("system prompt tool inventory", () => {
 		const plain = (await prompt({ toolNames: ["read"] })).text;
 		expect(plain.split("# Who you are").length - 1).toBe(1);
 		expect(plain).toContain("Be a friendly, direct engineer.");
-		const essence = (await prompt({ toolNames: ["read", "essence_identity"] })).text;
+		const essence = (await prompt({ toolNames: ["read", "essence_read"] })).text;
 		expect(essence).not.toContain("# Who you are");
 		expect(essence).not.toContain("Be a friendly, direct engineer.");
 	});

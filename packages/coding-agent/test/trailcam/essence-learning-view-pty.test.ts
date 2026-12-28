@@ -5,15 +5,18 @@ import { join } from "node:path";
 import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
 
 // A source checkout deliberately cannot resolve a companion. Run against an installed pair whose Essence has
-// localSearch v1 (3.10.0 or later): TRAILCAM_TEST_NATIVE_CLI=<prefix>/node_modules/@thesiclab/trailcam/dist/cli.js
+// synthesis v3 (the release after 5.0.0): TRAILCAM_TEST_NATIVE_CLI=<prefix>/node_modules/@thesiclab/trailcam/dist/cli.js
 const cli = process.env.TRAILCAM_TEST_NATIVE_CLI;
 const wasm = loadModuleSync(Bun.resolveSync("kitty-vt-wasm/kitty-vt.wasm", import.meta.dir));
 const preference = "I prefer short summaries.";
 
 function sse(events: object[]) {
-	return new Response(events.map(e => `event: ${(e as { type: string }).type}\ndata: ${JSON.stringify(e)}\n\n`).join(""), {
-		headers: { "Content-Type": "text/event-stream" },
-	});
+	return new Response(
+		events.map(e => `event: ${(e as { type: string }).type}\ndata: ${JSON.stringify(e)}\n\n`).join(""),
+		{
+			headers: { "Content-Type": "text/event-stream" },
+		},
+	);
 }
 function reply(model: string, text: string) {
 	return sse([
@@ -57,14 +60,14 @@ test.skipIf(!cli || process.platform === "win32")(
 				const body = (await req.json()) as { messages: { content: string | { text?: string }[] }[] };
 				const last = body.messages.at(-1)?.content;
 				const text = typeof last === "string" ? last : (last?.[0]?.text ?? "");
-				let prompt: { requestHash?: string; targets?: { documentId: string; sectionId?: string; baseHash: string }[] };
+				let prompt: { requestHash?: string; targets?: { documentId: string; baseHash: string }[] };
 				try {
 					prompt = JSON.parse(text);
 				} catch {
 					return reply(model, "Noted.");
 				}
-				// A learning (synthesis) request: append the stated preference to the portrait's communication section.
-				const target = prompt.targets?.find(t => t.sectionId === "communication");
+				// A learning (synthesis) request: append the stated preference to the page it is about.
+				const target = prompt.targets?.find(t => t.documentId === "landscape:summaries");
 				if (!prompt.requestHash || !target) return reply(model, "Noted.");
 				synthesis.push(text);
 				return reply(
@@ -75,7 +78,6 @@ test.skipIf(!cli || process.platform === "win32")(
 						edits: [
 							{
 								documentId: target.documentId,
-								sectionId: target.sectionId,
 								baseHash: target.baseHash,
 								append: preference,
 								reason: "The person asked for short summaries.",
@@ -186,6 +188,8 @@ test.skipIf(!cli || process.platform === "win32")(
 			const fixture = (name: string, text: string) => fs.writeFile(join(store, name), text, { mode: 0o600 });
 			// Two notes that disagree about the deadline; search must show both, in place.
 			await fixture("landscapes/orchard.md", "# Orchard\nTriggers: apple\n\n## Now\nThe deadline is Friday.\n");
+			await fixture("landscapes/summaries.md", "# Summaries\nTriggers: summaries\n\n## Now\nOne page each.\n");
+			const portrait = await fs.readFile(join(store, "portrait.md"), "utf8");
 			await fixture("sketchbook/2024-02.md", "# February field notes\n\n## Week 2\nDeadline moved to Monday.\n");
 
 			// 1. Search memory: exact quotes by file and section, and a plain "no match".
@@ -231,12 +235,13 @@ test.skipIf(!cli || process.platform === "win32")(
 			await see("Outcome: approved (saved)");
 			await see("What was learned, and why:");
 			await see("Reason: The person asked for short summaries.");
-			await see(`+ - ${preference}`);
+			await see(preference);
 			await see("Source conversation (read from this computer):");
 			await see(`You: ${preference}`);
 			await capture("learned-change");
 			terminal.write("\x1b");
-			expect(await fs.readFile(join(store, "portrait.md"), "utf8")).toContain(preference);
+			expect(await fs.readFile(join(store, "landscapes/summaries.md"), "utf8")).toContain(preference);
+			expect(await fs.readFile(join(store, "portrait.md"), "utf8")).toBe(portrait);
 		} finally {
 			proc.kill();
 			await proc.exited;

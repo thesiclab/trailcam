@@ -1,4 +1,6 @@
 import type { ExtensionUIContext } from "../../extensibility/extensions/types";
+import { EssenceError } from "./client";
+import { display, nameLine } from "./content";
 
 type InterviewUI = Pick<ExtensionUIContext, "select" | "input" | "editor" | "notify">;
 
@@ -149,14 +151,14 @@ export interface Answer {
 	other?: string;
 }
 /** The first line of a new, unnamed Identity. */
-export const noName = "I have no name yet. If you ask me to adopt one, I will confirm it with you first.";
+export const noName = "I have no name yet.";
 
 function recordedName(body: string) {
 	const prose = body.replace(/<!--[\s\S]*?-->/g, "").trimStart();
 	// Only the starter or an explicit naming sentence, not arbitrary first-person prose.
 	return (
 		/(?:^|\n|[.!?][ \t]+)(I['’]m [^\r\n]+?, named by you on \d{4}-\d{2}-\d{2}\.)(?=\s|$)/u.exec(prose)?.[1] ??
-		(/^I am Mabus\.(?=\s|$)/u.test(prose) ? "I am Mabus." : undefined)
+		(/^(?:I am Mabus\.(?=\s|$)|\*\*I'm Mabus, )/mu.test(prose) ? "I am Mabus." : undefined)
 	);
 }
 const otherRow = "Other: type my own answer";
@@ -233,40 +235,61 @@ async function ask(ui: InterviewUI, n: number, question: Question): Promise<Answ
 	}
 }
 
+/** The person's text without section headings; undefined after Esc or an empty text. */
+async function edited(ui: InterviewUI, text: string) {
+	for (;;) {
+		const typed = (await ui.editor("Your agent's Identity: change anything you like.", text))?.trim();
+		if (!typed) return;
+		// Like the companion: only a numbered heading starts a section, wherever it stands.
+		if (!/^ {0,3}###[^\S\r\n]+\p{Nd}+\./mu.test(typed)) return typed;
+		ui.notify("Leave out numbered headings such as ### 2. because the Identity is one section.", "warning");
+		text = typed;
+	}
+}
+function refusal(error: unknown) {
+	const code = error instanceof EssenceError ? error.code : undefined;
+	if (code === "invalid_request")
+		return "Not saved. The portrait cannot hold an HTML tag such as <name> outside backticks, a code block or comment that is not closed, or more than 256,000 bytes.";
+	if (code === "conflict")
+		return "Not saved. The portrait changed or is in use, and Trailcam does not overwrite it. If Save is refused again, copy your text, choose Cancel and open the Identity again.";
+	return `Trailcam could not confirm the save. ${display(error instanceof Error ? error.message : "Essence is unavailable.")}`;
+}
+/** Show the draft with Save, Edit and Cancel until it is saved or cancelled; a refused save opens the editor on it. */
+async function confirmed(ui: InterviewUI, draft: string, save: (identity: string) => Promise<void>) {
+	for (;;) {
+		const choice = await ui.select(`Your agent's Identity\n\n${draft}`, [saveRow, editRow, cancelRow]);
+		if (choice === saveRow) {
+			try {
+				await save(draft);
+				ui.notify("Saved your agent's Identity. You can change it again in /essence.", "info");
+				return true;
+			} catch (error) {
+				ui.notify(refusal(error), "warning");
+			}
+		} else if (choice !== editRow) return false;
+		// Esc or an empty text in the editor keeps the draft as it was.
+		draft = (await edited(ui, draft)) ?? draft;
+	}
+}
 /**
  * Run the fixed interview on Trailcam's own screens, show the drafted Identity with Save, Edit and Cancel, then
- * save it with `save`. Esc on any screen cancels and saves nothing. Returns whether an Identity was saved.
+ * save it with `save`. The line with the user's name stays. Esc on any screen cancels and saves nothing.
  */
 export async function identityInterview(ui: InterviewUI, current: string, save: (identity: string) => Promise<void>) {
+	const cancelled = () => ui.notify("Identity interview cancelled. Nothing was saved.", "info");
 	const answers: Answer[] = [];
 	for (const [n, question] of questions.entries()) {
 		const answer = await ask(ui, n, question);
-		if (!answer) return cancelled(ui);
+		if (!answer) return cancelled();
 		answers.push(answer);
 	}
-	let draft = identityDraft(answers, recordedName(current));
-	for (;;) {
-		const choice = await ui.select(`Your agent's Identity\n\n${draft}`, [saveRow, editRow, cancelRow]);
-		if (choice === saveRow) break;
-		if (choice !== editRow) return cancelled(ui);
-		// Esc or an empty text in the editor keeps the draft as it was.
-		let text = draft;
-		for (;;) {
-			const edited = (await ui.editor("Your agent's Identity: change anything you like.", text))?.trim();
-			if (!edited) break;
-			if (!/^ {0,3}#{1,6}\s/m.test(edited)) {
-				draft = edited;
-				break;
-			}
-			ui.notify("Leave out headings: the Identity is one section.", "warning");
-			text = edited;
-		}
-	}
-	await save(draft);
-	ui.notify("Saved your agent's Identity. /essence interview runs the interview again.", "info");
-	return true;
+	const user = nameLine.exec(current)?.[0];
+	const draft = identityDraft(answers, recordedName(current));
+	if (!(await confirmed(ui, user ? `${user}\n\n${draft}` : draft, save))) cancelled();
 }
-function cancelled(ui: InterviewUI) {
-	ui.notify("Identity interview cancelled. Nothing was saved.", "info");
-	return false;
+/** Open the current Identity in the editor; it is saved only after the same confirmation as an interview. */
+export async function editIdentity(ui: InterviewUI, current: string, save: (identity: string) => Promise<void>) {
+	const draft = await edited(ui, current);
+	if (!draft || draft === current || !(await confirmed(ui, draft, save)))
+		ui.notify("The Identity was not changed.", "info");
 }
