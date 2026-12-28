@@ -2,7 +2,7 @@ telemetry = false
 
 [install]
 minimumReleaseAge = 259200 # 3 days in seconds
-minimumReleaseAgeExcludes = ["@types/bun", "bun-types", "kitty-vt-wasm", "@stencil-hq/vibemon"]
+minimumReleaseAgeExcludes = ["@types/bun", "bun-types", "kitty-vt-wasm"]
 linker = "hoisted"
 exact = true
 saveTextLockfile = true
@@ -29,7 +29,6 @@ pathIgnorePatterns = [
 	"sdk/**",
 	"docs/**",
 	"runs/**",
-	"packages/metaharness/adapters/scope/tasks/**",
 	"python/robomp/data/**",
 	".wt/**",
 	".worktrees/**",
