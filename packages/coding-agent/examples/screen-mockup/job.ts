@@ -28,14 +28,37 @@ export interface FileChange {
 	readonly hunks: readonly TspDiffHunk[];
 }
 
+/** One tool call of a step. */
+export interface Call {
+	/** What it does in one word: Run, Read, Edit. */
+	readonly tool: string;
+	/** The command, the file or the words it searched for. */
+	readonly what: string;
+	readonly output?: readonly string[];
+	/** What an edit changed. */
+	readonly file?: FileChange;
+	readonly fails?: true;
+	/** Its part of the step's time, next to the 1 of an ordinary call. */
+	readonly weight?: number;
+}
+
+/** A call that has begun, or that waits for the user. */
+export interface PlayedCall {
+	readonly call: Call;
+	readonly status: Status;
+	/** How long it has run. */
+	readonly ms: number;
+	/** How much of it is over, 0 to 1. */
+	readonly part: number;
+}
+
 /** One block of a page. */
 export type Section =
 	| { readonly kind: "text"; readonly text: string }
-	| { readonly kind: "command"; readonly text: string }
+	| { readonly kind: "call"; readonly played: PlayedCall }
 	| { readonly kind: "output"; readonly text: string }
 	| { readonly kind: "facts"; readonly rows: readonly (readonly [string, string])[] }
-	/** `named`: the page shows several files, so each says its own path. */
-	| { readonly kind: "diff"; readonly file: FileChange; readonly named: boolean };
+	| { readonly kind: "diff"; readonly file: FileChange };
 
 export interface Step {
 	/** The label under its tree: one short word or two. */
@@ -51,8 +74,11 @@ export interface Step {
 	readonly fails?: string;
 	/** The helpers of the job start when this step is done. */
 	readonly sendsHelpers?: true;
+	/** Every file as the step leaves it, against the start of the job. */
 	readonly files?: (job: Job) => readonly FileChange[];
-	readonly page?: (job: Job) => readonly Section[];
+	readonly calls: (job: Job) => readonly Call[];
+	/** What its page says before the calls. */
+	readonly note?: (job: Job) => readonly Section[];
 }
 
 export interface Option {
@@ -233,11 +259,43 @@ export class Job {
 		return (this.started && !this.ended && !this.ask) || this.typing || this.helpersRunning > 0;
 	}
 
-	/** Files changed so far. */
+	/** Files changed so far; a later step's version of a file replaces the earlier one. */
 	files(): readonly FileChange[] {
-		return this.spec.steps.flatMap((step, index) =>
-			step.files && this.status[index] === "done" ? step.files(this) : [],
-		);
+		const files = new Map<string, FileChange>();
+		this.spec.steps.forEach((step, index) => {
+			if (!step.files || (this.status[index] !== "done" && this.status[index] !== "failed")) return;
+			for (const file of step.files(this)) {
+				files.delete(file.path);
+				files.set(file.path, file);
+			}
+		});
+		return [...files.values()];
+	}
+
+	/** The calls of step `index` that have begun. A held step has only the call the user decides on. */
+	calls(index: number): readonly PlayedCall[] {
+		const step = this.spec.steps[index]!;
+		const status = this.status[index]!;
+		if (status === "next") return [];
+		const calls = step.calls(this);
+		if (status === "waiting" || status === "denied") return [{ call: calls[0]!, status, ms: 0, part: 0 }];
+		const total = calls.reduce((sum, call) => sum + (call.weight ?? 1), 0);
+		const at = this.progress(index) * total;
+		const played: PlayedCall[] = [];
+		let from = 0;
+		for (const call of calls) {
+			if (at < from) break;
+			const weight = call.weight ?? 1;
+			const part = status === "running" ? Math.min(1, (at - from) / weight) : 1;
+			played.push({
+				call,
+				status: part < 1 ? "running" : call.fails ? "failed" : "done",
+				ms: (step.ms * weight * part) / total,
+				part,
+			});
+			from += weight;
+		}
+		return played;
 	}
 
 	tick(ms: number): void {

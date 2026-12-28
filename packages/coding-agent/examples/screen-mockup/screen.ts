@@ -13,15 +13,17 @@ import { type Theme, themeCacheId } from "@oh-my-pi/pi-tui/theme/contract";
 import type { ResolvedTheme } from "@oh-my-pi/pi-tui/theme/theme";
 import { fitStamp } from "../../src/ui/welcome/stamp";
 import { type Palette, paintHorizon, paletteOf, SASSY_WIDTH, type Walker } from "./horizon";
-import type { Job, Section, Status, World } from "./job";
+import type { Job, PlayedCall, Section, Status, World } from "./job";
 import { AMBER, type Lab, labOf, labTheme, ON_AMBER } from "./lab";
 import {
+	callSections,
 	clock,
 	EMPTY,
 	HOME_PLACES,
 	JOB_PLACES,
 	lineCounts,
 	type Place,
+	seconds,
 	statusOf,
 	type Thing,
 	thingsOf,
@@ -42,6 +44,16 @@ export interface Model {
 	scroll: number;
 	/** Most rows the page can scroll: set by the painter. */
 	scrollMax: number;
+	/** Show every tool call beside the chat when the window is wide enough. */
+	details: boolean;
+	/** Whether the window has room for that, and the column of the line between the sides; set by the painter. */
+	wide: boolean;
+	divider: number;
+	/** Rows the calls are scrolled: up from the newest while live, down from the top of a picked step. */
+	calls: number;
+	callsMax: number;
+	/** Rows of all calls at the last paint, so new ones do not move what is being read. */
+	callRows: number;
 	/** Keep the picked job in view at home (off once the user scrolls). */
 	follow: boolean;
 	folded: boolean;
@@ -58,6 +70,10 @@ export interface Model {
 
 /** The job home points at: the picked one, else what needs the user first. */
 export const chosenJob = ({ world, chosen }: Model): Job | undefined => chosen ?? world.order[0];
+
+/** Whether the open page can have the tool calls beside it, and whether it has. */
+export const canSplit = ({ place, wide }: Model): boolean => place === "chat" && wide;
+export const isSplit = (model: Model): boolean => model.details && canSplit(model);
 
 /** Another job that waits while this one is open. */
 export const waitsElsewhere = ({ world, job }: Model): Job | undefined =>
@@ -92,6 +108,10 @@ const TONES: Readonly<Record<Status, string>> = {
 };
 /** Widest line of reading text. */
 const MEASURE = 100;
+/** Narrowest window whose chat is split: each side then has 65 columns, enough for most lines of code. */
+const SPLIT_MIN = 140;
+/** Columns between the two sides, the line in their middle included. */
+const SPLIT_GAP = 5;
 /** Narrowest spacing of things on the horizon, and the widest in a job and at home. */
 const SLOT_MIN = 12;
 const SLOT_MAX = 17;
@@ -119,6 +139,12 @@ class Line {
 	add(part: string, act?: string, value?: string): this {
 		if (act) this.hits.push({ col: this.width, width: visibleWidth(part), act, ...(value ? { value } : {}) });
 		this.text += part;
+		return this;
+	}
+	/** Put `other` after this one, its clickable parts included. */
+	join(other: Line): this {
+		for (const hit of other.hits) this.hits.push({ ...hit, col: hit.col + this.width });
+		this.text += other.text;
 		return this;
 	}
 	/** Pad to column `col`. */
@@ -198,14 +224,30 @@ function markdown(source: string, width: number, { theme }: Paper, stream = fals
 	return rows;
 }
 
+/** The line that names a call: how it stands, what it is and how long it took. */
+function callHead({ call, status, ms }: PlayedCall, width: number, paper: Paper): Line[] {
+	const held = status === "waiting" ? "needs you" : status === "denied" ? "denied" : seconds(ms);
+	const mark = paper.mark(status, status === "waiting" && call.tool === "Ask" ? "?" : undefined);
+	let said = `${paper.quiet(call.tool)} ${call.what}`;
+	if (call.file && status === "done") {
+		const { added, removed } = lineCounts(call.file);
+		said += `  ${paper.ink(paper.lab.good, `+${added}`)} ${paper.ink(paper.lab.bad, `-${removed}`)}`;
+	}
+	return wrap(said, width - held.length - 4).map((row, i) =>
+		i === 0
+			? line(`${mark} ${row}`)
+					.to(width - held.length)
+					.add(paper.quiet(held))
+			: line(`  ${row}`),
+	);
+}
+
 function sectionRows(section: Section, width: number, paper: Paper): Line[] {
 	switch (section.kind) {
 		case "text":
 			return markdown(section.text, width, paper).map(row => line(row));
-		case "command":
-			return wrap(paper.strong(section.text), width - 2).map((row, i) =>
-				line(`${i === 0 ? paper.quiet("$ ") : "  "}${row}`),
-			);
+		case "call":
+			return callHead(section.played, width, paper);
 		case "output":
 			return section.text.split("\n").flatMap(row => {
 				const status = row.startsWith("✓")
@@ -227,13 +269,8 @@ function sectionRows(section: Section, width: number, paper: Paper): Line[] {
 			);
 		}
 		case "diff": {
-			const { file, named } = section;
-			const { added, removed } = lineCounts(file);
-			const head = line(paper.strong(truncate(file.path, width - 10))).add(
-				`  ${paper.ink(paper.lab.good, `+${added}`)} ${paper.ink(paper.lab.bad, `-${removed}`)}`,
-			);
-			const rows = renderDiffHunks(file.hunks, width, { theme: paper.theme, path: file.path }).map(row => line(row));
-			return named ? [head, ...rows] : rows;
+			const { hunks, path } = section.file;
+			return renderDiffHunks(hunks, width, { theme: paper.theme, path }).map(row => line(row));
 		}
 	}
 }
@@ -241,14 +278,75 @@ function sectionRows(section: Section, width: number, paper: Paper): Line[] {
 function pageRows(thing: Thing, width: number, paper: Paper): Line[] {
 	const rows = wrap(paper.strong(thing.title), width).map(row => line(row));
 	if (thing.about) for (const row of wrap(paper.quiet(thing.about), width)) rows.push(line(row));
+	rows.push(...blocks(thing.page(), width, paper));
+	return rows;
+}
+
+/** `sections`, each after an empty row; what a call printed or changed belongs to the line above it. */
+function blocks(sections: readonly Section[], width: number, paper: Paper): Line[] {
+	const rows: Line[] = [];
 	let above: Section["kind"] | undefined;
-	for (const section of thing.page()) {
-		// Output belongs to the command above it.
-		if (section.kind !== "output" || above !== "command") rows.push(line());
+	for (const section of sections) {
+		if (above !== "call" || (section.kind !== "output" && section.kind !== "diff")) rows.push(line());
 		rows.push(...sectionRows(section, width, paper));
 		above = section.kind;
 	}
 	return rows;
+}
+
+/** Every call of the job so far, under the step it belongs to. */
+function streamRows(job: Job, width: number, paper: Paper): Line[] {
+	const rows: Line[] = [];
+	job.spec.steps.forEach((step, index) => {
+		if (job.status[index] === "next") return;
+		if (rows.length > 0) rows.push(line());
+		rows.push(line().add(paper.strong(truncate(step.title, width)), "thing", String(index)));
+		rows.push(...blocks(callSections(job, index), width, paper));
+	});
+	return rows.length > 0 ? rows : [line(paper.quiet("Every tool call shows here as it happens."))];
+}
+
+/** `space` rows of `body` from row `top`; the first or last one says when there is more past it. */
+function windowed(body: readonly Line[], top: number, space: number, paper: Paper): Line[] {
+	const below = body.length - top - space;
+	return Array.from({ length: space }, (_, i) => {
+		if (i === space - 1 && below > 0) return line(paper.quiet(`↓ ${below + 1} more lines`));
+		if (i === 0 && top > 0) return line(paper.quiet(`↑ ${top + 1} earlier lines`));
+		return body[top + i] ?? line();
+	});
+}
+
+/** The right side of a split chat: every call as it happens, or those of the picked step. */
+function detailRows(
+	model: Model,
+	job: Job,
+	thing: Thing | undefined,
+	width: number,
+	height: number,
+	paper: Paper,
+): Line[] {
+	const body = thing ? pageRows(thing, width, paper) : streamRows(job, width, paper);
+	const space = Math.max(1, height - 2);
+	model.callsMax = Math.max(0, body.length - space);
+	if (!thing) {
+		if (model.calls > 0) model.calls += Math.max(0, body.length - model.callRows);
+		model.callRows = body.length;
+	}
+	model.calls = Math.min(model.calls, model.callsMax);
+	let head: Line;
+	if (thing) {
+		const live = `${paper.strong("Esc")} ${paper.quiet("live")}`;
+		head = line(paper.quiet(`Step ${model.picked.chat! + 1} of ${job.spec.steps.length}`))
+			.to(width - visibleWidth(live))
+			.add(live, "back");
+	} else {
+		const count = job.spec.steps.reduce((sum, _, index) => sum + job.calls(index).length, 0);
+		const up = model.calls > 0;
+		head = line(paper.quiet(`Tool calls, ${up ? "scrolled up" : job.ended ? `all ${count} of this job` : "live"}`));
+		const live = `${paper.strong("→")} ${paper.quiet(job.ended ? "newest" : "live")}`;
+		if (up) head.to(width - visibleWidth(live)).add(live, "live");
+	}
+	return [head, line(), ...windowed(body, thing ? model.calls : model.callsMax - model.calls, space, paper)];
 }
 
 function chatRows(job: Job, width: number, paper: Paper): Line[] {
@@ -429,6 +527,7 @@ function homeRows(
 function keyRows(model: Model, width: number, paper: Paper): Line[] {
 	const { place, job } = model;
 	const typing = model.draft !== "";
+	const split = isSplit(model);
 	const keys: [string, string, string?][] = [];
 	if (place === "home") {
 		if (typing) keys.push(["Enter", "start this job", "send"]);
@@ -436,15 +535,17 @@ function keyRows(model: Model, width: number, paper: Paper): Line[] {
 	} else {
 		if (typing)
 			keys.push(["Enter", !job ? "start this job" : job.ask?.kind === "question" ? "answer" : "send", "send"]);
-		else keys.push(["←→", "walk the trail"], ["↑↓", "scroll"]);
-		keys.push(["Esc", model.picked.chat !== undefined && place === "chat" ? "chat" : "home", "back"]);
+		else keys.push(["←→", "walk the trail"], ["↑↓", split ? "scroll chat" : "scroll"]);
+		if (split) keys.push(["PgUp/PgDn", "scroll calls"]);
+		const picked = model.picked.chat !== undefined && place === "chat";
+		keys.push(["Esc", !picked ? "home" : split ? "live" : "chat", "back"]);
 	}
 	keys.push(["Tab", "places", "tab"], ["F2", paper.theme.dark ? "day" : "night", "theme"]);
-	keys.push(
-		["F3", "woods on/off", "fold"],
-		["F4", model.single ? "five jobs" : "one job", "single"],
-	);
-	keys.push(["F5", "replay", "replay"], ["Ctrl+C", typing ? "clear" : "quit", "quit"]);
+	keys.push(["F3", "woods on/off", "fold"]);
+	keys.push(["F4", model.single ? "five jobs" : "one job", "single"]);
+	keys.push(["F5", "replay", "replay"]);
+	if (canSplit(model)) keys.push(["F6", "tool calls on/off", "details"]);
+	keys.push(["Ctrl+C", typing ? "clear" : "quit", "quit"]);
 	const rows = [line()];
 	for (const [key, label, act] of keys) {
 		const part = `${paper.strong(key)} ${paper.quiet(label)}`;
@@ -619,21 +720,26 @@ export function paintScreen(node: UiNode, cx: PaintContext, model: Model, theme:
 
 	// Bottom up: keys, input, what waits. The page takes what is left.
 	const { page, ink } = paper.lab;
-	const put = (row: Line, inset = 0): void => push(row, inset, page, ink);
-	const measure = Math.min(MEASURE, width - 4);
-	const inset = Math.floor((width - measure) / 2);
+	model.wide = width >= SPLIT_MIN;
+	const split = isSplit(model);
+	const full = Math.min(split ? 2 * MEASURE + SPLIT_GAP : MEASURE, width - 4);
+	const inset = Math.floor((width - full) / 2);
+	const put = (row: Line): void => push(row, inset, page, ink);
+	/** Columns of the page itself: with a split, the left side. */
+	const measure = split ? Math.floor((full - SPLIT_GAP) / 2) : full;
+	const middle = measure + Math.floor(SPLIT_GAP / 2);
+	model.divider = inset + middle;
 	const airy = height >= 34;
 	const editor = cx.paint(node.children()[0]!, measure - 2);
-	const keys = keyRows(model, measure, paper);
+	const keys = keyRows(model, full, paper);
+	const thing = home || picked === undefined ? undefined : things[picked];
+	const chat = place === "chat" && (split || !thing);
 	// An open page needs the rows more than the ask does: there the ask keeps to its title, command and keys.
-	const brief = place !== "chat" || model.picked.chat !== undefined;
-	const dock = dockRows(model, measure, airy && !brief, brief, paper);
+	const dock = dockRows(model, measure, airy && chat, !chat, paper);
 	const pad = airy ? 1 : 0;
 	const bottom = (dock.length > 0 ? dock.length + 1 + 2 * pad : pad) + 1 + editor.rows.length + 1 + keys.length;
 	const room = Math.max(1, height - rows.length - bottom);
 
-	const thing = home || picked === undefined ? undefined : things[picked];
-	const chat = place === "chat" && !thing;
 	let body: readonly Line[];
 	if (home) {
 		const list = homeRows(model, measure, airy, paper);
@@ -643,32 +749,43 @@ export function paintScreen(node: UiNode, cx: PaintContext, model: Model, theme:
 			const space = room - (room > 6 ? 1 : 0) - 1;
 			model.scroll = Math.max(0, Math.min(Math.max(model.scroll, to - space), Math.max(0, from - 1)));
 		}
-	} else if (thing) body = pageRows(thing, measure, paper);
-	else if (chat) body = chatRows(job!, measure, paper);
+	} else if (chat) body = chatRows(job!, measure, paper);
+	else if (thing) body = pageRows(thing, measure, paper);
 	else body = markdown(EMPTY[place] ?? "", measure, paper).map(row => line(row));
 	const lead = room > 6 ? 1 : 0;
 	const space = room - lead;
 	model.scrollMax = Math.max(0, body.length - space);
 	model.scroll = Math.min(model.scroll, model.scrollMax);
-	const top = chat ? model.scrollMax - model.scroll : model.scroll;
-	const below = body.length - top - space;
-	if (lead) put(line());
-	for (let i = 0; i < space; i++) {
-		// The first or last visible row says when there is more text past it.
-		if (i === space - 1 && below > 0) put(line(paper.quiet(`↓ ${below + 1} more lines`)), inset);
-		else if (i === 0 && top > 0) put(line(paper.quiet(`↑ ${top + 1} earlier lines`)), inset);
-		else put(body[top + i] ?? line(), inset);
-	}
 
+	// The page, what waits and the input, top to bottom; a split puts the calls beside all three.
+	const sheet: Line[] = lead ? [line()] : [];
+	sheet.push(...windowed(body, chat ? model.scrollMax - model.scroll : model.scroll, space, paper));
 	if (dock.length > 0) {
-		if (airy) put(line());
-		put(paper.rule(measure, true), inset);
-		for (const row of dock) put(row, inset);
+		if (airy) sheet.push(line());
+		sheet.push(paper.rule(measure, true), ...dock);
 	}
-	if (airy) put(line());
-	put(paper.rule(measure), inset);
-	const editorTop = rows.length;
-	editor.rows.forEach((row, i) => put(line(`${i === 0 ? paper.accent("› ") : "  "}${row}`), inset));
+	if (airy) sheet.push(line());
+	sheet.push(paper.rule(measure));
+	const editorTop = rows.length + sheet.length;
+	sheet.push(...editor.rows.map((row, i) => line(`${i === 0 ? paper.accent("› ") : "  "}${row}`)));
+	const end = paper.rule(full);
+	if (split) {
+		const side = detailRows(model, job!, thing, full - measure - SPLIT_GAP, sheet.length - lead, paper);
+		const rule = paper.ink(paper.lab.line, "│");
+		sheet.forEach((row, i) => {
+			// A wrapped bold row may end still bold: the reset keeps that out of the right side.
+			sheet[i] = line()
+				.join(row)
+				.add("\x1b[0m")
+				.to(middle)
+				.add(rule)
+				.to(measure + SPLIT_GAP);
+			const beside = side[i - lead];
+			if (beside) sheet[i]!.join(beside);
+		});
+		end.text = paper.ink(paper.lab.line, `${"─".repeat(middle)}┴${"─".repeat(full - middle - 1)}`);
+	}
+	for (const row of sheet) put(row);
 	hits.push({
 		node: node.children()[0]!,
 		row: editorTop,
@@ -676,8 +793,8 @@ export function paintScreen(node: UiNode, cx: PaintContext, model: Model, theme:
 		width: measure - 2,
 		height: editor.rows.length,
 	});
-	put(paper.rule(measure), inset);
-	for (const row of keys) put(row, inset);
+	put(end);
+	for (const row of keys) put(row);
 
 	const cursor = editor.cursor && { row: editor.cursor.row + editorTop, col: editor.cursor.col + inset + 2 };
 	return { rows: rows.slice(0, height), hits, ...(cursor ? { cursor } : {}) };

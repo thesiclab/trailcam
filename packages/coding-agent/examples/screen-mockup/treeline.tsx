@@ -11,7 +11,7 @@ import { currentTheme, ThemeController } from "@oh-my-pi/pi-tui/theme/runtime";
 import { type Job, World } from "./job";
 import { labOf, labTheme } from "./lab";
 import { DECIDED, HOME_PLACES, JOB_PLACES, type Place, thingsOf } from "./pages";
-import { chosenJob, type Model, paintScreen, waitsElsewhere } from "./screen";
+import { canSplit, chosenJob, isSplit, type Model, paintScreen, waitsElsewhere } from "./screen";
 import { newJob, ONE, SEVERAL } from "./story";
 
 const ROLE = "treeline.screen";
@@ -22,7 +22,7 @@ const frame = signal(0);
 const redraw = (): void => frame.set(frame.peek() + 1);
 
 /** Everything from the start; one job alone skips home. */
-function opening(single: boolean, folded = false): Model {
+function opening(single: boolean, { folded, details } = { folded: false, details: true }): Model {
 	const world = new World(single ? ONE : SEVERAL, newJob, DECIDED);
 	return {
 		world,
@@ -32,6 +32,12 @@ function opening(single: boolean, folded = false): Model {
 		chosen: undefined,
 		scroll: 0,
 		scrollMax: 0,
+		details,
+		wide: false,
+		divider: 0,
+		calls: 0,
+		callsMax: 0,
+		callRows: 0,
 		follow: true,
 		folded,
 		single,
@@ -57,6 +63,7 @@ function go(place: Place): void {
 	if (place !== model.place)
 		model.camera = model.cameraTo + (order.indexOf(place) > order.indexOf(model.place) ? -40 : 40);
 	else model.picked.chat = undefined;
+	model.calls = 0;
 	model.place = place;
 	if (place !== "home" && place !== "chat") model.picked[place] ??= 0;
 	model.scroll = 0;
@@ -65,7 +72,8 @@ function go(place: Place): void {
 
 /** Walk into the trail of `job`: the camera follows her in from the left. */
 function open(job: Job, place: Place = "chat"): void {
-	Object.assign(model, { job, place: "chat", picked: {}, camera: model.cameraTo + 40, walker: -30, scroll: 0 });
+	Object.assign(model, { job, place: "chat", picked: {}, camera: model.cameraTo + 40, walker: -30 });
+	Object.assign(model, { scroll: 0, calls: 0 });
 	setDraft("");
 	if (place !== "chat") go(place);
 }
@@ -86,7 +94,9 @@ function back(): void {
 
 function pick(index: number | undefined): void {
 	model.picked[model.place] = index;
-	model.scroll = 0;
+	model.calls = 0;
+	// Beside the calls the chat stays where it is.
+	if (!isSplit(model)) model.scroll = 0;
 }
 
 /** Pick another job at home: along the list, or along the photo. */
@@ -114,9 +124,14 @@ function walk(by: -1 | 1): void {
 }
 
 function scroll(up: number): void {
-	const conversation = model.place === "chat" && model.picked.chat === undefined;
+	const conversation = model.place === "chat" && (isSplit(model) || model.picked.chat === undefined);
 	model.follow = false;
 	model.scroll = Math.max(0, Math.min(model.scrollMax, model.scroll + (conversation ? up : -up)));
+}
+
+function scrollCalls(up: number): void {
+	const live = model.picked.chat === undefined;
+	model.calls = Math.max(0, Math.min(model.callsMax, model.calls + (live ? up : -up)));
 }
 
 /** Enter: send what is typed, or open the picked job. */
@@ -163,6 +178,7 @@ function act(name: string, value = ""): void {
 	else if (name === "deny") answer(job, false);
 	else if (name === "send") send();
 	else if (name === "back") back();
+	else if (name === "live") pick(undefined);
 	else if (name === "next") {
 		const other = waitsElsewhere(model);
 		if (other) open(other);
@@ -172,8 +188,14 @@ function act(name: string, value = ""): void {
 	} else if (name === "theme")
 		void themes.setTheme(currentTheme().dark ? "longstep-day" : "longstep-night").then(colorCursor);
 	else if (name === "fold") model.folded = !model.folded;
-	else if (name === "single" || name === "replay") {
-		model = opening(name === "single" ? !model.single : model.single, model.folded);
+	else if (name === "details") {
+		if (canSplit(model)) {
+			model.details = !model.details;
+			// A picked step moves between the right side and the place of the chat: it starts at its top.
+			if (model.picked.chat !== undefined) Object.assign(model, { scroll: 0, calls: 0 });
+		}
+	} else if (name === "single" || name === "replay") {
+		model = opening(name === "single" ? !model.single : model.single, model);
 		setDraft("");
 	} else if (name === "quit") {
 		if (draft.peek().text !== "") setDraft("");
@@ -191,6 +213,7 @@ const KEYS: Readonly<Record<string, string>> = {
 	f3: "fold",
 	f4: "single",
 	f5: "replay",
+	f6: "details",
 };
 
 function onKey(key: KeyEvent): boolean {
@@ -222,7 +245,7 @@ function onKey(key: KeyEvent): boolean {
 		return done();
 	}
 	if (id === "pageUp" || id === "pageDown") {
-		scroll(id === "pageUp" ? 10 : -10);
+		(isSplit(model) ? scrollCalls : scroll)(id === "pageUp" ? 10 : -10);
 		return done();
 	}
 	if (draft.peek().text !== "") return false;
@@ -252,7 +275,9 @@ defineRolePainter("overlay", ROLE, (node, cx) => {
 defineRoleWidget("overlay", ROLE, {
 	mouse(_node, mouse) {
 		if (mouse.button !== "wheel-up" && mouse.button !== "wheel-down") return false;
-		scroll(mouse.button === "wheel-up" ? 3 : -3);
+		// The wheel moves the side the pointer is on.
+		const right = isSplit(model) && mouse.col > model.divider;
+		(right ? scrollCalls : scroll)(mouse.button === "wheel-up" ? 3 : -3);
 		redraw();
 		return true;
 	},

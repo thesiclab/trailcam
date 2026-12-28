@@ -43,7 +43,7 @@ export const DECIDED: readonly Decision[] = [
 	{ at: OPENED, what: "open the approval window", yes: true },
 ];
 
-const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)}s`;
+export const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)}s`;
 
 export const WORDS: Readonly<Record<Status, string>> = {
 	next: "next",
@@ -65,6 +65,23 @@ export function lineCounts({ hunks }: FileChange): { readonly added: number; rea
 	};
 }
 
+/** The calls of step `index` as they stand now, each with what it printed or changed. */
+export function callSections(job: Job, index: number): readonly Section[] {
+	return job.calls(index).flatMap((played): readonly Section[] => {
+		const { call, status, part } = played;
+		let lines = call.output ?? [];
+		if (status === "waiting")
+			lines = [job.ask?.kind === "approval" ? "Not run yet. It waits for your answer." : "Waiting for your answer."];
+		else if (status === "denied") lines = ["Not run. You denied it."];
+		// A command prints as it goes; anything else answers at once, when it is done.
+		else if (status === "running") lines = call.tool === "Run" ? lines.slice(0, Math.floor(lines.length * part)) : [];
+		const sections: Section[] = [{ kind: "call", played }];
+		if (lines.length > 0) sections.push({ kind: "output", text: lines.join("\n") });
+		if (call.file && status === "done") sections.push({ kind: "diff", file: call.file });
+		return sections;
+	});
+}
+
 function trail(job: Job): Thing[] {
 	return job.spec.steps.map((step, index) => {
 		const status = job.status[index]!;
@@ -81,15 +98,10 @@ function trail(job: Job): Thing[] {
 			size: step.size,
 			grown: job.progress(index),
 			lit: status === "running" || status === "waiting" || step.shape === "cabin",
-			page: () => {
-				if (status === "next") return [text("This step has not started.")];
-				const files = step.files && status === "done" ? step.files(job) : [];
-				if (step.files && files.length === 0) return [text("The diff shows here once the files are saved.")];
-				return [
-					...(step.page?.(job) ?? []),
-					...files.map((file): Section => ({ kind: "diff", file, named: true })),
-				];
-			},
+			page: () =>
+				status === "next"
+					? [text("This step has not started.")]
+					: [...(step.note?.(job) ?? []), ...callSections(job, index)],
 		};
 	});
 }
@@ -106,7 +118,7 @@ function changes(job: Job): Thing[] {
 			status: "done",
 			size: Math.min(1, 0.35 + (added + removed) / 22),
 			grown: 1,
-			page: () => [{ kind: "diff", file, named: false }],
+			page: () => [{ kind: "diff", file }],
 		};
 	});
 }

@@ -38,6 +38,42 @@ describe("Treeline mockup jobs", () => {
 		runUntil(world, () => job.ask?.kind === "approval");
 	});
 
+	it("shows a held push as a call that has not run, and its calls once it is approved", () => {
+		const { world, job } = atApproval(0);
+		expect(job.calls(PUSH).map(played => played.status)).toEqual(["waiting"]);
+		world.settle(job, true);
+		runUntil(world, () => job.status[PUSH] === "done");
+		expect(job.calls(PUSH).map(played => played.status)).toEqual(["done", "done"]);
+	});
+
+	it("runs the calls of a step one after the other", () => {
+		const world = new World(ONE, newJob, []);
+		const job = world.jobs[0]!;
+		const seen = new Set<string>();
+		while (job.status[1] !== "done") {
+			world.tick(50);
+			seen.add(
+				job
+					.calls(1)
+					.map(played => played.status)
+					.join(),
+			);
+		}
+		expect([...seen].filter(Boolean)).toEqual([
+			"running",
+			"done,running",
+			"done,done,running",
+			"done,done,done,running",
+			"done,done,done,done",
+		]);
+	});
+
+	it("lists a file once when two steps changed it", () => {
+		const { job } = atApproval("/welcome");
+		const paths = job.files().map(file => file.path);
+		expect(paths).toEqual(["src/auth/next.ts", "src/auth/login.ts", "test/auth/login.test.ts"]);
+	});
+
 	it("puts a typed path into the change the user approves", () => {
 		const { job } = atApproval("/welcome");
 		expect(job.files()[0]!.hunks[0]!.lines[0]).toContain('"/welcome"');
