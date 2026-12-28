@@ -12,7 +12,10 @@ import { createLegacyPiVirtualModulePlugin } from "./legacy-pi-virtual-module";
 
 const packageDir = path.join(import.meta.dir, "..");
 const defaultOutDir = path.join(packageDir, "dist");
-const shebang = "#!/usr/bin/env bun\n";
+// --no-install: an extension's import must never make Bun download a package.
+const shebang = "#!/usr/bin/env -S bun --no-install\n";
+/** The installed Trailcam binary must also not load Bun startup files from the working directory. */
+export const TRAILCAM_SHEBANG = "#!/usr/bin/env -S bun --config=/dev/null --no-env-file --no-install\n";
 // Remove old inline-viewer sidecars left in an existing output directory.
 const obsoleteHtmlExportAssetPattern =
 	/^(?:template-[^.]+\.(?:css|html|js)|tool-views\.generated-[^.]+\.js|(?:marked|highlight)\.min-[^.]+\.js)$/;
@@ -142,8 +145,7 @@ async function buildBundle(outDir: string, trailcam: boolean): Promise<void> {
 		if (!output.success) {
 			throw new Error(`CLI bundle failed:\n${output.logs.map(log => log.message).join("\n")}`);
 		}
-		// The installed Trailcam binary must not load Bun startup files from the working directory.
-		await ensureShebang(cliPath, trailcam ? "#!/usr/bin/env -S bun --config=/dev/null --no-env-file\n" : shebang);
+		await ensureShebang(cliPath, trailcam ? TRAILCAM_SHEBANG : shebang);
 		await Bun.write(path.join(outDir, "docs-index.generated.txt"), docsPayload.payload);
 		await Bun.write(path.join(outDir, "trailcam-docs.generated.txt"), trailcamDocsPayload.payload);
 	} finally {

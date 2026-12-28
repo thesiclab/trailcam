@@ -8,6 +8,7 @@
 
 ### Changed
 
+- An extension, custom tool, custom command or hook that imports a package or path that cannot be found now fails with a message that names it, instead of the package being installed.
 - The guess of your next message now comes from a small model of your chat model's own company. It reads only your last few messages and the replies to them, not the whole session. `modelRoles.tiny` names another model, and `trailcam stats --predictions` shows acceptance per model ([#736](https://github.com/thesiclab/trailcam/issues/736)).
 - Agents can write scratch files in the system's temporary folder and in `~/tmp` without a question from `notes-guard`, and the Item 17 extension no longer refuses eval's `write()` there. An instruction file in a git checkout with a remote still asks. A project's `.env` can no longer set `TMPDIR`, `TMP` or `TEMP` for Trailcam ([#761](https://github.com/thesiclab/trailcam/issues/761)).
 

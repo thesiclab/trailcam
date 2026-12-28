@@ -17,6 +17,7 @@ import { type CustomTool, loadCapability } from "../../discovery";
 import type { ExecOptions } from "../../exec/exec";
 import { execCommand } from "../../exec/exec";
 import { getAllPluginToolPaths } from "../../extensibility/plugins/loader";
+import { moduleLoadErrorMessage } from "../module-path";
 import { loadLegacyPiModule } from "../plugins/legacy-pi-compat";
 import { getCodingAgentApi } from "../host-api";
 import * as typebox from "../legacy-typebox";
@@ -127,8 +128,10 @@ async function loadTool(
 
 		return { tools: loadedTools, errors };
 	} catch (err) {
-		const message = err instanceof Error ? err.message : String(err);
-		return { tools: [], errors: [{ path: toolPath, error: `Failed to load tool: ${message}`, source }] };
+		return {
+			tools: [],
+			errors: [{ path: toolPath, error: `Failed to load tool: ${moduleLoadErrorMessage(err)}`, source }],
+		};
 	}
 }
 

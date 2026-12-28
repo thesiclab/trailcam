@@ -134,13 +134,15 @@ export function resolveExecutablePath(): string {
  * whose no-host fallback deliberately differs (cwd-relative entry pinned to the
  * package root for `bun test` IPC). Outside a CLI host this falls back to the
  * absolute path of `src/cli.ts` so the relaunch keeps the caller's cwd.
+ * The entry is always last. `--no-install` precedes it: without a `node_modules`
+ * in reach, Bun downloads the packages an extension imports, and only this flag
+ * at process start stops that for every import form. Compiled binaries never do it.
  */
 export function resolveCliEntryCmd(): string[] {
 	const executable = resolveExecutablePath();
 	if (isCompiledBinary()) return [executable];
 	const hostEntry = workerHostEntry();
-	if (hostEntry) return [executable, hostEntry];
-	return [executable, path.resolve(import.meta.dir, "..", "cli.ts")];
+	return [executable, "--no-install", hostEntry ?? path.resolve(import.meta.dir, "..", "cli.ts")];
 }
 
 /**

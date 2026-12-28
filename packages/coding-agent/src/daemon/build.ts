@@ -18,7 +18,7 @@ function buildFiles(): string[] {
 	if (isCompiledBinary()) return [process.execPath];
 	// The entry the daemon is spawned and re-exec'd with; client and daemon both resolve the same file.
 	const files: string[] = [];
-	const entry = resolveCliEntryCmd()[1];
+	const entry = resolveCliEntryCmd().at(-1);
 	if (entry) files.push(entry);
 	try {
 		const nativeDir = path.dirname(Bun.resolveSync("@oh-my-pi/pi-natives", import.meta.dir));

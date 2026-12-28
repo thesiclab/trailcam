@@ -200,12 +200,13 @@ export function resolveProfileAliasCommandFromProcess({
 	// bash/zsh/fish can't resolve backslash-separated paths, even on Windows (Git Bash, WSL).
 	const posixScriptPath = toPosix(scriptPath);
 	const posixRuntime = toPosix(runtime);
-	const posix = `${quotePosixArgument(posixRuntime)} ${quotePosixArgument(posixScriptPath)}`;
+	// Like the shebang this command skips: Bun must not download what an extension imports.
+	const posix = `${quotePosixArgument(posixRuntime)} --no-install ${quotePosixArgument(posixScriptPath)}`;
 	return {
-		display: `${posixRuntime} ${posixScriptPath}`,
+		display: `${posixRuntime} --no-install ${posixScriptPath}`,
 		posix,
 		fish: posix,
-		powerShell: `${quoteForPowerShell(runtime)} ${quoteForPowerShell(scriptPath)}`,
+		powerShell: `${quoteForPowerShell(runtime)} --no-install ${quoteForPowerShell(scriptPath)}`,
 	};
 }
 

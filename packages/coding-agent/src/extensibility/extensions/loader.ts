@@ -34,6 +34,7 @@ import { InternalUrlRouter } from "../../internal-urls/router";
 import { EventBus } from "../../utils/event-bus";
 import * as TypeBox from "../legacy-typebox";
 import { resolveExtensionDirectory } from "./directory-resolution";
+import { moduleLoadErrorMessage } from "../module-path";
 import { installLegacyPiSpecifierShim, loadLegacyPiModule } from "../plugins/legacy-pi-compat";
 import { getEnabledPlugins, resolvePluginExtensionPaths } from "../plugins/loader";
 
@@ -549,8 +550,12 @@ export async function importExtensionModule(extensionPath: string, cwd: string):
 
 		return { path: extensionPath, factory, resolvedPath, error: null };
 	} catch (err) {
-		const message = err instanceof Error ? err.message : String(err);
-		return { path: extensionPath, factory: null, resolvedPath, error: `Failed to load extension: ${message}` };
+		return {
+			path: extensionPath,
+			factory: null,
+			resolvedPath,
+			error: `Failed to load extension: ${moduleLoadErrorMessage(err)}`,
+		};
 	}
 }
 
@@ -572,8 +577,7 @@ async function bindExtension(
 
 		return { extension, error: null };
 	} catch (err) {
-		const message = err instanceof Error ? err.message : String(err);
-		return { extension: null, error: `Failed to load extension: ${message}` };
+		return { extension: null, error: `Failed to load extension: ${moduleLoadErrorMessage(err)}` };
 	}
 }
 

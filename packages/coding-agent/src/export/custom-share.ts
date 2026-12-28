@@ -7,7 +7,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { getAgentDir } from "@oh-my-pi/pi-utils";
-import { assertBunCanImport } from "../extensibility/module-path";
+import { assertBunCanImport, moduleLoadErrorMessage } from "../extensibility/module-path";
 
 export interface CustomShareResult {
 	/** URL to display/open (optional - script may handle everything itself) */
@@ -61,7 +61,6 @@ export async function loadCustomShare(): Promise<LoadedCustomShare | null> {
 
 		return { path: scriptPath, fn };
 	} catch (err) {
-		const message = err instanceof Error ? err.message : String(err);
-		throw new Error(`Failed to load share script: ${message}`);
+		throw new Error(`Failed to load share script: ${moduleLoadErrorMessage(err)}`);
 	}
 }

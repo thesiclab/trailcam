@@ -420,7 +420,7 @@ export class RpcClient {
 			: ptree.spawn(
 					typeof this.options.command === "function"
 						? this.options.command(args)
-						: [...(this.options.command ?? ["bun", cliPath]), ...args],
+						: [...(this.options.command ?? ["bun", "--no-install", cliPath]), ...args],
 					{
 						cwd: this.options.cwd,
 						env: { ...Bun.env, ...this.options.env },

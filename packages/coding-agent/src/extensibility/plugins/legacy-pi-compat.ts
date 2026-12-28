@@ -1225,6 +1225,9 @@ function resolveCanonicalPiSpecifier(remappedSpecifier: string): string {
 	if (override) {
 		return override;
 	}
+	// The bundled registry lists every host module. Beside an npm install, a published package
+	// with a host name is somebody else's copy, never a path this build is missing.
+	if (USE_BUNDLED_PI_MODULES) throw new Error(`Trailcam has no module "${remappedSpecifier}"`);
 	return getResolvedSpecifier(remappedSpecifier);
 }
 
