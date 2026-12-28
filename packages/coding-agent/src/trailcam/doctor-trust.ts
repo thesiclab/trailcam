@@ -299,7 +299,12 @@ export async function checkDoctorTrust({
 		if (host?.state === "installed")
 			results.push(ok("Item 17 is installed, without its optional operator extension"));
 		else if (host?.state === "incomplete")
-			results.push(problem("Item 17 is only partly installed", `${shellArg(host.cli)} status`));
+			results.push(
+				problem(
+					"Item 17 is only partly installed",
+					"trailcam item17 install (in a desktop session, where its setup page offers to undo the partial install)",
+				),
+			);
 		else results.push(off("Item 17 is not installed"));
 	} else results.push(...(await Promise.all(itemDirs.map(source => checkItem17(source.path)))).flat());
 	if (item17Loaded !== undefined) {

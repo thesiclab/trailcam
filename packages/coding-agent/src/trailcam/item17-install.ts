@@ -107,6 +107,7 @@ function readHostState(cli: string, env: NodeJS.ProcessEnv): HostState | undefin
 			stdout: "pipe",
 			stderr: "ignore",
 			timeout: 5_000,
+			killSignal: "SIGKILL",
 			env,
 		});
 		if (status.exitCode !== 0) return undefined;
