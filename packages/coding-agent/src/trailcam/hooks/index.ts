@@ -30,6 +30,7 @@ import {
 	hookMatcher,
 	hookTimeoutMs,
 } from "./runner";
+import { secondReview } from "./second-review";
 import { spawnGuard } from "./spawn-guard";
 import { currentHooks, type HooksState, recordFired } from "./state";
 import { ticketGuard } from "./ticket-guard";
@@ -164,6 +165,7 @@ export async function bindToolHooks(
 			guards(pi, agentDir);
 			repoDeleteGuard(pi, agentDir);
 			spawnGuard(pi, agentDir);
+			secondReview(pi, agentDir);
 			aiCredit(pi, agentDir);
 			prHelperGuard(pi, agentDir);
 			prOpened(pi, agentDir, treeBus);

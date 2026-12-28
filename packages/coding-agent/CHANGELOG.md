@@ -7,6 +7,7 @@
 - **Edit Identity** in `/essence`, next to the interview, opens your agent's Identity in the editor and saves it when you confirm ([#649](https://github.com/thesiclab/trailcam/issues/649)).
 - The agent can save your name in its Identity, after you confirm the exact name. `/essence` can undo it in the same session. This needs an Essence newer than 5.0.0 ([#649](https://github.com/thesiclab/trailcam/issues/649)).
 - The agent can read, list and search Stories, the page for moments you shared, and `/essence browse` opens it. This needs an Essence newer than 5.0.0 ([#649](https://github.com/thesiclab/trailcam/issues/649)).
+- `second-review`: Trailcam blocks a second review of a pull request that is not merged yet, so the order stays one build, one review, one fix, merge, then the second review. It starts on; switch it off in `/hooks` ([#671](https://github.com/thesiclab/trailcam/issues/671)).
 
 ### Changed
 
