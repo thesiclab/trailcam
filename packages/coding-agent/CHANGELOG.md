@@ -9,6 +9,7 @@
 - The agent can read, list and search Stories, the page for moments you shared, and `/essence browse` opens it. This needs an Essence newer than 5.0.0 ([#649](https://github.com/thesiclab/trailcam/issues/649)).
 - `second-review`: Trailcam blocks a second review of a pull request that is not merged yet, so the order stays one build, one review, one fix, merge, then the second review. It starts on; switch it off in `/hooks` ([#671](https://github.com/thesiclab/trailcam/issues/671)).
 - The rules that ship with Trailcam have a section about Sas Mode, rules 26 to 29 ([#672](https://github.com/thesiclab/trailcam/issues/672)).
+- `trailcam item17 connector setup`, `check` and `remove` let the YubiKey that approves Item 17 requests stay plugged into your own computer. They need an Item 17 release with the connector; until Trailcam uses one, setup says so and changes nothing ([#688](https://github.com/thesiclab/trailcam/issues/688)).
 
 ### Changed
 

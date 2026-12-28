@@ -28,17 +28,15 @@ Start with one operation and one destination. This example uses a public example
 
 ```json
 {
-  "v": 2,
-  "door": "example",
-  "service": "Example page",
-  "account": "public",
-  "upstream": "https://example.com",
-  "auth": {"type": "none"},
-  "users": ["jobs"],
-  "rows": [
-    {"id": "example-read", "methods": ["GET"], "path": {"exact": "/"}, "tier": "free"}
-  ],
-  "test": {"method": "GET", "path": "/", "expect": 200}
+	"v": 2,
+	"door": "example",
+	"service": "Example page",
+	"account": "public",
+	"upstream": "https://example.com",
+	"auth": { "type": "none" },
+	"users": ["jobs"],
+	"rows": [{ "id": "example-read", "methods": ["GET"], "path": { "exact": "/" }, "tier": "free" }],
+	"test": { "method": "GET", "path": "/", "expect": 200 }
 }
 ```
 
@@ -69,6 +67,33 @@ Run `trailcam item17 job add example.toml`. Both commands ask for sudo and show 
 
 Run `trailcam item17 wallet setup` after the native install. This runs the wallet installer from the same verified framework release. Provision the required signer configuration and seals as described in the [wallet add-on guide](https://github.com/thesiclab/item17/tree/main/addons/wallet), and review the install plan before answering **y**. Wallet is not installed by `trailcam item17 install`.
 
+## YubiKey connector
+
+When Trailcam runs on the approval host over SSH, the YubiKey can stay plugged into the computer in front of you. A small service on that computer, the connector, passes your touch to the approval page.
+
+**This needs an Item 17 release that has the connector ([item17#300](https://github.com/thesiclab/item17/pull/300)). The release this Trailcam uses does not have it yet, so setup says so and changes nothing.**
+
+First [enrol the YubiKey on the approval host](https://github.com/thesiclab/item17/blob/main/docs/approve.md). Your computer needs Linux with systemd, `fido2-tools` and `openssl`. Run this on it as your own user, without sudo:
+
+```sh
+trailcam item17 connector setup https://approve.example.org laptop
+```
+
+`laptop` is the name you choose for this computer. If the page's name does not resolve there, add the page's IPv4 address at the end. Setup shows its plan and asks before it changes anything. It installs the connector from the verified Item 17 release, makes a signing key for it and starts `trailcam-connector.service` as a user service. If a step fails, setup takes everything back.
+
+Setup then prints the remaining steps for the approval host, to run as root:
+
+1. Add your computer's private address to `[approve] operator_devices` in `/etc/trailcam/site.toml`, then run `systemctl restart trailcam-approve-web.service`. The page reads the list only when it starts, so the check is refused until you restart it.
+2. Run the printed enrol command and compare the fingerprints before you answer **y**.
+
+The printed commands use the prefix `trailcam`. If Item 17 on that host uses another one, put it in place of `trailcam` in `/etc/trailcam`, `trailcam-approve-web` and `trailcam-fw`. Leave `trailcam-connector-v1` in the enrol command as it is.
+
+Back on your computer, `trailcam item17 connector check` makes one signed call to the page and shows the answer. It never asks for a touch.
+
+With public Item 17, Trailcam's pop-up does not say **touch YubiKey** when the key blinks. That text comes from a file, `signers.json`, that public Item 17 does not write. If you use the [operator extension](../../extensions/item17/README.md), the request shows as **waiting**. Read it there or on the approval page before you touch the key.
+
+`trailcam item17 connector remove` stops the service and deletes the program, its settings and its key from your computer. It then prints the command that removes the connector from the approval host.
+
 ## Remove
 
 Undo any wallet setup and job enrollment first, using the installers' recorded undo steps. Review and confirm `trailcam item17 door remove example` to remove the example door. Remove any associated seals separately. Then run `trailcam item17 uninstall` from a terminal. It uses the installed root-owned tool and needs neither network nor download cache. Removing the CLI package alone does not uninstall system services; removing the pipe does not revoke upstream credentials or reset the system sealing key.
@@ -89,4 +114,4 @@ Add a GitHub door first if your site does not have one. The extension blocks `gh
 
 ## Release order for maintainers
 
-Publish the numbered Item 17 release with its `install-item17.sh` asset first, then the Trailcam package that uses it, then the Trailcam installer site. The separate native archive pin is only used by the optional wallet command.
+Publish the numbered Item 17 release with its `install-item17.sh` asset first, then the Trailcam package that uses it, then the Trailcam installer site. The separate native archive pin in `packages/coding-agent/src/trailcam/item17-release.json` is only used by the optional wallet command and the YubiKey connector. To move it, set `revision` to the full commit ID of a published `native-<commit>` release and `sha256` to the checksum of its `item17-native.tar`.
