@@ -164,6 +164,35 @@ function essenceToolText(tool: string, input: Record<string, unknown>): string |
 		.join("\n");
 }
 
+const pageFolders: Record<string, string> = { landscape: "landscapes", stroke: "strokes", brush: "brushes" };
+
+/**
+ * The whole lines that `replace` of essence_save changes, as they were and as they will be: a few words alone do not
+ * show the rule they belong to. Undefined when the page cannot be read or `old` is not on it once; the save refuses then.
+ */
+async function changedLines(store: string | undefined, { id, replace }: Record<string, unknown>) {
+	const [, kind, slug] = /^(landscape|stroke|brush):([\w-]+)$/.exec(String(id)) ?? [];
+	if (!store || !kind || !isRecord(replace)) return undefined;
+	const { old, new: added } = replace;
+	if (typeof old !== "string" || typeof added !== "string") return undefined;
+	const page = await fileText(path.join(store, pageFolders[kind]!, `${slug}.md`)).catch(() => "");
+	const at = page.indexOf(old);
+	if (at < 0 || page.indexOf(old, at + 1) >= 0) return undefined;
+	const was = page.split("\n");
+	const will = (page.slice(0, at) + added + page.slice(at + old.length)).split("\n");
+	const most = Math.min(was.length, will.length);
+	let start = 0;
+	while (start < most && was[start] === will[start]) start++;
+	let end = 0;
+	while (end < most - start && was.at(-1 - end) === will.at(-1 - end)) end++;
+	const changed = (lines: string[]) =>
+		lines
+			.slice(start, lines.length - end)
+			.join("\n")
+			.trim();
+	return { before: changed(was), after: changed(will) };
+}
+
 type Place = "own page" | "store" | "skill" | "instructions" | "elsewhere" | "essence" | "free";
 
 /**
@@ -286,15 +315,20 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 		}
 
 		const kept = hits.filter(({ place, file }) => place === "essence" && isNote(file, true));
+		const lines = event.toolName === "essence_save" ? await changedLines(store, input) : undefined;
+		const before = lines?.before ?? "";
 		const text =
-			toolText ?? [...new Set(await Promise.all(kept.map(hit => addedText(input, hit, ctx.cwd))))].join("\n").trim();
-		if (!text) return;
+			lines?.after ??
+			toolText ??
+			[...new Set(await Promise.all(kept.map(hit => addedText(input, hit, ctx.cwd))))].join("\n").trim();
+		if (!text && !before) return;
+		const shown = (part: string) => clip(masker(ctx)(part), maxRead, true);
 		const rule = await askYesNo(
 			ctx,
 			findScopedSettings(),
 			name,
 			systemPrompt,
-			() => prompt.render(questionPrompt, { text: clip(masker(ctx)(text), maxRead, true) }),
+			() => prompt.render(questionPrompt, { text: shown(text), before: shown(before) }),
 			limitMs,
 		);
 		if (rule === undefined) await tellUserOnce(unchecked);
@@ -303,7 +337,9 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 			kept,
 			"save a rule about its own behavior, or who it is, in Essence",
 			allowChange,
-			await Promise.all(kept.map(({ from }) => fileText(from))),
+			lines
+				? ["The lines as they were:", before, "As they will be:", text]
+				: await Promise.all(kept.map(({ from }) => fileText(from))),
 		);
 		if (!why) return;
 		return {

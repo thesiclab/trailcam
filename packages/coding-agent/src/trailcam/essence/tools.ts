@@ -70,7 +70,7 @@ const saveSchema = type({
 		"the whole Markdown text of a new page. A landscape starts with these lines: # Title, Last updated: YYYY-MM-DD, Triggers: words; then ## What it is, and later ## Now",
 	),
 	"replace?": type({
-		old: type("string >= 1").describe("exact text that is on the page once"),
+		old: type("1 <= string <= 20000").describe("exact text that is on the page once"),
 		new: page.describe("the text in its place; empty deletes it"),
 	}).describe("change one part of an existing page"),
 	"remove?": type("boolean").describe("true removes the landscape with its cards and history"),

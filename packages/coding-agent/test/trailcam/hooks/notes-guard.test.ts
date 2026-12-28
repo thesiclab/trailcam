@@ -298,6 +298,22 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		expect(told).not.toHaveBeenCalled();
 	});
 
+	test("deleting a word from a rule shows the model the whole line and needs a yes", async () => {
+		reply = "yes";
+		const line = "- Do not merge before I said yes.";
+		await Bun.write(path.join(store, "strokes/merge.md"), `# Stroke: Merge\n\n${line}\n- ${fact}\n`);
+		const save = () =>
+			open().call("essence_save", { id: "stroke:merge", replace: { old: "not ", new: "" }, reason: "x" });
+		expect(await save()).toMatchObject({ block: true });
+		for (const seen of [seenByModel(), title()]) {
+			expect(seen).toContain(line);
+			expect(seen).toContain("- Do merge before I said yes.");
+			expect(seen).not.toContain(fact);
+		}
+		allow();
+		expect(await save()).toBeUndefined();
+	});
+
 	test.each<[string, Reply]>([
 		["fails", new Error("offline")],
 		["times out", "never"],
