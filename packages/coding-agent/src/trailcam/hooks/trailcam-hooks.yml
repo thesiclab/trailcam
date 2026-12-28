@@ -35,6 +35,11 @@ hooks:
      starts: on
      settings: {}
 
+   - name: second-review
+     description: Blocks a second review of a pull request that is not merged yet
+     starts: on
+     settings: {}
+
    - name: unfinished-work
      description: Sends back a reply that does not name work that failed or was cancelled
      starts: on
