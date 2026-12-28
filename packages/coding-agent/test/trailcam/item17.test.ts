@@ -75,7 +75,7 @@ test("a denied hook or a broken guard blocks instead of running the tool or leak
 
 test("the key's current job comes only from a fresh, well-formed signers.json", () => {
 	const at = Math.floor(Date.now() / 1000);
-	const doc = { v: 1, at, yubikey: "qwoyn", asking: { what: "approval", request: touch.id, text: "rotate_archive" } };
+	const doc = { v: 1, at, yubikey: "desk", asking: { what: "approval", request: touch.id, text: "rotate_archive" } };
 	expect(asking(doc)).toEqual({ what: "approval", request: touch.id, text: "rotate_archive" });
 	expect(asking({ ...doc, asking: { what: "sas_on", request: null, text: "Sas Mode on" } })?.text).toBe("Sas Mode on");
 	expect(asking({ ...doc, asking: { what: "sas_renew", request: null, text: "Renew fixture lease" } })?.text).toBe(
