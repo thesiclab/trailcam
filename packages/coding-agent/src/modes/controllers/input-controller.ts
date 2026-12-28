@@ -16,14 +16,10 @@ import {
 	legacyTextToRichText,
 	numberedChipLabel,
 	obfuscateRichText,
-	partText,
 	richTextToLlmText,
 	richTextToPlainCopy,
 	shiftAudioAtoms,
 	shiftImageAtoms,
-	typedDocumentText,
-	untyped,
-	withoutTypedMarks,
 } from "../../atoms";
 import { type DetectedSecretSpan, detectPastedSecrets, isUnsafeSecretName, secretEnds } from "../../secrets/detect";
 import { generateEphemeralSecretId, normalizeSecretId } from "../../secrets/id";
@@ -1667,7 +1663,7 @@ export class InputController {
 		if (result?.text !== undefined && result.text !== masked) {
 			text = result.text.trim();
 			// Extension input hooks still exchange provider-style media references.
-			richText = untyped(images?.length ? legacyTextToRichText(text) : text, typedDocumentText(richText));
+			richText = images?.length ? flattenRichText(legacyTextToRichText(text)) : undefined;
 		}
 		if (result?.images !== undefined) {
 			images = result.images;
@@ -1828,7 +1824,7 @@ export class InputController {
 				try {
 					const first = richText?.[0];
 					const bodyRichText =
-						first !== undefined && partText(first) !== undefined
+						typeof first === "string"
 							? stripDraftPrefix(richText, address.bodyFrom)
 							: richText && flattenRichText(richText.slice(1));
 					await this.ctx.sendToAgent(address.id, body, inputImages, bodyRichText);
@@ -2864,14 +2860,12 @@ export class InputController {
 		}
 
 		const messages: { text: string; richText?: readonly RichTextPart[]; images?: ImageContent[] }[] = [];
-		if (options.richText?.some(part => typeof part !== "string")) {
-			const hasAtoms = options.richText.some(part => partText(part) === undefined);
-			for (const [index, rich] of splitQueuedRichText(options.richText).entries()) {
-				const compacted = hasAtoms && options.images ? compactImageAtoms(rich, options.images) : undefined;
+		const hasAtoms = options.richText?.some(part => typeof part !== "string");
+		if (hasAtoms && options.richText) {
+			for (const rich of splitQueuedRichText(options.richText)) {
+				const compacted = options.images ? compactImageAtoms(rich, options.images) : undefined;
 				const richText = compacted?.richText ?? rich;
-				const imageList =
-					compacted?.keep.map(at => options.images![at]!) ??
-					(hasAtoms || index === 0 ? options.images : undefined);
+				const imageList = compacted?.keep.map(index => options.images![index]!) ?? options.images;
 				messages.push({
 					text: richTextToLlmText(richText),
 					richText,
@@ -3440,7 +3434,7 @@ export class InputController {
 		const audioLinks = [...composer.pendingAudioLinks];
 		const restored: RichText[] = [];
 		for (const entry of entries) {
-			const rich = entry.richText ?? untyped(legacyTextToRichText(entry.text));
+			const rich = entry.richText ?? legacyTextToRichText(entry.text);
 			restored.push(
 				shiftAudioAtoms(
 					shiftImageAtoms(rich, images.length, entry.images?.length ?? 0),
@@ -4463,7 +4457,7 @@ export class InputController {
 	/** Write a safe external projection and retain the same document for terminal-only round trips. */
 	async copyRichText(rich: RichText, images?: readonly (ImageContent | undefined)[]): Promise<void> {
 		const obfuscator = this.ctx.session.obfuscator;
-		const safe = withoutTypedMarks(obfuscator?.obfuscates() ? obfuscateRichText(rich, obfuscator) : rich);
+		const safe = obfuscator?.obfuscates() ? obfuscateRichText(rich, obfuscator) : flattenRichText(rich);
 		if (!safe.some(part => typeof part !== "string")) {
 			this.#copiedRichText = undefined;
 			await copyToClipboard(richTextToPlainCopy(safe));
@@ -4614,10 +4608,7 @@ export class InputController {
 		const currentText = this.ctx.composer.expandedText();
 		try {
 			const result = await this.ctx.suspend(() => openInEditor(editorCmd, currentText, { extension: ".omp.md" }));
-			if (result === null) return;
-			// An external edit does not say which words are new: with text the person did not type, none count.
-			const marked = this.ctx.composer.richText().some(part => typeof part !== "string" && partText(part));
-			this.ctx.composer.setRichText(marked ? untyped(result) : result);
+			if (result !== null) this.ctx.composer.setText(result);
 		} catch (error) {
 			this.ctx.showWarning(
 				`Failed to open external editor: ${error instanceof Error ? error.message : String(error)}`,

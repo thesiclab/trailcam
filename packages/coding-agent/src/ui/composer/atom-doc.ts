@@ -40,8 +40,6 @@ export type PositionedAttachment = PositionedAtom & {
 interface MarkdownRange {
 	readonly from: number;
 	readonly to: number;
-	/** See the `md` node of a rich text document. */
-	readonly typed?: string;
 }
 
 let nextAtomId = 0;
@@ -85,9 +83,7 @@ export class AtomDocument {
 				});
 				text += label;
 			} else if (part.data) {
-				const { typed } = part;
-				const to = text.length + part.data.length;
-				markdown.push({ from: text.length, to, ...(typed !== undefined && { typed }) });
+				markdown.push({ from: text.length, to: text.length + part.data.length });
 				text += part.data;
 			}
 		}
@@ -174,12 +170,12 @@ export class AtomDocument {
 		const markdown: MarkdownRange[] = [];
 		for (const range of this.markdown) {
 			if (range.from >= from) break;
-			markdown.push(range.to <= from ? range : { ...range, to: from, ...(range.typed && { typed: "" }) });
+			markdown.push(range.to <= from ? range : { from: range.from, to: from });
 		}
 		if (incoming) for (const range of incoming.markdown) markdown.push(shift(range, from));
 		for (const range of this.markdown) {
 			if (range.to <= to) continue;
-			markdown.push(shift(range.from >= to ? range : { ...range, from: to }, delta));
+			markdown.push(shift(range.from >= to ? range : { from: to, to: range.to }, delta));
 		}
 		const document = new AtomDocument(text, atoms, markdown);
 		return { document, cursor: document.clampCursor(newCursor, originalFrom) };
@@ -206,8 +202,7 @@ export class AtomDocument {
 				offset = atom.to;
 			} else if (md && md.from <= offset) {
 				const end = Math.min(md.to, to);
-				const typed = md.typed && end < md.to ? "" : md.typed;
-				parts.push({ type: "md", data: this.text.slice(offset, end), ...(typed !== undefined && { typed }) });
+				parts.push({ type: "md", data: this.text.slice(offset, end) });
 				offset = end;
 			} else {
 				const end = Math.min(atom?.from ?? to, md?.from ?? to, to);
@@ -271,7 +266,7 @@ export class AtomDocument {
 			document: new AtomDocument(
 				text + this.text.slice(end),
 				atoms,
-				this.markdown.map(range => ({ ...range, from: offset(range.from), to: offset(range.to) })),
+				this.markdown.map(range => ({ from: offset(range.from), to: offset(range.to) })),
 			),
 			offset,
 		};

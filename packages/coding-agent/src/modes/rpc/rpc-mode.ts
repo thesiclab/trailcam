@@ -20,7 +20,6 @@ import { getOAuthProviders, isLoginListed } from "@oh-my-pi/pi-ai/oauth";
 import { toolWireSchema } from "@oh-my-pi/pi-ai/utils/schema";
 import { routedModelsAreEqual } from "@oh-my-pi/pi-catalog/models";
 import { $env, isRecord, logger, Snowflake, stringifyJsonLine, toError } from "@oh-my-pi/pi-utils";
-import { withoutTypedMarks } from "../../atoms";
 import { clearPluginRootsAndCaches, resolveActiveProjectRegistryPath } from "../../discovery/helpers";
 import {
 	type ExtensionAskDialogQuestion,
@@ -2464,10 +2463,7 @@ export async function runRpcMode(session: AgentSession, options: RpcModeOptions 
 				// Mirrors the TUI Esc restore: withdraw queued user input (including input the run
 				// dequeued but never recorded) before aborting, so neither the aborted turn nor
 				// abort()'s stranded-queue drain can run it.
-				const withdrawn = promptResults.withdraw(() => session.clearQueue({ forInterrupt: true }));
-				const plain = (message: RestoredQueuedMessage): RestoredQueuedMessage =>
-					message.richText === undefined ? message : { ...message, richText: withoutTypedMarks(message.richText) };
-				const restored = { steering: withdrawn.steering.map(plain), followUp: withdrawn.followUp.map(plain) };
+				const restored = promptResults.withdraw(() => session.clearQueue({ forInterrupt: true }));
 				goalController.stopForHostAbort();
 				abortBuiltinCommands("RPC command aborted by host");
 				await session.abort({

@@ -11,7 +11,6 @@ import {
 } from "@oh-my-pi/pi-utils";
 import { flattenRichText, type RichText, type RichTextPart } from "@oh-my-pi/pi-wire";
 import { richTextToPlainCopy } from "../atoms/format";
-import { cutText, partText, withoutTypedMarks } from "../atoms/transform";
 import {
 	isValidManagedSkillName,
 	MANAGED_SKILLS_PROVIDER_ID,
@@ -899,9 +898,8 @@ function locateSkillToken(text: string): SkillToken | undefined {
 
 /** Route on explicit draft text and skill atoms, never the contents of other atoms. */
 function skillRoutingPart(part: RichTextPart): string {
-	const text = partText(part);
-	if (text !== undefined) return text;
-	return typeof part !== "string" && part.type === "skill" ? ` /skill:${part.name} ` : " \ufffc ";
+	if (typeof part === "string") return part;
+	return part.type === "skill" ? ` /skill:${part.name} ` : " \ufffc ";
 }
 
 function trimSkillParts(parts: RichTextPart[]): void {
@@ -946,10 +944,10 @@ export function splitSkillDraft(
 			const end = offset + skillRoutingPart(part).length;
 			if (end <= token.from) before.push(part);
 			else if (offset >= token.to) after.push(part);
-			else if (partText(part) !== undefined) {
-				if (offset < token.from) before.push(cutText(part, 0, token.from - offset));
-				if (end > token.to) after.push(cutText(part, token.to - offset));
-			} else if (typeof part !== "string" && part.type === "skill" && part.name === name) {
+			else if (typeof part === "string") {
+				if (offset < token.from) before.push(part.slice(0, token.from - offset));
+				if (end > token.to) after.push(part.slice(token.to - offset));
+			} else if (part.type === "skill" && part.name === name) {
 				path ??= part.path;
 			} else {
 				return undefined;
@@ -959,8 +957,6 @@ export function splitSkillDraft(
 	}
 	const skillName = name!;
 	const richText: RichTextPart[] = [...before, { type: "skill", name: skillName, path }, ...after];
-	before = [...withoutTypedMarks(before)];
-	after = [...withoutTypedMarks(after)];
 	trimSkillParts(before);
 	trimSkillParts(after);
 	const argsRichText =
@@ -1097,8 +1093,7 @@ export function renderSkillPromptMessage(
 		// A masked path is no longer a valid navigation target.
 		if (richTextToPlainCopy(mask(skill.filePath)) !== skill.filePath) details.path = "";
 	}
-	const typedArgs = input.argsRichText ?? (input.richText === undefined ? undefined : split?.argsRichText);
-	const authoredArgs = typedArgs && withoutTypedMarks(typedArgs);
+	const authoredArgs = input.argsRichText ?? (input.richText === undefined ? undefined : split?.argsRichText);
 	const args = mask?.(authoredArgs ?? trimmedArgs) ?? authoredArgs;
 	const plainArgs = args ? richTextToPlainCopy(args).trim() : trimmedArgs;
 	details.args = plainArgs || undefined;
