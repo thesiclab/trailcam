@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The guess of your next message now comes from a small model of your chat model's own company. It reads only your last few messages and the replies to them, not the whole session. `modelRoles.tiny` names another model, and `trailcam stats --predictions` shows acceptance per model ([#736](https://github.com/thesiclab/trailcam/issues/736)).
+
 ## [5.0.0] - 2026-12-28
 
 ### Added

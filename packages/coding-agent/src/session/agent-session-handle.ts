@@ -225,8 +225,8 @@ export interface AgentViewSessionManager extends AgentSessionManagerHandle {
 	ensureOnDisk(): Promise<void>;
 	/** Record an off-transcript model call under the entry `owner.parentId` (a worker-homed session records on its home thread). */
 	appendModelUsage(usage: ModelUsageRecord, owner: { sessionId: string; parentId: string | null }): void;
-	/** Journal alternatives for the turn at `leafId`, returning local history IDs in rank order. */
-	recordPredictionOffers(leafId: string, choices: readonly string[]): readonly number[] | undefined;
+	/** Journal the alternatives `model` wrote for the turn at `leafId`, returning local history IDs in rank order. */
+	recordPredictionOffers(leafId: string, choices: readonly string[], model: string): readonly number[] | undefined;
 	/** Journal that the user inserted the alternative identified by `offerId`. */
 	recordPredictionAcceptance(offerId: number): void;
 	/** Store a blob in the session's blob store. */
@@ -437,8 +437,6 @@ export interface AgentViewSession extends AgentSessionHandle {
 	cancelPendingColdCompaction?(): boolean;
 	/** Run a side turn (e.g. /btw) against the session's model without touching its transcript. */
 	runEphemeralTurn(args: EphemeralTurnOptions): Promise<EphemeralTurnResult>;
-	/** Whether an ephemeral turn's `maxTokens` reaches the provider unchanged. */
-	ephemeralMaxTokensPreservesRequest(): boolean;
 	/** Export the transcript to HTML; returns the written path. */
 	exportToHtml(outputPath?: string, useUserThemes?: boolean): Promise<string>;
 	/** Bind idle maintenance to this session. */

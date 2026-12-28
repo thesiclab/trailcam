@@ -4665,15 +4665,15 @@ export class SessionManager {
 	}
 
 	/**
-	 * Journal alternatives offered for the turn at `leafId`, returning the history IDs in rank order.
+	 * Journal alternatives `model` offered for the turn at `leafId`, returning the history IDs in rank order.
 	 * In-memory sessions leave no prediction history.
 	 */
-	recordPredictionOffers(leafId: string, choices: readonly string[]): readonly number[] | undefined {
+	recordPredictionOffers(leafId: string, choices: readonly string[], model: string): readonly number[] | undefined {
 		if (!this.#persist || !this.#sessionFile || this.#storage instanceof MemorySessionStorage) return undefined;
 		const turnId = this.#index.predictionTurnId(leafId);
 		return turnId === undefined
 			? undefined
-			: recordPredictionOffers(this.#sessionFile, this.#sessionId, turnId, choices);
+			: recordPredictionOffers(this.#sessionFile, this.#sessionId, turnId, choices, model);
 	}
 
 	/** Record that the user inserted the composer prediction identified by `offerId`. */

@@ -1,18 +1,15 @@
 import { type AgentMessage, isExcludedFromContext } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { signal } from "@oh-my-pi/pi-tui";
+import type { AssistantMessage, Model } from "@oh-my-pi/pi-ai";
+import { createRoot, effect, signal } from "@oh-my-pi/pi-tui";
 import type { MeterProvider } from "@opentelemetry/api";
 import { logger } from "@oh-my-pi/pi-utils";
+import { extractTextContent } from "../../commit/utils";
 import { EVAL_STATE_CONTEXT_TYPE, isEvalStateContext } from "../../eval/state";
-import type { AgentViewSession } from "../../session/agent-session-handle";
-import {
-	COMPOSER_PREDICTION_MAX_TOKENS,
-	COMPOSER_PREDICTION_USAGE_PURPOSE,
-	composerPredictionCapFits,
-	parseComposerPredictionReply,
-	renderComposerPredictionPrompt,
-} from "../../session/composer-prediction";
-import { COMPLETION_TEXT_MAX_CHARS, completionRecord } from "../../session/model-usage-journal";
+import type { AgentSession } from "../../session/agent-session";
+import { type AgentViewSession, isLocalAgentSession } from "../../session/agent-session-handle";
+import { COMPOSER_PREDICTION_USAGE_PURPOSE, parseComposerPredictionReply } from "../../session/composer-prediction";
+import { predictionModel, predictionQuestion, requestPrediction } from "../../session/composer-prediction-request";
+import { completionRecord } from "../../session/model-usage-journal";
 import { isAdvisorCard } from "../../session/queued-messages";
 import { cfgComposerPredictionAlternatives, cfgComposerPredictionTimeoutMs, cfgComposerPredictions } from "../settings";
 import type { InteractiveModeContext } from "../types";
@@ -64,14 +61,17 @@ interface Prediction {
 	rank: number | undefined;
 }
 
-type PredictionContext = Pick<InteractiveModeContext, "settings" | "viewSession" | "focusedAgentId" | "composer">;
+type PredictionContext = Pick<
+	InteractiveModeContext,
+	"settings" | "viewSession" | "focusedAgentId" | "collabGuest" | "composer"
+>;
 
 /**
- * Composer predictions: once a turn completes, run an ephemeral side turn on
- * the session's model and context (the same prompt prefix, so it reads the
- * prompt cache) asking for the user's likely next message, or with
+ * Composer predictions: once a turn completes, ask a small model that reads
+ * only the last few messages for the user's likely next message, or with
  * `composer.predictionAlternatives` up to four of them, then offer them in the
- * empty composer. Tab or Right inserts one; nothing is sent.
+ * empty composer. Tab or Right inserts one; nothing is sent. Typing before the
+ * answer arrives cancels the request.
  */
 export class ComposerPredictionController {
 	readonly #ctx: PredictionContext;
@@ -171,12 +171,17 @@ export class ComposerPredictionController {
 		if (!cfgComposerPredictions.get(this.#ctx.settings)) return;
 		// A focused subagent's "user" is the parent agent, not the person at the composer.
 		if (this.#ctx.focusedAgentId !== undefined) return;
+		// A collab guest sees the host's messages; only the host decides which company gets them.
+		if (this.#ctx.collabGuest) return;
 		const session = this.#ctx.viewSession;
 		// Any draft, even whitespace, keeps the ghost hidden (it shows only over a prefix of the
 		// prediction), and a compaction would rewrite the history the prediction reads: skip the
 		// billed request either way.
-		const model = session.model;
-		if (!model || session.isStreaming || session.isCompacting || this.#ctx.composer.text()) return;
+		if (!isLocalAgentSession(session) || session.isStreaming || session.isCompacting || this.#ctx.composer.text())
+			return;
+		const model = predictionModel(session);
+		const question = model && predictionQuestion(session);
+		if (!question) return;
 		const abort = new AbortController();
 		this.#abort = abort;
 		const source: PredictionSource = {
@@ -188,7 +193,7 @@ export class ComposerPredictionController {
 			leafId: session.sessionManager.getLeafId(),
 			model: `${model.provider}/${model.id}`,
 		};
-		void this.#run(source, abort, cfgComposerPredictionAlternatives.get(this.#ctx.settings));
+		void this.#run(source, session, model, question, abort);
 	}
 
 	/** The composer painted the current prediction; its first painted frame counts it as shown. */
@@ -249,57 +254,65 @@ export class ComposerPredictionController {
 	#journalOffers(prediction: Prediction): void {
 		const { session, leafId } = prediction.source;
 		if (leafId !== null) {
-			prediction.offerIds ??= session.sessionManager.recordPredictionOffers(leafId, prediction.choices);
+			prediction.offerIds ??= session.sessionManager.recordPredictionOffers(
+				leafId,
+				prediction.choices,
+				prediction.source.model,
+			);
 		}
 	}
 
-	async #run(source: PredictionSource, abort: AbortController, alternatives: boolean): Promise<void> {
+	async #run(
+		source: PredictionSource,
+		session: AgentSession,
+		model: Model,
+		question: string,
+		abort: AbortController,
+	): Promise<void> {
 		const startedAt = performance.now();
+		const alternatives = cfgComposerPredictionAlternatives.get(this.#ctx.settings);
+		const stopWatching = createRoot(dispose => {
+			effect(() => {
+				if (this.#ctx.composer.text()) abort.abort();
+			});
+			return dispose;
+		});
 		const deadline = AbortSignal.timeout(this.#deadlineMs ?? cfgComposerPredictionTimeoutMs.get(this.#ctx.settings));
 		let outcome: PredictionOutcome = "error";
 		let offered: number | undefined;
-		let offeredReply: string | undefined;
 		// A finished reply's usage is journaled once the request settles, so its record can say whether the reply was
 		// offered. Attempts that did not finish are journaled as they arrive.
 		let pendingUsage: AssistantMessage | undefined;
 		try {
-			const { replyText, assistantMessage } = await source.session.runEphemeralTurn({
-				promptText: renderComposerPredictionPrompt(alternatives),
-				maxTokens: composerPredictionCapFits(source.session) ? COMPOSER_PREDICTION_MAX_TOKENS : undefined,
-				minimizeEffort: true,
-				signal: AbortSignal.any([abort.signal, deadline]),
-				onUsage: message => {
-					if (pendingUsage) this.#recordUsage(source, pendingUsage);
-					pendingUsage = undefined;
-					if (message.stopReason === "stop") pendingUsage = message;
-					else this.#recordUsage(source, message);
-				},
+			const signal = AbortSignal.any([abort.signal, deadline]);
+			const answer = await requestPrediction(session, model, question, alternatives, signal, message => {
+				if (message.stopReason === "stop") pendingUsage = message;
+				else this.#recordUsage(source, message);
 			});
+			const replyText = answer?.stopReason === "stop" ? extractTextContent(answer) : "";
 			const choices = parseComposerPredictionReply(replyText, alternatives);
-			if (!choices && assistantMessage.stopReason === "length") {
-				logger.debug("Composer prediction ran out of output tokens before a usable reply", {
+			if (answer?.stopReason === "length") {
+				logger.debug("Composer prediction ran out of output tokens", {
 					model: source.model,
-					outputTokens: assistantMessage.usage.output,
+					outputTokens: answer.usage.output,
 				});
 			}
 			outcome = this.#offer(source, abort, choices);
-			if (outcome === "offered") {
-				offered = choices?.length;
-				offeredReply = replyText;
-			}
+			if (outcome === "offered") offered = choices?.length;
 		} catch (error) {
 			outcome = abort.signal.aborted ? "cancelled" : deadline.aborted ? "timeout" : "error";
 			if (outcome === "error") logger.debug("Composer prediction failed", { error: String(error) });
 		} finally {
+			stopWatching();
 			if (this.#abort === abort) this.#abort = undefined;
-			if (pendingUsage) this.#recordUsage(source, pendingUsage, offeredReply);
+			if (pendingUsage) this.#recordUsage(source, pendingUsage, outcome === "offered");
 		}
 		recordPredictionRequest(outcome, source.model, performance.now() - startedAt, offered, this.#meterProvider);
 	}
 
 	/** Offer settled alternatives as the composer prediction when it is still wanted; returns how it settled. */
 	#offer(source: PredictionSource, abort: AbortController, choices: string[] | undefined): PredictionOutcome {
-		if (this.#abort !== abort) return "cancelled";
+		if (abort.signal.aborted) return "cancelled";
 		if (!this.#isCurrent(source)) return "stale";
 		if (!choices) return "skipped";
 		// Counted as shown by the composer's first frame that paints it (`shown()`), not here.
@@ -308,19 +321,13 @@ export class ComposerPredictionController {
 	}
 
 	/**
-	 * Journal one billed attempt. A finished reply records whether it was `offered`, the only kind `restore()` revives;
-	 * an offered one keeps the text that was offered, which a provider's final message can lack.
+	 * Journal one billed attempt. A finished reply records whether it was `offered`, the only kind `restore()` revives.
 	 */
-	#recordUsage(source: PredictionSource, message: AssistantMessage, offeredReply?: string): void {
+	#recordUsage(source: PredictionSource, message: AssistantMessage, offered = false): void {
 		try {
-			// The prompt is a static template, so only the reply is kept.
+			// The question repeats the conversation, so only the reply is kept.
 			const completion = completionRecord(undefined, message);
-			if (message.stopReason === "stop") {
-				completion.offered = offeredReply !== undefined;
-				if (offeredReply !== undefined && offeredReply.length <= COMPLETION_TEXT_MAX_CHARS) {
-					completion.reply = offeredReply;
-				}
-			}
+			if (message.stopReason === "stop") completion.offered = offered;
 			source.session.sessionManager.appendModelUsage(
 				{
 					purpose: COMPOSER_PREDICTION_USAGE_PURPOSE,

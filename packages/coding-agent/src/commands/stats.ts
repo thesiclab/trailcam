@@ -23,16 +23,22 @@ export default class Stats extends Command {
 	async run(): Promise<void> {
 		const { flags } = await this.parse(Stats);
 		if (flags.predictions) {
-			const { offered, accepted } = readPredictionCounts();
+			const models = readPredictionCounts();
+			const offered = models.reduce((sum, row) => sum + row.offered, 0);
+			const accepted = models.reduce((sum, row) => sum + row.accepted, 0);
 			const acceptanceRate = offered === 0 ? null : accepted / offered;
 			if (flags.json) {
-				console.log(JSON.stringify({ offered, accepted, acceptanceRate }));
+				console.log(JSON.stringify({ offered, accepted, acceptanceRate, models }));
 			} else if (acceptanceRate === null) {
 				console.log("No composer predictions recorded.");
 			} else {
 				console.log(
 					`Composer prediction acceptance: ${formatPercent(acceptanceRate)} (${accepted} of ${offered} offered alternatives)`,
 				);
+				for (const row of models) {
+					const rate = formatPercent(row.accepted / row.offered);
+					console.log(`  ${row.model ?? "model not recorded"}: ${rate} (${row.accepted} of ${row.offered})`);
+				}
 			}
 			return;
 		}

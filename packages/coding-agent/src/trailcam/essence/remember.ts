@@ -1,7 +1,8 @@
 import { prompt } from "@oh-my-pi/pi-utils";
 import type { ExtensionContext } from "../../extensibility/extensions/types";
 import type { SessionEntry } from "../../session/session-entries";
-import { askYesNo, clip, recentTurns } from "./page-picker";
+import { clip } from "../small-model";
+import { askYesNo, recentTurns } from "./page-picker";
 import questionPrompt from "./remember-question.md" with { type: "text" };
 import systemPrompt from "./remember.md" with { type: "text" };
 

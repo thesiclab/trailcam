@@ -1,7 +1,8 @@
 import { Database } from "bun:sqlite";
-import { describe, expect, it } from "bun:test";
-import { type AgentMessage, ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { Message, Model } from "@oh-my-pi/pi-ai";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
+import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
+import * as ai from "@oh-my-pi/pi-ai";
+import type { AssistantMessage, Message, Model, SimpleStreamOptions } from "@oh-my-pi/pi-ai";
 import {
 	AggregationTemporality,
 	type DataPoint,
@@ -17,7 +18,6 @@ import {
 	parseComposerPrediction,
 	parseComposerPredictions,
 } from "@oh-my-pi/pi-coding-agent/session/composer-prediction";
-import type { EphemeralTurnOptions, EphemeralTurnResult } from "@oh-my-pi/pi-coding-agent/session/agent-session-types";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
 import { createRoot, effect } from "@oh-my-pi/pi-tui";
 import { getHistoryDbPath, TempDir } from "@oh-my-pi/pi-utils";
@@ -69,13 +69,29 @@ describe("parseComposerPredictions", () => {
 	});
 });
 
-interface PendingTurn {
-	options: EphemeralTurnOptions;
-	resolve: (result: EphemeralTurnResult) => void;
+interface PendingRequest {
+	options: SimpleStreamOptions;
+	resolve: (message: AssistantMessage) => void;
 	reject: (error: unknown) => void;
-	/** Settles after the controller's own continuation, which awaited it first. */
-	promise: Promise<EphemeralTurnResult>;
 }
+
+/** The requests each harness's session sent, by the routing id they carry. */
+const requests = new Map<string, PendingRequest[]>();
+let harnesses = 0;
+beforeEach(() => {
+	vi.spyOn(ai, "completeSimple").mockImplementation((_model, _context, options = {}) => {
+		const { promise, resolve, reject } = Promise.withResolvers<AssistantMessage>();
+		requests.get(options.sessionId!)!.push({ options, resolve, reject });
+		return promise;
+	});
+});
+afterEach(() => {
+	vi.restoreAllMocks();
+	requests.clear();
+});
+
+/** Lets the controller finish what a settled request started. */
+const settle = () => Bun.sleep(1);
 
 interface HarnessOptions {
 	enabled?: boolean;
@@ -84,10 +100,8 @@ interface HarnessOptions {
 	draft?: string;
 	compacting?: boolean;
 	focusedAgentId?: string;
-	/** What `ephemeralMaxTokensPreservesRequest()` reports for the session. */
-	capPreservesRequest?: boolean;
-	model?: Model;
-	thinkingLevel?: ThinkingLevel;
+	/** This Trailcam mirrors someone else's session. */
+	collabGuest?: boolean;
 	deadlineMs?: number;
 	/** Value of the `composer.predictionTimeoutMs` setting; unset leaves the setting unconfigured. */
 	predictionTimeoutMs?: number;
@@ -98,45 +112,48 @@ interface HarnessOptions {
 const MODEL = { id: "claude-sonnet-4-5", provider: "anthropic", api: "anthropic-messages" } as Model;
 
 function userMessage(content: string, timestamp: number): Message {
-	return { role: "user", content, timestamp } as Message;
+	return { role: "user", attribution: "user", content, timestamp } as Message;
+}
+
+/** One finished turn; returns the entry of the reply. */
+function answered(manager: SessionManager, reply = "The change is ready."): string {
+	manager.appendMessage(userMessage("fix the bug", 1));
+	return manager.appendMessage(createAssistantMessage(reply));
 }
 
 function harness(options: HarnessOptions = {}) {
-	const turns: PendingTurn[] = [];
+	const turns: PendingRequest[] = [];
+	// Provider-facing id, as after `/fresh` or with an SDK `providerSessionId`: not the journal's.
+	const sessionId = `provider-session-${++harnesses}`;
+	requests.set(`${sessionId}-composer-prediction`, turns);
 	const sessionManager = options.sessionManager ?? SessionManager.inMemory();
-	const firstLeafId = options.sessionManager
-		? sessionManager.getLeafId()
-		: sessionManager.appendMessage(userMessage("fix the bug", 1));
-	const messages: AgentMessage[] = options.sessionManager
-		? sessionManager.buildSessionContext().messages
-		: [userMessage("fix the bug", 1)];
+	const firstLeafId = options.sessionManager ? sessionManager.getLeafId() : answered(sessionManager);
+	const messages: AgentMessage[] = sessionManager.buildSessionContext().messages;
+	const settings = Settings.isolated({
+		"composer.predictions": options.enabled ?? true,
+		"composer.predictionAlternatives": options.alternatives ?? false,
+		...(options.predictionTimeoutMs === undefined
+			? {}
+			: { "composer.predictionTimeoutMs": options.predictionTimeoutMs }),
+	});
 	const session = {
-		model: options.model ?? MODEL,
-		thinkingLevel: options.thinkingLevel,
-		// Provider-facing id, as after `/fresh` or with an SDK `providerSessionId`: not the journal's.
-		sessionId: "provider-session",
+		model: MODEL,
+		settings,
+		modelRegistry: { getAvailable: () => [MODEL], getApiKey: async () => "key", resolver: () => "key" },
+		agent: {},
+		prepareSimpleStreamOptions: (streamOptions: SimpleStreamOptions) => streamOptions,
+		sessionId,
 		isStreaming: options.streaming ?? false,
 		isCompacting: options.compacting ?? false,
 		messages,
 		sessionManager,
-		ephemeralMaxTokensPreservesRequest: () => options.capPreservesRequest ?? true,
-		runEphemeralTurn(turnOptions: EphemeralTurnOptions): Promise<EphemeralTurnResult> {
-			const { promise, resolve, reject } = Promise.withResolvers<EphemeralTurnResult>();
-			turns.push({ options: turnOptions, resolve, reject, promise });
-			return promise;
-		},
 	};
 	const editor = new Composer({ text: options.draft ?? "" });
 	const ctx = {
-		settings: Settings.isolated({
-			"composer.predictions": options.enabled ?? true,
-			"composer.predictionAlternatives": options.alternatives ?? false,
-			...(options.predictionTimeoutMs === undefined
-				? {}
-				: { "composer.predictionTimeoutMs": options.predictionTimeoutMs }),
-		}),
+		settings,
 		viewSession: session,
 		focusedAgentId: options.focusedAgentId,
+		collabGuest: options.collabGuest,
 		composer: editor,
 	} as unknown as ConstructorParameters<typeof ComposerPredictionController>[0];
 	const controller = new ComposerPredictionController(ctx, {
@@ -151,8 +168,13 @@ function harness(options: HarnessOptions = {}) {
 			renders++;
 		}),
 	);
+	/** The request at `index`, once it was sent. */
+	const sent = async (index: number): Promise<PendingRequest> => {
+		await settle();
+		return turns[index]!;
+	};
 	const reply = async (index: number, replyText: string) => {
-		const turn = turns[index]!;
+		const turn = await sent(index);
 		const assistantMessage = createAssistantMessage(replyText);
 		assistantMessage.api = MODEL.api;
 		assistantMessage.provider = MODEL.provider;
@@ -160,16 +182,15 @@ function harness(options: HarnessOptions = {}) {
 		assistantMessage.usage.input = 10;
 		assistantMessage.usage.output = 5;
 		assistantMessage.usage.totalTokens = 15;
-		turn.options.onUsage?.(assistantMessage);
-		turn.resolve({ replyText, assistantMessage, messages: [assistantMessage] });
-		await turn.promise;
+		turn.resolve(assistantMessage);
+		await settle();
 	};
-	/** A provider can report billed usage before the side turn rejects. */
-	const fail = async (index: number, error: unknown, message?: EphemeralTurnResult["assistantMessage"]) => {
-		const turn = turns[index]!;
-		if (message) turn.options.onUsage?.(message);
-		turn.reject(error);
-		await turn.promise.catch(() => {});
+	/** The request fails: with the provider's error message, whose usage counts, or without an answer. */
+	const fail = async (index: number, error: unknown, message?: AssistantMessage) => {
+		const turn = await sent(index);
+		if (message) turn.resolve(message);
+		else turn.reject(error);
+		await settle();
 	};
 	return {
 		controller,
@@ -177,6 +198,7 @@ function harness(options: HarnessOptions = {}) {
 		turns,
 		messages,
 		firstLeafId,
+		sent,
 		reply,
 		fail,
 		/** The user replaces the composer draft. */
@@ -202,8 +224,9 @@ function harness(options: HarnessOptions = {}) {
 async function offer(options: HarnessOptions = {}, text = "now run the tests", typed?: string) {
 	const prediction = harness(options);
 	prediction.controller.request();
-	if (typed !== undefined) prediction.type(typed);
 	await prediction.reply(0, text);
+	// After the answer: typing before it cancels the request.
+	if (typed !== undefined) prediction.type(typed);
 	return prediction;
 }
 
@@ -228,43 +251,51 @@ describe("ComposerPredictionController", () => {
 		}
 	});
 
-	it("does not request while disabled, drafted, compacting, or viewing a subagent", () => {
+	it("does not request while disabled, drafted, compacting, viewing a subagent, or a guest in another session", async () => {
 		const blocked = [
 			harness({ enabled: false }),
 			harness({ draft: "my own message" }),
 			harness({ draft: "  " }),
 			harness({ compacting: true }),
 			harness({ focusedAgentId: "0-Explore" }),
+			harness({ collabGuest: true }),
 		];
 		for (const { controller } of blocked) controller.request();
+		await settle();
 
-		expect(blocked.map(h => h.turns.length)).toEqual([0, 0, 0, 0, 0]);
+		expect(blocked.map(h => h.turns.length)).toEqual([0, 0, 0, 0, 0, 0]);
 	});
 
-	const REASONING_MODEL = { ...MODEL, reasoning: true } as Model;
-	const PER_MESSAGE_EFFORT_MODEL = { ...REASONING_MODEL, compat: { supportsPerMessageEffort: true } } as Model;
-	it.each([
-		["a non-reasoning model", { capPreservesRequest: true }, 4096],
-		["a cap that would change the request", { capPreservesRequest: false }, undefined],
-		// Gemini through OpenRouter: it thought through the whole cap and replied with nothing.
-		["reasoning at the session's effort", { model: REASONING_MODEL, thinkingLevel: ThinkingLevel.High }, undefined],
-		["reasoning turned off", { model: REASONING_MODEL, thinkingLevel: ThinkingLevel.Off }, 4096],
-		["effort lowered per message", { model: PER_MESSAGE_EFFORT_MODEL, thinkingLevel: ThinkingLevel.High }, 4096],
-	] as const)(
-		"caps the side turn's output for %s only where reasoning cannot spend the cap",
-		(_label, options, cap) => {
-			const { controller, turns } = harness(options);
-			controller.request();
+	it("cancels the request when the user types before the answer", async () => {
+		const { controller, sent, type, reply } = harness();
+		controller.request();
+		const { signal } = (await sent(0)).options;
+		expect(signal!.aborted).toBe(false);
 
-			expect(turns).toHaveLength(1);
-			expect(turns[0]!.options.maxTokens).toBe(cap);
-		},
-	);
+		type("d");
+		await settle();
+		expect(signal!.aborted).toBe(true);
+
+		await reply(0, "deploy it");
+		type("");
+		expect(controller.choices).toBeUndefined();
+	});
+
+	it("shows nothing for a skip, a cut answer, or an error", async () => {
+		const skipped = await offer({}, "NO_PREDICTION");
+		expect(skipped.controller.choices).toBeUndefined();
+		for (const stopReason of ["length", "error"] as const) {
+			const { controller, fail } = harness();
+			controller.request();
+			await fail(0, undefined, { ...createAssistantMessage("now run the"), stopReason });
+			expect(controller.choices).toBeUndefined();
+		}
+	});
 
 	it("aborts a stalled prediction at the deadline", async () => {
-		const { controller, turns } = harness({ deadlineMs: 20 });
+		const { controller, sent } = harness({ deadlineMs: 50 });
 		controller.request();
-		const signal = turns[0]!.options.signal!;
+		const signal = (await sent(0)).options.signal!;
 		expect(signal.aborted).toBe(false);
 
 		const { promise, resolve } = Promise.withResolvers<void>();
@@ -276,9 +307,9 @@ describe("ComposerPredictionController", () => {
 	});
 
 	it("bounds the prediction request with composer.predictionTimeoutMs instead of the built-in deadline (#22244)", async () => {
-		const { controller, turns } = harness({ predictionTimeoutMs: 1_000 });
+		const { controller, sent } = harness({ predictionTimeoutMs: 1_000 });
 		controller.request();
-		const signal = turns[0]!.options.signal!;
+		const signal = (await sent(0)).options.signal!;
 		const { promise, resolve } = Promise.withResolvers<"aborted" | "built-in deadline">();
 		signal.addEventListener("abort", () => resolve("aborted"), { once: true });
 		// Real clock on purpose: `AbortSignal.timeout` is a platform timer `vi.useFakeTimers()`
@@ -319,10 +350,11 @@ describe("ComposerPredictionController", () => {
 			api: MODEL.api,
 			provider: MODEL.provider,
 			model: MODEL.id,
-			usage: { input: 0, output: 0 },
+			usage: { ...createAssistantMessage("").usage },
+			content: [],
 			stopReason: "error",
 			errorMessage: "529 overloaded_error",
-		} as EphemeralTurnResult["assistantMessage"]);
+		} as unknown as AssistantMessage);
 
 		expect(usageEntries()).toEqual([
 			expect.objectContaining({
@@ -378,10 +410,10 @@ describe("ComposerPredictionController", () => {
 	});
 
 	it("drops a reply that lands after cancel or a newer request", async () => {
-		const { controller, turns, reply } = harness();
+		const { controller, sent, reply } = harness();
 		controller.request();
 		controller.cancel();
-		expect(turns[0]!.options.signal?.aborted).toBe(true);
+		expect((await sent(0)).options.signal?.aborted).toBe(true);
 		await reply(0, "stale prediction");
 		expect(controller.choices).toBeUndefined();
 
@@ -408,6 +440,7 @@ describe("composer prediction history", () => {
 					turn_id: string;
 					text: string;
 					accepted: number;
+					model: string;
 				},
 				[]
 			>(`
@@ -421,7 +454,7 @@ describe("composer prediction history", () => {
 	it("records the offered text and turn, linking only the alternative inserted", async () => {
 		const manager = SessionManager.create(dirs.cwd);
 		try {
-			const turnId = manager.appendMessage(createAssistantMessage("The change is ready."));
+			const turnId = answered(manager);
 			const prediction = await offer(
 				{ alternatives: true, sessionManager: manager },
 				'1. "Run the tests"\n2. Show the diff',
@@ -436,6 +469,7 @@ describe("composer prediction history", () => {
 				session_id: manager.getSessionId(),
 				session_path: manager.getSessionFile()!,
 				turn_id: turnId,
+				model: "anthropic/claude-sonnet-4-5",
 			};
 			const visible = [
 				{ ...provenance, text: "Run the tests", accepted: 0 },
@@ -444,7 +478,7 @@ describe("composer prediction history", () => {
 			expect(readOffers()).toEqual(visible);
 
 			prediction.controller.cancel();
-			const nextTurnId = manager.appendMessage(createAssistantMessage("The review is ready."));
+			const nextTurnId = answered(manager, "The review is ready.");
 			const hidden = await offer({ sessionManager: manager }, "Commit it", "I want to change something");
 			hidden.controller.cancel();
 			expect(readOffers()).toEqual(visible);
@@ -463,7 +497,7 @@ describe("composer prediction history", () => {
 
 	it("links an insertion before the restored prediction paints to the existing offer ID", async () => {
 		const manager = SessionManager.create(dirs.cwd);
-		manager.appendMessage(createAssistantMessage("The change is ready."));
+		answered(manager);
 		const original = await offer({ sessionManager: manager }, "Show the diff");
 		original.paint();
 		original.controller.cancel();
@@ -519,7 +553,7 @@ describe("ComposerPredictionController resume", () => {
 
 	function savedPrediction(reply = "run the tests\nshow the diff"): SessionManager {
 		const manager = SessionManager.inMemory();
-		manager.appendMessage(createAssistantMessage("The change is ready."));
+		answered(manager);
 		journal(manager, reply);
 		return manager;
 	}
@@ -527,7 +561,7 @@ describe("ComposerPredictionController resume", () => {
 	it("restores the offered reply from the reopened file, without a request or a write", async () => {
 		using dir = TempDir.createSync("pi-prediction-resume-");
 		const manager = SessionManager.create(dir.path(), dir.path());
-		manager.appendMessage(createAssistantMessage("The change is ready."));
+		answered(manager);
 		const original = harness({ alternatives: true, sessionManager: manager });
 		original.controller.request();
 		await original.reply(0, "run the tests\nshow the diff");
@@ -548,22 +582,15 @@ describe("ComposerPredictionController resume", () => {
 		}
 	});
 
-	it("journals whether a reply was offered, with the offered text when the final message lacks it", async () => {
+	it("journals whether a reply was offered", async () => {
 		const manager = savedPrediction();
 		const original = harness({ sessionManager: manager });
 		original.controller.request();
-		const offered = original.turns[0]!;
-		const empty = createAssistantMessage("");
-		offered.options.onUsage?.(empty);
-		offered.resolve({ replyText: "run the tests", assistantMessage: empty, messages: [empty] });
-		await offered.promise;
+		await original.reply(0, "run the tests");
 		original.controller.request();
-		const cancelled = original.turns[1]!;
-		const late = createAssistantMessage("cancelled prediction");
-		cancelled.options.onUsage?.(late);
+		await original.sent(1);
 		original.controller.cancel();
-		cancelled.resolve({ replyText: "cancelled prediction", assistantMessage: late, messages: [late] });
-		await cancelled.promise;
+		await original.reply(1, "cancelled prediction");
 		expect(
 			original
 				.usageEntries()
@@ -582,7 +609,7 @@ describe("ComposerPredictionController resume", () => {
 	it("keeps a restored prediction past rows that do not change the turn, and hides it off its branch", () => {
 		const manager = savedPrediction();
 		const predictionLeaf = manager.getLeafId()!;
-		const answer = manager.getBranch().find(entry => entry.type === "message")!;
+		const answer = manager.getBranch().findLast(entry => entry.type === "message")!;
 		manager.appendCustomEntry("session_exit", { reason: "SIGHUP" });
 		manager.appendMessage({ role: "custom", customType: "advisor", content: "note", display: true, timestamp: 2 });
 		manager.appendCustomMessageEntry("plugin-stats", "row", true, undefined, undefined, undefined, true);
@@ -605,7 +632,7 @@ describe("ComposerPredictionController resume", () => {
 		[
 			"a late reply journaled off the branch",
 			(m: SessionManager) => {
-				const answer = m.getBranch().find(entry => entry.type === "message")!;
+				const answer = m.getBranch().findLast(entry => entry.type === "message")!;
 				m.appendMessage(userMessage("Something else", 2));
 				journal(m, "stale sibling prediction", "stop", answer.id);
 			},
@@ -691,9 +718,9 @@ describe("ComposerPredictionController metrics", () => {
 		superseded.controller.request();
 		await superseded.fail(0, new DOMException("aborted", "AbortError"));
 
-		const timedOut = harness({ deadlineMs: 5, meterProvider });
+		const timedOut = harness({ deadlineMs: 50, meterProvider });
 		timedOut.controller.request();
-		const signal = timedOut.turns[0]!.options.signal!;
+		const signal = (await timedOut.sent(0)).options.signal!;
 		const { promise: deadline, resolve: reachDeadline } = Promise.withResolvers<void>();
 		signal.addEventListener("abort", () => reachDeadline(), { once: true });
 		await deadline;

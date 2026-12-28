@@ -14,7 +14,8 @@ import { BUILTIN_CONTEXT_FILE_NAMES, cfgContextFilesExtra } from "../../session/
 import { approvalCacheKeyForPath } from "../../tools/approval-cache";
 import { insideRepository } from "../../utils/active-repo-context";
 import { EssenceProfile } from "../essence/consent";
-import { askYesNo, clip, masker } from "../essence/page-picker";
+import { askYesNo } from "../essence/page-picker";
+import { clip, masker } from "../small-model";
 import { launchHome } from "../trust-store";
 import { tellUserOnce } from "./ask";
 import questionPrompt from "./notes-guard-question.md" with { type: "text" };
