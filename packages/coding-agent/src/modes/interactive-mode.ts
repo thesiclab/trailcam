@@ -27,7 +27,7 @@ import { type TrackSegment } from "./view-model/chrome/segment-track";
 import { actionKey } from "../ui/keys/hints";
 
 import { flattenRichText, type RichText, type RichTextPart, type TspText } from "@oh-my-pi/pi-wire";
-import { legacyTextToRichText, obfuscateRichText, richTextToPlainCopy, shiftImageAtoms } from "../atoms";
+import { legacyTextToRichText, obfuscateRichText, richTextToPlainCopy, shiftImageAtoms, untyped } from "../atoms";
 import {
 	$env,
 	$flag,
@@ -817,14 +817,14 @@ type ModePromptInput = Pick<SubmittedUserInput, "richText" | "images" | "imageLi
 function recoveredPrompt(
 	input: Pick<SubmittedUserInput, "text" | "richText" | "followUps" | "images" | "imageLinks">,
 ): { richText: RichText; images: readonly ImageContent[]; links?: readonly (string | undefined)[] } {
-	const richText = input.richText ?? legacyTextToRichText(input.text);
+	const richText = input.richText ?? untyped(legacyTextToRichText(input.text));
 	if (!input.followUps?.length) return { richText, images: input.images ?? [], links: input.imageLinks };
 	const images = [...(input.images ?? [])];
 	const links = images.map((_, i) => input.imageLinks?.[i]);
 	const messages: RichText[] = [richText];
 	for (const entry of input.followUps) {
 		if (typeof entry === "string") {
-			messages.push(legacyTextToRichText(entry));
+			messages.push(untyped(legacyTextToRichText(entry)));
 			continue;
 		}
 		messages.push(shiftImageAtoms(entry.richText, images.length, entry.images?.length ?? 0));

@@ -6,6 +6,7 @@
  * another turn, and one landing while the prompt unwinds must drain on settle.
  */
 import { describe, expect, it } from "bun:test";
+import { untyped } from "@oh-my-pi/pi-coding-agent/atoms";
 import { type } from "@oh-my-pi/omptype";
 import type { AgentMessage, AgentTool, AgentToolContext } from "@oh-my-pi/pi-agent-core";
 import type { MockHandler, MockModel } from "@oh-my-pi/pi-ai/providers/mock";
@@ -471,7 +472,7 @@ describe("AgentSession queued steer delivery", () => {
 
 		expect(queuedShape).toEqual(["ultrathink-notice", "user"]);
 		expect(cleared.steering).toEqual([
-			{ text: "ultrathink fix it", richText: ["ultrathink fix it"], images: undefined },
+			{ text: "ultrathink fix it", richText: untyped("ultrathink fix it"), images: undefined },
 		]);
 		expect(hasQueuedAfterClear).toBe(false);
 	});

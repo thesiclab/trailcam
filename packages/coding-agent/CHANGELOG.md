@@ -11,6 +11,7 @@
 - An Essence learning pause now stays on until you choose Resume, also after you change the learning consent or the store, or turn learning off and on again ([#648](https://github.com/thesiclab/trailcam/issues/648)).
 - The Learning menu, Retry and the learning catch-up script now say when Essence learning is paused and that Resume turns it back on. The script stops before it queues anything ([#653](https://github.com/thesiclab/trailcam/issues/653)).
 - The example job on the Item 17 page has the test command that Item 17 requires, so `trailcam item17 job add example.toml` accepts it ([#661](https://github.com/thesiclab/trailcam/issues/661)).
+- Retry asks again whether you want something remembered when the first question failed. A message that is retried, sent again from the queue or rewritten by an extension counts only the words you typed ([#667](https://github.com/thesiclab/trailcam/issues/667)).
 - `trailcam doctor` and `/doctor` no longer say that Item 17 is not installed when its host services are there without the optional operator extension ([#662](https://github.com/thesiclab/trailcam/issues/662)).
 
 ## [4.0.1] - 2026-12-26

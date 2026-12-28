@@ -6,6 +6,53 @@ import { type RichTextAtomRange, richTextFromRanges } from "./parse";
 
 type Media = Extract<RichTextAtom, { type: "image" | "video" }>;
 
+/** Mark the text of `rich` as not typed by the person; `typed` is what they typed in its place. */
+export function untyped(rich: RichText, typed = ""): readonly RichTextPart[] {
+	const parts = flattenRichText(rich);
+	const last = parts.findLastIndex(part => typeof part === "string" || part.type === "md");
+	return parts.map((part, i) => {
+		if (typeof part !== "string" && part.type !== "md") return part;
+		return { type: "md", data: typeof part === "string" ? part : part.data, typed: i === last ? typed : "" };
+	});
+}
+
+/** The characters of a string part, or of text marked by {@link untyped}; undefined for any other part. */
+export function partText(part: RichTextPart): string | undefined {
+	if (typeof part === "string") return part;
+	return part.type === "md" && part.typed !== undefined ? part.data : undefined;
+}
+
+/** Cut a text part. What was typed in place of marked text stays with the end of that text. */
+export function cutText(part: RichTextPart, from: number, to = Infinity): RichTextPart {
+	if (typeof part === "string") return part.slice(from, to);
+	if (part.type !== "md") return part;
+	const data = part.data.slice(from, to);
+	return part.typed && to < part.data.length ? { ...part, data, typed: "" } : { ...part, data };
+}
+
+/** `rich` with the text marked by {@link untyped} as plain text again. */
+export function withoutTypedMarks(rich: RichText): readonly RichTextPart[] {
+	return flattenRichText(flattenRichText(rich).map(part => partText(part) ?? part));
+}
+
+/**
+ * What the owner typed in a submitted composer document: no pastes, secrets or
+ * attachments, and the command line rather than the template it expands to. Only
+ * the composer submits a document; text from extensions, guests, scripts and
+ * other agents has none and is not the owner's, also when it is sent again
+ * from the composer ({@link untyped}).
+ */
+export function typedDocumentText(richText: readonly RichTextPart[] | undefined): string | undefined {
+	const text = richText
+		?.map(part => {
+			if (typeof part === "string") return part;
+			if (part.type !== "md") return " ";
+			return part.typed === undefined ? part.data : part.typed || " ";
+		})
+		.join("");
+	return text?.trim() || undefined;
+}
+
 function mapImageAtoms(parts: readonly RichTextPart[], map: (atom: Media) => Media): readonly RichTextPart[] {
 	return parts.map(part => {
 		if (typeof part === "string") return part;
@@ -96,7 +143,7 @@ export function unmaskAtoms(text: string, atoms: readonly RichTextAtom[]): reado
 	return richTextFromRanges(text, ranges);
 }
 
-/** Expand temporary composer-collapsed pastes (`!wrapped`) to inline parts; keep real attachments (`wrapped: true`). */
+/** Expand temporary composer-collapsed pastes (`!wrapped`) to inline parts marked as not typed; keep real attachments (`wrapped: true`). */
 export function expandUnwrappedPastes(rich: RichText): readonly RichTextPart[] {
 	let changed = false;
 	const parts = flattenRichText(rich);
@@ -104,7 +151,8 @@ export function expandUnwrappedPastes(rich: RichText): readonly RichTextPart[] {
 	for (const part of parts) {
 		if (typeof part !== "string" && part.type === "paste") {
 			if (part.wrapped) {
-				const content = typeof part.content === "string" ? part.content : expandUnwrappedPastes(part.content);
+				const content =
+					typeof part.content === "string" ? part.content : withoutTypedMarks(expandUnwrappedPastes(part.content));
 				if (content !== part.content) {
 					changed = true;
 					out.push({ ...part, content });
@@ -113,7 +161,7 @@ export function expandUnwrappedPastes(rich: RichText): readonly RichTextPart[] {
 				}
 			} else {
 				changed = true;
-				out.push(...expandUnwrappedPastes(part.content));
+				out.push(...untyped(expandUnwrappedPastes(part.content)));
 			}
 		} else {
 			out.push(part);
@@ -259,7 +307,8 @@ export function obfuscateRichText(rich: RichText, obfuscator?: SecretObfuscator)
 			}
 			switch (part.type) {
 				case "md":
-					append(part.data, true);
+					if (part.typed === undefined) append(part.data, true);
+					else out.push(...untyped(projection(part.data), active?.obfuscate(part.typed) ?? part.typed));
 					break;
 				case "paste":
 					out.push({ ...part, content: visit(part.content) });

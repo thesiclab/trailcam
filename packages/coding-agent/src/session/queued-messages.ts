@@ -1,7 +1,7 @@
 import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
 import type { AssistantMessage, AudioContent, ImageContent } from "@oh-my-pi/pi-ai";
 import type { RichTextPart } from "@oh-my-pi/pi-wire";
-import { expandUnwrappedPastes, legacyTextToRichText, richTextToPlainCopy } from "../atoms";
+import { expandUnwrappedPastes, legacyTextToRichText, richTextToPlainCopy, untyped } from "../atoms";
 import { MAGIC_KEYWORDS } from "../modes/magic-keywords";
 import type { RestoredQueuedMessage } from "./agent-session-types";
 import { type CustomMessage, readQueueChipText, SKILL_PROMPT_MESSAGE_TYPE, type SkillPromptDetails } from "./messages";
@@ -214,8 +214,10 @@ export function queueChipText(message: AgentMessage): string {
 
 /** Converts a queued user message to editor-restorable content. */
 export function toRestoredQueuedMessage(message: AgentMessage): RestoredQueuedMessage {
-	const richText = queueChipRichText(message);
-	const text = readMessageRichText(message) ? richTextToPlainCopy(richText) : queueChipText(message);
+	const chip = queueChipRichText(message);
+	const authored = readMessageRichText(message) !== undefined;
+	const richText = authored ? chip : untyped(chip);
+	const text = authored ? richTextToPlainCopy(chip) : queueChipText(message);
 	return {
 		text,
 		richText,

@@ -144,8 +144,8 @@ export class MemoryRuntime {
 	#promptSaysWho = false;
 	/** The last message asked about: preparing the same turn again neither waits nor pays twice. */
 	#picked?: { key: string; page: string | null | undefined };
-	/** The last turn asked about whether to remember something: preparing it again neither waits nor pays twice. */
-	#rememberAsked?: { key: string; wanted: Promise<boolean> };
+	/** The last turn asked about whether to remember something: once answered, preparing it again neither waits nor pays twice. */
+	#rememberAsked?: { key: string; wanted: Promise<boolean | undefined> };
 	/** Whether the agent has essence_propose, and whether the person's own setting blocks it. */
 	#proposal?: { active(): boolean; denied(): boolean };
 	#toldDenied = false;
@@ -447,11 +447,19 @@ export class MemoryRuntime {
 		const branch = ctx.sessionManager.getBranch();
 		const last = branch.findLast(entry => entry.type === "message")?.id;
 		const key = JSON.stringify([state.session, last, texts]);
-		if (this.#rememberAsked?.key !== key) {
-			const answers = texts.map(text => wantsRemembered(ctx, text, branch, masker(ctx)));
-			this.#rememberAsked = { key, wanted: Promise.all(answers).then(wanted => wanted.includes(true)) };
+		let asked = this.#rememberAsked;
+		if (asked?.key !== key) {
+			const answers = Promise.all(texts.map(text => wantsRemembered(ctx, text, branch, masker(ctx))));
+			// A yes decides; otherwise one missing answer leaves the turn unanswered.
+			asked = {
+				key,
+				wanted: answers.then(all => all.includes(true) || (all.includes(undefined) ? undefined : false)),
+			};
+			this.#rememberAsked = asked;
 		}
-		if (await this.#rememberAsked.wanted) return prompt.render(notes, { remember: true }).trim();
+		const wanted = await asked.wanted;
+		if (wanted === undefined && this.#rememberAsked === asked) this.#rememberAsked = undefined;
+		if (wanted) return prompt.render(notes, { remember: true }).trim();
 	}
 	/** The landscape and cards for a message: the companion ranks, then a small model may choose from its shortlist. */
 	private async pick(

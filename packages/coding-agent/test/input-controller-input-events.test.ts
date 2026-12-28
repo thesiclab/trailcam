@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
+import { untyped } from "@oh-my-pi/pi-coding-agent/atoms";
 import type { AudioContent, ImageContent, TextContent } from "@oh-my-pi/pi-ai";
 import type { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
@@ -253,7 +254,12 @@ describe("interactive native input ingress", () => {
 		h.editor.setText("original");
 		await h.submitDuring(FOLLOW_UP, g, () => h.editor.setText("new draft"));
 		expect(h.ctx.compactionQueuedMessages).toEqual([
-			{ text: "queued after compaction", mode: "followUp", images: undefined },
+			{
+				text: "queued after compaction",
+				richText: untyped("queued after compaction", "original"),
+				mode: "followUp",
+				images: undefined,
+			},
 		]);
 		expect(h.editor.expandedText()).toBe("new draft");
 	});
@@ -701,7 +707,7 @@ describe("interactive native input ingress", () => {
 		expect(h.ctx.compactionQueuedMessages).toEqual([
 			{
 				text: "/skill:review changed ",
-				richText: ["/skill:review changed ", { type: "image", n: 1 }],
+				richText: untyped(["/skill:review changed ", { type: "image", n: 1 }], "original"),
 				mode: "followUp",
 				images: [transformedImage],
 			},

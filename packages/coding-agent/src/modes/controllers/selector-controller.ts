@@ -5,7 +5,7 @@ import * as path from "node:path";
 import * as vcs from "@oh-my-pi/pi-natives/vcs";
 import { createRoot, effect, type JSXNode, type KeyEvent, signal, type UiNode, untrack } from "@oh-my-pi/pi-tui";
 import type { TspPickerItem, TspSpan } from "@oh-my-pi/pi-wire";
-import { legacyTextToRichText, shiftImageAtoms } from "../../atoms";
+import { legacyTextToRichText, shiftImageAtoms, untyped } from "../../atoms";
 import { actionKey, formatKeyHint } from "../../ui/keys/hints";
 import {
 	errorMessage,
@@ -1769,8 +1769,11 @@ export class SelectorController {
 				if (typeof target !== "string") {
 					// Cancelled before dispatch: there is no persisted turn to rewind past.
 					await this.#rebuildEditedTranscript();
-					if (target.richText) composer.setRichText(target.richText, target.images ?? [], target.imageLinks);
-					else composer.setDraft(target.text, target.images);
+					composer.setRichText(
+						target.richText ?? untyped(legacyTextToRichText(target.text)),
+						target.images ?? [],
+						target.imageLinks,
+					);
 					if (turn === "retry") this.ctx.composer.submit();
 				}
 				done();

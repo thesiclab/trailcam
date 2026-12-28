@@ -58,7 +58,14 @@ export type RichTextAtom =
 			readonly agent?: string;
 	  };
 
-export type RichTextNode = { readonly type: "md"; readonly data: string } | RichTextAtom;
+export type RichTextNode =
+	| {
+			readonly type: "md";
+			readonly data: string;
+			/** Set on text the person did not type: what they typed in its place, empty when nothing. */
+			readonly typed?: string;
+	  }
+	| RichTextAtom;
 export type RichTextPart = string | RichTextNode;
 export type RichText = RichTextPart | readonly RichText[];
 

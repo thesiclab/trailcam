@@ -33,26 +33,26 @@ function clipMessage(text: string): string {
 
 /**
  * Whether the person wants something from this typed message remembered, as a small model of the chat model's own company
- * reads it with the last reply, both masked before they are cut. No usable answer in time counts as no.
+ * reads it with the last reply, both masked before they are cut. Undefined without a usable answer in time.
  */
 export async function wantsRemembered(
 	ctx: Pick<ExtensionContext, "model" | "modelRegistry" | "sessionManager">,
 	message: string,
 	branch: readonly SessionEntry[],
 	mask: (text: string) => string,
-): Promise<boolean> {
+): Promise<boolean | undefined> {
 	const deadline = AbortSignal.timeout(limitMs);
 	try {
 		const model = ownSmallModel(ctx);
-		if (!model) return false;
+		if (!model) return;
 		const reply = recentTurns(branch, mask).findLast(turn => turn.role === "assistant")?.text ?? "";
 		const question = prompt.render(questionPrompt, { reply: clip(reply, 900), message: clipMessage(mask(message)) });
 		const answer = await untilAborted(deadline, () =>
 			askModel(ctx, model, "essence-remember", systemPrompt, question, deadline),
 		);
-		return /^\W*yes\b/i.test(answer ?? "");
+		const word = /^\W*(yes|no)\b/i.exec(answer ?? "")?.[1];
+		return word ? word.toLowerCase() === "yes" : undefined;
 	} catch (e) {
 		logger.debug("Essence remember question failed; no note", { error: String(e) });
-		return false;
 	}
 }

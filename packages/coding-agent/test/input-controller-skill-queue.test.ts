@@ -6,6 +6,7 @@
  * the agent-core queue; there is no separate display mirror to splice.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
+import { untyped } from "@oh-my-pi/pi-coding-agent/atoms";
 import * as path from "node:path";
 import { Agent, type AgentMessage } from "@oh-my-pi/pi-agent-core";
 import type { ImageContent, TextContent } from "@oh-my-pi/pi-ai";
@@ -436,7 +437,7 @@ describe("AgentSession derived queued custom display", () => {
 		expect(real.session.clearQueue().steering).toEqual([
 			{
 				text: "/skill:foo bar",
-				richText: [{ type: "skill", name: "foo", path: "/s.md" }, " bar"],
+				richText: untyped([{ type: "skill", name: "foo", path: "/s.md" }, " bar"]),
 				images: undefined,
 			},
 		]);
@@ -453,7 +454,7 @@ describe("AgentSession derived queued custom display", () => {
 		real.user("ultrathink do X");
 		expect(real.session.queuedMessageCount).toBe(1);
 		expect(real.session.clearQueue().steering).toEqual([
-			{ text: "ultrathink do X", richText: ["ultrathink do X"], images: undefined },
+			{ text: "ultrathink do X", richText: untyped("ultrathink do X"), images: undefined },
 		]);
 		expect(real.session.agent.hasQueuedMessages()).toBe(false);
 	});

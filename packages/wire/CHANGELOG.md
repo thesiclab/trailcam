@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- The `md` node of a rich text document has an optional `typed`: set on text the person did not type ([#667](https://github.com/thesiclab/trailcam/issues/667)).
+
 ### Removed
 
 - Removed `MAX_SPOTLIGHT_BODY_BYTES` ([#617](https://github.com/thesiclab/trailcam/issues/617)).

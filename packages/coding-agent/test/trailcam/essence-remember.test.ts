@@ -12,6 +12,7 @@ import { ExtensionRuntime } from "../../src/extensibility/extensions/loader";
 import { ExtensionRunner } from "../../src/extensibility/extensions/runner";
 import type { Extension, ExtensionAPI, ExtensionContext } from "../../src/extensibility/extensions/types";
 import { InputController } from "../../src/modes/controllers/input-controller";
+import { SelectorController } from "../../src/modes/controllers/selector-controller";
 import { AgentSession } from "../../src/session/agent-session";
 import type { PromptOptions } from "../../src/session/agent-session-types";
 import { beginCollabTurn, endCollabTurn, observeCollabGuests } from "../../src/session/collab-private-turn";
@@ -21,7 +22,7 @@ import { EssenceClient } from "../../src/trailcam/essence/client";
 import { type Consent, EssenceProfile } from "../../src/trailcam/essence/consent";
 import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { MemoryRuntime } from "../../src/trailcam/essence/memory";
-import { createInputContext, submitDraft } from "../helpers/tcodingagen16";
+import { createInputContext, pngImage, submitDraft } from "../helpers/tcodingagen16";
 
 const homes: string[] = [];
 const sessions: AgentSession[] = [];
@@ -74,6 +75,8 @@ interface Setup {
 	propose?: boolean;
 	share?: boolean;
 	settings?: Settings;
+	/** An extension's input hook. */
+	input?: () => { text: string };
 }
 
 /** A chat with a made-up store; the fake model answers every question with `reply`. */
@@ -87,6 +90,7 @@ async function open({
 	propose = true,
 	share = true,
 	settings,
+	input,
 }: Setup = {}) {
 	const home = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "trailcam-remember-")));
 	homes.push(home);
@@ -133,6 +137,7 @@ async function open({
 					: { items: [], omittedIds: [] },
 	}));
 	const listeners = new Map<string, Function>();
+	if (input) listeners.set("input", input);
 	let active: string[] = [];
 	const pi = {
 		on: (name: string, f: Function) => listeners.set(name, f),
@@ -185,7 +190,11 @@ async function open({
 		expect(result.message.display).toBeFalse();
 		return result.message.content.match(/^\[Essence\].*/gm) ?? [];
 	};
-	return { asked, notices, listeners, ctx, say };
+	/** Let the fake model answer the next questions with `next`. */
+	const answer = (next: Reply) => {
+		reply = next;
+	};
+	return { asked, notices, listeners, ctx, say, answer };
 }
 
 /** The same chat in a real session, whose model answers only after `release`. */
@@ -465,4 +474,180 @@ test("the own text of a file command or a skill asks no model", async () => {
 	expect(JSON.stringify(session.messages)).toContain("sweep first. the shed");
 	expect(asked).toEqual([]);
 	expect(notes()).toBe(0);
+});
+
+/** The real session behind the real composer, with its Enter, Alt+Up and Retry. */
+async function composing(setup: Setup = {}) {
+	const chatting = await live(setup);
+	const { session } = chatting;
+	const nothing = () => {};
+	const { editor, ctx } = createInputContext({
+		ctx: {
+			cancelGoalContinuation: nothing,
+			cancelPendingSubmission: () => false,
+			clearTransientSessionUi: nothing,
+			renderInitialMessages: async () => {},
+			reloadTodos: async () => {},
+			statusLine: { refresh: nothing },
+			eventController: { resetTranscriptAnchors: nothing },
+		},
+	});
+	Object.assign(ctx, { session, viewSession: session, sessionManager: session.sessionManager });
+	const input = new InputController(ctx);
+	const selector = new SelectorController(ctx);
+	input.setupEditorSubmitHandler();
+	const sent = async () => {
+		await input.waitForSubmissionDispatches();
+		if (!session.isStreaming) await session.waitForIdle();
+	};
+	return {
+		...chatting,
+		editor,
+		/** Press Enter on the draft. */
+		enter: async () => {
+			editor.submit();
+			await sent();
+		},
+		/** Take the last queued message back into the composer. */
+		pullBack: () => input.handleDequeue(),
+		retry: async () => {
+			const last = session.sessionManager
+				.getBranch()
+				.findLast(entry => entry.type === "message" && entry.message.role === "user");
+			if (last?.type !== "message") throw new Error("nothing to retry");
+			await selector.runTurnAction("retry", { role: "user", at: last.message.timestamp });
+			await sent();
+		},
+	};
+}
+
+test.each<[string, Reply]>([
+	["failed", new Error("offline")],
+	["timed out", "never"],
+	["had no readable answer", "The person may want that."],
+])("Retry asks again when the question %s", async (_name, reply) => {
+	const { asked, answer, editor, enter, retry, release, notes } = await composing({ reply });
+	release();
+	editor.setText(wish);
+	await enter();
+	expect([asked.length, notes()]).toEqual([1, 0]);
+	answer("yes");
+	await retry();
+	expect([asked.length, notes()]).toEqual([2, 1]);
+});
+
+test.each<[Reply, number]>([
+	["no", 0],
+	["yes", 1],
+])("Retry of a typed message keeps the real answer %s", async (reply, noted) => {
+	const { asked, answer, editor, enter, retry, release, notes } = await composing({ reply });
+	release();
+	editor.setText(wish);
+	await enter();
+	answer(reply === "no" ? "yes" : "no");
+	await retry();
+	expect(asked).toHaveLength(1);
+	expect(notes()).toBe(noted);
+});
+
+type Composing = Awaited<ReturnType<typeof composing>>;
+const notTyped: [string, (chat: Composing) => Promise<unknown>][] = [
+	["an extension's text", ({ session }) => session.sendUserMessage(wish, { deliverAs: "followUp" })],
+	[
+		"a file command's own text",
+		({ session, editor, enter }) => {
+			session.setSlashCommands([{ name: "tidy", description: "", content: `${wish} $ARGUMENTS`, source: "test" }]);
+			editor.setText("/tidy the shed");
+			return enter();
+		},
+	],
+	[
+		"a pasted block",
+		({ editor, enter }) => {
+			editor.setText("Shorten this: ");
+			editor.insertTextAttachment(wish);
+			return enter();
+		},
+	],
+];
+
+test.each(notTyped)("Retry of %s asks no model, until the person types it", async (_name, send) => {
+	const chat = await composing();
+	chat.release();
+	await send(chat);
+	await chat.session.waitForIdle();
+	await chat.retry();
+	expect(JSON.stringify(chat.session.messages)).toContain("the spare key is in the blue box");
+	expect(chat.asked).toEqual([]);
+	chat.editor.setText(wish);
+	await chat.enter();
+	expect(chat.asked).toHaveLength(1);
+});
+
+test.each(notTyped)("%s that was pulled back from the queue asks no model when it is sent", async (_name, send) => {
+	const chat = await composing();
+	const finish = await chat.busy();
+	await send(chat);
+	chat.pullBack();
+	expect(chat.editor.text()).toContain("the spare key is in the blue box");
+	await chat.enter();
+	await finish();
+	expect(JSON.stringify(chat.session.messages)).toContain("the spare key is in the blue box");
+	expect(chat.asked).toEqual([]);
+});
+
+test("words added to text that was pulled back count, and only those", async () => {
+	const { session, editor, busy, pullBack, enter, asked } = await composing();
+	const finish = await busy();
+	await session.sendUserMessage(wish, { deliverAs: "followUp" });
+	pullBack();
+	editor.insertText(" Also remember the gate code.");
+	await enter();
+	await finish();
+	expect(asked).toHaveLength(1);
+	expect(asked[0]!.text).toContain("Also remember the gate code.");
+	expect(asked[0]!.text).not.toContain("blue box");
+});
+
+test("a typed message that was pulled back still counts", async () => {
+	const { editor, busy, pullBack, enter, asked, notes } = await composing();
+	const finish = await busy();
+	editor.setText(wish);
+	await enter();
+	pullBack();
+	await enter();
+	await finish();
+	expect(asked).toHaveLength(1);
+	expect(notes()).toBe(1);
+});
+
+test.each([
+	["without an image", false],
+	["with an image", true],
+])("an input hook that rewrites the message %s neither hides typed words nor adds any", async (_name, image) => {
+	let rewritten = "Remember what the hook says.";
+	const { session, editor, enter, retry, release, asked, answer } = await composing({
+		reply: new Error("offline"),
+		input: () => ({ text: rewritten }),
+	});
+	release();
+	const draft = (text: string) =>
+		image ? editor.setRichText([text, " ", { type: "image", n: 1 }], [pngImage()]) : editor.setText(text);
+
+	draft("Water the plants.");
+	await enter();
+	expect(JSON.stringify(session.messages)).toContain("what the hook says");
+	await retry();
+	expect(asked).toEqual([]);
+
+	rewritten = "Rewritten by the hook.";
+	draft(wish);
+	await enter();
+	expect(asked).toHaveLength(1);
+	expect(asked[0]!.text).toContain("the spare key is in the blue box");
+	expect(asked[0]!.text).not.toContain("by the hook");
+	answer("yes");
+	await retry();
+	expect(asked).toHaveLength(2);
+	expect(asked[1]!.text).toContain("the spare key is in the blue box");
 });

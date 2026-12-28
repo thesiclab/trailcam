@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "bun:test";
+import { untyped } from "@oh-my-pi/pi-coding-agent/atoms";
 import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
 import { assistantMessage, useSessionHarness, userMessage } from "./helpers/agent-session-8";
 
@@ -64,7 +65,7 @@ describe("AgentSession steer idle drain", () => {
 		await session.steer("with image", [image]);
 
 		expect(session.clearQueue().steering).toEqual([
-			{ text: "with image", images: [image], richText: ["with image"] },
+			{ text: "with image", images: [image], richText: untyped("with image") },
 		]);
 		expect(session.agent.hasQueuedMessages()).toBe(false);
 		await session.abort();

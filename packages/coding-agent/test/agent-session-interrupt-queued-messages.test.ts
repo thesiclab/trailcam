@@ -4,6 +4,7 @@
  * a turn and go to the model with the next turn; hidden queued context is discarded.
  */
 import { afterEach, describe, expect, it } from "bun:test";
+import { untyped } from "@oh-my-pi/pi-coding-agent/atoms";
 import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
 import type { MockModel, MockResponse, MockResponseSource } from "@oh-my-pi/pi-ai/providers/mock";
 import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
@@ -147,7 +148,7 @@ describe("AgentSession editor-restoring interrupt", () => {
 		expect(restored.steering[0]!.text).toBe("typed steer");
 		expect(restored.steering[0]!.images).toHaveLength(1);
 		expect(restored.followUp).toEqual([
-			{ text: "typed follow-up", images: undefined, richText: ["typed follow-up"] },
+			{ text: "typed follow-up", images: undefined, richText: untyped("typed follow-up") },
 		]);
 		const recorded = session.agent.state.messages.filter(
 			message => message.role === "user" && JSON.stringify(message.content).includes("notice from a bridge"),
@@ -181,7 +182,9 @@ describe("AgentSession editor-restoring interrupt", () => {
 
 		const restored = await interrupt(session, mock, running);
 
-		expect(restored.steering).toEqual([{ text: "typed prompt", images: undefined, richText: ["typed prompt"] }]);
+		expect(restored.steering).toEqual([
+			{ text: "typed prompt", images: undefined, richText: untyped("typed prompt") },
+		]);
 		expect(transcript(sessionManager)).toEqual([
 			"user: first task",
 			"custom/ultrathink-notice: notice for the agent prompt",

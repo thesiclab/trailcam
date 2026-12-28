@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
+import { untyped } from "@oh-my-pi/pi-coding-agent/atoms";
 import { setImmediate } from "node:timers/promises";
 import { Type } from "@oh-my-pi/omptype/typebox";
 import { Agent, type AgentMessage, type AgentTool } from "@oh-my-pi/pi-agent-core";
@@ -877,8 +878,8 @@ describe("queued user delivery policy", () => {
 				steering: [],
 				followUp: [],
 				[queue]: [
-					{ text: "dequeued input", images: [image], richText: ["dequeued input"] },
-					{ text: "queued after", images: [image], richText: ["queued after"] },
+					{ text: "dequeued input", images: [image], richText: untyped("dequeued input") },
+					{ text: "queued after", images: [image], richText: untyped("queued after") },
 				],
 			});
 			expect(agent.hasQueuedMessages()).toBe(false);
@@ -908,8 +909,8 @@ describe("queued user delivery policy", () => {
 
 		expect(delivered.filter(message => JSON.stringify(message).includes("dequeued"))).toEqual([]);
 		expect(restored).toEqual({
-			steering: [{ text: "dequeued steer", images: undefined, richText: ["dequeued steer"] }],
-			followUp: [{ text: "dequeued follow-up", images: undefined, richText: ["dequeued follow-up"] }],
+			steering: [{ text: "dequeued steer", images: undefined, richText: untyped("dequeued steer") }],
+			followUp: [{ text: "dequeued follow-up", images: undefined, richText: untyped("dequeued follow-up") }],
 		});
 		expect(agent.hasQueuedMessages()).toBe(false);
 	});

@@ -1,4 +1,5 @@
 import { flattenRichText, type RichText, type RichTextPart } from "@oh-my-pi/pi-wire";
+import { cutText, partText } from "../../../atoms/transform";
 
 const QUEUE_PREFIXES: readonly string[] = ["->", "=>"];
 
@@ -189,9 +190,15 @@ export function stripDraftPrefix(
 ): readonly RichTextPart[] | undefined {
 	if (!rich?.length || length === 0) return rich;
 	const [first, ...rest] = rich;
-	if (typeof first !== "string") return undefined;
-	const source = first.trimStart();
-	return length <= source.length ? flattenRichText([source.slice(length).trimStart(), ...rest]) : undefined;
+	const text = partText(first!);
+	const source = text?.trimStart();
+	if (text === undefined || source === undefined || length > source.length) return undefined;
+	const body = source.slice(length).trimStart();
+	if (!body) return rest;
+	const cut = cutText(first!, text.length - body.length);
+	const prefix = source.slice(0, length);
+	if (typeof cut === "string" || cut.type !== "md" || !cut.typed?.startsWith(prefix)) return [cut, ...rest];
+	return [{ ...cut, typed: cut.typed.slice(length).trimStart() }, ...rest];
 }
 
 /** Split a queue list using only text boundaries; each atom occupies one indivisible position. */
@@ -214,9 +221,7 @@ export function splitQueuedRichText(rich: RichText): readonly (readonly RichText
 			if (end > from) {
 				const start = Math.max(0, from - position);
 				const stop = Math.min(spelling.length, to - position);
-				if (typeof part === "string") segment.push(spelling.slice(start, stop));
-				else if (part.type === "md") segment.push({ type: "md", data: spelling.slice(start, stop) });
-				else segment.push(part);
+				segment.push(cutText(part, start, stop));
 			}
 			if (end > to) break;
 			position = end;

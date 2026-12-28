@@ -233,9 +233,11 @@ describe("parser and secret projections", () => {
 			{ type: "paste", n: 2, wrapped: true, content: ["kept ", { type: "paste", n: 3, content: "inner" }] },
 		] as const;
 		expect(expandUnwrappedPastes(rich)).toEqual([
-			"prefix line1 ",
+			"prefix ",
+			{ type: "md", data: "line1 ", typed: "" },
 			named,
-			"\nline2 and ",
+			{ type: "md", data: "\nline2", typed: "" },
+			" and ",
 			{ type: "paste", n: 2, wrapped: true, content: ["kept inner"] },
 		]);
 	});

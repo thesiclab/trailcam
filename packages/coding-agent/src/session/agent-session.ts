@@ -144,7 +144,9 @@ import { flattenRichText, type RichText, type RichTextPart } from "@oh-my-pi/pi-
 import { frameDataBytesBudget, readerIncludesThinking } from "@oh-my-pi/snapcompact";
 import type { AdvisorConfig } from "../advisor/advisor-config-types";
 import {
+	partText,
 	expandUnwrappedPastes,
+	legacyTextToRichText,
 	type MentionChipHost,
 	obfuscateRichText,
 	parseTypedRichText,
@@ -153,6 +155,9 @@ import {
 	richTextToLlmText,
 	richTextToPlainCopy,
 	SessionAtomRefs,
+	typedDocumentText,
+	untyped,
+	withoutTypedMarks,
 } from "../atoms";
 import type { ModelRoleLookup } from "../modes/view-model/overlays/model-browser";
 import { ASYNC_NOTIFY_MESSAGE_TYPE } from "./transcript/messages";
@@ -698,18 +703,6 @@ export type { AdvisorStats, AdvisorStatusOverviewEntry, PerAdvisorStat } from ".
 
 const SESSION_STOP_CONTINUATION_CAP = 8;
 
-/**
- * What the owner typed in a submitted composer document: no pastes, secrets or
- * attachments, and the command line rather than the template it expands to. Only
- * the composer submits a document; text from extensions, guests, scripts and
- * other agents has none and is not the owner's.
- */
-function typedDocumentText(richText: readonly RichTextPart[] | undefined): string | undefined {
-	const text = richText
-		?.map(part => (typeof part === "string" ? part : part.type === "md" ? part.data : " "))
-		.join("");
-	return text?.trim() || undefined;
-}
 /** Hidden notice carrying image descriptions that settled after their images were sent. */
 const IMAGE_DESCRIPTION_NOTICE_MESSAGE_TYPE = "image-description-notice";
 /** Assistant thinking+reply words a deferred auto-title waits for before retitling from context. */
@@ -11208,7 +11201,12 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			mentionHost: this.mentionHost,
 		};
 		return flattenRichText(
-			flattenRichText(rich).map(part => (typeof part === "string" ? parseTypedRichText(part, options) : part)),
+			flattenRichText(rich).map(part => {
+				const text = partText(part);
+				if (text === undefined) return part;
+				const parsed = parseTypedRichText(text, options);
+				return typeof part === "string" ? parsed : untyped(parsed);
+			}),
 		);
 	}
 
@@ -11288,7 +11286,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		const expanded = expand(input);
 		if (expanded === input && text === typed) return { text, richText };
 		if (!masked) return { text: expanded, richText: undefined };
-		const parts = unmaskAtoms(expanded, masked.atoms);
+		const parts = untyped(unmaskAtoms(expanded, masked.atoms));
 		return { text: richTextToLlmText(parts), richText: parts };
 	}
 
@@ -11312,6 +11310,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		if (obfuscator?.obfuscates()) parts = obfuscateRichText(parts, obfuscator);
 		if (user && !options?.deferMentions) parts = this.#authorizeMentions(parts, sessionId);
 		const hasRichText = document !== undefined || parts.some(part => typeof part !== "string");
+		// Without a document nobody typed the text in the composer.
+		if (hasRichText && document === undefined) parts = untyped(parts);
 		let richText: readonly RichTextPart[] | undefined = hasRichText ? parts : undefined;
 		let imageRefs: number[] | undefined;
 		let audioRefs: number[] | undefined;
@@ -14069,8 +14069,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		const withdrawn = options?.forInterrupt ? this.agent.withdrawUndeliveredQueuedMessages() : undefined;
 		const steeringAll = [...(withdrawn?.steering ?? []), ...this.agent.peekSteeringQueue()];
 		const followUpAll = [...(withdrawn?.followUp ?? []), ...this.agent.peekFollowUpQueue()];
-		const steering = steeringAll.filter(isUserAuthoredQueuedMessage).map(toRestoredQueuedMessage);
-		const followUp = followUpAll.filter(isUserAuthoredQueuedMessage).map(toRestoredQueuedMessage);
+		const steering = steeringAll.filter(isUserAuthoredQueuedMessage).map(message => this.#restoreQueued(message));
+		const followUp = followUpAll.filter(isUserAuthoredQueuedMessage).map(message => this.#restoreQueued(message));
 		const recordable = (m: AgentMessage): boolean =>
 			m.role !== "developer" && isDisplayableQueuedMessage(m) && !isUserAuthoredQueuedMessage(m);
 		const recordedOnInterrupt = new Set<AgentMessage>();
@@ -14105,6 +14105,23 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		this.agent.replaceQueues(steeringAll.filter(keep), followUpAll.filter(keep));
 		this.#reconcileQueuedMessageDrain();
 		return { steering, followUp };
+	}
+
+	#restoreQueued(message: AgentMessage): RestoredQueuedMessage {
+		const restored = toRestoredQueuedMessage(message);
+		return { ...restored, richText: this.#keepOwnerText(message, restored.richText ?? restored.text) };
+	}
+
+	/**
+	 * `rich`, the document of `message` on its way back to the composer, with what the owner typed for it
+	 * where an input hook rewrote all of it. That text is not saved with the message, so a reopened session
+	 * no longer has it.
+	 */
+	#keepOwnerText(message: AgentMessage, rich: RichText): readonly RichTextPart[] {
+		const parts = flattenRichText(rich);
+		const typed = this.#ownerText.get(message);
+		// A command line would hide the words added after the text it expanded to.
+		return typed && !typed.startsWith("/") && !typedDocumentText(parts) ? untyped(parts, typed) : parts;
 	}
 
 	/** Number of messages that can wake a session, plus advisor cards parked for abort replay.
@@ -14144,11 +14161,12 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		const followUp = [...this.agent.peekDeliveringMessages("followUp"), ...this.agent.peekFollowUpQueue()].filter(
 			isUserAuthoredQueuedMessage,
 		);
+		const chipDocument = (message: AgentMessage) => withoutTypedMarks(queueChipRichText(message));
 		return {
 			steering: steering.map(queueChipText),
 			followUp: followUp.map(queueChipText),
 			liveSteered: sent.length,
-			richText: { steering: steering.map(queueChipRichText), followUp: followUp.map(queueChipRichText) },
+			richText: { steering: steering.map(chipDocument), followUp: followUp.map(chipDocument) },
 		};
 	}
 
@@ -14229,7 +14247,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		const removed = selected[index];
 		this.agent.replaceQueue(queue, this.#withoutQueuedUserMessage(selected, index));
 		this.#reconcileQueuedMessageDrain();
-		return toRestoredQueuedMessage(removed);
+		return this.#restoreQueued(removed);
 	}
 
 	/**
@@ -14308,14 +14326,14 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			const removed = steering[fromSteer];
 			this.agent.replaceQueues(this.#withoutQueuedUserMessage(steering, fromSteer), followUp.slice());
 			this.#reconcileQueuedMessageDrain();
-			return { ...toRestoredQueuedMessage(removed), queue: "steering" };
+			return { ...this.#restoreQueued(removed), queue: "steering" };
 		}
 		const fromFollowUp = lastUserIndex(followUp);
 		if (fromFollowUp >= 0) {
 			const removed = followUp[fromFollowUp];
 			this.agent.replaceQueues(steering.slice(), this.#withoutQueuedUserMessage(followUp, fromFollowUp));
 			this.#reconcileQueuedMessageDrain();
-			return { ...toRestoredQueuedMessage(removed), queue: "followUp" };
+			return { ...this.#restoreQueued(removed), queue: "followUp" };
 		}
 		return undefined;
 	}
@@ -18717,7 +18735,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			// before its first prelude (null if root), draft goes back to the editor with its images.
 			newLeafId = draft.parentId;
 			editorText = draft.text;
-			editorRichText = draft.richText;
+			const rich = draft.richText ?? untyped(legacyTextToRichText(draft.text));
+			editorRichText = targetEntry.type === "message" ? this.#keepOwnerText(targetEntry.message, rich) : rich;
 			if (draft.images.length > 0) editorImages = draft.images;
 		} else if (
 			targetEntry.type === "message" &&
