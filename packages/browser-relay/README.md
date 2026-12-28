@@ -16,7 +16,11 @@ Sidebar-owned chats carry browser commands on the same native messaging port as 
 
 That's it: nothing needs starting. The relay is up whenever Chrome runs with the extension, and the extension badge shows **on** while it is. A relay served by an older Trailcam keeps running across `trailcam update`; the first browser call from a newer Trailcam asks it to restart, and Chrome starts the next native host from the installed Trailcam. To drive your browser from Trailcam on another machine, forward the discovered local port with SSH and set `browser.relayUrl` on the remote machine.
 
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 `target` borrows a specific tab by target ID or URL/title substring; without it, Trailcam opens its own tab in the background, leaving your selected tab and focus alone, and closes it when the Trailcam tab is closed. Tabs Trailcam is **actively driving** are gathered into a per-window **"Trailcam" tab group** (cyan) — released when Trailcam lets go of the tab and dissolved on disconnect; the rest of your tabs, pinned tabs, tabs in your own groups, and tabs you drag out are left alone.
+=======
+`target` borrows a specific tab by target ID or URL/title substring; without it, omp opens its own tab in the background, leaving your selected tab and focus alone, and closes it when the omp tab is closed. Tabs omp is **actively driving** are gathered into a per-window **"omp" tab group** (cyan) — released when omp lets go of the tab and dissolved on disconnect; the rest of your tabs, pinned tabs, popup windows, tabs in your own groups, and tabs you drag out are left alone.
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 
 ### Updates
 

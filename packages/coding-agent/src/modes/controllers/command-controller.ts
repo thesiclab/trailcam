@@ -192,6 +192,7 @@ interface ForkTerminalDependencies {
  * (`--profile`, `--model`, `--thinking`, `--prompt-cache-key`) or that would
  * re-point it at a stale scope (`--config`/`--cwd`/`--provider`; the child
  * gets the effective overlays via `PI_CONFIG_FILES` and the session cwd).
+ * `--resume-prefix` names the parent's launcher wrapper, which the child does not run under.
  */
 const FORK_LAUNCH_OVERRIDES: Readonly<Record<string, true>> = {
 	"--config": true,
@@ -200,6 +201,7 @@ const FORK_LAUNCH_OVERRIDES: Readonly<Record<string, true>> = {
 	"--profile": true,
 	"--prompt-cache-key": true,
 	"--provider": true,
+	"--resume-prefix": true,
 	"--thinking": true,
 };
 
@@ -2455,7 +2457,7 @@ export class CommandController {
 				label: `${label}…`,
 				startedAt,
 				variant: { kind: "compaction" },
-				interruptKey: this.ctx.maintenanceInterruptKey(),
+				interruptKey: this.ctx.viewInterruptKey(),
 			};
 			this.ctx.eventController.setManualCompactionSpec(session, manualSpec);
 			if (this.ctx.viewSession === session) {
@@ -2481,8 +2483,13 @@ export class CommandController {
 			if (inView()) {
 				const method = completedCompactionMethod(result, effectiveMode);
 				// Shakes edit only the model context and append their own divider; the transcript stays.
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 				if (method !== "shake") {
 					this.ctx.rebuildChatFromMessages();
+=======
+				if (method !== "shake" && method !== "spotlight") {
+					this.ctx.rebuildChatFromMessages({ reuseRows: true });
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 					// Rebuilding resets the transcript's emission ledger (#12140).
 					this.ctx.shell.host?.replayHistory({ preserveDock: true });
 				}
@@ -2726,14 +2733,16 @@ function resolveAggregateStatus(limits: UsageLimit[]): AggregateDisplayStatus {
 	return "exhausted";
 }
 
-function formatAggregateAmount(limits: UsageLimit[]): string {
+function formatAggregateAmount(limits: UsageLimit[], uiTheme: Theme): string {
 	const fractions = limits
 		.map(limit => resolveUsedFraction(limit))
 		.filter((value): value is number => value !== undefined);
 	if (fractions.length === limits.length && fractions.length > 0) {
-		const sum = fractions.reduce((total, value) => total + value, 0);
-		const avgRemaining = Math.max(0, ((limits.length - sum) / limits.length) * 100);
-		return `${formatNumber(avgRemaining)}% free`;
+		const avgUsed = fractions.reduce((total, value) => total + value, 0) / limits.length;
+		// Clamped per account: one past its limit takes nothing from what the others have left.
+		const avgFree = fractions.reduce((total, value) => total + Math.max(0, 1 - value), 0) / limits.length;
+		if (avgFree === 0 && avgUsed > 1) return uiTheme.fg("error", `${formatNumber(avgUsed * 100)}% used`);
+		return `${formatNumber(avgFree * 100)}% free`;
 	}
 
 	const amounts = limits
@@ -3061,7 +3070,9 @@ export function renderUsageReports(
 				group,
 				sortedLimits,
 				sortedReports,
-				amountText: formatAggregateAmount(sortedLimits),
+				amountText:
+					(sortedLimits.length === 1 && formatAllowance(sortedLimits[0]!)) ||
+					formatAggregateAmount(sortedLimits, uiTheme),
 			};
 		});
 

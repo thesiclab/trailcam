@@ -50,7 +50,6 @@ import "./panels/snapcompact-shape-preview";
 import "./panels/stats-notice";
 import "./panels/usage-dashboard";
 import "./panels/usage-row";
-import "./panels/wrapped";
 import "./pickers/agent-hub";
 import "./pickers/agents-hub";
 import "./pickers/common";

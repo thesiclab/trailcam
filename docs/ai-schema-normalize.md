@@ -59,6 +59,7 @@ Removed in the unified-flow refactor:
 
 ## Dispatcher mapping
 
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 | Provider transport(s)                                                                  | Dispatcher                                                                   |
 | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `openai-completions`                                                                   | `adaptSchemaForStrict` (sanitize + enforce when strict mode is enabled)      |
@@ -73,6 +74,23 @@ Removed in the unified-flow refactor:
 | `apple-foundation-models`                                                              | `toolWireSchema` → `toFoundationModelsSchema`; argument decoding afterward   |
 | MCP `inputSchema` ingestion                                                            | `normalizeSchemaForMCP`                                                      |
 | `anthropic-messages`                                                                   | per-provider whitelist in `anthropic.ts`                                     |
+=======
+| Provider transport(s)                                                       | Dispatcher                                                                   |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `openai-completions`                                                        | `adaptSchemaForStrict` (sanitize + enforce when strict mode is enabled)      |
+| `openai-responses`, `openai-codex-responses`                                | `sanitizeSchemaForOpenAIResponses` before strict-mode adaptation             |
+| `azure-openai-responses`                                                    | `sanitizeSchemaForOpenAIResponses`; emits `strict: false` without adaptation |
+| Moonshot/Kimi native hosts using MFJS (`toolSchemaFlavor: "moonshot-mfjs"`) | `normalizeSchemaForMoonshot`                                                 |
+| Grammar-flavored OpenAI-compatible hosts (`toolSchemaFlavor: "grammar"`)    | `sanitizeSchemaForGrammar`                                                   |
+| Gemini behind an OpenAI-compatible host (`toolSchemaFlavor: "google"`, GitHub Copilot) | `normalizeSchemaForGoogle`                                     |
+| Stencil DeepSeek models (`toolSchemaFlavor: "typed-root"`)                  | Adds root `type: "object"` when absent and sends that tool non-strict        |
+| `ollama-chat` (`ollama` / `ollama-cloud`) tool parameters                   | `toolWireSchema` → `sanitizeSchemaForOllama`                                 |
+| `cursor-agent` with `requiresCursorToolSchemaProjection: true`              | `toolWireSchema` → `sanitizeSchemaForCursor`                                 |
+| `google-generative-ai`, `google-vertex`                         | `normalizeSchemaForGoogle`                                                   |
+| `apple-foundation-models`                                                   | `toolWireSchema` → `toFoundationModelsSchema`; argument decoding afterward   |
+| MCP `inputSchema` ingestion                                                 | `normalizeSchemaForMCP`                                                      |
+| `anthropic-messages`                                                        | per-provider whitelist in `anthropic.ts`                                     |
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 
 ## Walk semantics
 

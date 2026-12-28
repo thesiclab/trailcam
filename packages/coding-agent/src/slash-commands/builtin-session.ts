@@ -30,7 +30,6 @@ import type { AgentSession } from "../session/agent-session";
 import { isLocalAgentSession } from "../session/agent-session-handle";
 import type { SessionOAuthAccountList } from "../session/agent-session-types";
 import type { ResetUsageAccount } from "../modes/view-model/overlays/reset-usage-selector";
-import { parseWrappedYear } from "../wrapped/offer";
 import {
 	getChangelogPath,
 	parseChangelog,
@@ -71,7 +70,7 @@ const SESSION_USAGE = `Usage: /session ${SESSION_INPUT_HINT}`;
 const SECRETS_USAGE =
 	"Usage: /secrets [list | add [name] | rm <name> | rm #<n>]. Enter values only in the hidden prompt.";
 const JOBS_USAGE = "Usage: /jobs [full|kill <id>|kill all]";
-const USAGE_USAGE = "Usage: /usage [show|reset [provider/credential-id|provider/active]]";
+const USAGE_USAGE = "Usage: /usage [show|reset [provider/credential-id|provider/active][:credit-id]]";
 const SCHEDULE_INPUT_HINT = "<2h30m|14:05|reset> <prompt>";
 const SCHEDULE_USAGE = `Usage: /schedule ${SCHEDULE_INPUT_HINT}, /schedule [list] or /schedule cancel <id>|all`;
 /** Longest `/schedule reset` waits on a usage refresh before answering from what it already knows. */
@@ -148,7 +147,7 @@ async function usageResetReply(arg: string, session: AgentSession): Promise<stri
 			"Saved rate-limit resets:",
 			...accounts.map(formatResetUsageAccountLine),
 			"",
-			"Spend one with `/usage reset <provider>/<credential id>` or `/usage reset <provider>/active`.",
+			"Spend one with `/usage reset <provider>/<credential id>` or `/usage reset <provider>/active`; name the reset with `:<credit id>` after either.",
 		].join("\n");
 	}
 	const resolved = resolveResetUsageTarget(accounts, arg, "/usage reset");
@@ -496,7 +495,7 @@ export const BUILTIN_SESSION_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> = [
 				await runtime.output(
 					[
 						`Session: ${session.sessionId}`,
-						`Title: ${session.sessionName}`,
+						...(session.sessionName ? [`Title: ${session.sessionName}`] : []),
 						`CWD: ${runtime.cwd}`,
 						...sessionModeRows(session).map(([label, value]) => `${label}: ${value}`),
 					].join("\n"),
@@ -593,10 +592,10 @@ export const BUILTIN_SESSION_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> = [
 		icon: "gauge",
 		description: "Show provider usage and limits",
 		acpDescription: "Show token usage",
-		acpInputHint: "[show|reset [provider/credential-id|provider/active]]",
+		acpInputHint: "[show|reset [provider/credential-id|provider/active][:credit-id]]",
 		subcommands: subcommands({
 			show: inlineChoice("Show provider usage and limits"),
-			reset: ["Spend a saved provider rate-limit reset", "[provider/credential-id|provider/active]"],
+			reset: ["Spend a saved provider rate-limit reset", "[provider/credential-id|provider/active][:credit-id]"],
 		}),
 		allowArgs: true,
 		handle: async (command, runtime) => {
@@ -614,6 +613,7 @@ export const BUILTIN_SESSION_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> = [
 		}),
 	},
 	{
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 		name: "wrapped",
 		icon: "rocket",
 		description: "Replay your year in Trailcam, Wrapped-style",
@@ -629,6 +629,8 @@ export const BUILTIN_SESSION_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> = [
 		}),
 	},
 	{
+=======
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 		name: "stats",
 		icon: "stats",
 		description: "Launch the local stats dashboard",

@@ -155,8 +155,13 @@ To add a counter for a model without a published tokenizer, see [How to implemen
 
 - `detectMacOSAppearance()` returns `"dark"`, `"light"`, or `null` on non-macOS.
 - `MacAppearanceObserver.start(callback)` returns a handle with `stop()`; on macOS it reports the initial appearance, then changes via distributed notifications plus a 2-second polling fallback, deduplicating repeated values. On non-macOS it is a no-op observer.
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 - `PowerAssertion.start(options?)` returns a handle with idempotent `stop()` and drop-time release. It uses IOKit on macOS, login1 inhibition on Linux (plus best-effort ScreenSaver inhibition for `display`), and thread-affine execution state on Windows. Unsupported platforms receive a no-op handle.
 - Options are `{ reason?, idle?, system?, user?, display? }`; the default reason is `"Trailcam agent session"`. If no boolean is true, idle-sleep prevention is enabled even when `idle: false` was supplied. `user` is macOS-only. Linux login1 failures reject, while display-inhibitor failures are soft.
+=======
+- `PowerAssertion.start(options?)` returns a handle with idempotent `stop()` and drop-time release. It uses IOKit on macOS, a login1 `sleep` inhibitor on Linux for `idle`/`system` (plus best-effort ScreenSaver inhibition for `display`), and thread-affine execution state on Windows. Unsupported platforms receive a no-op handle.
+- Options are `{ reason?, idle?, system?, user?, display? }`; the default reason is `"omp agent session"`. If no boolean is true, idle-sleep prevention is enabled even when `idle: false` was supplied. `user` is macOS-only. Linux login1 failures reject, while display-inhibitor failures are soft.
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 
 ### Work profiling (`prof`)
 

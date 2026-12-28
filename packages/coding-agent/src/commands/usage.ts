@@ -16,7 +16,11 @@ export default class Usage extends Command {
 		}),
 		target: Args.string({
 			description:
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 				"Saved reset to spend with `reset`: <provider>/<credential id> as `trailcam usage reset` lists it",
+=======
+				"Saved reset to spend with `reset`: <provider>/<credential id>[:<credit id>] as `omp usage reset` lists it",
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 			required: false,
 		}),
 	};
@@ -45,6 +49,7 @@ export default class Usage extends Command {
 	};
 
 	static examples = [
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 		"# Detailed per-account usage breakdown across all providers\n  trailcam usage",
 		"# Only Anthropic accounts\n  trailcam usage --provider anthropic",
 		"# Redact account identifiers for screenshots\n  trailcam usage --redact",
@@ -56,6 +61,20 @@ export default class Usage extends Command {
 		"# Spend one saved reset on a listed account\n  trailcam usage reset codex/3",
 		"# Invalidate cached usage reports for all providers\n  trailcam usage invalidate",
 		"# Invalidate cached usage reports for a specific provider\n  trailcam usage invalidate --provider anthropic",
+=======
+		"# Detailed per-account usage breakdown across all providers\n  omp usage",
+		"# Only Anthropic accounts\n  omp usage --provider anthropic",
+		"# Redact account identifiers for screenshots\n  omp usage --redact",
+		"# Machine-readable output\n  omp usage --json",
+		"# Usage-limit trend over the last 30 days\n  omp usage --history --days 30",
+		"# Per-client token burn (which machine/app spent what) over the last 30 days\n  omp usage clients --days 30",
+		"# OAuth identity keys for task.agentAccountPools (no tokens)\n  omp usage accounts",
+		"# Saved Codex, Claude and omp pass rate-limit resets per account: credential ids, each reset's id, and what each Claude reset clears\n  omp usage reset",
+		"# Spend one saved reset on a listed account\n  omp usage reset codex/3",
+		"# Spend exactly the named reset (required when an account holds resets that clear different limits)\n  omp usage reset anthropic/5:launch-2610-fable",
+		"# Invalidate cached usage reports for all providers\n  omp usage invalidate",
+		"# Invalidate cached usage reports for a specific provider\n  omp usage invalidate --provider anthropic",
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 	];
 
 	async run(): Promise<void> {

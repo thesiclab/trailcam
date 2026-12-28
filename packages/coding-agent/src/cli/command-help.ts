@@ -242,10 +242,13 @@ export const usageHelp = {
 	description: "Show provider usage limits for every authenticated account",
 } satisfies CommandMetadata;
 
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 export const wrappedHelp = {
 	description: "Replay your year in Trailcam, Wrapped-style, with its soundtrack",
 } satisfies CommandMetadata;
 
+=======
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 export const worktreeHelp = {
 	description: "List or clear managed Git and ovnfs worktrees, or add a linked Git worktree at a path",
 } satisfies CommandMetadata;

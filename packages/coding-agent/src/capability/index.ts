@@ -8,7 +8,7 @@
  */
 import * as os from "node:os";
 import * as path from "node:path";
-import { getProjectDir, logger } from "@oh-my-pi/pi-utils";
+import { getProjectDir, isProjectTrusted, logger } from "@oh-my-pi/pi-utils";
 
 import type { Settings } from "../config/settings";
 import { clearCache as clearFsCache, findRepoRoot, cacheStats as fsCacheStats, invalidate as invalidateFs } from "./fs";
@@ -185,6 +185,7 @@ async function loadImpl<T>(
 	const disabledItems = new Set<T & { _source: SourceMeta; _shadowed?: boolean }>();
 	const allWarnings: string[] = [];
 	const contributingProviders: string[] = [];
+	const projectTrusted = isProjectTrusted();
 	const settings = boundSettings();
 	const disabledExtensionIds = new Set<string>(
 		options.disabledExtensions ?? (settings ? cfgDisabledExtensions.get(settings) : undefined) ?? [],
@@ -230,6 +231,7 @@ async function loadImpl<T>(
 				allWarnings.push(`[${provider.displayName}] Item missing _source metadata, skipping`);
 				continue;
 			}
+			if (!projectTrusted && itemWithSource._source.level === "project") continue;
 
 			const extensionId = capability.toExtensionId?.(itemWithSource);
 			const isDisabled =

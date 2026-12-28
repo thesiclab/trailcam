@@ -4,7 +4,14 @@
  * Primary provider for OMP native configs. Supports all capabilities.
  */
 import * as path from "node:path";
-import { getAgentDir, logger, normalizePathForComparison, parseFrontmatter, tryParseJson } from "@oh-my-pi/pi-utils";
+import {
+	configBaseDir,
+	getAgentDir,
+	logger,
+	normalizePathForComparison,
+	parseFrontmatter,
+	tryParseJson,
+} from "@oh-my-pi/pi-utils";
 import { YAML } from "bun";
 import { getManagedSkillsDir, MANAGED_SKILLS_PROVIDER_ID } from "../autolearn/managed-skills";
 import { registerProvider } from "../capability";
@@ -13,6 +20,7 @@ import { type ExtensionModule, extensionModuleCapability } from "../capability/e
 import { readDirEntries, readFile } from "../capability/fs";
 import { type Instruction, instructionCapability } from "../capability/instruction";
 import { type MCPServer, mcpCapability } from "../capability/mcp";
+import { type ModelInstructionFile, modelInstructionCapability } from "../capability/model-instruction";
 import { type Prompt, promptCapability } from "../capability/prompt";
 import { type Rule, ruleCapability } from "../capability/rule";
 import { type Settings, settingsCapability } from "../capability/settings";
@@ -22,6 +30,7 @@ import { type SystemPrompt, systemPromptCapability } from "../capability/system-
 import { type CustomTool, toolCapability } from "../capability/tool";
 import type { LoadContext, LoadResult } from "../capability/types";
 import { expandTilde } from "../tools/path-utils";
+import { parseModelInstructionFile } from "../session/model-instructions";
 import {
 	discoverRuleFromMarkdown,
 	createSourceMeta,
@@ -507,7 +516,7 @@ async function loadExtensionModules(ctx: LoadContext): Promise<LoadResult<Extens
 		if (path.isAbsolute(expanded)) {
 			return expanded;
 		}
-		return path.resolve(ctx.cwd, expanded);
+		return path.resolve(configBaseDir(ctx.cwd), expanded);
 	};
 
 	const createExtensionModule = (extPath: string, level: "user" | "project"): ExtensionModule => ({
@@ -641,6 +650,111 @@ registerProvider<Instruction>(instructionCapability.id, {
 	load: loadInstructions,
 });
 
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
+=======
+// Model instructions
+async function loadModelInstructionFiles(ctx: LoadContext): Promise<LoadResult<ModelInstructionFile>> {
+	const items: ModelInstructionFile[] = [];
+	const warnings: string[] = [];
+
+	for (const { dir, level } of await getConfigDirs(ctx)) {
+		const instructionsDir = path.join(dir, "model-instructions");
+		// Cached listing: sessions without the folder skip the glob scan on every prompt rebuild.
+		if ((await readDirEntries(instructionsDir)).length === 0) continue;
+		const result = await loadFilesFromDir<ModelInstructionFile>(ctx, instructionsDir, PROVIDER_ID, level, {
+			extensions: ["md"],
+			transform: (name, content, filePath, source) => {
+				try {
+					return {
+						name: name.replace(/\.md$/, ""),
+						path: filePath,
+						...parseModelInstructionFile(content, filePath),
+						_source: source,
+					};
+				} catch (error) {
+					warnings.push(error instanceof Error ? error.message : String(error));
+					return null;
+				}
+			},
+		});
+		items.push(...result.items);
+		if (result.warnings) warnings.push(...result.warnings);
+	}
+
+	return { items, warnings };
+}
+
+registerProvider<ModelInstructionFile>(modelInstructionCapability.id, {
+	id: PROVIDER_ID,
+	displayName: DISPLAY_NAME,
+	description: DESCRIPTION,
+	priority: PRIORITY,
+	load: loadModelInstructionFiles,
+});
+
+// Hooks
+async function loadHooks(ctx: LoadContext): Promise<LoadResult<Hook>> {
+	const items: Hook[] = [];
+
+	const configDirs = await getConfigDirs(ctx);
+	const hookTypes = ["pre", "post"] as const;
+
+	const typeDirRequests: Array<{
+		typeDir: string;
+		hookType: (typeof hookTypes)[number];
+		level: "user" | "project";
+	}> = [];
+
+	for (const { dir, level } of configDirs) {
+		for (const hookType of hookTypes) {
+			typeDirRequests.push({
+				typeDir: path.join(dir, "hooks", hookType),
+				hookType,
+				level,
+			});
+		}
+	}
+
+	const typeEntriesResults = await Promise.all(typeDirRequests.map(({ typeDir }) => readDirEntries(typeDir)));
+
+	for (let i = 0; i < typeDirRequests.length; i++) {
+		const { typeDir, hookType, level } = typeDirRequests[i];
+		const typeEntries = typeEntriesResults[i];
+
+		for (const entry of typeEntries) {
+			if (entry.name.startsWith(".")) continue;
+			// `readDirEntries` is a plain `readdir(withFileTypes)` and reports a symlink as
+			// a link, not a file, so linking a shared hook into the hooks dir would drop it
+			// silently. Match the extension loader and accept links here.
+			if (!entry.isFile() && !entry.isSymbolicLink()) continue;
+
+			const hookPath = path.join(typeDir, entry.name);
+			const baseName = entry.name.includes(".") ? entry.name.slice(0, entry.name.lastIndexOf(".")) : entry.name;
+			const tool = baseName === "*" ? "*" : baseName;
+
+			items.push({
+				name: entry.name,
+				path: hookPath,
+				type: hookType,
+				tool,
+				level,
+				_source: createSourceMeta(PROVIDER_ID, hookPath, level),
+			});
+		}
+	}
+
+	return { items, warnings: [] };
+}
+
+registerProvider<Hook>(hookCapability.id, {
+	id: PROVIDER_ID,
+	displayName: DISPLAY_NAME,
+	description: DESCRIPTION,
+	priority: PRIORITY,
+	load: loadHooks,
+});
+
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 // Custom Tools
 async function loadTools(ctx: LoadContext): Promise<LoadResult<CustomTool>> {
 	const items: CustomTool[] = [];

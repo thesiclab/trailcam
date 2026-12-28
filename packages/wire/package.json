@@ -1,8 +1,13 @@
 {
   "type": "module",
   "name": "@oh-my-pi/pi-wire",
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
   "version": "19.8.2",
   "description": "Shared wire protocol types for Trailcam packages",
+=======
+  "version": "19.8.15",
+  "description": "Shared wire protocol types for omp packages",
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
   "homepage": "https://omp.sh",
   "author": { "name": "The SiC Lab", "url": "https://thesiclab.mabus.ai" },
   "contributors": [

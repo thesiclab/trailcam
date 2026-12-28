@@ -1,4 +1,5 @@
 import type { AgentOptions, AgentTelemetryConfig, AgentTool, AgentToolContext } from "@oh-my-pi/pi-agent-core";
+import type { ThinkingLevel } from "@oh-my-pi/pi-agent-core/thinking";
 import type { ToolConversationState } from "./tool-state";
 import type { FetchImpl, ImageContent, Model, ServiceTierByFamily, ToolChoice } from "@oh-my-pi/pi-ai";
 import { logger } from "@oh-my-pi/pi-utils";
@@ -45,6 +46,7 @@ import type { ToolChoiceQueue } from "../session/tool-choice-queue";
 import { TaskTool } from "../task";
 import type { PerCallModelAdvertisement } from "../task/model-approval";
 import type { AgentOutputManager } from "../task/output-manager";
+import type { PromptCacheFanout } from "../task/prompt-cache-fanout";
 import { type AgentDefinition, canSpawnAtDepth } from "../task/types";
 import type { WorkPoolYieldItem } from "../task/workpool-yield";
 import type { EventBus } from "../utils/event-bus";
@@ -161,7 +163,7 @@ export interface DeferredDiagnosticsEntry {
 export interface FileChangeReport {
 	/** Absolute path. */
 	path: string;
-	/** Reporting tool (`edit`, `write`, `ast_edit`, `task`, `bash`, `eval`). */
+	/** Reporting tool (`edit`, `write`, `ast_edit`, `lsp`, `task`, `bash`, `eval`). */
 	tool: string;
 	before: string | null;
 	after: string | null;
@@ -371,6 +373,7 @@ export interface ToolSession {
 				| "getSessionId"
 				| "getLeafId"
 				| "appendModelUsage"
+				| "saveArtifact"
 				| "getArtifactsDir"
 				| "getSessionStorageDirs"
 				| "getStorage"
@@ -411,6 +414,8 @@ export interface ToolSession {
 	getAgentSession?: () => AgentSessionHandle | undefined;
 	/** Parent cache identity for sibling sharing; the child stores it independently of its initial model, and each request consumes it only when its own model opts in. */
 	getPromptCacheKey?: () => string | undefined;
+	/** Lets subagents this session starts together write their shared prompt-cache head once (see `task/prompt-cache-fanout.ts`). */
+	promptCacheFanout?: PromptCacheFanout;
 	/** Prompt cache entry the session's latest main-loop request wrote, while still current (see `AgentSession.promptCacheEntry`). */
 	getPromptCacheEntry?: () => PromptCacheEntry | undefined;
 	/** Whether something besides the current turn starts this agent's next one (see `AgentSession.hasWakeAfterTurn`). */
@@ -474,6 +479,8 @@ export interface ToolSession {
 	obfuscate?: (text: string) => string;
 	/** Get the current session model object (provider/api capabilities), regardless of how it was chosen. */
 	getActiveModel?: () => Model | undefined;
+	/** The session's effective thinking level (the resolved level under `auto`); subagent spawns never exceed it. */
+	getThinkingLevel?: () => ThinkingLevel | undefined;
 	/** Get the session's live per-family service tiers (undefined = none). Source of truth for subagent `tier.subagent: inherit`. */
 	getServiceTierByFamily?: () => ServiceTierByFamily | undefined;
 	/**

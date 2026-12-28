@@ -22,6 +22,11 @@ import {
 	sharedJudgmentCache,
 } from "../../judgment";
 import findDescription from "../../prompts/tools/find.md" with { type: "text" };
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
+=======
+import { cfgSpotlightExperimentFind } from "../../spotlight/settings";
+import { SPOTLIGHT_ENTRY } from "../../spotlight/types";
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 import type { ToolSession } from "..";
 import { resolveToolTier } from "../approval";
 import {
@@ -161,6 +166,13 @@ export class FindTool implements AgentTool<typeof findSchema, FindToolDetails> {
 				extraKeywords: params.grep_keywords,
 				judge,
 				verifyJudge,
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
+=======
+				spotlight:
+					experiment && cfgSpotlightExperimentFind.get(this.session.settings)
+						? { client: experiment.client, thinking: experiment.thinking }
+						: undefined,
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 				slots: ((this.session as SessionWithJudgeSlots)[kJudgeSlots] ??= new Semaphore(PARALLEL)),
 				includeHidden: false,
 				signal,

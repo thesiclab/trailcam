@@ -1,4 +1,5 @@
 import * as path from "node:path";
+import type { CacheRetention } from "@oh-my-pi/pi-ai";
 import { isRecord } from "@oh-my-pi/pi-utils";
 import { CACHE_RETENTION_SETTING_VALUES } from "../config/cache-retention";
 import { combine, effect, register, type ScopeLike, type Setting, type SettingValueOf } from "../config/registry";
@@ -353,6 +354,19 @@ export const cfgThinkingProgressUpdates = register({
 		label: "Progress updates instead of summaries",
 		description:
 			"Show the short progress notes a model writes between tool calls instead of thinking summaries (Claude Fable 5, Mythos 5.1+, Opus 5.5, Sonnet 5.5)",
+	},
+});
+
+export const cfgThinkingTitles = register({
+	id: "thinkingTitles",
+	type: "boolean",
+	default: false,
+	ui: {
+		tab: "model",
+		group: "Thinking",
+		label: "Thinking titles instead of summaries",
+		description:
+			"Show short live titles of what the model is working on instead of thinking summaries (Claude 4 and later on the Anthropic API; beta, rejected for HIPAA-enabled organizations)",
 	},
 });
 
@@ -1008,7 +1022,8 @@ export const cfgRetryFallbackRevertPolicy = register({
 			{
 				value: "cooldown-expiry",
 				label: "Cooldown expiry",
-				description: "Return to the primary model after its suppression window ends",
+				description:
+					"Return to the primary model after its suppression window ends, or once its usage recovers after a usage fallback",
 			},
 			{ value: "never", label: "Never", description: "Stay on the fallback model until manually changed" },
 		],
@@ -1146,7 +1161,7 @@ export const cfgProvidersFireworksTier = register({
 		group: "Fireworks",
 		label: "Fireworks Tier",
 		description:
-			'Serving path for Fireworks requests. Priority sends `service_tier: "priority"` for higher reliability during peak traffic at a higher price; Standard omits it. Fast (`-fast`) models ignore this — Fast is its own serving path.',
+			'Serving path for Fireworks and Fireworks Nexus requests. Priority sends `service_tier: "priority"` for higher reliability during peak traffic at a higher price; Standard omits it. Fast (`-fast`), Ultrafast, Flex, and router models without a Priority lane ignore this.',
 		options: [
 			{ value: "standard", label: "Standard", description: "Default serving path (no service_tier)" },
 			{
@@ -1290,6 +1305,26 @@ export const cfgProvidersOpenaiResponsesWebsockets = register({
 	},
 });
 
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
+=======
+/**
+ * Whether omp pass (`stencil` provider) and auth-gateway (`transport: pi-native`) session turns go
+ * through the WebSocket delta tunnel; a refused upgrade falls back to HTTP.
+ */
+export const cfgProvidersDeltaTunnel = register({
+	id: "providers.deltaTunnel",
+	type: "boolean",
+	default: true,
+	ui: {
+		tab: "providers",
+		group: "Protocol",
+		label: "Delta Tunnel",
+		description:
+			"Send omp pass and auth-gateway requests over one WebSocket per session, uploading only what changed since the previous request; falls back to HTTP when the server refuses it",
+	},
+});
+
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 export const cfgProvidersOpenaiLiveSteering = register({
 	id: "providers.openaiLiveSteering",
 	type: "boolean",
@@ -1391,6 +1426,15 @@ export const cfgProvidersCacheRetention = register({
 	},
 });
 
+/**
+ * `providers.cacheRetention` as a request's `cacheRetention`. `auto` leaves it
+ * unset so provider defaults and the `PI_CACHE_RETENTION` override keep working.
+ */
+export function configuredCacheRetention(scope: ScopeLike): CacheRetention | undefined {
+	const retention = cfgProvidersCacheRetention.get(scope);
+	return retention === "auto" ? undefined : retention;
+}
+
 export const cfgProvidersCacheWarming = register({
 	id: "providers.cacheWarming",
 	type: "enum",
@@ -1401,7 +1445,7 @@ export const cfgProvidersCacheWarming = register({
 		group: "Protocol",
 		label: "Cache Warming",
 		description:
-			"Refresh the last request's prompt-cache entry shortly before it expires (Anthropic max_tokens 0 pre-warm, else a one-token replay)",
+			"Refresh the last request's prompt-cache entry shortly before it expires (Anthropic max_tokens 0 pre-warm, else a capped replay)",
 		options: [
 			{ value: "off", label: "Off", description: "Disable cache warming" },
 			{

@@ -17,8 +17,12 @@ export interface ReplaceBatchParams {
 
 export const patchEditEntrySchema = type({
 	"op?": "'create' | 'delete' | 'update'",
-	"rename?": "string",
-	"diff?": "string",
+	"rename?": type("string").describe(
+		"Move destination, only together with op=update and diff in the same entry (move+edit). Never standalone, and never a placeholder, same-path, or .tmp value; omit it for an in-place edit.",
+	),
+	"diff?": type("string").describe(
+		"Required for create (full file content) and update (@@ hunks) in the same entry; omit only for delete. An update entry with rename but no diff is rejected.",
+	),
 });
 
 export type PatchEditEntry = typeof patchEditEntrySchema.infer;
@@ -44,7 +48,11 @@ export type HashlineParams = typeof hashlineEditParamsSchema.infer;
 
 export const sloppyEditSchema = type({
 	input: type("string").describe(
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 		"`@@:open path`, then `@@:find` / `@@:rep` pairs, as the tool description explains. No diff prefixes.",
+=======
+		"Edit script starting with `@@:open <path>` (`@@:find` / `@@:rep` / `@@:repn` / `@@:before` / `@@:after`).",
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 	),
 });
 

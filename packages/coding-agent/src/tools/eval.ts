@@ -51,7 +51,12 @@ import type { ToolSession } from ".";
 import { truncateForPrompt } from "./approval";
 import { resolveAdvertisedEvalBackends, resolveEvalBackends } from "./eval-backends";
 import { formatOutputNotice } from "./output-meta-format";
-import { resolveOutputMaxColumns, resolveOutputSinkArtifactMaxBytes, resolveOutputSinkHeadBytes } from "./output-meta";
+import {
+	resolveArtifactSpillThreshold,
+	resolveOutputMaxColumns,
+	resolveOutputSinkArtifactMaxBytes,
+	resolveOutputSinkWindows,
+} from "./output-meta";
 import { ToolAbortError, ToolError, throwIfAborted } from "./tool-errors";
 import { hasWaitTool } from "./wait";
 import { toolResult } from "./tool-result";
@@ -86,7 +91,7 @@ function describeLanguageField(langs: readonly EvalLanguageToken[]): string {
 
 const evalCellCommonFields = {
 	code: type("string").describe("Code or standalone % command."),
-	"title?": type("string").describe("Short transcript label."),
+	"title?": type("string"),
 	"timeout?": evalTimeoutSchema(),
 	"reset?": type("boolean").describe("Wipe only this kernel."),
 };
@@ -346,7 +351,28 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 		// kernel runs one foreground cell at a time in the order the model wrote them.
 		const earlier = earlierCalls(ctx, signal, call => call.name === "eval" || OBSERVED_BY.exec(call));
 		if (earlier) await earlier;
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 		return this.#execute(toolCallId, params, signal, onUpdate, ctx);
+=======
+		const result = await this.#execute(toolCallId, params, signal, onUpdate, ctx);
+		// A program parses the result: Spotlight's markers and cut lines would corrupt it.
+		if (!this.session || ctx?.programmatic) return result;
+		// Output shaped by the session's Spotlight experiment no longer matches the sink's line ranges.
+		return shapeToolResult(
+			this.session,
+			toolCallId,
+			{
+				tool: "eval",
+				command: params.code,
+				source: params.code,
+				exitCode: result.isError ? 1 : 0,
+				archive: readsArchive(result.details),
+			},
+			result,
+			signal,
+			{ dropTruncation: true },
+		);
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 	}
 
 	async #execute(
@@ -444,6 +470,8 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 				const showJobFrame = (text: string, details: EvalToolDetails | undefined, state: JobFrameState) => {
 					if (backgrounded) emitToolUpdate?.(text, { ...details, async: asyncState(state) });
 				};
+				// The delivery attaches these; the cell's card frames, which are persisted too, never carry them.
+				let images: ImageContent[] | undefined;
 				try {
 					const result = await run(
 						runSignal,
@@ -461,12 +489,13 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 						formatOutputNotice(result.details?.meta);
 					latestText = finalText;
 					latestDetails = result.details;
+					images = result.content.filter(block => block.type === "image");
 					// Hand the full result (images included) to the foreground waiter first.
 					completion.resolve({ kind: "completed", result });
 					// An errored cell re-enters the failure path so the job manager records it as failed.
 					if (result.isError === true) throw new ToolError(finalText || "Eval cell failed");
 					showJobFrame(finalText, result.details, "completed");
-					await reportProgress(finalText, { ...result.details, async: asyncState("completed") });
+					await reportProgress(finalText, { ...result.details, images, async: asyncState("completed") });
 					return finalText;
 				} catch (error) {
 					const message = error instanceof Error ? error.message : String(error);
@@ -483,7 +512,7 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 					latestDetails = failedDetails;
 					completion.resolve({ kind: "failed", error });
 					showJobFrame(message, failedDetails, runSignal.aborted ? "cancelled" : "failed");
-					await reportProgress(message, { ...failedDetails, async: asyncState("failed") });
+					await reportProgress(message, { ...failedDetails, images, async: asyncState("failed") });
 					throw error;
 				} finally {
 					journal.end();
@@ -496,6 +525,7 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 				ownerId: session.getAgentId?.() ?? undefined,
 				foreground: true,
 				intent: session.getToolCallIntent?.(toolCallId),
+				toolCallId,
 			},
 		);
 
@@ -551,6 +581,7 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 		const languages = [backend.id];
 		const tailBuffer = new TailBuffer(DEFAULT_MAX_BYTES * 2);
 		const shellNotices: string[] = [];
+		let backgroundJobIds: Set<string> | undefined;
 		const images: ImageContent[] = [];
 		const cellResult: EvalCellResult = {
 			index: 0,
@@ -576,6 +607,16 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 						: cellResult,
 				],
 			};
+			if (backgroundJobIds) {
+				let backgroundJobs: { id: string; label: string }[] | undefined;
+				for (const id of backgroundJobIds) {
+					const job = session.asyncJobManager?.getJob(id);
+					if (job?.type === "bash" && job.status === "running") {
+						(backgroundJobs ??= []).push({ id, label: job.label });
+					}
+				}
+				if (backgroundJobs) details.backgroundJobs = backgroundJobs;
+			}
 			if (live && images.length > 0) details.images = images;
 			if (notice) details.notice = notice;
 			return details;
@@ -599,7 +640,7 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 
 		const outputSink = new OutputSink({
 			allocateArtifact: session.allocateOutputArtifact,
-			headBytes: resolveOutputSinkHeadBytes(session.settings),
+			...resolveOutputSinkWindows(session.settings),
 			artifactMaxBytes: resolveOutputSinkArtifactMaxBytes(session.settings),
 			maxColumns: resolveOutputMaxColumns(session.settings),
 			onChunk: chunk => {
@@ -641,8 +682,15 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 					onStatus: event => {
 						if (event.op === EVAL_TIMEOUT_PAUSE_OP) return idle?.pause();
 						if (event.op === EVAL_TIMEOUT_RESUME_OP) return idle?.resume();
-						if (event.op === "run" && typeof event.shellJobNotice === "string")
-							shellNotices.push(event.shellJobNotice);
+						if (event.op === "run") {
+							if (typeof event.shellJobNotice === "string") shellNotices.push(event.shellJobNotice);
+							// Display events are bounded; recovery must keep handles from earlier bridge calls too.
+							if (Array.isArray(event.backgroundJobIds)) {
+								for (const id of event.backgroundJobIds) {
+									if (typeof id === "string") (backgroundJobIds ??= new Set()).add(id);
+								}
+							}
+						}
 						if (event.op === "log" && journal) journal.push(`${String(event.message ?? "")}\n`);
 						recordStatusEvent(cellResult, resolveStatusEvent(event));
 						pushUpdate();
@@ -716,7 +764,7 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 					? formatLogLines(
 							cellStatus.statusEvents ?? [],
 							loggedLines,
-							DEFAULT_MAX_BYTES -
+							resolveArtifactSpillThreshold(session.settings) -
 								(notice ? Buffer.byteLength(notice, "utf-8") + 2 : 0) -
 								(leading ? Buffer.byteLength(leading, "utf-8") + 2 : 0) -
 								(trailing ? Buffer.byteLength(trailing, "utf-8") + 2 : 0),

@@ -14,11 +14,12 @@
  * shown, and (TUI only) where manual code input comes from.
  */
 import * as path from "node:path";
-import { getMCPConfigPath, getProjectDir, toError } from "@oh-my-pi/pi-utils";
+import { getMCPConfigPath, getProjectDir, isProjectTrusted, toError } from "@oh-my-pi/pi-utils";
 import type { OAuthController } from "@oh-my-pi/pi-ai/oauth/types";
 import { expandEnvVarsDeep } from "../discovery/helpers";
 import { executablePolicy } from "../extensibility/executable-policy";
 import { connectToServer, disconnectServer } from "./client";
+import { isMcpServerEnabled, mcpServerOverrideLists } from "./config";
 import { readMCPConfigFile, updateMCPServer } from "./config-writer";
 import { MCPManager } from "./manager";
 import {
@@ -174,6 +175,8 @@ export interface FoundMcpServer {
 	config: MCPServerConfig;
 	/** Live-manager entry that lives in no writable config file; writes go to user scope. */
 	discovered: boolean;
+	/** The server is off: its `enabled: false` or the user's `disabledServers`, unless `enabledServers` turns it on. */
+	disabled?: boolean;
 	/**
 	 * The definition lives only in this process — declared by an ACP client at
 	 * `session/new` (re-declared, headers included, every session) or mounted
@@ -240,17 +243,31 @@ export async function findMcpServerForAuth(
 	// `mcp.enableProjectConfig: false` opts the project out of project-scoped
 	// config at startup; the lookup must not resurrect an opted-out entry here
 	// (a reauth would write a credential binding for a server that never loads).
-	const enableProjectConfig = options?.enableProjectConfig ?? true;
+	const enableProjectConfig = (options?.enableProjectConfig ?? true) && isProjectTrusted();
 	const [userConfig, projectConfig] = await Promise.all([
 		readMCPConfigFile(userPath),
 		enableProjectConfig ? readMCPConfigFile(projectPath) : Promise.resolve(null),
 	]);
+	const overrideLists = mcpServerOverrideLists(userConfig);
+	const located = (
+		filePath: string,
+		scope: FoundMcpServer["scope"],
+		config: MCPServerConfig,
+		discovered = false,
+	): FoundMcpServer => ({
+		filePath,
+		scope,
+		config,
+		discovered,
+		disabled: !isMcpServerEnabled(name, config, overrideLists),
+	});
 
 	// Project wins over user on a name collision: runtime discovery enumerates
 	// project paths first and deduplicates first-wins, so the project entry is
 	// the server users actually invoke. Refreshing the user shadow instead
 	// would report success while the active project server keeps its stale
 	// credential after the next reload.
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 	if (
 		enableProjectConfig &&
 		projectConfig?.mcpServers?.[name] &&
@@ -260,6 +277,13 @@ export async function findMcpServerForAuth(
 	}
 	if (userConfig.mcpServers?.[name] && executablePolicy?.allows(userPath, cwd) !== false) {
 		return { filePath: userPath, scope: "user", config: userConfig.mcpServers[name], discovered: false };
+=======
+	if (enableProjectConfig && projectConfig?.mcpServers?.[name]) {
+		return located(projectPath, "project", projectConfig.mcpServers[name]);
+	}
+	if (userConfig.mcpServers?.[name]) {
+		return located(userPath, "user", userConfig.mcpServers[name]);
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 	}
 
 	// Standalone fallback files match the discovery paths used by the
@@ -278,8 +302,13 @@ export async function findMcpServerForAuth(
 	);
 	for (const [index, fallbackConfig] of fallbackConfigs.entries()) {
 		const config = fallbackConfig?.mcpServers?.[name];
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 		if (config && executablePolicy?.allows(standalonePaths[index]!, cwd, true) !== false) {
 			return { filePath: standalonePaths[index]!, scope: "project", config, discovered: false };
+=======
+		if (config) {
+			return located(standalonePaths[index]!, "project", config);
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 		}
 	}
 
@@ -294,7 +323,7 @@ export async function findMcpServerForAuth(
 		return null;
 	}
 
-	return { filePath: userPath, scope: "user", config, discovered: true };
+	return located(userPath, "user", config, true);
 }
 
 /** Strip the `auth` block so a probe or flow starts from the raw server config. */
@@ -783,7 +812,7 @@ export async function reauthorizeMcpServer(
 	opts: McpReauthOptions,
 ): Promise<McpReauthOutcome> {
 	const { authStorage } = opts;
-	if (found.config.enabled === false) {
+	if (found.disabled) {
 		throw new McpReauthRefusalError(`Server "${name}" is disabled. Run /mcp enable ${name} first.`);
 	}
 

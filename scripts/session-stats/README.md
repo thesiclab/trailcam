@@ -96,8 +96,13 @@ _context-residency_ metric: result tokens × subsequent requests), repeated
 reads of the same file, the largest single tool results, compactions, and
 edit-failure churn.
 
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 The LLM phase (default `anthropic/claude-sonnet-4-6` via `@oh-my-pi/pi-ai`,
 credentials resolved through Trailcam's auth storage — stored key, OAuth, or env
+=======
+The LLM phase (default `anthropic/claude-sonnet-5-6` via `@oh-my-pi/pi-ai`,
+credentials resolved through omp's auth storage — stored key, OAuth, or env
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 var) classifies the costliest sessions: multi-topic sessions that should have
 been split or handed off, task spawns that were wasteful or failed to transfer
 context, and the biggest waste sources with concrete fixes. A final aggregate

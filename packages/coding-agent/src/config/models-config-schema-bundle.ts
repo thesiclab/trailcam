@@ -127,6 +127,7 @@ export const getModelsConfigSchemaBundle = once(() => {
 		"supportsLongPromptCacheRetention?": "boolean",
 		"supportsReasoningParams?": "boolean",
 		"supportsReasoningSummary?": "boolean",
+		"encryptedReasoningTrace?": "boolean",
 		"statefulResponses?": "boolean",
 		"alwaysSendMaxTokens?": "boolean",
 		"strictResponsesPairing?": "boolean",
@@ -167,7 +168,11 @@ export const getModelsConfigSchemaBundle = once(() => {
 	const ApiCompatSchema = OpenAICompatSchema.and(BedrockCompatSchema);
 
 	const ApiSchema = type(
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 		'"openai-completions" | "openai-responses" | "openai-codex-responses" | "azure-openai-responses" | "anthropic-messages" | "bedrock-converse-stream" | "google-generative-ai" | "google-vertex" | "openrouter-decisions" | "openai-decisions" | "google-decisions" | "workers-ai-systemone" | "liquid-systemone" | "nace-systemone" | "typesafe"',
+=======
+		'"openai-completions" | "openai-responses" | "openai-codex-responses" | "azure-openai-responses" | "anthropic-messages" | "bedrock-converse-stream" | "google-generative-ai" | "google-vertex" | "openrouter-decisions" | "openai-decisions" | "google-decisions" | "workers-ai-systemone" | "liquid-systemone" | "nace-systemone" | "ollama-systemone" | "subq-systemone" | "stencil-systemone" | "typesafe"',
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 	);
 
 	// Models may also name a runner API (web search is built in). `validateProviderConfiguration`
@@ -303,6 +308,7 @@ export const getModelsConfigSchemaBundle = once(() => {
 		"maxContextWindow?": "number",
 		"maxTokens?": "number",
 		"omitMaxOutputTokens?": "boolean",
+		"sideTurnCache?": "'always' | 'turn-end' | 'never'",
 		"preferWebsockets?": "boolean",
 		"headers?": { "[string]": "string" },
 		"compat?": ApiCompatSchema,
@@ -366,6 +372,7 @@ export const getModelsConfigSchemaBundle = once(() => {
 		"maxContextWindow?": "number",
 		"maxTokens?": "number",
 		"omitMaxOutputTokens?": "boolean",
+		"sideTurnCache?": "'always' | 'turn-end' | 'never'",
 		"preferWebsockets?": "boolean",
 		"headers?": { "[string]": "string" },
 		"compat?": ApiCompatSchema,

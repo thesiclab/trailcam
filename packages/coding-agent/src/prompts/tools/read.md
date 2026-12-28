@@ -17,7 +17,15 @@ Sources:
 {% if IS_HL_MODE %}
 - Selected file: `[foo.ts#1A2B]` snapshot+lines. Copy `[FILENAME#TAG]` for anchored edits; NEVER invent tag.
 {% endif %}
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 - Directory: child listings cap at 12 (`… N more`); read the child, or page via :N-M.
 - URLs: reader text/markdown, :raw original HTML; bare host:port needs a trailing slash.
 - PDF, Office files and EPUB give text, notebooks editable cells; images are decoded inline.
 - SQLite, archives, JSON/JSONL by jq filter, executable metadata, video, SVG as image, merge conflicts: read help://read/sources first for the selectors.
+=======
+- Directory: complete root; child listings cap at 12 (`… N more`), read child; page via :N-M/:-N.
+- URLs: reader text/markdown, :raw original HTML; bare host:port needs trailing slash.
+- PDF/DOCX/PPTX/XLSX/EPUB: extracted text; notebooks: editable cells; images: decoded inline.
+- Also, with selectors in help://read/sources (read it before first use):
+  - SQLite, archives (ZIP, TAR, 7z, RAR and more), JSON/JSONL by jq filter, executable metadata, audio, video (whole or a :start-end clip), SVG as image, merge conflicts.
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e

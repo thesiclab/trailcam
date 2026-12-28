@@ -270,7 +270,7 @@ bun run bench:scope rescore ../../runs/scope/*/result.json   # after changing ta
 
 | Option                                    | Default                            | Notes                                                                                                                                                                                                           |
 | ----------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-m, --model <provider/model>`            | `anthropic/claude-sonnet-4-6`      | Repeatable                                                                                                                                                                                                      |
+| `-m, --model <provider/model>`            | `anthropic/claude-sonnet-5-6`      | Repeatable                                                                                                                                                                                                      |
 | `-l, --tasks <N>`                         | `20`                               | Max tasks                                                                                                                                                                                                       |
 | `-n, --concurrency <N>`                   | `4`                                | Concurrent trials                                                                                                                                                                                               |
 | `-k, --attempts <N>`                      | `1`                                | Attempts per task (pass@k)                                                                                                                                                                                      |
@@ -339,8 +339,14 @@ known-correct fix for a failed task), `--concurrency` (default 8).
   in the same container or VM, so both runners set
   `OMP_DAEMON_IDLE_GRACE_MS` to 24 h for the Trailcam process: services the agent
   started with the bash tool's `name` stay up until teardown instead of
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
   stopping 3 s after Trailcam exits. An explicit `--env OMP_DAEMON_IDLE_GRACE_MS=<ms>`
   wins.
+=======
+  stopping 3 s after omp exits. Non-interactive omp runs already keep services
+  persistent via `launch.persist`; this grace is the backstop for interactive
+  runs. An explicit `--env OMP_DAEMON_IDLE_GRACE_MS=<ms>` wins.
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 - **The agent is told its real time limit.** When Harbor enforces an agent
   timeout other than the task's own (`--timeout-multiplier`,
   `-- --agent-timeout-multiplier`), the instruction ends with a note

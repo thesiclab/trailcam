@@ -30,8 +30,19 @@ const SIDEBAND_USAGE_TIMEOUT_MS = 1_000;
 /** Realtime-compatible endpoints may not implement GPT-Live graceful close. */
 const SIDEBAND_UNADVERTISED_USAGE_TIMEOUT_MS = 250;
 const LIVE_PROVIDER = "openai-codex";
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 const MISSING_LOGIN_MESSAGE =
 	"Live voice needs an OpenAI Codex (ChatGPT) login (/login openai-codex), or your own voice server in the live.endpoint setting.";
+=======
+/** Stencil Cloud's live socket: signaling, then the call's events, on one WebSocket. */
+const STENCIL_LIVE_PATH = "/v1/live/sessions";
+/** Cloud signals OpenAI before it answers `session.start`, so its answer takes longer than a bare socket. */
+const STENCIL_START_TIMEOUT_MS = 30_000;
+/** Cloud relays OpenAI's `session.closed`: one hop more than Codex's sideband. */
+const STENCIL_USAGE_TIMEOUT_MS = 2_000;
+/** How Bun's WebSocket reports an upgrade answered with another status. */
+export const UPGRADE_STATUS_PATTERN = /Expected 101 status code: (\d{3})/;
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 const LIVE_ORIGINATOR = "Codex Desktop";
 const LIVE_CALL_ID_PATTERN = /^rtc_[\w-]+$/;
 /** Proxy scope of a custom live endpoint: `PI_PROXY_LIVE`, else `PI_PROXY`, else the standard variables. */
@@ -48,13 +59,59 @@ export function liveProviderOf(modelProvider: string | undefined): LiveProvider 
 	return modelProvider === LIVE_PROVIDER ? "codex" : undefined;
 }
 
+/** Whether a ChatGPT login can sign Codex calls. */
+export function hasCodexLogin(authStorage: AuthStorage): boolean {
+	return authStorage.credentials.hasOAuth(LIVE_PROVIDER);
+}
+
 /**
  * The live provider `choice` names: `auto` is Codex with an OpenAI Codex login; without one it fails, naming
  * the ways to run live voice.
  */
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 export function resolveLiveProvider(choice: LiveProviderChoice, authStorage: AuthStorage): LiveProvider {
 	if (choice !== "auto" || authStorage.credentials.hasOAuth(LIVE_PROVIDER)) return "codex";
 	throw new Error(MISSING_LOGIN_MESSAGE);
+=======
+export async function resolveLiveProvider(choice: LiveProviderChoice, authStorage: AuthStorage): Promise<LiveProvider> {
+	if (choice !== "auto") return choice;
+	if (hasCodexLogin(authStorage)) return "codex";
+	if (await new StencilCredential(authStorage).resolve()) return "stencil";
+	throw new Error(
+		`Live voice needs an OpenAI Codex login (/login) or a Stencil account; ${StencilCredential.missingMessage}`,
+	);
+}
+
+/** `url` with its scheme as a WebSocket's: `ws` for `http`, else `wss`. */
+export function webSocketUrl(url: string): URL {
+	const socket = new URL(url);
+	socket.protocol = socket.protocol === "http:" ? "ws:" : "wss:";
+	return socket;
+}
+
+/** Stencil Cloud's live socket URL: `/v1/live/sessions` on the Cloud origin, as `ws(s)`. */
+export function stencilLiveSessionsUrl(): string {
+	return webSocketUrl(stencilCloudUrl(STENCIL_LIVE_PATH)).toString();
+}
+
+/**
+ * Headers of a call's socket to Stencil Cloud: the Stencil credential and what attributes the call.
+ *
+ * Fails when no Stencil credential is stored.
+ */
+export async function stencilSocketHeaders(
+	authStorage: AuthStorage,
+	sessionId: string,
+): Promise<Record<string, string>> {
+	const token = await new StencilCredential(authStorage).resolve();
+	if (!token) throw new Error(`${STENCIL_LIVE_LABEL}: ${StencilCredential.missingMessage}`);
+	return {
+		Authorization: `Bearer ${token}`,
+		"User-Agent": USER_AGENT,
+		[STENCIL_CLIENT_HEADER]: CLIENT_IDENTITY,
+		[STENCIL_SESSION_HEADER]: sessionId,
+	};
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 }
 
 /** A custom realtime server that replaces Codex for live calls (the `live.endpoint` setting). */
@@ -130,8 +187,13 @@ export interface LiveTransportOptions {
 	sessionId: string;
 	instructions: string;
 	/**
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 	 * Voice id or display name; unset uses the account's selected voice. Codex resolves it against the
 	 * account's voice list, failing the connect when it names no voice there; a custom endpoint gets it as is.
+=======
+	 * Voice id or display name; unset uses the account's selected voice. Codex checks the account's
+	 * voice list and additional realtime voices. Stencil Cloud and custom endpoints get it as is.
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 	 */
 	voice?: string;
 	/** Earlier conversation the session starts with. */
@@ -147,6 +209,21 @@ export interface LiveTransportOptions {
 	 * keeps only the sideband.
 	 */
 	sdpOffer?: string;
+}
+
+/** A running live call as the session controller drives it, whichever way its audio travels. */
+export interface LiveCall {
+	/** SDP answer for a caller-owned peer; undefined for a call without one. */
+	readonly sdpAnswer: string | undefined;
+	/** Voice id the call was opened with; undefined when the account's selected voice is used. */
+	readonly voice: string | undefined;
+	/** Latest billable duration; `final` once no more can follow. */
+	readonly usage: { usage: LiveUsage; final: boolean } | undefined;
+	connect(): Promise<void>;
+	send(message: LiveClientMessage): Promise<void>;
+	setMuted(muted: boolean): Promise<void>;
+	/** Ends the call; `graceful` first asks a server that has one for its final usage. */
+	close(graceful?: boolean): Promise<void>;
 }
 
 /** Extracts the server-assigned `rtc_*` call ID from a signaling Location header. */
@@ -241,7 +318,9 @@ function parseLiveVoices(body: unknown): LiveVoice[] {
 	if (!isRecord(body) || !Array.isArray(body.voices)) return voices;
 	for (const entry of body.voices) {
 		if (!isRecord(entry) || typeof entry.voice !== "string") continue;
-		voices.push({ voice: entry.voice, name: typeof entry.name === "string" ? entry.name : entry.voice });
+		const voice = entry.voice.trim();
+		if (!voice) continue;
+		voices.push({ voice, name: typeof entry.name === "string" ? entry.name : voice });
 	}
 	return voices;
 }
@@ -262,7 +341,7 @@ function abortReason(signal: AbortSignal | undefined): Error {
  * WebRTC transport for a live session on Codex or a custom endpoint (Frameless Bidi), with a native or
  * caller-owned media peer.
  */
-export class LiveTransport {
+export class LiveTransport implements LiveCall {
 	readonly #options: LiveTransportOptions;
 	/** Prefix of user-facing errors: which server the call talks to. */
 	readonly #label: string;
@@ -282,6 +361,13 @@ export class LiveTransport {
 	#sendTail: Promise<void> = Promise.resolve();
 	#muted = false;
 	#unexpectedFailureReported = false;
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
+=======
+	/** Server events received while connecting, flushed once the transport is connected. */
+	#pendingEvents: LiveServerEvent[] = [];
+	/** Ends the open turns on Stencil Cloud once both transcripts go quiet. */
+	#turnQuiet: Timer | undefined;
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 	readonly #abortListener: () => void;
 
 	constructor(options: LiveTransportOptions) {
@@ -343,7 +429,16 @@ export class LiveTransport {
 			this.#sdpAnswer = answer;
 		}
 		if (this.#state !== "connecting") throw abortReason(this.#options.signal);
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 		await this.#connectSideband(sideband);
+=======
+		if (!signaling) {
+			this.#state = "connected";
+			this.#flushPendingEvents();
+			return;
+		}
+		await this.#connectSideband(signaling.sideband);
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 		if (this.#state !== "connecting") throw abortReason(this.#options.signal);
 		// A custom endpoint got the bare SDP: the session configuration follows on the sideband.
 		if (this.#options.endpoint) {
@@ -354,6 +449,7 @@ export class LiveTransport {
 			this.#sideband?.send(JSON.stringify(update));
 		}
 		this.#state = "connected";
+		this.#flushPendingEvents();
 	}
 
 	#createPeer(): LiveWebRtcPeer {
@@ -401,6 +497,32 @@ export class LiveTransport {
 		);
 	}
 
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
+=======
+	/**
+	 * Opens Stencil Cloud's live socket with `session.start` (the public session config and `offer`) and
+	 * returns the SDP answer of Cloud's `session.created`; the socket then carries the call's events.
+	 */
+	async #startStencil(offer: string): Promise<string> {
+		this.#voice = this.#options.voice?.trim() || undefined;
+		const headers = await stencilSocketHeaders(this.#options.authStorage, this.#options.sessionId);
+		this.#options.signal?.throwIfAborted();
+		const start = buildStencilSessionStart(this.#options.instructions, offer, {
+			voice: this.#voice,
+			initialItems: this.#options.initialItems,
+		});
+		const answer = await this.#openSideband({
+			url: stencilLiveSessionsUrl(),
+			headers,
+			proxyScope: STENCIL_PROVIDER,
+			start: JSON.stringify(start),
+		});
+		if (answer === undefined) throw new Error(`${this.#label} started a session without an SDP answer`);
+		logger.debug("Live signaling succeeded", { server: "stencil" });
+		return answer;
+	}
+
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 	async #fetchVoices(access: OAuthAccess): Promise<LiveVoice[]> {
 		const fetchImpl = wrapFetchForProxy(fetch, LIVE_PROVIDER);
 		const response = await fetchImpl(VOICES_URL, {
@@ -669,9 +791,24 @@ export class LiveTransport {
 			if (event.type === "error") this.#finishUsageWait?.();
 			return;
 		}
+		if (this.#state === "connecting" && event.type !== "error") {
+			this.#pendingEvents.push(event);
+			return;
+		}
 		try {
 			this.#options.callbacks.onEvent(event);
 		} catch {}
+	}
+
+	#flushPendingEvents(): void {
+		if (this.#pendingEvents.length === 0) return;
+		const pending = this.#pendingEvents.splice(0);
+		for (const event of pending) {
+			if (this.#state !== "connected") return;
+			try {
+				this.#options.callbacks.onEvent(event);
+			} catch {}
+		}
 	}
 
 	#handleLevels(input: number, output: number): void {
@@ -750,6 +887,7 @@ export class LiveTransport {
 			}
 		} finally {
 			this.#options.signal?.removeEventListener("abort", this.#abortListener);
+			this.#pendingEvents.length = 0;
 			this.#sideband = undefined;
 			this.#peer = undefined;
 			this.#state = "closed";

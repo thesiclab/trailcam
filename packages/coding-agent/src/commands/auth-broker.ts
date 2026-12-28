@@ -53,9 +53,18 @@ export default class AuthBroker extends Command {
 		"trust-proxy-headers": Flags.boolean({
 			description: "Trust forwarded peer IP headers from a reverse proxy (serve); off by default.",
 		}),
+		extension: Flags.string({
+			char: "e",
+			description: "Load an extension file (serve/login/list; repeatable; not with --via)",
+			multiple: true,
+		}),
+		"no-extensions": Flags.boolean({
+			description: "Disable extension discovery (serve/login/list); explicit -e paths still load",
+		}),
 	};
 
 	static examples = [
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 		"# Boot the broker against the local SQLite store\n  trailcam auth-broker serve",
 		"# Boot on a non-default port\n  trailcam auth-broker serve --bind=127.0.0.1:9000",
 		"# Trust client IP headers from a trusted reverse proxy\n  trailcam auth-broker serve --trust-proxy-headers",
@@ -71,6 +80,24 @@ export default class AuthBroker extends Command {
 		"# Preview a migration from local store + env vars to the configured broker\n  trailcam auth-broker migrate --from-local --include-env --dry-run",
 		"# Apply the migration\n  trailcam auth-broker migrate --from-local --include-env",
 		"# Health-check the configured remote broker\n  trailcam auth-broker status",
+=======
+		"# Boot the broker against the local SQLite store\n  omp auth-broker serve",
+		"# Boot on a non-default port\n  omp auth-broker serve --bind=127.0.0.1:9000",
+		"# Trust client IP headers from a trusted reverse proxy\n  omp auth-broker serve --trust-proxy-headers",
+		"# Serve without loading installed or project extensions\n  omp auth-broker serve --no-extensions",
+		"# Print the bearer token\n  omp auth-broker token",
+		"# Rotate the bearer token\n  omp auth-broker token --regenerate",
+		"# List supported OAuth providers\n  omp auth-broker list",
+		"# Local login (run on the broker host)\n  omp auth-broker login anthropic",
+		"# Interactive provider selection\n  omp auth-broker login",
+		"# Remote login over SSH tunnel\n  omp auth-broker login anthropic --via=user@broker",
+		"# Log out of a provider (interactive without provider arg)\n  omp auth-broker logout anthropic",
+		"# Import a CLIProxyAPI auth dump\n  omp auth-broker import ~/.cliproxy/auth",
+		"# Import a single CLIProxyAPI JSON, overriding the provider mapping\n  omp auth-broker import ~/.cliproxy/auth/claude-foo.json --provider anthropic",
+		"# Preview a migration from local store + env vars to the configured broker\n  omp auth-broker migrate --from-local --include-env --dry-run",
+		"# Apply the migration\n  omp auth-broker migrate --from-local --include-env",
+		"# Health-check the configured remote broker\n  omp auth-broker status",
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 	];
 
 	async run(): Promise<void> {
@@ -97,6 +124,8 @@ export default class AuthBroker extends Command {
 				includeOauth: flags["include-oauth"],
 				dryRun: flags["dry-run"],
 				trustProxyHeaders: flags["trust-proxy-headers"],
+				extensions: flags.extension,
+				noExtensions: flags["no-extensions"],
 			},
 		};
 		initTheme();

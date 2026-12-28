@@ -15,7 +15,7 @@ import { type GeneratedProvider, getBundledModel } from "@oh-my-pi/pi-catalog/mo
  * process renders a live dashboard (progress / success% / spend / tokens / ETA)
  * by polling each trial's `result.json`. On completion it writes a markdown report.
  *
- *   metaharness harbor --model anthropic/claude-sonnet-4-6 --tasks 20 --concurrency 4
+ *   metaharness harbor --model anthropic/claude-sonnet-5-6 --tasks 20 --concurrency 4
  *   metaharness harbor --agent oracle --tasks 2        # cheap pipeline smoke
  *   metaharness harbor --help
  */
@@ -155,7 +155,7 @@ Commands:
   cleanup                        Force-remove ALL leftover Harbor containers + networks, then exit
 
 Model / agent:
-  -m, --model <provider/model>   Model (repeatable). Default anthropic/claude-sonnet-4-6
+  -m, --model <provider/model>   Model (repeatable). Default anthropic/claude-sonnet-5-6
       --agent <name>             omp (default) | oracle | nop | any harbor agent
       --install <source|local|published> Trailcam install mode (default: source).
                                  source = mount /work/pi read-only + prebuilt linux deps tree; TS changes
@@ -418,7 +418,15 @@ export function parseArgs(argv: string[]): Config {
 				throw new Error(`unknown flag: ${arg} (see --help)`);
 		}
 	}
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 	if (cfg.models.length === 0) cfg.models = ["anthropic/claude-sonnet-4-6"];
+=======
+	if (cfg.models.length === 0) cfg.models = ["anthropic/claude-sonnet-5-6"];
+	if (cfg.spotlight) {
+		if (!cfg.gateway) throw new Error("--spotlight needs the auth gateway (drop --no-gateway)");
+		if (cfg.agent !== "omp") throw new Error("--spotlight needs --agent omp");
+	}
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 	if (cfg.envType === "apple-container") {
 		if (cfg.hostNetwork) throw new Error("--host-network is docker-only (compose overlay)");
 		// host.docker.internal doesn't exist on vmnet; containers reach the host at the bridge address.

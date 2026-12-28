@@ -1,7 +1,12 @@
 {
 	"name": "@oh-my-pi/omp-stats",
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 	"version": "19.8.2",
 	"description": "Local observability dashboard for Trailcam AI usage statistics",
+=======
+	"version": "19.8.15",
+	"description": "Local observability dashboard for omp AI usage statistics",
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 	"keywords": [
 		"ai",
 		"dashboard",

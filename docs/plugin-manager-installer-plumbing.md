@@ -264,7 +264,12 @@ Operationally, `doctor --fix` can repair some drift (`bun install`, orphaned con
    - runtime enabled-plugin discovery: skipped as non-plugin
 - Unknown feature referenced by install spec or feature mutation: hard error with available feature list when the manifest declares a feature map; without a map, names can be retained without validation
 - Invalid or unreadable `plugin-overrides.json`: logged with its path and error, then ignored with fallback to the next project config path or `{}`. Missing files remain silent.
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 - Missing tool/command file paths referenced by manifest: silently ignored during resolver expansion; flagged as errors only by `doctor`
+=======
+- Missing tool/hook/command file paths referenced by manifest: silently ignored during resolver expansion; flagged as errors only by `doctor`
+- Extension entries that are missing or fail to load: `doctor` reports an error per entry. By default it checks file existence only; with `plugins.doctor.loadExtensions: true` in `config.yml` (or `--load-extensions`), it also loads the extensions of enabled npm, git, and linked plugins the way install validation does; disabled plugins only get the file check, and marketplace plugins get neither
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 
 ## Mode differences and precedence
 

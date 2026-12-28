@@ -128,10 +128,17 @@ A server with more than `mcp.namespaceThreshold` enabled tools (default `12`; `0
 
 Trailcam sessions do not start MCP servers themselves. Every configured server is hosted by the per-user Trailcam daemon and each session attaches to it. With `mcp.shared` off, or when the daemon cannot be reached, the same host runs inside the session and shares only between sessions of that process.
 
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 How a server is shared depends on the protocol revision it speaks, which Trailcam detects once per server and remembers:
 
 - **MCP 2026-07-28 servers** are stateless by specification. One process (or one remote origin) serves every session whose configuration matches. It starts when a session first needs it and stops after `mcp.idleStopMinutes` (default 5) without use; the next call starts it again.
 - **Servers that require the `initialize` handshake** (2025-11-25 and earlier, and every `sse` server) keep a session inside the process. Each Trailcam session gets its own process, started on that session's first call and stopped when the session ends.
+=======
+How a server is shared depends on its transport and the protocol revision it speaks, which OMP detects once per server and remembers:
+
+- **MCP 2026-07-28 servers** are stateless by specification. One process (or one remote origin) serves every session whose configuration matches. It starts when a session first needs it and stops after `mcp.idleStopMinutes` (default 5) without use; the next call starts it again.
+- **Servers that require the `initialize` handshake** (2025-11-25 and earlier) keep a session inside the process. A `stdio` server is shared by the sessions attached to it at the same time and stops when the last one disconnects. A remote (`http`/`sse`) server gets one session per OMP session, started on that session's first call and stopped when the session ends.
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 
 Tool, prompt and resource lists are cached per server for as long as the server declares them fresh (30 days for handshake-era servers, which declare nothing), so a session that never calls a server starts no process for it. A list past its freshness window is still shown immediately and refreshed in the background.
 

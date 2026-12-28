@@ -17,6 +17,13 @@ export interface ExtensionDiscoveryOptions {
 	additionalExtensionPaths?: string[];
 	/** Effective sources for this invocation, if already resolved. */
 	extensionRoots?: () => EffectiveExtensionRoots;
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
+=======
+	/** Include ambient hooks (default true). */
+	includeAmbientHooks?: boolean;
+	/** Warn and skip an unreadable extension path, a malformed plugin manifest or an invalid provider instead of failing. */
+	skipInvalid?: boolean;
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 }
 
 /**
@@ -37,6 +44,11 @@ export async function discoverSessionExtensionPaths(
 	const disabledExtensionIds = explicitOnly ? undefined : cfgDisabledExtensions.get(settings);
 	return discoverExtensionPaths(configuredPaths, cwd, disabledExtensionIds, {
 		ambient: !explicitOnly,
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
+=======
+		includeAmbientHooks: options.includeAmbientHooks,
+		skipInvalid: options.skipInvalid,
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 	});
 }
 

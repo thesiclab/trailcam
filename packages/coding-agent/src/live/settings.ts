@@ -3,7 +3,10 @@
  * settings-panel order; `config/all-settings.ts` registers every domain.
  */
 import { register, type ScopeLike } from "../config/registry";
+import { LIVE_VOICE_MODELS } from "./models";
+import { STENCIL_LIVE_MODEL } from "./public-protocol";
 import type { HostDeviceChoice } from "./routes";
+import { STENCIL_VOICE_MODEL } from "./voice-protocol";
 import { LIVE_VOICE_OPTIONS } from "./voices";
 
 /** Values of `live.provider`: which service runs live calls when `live.endpoint` is unset. */
@@ -31,6 +34,34 @@ export const cfgLiveProvider = register({
 	},
 });
 
+/** Values of `live.model`: the voice model of calls on Stencil Cloud. */
+export const LIVE_MODEL_CHOICES = [STENCIL_LIVE_MODEL, STENCIL_VOICE_MODEL] as const;
+
+export const cfgLiveModel = register({
+	id: "live.model",
+	type: "enum",
+	values: LIVE_MODEL_CHOICES,
+	default: STENCIL_LIVE_MODEL,
+	ui: {
+		tab: "providers",
+		group: "Services",
+		label: "Live Model",
+		description: "Voice model of live calls on Stencil Cloud; Codex and a custom live endpoint use their own",
+		options: [
+			{
+				value: STENCIL_LIVE_MODEL,
+				label: LIVE_VOICE_MODELS[STENCIL_LIVE_MODEL].label,
+				description: LIVE_VOICE_MODELS[STENCIL_LIVE_MODEL].manner,
+			},
+			{
+				value: STENCIL_VOICE_MODEL,
+				label: LIVE_VOICE_MODELS[STENCIL_VOICE_MODEL].label,
+				description: "Takes turns; uses this machine's microphone and speaker, never a remote viewer's",
+			},
+		],
+	},
+});
+
 export const cfgLiveVoice = register({
 	id: "live.voice",
 	type: "string",
@@ -40,7 +71,11 @@ export const cfgLiveVoice = register({
 		group: "Services",
 		label: "Live Voice",
 		description:
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 			"Voice of realtime voice sessions, by id or name; empty uses the voice selected in your ChatGPT account. A custom live endpoint takes other names (set in config)",
+=======
+			"Voice of realtime voice sessions, by id or name; empty uses the voice selected in your ChatGPT account (Stencil Cloud: marin, Grok Voice: eve). Stencil Cloud and a custom live endpoint take other names (set in config); Grok Voice speaks as eve under a name it lacks",
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 		options: LIVE_VOICE_OPTIONS,
 	},
 });
@@ -166,6 +201,33 @@ export const cfgLiveSleepPrevention = register({
 				label: "Prevent Display Sleep",
 				description: "Also keep the display from idle-sleeping (macOS `caffeinate -i -d`)",
 			},
+		],
+	},
+});
+
+export const cfgLiveIdleStopMinutes = register({
+	id: "live.idleStopMinutes",
+	type: "number",
+	default: 10,
+	validate: raw => {
+		if (typeof raw === "number" && raw < 0) {
+			throw new Error(`Invalid live.idleStopMinutes: expected 0 or more minutes, got ${raw}.`);
+		}
+	},
+	ui: {
+		tab: "providers",
+		group: "Services",
+		label: "Live Idle Stop",
+		description:
+			"End a live call whose audio runs on this machine or a Tern viewer after this many minutes without speech or agent work (a muted call still bills by the minute); 0 keeps calls open until you end them",
+		options: [
+			{ value: "0", label: "Never" },
+			{ value: "2", label: "2 minutes" },
+			{ value: "5", label: "5 minutes" },
+			{ value: "10", label: "10 minutes" },
+			{ value: "15", label: "15 minutes" },
+			{ value: "30", label: "30 minutes" },
+			{ value: "60", label: "1 hour" },
 		],
 	},
 });

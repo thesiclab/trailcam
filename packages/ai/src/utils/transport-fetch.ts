@@ -1,6 +1,7 @@
 import { resolveExtraCa, withExtraCaInit } from "@oh-my-pi/pi-utils";
 import type * as CoworkFetchModule from "../providers/cowork-fetch";
 import { withInferenceUserAgent } from "../providers/inference-headers";
+import { piNativeTunnelUrl } from "../providers/pi-native-client";
 
 // Lazy loader: keeps cowork-fetch (node:https, internal:http, node:tls, node:zlib)
 // off CLI startup until an Anthropic Messages request actually runs.
@@ -13,6 +14,15 @@ const lazyCoworkFetch: FetchImpl = async (input, init) => {
 import type { Api, FetchImpl, Model } from "../types";
 import { getProxyForProvider, withProxyInit } from "./proxy";
 import { createFetchRequestDebugSession, isRequestDebugEnabled } from "./request-debug";
+
+/**
+ * The delta tunnel `model`'s inference POSTs may ride: the `omp auth-gateway` a pi-native provider
+ * streams through, or Stencil Cloud for a provider whose catalog rule marks one; else none.
+ */
+function deltaTunnelUrl(model: Model<Api>): string | undefined {
+	if (model.transport === "pi-native") return piNativeTunnelUrl(model);
+	return resolveCatalogPolicy(model).supportsDeltaTunnel === true ? stencilCloudTunnelUrl(model.baseUrl) : undefined;
+}
 
 /** Stamped on a fetch already built by {@link transportFetch}. */
 const TRANSPORT_FETCH = Symbol("omp.transportFetch");
@@ -37,6 +47,13 @@ export function usesDefaultTransport(impl: FetchImpl | undefined): boolean {
  * `fetchImpl`. `beforeDispatch` runs for every other HTTP attempt, including
  * retries, before dispatch bookkeeping; a thrown refusal prevents that attempt.
  *
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
+=======
+ * `deltaTunnel` (the request's `deltaTunnel` option, with its session id) sends
+ * the provider's inference POSTs through its WebSocket delta tunnel when it has
+ * one ({@link deltaTunnelUrl}); without it no socket is ever opened.
+ *
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
  * Idempotent: the built fetch is stamped and returned as-is on later passes.
  * `streamSimple` re-enters `stream`, and `streamSimpleRequest` re-enters itself
  * on auth retries, so without the stamp each entry point would add another
@@ -54,7 +71,21 @@ export function transportFetch(
 		(model.provider === "anthropic" && model.api === "anthropic-messages" ? lazyCoworkFetch : globalThis.fetch);
 	const proxyUrl = getProxyForProvider(model.provider);
 	// Cowork uses node:https, which does not read the standard proxy variables.
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 	const proxyFallback = base === lazyCoworkFetch ? "standard" : undefined;
+=======
+	const proxyFallback = direct === lazyCoworkFetch ? "standard" : undefined;
+	// The tunnel sits below the debug recorder: PI_REQ_DEBUG still sees whole requests and responses.
+	const tunnelUrl = deltaTunnel ? deltaTunnelUrl(model) : undefined;
+	const base =
+		deltaTunnel && tunnelUrl
+			? lazyTunnelFetch(direct, {
+					url: tunnelUrl,
+					sessionId: deltaTunnel.sessionId,
+					lane: model.transport === "pi-native" ? model.provider : undefined,
+				})
+			: direct;
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 
 	const fetch: TransportFetch = async (input, init) => {
 		// A wrapper above the transport (body compression) can still be preparing

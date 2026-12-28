@@ -4,7 +4,9 @@
  * and path rows, and the `@` paths of dialog fields (ask answers and notes).
  */
 import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { flattenLine, stripControl } from "@oh-my-pi/pi-tui/text/sanitize";
+import { stripControl } from "@oh-my-pi/pi-tui/text/sanitize";
+import { joinText } from "@oh-my-pi/pi-tui/text/spans";
+import { flattenLine } from "@oh-my-pi/pi-utils";
 import type { TspSpan } from "@oh-my-pi/pi-wire";
 import type { PopupItemTerm, PopupTerm } from "../styles/composer/popup";
 import "../styles/composer/popup";
@@ -99,18 +101,29 @@ export function CompletionPopup(props: CompletionPopupProps): JSXNode {
 						if (marked > 0 && marked < label.length) spans.push({ t: label.slice(marked) });
 						if (glyph && !item.iconName) spans.unshift({ s: "muted", t: `${glyph} ` });
 						const detail = plainLine(item.nativeDetail ?? item.description ?? "");
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 						const state = item.state ? plainLine(item.state) : "";
 						return [
+=======
+						const state = typeof item.state === "string" ? plainLine(item.state) : item.state;
+						return (
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 							<item
 								key={item.value}
 								icon={item.iconName || undefined}
 								label={spans}
 								term={term}
 								detail={detail ? [{ s: "muted", t: detail }] : undefined}
+<<<<<<< cc2623e2b6422cba892b123909ea0dfaf7b59ac6
 								value={state ? [{ s: "muted", t: state }] : undefined}
 							/>,
 							index === ours - 1 && groupDivider,
 						];
+=======
+								value={state ? joinText([state], "", "muted") : undefined}
+							/>
+						);
+>>>>>>> 104132af441ab8eeff2c08f724d4a9b84228667e
 					})}
 				</list>
 			</col>
