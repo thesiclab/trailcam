@@ -56,14 +56,10 @@ function available(engine: Description) {
 }
 const unavailableText =
 	"Essence: learning does not run. It needs a writable native store and a newer Essence companion (synthesis v3, proposal v1 and history v1).";
-/** Target sets to try in order: the matched and action-rules landscapes and a new one, fewer until the prompt fits. */
-export function targetPlans(landscapes: readonly string[], action: string | undefined): Target[][] {
-	const always = [...(action ? [action] : []), "landscape:new"];
-	const matched = landscapes.filter(id => id !== action).slice(0, MAX_LANDSCAPES - (action ? 1 : 0));
-	const plans: string[][] = [];
-	for (let n = matched.length; n >= 0; n--) plans.push([...matched.slice(0, n), ...always]);
-	if (action) plans.push(["landscape:new"]);
-	return plans.map(ids => ids.map(documentId => ({ documentId })));
+/** Target sets to try in order: the matched landscapes and a new one, fewer until the prompt fits. */
+function targetPlans(matched: readonly string[]): Target[][] {
+	const targets = [...matched, "landscape:new"].map(documentId => ({ documentId }));
+	return targets.map((_, dropped) => [...targets.slice(0, matched.length - dropped), ...targets.slice(-1)]);
 }
 /** Landscapes whose triggers appear in the range, most matched first. */
 export function matchLandscapes(items: readonly unknown[], messages: readonly LearningMessage[]): string[] {
@@ -473,14 +469,16 @@ export class LearningRuntime {
 			let p: unknown;
 			stage = "browse.list";
 			const landscapes = await this.#landscapes(path, abort.signal);
-			const matched = matchLandscapes(landscapes, s.messages);
-			const filing = this.#filing(a);
-			// An action-rules landscape that no longer exists must not stop every run.
-			if (!landscapes.some(l => isRecord(l) && l.id === filing.actionLandscape)) delete filing.actionLandscape;
-			const plans = targetPlans(matched, filing.actionLandscape);
+			const plans = targetPlans(matchLandscapes(landscapes, s.messages));
 			stage = "proposal.prepare";
 			for (const [i, targets] of plans.entries()) {
-				const next = { ...base, targets, schemaVersion: 2, ...(a.facts && { facts: true }), ...filing };
+				const next = {
+					...base,
+					targets,
+					schemaVersion: 2,
+					...(a.facts && { facts: true }),
+					...(a.cards && { cards: true }),
+				};
 				try {
 					p = await this.client.request("proposal.prepare", { ...next, messages: s.messages }, abort.signal);
 					base = next;
@@ -680,13 +678,6 @@ export class LearningRuntime {
 			}
 		}
 	}
-	/** What a cards run adds to a request: the store's action-rules landscape takes lessons about how the agent acts. */
-	#filing(a: Active): { cards?: true; actionLandscape?: string } {
-		if (!a.cards) return {};
-		const saved = this.profile.read();
-		const actionLandscape = saved && saved.mode !== "off" ? saved.context?.landscape : undefined;
-		return { cards: true, ...(actionLandscape && { actionLandscape }) };
-	}
 	/** Save the range's "remember this" messages, each as its own one-entry source, so it is never saved twice. */
 	async #remember(a: Active, w: Work, branch: readonly SessionEntry[], s: LearningInterval): Promise<number> {
 		const entries = [];
@@ -701,7 +692,7 @@ export class LearningRuntime {
 		if (!entries.length) return 0;
 		const r = await this.client.request(
 			"learning.remember",
-			{ path: a.store, entries, ...this.#filing(a) },
+			{ path: a.store, entries, ...(a.cards && { cards: true }) },
 			a.abort.signal,
 		);
 		if (!isRecord(r) || typeof r.saved !== "number") throw new SynthesisError("unavailable");

@@ -10,7 +10,7 @@
 
 ### Changed
 
-- **Breaking:** Essence learning changes landscapes only, never the portrait. With Essence 5.0.0 or older learning does not run, and `/essence` → Learning says so ([#649](https://github.com/thesiclab/trailcam/issues/649)).
+- **Breaking:** Essence learning changes landscapes only, never the portrait. It no longer saves lessons about how the agent acts with you, and your action-rules landscape is a target only when its own triggers match. With Essence 5.0.0 or older learning does not run, and `/essence` → Learning says so ([#649](https://github.com/thesiclab/trailcam/issues/649)).
 - A new store and **Start fresh** both start with the Identity that Essence ships. Existing stores stay as they are ([#649](https://github.com/thesiclab/trailcam/issues/649)).
 
 ### Removed

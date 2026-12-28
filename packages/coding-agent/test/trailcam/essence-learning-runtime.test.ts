@@ -1157,13 +1157,13 @@ test("an older companion gets no remember this call and no facts run", async () 
 	expect(prepareArgs[0]!.facts).toBeUndefined();
 	expect(recordArgs[0]!.messages).toBeUndefined();
 });
-test("with cards, a run targets the matched and action-rules landscapes and hands unclear lessons to the agent", async () => {
+test("a chosen action-rules landscape is no target of its own, and unclear lessons go to the agent", async () => {
 	landscapeItems = [
 		{ id: "landscape:oven", triggers: ["oven"] },
 		{ id: "landscape:rules", triggers: ["manners"] },
 		{ id: "landscape:money", triggers: ["bill"] },
 	];
-	const lesson = { documentId: "landscape:rules", text: "Wanted a long answer today." };
+	const lesson = { documentId: "landscape:oven", text: "Wanted a long answer today." };
 	recordReply = () => ({ ok: true, result: { proposalId: "p", status: "pending", ask: [lesson] } });
 	const filed = { ...saved, context: { landscape: "landscape:rules" } };
 	await profile.save(profile.read(), filed);
@@ -1176,12 +1176,9 @@ test("with cards, a run targets the matched and action-rules landscapes and hand
 	idle = true;
 	await runtime.drainIdle();
 	expect(notices).toEqual([]);
-	expect(prepareArgs[0]).toMatchObject({ facts: true, cards: true, actionLandscape: "landscape:rules" });
-	expect(prepareArgs[0]!.targets).toEqual([
-		{ documentId: "landscape:oven" },
-		{ documentId: "landscape:rules" },
-		{ documentId: "landscape:new" },
-	]);
+	expect(prepareArgs[0]).toMatchObject({ facts: true, cards: true });
+	expect(prepareArgs[0]!.targets).toEqual([{ documentId: "landscape:oven" }, { documentId: "landscape:new" }]);
+	expect(recordArgs[0]!.targets).toEqual(prepareArgs[0]!.targets);
 	expect(asked).toEqual([{ ask: [lesson] }]);
 	// "Remember this" without a place for it is never dropped silently.
 	rememberReply = { saved: 0, refused: 0, unsaved: [{ text: "always greet me first.", reason: "no-landscape" }] };
@@ -1189,6 +1186,14 @@ test("with cards, a run targets the matched and action-rules landscapes and hand
 	runtime.capture(ctx, "PreCompact");
 	await runtime.drainIdle();
 	expect(asked.slice(1)).toContainEqual({ unsaved: [{ text: "always greet me first.", refused: false }] });
+	expect(remembered).toEqual([expect.objectContaining({ cards: true })]);
+	// Its own triggers still make it an ordinary target.
+	append("Mind your manners.");
+	runtime.capture(ctx, "PreCompact");
+	await runtime.drainIdle();
+	expect(prepareArgs.at(-1)!.targets).toEqual([{ documentId: "landscape:rules" }, { documentId: "landscape:new" }]);
+	for (const args of [...prepareArgs, ...recordArgs, ...remembered])
+		expect(args).not.toHaveProperty("actionLandscape");
 });
 test("landscape check warnings on a recorded proposal are shown", async () => {
 	recordReply = () => ({
