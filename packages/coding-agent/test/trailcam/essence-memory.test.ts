@@ -10,7 +10,7 @@ import { EssenceProfile } from "../../src/trailcam/essence/consent";
 import { Content, budget } from "../../src/trailcam/essence/content";
 import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { MemoryRuntime } from "../../src/trailcam/essence/memory";
-import { pageModel } from "../../src/trailcam/essence/page-picker";
+import { choosePageModel, pageModel } from "../../src/trailcam/essence/page-picker";
 import { Settings } from "../../src/config/settings";
 import { getProjectAgentDir } from "@oh-my-pi/pi-utils";
 import type { ExtensionAPI, ExtensionContext } from "../../src/extensibility/extensions/types";
@@ -549,4 +549,33 @@ test("newest sketches stay inside their share and arrive at most once", async ()
 	expect([...omitted]).toEqual([]);
 	for (const items of [[{ ...sketch, text: "x".repeat(17) }], [sketch, { ...sketch, id: "month:2026-11" }]])
 		await expect(select(items)).rejects.toThrow(expect.objectContaining({ code: "transport" }));
+});
+
+test("a local Ollama chat is offered no cloud model of its own, and offline none picks the page", async () => {
+	const ollama = (id: string) => ({ ...model, provider: "ollama", api: "openai-completions", id });
+	const [local, cloud] = [ollama("qwen3:32b"), ollama("gemini-3.5-flash:cloud")];
+	const offered: { options: string[]; selected: number }[] = [];
+	const ctx = {
+		model: local,
+		modelRegistry: { getAvailable: () => [local, cloud], find: () => cloud },
+		ui: {
+			select: async (_title: string, options: string[], { initialIndex }: { initialIndex: number }) =>
+				void offered.push({ options, selected: initialIndex }),
+		},
+	} as unknown as ExtensionContext;
+	await choosePageModel(ctx, Settings.isolated({}));
+	expect(offered[0]!.selected).toBe(0);
+	expect(offered[0]!.options.slice(1)).toEqual([
+		"ollama/qwen3:32b",
+		"ollama/gemini-3.5-flash:cloud: your messages will also go to Ollama's cloud",
+	]);
+	const saved = { "essence.pageModel": "ollama/gemini-3.5-flash:cloud" };
+	expect(pageModel(ctx, Settings.isolated(saved))?.id).toBe(cloud.id);
+	for (const chat of [local, cloud])
+		expect(
+			pageModel(
+				{ ...ctx, model: chat } as unknown as ExtensionContext,
+				Settings.isolated({ ...saved, "models.offline": true }),
+			),
+		).toBeUndefined();
 });

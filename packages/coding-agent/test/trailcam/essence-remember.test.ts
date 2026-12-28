@@ -335,6 +335,20 @@ test("without a small model of its company the chat model is asked, never anothe
 	expect(asked.map(q => q.model)).toEqual(["anthropic/claude-opus-5-6"]);
 });
 
+test("a local Ollama chat is not asked about in Ollama's cloud, and a cloud chat asks nobody offline", async () => {
+	const [local, cloud] = [other("ollama", "qwen3:32b"), other("ollama", "gemini-3.5-flash:cloud")];
+	const home = await open({ model: local, models: [local, cloud] });
+	expect(await home.say(wish)).toHaveLength(1);
+	expect(home.asked.map(q => q.model)).toEqual(["ollama/qwen3:32b"]);
+	const offline = await open({
+		model: cloud,
+		models: [cloud],
+		settings: Settings.isolated({ "models.offline": true }),
+	});
+	expect(await offline.say(wish)).toEqual([]);
+	expect(offline.asked).toEqual([]);
+});
+
 test("a turn that is prepared again is asked about once; the same words in another session are asked again", async () => {
 	const { asked, say, ctx } = await open();
 	expect(await say(wish)).toHaveLength(1);

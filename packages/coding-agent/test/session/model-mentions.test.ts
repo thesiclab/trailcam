@@ -4,6 +4,7 @@ import { Agent, type AgentMessage } from "@oh-my-pi/pi-agent-core";
 import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { flattenRichText } from "@oh-my-pi/pi-wire";
 import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
 import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
@@ -253,8 +254,12 @@ describe("model mentions", () => {
 		await agentSession.prompt(richTextToLlmText(richText), { richText });
 		expect(agentSession.modelMentions.map(mention => mention.selector)).toEqual(["a/x", "d/r:high", "b/y"]);
 		const user = agent.state.messages.find(message => message.role === "user");
+		// The command's text is one paste; the user's own is inside it.
+		const command = user?.role === "user" ? user.richText?.[0] : undefined;
 		const sentPaste =
-			user?.role === "user" && user.richText?.find(part => typeof part !== "string" && part.type === "paste");
+			typeof command === "object" &&
+			command.type === "paste" &&
+			flattenRichText(command.content).find(part => typeof part !== "string" && part.type === "paste");
 		expect(sentPaste && richTextToLlmText(sentPaste.content)).toBe(paste.content);
 		const turn = JSON.stringify(convertToLlm(agent.state.messages));
 		expect(turn).toContain(

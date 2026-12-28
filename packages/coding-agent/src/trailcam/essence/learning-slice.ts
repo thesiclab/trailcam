@@ -1,4 +1,5 @@
 import { parseTextSignature } from "@oh-my-pi/pi-ai/providers/openai-shared";
+import type { UserMessage } from "@oh-my-pi/pi-ai";
 import type { SessionEntry } from "../../session/session-entries";
 
 /** E4 contract v1 limits apply to compact UTF-8 JSON, not JS code units or tokens. */
@@ -64,22 +65,28 @@ export function eligible(entry: SessionEntry): boolean {
 	);
 }
 
+/** What the person typed in a message, without pastes, files or secret chips; undefined when someone else sent it. */
+export function typedText(m: UserMessage): string | undefined {
+	if (m.attribution !== "user" || m.synthetic || m.parentIrc) return;
+	// In a structured prompt, content can be the model projection of a paste, file, or secret chip.
+	const text = m.richText
+		? m.richText.map(p => (typeof p === "string" ? p : p.type === "md" ? p.data : " ")).join("")
+		: typeof m.content === "string"
+			? m.content
+			: m.content
+					.filter(p => p.type === "text")
+					.map(p => p.text)
+					.join("\n");
+	return text.trim() ? text : undefined;
+}
+
 /** Read the local journal's display fields; never reuse prompt expansion or provider replay. */
 export function visibleMessage(entry: SessionEntry): LearningMessage | undefined {
 	if (entry.type !== "message") return;
 	const m = entry.message;
 	if (m.role === "user") {
-		if (m.attribution !== "user" || m.synthetic || m.parentIrc) return;
-		// In a structured prompt, content can be the model projection of a paste, file, or secret chip.
-		const text = m.richText
-			? m.richText.map(p => (typeof p === "string" ? p : p.type === "md" ? p.data : " ")).join("")
-			: typeof m.content === "string"
-				? m.content
-				: m.content
-						.filter(p => p.type === "text")
-						.map(p => p.text)
-						.join("\n");
-		if (text.trim()) return { role: "user", text };
+		const text = typedText(m);
+		if (text) return { role: "user", text };
 	} else if (m.role === "assistant") {
 		const parts: string[] = [];
 		for (const p of m.content) {

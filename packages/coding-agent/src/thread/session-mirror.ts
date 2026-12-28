@@ -382,7 +382,6 @@ export interface SessionViewState {
 	todoPhases: TodoPhase[];
 	queuedMessages: QueueSnapshot;
 	restorableQueue: SessionRestorableQueue;
-	ephemeralMaxTokensPreservesRequest: boolean;
 	settings: SessionSettingsSource;
 	/**
 	 * Latest updates of tools still running. Sent only in the full snapshot that
