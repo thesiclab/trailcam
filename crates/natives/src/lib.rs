@@ -89,7 +89,6 @@ pub mod text;
 pub mod tokens;
 pub mod transcripts;
 pub(crate) mod utils;
-pub mod vectors;
 pub mod workspace;
 
 #[cfg(target_os = "windows")]

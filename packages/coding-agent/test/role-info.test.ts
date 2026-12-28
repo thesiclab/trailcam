@@ -38,7 +38,7 @@ describe("getRoleInfo", () => {
 		const settings = Settings.isolated({});
 
 		expect(acceptedIds("default", settings)).toEqual(chatKinds);
-		for (const role of ["tiny", "memory"]) expect(acceptedIds(role, settings)).toEqual([...chatKinds, "tiny"]);
+		expect(acceptedIds("tiny", settings)).toEqual([...chatKinds, "tiny"]);
 		expect(acceptedIds("image", settings)).toEqual(["image"]);
 		expect(acceptedIds("web", settings)).toEqual(["grounded-chat", "search"]);
 		expect(acceptedIds("judge", settings)).toEqual(["chat", "explicit-chat", "grounded-chat", "tiny", "judge"]);

@@ -42,7 +42,7 @@ Current root capabilities include:
 
 - search, globbing, workspace scans, AST matching/editing, code summaries, syntax highlighting, text layout, token counting, and structured diffs;
 - shell, PTY, process, file-lock, isolation, and work-profile primitives;
-- desktop capture/input/accessibility, clipboard, audio playback, device-check, SIXEL, snapcompact rendering, and vector ranking;
+- desktop capture/input/accessibility, clipboard, audio playback, device-check, SIXEL, and snapcompact rendering;
 - PDF inspection/Markdown conversion, SVG rasterization, Mermaid terminal rendering, macOS spelling services, word prediction, and in-process Git/Jujutsu operations;
 - streaming edit sessions and shared edit state, native OAuth callback registration, and an Apple Foundation Models bridge.
 

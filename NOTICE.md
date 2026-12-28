@@ -13,7 +13,6 @@ Oh My Pi is itself a fork of [Pi](https://github.com/badlogic/pi-mono) by Mario 
 - Each package and crate keeps its own LICENSE file. Third-party notices stay where upstream put them:
    - [packages/coding-agent/THIRD-PARTY-NOTICES.txt](packages/coding-agent/THIRD-PARTY-NOTICES.txt)
    - [packages/natives/THIRD-PARTY-NOTICES.txt](packages/natives/THIRD-PARTY-NOTICES.txt)
-   - [python/robomp/THIRD-PARTY-NOTICES.txt](python/robomp/THIRD-PARTY-NOTICES.txt)
    - [crates/shell/NOTICE](crates/shell/NOTICE)
    - [packages/coding-agent/src/markit/NOTICE](packages/coding-agent/src/markit/NOTICE)
 - Trailcam bundles the [MIT Essence adapter](packages/coding-agent/ESSENCE-THIRD-PARTY-NOTICES.txt). The rest of [Essence](https://github.com/thesiclab/essence) is a separate package, also MIT licensed.

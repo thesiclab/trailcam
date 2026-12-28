@@ -10,7 +10,6 @@ import {
 	validateProviderMaxInFlightRequests,
 } from "../session/settings";
 import { cfgAutolearnEnabled } from "../autolearn/settings";
-import { cfgMemoryBackend } from "../memory-backend/settings";
 import { cfgComposerPredictions, cfgDisplayUsageEnabled, cfgTuiVimMode, usageItems } from "../modes/settings";
 import { showsUsage } from "../modes/view-model/overlays/usage-row";
 import { cfgAdvisorEnabled } from "../advisor/settings";
@@ -36,8 +35,6 @@ const CONDITIONS: Record<string, () => boolean> = {
 	composerPredictionsEnabled: whenSettings(s => cfgComposerPredictions.get(s) === true),
 	usageLinesShown: whenSettings(s => cfgDisplayUsageEnabled.get(s) === true),
 	requestUsageShown: whenSettings(s => showsUsage(usageItems(s), "request")),
-	hindsightActive: whenSettings(s => cfgMemoryBackend.get(s) === "hindsight"),
-	mnemopiActive: whenSettings(s => cfgMemoryBackend.get(s) === "mnemopi"),
 	autolearnActive: whenSettings(s => cfgAutolearnEnabled.get(s) === true),
 	autoThinkingActive: whenSettings(s => cfgDefaultThinkingLevel.get(s) === "auto"),
 	usageAwareFallbackEnabled: whenSettings(s => cfgRetryUsageAwareFallback.get(s) === true),

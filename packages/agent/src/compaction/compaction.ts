@@ -708,8 +708,6 @@ function shouldRetryHandoffWithAutoToolChoice(response: AssistantMessage): boole
 export interface SummaryOptions {
 	promptOverride?: string;
 	extraContext?: string[];
-	/** Additional summary context fetched only when a compaction request consumes it. */
-	loadExtraContext?: () => Promise<string[] | undefined>;
 	remoteEndpoint?: string;
 	/** Configured regular-summary output budget; see {@link CompactionSettings.summaryMaxTokens}. */
 	summaryMaxTokens?: number;
@@ -1940,14 +1938,6 @@ export async function compact(
 		// an outer retry loop multiplies with the inner one (see SummaryOptions).
 		oneshotRetry: options?.oneshotRetry,
 	};
-	let extraContextLoaded = false;
-	const ensureExtraContext = async (): Promise<void> => {
-		if (extraContextLoaded || !options?.loadExtraContext) return;
-		const context = await options.loadExtraContext();
-		signal?.throwIfAborted();
-		if (context?.length) summaryOptions.extraContext = [...(summaryOptions.extraContext ?? []), ...context];
-		extraContextLoaded = true;
-	};
 
 	// An archive keeps the reasoning policy of the model it was rendered for;
 	// Claude refuses inputs that reproduce reasoning (issue #6093), so a
@@ -2458,7 +2448,6 @@ export async function compact(
 			].filter(files => files.after >= filesDueBefore);
 			if (carried.length > 0) nativeRetainedFiles = carried;
 		}
-		await ensureExtraContext();
 		try {
 			// The live turn's own system prompt, wire tools and transformed
 			// history when the host can build them: kept thinking remains valid
@@ -2526,7 +2515,6 @@ export async function compact(
 	if (!usedRemoteCompaction && nativeCompactionFailure !== undefined && !summaryOptions.remoteEndpoint) {
 		throw new NativeCompactionError(nativeCompactionFailure.error, nativeCompactionFailure.transportRetried);
 	}
-	if (!usedRemoteCompaction && nativeSummary === undefined) await ensureExtraContext();
 
 	// Generate summaries (can be parallel if both needed) and merge into one
 	let summary: string;

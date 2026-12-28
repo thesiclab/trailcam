@@ -4,7 +4,6 @@ import type { Message, UserMessage } from "@oh-my-pi/pi-ai";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { SessionMemory } from "@oh-my-pi/pi-coding-agent/session/session-memory";
 import { assistantMessage, useSessionHarness, userMessage } from "./helpers/agent-session-8";
 
 const harness = useSessionHarness();
@@ -131,9 +130,9 @@ it("writes no snapshot into the target of a failed session switch", async () => 
 	const targetFile = await seedSession();
 	const before = await Bun.file(targetFile).text();
 	const live = await openProcess(await seedSession("other"), "switch");
-	spyOn(SessionMemory.prototype, "resetContextForNewTranscript").mockRejectedValueOnce(
-		new Error("forced switch failure"),
-	);
+	spyOn(live.session.scheduledPrompts, "reload").mockImplementationOnce(() => {
+		throw new Error("forced switch failure");
+	});
 
 	await expect(live.session.switchSession(targetFile, { onCwdChange: async () => true })).rejects.toThrow(
 		"forced switch failure",

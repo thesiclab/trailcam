@@ -1,20 +1,17 @@
-/** Session memory backend lifecycle and transcript resets. */
+/** Session memory backend lifecycle. */
 
-import type { Agent, AgentTool } from "@oh-my-pi/pi-agent-core";
 import { logger } from "@oh-my-pi/pi-utils";
 import type { ModelRegistry } from "../config/model-registry";
 import { all as allSettings, combine, type Derived } from "../config/registry";
 import type { Settings } from "../config/settings";
-import type { HindsightSessionState } from "../hindsight/state";
 import { resolveMemoryBackend } from "../memory-backend/resolve";
 import type { MemoryBackendStartOptions } from "../memory-backend/types";
-import type { MnemopiSessionState } from "../mnemopi/state";
 import { releaseSharpshooterSession } from "../sharpshooter/backend";
 
 import { cfgMemoryBackend } from "../memory-backend/settings";
 
-/** Id prefixes of the memory backends' own settings; their live edits reconfigure the active backend. */
-const MEMORY_BACKEND_SETTING_PREFIXES: readonly string[] = ["hindsight.", "mnemopi.", "sharpshooter."];
+/** Id prefix of the Sharpshooter backend's own settings; their live edits reconfigure it while it is active. */
+const SHARPSHOOTER_SETTING_PREFIX = "sharpshooter.";
 
 let memorySettings: Derived<Record<string, unknown>> | undefined;
 
@@ -23,11 +20,7 @@ function memorySettingsValue(): Derived<Record<string, unknown>> {
 	memorySettings ??= combine(
 		Object.fromEntries(
 			allSettings()
-				.filter(
-					handle =>
-						handle.id === cfgMemoryBackend.id ||
-						MEMORY_BACKEND_SETTING_PREFIXES.some(prefix => handle.id.startsWith(prefix)),
-				)
+				.filter(handle => handle.id === cfgMemoryBackend.id || handle.id.startsWith(SHARPSHOOTER_SETTING_PREFIX))
 				.map(handle => [handle.id, handle]),
 		),
 	);
@@ -36,39 +29,25 @@ function memorySettingsValue(): Derived<Record<string, unknown>> {
 
 /** Capabilities borrowed from the owning AgentSession. */
 export interface SessionMemoryHost {
-	agent: Agent;
 	settings: Settings;
 	modelRegistry: ModelRegistry;
 	isDisposed(): boolean;
-	/** Session working directory; memory bank scopes derive from it. */
-	cwd(): string;
 	/** Registers teardown to run when the session is disposed (settings listeners bound to this host). */
 	addDisposer(dispose: () => void): void;
 	emitNotice(level: "info" | "warning" | "error", message: string, source?: string): void;
 	memoryBackendSession(): MemoryBackendStartOptions["session"];
-	getHindsightSessionState(): HindsightSessionState | undefined;
-	setHindsightSessionState(state: HindsightSessionState | undefined): void;
-	getMnemopiSessionState(): MnemopiSessionState | undefined;
-	takeMnemopiSessionState(): MnemopiSessionState | undefined;
-	/** Restores the base prompt captured before a memory promotion; the committed prompt sources stay. */
-	restoreBaseSystemPromptBeforeMemoryPromotion(prompt: string[]): void;
 	proposeHeadRefresh(): Promise<void>;
-	replaceMemoryTools(tools: AgentTool[]): Promise<void>;
 }
 
-/** Owns memory backend transitions and transcript-scoped memory state. */
+/** Owns memory backend transitions. */
 export class SessionMemory {
 	readonly #host: SessionMemoryHost;
 	readonly #memoryAgentDir: string | undefined;
 	readonly #memoryTaskDepth: number;
-	readonly #createMemoryTools: (() => Promise<AgentTool[]>) | undefined;
 	#memoryBackendTransition: Promise<void> = Promise.resolve();
 	#localMemoryStartupAbort: AbortController | undefined;
-	#baseSystemPromptBeforeMemoryPromotion: string[] | undefined;
-	/** Cwd the running backend state was built for; a transcript is never retained after it moved. */
-	#runtimeCwd: string | undefined;
 	/** Apply waiting behind the current transition; later requests join it. */
-	#queuedApply: { retainMnemopi: boolean; done: Promise<void> } | undefined;
+	#queuedApply: Promise<void> | undefined;
 	/** Memory settings as last dispatched to `#applySettingsChange`; unset when live changes are disabled. */
 	#observedSettings: Record<string, unknown> | undefined;
 	/** Dispatched setting changes still running, including backend hooks that run outside the transition queue. */
@@ -81,14 +60,11 @@ export class SessionMemory {
 			memoryEnabled?: boolean;
 			memoryAgentDir?: string;
 			memoryTaskDepth?: number;
-			createMemoryTools?: () => Promise<AgentTool[]>;
 		},
 	) {
 		this.#host = host;
 		this.#memoryAgentDir = options.memoryAgentDir;
 		this.#memoryTaskDepth = options.memoryTaskDepth ?? 0;
-		this.#createMemoryTools = options.createMemoryTools;
-		if (this.#memoryAgentDir) this.#runtimeCwd = host.cwd();
 		// Subagents alias the parent's backend state and never replace it live.
 		if (options.memoryEnabled !== false && this.#memoryAgentDir && this.#memoryTaskDepth === 0) {
 			const value = memorySettingsValue();
@@ -151,7 +127,7 @@ export class SessionMemory {
 				const own = changed.filter(path => path.startsWith(`${backend.id}.`));
 				if (own.length === 0) return undefined;
 				if (backend.applySettings) return { backend, own };
-				await this.#applyMemoryBackend(true);
+				await this.#applyMemoryBackend();
 				return undefined;
 			});
 			// Backend hooks may re-enter `applyMemoryBackend`, so they run outside the transition.
@@ -165,80 +141,6 @@ export class SessionMemory {
 	/** Current serialized backend transition, used by prompt and disposal drains. */
 	get transition(): Promise<void> {
 		return this.#memoryBackendTransition;
-	}
-
-	/** Base prompt captured before a per-turn memory promotion. */
-	get promotionSnapshot(): string[] | undefined {
-		return this.#baseSystemPromptBeforeMemoryPromotion;
-	}
-
-	/** Clears the per-turn memory promotion after a canonical prompt rebuild. */
-	clearPromotionSnapshot(): void {
-		this.#baseSystemPromptBeforeMemoryPromotion = undefined;
-	}
-
-	/** Captures the canonical prompt before the first per-turn memory promotion. */
-	capturePromotionSnapshot(prompt: string[]): void {
-		this.#baseSystemPromptBeforeMemoryPromotion ??= prompt;
-	}
-
-	/** Restores a promotion snapshot while rolling back a failed session switch. */
-	restorePromotionSnapshot(prompt: string[] | undefined): void {
-		this.#baseSystemPromptBeforeMemoryPromotion = prompt;
-	}
-	/** Rekeys every active memory backend to the current provider session. */
-	rekeyForCurrentSessionId(): void {
-		this.#rekeyHindsightMemoryForCurrentSessionId();
-		this.#rekeyMnemopiMemoryForCurrentSessionId();
-	}
-
-	#rekeyHindsightMemoryForCurrentSessionId(): void {
-		if (cfgMemoryBackend.get(this.#host.settings) !== "hindsight") return;
-		const sid = this.#host.agent.sessionId;
-		if (!sid) return;
-		this.#host.getHindsightSessionState()?.setSessionId(sid);
-	}
-
-	#rekeyMnemopiMemoryForCurrentSessionId(): void {
-		if (cfgMemoryBackend.get(this.#host.settings) !== "mnemopi") return;
-		const sid = this.#host.agent.sessionId;
-		if (!sid) return;
-		this.#host.getMnemopiSessionState()?.setSessionId(sid);
-	}
-
-	/** New transcript: reset Hindsight counters and reload its frozen mental-model snapshot. */
-	#resetHindsightConversationTrackingIfHindsight(): boolean {
-		if (cfgMemoryBackend.get(this.#host.settings) !== "hindsight") return false;
-		const state = this.#host.getHindsightSessionState();
-		if (!state || state.aliasOf) return false;
-		state.resetConversationTracking();
-		// Start a bounded first-turn reload without delaying /new, fork, clear, or
-		// session switches. A slow result is discarded so the previous snapshot
-		// remains byte-stable for this transcript (#11961).
-		state.beginMentalModelsTranscriptReload();
-		return true;
-	}
-
-	#resetMnemopiConversationTrackingIfMnemopi(): boolean {
-		if (cfgMemoryBackend.get(this.#host.settings) !== "mnemopi") return false;
-		const state = this.#host.getMnemopiSessionState();
-		if (!state || state.aliasOf) return false;
-		state.resetConversationTracking();
-		return true;
-	}
-
-	/** Resets transcript-scoped memory counters and removes a promoted prompt. */
-	async resetContextForNewTranscript(): Promise<void> {
-		const hadPromotedMemoryPrompt = this.#baseSystemPromptBeforeMemoryPromotion !== undefined;
-		const resetHindsight = this.#resetHindsightConversationTrackingIfHindsight();
-		const resetMnemopi = this.#resetMnemopiConversationTrackingIfMnemopi();
-		if (hadPromotedMemoryPrompt) {
-			this.#host.restoreBaseSystemPromptBeforeMemoryPromotion(this.#baseSystemPromptBeforeMemoryPromotion!);
-			this.#baseSystemPromptBeforeMemoryPromotion = undefined;
-		}
-		if (resetHindsight || resetMnemopi || hadPromotedMemoryPrompt) {
-			await this.#host.proposeHeadRefresh();
-		}
 	}
 
 	/** Cancel the local rollout-memory startup owned by this session. */
@@ -260,56 +162,28 @@ export class SessionMemory {
 		if (this.#localMemoryStartupAbort?.signal === signal) this.#localMemoryStartupAbort = undefined;
 	}
 
-	async #disposeMemoryBackendState(consolidateMnemopi = true, retainMnemopi = true): Promise<void> {
+	#disposeMemoryBackendState(): void {
 		this.cancelLocalMemoryStartup();
 		try {
 			releaseSharpshooterSession(this.#host.memoryBackendSession());
 		} catch (error) {
 			logger.warn("Memory lifecycle: Sharpshooter dispose failed", { error: String(error) });
 		}
-		const hindsight = this.#host.getHindsightSessionState();
-		if (hindsight) {
-			try {
-				await hindsight.flushRetainQueue();
-			} catch (error) {
-				logger.warn("Memory lifecycle: Hindsight flush failed", { error: String(error) });
-			}
-			this.#host.setHindsightSessionState(undefined);
-			hindsight.dispose();
-		}
-
-		const mnemopi = this.#host.takeMnemopiSessionState();
-		if (mnemopi) {
-			try {
-				await mnemopi.dispose({ consolidate: consolidateMnemopi, retain: retainMnemopi });
-			} catch (error) {
-				logger.warn("Memory lifecycle: Mnemopi dispose failed", { error: String(error) });
-			}
-		}
 	}
 
 	/**
-	 * Apply the selected memory backend to runtime state, tools, and prompt.
+	 * Apply the selected memory backend to runtime state and prompt.
 	 * Concurrent settings changes run in order and settle before the next turn;
 	 * requests arriving while an apply is still queued join it, since it reads
-	 * settings only once it starts. Cwd rebinding can disable Mnemopi
-	 * auto-retention without skipping its drain.
+	 * settings only once it starts.
 	 */
-	async applyMemoryBackend(options: { retainMnemopi?: boolean } = {}): Promise<void> {
+	async applyMemoryBackend(): Promise<void> {
 		if (this.#host.isDisposed()) return;
-		const retainMnemopi = options.retainMnemopi !== false;
-		const queued = this.#queuedApply;
-		if (queued) {
-			queued.retainMnemopi &&= retainMnemopi;
-			return queued.done;
-		}
-		const request = { retainMnemopi, done: Promise.resolve() };
-		this.#queuedApply = request;
-		request.done = this.#enqueueTransition(() => {
+		this.#queuedApply ??= this.#enqueueTransition(() => {
 			this.#queuedApply = undefined;
-			return this.#applyMemoryBackend(request.retainMnemopi);
+			return this.#applyMemoryBackend();
 		});
-		await request.done;
+		await this.#queuedApply;
 	}
 
 	/**
@@ -330,17 +204,13 @@ export class SessionMemory {
 		return transition;
 	}
 
-	async #applyMemoryBackend(retainMnemopi: boolean): Promise<void> {
+	async #applyMemoryBackend(): Promise<void> {
 		if (this.#host.isDisposed()) return;
-		const cwd = this.#host.cwd();
-		// A cwd move (or its rollback) may reach here before the rebind does:
-		// drain the outgoing state without capturing the transcript under a stale scope.
-		const retain = retainMnemopi && (this.#runtimeCwd ?? cwd) === cwd;
 		try {
-			await this.#disposeMemoryBackendState(true, retain);
-			this.#runtimeCwd = cwd;
-			if (this.#memoryAgentDir && this.#memoryTaskDepth === 0 && !this.#host.isDisposed()) {
+			this.#disposeMemoryBackendState();
+			if (this.#memoryAgentDir && this.#memoryTaskDepth === 0) {
 				const backend = await resolveMemoryBackend(this.#host.settings);
+				if (this.#host.isDisposed()) return;
 				await backend.start({
 					session: this.#host.memoryBackendSession(),
 					settings: this.#host.settings,
@@ -350,28 +220,10 @@ export class SessionMemory {
 				});
 			}
 			if (this.#host.isDisposed()) return;
-			await this.#refreshMemoryTools();
-			if (this.#host.isDisposed()) return;
 			await this.#host.proposeHeadRefresh();
 		} catch (error) {
-			await this.#disposeMemoryBackendState(false);
-			if (!this.#host.isDisposed()) {
-				await this.#replaceMemoryTools([]).catch(refreshError => {
-					logger.warn("Failed to remove memory tools after backend apply error", {
-						error: String(refreshError),
-					});
-				});
-			}
+			this.#disposeMemoryBackendState();
 			throw error;
 		}
-	}
-
-	async #refreshMemoryTools(): Promise<void> {
-		const tools = (await this.#createMemoryTools?.()) ?? [];
-		await this.#replaceMemoryTools(tools);
-	}
-
-	#replaceMemoryTools(tools: AgentTool[]): Promise<void> {
-		return this.#host.replaceMemoryTools(tools);
 	}
 }

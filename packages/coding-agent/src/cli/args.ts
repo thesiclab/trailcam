@@ -11,7 +11,7 @@ import type { ApprovalMode } from "../tools/approval";
 import { CLI_THINKING_LEVELS } from "../thinking/cli-levels";
 import { parseCliThinkingLevel } from "../thinking/levels";
 import { type ConfiguredThinkingLevel } from "../utils/render-utils";
-import { BUILTIN_TOOL_NAMES, normalizeToolNames } from "../tools/builtin-names";
+import { BUILTIN_TOOL_NAMES, normalizeToolNames, REMOVED_MEMORY_TOOL_NAMES } from "../tools/builtin-names";
 import {
 	BOOLEAN_FLAGS,
 	EXTENSION_SHADOWABLE_STRING_FLAGS,
@@ -311,12 +311,21 @@ export function parseArgs(inputArgs: string[], extensionFlags?: Map<string, { ty
 /**
  * Reject requested tool names absent from the fully discovered (already `--tools`-narrowed) session
  * registry. A missing built-in is reported as unavailable in this session, never as unknown.
+ * Tools of the removed memory engines are skipped instead: returns the line that says so.
  */
-export function validateToolNames(requested: readonly string[] | undefined, known: readonly string[]): void {
-	if (!requested) return;
+export function validateToolNames(
+	requested: readonly string[] | undefined,
+	known: readonly string[],
+): string | undefined {
+	if (!requested) return undefined;
 	const knownNames = new Set(known);
-	const missing = requested.filter(name => !knownNames.has(name));
-	if (missing.length === 0) return;
+	const absent = requested.filter(name => !knownNames.has(name));
+	const removed = absent.filter(name => REMOVED_MEMORY_TOOL_NAMES.includes(name));
+	const missing = absent.filter(name => !removed.includes(name));
+	if (missing.length === 0) {
+		if (removed.length === 0) return undefined;
+		return `Skipped in --tools: ${removed.join(", ")}. Trailcam no longer has the memory engines behind ${removed.length === 1 ? "this tool" : "these tools"}.`;
+	}
 	const builtinNames = new Set<string>(BUILTIN_TOOL_NAMES);
 	const unavailable = missing.filter(name => builtinNames.has(name));
 	const unknown = missing.filter(name => !builtinNames.has(name));

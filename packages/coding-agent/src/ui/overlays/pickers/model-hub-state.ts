@@ -889,7 +889,7 @@ export class ModelHubState {
 	/**
 	 * The scope's rows; while assigning a role (or a role's fallback) only models the role accepts.
 	 * Model-keyed chains (`provider/model-id`, `provider/*`) and brand-new chain keys have no single
-	 * role predicate. They are consumed by chat-section roles (including `tiny`/`memory`, whose
+	 * role predicate. They are consumed by chat-section roles (including `tiny`, whose
 	 * `accepts` is `acceptsTinyOrChat`), so a model is eligible when any chat-section role accepts
 	 * it — not only `default`. Kind-section models (image, judge, …) stay out. Regression: #20897.
 	 */

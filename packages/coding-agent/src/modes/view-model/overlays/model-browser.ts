@@ -31,7 +31,6 @@ export type ModelRole =
 	| "plan"
 	| "commit"
 	| "tiny"
-	| "memory"
 	| "task"
 	| "project-manager"
 	| "crew-builder"
@@ -49,7 +48,6 @@ export const MODEL_ROLE_IDS: ModelRole[] = [
 	"plan",
 	"commit",
 	"tiny",
-	"memory",
 	"task",
 	"project-manager",
 	"crew-builder",
@@ -68,7 +66,6 @@ export const CHAT_MODEL_ROLE_IDS: ModelRole[] = [
 	"plan",
 	"commit",
 	"tiny",
-	"memory",
 	"task",
 	"advisor",
 	"widget",
@@ -450,7 +447,7 @@ function versionNumber(id: string): number {
 
 /**
  * Roles whose model the session itself runs (startup, ctrl+p cycling, plan mode).
- * Only these pin a row above recent use; background roles (tiny, memory, commit,
+ * Only these pin a row above recent use; background roles (tiny, commit,
  * vision, …) sort by recency like any other model.
  */
 const SESSION_ROLE_IDS: readonly ModelRole[] = ["default", "smol", "slow", "plan"];

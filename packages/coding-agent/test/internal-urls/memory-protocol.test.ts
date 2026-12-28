@@ -4,10 +4,6 @@ import * as path from "node:path";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { InternalUrlRouter } from "@oh-my-pi/pi-coding-agent/internal-urls";
 import { getMemoryRoot } from "@oh-my-pi/pi-coding-agent/memories";
-import { Database } from "bun:sqlite";
-import { loadMnemopi, loadMnemopiCore } from "@oh-my-pi/pi-coding-agent/mnemopi/module";
-import { MnemopiSessionState, setMnemopiSessionState } from "@oh-my-pi/pi-coding-agent/mnemopi/state";
-import { getInternalUrlSuggestions } from "@oh-my-pi/pi-coding-agent/internal-urls/completion";
 import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
 import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
@@ -20,9 +16,6 @@ import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 const restoreTheme = currentTheme();
 afterAll(() => setCurrentTheme(restoreTheme));
 
-// Mnemopi state is loaded lazily; preload so `new MnemopiSessionState(...)` can
-// resolve the module synchronously in the fixtures below.
-await Promise.all([loadMnemopi(), loadMnemopiCore()]);
 function reset() {
 	AgentRegistry.resetGlobalForTests();
 	InternalUrlRouter.resetForTests();
@@ -30,19 +23,6 @@ function reset() {
 
 beforeEach(reset);
 afterEach(reset);
-
-/**
- * The error `promise` rejects with. Bun's `expect(promise).rejects/.resolves` blocks the
- * thread while it waits, so a promise settled by a Mnemopi store-worker reply never settles there.
- */
-async function rejectionOf(promise: Promise<unknown>): Promise<Error> {
-	try {
-		await promise;
-	} catch (error) {
-		return error as Error;
-	}
-	throw new Error("Expected the promise to reject");
-}
 
 function registerSession(id: string, session: AgentSession) {
 	AgentRegistry.global().register({ id, displayName: id, kind: "main", session, sessionFile: null });
@@ -243,7 +223,7 @@ describe("MemoryProtocolHandler", () => {
 		});
 	});
 
-	it("throws for unknown memory namespace when no mnemopi backend is active", async () => {
+	it("throws for an unknown memory namespace", async () => {
 		await withMemoryFixture(async () => {
 			const router = InternalUrlRouter.instance();
 			await expect(router.resolve("memory://other/memory_summary.md")).rejects.toThrow(
@@ -374,355 +354,17 @@ describe("MemoryProtocolHandler", () => {
 	});
 });
 
-interface MnemopiFixture {
-	state: MnemopiSessionState;
-	dbDir: TempDir;
-	session: AgentSession;
-}
-
-function mnemopiSession(id: string, cwd: string): AgentSession {
-	return {
-		sessionId: id,
-		sessionManager: { getEntries: () => [], getCwd: () => cwd, getArtifactsDir: () => null, getSessionId: () => id },
-		emitNotice: () => {},
-		getHindsightSessionState: () => undefined,
-		settings: Settings.isolated({ "memory.backend": "mnemopi" }),
-	} as unknown as AgentSession;
-}
-
-function peerMnemopi(state: MnemopiSessionState, id: string, cwd: string, dir: TempDir) {
-	const session = mnemopiSession(id, cwd);
-	const config = { ...state.config, dbPath: dir.join("mnemopi.db"), bank: id };
-	const peer = new MnemopiSessionState({ sessionId: id, config, session });
-	setMnemopiSessionState(session, peer);
-	registerSession(id, session);
-	return peer;
-}
-
-function hindsightChild(cwd: string, id: string) {
-	const sessionFile = path.join(cwd, `${id}.jsonl`);
-	const session = {
-		sessionFile,
-		sessionManager: { getCwd: () => cwd, getArtifactsDir: () => null, getSessionId: () => id },
-		settings: Settings.isolated({ "memory.backend": "hindsight" }),
-	} as unknown as AgentSession;
-	AgentRegistry.global().register({
-		id,
-		displayName: id,
-		kind: "sub",
-		parentId: "test-mnemopi",
-		session,
-		sessionFile,
-	});
-	return sessionFile;
-}
-
-let sharedMnemopiFixture: MnemopiFixture | undefined;
-
-function mnemopiFixture(): MnemopiFixture {
-	if (!sharedMnemopiFixture) {
-		const dbDir = TempDir.createSync("memory-protocol-mnemopi-");
-		const config = {
-			dbPath: dbDir.join("mnemopi.db"),
-			bank: "test-bank",
-			autoRecall: false,
-			autoRetain: false,
-			polyphonicRecall: false,
-			enhancedRecall: false,
-			proactiveLinking: false,
-			retainEveryNTurns: 3,
-			recallLimit: 10,
-			recallContextTurns: 1,
-			recallMaxQueryChars: 800,
-			injectionTokenLimit: 1024,
-			debug: false,
-			providerOptions: {
-				noEmbeddings: true,
-				llm: false,
-			},
-			llmMode: "none" as const,
-		} as unknown as ConstructorParameters<typeof MnemopiSessionState>[0]["config"];
-		const session = mnemopiSession("test-mnemopi", dbDir.path());
-		const state = new MnemopiSessionState({ sessionId: "test-mnemopi", config, session });
-		setMnemopiSessionState(session, state);
-		sharedMnemopiFixture = { state, dbDir, session };
-	}
-
-	const fixture = sharedMnemopiFixture;
-	registerSession("test-mnemopi", fixture.session);
-	return fixture;
-}
-
-afterAll(async () => {
-	if (!sharedMnemopiFixture) return;
-	await sharedMnemopiFixture.state.dispose({ consolidate: false });
-	await sharedMnemopiFixture.dbDir.remove();
-	sharedMnemopiFixture = undefined;
-});
-
-describe("MemoryProtocolHandler — mnemopi bridge (issue #4443)", () => {
-	it("resolves memory://<id> to the full mnemopi memory row", async () => {
-		const { state } = mnemopiFixture();
-		const head = "Decision record: the deploy pipeline uses blue-green cutover. ";
-		const body = "Detail sentence about rollout invariants. ".repeat(20);
-		const tail = "CRITICAL-TAIL: rollback requires restoring the previous DNS weight map first.";
-		const full = `${head}${body}${tail}`;
-		const id = await state.rememberInScope(full, { importance: 0.9 });
-
-		const router = InternalUrlRouter.instance();
-		const resource = await router.resolve(`memory://${id}`);
-
-		expect(resource.contentType).toBe("text/markdown");
-		expect(resource.content).toContain("CRITICAL-TAIL");
-		expect(resource.content).toContain(`id: ${id}`);
-		expect(resource.content).toContain("bank: test-bank");
-		expect(resource.content).toContain("store: working");
-	});
-
-	it("throws a clear error when the mnemopi id is not stored in any scoped bank", async () => {
-		mnemopiFixture();
-		const router = InternalUrlRouter.instance();
-		await expect(router.resolve("memory://deadbeefdeadbeef")).rejects.toThrow(
-			/Mnemopi memory deadbeefdeadbeef not found/,
-		);
-	});
-
-	it("resolves memory://<fact-id> to a read-only fact row (issue #4725)", async () => {
-		const { state } = mnemopiFixture();
-		await state.memory.opened();
-		using db = new Database(state.memory.dbPath!);
-		db.prepare(
-			"INSERT INTO facts (fact_id, session_id, subject, predicate, object, timestamp, confidence) VALUES (?, ?, ?, ?, ?, ?, ?)",
-		).run(
-			"0473bbdb8da6df92",
-			state.getScopedRetainTarget().bank,
-			"Glab",
-			"works-without",
-			"mise prefix",
-			"2026-07-01T00:00:00.000Z",
-			0.9,
-		);
-
-		const router = InternalUrlRouter.instance();
-		const resource = await router.resolve("memory://0473bbdb8da6df92");
-
-		expect(resource.content).toContain("id: 0473bbdb8da6df92");
-		expect(resource.content).toContain("store: fact");
-		expect(resource.content).toContain("Glab works-without mise prefix");
-	});
-
-	it("reports not_editable (not not_found) for memory_edit ops on a fact id (issue #4725)", async () => {
-		const { state } = mnemopiFixture();
-		await state.memory.opened();
-		using db = new Database(state.memory.dbPath!);
-		db.prepare(
-			"INSERT INTO facts (fact_id, session_id, subject, predicate, object, timestamp, confidence) VALUES (?, ?, ?, ?, ?, ?, ?)",
-		).run(
-			"fact-readonly",
-			state.getScopedRetainTarget().bank,
-			"service",
-			"uses",
-			"postgres",
-			"2026-07-01T00:00:00.000Z",
-			0.9,
-		);
-
-		for (const op of ["update", "forget", "invalidate"] as const) {
-			expect(await state.editScopedMemory(op, "fact-readonly", { content: "x" })).toMatchObject({
-				status: "not_editable",
-				store: "fact",
-			});
-		}
-
-		// The fact row itself is untouched by the rejected edits.
-		expect(db.prepare("SELECT fact_id FROM facts WHERE fact_id = ?").get("fact-readonly")).not.toBeNull();
-	});
-
-	it("routes memory://root to the file-backed summary even when mnemopi is active", async () => {
-		mnemopiFixture();
-		const router = InternalUrlRouter.instance();
-		await expect(router.resolve("memory://root")).rejects.toThrow(
-			"Memory artifacts are not available for this project yet. Run a session with memories enabled first.",
-		);
-	});
-
-	it("binds memory://<id> to the calling session's own bank", async () => {
-		const { state, dbDir } = mnemopiFixture();
-		const peerDbDir = TempDir.createSync("memory-protocol-mnemopi-peer-");
-		let peerState: MnemopiSessionState | undefined;
-		try {
-			peerState = peerMnemopi(state, "peer-mnemopi", peerDbDir.path(), peerDbDir);
-
-			const ownId = await state.rememberInScope("caller bank row");
-			const peerId = await peerState.rememberInScope("peer bank row");
-			if (!ownId || !peerId) throw new Error("Expected both mnemopi fixtures to store a memory id");
-
-			const router = InternalUrlRouter.instance();
-			expect(await router.resolve(`memory://${ownId}`, { cwd: dbDir.path() })).toMatchObject({
-				content: expect.stringContaining("caller bank row"),
-			});
-			expect((await rejectionOf(router.resolve(`memory://${peerId}`, { cwd: dbDir.path() }))).message).toMatch(
-				/not found in the calling session's scoped bank/,
-			);
-			expect(await router.resolve(`memory://${peerId}`, { cwd: peerDbDir.path() })).toMatchObject({
-				content: expect.stringContaining("peer bank row"),
-			});
-		} finally {
-			await peerState?.dispose({ consolidate: false });
-			await peerDbDir.remove();
-		}
-	});
-
-	it("keeps peer banks unreachable when a cwd names two live sessions", async () => {
-		const { state, dbDir } = mnemopiFixture();
-		const twinDir = TempDir.createSync("memory-protocol-mnemopi-twin-");
-		const previousAgentDir = getAgentDir();
-		let twinState: MnemopiSessionState | undefined;
-		try {
-			const sharedCwd = dbDir.path();
-			setAgentDir(twinDir.join("agent"));
-			const memoryRoot = getMemoryRoot(getAgentDir(), sharedCwd);
-			await fs.mkdir(memoryRoot, { recursive: true });
-			await Bun.write(path.join(memoryRoot, "memory_summary.md"), "shared cwd summary");
-
-			twinState = peerMnemopi(state, "twin-mnemopi", sharedCwd, twinDir);
-			const twinId = await twinState.rememberInScope("twin bank row");
-			if (!twinId) throw new Error("Expected the twin mnemopi fixture to store a memory id");
-
-			// Two live sessions share this cwd, so it names no single caller.
-			const context = { cwd: sharedCwd, settings: Settings.isolated({ "memory.backend": "mnemopi" }) };
-			const router = InternalUrlRouter.instance();
-			expect((await rejectionOf(router.resolve(`memory://${twinId}`, context))).message).toMatch(
-				/not found in the calling session's scoped bank/,
-			);
-			await expect(router.resolve("memory://root", context)).rejects.toThrow(
-				"File-backed memory artifacts only exist with memory.backend=local (active backend: mnemopi).",
-			);
-		} finally {
-			setAgentDir(previousAgentDir);
-			await twinState?.dispose({ consolidate: false });
-			await twinDir.remove();
-		}
-	});
-
-	it("offers the calling session's own memory id to prompt autocomplete when a child shares its cwd", async () => {
-		const { dbDir } = mnemopiFixture();
-		const sharedCwd = dbDir.path();
-		const childSessionFile = hindsightChild(sharedCwd, "autocomplete-child");
-		// The child shares this cwd, so a cwd-only context names no caller and
-		// identifies no bank — what the prompt used to send.
-		const ambiguous = await getInternalUrlSuggestions("memory://", sharedCwd);
-		expect(ambiguous?.items.map(item => item.value) ?? []).not.toContain("memory://<memory-id>");
-
-		// Naming the session that will resolve the URL offers its own bank again.
-		const bound = await getInternalUrlSuggestions("memory://", undefined, undefined, () => ({
-			cwd: sharedCwd,
-			sessionId: "test-mnemopi",
-		}));
-		expect(bound?.items.map(item => item.value)).toContain("memory://<memory-id>");
-
-		// Typing into the child instead binds to its hindsight backend, which has
-		// no addressable ids and no file-backed root, so it is offered nothing.
-		const childBound = await getInternalUrlSuggestions("memory://", undefined, undefined, () => ({
-			cwd: sharedCwd,
-			sessionFile: childSessionFile,
-		}));
-		expect(childBound?.items.map(item => item.value) ?? []).not.toContain("memory://<memory-id>");
-		expect(childBound?.items.map(item => item.value) ?? []).not.toContain("memory://root");
-
-		// A caller that is no longer registered is offered nothing at all.
-		expect(
-			await getInternalUrlSuggestions("memory://", undefined, undefined, () => ({
-				cwd: sharedCwd,
-				sessionId: "gone",
-			})),
-		).toBeNull();
-	});
-
-	it("answers a same-cwd hindsight caller from its own backend, not the mnemopi peer", async () => {
-		const { state, dbDir } = mnemopiFixture();
-		const childSessionFile = hindsightChild(dbDir.path(), "hindsight-child");
-
-		const id = await state.rememberInScope("mnemopi peer row");
-		if (!id) throw new Error("Expected the mnemopi fixture to store a memory id");
-
-		await expect(
-			InternalUrlRouter.instance().resolve(`memory://${id}`, {
-				cwd: dbDir.path(),
-				sessionFile: childSessionFile,
-			}),
-		).rejects.toThrow("Hindsight memories are not addressable via memory://");
-	});
-
-	it("fails closed when the named caller is no longer registered", async () => {
-		const { state, dbDir } = mnemopiFixture();
-		const id = await state.rememberInScope("row of a live peer");
-		if (!id) throw new Error("Expected the mnemopi fixture to store a memory id");
-		const context = {
-			cwd: dbDir.path(),
-			sessionId: "retired-session",
-			sessionFile: path.join(dbDir.path(), "retired.jsonl"),
-			settings: Settings.isolated({ "memory.backend": "mnemopi" }),
-		};
-
-		const router = InternalUrlRouter.instance();
-		expect((await rejectionOf(router.resolve(`memory://${id}`, context))).message).toBe(
-			"Unknown protocol: memory://",
-		);
-		expect(await router.complete("memory", "", context)).toEqual([]);
-	});
-});
-
-/**
- * Register a live session simulating memory.backend=hindsight: it exposes a
- * Hindsight state but no mnemopi state, so the handler must treat memory://<id>
- * as unaddressable and return a corrective pointer (issue #7587).
- */
-function registerHindsightSession() {
-	const session = {
-		hindsightActive: true,
-		getHindsightSessionState: () => ({ bankId: "test-bank" }),
-	} as unknown as AgentSession;
-	AgentRegistry.global().register({
-		id: "test-hindsight",
-		displayName: "test-hindsight",
-		kind: "main",
-		session,
-		sessionFile: null,
-	});
-}
-
-describe("MemoryProtocolHandler — hindsight (issue #7587)", () => {
-	it("returns a corrective error for memory://<id> when hindsight is active", async () => {
-		registerHindsightSession();
-		const router = InternalUrlRouter.instance();
-		await expect(router.resolve("memory://a1b2c3d4e5f6")).rejects.toThrow(
-			/Hindsight memories are not addressable via memory:\/\/.*use `recall`.*`reflect`/s,
-		);
-	});
-
-	it("uses the calling session backend when hindsight and mnemopi sessions coexist", async () => {
-		mnemopiFixture();
-		registerHindsightSession();
-		const router = InternalUrlRouter.instance();
-		const settings = Settings.isolated({ "memory.backend": "hindsight" });
-		await expect(router.resolve("memory://a1b2c3d4e5f6", { settings })).rejects.toThrow(
-			/Hindsight memories are not addressable via memory:\/\//,
-		);
-	});
-});
-
 describe("MemoryProtocolHandler — file-backed root vs non-local backends (issue #11909)", () => {
-	it("rejects stale local root artifacts after switching to hindsight", async () => {
+	it("rejects stale local root artifacts after switching to sharpshooter", async () => {
 		await withAgentDir(async cleanupRoot => {
 			const cwd = path.join(cleanupRoot, "project");
 			await fs.mkdir(cwd, { recursive: true });
 			const memoryRoot = getMemoryRoot(getAgentDir(), cwd);
 			await fs.mkdir(memoryRoot, { recursive: true });
 			await Bun.write(path.join(memoryRoot, "memory_summary.md"), "stale local summary");
-			const settings = Settings.isolated({ "memory.backend": "hindsight" });
+			const settings = Settings.isolated({ "memory.backend": "sharpshooter" });
 			await expect(InternalUrlRouter.instance().resolve("memory://root", { cwd, settings })).rejects.toThrow(
-				"File-backed memory artifacts only exist with memory.backend=local (active backend: hindsight). Use `recall`/`reflect` to search Hindsight memories.",
+				"File-backed memory artifacts only exist with memory.backend=local (active backend: sharpshooter).",
 			);
 		});
 	});
@@ -740,10 +382,10 @@ describe("MemoryProtocolHandler — file-backed root vs non-local backends (issu
 
 	it("advertises memory://root only on the local backend that can populate it", async () => {
 		const router = InternalUrlRouter.instance();
-		const hindsight = await router.complete("memory", "", {
-			settings: Settings.isolated({ "memory.backend": "hindsight" }),
+		const other = await router.complete("memory", "", {
+			settings: Settings.isolated({ "memory.backend": "sharpshooter" }),
 		});
-		expect((hindsight ?? []).map(item => item.value)).not.toContain("root");
+		expect((other ?? []).map(item => item.value)).not.toContain("root");
 		const local = await router.complete("memory", "", {
 			settings: localSettings(),
 		});

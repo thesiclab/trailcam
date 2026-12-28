@@ -5,6 +5,7 @@
 ### Removed
 
 - **Breaking:** Voice is gone: dictation, spoken replies and live voice, with `/live`, `trailcam say`, `trailcam setup speech`, the `tts` tool, the shell's built-in `say`, their settings, keys and model roles, the RPC and ACP voice commands, and `ctx.startLive` for extensions. Old settings and sessions still open. `/wrapped` keeps its music ([#727](https://github.com/thesiclab/trailcam/issues/727)).
+- **Breaking:** The Hindsight and Mnemopi memory engines, with their tools `retain`, `recall`, `reflect` and `memory_edit`, the `/memory mm` commands, the global scope of `learn`, their settings and the `memory` model role. A config that still selects one of them starts with memory off and says so once; your data stays where it is. `--tools` skips the names of the removed tools and says so ([#726](https://github.com/thesiclab/trailcam/issues/726)).
 - **Breaking:** Autoresearch: the `/autoresearch` command, its four experiment tools, its dashboard with `Ctrl+X` and `Ctrl+Shift+X`, and the `OMP_AUTORESEARCH_DB_DIR` variable. Old sessions still open and show its tool calls as plain cards, and its files on your disk stay where they are ([#725](https://github.com/thesiclab/trailcam/issues/725)).
 
 ## [5.0.0] - 2026-12-28

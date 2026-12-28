@@ -1,7 +1,5 @@
 import { afterAll, describe, expect, it } from "bun:test";
 import { settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { loadHindsightConfig } from "@oh-my-pi/pi-coding-agent/hindsight/config";
-import { cfgHindsightApiToken } from "@oh-my-pi/pi-coding-agent/hindsight/settings";
 import { cfgMemoryBackend } from "@oh-my-pi/pi-coding-agent/memory-backend/settings";
 import type { TestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
 import { settingsScreen, setupSettingsWindow } from "../../helpers/settings-window";
@@ -31,56 +29,16 @@ function banner(term: TestTerminal): string {
 }
 
 describe("settings memory page and search", () => {
-	it("reveals and hides condition-gated Hindsight rows the moment memory.backend changes via the submenu", () => {
+	it("offers only the memory backends Trailcam has", () => {
 		cfgMemoryBackend.set(settings, "off");
 		const comp = createSelector();
 		focusMemoryTab(comp);
-		const hindsightRows = ["Hindsight API URL", "Hindsight API Token", "Hindsight Auto Recall"];
-		const before = settingsScreen(comp);
-		expect(before).toContain("Memory Backend");
-		for (const row of hindsightRows) expect(before).not.toContain(row);
-
-		// Memory Backend is the only visible row, so it is selected; its menu opens on the
-		// current value, two steps from "hindsight".
-		for (const key of ["enter", "down", "down", "enter"]) comp.press(key);
-		expect(cfgMemoryBackend.get(settings)).toBe("hindsight");
-		const after = settingsScreen(comp);
-		for (const row of ["Memory Backend", ...hindsightRows]) expect(after).toContain(row);
-
-		// Back to "off" without leaving the tab.
-		for (const key of ["enter", "up", "up", "enter"]) comp.press(key);
-		expect(cfgMemoryBackend.get(settings)).toBe("off");
-		const off = settingsScreen(comp);
-		expect(off).toContain("Memory Backend");
-		for (const row of hindsightRows) expect(off).not.toContain(row);
-	});
-
-	it("saves a pasted Hindsight API token from its settings row", () => {
-		cfgMemoryBackend.set(settings, "hindsight");
-		cfgHindsightApiToken.set(settings, "saved-secret-token");
-		const comp = createSelector();
-
-		comp.type("hindsight api token");
-		const row = settingsScreen(comp);
-		expect(row).toContain("Hindsight API Token");
-		expect(row).toContain("••••••••");
-		expect(row).not.toContain("saved-secret-token");
-
 		comp.press("enter");
-		expect(settingsScreen(comp)).not.toContain("saved-secret-token");
-		comp.press("enter");
-		expect(cfgHindsightApiToken.get(settings)).toBe("saved-secret-token");
-		expect(settingsScreen(comp)).not.toContain("saved-secret-token");
-
-		comp.press("enter");
-		comp.press("ctrl+u");
-		comp.paste("test-token-123");
-		expect(settingsScreen(comp)).not.toContain("test-token-123");
-		comp.press("enter");
-
-		expect(cfgHindsightApiToken.get(settings)).toBe("test-token-123");
-		expect(loadHindsightConfig(settings).hindsightApiToken).toBe("test-token-123");
-		expect(settingsScreen(comp)).not.toContain("test-token-123");
+		const menu = settingsScreen(comp);
+		for (const label of ["Off", "Local", "Sharpshooter"]) expect(menu).toContain(label);
+		expect(menu).not.toMatch(/hindsight|mnemopi/i);
+		for (const key of ["down", "enter"]) comp.press(key);
+		expect(cfgMemoryBackend.get(settings)).toBe("local");
 	});
 
 	it("clears the global settings search on Escape before closing the selector", () => {

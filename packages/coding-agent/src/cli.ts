@@ -57,7 +57,6 @@ import {
 	AUTO_UPDATE_WORKER_ARG,
 	COMPUTER_WORKER_ARG,
 	PARENT_WATCHDOG_WORKER_ARG,
-	MNEMOPI_STORE_WORKER_ARG,
 	JUDGMENT_CACHE_WORKER_ARG,
 	STATS_ACTIVITY_WORKER_ARG,
 	SESSION_LEASE_WORKER_ARG,
@@ -68,7 +67,6 @@ import {
 import type * as JsProcessEntry from "./eval/js/process-entry";
 import type { WorkerInbound as JsWorkerInbound, WorkerOutbound as JsWorkerOutbound } from "./eval/js/worker-protocol";
 import { DAEMON_WORKER_ARG } from "./daemon/protocol";
-import { MNEMOPI_EMBED_WORKER_ARG } from "./mnemopi/embed-protocol";
 import { productCliEntry } from "./extensibility/executable-policy";
 import { listenForPerfWindows } from "./perf/thread-listener";
 import { prepareAcpTerminalAuthArgs } from "./modes/acp/terminal-auth";
@@ -184,8 +182,6 @@ function showHelp(config: CliConfig<CommandMetadata>): void {
 async function runSmokeTest(): Promise<void> {
 	const { smokeTestSyncWorker, startServer } = await import("@oh-my-pi/omp-stats");
 	const { smokeTestTinyTitleWorker } = await import("./tiny/title-client");
-	const { smokeTestMnemopiEmbedWorker } = await import("./mnemopi/embed-client");
-	const { smokeTestMnemopiStoreWorker } = await import("./mnemopi/bank");
 	const { smokeTestStatsActivityWorker } = await import("./stats/activity-client");
 	const { smokeTestJudgmentCacheWorker } = await import("./judgment/cache-worker-client");
 	const { smokeTestWrappedGifWorker } = await import("./wrapped/share");
@@ -220,8 +216,6 @@ async function runSmokeTest(): Promise<void> {
 		await smokeTestJsEvalWorker();
 		const { smokeTestComputerWorker } = await import("./tools/computer/supervisor");
 		await smokeTestComputerWorker();
-		await smokeTestMnemopiEmbedWorker();
-		await smokeTestMnemopiStoreWorker();
 		await smokeTestDaemon();
 		const leasePeer = await probeDaemon({ strict: true });
 		if (!leasePeer) throw new Error("Session lease worker smoke: isolated daemon did not answer");
@@ -314,17 +308,6 @@ async function runWorkerEntrypoint(arg: string | undefined): Promise<boolean> {
 			transport => startJsEvalProcess(transport, interceptUnhandledRejections),
 			{ rethrowConnectedSendErrors: true },
 		);
-		return true;
-	}
-	if (arg === MNEMOPI_EMBED_WORKER_ARG) {
-		const { startMnemopiEmbedWorker } = await import("./mnemopi/embed-worker");
-		await startMnemopiEmbedWorker();
-		return true;
-	}
-	if (arg === MNEMOPI_STORE_WORKER_ARG) {
-		const parentPort = getWorkerParentPort();
-		if (parentPort) installWorkerInbox(parentPort);
-		await import("./mnemopi/store-worker");
 		return true;
 	}
 	if (arg === JUDGMENT_CACHE_WORKER_ARG) {

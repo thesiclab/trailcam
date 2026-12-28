@@ -5,7 +5,7 @@ import type { ImageContent } from "@oh-my-pi/pi-ai";
 import { CompactionCancelledError, ManualCompactionNoOpError } from "@oh-my-pi/pi-agent-core/compaction";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { errorMessage, logger, setProjectDir } from "@oh-my-pi/pi-utils";
-import { type CwdRescopeOptions, rescopeSessionToCwd } from "../session/cwd-rescope";
+import { rescopeSessionToCwd } from "../session/cwd-rescope";
 import { memoryStatsUnavailableMessage, resolveMemoryBackend } from "../memory-backend";
 import type { InteractiveModeContext } from "../modes/types";
 import { continuesConversation } from "../modes/utils/conversation-position";
@@ -304,24 +304,18 @@ function workspaceDirectoryHandler(verb: "add" | "remove"): SlashCommandSpec["ha
 	};
 }
 
-/** Re-scope the process to `cwd`; returns the memory warning for the caller to report once the move settled. */
-async function rescopeHeadlessToCwd(
-	runtime: SlashCommandRuntime,
-	cwd: string,
-	options?: CwdRescopeOptions,
-): Promise<string | undefined> {
+/** Re-scope the process to `cwd`. */
+async function rescopeHeadlessToCwd(runtime: SlashCommandRuntime, cwd: string): Promise<void> {
 	setProjectDir(cwd);
-	const memoryWarning = await rescopeSessionToCwd(runtime.session, runtime.settings, cwd, options);
+	await rescopeSessionToCwd(runtime.session, runtime.settings, cwd);
 	await runtime.refreshCommands?.();
-	return memoryWarning;
 }
 
 /** A move rollback failed: re-align the workspace to wherever the session ended up and report it. */
 async function reportFailedRollback(runtime: SlashCommandRuntime, rollbackError: unknown): Promise<SlashCommandResult> {
 	const actual = runtime.sessionManager.getCwd();
-	let memoryWarning: string | undefined;
 	try {
-		memoryWarning = await rescopeHeadlessToCwd(runtime, actual, { restore: true });
+		await rescopeHeadlessToCwd(runtime, actual);
 	} catch {
 		await runtime.output(
 			`Move failed and rollback failed: ${errorMessage(rollbackError)} (failed to re-align workspace to ${actual}; process remains at source while session is at ${actual})`,
@@ -329,18 +323,15 @@ async function reportFailedRollback(runtime: SlashCommandRuntime, rollbackError:
 		await runtime.session.dispose();
 		return commandConsumed();
 	}
-	const result = await usage(
+	return usage(
 		`Move failed and rollback failed: ${errorMessage(rollbackError)} (workspace remains at ${actual})`,
 		runtime,
 	);
-	if (memoryWarning) await runtime.output(memoryWarning);
-	return result;
 }
 
 /**
  * Relocate the headless session to the existing directory `resolvedPath`, rolling back on failure;
- * returns a result only when the move did not complete. The memory warning is reported once the
- * move or its rollback settled, so a failed delivery cannot roll back a committed move.
+ * returns a result only when the move did not complete.
  */
 async function relocateHeadlessSession(
 	runtime: SlashCommandRuntime,
@@ -367,14 +358,13 @@ async function relocateHeadlessSession(
 		}
 		return usage(`Move failed: ${errorMessage(err)}`, runtime);
 	}
-	let memoryWarning: string | undefined;
 	let failure: SlashCommandResult | undefined;
 	try {
-		memoryWarning = await rescopeHeadlessToCwd(runtime, resolvedPath);
+		await rescopeHeadlessToCwd(runtime, resolvedPath);
 	} catch (err) {
 		try {
 			await runtime.sessionManager.rollbackMove(previousState);
-			memoryWarning = await rescopeHeadlessToCwd(runtime, previousState.cwd, { restore: true });
+			await rescopeHeadlessToCwd(runtime, previousState.cwd);
 		} catch (rollbackError) {
 			return reportFailedRollback(runtime, rollbackError);
 		}
@@ -384,7 +374,6 @@ async function relocateHeadlessSession(
 		await runtime.notifyConfigChanged?.();
 		await runtime.notifyTitleChanged?.();
 	}
-	if (memoryWarning) await runtime.output(memoryWarning);
 	return failure;
 }
 
@@ -440,11 +429,6 @@ async function handleMemory(command: ParsedSlashCommand, runtime: SlashCommandRu
 			await runtime.output(payload ?? memoryStatsUnavailableMessage(backend.id, verb));
 			return;
 		}
-		case "mm":
-			return usage(
-				"Mental-model maintenance via /memory mm is unsupported in ACP mode; use the hindsight HTTP API directly.",
-				runtime,
-			);
 		default:
 			return usage("Usage: /memory <view|stats|diagnose|clear|reset|enqueue|rebuild|queue|sync>", runtime);
 	}
@@ -818,13 +802,6 @@ export const BUILTIN_LIFECYCLE_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> =
 			reset: "Alias for clear",
 			enqueue: "Enqueue memory consolidation maintenance",
 			rebuild: "Alias for enqueue",
-			"mm list": "List mental models on the active bank",
-			"mm show": "Show one mental model (id required)",
-			"mm refresh": "Refresh auto-refresh models bank-wide, or one model by id",
-			"mm history": "Diff the change history of a mental model",
-			"mm seed": "Create any built-in mental models that are missing",
-			"mm delete": "Delete a mental model from the bank (id required)",
-			"mm reload": "Re-pull the cached <mental_models> block",
 		}),
 		allowArgs: true,
 		handle: handleMemory,

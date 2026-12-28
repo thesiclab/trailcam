@@ -4,14 +4,6 @@ import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
 import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { cfgGoalContinuationModes } from "@oh-my-pi/pi-coding-agent/goals/settings";
-import { cfgMemoryBackend } from "@oh-my-pi/pi-coding-agent/memory-backend/settings";
-import {
-	cfgMnemopiAutoRecall,
-	cfgMnemopiAutoRetain,
-	cfgMnemopiLlmMode,
-	cfgMnemopiNoEmbeddings,
-} from "@oh-my-pi/pi-coding-agent/mnemopi/settings";
-import { getMnemopiSessionState } from "@oh-my-pi/pi-coding-agent/mnemopi/state";
 import { runRpcMode } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-mode";
 import { MAIN_AGENT_ID } from "@oh-my-pi/pi-coding-agent/registry/agent-hub-types";
 import { createAgentSession } from "@oh-my-pi/pi-coding-agent/sdk";
@@ -32,9 +24,8 @@ import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manage
 // GOAL_RPC_RESTRICT="1": a `--no-tools --tools read` session (restricted to `read`).
 // /goaltest-hold-job: a background job of the session runs until /goaltest-release-job, so a run whose model loop ends
 // meanwhile stays open, paused on that job, without streaming.
-// GOAL_RPC_MEMORY="mnemopi": the local Mnemopi memory backend (no embeddings, no LLM), so switching to another
-// session rebuilds the system prompt after it has cancelled the session's background jobs.
-// While the open session file is named `goaltest-prompt-fails*.jsonl`, the system prompt rebuild throws.
+// Switching to a session file named `goaltest-switch-fails*.jsonl` fails after the switch has cancelled the session's
+// background jobs and run its session_switch hooks.
 // /goaltest-hook-turn: the next session_switch hook starts a turn with a triggerTurn message; that turn's model call
 // stalls until /goaltest-release-hook.
 const cwd = process.cwd();
@@ -43,13 +34,6 @@ authStorage.keys.setRuntime("anthropic", "test-key");
 const modelRegistry = new ModelRegistry(authStorage, path.join(cwd, "models.yml"));
 const settings = await Settings.init({ inMemory: true, cwd });
 cfgGoalContinuationModes.set(settings, Bun.env.GOAL_RPC_CONTINUATION === "1" ? ["rpc"] : ["interactive"]);
-if (Bun.env.GOAL_RPC_MEMORY === "mnemopi") {
-	cfgMemoryBackend.set(settings, "mnemopi");
-	cfgMnemopiNoEmbeddings.set(settings, true);
-	cfgMnemopiLlmMode.set(settings, "none");
-	cfgMnemopiAutoRecall.set(settings, false);
-	cfgMnemopiAutoRetain.set(settings, false);
-}
 const slowTurnRelease = Promise.withResolvers<void>();
 const heldJob = Promise.withResolvers<string>();
 const slowTurnStalled = Promise.withResolvers<void>();
@@ -75,14 +59,6 @@ const { session } = await createAgentSession({
 	enableMCP: false,
 	enableLsp: false,
 	...(Bun.env.GOAL_RPC_RESTRICT === "1" ? { restrictToolNames: true, toolNames: ["read"] } : {}),
-	// The host's system prompt callback: it keeps the default prompt, and fails while a `goaltest-prompt-fails` file
-	// is open, as a prompt rebuild that cannot complete would.
-	systemPrompt: defaultPrompt => {
-		if (path.basename(sessionManager.getSessionFile() ?? "").startsWith("goaltest-prompt-fails")) {
-			throw new Error("goaltest: the system prompt rebuild failed");
-		}
-		return defaultPrompt;
-	},
 	// Extension commands that change the session (/goaltest-new-session), navigate within it (/goaltest-navigate-here),
 	// end the "slow" script's stalled turn (/goaltest-release) or wait for it (/goaltest-await-stall), hold a run open
 	// on a background job (/goaltest-hold-job, /goaltest-release-job), enter vibe mode, in which a new session is
@@ -219,13 +195,13 @@ const mock = createMockModel({
 	},
 });
 session.agent.streamFn = mock.stream;
-if (Bun.env.GOAL_RPC_MEMORY === "mnemopi") {
-	// The backend starts in the background; the host's first command must find it installed.
-	for (let tries = 0; !getMnemopiSessionState(session); tries++) {
-		if (tries === 500) throw new Error("goaltest: the Mnemopi backend did not start");
-		await Bun.sleep(10);
+const reloadScheduledPrompts = session.scheduledPrompts.reload.bind(session.scheduledPrompts);
+session.scheduledPrompts.reload = () => {
+	if (path.basename(sessionManager.getSessionFile() ?? "").startsWith("goaltest-switch-fails")) {
+		throw new Error("goaltest: the switch failed");
 	}
-}
+	reloadScheduledPrompts();
+};
 if (Bun.env.GOAL_RPC_PLAN === "1") {
 	session.setPlanModeState({ enabled: true, planFilePath: path.join(cwd, "plan.md") });
 }
