@@ -101,7 +101,7 @@ import type { MCPManager } from "./mcp";
 import { cfgMcpAllowedServers } from "./mcp/settings";
 import type { InteractiveMode } from "./modes/interactive-mode";
 import { captureStartupPrivateDialogs } from "./modes/controllers/private-dialog";
-import { takeRemovedMemoryEngineNotice } from "./memory-backend/removed-engine";
+import { removedMemoryEngineNotice } from "./memory-backend/removed-engine";
 import { offerForeignConfigMigration, pendingForeignConfigMigration } from "./modes/foreign-config-migration";
 import { formatSessionContinuationNotice } from "./modes/persistence-failure";
 import { claimRpcInput } from "./modes/rpc/rpc-input";
@@ -413,6 +413,8 @@ function stopStartupWatchdog(): void {
 export interface InteractiveModeNotify {
 	kind: "warn" | "error" | "info";
 	message: string;
+	/** Runs once the message is on screen. */
+	onShown?: () => Promise<void>;
 }
 
 export function buildModelScopeNotification(
@@ -663,7 +665,8 @@ export function createAcpSessionFactory(args: AcpSessionFactoryOptions): AcpSess
 				throw new CliUsageError(effectiveArgs.invalidFlagValues.join("\n"));
 			}
 			const requestedTools = reparsedArgs?.tools ?? args.parsedArgs.tools;
-			if (requestedTools) validateToolNames(requestedTools, nextSession.getAllToolNames());
+			const skippedTools = validateToolNames(requestedTools, nextSession.getAllToolNames());
+			if (skippedTools) writeStartupWarning(skippedTools);
 			if (apiKey && !nextOptions.model) bindApiKey(nextSession.model?.provider, apiKey);
 		} catch (error) {
 			await nextSession.dispose();
@@ -866,6 +869,7 @@ async function runInteractiveMode(
 				continue;
 			}
 			show[notify.kind].call(mode, notify.message);
+			await notify.onShown?.();
 		}
 
 		const workspaceReady = !offersStartupWorktree || (await mode.maybeAutoCreateWorktree());
@@ -2202,8 +2206,16 @@ export async function runRootCommand(
 			if (isInteractive) notifs.push({ kind: "warn", message: warning });
 			else writeStartupWarning(warning);
 		};
-		const removedEngineNotice = await takeRemovedMemoryEngineNotice(settingsInstance);
-		if (removedEngineNotice) startupWarning(removedEngineNotice);
+		const removedEngineNotice = await removedMemoryEngineNotice(settingsInstance);
+		if (removedEngineNotice) {
+			const { message, markShown } = removedEngineNotice;
+			if (isInteractive) notifs.push({ kind: "warn", message, onShown: markShown });
+			else {
+				writeStartupWarning(message);
+				// A protocol host or a redirected stderr may hide it from the person: say it again next time.
+				if (!isProtocolMode && process.stderr.isTTY) await markShown();
+			}
+		}
 		for (const continuation of resumedContinuations) {
 			startupNotice(formatSessionContinuationNotice(continuation), { plainNewline: true });
 		}
@@ -2543,7 +2555,8 @@ export async function runRootCommand(
 
 		const sessionToolNames = session.getAllToolNames();
 		try {
-			validateToolNames(initialArgs.tools, sessionToolNames);
+			const skippedTools = validateToolNames(initialArgs.tools, sessionToolNames);
+			if (skippedTools) startupWarning(skippedTools);
 		} catch (error) {
 			await session.dispose();
 			// Without a working eval backend `--tools eval` fails here: carry the interpreter diagnosis.

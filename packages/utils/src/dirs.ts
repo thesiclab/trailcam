@@ -1169,7 +1169,7 @@ export function getLastChangelogVersionPath(agentDir?: string): string {
 	return dirs.agentSubdir(agentDir, "last-changelog-version", "state");
 }
 
-/** Get the marker file that says the user was told their memory engine is gone (~/.omp/agent/removed-memory-engine-notice). */
+/** Get the marker file that lists the removed memory engines the user was told about (~/.omp/agent/removed-memory-engine-notice). */
 export function getRemovedMemoryEngineNoticePath(agentDir?: string): string {
 	return dirs.agentSubdir(agentDir, "removed-memory-engine-notice", "state");
 }

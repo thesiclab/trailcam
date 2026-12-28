@@ -10,24 +10,34 @@ const REMOVED_ENGINES = new Map([
 	["mnemosyne", "Mnemopi"],
 ]);
 
+/** A startup notice, and how to record that a person saw it. */
+export interface RemovedMemoryEngineNotice {
+	message: string;
+	/** Call only once a person could see the message: the notice is not returned again for this engine. */
+	markShown(): Promise<void>;
+}
+
 /**
  * The notice for a config that still selects a removed memory engine, which now reads as `off`.
- * Returned once per agent directory: a marker file remembers that the user was told.
+ * A marker file in the agent directory lists the engines whose notice was shown.
  */
-export async function takeRemovedMemoryEngineNotice(settings: Settings): Promise<string | undefined> {
+export async function removedMemoryEngineNotice(settings: Settings): Promise<RemovedMemoryEngineNotice | undefined> {
 	const engine = REMOVED_ENGINES.get(String(settings.rawValue(cfgMemoryBackend)));
 	if (!engine) return undefined;
 	const marker = getRemovedMemoryEngineNoticePath(settings.getAgentDir());
 	try {
-		await fs.access(marker);
-		return undefined;
+		if ((await Bun.file(marker).text()).split("\n").includes(engine)) return undefined;
 	} catch (error) {
 		if (!isEnoent(error)) return undefined;
 	}
-	try {
-		await Bun.write(marker, `${new Date().toISOString()}\n`);
-	} catch (error) {
-		logger.warn("Failed to record the removed memory engine notice", { error: String(error) });
-	}
-	return `Trailcam no longer has the ${engine} memory engine, so memory is off. Your ${engine} data was left where it is. To use another engine, open /settings and go to Memory.`;
+	return {
+		message: `Trailcam no longer has the ${engine} memory engine, so memory is off. Your ${engine} data was left where it is. To use another engine, open /settings and go to Memory.`,
+		async markShown() {
+			try {
+				await fs.appendFile(marker, `${engine}\n`);
+			} catch (error) {
+				logger.warn("Failed to record the removed memory engine notice", { error: String(error) });
+			}
+		},
+	};
 }

@@ -31,6 +31,9 @@ export const BUILTIN_TOOL_NAMES = [
 
 export type BuiltinToolName = (typeof BUILTIN_TOOL_NAMES)[number];
 
+/** Tools of the removed memory engines. A script may still name them in `--tools`. */
+export const REMOVED_MEMORY_TOOL_NAMES: readonly string[] = ["retain", "recall", "reflect", "memory_edit"];
+
 /** CLI help entry: summary and whether default settings activate the tool (`detected`: only when `detectedWhen` holds). */
 export type BuiltinToolHelp =
 	| { summary: string; defaultState: "on" | "off" }
