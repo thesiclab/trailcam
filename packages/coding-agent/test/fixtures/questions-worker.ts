@@ -2,15 +2,17 @@ import { type MessagePort, parentPort } from "node:worker_threads";
 import { setCurrentThreadId } from "../../src/thread/identity";
 import type { WorkerThreadLink } from "../../src/thread/protocol";
 import { type RpcFrame, RpcLink } from "../../src/thread/rpc";
-import { askUser, questionsThreadService } from "../../src/trailcam/hooks/ask";
+import { askUser, questionsThreadService, tellUserOnce } from "../../src/trailcam/hooks/ask";
 
 /** Worker-side operations the test drives; each crosses to main as an async function. */
 export interface QuestionsProbe {
 	/** The worker's `askUser`. */
 	ask: typeof askUser;
+	/** The worker's `tellUserOnce`. */
+	tell: typeof tellUserOnce;
 }
 
-const probe: QuestionsProbe = { ask: askUser };
+const probe: QuestionsProbe = { ask: askUser, tell: tellUserOnce };
 
 const port = parentPort;
 if (!port) throw new Error("fixture must run in a worker");

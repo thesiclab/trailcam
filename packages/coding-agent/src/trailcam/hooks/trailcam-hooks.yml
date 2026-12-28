@@ -19,6 +19,11 @@ hooks:
      settings:
         files: []
 
+   - name: notes-guard
+     description: Asks you before an agent writes a note outside the places for notes, or a rule for itself
+     starts: on
+     settings: {}
+
    - name: ai-credit
      description: Blocks AI credit lines in commits and pull requests
      starts: off

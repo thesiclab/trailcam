@@ -8,6 +8,7 @@
 - The agent can save your name in its Identity, after you confirm the exact name. `/essence` can undo it in the same session. This needs an Essence newer than 5.0.0 ([#649](https://github.com/thesiclab/trailcam/issues/649)).
 - The agent can read, list and search Stories, the page for moments you shared, and `/essence browse` opens it. This needs an Essence newer than 5.0.0 ([#649](https://github.com/thesiclab/trailcam/issues/649)).
 - `second-review`: Trailcam blocks a second review of a pull request that is not merged yet, so the order stays one build, one review, one fix, merge, then the second review. It starts on; switch it off in `/hooks` ([#671](https://github.com/thesiclab/trailcam/issues/671)).
+- `notes-guard`: Trailcam asks you before an agent writes a `.md` or `.txt` file outside the places for notes, changes a file that agents load as instructions, or saves a rule for itself in Essence. It starts on; switch it off in `/hooks` ([#681](https://github.com/thesiclab/trailcam/issues/681)).
 - The rules that ship with Trailcam have a section about Sas Mode, rules 26 to 29 ([#672](https://github.com/thesiclab/trailcam/issues/672)).
 
 ### Changed

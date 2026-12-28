@@ -4,12 +4,13 @@ import {
 	testSetExtensionHandlerTimeoutMs,
 } from "../../../src/extensibility/extensions/runner";
 import type { ExtensionAPI, ExtensionUIDialogOptions } from "../../../src/extensibility/extensions/types";
-import { askUser, bindMainScreen, questionsThreadService } from "../../../src/trailcam/hooks/ask";
+import { askUser, bindMainScreen, questionsThreadService, tellUserOnce } from "../../../src/trailcam/hooks/ask";
 import type { QuestionsProbe } from "../../fixtures/questions-worker";
 import { startServiceWorker } from "../../helpers/service-worker";
 import { createExtensionSession, disposeTestSessions } from "../../helpers/t-agent-session-7";
 
 let handlers: Map<string, (event: object, ctx: object) => void>;
+let notices: string[];
 let asked: { title: string; options: ExtensionUIDialogOptions; answer(value: string | undefined): void }[];
 
 const context = (mode = "tui", kind = "main") => ({
@@ -17,6 +18,7 @@ const context = (mode = "tui", kind = "main") => ({
 	mode,
 	agent: { kind },
 	ui: {
+		notify: (text: string) => notices.push(text),
 		select: (title: string, _choices: string[], options: ExtensionUIDialogOptions) => {
 			const { promise, resolve } = Promise.withResolvers<string | undefined>();
 			options.signal?.addEventListener("abort", () => resolve(undefined));
@@ -33,6 +35,7 @@ async function question(count = 1) {
 
 beforeEach(() => {
 	asked = [];
+	notices = [];
 	handlers = new Map();
 	bindMainScreen({
 		on: (name: string, handler: (event: object, ctx: object) => void) => handlers.set(name, handler),
@@ -119,5 +122,25 @@ test("a worker thread's question shows on the main screen, and closes when the w
 		await second;
 	} finally {
 		if (!stopped) await worker.stop();
+	}
+});
+
+test("a notice shows once in a main session, whichever session it comes from", async () => {
+	await tellUserOnce("Not checked.");
+	expect(notices).toEqual([]);
+	start();
+	const worker = await startServiceWorker<QuestionsProbe>(
+		new URL("../../fixtures/questions-worker.ts", import.meta.url),
+		[questionsThreadService],
+	);
+	try {
+		await worker.probe.tell("Not checked.");
+		await tellUserOnce("Not checked.");
+		expect(notices).toEqual(["Not checked."]);
+		start();
+		await tellUserOnce("Not checked.");
+		expect(notices).toHaveLength(2);
+	} finally {
+		await worker.stop();
 	}
 });

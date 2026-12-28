@@ -4,7 +4,7 @@ import { getProviderHooks } from "@oh-my-pi/pi-ai/provider-hooks";
 import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
 import { Effort } from "@oh-my-pi/pi-catalog/effort";
 import { clampThinkingLevelForModel } from "@oh-my-pi/pi-catalog/model-thinking";
-import { prompt } from "@oh-my-pi/pi-utils";
+import { logger, prompt, untilAborted } from "@oh-my-pi/pi-utils";
 import { cfgOffline } from "../../config/auxiliary-model-policy";
 import { resolveModelOverride, rolePriorityDefaults } from "../../config/model-resolver";
 import type { Settings } from "../../config/settings";
@@ -15,6 +15,7 @@ import type { SessionEntry } from "../../session/session-entries";
 import questionPrompt from "./page-question.md" with { type: "text" };
 import systemPrompt from "./page-picker.md" with { type: "text" };
 import { display } from "./content";
+import { maskSecretShapes } from "./learning-slice";
 import { cfgEssencePageModel } from "./settings";
 import { visibleText } from "./transcript";
 
@@ -36,6 +37,10 @@ export interface Candidate {
 	id: string;
 	about: string;
 }
+
+/** Hides known session secrets and secret-shaped values before a small model reads a text. */
+export const masker = (ctx: Pick<ExtensionContext, "redactJobLabel">) => (text: string) =>
+	maskSecretShapes(ctx.redactJobLabel?.(text) ?? text);
 
 /** The person's last messages and the last reply before each, oldest first, masked before they are cut. */
 export function recentTurns(branch: readonly SessionEntry[], mask: (text: string) => string): Turn[] {
@@ -194,6 +199,30 @@ export async function askModel(
 	return visibleText(response.content)
 		.map(part => part.text)
 		.join("");
+}
+
+/**
+ * A yes or no question to the small model of the chat model's own company; its text is masked already. Undefined
+ * without a usable answer in time.
+ */
+export async function askYesNo(
+	ctx: ModelContext & Pick<ExtensionContext, "sessionManager">,
+	purpose: string,
+	system: string,
+	question: () => string,
+	limitMs: number,
+): Promise<boolean | undefined> {
+	const deadline = AbortSignal.timeout(limitMs);
+	try {
+		const model = ownSmallModel(ctx);
+		if (!model) return;
+		const text = question();
+		const answer = await untilAborted(deadline, () => askModel(ctx, model, purpose, system, text, deadline));
+		const word = /^\W*(yes|no)\b/i.exec(answer ?? "")?.[1];
+		return word ? word.toLowerCase() === "yes" : undefined;
+	} catch (e) {
+		logger.debug("A question to the small model failed", { purpose, error: String(e) });
+	}
 }
 
 /** Ask the picker model which page the message is about; the texts are masked already. Reads like {@link readChoice}. */
