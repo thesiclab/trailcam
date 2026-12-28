@@ -29,7 +29,6 @@ pathIgnorePatterns = [
 	"sdk/**",
 	"docs/**",
 	"runs/**",
-	"python/robomp/data/**",
 	".wt/**",
 	".worktrees/**",
 	"bazel-*/**",
