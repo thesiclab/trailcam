@@ -1,0 +1,10 @@
+#!/bin/sh
+# Starts the Singletrack mockup from any folder, with a throwaway home so it never reads or writes ~/.trailcam.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P) || exit 1
+bun=$(command -v bun || echo "$HOME/.bun/bin/bun")
+home=$(mktemp -d) || exit 1
+trap 'rm -rf "$home"' EXIT
+trap 'exit 129' HUP
+trap 'exit 143' TERM
+cd "$here" || exit 1
+HOME=$home PI_CODING_AGENT_DIR=$home/agent "$bun" --no-env-file main.ts "$@"
