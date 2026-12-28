@@ -116,8 +116,8 @@ test.skipIf(process.platform === "win32")(
 			"the first question",
 		);
 		await ui.allow();
-		// "Writing" is no reason: that call goes back once, and the same call again asks.
-		await ui.until(() => ui.asks("Why: the agent gave no reason"), "the second question");
+		// "Writing" is too short: that call goes back once, and the same call again asks.
+		await ui.until(() => ui.asks("Why: Writing."), "the second question");
 		expect(run.seen.child.split("Send the same call again")).toHaveLength(2);
 		expect(await Bun.file(run.file).text()).toBe("first\none\n");
 		// Enter alone is No.

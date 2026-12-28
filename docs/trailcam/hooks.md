@@ -67,7 +67,7 @@ A note is a `.md` file, or a `.txt` file whose text the agent wrote itself: with
 
 A popup asks you about the changes below. **No**, Enter alone and closing the popup refuse. Only the person at the terminal can answer, also when a started agent asks. Without a person at the terminal, such as with `-p`, the answer is no.
 
-The line **Why** is the agent's own reason, which Trailcam does not check. A call with a reason under 8 words goes back to the agent once, to say why; after that the popup shows "the agent gave no reason". A call that cannot carry a reason, such as one from eval, shows that at once.
+The line **Why** is the agent's own reason, which Trailcam does not check. A call with a reason under 8 words goes back to the agent once, to say why; after that the popup shows whatever reason it gives. Without any reason the line is "the agent gave no reason". A call that cannot carry one, such as a call from eval, shows that at once.
 
 **Allow this one change** covers that change only:
 

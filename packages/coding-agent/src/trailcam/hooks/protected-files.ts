@@ -31,7 +31,7 @@ export const allowChange = "Allow this one change";
 const maxShown = 100_000;
 /** A longer change also names the part that touches the file first, so that nobody has to scroll to it. */
 const maxGlance = 200;
-/** A shorter reason, such as "Writing the file", does not tell the person why. */
+/** A call with a shorter reason, such as "Writing the file", goes back once for a better one. */
 const minReasonWords = 8;
 /** What the agent reads when its call goes back for a reason. */
 export const giveReason = `Blocked for now: the person decides about this change, and you did not tell them why you want it. Send the same call again, with one or two plain sentences in \`i\`, at least ${minReasonWords} words, written for the person: what the change is for.`;
@@ -319,11 +319,10 @@ const saveText = ({ path: setting, previous, value, shadowedBy }: CfgChangeReque
 	].join("\n");
 
 /** The agent's reason for a call, on one line so that it cannot pass for another line of the popup. */
-function reasonOf({ intent = "" }: ToolCallEvent): string | undefined {
+function reasonOf({ intent = "" }: ToolCallEvent): string {
 	const reason = sanitizeText(intent).replace(/\s+/g, " ").trim();
-	if (reason.split(" ").length < minReasonWords) return undefined;
 	// The agent loop drops the last period of an intent.
-	return /\p{P}$/u.test(reason) ? reason : `${reason}.`;
+	return !reason || /\p{P}$/u.test(reason) ? reason : `${reason}.`;
 }
 
 /** The calls that went back for a reason, by session, tool and input: each goes back once. */
@@ -351,14 +350,14 @@ export async function askAboutChange(
 	const long = text.length > maxGlance || text.trim().split("\n").length > 5;
 	const title = [
 		`${ctx.agent.kind === "main" ? "The agent" : `The started agent ${ctx.agent.id}`} wants to ${wants}`,
-		`Why: ${reason ?? "the agent gave no reason"}`,
+		`Why: ${reason || "the agent gave no reason"}`,
 		...files.map(file => `File: ${displayPath(file)}`),
 		`With: ${event.toolName}`,
 		...(long && own.length ? ["This part changes it:", ...own, "All of it:"] : []),
 		text,
 	].join("\n");
 	if (title.length > maxShown) return "too long";
-	if (reason === undefined && event.intent !== undefined) {
+	if (event.intent !== undefined && reason.split(" ").length < minReasonWords) {
 		const call = Bun.hash(JSON.stringify([ctx.sessionManager.getSessionId(), event.toolName, event.input]));
 		if (!sentBack.has(call)) {
 			sentBack.add(call);

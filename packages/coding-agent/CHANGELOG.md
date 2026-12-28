@@ -4,7 +4,7 @@
 
 ### Added
 
-- The `notes-guard` and `protected-files` popups say why the agent wants the change. A call without a proper reason goes back to the agent once; if it still gives none, the popup says so ([#742](https://github.com/thesiclab/trailcam/issues/742)).
+- The `notes-guard` and `protected-files` popups say why the agent wants the change. A call with no reason or a very short one goes back to the agent once; if it still gives none, the popup says so ([#742](https://github.com/thesiclab/trailcam/issues/742)).
 
 ### Changed
 

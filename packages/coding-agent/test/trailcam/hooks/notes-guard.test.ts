@@ -147,10 +147,11 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		asked.mockClear();
 		expect((await note("short.md", "Writing the note"))?.reason).toContain("Send the same call again");
 		expect(asked).not.toHaveBeenCalled();
-		await note("short.md", "");
-		expect(title()).toContain("\nWhy: the agent gave no reason\nFile: ");
+		await note("short.md", "Writing the note");
+		expect(title()).toContain("\nWhy: Writing the note.\nFile: ");
 		// A call that cannot carry a reason asks at once.
 		await note("eval.md");
+		expect(title()).toContain("\nWhy: the agent gave no reason\nFile: ");
 		expect(asked).toHaveBeenCalledTimes(2);
 	});
 
