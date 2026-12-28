@@ -159,6 +159,8 @@ export interface View {
 	readonly at: readonly number[];
 	readonly things: readonly Thing[];
 	readonly selected: number | undefined;
+	/** Columns each thing has to itself. */
+	readonly slot: number;
 	readonly walker: Walker | undefined;
 	/** Lit share of the moon: the context that is left. */
 	readonly moon: number;
@@ -238,6 +240,34 @@ export function paintHorizon(view: View, p: Palette): string[] {
 		const cx = Math.round(view.at[index]! - camera);
 		if (cx < -8 || cx > width + 8) return;
 		const { shape, status, lit } = thing;
+		if (thing.trees) {
+			// A job seen from home: its steps as one stand of trees, right of where she stands.
+			const { trees } = thing;
+			const middle = cx + Math.min(4, Math.floor(view.slot / 7));
+			const gap = trees.length > 1 ? Math.min(4, (view.slot - 9) / (trees.length - 1)) : 0;
+			const chosen = view.selected === index;
+			trees.forEach((tree, i) => {
+				const x = Math.round(middle + (i - (trees.length - 1) / 2) * gap);
+				if (tree.grown === 0) {
+					// Steps to come, where there is room to tell them apart.
+					if (gap >= 2) box(x, ground - 2, 1, 2, p.faint);
+					return;
+				}
+				const full = (ground - 2) * (0.3 + 0.5 * tree.size) * (0.8 + 0.2 * noise(i + index * 7));
+				const h = Math.max(3, Math.round(full * tree.grown));
+				if (tree.failed) box(x, ground - h, 1, h, p.dead);
+				else if (tree.grown < 1) pine(x, h, p.light, mixHex(p.light, p.shade, 0.5));
+				else if (status === "asleep") pine(x, h, p.shade, mixHex(p.shade, p.page, 0.4));
+				else pine(x, h, chosen ? p.bright : p.leaf, chosen ? p.leaf : p.shade);
+			});
+			if (status === "waiting") {
+				// A lit lantern: every job that waits has one, also when she stands somewhere else.
+				const x = Math.round(middle + ((trees.length - 1) / 2) * gap) + 2;
+				box(x, ground - 5, 1, 5, p.wood);
+				box(x - 1, ground - 8, 3, 3, p.light);
+			}
+			return;
+		}
 		if (status === "next") {
 			set(cx, ground - 1, p.faint);
 			set(cx, ground - 2, p.faint);
