@@ -6,6 +6,11 @@
 
 - Ask the agent to remember something in your own words, anywhere in a message, and it saves the fact on the right Essence page and tells you where. When your message contains the word "remember", a small model of your chat model's own company first reads whether you mean that. The old "remember this" prefix is gone ([#651](https://github.com/thesiclab/trailcam/issues/651)).
 
+### Fixed
+
+- An Essence learning pause now stays on until you choose Resume, also after you change the learning consent or the store, or turn learning off and on again ([#648](https://github.com/thesiclab/trailcam/issues/648)).
+- The Learning menu, Retry and the learning catch-up script now say when Essence learning is paused and that Resume turns it back on. The script stops before it queues anything ([#653](https://github.com/thesiclab/trailcam/issues/653)).
+
 ## [4.0.1] - 2026-12-26
 
 ### Changed

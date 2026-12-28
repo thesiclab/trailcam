@@ -657,6 +657,65 @@ test("recording failure reports the companion code but not private details", asy
 });
 
 /** Simulate an older build quarantining a sealed, unsent row after a prior manual retry. */
+test("the Learning menu and Retry name a pause, and read as before without one", async () => {
+	await enable();
+	append("Range to retry.");
+	runtime.capture(ctx, "PreCompact");
+	const q = new LearningQueue(dir(), profile.learningKey());
+	q.finish(q.next("epoch-one")!, "ready", "unavailable");
+	const titles: string[] = [];
+	let action = "Pause";
+	let onSelect: (() => void) | undefined;
+	Object.assign(ctx.ui, {
+		select: async (title: string, choices: string[]) => {
+			titles.push(title);
+			if (title.startsWith("Learning:")) return action;
+			onSelect?.();
+			return choices[0];
+		},
+	});
+	const menu = (next: string) => {
+		action = next;
+		return runtime.menu(ctx, saved, engine);
+	};
+	const pausedText = "Learning is paused. Choose /essence → Learning → Resume first. No retry was queued.";
+	await menu("Pause");
+	await menu("Retry failed or interrupted range");
+	// Retry stops before it offers a range.
+	expect(titles).toEqual(["Learning: failed (unavailable): 1", "Learning: paused · failed (unavailable): 1"]);
+	expect(notices).toEqual([pausedText]);
+	await menu("Resume");
+	// Paused in another session while the list is open.
+	onSelect = () => q.pause("epoch-one", true);
+	await menu("Retry failed or interrupted range");
+	expect(titles.at(-2)).toBe("Learning: failed (unavailable): 1");
+	expect(notices).toEqual([pausedText, pausedText]);
+	q.pause("epoch-one", false);
+	onSelect = () => q.cancel("epoch-one");
+	await menu("Retry failed or interrupted range");
+	expect(notices.at(-1)).toBe("The range or consent changed. No retry was queued.");
+});
+test("a new learning consent says once that learning is still paused, and nothing when it is not", async () => {
+	await enable();
+	const q = new LearningQueue(dir(), profile.learningKey());
+	const menu = async (action: string) => {
+		answer({ "Learning:": action, "Which provider and model": "fixture/example", "What happens": "Review first" });
+		await runtime.menu(ctx, profile.read() as Extract<Consent, { mode: "fresh" }>, engine);
+	};
+	const pausedText = "Learning is still paused. /essence → Learning → Resume turns it on.";
+	await menu("Change learning consent");
+	expect(notices).toEqual([]);
+	await menu("Pause");
+	await menu("Change learning consent");
+	expect(notices).toEqual([pausedText]);
+	await menu("Turn learning off");
+	await menu("Enable learning");
+	expect(notices).toEqual([pausedText, pausedText]);
+	const now = profile.read();
+	if (now?.mode !== "fresh" || !now.learning) throw new Error("learning is off");
+	await menu("Resume");
+	expect(q.active(now.learning.revision)).toBeTrue();
+});
 function legacyQuarantine(q: LearningQueue) {
 	runtime.capture(ctx, "PreCompact");
 	q.finish(q.next("epoch-one")!, "ready", "unavailable");
