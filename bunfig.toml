@@ -13,7 +13,7 @@ saveTextLockfile = true
 ".lark" = "text"
 
 [test]
-# bun test does NOT honor .gitignore; prune robomp's repo clones and
+# bun test does NOT honor .gitignore; prune build output, worktrees and
 # scratch dirs so a root-level `bun test` doesn't walk into them.
 #
 # `bazel-*` are Bazel's convenience symlinks, and `bazel-oh-my-pi` points at
@@ -25,7 +25,6 @@ pathIgnorePatterns = [
 	"**/.git/**",
 	"**/target/**",
 	"**/dist/**",
-	"python/**",
 	"sdk/**",
 	"docs/**",
 	"runs/**",
