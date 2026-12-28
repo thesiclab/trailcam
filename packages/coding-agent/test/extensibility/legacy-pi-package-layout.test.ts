@@ -7,33 +7,33 @@ import {
 	type LegacyPiLayout,
 } from "../../scripts/legacy-pi-virtual-module";
 
-/** Bundled packages as published: scope directory name and package name. */
+/** Bundled packages as published. */
 const NPM_PACKAGES = [
-	"pi-agent-core",
-	"pi-ai",
-	"pi-catalog",
-	"pi-coding-agent",
-	"pi-natives",
-	"pi-tui",
-	"pi-utils",
-	"omptype",
+	"@oh-my-pi/pi-agent-core",
+	"@oh-my-pi/pi-ai",
+	"@oh-my-pi/pi-catalog",
+	"@oh-my-pi/pi-coding-agent",
+	"@oh-my-pi/pi-natives",
+	"@oh-my-pi/pi-tui",
+	"@oh-my-pi/pi-utils",
+	"@oh-my-pi/omptype",
 ];
 
 /** Writes every bundled package under `scopeDir` with its marker; plus the installed coding-agent when `withCodingAgent`. */
 async function writeInstall(temp: TempDir, nested: boolean, withCodingAgent: boolean): Promise<LegacyPiLayout> {
 	const packageDir = temp.join("node_modules/@oh-my-pi/pi-coding-agent");
-	const scopeDir = nested ? path.join(packageDir, "node_modules/@oh-my-pi") : temp.join("node_modules/@oh-my-pi");
-	for (const npmDir of NPM_PACKAGES) {
-		const dir = path.join(scopeDir, npmDir);
+	const modulesDir = nested ? path.join(packageDir, "node_modules") : temp.join("node_modules");
+	for (const name of NPM_PACKAGES) {
+		const dir = path.join(modulesDir, name);
 		await Bun.write(
 			path.join(dir, "package.json"),
 			JSON.stringify({
-				name: `@oh-my-pi/${npmDir}`,
+				name,
 				exports: { ".": "./src/index.ts", "./oauth": "./src/oauth.ts", "./sub/*": "./src/sub/*.ts" },
 			}),
 		);
 		// A top-level assignment survives tree shaking.
-		const marker = `${nested ? "nested" : "hoisted"}:${npmDir}`;
+		const marker = `${nested ? "nested" : "hoisted"}:${name}`;
 		await Bun.write(
 			path.join(dir, "src/index.ts"),
 			`globalThis.__ompLegacyPiMarker = ${JSON.stringify(marker)};\nexport const value = 1;\n`,
@@ -65,7 +65,7 @@ describe("legacy pi virtual module package layout (issue #15208)", () => {
 		const entries = await collectBundledPiEntries(layout);
 		const keys = entries.map(entry => entry.key);
 
-		// `pi-agent-core` is not the monorepo's `packages/agent`; the wildcard key proves the install root was read.
+		// The agent-core package is not the monorepo's `packages/agent`; the wildcard key proves the install root was read.
 		expect(keys).toEqual(
 			expect.arrayContaining([
 				"@oh-my-pi/pi-agent-core",
@@ -101,6 +101,6 @@ describe("legacy pi virtual module package layout (issue #15208)", () => {
 		});
 
 		expect(result.logs.map(log => log.message)).toEqual([]);
-		expect(await result.outputs[0]?.text()).toContain(`${nested ? "nested" : "hoisted"}:pi-agent-core`);
+		expect(await result.outputs[0]?.text()).toContain(`${nested ? "nested" : "hoisted"}:@oh-my-pi/pi-agent-core`);
 	});
 });
