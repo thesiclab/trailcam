@@ -2,36 +2,41 @@
 
 [Essence](https://essence.mabus.ai) gives the agent a memory of who it is and how to work with its person, kept as Markdown files in a private store:
 
-- **The portrait:** who the agent is with this person. Its first section, the Identity, is in the agent's own first person.
+- **The portrait:** the Identity, who the agent is with this person, in the agent's own first person. An older portrait can have ten more sections; they stay as they are.
+- **Stories:** moments you shared, in `stories.md`. The agent reads it when you bring up an old moment. Nothing in Trailcam writes to it.
 - **Landscapes:** one per area of work, saying what is true there now.
 - **Strokes:** one per procedure, how the agent does one thing.
 - **Brushes:** one per ability (a login, a role, a token or a tool): what it can reach and where its key lives.
 - **The sketchbook:** the agent's running notes, one file per month.
 
-Trailcam never runs an Essence installer at startup. The packaged CLI pins the separate [Essence 5.0.0 companion](https://github.com/thesiclab/essence/tree/v5.0.0), which speaks protocol v1. The historical 3.7.0 hook installer cannot serve native requests. When the companion is missing or incompatible, `/essence` explains why and ordinary chat remains available.
+Trailcam never runs an Essence installer at startup. The packaged CLI pins the separate [Essence 6.0.0 companion](https://github.com/thesiclab/essence/tree/v6.0.0), which speaks protocol v1. The historical 3.7.0 hook installer cannot serve native requests. When the companion is missing or incompatible, `/essence` explains why and ordinary chat remains available.
 
-Essence is on by default. With a compatible companion installed, the first interactive, persistent session with a chat model sets up the profile's private store. A genuinely new store starts with **Mabus**, an agent with a practical, friendly voice and no personal memories. The first turn can already carry the starter Identity. Existing portraits and bindings aren't rewritten. Before you choose a model, or without a companion, there is no automatic setup.
+Essence is on by default. With a compatible companion installed, the first interactive, persistent session with a chat model sets up the profile's private store. A new store starts with the Identity that Essence ships: **Mabus**, with no personal memories. The first turn can already carry the starter Identity. Existing portraits and bindings aren't rewritten. Before you choose a model, or without a companion, there is no automatic setup.
 
 The first notice explains what is stored and shared. Choose **Got it** to acknowledge it or **Turn Essence off** to disconnect and keep the files. Dismissing the notice without choosing leaves it available on the next launch.
 
 ### Customize the Identity
 
-Run `/essence interview` or choose **Identity interview** in `/essence`. The optional interview asks ten questions, one per screen, without calling a model. Each question has an **Other** choice for your own words. The interview drafts a new first-person Identity; review it, **Edit** any part of it, or **Cancel** without saving. The draft keeps Mabus or a name you previously confirmed through Essence unless you edit it. **Save** replaces only the Identity and makes it available on the next eligible chat turn. If the portrait changed while you were editing, reopen the interview before saving.
+Run `/essence interview` or choose **Identity interview** in `/essence`. The optional interview asks ten questions, one per screen, without calling a model. Each question has an **Other** choice for your own words. The interview drafts a new first-person Identity; review it, **Edit** any part of it, or **Cancel** without saving. The draft keeps the line with your name, and the agent's name when it is Mabus or one you confirmed earlier, unless you edit it. **Save** replaces only the Identity and makes it available on the next eligible chat turn. If a save is refused, Trailcam says why and the editor comes back with your text. If the portrait changed while you were editing, your text does not replace that change: copy it, choose **Cancel** and open the Identity again.
 
-The agent writes its own Identity. While it is empty (after **Start fresh**, or in an existing store without one), the agent writes a short one by itself once it knows something real about you and your work. After that it changes it only when you tell it to, silently. It follows a correction or a remark about tone in the chat, without comment or an Identity edit. Trailcam shows you the exact text to confirm before each save.
+Choose **Edit Identity** in `/essence` to change the text yourself. The current Identity opens in the editor. Your own headings are fine; only numbered ones such as `### 2.` are refused, because the Identity is one section. Nothing is saved until you choose **Save**. Whatever follows the Identity in the file stays as it is.
+
+The agent never writes its Identity, and neither does learning. When you want it changed, the agent points you to these two choices. It follows a correction or a remark about tone in the chat, without comment. A rule about its own behavior it does not save: it says so, and you decide.
+
+The one thing the agent can fill in is your name, in the line **The user's name:** at the top of the Identity (Essence with `userName: 1`). When you tell it your name, Trailcam shows you the exact name to confirm, and only that value changes. **Undo name change** in `/essence` takes it back during the same session, as long as the portrait has not changed since. An Identity without that line stays as it is; you can add the line with **Edit Identity**.
 
 In a chat that carries memory, the Identity is the prompt's "Who you are". Without Essence, or while the Identity is empty, that is [one plain line](../system-prompt-customization.md#who-you-are).
 
-To rename the agent, give it a name or ask it to pick one. A greeting, mention or nickname doesn't count.
+To rename the agent, use **Edit Identity**.
 
-`/essence` shows the current binding, store format and engine version. **Turn Essence off** is the off switch: it keeps all files, and `/essence` turns Essence back on with the same store. **Change store** can bind an existing store or **Start fresh** with a blank companion portrait rather than the Mabus starter.
+`/essence` shows the current binding, store format and engine version. **Turn Essence off** is the off switch: it keeps all files, and `/essence` turns Essence back on with the same store. **Change store** can bind an existing store or **Start fresh** with a new store that starts with the Mabus Identity. Start fresh never replaces a store that is already there.
 
 ### Use an existing store
 
 **Change store → Use an existing store** asks for the folder's absolute path and inspects it read-only first. Then:
 
 - A store that already has its `.essence-store.json` marker offers **Use it and keep learning**: Essence binds it writable, with checks and the sketchbook on, exactly like the profile's own store.
-- A store made by the Essence hooks (Claude Code), with no marker yet, offers **Migrate it and keep learning**. Migrating only adds the `.essence-store.json` marker; no document changes. While Essence is bound to that store, `/essence` offers **Undo migration**: it turns Essence off and removes the marker again. The companion refuses the undo once documents changed since the migration (for example after learning edited the portrait); the store then stays migrated.
+- A store made by the Essence hooks (Claude Code), with no marker yet, offers **Migrate it and keep learning**. Migrating only adds the `.essence-store.json` marker; no document changes. While Essence is bound to that store, `/essence` offers **Undo migration**: it turns Essence off and removes the marker again. The companion refuses the undo once documents changed since the migration (for example after learning edited a landscape); the store then stays migrated.
 - **Use it read-only** binds any compatible store for reading only, and changes nothing in it.
 
 After either keep-learning choice, learning is on: a learning grant this profile already had for the same scope moves to the new store; otherwise the **Enable learning** dialog opens right away (provider and model, review or automatic, hook owners, confirm). Canceling it leaves learning off and says so; **/essence → Learning → Enable learning** turns it on later.
@@ -48,23 +53,19 @@ Claude models can learn, with an API key or the Claude login Trailcam already us
 
 At compaction or session end, Trailcam saves range identifiers and integrity proofs, not conversation text, in a private local queue. New visible user and final assistant text from an admitted range can be sent with selected store excerpts on idle or the next eligible launch. Tool results, attachments, hidden instructions, workers, and pre-consent history are excluded. The synthesis model has no tools. Changing the binding, scope, or synthesis consent invalidates old work.
 
-Each tool call in a range becomes one short line, such as `[tool] bash: git status`: the tool name and its main argument, at most 160 characters, with secret-shaped values masked. Tool results never go. With a companion that supports landscape learning (`synthesis: 2`), each run sends portrait sections 2 to 11 whole, up to six landscapes whose triggers appear in the range, and permission to start one new landscape. Learning can then rewrite a stale line in place, add a line, or create a landscape with its section 11 line. Section 1, strokes and brushes never change. When the texts do not fit the request limit, Trailcam drops landscapes, then sections, and asks again; it never cuts a text. The companion refuses a run that breaks a guard, for example an added web address whose host is in no store document, and Trailcam shows the reason. After a change to a landscape, Trailcam shows any landscape check problems: a missing `Triggers:` line, a stale `Last updated:` date, two lines for one thread, an overlong line, or a missing brush named by `brush-rules.json`. The model's notes for other places go to `synthesis-inbox.md` in the store.
+Each tool call in a range becomes one short line, such as `[tool] bash: git status`: the tool name and its main argument, at most 160 characters, with secret-shaped values masked. Tool results never go. Each run sends up to six landscapes whose triggers appear in the range, and permission to start one new landscape. Learning can then rewrite a stale line in place, add a line, or create a landscape. The portrait, Stories, strokes and brushes never change. When the texts do not fit the request limit, Trailcam drops landscapes and asks again; it never cuts a text. If not even a new landscape fits, the range ends unsent and can be retried from the menu. The companion refuses a run that breaks a guard, for example an added web address whose host is in no store document, and Trailcam shows the reason. After a change to a landscape, Trailcam shows any landscape check problems: a missing `Triggers:` line, a stale `Last updated:` date, two lines for one thread, an overlong line, or a missing brush named by `brush-rules.json`. The model's notes for other places go to `synthesis-inbox.md` in the store.
 
-With Essence 3.11.1 or later, the portrait learns only from your own words:
+Learning needs an Essence that keeps it out of the portrait (`synthesis: 3`, newer than 5.0.0). With an older one learning does not run, and `/essence` → **Learning** says so.
 
-- Every portrait fact quotes one whole sentence of one of your messages, at most one fact per message. Essence checks that the sentence really is in that message and writes the line itself; the model cannot word it.
-- Each fact is labelled **change**, **correction** or **ambiguous**. With automatic learning, changes and corrections save by themselves. An ambiguous fact, such as a guess or a maybe, always waits for review. A later fact that contradicts or replaces a fact still waiting for review waits too; an unrelated fact in the same section still saves.
-- Learning never treats memory the agent was handed as something new: the model sees no sentence the agent repeated from memory. Landscapes still learn from the agent's replies.
-
-With an older companion, learning works as before.
+Learning never treats memory the agent was handed as something new: the model sees no sentence the agent repeated from memory.
 
 When two learning ranges in a row fail or are refused, `/notify` sends one `learning-failed` note with the latest reason ([Notify](notify.md)). It needs `/notify on` and a target, and `/notify events learningFailed off` stops it.
 
 Use **Pause** to stop capture and dispatch until you choose **Resume**, even if you change the learning consent or the store or turn learning off and on again. Use **Preview next range** to inspect the exact outbound JSON without contacting the provider or refreshing credentials (a key command still runs once, as for chat), or **Cancel queued ranges** to discard work. Retry can send unsent work; for a possibly sent request it only checks for a recorded proposal and recovers a pending automatic approval. Neither cancellation nor disconnect can recall an already sent request. Unsafe work is quarantined without changing the chat journal.
 
-After each learning run, a small card at the top right shows its outcome and reason: **saved**, **proposed** (waits for review in **Changes**), **refused**, **failed** or **nothing to learn**. With Essence 3.11.1 the reason counts the learned facts by label and says which wait for review, for example `1 change, 1 correction applied; 1 ambiguous fact waits for review`. It never takes focus and goes at your next key press or after 30 seconds.
+After each learning run, a small card at the top right shows its outcome and reason: **saved**, **proposed** (waits for review in **Changes**), **refused**, **failed** or **nothing to learn**. It never takes focus and goes at your next key press or after 30 seconds.
 
-Learning works in sessions of any length: Trailcam keeps an index of each session journal it has verified and reads only what was appended since. A single journal record over 2 MiB stops learning for its range. Each failed range keeps the stage it failed in, such as `unavailable@route` or `unavailable@context`, and **Retry** can queue any range that was never sent. Learning fits each request to the model's context window and drops portrait sections until it fits; for an Ollama model, set the model's `contextWindow` in `models.yml` to the `num_ctx` it runs with, because Ollama silently cuts a longer prompt.
+Learning works in sessions of any length: Trailcam keeps an index of each session journal it has verified and reads only what was appended since. A single journal record over 2 MiB stops learning for its range. Each failed range keeps the stage it failed in, such as `unavailable@route` or `unavailable@context`, and **Retry** can queue any range that was never sent. Learning fits each request to the model's context window and drops landscapes until it fits; for an Ollama model, set the model's `contextWindow` in `models.yml` to the `num_ctx` it runs with, because Ollama silently cuts a longer prompt.
 
 ## Ask the agent to remember something
 
@@ -77,13 +78,13 @@ When a message you type contains the word "remember", a small model first reads 
 - **How long:** at most 3 seconds. After that, on an error or with an answer Trailcam cannot read, your message goes on without the note.
 - **When:** while Essence is on with a store it can write to, whether learning is on or off. Words you type after a command that sends them on, such as `/plan` or `/queue`, count too. File commands, skills, text you did not type, helpers, unattended runs and chats with a connected collab guest are left out. With `tools.approval.essence_propose: deny` no model is asked, and Trailcam tells you once that saving is blocked.
 
-What the agent saves is in **Changes**: with automatic learning it applies at once and can be undone there; otherwise it waits for your review.
+What the agent saves on a page is in **Changes**: with automatic learning it applies at once and can be undone there; otherwise it waits for your review.
 
 ## Browse memory
 
-Use `/essence browse` to open the portrait, a landscape, a stroke, a brush or a sketchbook month. Use the arrow keys to scroll a document and `n` or `p` to move between pages. `l` opens a linked description. Trailcam displays strokes and brushes as text; it never runs them.
+Use `/essence browse` to open the portrait, Stories, a landscape, a stroke, a brush or a sketchbook month. Use the arrow keys to scroll a document and `n` or `p` to move between pages. `l` opens a linked description. Trailcam displays strokes and brushes as text; it never runs them.
 
-`/essence search` (**Search memory** in `/essence`) searches the portrait, landscapes and sketchbook for a word or phrase: whole words, any case, never a pattern. Results quote each matching line exactly, grouped by file and section, with its line number. Every match is shown, so notes that disagree appear side by side. If nothing matches, it says so. Search needs Essence 3.10.0 or later and sends nothing to a provider. With Essence 3.11.1 or later, press `o` to open a match's section (a heading shared by several sections lets you choose by line), then `f` to read the whole file from that heading.
+`/essence search` (**Search memory** in `/essence`) searches the portrait, Stories, landscapes and sketchbook for a word or phrase: whole words, any case, never a pattern. Results quote each matching line exactly, grouped by file and section, with its line number. Every match is shown, so notes that disagree appear side by side. If nothing matches, it says so. Search needs Essence 3.10.0 or later and sends nothing to a provider. With Essence 3.11.1 or later, press `o` to open a match's section (a heading shared by several sections lets you choose by line), then `f` to read the whole file from that heading.
 
 In a writable landscape, press `t` to edit its triggers, one per line. If the landscape changes while the editor is open, reopen it and edit the new version. `/essence sketch` opens the monthly archive or appends a timestamped note to the current month. Press `/` inside a month to search that month. Neither browsing nor appending sends text to a provider.
 
@@ -108,9 +109,9 @@ A card with a `Before:` line is shown at that moment, in the main session only: 
 
 An Ollama address you entered yourself (`OLLAMA_HOST`, `OLLAMA_BASE_URL`, or the `ollama` provider in `models.yml` that `/login` saves) counts as verified, plain http on your LAN included; any other provider Trailcam cannot verify still gets no memory.
 
-On turns that carry memory, Trailcam gives the model `essence_read` to browse memory, `essence_search` to find exact quotes (Essence 3.10.0 or later; with 3.11.1, `essence_read` opens a match's section by its heading), `essence_note` to append to the sketchbook, `essence_propose` to propose a plain-prose addition to the portrait, and `essence_identity` to write its own Identity. Proposals apply at once with automatic learning and can be reviewed and undone in **Changes**. Identity changes always require your exact-text confirmation. You can block a tool with `tools.approval.<tool>: deny`. The tools refuse while a collab guest is connected or when the chat model's destination cannot be verified.
+On turns that carry memory, Trailcam gives the model `essence_read` to browse memory, `essence_search` to find exact quotes (Essence 3.10.0 or later; with 3.11.1, `essence_read` opens a match's section by its heading), `essence_note` to append to the sketchbook, `essence_propose` to propose a plain-prose addition to a landscape, and `essence_name` to save your name. Proposals apply at once with automatic learning and can be reviewed and undone in **Changes**. Your name always needs your confirmation. You can block a tool with `tools.approval.<tool>: deny`. The tools refuse while a collab guest is connected or when the chat model's destination cannot be verified.
 
-With cards, learning files each lesson as a card in the landscape it is about. A lesson about how the agent acts with you goes to your action-rules landscape; without one, it becomes a suggestion in the store's `synthesis-inbox.md`. The same lesson raises the card's `Count:`. A contradiction replaces the card, and the old one moves to `history/<name>.md` with the date. If it is unclear whether you meant a standing rule or only that moment, nothing changes and the agent is told to ask you. In the portrait, learning and `essence_propose` then add only to Episodes and Voice.
+With cards, learning files each lesson as a card in the landscape it is about. Learning does not save lessons about how the agent acts with you, and it never picks your action-rules landscape by itself: that page is a target only when its own triggers match, like any other. The same lesson raises the card's `Count:`. A contradiction replaces the card, and the old one moves to `history/<name>.md` with the date. If it is unclear whether you meant a standing rule or only that moment, nothing changes and the agent is told to ask you.
 
 Restart every open Trailcam session when you update to an Essence with cards. Once a card is learned, Essence 3.12.0 and older refuse the store's change history and can no longer learn or undo there.
 
@@ -138,7 +139,7 @@ For a persisted session, `<session-file>.essence-hooks` holds the private Claude
 
 ## Review and checks
 
-Open **Changes → Learned changes** to see each proposal’s source range, model, outcome (saved, proposed or refused), the label of each learned fact (change, correction or ambiguous; Essence 3.11.1), what was learned and why, and the exact edits. While the chat it came from is still on this computer, the view also shows that range of the conversation, read locally; otherwise it says the source is no longer on disk. Approve or reject from the diff; Escape leaves it pending. **Undo history** previews the reverse edit. Undo refuses to overwrite later edits and never resends the original range. To retry a failed or unconfirmed synthesis, use **Retry failed learning…**, choose the range and confirm the destination.
+Open **Changes → Learned changes** to see each proposal’s source range, model, outcome (saved, proposed or refused), what was learned and why, and the exact edits. While the chat it came from is still on this computer, the view also shows that range of the conversation, read locally; otherwise it says the source is no longer on disk. Approve or reject from the diff; Escape leaves it pending. **Undo history** previews the reverse edit. Undo refuses to overwrite later edits and never resends the original range. To retry a failed or unconfirmed synthesis, use **Retry failed learning…**, choose the range and confirm the destination.
 
 An older version may have quarantined a range without sending it when it hit a journal limit. In **/essence → Learning → Retry failed or interrupted range** (or **Changes → Retry failed learning…**), choose the row marked **check eligibility (quarantined)**. Trailcam offers a destination confirmation only after it verifies that the original range still matches the journal and the current learning consent. Nothing is sent by the eligibility check. Trailcam checks the journal again before dispatch; changed, unavailable, or possibly sent quarantined ranges cannot be resent.
 
@@ -203,4 +204,4 @@ The memory index that `trailcam import claude-code` copies does not need `essenc
 
 ## Licenses
 
-Essence is MIT licensed. See [the adapter's notice](../../packages/coding-agent/ESSENCE-THIRD-PARTY-NOTICES.txt) for the bundled OMP adapter (`adapters/omp/essence-hooks.ts`). The engine, hooks and synthesis code stay in the separate Essence package. Trailcam ships its own Mabus starter portrait.
+Essence is MIT licensed. See [the adapter's notice](../../packages/coding-agent/ESSENCE-THIRD-PARTY-NOTICES.txt) for the bundled OMP adapter (`adapters/omp/essence-hooks.ts`). The engine, hooks and synthesis code stay in the separate Essence package. The Mabus Identity a new store starts with comes from that package too.

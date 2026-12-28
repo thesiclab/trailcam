@@ -3,11 +3,7 @@ import * as path from "node:path";
 import { dlopen, FFIType, ptr } from "bun:ffi";
 import { type EssenceClient, EssenceError, type Scope } from "./client";
 import { storeIdentity } from "./consent";
-import { Content } from "./content";
-import mabus from "./mabus.md" with { type: "text" };
 
-// SHA-256 of the published 5.0.0 npm portrait (unchanged since 3.9.1) after store.create strips the legacy path prefix.
-const pristine = "fca04723329c32f0c52103e50199c6cef6f8e2b1ead9cd6d8aafa3640e062840";
 const stagingPrefix = ".essence-new-";
 
 /** A competing store must not be adopted automatically after an interrupted publish. */
@@ -49,28 +45,15 @@ function publish(source: string, destination: string) {
 	}
 }
 
-/** Called under the profile lock. Keep a conflicted seed on disk, unbound, for inspection. */
-export async function createPrivateStore(client: EssenceClient, destination: string, scope: Scope, seed: boolean) {
+/** Called under the profile lock. The companion writes the starter Identity. A conflicted store stays on disk, unbound. */
+export async function createPrivateStore(client: EssenceClient, destination: string, scope: Scope) {
 	// The companion does not return the created inode. Create under a private, exclusive parent so
 	// a replacement at the public path cannot be mistaken for the store we just created.
 	const staged = fs.mkdtempSync(path.join(path.dirname(destination), stagingPrefix));
 	const store = path.join(staged, "essence-store");
 	await client.create(store, scope);
+	// The caller binds this identity, so a store swapped in after the publish is refused.
 	const identity = storeIdentity(store);
-	const check = () => {
-		if (storeIdentity(store) !== identity) throw new EssenceError("conflict");
-	};
-	if (seed) {
-		// The profile lock is already held and the staging store is not bound to anyone.
-		const content = new Content(client, store, undefined, check);
-		const { raw, hash } = await content.readPortrait();
-		// browse.read returns exact UTF-8 text, without the display sanitizer.
-		if (new Bun.CryptoHasher("sha256").update(raw).digest("hex") !== pristine) {
-			throw new EssenceError("conflict", `The new portrait is not pristine. It was kept unbound at ${store}.`);
-		}
-		await content.editPortrait(hash, mabus);
-	}
-	check();
 	publish(store, destination);
 	fs.rmdirSync(staged);
 	return identity;

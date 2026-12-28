@@ -243,10 +243,12 @@ export async function browse(
 	writable: boolean,
 	sketches: boolean,
 	append: boolean,
+	stories: boolean,
 ) {
+	const shown = (Object.keys(kinds) as ListedKind[]).filter(kind => kind !== "stories" || stories);
 	for (;;) {
 		const option = await ui.select(sketches ? "Essence • Sketchbook" : "Essence • Memory browser", [
-			...(sketches ? [kinds.month] : Object.values(kinds)),
+			...(sketches ? [kinds.month] : shown.map(kind => kinds[kind])),
 			...(sketches && append ? ["Append a sketch"] : []),
 			back,
 		]);
@@ -258,7 +260,7 @@ export async function browse(
 			id = await content.append(note);
 			ui.notify(`Sketch appended to ${id}.`, "info");
 		} else {
-			const kind = (Object.keys(kinds) as ListedKind[]).find(k => kinds[k] === option);
+			const kind = shown.find(k => kinds[k] === option);
 			if (kind) id = await pickDocument(ui, content, kind);
 		}
 		if (id) await openDocument(ui, content, id, writable);

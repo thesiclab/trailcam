@@ -249,7 +249,7 @@ The prompt says who the agent is in one place. With [Essence](./trailcam/essence
 Be a friendly, direct engineer. Use plain words, and say so when you don't know.
 ```
 
-To change it, tell the agent or run `/essence interview`. For a style without Essence, add it to `APPEND_SYSTEM.md`. The old `personality` setting and `PERSONALITY.md` file do nothing and can stay.
+To change it, run `/essence interview` or choose **Edit Identity** in `/essence`. For a style without Essence, add it to `APPEND_SYSTEM.md`. The old `personality` setting and `PERSONALITY.md` file do nothing and can stay.
 
 ### Help pages
 

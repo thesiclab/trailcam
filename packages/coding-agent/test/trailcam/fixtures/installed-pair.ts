@@ -173,7 +173,6 @@ export interface Proposal {
 }
 interface Target {
 	documentId: string;
-	sectionId: string;
 	baseHash: string;
 }
 export class Pair {
@@ -192,7 +191,7 @@ export class Pair {
 	readonly #pins = new Map<string, { fd: number; identity: string }>();
 	readonly #writes: string[];
 	nextRead?: string;
-	nextIdentity?: string;
+	nextName?: string;
 	badProposal = false;
 	chatLine = "Observation saved";
 	constructor(legacy = false) {
@@ -312,16 +311,16 @@ export class Pair {
 					let answer = `${this.chatLine} ${sequence}.`;
 					if (body.model === "summary") answer = "The reader discussed a diagram.";
 					if (route.endsWith("/v1/messages")) {
-						const identity = this.nextIdentity;
+						const name = this.nextName;
 						const readPath = this.nextRead;
-						this.nextIdentity = this.nextRead = undefined;
+						this.nextName = this.nextRead = undefined;
 						const tools = body.tools as { name: string }[] | undefined;
-						const tool = identity
-							? tools?.find(t => /^_?essence_identity$/i.test(t.name))
+						const tool = name
+							? tools?.find(t => /^_?essence_name$/i.test(t.name))
 							: readPath
 								? tools?.find(t => /^_?read$/i.test(t.name))
 								: undefined;
-						if ((identity || readPath) && !tool) throw Error("Installed chat did not offer the requested tool");
+						if ((name || readPath) && !tool) throw Error("Installed chat did not offer the requested tool");
 						const events = [
 							{
 								type: "message_start",
@@ -355,7 +354,7 @@ export class Pair {
 									? {
 											type: "input_json_delta",
 											partial_json: JSON.stringify(
-												identity ? { text: identity } : { path: readPath, i: "Reading fixture reference" },
+												name ? { name } : { path: readPath, i: "Reading fixture reference" },
 											),
 										}
 									: { type: "text_delta", text: answer },
@@ -382,46 +381,27 @@ export class Pair {
 							typeof content === "string" ? content : (content as { text: string }[])[0]!.text,
 						) as { requestHash: string; targets: Target[]; messages: { role: string; text: string }[] };
 						if (!/^[0-9a-f]{32}$/.test(prompt.requestHash)) throw Error("Missing synthesis request binding");
-						// Cards runs (Essence 3.13+) offer only episodes and voice of the portrait; lessons go to landscapes.
-						const t = prompt.targets.find(t => t.sectionId === "voice");
-						if (!t) throw Error("Missing voice target");
-						// Facts runs (Essence 3.11+): the portrait learns only a whole sentence quoted from a user message.
-						// Only their system prompts, with or without cards, explain a "facts:" list.
-						const facts = JSON.stringify(body.messages.slice(0, -1)).includes("facts: ");
-						const message = prompt.messages.findLastIndex(m => m.role === "user");
+						const t = prompt.targets.find(t => t.documentId === "landscape:drawings");
+						if (!t) throw Error("Missing drawings target");
 						answer = this.badProposal
 							? "malformed response"
-							: facts
-								? JSON.stringify({
-										schemaVersion: 2,
-										requestHash: prompt.requestHash,
-										facts: [
-											{
-												message,
-												sectionId: t.sectionId,
-												kind: "correction",
-												span: prompt.messages[message]!.text.trim()
-													.split(/(?<=[.!?:;])\s+/)
-													.at(-1),
-												conflicts: null,
-											},
-										],
-										edits: [],
-									})
-								: JSON.stringify({
-										// Grammar 1 targets carry an excerpt; grammar 2 (Essence 3.9+) carries the whole text.
-										schemaVersion: "excerpt" in t ? 1 : 2,
-										requestHash: prompt.requestHash,
-										edits: [
-											{
-												documentId: t.documentId,
-												sectionId: t.sectionId,
-												baseHash: t.baseHash,
-												append: preference,
-												reason: "The reader corrected the diagram style.",
-											},
-										],
-									});
+							: JSON.stringify({
+									schemaVersion: 2,
+									requestHash: prompt.requestHash,
+									edits: [
+										{
+											documentId: t.documentId,
+											baseHash: t.baseHash,
+											// The last sentence of the newest user message.
+											append: `- ${prompt.messages
+												.findLast(m => m.role === "user")!
+												.text.trim()
+												.split(/(?<=[.!?:;])\s+/)
+												.at(-1)}`,
+											reason: "The reader corrected the diagram style.",
+										},
+									],
+								});
 					}
 					const chunk = {
 						id: "fixture",

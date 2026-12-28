@@ -15,7 +15,7 @@ let auths: (string | null)[];
 let parts: object[];
 let reply: (() => Response) | undefined;
 const requestHash = "a".repeat(32);
-const proposal = JSON.stringify({ schemaVersion: 1, requestHash, edits: [] });
+const proposal = JSON.stringify({ schemaVersion: 2, requestHash, edits: [] });
 beforeEach(() => {
 	bodies = [];
 	paths = [];
@@ -126,14 +126,13 @@ test("prepared bytes and expanded wire bytes have separate limits", async () => 
 	const preview = await runSynthesis(model, "fixture", { ...call, prompt: prompt(20_000) });
 	if (preview.kind !== "preview") throw new Error("expected preview");
 	expect(Buffer.byteLength(preview.payload.body)).toBeGreaterThan(65_536);
-	await expect(runSynthesis(model, "fixture", { ...call, prompt: prompt(33_000) })).rejects.toMatchObject({
+	await expect(runSynthesis(model, "fixture", { ...call, prompt: prompt(100_000) })).rejects.toMatchObject({
 		code: "unavailable",
 		stage: "prepare",
 	});
 	await expect(
 		runSynthesis({ ...model, contextWindow: 1_000_000 }, "fixture", {
 			...call,
-			schemaVersion: 2,
 			prompt: prompt(80_000),
 		}),
 	).rejects.toMatchObject({ code: "unavailable", stage: "wire" });
@@ -146,7 +145,7 @@ test("an otherwise valid empty response for another request is rejected", async 
 		{
 			delta: {
 				content: JSON.stringify({
-					schemaVersion: 1,
+					schemaVersion: 2,
 					requestHash: "b".repeat(32),
 					edits: [],
 				}),
@@ -186,7 +185,7 @@ test.each([
 			: [
 					{
 						delta: {
-							content: kind === "invalid" ? "not JSON" : kind === "oversize" ? "x".repeat(33000) : proposal,
+							content: kind === "invalid" ? "not JSON" : kind === "oversize" ? "x".repeat(66_000) : proposal,
 						},
 						finish_reason: kind === "length" ? "length" : "stop",
 					},
@@ -394,7 +393,7 @@ test("a Claude model is offered for learning and its glyph-encoded request and a
 	expect(model.requiresGlyphTokenization).toBeTrue();
 	expect(supportsSynthesisModel(model)).toBeTrue();
 	const answer = JSON.stringify({
-		schemaVersion: 1,
+		schemaVersion: 2,
 		requestHash,
 		edits: [{ append: "Status line \u27e6Ue0a0\u27e7 main" }],
 	});
@@ -443,7 +442,7 @@ test("a Claude model is offered for learning and its glyph-encoded request and a
 		}),
 	).resolves.toEqual({
 		kind: "output",
-		output: JSON.stringify({ schemaVersion: 1, requestHash, edits: [{ append: "Status line \ue0a0 main" }] }),
+		output: JSON.stringify({ schemaVersion: 2, requestHash, edits: [{ append: "Status line \ue0a0 main" }] }),
 	});
 	expect(bodies).toEqual([preview.payload.body]);
 });

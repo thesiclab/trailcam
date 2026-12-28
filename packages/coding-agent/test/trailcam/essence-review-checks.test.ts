@@ -426,7 +426,7 @@ test("canceling a retry sends nothing; confirming requeues only the selected fai
 	);
 	await runtime.start(ctx, saved, {
 		...engine,
-		capabilities: { ...engine.capabilities, synthesis: 1 },
+		capabilities: { ...engine.capabilities, synthesis: 3 },
 	});
 	try {
 		const queue = new LearningQueue(path.dirname(profile.file), profile.learningKey());
