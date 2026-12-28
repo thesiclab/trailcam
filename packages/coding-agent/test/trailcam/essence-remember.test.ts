@@ -12,6 +12,7 @@ import { ExtensionRuntime } from "../../src/extensibility/extensions/loader";
 import { ExtensionRunner } from "../../src/extensibility/extensions/runner";
 import type { Extension, ExtensionAPI, ExtensionContext } from "../../src/extensibility/extensions/types";
 import { InputController } from "../../src/modes/controllers/input-controller";
+import { SelectorController } from "../../src/modes/controllers/selector-controller";
 import { AgentSession } from "../../src/session/agent-session";
 import type { PromptOptions } from "../../src/session/agent-session-types";
 import { beginCollabTurn, endCollabTurn, observeCollabGuests } from "../../src/session/collab-private-turn";
@@ -185,7 +186,11 @@ async function open({
 		expect(result.message.display).toBeFalse();
 		return result.message.content.match(/^\[Essence\].*/gm) ?? [];
 	};
-	return { asked, notices, listeners, ctx, say };
+	/** Let the fake model answer the next questions with `next`. */
+	const answer = (next: Reply) => {
+		reply = next;
+	};
+	return { asked, notices, listeners, ctx, say, answer };
 }
 
 /** The same chat in a real session, whose model answers only after `release`. */
@@ -465,4 +470,76 @@ test("the own text of a file command or a skill asks no model", async () => {
 	expect(JSON.stringify(session.messages)).toContain("sweep first. the shed");
 	expect(asked).toEqual([]);
 	expect(notes()).toBe(0);
+});
+
+/** The real session behind the real composer, with its Enter and Retry. */
+async function composing(setup: Setup = {}) {
+	const chatting = await live(setup);
+	const { session } = chatting;
+	const nothing = () => {};
+	const { editor, ctx } = createInputContext({
+		ctx: {
+			cancelGoalContinuation: nothing,
+			cancelPendingSubmission: () => false,
+			clearTransientSessionUi: nothing,
+			renderInitialMessages: async () => {},
+			reloadTodos: async () => {},
+			statusLine: { refresh: nothing },
+			eventController: { resetTranscriptAnchors: nothing },
+		},
+	});
+	Object.assign(ctx, { session, viewSession: session, sessionManager: session.sessionManager });
+	const input = new InputController(ctx);
+	const selector = new SelectorController(ctx);
+	input.setupEditorSubmitHandler();
+	const sent = async () => {
+		await input.waitForSubmissionDispatches();
+		if (!session.isStreaming) await session.waitForIdle();
+	};
+	return {
+		...chatting,
+		editor,
+		/** Press Enter on the draft. */
+		enter: async () => {
+			editor.submit();
+			await sent();
+		},
+		retry: async () => {
+			const last = session.sessionManager
+				.getBranch()
+				.findLast(entry => entry.type === "message" && entry.message.role === "user");
+			if (last?.type !== "message") throw new Error("nothing to retry");
+			await selector.runTurnAction("retry", { role: "user", at: last.message.timestamp });
+			await sent();
+		},
+	};
+}
+
+test.each<[string, Reply]>([
+	["failed", new Error("offline")],
+	["timed out", "never"],
+	["had no readable answer", "The person may want that."],
+])("Retry asks again when the question %s", async (_name, reply) => {
+	const { asked, answer, editor, enter, retry, release, notes } = await composing({ reply });
+	release();
+	editor.setText(wish);
+	await enter();
+	expect([asked.length, notes()]).toEqual([1, 0]);
+	answer("yes");
+	await retry();
+	expect([asked.length, notes()]).toEqual([2, 1]);
+});
+
+test.each<[Reply, number]>([
+	["no", 0],
+	["yes", 1],
+])("Retry of a typed message keeps the real answer %s", async (reply, noted) => {
+	const { asked, answer, editor, enter, retry, release, notes } = await composing({ reply });
+	release();
+	editor.setText(wish);
+	await enter();
+	answer(reply === "no" ? "yes" : "no");
+	await retry();
+	expect(asked).toHaveLength(1);
+	expect(notes()).toBe(noted);
 });
