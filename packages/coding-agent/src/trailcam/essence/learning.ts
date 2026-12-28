@@ -789,7 +789,10 @@ export class LearningRuntime {
 			!abort.signal.aborted &&
 			sameGrant(this.profile.read(), current.store, grant) &&
 			this.owners.matches(grant);
-		const changed = "The range or consent changed. No retry was queued.";
+		const changed = () =>
+			queue.paused(grant.revision)
+				? "Learning is paused. Choose /essence → Learning → Resume first. No retry was queued."
+				: "The range or consent changed. No retry was queued.";
 		const checkUnsent = async (work: Work, state: "failed" | "quarantined"): Promise<string | undefined> => {
 			if (
 				!valid() ||
@@ -798,16 +801,16 @@ export class LearningRuntime {
 				(!this.owners.native("PreCompact") && !this.owners.native("SessionEnd")) ||
 				!queue.current(work, state)
 			)
-				return changed;
+				return changed();
 			try {
 				await readLearningRange(work, queue.key, abort.signal);
 			} catch (error) {
-				if (abort.signal.aborted) return changed;
+				if (abort.signal.aborted) return changed();
 				return error instanceof JournalLimitError
 					? `Essence: could not verify the ${state} range: ${journalLimitText[error.code]}. No retry was queued.`
 					: `Essence: ${state} range could not be verified. No retry was queued.`;
 			}
-			if (!valid() || !queue.current(work, state)) return changed;
+			if (!valid() || !queue.current(work, state)) return changed();
 		};
 		const choices = <S extends "failed" | "attempted" | "quarantined">(state: S, rows: Work[]) =>
 			rows.map(work => ({
@@ -823,6 +826,7 @@ export class LearningRuntime {
 			...choices("quarantined", queue.quarantined(grant.revision, grant.storeId, this.profile.name)),
 		];
 		if (!candidates.length) return ctx.ui.notify("No ranges to retry or check for eligibility.", "info");
+		if (queue.paused(grant.revision)) return ctx.ui.notify(changed(), "warning");
 		const selection = await ctx.ui.select("Retry a learning range or check its eligibility", [
 			...candidates.map(c => c.label),
 			"Back",
@@ -843,13 +847,13 @@ export class LearningRuntime {
 		)
 			return;
 		const reason = await withFileLock(this.profile.file, async () => {
-			if (!valid() || !queue.active(grant.revision)) return changed;
+			if (!valid() || !queue.active(grant.revision)) return changed();
 			if (chosen.state === "quarantined" || (chosen.state === "failed" && !chosen.work.sent)) {
 				const reason = await checkUnsent(chosen.work, chosen.state);
 				if (reason) return reason;
-				if (!queue.retry(chosen.work, chosen.state)) return changed;
+				if (!queue.retry(chosen.work, chosen.state)) return changed();
 			} else if (!(await this.#recover(current, chosen.work, chosen.state))) {
-				return changed;
+				return changed();
 			}
 		});
 		if (reason) return ctx.ui.notify(reason, "warning");
@@ -884,10 +888,15 @@ export class LearningRuntime {
 					.map(row => `${row.state}${row.reason ? ` (${row.reason})` : ""}: ${row.count}`)
 					.join(" · ")
 			: "off";
-		const action = await ctx.ui.select(`Learning: ${status || "no queued ranges"}`, choices);
+		const paused = current?.queue.paused(current.grant.revision) ? "paused · " : "";
+		const action = await ctx.ui.select(`Learning: ${paused}${status || "no queued ranges"}`, choices);
 		if (action === "Enable learning" || action === "Change learning consent") {
 			const next = await this.enable(ctx, saved, engine);
-			if (next && epoch === this.#epoch) await this.start(ctx, next, engine);
+			if (next && epoch === this.#epoch) {
+				await this.start(ctx, next, engine);
+				if (this.#active?.queue.paused(this.#active.grant.revision))
+					ctx.ui.notify("Learning is still paused. /essence → Learning → Resume turns it on.", "info");
+			}
 			return;
 		}
 		if (action === "Turn learning off") {

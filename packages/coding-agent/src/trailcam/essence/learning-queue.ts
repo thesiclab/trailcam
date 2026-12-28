@@ -364,6 +364,10 @@ export class LearningQueue {
 	active(revision: string): boolean {
 		return this.captureGeneration(revision) !== undefined;
 	}
+	/** True only when the person paused this revision; an unknown revision is neither active nor paused. */
+	paused(revision: string): boolean {
+		return this.#access(db => db.query("SELECT 1 FROM control WHERE revision=? AND paused=1").get(revision) !== null);
+	}
 	#rows(db: Database, where: string, args: string[], limit = MAX_WORK): Work[] {
 		const rows = db
 			.query<Work & { state: State; reason: FailureReason | Hold | null }, string[]>(

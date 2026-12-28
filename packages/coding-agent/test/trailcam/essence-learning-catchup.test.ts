@@ -4,6 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import type { SessionHeader } from "../../src/session/session-entries";
 import { EssenceClient } from "../../src/trailcam/essence/client";
+import { type Consent, EssenceProfile } from "../../src/trailcam/essence/consent";
 import { applyCatchUp, planCatchUp, type SentRange, sentRanges } from "../../src/trailcam/essence/learning-catchup";
 import { readLearningRange } from "../../src/trailcam/essence/learning-journal";
 import { LearningQueue } from "../../src/trailcam/essence/learning-queue";
@@ -105,4 +106,72 @@ test("possibly sent ranges are read from an old queue before re-consent clears i
 	expect(sentRanges(path.join(root, "essence-learning", "queue.v2.sqlite"))).toEqual([
 		{ profileId: "default", sessionId: "s1", branchId: "main", start: 10, end: 10, firstId: "e10", lastId: "e10" },
 	]);
+});
+
+test("the catch-up script stops before it plans while learning is paused, and queues as before otherwise", async () => {
+	// The script finds its profile through HOME, so it only ever sees this folder.
+	const home = path.join(root, "home");
+	const project = path.join(root, "project");
+	const bin = path.join(root, "companion", "bin");
+	for (const folder of [home, project, bin]) fs.mkdirSync(folder, { mode: 0o700, recursive: true });
+	const companion = path.join(bin, "companion.py");
+	fs.writeFileSync(
+		companion,
+		"import json, sys\nr = json.load(sys.stdin)\nprint(json.dumps({'v': 1, 'id': r['id'], 'ok': True, 'result': {'status': 'unseen'}}))\n",
+	);
+	const sent = path.join(root, "sent.json");
+	fs.writeFileSync(sent, "[]");
+	const profile = new EssenceProfile(home, undefined, project);
+	const consent: Consent = {
+		mode: "fresh",
+		path: profile.freshPath,
+		scope: "personal",
+		learning: {
+			scope: "personal",
+			storeId: "store",
+			revision: "catch-up",
+			provider: "fixture",
+			id: "example",
+			origin: "https://example.com",
+			baseUrl: "https://example.com/v1",
+			policy: "review",
+			owners: {},
+		},
+	};
+	await profile.save(undefined, consent, async () => {
+		fs.mkdirSync(profile.freshPath, { mode: 0o700 });
+	});
+	const queue = new LearningQueue(path.dirname(profile.file), profile.learningKey());
+	queue.bind("catch-up");
+	const run = async () => {
+		const child = Bun.spawn(
+			[
+				process.execPath,
+				path.resolve(import.meta.dir, "../../scripts/essence-learning-catchup.ts"),
+				"--companion",
+				companion,
+				"--sent",
+				sent,
+				"--since",
+				new Date(5_000).toISOString(),
+				locator,
+			],
+			{ cwd: project, env: { HOME: home }, stdin: new Blob(["y\n"]), stdout: "pipe", stderr: "pipe" },
+		);
+		const [code, out, err] = await Promise.all([child.exited, child.stdout.text(), child.stderr.text()]);
+		return { code, out, err };
+	};
+	queue.pause("catch-up", true);
+	expect(await run()).toEqual({
+		code: 1,
+		out: "",
+		err: "Learning is paused, so nothing was queued. /essence → Learning → Resume turns it back on.\n",
+	});
+	expect(queue.list("catch-up")).toEqual([]);
+	queue.pause("catch-up", false);
+	const resumed = await run();
+	expect(resumed.err).toBe("");
+	expect(resumed.code).toBe(0);
+	expect(resumed.out).toContain("Queued 1 ranges. Start Trailcam to learn them.");
+	expect(queue.list("catch-up").map(w => [w.start, w.end])).toEqual([[10, 29]]);
 });
