@@ -449,6 +449,51 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		expect(asked).not.toHaveBeenCalled();
 	});
 
+	test("a skill asks for every change that reaches its files", async () => {
+		const repo = dir.join("repo");
+		await gitInit(repo);
+		const skill = path.join(repo, ".claude/skills/tidy");
+		await Bun.write(path.join(skill, "SKILL.md"), "---\nname: tidy\ndescription: Tidy up\n---\n\n# First\n");
+		await Bun.write(path.join(skill, "run.sh"), "echo first\n");
+		await Bun.write(path.join(repo, "refs/more.md"), "More\n");
+		await Bun.write(path.join(repo, "tools/run.sh"), "echo\n");
+		await Bun.write(path.join(repo, "tidy/SKILL.md"), "Tidy\n");
+		await Bun.write(path.join(repo, "src/a.md"), "# First\n");
+		await Bun.write(path.join(repo, "src/a.js"), "first(1)\n");
+		const { bash, call } = open(repo);
+		const rewrite = (pat: string, folder: string) => call("ast_edit", { ops: [{ pat, out: "x" }], paths: [folder] });
+		for (const command of [
+			"sed -i s/First/Second/ .claude/skills/tidy/*",
+			"sed -i s/First/Second/ .claude/skills/tidy/SKILL.*",
+			"sed -i s/First/Second/ .claude/skills/*/SKILL.md",
+			"cp -r refs .claude/skills/tidy/",
+			"cp -r refs/. .claude/skills/tidy",
+			"cp refs/* .claude/skills/tidy/",
+			"mv refs .claude/skills/tidy/",
+			"rsync -a refs/ .claude/skills/tidy/refs/",
+			"cp -r tidy .claude/skills/",
+			"rm .claude/skills/tidy/*",
+			"rm -r .claude",
+		])
+			expect(await bash(command), command).toMatchObject(blocked);
+		for (const folder of [".claude/skills/tidy", ".claude/skills/tidy/*.md", "."])
+			expect(await rewrite("# First", folder), folder).toMatchObject(blocked);
+		asked.mockClear();
+		for (const command of [
+			"git checkout .",
+			"sed -i s/First/Second/ *",
+			"sed -i s/First/Second/ src/*",
+			"sed -i s/first/second/ .claude/skills/tidy/*.sh",
+			"cp -r tools .claude/skills/tidy/",
+			"cp -r refs docs",
+			"rm -r src",
+		])
+			expect(await bash(command), command).toBeUndefined();
+		expect(await rewrite("# First", "src")).toBeUndefined();
+		expect(await rewrite("first($A)", ".")).toBeUndefined();
+		expect(asked).not.toHaveBeenCalled();
+	});
+
 	test("command output and data files are not notes, an agent's own text is", async () => {
 		const { write, bash } = open();
 		for (const command of [

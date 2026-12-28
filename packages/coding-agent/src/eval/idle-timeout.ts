@@ -4,7 +4,8 @@
  * A cell's `timeout` bounds time while the Python kernel or JS VM is in control.
  * Host-side bridge calls can {@link pause} the watchdog so waits on
  * `agent()`/`completion()` handles are ignored completely, then {@link resume}
- * starts a fresh timeout window once the runtime gets control back.
+ * starts a fresh timeout window once the runtime gets control back, or goes on
+ * with the time that was left.
  *
  * Pause is reference-counted because multiple handle waits can overlap.
  */
@@ -16,6 +17,8 @@ export class IdleTimeout {
 	#timer: NodeJS.Timeout | undefined;
 	#settled = false;
 	#pauseDepth = 0;
+	/** Time left when the current pause began. */
+	#leftMs = 0;
 
 	constructor(idleMs: number) {
 		this.#idleMs = Math.max(1, Math.floor(idleMs));
@@ -38,19 +41,24 @@ export class IdleTimeout {
 		if (this.#settled) return;
 		this.#pauseDepth++;
 		if (this.#pauseDepth !== 1) return;
+		this.#leftMs = this.#deadlineMs - Date.now();
 		if (this.#timer) {
 			clearTimeout(this.#timer);
 			this.#timer = undefined;
 		}
 	}
 
-	/** Resume timeout accounting with a fresh timeout window. */
-	resume(): void {
+	/**
+	 * Resume timeout accounting with a fresh timeout window. With `keepTime` the time that was left goes on, unless an
+	 * overlapping pause earned a fresh window.
+	 */
+	resume(keepTime = false): void {
 		if (this.#settled || this.#pauseDepth === 0) return;
 		this.#pauseDepth--;
+		if (!keepTime) this.#leftMs = this.#idleMs;
 		if (this.#pauseDepth > 0) return;
-		this.#deadlineMs = Date.now() + this.#idleMs;
-		this.#arm(this.#idleMs);
+		this.#deadlineMs = Date.now() + this.#leftMs;
+		this.#arm(this.#leftMs);
 	}
 
 	/** Stop the watchdog. Safe to call multiple times. */

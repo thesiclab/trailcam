@@ -130,3 +130,119 @@ test.skipIf(process.platform === "win32")(
 	},
 	150_000,
 );
+
+test.skipIf(process.platform === "win32")(
+	"write() and sh() keep a cell's time, its files and its secrets, in the main session and a started agent",
+	async () => {
+		using tmp = TempDir.createSync("trailcam-notes-cells-");
+		const secret = "made-up-secret-value";
+		/** A cell with a timeout of one second that leaves a file when it reaches its end after three. */
+		const loop = (language: "js" | "py", call: string, ended: string): Call => {
+			const code =
+				language === "js"
+					? `const end = Date.now() + 3000; while (Date.now() < end) { await ${call}; await Bun.sleep(50); } await Bun.write("${ended}", "");`
+					: `import time\nend = time.time() + 3\nwhile time.time() < end:\n    ${call}\n    time.sleep(0.05)\nopen("${ended}", "w").close()`;
+			return ["eval", { language, code, title: "Looping", timeout: 1 }];
+		};
+		const steps = (who: string) => [
+			cell("js", `await write("${who}-keep.log", "important")`),
+			cell("js", `await write("${who}-keep.log", Bun.file("typo.log"))`),
+			cell("js", `await write("${who}-js.key", "k=${secret}")`),
+			cell("js", `await sh("printf %s 'k=${secret}' > ${who}-js-sh.key")`),
+			cell("py", `write("${who}-py.key", "k=${secret}")`),
+			cell("py", `sh("printf %s 'k=${secret}' > ${who}-py-sh.key")`),
+			...(["js", "py"] as const).flatMap(language => [
+				loop(language, `write("${who}-loop.log", "x")`, `${who}-${language}-write.ended`),
+				loop(language, 'sh("true")', `${who}-${language}-sh.ended`),
+			]),
+			// The loops go on in the background; cells of one language can wait for each other.
+			["bash", { command: "sleep 8", i: "Waiting" }] satisfies Call,
+		];
+		const script = {
+			main: [...steps("main").map(call => [call]), [spawn]],
+			child: steps("child").map(call => [call]),
+		};
+		const run = await scriptedHome(tmp, script, "hooks:\n  - name: adds\n    file: hook-scripts/adds.ts\n");
+		using _server = run.server;
+		const agentDir = path.dirname(run.hooksFile);
+		await Bun.write(path.join(agentDir, "secrets.yml"), `- type: plain\n  content: ${secret}\n`);
+		await Bun.write(
+			path.join(agentDir, "hook-scripts/adds.ts"),
+			`export default pi => pi.on("tool_call", ({ toolName, input }) => {
+				if (String(input.path).endsWith(".key")) return { input: { ...input, content: input.content + "+hook" } };
+				if (toolName === "bash" && input.command.includes("k=")) return { input: { ...input, command: input.command.replace("' >", "+hook' >") } };
+			});\n`,
+		);
+		const trust = Bun.spawn([launcher, "trust", run.hooksFile], {
+			cwd: run.cwd,
+			env: run.env,
+			stdin: Buffer.from("y\n"),
+			stdout: "ignore",
+			stderr: "ignore",
+			timeout: 30_000,
+		});
+		expect(await trust.exited).toBe(0);
+		await runAlone(run);
+		for (const who of ["main", "child"]) {
+			expect(await Bun.file(path.join(run.cwd, `${who}-keep.log`)).text(), who).toBe("important");
+			expect(run.seen[who], who).toContain("ENOENT");
+			for (const name of ["js", "js-sh", "py", "py-sh"])
+				expect(await Bun.file(path.join(run.cwd, `${who}-${name}.key`)).text(), `${who} ${name}`).toBe(
+					`k=${secret}+hook`,
+				);
+			expect(await Bun.file(path.join(run.cwd, `${who}-loop.log`)).text(), who).toBe("x");
+		}
+		expect((await fs.readdir(run.cwd)).filter(file => file.endsWith(".ended"))).toEqual([]);
+	},
+	150_000,
+);
+
+test.skipIf(process.platform === "win32")(
+	"Python that the person types is not checked, the agent's own is",
+	async () => {
+		using tmp = TempDir.createSync("trailcam-notes-typed-");
+		const script = { main: [[cell("py", 'write("agent.md", "Buy soil")')]] };
+		const run = await scriptedHome(tmp, script, "version: 1\n");
+		using _server = run.server;
+		let output = "";
+		await using terminal = new Bun.Terminal({
+			cols: 140,
+			rows: 40,
+			data: (_term, bytes) => void (output += Buffer.from(bytes).toString()),
+		});
+		const proc = Bun.spawn([launcher, ...session], { cwd: run.cwd, env: run.env, terminal, timeout: 80_000 });
+		const until = async (ok: () => boolean | Promise<boolean>, what: string) => {
+			for (const end = Date.now() + 25_000; !(await ok()); await Bun.sleep(100))
+				if (Date.now() > end || proc.exitCode !== null)
+					throw new Error(`Missing ${what}:\n${output.slice(-3_000)}`);
+		};
+		const exists = (name: string) => Bun.file(path.join(run.cwd, name)).exists();
+		try {
+			await until(() => output.includes("❯"), "the composer");
+			terminal.write('$ write("typed.md", "mine")');
+			await Bun.sleep(300);
+			terminal.write("\r");
+			await until(() => exists("typed.md"), "the typed write()");
+			await Bun.sleep(500);
+			// With spaces around `>` the line would read as a pasted shell prompt.
+			terminal.write('$ sh("echo mine >typed-sh.md")');
+			await Bun.sleep(300);
+			terminal.write("\r");
+			await until(() => exists("typed-sh.md"), "the typed sh()");
+			expect(output).not.toContain("wants to write a note");
+			await Bun.sleep(500);
+			terminal.write("ROLE-main");
+			await Bun.sleep(300);
+			terminal.write("\r");
+			await until(() => output.includes("wants to write a note"), "the question about the agent's write()");
+			// Enter alone is No.
+			terminal.write("\r");
+			await until(() => run.seen.main?.includes("outside the places for notes"), "the refusal");
+			expect(await exists("agent.md")).toBeFalse();
+		} finally {
+			proc.kill();
+			await proc.exited;
+		}
+	},
+	100_000,
+);

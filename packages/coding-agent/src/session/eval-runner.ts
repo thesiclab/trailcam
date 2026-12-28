@@ -77,6 +77,7 @@ export class EvalRunner {
 					return hookResult.result;
 				}
 			}
+			const { evalToolSession } = this.#host;
 			const result = await executePythonCommand(code, {
 				cwd,
 				sessionId: namespacePythonSessionId(this.getSessionId()),
@@ -86,7 +87,8 @@ export class EvalRunner {
 				settings: this.#host.settings,
 				onChunk,
 				signal: abortController.signal,
-				toolSession: this.#host.evalToolSession,
+				// The hooks judge what the agent does, not the `write()` and `sh()` of code the person typed.
+				toolSession: evalToolSession && Object.assign(Object.create(evalToolSession), { checkToolCall: undefined }),
 			});
 			this.recordPythonResult(code, result, options);
 			return result;
