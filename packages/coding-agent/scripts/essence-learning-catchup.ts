@@ -61,6 +61,12 @@ const client = new EssenceClient(async request => {
 });
 const sent: SentRange[] = JSON.parse(fs.readFileSync(opt.sent, "utf8"));
 const queue = new LearningQueue(dir, profile.learningKey());
+function stopIfPaused() {
+	if (!queue.paused(grant.revision)) return;
+	console.error("Learning is paused, so nothing was queued. /essence → Learning → Resume turns it back on.");
+	process.exit(1);
+}
+stopIfPaused();
 console.log(`Planning: ${sessions.length} sessions, ${sent.length} possibly sent ranges, entries after ${opt.since}.`);
 const plan = await planCatchUp({
 	client,
@@ -83,4 +89,5 @@ console.log(
 );
 console.log("Undo: /essence → Learning → Cancel queued ranges, or undo a saved change in /essence → Changes.");
 if (prompt("Queue them? [y/N]")?.trim().toLowerCase() !== "y") process.exit(1);
+stopIfPaused();
 console.log(`Queued ${applyCatchUp(queue, plan)} ranges. Start Trailcam to learn them.`);

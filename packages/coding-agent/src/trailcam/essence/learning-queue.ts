@@ -348,7 +348,7 @@ export class LearningQueue {
 		this.#access(db => {
 			db.run("DELETE FROM work WHERE revision != ?", [revision]);
 			db.run(
-				"INSERT INTO control VALUES(1,?,0,1) ON CONFLICT(singleton) DO UPDATE SET revision=excluded.revision, paused=0, generation=generation+1 WHERE revision != excluded.revision",
+				"INSERT INTO control VALUES(1,?,0,1) ON CONFLICT(singleton) DO UPDATE SET revision=excluded.revision, generation=generation+1 WHERE revision != excluded.revision",
 				[revision],
 			);
 		});
@@ -363,6 +363,10 @@ export class LearningQueue {
 	}
 	active(revision: string): boolean {
 		return this.captureGeneration(revision) !== undefined;
+	}
+	/** True only when the person paused this revision; an unknown revision is neither active nor paused. */
+	paused(revision: string): boolean {
+		return this.#access(db => db.query("SELECT 1 FROM control WHERE revision=? AND paused=1").get(revision) !== null);
 	}
 	#rows(db: Database, where: string, args: string[], limit = MAX_WORK): Work[] {
 		const rows = db
