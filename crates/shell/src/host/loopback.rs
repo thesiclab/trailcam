@@ -4,8 +4,8 @@
 //! [`Resolved::SelfShell`](crate::bash::Resolved::SelfShell): the child shell
 //! is a virtual process of the caller's shell (`crate::bash::vm::nested`)
 //! with a new shell's state, so pi's utilities and the `scheme://` paths of
-//! its filesystem work in `bash -c …`, `sh script.sh` and `… | bash` as they
-//! do at the top level. A name with a slash (`/bin/bash`) is never asked.
+//! its filesystem work in `bash -c …` and `… | bash` as they do at the top
+//! level. A name with a slash (`/bin/bash`) is never asked.
 //!
 //! The program on `PATH` still runs where the engine does not stand in for
 //! it ([`needs_program`], through
@@ -16,7 +16,12 @@
 
 use bstr::BString;
 
-use crate::bash::{invocation::ShellArgs, store::OptId, zshopt::ZshOpt};
+use crate::bash::{
+	fs::url_root_len,
+	invocation::{Input, ShellArgs},
+	store::OptId,
+	zshopt::ZshOpt,
+};
 
 /// Whether the shell command line `argv` (`argv[0]` is `sh`, `bash` or
 /// `zsh`) is for the program on `PATH` rather than the engine's own shell:
@@ -24,14 +29,24 @@ use crate::bash::{invocation::ShellArgs, store::OptId, zshopt::ZshOpt};
 /// - an interactive shell (`-i`, or one reading its commands from a terminal:
 ///   `terminal` says the run's stdin and stderr are one): its user's startup
 ///   files, prompt, line editor and history are the program's;
+/// - a script file: a program it starts has the script's shell as its parent,
+///   so a script that kills its parent (`kill -9 $PPID`) ends that shell and
+///   not the process this engine runs in. A `scheme://` script starts here: the
+///   nested shell asks again with the host file behind it, and runs one that
+///   has none itself. Not on Windows, where `PATH`'s `bash` may be WSL's;
 /// - `--pretty-print` and `-v` (`-o verbose`), which a nested shell does not
 ///   do: it would run the script without printing it;
 /// - a command line the engine's parser rejects or refuses (restricted mode,
 ///   `-D`, `--dump-strings`, an option of another shell version): the program
 ///   runs it or reports it in its own words.
 pub(super) fn needs_program(argv: &[BString], terminal: bool) -> bool {
-	ShellArgs::parse(argv)
-		.map_or(true, |args| args.pretty_print || args.is_interactive(terminal) || verbose(&args))
+	ShellArgs::parse(argv).map_or(true, |args| {
+		args.pretty_print
+			|| args.is_interactive(terminal)
+			|| verbose(&args)
+			|| (!cfg!(windows)
+				&& matches!(&args.input, Input::Script(file) if url_root_len(file).is_none()))
+	})
 }
 
 /// Whether `args` leave the shell printing its input as it reads it: the
@@ -65,11 +80,10 @@ mod tests {
 	fn scripted_shells_run_in_engine() {
 		for argv in [
 			&["bash", "-c", "echo hi", "name", "arg"][..],
-			&["bash", "script.sh", "arg"],
 			&["bash", "-s", "arg"],
 			&["bash"],
 			&["bash", "-euxo", "pipefail", "-c", ":"],
-			&["bash", "-o", "posix", "-n", "script.sh"],
+			&["bash", "-o", "posix", "-n", "-c", ":"],
 			&["bash", "-v", "+v", "-c", ":"],
 			&["bash", "-lc", ":"],
 			&["bash", "--norc", "--noprofile", "--login", "--posix", "-c", ":"],
@@ -80,7 +94,6 @@ mod tests {
 			&["zsh", "-c", ":"],
 			&["zsh", "-f", "-o", "pipefail", "-euxc", ":"],
 			&["zsh", "-lc", ":"],
-			&["zsh", "script.zsh"],
 		] {
 			assert!(!needs(argv, false), "{argv:?}");
 		}
@@ -106,11 +119,25 @@ mod tests {
 			assert!(needs(argv, true), "{argv:?} on a terminal");
 			assert!(!needs(argv, false), "{argv:?} off a terminal");
 		}
-		// A command or a script is not read from the terminal.
+		// A command is not read from the terminal.
 		assert!(!needs(&["bash", "-c", ":"], true));
-		assert!(!needs(&["zsh", "script.zsh"], true));
 		// `+i` takes `-i` back.
 		assert!(!needs(&["bash", "-i", "+i", "-c", ":"], false));
+	}
+
+	/// A regression here makes the host process the parent of what a script
+	/// starts, so a script that kills its parent ends the session.
+	#[test]
+	fn script_files_are_the_program() {
+		for argv in [
+			&["bash", "script.sh", "arg"][..],
+			&["bash", "-eu", "script.sh"],
+			&["bash", "-o", "posix", "-n", "script.sh"],
+			&["sh", "script.sh"],
+			&["zsh", "script.zsh"],
+		] {
+			assert_eq!(needs(argv, false), !cfg!(windows), "{argv:?}");
+		}
 	}
 
 	/// A regression here answers for the system shell with the engine's

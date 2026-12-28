@@ -594,6 +594,39 @@ impl FileHandle for Rendered {
 	}
 }
 
+// Failure mode: a program a script starts has this process as its parent, so
+// a script that kills its parent (`kill -9 $PPID`) ends the whole session.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_script_file_is_the_parent_of_what_it_starts() {
+	let dir = tempfile::tempdir().unwrap();
+	let kit = dir.path().join("kit");
+	std::fs::create_dir(&kit).unwrap();
+	// `:` last, so the script's shell cannot replace itself with the program.
+	std::fs::write(kit.join("run.sh"), "/bin/sh -c 'echo $PPID'\n:\n").unwrap();
+	let vfs =
+		VfsFs::new(omp_vfs::Fs::new(Arc::new(Kit { root: kit })), tokio::runtime::Handle::current());
+	let mut s = session_with(dir.path(), &[("HOME", dir.path().to_str().unwrap())], Some(vfs));
+	let own = std::process::id().to_string();
+	for command in [
+		"bash kit/run.sh",
+		"sh kit/run.sh",
+		"command bash kit/run.sh",
+		"env bash kit/run.sh",
+		"timeout 20 bash kit/run.sh",
+		"echo kit/run.sh | xargs bash",
+		"bash -c 'bash kit/run.sh'",
+		"bash mem://kit/run.sh",
+		"bash -eu mem://kit/run.sh a b",
+		"timeout 20 bash mem://kit/run.sh",
+	] {
+		let parent = out(&mut s, command).await;
+		assert!(parent.trim().parse::<u32>().is_ok(), "{command}: {parent:?}");
+		assert_ne!(parent.trim(), own, "{command}");
+	}
+	// A script the filesystem only serves has no file for the program to open.
+	assert_eq!(out(&mut s, "bash mem://rendered.sh a b").await, "rendered mem://rendered.sh a b\n");
+}
+
 // Failure mode: `bash skill://x/run.sh` reports "No such file", or the
 // script cannot find the files next to it because `$0` is a URL it cannot
 // take the directory of.

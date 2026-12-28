@@ -1341,7 +1341,7 @@ async fn a_script_its_command_ran_is_one_frame_under_that_command() {
 	// The engine compiles such a script one command at a time; each is a
 	// unit of its own, none of them in the command text.
 	for (script, runner) in [
-		(format!("bash {} | cat", file.display()), "bash "),
+		(format!("bash < {} | cat", file.display()), "bash"),
 		(format!(". {}", file.display()), "source("),
 		(format!("s='{body}'; eval \"$s\""), "eval "),
 	] {

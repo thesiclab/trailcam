@@ -1279,11 +1279,9 @@ impl Run<'_> {
 			"\n__main__ {loader} {}\nexit",
 			bash_escape(&shell_path(path))
 		);
-		// The bare `bash` script invocation is an in-engine fresh shell even
-		// on Windows or a noexec temp mount; its script needs no execute bit.
-		let script_path = scratch.path().join("envrc");
-		std::fs::write(&script_path, script).map_err(|err| os_error(&err))?;
-		let command = ShellCommand::new(vec!["bash".into(), "--".into(), script_path.into_os_string()])
+		// A bare `bash -c` is an in-engine fresh shell, which has the `direnv`
+		// builtin the stdlib calls; a script file would go to `PATH`'s bash.
+		let command = ShellCommand::new(vec!["bash".into(), "-c".into(), script.into()])
 			.source_snapshot(SourceSnapshot { path: path.to_owned(), bytes });
 		let mut command = with_env(command, &self.env, env);
 		if !cfg.disable_stdin
