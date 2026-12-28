@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { TempDir } from "@oh-my-pi/pi-utils";
@@ -130,49 +131,62 @@ test("Sas Mode on, then the window open: the notice and the file change", async 
 	s.map.stop();
 });
 
-test("a failed door call adds a learned line, and a changed door drops it", async () => {
+test("a failed door call shows the door's lines and adds nothing to the map", async () => {
 	using temp = TempDir.createSync("item17-access-");
 	const s = setup(temp);
 	await s.map.refresh();
+	const before = s.read();
 
 	const pointer = s.map.failed(
 		"bash",
 		{ command: "mabus-udm PUT /proxy/network/api/s/default/rest/setting < args.json" },
 		"router: the udm-route login needs a username and a password\n",
 	);
-	const router = s.read().split("[door:router]")[1].split("\n## ")[0];
-	expect(router).toContain(
-		"- learned 2026-12-12: `mabus-udm PUT /proxy/network/api/s/default/rest/setting < args.json` failed: router: the udm-route login needs a username and a password",
-	);
-	// The refusal names its row: the error text says udm-route, which is not a row; the door's lines are shown.
+	// The error text says udm-route, which is not a row, so the door's lines are shown.
 	expect(pointer).toStartWith(`Access map, ${s.site.file} line `);
 	expect(pointer).toContain("`router-admin-raw` Change any router setting (udm-route login)");
+	// The shared door tool names the door after it: the pointer is to that door, not the first one.
+	expect(
+		s.map.failed("bash", { command: "item17-door open-webui POST /api/v1/models/create" }, "HTTP 423\n"),
+	).toContain("[door:open-webui]");
 
-	// The agent's own finding goes under a thing it names; an unknown thing is refused with the list.
-	expect(s.map.learn("vault:udm-route", "pp-get --exec passes one value, so this login needs a door")).toBeUndefined();
-	expect(s.read()).toContain("- learned 2026-12-12: pp-get --exec passes one value, so this login needs a door");
-	expect(s.map.learn("door:nope", "x")).toStartWith("No door:nope in the access map. Things: sas, door:cloudflare,");
+	expect(s.read()).toBe(before);
+	await s.map.refresh();
+	s.map.stop();
+	expect(s.read()).toBe(before);
+});
 
-	// The router's write row changes tier: the router's learned line is dropped and the notice says so.
+test("lines stored by an older version are not shown, and their file is left alone", async () => {
+	using temp = TempDir.createSync("item17-access-");
+	const s = setup(temp);
+	const stored = path.join(path.dirname(s.site.file), "access-learned.json");
+	// The basis an older version checks before it draws a line under Sas Mode.
+	const basis = createHash("sha256").update(JSON.stringify(rules)).digest("hex").slice(0, 16);
+	const text = JSON.stringify({
+		v: 1,
+		lines: [{ thing: "sas", line: "an old finding", date: "2026-12-01", basis }],
+	});
+	fs.mkdirSync(path.dirname(stored), { recursive: true });
+	fs.writeFileSync(stored, text);
+	await s.map.refresh();
+	s.map.stop();
+	expect(s.read()).toContain("[sas]");
+	expect(s.read()).not.toContain("an old finding");
+	expect(fs.readFileSync(stored, "utf8")).toBe(text);
+});
+
+test("a row that changes tier is told and redrawn", async () => {
+	using temp = TempDir.createSync("item17-access-");
+	const s = setup(temp);
+	await s.map.refresh();
+	s.notices.length = 0;
 	const tiers = JSON.parse(fs.readFileSync(s.site.tiers, "utf8"));
 	tiers.rows.find((r: { id: string }) => r.id === "router-admin-raw").tier = "free";
 	fs.writeFileSync(s.site.tiers, JSON.stringify(tiers));
-	s.notices.length = 0;
 	await s.map.check();
-	expect(s.notices).toHaveLength(1);
-	expect(s.notices[0]).toContain("row router-admin-raw is free (was window)");
-	expect(s.notices[0]).toContain(
-		"learned line dropped (door:router changed): `mabus-udm PUT /proxy/network/api/s/default/rest/setting < args.json` failed",
-	);
-	expect(s.read()).not.toContain("learned 2026-12-12: `mabus-udm");
-	// The shared door tool names the door after it: a call through it is learned under that door, not the first one.
-	s.map.failed("bash", { command: "item17-door open-webui POST /api/v1/models/create" }, "HTTP 423\n");
-	expect(s.read().split("[door:open-webui]")[1].split("\n## ")[0]).toContain(
-		"- learned 2026-12-12: `item17-door open-webui POST /api/v1/models/create` failed: HTTP 423",
-	);
-	// A learned line about an unchanged thing stays.
-	expect(s.read()).toContain("pp-get --exec passes one value");
 	s.map.stop();
+	expect(s.notices).toEqual([`Access map changed (${s.site.file}): row router-admin-raw is free (was window).`]);
+	expect(s.line("`router-admin-raw`")).toContain("Free, works now");
 });
 
 test("a refusal points at its row's line in access.md", async () => {
