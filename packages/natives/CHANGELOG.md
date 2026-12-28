@@ -5,6 +5,11 @@
 ### Breaking Changes
 
 - Removed the embedded Gemma and Gemini tokenizers and their native `Encoding` options ([#8](https://github.com/thesiclab/trailcam/issues/8)).
+
+### Fixed
+
+- `date +%s%3N` in the built-in shell now prints milliseconds: the width and flags of `%N` work as in GNU `date` ([#678](https://github.com/thesiclab/trailcam/issues/678)).
+
 ## [19.8.1] - 2026-12-18
 
 ### Added
