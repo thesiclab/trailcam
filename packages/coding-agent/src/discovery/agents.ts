@@ -28,7 +28,7 @@ import {
 const PROVIDER_ID = "agents";
 const DISPLAY_NAME = "Agent Dirs (.agent/.agents)";
 const PRIORITY = 70;
-const AGENT_DIR_CANDIDATES = [".agent", ".agents"] as const;
+export const AGENT_DIR_CANDIDATES = [".agent", ".agents"] as const;
 
 interface UserPathCandidateOptions {
 	platform?: NodeJS.Platform;

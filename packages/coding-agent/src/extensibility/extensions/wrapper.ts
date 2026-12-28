@@ -31,13 +31,27 @@ import { withToolApprovalScope } from "../../tools/approval-scope";
 import { defaultLoadModeForToolName } from "../../tools/essential-tools";
 import { withFileMutationSession } from "../../tools/file-write-fallback";
 import { cfgJudgmentAttemptTimeoutMs } from "../../config/model-settings";
+import type { ToolSession } from "../../tools";
 import type { InterceptionResult } from "../../tools/bash-interceptor";
 import { checkToolInterception, formatInterceptionDenyReason } from "../../tools/tool-interceptor";
 import { cfgToolInterceptorEnabled, cfgToolInterceptorRules } from "../../tools/settings";
 import { applyToolCallResult, normalizeToolEventInput, resolveToolEventInput } from "../tool-event-input";
 import { applyToolProxy } from "../tool-proxy";
 import type { ExtensionRunner } from "./runner";
-import type { ExtensionAgentIdentity, RegisteredTool, ToolCallEventResult } from "./types";
+import type { ExtensionAgentIdentity, RegisteredTool, ToolCallEvent, ToolCallEventResult } from "./types";
+
+/** Runs `runner`'s `tool_call` hooks for a call no tool makes; see `ToolSession.checkToolCall`. */
+export async function checkToolCall(
+	runner: ExtensionRunner | undefined,
+	call: Parameters<NonNullable<ToolSession["checkToolCall"]>>[0],
+	signal?: AbortSignal,
+	agent?: ExtensionAgentIdentity,
+): Promise<Record<string, unknown> | undefined> {
+	if (!runner?.hasHandlers("tool_call")) return undefined;
+	const event = { type: "tool_call", ...call } as unknown as ToolCallEvent;
+	const result = await runner.emitToolCall(event, signal, agent);
+	return applyToolCallResult(result, "Tool execution was blocked by an extension", false).input;
+}
 
 /**
  * Second `renderCall` argument that satisfies both the omp and the upstream-pi

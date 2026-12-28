@@ -18,6 +18,7 @@ import { ToolError } from "../tools/tool-errors";
 import { bashInterception } from "../tools/bash-interceptor";
 import { extractLeadingCdTarget } from "../tools/shell-tokenize";
 import { isRecord } from "@oh-my-pi/pi-utils";
+import { checkEvalCall, type EvalCallOptions } from "./tool-call-check";
 import { recordEvalChange } from "./touch-log";
 import { executeBash, sessionShellEnv } from "../exec/bash-executor";
 import { backgroundJobToolContext, createToolCommandHandler, toolCommandNames } from "../exec/tool-command-host";
@@ -26,10 +27,8 @@ import { cfgBashGitGuard } from "../exec/settings";
 import { sessionResolveContext } from "../internal-urls/context";
 import { InternalUrlFilesystem } from "../internal-urls/url-filesystem";
 import { ovnfsCommand } from "../task/settings";
-import type { ToolSession } from "../tools";
 import { owningSessionId } from "../tools/session-id";
 import { sessionShellSpeech } from "../tts/shell-speech";
-import type { JsStatusEvent } from "./js/shared/types";
 import type { FileChange } from "../tools/file-changes";
 
 /** Synthetic bridge name reserved for the `sh` helper across both runtimes. */
@@ -38,12 +37,7 @@ export const EVAL_SHELL_BRIDGE_NAME = "__shell__";
 /** Output characters kept per command, so a runaway command cannot exhaust host or kernel memory. */
 const MAX_OUTPUT_CHARS = 16 * 1024 * 1024;
 
-export interface EvalShellBridgeOptions {
-	session: ToolSession;
-	signal?: AbortSignal;
-	/** Enclosing eval call, for the tool commands the command runs. */
-	parentToolCallId?: string;
-	emitStatus?: (event: JsStatusEvent) => void;
+export interface EvalShellBridgeOptions extends EvalCallOptions {
 	/** Each file the command changed, for the eval card; the session's journal records it either way. */
 	onFileChange?: (change: FileChange) => void;
 }
@@ -60,12 +54,12 @@ export interface EvalShellResult {
 /**
  * Run an `sh` command for an eval cell.
  *
- * Throws on malformed arguments, when the run is cancelled (cell abort), or when
+ * Throws on malformed arguments, when a hook blocks the command, when the run is cancelled (cell abort), or when
  * the shell reports no exit status. A non-zero exit or timeout is a result, not a throw.
  */
 export async function runEvalShell(args: unknown, options: EvalShellBridgeOptions): Promise<EvalShellResult> {
 	if (!isRecord(args) || typeof args.command !== "string") throw new ToolError("sh() expects a command string");
-	const { command, timeout } = args;
+	const { timeout } = args;
 	if (timeout !== undefined && (typeof timeout !== "number" || !(timeout >= 0))) {
 		throw new ToolError("sh() timeout must be a non-negative number of seconds");
 	}
@@ -73,6 +67,7 @@ export async function runEvalShell(args: unknown, options: EvalShellBridgeOption
 	const maxTimeout = cfgToolsMaxTimeout.get(session.settings);
 	validateShellJobTimeout(session, timeout, maxTimeout);
 	const toolCallId = `sh-${crypto.randomUUID()}`;
+	const { command } = await checkEvalCall("bash", toolCallId, { command: args.command }, options);
 	const sessionId = session.getSessionId?.() ?? undefined;
 	const chunks: string[] = [];
 	let length = 0;

@@ -49,6 +49,8 @@ export interface LoadContext {
 	 * sessions carry their value explicitly (or via the invocation scope).
 	 */
 	extensionRoots?: EffectiveExtensionRoots;
+	/** Told each folder this load looks for skills in, also one that does not exist. `self`: it can be a skill itself. */
+	onSkillDir?: (dir: string, self?: boolean) => void;
 }
 
 /**
@@ -118,6 +120,8 @@ export interface LoadOptions<T = unknown> {
 	 * extensions all survive outside the construction-time invocation scope.
 	 */
 	extensionRoots?: EffectiveExtensionRoots;
+	/** Forwarded to {@link LoadContext.onSkillDir}. */
+	onSkillDir?: LoadContext["onSkillDir"];
 	/**
 	 * Drop items before deduplication as if they never existed (e.g. scope
 	 * exclusions). A dropped item neither survives nor claims its dedupe key,

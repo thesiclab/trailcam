@@ -12,6 +12,7 @@ import type { ToolSession } from "../../tools";
 import type { FileChange } from "../../tools/file-changes";
 import { callSessionTool, type JsStatusEvent } from "../js/tool-bridge";
 import type { CellTouchLog } from "../touch-log";
+import { EVAL_WRITE_BRIDGE_NAME } from "../write-bridge";
 
 export interface PyToolBridgeEntry {
 	toolSession: ToolSession;
@@ -82,23 +83,27 @@ function markExpectedBridgeShutdownError(error: unknown): error is Error {
  * is that the tool observes its own abort and rejects; the race only matters
  * for tools that ignore the signal, keeping the kernel unwinding promptly
  * instead of being hard-killed.
+ *
+ * `write()` is the exception: cleanup code (`finally:`) of an interrupted cell still writes, and the write settles by
+ * itself, because the abort also closes a question a hook asks about it.
  */
 async function callSessionToolPromptOnAbort(name: string, args: unknown, entry: PyToolBridgeEntry): Promise<unknown> {
-	if (entry.abortRequested?.()) {
+	const write = name === EVAL_WRITE_BRIDGE_NAME;
+	if (!write && entry.abortRequested?.()) {
 		throw new Error(`bridge call ${JSON.stringify(name)} aborted: eval cell was interrupted`);
 	}
+	const signal = entry.shieldedSignal ?? entry.signal;
 	const call = callSessionTool(name, args, {
 		session: entry.toolSession,
 		parentToolCallId: entry.parentToolCallId,
-		signal: entry.signal,
+		signal: write ? signal : entry.signal,
 		cellTimeoutMs: entry.cellTimeoutMs,
 		emitStatus: entry.emitStatus,
 		onText: entry.onText,
 		onFileChange: entry.onFileChange,
 		touchLog: entry.touchLog,
 	});
-	const signal = entry.shieldedSignal ?? entry.signal;
-	if (!signal) return await call;
+	if (write || !signal) return await call;
 	if (signal.aborted) {
 		void call.catch(() => {});
 		throw new Error(`bridge call ${JSON.stringify(name)} aborted: eval cell was interrupted`);

@@ -18,7 +18,7 @@ import {
 } from "../autolearn/managed-skills";
 import { reset as resetCapabilities } from "../capability";
 import { skillCapability } from "../capability/skill";
-import type { EffectiveExtensionRoots, SourceMeta } from "../capability/types";
+import type { EffectiveExtensionRoots, LoadContext, SourceMeta } from "../capability/types";
 import type { Settings } from "../config/settings";
 import { cfgDisabledExtensions, cfgSkills, type SkillsSettings } from "./settings";
 import { type Skill as CapabilitySkill, loadCapability, type SkillFrontmatter } from "../discovery";
@@ -359,6 +359,8 @@ export interface LoadSkillsOptions extends SkillsSettings {
 	 * extensions all survive outside the construction-time invocation scope.
 	 */
 	extensionRoots?: EffectiveExtensionRoots;
+	/** Forwarded to {@link LoadContext.onSkillDir}. */
+	onSkillDir?: LoadContext["onSkillDir"];
 }
 
 /**
@@ -380,6 +382,7 @@ export async function loadSkills(options: LoadSkillsOptions = {}): Promise<LoadS
 		includeSkills = [],
 		disabledExtensions = [],
 		extensionRoots,
+		onSkillDir,
 	} = options;
 
 	// Early return if skills are disabled
@@ -405,6 +408,7 @@ export async function loadSkills(options: LoadSkillsOptions = {}): Promise<LoadS
 		cwd,
 		disabledExtensions,
 		extensionRoots,
+		onSkillDir,
 	});
 
 	const skillMap = new Map<string, Skill>();
@@ -540,7 +544,7 @@ export async function loadSkills(options: LoadSkillsOptions = {}): Promise<LoadS
 		customDirectories.map(async dir => {
 			const expandedDir = expandTilde(dir);
 			const scanResult = await scanSkillsFromDir(
-				{ cwd, home: os.homedir(), repoRoot: null },
+				{ cwd, home: os.homedir(), repoRoot: null, onSkillDir },
 				{
 					dir: expandedDir,
 					providerId: CUSTOM_DIR_PROVIDER_ID,

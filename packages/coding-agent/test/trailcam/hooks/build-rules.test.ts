@@ -60,7 +60,8 @@ afterEach(async () => {
 	await dir.remove();
 });
 
-const turn = (to: "on" | "off") => Bun.write(hooksFilePath(dir.join("agent")), `trailcam:\n  build-rules: ${to}\n`);
+const turn = (to: "on" | "off") =>
+	Bun.write(hooksFilePath(dir.join("agent")), `trailcam:\n  notes-guard: off\n  build-rules: ${to}\n`);
 const branch = (name: string) => $`git switch -q -C ${name}`.cwd(repo);
 const commit = (message: string) =>
 	$`git -c user.name=Test -c user.email=test@example.com commit -q --allow-empty -m ${message}`.cwd(repo);

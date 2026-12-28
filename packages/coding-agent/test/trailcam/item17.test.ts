@@ -1,4 +1,3 @@
-import * as zod from "@oh-my-pi/omptype/zod";
 import { expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
@@ -75,7 +74,7 @@ test("a denied hook or a broken guard blocks instead of running the tool or leak
 
 test("the key's current job comes only from a fresh, well-formed signers.json", () => {
 	const at = Math.floor(Date.now() / 1000);
-	const doc = { v: 1, at, yubikey: "qwoyn", asking: { what: "approval", request: touch.id, text: "rotate_archive" } };
+	const doc = { v: 1, at, yubikey: "desk", asking: { what: "approval", request: touch.id, text: "rotate_archive" } };
 	expect(asking(doc)).toEqual({ what: "approval", request: touch.id, text: "rotate_archive" });
 	expect(asking({ ...doc, asking: { what: "sas_on", request: null, text: "Sas Mode on" } })?.text).toBe("Sas Mode on");
 	expect(asking({ ...doc, asking: { what: "sas_renew", request: null, text: "Renew fixture lease" } })?.text).toBe(
@@ -322,12 +321,12 @@ async function item17Hooks(
 	const siteFile = path.join(cwd, "site.json");
 	const listeners = new Map<string, (event: object, ctx: ExtensionContext) => unknown>();
 	const sent: unknown[][] = [];
+	const tools: string[] = [];
 	const pi = {
 		on: (name: string, handler: (event: object, ctx: ExtensionContext) => unknown) => listeners.set(name, handler),
 		registerCommand() {},
 		registerShortcut() {},
-		registerTool() {},
-		zod,
+		registerTool: (tool: { name: string }) => tools.push(tool.name),
 		getAllTools: () => [{ name: "mcp__test__alias", mcpServerName: "test", mcpToolName: "create_schedule" }],
 		sendMessage: (...args: unknown[]) => sent.push(args),
 	} as unknown as ExtensionAPI;
@@ -354,6 +353,7 @@ async function item17Hooks(
 	return {
 		fire,
 		tool,
+		tools,
 		sent,
 		siteFile,
 		bash: (command: string) => tool("bash", { command }),
@@ -518,6 +518,11 @@ test("GitHub authentication and configured classic token access go through the d
 		expect(await configured.bash(command), command).toBeUndefined();
 	for (const command of ["tee /etc/example-door", "dd of=/etc/example-door", "cp new /etc/example-door"])
 		expect(await configured.bash(command), command).toEqual({ block: true, reason: doorFileReason });
+});
+
+test("the agent gets no tool that adds to the access map", async () => {
+	await using hooks = await item17Hooks(cwd => ({ access: { file: path.join(cwd, "access.md") } }));
+	expect(hooks.tools).not.toContain("access_note");
 });
 
 test("only the final main-agent reply gets one scheduler warning, including mentions in code blocks", async () => {

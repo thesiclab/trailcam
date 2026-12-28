@@ -1,12 +1,12 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { editDiffPreview } from "@oh-my-pi/pi-natives";
+import { editDiffPreview, editInspect } from "@oh-my-pi/pi-natives";
 import { sanitizeText } from "@oh-my-pi/pi-utils";
 import { MAIN_CONFIG_FILENAMES, pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
 import { expandTilde } from "@oh-my-pi/pi-utils/path";
 import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
 import { findScopedSettings } from "../../config/settings";
-import type { ExtensionAPI, ToolCallEvent } from "../../extensibility/extensions/types";
+import type { ExtensionAPI, ExtensionContext, ToolCallEvent } from "../../extensibility/extensions/types";
 import {
 	allowSaveOnce,
 	type CfgChangeRequest,
@@ -21,12 +21,12 @@ import { approvalTargetKey } from "../../tools/approval-targets";
 import { expandDelimitedPathEntries, resolveToCwd } from "../../tools/path-utils";
 import { displayPath, launchHome } from "../trust-store";
 import { askUser } from "./ask";
-import { type ShellWrite, shellWrites } from "./shell";
+import { type ShellWrite, shellPath, shellWrites } from "./shell";
 import { shippedHook } from "./shipped";
 import { recordFired } from "./state";
 
 const name = "protected-files";
-const allow = "Allow this one change";
+export const allowChange = "Allow this one change";
 /** The longest change a popup shows. It is never cut: a longer one is refused. */
 const maxShown = 100_000;
 /** A longer change also names the part that touches the file first, so that nobody has to scroll to it. */
@@ -43,7 +43,7 @@ function realPath(file: string): string {
 	return path.join(approvalCacheKeyForPath(folder), path.relative(folder, file));
 }
 
-interface Listed {
+export interface Listed {
 	path: string;
 	/** For an entry with a wildcard: matches the files and all that is below them. */
 	glob?: Bun.Glob;
@@ -60,7 +60,7 @@ function listedFiles(agentDir: string, files: unknown): Listed[] {
 	});
 }
 
-interface Target {
+export interface Target {
 	path: string;
 	/** The change reaches everything below the path. */
 	deep?: boolean;
@@ -70,11 +70,30 @@ interface Target {
 	part?: string;
 	/** The `cfg://` address that saves a setting to it. */
 	save?: string;
+	/** The change only takes the path away. */
+	removes?: boolean;
+	/** The file that is copied or moved to it. */
+	from?: string;
+	/** The file only moves here, as it is. */
+	moved?: boolean;
+	/** The call itself holds the text it writes there. */
+	own?: boolean;
+	/** The git command that touches it can change it without saying so. */
+	git?: boolean;
+	/** The repositories that the same command makes first. */
+	repositories?: string[];
+	/** A shell command wrote it as an internal address, such as `local://plan.md`. */
+	address?: boolean;
+}
+
+/** The path of `target` with its links resolved. */
+export function targetPath(target: Target): string {
+	return target.pattern ? realPath(target.path) : approvalCacheKeyForPath(target.path);
 }
 
 /** The listed file a change of `target` touches. */
-function touched(list: readonly Listed[], target: Target): string | undefined {
-	const file = target.pattern ? realPath(target.path) : approvalCacheKeyForPath(target.path);
+export function touched(list: readonly Listed[], target: Target): string | undefined {
+	const file = targetPath(target);
 	const pattern =
 		target.pattern && wildcard.test(file) ? new Bun.Glob(slashes(file) + (target.deep ? "{,/**}" : "")) : undefined;
 	for (const { path: listed, glob } of list) {
@@ -83,6 +102,9 @@ function touched(list: readonly Listed[], target: Target): string | undefined {
 	}
 	return undefined;
 }
+
+/** Addresses that do not say which file they are. */
+const internalAddress = /^(?!file:)[a-z][a-z\d+.-]*:\/\//i;
 
 /** Options whose value is the next word. */
 const valued: Record<string, RegExp> = {
@@ -93,11 +115,14 @@ const valued: Record<string, RegExp> = {
 };
 
 /** The files a command writes or removes, not those it only reads. */
-function writtenFiles({ tool, args, folders }: ShellWrite, cwd: string): Target[] {
-	const resolve = (from: string, word: string) =>
-		path.resolve(from, expandTilde(word.replace(/^\$(?:HOME(?!\w)|\{HOME\})/, "~"), launchHome));
-	const folder = folders.reduce(resolve, cwd);
-	const target = (word: string, deep = false): Target => ({ path: resolve(folder, word), deep, pattern: true });
+function writtenFiles({ tool, args, folder }: ShellWrite): Target[] {
+	const target = (word: string, deep = false): Target => ({
+		path: shellPath(folder, word),
+		deep,
+		pattern: true,
+		address: internalAddress.test(word),
+	});
+	const removed = (word: string): Target => ({ ...target(word, true), removes: true });
 	if (tool === ">" || tool === "dd") return args.map(word => target(word));
 
 	const operands: string[] = [];
@@ -124,9 +149,9 @@ function writtenFiles({ tool, args, folders }: ShellWrite, cwd: string): Target[
 		case "git":
 			// Only the index changes.
 			if (args.includes("--staged") && !args.includes("--worktree")) return [];
-			return operands.map(word => target(word, true));
+			return operands.map(word => ({ ...target(word, true), git: true }));
 		case "rm":
-			return operands.map(word => target(word, true));
+			return operands.map(removed);
 		case "cp":
 		case "mv":
 		case "install":
@@ -135,11 +160,16 @@ function writtenFiles({ tool, args, folders }: ShellWrite, cwd: string): Target[
 			const to = target(into ?? (operands.length > 1 ? operands.pop()! : "."));
 			const isFolder = fs.statSync(to.path, { throwIfNoEntry: false })?.isDirectory();
 			// rsync copies what is in `folder/`, not the folder. A copied folder can replace files deeper down.
-			const inside = (word: string) =>
-				target(path.join(to.path, tool === "rsync" && word.endsWith("/") ? "." : path.basename(word)), true);
+			const inside = (word: string) => ({
+				...target(path.join(to.path, tool === "rsync" && word.endsWith("/") ? "." : path.basename(word)), true),
+				from: shellPath(folder, word),
+				moved: tool === "mv",
+			});
 			return [
-				...(isFolder ? operands.map(inside) : [to]),
-				...(tool === "mv" ? operands.map(word => target(word, true)) : []),
+				...(isFolder
+					? operands.map(inside)
+					: [{ ...to, from: operands[0] && shellPath(folder, operands[0]), moved: tool === "mv" }]),
+				...(tool === "mv" ? operands.map(removed) : []),
 			];
 		}
 		default:
@@ -159,17 +189,21 @@ function saveAddress(address: string): string | undefined {
 	return parseCfgUrl(plain)?.save ? plain : undefined;
 }
 
-async function targetsOf(event: ToolCallEvent, cwd: string, agentDir: string): Promise<Target[]> {
+/** The files a tool call writes or removes, as far as the call itself says. */
+export async function targetsOf(event: ToolCallEvent, cwd: string, agentDir: string): Promise<Target[]> {
 	const tool = event.toolName.toLowerCase();
 	const input = event.input as Record<string, unknown>;
 	let targets: Target[] = [];
 	if (tool === "bash" && typeof input.command === "string") {
 		const folder = typeof input.cwd === "string" ? path.resolve(cwd, expandTilde(input.cwd, launchHome)) : cwd;
-		for (const write of await shellWrites(input.command)) {
+		const env = () => findScopedSettings()?.getShellConfig().env ?? process.env;
+		for (const write of await shellWrites(input.command, { cwd: folder, env })) {
 			const save = write.args.map(saveAddress).find(Boolean);
 			const written =
-				save || write.tool === "trailcam" ? [{ path: configFile(agentDir), save }] : writtenFiles(write, folder);
-			targets.push(...written.map(target => ({ ...target, part: write.text })));
+				save || write.tool === "trailcam" ? [{ path: configFile(agentDir), save }] : writtenFiles(write);
+			const own = write.ownText || write.tool === "sed" || write.tool === "perl";
+			const { text: part, repositories } = write;
+			targets.push(...written.map(target => ({ ...target, part, own, repositories })));
 		}
 		return targets;
 	}
@@ -188,13 +222,45 @@ async function targetsOf(event: ToolCallEvent, cwd: string, agentDir: string): P
 			return file.split(":").map((_, index, parts) => ({ path: parts.slice(0, index + 1).join(":") }));
 		});
 	}
-	return targets.flatMap(target => {
+	const moves = tool === "edit" ? editMoves(input, cwd) : undefined;
+	return targets.flatMap((target): Target[] => {
 		const save = saveAddress(target.path);
 		if (save) return [{ path: configFile(agentDir), save }];
-		// Other addresses do not say which file they are.
-		if (/^(?!file:)[a-z][a-z\d+.-]*:\/\//i.test(target.path)) return [];
-		return [{ ...target, path: resolveToCwd(target.path, cwd) }];
+		if (internalAddress.test(target.path)) return [];
+		const file = resolveToCwd(target.path, cwd);
+		return [{ ...target, own: true, ...moves?.get(approvalCacheKeyForPath(file)), path: file }];
 	});
+}
+
+/** The files an edit only takes away or moves, by their real path. */
+function editMoves(input: Record<string, unknown>, cwd: string): Map<string, Partial<Target>> {
+	const text = typeof input.input === "string" ? input.input : "";
+	const mode = Array.isArray(input.edits)
+		? "patch"
+		: /^\*\*\* (?:Add|Update|Delete) File: /m.test(text)
+			? "apply_patch"
+			: /^@@:open /m.test(text)
+				? undefined
+				: "hashline";
+	const found = new Map<string, Partial<Target>>();
+	if (!mode) return found;
+	let inspection: ReturnType<typeof editInspect>;
+	try {
+		inspection = editInspect(mode, JSON.stringify(input));
+	} catch {
+		return found;
+	}
+	const key = (file: string) => approvalTargetKey(cwd, file.replace(/^(["'])(.*)\1$/, "$2")) ?? file;
+	const count = (files: { path: string }[], file: string) => files.filter(item => key(item.path) === file).length;
+	const named = inspection.paths.map(item => ({ path: item }));
+	for (const { path: source, to } of inspection.fileOps) {
+		const from = key(source);
+		// A file that is deleted and written again in one patch is changed.
+		if (count(named, from) > count(inspection.fileOps, from)) continue;
+		found.set(from, { removes: true });
+		if (to !== undefined && !count(inspection.entries, from)) found.set(key(to), { from, moved: true });
+	}
+	return found;
 }
 
 const editHeaders = [
@@ -204,7 +270,7 @@ const editHeaders = [
 ];
 
 /** The sections of an edit of several files that change a listed one. */
-function editParts(input: string, cwd: string, list: readonly Listed[]): string[] {
+export function editParts(input: string, cwd: string, list: readonly Listed[]): string[] {
 	const first = (header: RegExp) => input.search(header);
 	// The first header tells the format; the others can be text in it.
 	const [header] = editHeaders.filter(item => first(item) !== -1).sort((a, b) => first(a) - first(b));
@@ -222,7 +288,7 @@ function editParts(input: string, cwd: string, list: readonly Listed[]): string[
 }
 
 /** What the popup shows of the change. */
-async function changeText(event: ToolCallEvent, file: string): Promise<string> {
+export async function changeText(event: ToolCallEvent, file: string): Promise<string> {
 	const input = event.input as Record<string, unknown>;
 	const { command, content, old_string: before, new_string: after } = input;
 	if (typeof command === "string") return command;
@@ -244,6 +310,41 @@ const saveText = ({ path: setting, previous, value, shadowedBy }: CfgChangeReque
 		...(shadowedBy ? [`Overridden by your ${shadowedBy}: the saved value won't take effect here.`] : []),
 	].join("\n");
 
+/**
+ * Shows the person at the terminal what a call changes, whole, and asks for a yes. "too long" when one question cannot
+ * show it; without a person the answer is no.
+ */
+export async function askAboutChange(
+	event: ToolCallEvent,
+	ctx: Pick<ExtensionContext, "agent">,
+	{
+		wants,
+		files,
+		parts,
+		change,
+		allow,
+	}: Record<"wants" | "change" | "allow", string> & Record<"files" | "parts", string[]>,
+): Promise<"yes" | "no" | "too long"> {
+	const text = sanitizeText(change);
+	const own = [...new Set(parts.map(sanitizeText))];
+	const long = text.length > maxGlance || text.trim().split("\n").length > 5;
+	const title = [
+		`${ctx.agent.kind === "main" ? "The agent" : `The started agent ${ctx.agent.id}`} wants to ${wants}`,
+		...files.map(file => `File: ${displayPath(file)}`),
+		`With: ${event.toolName}`,
+		...(long && own.length ? ["This part changes it:", ...own, "All of it:"] : []),
+		text,
+	].join("\n");
+	if (title.length > maxShown) return "too long";
+	// No comes first, so Enter alone does not allow it.
+	return (await askUser(title, ["No", allow])) === allow ? "yes" : "no";
+}
+
+const agreed = new WeakMap<ToolCallEvent, string[]>();
+
+/** The files of this call that the person already allowed as protected files, so that no other hook asks again. */
+export const agreedFiles = (event: ToolCallEvent): readonly string[] => agreed.get(event) ?? [];
+
 /** Asks the person at the terminal before an agent changes a file they listed. Without a yes the call is blocked. */
 export function protectedFiles(pi: ExtensionAPI, agentDir: string): void {
 	pi.on("tool_call", async (event, ctx) => {
@@ -257,7 +358,7 @@ export function protectedFiles(pi: ExtensionAPI, agentDir: string): void {
 		const list = listedFiles(agentDir, settings.files);
 		const hits = targets.flatMap(target => {
 			const file = touched(list, target);
-			return file === undefined ? [] : [{ ...target, file }];
+			return file === undefined ? [] : [{ target, ...target, file }];
 		});
 		if (!hits.length) return;
 		recordFired(agentDir, name);
@@ -284,26 +385,26 @@ export function protectedFiles(pi: ExtensionAPI, agentDir: string): void {
 				return blocked(`this save is not valid: ${errorMessage(error)}`);
 			}
 		}
-		const change = sanitizeText(request ? saveText(request) : await changeText(event, files[0]));
 		const found = typeof input.input === "string" ? editParts(input.input, ctx.cwd, list) : [];
-		const parts = [...new Set([...hits.flatMap(({ part }) => part ?? []), ...found].map(sanitizeText))];
-		const long = change.length > maxGlance || change.trim().split("\n").length > 5;
-		const title = [
-			`${ctx.agent.kind === "main" ? "The agent" : `The started agent ${ctx.agent.id}`} wants to change a file you protect`,
-			...files.map(file => `File: ${displayPath(file)}`),
-			`With: ${event.toolName}`,
-			...(long && parts.length ? ["This part changes it:", ...parts, "All of it:"] : []),
-			change,
-		].join("\n");
-		if (title.length > maxShown) {
+		const answer = await askAboutChange(event, ctx, {
+			wants: "change a file you protect",
+			files,
+			parts: [...hits.flatMap(({ part }) => part ?? []), ...found],
+			change: request ? saveText(request) : await changeText(event, files[0]),
+			allow: allowChange,
+		});
+		if (answer === "too long") {
 			return blocked("this change is too long to show them in one question. Make it in smaller steps.");
 		}
-		// No comes first, so Enter alone does not allow it.
-		if ((await askUser(title, ["No", allow])) !== allow) {
+		if (answer === "no") {
 			return blocked(
 				"this change did not get their yes. Only the person at the terminal can allow it. Leave the file as it is, and tell them which change you wanted to make and why.",
 			);
 		}
+		agreed.set(
+			event,
+			hits.map(({ target }) => targetPath(target)),
+		);
 		// They saw this save whole, so the settings question need not ask again.
 		if (request) allowSaveOnce(sessionId, event.toolCallId, request.path, input.content as string);
 		return;

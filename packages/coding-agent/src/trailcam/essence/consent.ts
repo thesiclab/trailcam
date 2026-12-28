@@ -141,6 +141,23 @@ export class EssenceProfile {
 	readForManagement(): Consent | undefined {
 		return this.#settings()?.consent;
 	}
+	/**
+	 * Where the store is, for the notes guard only: also from inside a project that holds it, and when other checks
+	 * refuse the settings file. It protects the store and never opens it. Undefined when there is none.
+	 */
+	guardedStore(): string | undefined {
+		try {
+			// Never wait on a pipe in its place.
+			if (fs.statSync(this.file).isFile()) {
+				const { consent } = JSON.parse(fs.readFileSync(this.file, "utf8"));
+				const saved = consent.mode === "off" ? consent.last?.path : consent.path;
+				return storePath(saved) ? saved : this.freshPath;
+			}
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== "ENOENT") return this.freshPath;
+		}
+		return fs.existsSync(this.freshPath) ? this.freshPath : undefined;
+	}
 	read(): Consent | undefined {
 		const settings = this.#settings();
 		if (settings && settings.consent.mode !== "off" && storeIdentity(settings.consent.path) !== settings.identity)

@@ -8,7 +8,10 @@
 - The agent can save your name in its Identity, after you confirm the exact name. `/essence` can undo it in the same session. This needs an Essence newer than 5.0.0 ([#649](https://github.com/thesiclab/trailcam/issues/649)).
 - The agent can read, list and search Stories, the page for moments you shared, and `/essence browse` opens it. This needs an Essence newer than 5.0.0 ([#649](https://github.com/thesiclab/trailcam/issues/649)).
 - `second-review`: Trailcam blocks a second review of a pull request that is not merged yet, so the order stays one build, one review, one fix, merge, then the second review. It starts on; switch it off in `/hooks` ([#671](https://github.com/thesiclab/trailcam/issues/671)).
+- `notes-guard`: Trailcam asks you before an agent writes a note outside the places for notes, changes or deletes its always page, its portrait or a skill, changes a file that agents load as instructions, or saves a rule for itself in Essence. It starts on; switch it off in `/hooks` ([#681](https://github.com/thesiclab/trailcam/issues/681)).
 - The rules that ship with Trailcam have a section about Sas Mode, rules 26 to 29 ([#672](https://github.com/thesiclab/trailcam/issues/672)).
+- The rules that ship with Trailcam have a section about landscapes, strokes and brushes, rules 30 to 33: the agent shows you a rule about its own behavior before it saves one there ([#696](https://github.com/thesiclab/trailcam/issues/696)).
+- `trailcam item17 connector setup`, `check` and `remove` let the YubiKey that approves Item 17 requests stay plugged into your own computer. They need an Item 17 release with the connector; until Trailcam uses one, setup says so and changes nothing ([#688](https://github.com/thesiclab/trailcam/issues/688)).
 
 ### Changed
 
@@ -20,9 +23,11 @@
 ### Removed
 
 - **Breaking:** The `essence_identity` tool and the portrait option of `essence_propose`. The agent no longer writes its Identity: you change it in `/essence`. A rule about its own behavior it does not save, and you decide what happens with it ([#649](https://github.com/thesiclab/trailcam/issues/649)).
+- **Breaking:** The `access_note` tool of the Item 17 extension. The access map shows only what Trailcam reads from the live system: a failed door call no longer adds a line, and lines stored earlier are not shown ([#676](https://github.com/thesiclab/trailcam/issues/676)).
 
 ### Fixed
 
+- Hooks run for every way an agent writes a file or runs a command, and `protected-files` fills in shell variables it can know ([#681](https://github.com/thesiclab/trailcam/issues/681)).
 - An Essence learning pause now stays on until you choose Resume, also after you change the learning consent or the store, or turn learning off and on again ([#648](https://github.com/thesiclab/trailcam/issues/648)).
 - The Learning menu, Retry and the learning catch-up script now say when Essence learning is paused and that Resume turns it back on. The script stops before it queues anything ([#653](https://github.com/thesiclab/trailcam/issues/653)).
 - When Essence refuses to save your agent's Identity, the editor comes back with your text and Trailcam says why ([#649](https://github.com/thesiclab/trailcam/issues/649)).

@@ -4,8 +4,11 @@ import type { ThreadId } from "../../thread/identity";
 import type { ThreadService } from "../../thread/services";
 
 type Ask = (title: string, options: string[], signal?: AbortSignal) => Promise<string | undefined>;
+type Tell = (text: string) => void | Promise<void>;
 
 let screen: ExtensionUIContext | undefined;
+/** What {@link tellUserOnce} has said in the session on the screen. */
+const told = new Set<string>();
 
 /** The main session's screen. Undefined without one, and in worker threads. */
 export function mainScreen(): ExtensionUIContext | undefined {
@@ -17,7 +20,9 @@ export function bindMainScreen(pi: ExtensionAPI): void {
 	let own: ExtensionUIContext | undefined;
 	const bind = (_event: unknown, ctx: ExtensionContext) => {
 		// Remote front ends (RPC, ACP) have a UI too, but not the person at this terminal.
-		if (ctx.hasUI && ctx.mode === "tui" && ctx.agent.kind === "main") screen = own = ctx.ui;
+		if (!ctx.hasUI || ctx.mode !== "tui" || ctx.agent.kind !== "main") return;
+		screen = own = ctx.ui;
+		told.clear();
 	};
 	pi.on("session_start", bind);
 	pi.on("session_switch", bind);
@@ -27,8 +32,14 @@ export function bindMainScreen(pi: ExtensionAPI): void {
 }
 
 const askOnScreen: Ask = async (title, options, signal) => screen?.select(title, options, { hostOnly: true, signal });
-/** A worker thread asks through the main thread. */
+const tellOnScreen: Tell = text => {
+	if (!screen || told.has(text)) return;
+	told.add(text);
+	screen.notify(text, "warning");
+};
+/** A worker thread asks and tells through the main thread. */
 let ask = askOnScreen;
+let tell = tellOnScreen;
 
 /**
  * Ask the person at the main session's terminal, from a hook in any session. Questions wait for each other, and a
@@ -45,6 +56,11 @@ export async function askUser(title: string, options: string[], signal?: AbortSi
 	}
 }
 
+/** Tell the person at the main session's terminal something, from a hook in any session, once in that main session. */
+export async function tellUserOnce(text: string): Promise<void> {
+	await tell(text);
+}
+
 /** Ask the person at this terminal to approve something. Enter alone does not approve. */
 export async function askApproval(ui: ExtensionUIContext, title: string): Promise<boolean> {
 	return (await ui.select(title, ["Approve", "Not now"], { hostOnly: true, initialIndex: 1 })) === "Approve";
@@ -52,20 +68,23 @@ export async function askApproval(ui: ExtensionUIContext, title: string): Promis
 
 const workers = new Map<ThreadId, AbortController>();
 
-/** Brings the questions of worker threads to the main thread. */
+/** Brings the questions and notices of worker threads to the main thread. */
 export const questionsThreadService: ThreadService = {
 	name: "questions",
-	globals({ threadId }): Ask {
+	globals({ threadId }): { ask: Ask; tell: Tell } {
 		const exited = new AbortController();
 		workers.set(threadId, exited);
-		return (title, options, signal) =>
-			askOnScreen(title, options, signal ? AbortSignal.any([signal, exited.signal]) : exited.signal);
+		return {
+			ask: (title, options, signal) =>
+				askOnScreen(title, options, signal ? AbortSignal.any([signal, exited.signal]) : exited.signal),
+			tell: tellOnScreen,
+		};
 	},
 	onWorkerExit({ threadId }) {
 		workers.get(threadId)?.abort();
 		workers.delete(threadId);
 	},
 	boot(globals) {
-		ask = globals as Ask;
+		({ ask, tell } = globals as { ask: Ask; tell: Tell });
 	},
 };

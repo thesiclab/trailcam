@@ -213,6 +213,7 @@ async function loadSkills(ctx: LoadContext): Promise<LoadResult<Skill>> {
 				// reported once here rather than from every capability loader.
 				return { items: [], warnings: [`[agent-plugins] Rejected plugin at ${candidate.path}: ${status.reason}`] };
 			}
+			ctx.onSkillDir?.(path.join(status.realRoot, "skills"));
 			const scan = await scanStandardSkills(status.realRoot, candidate.level, status.manifest.name);
 			return {
 				items: scan.items,
