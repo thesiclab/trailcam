@@ -1,5 +1,7 @@
 # Trailcam CLI
 
+**The harness for AI, powered by AI.** Trailcam gives your model its tools, guards and memory. It can also let a small model make small decisions along the way, such as which page of its memory fits your message.
+
 Trailcam is a terminal coding counterpart from [The SiC Lab](https://github.com/thesiclab). Ask it to trace a function, change the code, and run the relevant tests in your checkout. It uses the model provider you choose and builds on the coding tools in Oh My Pi.
 
 ## Beta software
