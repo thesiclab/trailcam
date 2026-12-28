@@ -71,7 +71,11 @@ describe("worker subprocess stderr survives to the exit error", () => {
 	it.each([0, 64 * 1024])("surfaces the bounded stderr tail after %s bytes of noise", async bytes => {
 		const stderr = "onnxruntime[Native]: cudaMemcpy failed";
 		const worker = fakeWorkerSpawn();
-		const sub = createWorkerSubprocess<FakeWorkerOutbound>({ spawnCommand, env: {}, exitLabel: "tiny model subprocess" });
+		const sub = createWorkerSubprocess<FakeWorkerOutbound>({
+			spawnCommand,
+			env: {},
+			exitLabel: "tiny model subprocess",
+		});
 		const error = firstWorkerError(sub);
 		worker.writeStderr(`${"A".repeat(bytes)}${stderr}\n`);
 		worker.exit(7, null);
@@ -85,7 +89,11 @@ describe("worker subprocess stderr survives to the exit error", () => {
 		// Piping stderr must not change the semantics of an intentional teardown. The wrapper's `terminate()` flips
 		// `intentionalExit` then SIGKILLs — the error channel must stay quiet.
 		fakeWorkerSpawn();
-		const sub = createWorkerSubprocess<FakeWorkerOutbound>({ spawnCommand, env: {}, exitLabel: "tiny model subprocess" });
+		const sub = createWorkerSubprocess<FakeWorkerOutbound>({
+			spawnCommand,
+			env: {},
+			exitLabel: "tiny model subprocess",
+		});
 		let errored = false;
 		sub.errors.add(() => {
 			errored = true;
