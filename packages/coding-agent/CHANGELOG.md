@@ -19,6 +19,7 @@
 - **Breaking:** Essence learning changes landscapes only, never the portrait. It no longer saves lessons about how the agent acts with you, and your action-rules landscape is a target only when its own triggers match. With Essence 5.0.0 or older learning does not run, and `/essence` → Learning says so ([#649](https://github.com/thesiclab/trailcam/issues/649)).
 - A new store and **Start fresh** both start with the Identity that Essence ships. Existing stores stay as they are ([#649](https://github.com/thesiclab/trailcam/issues/649)).
 - Ask the agent to remember something in your own words, anywhere in a message, and it saves the fact on the right Essence page and tells you where. When your message contains the word "remember", a small model of your chat model's own company first reads whether you mean that. The old "remember this" prefix is gone ([#651](https://github.com/thesiclab/trailcam/issues/651)).
+- Trailcam from npm now installs its own native packages, `@thesiclab/trailcam-natives`, instead of the original project's, so fixes to its native code reach you ([#643](https://github.com/thesiclab/trailcam/issues/643)).
 
 ### Removed
 
@@ -36,6 +37,7 @@
 - Retry asks again whether you want something remembered when the first question failed ([#667](https://github.com/thesiclab/trailcam/issues/667)).
 - `trailcam doctor` and `/doctor` no longer say that Item 17 is not installed when its host services are there without the optional operator extension ([#662](https://github.com/thesiclab/trailcam/issues/662)).
 - A script file that the agent runs with `bash`, `sh` or `zsh` and that kills its parent process no longer closes Trailcam. On Linux and macOS such a script now runs in the shell installed on your machine, as its own process, except from inside a read-only folder such as a skill's ([#682](https://github.com/thesiclab/trailcam/issues/682)).
+- The built-in `date` prints `%3N`, `%6N` and other widths of `%N` as GNU `date` does, so `date +%s%3N` gives the right milliseconds ([#678](https://github.com/thesiclab/trailcam/issues/678)).
 
 ## [4.0.1] - 2026-12-26
 
