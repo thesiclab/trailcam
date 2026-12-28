@@ -7433,102 +7433,6 @@ Policy: Allow list
 LICENSE: text 434
 
 -------------------------------------------------------------------------------
-npm: @oh-my-pi/browser-relay 0.1.0 (workspace:packages/browser-relay)
-Declared license: MIT
-Policy: Allow list
-No package license/notice text collected; verify against the source before distribution.
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/collab-web 16.3.6 (workspace:packages/collab-web)
-Declared license: MIT
-Policy: Allow list
-No package license/notice text collected; verify against the source before distribution.
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/omp-stats 19.8.2 (workspace:packages/stats)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 241
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/omptype 19.8.2 (workspace:packages/omptype)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 241
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-agent-core 19.8.2 (workspace:packages/agent)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 437
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-ai 19.8.2 (workspace:packages/ai)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 438
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-catalog 19.8.2 (workspace:packages/catalog)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 241
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-coding-agent 19.8.2 (workspace:packages/coding-agent)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 437
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-metaharness 0.0.1 (workspace:packages/metaharness)
-Declared license: MIT
-Policy: Allow list
-No package license/notice text collected; verify against the source before distribution.
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-mnemopi 19.8.2 (workspace:packages/mnemopi)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 241
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-natives 19.8.2 (workspace:packages/natives)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 241
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-tui 19.8.2 (workspace:packages/tui)
-Declared license: MIT
-Policy: Allow list
-No package license/notice text collected; verify against the source before distribution.
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-utils 19.8.2 (workspace:packages/utils)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 241
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-wire 19.8.2 (workspace:packages/wire)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 241
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/snapcompact 19.8.2 (workspace:packages/snapcompact)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 241
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/typescript-edit-benchmark 0.0.1 (workspace:packages/typescript-edit-benchmark)
-Declared license: MIT
-Policy: Allow list
-No package license/notice text collected; verify against the source before distribution.
-
--------------------------------------------------------------------------------
 npm: @opentelemetry/api 1.10.0 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
@@ -7616,7 +7520,7 @@ LICENSE: text 64
 npm: @oxc-project/types 0.156.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 439
+LICENSE: text 437
 
 -------------------------------------------------------------------------------
 npm: @oxfmt/binding-android-arm-eabi 0.80.0 (npm registry)
@@ -7952,79 +7856,79 @@ No package license/notice text collected; verify against the source before distr
 npm: @rolldown/pluginutils 1.0.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 440
+LICENSE: text 438
 
 -------------------------------------------------------------------------------
 npm: @sinclair/typebox 0.34.52 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 441
+license: text 439
 
 -------------------------------------------------------------------------------
 npm: @tailwindcss/node 4.3.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 442
+LICENSE: text 440
 
 -------------------------------------------------------------------------------
 npm: @tailwindcss/oxide 4.3.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 442
+LICENSE: text 440
 
 -------------------------------------------------------------------------------
 npm: @tailwindcss/oxide-android-arm64 4.3.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 442
+LICENSE: text 440
 
 -------------------------------------------------------------------------------
 npm: @tailwindcss/oxide-darwin-arm64 4.3.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 442
+LICENSE: text 440
 
 -------------------------------------------------------------------------------
 npm: @tailwindcss/oxide-darwin-x64 4.3.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 442
+LICENSE: text 440
 
 -------------------------------------------------------------------------------
 npm: @tailwindcss/oxide-freebsd-x64 4.3.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 442
+LICENSE: text 440
 
 -------------------------------------------------------------------------------
 npm: @tailwindcss/oxide-linux-arm-gnueabihf 4.3.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 442
+LICENSE: text 440
 
 -------------------------------------------------------------------------------
 npm: @tailwindcss/oxide-linux-arm64-gnu 4.3.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 442
+LICENSE: text 440
 
 -------------------------------------------------------------------------------
 npm: @tailwindcss/oxide-linux-arm64-musl 4.3.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 442
+LICENSE: text 440
 
 -------------------------------------------------------------------------------
 npm: @tailwindcss/oxide-linux-x64-gnu 4.3.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 442
+LICENSE: text 440
 
 -------------------------------------------------------------------------------
 npm: @tailwindcss/oxide-linux-x64-musl 4.3.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 442
+LICENSE: text 440
 
 -------------------------------------------------------------------------------
 npm: @tailwindcss/oxide-wasm32-wasi 4.3.5 (npm registry)
@@ -8036,19 +7940,115 @@ No package license/notice text collected; verify against the source before distr
 npm: @tailwindcss/oxide-win32-arm64-msvc 4.3.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 442
+LICENSE: text 440
 
 -------------------------------------------------------------------------------
 npm: @tailwindcss/oxide-win32-x64-msvc 4.3.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 442
+LICENSE: text 440
 
 -------------------------------------------------------------------------------
 npm: @tailwindcss/vite 4.3.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
+LICENSE: text 440
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-agent-core 19.8.2 (workspace:packages/agent)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 441
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-ai 19.8.2 (workspace:packages/ai)
+Declared license: MIT
+Policy: Allow list
 LICENSE: text 442
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-browser-relay 0.1.0 (workspace:packages/browser-relay)
+Declared license: MIT
+Policy: Allow list
+No package license/notice text collected; verify against the source before distribution.
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-catalog 19.8.2 (workspace:packages/catalog)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 241
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-coding-agent 19.8.2 (workspace:packages/coding-agent)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 441
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-collab-web 16.3.6 (workspace:packages/collab-web)
+Declared license: MIT
+Policy: Allow list
+No package license/notice text collected; verify against the source before distribution.
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-metaharness 0.0.1 (workspace:packages/metaharness)
+Declared license: MIT
+Policy: Allow list
+No package license/notice text collected; verify against the source before distribution.
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-mnemopi 19.8.2 (workspace:packages/mnemopi)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 241
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-natives 19.8.2 (workspace:packages/natives)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 241
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-omptype 19.8.2 (workspace:packages/omptype)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 241
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-snapcompact 19.8.2 (workspace:packages/snapcompact)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 241
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-stats 19.8.2 (workspace:packages/stats)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 241
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-tui 19.8.2 (workspace:packages/tui)
+Declared license: MIT
+Policy: Allow list
+No package license/notice text collected; verify against the source before distribution.
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-typescript-edit-benchmark 0.0.1 (workspace:packages/typescript-edit-benchmark)
+Declared license: MIT
+Policy: Allow list
+No package license/notice text collected; verify against the source before distribution.
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-utils 19.8.2 (workspace:packages/utils)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 241
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-wire 19.8.2 (workspace:packages/wire)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 241
 
 -------------------------------------------------------------------------------
 npm: @ts-morph/common 0.29.0 (npm registry)
@@ -8988,13 +8988,13 @@ LICENSE: text 526
 npm: oxfmt 0.80.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 439
+LICENSE: text 437
 
 -------------------------------------------------------------------------------
 npm: oxlint 1.95.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 439
+LICENSE: text 437
 
 -------------------------------------------------------------------------------
 npm: parse5 7.3.0 (npm registry)
@@ -9252,7 +9252,7 @@ license: text 448
 npm: tailwindcss 4.3.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 442
+LICENSE: text 440
 
 -------------------------------------------------------------------------------
 npm: tapable 2.3.3 (npm registry)
@@ -31873,6 +31873,103 @@ THE SOFTWARE.
 --- Text 437 ---
 MIT License
 
+Copyright (c) 2024-present VoidZero Inc. & Contributors
+Copyright (c) 2023 Boshen
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--- Text 438 ---
+MIT License
+
+Copyright (c) 2026-present, rolldown/plugins repository contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--- Text 439 ---
+TypeBox
+
+Json Schema Type Builder with Static Type Resolution for TypeScript 
+
+The MIT License (MIT)
+
+Copyright (c) 2017-2026 Haydn Paterson
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+--- Text 440 ---
+MIT License
+
+Copyright (c) Tailwind Labs, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--- Text 441 ---
+MIT License
+
 Copyright (c) 2025 Mario Zechner
 Copyright (c) 2025-2026 Can Bölük
 Copyright (c) 2026 Stencil Labs, Inc.
@@ -31895,7 +31992,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 438 ---
+--- Text 442 ---
 MIT License
 
 Copyright (c) 2025 Mario Zechner
@@ -31926,103 +32023,6 @@ Notice for forks: the Google AI Ultra plan sign-in (`google-ai-ultra`) uses a
 Google OAuth client approved for omp alone. Forks and redistributions must
 register their own Google OAuth client and replace omp's client ID and secret
 (packages/ai/src/registry/oauth/google-ai-ultra.ts); they may not use omp's.
-
---- Text 439 ---
-MIT License
-
-Copyright (c) 2024-present VoidZero Inc. & Contributors
-Copyright (c) 2023 Boshen
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
---- Text 440 ---
-MIT License
-
-Copyright (c) 2026-present, rolldown/plugins repository contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
---- Text 441 ---
-TypeBox
-
-Json Schema Type Builder with Static Type Resolution for TypeScript 
-
-The MIT License (MIT)
-
-Copyright (c) 2017-2026 Haydn Paterson
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-
---- Text 442 ---
-MIT License
-
-Copyright (c) Tailwind Labs, Inc.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 
 --- Text 443 ---
 The MIT License (MIT)
