@@ -1,6 +1,5 @@
 /** Every terminal look the app registers, imported once so no screen falls back to a generic painter. */
 import "./advisor-config/look";
-import "./apps/autoresearch/look";
 import "./apps/git/app";
 import "./apps/git/colors";
 import "./apps/git/diff-pane";
