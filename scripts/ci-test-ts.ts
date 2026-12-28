@@ -103,15 +103,10 @@ const fastWorkspacePackages = [
 	"packages/agent",
 ];
 
-// These suites cover the native package, TUI/browser-ish behavior, local servers,
-// or coding-agent-adjacent benchmark paths. Keep them low-concurrency and in jobs
-// that have downloaded the Linux x64 native addon artifacts.
-const nativeAndIntegrationPackages = [
-	"packages/natives",
-	"packages/tui",
-	"packages/collab-web",
-	"packages/typescript-edit-benchmark",
-];
+// These suites cover the native package, TUI/browser-ish behavior, or local
+// servers. Keep them low-concurrency and in jobs that have downloaded the Linux
+// x64 native addon artifacts.
+const nativeAndIntegrationPackages = ["packages/natives", "packages/tui", "packages/collab-web"];
 
 const projectToolTestCommand: TestCommand = {
 	label: ".omp/tests (project-local TUI debug tool)",
@@ -119,10 +114,6 @@ const projectToolTestCommand: TestCommand = {
 	command: ["bun", "test", ...onlyFailuresArgs, "./.omp/tests/tui.test.ts"],
 	parallel: 1,
 };
-
-// Packages the CI buckets deliberately skip but a local full run should still
-// cover. robomp-web lives under python/robomp and is outside every CI TS bucket.
-const localOnlyWorkspacePackages = ["python/robomp/web"];
 
 const codingAgentNativePathPatterns = [
 	/(^|\/)[^/]*(bash|native|browser|cmux|memory)[^/]*\.test\.ts$/i,
@@ -584,15 +575,13 @@ async function commandsForMode(mode: Mode): Promise<TestCommand[]> {
 			];
 		// `local-ts` is the full local TypeScript run that root `bun run test:ts`
 		// drives: every package the old `--workspaces` fan-out covered (the CI
-		// `all` set plus robomp-web, which CI omits), routed through
-		// this one quiet runner so the whole suite shares one progress stream and
-		// one failure report.
+		// `all` set), routed through this one quiet runner so the whole suite
+		// shares one progress stream and one failure report.
 		case "local-ts":
 			return [
 				...fastWorkspacePackages.map(pkg => workspaceTestCommand(pkg, 8, { extraArgs: onlyFailuresArgs })),
 				...nativeAndIntegrationPackages.map(pkg => workspaceTestCommand(pkg, 4, { extraArgs: onlyFailuresArgs })),
 				projectToolTestCommand,
-				...localOnlyWorkspacePackages.map(pkg => workspaceTestCommand(pkg, 4, { extraArgs: onlyFailuresArgs })),
 				...(await commandsForMode("coding-agent-heavy")),
 			];
 		// `local` is what root `bun run test` drives: the full TS suite plus the

@@ -67,7 +67,6 @@ import {
 } from "./advisor/watchdog";
 import { AsyncJobManager, type AsyncJobManagerApi } from "./async";
 import { AutoLearnController, buildAutoLearnInstructions } from "./autolearn/controller";
-import { createAutoresearchExtension } from "./autoresearch";
 import { loadCapability, reset as resetCapabilities } from "./capability";
 import {
 	MAIN_AGENT_RULE_NAME,
@@ -3505,7 +3504,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			customToolsFactory = createFileCustomToolsExtension(customToolsLoadResult.tools);
 
 			inlineExtensions.push(...(options.extensions ?? []));
-			inlineExtensions.push(createAutoresearchExtension);
 			// Discovered MCP tools register through their own extension; the file custom
 			// tools stay a separate per-cwd extension so a cwd change can swap them alone.
 			if (initialMcpManagerTools.length > 0) {
@@ -3581,7 +3579,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 
 		// Inline source ids must remain stable when caller factories are rebound in
 		// child sessions. Start after any prepared inline sources so SDK-provided
-		// factories (autoresearch/custom tools) keep the same ids as the parent.
+		// factories (custom tools) keep the same ids as the parent.
 		let nextInlineExtensionIndex = 0;
 		for (const extension of extensionsResult.extensions) {
 			const match = /^<inline-(\d+)>$/.exec(extension.path);
@@ -3594,7 +3592,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 		// prepared for child sessions: in-process children (`/tan`, subagents) rebind the
 		// factory itself, while worker threads, which cannot import an `<inline-N>` source
 		// id, report it instead (see `thread/services/integrations`). `topLevelExtensions`
-		// and this session's own autoresearch/custom-tool factories stay with this session.
+		// and this session's own custom-tool factories stay with this session.
 		const rebindableInlineExtensionCount = options.extensions?.length ?? 0;
 		if (!restrictToolNames && options.topLevelExtensions?.length) {
 			const factories = options.topLevelExtensions.filter(
@@ -4332,9 +4330,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 		// `ExtensionToolWrapper` installed below is the only place the per-tool approval gate runs.
 		// A conditional runner means the approval system silently disappears for users with no
 		// extensions, contradicting non-yolo `tools.approvalMode` settings without feedback.
-		// (The builtin autoresearch extension is unconditionally loaded above, so this scenario
-		// is unreachable; unconditional runner construction keeps that invariant explicit and
-		// prevents future optional extensions from silently re-opening the hole.)
 		const extensionRunner: ExtensionRunner = new ExtensionRunner(
 			extensionsResult.extensions,
 			extensionsResult.runtime,

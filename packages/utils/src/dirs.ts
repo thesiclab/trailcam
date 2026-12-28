@@ -1125,26 +1125,6 @@ export function getStatsDbPath(): string {
 	return dirs.rootSubdir("stats.db", "data");
 }
 
-/** Get the autoresearch state directory (~/.omp/autoresearch). */
-export function getAutoresearchDir(): string {
-	return dirs.rootSubdir("autoresearch", "state");
-}
-
-/** Get the per-project autoresearch state directory (~/.omp/autoresearch/<encoded-project>). */
-export function getAutoresearchProjectDir(encodedProject: string): string {
-	return path.join(getAutoresearchDir(), encodedProject);
-}
-
-/** Get the per-project autoresearch SQLite database path (~/.omp/autoresearch/<encoded-project>.db). */
-export function getAutoresearchDbPath(encodedProject: string): string {
-	return path.join(getAutoresearchDir(), `${encodedProject}.db`);
-}
-
-/** Get the per-run artifact directory (~/.omp/autoresearch/<encoded-project>/runs/<runId>). */
-export function getAutoresearchRunDir(encodedProject: string, runId: number): string {
-	return path.join(getAutoresearchProjectDir(encodedProject), "runs", String(runId).padStart(4, "0"));
-}
-
 /** Get the security-analysis state directory (~/.omp/security). */
 export function getSecurityDir(): string {
 	return dirs.rootSubdir("security", "state");
@@ -1427,7 +1407,7 @@ let cachedInstallId: string | null = null;
 const INSTALL_ID_FILE = "install-id";
 /**
  * Application label for usage attribution (`OMP_APP_NAME`), defaulting to
- * `omp`. Embedders that drive omp programmatically (robomp, CI bots, …) set
+ * `omp`. Embedders that drive omp programmatically (CI bots, …) set
  * the env var so broker-side per-client burn tracking can answer "what did
  * app X use" instead of folding everything into one install-wide bucket.
  */

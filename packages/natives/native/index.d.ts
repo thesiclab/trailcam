@@ -3507,12 +3507,6 @@ export interface GrepResult {
   binaryMatches?: Array<string>
 }
 
-/**
- * Count canonical hashline op header shapes (`PUT N.=M:`, `CUT N*`, …) in
- * a payload; empty when it carries no hashline ops.
- */
-export declare function hashlineCountOps(input: string): Array<HashlineOpCount>
-
 /** 4-hex hashline content tag for `text`. */
 export declare function hashlineFileHash(text: string): string
 
@@ -3524,12 +3518,6 @@ export declare function hashlineFormatNumberedLines(text: string, startLine?: nu
 
 /** Whether a row is a truncation notice emitted by `read`. */
 export declare function hashlineIsReadTruncationNotice(line: string): boolean
-
-/** Count of one canonical hashline op header shape in a payload. */
-export interface HashlineOpCount {
-  label: string
-  count: number
-}
 
 /** Strip hashline display prefixes (`N:` / `+N:` …) from pasted rows. */
 export declare function hashlineStripPrefixes(lines: Array<string>): Array<string>

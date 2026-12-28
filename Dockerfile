@@ -17,7 +17,7 @@
 #     docker run --rm oh-my-pi/pi:dev --help
 #     docker run --rm -it -v "$PWD":/work oh-my-pi/pi:dev cli    # interactive omp
 #
-# Consume as a base in another Dockerfile (see Dockerfile.robomp):
+# Consume as a base in another Dockerfile:
 #     ARG PI_BASE=oh-my-pi/pi:dev
 #     FROM ${PI_BASE} AS pi-base
 ###############################################################################
@@ -69,7 +69,6 @@ COPY --parents \
     Cargo.toml Cargo.lock rust-toolchain.toml \
     packages/*/package.json \
     packages/tsconfig.workspace.json \
-    python/robomp/web/package.json \
     crates/*/Cargo.toml \
     /pi/
 
@@ -81,20 +80,6 @@ RUN bun install --frozen-lockfile --ignore-scripts
 # is preserved across this COPY because it's never in the build context.
 COPY . /pi/
 
-# Hash the exact input trees in the build context before generated files change.
-# Extra untracked inputs change the key and safely result in a cache miss.
-RUN set -eux; \
-    git init --bare /tmp/native-key.git; \
-    export GIT_DIR=/tmp/native-key.git GIT_WORK_TREE=/pi; \
-    git add -f -- crates Cargo.lock Cargo.toml rust-toolchain.toml packages/natives \
-      ':(exclude)**/node_modules/**' ':(exclude)packages/natives/native/.build/**'; \
-    tree="$(git write-tree)"; \
-    mkdir -p /out/natives-seed; \
-    printf '%s\n' "$tree:crates" "$tree:Cargo.lock" "$tree:Cargo.toml" \
-      "$tree:rust-toolchain.toml" "$tree:packages/natives" \
-      | git cat-file --batch-check > /out/natives-seed/trees.txt; \
-    rm -rf /tmp/native-key.git
-
 # Layer 4 — compile omp-natives to a Linux N-API addon. Persistent caches keep
 # repeat builds incremental: cargo's package index + git-deps (CARGO_HOME is
 # /usr/local/cargo in the rust image, not ~/.cargo) + the workspace target dir.
@@ -104,10 +89,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     set -eux; \
     bun --cwd=packages/natives run build; \
     mkdir -p /out; \
-    cp packages/natives/native/pi_natives.linux-*.node /out/; \
-    cp packages/natives/native/pi_natives.linux-*.node \
-       packages/natives/native/index.d.ts packages/natives/native/index.js \
-       packages/natives/native/embedded-addon.js /out/natives-seed/
+    cp packages/natives/native/pi_natives.linux-*.node /out/
 
 ############################
 # 2) wheel-builder — omp-rpc wheel
@@ -127,8 +109,8 @@ RUN python -m build --wheel --outdir /out
 ############################
 # 3) pi-base — python + bun + rustup + natives + omp_rpc + omp shim
 #
-# Sharable runtime base. Derived images (pi-runtime below, Dockerfile.robomp)
-# extend this and overlay their own source tree. Default PI_ROOT=/work/pi is
+# Sharable runtime base. Derived images (such as pi-runtime below) extend
+# this and overlay their own source tree. Default PI_ROOT=/work/pi is
 # friendly to derived images that mount a host pi checkout there; pi-runtime
 # overrides it to /pi because its source is baked in.
 ############################
@@ -159,7 +141,7 @@ RUN curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}" \
 # `#!/usr/bin/env node` package bins (oxlint, oxfmt, …) run for every uid.
 # Bun's own fallback is a /tmp/bun-node-<hash> dir created 0700 by the first
 # user that needs it; the image build runs as root, so it would bake a dir
-# no robomp slot user can enter.
+# no other user can enter.
 RUN mkdir -p /usr/local/bun-node-fallback-bin \
     && ln -s /opt/bun/bin/bun /usr/local/bun-node-fallback-bin/node
 
@@ -175,7 +157,6 @@ RUN curl -fsSL https://sh.rustup.rs -o /tmp/rustup-init.sh \
 
 # omp-natives addon: pi's loader probes /opt/bun/bin as a fallback path.
 COPY --from=natives-builder /out/pi_natives.linux-*.node /opt/bun/bin/
-COPY --from=natives-builder /out/natives-seed/ /opt/pi-natives-seed/
 
 # omp-rpc Python wheel.
 COPY --from=wheel-builder /out/*.whl /tmp/wheels/
@@ -218,7 +199,6 @@ COPY --parents \
     tsconfig.base.json tsconfig.json \
     packages/*/package.json \
     packages/tsconfig.workspace.json \
-    python/robomp/web/package.json \
     /pi/
 
 RUN bun install --frozen-lockfile --ignore-scripts
