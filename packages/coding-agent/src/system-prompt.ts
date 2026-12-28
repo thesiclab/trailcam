@@ -1105,7 +1105,7 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions = {}):
 		// The main agent always gives big jobs to helpers; a subagent keeps its model's own policy.
 		helpersOnRequest: subagent && delegationBias === "gated",
 		// While Essence memory is attached (its tools are active), its private block says who the agent is.
-		whoYouAre: toolNames.includes("essence_identity") ? "" : whoYouAre.trim(),
+		whoYouAre: toolNames.includes("essence_read") ? "" : whoYouAre.trim(),
 		renderBlocks,
 		intentTracing: !!intentField,
 		intentField: intentField ?? "",

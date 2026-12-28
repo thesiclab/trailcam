@@ -225,29 +225,20 @@ export interface LearningCall {
 	claim?: (send: () => Promise<Response>) => Promise<Response | false>;
 	expected?: LearningPayload;
 	route?: SynthesisRoute;
-	/** Companion grammar: 2 adds landscapes, surgical edits and suggestions, with larger limits. */
-	schemaVersion?: 1 | 2;
-	/** A facts run (companion facts: 1): the answer may carry quoted facts. */
-	facts?: boolean;
 	/** The key comes from a command (an Item 17 door, a password manager, a key file) and may be re-minted:
 	 * the route fingerprints which header carries it, not its value. Every other header still counts. */
 	commandKey?: boolean;
 	/** Whole-call limit, from the POST to the last token; defaults to MAX_WIRE_MS. */
 	timeoutMs?: number;
 }
-/** Contract limits per grammar: system + prompt bytes, answer bytes and the model's output tokens. */
-const GRAMMAR = {
-	1: { prompt: 65_536, output: 32_768, tokens: 8192 },
-	2: { prompt: 196_608, output: 65_536, tokens: 16_384 },
-} as const;
+/** The contract's limits: system + prompt bytes, answer bytes and the model's output tokens. */
+const limits = { prompt: 196_608, output: 65_536, tokens: 16_384 };
 
 /** The HTTP adapter constructs the real wire body even for preview. A preview stops at the fetch boundary,
  * before a socket opens. Dispatch uses this same boundary, rejects redirects and permits at most one POST. */
 export async function runSynthesis(model: Model<Api>, apiKey: string, call: LearningCall): Promise<LearningResult> {
 	if (!supportsSynthesisModel(model) || model.provider !== call.provider || model.id !== call.model || !apiKey)
 		throw new SynthesisError("unavailable", "model");
-	const grammar = call.schemaVersion ?? 1;
-	const limits = GRAMMAR[grammar];
 	if (Buffer.byteLength(call.system) + Buffer.byteLength(call.prompt) > limits.prompt)
 		throw new SynthesisError("unavailable", "prepare");
 	if (!fitsContext(model, call.system, call.prompt)) throw new SynthesisError("unavailable", "context");
@@ -471,17 +462,12 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 				rejectOutput("invalid_output:non_json");
 			}
 			if (!isRecord(parsed)) rejectOutput("invalid_output:schema");
-			if (parsed.schemaVersion !== grammar) rejectOutput("invalid_output:schema_version");
+			if (parsed.schemaVersion !== 2) rejectOutput("invalid_output:schema_version");
 			if (parsed.requestHash !== prepared.requestHash) rejectOutput("invalid_output:request_hash");
 			if (
 				!Array.isArray(parsed.edits) ||
-				Object.keys(parsed).some(
-					k =>
-						!["schemaVersion", "requestHash", "edits", "suggestions", ...(call.facts ? ["facts"] : [])].includes(
-							k,
-						),
-				) ||
-				("suggestions" in parsed && (grammar === 1 || !Array.isArray(parsed.suggestions)))
+				Object.keys(parsed).some(k => !["schemaVersion", "requestHash", "edits", "suggestions"].includes(k)) ||
+				("suggestions" in parsed && !Array.isArray(parsed.suggestions))
 			)
 				rejectOutput("invalid_output:schema");
 			return { kind: "output", output };

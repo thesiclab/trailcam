@@ -4,6 +4,7 @@ import type { Candidate, Turn } from "./page-picker";
 
 export const kinds = {
 	portrait: "Portrait",
+	stories: "Stories",
 	landscape: "Landscapes",
 	stroke: "Strokes",
 	brush: "Brushes",
@@ -20,6 +21,7 @@ export type ContentOperation =
 	| "browse.edit"
 	| "browse.triggers"
 	| "browse.search"
+	| "portrait.setName"
 	| "sketch.append"
 	| "context.select"
 	| "cards.before";
@@ -46,7 +48,7 @@ function obj(v: unknown): Record<string, unknown> {
 	return v as Record<string, unknown>;
 }
 export function kindOf(id: string): Kind | undefined {
-	if (id === "portrait") return "portrait";
+	if (id === "portrait" || id === "stories") return id;
 	return /^(landscape|stroke|brush|month|cards|history):[\w.-]{1,160}$/u.exec(id)?.[1] as Kind | undefined;
 }
 function identifier(v: unknown): string {
@@ -90,6 +92,16 @@ export function searchText(query: string, page: SearchPage, openable = false): s
 		lines.push("", `Found in ${groups.size} places. They may disagree: give each one, do not pick.`);
 	if (page.next !== null) lines.push("", `(more: cursor ${page.next})`);
 	return lines.join("\n");
+}
+/** The Identity's first line, with the blank lines above it. The companion changes only the value (`userName` v1). */
+const nameLine = /^(?:[ \t]*\r?\n)*\*\*The user's name:\*\* ([^\r\n]*)(?:\r?\n|$)/;
+/** An Identity opened for one edit. */
+export interface IdentityEdit {
+	/** The Identity's text without the name line. */
+	body: string;
+	/** The value of the name line; undefined when the Identity has none. */
+	name?: string;
+	save(identity: string): Promise<void>;
 }
 /** How the companion picks the landscape for a message (companion `landscapeShortlist` v1). */
 export interface Ranking {
@@ -291,34 +303,30 @@ export class Content {
 		return { documents, omitted, list, shortlist, counts: res.counts };
 	}
 	/**
-	 * Record one append through the learned-changes journal, so review and undo cover it.
+	 * Record one append to a landscape through the learned-changes journal, so review and undo cover it.
 	 * `approve` applies it at once, like automatic synthesis; otherwise it waits in Changes.
 	 */
 	async propose(
 		source: Record<string, string | number>,
 		model: { provider: string; id: string },
-		targetAddress: string | { documentId: string; heading?: string },
+		landscape: string,
+		heading: string | undefined,
 		append: string,
 		reason: string,
 		approve: boolean,
-		/** Companion `cards` v1: the change to a landscape is dated, and with `card` it is a card. */
+		/** Companion `cards` v1: the change is dated, and with `card` it is a card. */
 		cards = false,
 		card?: { title: string; words: string[]; replaces?: string },
 	) {
-		const portrait = typeof targetAddress === "string";
-		const address = portrait
-			? { documentId: "portrait", sectionId: targetAddress }
-			: { documentId: targetAddress.documentId };
-		const heading = portrait ? undefined : targetAddress.heading;
-		const targets = [address];
-		const grammar = portrait ? {} : { schemaVersion: 2, ...(cards && { cards }) };
+		const targets = [{ documentId: landscape }];
+		const grammar = { schemaVersion: 2, ...(cards && { cards }) };
 		const prepared = await this.call("proposal.prepare", {
 			source,
 			model,
 			targets,
 			messages: [{ role: "assistant", text: `${append}\n\nReason: ${reason}` }],
 			...grammar,
-			...(!portrait && { includeTargetText: false }),
+			includeTargetText: false,
 		});
 		if (typeof prepared.snapshotId !== "string" || typeof prepared.prompt !== "string") invalid();
 		let prompt: Record<string, unknown>;
@@ -328,15 +336,15 @@ export class Content {
 			invalid();
 		}
 		const target = Array.isArray(prompt.targets)
-			? prompt.targets.map(obj).find(t => t.documentId === address.documentId && t.sectionId === address.sectionId)
+			? prompt.targets.map(obj).find(t => t.documentId === landscape)
 			: undefined;
 		if (typeof prompt.requestHash !== "string" || typeof target?.baseHash !== "string") invalid();
 		const output = JSON.stringify({
-			schemaVersion: portrait ? 1 : 2,
+			schemaVersion: 2,
 			requestHash: prompt.requestHash,
 			edits: [
 				{
-					...address,
+					documentId: landscape,
 					baseHash: target.baseHash,
 					reason,
 					...(card
@@ -388,19 +396,34 @@ export class Content {
 		if (res.id !== "portrait") invalid();
 		digest(res.baseHash);
 	}
+	/** Put the person's name in the name line; every other byte stays. Returns the transaction that undoes it. */
+	async setName(name: string) {
+		const res = await this.call("portrait.setName", { name }, true);
+		return typeof res.transactionId === "string" ? res.transactionId : invalid();
+	}
+	async undo(transactionId: string) {
+		const res = await this.call("history.undo", { transactionId }, true);
+		if (res.undoOf !== transactionId) invalid();
+	}
 	/** Open an Identity edit before asking the user, never rebase a confirmed draft over newer text. */
-	async identityEdit() {
+	async identityEdit(): Promise<IdentityEdit> {
 		const { raw, hash } = await this.readPortrait();
-		const heads = [...raw.matchAll(/^### (\d+)\. [^\r\n]*(\r?\n|$)/gm)];
-		const one = heads.find(h => h[1] === "1");
-		const two = heads.find(h => h[1] === "2");
-		if (!one || !two || two.index < one.index) throw new Error("The portrait's section headings are out of order.");
-		const nl = one[2] || "\n";
+		const heading = /^### 1\. [^\r\n]*(\r?\n|$)/m.exec(raw);
+		if (!heading) throw new Error("The portrait has no Identity heading.");
+		const nl = heading[1] || "\n";
+		let start = heading.index + heading[0].length;
+		// The Identity ends at the next heading of its level or higher, or with the file.
+		const length = raw.slice(start).search(/^ {0,3}#{1,3}(?=\s|$)/m);
+		const end = length < 0 ? raw.length : start + length;
+		const field = nameLine.exec(raw.slice(start, end));
+		if (field) start += field[0].length;
+		const [before, after] = [raw.slice(0, start), raw.slice(end)];
 		return {
-			body: raw.slice(one.index + one[0].length, two.index),
-			save: (identity: string) => {
+			body: raw.slice(start, end).trim().replaceAll("\r\n", "\n"),
+			name: field?.[1],
+			save: identity => {
 				const body = identity.trim().replace(/\r?\n/g, nl);
-				const text = `${raw.slice(0, one.index + one[0].length)}${nl}${body}${nl}${nl}${raw.slice(two.index)}`;
+				const text = `${before}${before.endsWith("\n") ? "" : nl}${nl}${body}${nl}${after && nl}${after}`;
 				return this.editPortrait(hash, text);
 			},
 		};

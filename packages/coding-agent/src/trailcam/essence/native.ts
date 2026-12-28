@@ -14,7 +14,7 @@ import { type CheckSettings, checkStatus, NativeChecks, onNewCheckInput } from "
 import { recoverOwnedChange, reviewChanges } from "./review";
 import { learningSession } from "./learning-journal";
 import { type Consent, EssenceProfile, storeIdentity } from "./consent";
-import { identityInterview } from "./interview";
+import { editIdentity, identityInterview } from "./interview";
 import { EssenceBuiltins } from "./builtins";
 import { choosePageModel, pageModel, verifiedAddress } from "./page-picker";
 import { cfgEssencePageModel } from "./settings";
@@ -45,6 +45,7 @@ const turnOff = "Turn Essence off";
 const undoMigration = "Undo migration";
 const gotIt = "Got it";
 const interview = "Identity interview: who your agent should be";
+const editIdentityMenu = "Edit Identity: change the text yourself";
 const pageModelMenu = "Page model: which model picks the memory page";
 export const learningOffText = "Learning is off; /essence → Learning → Enable learning turns it on.";
 const noticeFile = (profile: EssenceProfile) => path.join(path.dirname(profile.file), "essence-notice");
@@ -124,7 +125,7 @@ export async function chooseEssence(
 		await profile.save(previous, { mode: "fresh", path: profile.freshPath, scope, learning: false }, async () => {
 			if (fs.lstatSync(profile.freshPath, { throwIfNoEntry: false }))
 				throw new Error("That store already exists. Choose Use an existing store; no files were replaced.");
-			return createPrivateStore(client, profile.freshPath, scope, false);
+			return createPrivateStore(client, profile.freshPath, scope);
 		});
 		return;
 	}
@@ -370,11 +371,8 @@ export function nativeEssenceExtension(
 				...(last?.migrationId && { migrationId: last.migrationId }),
 			};
 			await profile.save(previous, bound, async () => {
-				if (!last && !fs.lstatSync(store, { throwIfNoEntry: false })) {
-					const seed = !previous && !noticeAcknowledged(profile);
-					if (seed && engine.capabilities.browse !== 1) throw new EssenceError("capability");
-					return createPrivateStore(client, store, "personal", seed);
-				}
+				if (!last && !fs.lstatSync(store, { throwIfNoEntry: false }))
+					return createPrivateStore(client, store, "personal");
 				if (!last && interruptedPublish(store)) {
 					throw new EssenceError("conflict", "A store appeared during setup. Use /essence to bind it explicitly.");
 				}
@@ -567,9 +565,12 @@ export function nativeEssenceExtension(
 					return;
 				}
 				const interviewable = writable && engine.capabilities.browse === 1;
+				const named = writable ? memory.nameChange(bound) : undefined;
+				const undoName = named && `Undo name change: ${named.to} back to ${named.from}`;
 				const options = [
 					...(writable ? ["Learning"] : []),
-					...(interviewable ? [interview] : []),
+					...(interviewable ? [interview, editIdentityMenu] : []),
+					...(undoName ? [undoName] : []),
 					...(readable ? memory.options(engine) : []),
 					...(readable && engine.capabilities.landscapeShortlist === 1 ? [pageModelMenu] : []),
 					"Changes",
@@ -620,14 +621,19 @@ export function nativeEssenceExtension(
 					await learning.menu(ctx, bound, engine);
 					return;
 				}
-				if (action === interview || action === "interview") {
+				if (action === interview || action === "interview" || action === editIdentityMenu) {
 					if (!interviewable) throw new Error("This store cannot take an Identity. Use a writable store.");
 					const edit = await memory.identityEdit(bound);
-					await identityInterview(ctx.ui, edit.body, async identity => {
+					const change = action === editIdentityMenu ? editIdentity : identityInterview;
+					await change(ctx.ui, edit.body, async identity => {
 						if (activation !== lifecycle) throw new EssenceError("conflict");
 						await edit.save(identity);
 					});
 					return;
+				}
+				if (named && action === undoName) {
+					await named.undo();
+					return ctx.ui.notify(`Undone. The name in your agent's Identity is ${named.from} again.`, "info");
 				}
 				if (action === pageModelMenu) return await choosePageModel(ctx, settings());
 				if (action && readable && (await memory.menu(action, ctx, bound, engine, writable))) return;
