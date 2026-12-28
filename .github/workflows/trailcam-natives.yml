@@ -1,0 +1,74 @@
+name: Trailcam native packages
+
+# Builds the native code for all six platforms and packs it for npm. It never publishes:
+# docs/trailcam/releasing.md has the publishing steps.
+"on":
+   workflow_dispatch:
+   # A change to this workflow is tried before it merges.
+   pull_request:
+      paths:
+         - .github/workflows/trailcam-natives.yml
+
+permissions:
+   contents: read
+
+jobs:
+   build:
+      runs-on: ubuntu-24.04
+      timeout-minutes: 180
+      strategy:
+         fail-fast: false
+         matrix:
+            platform: [linux-x64, linux-arm64, darwin-x64, darwin-arm64, win32-x64, win32-arm64]
+      steps:
+         - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+           with:
+              persist-credentials: false
+         - name: Build
+           env:
+              PLATFORM: ${{ matrix.platform }}
+           run: |
+              bazelisk build --config=ci "//:natives-$PLATFORM"
+              mkdir -p "$RUNNER_TEMP/addon"
+              cp -L "bazel-bin/natives-$PLATFORM/pi_natives.$PLATFORM.node" "$RUNNER_TEMP/addon/"
+         - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+           with:
+              name: natives-${{ matrix.platform }}
+              path: ${{ runner.temp }}/addon/*.node
+              if-no-files-found: error
+              retention-days: 1
+
+   pack:
+      needs: build
+      runs-on: ubuntu-24.04
+      timeout-minutes: 30
+      steps:
+         - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+           with:
+              persist-credentials: false
+         - name: Install verified Bun 1.4.5
+           working-directory: ${{ runner.temp }}
+           run: |
+              asset=bun-linux-x64.zip
+              curl --fail --silent --show-error --location --output "$asset" \
+                "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/$asset"
+              # GitHub release asset digest for oven-sh/bun, tag bun-v1.4.5.
+              printf '%s  %s\n' '94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb' "$asset" | sha256sum --check --strict
+              unzip -q "$asset"
+              printf '%s\n' "$PWD/bun-linux-x64" >> "$GITHUB_PATH"
+         - run: bun install --frozen-lockfile
+         - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+           with:
+              pattern: natives-*
+              path: ${{ runner.temp }}/addons
+         - name: Pack
+           run: |
+              bun scripts/trailcam/pack-natives.ts "$RUNNER_TEMP/addons"
+              cd dist/natives
+              sha256sum -- *.tgz | tee SHA256SUMS
+         - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+           with:
+              name: trailcam-natives
+              path: dist/natives/
+              if-no-files-found: error
+              retention-days: 14

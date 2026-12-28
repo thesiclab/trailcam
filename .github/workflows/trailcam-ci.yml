@@ -57,6 +57,8 @@ jobs:
            run: |
               bun test scripts/trailcam/license-scan.test.ts
               bun scripts/trailcam/license-scan.ts --fetch --check
+         - name: Test packing the native packages
+           run: bun test scripts/trailcam/test/pack-natives.test.ts
          - name: Restore Rust build cache
            id: rust-cache
            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
