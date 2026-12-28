@@ -28,6 +28,7 @@ import {
 	cfgEssenceTimeZone,
 } from "../../src/trailcam/essence/settings";
 import { hooksMadeStore } from "./fixtures/hooks-made-store";
+import { companion, realCompanion } from "./fixtures/real-companion";
 
 /** One scripted answer for a select, input or editor; a function gets the editor's prefill. */
 type Reply = string | undefined | ((prefill: string) => string | undefined);
@@ -61,6 +62,10 @@ afterEach(() => fs.rmSync(temp, { recursive: true, force: true }));
 function harness(
 	options: {
 		companion?: boolean;
+		/** Send every request to the real companion instead of the fake one. */
+		real?: boolean;
+		/** Runs before each load of chat memory; a throw makes that load fail. */
+		load?: () => void;
 		check?: boolean;
 		/** The companion ships hooks that read host facts. */
 		listChecks?: () => Promise<unknown>;
@@ -88,6 +93,7 @@ function harness(
 	const client = new EssenceClient(async req => {
 		ops.push(req.op);
 		if (options.companion === false) throw new Error("companion missing");
+		if (options.real) return realCompanion(req);
 		let result: unknown;
 		const store = { kind: "native", format: 1, writable: true, migrationRequired: false };
 		const documents = { portrait: 1, landscapes: 0, months: 0 };
@@ -124,9 +130,13 @@ function harness(
 		else if (req.op === "browse.edit") {
 			if (req.args.baseHash !== hash(stored))
 				return { v: 1, id: req.id, ok: false, error: { code: "conflict", message: "changed" } };
+			// Like the companion: an HTML tag is not portrait text.
+			if ((req.args.text as string).includes("<username>"))
+				return { v: 1, id: req.id, ok: false, error: { code: "invalid_request", message: "invalid" } };
 			stored = req.args.text as string;
 			result = { id: "portrait", baseHash: hash(stored) };
-		} else if (req.op === "context.select")
+		} else if (req.op === "context.select") {
+			options.load?.();
 			// Like the companion: the portrait's Identity section, flagged partial because the rest stays local.
 			result = {
 				items: [
@@ -138,7 +148,7 @@ function harness(
 				],
 				omittedIds: [],
 			};
-		else throw new Error(`unexpected ${req.op}`);
+		} else throw new Error(`unexpected ${req.op}`);
 		return { v: 1, id: req.id, ok: true, result };
 	});
 	const owners = new LearningOwners();
@@ -917,6 +927,7 @@ test("automatic owners replace only hooks the Essence companion ships, and name 
 });
 
 const other = "Other: type my own answer";
+const numbered = "Leave out numbered headings such as ### 2. because the Identity is one section.";
 /** Each question's first choice, in the order the screens ask them. */
 const firstChoices = questions.flatMap(q => (q.multi ? [q.choices[0].label, "Done"] : [q.choices[0].label]));
 
@@ -991,7 +1002,7 @@ test("Edit opens the editor, then the same three choices come back with the edit
 		// Esc in the editor keeps the draft as it was.
 		undefined,
 		"Edit",
-		// A heading is refused and the editor opens again on what was typed.
+		// A section heading is refused and the editor opens again on what was typed.
 		() => "### 1. IDENTITY\nI am Robin's agent.",
 		() => "I am Robin's agent.\n\nI keep it short.",
 		"Save",
@@ -1004,7 +1015,7 @@ test("Edit opens the editor, then the same three choices come back with the edit
 		`Your agent's Identity\n\n${first}`,
 		"Your agent's Identity\n\nI am Robin's agent.\n\nI keep it short.",
 	]);
-	expect(h.notices).toContain("Leave out headings: the Identity is one section.");
+	expect(h.notices).toContain(numbered);
 	expect(h.portrait()).toBe(
 		"## Essence Portrait\n\n### 1. IDENTITY\n\nI am Robin's agent.\n\nI keep it short.\n\n### 2. COMMUNICATION\n",
 	);
@@ -1023,15 +1034,15 @@ test.each([
 	await h.turnOn();
 	h.replies.push(
 		editMenu,
-		// A heading is refused and the editor opens again on what was typed.
-		text => `${text}\n\n## More`,
-		text => text.replace("## More", "I keep it short."),
+		// A section heading is refused and the editor opens again on what was typed.
+		text => `${text}\n\n### 2. MORE`,
+		text => text.replace("### 2. MORE", "I keep it short."),
 		"Save",
 	);
 	await h.essence("");
 	expect(h.replies).toEqual([]);
-	expect(h.drafts).toEqual([`${userLine}\n\nI am Mabus.`, `${userLine}\n\nI am Mabus.\n\n## More`]);
-	expect(h.notices).toContain("Leave out headings: the Identity is one section.");
+	expect(h.drafts).toEqual([`${userLine}\n\nI am Mabus.`, `${userLine}\n\nI am Mabus.\n\n### 2. MORE`]);
+	expect(h.notices).toContain(numbered);
 	expect(h.portrait()).toBe(`${head}\n${userLine}\n\nI am Mabus.\n\nI keep it short.\n${rest}`);
 });
 
@@ -1050,6 +1061,101 @@ test("Edit Identity keeps Windows line ends and saves nothing without a confirme
 	h.replies.push(editMenu, () => "I am Juniper.\nI keep it short.", "Save");
 	await h.essence("");
 	expect(h.portrait()).toBe(text.replace("I am Mabus.", "I am Juniper.\r\nI keep it short."));
+});
+
+const headed = [
+	userLine,
+	"I am Mabus.",
+	"```sh\n# a comment\nls\n```",
+	"## Mid\n\nOld rule.",
+	"#### Small\n\nLast rule.",
+].join("\n\n");
+const titles =
+	"COMMUNICATION,TRUST & AUTONOMY,ACTIVE CONTEXT,LESSONS,EDGES,EPISODES,VOICE,DECISIONS,CONTEXT HISTORY,LANDSCAPES";
+const ten = titles
+	.split(",")
+	.map((name, i) => `\n### ${i + 2}. ${name}\n\n- Odd   spacing ${i} stays.\n`)
+	.join("");
+const shapes = [
+	["one section, LF", "", "\n"],
+	["one section, CRLF", "", "\r\n"],
+	["eleven sections, LF", ten, "\n"],
+	["eleven sections, CRLF", ten, "\r\n"],
+] as const;
+
+/** Edit Identity, then the interview, on an Identity with a comment in a code block and headings of its own. */
+async function wholeIdentity(rest: string, nl: string, real: boolean) {
+	const file = (identity: string) =>
+		`## Essence Portrait\n\n### 1. IDENTITY\n\n${identity}\n${rest}`.replaceAll("\n", nl);
+	const h = harness({ portrait: file(headed), real });
+	const onDisk = path.join(h.profile.freshPath, "portrait.md");
+	if (real) {
+		fs.mkdirSync(path.dirname(h.profile.freshPath), { recursive: true, mode: 0o700 });
+		await new EssenceClient(realCompanion).create(h.profile.freshPath, "personal");
+		fs.writeFileSync(onDisk, file(headed));
+	}
+	const saved = () => (real ? fs.readFileSync(onDisk, "utf8") : h.portrait());
+	await h.turnOn();
+	h.replies.push(editMenu, text => `${text}\n\nNew rule.`, "Save");
+	await h.essence("");
+	expect(h.drafts).toEqual([headed]);
+	expect(saved()).toBe(file(`${headed}\n\nNew rule.`));
+	h.replies.push(...firstChoices, "Save");
+	await h.essence("interview");
+	const draft = identityDraft(
+		questions.map(q => ({ picks: [q.choices[0].label] })),
+		"I am Mabus.",
+	);
+	expect(saved()).toBe(file(`${userLine}\n\n${draft}`));
+	expect(h.notices.filter(n => n.startsWith("Saved your agent's Identity."))).toHaveLength(2);
+}
+test.each(shapes)("Edit Identity and the interview take the whole Identity, headings included: %s", (_name, rest, nl) =>
+	wholeIdentity(rest, nl, false),
+);
+test.skipIf(!companion).each(shapes)("the real companion saves that whole Identity: %s", (_name, rest, nl) =>
+	wholeIdentity(rest, nl, true),
+);
+
+test("a refused save says why and brings the editor back with the text", async () => {
+	const h = harness({ identity: "I am Mabus." });
+	await h.turnOn();
+	const before = h.portrait();
+	h.replies.push(editMenu, () => "I greet <username>.", "Save", undefined, "Cancel");
+	await h.essence("");
+	expect(h.replies).toEqual([]);
+	expect(h.drafts).toEqual(["I am Mabus.", "I greet <username>."]);
+	expect(h.notices.find(n => n.startsWith("Not saved."))).toContain("HTML tag such as <name>");
+	expect(h.notices.at(-1)).toBe("The Identity was not changed.");
+	expect(h.portrait()).toBe(before);
+
+	h.replies.push(
+		editMenu,
+		() => "I greet <username>.",
+		"Save",
+		text => text.replace("<username>", "Robin"),
+		"Save",
+	);
+	await h.essence("");
+	expect(h.replies).toEqual([]);
+	expect(h.portrait()).toBe(before.replace("I am Mabus.", "I greet Robin."));
+});
+
+test("a save counts as saved when loading it into the chat fails, and the next message carries it", async () => {
+	let fail = false;
+	const h = harness({
+		identity: "I am Mabus.",
+		load: () => {
+			if (fail) throw new Error("load failed");
+		},
+	});
+	await h.turnOn();
+	fail = true;
+	h.replies.push(editMenu, () => "I am Juniper.", "Save");
+	await h.essence("");
+	expect(h.notices.at(-1)).toContain("Saved your agent's Identity.");
+	fail = false;
+	await h.fire("before_agent_start", { reason: "prompt", prompt: "hi", systemPrompt: [] });
+	expect(getPrivateChatReference(h.ctx.sessionManager)?.read()).toContain("I am Juniper.");
 });
 
 test("the interview keeps the user's name line and the starter's name", async () => {
@@ -1120,10 +1226,17 @@ test("a manual interview keeps a confirmed name and refuses to overwrite an edit
 			return "I am an older draft.";
 		},
 		"Save",
+		// The editor is back on the draft, and saving again still never overwrites the newer text.
+		text => `${text} Still.`,
+		"Save",
+		undefined,
+		"Cancel",
 	);
 	await h.essence("interview");
+	expect(h.replies).toEqual([]);
+	expect(h.drafts.slice(-2)).toEqual(["I am an older draft.", "I am an older draft. Still."]);
 	expect(h.portrait()).toBe(newer);
-	expect(h.notices.at(-1)).toContain("The store changed");
+	expect(h.notices.filter(n => n.startsWith("Not saved. The portrait changed"))).toHaveLength(2);
 });
 
 test("a hooks-made store: rereads at start, comes back after off and on, and its migration undoes", async () => {

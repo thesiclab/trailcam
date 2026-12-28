@@ -626,7 +626,8 @@ export function nativeEssenceExtension(
 					const edit = await memory.identityEdit(bound);
 					const change = action === editIdentityMenu ? editIdentity : identityInterview;
 					await change(ctx.ui, edit.body, async identity => {
-						if (activation !== lifecycle) throw new EssenceError("conflict");
+						if (activation !== lifecycle)
+							throw new Error("The session changed. Copy your text and open /essence again.");
 						await edit.save(identity);
 					});
 					return;

@@ -11,7 +11,9 @@ import { getPrivateChatReference } from "../../src/session/private-chat-referenc
 import { LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { MemoryRuntime } from "../../src/trailcam/essence/memory";
 import { essenceTools } from "../../src/trailcam/essence/tools";
+import { Content } from "../../src/trailcam/essence/content";
 import { resolveApproval } from "../../src/tools/approval";
+import { companion, realCompanion } from "./fixtures/real-companion";
 
 const model = { provider: "openai-codex", api: "openai-codex-responses", id: "chat", baseUrl: "http://127.0.0.1:1/v1" };
 const nameLine = "**The user's name:** not known yet";
@@ -23,6 +25,10 @@ let pageTwoHash = "b".repeat(64);
 let identityPage = portraitPages[0]!;
 let nameError: string | undefined;
 let confirmed = true;
+/** Runs while the confirm question is open. */
+let whileAsked: (() => void) | undefined;
+/** The name line that undoing the last saved name brings back. */
+let replacedLine = "";
 let home: string;
 beforeEach(() => {
 	home = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "trailcam-tools-")));
@@ -30,6 +36,7 @@ beforeEach(() => {
 	identityPage = portraitPages[0]!;
 	nameError = undefined;
 	confirmed = true;
+	whileAsked = undefined;
 });
 afterEach(() => fs.rmSync(home, { recursive: true, force: true }));
 
@@ -136,6 +143,10 @@ async function setup(
 							: { id: "portrait", text: portraitPages[1], baseHash: pageTwoHash, nextCursor: null }
 						: { id: req.args.id, text: "Prune in March.", baseHash: "a".repeat(64), nextCursor: null },
 			"portrait.setName": { id: "portrait", baseHash: "c".repeat(64), transactionId: "t1" },
+			"history.previewUndo": {
+				transactionId: "t1",
+				changes: [{ documentId: "portrait", reason: "Edited directly.", before: "", after: replacedLine }],
+			},
 			"history.undo": { transactionId: "t2", undoOf: "t1" },
 			"browse.search":
 				req.args.query === "deadline"
@@ -198,6 +209,7 @@ async function setup(
 		};
 		if (req.op === "portrait.setName" && nameError)
 			return { v: 1, id: req.id, ok: false, error: { code: nameError, message: "no" } };
+		if (req.op === "portrait.setName") replacedLine = /^\*\*The user's name:.*\r\n/m.exec(identityPage)?.[0] ?? "";
 		if (!(req.op in results)) throw new Error(`unexpected ${req.op}`);
 		return { v: 1, id: req.id, ok: true, result: results[req.op] };
 	});
@@ -229,6 +241,7 @@ async function setup(
 			notify() {},
 			confirm: async (title: string, text: string) => {
 				confirms.push(`${title} ${text}`);
+				whileAsked?.();
 				return confirmed;
 			},
 		},
@@ -531,6 +544,37 @@ test("the user's name is saved only once they confirm that exact name, and the c
 	} finally {
 		endCollabTurn(h.sessionManager);
 	}
+});
+
+test("the undo of a name change names the name it restores, also when the file changed during the question", async () => {
+	const h = await setup("automatic", false, false, false, false, { userName: 1 });
+	await h.listeners.get("session_start")!({}, h.ctx);
+	await h.prompt();
+	const bound = h.profile.read()!;
+	if (bound.mode === "off") throw new Error("not bound");
+	whileAsked = () => {
+		identityPage = identityPage.replace("not known yet", "Alex");
+	};
+	beginCollabTurn(h.sessionManager);
+	try {
+		await h.output("essence_name", { name: "Robin" });
+		expect(h.memory.nameChange(bound)).toMatchObject({ from: "Alex", to: "Robin" });
+	} finally {
+		endCollabTurn(h.sessionManager);
+	}
+});
+
+test.skipIf(!companion)("the real companion says which name line an undo restores", async () => {
+	const store = join(home, "store");
+	const client = new EssenceClient(realCompanion);
+	await client.create(store, "personal");
+	const content = new Content(client, store, undefined, () => {});
+	await content.setName("Alex");
+	const named = fs.readFileSync(join(store, "portrait.md"), "utf8");
+	const transaction = await content.setName("Robin");
+	expect(await content.undoRestores(transaction)).toBe("**The user's name:** Alex\n");
+	await content.undo(transaction);
+	expect(fs.readFileSync(join(store, "portrait.md"), "utf8")).toBe(named);
 });
 
 test("a name that cannot be saved says why and leaves nothing to undo", async () => {

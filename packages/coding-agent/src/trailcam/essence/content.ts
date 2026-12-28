@@ -393,6 +393,12 @@ export class Content {
 		const res = await this.call("portrait.setName", { name }, true);
 		return typeof res.transactionId === "string" ? res.transactionId : invalid();
 	}
+	/** The portrait lines that undoing this transaction puts back. */
+	async undoRestores(transactionId: string) {
+		const res = await this.call("history.previewUndo", { transactionId });
+		const text = Array.isArray(res.changes) ? obj(res.changes[0]).after : undefined;
+		return typeof text === "string" ? text : invalid();
+	}
 	async undo(transactionId: string) {
 		const res = await this.call("history.undo", { transactionId }, true);
 		if (res.undoOf !== transactionId) invalid();
@@ -404,8 +410,8 @@ export class Content {
 		if (!heading) throw new Error("The portrait has no Identity heading.");
 		const nl = heading[1] || "\n";
 		const start = heading.index + heading[0].length;
-		// The Identity ends at the next heading of its level or higher, or with the file.
-		const length = raw.slice(start).search(/^ {0,3}#{1,3}(?=\s|$)/m);
+		// Like the companion: the Identity ends at the second section's heading, or with the file.
+		const length = raw.slice(start).search(/^### 2\. /m);
 		const end = length < 0 ? raw.length : start + length;
 		const [before, after] = [raw.slice(0, start), raw.slice(end)];
 		return {

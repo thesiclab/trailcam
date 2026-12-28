@@ -276,7 +276,10 @@ export class MemoryRuntime {
 			body: edit.body,
 			save: async (text: string) => {
 				await edit.save(text);
-				await this.identitySaved(bound);
+				// The text is saved by now: when the refresh fails, the next message loads memory again.
+				await this.identitySaved(bound).catch(() => {
+					this.#loaded = undefined;
+				});
 			},
 		};
 	}
@@ -289,15 +292,20 @@ export class MemoryRuntime {
 	}
 	private async nameEdit(bound: Bound) {
 		const store = this.store(bound, true, storeIdentity(bound.path));
-		const from = nameLine.exec((await store.identityEdit()).body)?.[1];
-		if (from === undefined)
+		if (!nameLine.test((await store.identityEdit()).body))
 			throw new Error(
 				"This Identity has no name line, so nothing was saved. The user can add one as its first line in /essence → Edit Identity: **The user's name:** not known yet",
 			);
 		return {
 			save: async (to: string) => {
 				const transaction = await store.setName(to);
-				this.#named = { receipt: receipt(bound), from, to, undo: () => store.undo(transaction) };
+				// The name may have changed while the user was asked, so the companion says what undo restores.
+				const restored = await store.undoRestores(transaction).catch(() => "");
+				const from = nameLine.exec(restored)?.[1];
+				this.#named =
+					from === undefined
+						? undefined
+						: { receipt: receipt(bound), from, to, undo: () => store.undo(transaction) };
 				await this.identitySaved(bound);
 			},
 		};
