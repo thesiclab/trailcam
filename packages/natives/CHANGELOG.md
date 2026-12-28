@@ -5,6 +5,7 @@
 ### Breaking Changes
 
 - Removed the embedded Gemma and Gemini tokenizers and their native `Encoding` options ([#8](https://github.com/thesiclab/trailcam/issues/8)).
+- Removed the voice natives: `AudioCapture`, `listAudioDevices`, `LiveWebRtcPeer`, `PhononTts`, the `speech` option of `Shell.run`, and the built-in `say` command. `AudioPlayback` stays ([#727](https://github.com/thesiclab/trailcam/issues/727)).
 
 ### Fixed
 

@@ -24,7 +24,6 @@ use std::{
 };
 
 use bstr::{BStr, BString, ByteSlice};
-use omp_builtins::extras::SpeechHost;
 use parking_lot::Mutex;
 
 use crate::{
@@ -775,12 +774,6 @@ impl PiHost {
 	/// now on.
 	pub fn set_reported_error(&self, flag: Option<Arc<AtomicBool>>) {
 		self.tools.reported_error.set(flag);
-	}
-
-	/// Set the speech synthesizer `say` speaks through for the commands run
-	/// from now on; `None` leaves it the system's.
-	pub fn set_speech(&self, speech: Option<Arc<dyn SpeechHost>>) {
-		self.tools.speech.set(speech);
 	}
 
 	/// What run `run` and the vprocs descended from it see: `filesystem`
