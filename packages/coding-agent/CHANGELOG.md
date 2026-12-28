@@ -28,6 +28,7 @@
 ### Fixed
 
 - Hooks run for every way an agent writes a file or runs a command, and `protected-files` fills in shell variables it can know ([#681](https://github.com/thesiclab/trailcam/issues/681)).
+- A hook check of eval's `write()` or `sh()` does not give the cell more time, and input that a hook changes gives the same result as with the write and bash tools. Python that you type yourself with `$` is not checked ([#703](https://github.com/thesiclab/trailcam/issues/703)).
 - An Essence learning pause now stays on until you choose Resume, also after you change the learning consent or the store, or turn learning off and on again ([#648](https://github.com/thesiclab/trailcam/issues/648)).
 - The Learning menu, Retry and the learning catch-up script now say when Essence learning is paused and that Resume turns it back on. The script stops before it queues anything ([#653](https://github.com/thesiclab/trailcam/issues/653)).
 - When Essence refuses to save your agent's Identity, the editor comes back with your text and Trailcam says why ([#649](https://github.com/thesiclab/trailcam/issues/649)).

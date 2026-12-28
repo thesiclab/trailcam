@@ -42,6 +42,25 @@ describe("IdleTimeout", () => {
 		expectFiresAfter(idle, 60);
 	});
 
+	it("goes on with the time that was left when a pause keeps it", () => {
+		using idle = new IdleTimeout(60);
+		vi.advanceTimersByTime(20);
+		idle.pause();
+		vi.advanceTimersByTime(1_000);
+		idle.resume(true);
+		expectFiresAfter(idle, 40);
+	});
+
+	it("starts a fresh window when an overlapping pause does not keep the time", () => {
+		using idle = new IdleTimeout(60);
+		vi.advanceTimersByTime(20);
+		idle.pause();
+		idle.pause();
+		idle.resume();
+		idle.resume(true);
+		expectFiresAfter(idle, 60);
+	});
+
 	it("never fires after dispose()", () => {
 		const idle = new IdleTimeout(30);
 		idle.dispose();

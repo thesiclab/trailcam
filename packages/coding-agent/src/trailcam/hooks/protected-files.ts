@@ -4,7 +4,7 @@ import { editDiffPreview, editInspect } from "@oh-my-pi/pi-natives";
 import { sanitizeText } from "@oh-my-pi/pi-utils";
 import { MAIN_CONFIG_FILENAMES, pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
 import { expandTilde } from "@oh-my-pi/pi-utils/path";
-import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
+import { errorMessage, isRecord } from "@oh-my-pi/pi-utils/type-guards";
 import { findScopedSettings } from "../../config/settings";
 import type { ExtensionAPI, ExtensionContext, ToolCallEvent } from "../../extensibility/extensions/types";
 import {
@@ -32,7 +32,7 @@ const maxShown = 100_000;
 /** A longer change also names the part that touches the file first, so that nobody has to scroll to it. */
 const maxGlance = 200;
 
-const wildcard = /[*?[{]/;
+export const wildcard = /[*?[{]/;
 const slashes = (file: string) => (path.sep === "\\" ? file.replaceAll("\\", "/") : file);
 
 /** A path with its links resolved. In a pattern, those before its first wildcard. */
@@ -82,6 +82,8 @@ export interface Target {
 	git?: boolean;
 	/** The repositories that the same command makes first. */
 	repositories?: string[];
+	/** What `ast_edit` replaces in it, as pattern and replacement. */
+	rewrites?: Record<string, string>;
 	/** A shell command wrote it as an internal address, such as `local://plan.md`. */
 	address?: boolean;
 }
@@ -213,7 +215,9 @@ export async function targetsOf(event: ToolCallEvent, cwd: string, agentDir: str
 		);
 	if (tool === "ast_edit") {
 		const files = await expandDelimitedPathEntries(named(input.paths), cwd);
-		targets = files.map(file => ({ path: file, deep: true, pattern: true }));
+		const ops = Array.isArray(input.ops) ? input.ops.filter(isRecord) : [];
+		const rewrites = Object.fromEntries(ops.map(op => [String(op.pat), String(op.out)]));
+		targets = files.map(file => ({ path: file, deep: true, pattern: true, rewrites }));
 	} else if (tool === "write" || tool === "edit") {
 		const files = event.getApprovalTargets?.() ?? [...named(input.path), ...named(input.paths)];
 		targets = files.flatMap(file => {

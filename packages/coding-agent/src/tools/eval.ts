@@ -640,7 +640,7 @@ export class EvalTool implements AgentTool<typeof evalSchema> {
 					onFileChange: change => changes.add(change),
 					onStatus: event => {
 						if (event.op === EVAL_TIMEOUT_PAUSE_OP) return idle?.pause();
-						if (event.op === EVAL_TIMEOUT_RESUME_OP) return idle?.resume();
+						if (event.op === EVAL_TIMEOUT_RESUME_OP) return idle?.resume(event.keepTime === true);
 						if (event.op === "run" && typeof event.shellJobNotice === "string")
 							shellNotices.push(event.shellJobNotice);
 						if (event.op === "log" && journal) journal.push(`${String(event.message ?? "")}\n`);

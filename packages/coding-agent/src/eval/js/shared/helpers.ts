@@ -114,7 +114,10 @@ export function createHelpers(ctx: HelperContext): HelperBundle {
 /** The first `limit` bytes of `data`. */
 async function bytesOf(data: string | Blob | ArrayBuffer | ArrayBufferView, limit: number): Promise<Uint8Array> {
 	if (typeof data === "string") return utf8Encoder.encode(data).subarray(0, limit);
-	if (data instanceof Blob) return new Uint8Array(await data.slice(0, limit).arrayBuffer());
+	if (data instanceof Blob) {
+		// A missing file has size 0 too: its slice is empty, but reading it whole fails.
+		return new Uint8Array(await (data.size ? data.slice(0, limit) : data).arrayBuffer());
+	}
 	const bytes = ArrayBuffer.isView(data)
 		? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
 		: new Uint8Array(data);
@@ -123,7 +126,8 @@ async function bytesOf(data: string | Blob | ArrayBuffer | ArrayBufferView, limi
 
 /** Bytes that are UTF-8 text, as that text; undefined for other data. */
 async function textOf(data: Blob | ArrayBuffer | ArrayBufferView): Promise<string | undefined> {
-	if (getDataSize(data) > maxText) return undefined;
+	// Files such as /proc/cpuinfo report size 0, and then only `Bun.write` still copies them.
+	if (getDataSize(data) > maxText || (data instanceof Blob && !data.size)) return undefined;
 	try {
 		return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await bytesOf(data, maxText));
 	} catch {

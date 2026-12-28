@@ -37,6 +37,8 @@ export interface BridgeTimeoutPauseOptions {
 	 * turn cancel still stops them immediately.
 	 */
 	deferExternalAbort?: boolean;
+	/** The cell goes on with the time it had left, instead of a fresh timeout window. */
+	keepTime?: boolean;
 }
 
 /**
@@ -49,18 +51,10 @@ export async function withBridgeTimeoutPause<T>(
 	options?: BridgeTimeoutPauseOptions,
 ): Promise<T> {
 	if (!emitStatus) return operation();
-	emitStatus(
-		options?.deferExternalAbort
-			? { op: EVAL_TIMEOUT_PAUSE_OP, deferExternalAbort: true }
-			: { op: EVAL_TIMEOUT_PAUSE_OP },
-	);
+	emitStatus({ op: EVAL_TIMEOUT_PAUSE_OP, ...options });
 	try {
 		return await operation();
 	} finally {
-		emitStatus(
-			options?.deferExternalAbort
-				? { op: EVAL_TIMEOUT_RESUME_OP, deferExternalAbort: true }
-				: { op: EVAL_TIMEOUT_RESUME_OP },
-		);
+		emitStatus({ op: EVAL_TIMEOUT_RESUME_OP, ...options });
 	}
 }

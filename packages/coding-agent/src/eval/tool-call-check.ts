@@ -24,10 +24,13 @@ export async function checkEvalCall<T extends Record<string, unknown>>(
 	const check = session.checkToolCall;
 	if (!check) return input;
 	// Hooks see known secrets masked, as in the calls of the tools.
-	const seen = session.getToolContext?.()?.toolSecrets?.sanitizeArguments(input, toolName) ?? input;
+	const secrets = session.getToolContext?.()?.toolSecrets;
+	const seen = secrets?.sanitizeArguments(input, toolName) ?? input;
 	// A hook can wait for the person; the cell's timeout does not run meanwhile.
-	const replaced = await withBridgeTimeoutPause(emitStatus, () =>
-		check({ toolName, toolCallId, parentToolCallId, input: seen }, signal),
+	const replaced = await withBridgeTimeoutPause(
+		emitStatus,
+		() => check({ toolName, toolCallId, parentToolCallId, input: seen }, signal),
+		{ keepTime: true },
 	);
-	return { ...input, ...replaced };
+	return { ...input, ...(replaced && (secrets?.prepareArguments(replaced, toolName) ?? replaced)) };
 }
