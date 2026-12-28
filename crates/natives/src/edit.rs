@@ -1119,27 +1119,6 @@ pub fn hashline_is_read_truncation_notice(line: String) -> bool {
 	hashline::prefixes::is_read_truncation_notice(&line)
 }
 
-/// Count of one canonical hashline op header shape in a payload.
-#[napi(object)]
-pub struct HashlineOpCount {
-	pub label: String,
-	pub count: u32,
-}
-
-/// Count canonical hashline op header shapes (`PUT N.=M:`, `CUT N*`, …) in
-/// a payload; empty when it carries no hashline ops.
-#[napi]
-pub fn hashline_count_ops(input: String) -> Vec<HashlineOpCount> {
-	let mut counts: Vec<HashlineOpCount> = Vec::new();
-	for label in hashline::tokenizer::op_labels(&input) {
-		match counts.iter_mut().find(|entry| entry.label == label) {
-			Some(entry) => entry.count += 1,
-			None => counts.push(HashlineOpCount { label, count: 1 }),
-		}
-	}
-	counts
-}
-
 /// Decode notebook JSON into the editable cell-marker text.
 #[napi]
 pub fn notebook_to_editable_text(json: String, display_path: String) -> Result<String> {

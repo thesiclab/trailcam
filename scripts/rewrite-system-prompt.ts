@@ -54,7 +54,6 @@ const PROMPT_GLOBS = [
 	"packages/coding-agent/src/discovery/builtin-rules/*.md",
 	"packages/agent/src/compaction/prompts/*.md",
 	"packages/ai/src/prompts/*.md",
-	"packages/typescript-edit-benchmark/src/prompts/*.md",
 ];
 
 /** Matches one inline token that must survive a rewrite untouched. */
