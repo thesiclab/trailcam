@@ -29,7 +29,6 @@ pathIgnorePatterns = [
 	"sdk/**",
 	"docs/**",
 	"runs/**",
-	"packages/metaharness/adapters/scope/tasks/**",
 	".wt/**",
 	".worktrees/**",
 	"bazel-*/**",

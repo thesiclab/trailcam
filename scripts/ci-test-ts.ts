@@ -104,15 +104,10 @@ const fastWorkspacePackages = [
 	"packages/mnemopi",
 ];
 
-// These suites cover the native package, TUI/browser-ish behavior, local servers,
-// or coding-agent-adjacent benchmark paths. Keep them low-concurrency and in jobs
-// that have downloaded the Linux x64 native addon artifacts.
-const nativeAndIntegrationPackages = [
-	"packages/natives",
-	"packages/tui",
-	"packages/collab-web",
-	"packages/typescript-edit-benchmark",
-];
+// These suites cover the native package, TUI/browser-ish behavior, or local
+// servers. Keep them low-concurrency and in jobs that have downloaded the Linux
+// x64 native addon artifacts.
+const nativeAndIntegrationPackages = ["packages/natives", "packages/tui", "packages/collab-web"];
 
 const projectToolTestCommand: TestCommand = {
 	label: ".omp/tests (project-local TUI debug tool)",

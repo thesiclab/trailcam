@@ -6604,209 +6604,178 @@ Policy: Allow list
 LICENSE.md: text 415
 
 -------------------------------------------------------------------------------
-npm: @bufbuild/protobuf 2.17.0 (npm registry)
-Declared license: (Apache-2.0 AND BSD-3-Clause)
-Policy: Allow list
-No package license/notice text collected; verify against the source before distribution.
-
--------------------------------------------------------------------------------
-npm: @connectrpc/connect 2.3.0 (npm registry)
-Declared license: Apache-2.0
-Policy: Allow list
-No package license/notice text collected; verify against the source before distribution.
-
--------------------------------------------------------------------------------
-npm: @connectrpc/connect-web 2.3.0 (npm registry)
-Declared license: Apache-2.0
-Policy: Allow list
-No package license/notice text collected; verify against the source before distribution.
-
--------------------------------------------------------------------------------
-npm: @e2b/dockerfile-utils 0.1.2 (npm registry)
-Declared license: Apache-2.0
-Policy: Allow list
-LICENSE: text 416
-NOTICE: text 417
-
--------------------------------------------------------------------------------
 npm: @emnapi/core 2.0.0-beta.3 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 418
+LICENSE: text 416
 
 -------------------------------------------------------------------------------
 npm: @emnapi/runtime 2.0.0-beta.3 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 418
+LICENSE: text 416
 
 -------------------------------------------------------------------------------
 npm: @emnapi/wasi-threads 2.2.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 418
+LICENSE: text 416
 
 -------------------------------------------------------------------------------
 npm: @huggingface/blake3-jit 0.0.2 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 419
+LICENSE: text 417
 
 -------------------------------------------------------------------------------
 npm: @huggingface/hub 2.17.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 420
+LICENSE: text 418
 
 -------------------------------------------------------------------------------
 npm: @huggingface/tasks 0.21.48 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 420
+LICENSE: text 418
 
 -------------------------------------------------------------------------------
 npm: @huggingface/xetchunk-wasm 0.2.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 420
+LICENSE: text 418
 
 -------------------------------------------------------------------------------
 npm: @inquirer/ansi 2.1.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 421
+LICENSE: text 419
 
 -------------------------------------------------------------------------------
 npm: @inquirer/checkbox 5.3.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 421
+LICENSE: text 419
 
 -------------------------------------------------------------------------------
 npm: @inquirer/confirm 6.4.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 421
+LICENSE: text 419
 
 -------------------------------------------------------------------------------
 npm: @inquirer/core 12.1.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 421
+LICENSE: text 419
 
 -------------------------------------------------------------------------------
 npm: @inquirer/editor 5.5.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 421
+LICENSE: text 419
 
 -------------------------------------------------------------------------------
 npm: @inquirer/expand 5.2.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 421
+LICENSE: text 419
 
 -------------------------------------------------------------------------------
 npm: @inquirer/external-editor 3.1.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 421
+LICENSE: text 419
 
 -------------------------------------------------------------------------------
 npm: @inquirer/figures 2.1.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 421
+LICENSE: text 419
 
 -------------------------------------------------------------------------------
 npm: @inquirer/input 5.2.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 421
+LICENSE: text 419
 
 -------------------------------------------------------------------------------
 npm: @inquirer/number 4.3.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 421
+LICENSE: text 419
 
 -------------------------------------------------------------------------------
 npm: @inquirer/password 5.3.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 421
+LICENSE: text 419
 
 -------------------------------------------------------------------------------
 npm: @inquirer/prompts 8.8.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 421
+LICENSE: text 419
 
 -------------------------------------------------------------------------------
 npm: @inquirer/rawlist 5.4.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 421
+LICENSE: text 419
 
 -------------------------------------------------------------------------------
 npm: @inquirer/search 4.4.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 421
+LICENSE: text 419
 
 -------------------------------------------------------------------------------
 npm: @inquirer/select 5.3.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 421
+LICENSE: text 419
 
 -------------------------------------------------------------------------------
 npm: @inquirer/type 4.3.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 421
+LICENSE: text 419
 
 -------------------------------------------------------------------------------
 npm: @isaacs/fs-minipass 4.0.1 (npm registry)
 Declared license: ISC
 Policy: Allow list
-LICENSE: text 422
-
--------------------------------------------------------------------------------
-npm: @isaacs/nonrecursive-glob-match 1.1.0 (npm registry)
-Declared license: BlueOak-1.0.0
-Policy: Not distributed in the Trailcam tarball. These tooling, metaharness and optional-runtime dependencies contribute no bytes to the CLI, dashboard or relay bundle.
-LICENSE.md: text 423
+LICENSE: text 420
 
 -------------------------------------------------------------------------------
 npm: @jridgewell/gen-mapping 0.4.0-beta.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 424
+LICENSE: text 421
 
 -------------------------------------------------------------------------------
 npm: @jridgewell/resolve-uri 3.1.2 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 425
+LICENSE: text 422
 
 -------------------------------------------------------------------------------
 npm: @jridgewell/sourcemap-codec 1.6.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 424
+LICENSE: text 421
 
 -------------------------------------------------------------------------------
 npm: @jridgewell/trace-mapping 0.3.31 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 424
+LICENSE: text 421
 
 -------------------------------------------------------------------------------
 npm: @napi-rs/canvas 1.0.8 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 426
+LICENSE: text 423
 
 -------------------------------------------------------------------------------
 npm: @napi-rs/canvas-android-arm64 1.0.8 (npm registry)
@@ -6878,13 +6847,13 @@ No package license/notice text collected; verify against the source before distr
 npm: @napi-rs/cli 3.11.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 427
+LICENSE: text 424
 
 -------------------------------------------------------------------------------
 npm: @napi-rs/cross-toolchain 1.0.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 428
+LICENSE: text 425
 
 -------------------------------------------------------------------------------
 npm: @napi-rs/lzma 1.5.3 (npm registry)
@@ -6998,7 +6967,7 @@ No package license/notice text collected; verify against the source before distr
 npm: @napi-rs/tar 1.1.3 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 428
+LICENSE: text 425
 
 -------------------------------------------------------------------------------
 npm: @napi-rs/tar-android-arm-eabi 1.1.3 (npm registry)
@@ -7106,7 +7075,7 @@ No package license/notice text collected; verify against the source before distr
 npm: @napi-rs/wasm-tools 1.1.2 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 429
+LICENSE: text 426
 
 -------------------------------------------------------------------------------
 npm: @napi-rs/wasm-tools-android-arm-eabi 1.1.2 (npm registry)
@@ -7190,85 +7159,85 @@ No package license/notice text collected; verify against the source before distr
 npm: @octokit/auth-token 6.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 430
+LICENSE: text 427
 
 -------------------------------------------------------------------------------
 npm: @octokit/core 7.0.8 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 430
+LICENSE: text 427
 
 -------------------------------------------------------------------------------
 npm: @octokit/endpoint 11.0.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 431
+LICENSE: text 428
 
 -------------------------------------------------------------------------------
 npm: @octokit/graphql 9.0.5 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 431
+LICENSE: text 428
 
 -------------------------------------------------------------------------------
 npm: @octokit/openapi-types 27.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 432
+LICENSE: text 429
 
 -------------------------------------------------------------------------------
 npm: @octokit/openapi-types 29.0.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 432
+LICENSE: text 429
 
 -------------------------------------------------------------------------------
 npm: @octokit/plugin-paginate-rest 14.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 433
+LICENSE: text 430
 
 -------------------------------------------------------------------------------
 npm: @octokit/plugin-request-log 6.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 434
+LICENSE: text 431
 
 -------------------------------------------------------------------------------
 npm: @octokit/plugin-rest-endpoint-methods 17.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 433
+LICENSE: text 430
 
 -------------------------------------------------------------------------------
 npm: @octokit/request 10.0.16 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 431
+LICENSE: text 428
 
 -------------------------------------------------------------------------------
 npm: @octokit/request-error 7.1.2 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 430
+LICENSE: text 427
 
 -------------------------------------------------------------------------------
 npm: @octokit/rest 22.0.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 435
+LICENSE: text 432
 
 -------------------------------------------------------------------------------
 npm: @octokit/types 16.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 433
+LICENSE: text 430
 
 -------------------------------------------------------------------------------
 npm: @octokit/types 18.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 433
+LICENSE: text 430
 
 -------------------------------------------------------------------------------
 npm: @oh-my-pi/browser-relay 0.1.0 (workspace:packages/browser-relay)
@@ -7298,13 +7267,13 @@ LICENSE: text 241
 npm: @oh-my-pi/pi-agent-core 19.8.2 (workspace:packages/agent)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 436
+LICENSE: text 433
 
 -------------------------------------------------------------------------------
 npm: @oh-my-pi/pi-ai 19.8.2 (workspace:packages/ai)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 437
+LICENSE: text 434
 
 -------------------------------------------------------------------------------
 npm: @oh-my-pi/pi-catalog 19.8.2 (workspace:packages/catalog)
@@ -7316,13 +7285,7 @@ LICENSE: text 241
 npm: @oh-my-pi/pi-coding-agent 19.8.2 (workspace:packages/coding-agent)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 436
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-metaharness 0.0.1 (workspace:packages/metaharness)
-Declared license: MIT
-Policy: Allow list
-No package license/notice text collected; verify against the source before distribution.
+LICENSE: text 433
 
 -------------------------------------------------------------------------------
 npm: @oh-my-pi/pi-mnemopi 19.8.2 (workspace:packages/mnemopi)
@@ -7359,12 +7322,6 @@ npm: @oh-my-pi/snapcompact 19.8.2 (workspace:packages/snapcompact)
 Declared license: MIT
 Policy: Allow list
 LICENSE: text 241
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/typescript-edit-benchmark 0.0.1 (workspace:packages/typescript-edit-benchmark)
-Declared license: MIT
-Policy: Allow list
-No package license/notice text collected; verify against the source before distribution.
 
 -------------------------------------------------------------------------------
 npm: @opentelemetry/api 1.10.0 (npm registry)
@@ -7688,19 +7645,19 @@ No package license/notice text collected; verify against the source before distr
 npm: @sinclair/typebox 0.34.52 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 438
+license: text 435
 
 -------------------------------------------------------------------------------
 npm: @ts-morph/common 0.29.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 439
+LICENSE: text 436
 
 -------------------------------------------------------------------------------
 npm: @tybys/wasm-util 0.10.4 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 440
+LICENSE: text 437
 
 -------------------------------------------------------------------------------
 npm: @types/bun 1.4.5 (npm registry)
@@ -7754,202 +7711,202 @@ LICENSE: text 384
 npm: @typescript/typescript-aix-ppc64 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-darwin-arm64 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-darwin-x64 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-freebsd-arm64 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-freebsd-x64 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-linux-arm 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-linux-arm64 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-linux-loong64 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-linux-mips64el 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-linux-ppc64 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-linux-riscv64 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-linux-s390x 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-linux-x64 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-netbsd-arm64 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-netbsd-x64 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-openbsd-arm64 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-openbsd-x64 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-sunos-x64 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-win32-arm64 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: @typescript/typescript-win32-x64 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: ansi-regex 5.0.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 443
+license: text 440
 
 -------------------------------------------------------------------------------
 npm: ansi-regex 6.3.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 444
+license: text 441
 
 -------------------------------------------------------------------------------
 npm: ansi-styles 6.2.3 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 444
+license: text 441
 
 -------------------------------------------------------------------------------
 npm: ansi-styles 7.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 444
+license: text 441
 
 -------------------------------------------------------------------------------
 npm: argparse 3.0.4 (npm registry)
 Declared license: PSF-2.0
 Policy: Not distributed. js-yaml uses argparse in the native build CLI; it contributes no bytes to the release payload.
-LICENSE: text 445
+LICENSE: text 442
 
 -------------------------------------------------------------------------------
 npm: axe-core 4.14.1 (npm registry)
 Declared license: MPL-2.0
 Policy: Bundled unmodified as axe.min.js text in the browser accessibility audit. Copyright (c) 2015 - 2026 Deque Systems, Inc. Retain the MPL-2.0 and third-party notices. Source for this version: https://github.com/dequelabs/axe-core/tree/c3f48c6357ceafa6677492091adbf89a72cad527 (v4.14.1).
-LICENSE: text 446
-LICENSE-3RD-PARTY.txt: text 447
+LICENSE: text 443
+LICENSE-3RD-PARTY.txt: text 444
 
 -------------------------------------------------------------------------------
 npm: balanced-match 4.0.4 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE.md: text 448
+LICENSE.md: text 445
 
 -------------------------------------------------------------------------------
 npm: before-after-hook 4.0.0 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 449
+LICENSE: text 446
 
 -------------------------------------------------------------------------------
 npm: boolean 3.2.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE.txt: text 450
+LICENSE.txt: text 447
 
 -------------------------------------------------------------------------------
 npm: brace-expansion 5.0.12 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 451
+LICENSE: text 448
 
 -------------------------------------------------------------------------------
 npm: bun-types 1.4.5 (npm registry)
@@ -7958,22 +7915,16 @@ Policy: Allow list
 No package license/notice text collected; verify against the source before distribution.
 
 -------------------------------------------------------------------------------
-npm: chalk 5.6.2 (npm registry)
-Declared license: MIT
-Policy: Allow list
-license: text 444
-
--------------------------------------------------------------------------------
 npm: chardet 2.2.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 452
+LICENSE: text 449
 
 -------------------------------------------------------------------------------
 npm: chownr 3.0.0 (npm registry)
 Declared license: BlueOak-1.0.0
-Policy: Not distributed in the Trailcam tarball. These tooling, metaharness and optional-runtime dependencies contribute no bytes to the CLI, dashboard or relay bundle.
-LICENSE.md: text 453
+Policy: Not distributed in the Trailcam tarball. These tooling and optional-runtime dependencies contribute no bytes to the CLI, dashboard or relay bundle.
+LICENSE.md: text 450
 
 -------------------------------------------------------------------------------
 npm: chromium-bidi 157.0.8090-0 (npm registry)
@@ -7985,19 +7936,19 @@ LICENSE: text 64
 npm: cli-progress 3.12.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE.md: text 454
+LICENSE.md: text 451
 
 -------------------------------------------------------------------------------
 npm: cli-truncate 6.2.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 444
+license: text 441
 
 -------------------------------------------------------------------------------
 npm: cli-width 4.1.0 (npm registry)
 Declared license: ISC
 Policy: Allow list
-LICENSE: text 455
+LICENSE: text 452
 
 -------------------------------------------------------------------------------
 npm: clipanion 4.0.0-rc.4 (npm registry)
@@ -8009,158 +7960,146 @@ No package license/notice text collected; verify against the source before distr
 npm: cliui 9.0.1 (npm registry)
 Declared license: ISC
 Policy: Allow list
-LICENSE.txt: text 456
+LICENSE.txt: text 453
 
 -------------------------------------------------------------------------------
 npm: code-block-writer 13.0.3 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 457
+LICENSE: text 454
 
 -------------------------------------------------------------------------------
 npm: colorette 2.0.20 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE.md: text 458
+LICENSE.md: text 455
 
 -------------------------------------------------------------------------------
 npm: commander 15.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 459
-
--------------------------------------------------------------------------------
-npm: compare-versions 6.1.1 (npm registry)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 460
+LICENSE: text 456
 
 -------------------------------------------------------------------------------
 npm: content-type 3.1.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 461
+LICENSE: text 457
 
 -------------------------------------------------------------------------------
 npm: csstype 3.2.3 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 462
+LICENSE: text 458
 
 -------------------------------------------------------------------------------
 npm: debug 4.4.3 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 463
+LICENSE: text 459
 
 -------------------------------------------------------------------------------
 npm: define-data-property 1.1.4 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 464
+LICENSE: text 460
 
 -------------------------------------------------------------------------------
 npm: define-properties 1.2.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 465
+LICENSE: text 461
 
 -------------------------------------------------------------------------------
 npm: detect-node 2.1.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 466
+LICENSE: text 462
 
 -------------------------------------------------------------------------------
 npm: devtools-protocol 0.0.1717327 (npm registry)
 Declared license: BSD-3-Clause
 Policy: Allow list
-LICENSE: text 467
-
--------------------------------------------------------------------------------
-npm: e2b 2.67.1 (npm registry)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 468
+LICENSE: text 463
 
 -------------------------------------------------------------------------------
 npm: emoji-regex 10.6.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE-MIT.txt: text 469
+LICENSE-MIT.txt: text 464
 
 -------------------------------------------------------------------------------
 npm: emoji-regex 8.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE-MIT.txt: text 469
+LICENSE-MIT.txt: text 464
 
 -------------------------------------------------------------------------------
 npm: es-define-property 1.0.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 470
+LICENSE: text 465
 
 -------------------------------------------------------------------------------
 npm: es-errors 1.3.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 470
+LICENSE: text 465
 
 -------------------------------------------------------------------------------
 npm: es-toolkit 1.53.2 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 471
-NOTICE: text 472
+LICENSE: text 466
+NOTICE: text 467
 
 -------------------------------------------------------------------------------
 npm: es6-error 4.1.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE.md: text 473
+LICENSE.md: text 468
 
 -------------------------------------------------------------------------------
 npm: escalade 3.2.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 474
+license: text 469
 
 -------------------------------------------------------------------------------
 npm: escape-string-regexp 4.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 444
+license: text 441
 
 -------------------------------------------------------------------------------
 npm: fast-string-truncated-width 3.0.3 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 475
+license: text 470
 
 -------------------------------------------------------------------------------
 npm: fast-string-width 3.0.2 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 475
+license: text 470
 
 -------------------------------------------------------------------------------
 npm: fast-wrap-ansi 0.2.2 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 476
+LICENSE: text 471
 
 -------------------------------------------------------------------------------
 npm: fastembed 3.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 477
+LICENSE: text 472
 
 -------------------------------------------------------------------------------
 npm: fdir 6.5.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 478
+LICENSE: text 473
 
 -------------------------------------------------------------------------------
 npm: gearhash-jit 1.0.2 (npm registry)
@@ -8172,199 +8111,181 @@ No package license/notice text collected; verify against the source before distr
 npm: get-caller-file 2.0.5 (npm registry)
 Declared license: ISC
 Policy: Allow list
-LICENSE.md: text 479
+LICENSE.md: text 474
 
 -------------------------------------------------------------------------------
 npm: get-east-asian-width 1.7.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 444
+license: text 441
 
 -------------------------------------------------------------------------------
 npm: gifenc 1.0.3 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE.md: text 480
-
--------------------------------------------------------------------------------
-npm: glob 14.0.7 (npm registry)
-Declared license: BlueOak-1.0.0
-Policy: Not distributed in the Trailcam tarball. These tooling, metaharness and optional-runtime dependencies contribute no bytes to the CLI, dashboard or relay bundle.
-LICENSE.md: text 453
+LICENSE.md: text 475
 
 -------------------------------------------------------------------------------
 npm: global-agent 3.0.0 (npm registry)
 Declared license: BSD-3-Clause
 Policy: Allow list
-LICENSE: text 481
+LICENSE: text 476
 
 -------------------------------------------------------------------------------
 npm: globalthis 1.0.4 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 482
+LICENSE: text 477
 
 -------------------------------------------------------------------------------
 npm: gopd 1.2.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 483
+LICENSE: text 478
 
 -------------------------------------------------------------------------------
 npm: gpt-tokenizer 4.1.2 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 484
+LICENSE: text 479
 
 -------------------------------------------------------------------------------
 npm: has-property-descriptors 1.0.2 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 485
+LICENSE: text 480
 
 -------------------------------------------------------------------------------
 npm: iconv-lite 0.7.3 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 486
+LICENSE: text 481
 
 -------------------------------------------------------------------------------
 npm: is-fullwidth-code-point 3.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 443
+license: text 440
 
 -------------------------------------------------------------------------------
 npm: js-tokens 10.0.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 487
+LICENSE: text 482
 
 -------------------------------------------------------------------------------
 npm: js-yaml 5.5.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 488
+LICENSE: text 483
 
 -------------------------------------------------------------------------------
 npm: jsesc 3.1.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE-MIT.txt: text 469
+LICENSE-MIT.txt: text 464
 
 -------------------------------------------------------------------------------
 npm: json-stringify-safe 5.0.1 (npm registry)
 Declared license: ISC
 Policy: Allow list
-LICENSE: text 422
+LICENSE: text 420
 
 -------------------------------------------------------------------------------
 npm: json-with-bigint 3.5.12 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 489
+LICENSE: text 484
 
 -------------------------------------------------------------------------------
 npm: katex 0.19.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 490
+LICENSE: text 485
 
 -------------------------------------------------------------------------------
 npm: kitty-vt-wasm 0.2.0 (npm registry)
 Declared license: GPL-3.0-only
 Policy: Not distributed. Used by terminal tests and .omp/tools; no release bundle input or Wasm sidecar.
-LICENSE: text 491
+LICENSE: text 486
 
 -------------------------------------------------------------------------------
 npm: lint-staged 17.6.2 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 492
-
--------------------------------------------------------------------------------
-npm: lru-cache 11.5.4 (npm registry)
-Declared license: BlueOak-1.0.0
-Policy: Not distributed in the Trailcam tarball. These tooling, metaharness and optional-runtime dependencies contribute no bytes to the CLI, dashboard or relay bundle.
-LICENSE.md: text 423
+LICENSE: text 487
 
 -------------------------------------------------------------------------------
 npm: lucide-react 1.79.0 (npm registry)
 Declared license: ISC
 Policy: Allow list
-LICENSE: text 493
+LICENSE: text 488
 
 -------------------------------------------------------------------------------
 npm: matcher 3.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 444
+license: text 441
 
 -------------------------------------------------------------------------------
 npm: minimatch 10.2.6 (npm registry)
 Declared license: BlueOak-1.0.0
-Policy: Not distributed in the Trailcam tarball. These tooling, metaharness and optional-runtime dependencies contribute no bytes to the CLI, dashboard or relay bundle.
-LICENSE.md: text 494
-
--------------------------------------------------------------------------------
-npm: minimatch 11.0.10 (npm registry)
-Declared license: BlueOak-1.0.0
-Policy: Not distributed in the Trailcam tarball. These tooling, metaharness and optional-runtime dependencies contribute no bytes to the CLI, dashboard or relay bundle.
-LICENSE.md: text 494
+Policy: Not distributed in the Trailcam tarball. These tooling and optional-runtime dependencies contribute no bytes to the CLI, dashboard or relay bundle.
+LICENSE.md: text 489
 
 -------------------------------------------------------------------------------
 npm: minipass 7.1.3 (npm registry)
 Declared license: BlueOak-1.0.0
-Policy: Not distributed in the Trailcam tarball. These tooling, metaharness and optional-runtime dependencies contribute no bytes to the CLI, dashboard or relay bundle.
-LICENSE.md: text 423
+Policy: Not distributed in the Trailcam tarball. These tooling and optional-runtime dependencies contribute no bytes to the CLI, dashboard or relay bundle.
+LICENSE.md: text 490
 
 -------------------------------------------------------------------------------
 npm: minizlib 3.1.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 495
+LICENSE: text 491
 
 -------------------------------------------------------------------------------
 npm: mitata 1.0.34 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 496
+LICENSE: text 492
 
 -------------------------------------------------------------------------------
 npm: mitt 3.0.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 497
+LICENSE: text 493
 
 -------------------------------------------------------------------------------
 npm: modern-tar 0.8.6 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 498
+LICENSE: text 494
 
 -------------------------------------------------------------------------------
 npm: ms 2.1.3 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license.md: text 499
+license.md: text 495
 
 -------------------------------------------------------------------------------
 npm: mute-stream 3.0.0 (npm registry)
 Declared license: ISC
 Policy: Allow list
-LICENSE: text 422
+LICENSE: text 420
 
 -------------------------------------------------------------------------------
 npm: object-keys 1.1.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 500
+LICENSE: text 496
 
 -------------------------------------------------------------------------------
 npm: obug 3.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 501
+LICENSE: text 497
 
 -------------------------------------------------------------------------------
 npm: onnxruntime-common 1.21.0 (npm registry)
@@ -8379,70 +8300,40 @@ Policy: Allow list
 No package license/notice text collected; verify against the source before distribution.
 
 -------------------------------------------------------------------------------
-npm: openapi-fetch 0.17.0 (npm registry)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 502
-
--------------------------------------------------------------------------------
-npm: openapi-typescript-helpers 0.1.0 (npm registry)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 502
-
--------------------------------------------------------------------------------
 npm: oxfmt 0.80.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 503
+LICENSE: text 498
 
 -------------------------------------------------------------------------------
 npm: oxlint 1.95.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 503
+LICENSE: text 498
 
 -------------------------------------------------------------------------------
 npm: path-browserify 1.0.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 504
-
--------------------------------------------------------------------------------
-npm: path-scurry 3.0.3 (npm registry)
-Declared license: BlueOak-1.0.0
-Policy: Not distributed in the Trailcam tarball. These tooling, metaharness and optional-runtime dependencies contribute no bytes to the CLI, dashboard or relay bundle.
-LICENSE.md: text 423
+LICENSE: text 499
 
 -------------------------------------------------------------------------------
 npm: pe-library 2.0.3 (patch:patches/pe-library@2.0.3.patch)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 505
+LICENSE: text 500
 
 -------------------------------------------------------------------------------
 npm: picomatch 4.0.7 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 506
-
--------------------------------------------------------------------------------
-npm: platform 1.3.6 (npm registry)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 507
-
--------------------------------------------------------------------------------
-npm: prettier 3.10.1 (npm registry)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 508
+LICENSE: text 501
 
 -------------------------------------------------------------------------------
 npm: progress 2.0.3 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 509
+LICENSE: text 502
 
 -------------------------------------------------------------------------------
 npm: puppeteer-core 25.18.1 (patch:patches/puppeteer-core@25.18.1.patch)
@@ -8454,175 +8345,163 @@ No package license/notice text collected; verify against the source before distr
 npm: react 19.3.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 510
+LICENSE: text 503
 
 -------------------------------------------------------------------------------
 npm: react-dom 19.3.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 510
-
--------------------------------------------------------------------------------
-npm: regexp-tree 0.1.27 (npm registry)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 511
+LICENSE: text 503
 
 -------------------------------------------------------------------------------
 npm: resedit 3.1.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 512
+LICENSE: text 504
 
 -------------------------------------------------------------------------------
 npm: roarr 2.15.4 (npm registry)
 Declared license: BSD-3-Clause
 Policy: Allow list
-LICENSE: text 481
+LICENSE: text 476
 
 -------------------------------------------------------------------------------
 npm: safer-buffer 2.1.2 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 513
+LICENSE: text 505
 
 -------------------------------------------------------------------------------
 npm: scheduler 0.28.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 510
+LICENSE: text 503
 
 -------------------------------------------------------------------------------
 npm: semver 7.8.5 (npm registry)
 Declared license: ISC
 Policy: Allow list
-LICENSE: text 422
+LICENSE: text 420
 
 -------------------------------------------------------------------------------
 npm: semver 7.8.6 (npm registry)
 Declared license: ISC
 Policy: Allow list
-LICENSE: text 422
+LICENSE: text 420
 
 -------------------------------------------------------------------------------
 npm: semver-compare 1.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 514
+LICENSE: text 506
 
 -------------------------------------------------------------------------------
 npm: serialize-error 7.0.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 444
+license: text 441
 
 -------------------------------------------------------------------------------
 npm: signal-exit 4.1.0 (npm registry)
 Declared license: ISC
 Policy: Allow list
-LICENSE.txt: text 515
+LICENSE.txt: text 507
 
 -------------------------------------------------------------------------------
 npm: slice-ansi 10.0.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 516
+license: text 508
 
 -------------------------------------------------------------------------------
 npm: sprintf-js 1.1.3 (npm registry)
 Declared license: BSD-3-Clause
 Policy: Allow list
-LICENSE: text 517
+LICENSE: text 509
 
 -------------------------------------------------------------------------------
 npm: string-argv 0.4.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 518
+LICENSE: text 510
 
 -------------------------------------------------------------------------------
 npm: string-width 4.2.3 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 443
+license: text 440
 
 -------------------------------------------------------------------------------
 npm: string-width 7.2.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 444
+license: text 441
 
 -------------------------------------------------------------------------------
 npm: string-width 8.2.2 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 444
+license: text 441
 
 -------------------------------------------------------------------------------
 npm: string-width 8.3.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 444
+license: text 441
 
 -------------------------------------------------------------------------------
 npm: string-width 9.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 444
+license: text 441
 
 -------------------------------------------------------------------------------
 npm: strip-ansi 6.0.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 443
+license: text 440
 
 -------------------------------------------------------------------------------
 npm: strip-ansi 7.2.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 444
+license: text 441
 
 -------------------------------------------------------------------------------
 npm: tar 7.5.22 (npm registry)
 Declared license: BlueOak-1.0.0
-Policy: Not distributed in the Trailcam tarball. These tooling, metaharness and optional-runtime dependencies contribute no bytes to the CLI, dashboard or relay bundle.
-LICENSE.md: text 423
-
--------------------------------------------------------------------------------
-npm: tar 7.5.24 (npm registry)
-Declared license: BlueOak-1.0.0
-Policy: Not distributed in the Trailcam tarball. These tooling, metaharness and optional-runtime dependencies contribute no bytes to the CLI, dashboard or relay bundle.
-LICENSE.md: text 423
+Policy: Not distributed in the Trailcam tarball. These tooling and optional-runtime dependencies contribute no bytes to the CLI, dashboard or relay bundle.
+LICENSE.md: text 490
 
 -------------------------------------------------------------------------------
 npm: tinyexec 1.3.1 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 519
+LICENSE: text 511
 
 -------------------------------------------------------------------------------
 npm: tinyglobby 0.2.17 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 520
+LICENSE: text 512
 
 -------------------------------------------------------------------------------
 npm: tinypool 2.2.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 521
+LICENSE: text 513
 
 -------------------------------------------------------------------------------
 npm: ts-morph 28.0.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 439
+LICENSE: text 436
 
 -------------------------------------------------------------------------------
 npm: tslib 2.8.1 (npm registry)
 Declared license: 0BSD
 Policy: Allow list
-LICENSE.txt: text 522
+LICENSE.txt: text 514
 
 -------------------------------------------------------------------------------
 npm: typanion 3.14.0 (npm registry)
@@ -8634,104 +8513,98 @@ No package license/notice text collected; verify against the source before distr
 npm: type-fest 0.13.1 (npm registry)
 Declared license: (MIT OR CC0-1.0)
 Policy: Allow list
-license: text 523
+license: text 515
 
 -------------------------------------------------------------------------------
 npm: typed-query-selector 2.12.4 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 524
+LICENSE: text 516
 
 -------------------------------------------------------------------------------
 npm: typescript 6.0.3 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE.txt: text 441
+LICENSE.txt: text 438
 
 -------------------------------------------------------------------------------
 npm: typescript 7.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 441
-NOTICE.txt: text 442
-
--------------------------------------------------------------------------------
-npm: undici 8.14.1 (npm registry)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 525
+LICENSE: text 438
+NOTICE.txt: text 439
 
 -------------------------------------------------------------------------------
 npm: undici-types 8.9.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 525
+LICENSE: text 517
 
 -------------------------------------------------------------------------------
 npm: universal-user-agent 7.0.3 (npm registry)
 Declared license: ISC
 Policy: Allow list
-LICENSE.md: text 526
+LICENSE.md: text 518
 
 -------------------------------------------------------------------------------
 npm: webdriver-bidi-protocol 1.0.2 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
-LICENSE: text 527
+LICENSE: text 519
 
 -------------------------------------------------------------------------------
 npm: wrap-ansi 10.0.2 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 444
+license: text 441
 
 -------------------------------------------------------------------------------
 npm: wrap-ansi 9.0.2 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 444
+license: text 441
 
 -------------------------------------------------------------------------------
 npm: ws 8.23.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 528
+LICENSE: text 520
 
 -------------------------------------------------------------------------------
 npm: y18n 5.0.8 (npm registry)
 Declared license: ISC
 Policy: Allow list
-LICENSE: text 529
+LICENSE: text 521
 
 -------------------------------------------------------------------------------
 npm: yallist 5.0.0 (npm registry)
 Declared license: BlueOak-1.0.0
-Policy: Not distributed in the Trailcam tarball. These tooling, metaharness and optional-runtime dependencies contribute no bytes to the CLI, dashboard or relay bundle.
-LICENSE.md: text 453
+Policy: Not distributed in the Trailcam tarball. These tooling and optional-runtime dependencies contribute no bytes to the CLI, dashboard or relay bundle.
+LICENSE.md: text 450
 
 -------------------------------------------------------------------------------
 npm: yaml 2.9.1 (npm registry)
 Declared license: ISC
 Policy: Allow list
-LICENSE: text 530
+LICENSE: text 522
 
 -------------------------------------------------------------------------------
 npm: yargs 18.2.0 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 531
+LICENSE: text 523
 
 -------------------------------------------------------------------------------
 npm: yargs-parser 22.0.0 (npm registry)
 Declared license: ISC
 Policy: Allow list
-LICENSE.txt: text 532
+LICENSE.txt: text 524
 
 -------------------------------------------------------------------------------
 npm: zod 4.6.7 (npm registry)
 Declared license: MIT
 Policy: Allow list
-LICENSE: text 533
+LICENSE: text 525
 
 --- Text 1 ---
                                  Apache License
@@ -30523,222 +30396,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 --- Text 416 ---
-                                 Apache License
-                           Version 2.0, January 2004
-                        http://www.apache.org/licenses/
-
-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-
-   1. Definitions.
-
-      "License" shall mean the terms and conditions for use, reproduction,
-      and distribution as defined by Sections 1 through 9 of this document.
-
-      "Licensor" shall mean the copyright owner or entity authorized by
-      the copyright owner that is granting the License.
-
-      "Legal Entity" shall mean the union of the acting entity and all
-      other entities that control, are controlled by, or are under common
-      control with that entity. For the purposes of this definition,
-      "control" means (i) the power, direct or indirect, to cause the
-      direction or management of such entity, whether by contract or
-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
-      outstanding shares, or (iii) beneficial ownership of such entity.
-
-      "You" (or "Your") shall mean an individual or Legal Entity
-      exercising permissions granted by this License.
-
-      "Source" form shall mean the preferred form for making modifications,
-      including but not limited to software source code, documentation
-      source, and configuration files.
-
-      "Object" form shall mean any form resulting from mechanical
-      transformation or translation of a Source form, including but
-      not limited to compiled object code, generated documentation,
-      and conversions to other media types.
-
-      "Work" shall mean the work of authorship, whether in Source or
-      Object form, made available under the License, as indicated by a
-      copyright notice that is included in or attached to the work
-      (an example is provided in the Appendix below).
-
-      "Derivative Works" shall mean any work, whether in Source or Object
-      form, that is based on (or derived from) the Work and for which the
-      editorial revisions, annotations, elaborations, or other modifications
-      represent, as a whole, an original work of authorship. For the purposes
-      of this License, Derivative Works shall not include works that remain
-      separable from, or merely link (or bind by name) to the interfaces of,
-      the Work and Derivative Works thereof.
-
-      "Contribution" shall mean any work of authorship, including
-      the original version of the Work and any modifications or additions
-      to that Work or Derivative Works thereof, that is intentionally
-      submitted to Licensor for inclusion in the Work by the copyright owner
-      or by an individual or Legal Entity authorized to submit on behalf of
-      the copyright owner. For the purposes of this definition, "submitted"
-      means any form of electronic, verbal, or written communication sent
-      to the Licensor or its representatives, including but not limited to
-      communication on electronic mailing lists, source code control systems,
-      and issue tracking systems that are managed by, or on behalf of, the
-      Licensor for the purpose of discussing and improving the Work, but
-      excluding communication that is conspicuously marked or otherwise
-      designated in writing by the copyright owner as "Not a Contribution."
-
-      "Contributor" shall mean Licensor and any individual or Legal Entity
-      on behalf of whom a Contribution has been received by Licensor and
-      subsequently incorporated within the Work.
-
-   2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      copyright license to reproduce, prepare Derivative Works of,
-      publicly display, publicly perform, sublicense, and distribute the
-      Work and such Derivative Works in Source or Object form.
-
-   3. Grant of Patent License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section) patent license to make, have made,
-      use, offer to sell, sell, import, and otherwise transfer the Work,
-      where such license applies only to those patent claims licensable
-      by such Contributor that are necessarily infringed by their
-      Contribution(s) alone or by combination of their Contribution(s)
-      with the Work to which such Contribution(s) was submitted. If You
-      institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
-      or a Contribution incorporated within the Work constitutes direct
-      or contributory patent infringement, then any patent licenses
-      granted to You under this License for that Work shall terminate
-      as of the date such litigation is filed.
-
-   4. Redistribution. You may reproduce and distribute copies of the
-      Work or Derivative Works thereof in any medium, with or without
-      modifications, and in Source or Object form, provided that You
-      meet the following conditions:
-
-      (a) You must give any other recipients of the Work or
-          Derivative Works a copy of this License; and
-
-      (b) You must cause any modified files to carry prominent notices
-          stating that You changed the files; and
-
-      (c) You must retain, in the Source form of any Derivative Works
-          that You distribute, all copyright, patent, trademark, and
-          attribution notices from the Source form of the Work,
-          excluding those notices that do not pertain to any part of
-          the Derivative Works; and
-
-      (d) If the Work includes a "NOTICE" text file as part of its
-          distribution, then any Derivative Works that You distribute must
-          include a readable copy of the attribution notices contained
-          within such NOTICE file, excluding those notices that do not
-          pertain to any part of the Derivative Works, in at least one
-          of the following places: within a NOTICE text file distributed
-          as part of the Derivative Works; within the Source form or
-          documentation, if provided along with the Derivative Works; or,
-          within a display generated by the Derivative Works, if and
-          wherever such third-party notices normally appear. The contents
-          of the NOTICE file are for informational purposes only and
-          do not modify the License. You may add Your own attribution
-          notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE text from the Work, provided
-          that such additional attribution notices cannot be construed
-          as modifying the License.
-
-      You may add Your own copyright statement to Your modifications and
-      may provide additional or different license terms and conditions
-      for use, reproduction, or distribution of Your modifications, or
-      for any such Derivative Works as a whole, provided Your use,
-      reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License.
-
-   5. Submission of Contributions. Unless You explicitly state otherwise,
-      any Contribution intentionally submitted for inclusion in the Work
-      by You to the Licensor shall be under the terms and conditions of
-      this License, without any additional terms or conditions.
-      Notwithstanding the above, nothing herein shall supersede or modify
-      the terms of any separate license agreement you may have executed
-      with Licensor regarding such Contributions.
-
-   6. Trademarks. This License does not grant permission to use the trade
-      names, trademarks, service marks, or product names of the Licensor,
-      except as required for reasonable and customary use in describing the
-      origin of the Work and reproducing the content of the NOTICE file.
-
-   7. Disclaimer of Warranty. Unless required by applicable law or
-      agreed to in writing, Licensor provides the Work (and each
-      Contributor provides its Contributions) on an "AS IS" BASIS,
-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-      implied, including, without limitation, any warranties or conditions
-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-      PARTICULAR PURPOSE. You are solely responsible for determining the
-      appropriateness of using or redistributing the Work and assume any
-      risks associated with Your exercise of permissions under this License.
-
-   8. Limitation of Liability. In no event and under no legal theory,
-      whether in tort (including negligence), contract, or otherwise,
-      unless required by applicable law (such as deliberate and grossly
-      negligent acts) or agreed to in writing, shall any Contributor be
-      liable to You for damages, including any direct, indirect, special,
-      incidental, or consequential damages of any character arising as a
-      result of this License or out of the use or inability to use the
-      Work (including but not limited to damages for loss of goodwill,
-      work stoppage, computer failure or malfunction, or any and all
-      other commercial damages or losses), even if such Contributor
-      has been advised of the possibility of such damages.
-
-   9. Accepting Warranty or Additional Liability. While redistributing
-      the Work or Derivative Works thereof, You may choose to offer,
-      and charge a fee for, acceptance of support, warranty, indemnity,
-      or other liability obligations and/or rights consistent with this
-      License. However, in accepting such obligations, You may act only
-      on Your own behalf and on Your sole responsibility, not on behalf
-      of any other Contributor, and only if You agree to indemnify,
-      defend, and hold each Contributor harmless for any liability
-      incurred by, or claims asserted against, such Contributor by reason
-      of your accepting any such warranty or additional liability.
-
-   END OF TERMS AND CONDITIONS
-
-   APPENDIX: How to apply the Apache License to your work.
-
-      To apply the Apache License to your work, attach the following
-      boilerplate notice, with the fields enclosed by brackets "[]"
-      replaced with your own identifying information. (Don't include
-      the brackets!)  The text should be enclosed in the appropriate
-      comment syntax for the file format. We also recommend that a
-      file or class name and description of purpose be included on the
-      same "printed page" as the copyright notice for easier
-      identification within third-party archives.
-
-   Copyright 2023 FoundryLabs, Inc.
-
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
-
-       http://www.apache.org/licenses/LICENSE-2.0
-
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
-
---- Text 417 ---
-E2B Dockerfile utils
-Copyright 2025 FoundryLabs, Inc.
-
-This product includes software derived from moby/buildkit
-(https://github.com/moby/buildkit), licensed under the Apache License 2.0:
-the Dockerfile parser and shell lexer are ported from frontend/dockerfile.
-
-This product includes software derived from moby/patternmatcher
-(https://github.com/moby/patternmatcher), licensed under the Apache License 2.0.
-Copyright 2012-2017 Docker, Inc.
-This product includes software developed at Docker, Inc. (https://www.docker.com).
-
---- Text 418 ---
 MIT License
 
 Copyright (c) 2021-present Toyobayashi
@@ -30761,7 +30418,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 419 ---
+--- Text 417 ---
 MIT License
 
 Original work Copyright (c) LongYinan <github@lyn.one> (https://github.com/Brooooooklyn/blake3-jit)
@@ -30785,7 +30442,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 420 ---
+--- Text 418 ---
 MIT License
 
 Copyright (c) 2023 Hugging Face
@@ -30808,7 +30465,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 421 ---
+--- Text 419 ---
 Copyright (c) 2025 Simon Boudrias
 
 Permission is hereby granted, free of charge, to any person
@@ -30832,7 +30489,7 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 422 ---
+--- Text 420 ---
 The ISC License
 
 Copyright (c) Isaac Z. Schlueter and Contributors
@@ -30849,64 +30506,7 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
---- Text 423 ---
-# Blue Oak Model License
-
-Version 1.0.0
-
-## Purpose
-
-This license gives everyone as much permission to work with
-this software as possible, while protecting contributors
-from liability.
-
-## Acceptance
-
-In order to receive this license, you must agree to its
-rules.  The rules of this license are both obligations
-under that agreement and conditions to your license.
-You must not do anything with this software that triggers
-a rule that you cannot or will not follow.
-
-## Copyright
-
-Each contributor licenses you to do everything with this
-software that would otherwise infringe that contributor's
-copyright in it.
-
-## Notices
-
-You must ensure that everyone who gets a copy of
-any part of this software from you, with or without
-changes, also gets the text of this license or a link to
-<https://blueoakcouncil.org/license/1.0.0>.
-
-## Excuse
-
-If anyone notifies you in writing that you have not
-complied with [Notices](#notices), you can keep your
-license by taking all practical steps to comply within 30
-days after the notice.  If you do not do so, your license
-ends immediately.
-
-## Patent
-
-Each contributor licenses you to do everything with this
-software that would otherwise infringe any patent claims
-they can license or become able to license.
-
-## Reliability
-
-No contributor can revoke this license.
-
-## No Liability
-
-***As far as the law allows, this software comes as is,
-without any warranty or condition, and no contributor
-will be liable to anyone for any damages related to this
-software or this license, under any kind of legal claim.***
-
---- Text 424 ---
+--- Text 421 ---
 Copyright 2024 Justin Ridgewell <justin@ridgewell.name>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -30927,7 +30527,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 425 ---
+--- Text 422 ---
 Copyright 2019 Justin Ridgewell <jridgewell@google.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -30948,7 +30548,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 426 ---
+--- Text 423 ---
 MIT License
 
 Copyright (c) 2020 lynweklm@gmail.com
@@ -30971,7 +30571,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 427 ---
+--- Text 424 ---
 MIT License
 
 Copyright (c) 2020 LongYinan
@@ -30994,7 +30594,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 428 ---
+--- Text 425 ---
 MIT License
 
 Copyright (c) 2020-present NAPI-RS
@@ -31017,7 +30617,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 429 ---
+--- Text 426 ---
 MIT License
 
 Copyright (c) 2020 N-API for Rust
@@ -31040,7 +30640,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 430 ---
+--- Text 427 ---
 The MIT License
 
 Copyright (c) 2019 Octokit contributors
@@ -31063,7 +30663,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
---- Text 431 ---
+--- Text 428 ---
 The MIT License
 
 Copyright (c) 2018 Octokit contributors
@@ -31086,7 +30686,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
---- Text 432 ---
+--- Text 429 ---
 Copyright (c) GitHub 2025 - Licensed as MIT.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -31095,7 +30695,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 433 ---
+--- Text 430 ---
 MIT License Copyright (c) 2019 Octokit contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -31104,7 +30704,7 @@ The above copyright notice and this permission notice (including the next paragr
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 434 ---
+--- Text 431 ---
 MIT License Copyright (c) 2020 Octokit contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -31113,7 +30713,7 @@ The above copyright notice and this permission notice (including the next paragr
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 435 ---
+--- Text 432 ---
 The MIT License
 
 Copyright (c) 2012 Cloud9 IDE, Inc. (Mike de Boer)
@@ -31137,7 +30737,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
---- Text 436 ---
+--- Text 433 ---
 MIT License
 
 Copyright (c) 2025 Mario Zechner
@@ -31162,7 +30762,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 437 ---
+--- Text 434 ---
 MIT License
 
 Copyright (c) 2025 Mario Zechner
@@ -31194,7 +30794,7 @@ Google OAuth client approved for omp alone. Forks and redistributions must
 register their own Google OAuth client and replace omp's client ID and secret
 (packages/ai/src/registry/oauth/google-ai-ultra.ts); they may not use omp's.
 
---- Text 438 ---
+--- Text 435 ---
 TypeBox
 
 Json Schema Type Builder with Static Type Resolution for TypeScript 
@@ -31221,7 +30821,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
---- Text 439 ---
+--- Text 436 ---
 The MIT License (MIT)
 
 Copyright (c) 2017 David Sherret
@@ -31244,7 +30844,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 440 ---
+--- Text 437 ---
 MIT License
 
 Copyright (c) 2022-present Toyobayashi
@@ -31267,7 +30867,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 441 ---
+--- Text 438 ---
 Apache License
 
 Version 2.0, January 2004
@@ -31324,7 +30924,7 @@ If the Work includes a "NOTICE" text file as part of its distribution, then any 
 
 END OF TERMS AND CONDITIONS
 
---- Text 442 ---
+--- Text 439 ---
 NOTICES AND INFORMATION
 Do Not Translate or Localize
 
@@ -31761,7 +31361,7 @@ SOFTWARE.
 
 ---------------------------------------------------------
 
---- Text 443 ---
+--- Text 440 ---
 MIT License
 
 Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
@@ -31772,7 +31372,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 444 ---
+--- Text 441 ---
 MIT License
 
 Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
@@ -31783,7 +31383,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 445 ---
+--- Text 442 ---
 PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2
 
 1. This LICENSE AGREEMENT is between the Python Software Foundation
@@ -31832,7 +31432,7 @@ products or services of Licensee, or any third party.
 agrees to be bound by the terms and conditions of this License
 Agreement.
 
---- Text 446 ---
+--- Text 443 ---
 Mozilla Public License, version 2.0
 
 1. Definitions
@@ -32196,7 +31796,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
       With Secondary Licenses", as defined by
       the Mozilla Public License, v. 2.0.
 
---- Text 447 ---
+--- Text 444 ---
 -----------------------------------------------------------------------------
                               MIT License
   Applies to: 
@@ -32264,7 +31864,7 @@ LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE
 OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
---- Text 448 ---
+--- Text 445 ---
 (MIT)
 
 Original code Copyright Julian Gruber <julian@juliangruber.com>
@@ -32289,7 +31889,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 449 ---
+--- Text 446 ---
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
@@ -32492,7 +32092,7 @@ SOFTWARE.
    See the License for the specific language governing permissions and
    limitations under the License.
 
---- Text 450 ---
+--- Text 447 ---
 The MIT License (MIT)
 Copyright (c) 2014-2022 the native web.
 
@@ -32502,7 +32102,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 451 ---
+--- Text 448 ---
 MIT License
 
 Copyright Julian Gruber <julian@juliangruber.com>
@@ -32527,7 +32127,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 452 ---
+--- Text 449 ---
 Copyright (C) 2024 Dmitry Shirokov
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -32548,7 +32148,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
---- Text 453 ---
+--- Text 450 ---
 All packages under `src/` are licensed according to the terms in
 their respective `LICENSE` or `LICENSE.md` files.
 
@@ -32613,7 +32213,7 @@ without any warranty or condition, and no contributor
 will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim.***
 
---- Text 454 ---
+--- Text 451 ---
 The MIT License (X11 License)
 
 Copyright (c) 2015-2022 Andi Dittrich
@@ -32639,7 +32239,7 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 455 ---
+--- Text 452 ---
 Copyright (c) 2015, Ilya Radchenko <knownasilya@gmail.com>
 
 Permission to use, copy, modify, and/or distribute this software for any
@@ -32654,7 +32254,7 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
---- Text 456 ---
+--- Text 453 ---
 Copyright (c) 2015, Contributors
 
 Permission to use, copy, modify, and/or distribute this software
@@ -32670,7 +32270,7 @@ OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
 WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
 ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
---- Text 457 ---
+--- Text 454 ---
 The MIT License (MIT)
 
 Copyright (c) 2015-2024 David Sherret
@@ -32693,7 +32293,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 458 ---
+--- Text 455 ---
 Copyright © Jorge Bucaran <<https://jorgebucaran.com>>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the 'Software'), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -32702,7 +32302,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 459 ---
+--- Text 456 ---
 (The MIT License)
 
 Copyright (c) 2011 TJ Holowaychuk <tj@vision-media.ca>
@@ -32726,30 +32326,7 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 460 ---
-The MIT License (MIT)
-
-Copyright (c) 2015-2021 Ole Michelsen
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
---- Text 461 ---
+--- Text 457 ---
 (The MIT License)
 
 Copyright (c) 2015 Douglas Christopher Wilson
@@ -32773,7 +32350,7 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 462 ---
+--- Text 458 ---
 Copyright (c) 2017-2018 Fredrik Nicol
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -32794,7 +32371,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 463 ---
+--- Text 459 ---
 (The MIT License)
 
 Copyright (c) 2014-2017 TJ Holowaychuk <tj@vision-media.ca>
@@ -32815,7 +32392,7 @@ IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMA
 WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 464 ---
+--- Text 460 ---
 MIT License
 
 Copyright (c) 2023 Jordan Harband
@@ -32838,7 +32415,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 465 ---
+--- Text 461 ---
 The MIT License (MIT)
 
 Copyright (C) 2015 Jordan Harband
@@ -32861,7 +32438,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
---- Text 466 ---
+--- Text 462 ---
 MIT License
 
 Copyright (c) 2017 Ilya Kantor
@@ -32884,7 +32461,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 467 ---
+--- Text 463 ---
 // Copyright 2014 The Chromium Authors. All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
@@ -32913,18 +32490,7 @@ SOFTWARE.
 // (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
---- Text 468 ---
-MIT License
-
-Copyright (c) 2025 FOUNDRYLABS, INC.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
---- Text 469 ---
+--- Text 464 ---
 Copyright Mathias Bynens <https://mathiasbynens.be/>
 
 Permission is hereby granted, free of charge, to any person obtaining
@@ -32946,7 +32512,7 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 470 ---
+--- Text 465 ---
 MIT License
 
 Copyright (c) 2024 Jordan Harband
@@ -32969,7 +32535,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 471 ---
+--- Text 466 ---
 MIT License
 
 Copyright (c) 2024 Viva Republica, Inc.
@@ -32992,7 +32558,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 472 ---
+--- Text 467 ---
 es-toolkit
 
 Parts of the test suite and compatibility layer in es-toolkit/compat are
@@ -33033,7 +32599,7 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 473 ---
+--- Text 468 ---
 The MIT License (MIT)
 
 Copyright (c) 2015 Ben Youngblood
@@ -33056,7 +32622,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 474 ---
+--- Text 469 ---
 MIT License
 
 Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com)
@@ -33067,7 +32633,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 475 ---
+--- Text 470 ---
 The MIT License (MIT)
 
 Copyright (c) 2024-present Fabio Spampinato
@@ -33090,7 +32656,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
---- Text 476 ---
+--- Text 471 ---
 MIT License
 
 Copyright (c) 2025 James Garbutt
@@ -33115,7 +32681,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 477 ---
+--- Text 472 ---
 MIT License
 
 Copyright (c) 2026
@@ -33138,7 +32704,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 478 ---
+--- Text 473 ---
 Copyright 2023 Abdullah Atta
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -33147,7 +32713,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 479 ---
+--- Text 474 ---
 ISC License (ISC)
 Copyright 2018 Stefan Penner
 
@@ -33155,7 +32721,7 @@ Permission to use, copy, modify, and/or distribute this software for any purpose
 
 THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
---- Text 480 ---
+--- Text 475 ---
 The MIT License (MIT)
 Copyright (c) 2017 Matt DesLauriers
 
@@ -33177,7 +32743,7 @@ DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 481 ---
+--- Text 476 ---
 Copyright (c) 2019, Gajus Kuizinas (http://gajus.com/)
 All rights reserved.
 
@@ -33203,7 +32769,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
---- Text 482 ---
+--- Text 477 ---
 The MIT License (MIT)
 
 Copyright (c) 2016 Jordan Harband
@@ -33226,7 +32792,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 483 ---
+--- Text 478 ---
 MIT License
 
 Copyright (c) 2022 Jordan Harband
@@ -33249,7 +32815,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 484 ---
+--- Text 479 ---
 MIT License
 
 Copyright (c) 2023-2024 Bazyli Brzoska
@@ -33272,7 +32838,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 485 ---
+--- Text 480 ---
 MIT License
 
 Copyright (c) 2022 Inspect JS
@@ -33295,7 +32861,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 486 ---
+--- Text 481 ---
 Copyright (c) 2011 Alexander Shtuchkin
 
 Permission is hereby granted, free of charge, to any person obtaining
@@ -33317,7 +32883,7 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 487 ---
+--- Text 482 ---
 The MIT License (MIT)
 
 Copyright (c) 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025 Simon Lydell
@@ -33340,7 +32906,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
---- Text 488 ---
+--- Text 483 ---
 (The MIT License)
 
 Copyright (C) 2011-2015 by Vitaly Puzrin
@@ -33363,7 +32929,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
---- Text 489 ---
+--- Text 484 ---
 MIT License
 
 Copyright (c) 2023 Ivan Korolenko
@@ -33386,7 +32952,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 490 ---
+--- Text 485 ---
 The MIT License (MIT)
 
 Copyright (c) 2013-2020 Khan Academy and other contributors
@@ -33409,7 +32975,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 491 ---
+--- Text 486 ---
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
 
@@ -34085,7 +33651,7 @@ the library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.  But first, please read
 <https://www.gnu.org/licenses/why-not-lgpl.html>.
 
---- Text 492 ---
+--- Text 487 ---
 The MIT License (MIT)
 
 Copyright (c) 2016 Andrey Okonetchnikov
@@ -34108,7 +33674,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 493 ---
+--- Text 488 ---
 ISC License
 
 Copyright (c) 2026 Lucide Icons and Contributors
@@ -34153,7 +33719,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 494 ---
+--- Text 489 ---
 # Blue Oak Model License
 
 Version 1.0.0
@@ -34210,7 +33776,64 @@ without any warranty or condition, and no contributor
 will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim._**
 
---- Text 495 ---
+--- Text 490 ---
+# Blue Oak Model License
+
+Version 1.0.0
+
+## Purpose
+
+This license gives everyone as much permission to work with
+this software as possible, while protecting contributors
+from liability.
+
+## Acceptance
+
+In order to receive this license, you must agree to its
+rules.  The rules of this license are both obligations
+under that agreement and conditions to your license.
+You must not do anything with this software that triggers
+a rule that you cannot or will not follow.
+
+## Copyright
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe that contributor's
+copyright in it.
+
+## Notices
+
+You must ensure that everyone who gets a copy of
+any part of this software from you, with or without
+changes, also gets the text of this license or a link to
+<https://blueoakcouncil.org/license/1.0.0>.
+
+## Excuse
+
+If anyone notifies you in writing that you have not
+complied with [Notices](#notices), you can keep your
+license by taking all practical steps to comply within 30
+days after the notice.  If you do not do so, your license
+ends immediately.
+
+## Patent
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe any patent claims
+they can license or become able to license.
+
+## Reliability
+
+No contributor can revoke this license.
+
+## No Liability
+
+***As far as the law allows, this software comes as is,
+without any warranty or condition, and no contributor
+will be liable to anyone for any damages related to this
+software or this license, under any kind of legal claim.***
+
+--- Text 491 ---
 Minizlib was created by Isaac Z. Schlueter.
 It is a derivative work of the Node.js project.
 
@@ -34238,7 +33861,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 """
 
---- Text 496 ---
+--- Text 492 ---
 Copyright 2022 evanwashere
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -34247,7 +33870,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 497 ---
+--- Text 493 ---
 MIT License
 
 Copyright (c) 2021 Jason Miller
@@ -34270,7 +33893,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 498 ---
+--- Text 494 ---
 MIT License
 
 Copyright (c) 2025 Ayuhito
@@ -34293,7 +33916,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 499 ---
+--- Text 495 ---
 The MIT License (MIT)
 
 Copyright (c) 2020 Vercel, Inc.
@@ -34316,7 +33939,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 500 ---
+--- Text 496 ---
 The MIT License (MIT)
 
 Copyright (C) 2013 Jordan Harband
@@ -34339,7 +33962,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
---- Text 501 ---
+--- Text 497 ---
 The MIT License (MIT)
 
 Copyright © 2025-PRESENT Kevin Deng (https://github.com/sxzz)
@@ -34364,30 +33987,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 502 ---
-MIT License
-
-Copyright (c) 2023 Drew Powers
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
---- Text 503 ---
+--- Text 498 ---
 MIT License
 
 Copyright (c) 2024-present VoidZero Inc. & Contributors
@@ -34411,7 +34011,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 504 ---
+--- Text 499 ---
 MIT License
 
 Copyright (c) 2013 James Halliday
@@ -34433,7 +34033,7 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 505 ---
+--- Text 500 ---
 MIT License
 
 Copyright (c) 2018-2025 jet (ジェット)
@@ -34456,7 +34056,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 506 ---
+--- Text 501 ---
 The MIT License (MIT)
 
 Copyright (c) 2017-present, Jon Schlinkert.
@@ -34479,39 +34079,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
---- Text 507 ---
-Copyright 2014-2020 Benjamin Tan
-Copyright 2011-2013 John-David Dalton
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
---- Text 508 ---
-Copyright © James Long and contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
---- Text 509 ---
+--- Text 502 ---
 (The MIT License)
 
 Copyright (c) 2017 TJ Holowaychuk <tj@vision-media.ca>
@@ -34535,7 +34103,7 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 510 ---
+--- Text 503 ---
 MIT License
 
 Copyright (c) Meta Platforms, Inc. and affiliates.
@@ -34558,30 +34126,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 511 ---
-MIT License
-
-Copyright (c) 2017 Dmitry Soshnikov
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
---- Text 512 ---
+--- Text 504 ---
 MIT License
 
 Copyright (c) 2018-2026 jet (ジェット)
@@ -34604,7 +34149,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 513 ---
+--- Text 505 ---
 MIT License
 
 Copyright (c) 2018 Nikita Skovoroda <chalkerx@gmail.com>
@@ -34627,7 +34172,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 514 ---
+--- Text 506 ---
 This software is released under the MIT license:
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of
@@ -34647,7 +34192,7 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 515 ---
+--- Text 507 ---
 The ISC License
 
 Copyright (c) 2015-2023 Benjamin Coe, Isaac Z. Schlueter, and Contributors
@@ -34665,7 +34210,7 @@ OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
 WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
 ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
---- Text 516 ---
+--- Text 508 ---
 MIT License
 
 Copyright (c) DC <threedeecee@gmail.com>
@@ -34677,7 +34222,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 517 ---
+--- Text 509 ---
 Copyright (c) 2007-present, Alexandru Mărășteanu <hello@alexei.ro>
 All rights reserved.
 
@@ -34703,7 +34248,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
---- Text 518 ---
+--- Text 510 ---
 The MIT License (MIT)
 
 Copyright 2014 Anthony McCormick
@@ -34726,7 +34271,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 519 ---
+--- Text 511 ---
 MIT License
 
 Copyright (c) 2024 Tinylibs
@@ -34749,7 +34294,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 520 ---
+--- Text 512 ---
 MIT License
 
 Copyright (c) 2024 Madeline Gurriarán
@@ -34772,7 +34317,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 521 ---
+--- Text 513 ---
 The MIT License (MIT)
 
 Copyright (c) 2020 James M Snell and the Piscina contributors
@@ -34798,7 +34343,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 522 ---
+--- Text 514 ---
 Copyright (c) Microsoft Corporation.
 
 Permission to use, copy, modify, and/or distribute this software for any
@@ -34812,7 +34357,7 @@ LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
 OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
---- Text 523 ---
+--- Text 515 ---
 MIT License
 
 Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https:/sindresorhus.com)
@@ -34823,7 +34368,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 524 ---
+--- Text 516 ---
 MIT License
 
 Copyright (c) 2020-present Pig Fang
@@ -34846,7 +34391,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 525 ---
+--- Text 517 ---
 MIT License
 
 Copyright (c) Matteo Collina and Undici contributors
@@ -34869,7 +34414,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 526 ---
+--- Text 518 ---
 # [ISC License](https://spdx.org/licenses/ISC)
 
 Copyright (c) 2018-2021, Gregor Martynus (https://github.com/gr2m)
@@ -34878,7 +34423,7 @@ Permission to use, copy, modify, and/or distribute this software for any purpose
 
 THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
---- Text 527 ---
+--- Text 519 ---
 
                                  Apache License
                            Version 2.0, January 2004
@@ -35082,7 +34627,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
    See the License for the specific language governing permissions and
    limitations under the License.
 
---- Text 528 ---
+--- Text 520 ---
 Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>
 Copyright (c) 2013 Arnout Kazemier and contributors
 Copyright (c) 2016 Luigi Pinca and contributors
@@ -35104,7 +34649,7 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---- Text 529 ---
+--- Text 521 ---
 Copyright (c) 2015, Contributors
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
@@ -35119,7 +34664,7 @@ OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
---- Text 530 ---
+--- Text 522 ---
 Copyright Eemeli Aro <eemeli@gmail.com>
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
@@ -35134,7 +34679,7 @@ OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
---- Text 531 ---
+--- Text 523 ---
 MIT License
 
 Copyright 2010 James Halliday (mail@substack.net); Modified work Copyright 2014 Contributors (ben@npmjs.com)
@@ -35157,7 +34702,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
---- Text 532 ---
+--- Text 524 ---
 Copyright (c) 2016, Contributors
 
 Permission to use, copy, modify, and/or distribute this software
@@ -35173,7 +34718,7 @@ OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
 WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
 ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
---- Text 533 ---
+--- Text 525 ---
 MIT License
 
 Copyright (c) 2025 Colin McDonnell
