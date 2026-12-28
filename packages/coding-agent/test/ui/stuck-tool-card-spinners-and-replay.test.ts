@@ -11,7 +11,6 @@ import type { EvalToolDetails } from "@oh-my-pi/pi-coding-agent/tools/details/ev
 import { createRoot, isUiNode, type JSXNode, jsx, type UiNode } from "@oh-my-pi/pi-tui";
 import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
 import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
-import { runExperimentPresenter } from "../../src/ui/tools/autoresearch";
 import { bashPresenter, type BashTerm } from "../../src/ui/tools/bash";
 import { editToolPresenter, type EditTerm } from "../../src/ui/tools/edit";
 import { evalPresenter, type EvalTerm } from "../../src/ui/tools/eval";
@@ -267,15 +266,6 @@ describe("PR 3: tool-card spinners, clocks, and historical replay", () => {
 					line.some(span => typeof span === "object" && span !== null && span.fx === "shimmer"),
 			),
 		).toBe(false);
-
-		// autoresearch cancelled / non-partial running phase
-		const autoView = runExperimentPresenter.result!(
-			{ content: [{ type: "text", text: "running" }], details: { phase: "running", elapsed: "5s" } as never },
-			cancelledState,
-		)!;
-		expect(collectKinds(autoView.body)).not.toContain("spinner");
-		const autoTerm = autoView.term as { running?: unknown };
-		expect(autoTerm.running).toBeUndefined();
 
 		// github + gitlab cancelled / non-partial watch
 		const ghView = githubPresenter.result!(

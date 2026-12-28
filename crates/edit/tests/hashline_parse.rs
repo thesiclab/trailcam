@@ -12,7 +12,7 @@ use omp_edit::modes::hashline::{
 		hashline_parse_text, is_read_metadata_line, is_read_truncation_notice,
 		strip_hashline_prefixes, strip_new_line_prefixes, strip_one_leading_hashline_prefix,
 	},
-	tokenizer::{BlockTarget, Token, Tokenizer, op_labels, parse_lid, split_hashline_lines},
+	tokenizer::{BlockTarget, Token, Tokenizer, parse_lid, split_hashline_lines},
 	types::{BlockMode, Cursor, Edit, FileOp, PasteTarget},
 };
 
@@ -846,17 +846,9 @@ fn unrelocated_rows_are_offered_for_resend_only_when_shown_for_this_file() {
 }
 
 #[test]
-fn recognizes_operations_and_emits_canonical_labels() {
+fn recognizes_operations() {
 	assert!(contains_recognizable_hashline_operations("partial\nPUT 2:\n"));
 	assert!(!contains_recognizable_hashline_operations("plain text"));
-	assert_eq!(op_labels("PUT 2:\nPUT 2\nPUT >3 @x\nCUT 2.=3:\nREM\nMV x"), [
-		"PUT N.=N:",
-		"PUT N.=N (invalid)",
-		"PUT >N @reg",
-		"CUT N.=M: (invalid)",
-		"REM",
-		"MV"
-	]);
 }
 
 #[test]

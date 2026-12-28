@@ -63,7 +63,7 @@ import {
  * Environment naming the agent session a command runs for: `PI_SESSION_ID` and
  * `PI_SESSION_FILE` (its transcript's absolute path). Every command omp runs
  * for a session carries it (bash tool calls and their services, eval `sh()`,
- * `!` commands, loop conditions, autoresearch runs, Git hooks run by the eval
+ * `!` commands, loop conditions, Git hooks run by the eval
  * `commit` helper), so programs such as
  * `ovnfs new` can tie what they create to the session. Both keys are always
  * set: an empty value replaces a stale one inherited from a parent omp
