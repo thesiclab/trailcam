@@ -13,8 +13,8 @@ and be prepared to explain and maintain it.
 
 ### Small changes
 
-Bug fixes, documentation updates, and narrowly scoped improvements can go
-straight to a pull request.
+Bug fixes, documentation updates, and narrowly scoped improvements need only a
+labelled issue before the pull request.
 
 ### Major changes
 
@@ -25,14 +25,11 @@ that span several packages. A GitHub issue is not a substitute for this
 discussion, and prior discussion does not guarantee that a pull request will be
 merged.
 
-### Do not open an issue for work you are about to submit
+### Open a labelled issue first
 
-If you intend to implement a change yourself, **do not create an issue for it
-first**.
-
-Open an issue when you are reporting a problem or proposing work that you are
-not already turning into a pull request. If a relevant issue already exists,
-link it from your pull request instead of creating another one.
+Before you submit a change, **open a labelled issue for it**, and link that
+issue from your pull request with `Fixes #N`. If a relevant issue already
+exists, link it instead of creating another one.
 
 ## Pull request requirements
 
