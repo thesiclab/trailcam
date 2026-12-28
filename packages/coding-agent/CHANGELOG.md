@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Extensions and custom tools import Trailcam's packages as `@thesiclab/trailcam-*`, for example `@thesiclab/trailcam-coding-agent`. The older names keep loading ([#720](https://github.com/thesiclab/trailcam/issues/720)).
+
 ## [5.0.0] - 2026-12-28
 
 ### Added
