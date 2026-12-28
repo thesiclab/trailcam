@@ -34,32 +34,32 @@ type RootWildcard = "flat" | "nested" | null;
 
 interface BundledPackage {
 	readonly dir: string;
-	/** Directory of the package under the `@oh-my-pi` scope in an npm install (`agent` ships as `pi-agent-core`). */
-	readonly npmDir: string;
+	/** Package name, which an npm install resolves it by. */
+	readonly name: string;
 	readonly identifier: string;
 	readonly rootShim: string | null;
 	readonly rootWildcard: RootWildcard;
 }
 
 const BUNDLED_PACKAGES: readonly BundledPackage[] = [
-	{ dir: "agent", npmDir: "pi-agent-core", identifier: "PiAgentCore", rootShim: null, rootWildcard: null },
-	{ dir: "ai", npmDir: "pi-ai", identifier: "PiAi", rootShim: "legacy-pi-ai-shim.ts", rootWildcard: null },
-	{ dir: "catalog", npmDir: "pi-catalog", identifier: "PiCatalog", rootShim: null, rootWildcard: "flat" },
+	{ dir: "agent", name: "@oh-my-pi/pi-agent-core", identifier: "PiAgentCore", rootShim: null, rootWildcard: null },
+	{ dir: "ai", name: "@oh-my-pi/pi-ai", identifier: "PiAi", rootShim: "legacy-pi-ai-shim.ts", rootWildcard: null },
+	{ dir: "catalog", name: "@oh-my-pi/pi-catalog", identifier: "PiCatalog", rootShim: null, rootWildcard: "flat" },
 	{
 		dir: "coding-agent",
-		npmDir: "pi-coding-agent",
+		name: "@oh-my-pi/pi-coding-agent",
 		identifier: "PiCodingAgent",
 		rootShim: "legacy-pi-coding-agent-shim.ts",
 		rootWildcard: null,
 	},
-	{ dir: "natives", npmDir: "pi-natives", identifier: "PiNatives", rootShim: null, rootWildcard: null },
+	{ dir: "natives", name: "@oh-my-pi/pi-natives", identifier: "PiNatives", rootShim: null, rootWildcard: null },
 	// pi-tui keeps the reactive runtime, the current theme and painter registries
 	// in root-level and nested modules; extension nodes must share the host's.
-	{ dir: "ui", npmDir: "pi-tui", identifier: "PiUi", rootShim: null, rootWildcard: "nested" },
-	{ dir: "utils", npmDir: "pi-utils", identifier: "PiUtils", rootShim: null, rootWildcard: "flat" },
+	{ dir: "ui", name: "@oh-my-pi/pi-tui", identifier: "PiUi", rootShim: null, rootWildcard: "nested" },
+	{ dir: "utils", name: "@oh-my-pi/pi-utils", identifier: "PiUtils", rootShim: null, rootWildcard: "flat" },
 	// Extensions import omptype for schema builders; they must share the host's lazy JIT
 	// runtime, and resolving it from the host keeps them off the install cache.
-	{ dir: "omptype", npmDir: "omptype", identifier: "OmpType", rootShim: null, rootWildcard: "flat" },
+	{ dir: "omptype", name: "@oh-my-pi/omptype", identifier: "OmpType", rootShim: null, rootWildcard: "flat" },
 ];
 
 const TYPEBOX_MODULE_KEY = "typebox";
@@ -138,7 +138,7 @@ async function resolveInstalledPackage(
 	pkg: BundledPackage,
 	layout: LegacyPiLayout,
 ): Promise<{ root: string; manifest: unknown }> {
-	const specifier = `@oh-my-pi/${pkg.npmDir}`;
+	const specifier = pkg.name;
 	let entry: string;
 	try {
 		entry = Bun.resolveSync(specifier, path.join(layout.packageDir, "package.json"));

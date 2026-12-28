@@ -861,32 +861,29 @@ function resolveBundledVirtualSpecifier(specifier: string): BundledVirtualResolv
 	return { path: registryKey, namespace: BUNDLED_VIRTUAL_NAMESPACE };
 }
 
-// Canonical scope for in-process pi packages. Plugins published against any of
-// the aliased scopes below (mariozechner's original publish, earendil-works'
-// fork, or the canonical @oh-my-pi scope itself) are remapped to this scope and
-// resolved against the bundled copy that ships inside the omp binary. This
-// keeps plugins running against the exact runtime state of the host (single
-// module registry, single tool registry, etc.) regardless of which historical
-// scope name they happened to declare in their peerDependencies.
-const CANONICAL_PI_SCOPE = "@oh-my-pi";
+// Host packages that extensions can import: the name each had under the legacy
+// scopes below, and the package that serves it today. Both spellings resolve to
+// the copy bundled inside the host. This keeps plugins running against the exact
+// runtime state of the host (single module registry, single tool registry, etc.)
+// regardless of which name they happened to declare in their peerDependencies.
+const HOST_PACKAGES: ReadonlyMap<string, string> = new Map([
+	["pi-agent-core", "@oh-my-pi/pi-agent-core"],
+	["pi-ai", "@oh-my-pi/pi-ai"],
+	["pi-catalog", "@oh-my-pi/pi-catalog"],
+	["pi-coding-agent", "@oh-my-pi/pi-coding-agent"],
+	["pi-natives", "@oh-my-pi/pi-natives"],
+	["pi-tui", "@oh-my-pi/pi-tui"],
+	["pi-utils", "@oh-my-pi/pi-utils"],
+	["omptype", "@oh-my-pi/omptype"],
+]);
+const LEGACY_PACKAGE_NAMES: ReadonlyMap<string, string> = new Map(
+	[...HOST_PACKAGES].map(([legacy, current]) => [current, legacy]),
+);
 
-// Scopes that have historically been used to publish (or alias) internal host
-// packages. `@oh-my-pi` is intentionally included so direct
-// canonical imports still pass through the same host-bundled package resolution
-// path instead of pulling a duplicate copy from plugin node_modules.
-const PI_SCOPE_ALIASES = ["oh-my-pi", "mariozechner", "earendil-works"] as const;
-
-// Internal host package basenames bundled inside the omp binary.
-const PI_PACKAGE_NAMES = [
-	"pi-agent-core",
-	"pi-ai",
-	"pi-catalog",
-	"pi-coding-agent",
-	"pi-natives",
-	"pi-tui",
-	"pi-utils",
-	"omptype",
-] as const;
+// Scopes that published the host packages under their legacy names: Oh My Pi,
+// mariozechner's original and earendil-works' fork. Written without the `@` so
+// that renaming our own packages never rewrites this list.
+const LEGACY_PI_SCOPES = ["oh-my-pi", "mariozechner", "earendil-works"] as const;
 
 /**
  * Upstream pi-tui under a foreign scope: its component API is gone (`@oh-my-pi/pi-tui` is the
@@ -894,7 +891,7 @@ const PI_PACKAGE_NAMES = [
  * the replacement instead of aliasing the import onto a package with another API.
  */
 const PI_TUI_SPECIFIER = new RegExp(
-	`^@(?:${PI_SCOPE_ALIASES.filter(scope => scope !== "oh-my-pi").join("|")})/pi-tui(?:/.*)?$`,
+	`^@(?:${LEGACY_PI_SCOPES.filter(scope => scope !== "oh-my-pi").join("|")})/pi-tui(?:/.*)?$`,
 );
 
 /** Docs section describing the pi-tui → pi-tui migration. */
@@ -925,7 +922,7 @@ function assertNoPiTuiImport(specifier: string, importerPath: string): void {
 	if (PI_TUI_SPECIFIER.test(specifier)) throw new PiTuiImportError(specifier, importerPath);
 }
 
-const HOST_PI_TUI_SUBPATH_PREFIX = `${CANONICAL_PI_SCOPE}/pi-tui/`;
+const HOST_PI_TUI_SUBPATH_PREFIX = "@oh-my-pi/pi-tui/";
 
 /**
  * Throw {@link PiTuiImportError} when the host failed to resolve `remappedSpecifier`, an
@@ -936,12 +933,9 @@ function assertHostPiTuiSubpathResolved(remappedSpecifier: string, specifier: st
 	if (remappedSpecifier.startsWith(HOST_PI_TUI_SUBPATH_PREFIX)) throw new PiTuiImportError(specifier, importerPath);
 }
 
-const PI_SCOPE_ALTERNATION = PI_SCOPE_ALIASES.join("|");
-const PI_PACKAGE_ALTERNATION = PI_PACKAGE_NAMES.join("|");
-
 // Upstream `@mariozechner/*` packages exposed a few subpaths at the package
 // root that we relocated under a different folder. Each entry rewrites
-// `<pkg>/<from>` → `<pkg>/<to>` after the scope has been canonicalised, so
+// `<pkg>/<from>` → `<pkg>/<to>`, both by legacy package name, so
 // plugins importing the upstream layout still resolve to a real file in our
 // bundled copy. Entries ending in `/` rewrite the whole subtree; add new
 // `pkg/from -> pkg/to` pairs whenever an upstream-only subpath breaks resolution.
@@ -974,7 +968,9 @@ function remapLegacyPiSubpath(rest: string): string {
 	return rest;
 }
 
-const LEGACY_PI_SPECIFIER_FILTER = new RegExp(`^@(?:${PI_SCOPE_ALTERNATION})/(?:${PI_PACKAGE_ALTERNATION})(?:/.*)?$`);
+const LEGACY_PI_SPECIFIER_FILTER = new RegExp(
+	`^(?:@(?:${LEGACY_PI_SCOPES.join("|")})/(?:${[...HOST_PACKAGES.keys()].join("|")})|${[...HOST_PACKAGES.values()].join("|")})(?:/.*)?$`,
+);
 const resolvedSpecifierFallbacks = new Map<string, string>();
 const SOURCE_MODULE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"] as const;
 const SUPPORTED_PACKAGE_IMPORT_CONDITIONS = new Set(["bun", "node", "import", "default"]);
@@ -1090,7 +1086,7 @@ const TYPEBOX_SHIM_PATH = __resolveTypeBoxShimPath(USE_BUNDLED_PI_MODULES, sourc
 // imports such as `@oh-my-pi/pi-ai/oauth` continue to resolve directly
 // against the bundled pi-ai package.
 const LEGACY_PI_AI_SHIM_PATH = USE_BUNDLED_PI_MODULES
-	? bundledModuleVirtualSpecifier(`${CANONICAL_PI_SCOPE}/pi-ai`)
+	? bundledModuleVirtualSpecifier("@oh-my-pi/pi-ai")
 	: sourceShimPath("legacy-pi-ai-shim.ts");
 
 // The coding-agent's own `./src/index.ts` cannot be listed as an extra
@@ -1101,7 +1097,7 @@ const LEGACY_PI_AI_SHIM_PATH = USE_BUNDLED_PI_MODULES
 // source shim whose distinct file path avoids the #1474 collision
 // while still re-exporting the canonical package surface.
 const LEGACY_PI_CODING_AGENT_SHIM_PATH = USE_BUNDLED_PI_MODULES
-	? bundledModuleVirtualSpecifier(`${CANONICAL_PI_SCOPE}/pi-coding-agent`)
+	? bundledModuleVirtualSpecifier("@oh-my-pi/pi-coding-agent")
 	: sourceShimPath("legacy-pi-coding-agent-shim.ts");
 
 // Package-root overrides. Shim entries (`pi-ai`, `pi-coding-agent`)
@@ -1153,8 +1149,8 @@ export function __buildLegacyPiPackageRootOverrides(
 	bundledModuleKeys: Iterable<string> = [],
 ): Record<string, string> {
 	const candidates: Record<string, string> = {
-		[`${CANONICAL_PI_SCOPE}/pi-ai`]: LEGACY_PI_AI_SHIM_PATH,
-		[`${CANONICAL_PI_SCOPE}/pi-coding-agent`]: LEGACY_PI_CODING_AGENT_SHIM_PATH,
+		"@oh-my-pi/pi-ai": LEGACY_PI_AI_SHIM_PATH,
+		"@oh-my-pi/pi-coding-agent": LEGACY_PI_CODING_AGENT_SHIM_PATH,
 	};
 	if (useBundledModules) {
 		for (const key of bundledModuleKeys) {
@@ -1191,14 +1187,11 @@ function remapLegacyPiSpecifier(specifier: string): string | null {
 	if (!LEGACY_PI_SPECIFIER_FILTER.test(specifier)) {
 		return null;
 	}
-	const slashIdx = specifier.indexOf("/", 1);
-	// Filter guarantees a slash exists, but guard anyway to keep the type narrow.
-	if (slashIdx === -1) {
-		return null;
-	}
-	const rest = specifier.slice(slashIdx + 1);
-	const remappedSubpath = remapLegacyPiSubpath(rest);
-	return `${CANONICAL_PI_SCOPE}/${remappedSubpath}`;
+	const [scope, name, ...subpath] = specifier.split("/");
+	const legacyName = LEGACY_PACKAGE_NAMES.get(`${scope}/${name}`) ?? name;
+	const [target, ...rest] = remapLegacyPiSubpath([legacyName, ...subpath].join("/")).split("/");
+	const hostPackage = HOST_PACKAGES.get(target);
+	return hostPackage ? [hostPackage, ...rest].join("/") : null;
 }
 
 function getResolvedSpecifier(specifier: string): string {

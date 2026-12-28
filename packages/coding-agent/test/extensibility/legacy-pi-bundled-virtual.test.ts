@@ -37,7 +37,9 @@ describe("bundled extension modules", () => {
 			entry,
 			[
 				'import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";',
-				'import format, { double } from "@oh-my-pi/pi-utils/virtual-fixture";',
+				// Oh My Pi's name for the same package.
+				`import format from "@${"oh-my-pi"}/pi-utils/virtual-fixture";`,
+				'import { double } from "@oh-my-pi/pi-utils/virtual-fixture";',
 				"export { currentTheme };",
 				"export function describe(value) { return format(double(value)); }",
 			].join("\n"),

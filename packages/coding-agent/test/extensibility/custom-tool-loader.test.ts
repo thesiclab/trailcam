@@ -165,16 +165,21 @@ describe("custom tool loader", () => {
 });
 
 describe("custom tool host package imports", () => {
-	// Tools live outside any workspace, so `@oh-my-pi/*` and legacy scopes must resolve to the host copy.
-	it.each(["@oh-my-pi/pi-utils", "@mariozechner/pi-utils"])("resolves %s to the host copy", async specifier => {
-		const toolPath = await writeTool(
-			"host_import.ts",
-			esmTool("host_import_tool", '"logger is " + typeof logger.warn', [`import { logger } from "${specifier}";`]),
-		);
-		const result = await load(toolPath);
-		expect(result.errors).toEqual([]);
-		expect(result.tools[0]?.tool.description).toBe("logger is function");
-	});
+	// Tools live outside any workspace, so our packages and their legacy names must resolve to the host copy.
+	it.each(["@oh-my-pi/pi-utils", `@${"oh-my-pi"}/pi-utils`, "@mariozechner/pi-utils"])(
+		"resolves %s to the host copy",
+		async specifier => {
+			const toolPath = await writeTool(
+				"host_import.ts",
+				esmTool("host_import_tool", '"logger is " + typeof logger.warn', [
+					`import { logger } from "${specifier}";`,
+				]),
+			);
+			const result = await load(toolPath);
+			expect(result.errors).toEqual([]);
+			expect(result.tools[0]?.tool.description).toBe("logger is function");
+		},
+	);
 
 	it("evaluates a tool's modules once and shares them between tools and loads", async () => {
 		const counterKey = `__ompToolHelperEvaluations_${crypto.randomUUID().replaceAll("-", "")}`;

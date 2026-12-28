@@ -131,8 +131,8 @@ describe("platform leaf beside a bun-cache copy of the core package", () => {
 	}
 
 	it.each([
-		["lists the leaf's addon", `pi-natives-${TAG}@${VERSION}@@@1`, true],
-		["ignores a foreign-version sibling", `pi-natives-${TAG}@18.9.0@@@1`, false],
+		["lists the leaf's addon", `${path.basename(LEAF_PACKAGE)}@${VERSION}@@@1`, true],
+		["ignores a foreign-version sibling", `${path.basename(LEAF_PACKAGE)}@18.9.0@@@1`, false],
 	])("%s", async (_label, leafName, listed) => {
 		const scope = path.join(fs.realpathSync(tempDir("natives-leaf-layout-")), "@oh-my-pi");
 		const leaf = path.join(scope, leafName);

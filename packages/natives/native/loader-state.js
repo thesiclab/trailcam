@@ -70,6 +70,10 @@ function getNativesDir() {
 	return path.join(os.homedir(), ".omp", "natives");
 }
 
+function leafPackageName(platformTag) {
+	return `@oh-my-pi/pi-natives-${platformTag}`;
+}
+
 /**
  * Bun's install cache has no `node_modules` around a release copy, so
  * `require.resolve` cannot reach the platform leaf beside it: a version-pinned
@@ -85,7 +89,7 @@ function findScopedLeafPackageDir(platformTag, addonFilename) {
 	} catch {
 		return null;
 	}
-	const leafName = `pi-natives-${platformTag}`;
+	const leafName = path.posix.basename(leafPackageName(platformTag));
 	const leaves = names.filter(name => name === leafName || name.startsWith(`${leafName}@${packageJson.version}@`));
 	for (const name of leaves) {
 		const dir = path.join(scopeDir, name);
@@ -97,7 +101,7 @@ function findScopedLeafPackageDir(platformTag, addonFilename) {
 function resolveLeafPackageDir(platformTag, addonFilename) {
 	try {
 		const require_ = createRequire(import.meta.url);
-		return path.dirname(require_.resolve(`@oh-my-pi/pi-natives-${platformTag}/package.json`));
+		return path.dirname(require_.resolve(`${leafPackageName(platformTag)}/package.json`));
 	} catch {
 		return findScopedLeafPackageDir(platformTag, addonFilename);
 	}
@@ -810,7 +814,7 @@ export function initLoaderContext(overrides = {}) {
 	// segment, so the path alone cannot tell it from a checkout (issue #8901).
 	const isWorkspaceLoad =
 		!isCompiledBinary &&
-		!packageJson.optionalDependencies?.[`@oh-my-pi/pi-natives-${platformTag}`] &&
+		!packageJson.optionalDependencies?.[leafPackageName(platformTag)] &&
 		!normalizedNativeDir.includes("\\node_modules\\") &&
 		!normalizedNativeDir.includes("/node_modules/");
 	const addonFilename = `pi_natives.${platformTag}.node`;
