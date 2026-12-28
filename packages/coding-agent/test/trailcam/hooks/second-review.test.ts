@@ -116,6 +116,7 @@ describe("second-review", () => {
 
 	test.each([
 		"PR #2 in acme/app, built on #1",
+		"Second half of acme/app#1: PR acme/app#2",
 		"PR 2 of acme/app, a follow-up to acme/app#1",
 		"PR acme/app#2 (stacked on #1)",
 		"After #1, review PR acme/app#2",
@@ -125,6 +126,23 @@ describe("second-review", () => {
 		expect(await blocked(reviewed(pr), review(text))).toBeUndefined();
 		expect(await blocked(reviewed(text), review(pr))).toBeUndefined();
 		expect(await blocked(reviewed(text), review("PR acme/app#2"))).toBeDefined();
+	});
+
+	test.each([
+		"First review of the fix for what you found in acme/app#1. #1 is not merged yet.",
+		"Review /tmp/x.sh. It installs acme/app#1.",
+		"Finding 3 in acme/app#1 is confirmed. Which test proves it?",
+	])("lets %j through, which names a reviewed pull request but does not ask to review it", async text => {
+		expect(await blocked(reviewed(pr), review(text))).toBeUndefined();
+	});
+
+	test("says that the other agents of a blocked call have to be started again", async () => {
+		const tasks = [
+			{ agent: "reviewer", task: pr },
+			{ agent: "task", task: "Build it" },
+		];
+		expect(await blocked(reviewed(pr), ["task", { context: "", tasks }])).toContain("in a separate call");
+		expect(await blocked(reviewed(pr), review(pr))).not.toContain("in a separate call");
 	});
 
 	test("a call that also has an open pull request without a review is a first review", async () => {
@@ -179,6 +197,7 @@ describe("second-review", () => {
 		"Repo: acme/app\nReview #1",
 		"https://github.com/acme/app/pull/1",
 		"issue other/lib#9, PR acme/app#1",
+		"Review the fix for issue other/lib#9 in PR acme/app#1",
 		"PR acme/app#8 (stacked on #7) and PR #1",
 	])("reads %j", async text => {
 		expect(await blocked(reviewed(pr), review(text))).toContain("acme/app#1");

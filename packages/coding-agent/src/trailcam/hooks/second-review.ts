@@ -30,7 +30,9 @@ const mention = new RegExp(
 );
 /** Words that make the pull request after them background, as in "built on #1". */
 const background =
-	/\b(?:on|onto|to|top of|after|before|since|until|with|without|than|from|like|by|base|follows|needs|see|not|except|extends|replaces|supersedes)\s+(?:the\s+)?$/i;
+	/\b(?:on|onto|to|top of|after|before|since|until|with|without|than|from|like|by|base|follows|needs|see|not|except|extends|replaces|supersedes)\s+(?:the\s+)?$|\bfix(?:es)? (?:for|of)\b[^\n]*$/i;
+/** What a sentence says before the pull request it asks to review, as in "Round 2 of #1". */
+const asks = /^\W*$|\b(?:re-?)?(?:review|check|verify|audit|look|read)|\b(?:round|more|target|repo|repository)\b/i;
 
 /** The text with every pull request that names its repository written as `owner/name#12`, and without asides. */
 function normalize(text: string): string {
@@ -64,6 +66,7 @@ function onlyRepo(text: string): string {
 function underReview(text: string, about: string): string[] {
 	const plain = normalize(text);
 	const found = new Set<string>();
+	const aside = new Set<string>();
 	let repo = onlyRepo(about);
 	let end = 0;
 	let listed = false;
@@ -82,6 +85,7 @@ function underReview(text: string, about: string): string[] {
 			continue;
 		}
 		if (ownRepo) repo = ownRepo.toLowerCase();
+		const pr = `${repo}#${number}`;
 		const item = /(?:^|\n)[ \t]*(?:[-*•]|\d+[.)])[ \t]+$/.test(gap);
 		let taken: boolean;
 		if (found.size) {
@@ -89,10 +93,20 @@ function underReview(text: string, about: string): string[] {
 			taken = (listed && item) || (joined && last!.taken);
 		} else {
 			// "After #1 and #2, review #3": the second belongs to the first.
-			taken = !background.test(gap) && !(joined && !last!.issue);
+			const lead = plain
+				.slice(0, match.index)
+				.split(/[.:;!?]\s|\n/)
+				.at(-1)!;
+			// "Review the fix for issue #9 in #1": the words before the issue are about the issue.
+			const near = last?.issue ? lead.slice(-gap.length) : lead;
+			taken =
+				(asks.test(lead) || asks.test(near)) &&
+				!background.test(near) &&
+				!aside.has(pr) &&
+				!(joined && !last!.issue);
 			listed = /(?:^|\n)[ \t]*(?:[-*•]|\d+[.)])[ \t][^\n]*$/.test(plain.slice(0, match.index));
 		}
-		if (taken) found.add(`${repo}#${number}`);
+		(taken ? found : aside).add(pr);
 		end = match.index + whole.length;
 		last = { taken, issue: false };
 	}
@@ -213,7 +227,7 @@ export function secondReview(pi: ExtensionAPI, agentDir: string): void {
 			recordFired(agentDir, name);
 			return {
 				block: true,
-				reason: `Already reviewed and not merged yet: ${open.join(", ")}. The order for a pull request is one build, one review, one fix, merge, then the second review. Merge first, then start this review. If something stops the merge, tell the user what it is. If the user asked for this review before the merge, they can switch off second-review in /hooks.`,
+				reason: `Already reviewed and not merged yet: ${open.join(", ")}. The order for a pull request is one build, one review, one fix, merge, then the second review. Merge first, then start this review. If something stops the merge, tell the user what it is. If the user asked for this review before the merge, they can switch off second-review in /hooks.${Array.isArray(input.tasks) && input.tasks.length > 1 ? " No agent of this call was started: start the others in a separate call." : ""}`,
 			};
 		} catch (error) {
 			// An error here would block the call.
