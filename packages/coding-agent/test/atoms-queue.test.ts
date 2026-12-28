@@ -6,6 +6,13 @@ import { queueChipRichText, toRestoredQueuedMessage } from "../src/session/queue
 import { Composer } from "../src/ui/composer/composer";
 import { pngImage } from "./helpers/tcodingagen16";
 
+test("a paste in a queued message shows inline and is still a paste when the message is taken back", () => {
+	const richText = ["Fix this: ", { type: "paste", n: 1, content: "PASTED" }] satisfies readonly RichTextPart[];
+	const queued = { role: "user" as const, timestamp: 1, richText, content: "Fix this: PASTED" };
+	expect(queueChipRichText(queued)).toEqual(["Fix this: PASTED"]);
+	expect(toRestoredQueuedMessage(queued)).toMatchObject({ text: "Fix this: PASTED", richText });
+});
+
 test("dequeue keeps secret, model and mention atoms and the correct image after merging with a draft", () => {
 	const draftImage = pngImage("ZHJhZnQ=");
 	const queuedImage = pngImage("cXVldWU=");

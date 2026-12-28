@@ -1,7 +1,9 @@
 import { prompt } from "@oh-my-pi/pi-utils";
+import type { Settings } from "../../config/settings";
 import type { ExtensionContext } from "../../extensibility/extensions/types";
 import type { SessionEntry } from "../../session/session-entries";
-import { askYesNo, clip, recentTurns } from "./page-picker";
+import { clip } from "../small-model";
+import { askYesNo, recentTurns } from "./page-picker";
 import questionPrompt from "./remember-question.md" with { type: "text" };
 import systemPrompt from "./remember.md" with { type: "text" };
 
@@ -37,12 +39,14 @@ function clipMessage(text: string): string {
  */
 export async function wantsRemembered(
 	ctx: Pick<ExtensionContext, "model" | "modelRegistry" | "sessionManager">,
+	settings: Settings | undefined,
 	message: string,
 	branch: readonly SessionEntry[],
 	mask: (text: string) => string,
 ): Promise<boolean | undefined> {
 	return askYesNo(
 		ctx,
+		settings,
 		"essence-remember",
 		systemPrompt,
 		() => {

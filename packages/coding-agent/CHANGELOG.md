@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The guess of your next message now comes from a small model of your chat model's own company. It reads only your last few messages and the replies to them, not the whole session. `modelRoles.tiny` names another model, and `trailcam stats --predictions` shows acceptance per model ([#736](https://github.com/thesiclab/trailcam/issues/736)).
+
 ### Removed
 
 - **Breaking:** The Hindsight and Mnemopi memory engines, with their tools `retain`, `recall`, `reflect` and `memory_edit`, the `/memory mm` commands, the global scope of `learn`, their settings and the `memory` model role. A config that still selects one of them starts with memory off and says so once; your data stays where it is. `--tools` skips the names of the removed tools and says so ([#726](https://github.com/thesiclab/trailcam/issues/726)).

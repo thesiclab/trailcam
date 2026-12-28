@@ -144,7 +144,6 @@ import { flattenRichText, type RichText, type RichTextPart } from "@oh-my-pi/pi-
 import { frameDataBytesBudget, readerIncludesThinking } from "@oh-my-pi/snapcompact";
 import type { AdvisorConfig } from "../advisor/advisor-config-types";
 import {
-	expandUnwrappedPastes,
 	type MentionChipHost,
 	obfuscateRichText,
 	parseTypedRichText,
@@ -11175,7 +11174,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	/**
 	 * Expand `text` — typed as `richText` describes, or a command's rewrite of it — keeping the atoms
 	 * the user chose explicitly: they are masked so the expansion cannot mangle or re-resolve them.
-	 * Text that `expand` leaves as typed keeps its whole document.
+	 * Text that `expand` leaves as typed keeps its whole document. A command's text is kept as a paste:
+	 * the model and the transcript read it inline, and nothing takes it for the user's own words.
 	 */
 	#expandKeepingAtoms(
 		text: string,
@@ -11192,9 +11192,13 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		const input = masked?.text ?? text;
 		const expanded = expand(input);
 		if (expanded === input && text === typed) return { text, richText };
-		if (!masked) return { text: expanded, richText: undefined };
-		const parts = unmaskAtoms(expanded, masked.atoms);
-		return { text: richTextToLlmText(parts), richText: parts };
+		const parts = masked ? unmaskAtoms(expanded, masked.atoms) : [expanded];
+		// Mentions in the command's text and arguments still count; those in a paste are not looked for later.
+		const content = this.#parseUserAtoms(parts);
+		return {
+			text: masked ? richTextToLlmText(parts) : expanded,
+			richText: [{ type: "paste", n: 1, content }],
+		};
 	}
 
 	async #prepareUserInput(
@@ -11205,7 +11209,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	) {
 		const sessionId = this.sessionId;
 		let parts = user ? this.#parseUserAtoms(document ?? text) : flattenRichText(document ?? text);
-		if (user) parts = expandUnwrappedPastes(parts);
 		if (
 			user &&
 			this.#secrets.enabled &&

@@ -12,7 +12,7 @@ const MAX_PREDICTION_LENGTH = 500;
 /** Most alternatives one request asks for and the composer offers. */
 export const MAX_PREDICTION_CHOICES = 4;
 /**
- * Output cap for the side turn. Providers key prompt caches on reasoning parameters, so the
+ * Output cap for the `/precise` side turn. Providers key prompt caches on reasoning parameters, so the
  * prediction runs at the lowest effort only where that change rides a per-message control (see
  * `minimizeEffort`) and keeps the session's reasoning elsewhere; the cap goes out only where it
  * cannot starve the reply ({@link composerPredictionCapFits}). Leaves room for a short reasoning pass.
@@ -34,12 +34,9 @@ export interface ComposerPredictionCapSession {
 	ephemeralMaxTokensPreservesRequest(): boolean;
 }
 
-/** Render the static composer-prediction side-turn prompt. */
-export function renderComposerPredictionPrompt(alternatives = false): string {
-	return prompt.render(composerPredictionPrompt, {
-		skip: COMPOSER_PREDICTION_SKIP_REPLY,
-		choices: alternatives ? MAX_PREDICTION_CHOICES : undefined,
-	});
+/** The side-turn prompt with which `/precise` asks the chat model for the user's next message. */
+export function renderComposerPredictionPrompt(): string {
+	return prompt.render(composerPredictionPrompt, { skip: COMPOSER_PREDICTION_SKIP_REPLY });
 }
 
 /**
