@@ -11,6 +11,7 @@ import { listPackageExtensionModules } from "../extensibility/extensions/loader"
 import { getEnabledPlugins, resolvePluginExtensionPaths } from "../extensibility/plugins/loader";
 import { cfgDisabledExtensions, cfgExtensions } from "../extensibility/settings";
 import { type DoctorResult, off, ok, problem, shellArg } from "./doctor-result";
+import { findItem17Host } from "./item17-install";
 import { requiresSourceApproval, trustedDiscoveryIds } from "./policy";
 import {
 	type Approval,
@@ -136,6 +137,7 @@ interface TrustInputs {
 	home: string;
 	trustOff: boolean;
 	item17Loaded?: boolean;
+	processEnv: NodeJS.ProcessEnv;
 	walk: () => Promise<readonly DoctorSource[]>;
 	lookups?: HostLookups;
 }
@@ -207,6 +209,7 @@ export async function checkDoctorTrust({
 	home,
 	trustOff,
 	item17Loaded,
+	processEnv,
 	walk,
 	lookups,
 }: TrustInputs): Promise<DoctorResult[]> {
@@ -291,8 +294,19 @@ export async function checkDoctorTrust({
 			results.push(ok("No pending extension trust approvals"));
 	}
 	const itemDirs = [...unique.values()].filter(source => source.item17);
-	if (!itemDirs.length) results.push(off("Item 17 is not installed"));
-	else results.push(...(await Promise.all(itemDirs.map(source => checkItem17(source.path)))).flat());
+	if (!itemDirs.length) {
+		const host = findItem17Host(home, processEnv);
+		if (host?.state === "installed")
+			results.push(ok("Item 17 is installed, without its optional operator extension"));
+		else if (host?.state === "incomplete")
+			results.push(
+				problem(
+					"Item 17 is only partly installed",
+					"trailcam item17 install (in a desktop session, where its setup page offers to undo the partial install)",
+				),
+			);
+		else results.push(off("Item 17 is not installed"));
+	} else results.push(...(await Promise.all(itemDirs.map(source => checkItem17(source.path)))).flat());
 	if (item17Loaded !== undefined) {
 		results.push(
 			item17Loaded ? ok("Item 17 is loaded in this session") : off("Item 17 is not loaded in this session"),

@@ -7,6 +7,8 @@ import type { PromptFollowUp } from "./agent-session-types";
 export interface PreparedFollowUp {
 	modelText: string;
 	rawText: string;
+	/** What the owner typed, when this comes from the composer. */
+	ownerText?: string;
 	richText?: readonly RichTextPart[];
 	content: (TextContent | ImageContent)[];
 	images?: readonly ImageContent[];

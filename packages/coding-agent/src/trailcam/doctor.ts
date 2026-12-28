@@ -141,6 +141,7 @@ export async function runDoctor(env: DoctorEnvironment): Promise<DoctorResult[]>
 			cwd,
 			trustOff: env.trustOff ?? env.processEnv?.TRAILCAM_EXTENSION_TRUST === "off",
 			item17Loaded: env.item17Loaded,
+			processEnv: env.processEnv ?? {},
 			walk:
 				env.walkSources ??
 				(async () =>

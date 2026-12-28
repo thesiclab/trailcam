@@ -278,6 +278,7 @@ export function nativeEssenceExtension(
 			() => noticeOpen !== lifecycle && !shuttingDown,
 			undefined,
 			ctx => pageModel(ctx, settings()),
+			() => settings(),
 		);
 		// Essence turns itself on with the first chat model; startup without one waits for the first prompt.
 		let awaitingModel = false;

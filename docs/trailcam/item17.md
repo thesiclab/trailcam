@@ -56,7 +56,12 @@ enabled = false
 
 [routes.example]
 rows = ["example-read"]
+
+[helpers]
+test = ["/usr/local/lib/trailcam-fw/tools/gw", "example", "GET", "/"]
 ```
+
+A job that uses a door needs the `[helpers]` test, a harmless read that the installer runs to check the door.
 
 Run `trailcam item17 job add example.toml`. Both commands ask for sudo and show the native plan before you answer **y**. The job grant is limited to the chosen row. The installation runs its TEST but leaves this example disabled. For a real service, provision the seal separately; put only its name in the door, never the credential in either file.
 

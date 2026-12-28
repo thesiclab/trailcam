@@ -35,13 +35,9 @@ let idle: boolean,
 	received: PromiseWithResolvers<void>,
 	prepared: PromiseWithResolvers<void>,
 	saved: Extract<Consent, { mode: "fresh" }>;
-let recorded: Set<string>,
-	approvalFails: boolean,
-	remembered: Record<string, unknown>[],
-	recordArgs: Record<string, unknown>[];
+let recorded: Set<string>, approvalFails: boolean, recordArgs: Record<string, unknown>[];
 let failResponse: boolean;
 let asked: unknown[];
-let rememberReply: unknown;
 let onPrepare: (() => void) | undefined;
 let replyVersion: number,
 	landscapeItems: unknown[],
@@ -80,11 +76,9 @@ beforeEach(async () => {
 	received = Promise.withResolvers<void>();
 	recorded = new Set();
 	approvalFails = false;
-	remembered = [];
 	recordArgs = [];
 	failResponse = false;
 	asked = [];
-	rememberReply = { saved: 1, refused: 0 };
 	replyVersion = 2;
 	landscapeItems = [];
 	prepareArgs = [];
@@ -207,10 +201,6 @@ beforeEach(async () => {
 							padding: " x".repeat(targetPadding * (Array.isArray(r.args.targets) ? r.args.targets.length : 0)),
 						}),
 					};
-					break;
-				case "learning.remember":
-					remembered.push(r.args);
-					result = rememberReply;
 					break;
 				case "proposal.record":
 					recordArgs.push(r.args);
@@ -1109,7 +1099,7 @@ test("with a companion below synthesis 3 learning does not run and says why", as
 	expect(fs.existsSync(path.join(dir(), "essence-learning"))).toBeFalse();
 });
 const engineFacts = { ...engine, capabilities: { ...engine.capabilities, facts: 1 } };
-test("with Essence 3.11.0, remember this saves without a model and a range of waiting facts is not approved", async () => {
+test("with Essence 3.11.0, a range of waiting facts is not approved", async () => {
 	recordReply = () => ({
 		ok: true,
 		result: { proposalId: "p", status: "pending", held: true, facts: [{ label: "ambiguous", held: true }] },
@@ -1117,43 +1107,23 @@ test("with Essence 3.11.0, remember this saves without a model and a range of wa
 	const automatic: Consent = { ...saved, learning: { ...(saved.learning as LearningGrant), policy: "automatic" } };
 	await profile.save(profile.read(), automatic);
 	await runtime.start(ctx, automatic, engineFacts);
-	append("Remember this: the deploy key lives in vault Orchard.");
+	append("The deploy key lives in vault Orchard.");
 	append("Maybe the demo moves to Tuesday.");
 	runtime.capture(ctx, "PreCompact");
 	idle = true;
 	await runtime.drainIdle();
 	expect(notices).toEqual([]);
-	expect(remembered).toEqual([
-		{
-			path: saved.path,
-			entries: [
-				{
-					source: {
-						profileId: "test",
-						sessionId: "one",
-						branchId: "main",
-						firstId: "m1",
-						lastId: "m1",
-						start: 1,
-						end: 1,
-					},
-					text: "Remember this: the deploy key lives in vault Orchard.",
-				},
-			],
-		},
-	]);
 	expect(prepareArgs[0]!.facts).toBeTrue();
 	expect(recordArgs[0]!.messages).toEqual(prepareArgs[0]!.messages);
 	// The range's only fact is ambiguous: it waits for review even with automatic learning.
 	expect(calls).not.toContain("proposal.approve");
 });
-test("an older companion gets no remember this call and no facts run", async () => {
+test("an older companion gets no facts run", async () => {
 	await enable();
-	append("Remember this: the deploy key lives in vault Orchard.");
+	append("The deploy key lives in vault Orchard.");
 	runtime.capture(ctx, "PreCompact");
 	idle = true;
 	await runtime.drainIdle();
-	expect(remembered).toEqual([]);
 	expect(prepareArgs[0]!.facts).toBeUndefined();
 	expect(recordArgs[0]!.messages).toBeUndefined();
 });
@@ -1180,20 +1150,12 @@ test("a chosen action-rules landscape is no target of its own, and unclear lesso
 	expect(prepareArgs[0]!.targets).toEqual([{ documentId: "landscape:oven" }, { documentId: "landscape:new" }]);
 	expect(recordArgs[0]!.targets).toEqual(prepareArgs[0]!.targets);
 	expect(asked).toEqual([{ ask: [lesson] }]);
-	// "Remember this" without a place for it is never dropped silently.
-	rememberReply = { saved: 0, refused: 0, unsaved: [{ text: "always greet me first.", reason: "no-landscape" }] };
-	append("Remember this: always greet me first.");
-	runtime.capture(ctx, "PreCompact");
-	await runtime.drainIdle();
-	expect(asked.slice(1)).toContainEqual({ unsaved: [{ text: "always greet me first.", refused: false }] });
-	expect(remembered).toEqual([expect.objectContaining({ cards: true })]);
 	// Its own triggers still make it an ordinary target.
 	append("Mind your manners.");
 	runtime.capture(ctx, "PreCompact");
 	await runtime.drainIdle();
 	expect(prepareArgs.at(-1)!.targets).toEqual([{ documentId: "landscape:rules" }, { documentId: "landscape:new" }]);
-	for (const args of [...prepareArgs, ...recordArgs, ...remembered])
-		expect(args).not.toHaveProperty("actionLandscape");
+	for (const args of [...prepareArgs, ...recordArgs]) expect(args).not.toHaveProperty("actionLandscape");
 });
 test("landscape check warnings on a recorded proposal are shown", async () => {
 	recordReply = () => ({

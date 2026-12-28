@@ -12,6 +12,7 @@
 
 - **Breaking:** Essence learning changes landscapes only, never the portrait. It no longer saves lessons about how the agent acts with you, and your action-rules landscape is a target only when its own triggers match. With Essence 5.0.0 or older learning does not run, and `/essence` → Learning says so ([#649](https://github.com/thesiclab/trailcam/issues/649)).
 - A new store and **Start fresh** both start with the Identity that Essence ships. Existing stores stay as they are ([#649](https://github.com/thesiclab/trailcam/issues/649)).
+- Ask the agent to remember something in your own words, anywhere in a message, and it saves the fact on the right Essence page and tells you where. When your message contains the word "remember", a small model of your chat model's own company first reads whether you mean that. The old "remember this" prefix is gone ([#651](https://github.com/thesiclab/trailcam/issues/651)).
 
 ### Removed
 
@@ -22,6 +23,8 @@
 - An Essence learning pause now stays on until you choose Resume, also after you change the learning consent or the store, or turn learning off and on again ([#648](https://github.com/thesiclab/trailcam/issues/648)).
 - The Learning menu, Retry and the learning catch-up script now say when Essence learning is paused and that Resume turns it back on. The script stops before it queues anything ([#653](https://github.com/thesiclab/trailcam/issues/653)).
 - When Essence refuses to save your agent's Identity, the editor comes back with your text and Trailcam says why ([#649](https://github.com/thesiclab/trailcam/issues/649)).
+- The example job on the Item 17 page has the test command that Item 17 requires, so `trailcam item17 job add example.toml` accepts it ([#661](https://github.com/thesiclab/trailcam/issues/661)).
+- `trailcam doctor` and `/doctor` no longer say that Item 17 is not installed when its host services are there without the optional operator extension ([#662](https://github.com/thesiclab/trailcam/issues/662)).
 
 ## [4.0.1] - 2026-12-26
 

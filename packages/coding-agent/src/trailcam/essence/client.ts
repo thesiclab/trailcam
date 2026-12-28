@@ -71,8 +71,7 @@ export type Operation =
 	| "check.evaluate"
 	| "hook.evaluate"
 	| "proposal.status"
-	| "proposal.cursors"
-	| "learning.remember";
+	| "proposal.cursors";
 export interface WireRequest {
 	v: number;
 	id: string;

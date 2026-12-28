@@ -32,17 +32,13 @@ test("with Essence 3.11.0 the card names each fact's label and says which wait f
 		{ label: "correction", held: false },
 		{ label: "ambiguous", held: true },
 	];
-	expect(recordedOutcome(output(0), { facts }, "approved", 1)).toEqual([
+	expect(recordedOutcome(output(0), { facts }, "approved")).toEqual([
 		"saved",
-		"remember this saved; 1 change, 1 correction applied; 1 ambiguous fact waits for review; see in /essence → Changes",
+		"1 change, 1 correction applied; 1 ambiguous fact waits for review; see in /essence → Changes",
 	]);
 	expect(recordedOutcome(output(0), { facts: [facts[2]] }, "pending")).toEqual([
 		"proposed",
 		"1 ambiguous fact waits for review; see in /essence → Changes",
-	]);
-	expect(recordedOutcome(output(0), {}, "pending", 1)).toEqual([
-		"saved",
-		"remember this saved; undo in /essence → Changes",
 	]);
 });
 
