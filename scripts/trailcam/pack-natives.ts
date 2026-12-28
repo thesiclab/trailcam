@@ -22,7 +22,7 @@ import { prepareNativeCorePackage } from "../ci-release-publish";
 import { stampNativeVersion } from "../stamp-native-version";
 
 export const NATIVES_PACKAGE = "@thesiclab/trailcam-natives";
-const UPSTREAM_PACKAGE = "@oh-my-pi/pi-natives";
+export const UPSTREAM_PACKAGE = "@oh-my-pi/pi-natives";
 const root = path.resolve(import.meta.dir, "../..");
 const natives = path.join(root, "packages/natives");
 
