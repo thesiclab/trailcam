@@ -488,7 +488,6 @@ modelRoles:
 
    # Lightweight chat/tiny workloads
    tiny: local/lfm2.5-230m
-   memory: local/lfm2-1.2b
 
    # Model-kind workloads
    image: openai/gpt-image-2
@@ -500,8 +499,6 @@ modelRoles:
 retry:
    fallbackChains:
       tiny: [] # explicit empty chain: do not fall back
-      memory:
-         - openai/gpt-4.1-mini
       web:
          - web/parallel
          - web/perplexity

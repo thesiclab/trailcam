@@ -155,8 +155,8 @@ https://registry.npmjs.org/axe-core/-/axe-core-4.13.0.tgz.
 RUNTIME-INSTALLED PACKAGES
 ==========================
 
-Optional local-model, speech, and embedding runtimes
-(@huggingface/transformers, sherpa-onnx-node, fastembed, onnxruntime-node, and
+Optional local-model and speech runtimes
+(@huggingface/transformers, sherpa-onnx-node, onnxruntime-node, and
 their dependencies) are installed on demand by the package manager or by omp
 into a per-user runtime directory. They are not part of these artifacts and
 carry their own license files.
