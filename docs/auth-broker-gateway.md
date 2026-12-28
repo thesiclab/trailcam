@@ -18,7 +18,7 @@ Source: `packages/ai/src/auth-broker/`, `packages/ai/src/auth-gateway/`, `packag
                 │                                                            │
   developer ──▶ │  ┌──────────────────────────┐    ┌────────────────────┐    │
   laptop /      │  │  trailcam auth-broker     │◀──▶│  SQLite agent.db    │    │
-  CI / robomp   │  │  - holds refresh tokens  │    │  (canonical writer)│    │
+  CI            │  │  - holds refresh tokens  │    │  (canonical writer)│    │
                 │  │  - background refresher  │    └────────────────────┘    │
                 │  │  /v1/{snapshot,refresh,…}│                              │
                 │  └─────────┬────────────────┘                              │
@@ -34,7 +34,7 @@ Source: `packages/ai/src/auth-broker/`, `packages/ai/src/auth-gateway/`, `packag
                              │  bearer ($CONFIG_DIR/auth-gateway.token)
                              ▼
                   gateway clients
-                  (llm-git, macOS widget, robomp containers, IDE plugins, …)
+                  (llm-git, macOS widget, IDE plugins, …)
                                 │
                                 ▼ provider request with broker-resolved credential
                   api.anthropic.com / api.openai.com / …
@@ -129,7 +129,7 @@ captured before waiting.
 
 ### Version skew
 
-Every client request carries `x-omp-version`, and every broker response carries `OMP-Auth-Broker-Version`. A client logs one warning each time the broker version it sees changes to one unlike its own; nothing is refused. The broker logs the client version on `snapshot served` and `stream opened`, and stores it on the install's `clients` row when a client posts its own `/v1/usage/observed` report. An auth-gateway relays its callers' reports without the header, so they leave the row's version untouched. The row is per install, which every app sharing a config root shares (`trailcam`, `robomp`), so its version is the last one any of them reported.
+Every client request carries `x-omp-version`, and every broker response carries `OMP-Auth-Broker-Version`. A client logs one warning each time the broker version it sees changes to one unlike its own; nothing is refused. The broker logs the client version on `snapshot served` and `stream opened`, and stores it on the install's `clients` row when a client posts its own `/v1/usage/observed` report. An auth-gateway relays its callers' reports without the header, so they leave the row's version untouched. The row is per install, which every app sharing a config root shares, so its version is the last one any of them reported.
 
 ### Codex block-scope compatibility
 

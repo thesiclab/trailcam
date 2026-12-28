@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { setImmediate } from "node:timers/promises";
 import { Type } from "@oh-my-pi/omptype/typebox";
 import { Agent, type AgentMessage, type AgentTool } from "@oh-my-pi/pi-agent-core";
 import type { Context, ImageContent } from "@oh-my-pi/pi-ai";
@@ -10,29 +9,13 @@ import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { ExtensionRuntime } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
 import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
 import type { BeforeAgentStartEvent, Extension } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { HindsightApi } from "@oh-my-pi/pi-coding-agent/hindsight/client";
-import { loadHindsightConfig } from "@oh-my-pi/pi-coding-agent/hindsight/config";
-import { HindsightSessionState } from "@oh-my-pi/pi-coding-agent/hindsight/state";
-import * as memoryBackend from "@oh-my-pi/pi-coding-agent/memory-backend";
-import type { MemoryBackend } from "@oh-my-pi/pi-coding-agent/memory-backend/types";
-import { loadMnemopiConfig } from "@oh-my-pi/pi-coding-agent/mnemopi/config";
-import { cfgMnemopiInjectionTokenLimit } from "@oh-my-pi/pi-coding-agent/mnemopi/settings";
-import { loadMnemopi, loadMnemopiCore } from "@oh-my-pi/pi-coding-agent/mnemopi/module";
-import {
-	getMnemopiSessionState,
-	MnemopiSessionState,
-	setMnemopiSessionState,
-} from "@oh-my-pi/pi-coding-agent/mnemopi/state";
 import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
 import type { AgentSessionConfig } from "@oh-my-pi/pi-coding-agent/session/agent-session-types";
 import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
 import { SessionProviderBoundary } from "@oh-my-pi/pi-coding-agent/session/session-provider-boundary";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import { createAssistantMessage } from "./helpers/agent-session-setup";
 
 const BASE = ["base identity", "base tools"];
-const BACKENDS = ["mnemopi", "hindsight"] as const;
 const PNG: ImageContent = {
 	type: "image",
 	mimeType: "image/png",
@@ -98,11 +81,9 @@ const customOf = (messages: AgentMessage[], type: string) =>
 
 describe("queued user delivery policy", () => {
 	let session: AgentSession;
-	const tempDirs: TempDir[] = [];
 
 	afterEach(async () => {
 		await session?.dispose();
-		for (const dir of tempDirs.splice(0)) dir.removeSync();
 		vi.restoreAllMocks();
 	});
 
@@ -210,236 +191,21 @@ describe("queued user delivery policy", () => {
 		};
 	}
 
-	/** Real memory backend whose recall returns `recall(attempt)`; attempts count from 1. */
-	async function setupMemory(
-		backendId: "mnemopi" | "hindsight",
-		recall: (attempt: number) => Promise<string | undefined> | string | undefined,
-		policy = false,
-	) {
-		const dir = TempDir.createSync("pi-queued-memory-");
-		tempDirs.push(dir);
+	/** A session whose base prompt names its active tools, so switching tools changes the base. */
+	async function setupTools() {
 		const settings = Settings.isolated({
 			"compaction.enabled": false,
 			"todo.enabled": false,
 			"tools.commands": false,
-			"memory.backend": backendId,
-			"mnemopi.dbPath": dir.join("memory.db"),
-			"mnemopi.scoping": "global",
-			"mnemopi.noEmbeddings": true,
-			"mnemopi.llmMode": "none",
-			"mnemopi.autoRetain": false,
-			"mnemopi.autoRecall": true,
-			"hindsight.apiUrl": "http://unused.invalid",
-			"hindsight.autoRetain": false,
-			"hindsight.autoRecall": true,
-			"hindsight.mentalModelsEnabled": false,
 		});
-		const backend = await memoryBackend.resolveMemoryBackend(settings);
-		let recalls = 0;
-		const nextRecall = () => recall(++recalls);
 		const fixture = setup(
 			undefined,
-			async toolNames => ({
-				systemPrompt: [
-					...BASE,
-					`tools:${toolNames.join(",")}`,
-					(await backend.buildDeveloperInstructions(dir.path(), dir.path(), settings, session)) ?? "",
-				],
-			}),
-			{ settings, tools: makeTools(), policy },
+			async toolNames => ({ systemPrompt: [...BASE, `tools:${toolNames.join(",")}`] }),
+			{ settings, tools: makeTools() },
 		);
-		if (backendId === "mnemopi") {
-			await Promise.all([loadMnemopi(), loadMnemopiCore()]);
-			const state = new MnemopiSessionState({
-				sessionId: session.sessionId,
-				session,
-				config: loadMnemopiConfig(settings, dir.path()),
-			});
-			setMnemopiSessionState(session, state);
-			state.attachSessionListeners();
-			vi.spyOn(state.memory, "recallEnhanced").mockImplementation(async () => {
-				const content = await nextRecall();
-				return content ? [{ id: "recalled", content, source: null, timestamp: null, score: 1 }] : [];
-			});
-		} else {
-			const client = new HindsightApi({ baseUrl: "http://unused.invalid" });
-			session.setHindsightSessionState(
-				new HindsightSessionState({
-					sessionId: session.sessionId,
-					session,
-					config: loadHindsightConfig(settings),
-					client,
-					bankId: "test-bank",
-					banksSet: new Set(["test-bank"]),
-				}),
-			);
-			vi.spyOn(client, "recall").mockImplementation(async () => {
-				const text = await nextRecall();
-				return { results: text ? [{ id: "recalled", text }] : [] };
-			});
-		}
 		await session.setActiveToolsByName(["old_tool"]);
-		return { ...fixture, recalls: () => recalls };
+		return fixture;
 	}
-
-	it.each(BACKENDS.flatMap(backend => [[backend, "recall-"] as const, [backend, ""] as const]))(
-		"retries cancelled real %s recall %p and commits it once across later turns",
-		async (backendId, recalled) => {
-			// An empty successful recall must likewise be consumed only when delivery commits.
-			const fx = await setupMemory(backendId, attempt => (recalled ? `${recalled}${attempt}` : undefined));
-			await fx.interrupt(() => session.steer("remember the project"));
-			expect(fx.requests).toEqual([]);
-			expect(session.systemPrompt.join("\n")).not.toContain("recall-1");
-
-			await session.prompt("resume");
-			await session.waitForIdle();
-			expect(fx.recalls()).toBe(2);
-			expect(fx.prompt(0)).not.toContain("recall-1");
-			if (recalled) expect(fx.prompt(0)).toContain("recall-2");
-			for (const next of ["continue", "after canonical rebuild"]) {
-				if (next !== "continue") await session.proposeHeadRefresh();
-				await session.prompt(next);
-				expect(fx.recalls()).toBe(2);
-				if (recalled) expect(fx.prompt(-1).match(/recall-2/g)).toHaveLength(1);
-			}
-		},
-	);
-
-	it("retries failed real mnemopi recall on the next committed turn", async () => {
-		const fx = await setupMemory("mnemopi", attempt => {
-			if (attempt === 1) throw new Error("recall unavailable");
-			return "recovered recall";
-		});
-		await session.prompt("lookup unavailable");
-		expect(fx.prompt(0)).not.toContain("recovered recall");
-		await session.prompt("lookup recovered");
-		expect(fx.prompt(1)).toContain("recovered recall");
-		await session.prompt("already recalled");
-		expect(fx.recalls()).toBe(2);
-	});
-
-	it("does not retry failed real hindsight recall once its turn is delivered (#21424)", async () => {
-		const fx = await setupMemory("hindsight", attempt => {
-			if (attempt === 1) throw new Error("recall unavailable");
-			return "recovered recall";
-		});
-		await session.prompt("lookup unavailable");
-		await session.prompt("lookup recovered");
-		// The first request went out without the recall; inserting it now would rewrite its cached prefix.
-		expect(fx.prompt(1)).not.toContain("recovered recall");
-		expect(fx.prompt(1)).toEqual(fx.prompt(0));
-		expect(fx.recalls()).toBe(1);
-	});
-
-	it.each(BACKENDS)("discards late real %s recall after the queue is replaced", async backendId => {
-		const held = gate();
-		const fx = await setupMemory(backendId, async attempt => {
-			if (attempt > 1) return "current recall";
-			await held.pause();
-			return "discarded recall";
-		});
-		await session.steer("discarded task");
-		await held.started.promise;
-		fx.agent.replaceQueues([], []);
-		held.release.resolve();
-		await session.waitForIdle();
-		expect(fx.requests).toEqual([]);
-		await session.prompt("replacement task");
-		expect(fx.recalls()).toBe(2);
-		fx.expectPrompt(0, "current recall", "discarded recall");
-	});
-
-	it.each(BACKENDS)("does not carry pending real %s recall into a replacement session", async backendId => {
-		const fx = await setupMemory(backendId, attempt => `session-recall-${attempt}`);
-		await fx.interrupt(
-			() => session.steer("old session task"),
-			() => session.newSession(),
-		);
-		expect(fx.requests).toEqual([]);
-		expect(fx.agent.peekSteeringQueue()).toEqual([]);
-		await session.prompt("new session task");
-		fx.expectPrompt(0, "session-recall-2", "session-recall-1");
-	});
-
-	it.each(BACKENDS.flatMap(backend => (["reset", "rekey"] as const).map(change => [backend, change] as const)))(
-		"declines real %s delivery when its memory state is invalidated by %s in the hook",
-		async (backendId, change) => {
-			const fx = await setupMemory(backendId, attempt => `owned-recall-${attempt}`, true);
-			const state = backendId === "mnemopi" ? getMnemopiSessionState(session) : session.getHindsightSessionState();
-			if (!state) throw new Error("Real memory state was not installed");
-			const basePrompt = session.systemPrompt;
-			fx.pausePreparation(async () => {
-				if (change === "reset") state.resetConversationTracking();
-				else state.setSessionId("rekeyed-memory-session");
-			});
-			await session.steer("retain rejected delivery");
-			await session.waitForIdle();
-			expect(fx.requests).toEqual([]);
-			expect(fx.delivered).toEqual([]);
-			expect(session.systemPrompt).toEqual(basePrompt);
-			expect(fx.agent.peekSteeringQueue()).toMatchObject([queued("retain rejected delivery")]);
-
-			fx.pausePreparation();
-			await session.prompt("resume valid delivery");
-			await session.waitForIdle();
-			expect(fx.recalls()).toBe(2);
-			fx.expectPrompt(0, "owned-recall-2", "owned-recall-1");
-		},
-	);
-
-	it("discards older real mnemopi background recall when a tool-tail user preparation takes ownership", async () => {
-		const background = gate();
-		const fx = await setupMemory("mnemopi", async attempt => {
-			if (attempt === 1) await background.pause();
-			return `overlap-recall-${attempt}`;
-		});
-		const previousUser: AgentMessage = { role: "user", ...queued("previous unfinished task"), timestamp: 1 };
-		const toolTail = createAssistantMessage("");
-		toolTail.content = [{ type: "toolCall", id: "unfinished", name: "old_tool", arguments: {} }];
-		toolTail.stopReason = "toolUse";
-		fx.manager.appendMessage(previousUser);
-		fx.manager.appendMessage(toolTail);
-		fx.agent.replaceMessages([previousUser, toolTail]);
-
-		const removeDequeueGate = fx.agent.addBeforeQueuedMessageDequeueHook(() => background.started.promise);
-		const policy = gate();
-		fx.pausePreparation(policy.pause);
-		await session.steer("new task supersedes background recall");
-		await policy.started.promise;
-		expect(fx.recalls()).toBe(2);
-		background.release.resolve();
-		// Drain the fulfilled lookup's promise chain without waiting for elapsed wall-clock time.
-		await setImmediate();
-		session.clearQueue({ forInterrupt: true });
-		const abort = session.abort();
-		policy.release.resolve();
-		await abort;
-		removeDequeueGate();
-		expect(fx.requests).toEqual([]);
-		fx.pausePreparation();
-		await session.prompt("resume user delivery");
-		await session.waitForIdle();
-		expect(fx.recalls()).toBe(3);
-		fx.expectPrompt(0, "overlap-recall-3", /overlap-recall-[12]/);
-	});
-
-	it.each([64, 512])("bounds real mnemopi staged recall at an injection limit of %s", async limit => {
-		const fx = await setupMemory("mnemopi", () => `recall prefix ${"memory detail ".repeat(500)}recall overflow`);
-		cfgMnemopiInjectionTokenLimit.set(session.settings, limit);
-		await session.proposeHeadRefresh();
-		await session.prompt("bounded first recall");
-		// The fixture's base/tool blocks precede the backend-owned instruction blocks.
-		const memoryPrompt = fx.requests[0].systemPrompt?.slice(BASE.length + 1).join("\n\n") ?? "";
-		expect(memoryPrompt.length).toBeLessThanOrEqual(limit * 4);
-		expect(memoryPrompt).not.toContain("recall overflow");
-		expect(memoryPrompt.includes("recall prefix")).toBe(limit !== 64);
-
-		cfgMnemopiInjectionTokenLimit.set(session.settings, 6000);
-		await session.proposeHeadRefresh();
-		await session.prompt("use the committed full recall");
-		expect(fx.recalls()).toBe(1);
-		expect(fx.prompt(1)).toContain("recall overflow");
-	});
 
 	it("prepares idle steer and follow-up from saved policy, never for synthetic continuations", async () => {
 		const { requests, manager, events, delivered } = setup();
@@ -541,9 +307,9 @@ describe("queued user delivery policy", () => {
 	});
 
 	it.each(["ordinary", "queued"] as const)(
-		"rederives %s overrides from current tools and publishes only the successful context and recall",
+		"rederives %s overrides from current tools and publishes only the successful context",
 		async delivery => {
-			const fx = await setupMemory("hindsight", attempt => `override-memory-${attempt}`, true);
+			const fx = await setupTools();
 			let attempts = 0;
 			fx.extensions.push(
 				extension("attempt-context", async () => ({
@@ -558,22 +324,16 @@ describe("queued user delivery policy", () => {
 			expect(fx.requests.map(request => request.tools?.map(tool => tool.name))).toEqual([["new_tool"]]);
 			for (const part of ["policy:first", "independent policy"]) expect(fx.prompt(0)).toContain(part);
 			fx.expectPrompt(0, "tools:new_tool", "tools:old_tool");
-			expect(fx.prompt(0).match(/override-memory-2/g)).toHaveLength(1);
-			expect(fx.prompt(0)).not.toContain("override-memory-1");
 			const context = JSON.stringify(fx.requests[0].messages);
 			expect(context.match(/attempt-context-2/g)).toHaveLength(1);
 			expect(context).not.toContain("attempt-context-1");
 			expect(context.match(/context:first/g)).toHaveLength(1);
 			expect(fx.delivered.filter(message => message.role === "user")).toMatchObject([queued("first")]);
-
-			await session.prompt("next turn");
-			expect(fx.recalls()).toBe(2);
-			fx.expectPrompt(1, "override-memory-2", "override-memory-1");
 		},
 	);
 
 	it("preserves absolute overrides and their downstream chain after a source-base retry", async () => {
-		const fx = await setupMemory("hindsight", () => "hidden memory", true);
+		const fx = await setupTools();
 		// An absolute policy can intentionally mention old/base text. Never infer a patch from it.
 		const absolute = "tools:old_tool is a historical example; use only this absolute policy";
 		fx.extensions.push(
@@ -588,7 +348,7 @@ describe("queued user delivery policy", () => {
 	});
 
 	it("retries a base change during returned-image normalization before publishing the request", async () => {
-		const fx = await setupMemory("hindsight", () => "image memory", true);
+		const fx = await setupTools();
 		fx.extensions.push(
 			extension("image-context", async () => ({
 				message: { customType: "image-context", content: [PNG], display: false },
@@ -618,7 +378,7 @@ describe("queued user delivery policy", () => {
 	it.each(["ordinary", "queued"] as const)(
 		"bounds repeated %s source-base churn and retains the original without publishing staged work",
 		async delivery => {
-			const fx = await setupMemory("hindsight", attempt => `churn-memory-${attempt}`, true);
+			const fx = await setupTools();
 			const dropped: string[] = [];
 			session.setPromptDropped(prompt => dropped.push(prompt.text));
 			let attempts = 0;
@@ -635,12 +395,14 @@ describe("queued user delivery policy", () => {
 			expect(fx.events).toHaveLength(3);
 			expect(fx.requests).toEqual([]);
 			expect(userOrCustom(fx.delivered)).toEqual([]);
-			expect(session.systemPrompt.join("\n")).not.toMatch(/churn-memory-|policy:retain original/);
+			expect(session.systemPrompt.join("\n")).not.toContain("policy:retain original");
 
 			fx.pausePreparation();
 			await session.prompt("resumed original");
 			await session.waitForIdle();
-			fx.expectPrompt(0, "churn-memory-4", /churn-memory-[123]/);
+			// A queued original is still waiting, so it goes out first; a dropped ordinary one never does.
+			const [sent, other] = delivery === "queued" ? ["retain", "resumed"] : ["resumed", "retain"];
+			fx.expectPrompt(0, `policy:${sent} original`, `policy:${other} original`);
 		},
 	);
 
@@ -703,8 +465,8 @@ describe("queued user delivery policy", () => {
 		expect(agent.hasQueuedMessages()).toBe(false);
 	});
 
-	it("lets cancellation during retry retain the queued original without consuming recall", async () => {
-		const fx = await setupMemory("hindsight", attempt => `retry-memory-${attempt}`, true);
+	it("lets cancellation during retry retain the queued original", async () => {
+		const fx = await setupTools();
 		const retry = gate();
 		let attempts = 0;
 		fx.pausePreparation(async () => {
@@ -718,17 +480,18 @@ describe("queued user delivery policy", () => {
 		await abort;
 		expect(fx.requests).toEqual([]);
 		expect(userOrCustom(fx.delivered)).toEqual([]);
-		expect(session.systemPrompt.join("\n")).not.toContain("retry-memory-");
+		expect(session.systemPrompt.join("\n")).not.toContain("policy:cancel retry");
 		expect(fx.agent.peekSteeringQueue()).toMatchObject([queued("cancel retry")]);
 
 		fx.pausePreparation();
 		await session.prompt("resume cancelled retry");
 		await session.waitForIdle();
-		fx.expectPrompt(0, "retry-memory-3", /retry-memory-[12]/);
+		expect(fx.requests.length).toBeGreaterThan(0);
+		expect(fx.agent.hasQueuedMessages()).toBe(false);
 	});
 
-	it("declines a source-base change after preparation without partially committing memory or context", async () => {
-		const fx = await setupMemory("hindsight", attempt => `commit-memory-${attempt}`, true);
+	it("declines a source-base change after preparation without partially committing context", async () => {
+		const fx = await setupTools();
 		const prepare = fx.agent.prepareQueuedMessages;
 		if (!prepare) throw new Error("Session queue preparation was not installed");
 		fx.agent.prepareQueuedMessages = async (messages, signal, queue) => {
@@ -740,55 +503,29 @@ describe("queued user delivery policy", () => {
 		await session.waitForIdle();
 		expect(fx.requests).toEqual([]);
 		expect(userOrCustom(fx.delivered)).toEqual([]);
-		expect(session.systemPrompt.join("\n")).not.toMatch(/commit-memory-|policy:changed before commit/);
+		expect(session.systemPrompt.join("\n")).not.toContain("policy:changed before commit");
 		expect(fx.agent.peekSteeringQueue()).toMatchObject([queued("changed before commit")]);
 
 		fx.agent.prepareQueuedMessages = prepare;
 		await session.prompt("resume commit");
 		await session.waitForIdle();
 		expect(fx.toolsAt(0)).toEqual(["new_tool"]);
-		fx.expectPrompt(0, "commit-memory-2", "commit-memory-1");
 	});
 
-	it.each(["memory lookup", "prompt rebuild", "extension hook", "extension hook after rebuild"] as const)(
-		"does not apply late policy or context after abort during %s",
-		async phase => {
-			const held = gate();
-			const { agent, requests, delivered, pausePreparation } = setup(
-				undefined,
-				phase === "prompt rebuild" || phase === "extension hook after rebuild"
-					? async () => {
-							if (phase === "prompt rebuild") await held.pause();
-							return { systemPrompt: [...BASE, "rebuilt cancelled memory"] };
-						}
-					: undefined,
-			);
-			if (phase === "extension hook" || phase === "extension hook after rebuild") pausePreparation(held.pause);
-			const backend: MemoryBackend = {
-				id: "mnemopi",
-				async start() {},
-				async buildDeveloperInstructions() {
-					return "";
-				},
-				async clear() {},
-				async enqueue() {},
-				async beforeAgentStartPrompt() {
-					if (phase === "memory lookup") await held.pause();
-					return { context: "memory from cancelled work", commit: () => true };
-				},
-			};
-			vi.spyOn(memoryBackend, "resolveMemoryBackend").mockResolvedValue(backend);
-			await session.steer("cancel memory preparation");
-			await held.started.promise;
-			const abort = session.abort();
-			held.release.resolve();
-			await abort;
-			expect(requests).toEqual([]);
-			expect(userOrCustom(delivered)).toEqual([]);
-			expect(session.systemPrompt).toEqual(BASE);
-			expect(agent.peekSteeringQueue()).toMatchObject([queued("cancel memory preparation")]);
-		},
-	);
+	it("does not apply late policy or context after abort during an extension hook", async () => {
+		const held = gate();
+		const { agent, requests, delivered, pausePreparation } = setup();
+		pausePreparation(held.pause);
+		await session.steer("cancel preparation");
+		await held.started.promise;
+		const abort = session.abort();
+		held.release.resolve();
+		await abort;
+		expect(requests).toEqual([]);
+		expect(userOrCustom(delivered)).toEqual([]);
+		expect(session.systemPrompt).toEqual(BASE);
+		expect(agent.peekSteeringQueue()).toMatchObject([queued("cancel preparation")]);
+	});
 
 	it("does not commit an ordinary prompt's stale policy after abort during preparation", async () => {
 		const { requests, interrupt } = setup();

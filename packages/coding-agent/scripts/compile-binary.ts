@@ -13,7 +13,6 @@ import { brandWindowsExecutable, type WindowsBranding } from "./windows-branding
 /** Native runtime dependencies always resolved from the on-demand install instead of embedded into compiled binaries. */
 export const COMPILED_EXTERNAL_DEPENDENCIES: readonly string[] = Object.freeze([
 	"@huggingface/transformers",
-	"fastembed",
 	"onnxruntime-node",
 ]);
 

@@ -69,6 +69,8 @@ function createRuntime() {
 		setTitleSystemPrompt: () => {},
 		refreshSkillsAndCommands: async () => {},
 		refreshProjectScope: async () => {},
+		settleMemoryBackend: async () => {},
+		applyMemoryBackend: async () => {},
 		isFastModeEnabled: () => session.fastMode,
 		isUltrafastModeEnabled: () => false,
 		isSlowModeEnabled: () => false,
@@ -234,6 +236,7 @@ const outputCases: Array<{ cmd: string; failed?: boolean; out: Array<string | Re
 	{ cmd: "/todo expand", failed: true, out: ["interactive HUD"] },
 	{ cmd: "/todo foobar", failed: true, out: ["Unknown /todo subcommand"] },
 	{ cmd: "/memory unknownverb", failed: true, out: ["Usage: /memory"] },
+	{ cmd: "/memory mm list", failed: true, out: ["Usage: /memory"] },
 	// Memory off is not an "off backend".
 	{ cmd: "/memory stats", out: ["Memory backend is off — there is nothing to show."] },
 	{ cmd: "/memory diagnose", out: ["Memory backend is off — there is nothing to show."] },

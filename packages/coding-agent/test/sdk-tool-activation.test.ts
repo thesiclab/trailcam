@@ -8,6 +8,7 @@ import type { Model, ToolResultMessage } from "@oh-my-pi/pi-ai";
 import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
 import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
 import { cfgAutolearnEnabled } from "@oh-my-pi/pi-coding-agent/autolearn/settings";
+import { cfgMemoryBackend } from "@oh-my-pi/pi-coding-agent/memory-backend/settings";
 import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import type { CursorExecHandlers } from "@oh-my-pi/pi-coding-agent/cursor";
@@ -1118,7 +1119,7 @@ describe("createAgentSession defaultInactive tool activation", () => {
 				modelRoles: { image: "openai/gpt-image-1" },
 				"generate_image.enabled": true,
 				"speechgen.enabled": true,
-				"memory.backend": "hindsight",
+				"memory.backend": "local",
 				"autolearn.enabled": true,
 			});
 		const restricted = await open({
@@ -1163,7 +1164,6 @@ describe("createAgentSession defaultInactive tool activation", () => {
 		);
 		expect(normal.getActiveToolNames()).not.toContain("write");
 		expect(normal.getToolCommandEntries()).toEqual([]);
-		expect(normal.getAllToolNames()).toEqual(expect.arrayContaining(["recall", "retain", "reflect"]));
 	});
 
 	it("permits only explicitly named SDK custom tools when a restricted caller opts in", async () => {
@@ -1474,6 +1474,20 @@ describe("createAgentSession defaultInactive tool activation", () => {
 		expect(session.hasBuiltInTool("manage_skill")).toBe(false);
 		expect(session.hasBuiltInTool("learn")).toBe(false);
 		expect(promptText(session)).not.toContain("manage_skill");
+	});
+
+	it("adds and removes learn when memory.backend changes in a running session", async () => {
+		const settings = Settings.isolated({ "tools.commands": false, "autolearn.enabled": true });
+		const session = await open({ settings });
+		expect(session.hasBuiltInTool("learn")).toBe(false);
+
+		cfgMemoryBackend.override(settings, "local");
+		await settleSettingListeners(session);
+		expect(session.getActiveToolNames()).toContain("learn");
+
+		cfgMemoryBackend.override(settings, "off");
+		await settleSettingListeners(session);
+		expect(session.getAllToolNames()).not.toContain("learn");
 	});
 
 	it("rebuilds inline grep/glob find hints when find.enabled removes find", async () => {

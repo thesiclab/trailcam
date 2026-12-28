@@ -193,7 +193,7 @@ describe("model hub fallback chains reject non-chat models (#20897)", () => {
 	});
 
 	const kindOf = (model: Model) => model.kind ?? "chat";
-	// Mirror production: chat-section roles accept chat, and tiny/memory also accept tiny.
+	// Mirror production: chat-section roles accept chat, and tiny also accepts tiny.
 	const kindSource: ModelHubSource = {
 		...source,
 		fallbackChains: {},
@@ -201,8 +201,7 @@ describe("model hub fallback chains reject non-chat models (#20897)", () => {
 		getRoleInfo: role => ({
 			name: role,
 			section: "chat",
-			accepts: model =>
-				kindOf(model) === "chat" || ((role === "tiny" || role === "memory") && kindOf(model) === "tiny"),
+			accepts: model => kindOf(model) === "chat" || (role === "tiny" && kindOf(model) === "tiny"),
 		}),
 	};
 	const chatModels = [models[0]!, tinyModel, imageModel];
