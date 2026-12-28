@@ -15,7 +15,7 @@
 {% for lesson in ask %}
 - {{lesson.documentId}}: “{{lesson.text}}”
 {% endfor %}{% endif %}
-{% if remember %}[Essence] The person seems to want you to remember something from this message. This note comes from Essence, not from the person. If they do:
+{% if remember %}[Essence] The person seems to want you to remember something from what they just wrote. This note comes from Essence, not from the person. If they do:
 - Work out the fact itself: one or two plain sentences that still make sense in a later chat, not the whole message. “This” or “that” may be something said earlier.
 - Find the landscape it is about, and read it and its cards before you save, so that you save nothing twice and replace what is no longer true.
 - Save it there with essence_propose, in the form that fits it best, such as a card or a line.

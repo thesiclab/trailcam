@@ -72,10 +72,10 @@ Say it in your own words, anywhere in a message: "remember that the spare key is
 
 When a message you type contains the word "remember", a small model first reads whether you want something remembered. "Do you remember when we fixed that?" is a no. On a yes, the agent gets a hidden note before it answers.
 
-- **What is sent:** your message (up to 2,500 characters) and the agent's last reply (up to 900). A longer text is cut in the middle. Known session secrets and secret-shaped values are masked first.
+- **What is sent:** what you typed (up to 2,500 characters), without pasted blocks and attachments, and the agent's last reply (up to 900). Of a longer message, the text around the word "remember" is kept; a longer reply is cut in the middle. Known session secrets and secret-shaped values are masked first.
 - **To whom:** a small model of your chat model's own company, at the same address, or the chat model itself when there is none. It never goes to another company, and only to an address Trailcam can verify. It uses the same login or key as chat and counts in the session's usage.
 - **How long:** at most 3 seconds. After that, on an error or with an answer Trailcam cannot read, your message goes on without the note.
-- **When:** while Essence is on with a store it can write to, whether learning is on or off. Slash commands, helpers, unattended runs and chats with a connected collab guest are left out.
+- **When:** while Essence is on with a store it can write to, whether learning is on or off. Words you type after a command that sends them on, such as `/plan` or `/queue`, count too. File commands, skills, text you did not type, helpers, unattended runs and chats with a connected collab guest are left out. With `tools.approval.essence_propose: deny` no model is asked, and Trailcam tells you once that saving is blocked.
 
 What the agent saves is in **Changes**: with automatic learning it applies at once and can be undone there; otherwise it waits for your review.
 

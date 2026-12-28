@@ -14,11 +14,13 @@ import { browse, openDocument, pickDocument, searchMemory } from "./browser";
 import { type Description, EssenceClient, EssenceError } from "./client";
 import { type Consent, type EssenceProfile, storeIdentity } from "./consent";
 import { budget, Content, display, kindOf, type LoadEvent, type Moment } from "./content";
+import type { Settings } from "../../config/settings";
+import { resolveApproval, resolveApprovalFromContext } from "../../tools/approval";
 import type { LearningOwners } from "./learning-owners";
 import { learningSession } from "./learning-journal";
 import { maskSecretShapes } from "./learning-slice";
 import { choosePage, recentTurns } from "./page-picker";
-import { rememberWords, wantsRemembered } from "./remember";
+import { rememberWord, wantsRemembered } from "./remember";
 import notes from "./session-notes.md" with { type: "text" };
 import identityInstructions from "./identity-instructions.md" with { type: "text" };
 import essenceInstructions from "./memory-instructions.md" with { type: "text" };
@@ -142,11 +144,11 @@ export class MemoryRuntime {
 	#promptSaysWho = false;
 	/** The last message asked about: preparing the same turn again neither waits nor pays twice. */
 	#picked?: { key: string; page: string | null | undefined };
-	/** The words around "remember" in messages the person typed, until each one's turn is prepared: it may be queued. */
-	#rememberTyped = new Set<string>();
-	/** The last such message asked about: preparing the same turn again neither waits nor pays twice. */
+	/** The last turn asked about whether to remember something: preparing it again neither waits nor pays twice. */
 	#rememberAsked?: { key: string; wanted: Promise<boolean> };
-	#canPropose = () => false;
+	/** Whether the agent has essence_propose, and whether the person's own setting blocks it. */
+	#proposal?: { active(): boolean; denied(): boolean };
+	#toldDenied = false;
 	constructor(
 		private profile: () => EssenceProfile,
 		private client: EssenceClient,
@@ -154,6 +156,7 @@ export class MemoryRuntime {
 		private canShare = () => true,
 		private agents: Pick<AgentRegistryApi, "list"> = AgentRegistry.global(),
 		private pageModel: (ctx: ExtensionContext) => ExtensionContext["model"] = () => undefined,
+		private settings: () => Settings | undefined = () => undefined,
 	) {}
 	store(bound: Bound, writable: boolean, expectedIdentity?: string) {
 		const profile = this.profile(),
@@ -298,7 +301,13 @@ export class MemoryRuntime {
 		pi.registerTool(propose);
 		pi.registerTool(identity);
 		const all = [read.name, search.name, note.name, propose.name, identity.name];
-		this.#canPropose = () => pi.getActiveTools().includes(propose.name);
+		this.#proposal = {
+			active: () => pi.getActiveTools().includes(propose.name),
+			denied: () => {
+				const { approvalMode, userPolicies } = resolveApprovalFromContext({ settings: this.settings() });
+				return resolveApproval(propose, {}, approvalMode, userPolicies).policy === "deny";
+			},
+		};
 		// The tools exist only while memory is attached, so a chat without Essence never sees them.
 		// Search needs a companion with localSearch v1 (Essence 3.10.0).
 		this.#tools = async on => {
@@ -314,10 +323,7 @@ export class MemoryRuntime {
 		pi.on("session_start", (_, ctx) =>
 			this.reload(ctx, ctx.sessionManager.getBranch().some(e => e.type === "message") ? "resume" : "start"),
 		);
-		pi.on("session_switch", (_, ctx) => {
-			this.#rememberTyped.clear();
-			return this.reload(ctx, "switch");
-		});
+		pi.on("session_switch", (_, ctx) => this.reload(ctx, "switch"));
 		pi.on("session_compact", (_, ctx) => this.reload(ctx, "compact"));
 		pi.on("session_shutdown", (_, ctx) => {
 			this.#generation++;
@@ -332,10 +338,6 @@ export class MemoryRuntime {
 			} catch (e) {
 				ctx.ui.notify(`Essence cards: ${display(e instanceof Error ? e.message : "unavailable")}`, "warning");
 			}
-		});
-		pi.on("input", event => {
-			const words = event.source === "interactive" && !event.text.startsWith("/") && rememberWords(event.text);
-			if (words) this.#rememberTyped.add(words);
 		});
 		pi.on("before_agent_start", (event, ctx) =>
 			withPrivateDialog(async () => {
@@ -415,7 +417,7 @@ export class MemoryRuntime {
 			match(),
 			// An Essence without cards sends only the start of each match, so the agent is told to read them.
 			!cards && state.engine.capabilities.browse === 1 ? this.landscapeRereads(store, event.prompt, ctx) : undefined,
-			this.remember(event.prompt, ctx, state),
+			this.remember(event.typed ?? [], ctx, state),
 		]);
 		if (this.#loaded !== state || !(reread || remember)) return;
 		return {
@@ -423,27 +425,33 @@ export class MemoryRuntime {
 			content: [reread, remember].filter(Boolean).join("\n\n"),
 		};
 	}
-	/** The note for a typed message that asks to have something remembered. */
-	private async remember(message: string, ctx: ExtensionContext, state: Loaded) {
+	/** The note for a turn in which the person typed that they want something remembered. */
+	private async remember(typed: readonly string[], ctx: ExtensionContext, state: Loaded) {
+		const texts = typed.filter(text => !text.startsWith("/") && rememberWord.test(text));
+		if (
+			!texts.length ||
+			!state.writable ||
+			state.engine.capabilities.proposal !== 1 ||
+			!this.#proposal?.active() ||
+			ctx.agent.kind !== "main" ||
+			!this.canShare() ||
+			shouldHidePrivateTurnHistory(ctx.sessionManager)
+		)
+			return;
+		if (this.#proposal.denied()) {
+			if (!this.#toldDenied)
+				ctx.ui.notify("Essence cannot save: your setting tools.approval.essence_propose is deny.", "info");
+			this.#toldDenied = true;
+			return;
+		}
 		const branch = ctx.sessionManager.getBranch();
 		const last = branch.findLast(entry => entry.type === "message")?.id;
-		const key = JSON.stringify([state.session, last, message]);
-		const typed = [...this.#rememberTyped].filter(words => message.includes(words));
-		if (typed.length) {
-			for (const words of typed) this.#rememberTyped.delete(words);
-			if (
-				state.writable &&
-				state.engine.capabilities.proposal === 1 &&
-				this.#canPropose() &&
-				ctx.agent.kind === "main" &&
-				this.canShare() &&
-				!shouldHidePrivateTurnHistory(ctx.sessionManager)
-			) {
-				this.#rememberAsked = { key, wanted: wantsRemembered(ctx, message, branch, masker(ctx)) };
-			}
+		const key = JSON.stringify([state.session, last, texts]);
+		if (this.#rememberAsked?.key !== key) {
+			const answers = texts.map(text => wantsRemembered(ctx, text, branch, masker(ctx)));
+			this.#rememberAsked = { key, wanted: Promise.all(answers).then(wanted => wanted.includes(true)) };
 		}
-		if (this.#rememberAsked?.key === key && (await this.#rememberAsked.wanted))
-			return prompt.render(notes, { remember: true }).trim();
+		if (await this.#rememberAsked.wanted) return prompt.render(notes, { remember: true }).trim();
 	}
 	/** The landscape and cards for a message: the companion ranks, then a small model may choose from its shortlist. */
 	private async pick(
