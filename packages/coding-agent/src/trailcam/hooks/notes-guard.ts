@@ -155,9 +155,13 @@ async function addedText(input: Record<string, unknown>, { file, from, part }: T
 
 /** The text an Essence tool saves. Undefined for any other tool. */
 function essenceToolText(tool: string, input: Record<string, unknown>): string | undefined {
-	if (tool !== "essence_note" && tool !== "essence_propose") return undefined;
-	const title = isRecord(input.card) ? input.card.title : undefined;
-	return [title, input.text].filter(part => typeof part === "string").join("\n");
+	if (tool !== "essence_note" && tool !== "essence_save") return undefined;
+	const card = isRecord(input.card) ? input.card : {};
+	const changed = isRecord(input.replace) ? input.replace.new : undefined;
+	return [card.title, card.words, input.text, input.create, changed]
+		.flat()
+		.filter(part => typeof part === "string")
+		.join("\n");
 }
 
 type Place = "own page" | "store" | "skill" | "instructions" | "elsewhere" | "essence" | "free";

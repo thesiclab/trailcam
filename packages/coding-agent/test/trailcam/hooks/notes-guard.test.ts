@@ -284,7 +284,9 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 			() => bash(`cp a.log ${card}`),
 			() => call("essence_note", { text: rule }),
 			() =>
-				call("essence_propose", { landscape: "landscape:home", text: rule, reason: "x", card: { title: "Tone" } }),
+				call("essence_save", { id: "landscape:home", text: rule, reason: "x", card: { title: "Tone", words: [] } }),
+			() => call("essence_save", { id: "stroke:reply", create: `# Stroke: Reply\n\n${rule}\n`, reason: "x" }),
+			() => call("essence_save", { id: "brush:mail", replace: { old: "a", new: rule }, reason: "x" }),
 		];
 		for (const save of saves) {
 			expect(await save()).toMatchObject({ block: true });

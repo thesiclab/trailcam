@@ -23,8 +23,11 @@ export type ContentOperation =
 	| "browse.search"
 	| "portrait.setName"
 	| "sketch.append"
+	| "memory.save"
 	| "context.select"
 	| "cards.before";
+/** One change of a landscape, stroke or brush (companion `memorySave` v1). */
+export type PageChange = { create: string } | { replace: { old: string; new: string } } | { remove: true };
 export type LoadEvent = "start" | "resume" | "switch" | "compact" | "input";
 export type Item = { id: string; title: string; triggers?: string[] };
 /** One matching line, quoted exactly (≤240 characters) with where it is. */
@@ -364,6 +367,11 @@ export class Content {
 		if (!approve || recorded.status !== "pending") return recorded.status;
 		const approved = await this.call("proposal.approve", { proposalId: recorded.proposalId }, true);
 		return typeof approved.status === "string" ? approved.status : invalid();
+	}
+	/** Create, change or remove one page. The host must have the person's yes for `remove` and for each of `allowHosts`. */
+	async save(id: string, reason: string, change: PageChange, allowHosts?: readonly string[]) {
+		const res = await this.call("memory.save", { id, reason, ...change, ...(allowHosts && { allowHosts }) }, true);
+		if (res.id !== id || typeof res.transactionId !== "string") invalid();
 	}
 	/** Read a single exact portrait revision, even when the companion paginates it. */
 	async readPortrait() {

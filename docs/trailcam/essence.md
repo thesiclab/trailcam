@@ -76,9 +76,9 @@ When a message you type contains the word "remember", a small model first reads 
 - **What is sent:** what you typed (up to 2,500 characters), without pasted blocks and attachments, and the agent's last reply (up to 900). Of a longer message, the text around the word "remember" is kept; a longer reply is cut in the middle. Known session secrets and secret-shaped values are masked first.
 - **To whom:** a small model of your chat model's own company, at the same address, or the chat model itself when there is none. It never goes to another company, and only to an address Trailcam can verify. For a local Ollama chat, a model in Ollama's cloud (its name ends in `:cloud` or `-cloud`) is another company. With `models.offline` on, no model there is asked. It uses the same login or key as chat and counts in the session's usage.
 - **How long:** at most 3 seconds. After that, on an error or with an answer Trailcam cannot read, your message goes on without the note.
-- **When:** while Essence is on with a store it can write to, whether learning is on or off. Words you type after a command that sends them on, such as `/plan` or `/queue`, count too. File commands, skills, text you did not type, helpers, unattended runs and chats with a connected collab guest are left out. With `tools.approval.essence_propose: deny` no model is asked, and Trailcam tells you once that saving is blocked.
+- **When:** while Essence is on with a store it can write to, whether learning is on or off. Words you type after a command that sends them on, such as `/plan` or `/queue`, count too. File commands, skills, text you did not type, helpers, unattended runs and chats with a connected collab guest are left out. With `tools.approval.essence_save: deny` no model is asked, and Trailcam tells you once that saving is blocked.
 
-What the agent saves on a page is in **Changes**: with automatic learning it applies at once and can be undone there; otherwise it waits for your review.
+A card or a line that the agent saves is in **Changes**: with automatic learning it applies at once and can be undone there; otherwise it waits for your review.
 
 ## Browse memory
 
@@ -109,11 +109,20 @@ A card with a `Before:` line is shown at that moment, in the main session only: 
 
 An Ollama address you entered yourself (`OLLAMA_HOST`, `OLLAMA_BASE_URL`, or the `ollama` provider in `models.yml` that `/login` saves) counts as verified, plain http on your LAN included; any other provider Trailcam cannot verify still gets no memory.
 
-On turns that carry memory, Trailcam gives the model `essence_read` to browse memory, `essence_search` to find exact quotes (Essence 3.10.0 or later; with 3.11.1, `essence_read` opens a match's section by its heading), `essence_note` to append to the sketchbook, `essence_propose` to propose a plain-prose addition to a landscape, and `essence_name` to save your name. Proposals apply at once with automatic learning and can be reviewed and undone in **Changes**. Your name always needs your confirmation. You can block a tool with `tools.approval.<tool>: deny`. The tools refuse while a collab guest is connected or when the chat model's destination cannot be verified.
+On turns that carry memory, Trailcam gives the model `essence_read` to browse memory, `essence_search` to find exact quotes (Essence 3.10.0 or later; with 3.11.1, `essence_read` opens a match's section by its heading), `essence_note` to append to the sketchbook, `essence_save` to save to landscapes, strokes and brushes, and `essence_name` to save your name. Cards and lines apply at once with automatic learning and can be reviewed and undone in **Changes**. Your name always needs your confirmation. You can block a tool with `tools.approval.<tool>: deny`. The tools refuse while a collab guest is connected or when the chat model's destination cannot be verified.
 
 With cards, learning files each lesson as a card in the landscape it is about. Learning does not save lessons about how the agent acts with you, and it never picks your action-rules landscape by itself: that page is a target only when its own triggers match, like any other. The same lesson raises the card's `Count:`. A contradiction replaces the card, and the old one moves to `history/<name>.md` with the date. If it is unclear whether you meant a standing rule or only that moment, nothing changes and the agent is told to ask you.
 
 Restart every open Trailcam session when you update to an Essence with cards. Once a card is learned, Essence 3.12.0 and older refuse the store's change history and can no longer learn or undo there.
+
+With an Essence that has `memorySave: 1`, `essence_save` can also create or change a landscape, stroke or brush, and remove a landscape. It never writes to the portrait, Stories or the sketchbook.
+
+- Trailcam always asks you before it removes a landscape, and names it. Its cards and history go with it.
+- Trailcam asks you before it saves a link to a site that your store does not know yet, and names each site.
+- When learning is off or set to **Review first**, Trailcam shows you each new page or change and saves it only on a yes.
+- Every save is in **Changes → Undo history**, where you can undo it.
+
+After the first such save, Essence 7.0.0 and older can no longer learn or undo in that store. With an Essence that lacks `memorySave`, cards and lines still work, and the agent is told that the rest does not.
 
 ## Setup and opt-out
 

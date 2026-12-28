@@ -184,6 +184,7 @@ async function setup(
 							status: "matches",
 						}
 					: { items: [], nextCursor: null, status: "no_match" },
+			"memory.save": { id: req.args.id, transactionId: "t3" },
 			"sketch.append": { id: "month:2026-12" },
 			"proposal.prepare": {
 				snapshotId: "snap",
@@ -210,6 +211,10 @@ async function setup(
 		if (req.op === "portrait.setName" && nameError)
 			return { v: 1, id: req.id, ok: false, error: { code: nameError, message: "no" } };
 		if (req.op === "portrait.setName") replacedLine = /^\*\*The user's name:.*\r\n/m.exec(identityPage)?.[0] ?? "";
+		if (req.op === "memory.save" && String(req.args.create).includes("https://") && !req.args.allowHosts) {
+			const message = "Nothing was saved: scan: added text looks planted (new-host).";
+			return { v: 1, id: req.id, ok: false, error: { code: "refused", message, newHosts: ["docs.example"] } };
+		}
 		if (!(req.op in results)) throw new Error(`unexpected ${req.op}`);
 		return { v: 1, id: req.id, ok: true, result: results[req.op] };
 	});
@@ -243,6 +248,10 @@ async function setup(
 				confirms.push(`${title} ${text}`);
 				whileAsked?.();
 				return confirmed;
+			},
+			select: async (title: string, options: string[]) => {
+				confirms.push(title);
+				return options[confirmed ? 0 : 1];
 			},
 		},
 		sessionManager,
@@ -281,7 +290,7 @@ test("memory turns carry the instruction block and the tools; nothing else does"
 	await expect(h.call("essence_read", {})).rejects.toThrow("not available");
 	await h.listeners.get("session_start")!({}, h.ctx);
 	expect(await h.prompt()).toEqual({ systemPrompt: ["base", expect.stringContaining("## Essence memory")] });
-	expect(h.active()).toEqual(["read", "essence_read", "essence_note", "essence_propose"]);
+	expect(h.active()).toEqual(["read", "essence_read", "essence_note", "essence_save"]);
 	Object.assign(h.ctx, { model: { ...model, provider: "openrouter", api: "openai-completions" } });
 	expect(await h.prompt()).toBeUndefined();
 	expect(h.active()).toEqual(["read"]);
@@ -306,7 +315,7 @@ test("tools read, note and propose only inside a private turn", async () => {
 	expect(await h.output("essence_note", { text: " Started the orchard plan. " })).toBe("Noted in month:2026-12.");
 	expect(h.requests.find(r => r.op === "sketch.append")?.args.text).toBe("Started the orchard plan.");
 	const landscape = "landscape:orchard";
-	expect(await h.output("essence_propose", { landscape, text: "The gate sticks.", reason: "Said so." })).toContain(
+	expect(await h.output("essence_save", { id: landscape, text: "The gate sticks.", reason: "Said so." })).toContain(
 		"Added to landscape:orchard.",
 	);
 	const record = h.requests.find(r => r.op === "proposal.record")!;
@@ -315,8 +324,8 @@ test("tools read, note and propose only inside a private turn", async () => {
 			profileId: "notes",
 			sessionId: "session-1",
 			branchId: "model-tool",
-			firstId: "call-essence_propose",
-			lastId: "call-essence_propose",
+			firstId: "call-essence_save",
+			lastId: "call-essence_save",
 		},
 		model: { provider: "openai-codex", id: "chat" },
 		targets: [{ documentId: landscape }],
@@ -331,9 +340,7 @@ test("tools read, note and propose only inside a private turn", async () => {
 	endCollabTurn(h.sessionManager);
 });
 
-test("essence_propose takes a landscape and nothing of the portrait", async () => {
-	const propose = essenceTools(() => undefined).find(tool => tool.name === "essence_propose")!;
-	expect(JSON.stringify(propose)).not.toMatch(/portrait|section/i);
+test("essence_save adds text to a landscape and nothing of the portrait", async () => {
 	const h = await setup("review", true);
 	await h.listeners.get("session_start")!({}, h.ctx);
 	await h.prompt();
@@ -341,7 +348,7 @@ test("essence_propose takes a landscape and nothing of the portrait", async () =
 	try {
 		for (const landscape of ["portrait", "stories", "landscape:new"])
 			await expect(
-				h.call("essence_propose", { landscape, text: "I am kind.", reason: "Observed." }),
+				h.call("essence_save", { id: landscape, text: "I am kind.", reason: "Observed." }),
 			).rejects.toThrow("Choose one existing landscape.");
 		expect(h.requests.map(r => r.op)).not.toContain("proposal.prepare");
 	} finally {
@@ -359,7 +366,7 @@ test("a capable companion receives a landscape heading proposal for review, not 
 		const heading = "## Spring";
 		const text = "Prune in March.";
 		const reason = "Observed.";
-		expect(await h.output("essence_propose", { landscape, heading, text, reason })).toContain(
+		expect(await h.output("essence_save", { id: landscape, heading, text, reason })).toContain(
 			"landscape:orchard / ## Spring; it waits for review",
 		);
 		const prepare = h.requests.find(r => r.op === "proposal.prepare")!;
@@ -478,7 +485,7 @@ test("own-store writes never prompt in any approval mode, stay write-tier, and s
 			expect(resolveApproval(tool, { text: "x" }, mode, { [tool.name]: "deny" }).policy).toBe("deny");
 		}
 	}
-	expect(writes.map(tool => tool.name)).toEqual(["essence_note", "essence_propose", "essence_name"]);
+	expect(writes.map(tool => tool.name)).toEqual(["essence_note", "essence_save", "essence_name"]);
 });
 
 test("without userName or stories the companion gets neither the name tool nor a Stories list", async () => {
@@ -647,8 +654,8 @@ test("with cards, a message gets the picked page and cards and no order to rerea
 	beginCollabTurn(h.sessionManager);
 	await h.output("essence_read", { id: "cards:orchard" });
 	expect(h.requests.at(-1)?.args).toMatchObject({ id: "cards:orchard", ages: true });
-	await h.output("essence_propose", {
-		landscape: "landscape:orchard",
+	await h.output("essence_save", {
+		id: "landscape:orchard",
 		card: { title: "Pruning", words: ["prune"], replaces: "Old pruning" },
 		text: "Prune in March.",
 		reason: "Said so.",
@@ -665,9 +672,67 @@ test("with cards, a message gets the picked page and cards and no order to rerea
 	const approvals = () => h.requests.filter(r => r.op === "proposal.approve").length;
 	const before = approvals();
 	const note = { text: "Prune in March.", reason: "Said so." };
-	await expect(
-		h.call("essence_propose", { ...note, landscape: "landscape:orchard", heading: "## Nowhere" }),
-	).rejects.toThrow("Nothing was saved: landscape-heading-missing-or-ambiguous.");
+	await expect(h.call("essence_save", { ...note, id: "landscape:orchard", heading: "## Nowhere" })).rejects.toThrow(
+		"Nothing was saved: landscape-heading-missing-or-ambiguous.",
+	);
 	expect(approvals()).toBe(before);
 	endCollabTurn(h.sessionManager);
+});
+
+test("a landscape goes and a new site comes in only on the person's yes, and never the portrait", async () => {
+	const h = await setup("automatic", true, false, false, true, { memorySave: 1 });
+	await h.listeners.get("session_start")!({}, h.ctx);
+	await h.prompt();
+	const saves = () => h.requests.filter(r => r.op === "memory.save").map(({ args: { path: _, ...args } }) => args);
+	const remove = { id: "landscape:orchard", reason: "Asked for.", remove: true };
+	const create = "# Brush: Pump\n\nManual: https://docs.example/pump\n";
+	const brush = { id: "brush:pump", reason: "Asked for.", create };
+	beginCollabTurn(h.sessionManager);
+	try {
+		confirmed = false;
+		expect(await h.output("essence_save", remove)).toContain("nothing was saved");
+		expect(h.confirms.at(-1)).toContain("landscape:orchard");
+		Object.assign(h.ctx, { hasUI: false });
+		await expect(h.call("essence_save", remove)).rejects.toThrow();
+		Object.assign(h.ctx, { hasUI: true });
+		expect(saves()).toEqual([]);
+		expect(await h.output("essence_save", brush)).toContain("nothing was saved");
+		expect(h.confirms.at(-1)).toContain("docs.example");
+		expect(saves()).toEqual([brush]);
+
+		confirmed = true;
+		expect(await h.output("essence_save", remove)).toContain("Removed landscape:orchard.");
+		expect(await h.output("essence_save", brush)).toContain("Created brush:pump.");
+		expect(saves().slice(1)).toEqual([remove, brush, { ...brush, allowHosts: ["docs.example"] }]);
+
+		const before = saves().length;
+		for (const id of ["portrait", "stories", "month:2026-12", "cards:orchard"])
+			await expect(h.call("essence_save", { ...brush, id })).rejects.toThrow("landscape, stroke or brush");
+		expect(saves()).toHaveLength(before);
+	} finally {
+		endCollabTurn(h.sessionManager);
+	}
+});
+
+test("without automatic learning a new page needs a yes, and an older companion says it cannot", async () => {
+	const stroke = { id: "stroke:water", reason: "Asked for.", create: "# Stroke: Water\n\n1. Wait.\n" };
+	const companions: Record<string, number>[] = [{ memorySave: 1 }, {}];
+	for (const more of companions) {
+		fs.rmSync(home, { recursive: true, force: true });
+		fs.mkdirSync(home, { mode: 0o700 });
+		const h = await setup("review", true, false, false, true, more);
+		await h.listeners.get("session_start")!({}, h.ctx);
+		await h.prompt();
+		beginCollabTurn(h.sessionManager);
+		try {
+			confirmed = false;
+			if ("memorySave" in more) {
+				expect(await h.output("essence_save", stroke)).toContain("nothing was saved");
+				expect(h.confirms.at(-1)).toContain("1. Wait.");
+			} else await expect(h.call("essence_save", stroke)).rejects.toThrow("This Essence cannot create");
+			expect(h.requests.map(r => r.op)).not.toContain("memory.save");
+		} finally {
+			endCollabTurn(h.sessionManager);
+		}
+	}
 });

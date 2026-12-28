@@ -33,6 +33,8 @@ export class EssenceError extends Error {
 		readonly code: keyof typeof reasons,
 		message: string = reasons[code],
 		readonly rejectedPath?: string,
+		/** The new sites a refused `memory.save` links to, when the person's yes to all of them would let it through. */
+		readonly newHosts: readonly string[] = [],
 	) {
 		super(message);
 	}
@@ -93,9 +95,12 @@ export function decodeReply(value: unknown, id: string): unknown {
 		const code = value.error.code;
 		// Never display private store data or terminal escapes from the subprocess. A refusal names a fixed
 		// companion reason (such as "scan: added text looks planted (new-host)"), never store or model text.
-		const refusal = /^The proposal was refused: [a-z0-9 :(),-]{1,160}\.$/;
-		if (code === "refused" && refusal.test(value.error.message))
-			throw new EssenceError("refused", value.error.message);
+		const refusal = /^(?:The proposal was refused|Nothing was saved): [a-z0-9 :(),-]{1,160}\.$/;
+		if (code === "refused" && refusal.test(value.error.message)) {
+			const hosts = value.error.newHosts;
+			const named = Array.isArray(hosts) && hosts.every(h => typeof h === "string" && /^[a-z0-9.-]{1,253}$/.test(h));
+			throw new EssenceError("refused", value.error.message, undefined, named ? hosts : []);
+		}
 		if (typeof code === "string" && Object.hasOwn(reasons, code))
 			throw new EssenceError(code as keyof typeof reasons);
 	}

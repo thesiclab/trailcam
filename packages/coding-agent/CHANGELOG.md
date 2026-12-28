@@ -5,6 +5,13 @@
 ### Changed
 
 - The guess of your next message now comes from a small model of your chat model's own company. It reads only your last few messages and the replies to them, not the whole session. `modelRoles.tiny` names another model, and `trailcam stats --predictions` shows acceptance per model ([#736](https://github.com/thesiclab/trailcam/issues/736)).
+### Added
+
+- The agent can create and change landscapes, strokes and brushes in Essence, and remove a landscape after you say yes. It asks you before it saves a link to a new site, and `/essence` → Changes → Undo history can undo each save. This needs an Essence newer than 7.0.0; after the first such save, older ones can no longer learn or undo in that store ([#744](https://github.com/thesiclab/trailcam/issues/744)).
+
+### Changed
+
+- **Breaking:** The tool `essence_propose` is now `essence_save`. A `deny` or `prompt` you set for the old name still holds ([#744](https://github.com/thesiclab/trailcam/issues/744)).
 
 ### Removed
 

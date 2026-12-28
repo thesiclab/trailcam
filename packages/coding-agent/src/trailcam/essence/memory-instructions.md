@@ -23,6 +23,6 @@ Looking things up:
 Writing things down:
 
 - Use `essence_note` when work starts, changes direction or finishes, or when you make a promise.
-- Use `essence_propose` for facts about an area of work. What the user says for one moment is about that moment; if it is unclear whether it still holds later, ask before you save it.
+- Use `essence_save` for facts about an area of work, and to create or change a landscape, stroke or brush. What the user says for one moment is about that moment; if it is unclear whether it still holds later, ask before you save it.
 - Do not save a rule about your own behavior or identity. Say that you did not save it; the user decides what happens with it.
 - NEVER copy memory into files, commits or messages to others unless the person asks.
