@@ -97,7 +97,9 @@ function confirm(prompt: string): boolean | undefined {
 	}
 }
 
-function readHostPresence(cli: string, env: NodeJS.ProcessEnv): boolean | undefined {
+type HostState = "installed" | "incomplete" | "absent";
+
+function readHostState(cli: string, env: NodeJS.ProcessEnv): HostState | undefined {
 	try {
 		const status = Bun.spawnSync([cli, "status", "--json"], {
 			cwd: "/",
@@ -105,17 +107,31 @@ function readHostPresence(cli: string, env: NodeJS.ProcessEnv): boolean | undefi
 			stdout: "pipe",
 			stderr: "ignore",
 			timeout: 5_000,
+			killSignal: "SIGKILL",
 			env,
 		});
 		if (status.exitCode !== 0) return undefined;
 		const state = JSON.parse(status.stdout.toString());
 		if (state?.schema !== 1 || typeof state.installed !== "boolean" || !state.components) return undefined;
-		// The core refuses incomplete installations; never offer to overwrite one.
-		return state.installed || Object.values(state.components).some(Boolean);
+		if (state.installed) return "installed";
+		return Object.values(state.components).some(Boolean) ? "incomplete" : "absent";
 	} catch {
 		// Older commands may not support status --json at all.
 		return undefined;
 	}
+}
+
+/** The first `item17` that answers, on PATH or in ~/.local/bin, and the state of the host services it reports. */
+export function findItem17Host(home: string, env: NodeJS.ProcessEnv): { cli: string; state: HostState } | undefined {
+	const candidates = new Set([
+		Bun.which("item17", { PATH: env.PATH ?? "", cwd: "/" }),
+		Bun.which(paths(home, env).cli),
+	]);
+	for (const cli of candidates) {
+		const state = cli ? readHostState(cli, env) : undefined;
+		if (cli && state) return { cli, state };
+	}
+	return undefined;
 }
 
 function inherited(argv: string[], env = process.env): number {
@@ -190,14 +206,9 @@ export function runItem17Install({
 		if (!supportsItem17()) return automatic ? 0 : fail("Requires x86-64 Linux with systemd running as PID 1.");
 		if (!interactive) return fail("Run trailcam item17 install from a terminal.");
 		if (process.getuid?.() === 0) return automatic ? 0 : fail("Run as your normal user, not root.");
-		let cli = Bun.which("item17", { PATH: env.PATH, cwd: "/" });
-		let hostPresent = cli ? readHostPresence(cli, env) : undefined;
-		if (hostPresent === undefined) {
-			const fallback = Bun.which(local.cli);
-			hostPresent = fallback && fallback !== cli ? readHostPresence(fallback, env) : undefined;
-			cli = hostPresent === undefined ? null : fallback;
-		}
-		if (hostPresent) {
+		const host = findItem17Host(home, env);
+		// The core refuses incomplete installations; never offer to overwrite one.
+		if (host && host.state !== "absent") {
 			report(blurb);
 		} else {
 			const accepted = ask(`${blurb}\nInstall Item 17? [y/N] `);
@@ -205,7 +216,7 @@ export function runItem17Install({
 			if (!accepted) return decline();
 		}
 		// Bootstrap runs setup itself before keeping the CLI. Do not run setup a second time.
-		const code = cli ? inherited([cli, "install", "--client", "trailcam"], env) : installCli();
+		const code = host ? inherited([host.cli, "install", "--client", "trailcam"], env) : installCli();
 		if (code === 3) return decline();
 		return code;
 	} catch {

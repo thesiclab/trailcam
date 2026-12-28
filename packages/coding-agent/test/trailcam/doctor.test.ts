@@ -271,6 +271,23 @@ test("formats one fix per problem and treats OFF as a successful exit", () => {
 	expect(doctorExitCode(broken)).toBe(1);
 });
 
+test.skipIf(process.platform === "win32").each([
+	[true, { gate: true }, "OK", "Item 17 is installed, without its optional operator extension"],
+	[false, { gate: true, mint: false }, "PROBLEM", "Item 17 is only partly installed"],
+	[false, { gate: false }, "OFF", "Item 17 is not installed"],
+] as const)(
+	"reports the Item 17 host services: installed %p, components %p",
+	async (installed, components, status, message) => {
+		const cli = path.join(env.home, ".local", "bin", "item17");
+		await Bun.write(cli, `#!/bin/sh\necho '${JSON.stringify({ schema: 1, installed, components })}'\n`);
+		await fs.chmod(cli, 0o755);
+		const results = (await runDoctor(env)).filter(result => result.message.startsWith("Item 17"));
+		expect(results.map(result => ({ status: result.status, message: result.message }))).toEqual([
+			{ status, message },
+		]);
+	},
+);
+
 test("finds an Item 17 copy started with --extension and checks its access map", async () => {
 	const directory = path.join(root, "item17-copy");
 	const map = path.join(root, "access.md");

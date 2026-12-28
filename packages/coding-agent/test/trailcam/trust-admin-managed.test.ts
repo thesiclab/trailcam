@@ -136,7 +136,14 @@ test("doctor reports a root-managed changed file as OK with a note, and a user-o
 	await Bun.write(path.join(home, ".trailcam", "trusted-extensions.json"), JSON.stringify([approval]));
 	await fs.chmod(path.join(home, ".trailcam", "trusted-extensions.json"), 0o600);
 	const run = (host: HostLookups) =>
-		checkDoctorTrust({ cwd, home, trustOff: false, walk: async () => [{ path: file }], lookups: host });
+		checkDoctorTrust({
+			cwd,
+			home,
+			trustOff: false,
+			processEnv: {},
+			walk: async () => [{ path: file }],
+			lookups: host,
+		});
 	const managed = await run(lookups());
 	expect(managed).toContainEqual({ status: "OK", message: `${file} is approved and follows administrator updates` });
 	expect(managed).toContainEqual({ status: "OK", message: "No pending extension trust approvals" });
