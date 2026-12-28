@@ -1517,6 +1517,11 @@ export interface BeforeAgentStartEvent {
 	prompt: string;
 	/** Already-normalized user images in delivery order. */
 	images?: ImageContent[];
+	/**
+	 * What the person typed in the composer for this turn, one text per message, without pastes and attachments.
+	 * Text from extensions, guests, scripts and other agents is never in it.
+	 */
+	typed?: readonly string[];
 	systemPrompt: string[];
 }
 

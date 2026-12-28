@@ -52,10 +52,9 @@ Each tool call in a range becomes one short line, such as `[tool] bash: git stat
 
 With Essence 3.11.1 or later, the portrait learns only from your own words:
 
-- A message that starts with **remember this** (for example `Remember this: the release key lives in vault Orchard Keys.`) is saved to Active context exactly as you typed it, with no model call (with cards, as a card). The card says **saved** and **Changes** can undo it.
-- Every other portrait fact quotes one whole sentence of one of your messages, at most one fact per message. Essence checks that the sentence really is in that message and writes the line itself; the model cannot word it.
+- Every portrait fact quotes one whole sentence of one of your messages, at most one fact per message. Essence checks that the sentence really is in that message and writes the line itself; the model cannot word it.
 - Each fact is labelled **change**, **correction** or **ambiguous**. With automatic learning, changes and corrections save by themselves. An ambiguous fact, such as a guess or a maybe, always waits for review. A later fact that contradicts or replaces a fact still waiting for review waits too; an unrelated fact in the same section still saves.
-- Learning never treats memory the agent was handed as something new: the model sees no "remember this" message and no sentence the agent repeated from memory. Landscapes still learn from the agent's replies.
+- Learning never treats memory the agent was handed as something new: the model sees no sentence the agent repeated from memory. Landscapes still learn from the agent's replies.
 
 With an older companion, learning works as before.
 
@@ -63,9 +62,22 @@ When two learning ranges in a row fail or are refused, `/notify` sends one `lear
 
 Use **Pause** to stop capture and dispatch until you choose **Resume**, even if you change the learning consent or the store or turn learning off and on again. Use **Preview next range** to inspect the exact outbound JSON without contacting the provider or refreshing credentials (a key command still runs once, as for chat), or **Cancel queued ranges** to discard work. Retry can send unsent work; for a possibly sent request it only checks for a recorded proposal and recovers a pending automatic approval. Neither cancellation nor disconnect can recall an already sent request. Unsafe work is quarantined without changing the chat journal.
 
-After each learning run, a small card at the top right shows its outcome and reason: **saved**, **proposed** (waits for review in **Changes**), **refused**, **failed** or **nothing to learn**. With Essence 3.11.1 the reason counts the learned facts by label and says which wait for review, for example `remember this saved; 1 change, 1 correction applied; 1 ambiguous fact waits for review`. It never takes focus and goes at your next key press or after 30 seconds.
+After each learning run, a small card at the top right shows its outcome and reason: **saved**, **proposed** (waits for review in **Changes**), **refused**, **failed** or **nothing to learn**. With Essence 3.11.1 the reason counts the learned facts by label and says which wait for review, for example `1 change, 1 correction applied; 1 ambiguous fact waits for review`. It never takes focus and goes at your next key press or after 30 seconds.
 
 Learning works in sessions of any length: Trailcam keeps an index of each session journal it has verified and reads only what was appended since. A single journal record over 2 MiB stops learning for its range. Each failed range keeps the stage it failed in, such as `unavailable@route` or `unavailable@context`, and **Retry** can queue any range that was never sent. Learning fits each request to the model's context window and drops portrait sections until it fits; for an Ollama model, set the model's `contextWindow` in `models.yml` to the `num_ctx` it runs with, because Ollama silently cuts a longer prompt.
+
+## Ask the agent to remember something
+
+Say it in your own words, anywhere in a message: "remember that the spare key is in the blue box", or "can you remember this for next time?". The agent saves the fact, not your whole message, on the page it is about, and tells you where. If no page fits or it is unclear what you mean, it asks. It does not save a rule about its own behavior or identity this way: it says so, and you decide.
+
+When a message you type contains the word "remember", a small model first reads whether you want something remembered. "Do you remember when we fixed that?" is a no. On a yes, the agent gets a hidden note before it answers.
+
+- **What is sent:** what you typed (up to 2,500 characters), without pasted blocks and attachments, and the agent's last reply (up to 900). Of a longer message, the text around the word "remember" is kept; a longer reply is cut in the middle. Known session secrets and secret-shaped values are masked first.
+- **To whom:** a small model of your chat model's own company, at the same address, or the chat model itself when there is none. It never goes to another company, and only to an address Trailcam can verify. It uses the same login or key as chat and counts in the session's usage.
+- **How long:** at most 3 seconds. After that, on an error or with an answer Trailcam cannot read, your message goes on without the note.
+- **When:** while Essence is on with a store it can write to, whether learning is on or off. Words you type after a command that sends them on, such as `/plan` or `/queue`, count too. File commands, skills, text you did not type, helpers, unattended runs and chats with a connected collab guest are left out. With `tools.approval.essence_propose: deny` no model is asked, and Trailcam tells you once that saving is blocked.
+
+What the agent saves is in **Changes**: with automatic learning it applies at once and can be undone there; otherwise it waits for your review.
 
 ## Browse memory
 
@@ -98,7 +110,7 @@ An Ollama address you entered yourself (`OLLAMA_HOST`, `OLLAMA_BASE_URL`, or the
 
 On turns that carry memory, Trailcam gives the model `essence_read` to browse memory, `essence_search` to find exact quotes (Essence 3.10.0 or later; with 3.11.1, `essence_read` opens a match's section by its heading), `essence_note` to append to the sketchbook, `essence_propose` to propose a plain-prose addition to the portrait, and `essence_identity` to write its own Identity. Proposals apply at once with automatic learning and can be reviewed and undone in **Changes**. Identity changes always require your exact-text confirmation. You can block a tool with `tools.approval.<tool>: deny`. The tools refuse while a collab guest is connected or when the chat model's destination cannot be verified.
 
-With cards, learning files each lesson as a card in the landscape it is about. A lesson about how the agent acts with you goes to your action-rules landscape; without one, it becomes a suggestion in the store's `synthesis-inbox.md`. The same lesson raises the card's `Count:`. A contradiction replaces the card, and the old one moves to `history/<name>.md` with the date. If it is unclear whether you meant a standing rule or only that moment, nothing changes and the agent is told to ask you. In the portrait, learning and `essence_propose` then add only to Episodes and Voice. **Remember this** saves your exact words as a card of the landscape they match, or of your action-rules landscape. When neither exists, nothing is saved, and the agent tells you and asks where it belongs.
+With cards, learning files each lesson as a card in the landscape it is about. A lesson about how the agent acts with you goes to your action-rules landscape; without one, it becomes a suggestion in the store's `synthesis-inbox.md`. The same lesson raises the card's `Count:`. A contradiction replaces the card, and the old one moves to `history/<name>.md` with the date. If it is unclear whether you meant a standing rule or only that moment, nothing changes and the agent is told to ask you. In the portrait, learning and `essence_propose` then add only to Episodes and Voice.
 
 Restart every open Trailcam session when you update to an Essence with cards. Once a card is learned, Essence 3.12.0 and older refuse the store's change history and can no longer learn or undo there.
 

@@ -11902,8 +11902,16 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		// Steering amends the running task; only a follow-up starts a new one worth routing.
 		const preparation =
 			queue === "followUp" && userMessages.some(message => this.#isUserTask(message))
-				? this.#prepareQueuedUserTask(first, promptText, preparationImages, signal)
-				: this.#prepareAgentStart(first, promptText, preparationImages, this.#promptGeneration, signal, "queued");
+				? this.#prepareQueuedUserTask(first, promptText, preparationImages, signal, userMessages)
+				: this.#prepareAgentStart(
+						first,
+						promptText,
+						preparationImages,
+						this.#promptGeneration,
+						signal,
+						"queued",
+						userMessages,
+					);
 		return this.#commitOnDelivery(preparation, messages, promptText);
 	};
 
@@ -11966,6 +11974,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		prompt: string,
 		images: ImageContent[] | undefined,
 		signal: AbortSignal,
+		batch: readonly AgentMessage[],
 	): Promise<QueuedMessagePreparation> {
 		const generation = this.#promptGeneration;
 		const laps = new Laps();
@@ -11984,7 +11993,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 					() => !signal.aborted && this.#promptGeneration === generation,
 				);
 		laps.lap("prewalkRouteMs");
-		const preparation = await this.#prepareAgentStart(message, prompt, images, generation, signal, "queued");
+		const preparation = await this.#prepareAgentStart(message, prompt, images, generation, signal, "queued", batch);
 		laps.lap("agentStartMs");
 		const decision = await autoPrewalk?.decision;
 		laps.lap("prewalkJudgeMs");
@@ -12023,6 +12032,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		generation: number,
 		signal: AbortSignal | undefined,
 		origin: "direct" | "queued",
+		batch: readonly AgentMessage[] = [message],
 	): Promise<QueuedMessagePreparation & { toolCommandDelivery: ToolCommandPromptDelivery }> {
 		const sessionGeneration = this.#sessionGeneration;
 		const alreadyDisposing = this.#isDisposed && origin === "direct";
@@ -12034,6 +12044,10 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		const cancelled = { toolCommandDelivery: { catalog: false, routes: false }, commit: () => undefined };
 		// Memory recall searches what the user typed; a skill prompt's text is mostly the injected skill body.
 		const recallText = (message.role === "custom" && titleTextFromSkillPrompt(message)) || prompt;
+		const typed = batch.flatMap(sent => {
+			const text = this.#ownerText.get(sent);
+			return text ? [this.#providerBoundary.obfuscateText(text) ?? text] : [];
+		});
 		const laps = new Laps();
 		if (this.hasPendingDeferredExtensions) await this.loadDeferredExtensions();
 		laps.lap("extensionsMs");
@@ -12058,7 +12072,13 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			const basePreparation = await this.#tools.buildSystemPromptForAgentStart(recallText, isCurrent, signal);
 			laps.lap("systemPromptMs");
 			if (!isCurrent()) return cancelled;
-			const result = await this.#extensionRunner?.emitBeforeAgentStart(prompt, images, basePreparation.systemPrompt);
+			const result = await this.#extensionRunner?.emitBeforeAgentStart(
+				prompt,
+				images,
+				basePreparation.systemPrompt,
+				"prompt",
+				typed,
+			);
 			laps.lap("hooksMs");
 			if (!isCurrent()) return cancelled;
 			// Overrides are opaque replacements, not string patches. Re-run only policy preparation
@@ -13167,7 +13187,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				const text = rich ? richTextToLlmText(rich, { obfuscator: this.#obfuscator }) : item.modelText;
 				const notice = this.#takeQueuedSessionAgentNotice(text, "followUp");
 				const attachments = this.#createAttachmentSourceNotices(item.images, timestamp, bound.imageRefs);
-				this.#pushQueuedUserMessage(
+				const queued = this.#pushQueuedUserMessage(
 					"followUp",
 					notice ? [notice, ...attachments] : attachments,
 					item.content,
@@ -13176,6 +13196,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 					item.rawText,
 					rich,
 				);
+				if (item.ownerText) this.#ownerText.set(queued.at(-1)!, item.ownerText);
 			}
 			this.#scheduleIdleQueueDrain();
 		});
@@ -13197,6 +13218,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			if (sessionId !== this.sessionId) throw new PromptDroppedError();
 			return {
 				rawText: this.#providerBoundary.obfuscateText(text) ?? text,
+				ownerText: typeof draft === "string" ? undefined : typedDocumentText(draft.richText),
 				modelText: input.model,
 				richText: input.richText,
 				content: [{ type: "text", text: input.display }, ...(normalized ?? [])],

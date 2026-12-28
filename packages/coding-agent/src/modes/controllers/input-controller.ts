@@ -2876,7 +2876,12 @@ export class InputController {
 			const split = splitQueuedMessages(text);
 			if (split.length === 0 && options.images?.length) split.push("");
 			for (const [index, item] of split.entries())
-				messages.push({ text: item, images: index === 0 ? options.images : undefined });
+				messages.push({
+					text: item,
+					// Marks each item as typed in the composer, like any other submitted draft.
+					...(options.richText && item && { richText: [item] }),
+					images: index === 0 ? options.images : undefined,
+				});
 		}
 		if (messages.length === 0) {
 			if (!options.original) this.#clearDraft();

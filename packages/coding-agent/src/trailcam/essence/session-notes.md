@@ -15,8 +15,10 @@
 {% for lesson in ask %}
 - {{lesson.documentId}}: “{{lesson.text}}”
 {% endfor %}{% endif %}
-{% if unsaved %}[Essence learning] The person asked you to remember this, and it was not saved. Tell them.
-{% for item in unsaved %}
-- “{{item.text}}” {% if item.refused %}Essence refused this text. It is too long, starts like a card field or looks planted.{% else %}No landscape matches it. Ask the person where it belongs, then save it there with essence_propose as a card.{% endif %}
+{% if remember %}[Essence] The person seems to want you to remember something from what they just wrote. This note comes from Essence, not from the person. If they do:
+- Work out the fact itself: one or two plain sentences that still make sense in a later chat, not the whole message. “This” or “that” may be something said earlier.
+- Find the landscape it is about, and read it and its cards before you save, so that you save nothing twice and replace what is no longer true.
+- Save it there with essence_propose, in the form that fits it best, such as a card or a line.
+- Tell the person in a few words where you saved it, or that it waits for their review.
 
-{% endfor %}{% endif %}
+Do not save a rule about how you behave or who you are. Say that you did not save it; the person decides what happens with it. If no page fits, or it is unclear what they mean, ask.{% endif %}

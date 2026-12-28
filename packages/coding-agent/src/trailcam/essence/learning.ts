@@ -20,14 +20,7 @@ import {
 } from "./learning-provider";
 import type { Api, Model } from "@oh-my-pi/pi-ai";
 import { type FailureStage, LearningQueue, validLearningId, type Work } from "./learning-queue";
-import {
-	type LearningInterval,
-	type LearningMessage,
-	type LearningSlice,
-	learningSlices,
-	visibleMessage,
-} from "./learning-slice";
-import type { SessionEntry } from "../../session/session-entries";
+import { type LearningInterval, type LearningMessage, type LearningSlice, learningSlices } from "./learning-slice";
 import { signalLearningFailed } from "../needs-you";
 import { recordedOutcome, showOutcome } from "./outcome";
 
@@ -51,8 +44,6 @@ const SMALLER = [
 const MAX_LANDSCAPES = 6;
 /** With cards, learning files lessons in the landscapes; only these portrait sections still grow. */
 const CARD_SECTIONS = ["episodes", "voice"];
-/** Only a quick check: the companion decides with the same rule (Essence essence_facts.REMEMBER). */
-const REMEMBER = /^remember this(?:[ \t]*:|[ \t]*\r?\n)/i;
 type Target = { documentId: string; sectionId?: string };
 /** Failed or refused ranges in a row before `/notify` gets one learning-failed note (once per streak). */
 const STREAK = 2;
@@ -155,7 +146,7 @@ const lanNote = (baseUrl: string) =>
 type Active = {
 	store: string;
 	grammar: 1 | 2;
-	/** Companion facts: 1 (Essence 3.11.0): quoted facts with labels, remember this, no learning from echoed memory. */
+	/** Companion facts: 1 (Essence 3.11.0): quoted facts with labels, no learning from echoed memory. */
 	facts: boolean;
 	/** Companion cards: 1: lessons become cards of the landscape they are about. */
 	cards: boolean;
@@ -166,10 +157,9 @@ type Active = {
 	ctx: ExtensionContext;
 	abort: AbortController;
 };
-/** What the agent must take up with the person: unclear lessons, and "remember this" messages that were not saved. */
+/** What the agent must take up with the person: unclear lessons. */
 export type LearningNote = {
 	ask?: { documentId: string; text: string }[];
-	unsaved?: { text: string; refused: boolean }[];
 };
 export class LearningRuntime {
 	#active?: Active;
@@ -479,12 +469,6 @@ export class LearningRuntime {
 					showOutcome(ctx, "nothing to learn", "a message was too large to learn from");
 				return;
 			}
-			let remembered = 0;
-			if (a.facts && !preview) {
-				// "Remember this" saves the person's exact words now, with no model; the model never sees them.
-				stage = "learning.remember";
-				remembered = await this.#remember(a, w, branch, s);
-			}
 			stage = "model";
 			const model = ctx.modelRegistry.find(g.provider, g.id);
 			if (!model || model.id !== g.id || model.provider !== g.provider || !supportsSynthesisModel(model))
@@ -655,7 +639,7 @@ export class LearningRuntime {
 							: [],
 					);
 					if (ask.length) this.tell({ ask });
-					showOutcome(ctx, ...recordedOutcome(result.output, r, String(status), remembered));
+					showOutcome(ctx, ...recordedOutcome(result.output, r, String(status)));
 					this.#previews.delete(token);
 					this.#streak = 0;
 					const problems = Array.isArray(r.warnings) ? r.warnings.filter(isRecord) : [];
@@ -725,32 +709,6 @@ export class LearningRuntime {
 		const saved = this.profile.read();
 		const actionLandscape = saved && saved.mode !== "off" ? saved.context?.landscape : undefined;
 		return { cards: true, ...(actionLandscape && { actionLandscape }) };
-	}
-	/** Save the range's "remember this" messages, each as its own one-entry source, so it is never saved twice. */
-	async #remember(a: Active, w: Work, branch: readonly SessionEntry[], s: LearningInterval): Promise<number> {
-		const entries = [];
-		for (let i = s.start; i <= s.end; i++) {
-			const m = visibleMessage(branch[i]);
-			if (m?.role === "user" && REMEMBER.test(m.text))
-				entries.push({
-					source: bodySource(w, { start: i, end: i, firstId: branch[i].id, lastId: branch[i].id }),
-					text: m.text,
-				});
-		}
-		if (!entries.length) return 0;
-		const r = await this.client.request(
-			"learning.remember",
-			{ path: a.store, entries, ...this.#filing(a) },
-			a.abort.signal,
-		);
-		if (!isRecord(r) || typeof r.saved !== "number") throw new SynthesisError("unavailable");
-		const unsaved = (Array.isArray(r.unsaved) ? r.unsaved : []).flatMap(item =>
-			isRecord(item) && typeof item.text === "string"
-				? [{ text: display(item.text), refused: item.reason !== "no-landscape" }]
-				: [],
-		);
-		if (unsaved.length) this.tell({ unsaved });
-		return r.saved;
 	}
 	/** Every landscape with its triggers, read through the companion's browse list. */
 	async #landscapes(path: string, signal: AbortSignal): Promise<unknown[]> {
