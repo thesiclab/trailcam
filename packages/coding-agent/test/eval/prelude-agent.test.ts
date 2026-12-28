@@ -166,6 +166,7 @@ describe("eval js read() URI delegation", () => {
 			env: new Map(),
 			localRoots: () => ({ local: tmp.path() }),
 			writeText,
+			checkBinaryWrite: async () => {},
 			emitStatus: () => {},
 		});
 
@@ -221,6 +222,7 @@ describe("eval js output() options (issue #17455)", () => {
 			env: new Map(),
 			localRoots: () => ({}),
 			writeText,
+			checkBinaryWrite: async () => {},
 			emitStatus: () => {},
 		});
 		return (code: string): Promise<unknown> => Promise.resolve(vm.runInContext(code, sandbox));

@@ -485,6 +485,19 @@ export interface ToolSession {
 		event: BeforeSubagentSpawnEvent,
 		signal?: AbortSignal,
 	): Promise<BeforeSubagentSpawnEventResult | undefined>;
+	/**
+	 * Runs this session's `tool_call` hooks for a write or command that does not come from the tool itself, such as
+	 * eval's `write()` and `sh()`. Returns the input fields a hook replaced, and throws when a hook blocks it.
+	 */
+	checkToolCall?(
+		call: {
+			toolName: "write" | "bash";
+			toolCallId: string;
+			parentToolCallId?: string;
+			input: Record<string, unknown>;
+		},
+		signal?: AbortSignal,
+	): Promise<Record<string, unknown> | undefined>;
 	/** Auth storage for passing to subagents (avoids re-discovery) */
 	authStorage?: import("../session/auth-storage").AuthStorage;
 	/** Model registry for passing to subagents (avoids re-discovery) */
