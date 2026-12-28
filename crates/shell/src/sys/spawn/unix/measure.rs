@@ -671,6 +671,16 @@ impl Report {
 	}
 }
 
+/// Whether the exited helper reported the program's usage, leaving it to
+/// be read ([`usage`]): it did not when it was killed before the program
+/// ended.
+pub(super) fn reported(reader: &File) -> bool {
+	let mut ready: libc::c_int = 0;
+	// SAFETY: FIONREAD writes one int to the valid pointer.
+	let rc = unsafe { libc::ioctl(reader.as_raw_fd(), libc::FIONREAD, &raw mut ready) };
+	rc == 0 && usize::try_from(ready).is_ok_and(|n| n >= RUSAGE)
+}
+
 /// The program's `rusage` the helper reported through `reader` before it
 /// exited; `None` when it ended before the program did.
 pub(super) fn usage(mut reader: File) -> Option<libc::rusage> {

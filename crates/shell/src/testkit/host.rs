@@ -630,7 +630,7 @@ impl crate::bash::Host for FakeHost {
 			.map(|i| NativeRef(i as u64))
 	}
 
-	fn defers_to_path(&mut self, name: &BStr, argv: &[BString]) -> bool {
+	fn defers_to_path(&mut self, name: &BStr, argv: &[BString], _confined: bool) -> bool {
 		self.defer.is_some_and(|rule| rule(name, argv))
 	}
 

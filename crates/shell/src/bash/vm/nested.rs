@@ -25,7 +25,7 @@ use super::{
 	exported_function_name, imported_function, is_ident, probe,
 	proc::{
 		Awaited, ExecState, Frame, FrameKind, PendingWrite, Probe, ProbeResult, ScriptKind, Stage,
-		Vproc,
+		Target, Vproc,
 	},
 	shadowed_legacy_export, startup_values,
 	state::{self, Var},
@@ -122,6 +122,7 @@ pub fn start(
 		Input::Stdin => (BString::default(), true, "s"),
 		Input::Script(name) => {
 			let mut path = probe::absolute(&vp.cwd, name);
+			let mut backed = false;
 			// A `scheme://` script that is an alias of a host file runs as
 			// that file: `$0` is a path the script can take the directory of
 			// and hand to any program (`. "$(dirname "$0")/lib.sh"`). One the
@@ -132,6 +133,7 @@ pub fn start(
 					Ok(ProbeResult::Path(Some(file))) => {
 						dollar0.clone_from(&file);
 						path = file;
+						backed = true;
 					},
 					Ok(_) => {},
 				}
@@ -161,6 +163,20 @@ pub fn start(
 				},
 				Ok(_) => BString::default(),
 			};
+			if backed {
+				// Named by its host file, the script may be for the program
+				// on `PATH`; with none there, this shell runs it after all.
+				let mut argv = argv;
+				let script = argv.len() - args.args.len() - 1;
+				argv[script].clone_from(&path);
+				if cx.host.defers_to_path(BStr::new(&argv[0]), &argv, false) {
+					let s = st(vp);
+					s.argv = argv;
+					s.target = Some(Target::Search);
+					s.stage = Stage::Lookup;
+					return None;
+				}
+			}
 			if head.len() < max || probe::dev_fd(&path).is_some() {
 				(head, false, "")
 			} else {

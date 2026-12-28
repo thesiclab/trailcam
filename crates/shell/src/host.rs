@@ -633,7 +633,9 @@ impl Launcher {
 		// Custody of observed work belongs to its controller. Dropping its
 		// native handle (including at external-host exit) is not cancellation.
 		spec.lineage.detached |= lineage.unit.is_some();
-		let mut child = if self.spawns.measured(lineage.label) {
+		let mut child = if loopback::runs_script(spec.argv) {
+			self.spawner.spawn_script_tracked(spec, changes)?
+		} else if self.spawns.measured(lineage.label) {
 			self.spawner.spawn_measured_tracked(spec, changes)?
 		} else {
 			self.spawner.spawn_tracked(spec, changes)?
@@ -864,9 +866,9 @@ impl crate::bash::Host for PiHost {
 	/// shell command line the engine's own shell does not stand in for
 	/// (`bash -i`, restricted mode) goes to `PATH`'s shell
 	/// ([`loopback::needs_program`]).
-	fn defers_to_path(&mut self, name: &BStr, argv: &[BString]) -> bool {
+	fn defers_to_path(&mut self, name: &BStr, argv: &[BString], confined: bool) -> bool {
 		if crate::sys::shebang::is_self_shell(name) {
-			return loopback::needs_program(argv, self.launcher.streams.on_terminal());
+			return loopback::needs_program(argv, self.launcher.streams.on_terminal(), confined);
 		}
 		crate::extras::defers_to_path(name, argv)
 			|| (!cfg!(windows) && crate::tools::lacks_option(name, argv))
@@ -1405,6 +1407,10 @@ impl ExtProc for Observed {
 
 	fn pid(&self) -> u32 {
 		self.child.pid()
+	}
+
+	fn program_pid(&self) -> u32 {
+		self.child.program_pid()
 	}
 
 	fn poll_wait(&mut self, cx: &mut Context<'_>) -> Poll<ExitStatus> {
