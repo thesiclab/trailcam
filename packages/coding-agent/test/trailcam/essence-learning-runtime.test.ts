@@ -18,7 +18,7 @@ const engine = {
 	packageVersion: "fixture",
 	protocol: { major: 1, minor: 0 },
 	storeFormats: { read: [1], write: [1] },
-	capabilities: { store: 1, proposal: 1, synthesis: 1, history: 1 },
+	capabilities: { store: 1, proposal: 1, synthesis: 3, history: 1 },
 };
 let root: string,
 	profile: EssenceProfile,
@@ -49,9 +49,7 @@ let replyVersion: number,
 	fitsTargets: number,
 	targetPadding: number,
 	recordReply: (() => unknown) | undefined,
-	replyEdits:
-		| ((prompt: { targets: { documentId: string; baseHash: string; sectionId?: string }[] }) => unknown[])
-		| undefined;
+	replyEdits: ((prompt: { targets: { documentId: string; baseHash: string }[] }) => unknown[]) | undefined;
 function append(content: string, synthetic = false) {
 	const entry: SessionEntry = {
 		type: "message",
@@ -87,7 +85,7 @@ beforeEach(async () => {
 	failResponse = false;
 	asked = [];
 	rememberReply = { saved: 1, refused: 0 };
-	replyVersion = 1;
+	replyVersion = 2;
 	landscapeItems = [];
 	prepareArgs = [];
 	fitsTargets = Infinity;
@@ -311,7 +309,7 @@ test("shutdown captures refs only; next eligible launch sends one new visible ra
 	await runtime.drainIdle();
 	await runtime.drainIdle();
 	expect(notices).toEqual([]);
-	expect(calls).toEqual(["proposal.status", "proposal.prepare", "proposal.record"]);
+	expect(calls).toEqual(["proposal.status", "browse.list", "proposal.prepare", "proposal.record"]);
 	expect(bodies).toHaveLength(1);
 	const body = JSON.parse(bodies[0]);
 	expect(body.tools ?? []).toEqual([]);
@@ -354,7 +352,7 @@ test.each(["initial read", "dispatch", "after send"] as const)(
 		}
 		await drain;
 		const sent = phase === "after send";
-		expect(calls).toEqual(phase === "initial read" ? [] : ["proposal.status", "proposal.prepare"]);
+		expect(calls).toEqual(phase === "initial read" ? [] : ["proposal.status", "browse.list", "proposal.prepare"]);
 		expect(bodies).toHaveLength(sent ? 1 : 0);
 		const stage =
 			phase === "initial read"
@@ -413,17 +411,19 @@ test("a prompt larger than the model's context window is not sent, keeps its sta
 	expect(calls.filter(op => op === "proposal.record")).toHaveLength(1);
 });
 
-test("grammar 2 drops portrait sections until the prompt fits the model's context window", async () => {
+test("learning drops landscapes until the prompt fits the model's context window", async () => {
 	const fixture = ctx.modelRegistry.find("fixture", "example")!;
 	ctx.modelRegistry.find = () => ({ ...fixture, contextWindow: 4096 + 2000 });
-	targetPadding = 1000;
-	await enable2();
-	append("Keep replies short.");
+	targetPadding = 2500;
+	landscapeItems = ["oven", "bread", "garden"].map(name => ({ id: `landscape:${name}`, triggers: [name] }));
+	await enable();
+	append("The oven, the bread and the garden.");
 	runtime.capture(ctx, "PreCompact");
 	idle = true;
 	await runtime.drainIdle();
-	// About 1000 tokens per target: only the two-section plan fits.
-	expect(prepareArgs.map(a => (a.targets as unknown[]).length)).toEqual([11, 5, 2]);
+	// The padding of two targets is over the window: only a new landscape fits.
+	expect(prepareArgs.map(a => (a.targets as unknown[]).length)).toEqual([4, 3, 2, 1]);
+	expect(prepareArgs.at(-1)!.targets).toEqual([{ documentId: "landscape:new" }]);
 	expect(bodies).toHaveLength(1);
 	expect(notices).toEqual([]);
 });
@@ -447,7 +447,7 @@ test("a revocation holding the profile lock wins over a prepared but unsent rang
 		release.resolve();
 	}
 	await Promise.all([revoke, drain]);
-	expect(calls).toEqual(["proposal.status", "proposal.prepare"]);
+	expect(calls).toEqual(["proposal.status", "browse.list", "proposal.prepare"]);
 	expect(bodies).toEqual([]);
 	expect(notices).toEqual(["Essence: dispatch claim (consent_changed). No synthesis request was sent."]);
 });
@@ -466,7 +466,7 @@ test("revocation while a provider is responding prevents recording or applying t
 		hold.resolve();
 	}
 	await drain;
-	expect(calls).toEqual(["proposal.status", "proposal.prepare"]);
+	expect(calls).toEqual(["proposal.status", "browse.list", "proposal.prepare"]);
 	expect(bodies).toHaveLength(1);
 	expect(notices).toEqual([
 		"Essence: proposal.record (consent_changed). The request may already have reached the provider and will not be sent again.",
@@ -508,13 +508,13 @@ test("retry during a second runtime's slow POST cannot send again or skip an unc
 test("a rejected provider reply leaves only its reason in the queue and warning", async () => {
 	await enable();
 	append("Learn from this range");
-	replyVersion = 2;
 	const privateText = "Provider text must not enter diagnostics";
 	replyEdits = () => [privateText];
+	replyVersion = 1;
 	runtime.capture(ctx, "PreCompact");
 	idle = true;
 	await runtime.drainIdle();
-	expect(calls).toEqual(["proposal.status", "proposal.prepare"]);
+	expect(calls).toEqual(["proposal.status", "browse.list", "proposal.prepare"]);
 	const q = new LearningQueue(dir(), profile.learningKey());
 	expect(q.counts("epoch-one")).toEqual([
 		{ state: "failed", reason: "invalid_output:schema_version@provider", count: 1 },
@@ -536,7 +536,7 @@ test("retry recovers an already recorded automatic proposal without another POST
 	failResponse = true;
 	idle = true;
 	await runtime.drainIdle();
-	expect(calls).toEqual(["proposal.status", "proposal.prepare"]);
+	expect(calls).toEqual(["proposal.status", "browse.list", "proposal.prepare"]);
 	expect(notices.at(-1)).toBe(
 		"Essence: provider (provider_failure). The request may already have reached the provider and will not be sent again.",
 	);
@@ -546,7 +546,13 @@ test("retry recovers an already recorded automatic proposal without another POST
 	approvalFails = true;
 	idle = true;
 	await runtime.drainIdle();
-	expect(calls.slice(2)).toEqual(["proposal.status", "proposal.prepare", "proposal.record", "proposal.approve"]);
+	expect(calls.slice(3)).toEqual([
+		"proposal.status",
+		"browse.list",
+		"proposal.prepare",
+		"proposal.record",
+		"proposal.approve",
+	]);
 	expect(notices.at(-1)).toBe(
 		"Essence: proposal.approve (io_error). The request may already have reached the provider and will not be sent again.",
 	);
@@ -555,7 +561,7 @@ test("retry recovers an already recorded automatic proposal without another POST
 	await runtime.start(ctx, saved, engine);
 	await runtime.menu(ctx, saved, engine);
 	await runtime.drainIdle();
-	expect(calls.slice(6)).toEqual(["proposal.status", "proposal.approve"]);
+	expect(calls.slice(8)).toEqual(["proposal.status", "proposal.approve"]);
 	expect(bodies).toHaveLength(2);
 	const q = new LearningQueue(dir(), profile.learningKey());
 	expect(q.counts("epoch-one")).toEqual([
@@ -637,7 +643,7 @@ test.each(["before confirmation", "during confirmation", "during dispatch"])(
 		idle = true;
 		await runtime.drainIdle();
 		if (when === "during dispatch") {
-			expect(calls).toEqual(["proposal.status", "proposal.status", "proposal.prepare"]);
+			expect(calls).toEqual(["proposal.status", "proposal.status", "browse.list", "proposal.prepare"]);
 			expect(notices.at(-1)).toBe(
 				"Essence: dispatch re-verification (invalid_source). No synthesis request was sent.",
 			);
@@ -773,7 +779,7 @@ test("a legacy unsent quarantine is recovered only after the verified destinatio
 	expect(bodies).toEqual([]);
 	idle = true;
 	await runtime.drainIdle();
-	expect(calls).toEqual(["proposal.status", "proposal.prepare", "proposal.record"]);
+	expect(calls).toEqual(["proposal.status", "browse.list", "proposal.prepare", "proposal.record"]);
 	expect(bodies).toHaveLength(1);
 	expect(prepareArgs[0].messages).toEqual([{ role: "assistant", text: "[tool] bash: status [redacted]" }]);
 	expect(bodies[0]).not.toContain("synthetic-test-token");
@@ -814,7 +820,7 @@ test("verified quarantine recovery still rechecks the proof at the dispatch boun
 		fs.writeFileSync(session, fs.readFileSync(session, "utf8").replace("Original authorized text", "Changed"));
 	idle = true;
 	await runtime.drainIdle();
-	expect(calls).toEqual(["proposal.status", "proposal.prepare"]);
+	expect(calls).toEqual(["proposal.status", "browse.list", "proposal.prepare"]);
 	expect(bodies).toEqual([]);
 	expect(notices.at(-1)).toBe("Essence: dispatch re-verification (invalid_source). No synthesis request was sent.");
 	expect(q.next("epoch-one")).toBeNull();
@@ -874,6 +880,15 @@ test.skipIf(!companion)(
 		});
 		const store = path.join(dir(), "native-store");
 		await client.create(store, "personal");
+		fs.mkdirSync(path.join(store, "landscapes"), { mode: 0o700, recursive: true });
+		const page = path.join(store, "landscapes", "summaries.md");
+		const today = new Date().toISOString().slice(0, 10);
+		fs.writeFileSync(
+			page,
+			`# Summaries\n\nLast updated: ${today}\nTriggers: summaries\n\n## Now\n\n- One page each.\n`,
+			{ mode: 0o600 },
+		);
+		const portrait = fs.readFileSync(path.join(store, "portrait.md"), "utf8");
 		if (!saved.learning) throw new Error("missing fixture grant");
 		const ino = fs.statSync(store, { bigint: true });
 		saved = {
@@ -884,15 +899,11 @@ test.skipIf(!companion)(
 		runtime = new LearningRuntime(profile, client, owners);
 		await profile.save(profile.read(), saved);
 		const described = await client.describe();
-		replyVersion = (described.capabilities.synthesis ?? 0) >= 2 ? 2 : 1;
 		replyEdits = prompt => {
-			const target =
-				prompt.targets.find(t => t.documentId === "portrait" && t.sectionId === "communication") ??
-				prompt.targets.find(t => t.documentId === "portrait")!;
+			const target = prompt.targets.find(t => t.documentId === "landscape:summaries")!;
 			return [
 				{
-					documentId: "portrait",
-					sectionId: target.sectionId ?? "communication",
+					documentId: target.documentId,
 					baseHash: target.baseHash,
 					append: "Prefers short summaries.",
 					reason: "The person requested this.",
@@ -925,7 +936,8 @@ test.skipIf(!companion)(
 		};
 		expect(notices).toEqual([]);
 		expect(await client.request("proposal.status", { path: store, source })).toMatchObject({ status: "approved" });
-		expect(await Bun.file(path.join(store, "portrait.md")).text()).toContain("- Prefers short summaries.");
+		expect(fs.readFileSync(page, "utf8")).toContain("Prefers short summaries.");
+		expect(fs.readFileSync(path.join(store, "portrait.md"), "utf8")).toBe(portrait);
 		expect(bodies).toHaveLength(1);
 		expect(bodies[0]).toBe(preview);
 		const request = JSON.parse(bodies[0]);
@@ -1021,55 +1033,87 @@ test("keep learning with a carried grant asks nothing", async () => {
 	expect(notices).toEqual([]);
 });
 
-const engine2 = { ...engine, capabilities: { ...engine.capabilities, synthesis: 2 } };
-async function enable2() {
-	replyVersion = 2;
-	await profile.save(profile.read(), saved);
-	await runtime.start(ctx, saved, engine2);
-}
-test("grammar 2 sends portrait sections, the landscapes whose triggers appear, and permission for a new one", async () => {
+test("learning targets only the landscapes whose triggers appear and a new one, never the portrait", async () => {
 	landscapeItems = [
 		{ id: "landscape:oven", kind: "landscape", title: "Oven", triggers: ["oven", "bake"] },
 		{ id: "landscape:garden", kind: "landscape", title: "Garden", triggers: ["garden"] },
 		{ id: "landscape:bread", kind: "landscape", title: "Bread", triggers: ["rye"] },
 	];
-	await enable2();
+	await enable();
 	append("The oven runs hot when we bake rye.");
 	runtime.capture(ctx, "PreCompact");
 	idle = true;
 	await runtime.drainIdle();
 	expect(notices).toEqual([]);
 	expect(calls).toEqual(["proposal.status", "browse.list", "proposal.prepare", "proposal.record"]);
-	const args = prepareArgs[0];
-	expect(args.schemaVersion).toBe(2);
-	const targets = args.targets as { documentId: string; sectionId?: string }[];
-	expect(targets.filter(t => t.documentId !== "portrait").map(t => t.documentId)).toEqual([
-		"landscape:oven",
-		"landscape:bread",
-		"landscape:new",
-	]);
-	expect(targets.some(t => t.sectionId === "landscapes")).toBeTrue();
-	expect(targets.some(t => t.documentId === "portrait" && !t.sectionId)).toBeFalse();
+	const targets = [
+		{ documentId: "landscape:oven" },
+		{ documentId: "landscape:bread" },
+		{ documentId: "landscape:new" },
+	];
+	expect(prepareArgs).toEqual([expect.objectContaining({ schemaVersion: 2, targets })]);
+	expect(recordArgs).toEqual([expect.objectContaining({ schemaVersion: 2, targets })]);
 });
-test("grammar 2 drops targets until the prompt fits, and records with the targets that were prepared", async () => {
-	landscapeItems = [{ id: "landscape:oven", triggers: ["oven"] }];
-	fitsTargets = 4;
-	await enable2();
-	append("The oven is fixed.");
+test("learning drops targets until the prompt fits, and records with the targets that were prepared", async () => {
+	landscapeItems = [
+		{ id: "landscape:oven", triggers: ["oven", "bake"] },
+		{ id: "landscape:bread", triggers: ["rye"] },
+	];
+	fitsTargets = 2;
+	await enable();
+	append("The oven bakes rye.");
 	runtime.capture(ctx, "PreCompact");
 	idle = true;
 	await runtime.drainIdle();
-	expect(prepareArgs.map(a => (a.targets as unknown[]).length)).toEqual([12, 11, 5, 2]);
-	expect(calls.at(-1)).toBe("proposal.record");
+	expect(prepareArgs.map(a => (a.targets as unknown[]).length)).toEqual([3, 2]);
+	expect(recordArgs[0]!.targets).toEqual([{ documentId: "landscape:oven" }, { documentId: "landscape:new" }]);
 	expect(notices).toEqual([]);
 });
-const engineFacts = { ...engine2, capabilities: { ...engine2.capabilities, facts: 1 } };
+test("when not even a new landscape fits, the range ends unsent, once, and the next range still learns", async () => {
+	fitsTargets = 0;
+	await enable();
+	append("Too much to send.");
+	runtime.capture(ctx, "PreCompact");
+	idle = true;
+	await runtime.drainIdle();
+	await runtime.drainIdle();
+	expect(prepareArgs.map(a => a.targets)).toEqual([[{ documentId: "landscape:new" }]]);
+	expect(bodies).toEqual([]);
+	expect(notices).toEqual([
+		"Essence: proposal.prepare (invalid_request). No synthesis request was sent. Retry the range from /essence → Learning.",
+	]);
+	fitsTargets = Infinity;
+	append("This one fits.");
+	runtime.capture(ctx, "PreCompact");
+	await runtime.drainIdle();
+	expect(bodies).toHaveLength(1);
+	expect(notices).toHaveLength(1);
+});
+test("with a companion below synthesis 3 learning does not run and says why", async () => {
+	const older = { ...engine, capabilities: { ...engine.capabilities, synthesis: 2 } };
+	const reason = expect.stringContaining("learning does not run. It needs a writable native store and a newer");
+	const bound = profile.read()!;
+	Object.assign(ctx, { model: ctx.modelRegistry.find("fixture", "example") });
+	expect(await runtime.enableAutomatic(ctx, bound, older)).toBe(bound);
+	expect(await runtime.enable(ctx, bound, older)).toBeUndefined();
+	expect(notices).toEqual([reason]);
+	await profile.save(bound, saved);
+	await runtime.start(ctx, saved, older);
+	append("The oven runs hot.");
+	runtime.capture(ctx, "PreCompact");
+	idle = true;
+	await runtime.drainIdle();
+	expect(notices).toEqual([reason, reason]);
+	expect(calls).toEqual([]);
+	expect(bodies).toEqual([]);
+	expect(fs.existsSync(path.join(dir(), "essence-learning"))).toBeFalse();
+});
+const engineFacts = { ...engine, capabilities: { ...engine.capabilities, facts: 1 } };
 test("with Essence 3.11.0, remember this saves without a model and a range of waiting facts is not approved", async () => {
 	recordReply = () => ({
 		ok: true,
 		result: { proposalId: "p", status: "pending", held: true, facts: [{ label: "ambiguous", held: true }] },
 	});
-	replyVersion = 2;
 	const automatic: Consent = { ...saved, learning: { ...(saved.learning as LearningGrant), policy: "automatic" } };
 	await profile.save(profile.read(), automatic);
 	await runtime.start(ctx, automatic, engineFacts);
@@ -1104,7 +1148,7 @@ test("with Essence 3.11.0, remember this saves without a model and a range of wa
 	expect(calls).not.toContain("proposal.approve");
 });
 test("an older companion gets no remember this call and no facts run", async () => {
-	await enable2();
+	await enable();
 	append("Remember this: the deploy key lives in vault Orchard.");
 	runtime.capture(ctx, "PreCompact");
 	idle = true;
@@ -1121,7 +1165,6 @@ test("with cards, a run targets the matched and action-rules landscapes and hand
 	];
 	const lesson = { documentId: "landscape:rules", text: "Wanted a long answer today." };
 	recordReply = () => ({ ok: true, result: { proposalId: "p", status: "pending", ask: [lesson] } });
-	replyVersion = 2;
 	const filed = { ...saved, context: { landscape: "landscape:rules" } };
 	await profile.save(profile.read(), filed);
 	await runtime.start(ctx, filed, {
@@ -1135,8 +1178,6 @@ test("with cards, a run targets the matched and action-rules landscapes and hand
 	expect(notices).toEqual([]);
 	expect(prepareArgs[0]).toMatchObject({ facts: true, cards: true, actionLandscape: "landscape:rules" });
 	expect(prepareArgs[0]!.targets).toEqual([
-		{ documentId: "portrait", sectionId: "episodes" },
-		{ documentId: "portrait", sectionId: "voice" },
 		{ documentId: "landscape:oven" },
 		{ documentId: "landscape:rules" },
 		{ documentId: "landscape:new" },
@@ -1161,7 +1202,7 @@ test("landscape check warnings on a recorded proposal are shown", async () => {
 			],
 		},
 	});
-	await enable2();
+	await enable();
 	append("Oven notes.");
 	runtime.capture(ctx, "PreCompact");
 	idle = true;
@@ -1176,7 +1217,7 @@ test("two refused ranges in a row show the reason and send one learning-failed n
 		error: { code: "refused", message: "The proposal was refused: scan: added text looks planted (new-host)." },
 	});
 	try {
-		await enable2();
+		await enable();
 		for (const text of ["One.", "Two.", "Three."]) {
 			append(text);
 			runtime.capture(ctx, "PreCompact");
@@ -1192,7 +1233,7 @@ test("two refused ranges in a row show the reason and send one learning-failed n
 	expect(notes).toEqual([`${line} (2 learning ranges in a row failed)`]);
 });
 
-test.skipIf(!companion)("grammar 2 with the real companion updates a landscape whose trigger appears", async () => {
+test.skipIf(!companion)("learning with the real companion updates a landscape whose trigger appears", async () => {
 	const client = new EssenceClient(async request => {
 		const child = Bun.spawn(["/usr/bin/python3", "-I", "-S", "-B", companion!], {
 			cwd: root,
@@ -1215,10 +1256,9 @@ test.skipIf(!companion)("grammar 2 with the real companion updates a landscape w
 		{ mode: 0o600 },
 	);
 	const described = await client.describe();
-	if ((described.capabilities.synthesis ?? 0) < 2 || !saved.learning) return;
+	if (!saved.learning) throw new Error("missing fixture grant");
 	const ino = fs.statSync(store, { bigint: true });
 	saved = { ...saved, path: store, learning: { ...saved.learning, storeId: `${ino.dev}:${ino.ino}` } };
-	replyVersion = 2;
 	replyEdits = prompt => {
 		const target = prompt.targets.find(t => t.documentId === "landscape:oven");
 		return target

@@ -174,8 +174,7 @@ export function essenceTools(
 		{
 			name: "essence_note",
 			label: "Essence note",
-			description:
-				"Add one dated note to your Essence sketchbook: what you are doing, decided, promised or found.",
+			description: "Add one dated note to your Essence sketchbook: what you are doing, decided, promised or found.",
 			parameters: noteSchema,
 			defaultInactive: true,
 			loadMode: "essential",
@@ -204,9 +203,7 @@ export function essenceTools(
 				const cards = a.engine.capabilities.cards === 1;
 				if (params.card && (!cards || params.heading !== undefined))
 					throw new Error(
-						cards
-							? "A card takes no heading."
-							: "This Essence companion has no cards. Append a line instead.",
+						cards ? "A card takes no heading." : "This Essence companion has no cards. Append a line instead.",
 					);
 				if (!/^landscape:[\w.-]+$/u.test(params.landscape) || params.landscape === "landscape:new")
 					throw new Error("Choose one existing landscape.");
@@ -266,8 +263,16 @@ export function essenceTools(
 				try {
 					await edit.save(name);
 				} catch (error) {
-					if (!(error instanceof EssenceError && error.code === "invalid_request")) throw error;
-					throw new Error("Not saved. Send only the name: one line, at most 80 characters and 8 words, no markup.");
+					if (!(error instanceof EssenceError)) throw error;
+					if (error.code === "invalid_request")
+						throw new Error(
+							"Not saved. Send only the name: one line, at most 80 characters and 8 words, no markup.",
+						);
+					if (error.code === "refused")
+						throw new Error(
+							"Not saved. The Identity must have exactly one line that starts with **The user's name:**",
+						);
+					throw error;
 				}
 				return text("Saved the user's name. They can undo it in /essence → Undo name change.");
 			},

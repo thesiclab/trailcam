@@ -13,7 +13,7 @@ import { AgentRegistry, type AgentRegistryApi } from "../../registry/agent-regis
 import { browse, openDocument, pickDocument, searchMemory } from "./browser";
 import { type Description, EssenceClient, EssenceError } from "./client";
 import { type Consent, type EssenceProfile, storeIdentity } from "./consent";
-import { budget, Content, display, type IdentityEdit, kindOf, type LoadEvent, type Moment } from "./content";
+import { budget, Content, display, kindOf, type LoadEvent, type Moment, nameLine } from "./content";
 import type { LearningOwners } from "./learning-owners";
 import { learningSession } from "./learning-journal";
 import { maskSecretShapes } from "./learning-slice";
@@ -84,12 +84,14 @@ interface Selection {
 	/** The list of all landscapes, as the companion wrote it. */
 	list: string;
 }
-/** The Identity section holds at most the template's comment. */
+/** The Identity section holds at most the template's comment and the user's name. */
 function emptyIdentity(core: Selection) {
 	const section = core.documents.get("portrait") ?? "";
 	return !section
 		.replace(/^### 1\. [^\n]*/, "")
 		.replace(/<!--[\s\S]*?(?:-->|$)/g, "")
+		.trim()
+		.replace(nameLine, "")
 		.trim();
 }
 /** The act a tool call is about, for the cards shown before it, and whom or what it is about. */
@@ -268,11 +270,11 @@ export class MemoryRuntime {
 		);
 	}
 	/** Open an edit against this binding and portrait revision, refreshing chat memory only after a save. */
-	async identityEdit(bound: Bound): Promise<IdentityEdit> {
+	async identityEdit(bound: Bound) {
 		const edit = await this.store(bound, true, storeIdentity(bound.path)).identityEdit();
 		return {
-			...edit,
-			save: async text => {
+			body: edit.body,
+			save: async (text: string) => {
 				await edit.save(text);
 				await this.identitySaved(bound);
 			},
@@ -287,7 +289,7 @@ export class MemoryRuntime {
 	}
 	private async nameEdit(bound: Bound) {
 		const store = this.store(bound, true, storeIdentity(bound.path));
-		const { name: from } = await store.identityEdit();
+		const from = nameLine.exec((await store.identityEdit()).body)?.[1];
 		if (from === undefined)
 			throw new Error(
 				"This Identity has no name line, so nothing was saved. The user can add one as its first line in /essence → Edit Identity: **The user's name:** not known yet",
@@ -592,7 +594,8 @@ export class MemoryRuntime {
 		// to the Identity itself.
 		let content = "Essence memory (your own notes):";
 		const empty = emptyIdentity(state.core);
-		if (state.writable) content += `\n${prompt.render(identityInstructions, { empty, userName: state.engine.capabilities.userName === 1 }).trim()}`;
+		if (state.writable)
+			content += `\n${prompt.render(identityInstructions, { empty, userName: state.engine.capabilities.userName === 1 }).trim()}`;
 		if (empty && !this.#promptSaysWho) content += `\n\n# Who you are\n${whoYouAre.trim()}`;
 		let bytes = Buffer.byteLength(content);
 		const cards = state.engine.capabilities.cards === 1;

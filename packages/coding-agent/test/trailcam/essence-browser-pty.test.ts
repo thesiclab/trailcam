@@ -173,7 +173,8 @@ test.skipIf(!cli || process.platform === "win32")(
 				// The newest sketch lines go to chat (recentSketches); an older line deep in the month never does.
 				"# February field notes\nNeedle in the orchard\n" + "Ordinary row\n".repeat(1500),
 			);
-			terminal.write(down + enter);
+			// Portrait, then Stories, then Landscapes.
+			terminal.write(down + down + enter);
 			await step("Orchard · landscape:orchard", enter);
 			await see("Triggers: apple");
 			await capture("landscape");
@@ -210,10 +211,16 @@ test.skipIf(!cli || process.platform === "win32")(
 			await command("/essence context");
 			await see("Loaded: portrait, landscape:orchard");
 			await capture("context");
-			terminal.write(enter);
+			terminal.write(esc);
+			await see("Loaded: portrait, landscape:orchard", false);
+			await command("/essence browse");
+			await step("Memory browser", enter);
+			await step("· portrait", enter);
 			await see("Essence • portrait · page 1");
+			await see("The user's name:");
 			terminal.write("q");
-			await see("Essence • portrait · page 1", false);
+			await step("Memory browser", esc);
+			await see("Memory browser", false);
 			await command("/essence sketch");
 			await step("Monthly sketches", enter);
 			await step("month:2024-02", enter);

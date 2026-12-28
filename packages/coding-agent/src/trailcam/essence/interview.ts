@@ -1,4 +1,5 @@
 import type { ExtensionUIContext } from "../../extensibility/extensions/types";
+import { nameLine } from "./content";
 
 type InterviewUI = Pick<ExtensionUIContext, "select" | "input" | "editor" | "notify">;
 
@@ -238,7 +239,7 @@ async function edited(ui: InterviewUI, text: string) {
 	for (;;) {
 		const typed = (await ui.editor("Your agent's Identity: change anything you like.", text))?.trim();
 		if (!typed) return;
-		if (!/^ {0,3}#{1,6}\s/m.test(typed)) return typed;
+		if (!/^ {0,3}#{1,6}(?:\s|$)/m.test(typed)) return typed;
 		ui.notify("Leave out headings: the Identity is one section.", "warning");
 		text = typed;
 	}
@@ -258,7 +259,7 @@ async function confirmed(ui: InterviewUI, draft: string, save: (identity: string
 }
 /**
  * Run the fixed interview on Trailcam's own screens, show the drafted Identity with Save, Edit and Cancel, then
- * save it with `save`. Esc on any screen cancels and saves nothing.
+ * save it with `save`. The line with the user's name stays. Esc on any screen cancels and saves nothing.
  */
 export async function identityInterview(ui: InterviewUI, current: string, save: (identity: string) => Promise<void>) {
 	const cancelled = () => ui.notify("Identity interview cancelled. Nothing was saved.", "info");
@@ -268,7 +269,9 @@ export async function identityInterview(ui: InterviewUI, current: string, save: 
 		if (!answer) return cancelled();
 		answers.push(answer);
 	}
-	if (!(await confirmed(ui, identityDraft(answers, recordedName(current)), save))) cancelled();
+	const user = nameLine.exec(current)?.[0];
+	const draft = identityDraft(answers, recordedName(current));
+	if (!(await confirmed(ui, user ? `${user}\n\n${draft}` : draft, save))) cancelled();
 }
 /** Open the current Identity in the editor; it is saved only after the same confirmation as an interview. */
 export async function editIdentity(ui: InterviewUI, current: string, save: (identity: string) => Promise<void>) {

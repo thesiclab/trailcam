@@ -149,6 +149,8 @@ def install_pair(cli, engine, legacy, cache, destination, sha256, candidate_regi
 
     require(call('describe')['packageVersion'] == version, 'installed protocol version mismatch')
     call('store.create', scope='personal')
+    # The page the contract's example learns into.
+    call('browse.create', kind='landscape', slug='orchard', title='Orchard', triggers=['pear'])
     fixture = json.loads((companion / 'contracts/v1/synthesis.json').read_bytes())
     args = dict(fixture['fixtures'][0]['request']['args'])
     args.pop('path')

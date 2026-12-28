@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Edit Identity** in `/essence`, next to the interview, opens your agent's Identity in the editor and saves it when you confirm ([#649](https://github.com/thesiclab/trailcam/issues/649)).
+- The agent can save your name in its Identity, after you confirm the exact name. `/essence` can undo it in the same session. This needs an Essence newer than 5.0.0 ([#649](https://github.com/thesiclab/trailcam/issues/649)).
+- The agent can read, list and search Stories, the page for moments you shared, and `/essence browse` opens it. This needs an Essence newer than 5.0.0 ([#649](https://github.com/thesiclab/trailcam/issues/649)).
+
+### Changed
+
+- **Breaking:** Essence learning changes landscapes only, never the portrait. With Essence 5.0.0 or older learning does not run, and `/essence` → Learning says so ([#649](https://github.com/thesiclab/trailcam/issues/649)).
+- A new store and **Start fresh** both start with the Identity that Essence ships. Existing stores stay as they are ([#649](https://github.com/thesiclab/trailcam/issues/649)).
+
+### Removed
+
+- **Breaking:** The `essence_identity` tool and the portrait option of `essence_propose`. The agent no longer writes its Identity: you change it in `/essence`. A rule about its own behavior it does not save, and you decide what happens with it ([#649](https://github.com/thesiclab/trailcam/issues/649)).
+
 ### Fixed
 
 - An Essence learning pause now stays on until you choose Resume, also after you change the learning consent or the store, or turn learning off and on again ([#648](https://github.com/thesiclab/trailcam/issues/648)).

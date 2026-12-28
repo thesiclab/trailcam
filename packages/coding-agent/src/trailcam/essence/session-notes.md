@@ -11,7 +11,7 @@
 {% if before %}[Essence] Stopped once, before it ran, to show your own rules for this moment. Check the call against them, then send it again: the same call goes through.
 
 {{before}}{% endif %}
-{% if ask %}[Essence learning] The person said something that may be a standing rule or may have been only for that moment. Nothing was changed. Ask the person which it is, then save a standing rule with essence_propose as a card.
+{% if ask %}[Essence learning] The person said something that may be a standing rule or may have been only for that moment. Nothing was changed. Ask the person which it is. A rule about your own behavior you do not save: say so, and the person decides what happens with it. Anything else that stands you save with essence_propose as a card.
 {% for lesson in ask %}
 - {{lesson.documentId}}: “{{lesson.text}}”
 {% endfor %}{% endif %}

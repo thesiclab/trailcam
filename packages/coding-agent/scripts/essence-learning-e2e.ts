@@ -1,7 +1,8 @@
 /**
  * End-to-end check of Essence learning on a very long synthetic session, with the real companion and a real model.
  * The learnable tail holds a "remember this", a clear preference, a correction, an ambiguous statement and an
- * agent reply that repeats attached memory (a sketchbook note); --mb 0 skips the long history.
+ * agent reply that repeats attached memory (a sketchbook note); --mb 0 skips the long history. It passes when a
+ * landscape learned something and the portrait stayed as it was.
  * Writes only under a fresh temporary directory: a synthetic session journal, a throwaway profile and store.
  *
  *   bun scripts/essence-learning-e2e.ts --companion <essence-protocol.py> --base-url http://host:11434/v1 \
@@ -131,7 +132,18 @@ const client = new EssenceClient(async request => {
 const store = path.join(root, "store");
 await client.create(store, "personal");
 await client.request("sketch.append", { path: store, text: attached });
-const blank = fs.readFileSync(path.join(store, "portrait.md"), "utf8").split("\n");
+const landscapes = path.join(store, "landscapes");
+fs.mkdirSync(landscapes, { recursive: true, mode: 0o700 });
+fs.writeFileSync(
+	path.join(landscapes, "orchard-app.md"),
+	`# The orchard app\n\nLast updated: ${timestamp.slice(0, 10)}\nTriggers: orchard, production region\n\n## Now\n\n- The app is live.\n`,
+	{ mode: 0o600 },
+);
+const pages = () =>
+	new Map(fs.readdirSync(landscapes).map(name => [name, fs.readFileSync(path.join(landscapes, name), "utf8")]));
+const readPortrait = () => fs.readFileSync(path.join(store, "portrait.md"), "utf8");
+const portrait = readPortrait();
+const before = pages();
 const registry = opt.provider ? new ModelRegistry(await discoverSessionAuthStorage()) : undefined;
 const model = registry
 	? registry.find(opt.provider!, opt.model!)
@@ -241,32 +253,25 @@ const status = await client.request("proposal.status", {
 	},
 });
 log("companion status:", JSON.stringify(status));
-const portrait = fs.readFileSync(path.join(store, "portrait.md"), "utf8");
-const learned = portrait.split("\n").filter(l => l.startsWith("- ") && !blank.includes(l));
-log(`portrait bullets learned: ${learned.length}`);
-for (const l of learned)
-	log(
-		"  ",
-		l.slice(0, 160).replace(/[\ue000-\uf8ff]/gu, c => `<U+${c.codePointAt(0)!.toString(16)}>`),
-	);
+const after = pages();
+const learned = [...after].filter(([name, text]) => before.get(name) !== text);
+log(`landscapes changed: ${learned.length}`);
 const list = await client.request("proposal.list", { path: store, profileId: profile.name, limit: 50 });
 for (const item of (list as { items: Record<string, unknown>[] }).items) {
 	const review = (await client.request("proposal.review", { path: store, proposalId: item.proposalId })) as {
-		changes: { documentId: string; sectionId?: string; after: string }[];
+		changes: { documentId: string; after: string }[];
 	};
 	log(
 		`proposal ${item.status} ${JSON.stringify(item.labels ?? [])} ${JSON.stringify((item.source as { branchId: string }).branchId)}`,
 	);
-	for (const c of review.changes) log("   ", `${c.documentId}/${c.sectionId ?? ""}:`, c.after.slice(0, 160));
+	for (const c of review.changes) log("   ", `${c.documentId}:`, c.after.slice(0, 160));
 }
-const landscapes = path.join(store, "landscapes");
-for (const name of fs.existsSync(landscapes) ? fs.readdirSync(landscapes) : []) {
-	const text = fs.readFileSync(path.join(landscapes, name), "utf8");
+for (const [name, text] of after)
 	log(`landscape ${name}${text.includes("Sunday night") ? " REPEATS ATTACHED MEMORY" : ""}`);
-}
-if (portrait.includes("Sunday night")) log("FAIL: the portrait learned the attached memory");
+const kept = readPortrait() === portrait;
+if (!kept) log("FAIL: the portrait changed");
 runtime.stop();
-const ok = learned.length > 0 && !portrait.includes("Sunday night");
+const ok = learned.length > 0 && kept;
 log(ok ? "PASS: learned end to end" : "FAIL: nothing was learned");
 fs.rmSync(root, { recursive: true, force: true });
 process.exit(ok ? 0 : 1);

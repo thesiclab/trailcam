@@ -69,6 +69,8 @@ function harness(
 		/** The companion ranks pages for a page model, and these are the models the person has. */
 		models?: ExtensionContext["model"][];
 		identity?: string;
+		/** The whole portrait, instead of the template with `identity`. */
+		portrait?: string;
 		protocol?: number;
 		persistent?: boolean;
 		create?: (staging: string) => Promise<void> | void;
@@ -79,7 +81,9 @@ function harness(
 	// Taken in order by every select, input and editor; when empty, selects answer `answer`.
 	const replies: Reply[] = [];
 	const drafts: string[] = [];
-	let stored = portrait.replace("<!-- Who the agent is. -->", options.identity ?? "<!-- Who the agent is. -->");
+	let stored =
+		options.portrait ??
+		portrait.replace("<!-- Who the agent is. -->", options.identity ?? "<!-- Who the agent is. -->");
 	const ops: string[] = [];
 	const client = new EssenceClient(async req => {
 		ops.push(req.op);
@@ -128,7 +132,7 @@ function harness(
 				items: [
 					{
 						id: "portrait",
-						text: stored.slice(stored.indexOf("### 1."), stored.indexOf("### 2.")),
+						text: stored.slice(stored.indexOf("### 1.")).split("### 2.")[0],
 						omitted: true,
 					},
 				],
@@ -219,7 +223,7 @@ function harness(
 	const essence = (args: string) => command!(args, ctx);
 	/** A first chat model turns Essence on and the notice is answered. */
 	const turnOn = async () => {
-		// Older tests exercise an existing private store; only the installed-pair fixture has the pristine template.
+		// These tests use a store that is already there.
 		fs.mkdirSync(profile.freshPath, { recursive: true, mode: 0o700 });
 		ctx.model = model;
 		await fire("session_start");
@@ -539,35 +543,59 @@ test.each(["incompatible", "nonpersistent"])("a %s session creates no portrait o
 	expect(h.dialogs).toEqual([]);
 });
 
-test("re-enabling a prior off choice creates a blank store, not Mabus", async () => {
-	const h = harness();
-	await h.profile.save(undefined, { mode: "off" });
+test.each(["a first start", "Turn Essence on"])(
+	"%s keeps the starter the companion wrote and never edits it",
+	async how => {
+		const h = harness({
+			create: store => fs.writeFileSync(path.join(store, "portrait.md"), "The companion's starter.\n"),
+		});
+		if (how === "Turn Essence on") {
+			await h.profile.save(undefined, { mode: "off" });
+			h.ctx.model = model;
+			h.replies.push(how);
+			await h.essence("");
+		} else {
+			h.ctx.model = model;
+			await h.start();
+		}
+		expect(h.profile.read()).toMatchObject({ mode: "fresh", path: h.profile.freshPath });
+		expect(fs.readFileSync(path.join(h.profile.freshPath, "portrait.md"), "utf8")).toBe("The companion's starter.\n");
+		expect(h.ops).toContain("store.create");
+		expect(h.ops).not.toContain("browse.edit");
+		// The private folder it was made in is gone.
+		expect(
+			fs.readdirSync(path.dirname(h.profile.freshPath)).filter(name => name.startsWith(".essence-new-")),
+		).toEqual([]);
+	},
+);
+
+test("Start fresh binds the starter the companion wrote and leaves the old store as it is", async () => {
+	const h = harness({
+		create: store => fs.writeFileSync(path.join(store, "portrait.md"), "The companion's starter.\n"),
+	});
+	const old = path.join(home, "old-store");
+	fs.mkdirSync(old, { mode: 0o700 });
+	fs.writeFileSync(path.join(old, "portrait.md"), "My old portrait.\n");
+	await h.profile.save(undefined, { mode: "fresh", path: old, scope: "personal", learning: false });
 	h.ctx.model = model;
-	await h.start();
-	expect(h.ops).toEqual([]);
-	h.replies.push("Turn Essence on");
+	h.replies.push("Change store", "Start fresh", "personal");
 	await h.essence("");
-	expect(h.profile.read()).toMatchObject({ mode: "fresh" });
-	expect(h.ops).toContain("store.create");
+	expect(h.profile.read()).toMatchObject({ mode: "fresh", path: h.profile.freshPath });
+	expect(fs.readFileSync(path.join(h.profile.freshPath, "portrait.md"), "utf8")).toBe("The companion's starter.\n");
+	expect(fs.readFileSync(path.join(old, "portrait.md"), "utf8")).toBe("My old portrait.\n");
 	expect(h.ops).not.toContain("browse.edit");
 });
 
-test("a changed initial portrait is kept in staging and not bound or edited", async () => {
-	let staged: string | undefined;
+test("a store whose creation failed halfway is never bound", async () => {
 	const h = harness({
-		identity: "I am the concurrent edit.",
-		create: store => {
-			staged = store;
-			fs.writeFileSync(path.join(store, "portrait.md"), h.portrait());
+		create: () => {
+			throw new Error("disk full");
 		},
 	});
 	h.ctx.model = model;
 	await h.start();
 	expect(h.profile.read()).toBeUndefined();
 	expect(fs.existsSync(h.profile.freshPath)).toBe(false);
-	expect(fs.readFileSync(path.join(staged!, "portrait.md"), "utf8")).toContain("I am the concurrent edit.");
-	expect(h.ops).not.toContain("browse.edit");
-	expect(h.notices.at(-1)).toContain(`The new portrait is not pristine. It was kept unbound at ${staged}.`);
 });
 
 test("a directory arriving during creation wins, even if empty; it is not adopted", async () => {
@@ -980,6 +1008,68 @@ test("Edit opens the editor, then the same three choices come back with the edit
 	expect(h.portrait()).toBe(
 		"## Essence Portrait\n\n### 1. IDENTITY\n\nI am Robin's agent.\n\nI keep it short.\n\n### 2. COMMUNICATION\n",
 	);
+});
+
+const editMenu = "Edit Identity: change the text yourself";
+const userLine = "**The user's name:** Robin";
+const after = "\n### 2. COMMUNICATION\n\n- Short answers.\n\n### 3. TRUST & AUTONOMY\n\n  Odd   spacing stays.\n";
+
+test.each([
+	["the Identity alone", ""],
+	["more sections", after],
+])("Edit Identity opens the current text and saves it on confirm: %s", async (_name, rest) => {
+	const head = "## Essence Portrait\n\n### 1. IDENTITY\n";
+	const h = harness({ portrait: `${head}\n${userLine}\n\nI am Mabus.\n${rest}` });
+	await h.turnOn();
+	h.replies.push(
+		editMenu,
+		// A heading is refused and the editor opens again on what was typed.
+		text => `${text}\n\n## More`,
+		text => text.replace("## More", "I keep it short."),
+		"Save",
+	);
+	await h.essence("");
+	expect(h.replies).toEqual([]);
+	expect(h.drafts).toEqual([`${userLine}\n\nI am Mabus.`, `${userLine}\n\nI am Mabus.\n\n## More`]);
+	expect(h.notices).toContain("Leave out headings: the Identity is one section.");
+	expect(h.portrait()).toBe(`${head}\n${userLine}\n\nI am Mabus.\n\nI keep it short.\n${rest}`);
+});
+
+test("Edit Identity keeps Windows line ends and saves nothing without a confirmed change", async () => {
+	const text = "## Essence Portrait\r\n\r\n### 1. IDENTITY\r\n\r\nI am Mabus.\r\n";
+	const h = harness({ portrait: text });
+	await h.turnOn();
+	const same = (prefill: string) => prefill;
+	for (const replies of [[undefined], [same], [() => "I am Juniper.", "Cancel"], [() => "I am Juniper.", undefined]]) {
+		h.replies.push(editMenu, ...replies);
+		await h.essence("");
+		expect(h.replies).toEqual([]);
+		expect(h.notices.at(-1)).toBe("The Identity was not changed.");
+	}
+	expect(h.ops).not.toContain("browse.edit");
+	h.replies.push(editMenu, () => "I am Juniper.\nI keep it short.", "Save");
+	await h.essence("");
+	expect(h.portrait()).toBe(text.replace("I am Mabus.", "I am Juniper.\r\nI keep it short."));
+});
+
+test("the interview keeps the user's name line and the starter's name", async () => {
+	const h = harness({ identity: `${userLine}\n\n**I'm Mabus, the user's number 2.**` });
+	await h.turnOn();
+	h.replies.push(...firstChoices, "Save");
+	await h.essence("interview");
+	const draft = identityDraft(
+		questions.map(q => ({ picks: [q.choices[0].label] })),
+		"I am Mabus.",
+	);
+	expect(h.portrait()).toBe(
+		`## Essence Portrait\n\n### 1. IDENTITY\n\n${userLine}\n\n${draft}\n\n### 2. COMMUNICATION\n`,
+	);
+});
+
+test("an Identity with only the user's name still counts as empty", async () => {
+	const h = harness({ identity: userLine });
+	await h.turnOn();
+	expect(getPrivateChatReference(h.ctx.sessionManager)?.read()).toContain("it is still empty");
 });
 
 test("a saved Identity is in the very next turn's memory for Ollama, with no portrait notice", async () => {

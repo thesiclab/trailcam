@@ -93,16 +93,8 @@ export function searchText(query: string, page: SearchPage, openable = false): s
 	if (page.next !== null) lines.push("", `(more: cursor ${page.next})`);
 	return lines.join("\n");
 }
-/** The Identity's first line, with the blank lines above it. The companion changes only the value (`userName` v1). */
-const nameLine = /^(?:[ \t]*\r?\n)*\*\*The user's name:\*\* ([^\r\n]*)(?:\r?\n|$)/;
-/** An Identity opened for one edit. */
-export interface IdentityEdit {
-	/** The Identity's text without the name line. */
-	body: string;
-	/** The value of the name line; undefined when the Identity has none. */
-	name?: string;
-	save(identity: string): Promise<void>;
-}
+/** The first line of an Identity's text, with its value. `portrait.setName` changes only the value (`userName` v1). */
+export const nameLine = /^\*\*The user's name:\*\* (.*)/;
 /** How the companion picks the landscape for a message (companion `landscapeShortlist` v1). */
 export interface Ranking {
 	/** Also return the pages worth asking a model about. */
@@ -406,22 +398,19 @@ export class Content {
 		if (res.undoOf !== transactionId) invalid();
 	}
 	/** Open an Identity edit before asking the user, never rebase a confirmed draft over newer text. */
-	async identityEdit(): Promise<IdentityEdit> {
+	async identityEdit() {
 		const { raw, hash } = await this.readPortrait();
 		const heading = /^### 1\. [^\r\n]*(\r?\n|$)/m.exec(raw);
 		if (!heading) throw new Error("The portrait has no Identity heading.");
 		const nl = heading[1] || "\n";
-		let start = heading.index + heading[0].length;
+		const start = heading.index + heading[0].length;
 		// The Identity ends at the next heading of its level or higher, or with the file.
 		const length = raw.slice(start).search(/^ {0,3}#{1,3}(?=\s|$)/m);
 		const end = length < 0 ? raw.length : start + length;
-		const field = nameLine.exec(raw.slice(start, end));
-		if (field) start += field[0].length;
 		const [before, after] = [raw.slice(0, start), raw.slice(end)];
 		return {
 			body: raw.slice(start, end).trim().replaceAll("\r\n", "\n"),
-			name: field?.[1],
-			save: identity => {
+			save: (identity: string) => {
 				const body = identity.trim().replace(/\r?\n/g, nl);
 				const text = `${before}${before.endsWith("\n") ? "" : nl}${nl}${body}${nl}${after && nl}${after}`;
 				return this.editPortrait(hash, text);
