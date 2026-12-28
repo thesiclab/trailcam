@@ -29,6 +29,7 @@
 - The example job on the Item 17 page has the test command that Item 17 requires, so `trailcam item17 job add example.toml` accepts it ([#661](https://github.com/thesiclab/trailcam/issues/661)).
 - Retry asks again whether you want something remembered when the first question failed ([#667](https://github.com/thesiclab/trailcam/issues/667)).
 - `trailcam doctor` and `/doctor` no longer say that Item 17 is not installed when its host services are there without the optional operator extension ([#662](https://github.com/thesiclab/trailcam/issues/662)).
+- A script file that the agent runs with `bash`, `sh` or `zsh` and that kills its parent process no longer closes Trailcam. On Linux and macOS such a script now runs in the shell installed on your machine, as its own process ([#682](https://github.com/thesiclab/trailcam/issues/682)).
 
 ## [4.0.1] - 2026-12-26
 
