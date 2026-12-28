@@ -328,6 +328,10 @@ impl ExtProc for Relayed {
 		self.child.pid()
 	}
 
+	fn program_pid(&self) -> u32 {
+		self.child.program_pid()
+	}
+
 	fn poll_wait(&mut self, cx: &mut Context<'_>) -> Poll<ExitStatus> {
 		loop {
 			match std::task::ready!(self.poll_event(cx)) {

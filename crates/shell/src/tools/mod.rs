@@ -459,6 +459,10 @@ impl ExtProc for Tracked {
 		self.child.pid()
 	}
 
+	fn program_pid(&self) -> u32 {
+		self.child.program_pid()
+	}
+
 	fn poll_wait(&mut self, cx: &mut Context<'_>) -> Poll<ExitStatus> {
 		self.child.poll_wait(cx)
 	}

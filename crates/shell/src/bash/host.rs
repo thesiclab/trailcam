@@ -73,8 +73,10 @@ pub trait Host {
 	/// program of that name the host's command shadows (on Windows, `find /c
 	/// /v ""` is cmd's `FIND`, not GNU `find`; `bash -i` is the user's own
 	/// bash). When `PATH` has no such program, the host's command runs after
-	/// all. `false` (the default): the host's command always wins.
-	fn defers_to_path(&mut self, _name: &BStr, _argv: &[BString]) -> bool {
+	/// all. `confined`: whether it does even where no program can start (a
+	/// read-only or virtual working directory). `false` (the default): the
+	/// host's command always wins.
+	fn defers_to_path(&mut self, _name: &BStr, _argv: &[BString], _confined: bool) -> bool {
 		false
 	}
 	/// Whether an in-process command should give an executable of the same
@@ -754,6 +756,11 @@ pub enum StdioSpec {
 pub trait ExtProc: Send {
 	/// OS process id.
 	fn pid(&self) -> u32;
+	/// The id `$!` gives: the program's own where the host keeps a process
+	/// between itself and the program, which is then [`ExtProc::pid`].
+	fn program_pid(&self) -> u32 {
+		self.pid()
+	}
 	/// Poll for exit. Must not block.
 	///
 	/// `Ready` only once the process has exited **and** every output pump

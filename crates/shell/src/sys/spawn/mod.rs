@@ -349,7 +349,7 @@ impl NativeSpawner {
 	) -> io::Result<Box<dyn ExtProc>> {
 		#[cfg(unix)]
 		{
-			imp::spawn(&self.shared, spec, false, changes)
+			imp::spawn(&self.shared, spec, imp::Helped::No, changes)
 		}
 		#[cfg(windows)]
 		{
@@ -386,7 +386,35 @@ impl NativeSpawner {
 	) -> io::Result<Box<dyn ExtProc>> {
 		#[cfg(unix)]
 		{
-			imp::spawn(&self.shared, spec, true, changes)
+			imp::spawn(&self.shared, spec, imp::Helped::Measured, changes)
+		}
+		#[cfg(windows)]
+		{
+			drop(changes);
+			imp::spawn(&self.shared, spec)
+		}
+	}
+
+	/// [`Self::spawn_tracked`] for a shell running a script file: on Unix a
+	/// small process stays between the host and that shell, so a script that
+	/// kills its parent (`kill -9 $PPID`) ends its own run and not the host.
+	/// It is the [`ExtProc`]'s process and exits as the shell did; when it is
+	/// killed itself, the script is killed too. On Linux the usage is measured
+	/// as by [`Self::spawn_measured`]. A plain spawn where externals do not
+	/// lead a session of their own ([`Sessions::Detach`]): signals would
+	/// reach only the process in between.
+	///
+	/// # Errors
+	///
+	/// As [`Self::spawn`].
+	pub fn spawn_script_tracked(
+		&self,
+		spec: SpawnSpec<'_>,
+		changes: Option<SpawnChanges>,
+	) -> io::Result<Box<dyn ExtProc>> {
+		#[cfg(unix)]
+		{
+			imp::spawn(&self.shared, spec, imp::Helped::Script, changes)
 		}
 		#[cfg(windows)]
 		{

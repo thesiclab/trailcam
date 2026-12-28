@@ -499,8 +499,9 @@ async fn the_program_still_runs_where_the_engine_does_not_stand_in() {
 /// What `mem://rendered.sh` holds.
 const RENDERED: &[u8] = b"echo \"rendered $0 $*\"\n";
 
-/// `mem://kit/<file>` is an alias of `<root>/<file>`; `mem://rendered.sh` is
-/// served from memory and aliases nothing. Every other path is the host's.
+/// `mem://kit` is a read-only alias of `<root>`; `mem://rendered.sh` and its
+/// folder `mem://` are served from memory and alias nothing. Every other path
+/// is the host's.
 #[derive(Debug)]
 struct Kit {
 	root: PathBuf,
@@ -509,10 +510,11 @@ struct Kit {
 impl Kit {
 	/// The host file `path` is an alias of.
 	fn backing(&self, path: &Path) -> Option<PathBuf> {
-		path
-			.to_str()?
-			.strip_prefix("mem://kit/")
-			.map(|file| self.root.join(file))
+		let file = path.to_str()?.strip_prefix("mem://kit")?;
+		if file.is_empty() {
+			return Some(self.root.clone());
+		}
+		file.strip_prefix('/').map(|file| self.root.join(file))
 	}
 }
 
@@ -540,10 +542,21 @@ impl FileSystem for Kit {
 		if let Some(file) = self.backing(path) {
 			return omp_vfs::Fs::native().metadata(file).await;
 		}
+		if path == Path::new("mem://") {
+			let dir = FileType::from_kind(omp_vfs::FileKind::Dir);
+			return Ok(Metadata::new(dir, 0, Permissions::from_mode(0o555)));
+		}
 		if path != Path::new("mem://rendered.sh") {
 			return Err(io::ErrorKind::NotFound.into());
 		}
 		Ok(rendered_meta())
+	}
+
+	async fn access(&self, path: &Path, _read: bool, write: bool, _exec: bool) -> io::Result<()> {
+		if write {
+			return Err(io::ErrorKind::ReadOnlyFilesystem.into());
+		}
+		self.metadata(path).await.map(drop)
 	}
 
 	async fn read_dir(&self, _path: &Path) -> io::Result<ReadDir> {
@@ -594,6 +607,20 @@ impl FileHandle for Rendered {
 	}
 }
 
+/// The ways to start the script `kit/run.sh`, `mem://kit/run.sh` by URL.
+const SCRIPT_FORMS: [&str; 10] = [
+	"bash kit/run.sh",
+	"sh kit/run.sh",
+	"command bash kit/run.sh",
+	"env bash kit/run.sh",
+	"timeout 20 bash kit/run.sh",
+	"echo kit/run.sh | xargs bash",
+	"bash -c 'bash kit/run.sh'",
+	"bash mem://kit/run.sh",
+	"bash -eu mem://kit/run.sh a b",
+	"timeout 20 bash mem://kit/run.sh",
+];
+
 // Failure mode: a program a script starts has this process as its parent, so
 // a script that kills its parent (`kill -9 $PPID`) ends the whole session.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -607,24 +634,55 @@ async fn a_script_file_is_the_parent_of_what_it_starts() {
 		VfsFs::new(omp_vfs::Fs::new(Arc::new(Kit { root: kit })), tokio::runtime::Handle::current());
 	let mut s = session_with(dir.path(), &[("HOME", dir.path().to_str().unwrap())], Some(vfs));
 	let own = std::process::id().to_string();
-	for command in [
-		"bash kit/run.sh",
-		"sh kit/run.sh",
-		"command bash kit/run.sh",
-		"env bash kit/run.sh",
-		"timeout 20 bash kit/run.sh",
-		"echo kit/run.sh | xargs bash",
-		"bash -c 'bash kit/run.sh'",
-		"bash mem://kit/run.sh",
-		"bash -eu mem://kit/run.sh a b",
-		"timeout 20 bash mem://kit/run.sh",
-	] {
+	for command in SCRIPT_FORMS {
 		let parent = out(&mut s, command).await;
 		assert!(parent.trim().parse::<u32>().is_ok(), "{command}: {parent:?}");
 		assert_ne!(parent.trim(), own, "{command}");
 	}
 	// A script the filesystem only serves has no file for the program to open.
 	assert_eq!(out(&mut s, "bash mem://rendered.sh a b").await, "rendered mem://rendered.sh a b\n");
+}
+
+// Failure mode: this process is the parent of the script's own shell, so
+// `kill -9 $PPID` written in the script ends the whole session.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_script_file_is_not_a_child_of_the_host() {
+	let dir = tempfile::tempdir().unwrap();
+	let kit = dir.path().join("kit");
+	std::fs::create_dir(&kit).unwrap();
+	std::fs::write(kit.join("run.sh"), "echo $PPID\n").unwrap();
+	let vfs =
+		VfsFs::new(omp_vfs::Fs::new(Arc::new(Kit { root: kit })), tokio::runtime::Handle::current());
+	let mut s = session_with(dir.path(), &[("HOME", dir.path().to_str().unwrap())], Some(vfs));
+	let own = std::process::id().to_string();
+	for command in SCRIPT_FORMS {
+		let parent = out(&mut s, command).await;
+		assert!(parent.trim().parse::<u32>().is_ok(), "{command}: {parent:?}");
+		assert_ne!(parent.trim(), own, "{command}");
+	}
+}
+
+// Failure mode: `cd skill://x && bash run.sh` exits 126, as no program may
+// start in a folder that is read-only or that the host does not have.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn scripts_run_from_inside_a_url_folder() {
+	let dir = tempfile::tempdir().unwrap();
+	let kit = dir.path().join("kit");
+	std::fs::create_dir(&kit).unwrap();
+	std::fs::write(kit.join("run.sh"), "echo \"ran $*\"\n").unwrap();
+	let vfs =
+		VfsFs::new(omp_vfs::Fs::new(Arc::new(Kit { root: kit })), tokio::runtime::Handle::current());
+	let mut s = session_with(dir.path(), &[("HOME", dir.path().to_str().unwrap())], Some(vfs));
+	let host = format!("(cd mem://kit && bash {}/kit/run.sh)", dir.path().display());
+	for (command, expected) in [
+		("(cd mem://kit && bash run.sh)", "ran \n"),
+		("(cd mem://kit && bash mem://kit/run.sh a)", "ran a\n"),
+		(&host, "ran \n"),
+		("(cd mem:// && bash rendered.sh a)", "rendered rendered.sh a\n"),
+		("(cd mem:// && bash mem://kit/run.sh a)", "ran a\n"),
+	] {
+		assert_eq!(out(&mut s, command).await, expected, "{command}");
+	}
 }
 
 // Failure mode: `bash skill://x/run.sh` reports "No such file", or the

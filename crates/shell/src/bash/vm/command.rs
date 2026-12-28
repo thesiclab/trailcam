@@ -2013,7 +2013,8 @@ fn lookup(k: &mut Kernel, vp: &mut Vproc, cx: &mut Cx<'_>, op: Op, typeset: bool
 				// Written for the program the host's command shadows: `PATH`
 				// first ([`Host::defers_to_path`](crate::bash::Host::defers_to_path)).
 				Resolved::Tool(_) | Resolved::Native(_) | Resolved::SelfShell
-					if via != Via::Builtin && cx.host.defers_to_path(BStr::new(&argv[0]), argv) =>
+					if via != Via::Builtin
+						&& cx.host.defers_to_path(BStr::new(&argv[0]), argv, false) =>
 				{
 					break Target::Search;
 				},
@@ -2023,6 +2024,13 @@ fn lookup(k: &mut Kernel, vp: &mut Vproc, cx: &mut Cx<'_>, op: Op, typeset: bool
 		let s = st(vp);
 		s.target = Some(target);
 		s.via_command = matches!(via, Via::Command | Via::CommandP);
+	}
+	if matches!(st(vp).target, Some(Target::Search)) {
+		match stays_in_engine(k, cx, vp) {
+			Ok(true) => st(vp).target = Some(Target::SelfShell),
+			Ok(false) => {},
+			Err(key) => return Some(Flow::Block(key)),
+		}
 	}
 	if let Some(target) = &st(vp).target
 		&& target.is_path_search()
@@ -2140,7 +2148,8 @@ fn lookup(k: &mut Kernel, vp: &mut Vproc, cx: &mut Cx<'_>, op: Op, typeset: bool
 				let rctx = ResolveCtx { has_slash: false, via: Via::Plain };
 				let target = if let Some(original) = fallback {
 					original
-				} else if exec.exec_as.is_none() && cx.host.defers_to_path(BStr::new(&name), &exec.argv)
+				} else if exec.exec_as.is_none()
+					&& cx.host.defers_to_path(BStr::new(&name), &exec.argv, false)
 				{
 					// A deferred command whose shadowed program `PATH` lacks:
 					// the host's own command after all.
@@ -2187,6 +2196,35 @@ fn lookup(k: &mut Kernel, vp: &mut Vproc, cx: &mut Cx<'_>, op: Op, typeset: bool
 		k.emit_op_at(cx, vp, op.node, data, t_ns);
 	}
 	None
+}
+
+/// Whether the command, looked up on `PATH`, is a shell the engine runs
+/// itself after all because no program can start in the working directory: a
+/// `scheme://` one without a host directory behind it, or read-only. Asked
+/// before the search; `Err` is the wait key.
+fn stays_in_engine(k: &Kernel, cx: &mut Cx<'_>, vp: &mut Vproc) -> Result<bool, WaitKey> {
+	if crate::bash::fs::url_root_len(&vp.cwd).is_none()
+		|| vp.lineage.detached
+		|| st(vp).exec_as.is_some()
+	{
+		return Ok(false);
+	}
+	let mode = exec::mode_of(vp);
+	let argv = &st(vp).argv;
+	let name = BStr::new(&argv[0]);
+	let rctx = ResolveCtx { has_slash: names_path(k, name), via: Via::Plain };
+	if cx.host.resolve(name, mode, rctx) != Resolved::SelfShell
+		|| cx.host.defers_to_path(name, argv, true)
+	{
+		return Ok(false);
+	}
+	let path = vp.cwd.clone();
+	let backing = command_probe(k, cx, vp, &Probe::Backing { path: path.clone() })?;
+	if !matches!(backing, ProbeResult::Path(Some(_))) {
+		return Ok(true);
+	}
+	let writable = command_probe(k, cx, vp, &Probe::Access { path, mode: 2 })?;
+	Ok(writable != ProbeResult::Ok(true))
 }
 
 /// Prefix assignments as variables of a temporary or function scope; in
@@ -2637,7 +2675,7 @@ fn spawned_external(
 			// (`bang_dispatch` let only its lone or `exec`'d external
 			// through).
 			if !k.bangs.is_empty() {
-				k.settle_bang(vp.vpid, Some(pid));
+				k.settle_bang(vp.vpid, Some(child.program_pid()));
 			}
 			scratch(vp).live = Live::Ext(child);
 			let s = st(vp);

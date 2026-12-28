@@ -204,6 +204,12 @@ impl Lifecycle {
 		self.status.is_some()
 	}
 
+	/// Whether the exit has been observed and a signal caused it.
+	#[cfg_attr(not(unix), expect(dead_code, reason = "scripts have a process in between on unix"))]
+	pub const fn signaled(&self) -> bool {
+		matches!(self.status, Some(ExitStatus::Signaled(_) | ExitStatus::SignaledRaw(_)))
+	}
+
 	/// Whether [`Lifecycle::poll`] handed the exit to the engine.
 	pub const fn collected(&self) -> bool {
 		self.collected
@@ -291,11 +297,13 @@ impl Tracker {
 	/// Input pumps stop: nothing reads the child's stdin any more (a
 	/// grandchild still reading it loses the rest, by design).
 	pub fn exited(&self, status: ExitStatus) -> bool {
-		self.cancel_pumps();
 		let (waker, reap) = self.life.lock().exited(status);
 		if let Some(w) = waker {
 			w.wake();
 		}
+		// After the status is recorded: the poller this wakes while output
+		// still drains must see it.
+		self.cancel_pumps();
 		reap
 	}
 
