@@ -169,7 +169,7 @@ pub fn start(
 				let mut argv = argv;
 				let script = argv.len() - args.args.len() - 1;
 				argv[script].clone_from(&path);
-				if cx.host.defers_to_path(BStr::new(&argv[0]), &argv) {
+				if cx.host.defers_to_path(BStr::new(&argv[0]), &argv, false) {
 					let s = st(vp);
 					s.argv = argv;
 					s.target = Some(Target::Search);

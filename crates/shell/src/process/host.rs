@@ -310,7 +310,7 @@ impl crate::bash::Host for NativeHost {
 
 	/// As in pi's shell ([`crate::extras::defers_to_path`]); only an extra
 	/// resolves to the host's own here.
-	fn defers_to_path(&mut self, name: &BStr, argv: &[BString]) -> bool {
+	fn defers_to_path(&mut self, name: &BStr, argv: &[BString], _confined: bool) -> bool {
 		crate::extras::defers_to_path(name, argv)
 	}
 

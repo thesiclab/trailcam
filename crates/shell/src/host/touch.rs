@@ -167,6 +167,10 @@ impl ExtProc for Logged {
 		self.child.pid()
 	}
 
+	fn program_pid(&self) -> u32 {
+		self.child.program_pid()
+	}
+
 	fn poll_wait(&mut self, cx: &mut Context<'_>) -> Poll<ExitStatus> {
 		let status = std::task::ready!(self.child.poll_wait(cx));
 		self.log = None;

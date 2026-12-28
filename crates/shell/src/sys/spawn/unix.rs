@@ -36,6 +36,13 @@
 //! **Measured spawns** (`time`) run the program under a helper process on
 //! Linux, so its peak resident set is its own rather than the host's
 //! (`measure`).
+//!
+//! **Script spawns** (`bash script.sh`) use the same helper to keep the host
+//! from being the script's parent; where it cannot run (other systems, a
+//! process that applies redirections itself) `/bin/sh` stands in
+//! ([`BETWEEN`]). It is second choice: dash drops what it cannot name from
+//! the environment (bash's exported functions), and a shell reports a
+//! script that a signal killed on stderr.
 
 use std::{
 	cell::RefCell,
@@ -555,6 +562,7 @@ fn host_ignores(sig: Signal) -> bool {
 }
 
 /// Everything `launch` needs besides the fds.
+#[derive(Clone, Copy)]
 struct Program<'a> {
 	path:    &'a [u8],
 	argv:    &'a [BString],
@@ -607,12 +615,26 @@ fn may_need_script_fallback(path: &[u8], cwd: &[u8]) -> bool {
 			.contains(&0)
 }
 
-/// Spawn `spec`; `measured`: for `time`, whose report reads its usage
-/// (`measure`).
+/// Why a spawn runs under a helper process.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Helped {
+	No,
+	/// For `time`, whose report reads the program's usage (`measure`).
+	Measured,
+	/// A shell running a script file: the host must not be its parent.
+	Script,
+}
+
+/// What `/bin/sh` runs to stay the parent of the program `$0`: the `exit`
+/// keeps it from replacing itself with the program, and the traps from
+/// dying of a signal to the group before the program is done with it.
+const BETWEEN: &str = "trap : HUP INT QUIT ABRT ALRM TERM USR1 USR2 PIPE; \"$0\" \"$@\"; exit $?";
+
+/// Spawn `spec`, under a helper process as `helped` says.
 pub(super) fn spawn(
 	shared: &Arc<Shared>,
 	spec: SpawnSpec<'_>,
-	measured: bool,
+	helped: Helped,
 	changes: Option<SpawnChanges>,
 ) -> io::Result<Box<dyn ExtProc>> {
 	let SpawnSpec {
@@ -646,6 +668,9 @@ pub(super) fn spawn(
 		place(shared.config.sessions, pgroup)?
 	};
 	let tty = job_terminal(place, pgroup)?;
+	// Signals must reach the script past the process in between: only a
+	// session's do (`Scope::signal`).
+	let script = helped == Helped::Script && place == Place::Session;
 	let mut pumps = Vec::new();
 	let mut feeds = Vec::new();
 	let mut fds = Vec::with_capacity(3 + extra_fds.len());
@@ -668,14 +693,12 @@ pub(super) fn spawn(
 		fds.push((fd, child_fd(shared, s, Dir::Probe, &mut pumps, &mut feeds)?));
 	}
 	#[cfg(target_os = "linux")]
-	let report = (measured
+	let report = ((helped == Helped::Measured || script)
 		&& redirs.is_none()
 		&& place != Place::Inherit
 		&& !sigmask_ign.contains(Signal::Chld))
 	.then(|| measure::Report::attach(&mut fds))
 	.flatten();
-	#[cfg(not(target_os = "linux"))]
-	let _ = measured;
 	lift(&mut fds)?;
 	let tracker = Tracker::new(pumps.iter().map(Pump::outputs).sum());
 	// Polled by the `ExtProc`; dropped (stopping every pump) on any failure
@@ -701,9 +724,24 @@ pub(super) fn spawn(
 	let seccomp: Option<Seccomp> = None;
 	#[cfg(not(target_os = "linux"))]
 	drop(changes);
+	let between = script.then(|| {
+		let mut between = Vec::with_capacity(argv.len() + 3);
+		between.extend([
+			BString::from("sh"),
+			BString::from("-c"),
+			BString::from(BETWEEN),
+			BString::from(path),
+		]);
+		between.extend_from_slice(argv.get(1..).unwrap_or_default());
+		between
+	});
+	let unhelped = match &between {
+		Some(argv) => Program { path: b"/bin/sh", argv, ..program },
+		None => program,
+	};
 	let direct = |fds: &[(i32, Source)]| match &redirs {
-		Some(redirs) => fork_redirs(&program, fds, place, redirs, seccomp.as_ref()),
-		None => launch(&shared.state, &program, fds, place, seccomp.as_ref()),
+		Some(redirs) => fork_redirs(&unhelped, fds, place, redirs, seccomp.as_ref()),
+		None => launch(&shared.state, &unhelped, fds, place, seccomp.as_ref()),
 	};
 	// A spare runs the program as an already started interpreter: nothing
 	// can apply limits, a terminal, tracking or a measuring helper before
@@ -796,6 +834,7 @@ pub(super) fn spawn(
 		shared: Arc::clone(shared),
 		detached: lineage.detached,
 		reaped: false,
+		script,
 		family: Vec::new(),
 		pumps,
 		#[cfg(target_os = "linux")]
@@ -1736,6 +1775,9 @@ struct UnixProc {
 	/// [`ExtProc::usage`] reaped it already: dropping it must not reap again
 	/// (the pid may name another child by then).
 	reaped:    bool,
+	/// The process is the one between the host and a script
+	/// ([`Helped::Script`]), not known to have been killed.
+	script:    bool,
 	/// The process and what descended from it when it was last sent TERM or
 	/// KILL ([`UnixProc::family`]): a cancel signals before it drops, and
 	/// the signal may orphan members the abandon escalation must still kill.
@@ -1793,6 +1835,22 @@ impl UnixProc {
 			.collect();
 		roots.extend(self.family.iter().cloned());
 		proc::family(&table, &roots)
+	}
+
+	/// Kill the script whose process in between was killed (`kill -9 $PPID`):
+	/// nothing waits for it any more, and it holds the output open. The
+	/// process is unreaped, so the scope is still ours.
+	fn end_orphaned_script(&mut self) {
+		if !self.script || !self.tracker.lock().signaled() {
+			return;
+		}
+		self.script = false;
+		// The helper dies as the script did, after reporting its usage.
+		#[cfg(target_os = "linux")]
+		if self.report.as_ref().is_some_and(measure::reported) {
+			return;
+		}
+		self.scope.sweep(&[]);
 	}
 
 	/// TERM (and continue) the members of `family` the scope's TERM did not
@@ -1855,12 +1913,27 @@ impl ExtProc for UnixProc {
 		self.pid as u32
 	}
 
+	/// A script's shell is the only child of the process in between, which
+	/// holds back the signals a `kill` from outside this shell sends.
+	fn program_pid(&self) -> u32 {
+		let table = if self.script {
+			proc::list().unwrap_or_default()
+		} else {
+			Vec::new()
+		};
+		table
+			.iter()
+			.find(|p| p.ppid == self.pid)
+			.map_or(self.pid, |p| p.pid) as u32
+	}
+
 	fn poll_wait(&mut self, cx: &mut Context<'_>) -> Poll<ExitStatus> {
 		#[cfg(target_os = "linux")]
 		if self.pidfd.is_some() && !(self.awaited && self.exited_now()) {
 			self.await_exit(cx.waker());
 		}
 		self.pumps.poll(cx, &self.tracker);
+		self.end_orphaned_script();
 		let status = self.tracker.poll(cx);
 		#[cfg(target_os = "linux")]
 		if status.is_ready() {
@@ -1875,6 +1948,7 @@ impl ExtProc for UnixProc {
 			self.await_exit(cx.waker());
 		}
 		self.pumps.poll(cx, &self.tracker);
+		self.end_orphaned_script();
 		let event = self.tracker.poll_event(cx);
 		#[cfg(target_os = "linux")]
 		if matches!(event, Poll::Ready(ProcEvent::Exited(_))) {
