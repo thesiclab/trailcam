@@ -12,15 +12,8 @@ describe("credential settings", () => {
 			expect(getSettingDef(createSettingsHost().entries, key)).toBeUndefined();
 		}
 		expect(lookup("searxng.basicPassword")?.isCredential).toBe(true);
-		// UI-visible credentials render masked: there is no separate UI-only flag to drift.
-		for (const key of ["hindsight.apiToken", "mnemopi.embeddingApiKey", "mnemopi.llmApiKey"] as const) {
-			expect(lookup(key)?.isCredential).toBe(true);
-			const def = getSettingDef(createSettingsHost().entries, key);
-			expect(def?.type).toBe("text");
-			expect(def && "secret" in def ? def.secret : undefined).toBe(true);
-		}
-		// Token-budget settings read like credentials by name but are plain values; the Hindsight URL is an endpoint.
-		for (const key of ["compaction.thresholdTokens", "autoResume", "hindsight.apiUrl"] as const) {
+		// Token-budget settings read like credentials by name but are plain values.
+		for (const key of ["compaction.thresholdTokens", "autoResume"] as const) {
 			expect(lookup(key)?.isCredential).toBe(false);
 		}
 		for (const setting of all()) if (setting.isCredential) expect(["string", "record"]).toContain(setting.type);
@@ -62,16 +55,16 @@ describe("config list output", () => {
 		expect(JSON.parse(raw)["searxng.token"]).not.toHaveProperty("redacted");
 	});
 
-	it("leaves the Hindsight server URL readable beside its masked token", async () => {
-		const url = "https://hindsight.example.test";
-		await set("hindsight.apiUrl", url);
-		await set("hindsight.apiToken", SECRET);
+	it("leaves the SearXNG endpoint readable beside its masked token", async () => {
+		const url = "https://searxng.example.test";
+		await set("searxng.endpoint", url);
+		await set("searxng.token", SECRET);
 		const { human } = await lists();
-		expect(human).toContain(`hindsight.apiUrl = ${url}`);
-		expect(human).toContain("hindsight.apiToken = ********");
+		expect(human).toContain(`searxng.endpoint = ${url}`);
+		expect(human).toContain("searxng.token = ********");
 		expect(human).not.toContain(SECRET);
 		const parsed = await runConfigJson<Record<string, unknown>>({ action: "list", flags: {} });
-		expect(parsed["hindsight.apiUrl"]).toMatchObject({ value: url });
-		expect(parsed["hindsight.apiToken"]).toMatchObject({ redacted: true });
+		expect(parsed["searxng.endpoint"]).toMatchObject({ value: url });
+		expect(parsed["searxng.token"]).toMatchObject({ redacted: true });
 	});
 });

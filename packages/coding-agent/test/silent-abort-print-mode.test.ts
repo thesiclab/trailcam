@@ -99,7 +99,7 @@ describe("Print-mode exit status", () => {
 		expect(await runPrintMode(session, { mode: "text", messages: ["hello"] })).toBe(1);
 		expect(stderr.join("")).toContain("Rate limit exceeded");
 		expect(exitSpy).not.toHaveBeenCalled();
-		expect(disposed[0]?.mnemopiConsolidateTimeoutMs).toBe(SHUTDOWN_CONSOLIDATE_BUDGET_MS);
+		expect(disposed[0]?.memoryFlushTimeoutMs).toBe(SHUTDOWN_CONSOLIDATE_BUDGET_MS);
 	});
 
 	it("returns 1 for the terminal error a length-stop recovery leaves behind", async () => {

@@ -145,13 +145,7 @@ describe("subagent LSP availability", () => {
 
 	it("clamps plan-mode mixed-capability tools despite ordinary settings", async () => {
 		const planMode = { enabled: true, planFilePath: "local://PLAN.md" };
-		const options = await dispatch(createSession({ planMode, taskEnableLsp: true }), [
-			"bash",
-			"ast_grep",
-			"memory_edit",
-			"retain",
-			"todo",
-		]);
+		const options = await dispatch(createSession({ planMode, taskEnableLsp: true }), ["bash", "ast_grep", "todo"]);
 		expect(options).toMatchObject({
 			enableLsp: false,
 			enableIrc: false,

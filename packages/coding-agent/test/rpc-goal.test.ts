@@ -61,7 +61,6 @@ describe("RPC goal command", () => {
 		plan?: boolean;
 		persist?: boolean;
 		restrict?: boolean;
-		memory?: "mnemopi";
 	}): Promise<RpcClient> {
 		directory = await fs.mkdtemp(path.join(os.tmpdir(), "omp-rpc-goal-"));
 		const flag = (on?: boolean) => (on ? "1" : "0");
@@ -76,7 +75,6 @@ describe("RPC goal command", () => {
 				GOAL_RPC_PLAN: flag(options.plan),
 				GOAL_RPC_PERSIST: flag(options.persist),
 				GOAL_RPC_RESTRICT: flag(options.restrict),
-				GOAL_RPC_MEMORY: options.memory ?? "",
 			},
 		});
 		await client.start();
@@ -300,17 +298,16 @@ describe("RPC goal command", () => {
 	}
 
 	test("a switch_session that fails after it closed the stopped continuation turn stops counting that turn", async () => {
-		const rpc = await start({ continuation: true, script: "slow-idle", persist: true, memory: "mnemopi" });
+		const rpc = await start({ continuation: true, script: "slow-idle", persist: true });
 		const sessionBefore = await stallContinuationTurn(rpc);
 		// Another saved session. Switching to it stops the turn, cancels the session's background jobs, which closes
-		// the turn's run without an agent_end, and then fails: with a memory backend, the switch rebuilds the system
-		// prompt, and the fixture's prompt fails for this file.
-		const target = path.join(directory!, "goaltest-prompt-fails.jsonl");
+		// the turn's run without an agent_end, and then fails: the fixture makes it fail for this file.
+		const target = path.join(directory!, "goaltest-switch-fails.jsonl");
 		const header = { type: "session", version: 3, id: crypto.randomUUID(), timestamp: new Date().toISOString() };
 		await Bun.write(target, `${JSON.stringify({ ...header, cwd: await fs.realpath(directory!) })}\n`);
 		await untilSettled(rpc, "Failed switch", async () => {
 			expect(await rejectionOf(rpc.switchSession({ sessionPath: target }))).toMatchObject({
-				message: expect.stringContaining("goaltest: the system prompt rebuild failed"),
+				message: expect.stringContaining("goaltest: the switch failed"),
 			});
 		});
 		expect((await rpc.getState()).sessionId).toBe(sessionBefore);
@@ -323,16 +320,16 @@ describe("RPC goal command", () => {
 	}, 30_000);
 
 	test("a late-failing switch_session stops counting the stopped turn even when its hook starts another", async () => {
-		const rpc = await start({ continuation: true, script: "slow-idle", persist: true, memory: "mnemopi" });
+		const rpc = await start({ continuation: true, script: "slow-idle", persist: true });
 		const sessionBefore = await stallContinuationTurn(rpc);
 		// The switch's session_switch hook starts a turn of its own (a triggerTurn message), after the switch closed
-		// the stopped turn's run and before its prompt rebuild fails. That turn's model call stalls through the rollback.
+		// the stopped turn's run and before the switch fails. That turn's model call stalls through the rollback.
 		await rpc.promptAndWait("/goaltest-hook-turn");
-		const target = path.join(directory!, "goaltest-prompt-fails.jsonl");
+		const target = path.join(directory!, "goaltest-switch-fails.jsonl");
 		const header = { type: "session", version: 3, id: crypto.randomUUID(), timestamp: new Date().toISOString() };
 		await Bun.write(target, `${JSON.stringify({ ...header, cwd: await fs.realpath(directory!) })}\n`);
 		expect(await rejectionOf(rpc.switchSession({ sessionPath: target }))).toMatchObject({
-			message: expect.stringContaining("goaltest: the system prompt rebuild failed"),
+			message: expect.stringContaining("goaltest: the switch failed"),
 		});
 		expect(await rpc.getState()).toMatchObject({ sessionId: sessionBefore, isStreaming: true });
 		await untilSettled(rpc, "Hook turn", () => rpc.promptAndWait("/goaltest-release-hook"));

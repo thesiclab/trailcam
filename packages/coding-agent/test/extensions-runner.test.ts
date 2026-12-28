@@ -1535,15 +1535,15 @@ describe("ExtensionRunner", () => {
 				},
 				{
 					memory: () => ({
-						status: async () => ({ backend: "mnemopi", active: true, writable: true, searchable: true }),
-						search: async query => ({ backend: "mnemopi", query, count: 0, items: [] }),
-						save: async () => ({ backend: "mnemopi", stored: 1 }),
+						status: async () => ({ backend: "sharpshooter", active: true, writable: true, searchable: true }),
+						search: async query => ({ backend: "sharpshooter", query, count: 0, items: [] }),
+						save: async () => ({ backend: "sharpshooter", stored: 1 }),
 					}),
 				},
 			);
 			init(runner);
 			await runner.emit({ type: "session_start" });
-			expect(rec).toMatchObject([{ backend: "mnemopi", active: true, searchable: true }]);
+			expect(rec).toMatchObject([{ backend: "sharpshooter", active: true, searchable: true }]);
 		});
 
 		it("returns a detached service tier snapshot, forwards valid changes, and rejects invalid family tiers", async () => {

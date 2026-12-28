@@ -1106,16 +1106,6 @@ export function getBunStubDir(): string {
 	return dirs.rootSubdir(path.join("cache", "bun-stub"), "cache");
 }
 
-/** Get the local FastEmbed model cache directory (~/.omp/cache/fastembed). */
-export function getFastembedCacheDir(): string {
-	return dirs.rootSubdir(path.join("cache", "fastembed"), "cache");
-}
-
-/** Get the on-demand fastembed runtime install root (~/.omp/cache/fastembed-runtime). */
-export function getFastembedRuntimeDir(): string {
-	return dirs.rootSubdir(path.join("cache", "fastembed-runtime"), "cache");
-}
-
 /**
  * Get the directory the native addon loads downloaded tree-sitter wasm grammars
  * from (`<natives dir>/grammars`, ~/.omp/natives/grammars). The natives loader
@@ -1177,6 +1167,11 @@ export function getAgentDbPath(agentDir?: string): string {
 /** Get the last-seen-changelog-version marker file (~/.omp/agent/last-changelog-version). */
 export function getLastChangelogVersionPath(agentDir?: string): string {
 	return dirs.agentSubdir(agentDir, "last-changelog-version", "state");
+}
+
+/** Get the marker file that says the user was told their memory engine is gone (~/.omp/agent/removed-memory-engine-notice). */
+export function getRemovedMemoryEngineNoticePath(agentDir?: string): string {
+	return dirs.agentSubdir(agentDir, "removed-memory-engine-notice", "state");
 }
 
 /**

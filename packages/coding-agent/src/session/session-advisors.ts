@@ -1634,13 +1634,7 @@ export class SessionAdvisors {
 			if (this.#advisorSharedInstructions) baseSystemPrompt.push(this.#advisorSharedInstructions);
 			if (config.instructions?.trim()) baseSystemPrompt.push(config.instructions.trim());
 
-			// The default roster additionally gets `recall` when the active memory
-			// backend built it (MemoryRecallTool.createIf — hindsight/mnemopi only;
-			// sharpshooter/local expose no recall tool, so the extra name filters
-			// nothing there). The advisor's instance reads the same bank as the
-			// primary. Explicit `tools` lists stay user-owned and are not widened.
-			const names =
-				config.tools === undefined ? new Set([...ADVISOR_DEFAULT_TOOL_NAMES, "recall"]) : new Set(config.tools);
+			const names = config.tools === undefined ? ADVISOR_DEFAULT_TOOL_NAMES : new Set(config.tools);
 			// A fresh slate per advisor: tool state such as repeat-read counts must
 			// reflect this advisor's own reads, not its siblings' (#18834).
 			const slate = this.#advisorTools?.create(names);
@@ -3406,9 +3400,8 @@ export class SessionAdvisors {
 	/**
 	 * Store the memory backend's developer instructions for advisor system
 	 * prompts. Unlike {@link setContextPrompt} this never rebuilds live
-	 * runtimes: hindsight/mnemopi refresh their instructions on every turn
-	 * (per-turn recall snippets), and tearing the advisor down each time would
-	 * drop its prompt cache. Live advisors pick the new
+	 * runtimes: tearing the advisor down on every change would drop its
+	 * prompt cache. Live advisors pick the new
 	 * value up at the next natural runtime build (compaction, reset, toggle).
 	 */
 	setMemoryPrompt(memoryPrompt: string | undefined): void {

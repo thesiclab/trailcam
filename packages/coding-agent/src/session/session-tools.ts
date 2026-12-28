@@ -51,10 +51,7 @@ import {
 import { isEvalNamespaceTool } from "../mcp/eval-namespaces";
 import { namespacedMCPToolNames } from "../mcp/namespaces";
 import { deduplicateMCPToolsByName, resolveMCPToolAlias } from "../mcp/tool-bridge";
-import { resolveMemoryBackend } from "../memory-backend/resolve";
-import { MEMORY_BACKEND_TOOL_NAMES } from "../memory-backend/tool-names";
 import { invalidateToolSchemaMetadata, type SystemPromptSources } from "./context-usage";
-import type { MemoryBackendStartOptions, MemoryPromptPreparation } from "../memory-backend/types";
 import { getPerCallModelAdvertisement, type PerCallModelAdvertisement } from "../task/model-approval";
 import type { AgentDefinition } from "../task/types";
 import evalPreludeNoticePrompt from "../prompts/system/eval-prelude-notice.md" with { type: "text" };
@@ -169,7 +166,6 @@ export interface SessionToolsHost {
 	queuedMessageCount(): number;
 	planModeEnabled(): boolean;
 	model(): Model | undefined;
-	memoryBackendSession(): MemoryBackendStartOptions["session"];
 	/** Monotonic count of forced events (security, explicit rebuilds, mode changes, compaction); see {@link CommittedHead.foldedAtSeq}. */
 	forcedSeq(): number;
 	/**
@@ -182,8 +178,6 @@ export interface SessionToolsHost {
 	onHeadFolded(fold: HeadFold): void;
 	/** The newest head the branch persisted for `model` (see {@link PersistedHead}), if any. */
 	persistedHead(model: Model): PersistedHead | undefined;
-	clearMemoryPromotionSnapshot(): void;
-	captureMemoryPromotionSnapshot(prompt: string[]): void;
 	emitNotice(level: "info" | "warning" | "error", message: string, source?: string): void;
 	notifyCommandMetadataChanged(): void;
 	localProtocolOptions(): LocalProtocolOptions;
@@ -283,8 +277,6 @@ interface SessionToolsOptions {
 
 interface SystemPromptPreparation {
 	systemPrompt: string[];
-	/** Memory backend note to deliver with the turn ({@link MemoryPromptPreparation.notice}). */
-	memoryNotice?: MemoryPromptPreparation["notice"];
 	/** Publish staged state at validated delivery; false declines the prepared turn without mutation. */
 	commit?(): boolean;
 }
@@ -723,7 +715,7 @@ export class SessionTools {
 	 * ("replace the system prompt for this turn"). While set, base-prompt
 	 * rebuilds keep this override on the agent instead of the rebuilt base, so a
 	 * rebuild landing in the prompt window (compaction/promotion, memory
-	 * promotion, MCP/RPC tool refresh, hindsight MM-TTL refresh) cannot silently
+	 * promotion, MCP/RPC tool refresh) cannot silently
 	 * drop it before the request. Cleared when the turn ends.
 	 */
 	#turnSystemPromptOverride: string[] | undefined;
@@ -922,15 +914,14 @@ export class SessionTools {
 
 	/**
 	 * Replaces the controller-owned base prompt and its sources without applying them to the agent.
-	 * Pass the sources built with `prompt`; a prompt built before an appended memory promotion keeps
-	 * the current sources, since promotion only appends a block.
+	 * Pass the sources built with `prompt`.
 	 */
 	restoreBaseSystemPrompt(prompt: string[], sources: SystemPromptSources | undefined): void {
 		this.#baseSystemPrompt = prompt;
 		this.#systemPromptSources = sources;
 	}
 
-	/** Sources committed with the base prompt; appended blocks (memory promotion) keep them valid. */
+	/** Sources committed with the base prompt. */
 	get systemPromptSources(): SystemPromptSources | undefined {
 		return this.#systemPromptSources;
 	}
@@ -2103,7 +2094,6 @@ export class SessionTools {
 			this.#promptSurface = rendered.candidate;
 			this.#headSignature = rendered.signature;
 			this.#setBasePromptToolCommandNames(built.toolCommandCatalogNames);
-			this.#host.clearMemoryPromotionSnapshot();
 		}
 		// Notice baselines follow only what a render (or a renderer-less head) actually declares.
 		if (rendered || !this.#rebuildSystemPrompt) {
@@ -3078,29 +3068,6 @@ export class SessionTools {
 		}
 	}
 
-	/** Replaces memory-backend tools while preserving unrelated selections. */
-	replaceMemoryTools(tools: AgentTool[]): Promise<void> {
-		return this.runToolRegistryMutation(async () => {
-			const removed = new Set<string>(MEMORY_BACKEND_TOOL_NAMES.filter(name => this.#builtInToolNames.has(name)));
-			const nextActive = this.getEnabledToolNames().filter(name => !removed.has(name));
-			for (const name of removed) {
-				this.#toolRegistry.delete(name);
-				this.#builtInToolNames.delete(name);
-			}
-
-			for (const tool of tools) {
-				if (!MEMORY_BACKEND_TOOL_NAMES.some(name => name === tool.name) || this.#toolRegistry.has(tool.name)) {
-					continue;
-				}
-				const wrapped = this.#wrapRuntimeTool(tool);
-				this.#toolRegistry.set(wrapped.name, wrapped);
-				this.#builtInToolNames.add(wrapped.name);
-				nextActive.push(wrapped.name);
-			}
-			await this.#applyActiveToolsByName([...new Set(nextActive)]);
-		});
-	}
-
 	/**
 	 * Reconciles the private `think` scratchpad with the `externalThinking`
 	 * setting and the active model. Enabling constructs the tool once;
@@ -3265,8 +3232,8 @@ export class SessionTools {
 	}
 
 	/** Renders the base prompt for the live tools; committing it folds the head. */
-	async #prepareBaseSystemPrompt(isCurrent?: () => boolean): Promise<SystemPromptPreparation | undefined> {
-		if (this.#host.isDisposed() || !this.#rebuildSystemPrompt || isCurrent?.() === false) return;
+	async #prepareBaseSystemPrompt(): Promise<SystemPromptPreparation | undefined> {
+		if (this.#host.isDisposed() || !this.#rebuildSystemPrompt) return;
 		const activeToolNames = this.getActiveToolNames();
 		this.#setActiveToolNames?.(activeToolNames);
 		const previousBaseSystemPrompt = this.#baseSystemPrompt;
@@ -3286,74 +3253,14 @@ export class SessionTools {
 		return {
 			systemPrompt: rendered.built.systemPrompt,
 			commit: () => {
-				// Publish only to a live, current session whose base this preparation still owns: a
+				// Publish only to a live session whose base this preparation still owns: a
 				// handler may have folded while this preparation awaited its commit.
-				if (this.#host.isDisposed() || isCurrent?.() === false) return false;
+				if (this.#host.isDisposed()) return false;
 				if (this.#baseSystemPrompt !== previousBaseSystemPrompt) return true;
 				this.#commitHead(rendered, "refresh");
 				return true;
 			},
 		};
-	}
-
-	/** Stages memory prompt injection; the owning turn commits it together with extension policy. */
-	async buildSystemPromptForAgentStart(
-		promptText: string,
-		isCurrent: () => boolean,
-		signal?: AbortSignal,
-	): Promise<SystemPromptPreparation> {
-		const backend = await resolveMemoryBackend(this.#host.settings);
-		if (!isCurrent() || !backend.beforeAgentStartPrompt) return { systemPrompt: this.#baseSystemPrompt };
-
-		try {
-			const memory = await backend.beforeAgentStartPrompt(this.#host.memoryBackendSession(), promptText, signal);
-			if (!isCurrent() || !memory) return { systemPrompt: this.#baseSystemPrompt };
-			const injected = memory.context;
-			// Promotion appends to the head, so it only lands where a fold is free (a transcript's
-			// first turn); a warm resumed transcript keeps its head and gets the notice alone.
-			if (!injected || !this.#headFoldAllowed(false)) {
-				return {
-					systemPrompt: this.#baseSystemPrompt,
-					memoryNotice: memory.notice,
-					commit: () => isCurrent() && memory.commit(),
-				};
-			}
-
-			let refreshed: SystemPromptPreparation | undefined;
-			try {
-				refreshed = await this.runToolRegistryMutation(() => this.#prepareBaseSystemPrompt(isCurrent));
-			} catch (refreshErr) {
-				logger.debug("Memory backend prompt refresh after beforeAgentStartPrompt failed", {
-					backend: backend.id,
-					error: String(refreshErr),
-				});
-			}
-			if (!isCurrent()) return { systemPrompt: this.#baseSystemPrompt };
-
-			const preparedBase = refreshed?.systemPrompt ?? this.#baseSystemPrompt;
-			const stablePrompt = [...preparedBase, injected];
-			return {
-				systemPrompt: stablePrompt,
-				memoryNotice: memory.notice,
-				commit: () => {
-					if (!isCurrent() || !memory.commit()) return false;
-					refreshed?.commit?.();
-					// A handler may have refreshed tools or policy. Promote the recall onto
-					// that winning base, never replace it with the preparation's snapshot.
-					const currentBase = this.#baseSystemPrompt;
-					this.#host.captureMemoryPromotionSnapshot(currentBase);
-					this.#baseSystemPrompt = currentBase === preparedBase ? stablePrompt : [...currentBase, injected];
-					this.#commitHead(undefined, "memory");
-					return true;
-				},
-			};
-		} catch (err) {
-			logger.debug("Memory backend beforeAgentStartPrompt failed", {
-				backend: backend.id,
-				error: String(err),
-			});
-			return { systemPrompt: this.#baseSystemPrompt };
-		}
 	}
 
 	/**

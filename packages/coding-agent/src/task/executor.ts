@@ -66,13 +66,11 @@ import type { ToolPathWithSource } from "../extensibility/custom-tools";
 import type { CustomTool } from "../extensibility/custom-tools/types";
 import type { PreparedExtension } from "../extensibility/extensions/types";
 import { buildSkillPromptMessage, filterSkillsByAllowlist, type Skill } from "../extensibility/skills";
-import type { HindsightSessionStateApi } from "../hindsight/state";
 import type { LocalProtocolOptions } from "../internal-urls";
 import { IrcBus } from "../irc/bus";
 import { parseAgentMcp } from "../discovery/helpers";
 import type { MCPManagerApi, MCPToolGrant, MCPToolScope } from "../mcp/manager";
 import { intersectMCPServers, scopeMCPManager, unscopeMCPManager } from "../mcp/server-scope";
-import type { MnemopiSessionStateApi } from "../mnemopi/state";
 import { initializeExtensions } from "../modes/runtime-init";
 import subagentAsyncPendingTemplate from "../prompts/system/subagent-async-pending.md" with { type: "text" };
 import subagentJobsBlockTemplate from "../prompts/system/subagent-jobs-block.md" with { type: "text" };
@@ -714,8 +712,6 @@ export interface ExecutorOptions {
 	 * artifacts directory (no per-subagent subdir).
 	 */
 	parentArtifactManager?: ArtifactManagerApi;
-	parentHindsightSessionState?: HindsightSessionStateApi;
-	parentMnemopiSessionState?: MnemopiSessionStateApi;
 	/**
 	 * Parent agent's OpenTelemetry configuration. When defined, the subagent's
 	 * loop is started with the same tracer/hooks but its own agent identity
@@ -5844,26 +5840,29 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 								resolvedModel,
 								inheritedSubagentServiceTiers(settings, options.parentServiceTier),
 							);
-			const retryFallbackRole = pinnedModel || userTaggedModel
-				? undefined
-				: installSubagentRetryFallbackChain({
-						settings: subagentSettings,
-						id,
-						candidates: resolveSubagentRetryFallbackCandidates(
-							modelPatterns,
-							modelRegistry,
-							subagentSettings,
-						).filter(candidate => allowedProvider === undefined || candidate.model.provider === allowedProvider),
-						inheritedFallbackChain:
-							allowedProvider === undefined
-								? inheritedRetryFallbackChain
-								: inheritedRetryFallbackChain?.filter(entry => {
-										const candidate = resolveModelOverride([entry], modelRegistry, subagentSettings).model;
-										return candidate?.provider === allowedProvider;
-									}),
-						model,
-						authFallbackUsed,
-					});
+			const retryFallbackRole =
+				pinnedModel || userTaggedModel
+					? undefined
+					: installSubagentRetryFallbackChain({
+							settings: subagentSettings,
+							id,
+							candidates: resolveSubagentRetryFallbackCandidates(
+								modelPatterns,
+								modelRegistry,
+								subagentSettings,
+							).filter(
+								candidate => allowedProvider === undefined || candidate.model.provider === allowedProvider,
+							),
+							inheritedFallbackChain:
+								allowedProvider === undefined
+									? inheritedRetryFallbackChain
+									: inheritedRetryFallbackChain?.filter(entry => {
+											const candidate = resolveModelOverride([entry], modelRegistry, subagentSettings).model;
+											return candidate?.provider === allowedProvider;
+										}),
+							model,
+							authFallbackUsed,
+						});
 			if (retryFallbackRole) {
 				logger.debug("Configured subagent runtime model fallback chain", {
 					role: retryFallbackRole,
@@ -6141,8 +6140,6 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 					// so nested lifecycle/progress/event frames reach its surfaces
 					// without leaking into another root session's traffic.
 					subagentEventBus: options.subagentEventBus,
-					parentHindsightSessionState: options.parentHindsightSessionState,
-					parentMnemopiSessionState: options.parentMnemopiSessionState,
 					parentTaskPrefix: id,
 					asyncJobManager: options.asyncJobManager,
 					parentAgentId: options.parentAgentId,

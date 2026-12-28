@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { captureStage, skipsAt } from "../deviations";
 import { checkFlowCase, flowCaseFiles, loadFlowCase } from "./tool-flows";
 
-const IDS = ["grep", "glob", "lsp", "web_search", "github", "goal", "debug", "recall", "reflect", "retain", "mcp"];
+const IDS = ["grep", "glob", "lsp", "web_search", "github", "goal", "debug", "mcp"];
 
 for (const id of IDS) {
 	const screen = `transcript/tool/${id}`;

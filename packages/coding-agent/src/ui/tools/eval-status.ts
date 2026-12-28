@@ -104,9 +104,6 @@ const OP_ICONS: Readonly<Record<string, string>> = {
 	wait: "tool.job",
 	goal: "tool.goal",
 	resolve: "tool.resolve",
-	recall: "tool.memory",
-	reflect: "tool.memory",
-	retain: "tool.memory",
 	eval: "tool.eval",
 };
 

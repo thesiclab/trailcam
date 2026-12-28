@@ -5,7 +5,6 @@ This document covers the on-device models in the `local` catalog and records the
 ```yaml
 modelRoles:
    tiny: local/lfm2.5-230m
-   memory: local/lfm2-1.2b
    speech: local/phonon-31m
    dictation: local/fluid-speech-pro
    # A local tiny model may also serve typed judgments:
@@ -14,7 +13,6 @@ modelRoles:
 retry:
    fallbackChains:
       tiny: []
-      memory: []
       speech: []
       dictation: []
       judge: []
@@ -24,7 +22,7 @@ An explicit empty chain keeps each workload local. Leaving a model-kind chain un
 
 Inspect the catalog with `trailcam models --kind tiny`, `trailcam models --kind tts`, and `trailcam models --kind stt`. Download tiny models with `trailcam tiny-models list`, `trailcam tiny-models download <model-id>`, or `trailcam tiny-models download all`. Run `trailcam setup speech` to choose, persist, and download the local speech and dictation models selected by their roles.
 
-The tiny-model CLI and source registry retain **title** and **memory** groupings because those are the workloads used to benchmark and recommend model sizes. They are not runtime model classes: every entry in both groups has catalog kind `tiny`, and any compatible entry can be assigned to `tiny`, `memory`, or `judge`. Choose based on quality and resource needs rather than the CLI grouping alone.
+The tiny-model CLI and source registry retain **title** and **memory** groupings because those are the workloads used to benchmark and recommend model sizes. They are not runtime model classes: every entry in both groups has catalog kind `tiny`, and any compatible entry can be assigned to `tiny` or `judge`. Choose based on quality and resource needs rather than the CLI grouping alone.
 
 ## Runtime / environment findings
 
@@ -135,9 +133,10 @@ The tiny-model CLI and source registry retain **title** and **memory** groupings
 **Shipped local options**: `lfm2.5-230m`, `lfm2.5-350m`, `falcon-h1-90m`.
 When `modelRoles.tiny` is unset, title generation resolves its built-in online role path; no local weights are downloaded automatically. A local primary is an explicit no-billing boundary: if its worker fails or returns no title, the session stays untitled instead of falling through to an online model. `display.stepSummaries` captions follow the same rule: a failing local primary leaves the step uncaptioned and sends no step text online. The default download for a bare `trailcam tiny-models` command is `lfm2.5-230m`.
 
-## Task 2: Mnemopi memory (`modelRoles.memory`)
+## Task 2: Memory extraction and consolidation
 
-Mnemopi runs two small-LLM tasks:
+These experiments were made for a memory engine that Trailcam no longer has. The models they led to stay in
+the catalog and can serve the `tiny` and `judge` roles. The engine ran two small-LLM tasks:
 
 1. **Extraction** — pull durable, structured items from a single message.
 2. **Consolidation** — summarize a list of memories into 1–3 faithful sentences.
@@ -152,11 +151,8 @@ The experiments exposed two problems with the stock 5-category JSON prompt:
 1. The all-empty example `{"facts":[],...}` was **copied verbatim**, producing no facts.
 2. Object-valued category entries previously became `[object Object]`.
 
-The managed memory path now puts extraction instructions in a system turn and the raw
-message in the user turn, for both local and online models. It requests **one plain-text
-fact per line**, or exactly `NO_FACTS` for greetings and other nonpersistent content.
-The current parser also accepts structured category objects with string entries or
-recognized text fields; it no longer coerces arbitrary objects to strings.
+Asking for **one plain-text fact per line** in a system turn, or exactly `NO_FACTS` for
+greetings and other nonpersistent content, avoided both.
 
 ### Technique polarity flips vs titles
 
@@ -193,15 +189,6 @@ Of the runnable options, `lfm2-1.2b` loads fastest and is a solid all-rounder; n
 
 **Configured local options**: `llama3.2:3b`, `qwen3-1.7b` (ONNX-disabled as described above),
 `gemma-3-1b`, `qwen2.5-1.5b`, `lfm2-1.2b`.
-When `modelRoles.memory` is unset, it resolves through the effective `tiny` role and then the built-in smol priority list; no local weights are downloaded automatically.
-
-### Mnemopi parser behavior
-
-`packages/mnemopi/src/core/extraction.ts` preserves structured facts, instructions,
-preferences, timelines, and knowledge-graph triples. It extracts recognized text fields
-from object-valued entries rather than returning `[object Object]`. The plain-line
-fallback still ignores lines of 10 characters or fewer, so a short fact such as
-`Name: Can` is discarded; structured string entries do not have that length gate.
 
 ## Local speech and dictation models
 
@@ -273,8 +260,7 @@ In Tern, click the microphone beside Send, speak when **Recording · Stop** appe
 
 ## Integration notes
 
-- Local tiny inference for title, memory, or judgment workloads is selected with a `local/<model-id>` role assignment. An unset `tiny` role stays on its online default; an unset `memory` role follows the effective `tiny` role and can therefore become local when `tiny` is local. Unset `speech` and `dictation` roles use their own built-in priority lists, whose first candidates are local.
+- Local tiny inference for title or judgment workloads is selected with a `local/<model-id>` role assignment. An unset `tiny` role stays on its online default. Unset `speech` and `dictation` roles use their own built-in priority lists, whose first candidates are local.
 - Local inference runs **in a worker** (off the main thread); weights are downloaded only when a local candidate is used or explicitly prefetched with `trailcam tiny-models` or `trailcam setup speech`, then cached on disk.
-- Session-title generation uses `modelRoles.tiny`; Mnemopi extraction and consolidation use `modelRoles.memory` when its LLM mode is enabled. Their distinct prompts and benchmark groups do not impose separate runtime model types.
+- Session-title generation uses `modelRoles.tiny`.
 - Auto-thinking, Smart unexpected-stop detection, typed Eval judgments, and AI-assisted git staging use the `judge` role. Assign `typesafe/jev-1.14.0` for TypeSafe or a compatible local tiny model for on-device judgment; order alternatives under `retry.fallbackChains.judge`.
-- Managed memory extraction uses the shared line-format, small-talk-guarded system prompt on both local and online transports. A local primary additionally selects the local consolidation prompt. Explicit external Mnemopi endpoints remain authoritative instead of being replaced by the memory role.

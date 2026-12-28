@@ -41,9 +41,6 @@
 			"path": "./packages/metaharness/src/web"
 		},
 		{
-			"path": "./packages/mnemopi"
-		},
-		{
 			"path": "./packages/natives"
 		},
 		{

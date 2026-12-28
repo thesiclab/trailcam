@@ -101,6 +101,7 @@ import type { MCPManager } from "./mcp";
 import { cfgMcpAllowedServers } from "./mcp/settings";
 import type { InteractiveMode } from "./modes/interactive-mode";
 import { captureStartupPrivateDialogs } from "./modes/controllers/private-dialog";
+import { takeRemovedMemoryEngineNotice } from "./memory-backend/removed-engine";
 import { offerForeignConfigMigration, pendingForeignConfigMigration } from "./modes/foreign-config-migration";
 import { formatSessionContinuationNotice } from "./modes/persistence-failure";
 import { claimRpcInput } from "./modes/rpc/rpc-input";
@@ -2201,6 +2202,8 @@ export async function runRootCommand(
 			if (isInteractive) notifs.push({ kind: "warn", message: warning });
 			else writeStartupWarning(warning);
 		};
+		const removedEngineNotice = await takeRemovedMemoryEngineNotice(settingsInstance);
+		if (removedEngineNotice) startupWarning(removedEngineNotice);
 		for (const continuation of resumedContinuations) {
 			startupNotice(formatSessionContinuationNotice(continuation), { plainNewline: true });
 		}

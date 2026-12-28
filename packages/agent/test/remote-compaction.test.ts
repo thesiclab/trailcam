@@ -2396,9 +2396,7 @@ describe("compact() remote compaction", () => {
 		const { fetch, requests } = recordFetch(() =>
 			compactionSse(compactionItem, { input_tokens: 55, output_tokens: 3, total_tokens: 58 }),
 		);
-		const loadExtraContext = vi.fn(async () => ["fresh pre-compaction memory"]);
-
-		const result = await runCompact(preparation, v2Model(), { fetch, loadExtraContext });
+		const result = await runCompact(preparation, v2Model(), { fetch });
 
 		expect(requests).toHaveLength(1);
 		const { body } = requests[0]!;
@@ -2418,7 +2416,6 @@ describe("compact() remote compaction", () => {
 		const remote = getCompactionV2PreserveData(result.preserveData);
 		expect(remote).toMatchObject({ usedTokens: 55 });
 		expect(remote?.replacementHistory.at(-1)).toEqual(compactionItem);
-		expect(loadExtraContext).not.toHaveBeenCalled();
 		expect(result.summary).toBe(
 			"Remote compaction preserved provider-native history for this session. Compaction processed 55 input tokens.",
 		);
@@ -2754,12 +2751,10 @@ describe("compact() remote compaction", () => {
 			const content = summaries === 1 ? "configured remote history summary" : "configured remote short summary";
 			return Response.json({ choices: [{ message: { content } }] });
 		});
-		const loadExtraContext = vi.fn(async () => ["fresh pre-compaction memory"]);
-
 		const result = await runCompact(
 			makePreparation({}, { remoteEndpoint, remoteStreamingV2Enabled: true }),
 			v2Model(),
-			{ fetch, extraContext: ["extension context"], loadExtraContext },
+			{ fetch, extraContext: ["extension context"] },
 		);
 
 		expect(pathnames(requests)).toEqual([
@@ -2771,39 +2766,11 @@ describe("compact() remote compaction", () => {
 		expect(result.summary).toContain("configured remote history summary");
 		expect(result.shortSummary).toBe("configured remote short summary");
 		expect(completeSpy).not.toHaveBeenCalled();
-		expect(loadExtraContext).toHaveBeenCalledTimes(1);
 		expect(
 			requests[2]?.body.messages?.some(
-				message =>
-					message.role === "user" &&
-					message.content.includes("extension context") &&
-					message.content.includes("fresh pre-compaction memory"),
+				message => message.role === "user" && message.content.includes("extension context"),
 			),
 		).toBe(true);
-	});
-
-	test("cancels before the fallback request when recall is aborted", async () => {
-		const remoteEndpoint = "http://summary.test/v1/chat/completions";
-		const controller = new AbortController();
-		const { fetch, requests } = recordFetch(() => new Response("native unavailable", { status: 400 }));
-
-		await expect(
-			compact(
-				makePreparation({}, { remoteEndpoint, remoteStreamingV2Enabled: true }),
-				v2Model(),
-				"test-key",
-				undefined,
-				controller.signal,
-				{
-					fetch,
-					loadExtraContext: async () => {
-						controller.abort(new Error("recall cancelled"));
-						return undefined;
-					},
-				},
-			),
-		).rejects.toThrow("recall cancelled");
-		expect(requests.map(request => request.url)).not.toContain(remoteEndpoint);
 	});
 
 	test("native compaction server failure rejects without generic summarization", async () => {

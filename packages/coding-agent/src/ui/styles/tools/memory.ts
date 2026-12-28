@@ -1,15 +1,13 @@
-/** The `memory` look (retain, recall, reflect): a status head, then the memories or matched lines. */
+/** The `memory` look (learn): a status head, then the stored lesson. */
 import type { UiNode } from "@oh-my-pi/pi-tui";
 import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
+import { truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
 import type { MemoryTerm } from "../../tools/memory";
 import { expandHint, standaloneErrorRows } from "./frame";
 import { defineToolLook, toolProps } from "./look";
 
-/** Retained memories listed while collapsed. */
+/** Lessons listed while collapsed. */
 const COLLAPSED_ITEMS = 8;
-/** Query characters the head shows. */
-const QUERY_CHARS = 80;
 
 function paintMemory(node: UiNode, cx: PaintContext): Block {
 	const props = toolProps(node);
@@ -20,34 +18,18 @@ function paintMemory(node: UiNode, cx: PaintContext): Block {
 	const expanded = props.collapsed === false;
 	const glyph = !term.result
 		? theme.fg("muted", theme.symbols.symbol("status.pending"))
-		: props.tone === "warning"
-			? theme.fg("warning", theme.symbols.symbol("status.warning"))
-			: theme.fg("accent", theme.symbols.symbol("tool.memory"));
-	let head = `${glyph} ${theme.fg("accent", term.title)}`;
-	if (term.query) head += `: ${theme.fg("muted", truncate(term.query, QUERY_CHARS))}`;
-	if (term.outcome) head += ` ${theme.fg("dim", term.outcome)}`;
-	// A pending call wraps its query; a result keeps its head to one row.
-	const rows = term.result ? [truncate(head, cx.width, "")] : wrap(head, cx.width);
-	const more = (text: string | undefined) =>
-		rows.push(truncate(`  ${text ? `${theme.fg("dim", text)} ` : ""}${expandHint(theme)}`, cx.width, ""));
+		: theme.fg("accent", theme.symbols.symbol("tool.memory"));
+	const head = `${glyph} ${theme.fg("accent", term.title)}`;
+	const rows = [truncate(head, cx.width, "")];
 	if (term.items && term.items.length > 0) {
 		const items = term.items;
 		const shown = expanded ? items : items.slice(0, COLLAPSED_ITEMS);
 		const prefix = `  ${theme.fg("muted", theme.symbols.symbol("format.bullet"))} `;
 		const contentWidth = Math.max(1, cx.width - visibleWidth(prefix));
 		for (const item of shown) rows.push(`${prefix}${theme.fg("muted", truncate(item, contentWidth))}`);
-		if (shown.length < items.length) more(`${theme.symbols.ellipsis} ${items.length - shown.length} more`);
-	}
-	if (term.lines && term.lines.length > 0) {
-		const lines = term.lines;
-		const limit = expanded ? (term.expandedLines ?? lines.length) : (term.collapsedLines ?? lines.length);
-		const shown = lines.slice(0, limit);
-		for (const line of shown) rows.push(truncate(`  ${theme.fg("muted", line)}`, cx.width, ""));
-		const hidden = lines.length - shown.length;
-		if (hidden > 0) {
-			const count = shown.length > 0 ? `${theme.symbols.ellipsis} ${hidden} more lines` : undefined;
-			if (expanded) rows.push(truncate(`  ${theme.fg("dim", count ?? "")}`, cx.width, ""));
-			else more(count);
+		if (shown.length < items.length) {
+			const more = theme.fg("dim", `${theme.symbols.ellipsis} ${items.length - shown.length} more`);
+			rows.push(truncate(`  ${more} ${expandHint(theme)}`, cx.width, ""));
 		}
 	}
 	return { rows };

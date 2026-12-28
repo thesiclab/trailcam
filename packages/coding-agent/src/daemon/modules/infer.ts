@@ -1,15 +1,12 @@
 /**
  * `infer` daemon module: one unit per loaded local model (tiny-model ONNX or
- * MLX worker, mnemopi fastembed worker), each a child of the daemon.
+ * MLX worker), each a child of the daemon.
  *
  * Children speak LF-delimited JSON over stdin/stdout (logs go to stderr).
  * Every attached tunnel speaks the same JSONL protocol as the child (`ping`,
- * `load`/`chat` for tiny, `init`/`embed` for embeddings); the unit rewrites
- * request ids per tunnel, routes replies back, counts in-flight work for
+ * `load`/`chat`); the unit rewrites request ids per tunnel, routes replies back, counts in-flight work for
  * {@link ModuleUnit.busy}, and fails a tunnel's requests when the child dies.
- * The tiny workers serialize their own work; the embed worker runs requests
- * concurrently, and an `embed` exceeding {@link INFER_EMBED_TIMEOUT_MS} gets
- * its (wedged) child SIGKILLed and lazily respawned on the next request.
+ * The workers serialize their own work.
  *
  * Children are always SIGKILLed, never asked to exit: `onnxruntime-node`'s
  * NAPI finalizer must never run (issues #1606, #3031).
@@ -34,14 +31,6 @@ export const INFER_IDLE_MS = 15 * 60 * 1_000;
  * (issue #20452).
  */
 export const INFER_LINGER_MS = 10_000;
-/** Bound on one steady-state `embed`; a longer stall means a hung native runtime (issues #4792, #7352). */
-export const INFER_EMBED_TIMEOUT_MS = 120_000;
-/**
- * Bound on an embed unit's `init` (model load). First use can install the runtime and download the
- * model, so this is generous; past it the child is wedged (issue #12276) and is reaped like a stalled
- * embed, so the caller's retry gets a fresh child instead of the wedged one.
- */
-export const INFER_EMBED_INIT_TIMEOUT_MS = 15 * 60_000;
 /** Prefix of the error a client sees when its tunnel to an infer unit closes. */
 export const INFER_CONNECTION_CLOSED = "infer connection closed";
 
@@ -51,22 +40,20 @@ const TERMINAL_REPLIES: Record<string, true> = {
 	pong: true,
 	loaded: true,
 	text: true,
-	ready: true,
-	vectors: true,
 	error: true,
 };
 
 /** Launch parameters of one infer unit; read only when the unit is created. */
 export interface InferParams {
-	/** `tiny` units end with their child; `embed` units respawn it lazily and reap wedged inits/embeds. */
-	worker: "tiny" | "embed";
+	/** Worker kind; a daemon of an older build checks it. */
+	worker: "tiny";
 	label: string;
 	application: string;
 	args: string[];
 	cwd: string;
 	/** Complete child environment (from `inferenceWorkerEnv`). */
 	env: Record<string, string>;
-	/** Idle grace override (`OMP_TINY_WORKER_IDLE_MS` / `OMP_MNEMOPI_EMBED_IDLE_MS`). */
+	/** Idle grace override (`OMP_TINY_WORKER_IDLE_MS`). */
 	idleMs?: number;
 }
 
@@ -100,7 +87,7 @@ function parseParams(value: unknown): InferParams {
 	const params = value as Partial<InferParams> | undefined;
 	if (
 		!params ||
-		(params.worker !== "tiny" && params.worker !== "embed") ||
+		params.worker !== "tiny" ||
 		typeof params.label !== "string" ||
 		typeof params.application !== "string" ||
 		!Array.isArray(params.args) ||
@@ -121,7 +108,6 @@ interface InFlight {
 	tunnel: TunnelState;
 	/** The client's own request id. */
 	id: string;
-	timer?: NodeJS.Timeout;
 }
 
 /** One loaded model: its worker child plus the routing between tunnels and that child. */
@@ -135,12 +121,6 @@ class InferUnit implements ModuleUnit {
 	#child: ManagedChild | undefined;
 	#stderrTail = "";
 	#inFlight = new Map<string, InFlight>();
-	/**
-	 * Reaper timers of `embed` requests whose tunnel closed while the current
-	 * child still runs them, keyed by child-side id. Nobody awaits the answer,
-	 * but a wedged child must still die at the original deadline.
-	 */
-	#orphanedReapers = new Map<string, NodeJS.Timeout>();
 	#tunnels = new Set<TunnelState>();
 	#nextId = 0;
 	#stopped = false;
@@ -186,11 +166,9 @@ class InferUnit implements ModuleUnit {
 				this.#tunnels.delete(state);
 				// Nobody reads these answers, and a request the child never answers must
 				// not keep the unit busy forever; late replies find no entry and are dropped.
-				// An embed's reaper keeps running: the child may be wedged on it.
 				for (const [id, entry] of this.#inFlight) {
 					if (entry.tunnel !== state) continue;
 					this.#inFlight.delete(id);
-					if (entry.timer) this.#orphanedReapers.set(id, entry.timer);
 				}
 			},
 		);
@@ -202,7 +180,6 @@ class InferUnit implements ModuleUnit {
 		const child = this.#child;
 		this.#child = undefined;
 		child?.kill("SIGKILL");
-		this.#clearOrphanedReapers();
 		this.#failAll(`${this.label} stopped: ${reason}`);
 		if (child) await child.exited.catch(() => undefined);
 		this.#end({ reason });
@@ -242,13 +219,7 @@ class InferUnit implements ModuleUnit {
 			}
 		}
 		const id = String(++this.#nextId);
-		const entry: InFlight = { tunnel, id: clientId };
-		if (this.#params.worker === "embed" && (request.type === "embed" || request.type === "init")) {
-			const wedged = child;
-			const timeoutMs = request.type === "init" ? INFER_EMBED_INIT_TIMEOUT_MS : INFER_EMBED_TIMEOUT_MS;
-			entry.timer = setTimeout(() => this.#reap(wedged), timeoutMs);
-		}
-		this.#inFlight.set(id, entry);
+		this.#inFlight.set(id, { tunnel, id: clientId });
 		child.write(`${JSON.stringify({ ...request, id })}\n`);
 	}
 
@@ -265,59 +236,24 @@ class InferUnit implements ModuleUnit {
 		}
 		if (typeof message.id !== "string") return;
 		const entry = this.#inFlight.get(message.id);
-		if (!entry) {
-			// The child answered an orphaned embed: it is not wedged on it after all.
-			const reaper = this.#orphanedReapers.get(message.id);
-			if (reaper && TERMINAL_REPLIES[message.type] === true) {
-				clearTimeout(reaper);
-				this.#orphanedReapers.delete(message.id);
-			}
-			return;
-		}
-		if (TERMINAL_REPLIES[message.type] === true) {
-			this.#inFlight.delete(message.id);
-			clearTimeout(entry.timer);
-		}
+		if (!entry) return;
+		if (TERMINAL_REPLIES[message.type] === true) this.#inFlight.delete(message.id);
 		this.#reply(entry.tunnel, { ...message, id: entry.id });
 	}
 
 	#onChildExit(child: ManagedChild, exitCode: number | undefined, signal: number | undefined): void {
 		if (child !== this.#child) return;
 		this.#child = undefined;
-		this.#clearOrphanedReapers();
 		const status = signal !== undefined ? `signal ${signal}` : `code ${exitCode ?? "?"}`;
 		const tail = this.#stderrTail.trim().slice(-500);
 		this.#failAll(`${this.label} exited with ${status}${tail ? `: ${tail}` : ""}`);
-		if (this.#params.worker === "tiny") {
-			this.#end({ exitCode, reason: `worker exited with ${status}` });
-			return;
-		}
-		// Embed units respawn on the next request.
-		this.#ctx.changed(this.#unitId);
-	}
-
-	/** SIGKILL a wedged embed child; the next request gets a fresh one. */
-	#reap(child: ManagedChild): void {
-		if (child !== this.#child) return;
-		this.#child = undefined;
-		logger.warn("infer: embed worker request timed out; killing worker", { unit: this.#unitId, pid: child.pid });
-		child.kill("SIGKILL");
-		this.#clearOrphanedReapers();
-		this.#failAll(`${this.label} request timed out`);
-		this.#ctx.changed(this.#unitId);
-	}
-
-	/** The child running the orphaned embeds is gone; their reapers have nothing left to kill. */
-	#clearOrphanedReapers(): void {
-		for (const timer of this.#orphanedReapers.values()) clearTimeout(timer);
-		this.#orphanedReapers.clear();
+		this.#end({ exitCode, reason: `worker exited with ${status}` });
 	}
 
 	#failAll(error: string): void {
 		const entries = [...this.#inFlight.values()];
 		this.#inFlight.clear();
 		for (const entry of entries) {
-			clearTimeout(entry.timer);
 			this.#reply(entry.tunnel, { type: "error", id: entry.id, error });
 		}
 	}
@@ -360,7 +296,7 @@ export const inferModule: DaemonModule = {
 
 /** What a client opens: the unit identity plus its launch parameters. */
 export interface InferOpenSpec {
-	/** `tiny:<modelKey>:<backend>:<device>:<dtype>` or `embed:<model>:<cacheDirHash>`. */
+	/** `tiny:<modelKey>:<backend>:<device>:<dtype>`. */
 	key: string;
 	params: InferParams;
 	policy?: Partial<UnitPolicy>;
