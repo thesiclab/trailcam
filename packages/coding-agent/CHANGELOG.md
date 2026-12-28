@@ -21,6 +21,7 @@
 ### Removed
 
 - **Breaking:** The `essence_identity` tool and the portrait option of `essence_propose`. The agent no longer writes its Identity: you change it in `/essence`. A rule about its own behavior it does not save, and you decide what happens with it ([#649](https://github.com/thesiclab/trailcam/issues/649)).
+- **Breaking:** The `access_note` tool of the Item 17 extension. The access map shows only what Trailcam reads from the live system: a failed door call no longer adds a line, and lines stored earlier are not shown ([#676](https://github.com/thesiclab/trailcam/issues/676)).
 
 ### Fixed
 
