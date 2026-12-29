@@ -50,7 +50,7 @@ import {
 	executeInlineBuiltinSlashCommand,
 	lookupBuiltinSlashCommand,
 } from "../../slash-commands/builtin-registry";
-import { restoreDetachedDraft } from "../../slash-commands/helpers/draft";
+import { commandPromptInput, restoreDetachedDraft } from "../../slash-commands/helpers/draft";
 import { parseSlashCommand } from "../../slash-commands/helpers/parse";
 import { parseConfiguredThinkingLevel } from "../../thinking/levels";
 import { isTinyLocalModelKey } from "../../tiny/models";
@@ -686,11 +686,12 @@ export class InputController {
 		onForwarded: (forwarded: boolean) => void,
 		onError?: () => void,
 		audios?: AudioContent[],
+		typed?: string,
 	): Promise<void> {
 		try {
 			const forwarded = await this.ctx.withLocalSubmission(
 				text,
-				() => this.ctx.session.prompt(text, { streamingBehavior: "steer", images, audios, richText }),
+				() => this.ctx.session.prompt(text, { streamingBehavior: "steer", images, audios, richText, typed }),
 				{ imageCount: images?.length ?? 0, richText },
 			);
 			onForwarded(forwarded);
@@ -1944,6 +1945,7 @@ export class InputController {
 				(DETACHED_DRAFT_COMMANDS.has(submittedMode) || this.ctx.composer.text() !== draftText);
 
 			// Handle built-in slash commands
+			let typed: string | undefined;
 			if (text) {
 				this.#recordSlashCommandUsage(text);
 				const input = { richText, images: inputImages, imageLinks: inputImageLinks };
@@ -1965,9 +1967,7 @@ export class InputController {
 				const remaining = this.#settleSlashCommand(text, slashResult, richText);
 				if (remaining === undefined) return;
 				if (remaining !== text) {
-					richText = text.endsWith(remaining)
-						? stripDraftPrefix(richText, text.length - remaining.length)
-						: undefined;
+					({ richText, typed } = commandPromptInput(text, richText, remaining));
 					text = remaining;
 				}
 			}
@@ -2083,7 +2083,7 @@ export class InputController {
 			// Queue input during compaction
 			if (this.ctx.session.isCompacting) {
 				const images = inputImages && inputImages.length > 0 ? [...inputImages] : undefined;
-				this.ctx.queueCompactionMessage(text, "steer", images, { richText });
+				this.ctx.queueCompactionMessage(text, "steer", images, { richText, typed });
 				// An inline `/loop` body queued here arms the loop only when it is
 				// an actual model prompt. Skill/bash/python bodies never reach this
 				// branch, but an extension-command body would otherwise be retained
@@ -2127,7 +2127,7 @@ export class InputController {
 					(await this.ctx.askBtwWhileWorking({
 						question: richTextToLlmText(richText ?? text, { obfuscator: this.ctx.session.obfuscator }),
 						images,
-						draft: { text, richText, imageLinks: inputImageLinks },
+						draft: { text, richText, typed, imageLinks: inputImageLinks },
 					}))
 				)
 					return;
@@ -2145,6 +2145,7 @@ export class InputController {
 					},
 					undefined,
 					inputAudios,
+					typed,
 				);
 				this.ctx.updatePendingMessagesDisplay();
 				return;
@@ -2172,7 +2173,15 @@ export class InputController {
 				// streaming-branch Enter (above) and keeps the message from throwing
 				// AgentBusyError on that race.
 				const submission = this.ctx.startPendingSubmission(
-					{ text, richText, images, imageLinks: inputImageLinks, audios: inputAudios, streamingBehavior: "steer" },
+					{
+						text,
+						richText,
+						typed,
+						images,
+						imageLinks: inputImageLinks,
+						audios: inputAudios,
+						streamingBehavior: "steer",
+					},
 					{ clearEditor: false },
 				);
 				this.ctx.onInputCallback(submission);
@@ -2198,6 +2207,7 @@ export class InputController {
 					},
 					parkLoop,
 					inputAudios,
+					typed,
 				);
 				this.ctx.updatePendingMessagesDisplay();
 			}
@@ -2418,7 +2428,7 @@ export class InputController {
 				}
 				// A residual prompt (a command that expands to one) steers the focused agent.
 				if (typeof result === "string") {
-					richText = text.endsWith(result) ? stripDraftPrefix(richText, text.length - result.length) : undefined;
+					({ richText } = commandPromptInput(text, richText, result));
 					text = result;
 				}
 			}
@@ -3232,6 +3242,7 @@ export class InputController {
 			return;
 		}
 
+		let typed: string | undefined;
 		if (text) {
 			try {
 				const input = { richText, images, imageLinks };
@@ -3244,9 +3255,7 @@ export class InputController {
 				const remaining = this.#settleSlashCommand(text, slashResult, richText);
 				if (remaining === undefined) return;
 				if (remaining !== text) {
-					richText = text.endsWith(remaining)
-						? stripDraftPrefix(richText, text.length - remaining.length)
-						: undefined;
+					({ richText, typed } = commandPromptInput(text, richText, remaining));
 					text = remaining;
 				}
 			} catch (error) {
@@ -3284,6 +3293,7 @@ export class InputController {
 							images,
 							audios,
 							richText,
+							typed,
 						});
 						admitted();
 						return pending;
@@ -3302,7 +3312,7 @@ export class InputController {
 			await this.ctx.withLocalSubmission(
 				text,
 				() => {
-					const pending = this.ctx.session.prompt(text, { images, audios, richText });
+					const pending = this.ctx.session.prompt(text, { images, audios, richText, typed });
 					admitted();
 					return pending;
 				},

@@ -1324,7 +1324,9 @@ export class InteractiveMode implements InteractiveModeContext {
 		}
 		const fence = markdownFenceFor(command);
 		const text = `Re-run background job ${id} in the background, unchanged (it failed):\n${fence}sh\n${command}\n${fence}`;
-		const send = this.session.isStreaming ? this.session.followUp(text) : this.session.prompt(text);
+		const send = this.session.isStreaming
+			? this.session.followUp(text, undefined, { typed: "" })
+			: this.session.prompt(text, { typed: "" });
 		Promise.resolve(send).catch((error: unknown) =>
 			this.showError(error instanceof Error ? error.message : String(error)),
 		);
@@ -3307,7 +3309,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			this.#deferLoopAutoSubmit(() => this.#submitLoopPromptWhenReady(prompt));
 			return;
 		}
-		this.onInputCallback(this.startPendingSubmission({ text: prompt }));
+		this.onInputCallback(this.startPendingSubmission({ text: prompt, typed: "" }));
 	}
 
 	/** One loop iteration; while it runs, idle maintenance treats the loop's next turn as scheduled. */
@@ -3793,6 +3795,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		input: {
 			text: string;
 			richText?: readonly RichTextPart[];
+			typed?: string;
 			images?: ImageContent[];
 			imageLinks?: (string | undefined)[];
 			audios?: AudioContent[];
@@ -3807,6 +3810,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			submittedAt: Date.now(),
 			text: input.text,
 			richText: input.richText,
+			typed: input.typed,
 			images: input.images,
 			imageLinks: input.imageLinks,
 			audios: input.audios,
@@ -6781,14 +6785,18 @@ export class InteractiveMode implements InteractiveModeContext {
 
 		if (choice === "refine") {
 			// Offered locally only with feedback; a remote refine brings its own (non-blank).
-			const refinement = remote?.choice === "refine" ? (remote.feedback ?? "") : feedback;
+			const fromRemote = remote?.choice === "refine";
+			const refinement = fromRemote ? (remote.feedback ?? "") : feedback;
+			// Local feedback quotes the plan around the person's notes.
+			const notes = this.#planReviewAnnotationState.get(annotationStateKey)?.annotations ?? [];
+			const typed = fromRemote ? undefined : notes.map(annotation => annotation.note).join("\n");
 			try {
 				if (this.onInputCallback) {
-					const input = this.startPendingSubmission({ text: refinement });
+					const input = this.startPendingSubmission({ text: refinement, typed });
 					this.#planReviewAnnotationStateBySubmission.set(input, annotationStateKey);
 					this.onInputCallback(input);
 				} else {
-					await this.session.prompt(refinement);
+					await this.session.prompt(refinement, ...(typed === undefined ? [] : [{ typed }]));
 					this.#planReviewAnnotationState.delete(annotationStateKey);
 				}
 			} catch (error) {
@@ -7736,7 +7744,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		text: string,
 		mode: "steer" | "followUp",
 		images?: ImageContent[],
-		options?: { preserveDraft?: boolean; richText?: readonly RichTextPart[] },
+		options?: { preserveDraft?: boolean; richText?: readonly RichTextPart[]; typed?: string },
 	): void {
 		this.#uiHelpers.queueCompactionMessage(text, mode, images, options);
 	}
