@@ -45,9 +45,16 @@ import {
 	type CollabFrame,
 	type CollabSessionState,
 	type CollabUiRequest,
+	DEFAULT_RELAY_URL,
 	parseCollabLink,
 } from "./protocol";
 import { CollabSocket } from "./relay-client";
+
+/**
+ * Start of a browser link from Trailcam 5 or older. Its fragment names no relay, which then meant `my.omp.sh`.
+ * Not in the shared parser: the web client on our server can reach no other relay.
+ */
+const FORMER_WEB_LINK_RE = /^(?:https:\/\/)?my\.omp\.sh\/#(?=[\w-]{10,64}(?:[.#]|%23)[\w-]+$)/i;
 
 /** Commands a guest may run locally; everything else is host-only. */
 export const COLLAB_GUEST_ALLOWED_COMMANDS: Record<string, true> = {
@@ -327,7 +334,7 @@ export class CollabGuestLink {
 	}
 
 	async join(link: string): Promise<void> {
-		const parsed = parseCollabLink(link);
+		const parsed = parseCollabLink(link.trim().replace(FORMER_WEB_LINK_RE, "my.omp.sh/r/"));
 		if ("error" in parsed) throw new Error(parsed.error);
 		if (this.#ctx.collabGuest || this.#left) throw new Error("Already in a collab session (/leave first)");
 		this.#roomId = parsed.roomId;
@@ -452,7 +459,11 @@ export class CollabGuestLink {
 			this.#flushPendingTranscripts();
 			if (this.#left) return;
 			if (!joined) {
-				firstWelcome.reject(new Error(reason));
+				const hint =
+					reason === "no such room" && parsed.wsUrl.startsWith(`${DEFAULT_RELAY_URL}/`)
+						? ". Sharing may have ended. If the host runs Trailcam 5 or older, join with its browser link instead"
+						: "";
+				firstWelcome.reject(new Error(reason + hint));
 				return;
 			}
 			if (willReconnect) {

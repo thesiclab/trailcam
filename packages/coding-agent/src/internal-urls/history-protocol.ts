@@ -28,10 +28,10 @@ import { LRUCache } from "@thesiclab/trailcam-utils/lru";
 import { isRecord } from "@thesiclab/trailcam-utils";
 import { readerIncludesThinking, textWithoutThinking } from "@thesiclab/trailcam-snapcompact";
 import type { AgentRef } from "../registry/agent-registry";
-import { type AgentSessionHandle, isAgentViewSession } from "../session/agent-session-handle";
+import { type AgentSessionHandle, isAgentViewSession, isLocalAgentSession } from "../session/agent-session-handle";
 import { AgentRegistry } from "../registry/agent-registry";
 import { ensurePersistedRoster } from "../registry/persisted-agents";
-import { shouldHidePrivateTurnHistory } from "../session/collab-private-turn";
+import { shouldHidePrivateTurnHistory, withoutPrivateTurnHistory } from "../session/collab-private-turn";
 import { PROVIDER_REFUSAL_CUSTOM_TYPE } from "../session/provider-refusal";
 import { findToolExchange, quoteToolExchange } from "../session/transcript/tool-reply";
 import {
@@ -492,12 +492,14 @@ function branchTranscriptMessages(entries: readonly SessionEntry[], includeThink
 /**
  * A live session's whole transcript, compacted turns included, with the calls
  * of its running turn. A handle to a session homed on another thread exposes
- * only the model context, which starts at the latest compaction.
+ * only the model context, which starts at the latest compaction. Private turns
+ * are left out while the session is shared.
  */
 function liveTranscriptMessages(session: AgentSessionHandle): readonly AgentMessage[] {
-	return isAgentViewSession(session)
+	const messages = isAgentViewSession(session)
 		? session.buildTranscriptSessionContext({ keepInFlightToolCalls: true }).messages
 		: session.messages;
+	return isLocalAgentSession(session) ? withoutPrivateTurnHistory(session.sessionManager, messages) : messages;
 }
 
 /**

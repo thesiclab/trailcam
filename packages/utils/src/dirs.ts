@@ -1165,6 +1165,11 @@ export function getForeignConfigReviewedPath(agentDir?: string): string {
 	return marker;
 }
 
+/** Get the path to shares.json (delete tokens of snapshots shared with `/share`). */
+export function getSharesPath(agentDir?: string): string {
+	return dirs.agentSubdir(agentDir, "shares.json", "state");
+}
+
 /** Get the path to history.db (SQLite database for session history). */
 export function getHistoryDbPath(agentDir?: string): string {
 	return dirs.agentSubdir(agentDir, "history.db", "data");

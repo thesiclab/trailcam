@@ -563,10 +563,10 @@ export function takeAutoRejoin(history: number[], now = Date.now()): boolean {
 }
 
 /** Default public relay; bare `<roomId>.<key>` links resolve against it. */
-export const DEFAULT_RELAY_URL = "wss://my.omp.sh";
+export const DEFAULT_RELAY_URL = "wss://my.trailcam.sh";
 
 /** Default share viewer/upload base; `/share` links resolve against `<base>/<id>#<key>`. */
-export const DEFAULT_SHARE_URL = "https://my.omp.sh/s";
+export const DEFAULT_SHARE_URL = "https://my.trailcam.sh/s";
 
 export interface ParsedCollabLink {
 	/** wss://host[:port]/r/<roomId> — no query, no fragment. */
@@ -615,6 +615,15 @@ export function generateRoomId(): string {
 	const bytes = new Uint8Array(ROOM_ID_BYTES);
 	crypto.getRandomValues(bytes);
 	return encodeBase64Url(bytes);
+}
+
+/**
+ * A fresh secret for one hosted room: 32 random bytes as unpadded base64url. The host sends it as
+ * `Authorization: Bearer <secret>` on every connect, so a relay can recognize it. Treat it like a
+ * password.
+ */
+export function generateHostSecret(): string {
+	return encodeBase64Url(crypto.getRandomValues(new Uint8Array(32)));
 }
 
 /** Normalize a relay base URL (ws/wss/http/https) into a ws/wss origin, or an error. */

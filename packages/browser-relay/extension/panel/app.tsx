@@ -2,7 +2,7 @@
  * The side panel: owns which session is showing, turns composer output into prompts with the tab context block,
  * keeps each conversation's tabs grouped and their page overlays in step with the session, and hosts the sheets.
  */
-import { OmpMark } from "@thesiclab/trailcam-collab-web/src/components/shell/OmpMark";
+import { BrandMark } from "@thesiclab/trailcam-collab-web/src/components/shell/BrandMark";
 import type { Notice } from "@thesiclab/trailcam-collab-web/src/lib/client";
 import { errorMessage, isRecord } from "@thesiclab/trailcam-utils/type-guards";
 import { ImagePlus, X } from "lucide-react";
@@ -197,7 +197,7 @@ function EmptyState(props: {
 	return (
 		<div className="pn-empty">
 			<div className="pn-empty-tile">
-				{tab === null ? <OmpMark size={20} /> : <Favicon src={tab.favIconUrl} size={20} />}
+				{tab === null ? <BrandMark size={20} /> : <Favicon src={tab.favIconUrl} size={20} />}
 			</div>
 			<div className="pn-empty-title">{tab === null ? "No tab attached" : tab.title || hostOf(tab.url)}</div>
 			<div className="pn-empty-pills">
@@ -216,7 +216,7 @@ function SecondaryTab(props: { session: RpcSessionInfo; onOpen(): void; onNewHer
 		<div className="pn-secondary">
 			<div className="pn-secondary-card">
 				<div className="pn-empty-tile">
-					<OmpMark size={22} />
+					<BrandMark size={22} />
 				</div>
 				<div className="pn-secondary-title">This tab is in another chat</div>
 				<div className="pn-secondary-name">{props.session.title}</div>

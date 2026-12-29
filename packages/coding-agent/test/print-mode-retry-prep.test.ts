@@ -3,6 +3,7 @@
  * - `/retry` gets promptTurn's pre-turn prep (MCP readiness binding and the strict
  *   `OMP_MCP_REQUIRE_READY` gate) BEFORE `session.retry()` schedules the continuation,
  *   and holds the dispatch open until the retried turn streams.
+ * - `/share delete` runs locally: its link holds a key.
  * - `/stats` stays undispatched (its dashboard server cannot outlive a one-shot run).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
@@ -63,6 +64,14 @@ describe("print-mode dispatched builtins", () => {
 		expect(spies.retry).toHaveBeenCalledTimes(1);
 		expect(order.indexOf("waitForIdle")).toBeGreaterThan(order.indexOf("retry"));
 		expect(order.indexOf("waitForIdle")).toBeLessThan(order.indexOf("prompt:next question"));
+	});
+
+	it("runs /share delete locally, so the key in its link never reaches the model", async () => {
+		const { session, spies } = createMockSession();
+		const messages = ["/share delete https://share.invalid/s/not-shared-here#secret-key"];
+		expect(await runPrintMode(session, { mode: "text", messages })).toBe(1);
+		expect(stdio.err()).toContain("no delete token is saved for it here");
+		expect(spies.prompt).not.toHaveBeenCalled();
 	});
 
 	it("leaves /stats undispatched so its literal text reaches the model", async () => {
