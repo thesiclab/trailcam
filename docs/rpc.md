@@ -1907,7 +1907,7 @@ the server breaks `bun check` until the schema covers it.
 
 Current helper characteristics:
 
-- Spawns `bun --no-install <cliPath> --mode rpc` by default (`cliPath` defaults to `dist/cli.js`). A `command` argv prefix receives generated agent arguments; a command builder returns complete argv. A custom `spawn` transport takes precedence.
+- Spawns `bun --config=/dev/null --no-env-file --no-install <cliPath> --mode rpc` by default (`cliPath` defaults to `dist/cli.js`). A `command` argv prefix receives generated agent arguments; a command builder returns complete argv. A custom `spawn` transport takes precedence.
 - Correlates responses by generated `req_<n>` ids, negotiates v2, reassembles chunks, and pages message history
 - Dispatches recognized core `AgentEvent` types through `onEvent()` and recognized session events through `onSessionEvent()`; the raw server stream can include additional event types
 - Exposes `onPromptResult()`, `onSessionSettled()`, command-availability and subagent listeners, plus extension UI requests

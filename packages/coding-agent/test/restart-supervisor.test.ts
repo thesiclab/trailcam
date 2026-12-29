@@ -118,9 +118,12 @@ test("two terminal restarts reopen the journal without retaining either previous
 	}
 }, 25_000);
 
-test.skipIf(process.platform === "win32")(
-	"replacing the process keeps its pid, arguments, stdin, directory, IPC channel, exit code and launch environment",
-	async () => {
+// macOS has no /proc.
+test
+	.skipIf(process.platform === "win32")
+	.each(process.platform === "linux" ? ["/dev/fd/4", "/proc/self/fd/4"] : ["/dev/fd/4"])(
+	"replacing the process keeps its pid, arguments, stdin, directory, IPC channel, exit code, launch environment and %s",
+	async descriptor => {
 		using dir = TempDir.createSync("omp-replace-process-");
 		const cwd = await fs.realpath(dir.path());
 		await Bun.write(path.join(cwd, ".env"), "FROM_PROJECT_ENV=1\n");
@@ -136,23 +139,24 @@ process.send({
 	cwd: process.cwd(),
 	leaked: process.env.FROM_PROJECT_ENV,
 	kept: process.env.KEPT,
-	substituted: await Bun.file("/dev/fd/3").text(),
+	substituted: await Bun.file(process.argv.at(-1).slice(1)).text(),
 });
 process.disconnect();
 process.exitCode = 7;
 `,
 		);
-		await Bun.write(path.join(cwd, "third"), "from fd 3");
-		using third = await fs.open(path.join(cwd, "third")).then(handle => ({
+		await Bun.write(path.join(cwd, "input"), "from the descriptor");
+		using input = await fs.open(path.join(cwd, "input")).then(handle => ({
 			fd: handle.fd,
 			[Symbol.dispose]: () => void handle.close(),
 		}));
 		let report: unknown;
-		const args = ["a b", "", "é", "--", "@/dev/fd/3"];
+		const args = ["a b", "", "é", "--", `@${descriptor}`];
 		const child = Bun.spawn([process.execPath, script, ...args], {
 			cwd,
 			env: { PATH: process.env.PATH, KEPT: "yes" },
-			stdio: [new Blob(["typed input"]), "inherit", "inherit", third.fd],
+			// Bun closes descriptor 4 at the exec unless told otherwise; 3 stays open by itself.
+			stdio: [new Blob(["typed input"]), "inherit", "inherit", "ignore", input.fd],
 			ipc: message => void (report = message),
 		});
 		expect(await child.exited).toBe(7);
@@ -162,7 +166,7 @@ process.exitCode = 7;
 			stdin: "typed input",
 			cwd,
 			kept: "yes",
-			substituted: "from fd 3",
+			substituted: "from the descriptor",
 		});
 	},
 	20_000,

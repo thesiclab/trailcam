@@ -306,7 +306,7 @@ Each candidate path is loaded via `loadLegacyPiModule()` (`src/extensibility/plu
 
 Custom tools (`docs/custom-tools.md`) load through the same function with `reload: false`: the entry and its relative imports are imported without the `?mtime` tag, so each is evaluated once per process and shared between tools and sessions, while host-package rewriting still applies.
 
-Trailcam runs Bun with `--no-install`, so an import never installs a package. On Linux and macOS `bun cli.js` restarts itself with the flag. On Windows only a terminal session does, so a script or host there must run `bun --no-install cli.js`. A package or path that cannot be found fails with an error that names it and the importing file, and loading continues. Put an extension's dependencies in a `node_modules` in its own folder, or install it as a plugin.
+Trailcam runs Bun with `--no-install`, so an import never installs a package. On Linux and macOS `bun cli.js` restarts itself with the flag. On Windows only a terminal session does, so a script or host there must run `bun --config=/dev/null --no-env-file --no-install cli.js`. A package or path that cannot be found fails with an error that names it and the importing file, and loading continues. Put an extension's dependencies in a `node_modules` in its own folder, or install it as a plugin.
 
 If export is not a function, that path fails with a structured error and loading continues.
 

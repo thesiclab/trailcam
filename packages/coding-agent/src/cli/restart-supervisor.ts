@@ -90,6 +90,22 @@ export async function superviseRestarts(cmd: string[], resumeToken: string | und
 	}
 }
 
+/**
+ * Bun's flags to hand the process that takes over: all but `--cwd`. Bun already applied it to this
+ * process and the next one inherits the result, so a relative `--cwd` passed on would be resolved a
+ * second time from inside it (`bun --cwd=packages/coding-agent` → ENOENT). Other path-valued
+ * flags (`--preload`, `--env-file`) still pass through as given.
+ */
+export function runtimeFlagsForRespawn(execArgv: readonly string[]): string[] {
+	const flags: string[] = [];
+	for (let i = 0; i < execArgv.length; i++) {
+		const flag = execArgv[i]!;
+		if (flag === "--cwd") i++;
+		else if (!flag.startsWith("--cwd=")) flags.push(flag);
+	}
+	return flags;
+}
+
 const EXEC_SYMBOLS = {
 	dup: { args: [FFIType.i32], returns: FFIType.i32 },
 	dup2: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 },
@@ -117,7 +133,7 @@ export function replaceProcess(args: string[]): never {
 	// Bun marks inherited descriptors close-on-exec; `dup2` clears that for the IPC channel, whose
 	// variable Bun hides from `process.env`, and for the ones `<(command)` arguments name.
 	const channel = libc.getenv(ptr(Buffer.from("NODE_CHANNEL_FD\0")));
-	const inherited = Array.from(args.join("\n").matchAll(/\/dev\/fd\/(\d+)/g), match => match[1]);
+	const inherited = Array.from(args.join("\n").matchAll(/\/(?:dev|proc\/self)\/fd\/(\d+)/g), match => match[1]);
 	if (channel) inherited.push(channel.toString());
 	for (const digits of inherited) {
 		const fd = Number(digits);
@@ -127,6 +143,7 @@ export function replaceProcess(args: string[]): never {
 		fs.closeSync(copy);
 	}
 	const argv = [process.execPath, ...args].map(arg => Buffer.from(`${arg}\0`));
-	libc.execv(ptr(argv[0]!), ptr(BigUint64Array.from([...argv.map(arg => BigInt(ptr(arg))), 0n])));
+	const pointers = BigUint64Array.from([...argv.map(arg => BigInt(ptr(arg))), 0n]);
+	libc.execv(ptr(argv[0]!), ptr(pointers));
 	throw new Error(`Could not restart ${process.execPath} with ${args[0]}`);
 }

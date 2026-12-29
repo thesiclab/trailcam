@@ -16,6 +16,7 @@ import {
 	WhichCachePolicy,
 	workerHostEntry,
 } from "@oh-my-pi/pi-utils";
+import { ENTRY_BUN_ARGS } from "@oh-my-pi/pi-utils/bun-options";
 import { stripGitRepoLocationEnv } from "@oh-my-pi/pi-utils/env";
 import type { Subprocess } from "bun";
 import { restartLauncherArgv0 } from "../cli/restart-supervisor";
@@ -134,15 +135,14 @@ export function resolveExecutablePath(): string {
  * whose no-host fallback deliberately differs (cwd-relative entry pinned to the
  * package root for `bun test` IPC). Outside a CLI host this falls back to the
  * absolute path of `src/cli.ts` so the relaunch keeps the caller's cwd.
- * The entry is always last. `--no-install` precedes it: without a `node_modules`
- * in reach, Bun downloads the packages an extension imports, and only this flag
- * at process start stops that for every import form. Compiled binaries never do it.
+ * The entry is always last, after {@link ENTRY_BUN_ARGS}. Compiled binaries take no
+ * Bun arguments and need none.
  */
 export function resolveCliEntryCmd(): string[] {
 	const executable = resolveExecutablePath();
 	if (isCompiledBinary()) return [executable];
 	const hostEntry = workerHostEntry();
-	return [executable, "--no-install", hostEntry ?? path.resolve(import.meta.dir, "..", "cli.ts")];
+	return [executable, ...ENTRY_BUN_ARGS, hostEntry ?? path.resolve(import.meta.dir, "..", "cli.ts")];
 }
 
 /**
@@ -201,7 +201,6 @@ function runningImageReplaced(): boolean {
  * IPC handles more reliably under `bun test`. A compiled binary refuses to
  * start in a deleted working directory, so once this process's cwd is gone
  * (e.g. a removed worktree) the hosted branches pin {@link getSafeProjectCwd}.
- * `--no-install` is there for the reason {@link resolveCliEntryCmd} gives.
  *
  * `sameBuild` keeps a worker that runs host-sent code (JS eval preludes) on
  * this process's build: after an in-place upgrade the on-disk binary is a
@@ -222,10 +221,10 @@ export function resolveWorkerSpawnCmd(workerArg: string, options?: { sameBuild?:
 	if (isCompiledBinary()) return { cmd: [executable, workerArg], cwd };
 	const hostEntry = workerHostEntry();
 	if (hostEntry) {
-		return { cmd: [executable, "--no-install", hostEntry, workerArg], cwd };
+		return { cmd: [executable, ...ENTRY_BUN_ARGS, hostEntry, workerArg], cwd };
 	}
 	const packageRoot = path.resolve(import.meta.dir, "..", "..");
-	return { cmd: [executable, "--no-install", "src/cli.ts", workerArg], cwd: packageRoot };
+	return { cmd: [executable, ...ENTRY_BUN_ARGS, "src/cli.ts", workerArg], cwd: packageRoot };
 }
 
 /**
