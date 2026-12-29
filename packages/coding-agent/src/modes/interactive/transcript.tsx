@@ -731,7 +731,15 @@ export class TranscriptPresenter {
 					);
 				}
 			: message.role === "user" && this.#host.messageFrames?.()
-				? () => <SpeakerFrame speaker="user">{face.face()}</SpeakerFrame>
+				? () => (
+						<SpeakerFrame
+							speaker="user"
+							at={() => message.timestamp}
+							unnamed={message.synthetic || message.parentIrc !== undefined || message.attribution === "agent"}
+						>
+							{face.face()}
+						</SpeakerFrame>
+					)
 				: face.face;
 		const own = face.compact;
 		const compact = presented ? (own ? () => packed() || own() : packed) : own;

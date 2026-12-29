@@ -894,7 +894,13 @@ export function AssistantMessageBlock(props: {
 			{!outside && model.onAction && <ReplyActionRow copyable={copyable} onCopy={copyAnswer} />}
 		</col>
 	);
-	const body = props.framed ? <SpeakerFrame speaker="assistant">{content}</SpeakerFrame> : content;
+	const body = props.framed ? (
+		<SpeakerFrame speaker="assistant" at={() => reply()?.answer.timestamp}>
+			{content}
+		</SpeakerFrame>
+	) : (
+		content
+	);
 	return outside && (model.onAction || props.entryId) ? (
 		<ReplyLink
 			entryId={props.entryId}

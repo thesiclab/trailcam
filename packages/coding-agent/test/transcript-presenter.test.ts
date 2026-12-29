@@ -430,21 +430,28 @@ describe("extension transcript presenters", () => {
 		expectText(JSON.stringify(session.sessionManager.getEntries()), ["Original reply"], ["→ User", "← Assistant"]);
 	});
 
-	it("copies a selection across the entire speaker frame without taking its borders or arrow", async () => {
+	it("copies a selected message without its time, name or visual line breaks, beside and above the text", async () => {
 		const copied = vi.spyOn(clipboard, "copyToClipboard").mockResolvedValue(undefined);
 		cfgDisplayMessageFrames.set(mode.settings, true);
 		cfgDisplaySplitToolDetails.set(mode.settings, true);
-		appendReply("Body contains │ and → on purpose", 3);
+		const words = `Body contains │ and → on purpose, ${"then more words ".repeat(12)}until the end`;
+		appendReply(words, 3);
 		await startRendered();
-		await term.waitFor(rows => rows.some(row => row.includes("Body contains")));
-		const top = term.screen().findIndex(row => row.includes("← Assistant"));
-		const bottom = term.screen().findIndex((row, i) => i > top && row.startsWith("╰"));
-		expect(top).toBeGreaterThanOrEqual(0);
-		expect(bottom).toBeGreaterThan(top);
-		term.feed(`\x1b[<0;1;${top + 1}M\x1b[<32;58;${bottom + 1}M\x1b[<0;58;${bottom + 1}m`);
-		await term.settle();
-		if (!copied.mock.calls.length) mode.shell.host!.copySelection();
-		expect(copied.mock.calls.at(-1)?.[0].trim()).toBe("Body contains │ and → on purpose");
+		const drag = async (named: RegExp, right: number) => {
+			await term.waitFor(rows => rows.some(row => named.test(row)) && rows.some(row => row.includes("the end")));
+			const top = term.screen().findIndex(row => named.test(row)) + 1;
+			const bottom = term.screen().findIndex(row => row.includes("the end")) + 1;
+			expect(bottom).toBeGreaterThan(top);
+			copied.mockClear();
+			term.feed(`\x1b[<0;1;${top}M\x1b[<32;${right};${bottom}M\x1b[<0;${right};${bottom}m`);
+			await term.settle();
+			if (!copied.mock.calls.length) mode.shell.host!.copySelection();
+			expect(copied.mock.calls.at(-1)?.[0].trim()).toBe(words);
+		};
+		await drag(/^ \d\d:\d\d  Trailcam +[┃│]/, 58);
+		term.feed("\x1b[17~"); // F6 gives the chat the whole width.
+		await drag(/^ \d\d:\d\d  Trailcam  Body contains/, 118);
+		expect(screen()).not.toMatch(/[╭╰]─.*Assistant/);
 	});
 
 	it("copies logical command ranges from a framed split after a drag, key copy and resize", async () => {
@@ -505,7 +512,6 @@ describe("extension transcript presenters", () => {
 				? rows.findLastIndex(row => /^\s*⧉ copy\b/.test(row))
 				: rows.findIndex(row => /^\s*⧉ copy\b/.test(row));
 			expect(at).toBeGreaterThan(0);
-			expect(rows[at - 1]).toMatch(/^╰─+╯/);
 			return { x: rows[at]!.indexOf("⧉") + 1, y: at + 1 };
 		};
 		const report = (code: number, x: number, y: number, end = "M") => `\x1b[<${code};${x};${y}${end}`;
