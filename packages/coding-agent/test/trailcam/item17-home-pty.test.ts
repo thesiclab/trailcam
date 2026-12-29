@@ -26,7 +26,18 @@ for (const [columns, rows] of [
 			await fs.mkdir(path.dirname(agentDir), { mode: 0o700 });
 			await fs.cp(path.join(root, "extensions/item17"), app, { recursive: true });
 			for (const door of ["tracker", "website", "mail"])
-				await Bun.write(path.join(doors, `${door}.json`), JSON.stringify({ v: 2, door, service: door }));
+				await Bun.write(
+					path.join(doors, `${door}.json`),
+					JSON.stringify({
+						v: 2,
+						door,
+						service: `The ${door} service`,
+						rows: [
+							{ id: `${door}-read`, tier: "free" },
+							{ id: `${door}-change`, tier: door === "mail" ? "touch" : "window" },
+						],
+					}),
+				);
 			const sasStatus = path.join(home, "status.sock");
 			let sasUntil = 0;
 			const status = Bun.listen({
@@ -144,10 +155,28 @@ for (const [columns, rows] of [
 				await see(/Window +open until/, /Sas Mode +on until/, /1 for you/, /Publish the website +job:publisher/);
 				expect(vt.text()).toContain("still typing");
 
+				// The other page replaces this one, keeps following, and names the flows that change something.
+				tty.write("\x15/item17 doors\r");
+				await see(
+					/Item 17 · Doors +\S+ running/,
+					/mail .*free touch +unknown/,
+					/The mail service/,
+					/tracker .*free window/,
+				);
+				await see(/Add or remove a door +\/doors/, /Change a tier +\/approvals tiers/);
+				expect(vt.text()).not.toMatch(/Sas Mode +on until/);
+				await Bun.write(
+					path.join(doors, "wiki.json"),
+					JSON.stringify({ v: 2, door: "wiki", service: "The wiki", rows: [{ id: "wiki-read", tier: "free" }] }),
+				);
+				await see(/wiki .*free/);
+				tty.write("/item17 home\r");
+				await see(/Doors +4 /);
+
 				up = false;
 				await see(/Item 17 +\S+ unknown/, /Window +unknown/, /Waiting +unknown/, /Sas Mode +on until/);
 
-				tty.write("\x15/item17\r");
+				tty.write("/item17\r");
 				while (/Window +unknown/.test(vt.text())) await Promise.race([changed.promise, proc.exited]);
 				expect(proc.exitCode).toBeNull();
 				// Opening, following and closing the page only ever read the queue.

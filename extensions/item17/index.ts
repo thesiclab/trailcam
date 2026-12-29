@@ -207,7 +207,7 @@ export default async function item17(
 				waiting: q.reviews.map(({ who, operation, tier }) => ({ who, operation, tier })),
 			},
 			sas: sasWatch?.current(),
-			doors: access?.doorCount(),
+			doors: access?.doors(),
 		};
 		pi.events.emit("item17:state", state);
 	}

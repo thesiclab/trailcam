@@ -1,4 +1,4 @@
-/** The Home page of `/item17`: its data and its rows. Where it is mounted is up to the caller. */
+/** The data of the `/item17` pages and the rows of Home. Where a page is mounted is up to the caller. */
 import { padTo, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
 import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import type { HostState } from "./item17-install";
@@ -6,6 +6,18 @@ import type { HostState } from "./item17-install";
 /** Event bus channels: the page asks once when it opens, the Item 17 extension answers and sends every new reading. */
 export const ITEM17_ASK = "item17:ask";
 export const ITEM17_STATE = "item17:state";
+
+/** One enrolled door. What could not be read is absent. */
+export interface Item17Door {
+	readonly name: string;
+	/** What it reaches. */
+	readonly service?: string;
+	/** The tiers of its actions, loosest first. */
+	readonly tiers?: readonly string[];
+	/** How its one test at install went; nothing tests a door after that. */
+	readonly test?: "ok" | "failed" | "not tested";
+	readonly testedAt?: number;
+}
 
 /** What the Item 17 extension reads. A value it could not read is absent, never closed, off or zero. Times are in ms. */
 export interface Item17State {
@@ -15,7 +27,7 @@ export interface Item17State {
 		readonly waiting: readonly { readonly who: string; readonly operation: string; readonly tier: string }[];
 	};
 	readonly sas?: { readonly on: false } | { readonly on: true; readonly until: number };
-	readonly doors?: number;
+	readonly doors?: readonly Item17Door[];
 }
 
 /** The extension's readings or, without them, what this computer says about Item 17. */
@@ -85,16 +97,8 @@ function heading(home: Item17Home): { word: string; symbol: string; color: strin
 	}
 }
 
-/** The page at `width`, in at most `height` rows while that leaves room for one waiting request. */
-export function item17HomeRows(
-	home: Item17Home,
-	width: number,
-	height: number,
-	theme: Theme,
-	now = Date.now(),
-	/** How to leave the page, at the end of its first row. */
-	leave = "/item17 closes",
-): string[] {
+/** The rows of a page `width` wide. Every page starts with its title, the state of Item 17 and how to leave. */
+export function item17Sheet(home: Item17Home, title: string, leave: string, width: number, theme: Theme) {
 	const inner = Math.max(1, Math.min(width - 2, MAX_WIDTH));
 	const muted = (text: string): string => theme.fg("muted", text);
 	const rows: string[] = [];
@@ -106,13 +110,28 @@ export function item17HomeRows(
 		add(text);
 		if (command) add(`${" ".repeat(indent)}${muted(command)}`);
 	};
+	const { word, symbol, color, note } = heading(home);
+	line(`${theme.style("strong", title)}  ${theme.fg(color, `${theme.symbols.symbol(symbol)} ${word}`)}`, leave);
+	if (note) for (const row of wrap(muted(note), inner)) add(row);
+	return { rows, inner, muted, add, line };
+}
+
+/** The page at `width`, in at most `height` rows while that leaves room for one waiting request. */
+export function item17HomeRows(
+	home: Item17Home,
+	width: number,
+	height: number,
+	theme: Theme,
+	now = Date.now(),
+	/** How to leave the page, at the end of its first row. */
+	leave = "/item17 closes",
+	/** How to get to the Doors page. */
+	toDoors = "/item17 doors",
+): string[] {
+	const { rows, inner, muted, add, line } = item17Sheet(home, "Item 17", leave, width, theme);
 	const fact = (label: string, value: string, color: string, command?: string): void =>
 		line(padTo(muted(label), LABEL) + theme.fg(color, value), command, LABEL);
 
-	const { word, symbol, color, note } = heading(home);
-	const status = theme.fg(color, `${theme.symbols.symbol(symbol)} ${word}`);
-	line(`${theme.style("strong", "Item 17")}  ${status}`, leave);
-	if (note) for (const row of wrap(muted(note), inner)) add(row);
 	if (home.state) {
 		const { approvals, sas, doors } = home.state;
 		rows.push("");
@@ -124,7 +143,7 @@ export function item17HomeRows(
 		if (!sas || (sas.on && sas.until <= now)) fact("Sas Mode", "unknown", "muted");
 		else if (sas.on) fact("Sas Mode", `on until ${clock(sas.until)}`, "warning", "/sas renew · /sas off");
 		else fact("Sas Mode", "off", "text", "/sas on");
-		fact("Doors", doors === undefined ? "unknown" : String(doors), doors === undefined ? "muted" : "text", "/doors");
+		fact("Doors", doors ? String(doors.length) : "unknown", doors ? "text" : "muted", toDoors);
 		const waiting = approvals?.waiting;
 		if (!waiting) fact("Waiting", "unknown", "muted");
 		else if (!waiting.length) fact("Waiting", "nothing", "text");

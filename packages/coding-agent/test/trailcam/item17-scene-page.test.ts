@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from "bun:test";
 import * as path from "node:path";
+import type { KeyEvent } from "@thesiclab/trailcam-tui";
 import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
 import { TempDir } from "@thesiclab/trailcam-utils";
 import item17 from "../../../../extensions/item17/index";
@@ -11,6 +12,8 @@ import { item17ScenePage } from "../../src/trailcam/item17-scene-page";
 import { Places } from "../../src/ui/scene/page";
 import { EventBus } from "../../src/utils/event-bus";
 
+const doors = (count: number) =>
+	Array.from({ length: count }, (_, i) => ({ name: `door-${i}`, service: `Service ${i}`, tiers: ["free"] }));
 const request = (n: number) => ({ who: "job:publisher", operation: `POST /items/${n}`, tier: "touch" });
 
 afterEach(() => vi.restoreAllMocks());
@@ -42,13 +45,13 @@ function panel(state?: Item17State) {
 }
 
 test("the tab says that something waits while another page is open, until the session ends", () => {
-	const quiet: Item17State = { approvals: { windowUntil: null, waiting: [] }, sas: { on: false }, doors: 3 };
+	const quiet: Item17State = { approvals: { windowUntil: null, waiting: [] }, sas: { on: false }, doors: doors(3) };
 	const { bus, page, places, text, stand, endSession } = panel(quiet);
 	const until = Date.now() + 3600_000;
 	const busy: Item17State = {
 		approvals: { windowUntil: until, waiting: [request(1)] },
 		sas: { on: true, until },
-		doors: 3,
+		doors: doors(3),
 	};
 	// Never opened: the chat is on screen.
 	expect(page.flag!()).toBe("");
@@ -142,18 +145,51 @@ test("without the extension the page checks in the background and drops an answe
 	endSession();
 });
 
-test("an unknown value stands nowhere on the photo, and the picked thing stays inside what is left", () => {
+test("the gate opens Doors with the panel's own F8 or a click, and the same way leads back", () => {
+	const { places, text } = panel({
+		approvals: { windowUntil: null, waiting: [] },
+		sas: { on: false },
+		doors: doors(12),
+	});
+	const f8 = () => places.key({ id: "f8", kind: "press" } as KeyEvent);
+	places.go("item17");
+	expect(text()).toMatch(/Doors +12 +F8 to the gate/);
+	for (let press = 0; press < 3; press++) {
+		expect(text()).not.toContain("Item 17 · Doors");
+		f8();
+	}
+	expect(text()).toMatch(/Item 17 · Doors +\S+ running +F8 Home/);
+	expect(text()).toMatch(/door-0 +Service 0 +free +unknown/);
+	expect(text()).not.toContain("/item17");
+	expect(text(60, 14)).toContain("more rows");
+	places.scroll(100);
+	expect(text(60, 14)).toMatch(/door-11 +Service 11.*\n.*\/doors\n.*\/approvals tiers/);
+	f8();
+	expect(text()).toMatch(/Window +closed/);
+	places.pick(2);
+	expect(text()).toContain("Item 17 · Doors");
+	places.pick(2);
+	expect(text()).toMatch(/Window +closed/);
+	places.dispose();
+});
+
+test("an unknown value stands nowhere on the photo, and losing the others does not open Doors", () => {
 	const { bus, page, places, text, stand } = panel({
 		approvals: { windowUntil: null, waiting: [] },
 		sas: { on: false },
-		doors: 2,
+		doors: doors(2),
 	});
 	places.go("item17");
-	places.pick(2);
-	expect(page.stand.picked()).toBe(2);
-	bus.emit(ITEM17_STATE, { doors: 2 });
-	expect(stand()).toEqual(["gate lit 2"]);
+	places.pick(0);
 	expect(page.stand.picked()).toBe(0);
+	bus.emit(ITEM17_STATE, { doors: doors(2) });
+	expect(stand()).toEqual(["gate lit 2"]);
+	expect(page.stand.picked()).toBe(-1);
+	expect(text()).toMatch(/Window +unknown/);
+	// Doors is the only thing left: it opens, and Home can still be reached.
+	places.pick(0);
+	expect(text()).toContain("Item 17 · Doors");
+	places.pick(0);
 	expect(text()).toMatch(/Window +unknown/);
 	// A lease past its end says nothing about now.
 	bus.emit(ITEM17_STATE, { sas: { on: true, until: Date.now() - 1 } });
@@ -164,7 +200,7 @@ test("an unknown value stands nowhere on the photo, and the picked thing stays i
 
 test("every waiting request can be reached by scrolling a narrow, low panel", () => {
 	const waiting = Array.from({ length: 12 }, (_, i) => request(i));
-	const { places, text } = panel({ approvals: { windowUntil: null, waiting }, sas: { on: false }, doors: 1 });
+	const { places, text } = panel({ approvals: { windowUntil: null, waiting }, sas: { on: false }, doors: doors(1) });
 	places.go("item17");
 	expect(text(60, 12)).toContain("more rows");
 	places.scroll(100);

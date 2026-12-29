@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import type { Item17Door } from "@thesiclab/trailcam-coding-agent/trailcam/item17-home";
 import { DEFAULT_SAS_RENEW_SHORTCUT, hhmm, SAS_GUIDANCE, type Sas, sasLine, sasNotice } from "./sas";
 
 /** Where the access map's sources are (all optional) and where `access.md` goes; from `access` in site.json. */
@@ -49,6 +50,8 @@ export interface Door {
 	/** Who the key acts as, as the door file declares it (the probe's answer wins when it has one). */
 	account?: string;
 	rows: string[];
+	/** The tiers the door file itself gives its rows (public Item 17); a tier list in site.json goes before them. */
+	rowTiers: Record<string, Tier>;
 	limits: string[];
 	probe?: Probe;
 }
@@ -72,8 +75,8 @@ export interface Facts {
 	sas?: Sas;
 	rules?: HookRules;
 	doors: Door[];
-	/** How many doors the site has; absent when its door files are not configured or not readable. */
-	doorCount?: number;
+	/** Every door for the `/item17` page; absent when the door files are not configured or not readable. */
+	doorList?: Item17Door[];
 	keep: Keep[];
 	keys?: number;
 	missing: string[];
@@ -93,7 +96,7 @@ export interface Map {
 }
 
 const FILE_MAX = 1 << 20;
-const TIERS: readonly string[] = ["free", "window", "touch"];
+const TIERS: readonly Tier[] = ["free", "window", "touch"];
 const POLL_MS = 2000;
 const CHANGES_MAX = 10;
 
@@ -125,16 +128,18 @@ function readJson(file: string | undefined): Obj | undefined {
 	}
 }
 
+const isTier = (v: unknown): v is Tier => TIERS.some(tier => tier === v);
+
 function readRows(doc: Obj | undefined): Row[] | undefined {
 	if (!Array.isArray(doc?.rows)) return;
 	return objs(doc.rows).flatMap(r =>
-		str(r.id) && typeof r.tier === "string" && TIERS.includes(r.tier)
+		str(r.id) && isTier(r.tier)
 			? [
 					{
 						id: r.id,
 						area: opt(r.area) ?? "other",
 						action: opt(r.action) ?? r.id,
-						tier: r.tier as Tier,
+						tier: r.tier,
 						fixed: r.fixed === true,
 					},
 				]
@@ -156,8 +161,11 @@ export function readWindow(windowFile: string | undefined, lockupFile: string | 
 }
 
 /** The door files `door add` installed (`<door>.json`: framework v2, or a site's legacy door files with
- * `users`, `routes` and `client`) and each one's probe answer. */
-function readDoors(dir: string | undefined, tool: string | undefined): Door[] | undefined {
+ * `users`, `routes` and `client`) and each one's probe answer; `unread` names the files that are not readable. */
+function readDoors(
+	dir: string | undefined,
+	tool: string | undefined,
+): { doors: Door[]; unread: string[] } | undefined {
 	if (!dir) return;
 	let names: string[];
 	try {
@@ -169,9 +177,13 @@ function readDoors(dir: string | undefined, tool: string | undefined): Door[] | 
 		return;
 	}
 	const doors: Door[] = [];
+	const unread: string[] = [];
 	for (const f of names) {
 		const d = readJson(path.join(dir, f));
-		if (d?.v !== 1 && d?.v !== 2) continue;
+		if (d?.v !== 1 && d?.v !== 2) {
+			unread.push(path.basename(f, ".json"));
+			continue;
+		}
 		const name = opt(d.door) ?? path.basename(f, ".json");
 		const p = readJson(path.join(dir, `${name}.probe.json`));
 		// `users` (a site's own doors): "session" and who else calls it; without it the session is the caller.
@@ -193,6 +205,9 @@ function readDoors(dir: string | undefined, tool: string | undefined): Door[] | 
 			rows: (Array.isArray(d.rows) ? d.rows : []).flatMap(r =>
 				str(r) ? [r] : str(obj(r)?.id) ? [obj(r)?.id as string] : [],
 			),
+			rowTiers: Object.fromEntries(
+				objs(d.rows).flatMap(r => (str(r.id) && isTier(r.tier) ? [[r.id, r.tier] as const] : [])),
+			),
 			limits: strs(d.limits),
 			probe: p && {
 				path: opt(p.path),
@@ -207,7 +222,27 @@ function readDoors(dir: string | undefined, tool: string | undefined): Door[] | 
 			},
 		});
 	}
-	return doors;
+	return { doors, unread };
+}
+
+/** A door as the `/item17` page shows it. `tierOf` gives a row's tier, or nothing when it cannot be read. */
+function pageDoor(d: Door, tierOf: (door: Door, id: string) => Tier | undefined): Item17Door {
+	const tiers = d.rows.map(id => tierOf(d, id));
+	const s = d.probe?.status;
+	const worked = s === "ok" || (typeof s === "number" && s >= 200 && s < 300);
+	return {
+		name: d.name,
+		service: d.service,
+		tiers: !tiers.length || tiers.includes(undefined) ? undefined : TIERS.filter(tier => tiers.includes(tier)),
+		test: worked
+			? "ok"
+			: s === "failed" || typeof s === "number"
+				? "failed"
+				: s === "declared"
+					? "not tested"
+					: undefined,
+		testedAt: d.probe?.at === undefined ? undefined : d.probe.at * 1000,
+	};
 }
 
 function readKeep(doc: Obj | undefined): Keep[] | undefined {
@@ -267,7 +302,15 @@ export function readFacts(
 	const missing: string[] = [];
 	const rows = readRows(readJson(site.tiers));
 	if (site.tiers && !rows) missing.push(`the tier list (${site.tiers})`);
-	const doors = readDoors(site.doors, site.doorTool);
+	const read = readDoors(site.doors, site.doorTool);
+	const doors = read?.doors;
+	const tierOf = (door: Door, id: string): Tier | undefined => {
+		if (!site.tiers) return door.rowTiers[id];
+		if (!rows) return;
+		// As in the map: a row that is not in the tier list counts as Touch.
+		const row = rows.find(r => r.id === id);
+		return row && !row.fixed ? row.tier : "touch";
+	};
 	if (site.doors && !doors) missing.push(`the doors (${site.doors})`);
 	const keep = readKeep(readJson(site.keep));
 	if (site.keep && !keep) missing.push(`the vault keep list (${site.keep})`);
@@ -278,7 +321,11 @@ export function readFacts(
 		sas,
 		rules,
 		doors: doors ?? [],
-		doorCount: doors?.length,
+		doorList:
+			read &&
+			[...read.doors.map(d => pageDoor(d, tierOf)), ...read.unread.map(name => ({ name }))].sort((a, b) =>
+				a.name.localeCompare(b.name),
+			),
 		keep: keep ?? [],
 		keys: k !== undefined && k >= 0 ? k : undefined,
 		missing,
@@ -491,8 +538,8 @@ export interface AccessMap {
 	failed(toolName: string, input: Record<string, unknown>, text: string): string | undefined;
 	/** The pointer to the map line a refusal is about, if any. */
 	pointer(text: string): string | undefined;
-	/** {@link Facts.doorCount} of the last reading. */
-	doorCount(): number | undefined;
+	/** {@link Facts.doorList} of the last reading. */
+	doors(): Item17Door[] | undefined;
 	stop(): void;
 }
 
@@ -521,6 +568,7 @@ export function accessMap(
 	let map: Map | undefined;
 	let hookRule: HookRules | undefined;
 	let lastSas: Sas | undefined;
+	let doorList: Item17Door[] | undefined;
 	let stopped = false;
 	let timer: NodeJS.Timeout | undefined;
 
@@ -533,7 +581,9 @@ export function accessMap(
 	async function read(): Promise<Facts> {
 		const s = await sas();
 		if (s) lastSas = s;
-		return readFacts(site, lastSas, hookRule, clock());
+		const next = readFacts(site, lastSas, hookRule, clock());
+		doorList = next.doorList;
+		return next;
 	}
 
 	async function tick() {
@@ -588,7 +638,7 @@ export function accessMap(
 			const n = map.rowLine.get(best) ?? 0;
 			return `Access map, ${site.file} line ${n}: ${map.lines[n - 1].slice(2)}`;
 		},
-		doorCount: () => facts?.doorCount,
+		doors: () => doorList,
 		stop() {
 			stopped = true;
 			clearTimeout(timer);

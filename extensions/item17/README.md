@@ -23,6 +23,8 @@ Press **Ctrl+Alt+W** or enter `/window` (or `/approvals window`) to request the 
 
 Enter `/item17` to open or close a page above the input with the window, Sas Mode, the number of doors and the waiting requests. It shows what this extension already reads: Sas Mode needs `sasStatus` and the number of doors needs `access` with `doors` in `site.json`; without them these say **unknown**. A copy of this extension from an older release does not send its state, and the page says so.
 
+`/item17 doors` lists the doors in the `doors` folder. Their tiers come from the `tiers` file when `site.json` names one, otherwise from the door files. The install test comes from `<door>.probe.json`; a door without that file says **unknown**. Trailcam does not test doors itself.
+
 ## Sas Mode
 
 Use `/sas on [length]` to turn on Sas Mode with the desk YubiKey. While it is on, use `/sas renew [length]`, choose **Renew** in the `/sas` popup, or press **Ctrl+Alt+R** to renew. Set `sasRenewShortcut` in `site.json` to change the chord. The cards ask for a YubiKey touch and show the result. `/sas off` turns it off with no touch.
