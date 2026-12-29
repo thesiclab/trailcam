@@ -1,0 +1,341 @@
+/** Each root chat owns a normal interactive CLI (including its own approval host and terminal).
+ * Switching parks only the renderer. The original CLI routes the physical terminal to exactly one
+ * member, over private inherited IPC and a PTY; no chat server, socket or shared approval API. */
+import { getActiveProfile } from "@thesiclab/trailcam-utils/dirs";
+import { signal } from "@thesiclab/trailcam-tui";
+import type { AudioContent, ImageContent } from "@thesiclab/trailcam-ai";
+import type { RichTextPart } from "@thesiclab/trailcam-wire";
+import { runtimeFlagsForRespawn } from "../../cli/restart-supervisor";
+import { resolveCliEntryCmd, workerEnvFromParent } from "../../subprocess/worker-client";
+import type { OpenJob } from "../../ui/scene/home-page";
+
+export interface WorkspaceDraft {
+	readonly rich: readonly RichTextPart[];
+	readonly images: ImageContent[];
+	readonly links: (string | undefined)[];
+	readonly audios: AudioContent[];
+	readonly audioLinks: (string | undefined)[];
+}
+
+/** Never send UI nodes, request controls, tool arguments or transcripts to other chats. */
+export type ChatSummary = Omit<OpenJob, "trees" | "request">;
+export type ChatDestination = { id: string; open?: { cwd: string; file?: string; draft?: WorkspaceDraft } };
+interface WorkspaceHost {
+	suspend(run: () => Promise<void>): Promise<void>;
+	showChat(): void;
+	showHome(): void;
+	/** With send=true, return only on actual dispatch; refuse by throwing without consuming the editable draft. */
+	draft(draft: WorkspaceDraft, send: boolean): void;
+	error(message: string): void;
+}
+
+const LAUNCH_ERRORS = {
+	"no-broker": "Could not confirm exclusive ownership. This chat was not opened.",
+	occupied: "That chat is already open in another window.",
+	changed: "That saved chat changed before it could be opened. Select it again in History.",
+} as const;
+type ToHost =
+	| { kind: "state"; chat: ChatSummary }
+	| { kind: "parked"; to: ChatDestination }
+	| { kind: "draft-accepted" | "draft-declined" }
+	| { kind: "launch-error"; reason: keyof typeof LAUNCH_ERRORS };
+type ToChat =
+	| { kind: "list"; chats: ChatSummary[] }
+	| { kind: "focus"; draft?: WorkspaceDraft; error?: string; restore?: WorkspaceDraft };
+interface Child {
+	job?: ChatSummary;
+	error?: string;
+	terminal: Bun.Terminal;
+	send(message: ToChat): void;
+	stop(): void;
+	opening?: { from: string; draft?: WorkspaceDraft };
+}
+const ROOT = "root";
+
+export class LiveWorkspace {
+	readonly chats = signal<readonly ChatSummary[]>([]);
+	readonly member = process.env.TRAILCAM_WORKSPACE_CHILD === "1" && typeof process.send === "function";
+	readonly #children = new Map<string, Child>();
+	#awaitingFocus = this.member;
+	#here: ChatSummary | undefined;
+	#active = ROOT;
+	#wake?: () => void;
+	#switching = false;
+	#relaying = false;
+	#disposed = false;
+
+	constructor(
+		private readonly host: WorkspaceHost,
+		private readonly argv: readonly string[],
+	) {
+		if (this.member) {
+			process.on("message", this.#fromHost);
+			process.once("disconnect", this.#disconnect);
+		}
+	}
+
+	readonly #disconnect = () => process.kill(process.pid, "SIGHUP");
+	readonly #fromHost = (message: unknown): void => {
+		const msg = message as ToChat;
+		if (msg?.kind === "list") this.chats.set(msg.chats);
+		else if (msg?.kind === "focus") this.#focus(msg);
+	};
+	#focus(msg: Extract<ToChat, { kind: "focus" }>): void {
+		this.#awaitingFocus = false;
+		if (msg.restore) this.host.showHome();
+		else if (!msg.error) this.host.showChat();
+		this.#wake?.();
+		if (msg.restore) this.host.draft(msg.restore, false);
+		if (msg.error) this.host.error(msg.error);
+		if (msg.draft) {
+			try {
+				// Acceptance is synchronous and must leave the child's own editable draft untouched.
+				this.host.draft(msg.draft, true);
+			} catch {
+				// Keep this chat (and its typeahead) alive. Return the terminal before its source wakes.
+				this.#park(() => process.send!({ kind: "draft-declined" } satisfies ToHost), this.#disconnect);
+				return;
+			}
+			process.send!({ kind: "draft-accepted" } satisfies ToHost);
+		}
+	}
+
+	update(chat: ChatSummary): void {
+		if (this.#disposed) return;
+		if (
+			this.#here &&
+			Object.keys(chat).every(k => this.#here![k as keyof ChatSummary] === chat[k as keyof ChatSummary]) &&
+			Object.keys(this.#here).length === Object.keys(chat).length
+		)
+			return;
+		this.#here = chat;
+		if (this.member) process.send!({ kind: "state", chat } satisfies ToHost);
+		else this.#broadcast();
+	}
+
+	#broadcast(): void {
+		const chats = [
+			...(this.#here ? [this.#here] : []),
+			...Array.from(this.#children.values()).flatMap(c => (c.job ? [c.job] : [])),
+		];
+		this.chats.set(chats);
+		for (const child of this.#children.values()) if (child.job) child.send({ kind: "list", chats });
+	}
+
+	/** Returns immediately. Not one more input event is sent to the new owner until the old
+	 * renderer has given the terminal back, including its trailing input drain. */
+	go(to: ChatDestination): void {
+		if (this.#disposed || this.#switching || this.#awaitingFocus) {
+			if (to.open?.draft) {
+				this.host.draft(to.open.draft, false);
+				this.host.error("Chat switch in progress. Your request was kept as a draft.");
+			}
+			return;
+		}
+		if (to.id === this.#here?.id) return this.host.showChat();
+		this.#park(
+			() => {
+				if (this.member) process.send!({ kind: "parked", to } satisfies ToHost);
+				else {
+					this.#startRelay();
+					this.#route(ROOT, to);
+				}
+			},
+			error => {
+				if (to.open?.draft) this.host.draft(to.open.draft, false);
+				this.host.error(`Could not switch chats: ${String(error)}`);
+			},
+		);
+	}
+
+	#park(notify: () => void, onError: (err: unknown) => void): void {
+		this.#switching = true;
+		void this.host
+			.suspend(async () => {
+				const resume = Promise.withResolvers<void>();
+				this.#wake = resume.resolve;
+				try {
+					notify();
+					await resume.promise;
+				} finally {
+					this.#wake = undefined;
+					if (!this.member) this.#stopRelay();
+				}
+			})
+			.catch(onError)
+			.finally(() => {
+				this.#switching = false;
+			});
+	}
+
+	readonly #input = (bytes: Buffer): void => {
+		this.#children.get(this.#active)?.terminal.write(bytes);
+	};
+	readonly #resize = (): void => {
+		this.#children.get(this.#active)?.terminal.resize(process.stdout.columns || 80, process.stdout.rows || 24);
+	};
+	readonly #hangup = (): void => {
+		this.dispose();
+		process.kill(process.pid, "SIGHUP");
+	};
+	#wasRaw = false;
+	#startRelay(): void {
+		this.#wasRaw = process.stdin.isRaw;
+		process.stdin.setRawMode(true);
+		this.#relaying = true;
+		process.stdin.on("data", this.#input);
+		process.stdin.once("end", this.#hangup);
+		process.stdin.once("close", this.#hangup);
+		process.stdout.on("resize", this.#resize);
+		process.stdin.resume();
+	}
+	#stopRelay(): void {
+		if (!this.#relaying) return;
+		this.#relaying = false;
+		process.stdin.off("data", this.#input);
+		process.stdin.off("end", this.#hangup);
+		process.stdin.off("close", this.#hangup);
+		process.stdout.off("resize", this.#resize);
+		process.stdin.pause();
+		if (process.stdin.isTTY) process.stdin.setRawMode(this.#wasRaw);
+	}
+
+	#activate(key: string, message: Extract<ToChat, { kind: "focus" }> = { kind: "focus" }): void {
+		this.#active = key;
+		if (key === ROOT) this.#focus(message);
+		else {
+			this.#resize();
+			this.#children.get(key)!.send(message);
+		}
+	}
+	#route(from: string, to: ChatDestination): void {
+		if (from !== this.#active || this.#disposed) return;
+		const existing =
+			this.#here?.id === to.id ? ROOT : Array.from(this.#children).find(([, child]) => child.job?.id === to.id)?.[0];
+		if (existing) return this.#activate(existing);
+		if (!to.open) return this.#activate(from, { kind: "focus", error: "That chat is no longer open." });
+		try {
+			this.#spawn(from, to.id, to.open);
+		} catch (error) {
+			this.#activate(from, {
+				kind: "focus",
+				restore: to.open.draft,
+				error: `Could not open chat: ${String(error)}`,
+			});
+		}
+	}
+
+	#spawn(from: string, id: string, open: NonNullable<ChatDestination["open"]>): void {
+		// Stable process key: /clear and forks may change the underlying session ID.
+		const key = Bun.randomUUIDv7();
+		const terminal = new Bun.Terminal({
+			cols: process.stdout.columns || 80,
+			rows: process.stdout.rows || 24,
+			name: process.env.TERM,
+			data: (_, data) => {
+				if (this.#active === key && !this.#disposed) process.stdout.write(data);
+			},
+		});
+		const cmd = resolveCliEntryCmd();
+		if (cmd.length > 1) cmd.splice(-1, 0, ...runtimeFlagsForRespawn(process.execArgv));
+		cmd.push(
+			"--profile",
+			getActiveProfile() ?? "default",
+			...this.argv,
+			"--cwd",
+			open.cwd,
+			...(open.file ? ["--resume", open.file] : ["--session-id", id]),
+		);
+		const env = workerEnvFromParent({
+			OMP_LAUNCH_CWD: open.cwd,
+			TRAILCAM_WORKSPACE_CHILD: "1",
+			TRAILCAM_WORKSPACE_SESSION_ID: id,
+		});
+		try {
+			const proc = Bun.spawn(cmd, {
+				cwd: open.cwd,
+				env,
+				terminal,
+				ipc: (raw: unknown) => {
+					const child = this.#children.get(key);
+					if (!child || this.#disposed) return;
+					const msg = raw as ToHost;
+					if (msg?.kind === "state") {
+						const opening = child.opening;
+						if (opening && msg.chat.id !== id) {
+							child.stop();
+							return;
+						}
+						const first = child.job === undefined;
+						child.job = msg.chat;
+						this.#broadcast();
+						if (first && opening) {
+							if (!opening.draft) child.opening = undefined;
+							this.#activate(key, { kind: "focus", draft: opening.draft });
+						}
+					} else if (msg?.kind === "draft-accepted" && child.job) child.opening = undefined;
+					else if (msg?.kind === "draft-declined" && child.job && child.opening?.draft) {
+						const { from, draft } = child.opening;
+						child.opening = undefined;
+						this.#activate(this.#children.has(from) ? from : ROOT, {
+							kind: "focus",
+							restore: draft,
+							error: "The new chat could not accept this request. Your draft is back on Home.",
+						});
+					} else if (msg?.kind === "parked" && child.job && !child.opening) this.#route(key, msg.to);
+					else if (msg?.kind === "launch-error" && child.opening && Object.hasOwn(LAUNCH_ERRORS, msg.reason))
+						child.error = LAUNCH_ERRORS[msg.reason];
+				},
+			});
+			const child: Child = {
+				terminal,
+				opening: { from, draft: open.draft },
+				send: msg => {
+					if (proc.exitCode === null) {
+						try {
+							proc.send(msg);
+						} catch {
+							/* Exited between the check and the send; the exit handler returns the terminal. */
+						}
+					}
+				},
+				stop: () => proc.kill("SIGHUP"),
+			};
+			this.#children.set(key, child);
+			this.#active = key;
+			void proc.exited.then(code => {
+				this.#children.delete(key);
+				terminal.close();
+				if (this.#disposed) return;
+				this.#broadcast();
+				if (this.#active !== key) return;
+				const back = child.opening?.from;
+				this.#activate(back && this.#children.has(back) ? back : ROOT, {
+					kind: "focus",
+					restore: child.opening?.draft,
+					...(child.opening || code !== 0
+						? {
+								error:
+									child.error ?? `Chat closed${child.opening ? " before it was ready" : ""} (exit ${code}).`,
+							}
+						: {}),
+				});
+			});
+		} catch (error) {
+			terminal.close();
+			throw error;
+		}
+	}
+
+	get otherCount(): number {
+		return this.member ? 0 : this.#children.size;
+	}
+	dispose(): void {
+		if (this.#disposed) return;
+		this.#disposed = true;
+		this.#stopRelay();
+		process.off("message", this.#fromHost);
+		process.off("disconnect", this.#disconnect);
+		for (const child of this.#children.values()) child.stop();
+	}
+}

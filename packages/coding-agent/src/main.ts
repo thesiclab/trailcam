@@ -26,6 +26,7 @@ import chalk from "@thesiclab/trailcam-utils/chalk";
 import { reset as resetCapabilities } from "./capability";
 import {
 	type Args,
+	liveWorkspaceArgs,
 	reportInvalidFlagValues,
 	reportUnrecognizedFlags,
 	validateGoalLaunch,
@@ -144,9 +145,10 @@ import {
 	SessionIdError,
 	type SessionInfo,
 } from "./session/session-listing";
+import { hasBrokeredSessionLease } from "./session/lease-client";
 import { ForkSourceNotFoundError, SessionManager, SessionMoveRefusedError } from "./session/session-manager";
 import { sessionDirForCwd } from "./session/session-paths";
-import { forkIfMovedAway } from "./session/session-transfer";
+import { forkIfMovedAway, lastSessionTransfer } from "./session/session-transfer";
 import { startParentWatchdog } from "./subprocess/parent-watchdog";
 import { discoverTitleSystemPromptFile, resolvePromptInput } from "./system-prompt";
 import type { RestoreOutcome } from "./task/restore";
@@ -729,6 +731,8 @@ async function runInteractiveMode(
 	startupRestore?: () => Promise<RestoreOutcome>,
 	modelFallbackMessage?: string,
 	initialAudios?: AudioContent[],
+	workspaceArgs?: string[],
+	workspaceChild = false,
 ): Promise<void> {
 	// Captured before setup: the setup wizard may replace the model the fallback warning describes.
 	const modelBeforeSetup = session.model;
@@ -829,7 +833,8 @@ async function runInteractiveMode(
 						(startupGoal !== undefined || initialMessage !== undefined || initialMessages.length > 0),
 				}),
 			);
-		const waitForPrivateDialogs = automaticTutorial ? await captureStartupPrivateDialogs(init) : undefined;
+		const waitForPrivateDialogs =
+			automaticTutorial || workspaceArgs ? await captureStartupPrivateDialogs(init) : undefined;
 		if (!waitForPrivateDialogs) await init();
 
 		if (setupWizard && setupScenes.length > 0) await setupWizard.runSetupWizard(mode, setupScenes);
@@ -895,6 +900,9 @@ async function runInteractiveMode(
 		// Guest mutations stay gated through setup dialogs and replay; only a successful startup opens the room.
 		mode.collabController.startupComplete();
 		if (waitForPrivateDialogs && workspaceReady) await waitForPrivateDialogs();
+		const attached =
+			workspaceReady && joinLink === undefined && workspaceArgs && mode.enableLiveWorkspace(workspaceArgs);
+		if (workspaceChild && !attached) throw new CliUsageError("This chat could not attach to its live workspace.");
 		const offerTutorial = automaticTutorial && workspaceReady && !mode.composer.hasStartupSubmissions();
 		mode.releaseStartupSubmissions(workspaceReady && (joinLink === undefined || !!mode.collabGuest));
 		if (offerTutorial) mode.startTutorial({ requireEmptyDraft: true });
@@ -1323,6 +1331,91 @@ export function watchScopedModelSettings(
 }
 
 const SESSION_ID_ARG_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * A workspace tile owns exactly one session. Unlike an ordinary CLI resume it must not follow a
+ * continuation, fork a departed/owned session, or reinterpret a colliding new UUID as a resume.
+ */
+export async function openLiveWorkspaceSession(
+	parsed: Args,
+	expectedId: string,
+	cwd: string,
+	onRefusal?: (reason: "no-broker" | "occupied" | "changed") => void,
+): Promise<SessionManager> {
+	if (!SESSION_ID_ARG_RE.test(expectedId)) throw new SessionResolutionError("Invalid workspace session identity.");
+	if (
+		parsed.noSession ||
+		parsed.continue ||
+		parsed.fork ||
+		parsed.restore ||
+		isForeignSessionImport(parsed) ||
+		parsed.goal !== undefined ||
+		parsed.messages.length ||
+		parsed.fileArgs.length
+	) {
+		throw new SessionResolutionError("A workspace child accepts only launch policy and its selected session.");
+	}
+	let manager: SessionManager;
+	if (parsed.sessionId === expectedId && parsed.resume === undefined) {
+		try {
+			await resolveExplicitSessionId(expectedId, {
+				sessionDir: parsed.sessionDir ?? sessionDirForCwd(cwd),
+				resume: "never",
+			});
+		} catch (err) {
+			if (err instanceof SessionIdError) {
+				onRefusal?.("occupied");
+				throw new SessionResolutionError(err.message);
+			}
+			throw err;
+		}
+		manager = SessionManager.create(
+			cwd,
+			parsed.sessionDir ?? (await SessionManager.getDefaultSessionDirAsync(cwd)),
+			undefined,
+			{
+				sessionId: expectedId,
+			},
+		);
+	} else if (!parsed.sessionId && typeof parsed.resume === "string" && path.isAbsolute(parsed.resume)) {
+		if (await findSessionContinuation(parsed.resume)) {
+			onRefusal?.("changed");
+			throw new SessionResolutionError("This chat continued in another session; select its current entry.");
+		}
+		try {
+			manager = await SessionManager.open(parsed.resume, parsed.sessionDir, undefined, {
+				throwIfMissing: true,
+				suppressBreadcrumb: true,
+			});
+		} catch (err) {
+			if (isEnoent(err) || isEnotdir(err)) {
+				onRefusal?.("changed");
+				throw sessionNotFound(parsed.resume);
+			}
+			throw err;
+		}
+	} else {
+		throw new SessionResolutionError("The workspace did not select an exact chat.");
+	}
+	if (manager.getSessionId() !== expectedId || lastSessionTransfer(manager.getEntries())?.kind === "departed") {
+		await manager.close();
+		onRefusal?.("changed");
+		throw new SessionResolutionError("This chat changed identity or moved.");
+	}
+	if (manager.isOwnedElsewhere()) {
+		await manager.close();
+		onRefusal?.("occupied");
+		throw new SessionResolutionError("This chat is already open.");
+	}
+	if (parsed.resume && !hasBrokeredSessionLease(expectedId)) {
+		await manager.close();
+		onRefusal?.("no-broker");
+		throw new SessionResolutionError(
+			"Cannot reopen this chat: the Trailcam daemon could not confirm exclusive ownership. Start the daemon and retry, or open a fresh chat.",
+		);
+	}
+	return manager;
+}
 
 export function normalizeContinueSessionArgs(parsed: Args, rawArgs?: readonly string[]): void {
 	if (!parsed.continue || parsed.resume || parsed.fork) return;
@@ -1895,6 +1988,7 @@ export async function runRootCommand(
 		}
 
 		let cwd = getProjectDir();
+		const startupCwd = cwd;
 		// Classified before opening storage so database connections pick the right busy timeout.
 		const isProtocolMode = isRpcMode(mode) || mode === "acp";
 		// Protocol modes own stdin; reading it as a prompt would consume JSON-RPC frames.
@@ -1905,6 +1999,9 @@ export async function runRootCommand(
 			!parsedArgs.print &&
 			parsedArgs.mode === undefined;
 		const isInteractive = !parsedArgs.print && !autoPrint && parsedArgs.mode === undefined;
+		const workspaceChild = process.env.TRAILCAM_WORKSPACE_CHILD === "1" && typeof process.send === "function";
+		if (workspaceChild && !isInteractive)
+			throw new CliUsageError("A workspace chat requires an interactive terminal.");
 		// The TUI owns its Tern pane or cmux workspace; omp processes it starts keep their browser tabs out.
 		if (isInteractive) claimTerminal();
 		// Before session resolution, so a usage error leaves no forked/imported transcript behind.
@@ -2052,7 +2149,7 @@ export async function runRootCommand(
 		let scopedModels = await logger.time("resolveModelScope", resolveStartupScopedModels);
 
 		normalizeContinueSessionArgs(parsedArgs, rawArgs);
-		await exitOnSessionResolutionError(() => normalizeSessionIdArg(parsedArgs, cwd));
+		if (!workspaceChild) await exitOnSessionResolutionError(() => normalizeSessionIdArg(parsedArgs, cwd));
 
 		const explicitSessionSelection = Boolean(
 			parsedArgs.continue ||
@@ -2110,22 +2207,27 @@ export async function runRootCommand(
 		};
 		const foreignSource = await exitOnSessionResolutionError(() => resolveForeignSessionSource(parsedArgs));
 		let sessionManager = await exitOnSessionResolutionError(() =>
-			foreignSource
-				? importForeignSession(foreignSource)
-				: logger.time(
-						"createSessionManager",
-						createSessionManager,
-						parsedArgs,
-						cwd,
-						settingsInstance,
-						isProtocolMode
-							? keepSessionInPlace
-							: session => promptMoveSession(session, startupNoticeStream(parsedArgs)),
-						{
-							nativeFlagOwnership: "preliminary",
-							onSessionContinuation: continuation => resumedContinuations.push(continuation),
-						},
-					),
+			workspaceChild
+				? openLiveWorkspaceSession(parsedArgs, process.env.TRAILCAM_WORKSPACE_SESSION_ID ?? "", cwd, reason => {
+						// A refusal reaches the original chat after this terminal exits. No paths, argv or stderr.
+						if (process.connected) process.send?.({ kind: "launch-error", reason });
+					})
+				: foreignSource
+					? importForeignSession(foreignSource)
+					: logger.time(
+							"createSessionManager",
+							createSessionManager,
+							parsedArgs,
+							cwd,
+							settingsInstance,
+							isProtocolMode
+								? keepSessionInPlace
+								: session => promptMoveSession(session, startupNoticeStream(parsedArgs)),
+							{
+								nativeFlagOwnership: "preliminary",
+								onSessionContinuation: continuation => resumedContinuations.push(continuation),
+							},
+						),
 		);
 		const autoResumed = !explicitSessionSelection && parsedArgs.continue === true;
 
@@ -2447,6 +2549,13 @@ export async function runRootCommand(
 		const unknownFlags = reportUnrecognizedFlags(initialArgs);
 		if (invalidValues || unknownFlags) process.exit(2);
 		rejectNoUiWithoutRpc(parsedArgs);
+		const workspaceArgs =
+			isInteractive && parsedArgs.join === undefined
+				? liveWorkspaceArgs(initialArgs, startupCwd, cwd, sessionOptions)
+				: undefined;
+		if (workspaceChild && (!workspaceArgs || initialArgs.messages.length || initialArgs.fileArgs.length)) {
+			throw new CliUsageError("This chat's launch policy cannot be used in a live workspace.");
+		}
 		validateRestorePrompt(initialArgs);
 		if (initialArgs.goal !== undefined) {
 			validateGoalStartup(
@@ -2792,6 +2901,8 @@ export async function runRootCommand(
 						: undefined,
 					modelFallbackMessage,
 					initialAudios,
+					workspaceArgs,
+					workspaceChild,
 				);
 			} finally {
 				startupLease?.dispose();

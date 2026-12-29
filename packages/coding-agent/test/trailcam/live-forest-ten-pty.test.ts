@@ -1,0 +1,300 @@
+import { expect, test } from "bun:test";
+import { join, resolve } from "node:path";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
+
+const wasm = loadModuleSync(Bun.resolveSync("kitty-vt-wasm/kitty-vt.wasm", import.meta.dir));
+
+type Screen = {
+	key(bytes: string): void;
+	text(): string;
+	see(check: (text: string) => boolean, label: string): Promise<void>;
+};
+async function inWorkspace(home: string, baseUrl: string, args: string[], run: (screen: Screen) => Promise<void>) {
+	const agent = join(home, ".trailcam", "agent");
+	await Bun.write(
+		join(agent, "config.yml"),
+		JSON.stringify({
+			startup: { checkUpdate: false, setupWizard: false },
+			title: { icons: "boring" },
+			composer: { shape: "borderless", predictions: false },
+			modelRoles: { default: "local/forest" },
+		}),
+	);
+	await Bun.write(
+		join(agent, "models.yml"),
+		JSON.stringify({
+			providers: {
+				local: {
+					baseUrl: baseUrl,
+					api: "openai-completions",
+					auth: "none",
+					models: [{ id: "forest", name: "forest", contextWindow: 65536, maxTokens: 1024 }],
+				},
+			},
+		}),
+	);
+	using vt = KittyTerminal.createSync({ columns: 80, rows: 32, wasm });
+	let changed = Promise.withResolvers<void>();
+	await using terminal = new Bun.Terminal({
+		cols: 80,
+		rows: 32,
+		data: (_, bytes) => {
+			vt.write(bytes);
+			changed.resolve();
+			changed = Promise.withResolvers<void>();
+		},
+	});
+	const proc = Bun.spawn(
+		[
+			resolve(import.meta.dir, "../../../../trailcam"),
+			"--offline",
+			"--no-title",
+			"--no-extensions",
+			"--no-lsp",
+			"--cwd",
+			home,
+			...args,
+		],
+		{
+			cwd: home,
+			terminal,
+			timeout: 85000,
+			env: {
+				HOME: home,
+				PATH: process.env.PATH,
+				TERM: "xterm-256color",
+				OMP_TUI_NATIVE: "0",
+				PI_TUI_NATIVE: "0",
+				AWS_EC2_METADATA_DISABLED: "true",
+				TRAILCAM_NO_ESSENCE: "1",
+				HTTPS_PROXY: "http://127.0.0.1:9",
+				HTTP_PROXY: "http://127.0.0.1:9",
+				NO_PROXY: "127.0.0.1,localhost",
+			},
+		},
+	);
+	const screen = () => Array.from({ length: vt.rows }, (_, row) => vt.line(row)).join("\n");
+	const see = async (check: (text: string) => boolean, label: string) => {
+		const deadline = AbortSignal.timeout(15000);
+		const timeout = new Promise<void>(resolve => deadline.addEventListener("abort", () => resolve(), { once: true }));
+		while (!check(screen())) {
+			if (deadline.aborted || proc.exitCode !== null || proc.signalCode)
+				throw new Error(`Missing ${label}:\n${screen()}`);
+			await Promise.race([changed.promise, proc.exited, timeout]);
+		}
+	};
+	try {
+		await run({ key: bytes => terminal.write(bytes), text: screen, see });
+	} finally {
+		proc.kill();
+		await proc.exited;
+	}
+}
+
+test.skipIf(process.platform === "win32" || process.env.TRAILCAM_TEST_TEN_CHATS !== "1")(
+	"ten real conversations remain selectable at 80 columns without sending their drafts",
+	async () => {
+		using tmp = TempDir.createSync("trailcam-ten-chats-");
+		await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", [], async ({ key, text: screen, see }) => {
+			await see(text => text.includes("Start a new job"), "composer");
+			for (let i = 1; i <= 10; i++) {
+				const title = `Grove-${i}`;
+				key(`/rename ${title}\r`);
+				await see(
+					text => text.includes(title) && !text.includes(`/rename ${title}`) && text.includes("idle"),
+					`named ${title}`,
+				);
+				key(`draft-${i}-unsent`);
+				await see(text => text.includes(`draft-${i}-unsent`), `${title} draft`);
+				if (i === 10) break;
+				key("\x1b[15;2~");
+				// The old tree and the new untitled tree together prove the new CLI joined the workspace.
+				await see(
+					text => text.includes(title) && /Chat [0-9a-f]{5}/.test(text) && !text.includes(`draft-${i}-unsent`),
+					`new chat after ${title}`,
+				);
+			}
+			for (let i = 9; i >= 1; i--) {
+				key("\x1b[18;2~");
+				await see(text => text.includes(`draft-${i}-unsent`), `return to Grove-${i}`);
+				expect(screen()).not.toContain(`draft-${i + 1}-unsent`);
+			}
+		});
+	},
+	95000,
+);
+
+test.skipIf(process.platform === "win32")(
+	"an approval in one live chat cannot release the other chat's write",
+	async () => {
+		using tmp = TempDir.createSync("trailcam-owner-chats-");
+		using server = Bun.serve({
+			hostname: "127.0.0.1",
+			port: 0,
+			async fetch(request) {
+				if (request.method === "GET") return Response.json({ object: "list", data: [{ id: "forest" }] });
+				const { messages, model } = (await request.json()) as {
+					model: string;
+					messages: { role: string; content: unknown }[];
+				};
+				const who = JSON.stringify(messages.filter(m => m.role === "user")).includes("owner amber")
+					? "amber"
+					: "violet";
+				const done = messages.some(m => m.role === "tool");
+				const delta = done
+					? { content: `Finished ${who}.` }
+					: {
+							tool_calls: [
+								{
+									index: 0,
+									id: `write_${who}`,
+									type: "function",
+									function: {
+										name: "write",
+										arguments: JSON.stringify({
+											path: `${who}.txt`,
+											content: `from ${who}`,
+											i: `Write the ${who} example file so you can verify that only the chat you approve changes its own file.`,
+										}),
+									},
+								},
+							],
+						};
+				const chunk = {
+					id: "reply",
+					object: "chat.completion.chunk",
+					model,
+					choices: [{ index: 0, delta, finish_reason: done ? "stop" : "tool_calls" }],
+				};
+				return new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`, {
+					headers: { "Content-Type": "text/event-stream" },
+				});
+			},
+		});
+		await inWorkspace(
+			tmp.path(),
+			`${server.url.origin}/v1`,
+			["--approval-mode", "always-ask", "--tools", "write"],
+			async ({ key, see }) => {
+				await see(t => t.includes("Start a new job"), "composer");
+				key("owner amber\r");
+				await see(t => t.includes("NEEDS YOU") && t.includes("amber.txt"), "first gated call");
+				key("\x1b[15;2~");
+				await see(
+					t => t.includes("waiting") && t.includes("idle") && !t.includes("amber.txt"),
+					"second chat beside first waiting chat",
+				);
+				key("owner violet\r");
+				await see(t => t.includes("NEEDS YOU") && t.includes("violet.txt"), "second gated call");
+				await Bun.sleep(550); // Deliberate UI consent arming delay.
+				key("\x11");
+				await see(t => t.includes("Finished violet."), "second tool result");
+				expect(await Bun.file(tmp.join("violet.txt")).text()).toBe("from violet");
+				expect(await Bun.file(tmp.join("amber.txt")).exists()).toBe(false);
+				key("\x1b[18;2~");
+				await see(t => t.includes("NEEDS YOU") && t.includes("amber.txt"), "first approval preserved");
+				key("\x11");
+				await see(t => t.includes("Finished amber."), "first tool result");
+				expect(await Bun.file(tmp.join("amber.txt")).text()).toBe("from amber");
+			},
+		);
+	},
+	50000,
+);
+
+for (const workspace of [true, false])
+	test.skipIf(process.platform === "win32")(
+		`sending from Home starts a new chat without copying the previous conversation (workspace ${workspace})`,
+		async () => {
+			using tmp = TempDir.createSync("trailcam-home-prompt-");
+			let secondContext = "";
+			using server = Bun.serve({
+				hostname: "127.0.0.1",
+				port: 0,
+				async fetch(request) {
+					if (request.method === "GET") return Response.json({ object: "list", data: [{ id: "forest" }] });
+					const { model, messages } = (await request.json()) as {
+						model: string;
+						messages: { role: string; content: unknown }[];
+					};
+					const users = JSON.stringify(messages.filter(message => message.role === "user"));
+					const second = users.includes("tall birch");
+					if (second) secondContext = users;
+					const chunk = {
+						id: "reply",
+						object: "chat.completion.chunk",
+						model,
+						choices: [
+							{
+								index: 0,
+								delta: { content: second ? "Birch receipt." : "Pine receipt." },
+								finish_reason: "stop",
+							},
+						],
+					};
+					return new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`, {
+						headers: { "Content-Type": "text/event-stream" },
+					});
+				},
+			});
+			await inWorkspace(
+				tmp.path(),
+				`${server.url.origin}/v1`,
+				workspace ? [] : ["--no-session"],
+				async ({ key, see }) => {
+					await see(text => text.includes("Start a new job"), "first Home");
+					key("short pine\r");
+					await see(text => text.includes("Pine receipt."), "first chat reply");
+					key("\x1bOS"); // F4
+					await see(text => text.includes("Start a new job"), "Home");
+					key("tall birch\r");
+					await see(text => text.includes("Birch receipt."), "new Home request");
+					expect(secondContext).toContain("tall birch");
+					expect(secondContext).not.toContain("short pine");
+					if (!workspace) return;
+					key("\x1b[18;2~");
+					await see(
+						text => text.includes("Pine receipt.") && !text.includes("Birch receipt."),
+						"original chat intact",
+					);
+				},
+			);
+		},
+		50000,
+	);
+
+test.skipIf(process.platform === "win32")(
+	"reopened chats recall their own repeated prompts without a shared history row",
+	async () => {
+		using tmp = TempDir.createSync("trailcam-chat-recall-");
+		for (const label of ["cedar", "maple"]) {
+			const file = tmp.join(`${label}.jsonl`);
+			const timestamp = new Date().toISOString();
+			const messages = [`only in ${label}`, "continue walking"];
+			await Bun.write(
+				file,
+				[
+					{ type: "session", version: 3, id: Bun.randomUUIDv7(), cwd: tmp.path(), timestamp },
+					...messages.map((text, i) => ({
+						type: "message",
+						id: `m${i}`,
+						parentId: i ? `m${i - 1}` : null,
+						timestamp,
+						message: { role: "user", content: [{ type: "text", text }], timestamp: Date.now() },
+					})),
+				]
+					.map(entry => JSON.stringify(entry))
+					.join("\n") + "\n",
+			);
+			await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", ["--resume", file], async ({ key, see }) => {
+				await see(text => text.includes("continue walking") && text.includes("Shift+F5"), "restored conversation");
+				key("\x1b[A");
+				await see(text => text.split("continue walking").length >= 3, "repeatable prompt recalled into composer");
+				key("\x1b[A");
+				await see(text => text.split(`only in ${label}`).length >= 3, `earlier prompt recalled only in ${label}`);
+			});
+		}
+	},
+	45000,
+);

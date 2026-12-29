@@ -4,6 +4,9 @@
 import * as path from "node:path";
 import { $env, APP_NAME } from "@thesiclab/trailcam-utils";
 import chalk from "@thesiclab/trailcam-utils/chalk";
+import { expandTilde } from "@thesiclab/trailcam-utils/path";
+import { normalizeWorkspaceDirectory } from "../session/session-workspace";
+import type { CreateAgentSessionOptions } from "../sdk";
 import type { MotionMode } from "../config/motion-presets";
 import type { ServiceTierOpenAISettingValue } from "../config/service-tier";
 import type { StructuredSubagentSchemaMode } from "../task/task-details";
@@ -28,6 +31,9 @@ export type Mode = "text" | "json" | "rpc" | "acp" | "rpc-ui";
 
 export interface Args extends TableFlagFields {
 	profile?: string;
+	prepaint?: string;
+	/** Even a valueless extension string flag can shadow a built-in on the final parse. */
+	usesExtensionFlag?: boolean;
 	alias?: string;
 	/** Objective for a fresh interactive goal session. */
 	goal?: string;
@@ -72,6 +78,153 @@ export interface Args extends TableFlagFields {
 	 * knows. {@link reportInvalidFlagValues} reports what remains after it.
 	 */
 	invalidFlagValues: string[];
+}
+
+/** Only explicitly classified launch policy may enter a sibling process listing. */
+const LIVE_POLICY_FLAGS: Partial<Record<keyof Args, string>> = {
+	advisor: "--advisor",
+	agentName: "--agent-name",
+	allowHome: "--allow-home",
+	approvalMode: "--approval-mode",
+	autoApprove: "--auto-approve",
+	externalThinking: "--external-thinking",
+	hideThinking: "--hide-thinking",
+	maxCost: "--max-cost",
+	maxFps: "--max-fps",
+	maxTime: "--max-time",
+	model: "--model",
+	models: "--models",
+	motion: "--motion",
+	noContextFiles: "--no-context-files",
+	noExtensions: "--no-extensions",
+	noJudge: "--no-judge",
+	noLsp: "--no-lsp",
+	noPrewalk: "--no-prewalk",
+	noPty: "--no-pty",
+	noRules: "--no-rules",
+	noSkills: "--no-skills",
+	noTitle: "--no-title",
+	noTools: "--no-tools",
+	offline: "--offline",
+	onlyMcp: "--only-mcp",
+	plan: "--plan",
+	planYolo: "--plan-yolo",
+	planYoloInto: "--plan-yolo-into",
+	prepaint: "--prepaint",
+	preset: "--preset",
+	prewalk: "--prewalk",
+	prewalkInto: "--prewalk-into",
+	provider: "--provider",
+	serviceTier: "--service-tier",
+	skills: "--skills",
+	slow: "--slow",
+	smol: "--smol",
+	spinnerInterval: "--spinner-interval",
+	thinking: "--thinking",
+	tools: "--tools",
+	waitAsync: "--wait-async",
+	warnCost: "--warn-cost",
+};
+
+/** Already consumed: prompts and session identity belong to the original chat alone. */
+const LIVE_ONE_SHOT_FIELDS: Partial<Record<keyof Args, true>> = {
+	continue: true,
+	cwd: true,
+	fileArgs: true,
+	fork: true,
+	fromAgy: true,
+	fromClaude: true,
+	fromCodex: true,
+	goal: true,
+	messages: true,
+	profile: true,
+	providerPromptCacheKey: true,
+	providerSessionId: true,
+	restore: true,
+	resume: true,
+	sessionId: true,
+};
+
+/**
+ * Build a sibling's argv from the settled extension-aware parse, never raw command text. An unknown
+ * policy (including an extension flag), explicit credential, or literal system prompt makes the
+ * launch ineligible rather than leaking it to process listings or silently relaxing the policy.
+ */
+export function liveWorkspaceArgs(
+	args: Args,
+	startupCwd: string,
+	sessionCwd: string,
+	{
+		promptFiles,
+		additionalExtensionPaths,
+	}: Pick<CreateAgentSessionOptions, "promptFiles" | "additionalExtensionPaths"> = {},
+): string[] | undefined {
+	if (args.unrecognizedFlags.length || args.invalidFlagValues.length || args.unknownFlags.size) return undefined;
+	// The CLI reads inherited overlays before its --config files. Re-resolving a relative overlay
+	// in the sibling's cwd could grant different tools or change approvals.
+	if (process.env.PI_CONFIG_FILES?.split(path.delimiter).some(file => file && !path.isAbsolute(expandTilde(file)))) {
+		return undefined;
+	}
+	const argv: string[] = [];
+	const paths = (flag: string, values: string[], base: string, tilde = false) => {
+		for (const v of values) argv.push(`--${flag}=${path.resolve(base, tilde ? expandTilde(v) : v)}`);
+	};
+	for (const field of Object.keys(args) as (keyof Args)[]) {
+		const value = args[field];
+		if (value === undefined || value === false || Object.hasOwn(LIVE_ONE_SHOT_FIELDS, field)) continue;
+		if (field === "unrecognizedFlags" || field === "invalidFlagValues" || field === "unknownFlags") continue;
+		const flag = LIVE_POLICY_FLAGS[field];
+		if (flag) {
+			argv.push(value === true ? flag : `${flag}=${Array.isArray(value) ? value.join(",") : value}`);
+			continue;
+		}
+
+		// Anchor explicit filesystem policy before a resume or worktree changes the effective cwd.
+		switch (field) {
+			case "config":
+				paths("config", args.config!, startupCwd, true);
+				break;
+			case "pluginDirs":
+				paths("plugin-dir", args.pluginDirs!, startupCwd);
+				break;
+			case "sessionDir":
+				paths("session-dir", [args.sessionDir!], startupCwd);
+				break;
+			case "addDir":
+				paths(
+					"add-dir",
+					args.addDir!.map(dir => normalizeWorkspaceDirectory(dir, sessionCwd)),
+					sessionCwd,
+				);
+				break;
+			case "extensions":
+				paths("extension", args.extensions!, sessionCwd, true);
+				break;
+			case "trustedExtensions":
+				// Startup authorized canonical module paths. Never re-resolve a retargeted symlink.
+				if (additionalExtensionPaths?.length !== args.trustedExtensions!.length) return undefined;
+				paths("trusted-extension", additionalExtensionPaths, sessionCwd);
+				break;
+			case "skillPaths":
+				paths("skill", args.skillPaths!, sessionCwd);
+				break;
+			case "systemPrompt":
+				if (!promptFiles?.systemPromptFile) return undefined;
+				argv.push(`--system-prompt=${promptFiles.systemPromptFile}`);
+				break;
+			case "systemPromptTemplate":
+				if (!promptFiles?.systemPromptTemplateFile) return undefined;
+				argv.push(`--system-prompt-template=${promptFiles.systemPromptTemplateFile}`);
+				break;
+			case "appendSystemPrompt":
+				if (!promptFiles?.appendSystemPromptFile) return undefined;
+				argv.push(`--append-system-prompt=${promptFiles.appendSystemPromptFile}`);
+				break;
+			default:
+				return undefined;
+		}
+	}
+	return argv;
 }
 
 /** Plural suffix for `count` items. */
@@ -233,6 +386,7 @@ export function parseArgs(inputArgs: string[], extensionFlags?: Map<string, { ty
 		// eat the user's message. `--preset` is reserved: it applies before extensions load.
 		const extFlag = arg.startsWith("--") && arg !== "--preset" ? extensionFlags?.get(arg.slice(2)) : undefined;
 		if (extFlag) {
+			result.usesExtensionFlag = true;
 			// A standalone `--` stays the end-of-options marker; `--flag=--` passes a literal "--".
 			if (extFlag.type === "boolean") {
 				result.unknownFlags.set(arg.slice(2), true);
@@ -246,7 +400,9 @@ export function parseArgs(inputArgs: string[], extensionFlags?: Map<string, { ty
 			// "--profile"); shadowable ones (`--plan`) mirror extension string-flag consumption.
 			if (required || EXTENSION_SHADOWABLE_STRING_FLAGS.has(arg) ? valueLike : hasValue) {
 				const end = pathValueEnd(arg, args, i + 1);
-				STRING_SETTERS[arg](result, args.slice(i + 1, end + 1).join(" "), arg, PARSE_DEPS);
+				const value = args.slice(i + 1, end + 1).join(" ");
+				STRING_SETTERS[arg](result, value, arg, PARSE_DEPS);
+				if (arg === "--prepaint") result.prepaint = value;
 				i = end;
 			} else if (required) {
 				result.invalidFlagValues.push(REQUIRED_VALUE_ERRORS[arg]);

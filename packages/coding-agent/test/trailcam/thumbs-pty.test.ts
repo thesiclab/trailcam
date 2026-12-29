@@ -66,7 +66,7 @@ test.skipIf(process.platform === "win32")(
 				retry: { enabled: false },
 			}),
 		);
-		const rows = 36;
+		const rows = 44; // Keep the original answer above its quoted reaction at 64 columns.
 		using vt = KittyTerminal.createSync({ columns: 140, rows, wasm });
 		let changed = Promise.withResolvers<void>();
 		await using terminal = new Bun.Terminal({
@@ -124,7 +124,7 @@ test.skipIf(process.platform === "win32")(
 		const plan = "Earlier plan: check A and B.";
 		const draft = "half-typed draft";
 		try {
-			await until(() => has("❯"), "the composer");
+			await until(() => has("Start a new job"), "the composer");
 			terminal.write("Make a plan.\r");
 			await until(() => has(plan) && has(FOOTER), "the first answer and its footer");
 			for (const key of draft) terminal.write(key);

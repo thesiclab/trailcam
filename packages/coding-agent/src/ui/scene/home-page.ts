@@ -1,5 +1,5 @@
 /**
- * Home: every job, what needs the user first. A job is a saved session. What another window does right
+ * Home: live chats and saved sessions, what needs the user first. What another window does right
  * now is only known when that window shares it (`/collab`), so an open one says no more than that.
  */
 import { type Accessor, computed, signal, type UiNode } from "@thesiclab/trailcam-tui";
@@ -14,7 +14,7 @@ import { MARKS, type StepStatus, THEME_TONES } from "./horizon";
 import type { PageBody, ScenePage, StandView } from "./page";
 import { savedTrees, type Tree } from "./steps";
 
-/** The chat this window has open. */
+/** A live chat in this window. */
 export interface OpenJob {
 	readonly id: string;
 	readonly name: string;
@@ -44,6 +44,10 @@ export interface OtherWindows {
 
 export interface HomeSource {
 	readonly current: Accessor<OpenJob>;
+	/** All live chats in this window, including the current one. */
+	readonly chats?: Accessor<readonly OpenJob[]>;
+	/** Show an already-open chat without resuming its saved session. */
+	select?(id: string): void;
 	readonly version: Accessor<string>;
 	/** The newest saved sessions, newest first. */
 	sessions(): Promise<readonly SessionInfo[]>;
@@ -54,7 +58,7 @@ export interface HomeSource {
 	refuse(name: string): void;
 }
 
-const SECTIONS = ["Needs you", "Running", "Open in another window", "Resting"] as const;
+const SECTIONS = ["Needs You", "Running", "Open Chats", "History"] as const;
 
 interface Row {
 	readonly id: string;
@@ -68,6 +72,8 @@ interface Row {
 	/** At the end of its row; a running one says its step there. */
 	readonly right: string;
 	readonly session?: SessionInfo;
+	readonly live?: OpenJob;
+	readonly active?: boolean;
 	readonly elsewhere?: boolean;
 }
 
@@ -119,32 +125,30 @@ export class HomePage implements ScenePage {
 
 	constructor(private readonly source: HomeSource) {
 		this.#rows = computed(() => {
-			const { list = [], state } = this.#saved() ?? {};
+			const { list = [] } = this.#saved() ?? {};
 			const { open, hosts = [] } = this.#others() ?? {};
-			const rows = [this.#here(state === "resting" ? list : [])];
-			for (const session of list) if (session.id !== rows[0]!.id) rows.push(this.#saw(session, open, hosts));
+			const current = source.current();
+			const chats = source.chats?.() ?? [current];
+			const live = new Set(chats.map(chat => chat.id));
+			const rows = chats.map(chat => (chat.id === current.id ? this.#here(current, true) : this.#here(chat, false)));
+			for (const session of list) if (!live.has(session.id)) rows.push(this.#saw(session, open, hosts));
 			return SECTIONS.flatMap(section => rows.filter(row => row.section === section));
 		});
 	}
 
-	/** The open chat; `ended` holds its file once it rests. */
-	#here(ended: readonly SessionInfo[]): Row {
-		const { id, name, said, state, question } = this.source.current();
-		const file = ended.find(session => session.id === id);
+	#here(chat: OpenJob, active: boolean): Row {
+		const { id, name, said, state, question } = chat;
 		return {
 			id,
 			name,
 			said,
-			section: state === "waiting" ? "Needs you" : state === "running" ? "Running" : "Resting",
+			live: chat,
+			active,
+			section: state === "waiting" ? "Needs You" : state === "running" ? "Running" : "Open Chats",
 			status: state === "resting" ? "done" : state,
 			question,
-			fact: state === "waiting" ? "needs you" : state === "running" ? "running" : "this window",
-			right:
-				state === "waiting"
-					? "needs you"
-					: state === "resting" && file
-						? `ended ${when(file.modified)}`
-						: "this window",
+			fact: state === "waiting" ? "needs you" : state === "running" ? "running" : "open",
+			right: active ? "current chat" : "open here",
 		};
 	}
 
@@ -159,7 +163,7 @@ export class HomePage implements ScenePage {
 				kind === "ask" ? "Asks you a question" : kind === "approval" ? "Waits for your approval" : "Waits for you";
 			return {
 				...row,
-				section: "Needs you",
+				section: "Needs You",
 				status: "waiting",
 				question: kind === "ask",
 				said: `${what}. It cannot be answered from here: go to its window.`,
@@ -170,10 +174,10 @@ export class HomePage implements ScenePage {
 		if (host?.busy)
 			return { ...row, section: "Running", status: "running", said, fact: "running", right: "another window" };
 		if (elsewhere)
-			return { ...row, section: "Open in another window", status: "done", said, fact: "open", right: "open" };
+			return { ...row, section: "Open Chats", status: "done", said, fact: "open", right: "another window" };
 		const [status, word] = ENDS[session.status ?? ""] ?? (["done", undefined] as const);
 		const right = `${word ?? "ended"} ${when(session.modified)}`;
-		return { ...row, section: "Resting", status, said, fact: word ?? "done", right };
+		return { ...row, section: "History", status, said, fact: word ?? "done", right };
 	}
 
 	/** The steps of a saved job, read when they are first drawn and again after its file changed. */
@@ -198,13 +202,13 @@ export class HomePage implements ScenePage {
 		);
 
 	#steps(row: Row): readonly Tree[] | undefined {
-		return row.session ? this.#treesOf(row.session) : this.source.current().trees;
+		return row.session ? this.#treesOf(row.session) : row.live?.trees;
 	}
 
 	readonly stand = {
 		count: () => this.#rows().length,
 		picked: this.#at,
-		current: () => this.#rows().findIndex(({ session }) => !session),
+		current: () => this.#rows().findIndex(row => row.active),
 		view: (index: number): StandView & { readonly trees?: readonly Tree[] } => {
 			const row = this.#rows()[index]!;
 			const { name, status } = row;
@@ -255,7 +259,7 @@ export class HomePage implements ScenePage {
 		};
 		void read();
 		const clock = setInterval(() => {
-			if (this.source.current().waitingSince !== undefined) this.#now.set(Date.now());
+			if (this.#rows().some(row => row.live?.waitingSince !== undefined)) this.#now.set(Date.now());
 		}, 1000);
 		return () => {
 			closed = true;
@@ -279,17 +283,18 @@ export class HomePage implements ScenePage {
 	#go(row: Row | undefined): void {
 		if (!row) return;
 		if (row.elsewhere) this.source.refuse(row.name);
+		else if (row.live && this.source.select) this.source.select(row.id);
 		else this.source.open(row.session);
 	}
 
 	/** The end of a row: how long it waits, which step it is at, or when it ended. */
 	#right(row: Row): string {
-		const { waitingSince, helpers = 0 } = this.source.current();
-		if (row.status === "waiting" && !row.session && waitingSince !== undefined)
+		const { waitingSince, helpers = 0 } = row.live ?? {};
+		if (row.status === "waiting" && waitingSince !== undefined)
 			return `waiting ${waited(this.#now() - waitingSince)}`;
 		if (row.status !== "running") return row.right;
 		const steps = this.#steps(row)?.length;
-		const with_ = !row.session && helpers > 0 ? `${helpers} helper${helpers > 1 ? "s" : ""}, ` : "";
+		const with_ = helpers > 0 ? `${helpers} helper${helpers > 1 ? "s" : ""}, ` : "";
 		return `${with_}${steps ? `step ${steps}` : row.right}`;
 	}
 
@@ -311,13 +316,13 @@ export class HomePage implements ScenePage {
 		let reveal: readonly [number, number] = [0, 0];
 		/** Rows up to the end of the open request: they stay on screen while it takes the keys. */
 		let fixed = 0;
-		if (list[0]?.section !== "Needs you") rows.push(quiet("  Nothing needs you."));
+		if (list[0]?.section !== "Needs You") rows.push(quiet("  Nothing needs you."));
 		let section = "";
 		list.forEach((row, index) => {
 			if (row.section !== section) {
 				if (airy && rows.length > 0 && rows.at(-1) !== "") rows.push("");
 				section = row.section;
-				rows.push(`  ${section === "Needs you" ? strong(theme.fg("warning", section)) : quiet(section)}`);
+				rows.push(`  ${section === "Needs You" ? strong(theme.fg("warning", section)) : quiet(section)}`);
 			}
 			const from = rows.length;
 			const mine = index === picked;
@@ -329,11 +334,11 @@ export class HomePage implements ScenePage {
 			const room = Math.max(1, width - lead - visibleWidth(right) - 2);
 			const said = plain(row.said);
 			const [first = "", ...more] = waits ? wrap(mine ? strong(said) : said, room) : [truncate(said, room)];
-			const line = `${padTo(head, lead)}${row.section === "Resting" ? quiet(first) : first}`;
+			const line = `${padTo(head, lead)}${row.section === "History" ? quiet(first) : first}`;
 			rows.push(`${padTo(line, width - visibleWidth(right))}${quiet(right)}`);
 			for (const part of more) rows.push(" ".repeat(lead) + part);
 			for (let at = from; at < rows.length; at++) actions.push({ row: at, col: 0, width, run: () => this.#go(row) });
-			if (request && waits && !row.session) {
+			if (request && waits && row.active) {
 				const inset = width >= 84 ? INSET : MARGIN;
 				const card = paint(request, width - inset);
 				// A page passes on no caret, and must show the request whole: else it stays over the input.
@@ -343,6 +348,7 @@ export class HomePage implements ScenePage {
 					for (const { row: at, col, width: cells, height: tall, node, act, value } of card.hits ?? []) {
 						if (act === undefined) continue;
 						const run = (): void => {
+							if (this.holds() !== request) return;
 							const path = pathTo([request], node);
 							if (path.length > 0)
 								bubbleEvent(path, { type: "action", key: keypathOf(path), act, value, mods: [] });

@@ -113,9 +113,13 @@ export class Places {
 		/** Whether the open page has the keys. */
 		private readonly focused: Accessor<boolean>,
 		first: Place = "chat",
+		private readonly conversations?: Stand,
 	) {
 		this.#place = signal(first);
 	}
+
+	/** What the open tab puts on the photo. */
+	readonly stand: Accessor<Stand | undefined> = () => this.page()?.stand ?? this.conversations;
 
 	/** The place it starts on is on screen. */
 	begin(): void {
@@ -139,6 +143,13 @@ export class Places {
 	/** The keys that move between places, from anywhere. */
 	navigate(key: KeyEvent): boolean {
 		if (key.kind === "release") return false;
+		if (this.#place.peek() === "chat" && (key.id === "shift+f7" || key.id === "shift+f8")) {
+			const stand = this.conversations;
+			if (!stand) return false;
+			const next = stand.picked() + (key.id === "shift+f7" ? -1 : 1);
+			if (next >= 0 && next < stand.count()) stand.pick(next);
+			return true;
+		}
 		if (key.id === "f4") this.go(this.#place.peek() === "home" ? "chat" : "home");
 		else if (key.id === "f2" || key.id === "shift+f2") {
 			const at = PLACES.indexOf(this.#place.peek()) + (key.id === "f2" ? 1 : PLACES.length - 1);
@@ -190,7 +201,7 @@ export class Places {
 
 	/** A click on the photo. */
 	pick(index: number): void {
-		untrack(this.page)?.stand.pick(index);
+		untrack(this.stand)?.pick(index);
 		this.#top();
 	}
 
