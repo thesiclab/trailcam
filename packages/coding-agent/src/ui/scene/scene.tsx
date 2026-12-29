@@ -13,8 +13,9 @@ import type { BlockedStatus } from "../../utils/run-status";
 import type { StatusFacts } from "../status/facts";
 import { termOf } from "../styles/messages/fill";
 import { fitStamp, stampTime } from "../welcome/stamp";
-import { type Palette, paintHorizon, paletteOf, SASSY_WIDTH, type StepStatus, type Walker } from "./horizon";
+import { MARKS, type Palette, paintHorizon, paletteOf, SASSY_WIDTH, TONES, type Walker } from "./horizon";
 import { AMBER, ON_AMBER } from "./lab";
+import { type Place, PLACES, type Places, type Stand } from "./page";
 import { type Step, stepTitle, type StepView, viewStep } from "./steps";
 
 /** The steps and which of them is picked; the tool pane keeps them. */
@@ -31,6 +32,8 @@ export interface Trail {
 
 export interface SceneModel {
 	readonly trail: Accessor<Trail | undefined>;
+	/** The tabs and their pages; undefined until the session made them. */
+	readonly places: Accessor<Places | undefined>;
 	readonly facts: Accessor<StatusFacts | undefined>;
 	/** What on this screen waits for the user. */
 	readonly waiting: Accessor<BlockedStatus | undefined>;
@@ -41,20 +44,6 @@ export interface SceneModel {
 	readonly folded: Accessor<boolean>;
 }
 
-const MARKS: Readonly<Record<StepStatus, string>> = {
-	running: "▸",
-	waiting: "!",
-	done: "✓",
-	failed: "✗",
-	cancelled: "–",
-};
-const TONES: Readonly<Record<StepStatus, "accent" | "warn" | "good" | "bad" | "muted">> = {
-	running: "accent",
-	waiting: "warn",
-	done: "good",
-	failed: "bad",
-	cancelled: "muted",
-};
 /** Narrowest and widest spacing of steps, and the margin that counts the ones out of view. */
 const SLOT_MIN = 12;
 const SLOT_MAX = 17;
@@ -84,6 +73,7 @@ class Motion {
 	walker = 0;
 	at = 0;
 	key = "";
+	place: Place = "chat";
 	photo: string[] = [];
 }
 
@@ -98,8 +88,44 @@ function photoRows(screen: number, room: number, folded: boolean): number {
 	return rows + WORDS <= room ? rows : 0;
 }
 
-function tabRow(model: SceneModel, width: number, p: Palette): string {
-	const tab = `${bgSgr(p.accent, p.depth)}${fgSgr(p.page, p.depth)}${bold(" Chat ")}\x1b[0m`;
+const TITLES: Readonly<Record<Place, string>> = {
+	home: "Home",
+	chat: "Chat",
+	changes: "Changes",
+	item17: "Item 17",
+	memory: "Memory",
+	helpers: "Helpers",
+};
+/** What the ground says where nothing stands yet. */
+const EMPTY: Readonly<Partial<Record<Place, string>>> = {
+	chat: "Each step I take will stand here.",
+	changes: "Each changed file will stand here.",
+	helpers: "Each helper will pitch a tent here.",
+};
+
+function tabRow(node: UiNode, model: SceneModel, width: number, p: Palette, hits: Hit[]): string {
+	const places = model.places();
+	const open = places?.place() ?? "chat";
+	const tabs = PLACES.map(place => {
+		const flag = (place !== "chat" && places?.pages[place].flag?.()) || "";
+		return { place, text: ` ${TITLES[place]}${flag ? ` ${flag}` : ""} ` };
+	});
+	// Too narrow for all: the open one stays in sight, with the ones after it.
+	let wide = tabs.reduce((sum, { text }) => sum + visibleWidth(text), 0);
+	while (wide > width - 2 && tabs[0]!.place !== open) wide -= visibleWidth(tabs.shift()!.text);
+	let tab = "";
+	for (const { place, text } of tabs) {
+		hits.push({
+			node,
+			row: 0,
+			col: 1 + visibleWidth(tab),
+			width: visibleWidth(text),
+			height: 1,
+			act: "place",
+			value: place,
+		});
+		tab += place === open ? `${bgSgr(p.accent, p.depth)}${fgSgr(p.page, p.depth)}${bold(text)}\x1b[0m` : text;
+	}
 	const facts = model.facts();
 	const quiet = (text: string): string => `${fgSgr(p.muted, p.depth)}${text}\x1b[39m`;
 	const brand = bold("TRAILCAM");
@@ -156,42 +182,55 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 	const { width } = cx;
 	// The photo keeps the theme's own light: only the page under it takes the lab's colors.
 	const p = paletteOf(currentTheme());
-	const rows = [tabRow(model, width, p)];
+	const hits: Hit[] = [];
+	const rows = [tabRow(node, model, width, p, hits)];
 	const room = cx.height ?? Number.POSITIVE_INFINITY;
-	if (room < WORDS) return { rows: rows.slice(0, room) };
+	if (room < WORDS) return { rows: rows.slice(0, room), hits: room > 0 ? hits : [] };
 	const trail = model.trail();
 	const steps = trail?.steps() ?? [];
-	const picked = trail?.picked() ?? -1;
-	const current = trail?.current() ?? -1;
+	const busyAt = trail?.current() ?? -1;
 	const waiting = model.waiting();
 	const working = model.working();
+	const now = (): number => cx.now();
+	const viewAt = (index: number): StepView => viewStep(steps[index]!, waiting, now);
+	const places = model.places();
+	const place = places?.place() ?? "chat";
+	const stand: Omit<Stand, "pick"> = places?.page()?.stand ?? {
+		count: () => steps.length,
+		picked: () => trail?.picked() ?? -1,
+		current: () => busyAt,
+		view: viewAt,
+	};
+	const count = stand.count();
+	const picked = stand.picked();
+	const current = stand.current?.() ?? -1;
 	const still = cx.reduceMotion;
 
 	// Whole slots only; with more steps than fit, two margins count the hidden ones.
-	const fitsAll = steps.length * SLOT_MIN <= width;
-	const fit = fitsAll ? Math.max(1, steps.length) : Math.max(1, Math.floor((width - 2 * EDGE) / SLOT_MIN));
+	const fitsAll = count * SLOT_MIN <= width;
+	const fit = fitsAll ? Math.max(1, count) : Math.max(1, Math.floor((width - 2 * EDGE) / SLOT_MIN));
 	const slot = Math.min(SLOT_MAX, Math.max(SLOT_MIN, Math.floor((width - (fitsAll ? 0 : 2 * EDGE)) / fit)));
 	const shown = picked >= 0 ? picked : Math.max(0, current);
-	const first = Math.max(0, Math.min(steps.length - fit, shown - Math.floor(fit / 2)));
-	const now = (): number => cx.now();
-	const visible = steps.slice(first, first + fit);
-	const views = visible.map(step => viewStep(step, waiting, now));
-	const left = Math.floor((width - visible.length * slot) / 2);
-	const at = visible.map((_, i) => left + i * slot + Math.floor(slot / 2));
+	const first = Math.max(0, Math.min(count - fit, shown - Math.floor(fit / 2)));
+	const views = Array.from({ length: Math.min(fit, count - first) }, (_, i) => stand.view(first + i));
+	const left = Math.floor((width - views.length * slot) / 2);
+	const at = views.map((_, i) => left + i * slot + Math.floor(slot / 2));
 
 	const art = photoRows(model.screenRows(), room, model.folded());
 	const photoTop = rows.length;
 	if (art > 0) {
 		// The camera slides over the ridges by the steps gone by; she stands before the current step.
 		const cameraTo = first * slot;
-		const stand = current >= first && current < first + visible.length ? at[current - first]! : undefined;
+		const beside = current >= first && current < first + views.length ? at[current - first]! : undefined;
 		const walkerTo =
-			stand === undefined
-				? visible.length > 0
+			beside === undefined
+				? views.length > 0
 					? width + 4
 					: Math.floor((width - SASSY_WIDTH) / 2)
-				: Math.max(0, stand - Math.floor((slot + SASSY_WIDTH) / 2));
-		if (still || motion.camera === undefined) {
+				: Math.max(0, beside - Math.floor((slot + SASSY_WIDTH) / 2));
+		// Another tab is another photo: she does not walk there.
+		if (still || motion.camera === undefined || motion.place !== place) {
+			motion.place = place;
 			motion.camera = cameraTo;
 			motion.walker = walkerTo;
 		}
@@ -232,12 +271,11 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 		rows.push(...motion.photo);
 	}
 
-	const hits: Hit[] = [];
 	const color = (key: "accent" | "warn" | "good" | "bad" | "muted", text: string): string =>
 		`${fgSgr(p[key], p.depth)}${text}\x1b[39m`;
 	let names = "";
 	let marks = "";
-	if (steps.length === 0) names = `  ${color("muted", "Each step I take will stand here.")}`;
+	if (count === 0) names = `  ${color("muted", EMPTY[place] ?? "")}`;
 	if (first > 0) {
 		names = bold(`‹+${first}`);
 		hits.push({ node, row: photoTop, col: 0, width: EDGE, height: art + 2, act: "step", value: String(first - 1) });
@@ -258,7 +296,7 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 			value: String(first + i),
 		});
 	});
-	const after = steps.length - first - visible.length;
+	const after = count - first - views.length;
 	if (after > 0) {
 		names = padTo(names, width - EDGE) + bold(`+${after}›`);
 		hits.push({
@@ -268,13 +306,12 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 			width: EDGE,
 			height: art + 2,
 			act: "step",
-			value: String(first + visible.length),
+			value: String(first + views.length),
 		});
 	}
 	rows.push(bed(names, width, p.page, p.ink, p), bed(marks, width, p.page, p.ink, p));
-	const busy = steps[current];
-	const busyView = busy && (views[current - first] ?? viewStep(busy, waiting, now));
-	rows.push(stampRow(model, trail, busyView, busy, current + 1, width, p));
+	const busy = steps[busyAt];
+	rows.push(stampRow(model, trail, busy && viewAt(busyAt), busy, busyAt + 1, width, p));
 	return { rows, hits };
 }
 
@@ -287,9 +324,12 @@ export function Scene(props: { readonly model: SceneModel }): JSXNode {
 			role="trailcam.scene"
 			term={term}
 			onAction={(act, event) => {
+				const places = untrack(props.model.places);
+				if (act === "place") return places?.go(event.value as Place);
+				if (places && untrack(places.page)) return places.pick(Number(event.value));
 				const trail = untrack(props.model.trail);
-				const step = act === "step" ? trail && untrack(trail.steps)[Number(event.value)] : undefined;
-				if (step) trail!.pick(step);
+				const step = trail && untrack(trail.steps)[Number(event.value)];
+				if (step) trail.pick(step);
 			}}
 		/>
 	);

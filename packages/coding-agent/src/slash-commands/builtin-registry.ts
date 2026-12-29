@@ -6,6 +6,7 @@ import type { InteractiveModeContext } from "../modes/types";
 import type { AgentSession } from "../session/agent-session";
 import { isTrailcamEntry } from "../trailcam/environment";
 import { showItem17Doors } from "../trailcam/item17-doors";
+import { showItem17Page } from "../trailcam/item17-home-widget";
 import { BUILTIN_COLLABORATION_SLASH_COMMANDS } from "./builtin-collaboration";
 import { BUILTIN_COMMIT_SLASH_COMMANDS } from "./builtin-commit";
 import {
@@ -79,6 +80,22 @@ const doors: SlashCommandSpec = {
 	},
 };
 
+const item17: SlashCommandSpec = {
+	name: "item17",
+	description: "Open or close the Item 17 page",
+	subcommands: [
+		{ name: "home", description: "Show whether Item 17 is running and what waits for you" },
+		{ name: "doors", description: "Show the doors, what they reach and their tiers" },
+	],
+	subcommandOptional: true,
+	allowArgs: true,
+	handleTui: ({ args }, runtime) => {
+		clearSubmittedText(runtime);
+		if (args === "" || args === "home" || args === "doors") showItem17Page(runtime.ctx, args || undefined);
+		else runtime.ctx.showWarning("Usage: /item17 [home|doors]");
+	},
+};
+
 const BUILTIN_SLASH_COMMAND_REGISTRY: ReadonlyArray<SlashCommandSpec> = [
 	...BUILTIN_MODE_SLASH_COMMANDS,
 	...BUILTIN_COLLABORATION_SLASH_COMMANDS,
@@ -88,7 +105,7 @@ const BUILTIN_SLASH_COMMAND_REGISTRY: ReadonlyArray<SlashCommandSpec> = [
 	...BUILTIN_MARKETPLACE_SLASH_COMMANDS,
 	...BUILTIN_SKILLS_SLASH_COMMANDS,
 	...BUILTIN_CONTROL_SLASH_COMMANDS,
-	...(isTrailcamEntry ? [tutorial, doors] : []),
+	...(isTrailcamEntry ? [tutorial, doors, item17] : []),
 ];
 
 const BUILTIN_SLASH_COMMAND_LOOKUP = new Map<string, SlashCommandSpec>();

@@ -1,5 +1,5 @@
 /** The 44px header: mark, session switcher, New chat and the More menu. */
-import { OmpMark } from "@thesiclab/trailcam-collab-web/src/components/shell/OmpMark";
+import { BrandMark } from "@thesiclab/trailcam-collab-web/src/components/shell/BrandMark";
 import { formatCompactAge } from "@thesiclab/trailcam-utils/format";
 import { Check, ChevronDown, Ellipsis, FolderPlus, Plus } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -266,7 +266,7 @@ export function Header(props: HeaderProps): ReactNode {
 	const [more, setMore] = useState(false);
 	return (
 		<header className="pn-header">
-			<OmpMark size={18} />
+			<BrandMark size={18} />
 			<span className="pn-pop-anchor pn-header-switch">
 				<button
 					type="button"

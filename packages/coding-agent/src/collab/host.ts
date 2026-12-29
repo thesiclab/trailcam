@@ -33,6 +33,7 @@ import { toWireEvent, type WireSessionEvent } from "../session/loop-end-wire";
 import { privateTurnId, observeCollabGuests } from "../session/collab-private-turn";
 import { stripImagesFromMessage, USER_INTERRUPT_LABEL } from "../session/messages";
 import type { SessionEntry as StoredSessionEntry } from "../session/session-entries";
+import { SKILL_NOTICE_MESSAGE_TYPE } from "../session/session-tools";
 import { TASK_SUBAGENT_LIFECYCLE_CHANNEL, TASK_SUBAGENT_PROGRESS_CHANNEL } from "../task/types";
 import { generateRoomKey, generateWriteToken, importRoomKey } from "./crypto";
 import { collabDisplayName } from "./display-name";
@@ -129,20 +130,25 @@ const COLLAB_BUS_CHANNELS = [
 	TASK_SUBAGENT_PROGRESS_CHANNEL,
 ] as const satisfies readonly BusChannel[];
 
-function isLocalRoomMessage(message: { role: string; customType?: string }): boolean {
-	return message.role === "custom" && message.customType === "trailcam-room";
+/** Messages guests never receive. A skill notice can name a skill learned in a private turn. */
+function isHostOnlyMessage(message: { role: string; customType?: string }): boolean {
+	return message.role === "custom" && isHostOnlyType(message.customType);
 }
 
-function withoutLocalRoomMessages(event: WireSessionEvent): WireSessionEvent | undefined {
+function isHostOnlyType(customType: string | undefined): boolean {
+	return customType === "trailcam-room" || customType === SKILL_NOTICE_MESSAGE_TYPE;
+}
+
+function withoutHostOnlyMessages(event: WireSessionEvent): WireSessionEvent | undefined {
 	switch (event.type) {
 		case "message_start":
 		case "message_update":
 		case "message_end":
 		case "turn_end":
-			return isLocalRoomMessage(event.message) ? undefined : event;
+			return isHostOnlyMessage(event.message) ? undefined : event;
 		case "agent_end":
-			if (event.messages.some(isLocalRoomMessage)) {
-				return { ...event, messages: event.messages.filter(message => !isLocalRoomMessage(message)) };
+			if (event.messages.some(isHostOnlyMessage)) {
+				return { ...event, messages: event.messages.filter(message => !isHostOnlyMessage(message)) };
 			}
 	}
 	return event;
@@ -153,8 +159,8 @@ function isWireAgentEvent(event: AgentSessionEvent): event is AgentSessionEvent 
 }
 
 function isWireSessionEntry(entry: StoredSessionEntry): entry is StoredSessionEntry & WireSessionEntry {
-	if (entry.type === "custom_message" && entry.customType === "trailcam-room") return false;
-	if (entry.type === "message" && isLocalRoomMessage(entry.message)) return false;
+	if (entry.type === "custom_message" && isHostOnlyType(entry.customType)) return false;
+	if (entry.type === "message" && isHostOnlyMessage(entry.message)) return false;
 	return entry.type in WIRE_SESSION_ENTRY_TYPES;
 }
 
@@ -495,6 +501,8 @@ export class CollabHost {
 			this.notifyPrivateDialog();
 			return null;
 		}
+		// A dialog of a private turn can quote it, and a guest who joins later would get it replayed.
+		if (privateTurnId(this.#ctx.sessionManager)) return null;
 		const reqId = ++this.#uiReqSeq;
 		const fullRequest: CollabUiRequest = { ...request, reqId };
 		// Never send or retain a truncated approval. Measure the actual JSON (including
@@ -687,11 +695,12 @@ export class CollabHost {
 		// The local registry work below is independent of this.
 		this.#unsubscribe = this.#ctx.session.subscribe(event => {
 			// Guests speak the per-loop `agent_end` wire shape (see loop-end-wire.ts).
-			const wireEvent = withoutLocalRoomMessages(toWireEvent(event));
+			const wireEvent = withoutHostOnlyMessages(toWireEvent(event));
 			if (
 				wireEvent &&
 				isWireAgentEvent(wireEvent) &&
-				!(wireEvent.type === "notice" && wireEvent.source === "private-chat")
+				// An auto-learn notice names skills, which may come from a private turn.
+				!(wireEvent.type === "notice" && (wireEvent.source === "private-chat" || wireEvent.source === "auto-learn"))
 			) {
 				if (this.#hasPrivateEntries && wireEvent.type === "auto_compaction_end")
 					this.#broadcastEvent({ ...wireEvent, result: undefined, errorMessage: undefined });

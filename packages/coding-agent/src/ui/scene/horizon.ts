@@ -22,6 +22,30 @@ export type Shape =
 	| "hill";
 export type StepStatus = "running" | "waiting" | "done" | "failed" | "cancelled";
 
+/** How a status reads in words under the photo and in lists: its mark and its color. */
+export const MARKS: Readonly<Record<StepStatus, string>> = {
+	running: "▸",
+	waiting: "!",
+	done: "✓",
+	failed: "✗",
+	cancelled: "–",
+};
+export const TONES: Readonly<Record<StepStatus, "accent" | "warn" | "good" | "bad" | "muted">> = {
+	running: "accent",
+	waiting: "warn",
+	done: "good",
+	failed: "bad",
+	cancelled: "muted",
+};
+/** The same in a theme's color names, for the page under the photo. */
+export const THEME_TONES: Readonly<Record<StepStatus, string>> = {
+	running: "accent",
+	waiting: "warning",
+	done: "success",
+	failed: "error",
+	cancelled: "muted",
+};
+
 /** One thing on the horizon. */
 export interface Thing {
 	readonly shape: Shape;

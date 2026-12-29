@@ -2685,7 +2685,7 @@ describe("RelayBridge page overlay", () => {
 				listHosts: async () => [host],
 				controlLink: async instanceId => {
 					if (instanceId !== "host-1") throw new Error(`no active Collab host matches ${instanceId}`);
-					return "https://my.omp.sh/#room=abc&token=def";
+					return "https://my.trailcam.sh/#room=abc&token=def";
 				},
 				installs: async () => installs,
 				pastSessions: async cwds => (cwds.includes("~/tmp") ? [past] : []),
@@ -2707,7 +2707,7 @@ describe("RelayBridge page overlay", () => {
 		const { participants: _participants, relayConnected: _relayConnected, ...panelHost } = host;
 		expect(results).toEqual([
 			{ t: "callResult", id: 1, ok: true, result: [panelHost] },
-			{ t: "callResult", id: 2, ok: true, result: { url: "https://my.omp.sh/#room=abc&token=def" } },
+			{ t: "callResult", id: 2, ok: true, result: { url: "https://my.trailcam.sh/#room=abc&token=def" } },
 			{ t: "callResult", id: 3, ok: false, error: "no active Collab host matches gone" },
 			{ t: "callResult", id: 4, ok: true, result: installs },
 			{ t: "callResult", id: 5, ok: true, result: [past] },

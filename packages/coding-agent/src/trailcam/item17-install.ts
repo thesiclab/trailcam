@@ -97,41 +97,71 @@ function confirm(prompt: string): boolean | undefined {
 	}
 }
 
-type HostState = "installed" | "incomplete" | "absent";
+export type HostState = "installed" | "incomplete" | "absent";
+
+const statusOptions = {
+	cwd: "/",
+	stdin: "ignore",
+	stdout: "pipe",
+	stderr: "ignore",
+	timeout: 5_000,
+	killSignal: "SIGKILL",
+} as const;
+
+function hostState(json: string): HostState | undefined {
+	const state = JSON.parse(json);
+	if (state?.schema !== 1 || typeof state.installed !== "boolean" || !state.components) return undefined;
+	if (state.installed) return "installed";
+	return Object.values(state.components).some(Boolean) ? "incomplete" : "absent";
+}
 
 function readHostState(cli: string, env: NodeJS.ProcessEnv): HostState | undefined {
 	try {
-		const status = Bun.spawnSync([cli, "status", "--json"], {
-			cwd: "/",
-			stdin: "ignore",
-			stdout: "pipe",
-			stderr: "ignore",
-			timeout: 5_000,
-			killSignal: "SIGKILL",
-			env,
-		});
-		if (status.exitCode !== 0) return undefined;
-		const state = JSON.parse(status.stdout.toString());
-		if (state?.schema !== 1 || typeof state.installed !== "boolean" || !state.components) return undefined;
-		if (state.installed) return "installed";
-		return Object.values(state.components).some(Boolean) ? "incomplete" : "absent";
+		const status = Bun.spawnSync([cli, "status", "--json"], { ...statusOptions, env });
+		return status.exitCode === 0 ? hostState(status.stdout.toString()) : undefined;
 	} catch {
 		// Older commands may not support status --json at all.
 		return undefined;
 	}
 }
 
+function hostCommands(home: string, env: NodeJS.ProcessEnv): string[] {
+	const found = [Bun.which("item17", { PATH: env.PATH ?? "", cwd: "/" }), Bun.which(paths(home, env).cli)];
+	return [...new Set(found)].filter(cli => cli !== null);
+}
+
 /** The first `item17` that answers, on PATH or in ~/.local/bin, and the state of the host services it reports. */
 export function findItem17Host(home: string, env: NodeJS.ProcessEnv): { cli: string; state: HostState } | undefined {
-	const candidates = new Set([
-		Bun.which("item17", { PATH: env.PATH ?? "", cwd: "/" }),
-		Bun.which(paths(home, env).cli),
-	]);
-	for (const cli of candidates) {
-		const state = cli ? readHostState(cli, env) : undefined;
-		if (cli && state) return { cli, state };
+	for (const cli of hostCommands(home, env)) {
+		const state = readHostState(cli, env);
+		if (state) return { cli, state };
 	}
 	return undefined;
+}
+
+/**
+ * What {@link findItem17Host} finds, without blocking: "unknown" when no `item17` there is answers, nothing when
+ * there is none. An abort ends the command that runs.
+ */
+export async function checkItem17Host(
+	home: string,
+	env: NodeJS.ProcessEnv,
+	signal: AbortSignal,
+): Promise<HostState | "unknown" | undefined> {
+	const commands = hostCommands(home, env);
+	for (const cli of commands) {
+		if (signal.aborted) break;
+		try {
+			const status = Bun.spawn([cli, "status", "--json"], { ...statusOptions, env, signal });
+			const json = status.stdout.text();
+			// Something the command started can hold its output open, so read that only after a good exit.
+			const state = (await status.exited) === 0 ? hostState(await json) : undefined;
+			if (state) return state;
+		} catch {
+			// As above: an older or broken command gives no state.
+		}
+	}
+	return commands.length ? "unknown" : undefined;
 }
 
 function inherited(argv: string[], env = process.env): number {

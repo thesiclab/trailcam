@@ -89,6 +89,8 @@ export function sampleSas(socketPath: string): Promise<string> {
 export interface SasWatch {
 	/** Wait for the first sample, then return the last known lease for the access map. */
 	status(): Promise<Sas | undefined>;
+	/** What the last poll or touch said; nothing while the status socket gives no valid answer. */
+	current(): Sas | undefined;
 	beginTouch(): void;
 	endTouch(ok: boolean, until?: number): void;
 	stop(): void;
@@ -111,6 +113,7 @@ export function watchSas(
 	} = {},
 ): SasWatch {
 	let last: Sas | undefined;
+	let current: Sas | undefined;
 	let warned = false;
 	let touching = false;
 	let generation = 0;
@@ -136,7 +139,8 @@ export function watchSas(
 		if (started === generation && !touching) {
 			const at = clock();
 			const next = sasReading(wire, at);
-			if (next) {
+			if (!next) current = undefined;
+			else {
 				// The broker's status may lag a receipt briefly. Do not announce the old lease a second time.
 				if (
 					!receipt ||
@@ -144,6 +148,7 @@ export function watchSas(
 					(next.on && Math.abs(next.until - receipt.until) <= STATUS_JITTER_MS)
 				) {
 					receipt = undefined;
+					current = next;
 					// Older receipts omit `until`. Wait for the status socket to show a different lease.
 					const renewed =
 						awaitingExpiry && next.on && (!last?.on || Math.abs(last.until - next.until) > STATUS_JITTER_MS);
@@ -167,6 +172,7 @@ export function watchSas(
 			await first;
 			return last;
 		},
+		current: () => current,
 		beginTouch() {
 			touching = true;
 			generation++;
@@ -178,6 +184,8 @@ export function watchSas(
 			awaitingExpiry = until === undefined;
 			if (until === undefined) return;
 			receipt = { until, seenAt: clock() };
+			// Without a status socket nothing would later say that this lease ended early.
+			if (sample) current = { on: true, until };
 			update({ on: true, until }, true);
 		},
 		stop() {

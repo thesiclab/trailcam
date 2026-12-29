@@ -20,6 +20,14 @@ If you leave keys unsecured, Trailcam warns on every start until the keys are se
 
 The receive-only status socket cannot grant privileges. Without a configured authority, the footer says **Status unavailable**. See [the credential indicator](https://github.com/thesiclab/item17#optional-credential-indicator-for-trailcam-or-omp) for existing authorities. The separate [operator extension](../../extensions/item17/README.md) is not required. No MCP servers are bundled.
 
+## See the state
+
+Type `/item17` to open the Item 17 page above the input, and again to close it. It shows whether Item 17 is running, the approval window, Sas Mode, how many doors there are and what waits for you, with the command for each. You can keep typing in the chat while it is open.
+
+Type `/item17 doors` for the enrolled doors: what each one reaches, the tiers of its actions and how its test at install went. The page only lists them. `/doors` adds or removes a door, and `/approvals tiers` changes a tier. `/item17 home` goes back.
+
+The live state comes from the [operator extension](../../extensions/item17/README.md). Without it, the page only says whether Item 17 is installed on this computer. A value that cannot be read says **unknown**.
+
 ## Add a door, then a job
 
 Type `/doors` to list enrolled doors and see their service and status. Choose **Add a door**, pick a template, and fill in its non-secret fields. Item 17 takes over the terminal for the hidden key prompt and the install plan. Select an existing door to review and confirm its removal. To add or remove a door in a paired setup, run `/doors` on the Item 17 host.

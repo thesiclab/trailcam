@@ -23,7 +23,7 @@ import type { AgentMessage, AgentState } from "@thesiclab/trailcam-agent-core";
 import type { AssistantMessage, UserContentBlock } from "@thesiclab/trailcam-ai";
 import { dropToolCallReasoningDetail } from "@thesiclab/trailcam-ai/providers/openai-completions";
 import { dropReasoningDetailsEnvelopes } from "@thesiclab/trailcam-ai/utils/reasoning-source";
-import { $which, isRecord, logger } from "@thesiclab/trailcam-utils";
+import { $which, errorMessage, isRecord, logger } from "@thesiclab/trailcam-utils";
 import { commandEnv } from "@thesiclab/trailcam-utils/bun-options";
 import { DEFAULT_SHARE_URL } from "@thesiclab/trailcam-wire";
 import { $ } from "bun";
@@ -35,6 +35,7 @@ import type { SessionManager } from "../session/session-manager";
 import type { OutputMeta } from "../tools/output-meta-format";
 import type { SubSession } from "../session/sub-sessions";
 import { buildSessionData, type SessionData } from "./html";
+import { findShare, forgetShare, saveShare, shareAddress } from "./saved-shares";
 
 export { DEFAULT_SHARE_URL };
 
@@ -42,6 +43,8 @@ export { DEFAULT_SHARE_URL };
 export const SERVER_MAX_SEALED_BYTES = 1_000_000;
 /** Gist raw fetches cap at 10 MB; keep base64 (×4/3) comfortably under it. */
 const GIST_MAX_SEALED_BYTES = 5_000_000;
+
+const DELETE_TIMEOUT_MS = 15_000;
 
 const IV_LENGTH = 12;
 const SHARE_KEY_BYTES = 32;
@@ -92,6 +95,11 @@ export interface ShareSessionResult {
 	/** True when content was trimmed to fit the upload budget. */
 	truncated: boolean;
 	sealedBytes: number;
+	/**
+	 * Whether {@link deleteSharedSnapshot} can delete it: false when the server returned a delete token
+	 * that could not be saved, absent when there is no token.
+	 */
+	deletable?: boolean;
 }
 
 const PRIVATE_PM_CUSTOM_TYPES: Record<string, true> = {
@@ -727,17 +735,86 @@ async function shareViaServer(
 		preFit && preFit.sealed.byteLength <= SERVER_MAX_SEALED_BYTES
 			? preFit
 			: await sealToFit(key, data, SERVER_MAX_SEALED_BYTES);
-	const id = await uploadToServer(forServer.sealed, base);
+	const { id, deleteToken } = await uploadToServer(forServer.sealed, base);
+	const url = `${base}/${id}`;
 	return {
-		url: `${base}/${id}#${keyText}`,
+		url: `${url}#${keyText}`,
 		method: "server",
 		truncated: forServer.truncated,
 		sealedBytes: forServer.sealed.byteLength,
+		deletable: deleteToken === undefined ? undefined : await trySaveShare(url, deleteToken),
 	};
 }
 
-/** POST the sealed blob to the share server; returns the assigned id. */
-async function uploadToServer(sealed: Uint8Array, base: string): Promise<string> {
+/** The snapshot is already shared, so a token that cannot be saved must not fail the command. */
+async function trySaveShare(url: string, deleteToken: string): Promise<boolean> {
+	try {
+		await saveShare(shareAddress(url)!, deleteToken);
+		return true;
+	} catch (err) {
+		logger.warn("share: could not save the delete token", { error: errorMessage(err) });
+		return false;
+	}
+}
+
+/** What `/share` prints after sharing, and `trailcam share` with `inShell`. */
+export function formatShareResult(result: ShareSessionResult, inShell = false): string {
+	const lines = [`Share URL: ${result.url}`];
+	if (result.gistUrl) lines.push(`Gist: ${result.gistUrl}`);
+	if (result.truncated) lines.push("Note: large content was trimmed to fit the share size limit.");
+	if (result.deletable) {
+		lines.push(`Delete it sooner: ${inShell ? "inside Trailcam, type " : ""}/share delete ${result.url}`);
+	} else if (result.deletable === false) {
+		lines.push("Note: the delete token could not be saved, so /share delete will not work for this link.");
+	}
+	return lines.join("\n");
+}
+
+/**
+ * `/share delete <link>`: delete a snapshot shared from here with its saved delete token. Returns what to
+ * tell the person; throws an error with a plain message when the snapshot was not deleted.
+ */
+export async function deleteSharedSnapshot(link: string): Promise<string> {
+	const url = /\s/.test(link) ? undefined : shareAddress(link);
+	if (!url) throw new Error("Usage: /share delete <link>");
+	const share = await findShare(url);
+	if (!share) {
+		const id = url.slice(url.lastIndexOf("/") + 1);
+		throw new Error(
+			GIST_ID_RE.test(id)
+				? `Cannot delete that link: it is a GitHub gist. Delete it on GitHub: https://gist.github.com/${id}`
+				: "Cannot delete that link: no delete token is saved for it here. Trailcam has one only for a link shared from this computer and profile in the last 30 days, and only if the server gave one.",
+		);
+	}
+
+	let failure: string;
+	try {
+		// The saved address, not the pasted link, and no redirects: the token goes to no other server.
+		const res = await fetch(share.url, {
+			method: "DELETE",
+			headers: { Authorization: `Bearer ${share.deleteToken}` },
+			redirect: "error",
+			signal: AbortSignal.timeout(DELETE_TIMEOUT_MS),
+		});
+		const gone = res.status === 404 || res.status === 410;
+		if (res.ok || gone) {
+			// A leftover entry does no harm: the next try finds the snapshot gone.
+			await forgetShare(url).catch((err: unknown) => {
+				logger.warn("share: could not remove the delete token", { error: errorMessage(err) });
+			});
+			return gone ? "That snapshot was already gone from the server." : "Deleted. The link no longer works.";
+		}
+		failure = `the server answered HTTP ${res.status}`;
+	} catch (err) {
+		failure = errorMessage(err);
+	}
+	throw new Error(
+		`Could not delete the snapshot: ${failure}. It may still be shared. The delete token is kept, so you can try again.`,
+	);
+}
+
+/** POST the sealed blob to the share server; returns the assigned id and the delete token, if the server gives one. */
+async function uploadToServer(sealed: Uint8Array, base: string): Promise<{ id: string; deleteToken?: string }> {
 	let res: Response;
 	try {
 		res = await fetch(base, {
@@ -752,10 +829,11 @@ async function uploadToServer(sealed: Uint8Array, base: string): Promise<string>
 		const detail = (await res.text().catch(() => "")).trim().slice(0, 200);
 		throw new Error(`Share upload to ${base} failed: HTTP ${res.status}${detail ? ` (${detail})` : ""}`);
 	}
-	const body = (await res.json().catch(() => null)) as { id?: unknown } | null;
+	const body = (await res.json().catch(() => null)) as { id?: unknown; deleteToken?: unknown } | null;
 	const id = body && typeof body.id === "string" ? body.id : "";
 	if (!/^[A-Za-z0-9_-]{10,64}$/.test(id)) {
 		throw new Error(`Share upload to ${base} failed: server returned no usable id`);
 	}
-	return id;
+	const token = body?.deleteToken;
+	return { id, deleteToken: typeof token === "string" && /^[\x21-\x7e]+$/.test(token) ? token : undefined };
 }

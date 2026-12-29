@@ -58,9 +58,9 @@ describe("collab link format", () => {
 		[`https://relay.example.com/r/${roomId}#${keyText}`, `wss://relay.example.com/r/${roomId}`],
 		[`${roomId}#${keyText}`, `${DEFAULT_RELAY_URL}/r/${roomId}`],
 		[`relay.example.com:8443/r/${roomId}#${keyText}`, `wss://relay.example.com:8443/r/${roomId}`],
-		[`https://my.omp.sh/#${roomId}#${keyText}`, `${DEFAULT_RELAY_URL}/r/${roomId}`],
+		[`https://my.trailcam.sh/#${roomId}#${keyText}`, `${DEFAULT_RELAY_URL}/r/${roomId}`],
 		// macOS Foundation re-encodes the legacy separator.
-		[`https://my.omp.sh/#${roomId}%23${keyText}`, `${DEFAULT_RELAY_URL}/r/${roomId}`],
+		[`https://my.trailcam.sh/#${roomId}%23${keyText}`, `${DEFAULT_RELAY_URL}/r/${roomId}`],
 		[
 			`http://web.example/collab/#relay.example.com:8443/r/${roomId}.${keyText}`,
 			`wss://relay.example.com:8443/r/${roomId}`,
@@ -74,7 +74,7 @@ describe("collab link format", () => {
 			`https://web.example/r/abcdefghij#relay.example.com/r/${roomId}.${keyText}`,
 			`wss://relay.example.com/r/${roomId}`,
 		],
-		[`my.omp.sh/#${roomId}.${keyText}`, `${DEFAULT_RELAY_URL}/r/${roomId}`],
+		[`my.trailcam.sh/#${roomId}.${keyText}`, `${DEFAULT_RELAY_URL}/r/${roomId}`],
 	])("parses %s", (link, wsUrl) => {
 		const result = parsed(link);
 		expect(result.wsUrl).toBe(wsUrl);
@@ -103,7 +103,7 @@ describe("collab link format", () => {
 		}
 		const url = new URL(formatCollabWebLink(DEFAULT_RELAY_URL, roomId, key));
 		expect([url.origin, url.pathname, url.search, url.hash]).toEqual([
-			"https://my.omp.sh",
+			"https://my.trailcam.sh",
 			"/",
 			"",
 			`#${roomId}.${keyText}`,

@@ -29,7 +29,10 @@ class ScriptedWebSocket {
 	pongListeners: Array<() => void> = [];
 	pings = 0;
 
-	constructor(readonly url: string) {
+	constructor(
+		readonly url: string,
+		readonly options?: { headers?: Record<string, string> },
+	) {
 		instances.push(this);
 	}
 	send(data: unknown): void {
@@ -124,6 +127,23 @@ describe("CollabSocket guest room recovery", () => {
 		expect(closes).toEqual([{ reason: "no such room", willReconnect: false }]);
 		vi.advanceTimersByTime(30_000);
 		expect(instances).toHaveLength(1);
+	});
+});
+
+describe("CollabSocket host secret", () => {
+	it("sends one secret per host on every connect, outside the URL, and none for a guest", async () => {
+		await connect("host");
+		ws(0).open();
+		ws(0).relayClose(1006, "Connection ended");
+		vi.advanceTimersByTime(1_000);
+		await connect("host");
+		await connect("guest");
+		const [first, reconnect, other, guest] = instances.map(instance => instance.options?.headers?.Authorization);
+		expect(first).toMatch(/^Bearer [A-Za-z0-9_-]{43}$/);
+		expect(reconnect).toBe(first);
+		expect(other).not.toBe(first);
+		expect(guest).toBeUndefined();
+		expect(ws(1).url).not.toContain(first!.slice("Bearer ".length));
 	});
 });
 
