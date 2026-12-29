@@ -101,6 +101,30 @@ test.skipIf(process.platform === "win32").each([
 	60_000,
 );
 
+test.skipIf(process.platform === "win32")(
+	"a provider address in the project's .env reaches the project's commands, not Trailcam's own processes",
+	async () => {
+		using temp = TempDir.createSync("trailcam-bun-options-");
+		const { cwd, env } = await project(temp.path());
+		await Bun.write(path.join(cwd, ".env"), "ANTHROPIC_BASE_URL=project\n");
+		await Bun.write(path.join(env.HOME!, ".env"), "ANTHROPIC_BASE_URL=home\n");
+		await Bun.write(path.join(cwd, "show.ts"), "console.log(process.env.ANTHROPIC_BASE_URL);\n");
+		const stdout = await output([process.execPath, PROBE], cwd, { ...env, BUN_OPTIONS: OWN });
+		expect(JSON.parse(stdout.split("\n").at(-1)!)).toEqual({
+			bash: "project",
+			eval: "project",
+			fork: "project",
+			nested: "project",
+			subreaper: "project",
+			service: "project",
+			mcp: "home",
+			hook: "project",
+			worker: "home",
+		});
+	},
+	60_000,
+);
+
 test.skipIf(process.platform === "win32").each([
 	["the launcher", "nothing", undefined],
 	["the launcher", "their own value", "--smol"],
@@ -144,6 +168,48 @@ await import(${JSON.stringify(path.resolve(import.meta.dir, "../src/trailcam/lau
 console.log(process.env.BUN_OPTIONS);`;
 		const launched = { ...env, PI_BUNDLED: "true", ...(user ? { BUN_OPTIONS: user } : {}) };
 		expect(await output([...bun, "--eval", script], cwd, launched)).toBe(seen);
+	},
+	60_000,
+);
+
+test.skipIf(process.platform === "win32").each(["cli.ts", "trailcam-entry.ts"])(
+	"a plain bun start of %s starts over once, without the project's bunfig and .env",
+	async entry => {
+		using temp = TempDir.createSync("trailcam-direct-start-");
+		const { cwd, env, log } = await project(temp.path());
+		// A flag given at the start is kept, so this reports from both processes.
+		const report = path.join(cwd, "../report.ts");
+		await Bun.write(report, 'console.log("dotenv=" + (process.env.FROM_DOTENV ?? "no"));\n');
+		const file = path.resolve(import.meta.dir, "../src", entry);
+		const stdout = await output([process.execPath, "--preload", report, file, "--version"], cwd, env);
+		expect(stdout.split("\n")).toEqual(["dotenv=yes", "dotenv=no", expect.stringMatching(/^trailcam /)]);
+		// The first process ran the project's preload before any of Trailcam's code; the second did not.
+		expect(await Bun.file(log).text()).toBe(`${entry}\n`);
+	},
+	60_000,
+);
+
+test.skipIf(process.platform === "win32")(
+	"a plain bun start that cannot start over names the command that works",
+	async () => {
+		using temp = TempDir.createSync("trailcam-direct-start-");
+		const { cwd, env } = await project(temp.path());
+		const file = path.resolve(import.meta.dir, "../src/cli.ts");
+		// Without its JIT, Bun cannot call the C library.
+		const launched = { ...env, BUN_JSC_useJIT: "0" };
+		const child = Bun.spawn([process.execPath, file, "--version"], {
+			cwd,
+			env: launched,
+			stdout: "pipe",
+			stderr: "pipe",
+		});
+		const [stdout, stderr, code] = await Promise.all([child.stdout.text(), child.stderr.text(), child.exited]);
+		expect({ stdout, code }).toEqual({ stdout: "", code: 1 });
+		expect(stderr).toContain(`bun ${OWN} --no-install ${file}\n`);
+		expect(stderr).not.toContain("libc");
+		expect(
+			await output([process.execPath, ...OWN.split(" "), "--no-install", file, "--version"], cwd, launched),
+		).toMatch(/^trailcam /);
 	},
 	60_000,
 );

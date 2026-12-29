@@ -19,4 +19,5 @@ export OMP_LAUNCH_CWD=$PWD
 export BUN_OPTIONS="${BUN_OPTIONS:+$BUN_OPTIONS }--config=/dev/null --no-env-file"
 cd "$root"
 agent=$root/packages/coding-agent
-exec bun --config="$root/bunfig.toml" --no-env-file --preload "$agent/scripts/omp.ts" --preload "$agent/src/trailcam/preload.ts" "$agent/src/trailcam-entry.ts" "$@"
+# --no-install: an extension's import must never make Bun download a package.
+exec bun --config="$root/bunfig.toml" --no-env-file --no-install --preload "$agent/scripts/omp.ts" --preload "$agent/src/trailcam/preload.ts" "$agent/src/trailcam-entry.ts" "$@"

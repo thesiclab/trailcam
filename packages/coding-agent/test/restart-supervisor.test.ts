@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { Process, ProcessStatus, PtySession } from "@thesiclab/trailcam-natives";
 import { TempDir } from "@thesiclab/trailcam-utils";
@@ -116,3 +117,57 @@ test("two terminal restarts reopen the journal without retaining either previous
 		await done;
 	}
 }, 25_000);
+
+// macOS has no /proc.
+test
+	.skipIf(process.platform === "win32")
+	.each(process.platform === "linux" ? ["/dev/fd/4", "/proc/self/fd/4"] : ["/dev/fd/4"])(
+	"replacing the process keeps its pid, arguments, stdin, directory, IPC channel, exit code, launch environment and %s",
+	async descriptor => {
+		using dir = TempDir.createSync("omp-replace-process-");
+		const cwd = await fs.realpath(dir.path());
+		await Bun.write(path.join(cwd, ".env"), "FROM_PROJECT_ENV=1\n");
+		const script = path.join(cwd, "replace.ts");
+		await Bun.write(
+			script,
+			`import { replaceProcess } from ${JSON.stringify(path.join(import.meta.dir, "../src/cli/restart-supervisor.ts"))};
+if (!process.execArgv.includes("--no-env-file")) replaceProcess(["--no-env-file", ...process.argv.slice(1)]);
+process.send({
+	pid: process.pid,
+	args: process.argv.slice(2),
+	stdin: await Bun.stdin.text(),
+	cwd: process.cwd(),
+	leaked: process.env.FROM_PROJECT_ENV,
+	kept: process.env.KEPT,
+	substituted: await Bun.file(process.argv.at(-1).slice(1)).text(),
+});
+process.disconnect();
+process.exitCode = 7;
+`,
+		);
+		await Bun.write(path.join(cwd, "input"), "from the descriptor");
+		using input = await fs.open(path.join(cwd, "input")).then(handle => ({
+			fd: handle.fd,
+			[Symbol.dispose]: () => void handle.close(),
+		}));
+		let report: unknown;
+		const args = ["a b", "", "é", "--", `@${descriptor}`];
+		const child = Bun.spawn([process.execPath, script, ...args], {
+			cwd,
+			env: { PATH: process.env.PATH, KEPT: "yes" },
+			// Bun closes descriptor 4 at the exec unless told otherwise; 3 stays open by itself.
+			stdio: [new Blob(["typed input"]), "inherit", "inherit", "ignore", input.fd],
+			ipc: message => void (report = message),
+		});
+		expect(await child.exited).toBe(7);
+		expect(report).toEqual({
+			pid: child.pid,
+			args,
+			stdin: "typed input",
+			cwd,
+			kept: "yes",
+			substituted: "from the descriptor",
+		});
+	},
+	20_000,
+);

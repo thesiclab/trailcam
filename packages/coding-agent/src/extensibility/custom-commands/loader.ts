@@ -14,7 +14,7 @@ import { getConfigDirs } from "../../config";
 import { execCommand } from "../../exec/exec";
 import { getCodingAgentApi } from "../host-api";
 import * as typebox from "../legacy-typebox";
-import { assertBunCanImport } from "../module-path";
+import { assertBunCanImport, moduleLoadErrorMessage } from "../module-path";
 import { GreenCommand } from "./bundled/ci-green";
 import { AnnotateCommand } from "./bundled/annotate/command";
 import { ReviewCommand } from "./bundled/review";
@@ -64,8 +64,7 @@ async function loadCommandModule(
 
 		return { commands, error: null };
 	} catch (err) {
-		const message = err instanceof Error ? err.message : String(err);
-		return { commands: null, error: `Failed to load command: ${message}` };
+		return { commands: null, error: `Failed to load command: ${moduleLoadErrorMessage(err)}` };
 	}
 }
 

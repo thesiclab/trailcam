@@ -238,13 +238,14 @@ OAuth-backed providers such as `anthropic`, `openai-codex`, `github-copilot`, `c
 
 Existing non-empty process values are not overwritten; empty values can be filled by a later file. A non-empty project value beats the agent, config-root, and home files. Named profiles use their own config root and agent directory. Bun may also preload project dotenv variants before this loader; values already present are treated as process values.
 
-Project-local `.env` is the simplest way to make one repository use a project-specific gateway, key, or local endpoint:
+Project-local `.env` is the simplest way to make one repository use a project-specific key:
 
 ```dotenv
 # <project>/.env
 OPENROUTER_API_KEY=sk-or-...
-OLLAMA_BASE_URL=http://127.0.0.1:11434
 ```
+
+Trailcam ignores provider addresses there, such as `OLLAMA_BASE_URL`. Set those in your shell or in one of your own `.env` files (3 to 5 above). [Environment variables](./environment-variables.md#resolution-model-and-precedence) says which other names a project `.env` cannot set.
 
 `.env` files use Node's `parseEnv` grammar, including comments, quoted/multiline values, and `export` prefixes. After parsing:
 

@@ -24,6 +24,18 @@ export class UnloadableModulePathError extends Error {
 	}
 }
 
+/**
+ * The message for a module that failed to load. For an import that cannot be found, Bun names only the
+ * package; this names the whole specifier and the file importing it, without the loader's reload tags.
+ */
+export function moduleLoadErrorMessage(error: unknown): string {
+	if (error instanceof ResolveMessage) {
+		const [missing, importer] = [error.specifier, error.referrer].map(name => name.replace(/\?mtime=\d+$/, ""));
+		return `Cannot find "${missing}", imported from ${importer}`;
+	}
+	return error instanceof Error ? error.message : String(error);
+}
+
 /** The path Bun reads, which on Windows may carry an extended-length prefix holding `?`. */
 function holdsQuestionMark(filePath: string): boolean {
 	return stripWindowsExtendedLengthPathPrefix(filePath).includes("?");

@@ -110,7 +110,7 @@ const factory: CustomToolFactory = pi => ({
 export default factory;
 ```
 
-Value imports of the host packages (such as `@thesiclab/trailcam-utils`), also under their older `pi-*` and `omptype` names in the `oh-my-pi`, `mariozechner` and `earendil-works` scopes, resolve to the copy Trailcam itself runs, including in the compiled binary; the tool's other dependencies resolve from its own location. A tool module and its relative imports are evaluated once per process; each session calls the factory again.
+Value imports of the host packages (such as `@thesiclab/trailcam-utils`), also under their older `pi-*` and `omptype` names in the `oh-my-pi`, `mariozechner` and `earendil-works` scopes, resolve to the copy Trailcam itself runs, including in the compiled binary; the tool's other dependencies resolve from its own location. Trailcam does not install them: an import that cannot be found fails with a message, so install a tool's dependencies in its own folder. A tool module and its relative imports are evaluated once per process; each session calls the factory again.
 
 Parameter schemas may use the Zod-compatible omptype builder (`pi.zod`), native omptype builder (`pi.arktype`), or legacy-compatible TypeBox shim (`pi.typebox`) and flow through the shared validation/wire pipeline.
 

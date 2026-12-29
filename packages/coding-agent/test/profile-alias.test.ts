@@ -252,10 +252,10 @@ describe("resolveProfileAliasCommandFromProcess", () => {
 		expect(
 			resolveProfileAliasCommandFromProcess({ argv: [runtime, "src/cli.ts"], cwd: "/repo/packages/coding-agent" }),
 		).toEqual({
-			display: `${posixRuntime} ${posixScript}`,
-			posix: `'${posixRuntime}' '${posixScript}'`,
-			fish: `'${posixRuntime}' '${posixScript}'`,
-			powerShell: `'${runtime}' '${scriptPath}'`,
+			display: `${posixRuntime} --config=/dev/null --no-env-file --no-install ${posixScript}`,
+			posix: `'${posixRuntime}' --config=/dev/null --no-env-file --no-install '${posixScript}'`,
+			fish: `'${posixRuntime}' --config=/dev/null --no-env-file --no-install '${posixScript}'`,
+			powerShell: `'${runtime}' --config=/dev/null --no-env-file --no-install '${scriptPath}'`,
 		});
 	});
 

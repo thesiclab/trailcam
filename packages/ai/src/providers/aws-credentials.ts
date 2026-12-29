@@ -878,7 +878,7 @@ function xmlTag(xml: string, tag: string): string | undefined {
 
 function stsEndpoint(region: string): string {
 	const dnsSuffix = region.startsWith("cn-") ? "amazonaws.com.cn" : "amazonaws.com";
-	return `https://sts.${region}.${dnsSuffix}/`;
+	return `https://sts.${encodeURIComponent(region)}.${dnsSuffix}/`;
 }
 
 /** Parse `<Credentials>` from an STS AssumeRole/WithWebIdentity XML response. */

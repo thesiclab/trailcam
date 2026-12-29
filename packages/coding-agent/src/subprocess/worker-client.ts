@@ -16,6 +16,7 @@ import {
 	WhichCachePolicy,
 	workerHostEntry,
 } from "@thesiclab/trailcam-utils";
+import { ENTRY_BUN_ARGS } from "@thesiclab/trailcam-utils/bun-options";
 import { stripGitRepoLocationEnv } from "@thesiclab/trailcam-utils/env";
 import type { Subprocess } from "bun";
 import { restartLauncherArgv0 } from "../cli/restart-supervisor";
@@ -134,13 +135,14 @@ export function resolveExecutablePath(): string {
  * whose no-host fallback deliberately differs (cwd-relative entry pinned to the
  * package root for `bun test` IPC). Outside a CLI host this falls back to the
  * absolute path of `src/cli.ts` so the relaunch keeps the caller's cwd.
+ * The entry is always last, after {@link ENTRY_BUN_ARGS}. Compiled binaries take no
+ * Bun arguments and need none.
  */
 export function resolveCliEntryCmd(): string[] {
 	const executable = resolveExecutablePath();
 	if (isCompiledBinary()) return [executable];
 	const hostEntry = workerHostEntry();
-	if (hostEntry) return [executable, hostEntry];
-	return [executable, path.resolve(import.meta.dir, "..", "cli.ts")];
+	return [executable, ...ENTRY_BUN_ARGS, hostEntry ?? path.resolve(import.meta.dir, "..", "cli.ts")];
 }
 
 /**
@@ -219,10 +221,10 @@ export function resolveWorkerSpawnCmd(workerArg: string, options?: { sameBuild?:
 	if (isCompiledBinary()) return { cmd: [executable, workerArg], cwd };
 	const hostEntry = workerHostEntry();
 	if (hostEntry) {
-		return { cmd: [executable, hostEntry, workerArg], cwd };
+		return { cmd: [executable, ...ENTRY_BUN_ARGS, hostEntry, workerArg], cwd };
 	}
 	const packageRoot = path.resolve(import.meta.dir, "..", "..");
-	return { cmd: [executable, "src/cli.ts", workerArg], cwd: packageRoot };
+	return { cmd: [executable, ...ENTRY_BUN_ARGS, "src/cli.ts", workerArg], cwd: packageRoot };
 }
 
 /**

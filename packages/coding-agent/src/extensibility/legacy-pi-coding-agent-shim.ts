@@ -47,7 +47,7 @@ import {
 	parseFrontmatter as parseOmpFrontmatter,
 	prompt,
 } from "@thesiclab/trailcam-utils";
-import { commandEnv } from "@thesiclab/trailcam-utils/bun-options";
+import { projectCommandEnv } from "@thesiclab/trailcam-utils/env";
 import legacyAvailableSkillsTemplate from "./legacy-pi-available-skills.md" with { type: "text" };
 import { getPackageDir as getOmpPackageDir } from "../config";
 import { formatKeyHints } from "../ui/keys/hints";
@@ -547,7 +547,7 @@ export function createBashToolDefinition(cwd: string, options?: BashToolOptions)
 			const rawCommand = stringField(params, "command") ?? "";
 			const command = options?.commandPrefix ? `${options.commandPrefix}\n${rawCommand}` : rawCommand;
 			const timeout = numberField(params, "timeout");
-			const env = commandEnv(process.env);
+			const env = projectCommandEnv();
 			const spawn = options?.spawnHook?.({ command, cwd, env });
 			if (options?.operations) {
 				return executeLegacyBashOperations(
