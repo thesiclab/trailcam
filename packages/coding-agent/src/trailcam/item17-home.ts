@@ -33,7 +33,7 @@ export interface Item17State {
 /** The extension's readings or, without them, what this computer says about Item 17. */
 export type Item17Home =
 	| { readonly state: Item17State }
-	| { readonly state?: undefined; readonly host: HostState | "outdated" | undefined };
+	| { readonly state?: undefined; readonly host: HostState | "outdated" | "checking" | "unknown" | undefined };
 
 /** Facts and their commands stay close together on a wide terminal. */
 const MAX_WIDTH = 76;
@@ -52,6 +52,20 @@ function heading(home: Item17Home): { word: string; symbol: string; color: strin
 		};
 	}
 	switch (home.host) {
+		case "checking":
+			return {
+				word: "checking",
+				symbol: "status.running",
+				color: "muted",
+				note: "Looking for Item 17 on this computer.",
+			};
+		case "unknown":
+			return {
+				word: "unknown",
+				symbol: "status.warning",
+				color: "warning",
+				note: "The item17 command on this computer gave no answer.",
+			};
 		case "outdated":
 			return {
 				word: "unknown",
