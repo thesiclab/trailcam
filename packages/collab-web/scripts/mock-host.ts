@@ -11,7 +11,14 @@
 
 import type { AgentSnapshot, HostFrame, SessionEntry, SessionState, WireFrame } from "@thesiclab/trailcam-wire";
 import { generateRoomKey, importRoomKey, open, seal } from "../src/lib/codec";
-import { COLLAB_PROTO, formatCollabLink, generateRoomId, packEnvelope, unpackEnvelope } from "../src/lib/link";
+import {
+	COLLAB_PROTO,
+	formatCollabLink,
+	generateHostSecret,
+	generateRoomId,
+	packEnvelope,
+	unpackEnvelope,
+} from "../src/lib/link";
 import {
 	fixtureAgents,
 	fixtureEntries,
@@ -56,7 +63,9 @@ let shuttingDown = false;
 
 // ── sealed transport (order-preserving, mirrors relay-client) ────────────────
 
-const ws = new WebSocket(`${relay.url}/r/${roomId}?role=host`);
+const ws = new WebSocket(`${relay.url}/r/${roomId}?role=host`, {
+	headers: { Authorization: `Bearer ${generateHostSecret()}` },
+});
 ws.binaryType = "arraybuffer";
 
 let sendChain: Promise<void> = Promise.resolve();

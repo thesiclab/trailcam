@@ -149,6 +149,7 @@ const REMOTE_CLIPBOARD_STATUS =
  * - /login accepts three callback forms (redirect URL, query string, raw auth
  *   code) — all can contain OAuth code=/state= params.
  * - /join <link> carries a 32-byte room key and optional write token.
+ * - /share delete <link> carries the snapshot's key.
  * - /mcp add --token <token> carries a bearer token.
  * - /room never accepts secrets; don't save arguments accidentally pasted there.
  *
@@ -170,6 +171,7 @@ export function shouldSkipHistory(slashText: string): boolean {
 	if (name === "login" && hasArgs) return true;
 	// /join <link> — the link carries the 32-byte room key and write token.
 	if (name === "join" && hasArgs) return true;
+	if (name === "share" && hasArgs) return true;
 	if (name === "secrets" && hasArgs) return true;
 	if (name === "room" && hasArgs) return true;
 	if (name === "mcp") {

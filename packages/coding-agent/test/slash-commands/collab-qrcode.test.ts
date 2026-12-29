@@ -34,15 +34,18 @@ const fakeHost = (options: { webLink?: string; webViewLink?: string; access?: "v
 	({
 		link: "relay.example.com/r/full-control",
 		viewLink: "relay.example.com/r/read-only",
-		webLink: options.webLink ?? "https://my.omp.sh/#full-control",
-		webViewLink: options.webViewLink ?? "https://my.omp.sh/#read-only",
+		webLink: options.webLink ?? "https://my.trailcam.sh/#full-control",
+		webViewLink: options.webViewLink ?? "https://my.trailcam.sh/#read-only",
 		participants: [{ name: "host", role: "host" }],
 		access: options.access ?? "control",
 	}) as unknown as Host;
 
 /** Makes every CollabHost started from now on publish `host`'s links. */
 function mockStartedHostLinks(
-	host = fakeHost({ webLink: "https://my.omp.sh/#started-full", webViewLink: "https://my.omp.sh/#started-view" }),
+	host = fakeHost({
+		webLink: "https://my.trailcam.sh/#started-full",
+		webViewLink: "https://my.trailcam.sh/#started-view",
+	}),
 ) {
 	vi.spyOn(CollabHost.prototype, "start").mockImplementation(function (this: CollabHost): Promise<void> {
 		for (const key of ["link", "viewLink", "webLink", "webViewLink", "participants"] as const) {
@@ -92,28 +95,28 @@ async function collab(input: string, collabHost?: Host) {
 describe("/collab slash command QR code rendering", () => {
 	it("status preserves a view-only room's published access", async () => {
 		const { status } = await collab("/collab status", fakeHost({ access: "view" }));
-		expect(status).toContain("my.omp.sh/#read-only");
-		expect(status).not.toContain("my.omp.sh/#full-control");
+		expect(status).toContain("my.trailcam.sh/#read-only");
+		expect(status).not.toContain("my.trailcam.sh/#full-control");
 	});
 
 	it("starts hosting and prints a one-shot full-control QR", async () => {
 		const { status, presented } = await collab("/collab");
-		expect(status).toContain("my.omp.sh/#started-full");
+		expect(status).toContain("my.trailcam.sh/#started-full");
 		expect(presented(120).join("\n")).toMatch(QR_MODULES);
 	});
 
 	it("starts hosting and prints a one-shot read-only QR", async () => {
 		const { status, presented } = await collab("/collab view");
-		expect(status).toContain("my.omp.sh/#started-view");
-		expect(status).not.toContain("my.omp.sh/#started-full");
+		expect(status).toContain("my.trailcam.sh/#started-view");
+		expect(status).not.toContain("my.trailcam.sh/#started-full");
 		const fallback = presented(10).join("\n");
-		expect(fallback).toContain("https://my.omp.sh/#started-view");
-		expect(fallback).not.toContain("https://my.omp.sh/#started-full");
+		expect(fallback).toContain("https://my.trailcam.sh/#started-view");
+		expect(fallback).not.toContain("https://my.trailcam.sh/#started-full");
 	});
 
 	it("prints the active full-control browser QR when hosting, with the URL on the first status row", async () => {
 		// The first row survives transcript clipping.
-		const webLink = `https://my.omp.sh/#${"long-collab-token".repeat(8)}`;
+		const webLink = `https://my.trailcam.sh/#${"long-collab-token".repeat(8)}`;
 		const { status, presented } = await collab("/collab", fakeHost({ webLink }));
 		expect(status.split("\n")[0]).toContain(webLink);
 		expect(presented(120).join("\n")).toMatch(QR_MODULES);
@@ -123,23 +126,23 @@ describe("/collab slash command QR code rendering", () => {
 		const { ctx, previous, status } = await collab("/collab", fakeHost({ access: "view" }));
 		expect(previous?.stopped).toBe(true);
 		expect(ctx.collabHost?.access).toBe("control");
-		expect(status).toContain("my.omp.sh/#started-full");
+		expect(status).toContain("my.trailcam.sh/#started-full");
 	});
 
 	it("re-prints the view link of a view-only room for /collab view without restarting", async () => {
 		const { previous, status } = await collab("/collab view", fakeHost({ access: "view" }));
 		expect(previous?.stopped).toBe(false);
-		expect(status).toContain("my.omp.sh/#read-only");
+		expect(status).toContain("my.trailcam.sh/#read-only");
 	});
 
 	it("prints a one-shot read-only browser QR when hosting", async () => {
 		const { status, presented } = await collab("/collab view", fakeHost());
-		expect(status).toContain("https://my.omp.sh/#read-only");
-		expect(status).not.toContain("https://my.omp.sh/#full-control");
+		expect(status).toContain("https://my.trailcam.sh/#read-only");
+		expect(status).not.toContain("https://my.trailcam.sh/#full-control");
 		const clipped = presented(10);
 		expect(clipped).toHaveLength(1);
 		expect(visibleWidth(clipped[0]!)).toBeLessThanOrEqual(10);
-		expect(clipped[0]).toContain("https://my.omp.sh/#read-only");
-		expect(clipped[0]).not.toContain("https://my.omp.sh/#full-control");
+		expect(clipped[0]).toContain("https://my.trailcam.sh/#read-only");
+		expect(clipped[0]).not.toContain("https://my.trailcam.sh/#full-control");
 	});
 });

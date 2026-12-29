@@ -5,7 +5,7 @@
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-/** The omp π glyph, as drawn by collab-web's `OmpMark`, in a 64×64 box. */
+/** The omp π glyph in a 64×64 box. */
 const OMP_MARK_PATH = "M10 14h44v9H43v33h-9V23h-9v22h-9V23H10z";
 
 /** Create an HTML element with a class and children. */

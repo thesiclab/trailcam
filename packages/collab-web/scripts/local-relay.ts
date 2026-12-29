@@ -1,10 +1,11 @@
 /**
- * Offline stand-in for the public collab relay (`wss://my.omp.sh`).
+ * Offline stand-in for the public collab relay (`wss://my.trailcam.sh`).
  *
  * Speaks the exact relay contract the real clients expect:
  * - `GET /r/<roomId>?role=host|guest` upgrades to a WebSocket.
- * - The host creates the room; a second host is rejected with close 4009 and
- *   a guest joining a missing room with close 4004.
+ * - A host sends `Authorization: Bearer <host secret>`; without one the relay answers 400.
+ *   The same secret replaces the old connection; a different one is closed with 4009.
+ * - A guest joining a missing room is rejected with close 4004.
  * - Host binary frames: envelope peerId 0 broadcasts to every guest, peerId N
  *   targets that guest only — forwarded unchanged either way.
  * - Guest binary frames: the first 4 envelope bytes are rewritten to the
@@ -19,6 +20,8 @@ import { rewriteEnvelopePeer, unpackEnvelope } from "../src/lib/link";
 
 const ROOM_PATH_RE = /^\/r\/([A-Za-z0-9_-]{10,64})$/;
 
+const HOST_AUTH_RE = /^Bearer ([A-Za-z0-9_-]{43})$/;
+
 const DEFAULT_PORT = 7466;
 
 interface SocketData {
@@ -26,6 +29,8 @@ interface SocketData {
 	role: "host" | "guest";
 	/** Assigned on open for guests; the host stays 0. */
 	peerId: number;
+	/** Hash of the host's secret; empty for guests. */
+	secretHash: string;
 }
 
 type RelaySocket = Bun.ServerWebSocket<SocketData>;
@@ -45,6 +50,8 @@ export interface LocalRelay {
 
 export function startLocalRelay(port = 0): LocalRelay {
 	const rooms = new Map<string, Room>();
+	/** Room id to its host's secret hash, kept until the relay stops. */
+	const owners = new Map<string, string>();
 
 	const server = Bun.serve({
 		port,
@@ -55,17 +62,26 @@ export function startLocalRelay(port = 0): LocalRelay {
 			if (!match || (role !== "host" && role !== "guest")) {
 				return new Response("not found", { status: 404 });
 			}
-			const data: SocketData = { roomId: match[1]!, role, peerId: 0 };
+			const secret = HOST_AUTH_RE.exec(req.headers.get("Authorization") ?? "")?.[1];
+			if (role === "host" && !secret) return new Response("a host secret is required", { status: 400 });
+			const secretHash = role === "host" ? Bun.SHA256.hash(secret!, "hex") : "";
+			const data: SocketData = { roomId: match[1]!, role, peerId: 0, secretHash };
 			if (srv.upgrade(req, { data })) return undefined;
 			return new Response("websocket upgrade required", { status: 426 });
 		},
 		websocket: {
 			open(ws: RelaySocket): void {
-				const { roomId, role } = ws.data;
+				const { roomId, role, secretHash } = ws.data;
 				if (role === "host") {
-					if (rooms.has(roomId)) {
+					if ((owners.get(roomId) ?? secretHash) !== secretHash) {
 						ws.close(4009, "a host is already connected for this room");
 						return;
+					}
+					owners.set(roomId, secretHash);
+					const old = rooms.get(roomId);
+					if (old) {
+						closeGuests(old);
+						old.host.close(4009, "replaced by a newer connection of this host");
 					}
 					rooms.set(roomId, { host: ws, guests: new Map(), nextPeerId: 1 });
 					return;
@@ -103,7 +119,7 @@ export function startLocalRelay(port = 0): LocalRelay {
 				const room = rooms.get(roomId);
 				if (!room) return;
 				if (role === "host") {
-					// Rejected second host: the live room is not ours to tear down.
+					// Rejected or replaced host: the live room is not ours to tear down.
 					if (room.host !== ws) return;
 					rooms.delete(roomId);
 					closeGuests(room);

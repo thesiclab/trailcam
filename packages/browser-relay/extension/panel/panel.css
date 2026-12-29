@@ -1116,14 +1116,14 @@ pre[data-pn]:hover .pn-code-copy,
 }
 
 .pn-lightbox-drag line {
-	stroke: var(--accent-b);
+	stroke: var(--accent);
 	stroke-width: 2;
 	stroke-linecap: round;
 }
 
 .pn-lightbox-drag circle,
 .pn-lightbox-drag marker path {
-	fill: var(--accent-b);
+	fill: var(--accent);
 }
 
 /* ---- working row, shimmer, compaction ---- */
@@ -1143,8 +1143,7 @@ pre[data-pn]:hover .pn-code-copy,
 	flex: none;
 	width: 16px;
 	height: 16px;
-	background: linear-gradient(100deg, var(--mark-a), var(--mark-b), var(--mark-c), var(--mark-b), var(--mark-a)) 0 0 / 300%
-		100%;
+	background: linear-gradient(100deg, var(--fg-faint), var(--accent), var(--fg-faint)) 0 0 / 300% 100%;
 	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 14h44v9H43v33h-9V23h-9v22h-9V23H10z'/%3E%3C/svg%3E")
 		center / contain no-repeat;
 	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 14h44v9H43v33h-9V23h-9v22h-9V23H10z'/%3E%3C/svg%3E")
@@ -1560,7 +1559,7 @@ pre[data-pn]:hover .pn-code-copy,
 	width: 6px;
 	height: 6px;
 	border-radius: 50%;
-	background: var(--accent-a);
+	background: var(--accent);
 }
 
 .pn-tab-chip-pin {
@@ -1896,7 +1895,7 @@ pre[data-pn]:hover .pn-code-copy,
 .pn-btn--mic-on,
 .pn-btn--mic-on:hover:not(:disabled) {
 	border-color: transparent;
-	background: var(--accent-gradient);
+	background: var(--accent);
 	color: var(--accent-fg);
 }
 
