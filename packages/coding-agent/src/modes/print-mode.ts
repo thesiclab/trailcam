@@ -20,7 +20,7 @@ import { CREDENTIAL_DISABLED_NOTICE_SOURCE } from "../session/credential-disable
 import { OUTPUT_SCHEMA_NO_RESULT_EXIT_CODE } from "../cli/output-schema";
 import { isSilentAbort, USER_INTERRUPT_LABEL } from "../session/messages";
 import { flushTelemetryExport } from "../telemetry-export";
-import { parseSlashCommand, parseSubcommand } from "../slash-commands/helpers/parse";
+import { isShareDelete, parseSlashCommand, parseSubcommand } from "../slash-commands/helpers/parse";
 import type { SlashCommandRuntime } from "../slash-commands/types";
 import { finalizeSubprocessOutput } from "../task/executor";
 import type { StructuredSubagentSchemaMode, YieldItem } from "../task/task-details";
@@ -354,7 +354,8 @@ async function runPrintModeCore(
 	// decision; until then `/stats` keeps the historic prompt-the-literal
 	// behavior of every undispatched command.
 	// Matched with the dispatcher's own parser, so `/compact:focus` and
-	// `/compact focus` are treated alike; `/mcp` dispatches only `reauth`.
+	// `/compact focus` are treated alike; `/mcp` dispatches only `reauth`, and
+	// `/share` only `delete`.
 	const PRINT_DISPATCHED_COMMANDS: Record<string, true> = { compact: true, handoff: true, retry: true };
 	/**
 	 * Dispatch a CLI-authored message as a local command, if it is one.
@@ -372,7 +373,7 @@ async function runPrintModeCore(
 			parsed !== null &&
 			(parsed.name === "mcp"
 				? parseSubcommand(parsed.args).verb === "reauth"
-				: Object.hasOwn(PRINT_DISPATCHED_COMMANDS, parsed.name));
+				: isShareDelete(message) || Object.hasOwn(PRINT_DISPATCHED_COMMANDS, parsed.name));
 		if (!dispatched) return false;
 		// `/retry` schedules its model turn outside `promptTurn`
 		// (`session.retry()` posts the continuation as a post-prompt task),

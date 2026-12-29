@@ -11,6 +11,7 @@ describe("shouldSkipHistory — security filter for slash command history", () =
 		"/login:?code=abc&state=xyz",
 		"/join omp://share/abc123def456...",
 		"/join omp:abc123def456...",
+		"/share delete https://example.com/s/abc#key",
 		"/mcp add myserver --url http://x --token sk-secret123",
 		"/room unexpected-secret-paste",
 		"/room:unexpected-secret-paste",
@@ -22,6 +23,7 @@ describe("shouldSkipHistory — security filter for slash command history", () =
 	it.each([
 		"/login",
 		"/join",
+		"/share",
 		"/room",
 		"/mcp add myserver --url http://x",
 		"/mcp list",

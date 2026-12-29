@@ -12,6 +12,7 @@
 import { getProxyForUrl } from "@thesiclab/trailcam-ai/utils/proxy";
 import { logger } from "@thesiclab/trailcam-utils";
 import { sealText } from "@thesiclab/trailcam-utils/aes-gcm";
+import { generateHostSecret } from "@thesiclab/trailcam-wire";
 import { RelayRetry } from "@thesiclab/trailcam-wire/relay-retry";
 import { open } from "./crypto";
 import type { CollabFrame, EncodedFrame, RelayControlMessage } from "./protocol";
@@ -121,6 +122,11 @@ export class CollabSocket {
 	onPeerOverload?: (peerId: number) => void;
 
 	readonly #opts: CollabSocketOptions;
+	/**
+	 * Identifies this host to the relay when it reconnects, so the relay can drop the old connection at
+	 * once. A relay that does not know the header ignores it.
+	 */
+	readonly #hostSecret: string | undefined;
 	#ws: WebSocket | null = null;
 	readonly #retry = new RelayRetry();
 	#backpressureDrainTimer: NodeJS.Timeout | undefined;
@@ -181,6 +187,7 @@ export class CollabSocket {
 
 	constructor(opts: CollabSocketOptions) {
 		this.#opts = opts;
+		if (opts.role === "host") this.#hostSecret = generateHostSecret();
 	}
 
 	get isOpen(): boolean {
@@ -679,6 +686,7 @@ export class CollabSocket {
 		const url = `${this.#opts.wsUrl}?role=${this.#opts.role}`;
 		const options = {
 			proxy: getProxyForUrl("collab", new URL(url)),
+			headers: this.#hostSecret ? { Authorization: `Bearer ${this.#hostSecret}` } : undefined,
 		} satisfies Bun.WebSocketOptions;
 		const ws: WebSocket = Reflect.construct(WebSocket, [url, options]);
 		ws.binaryType = "arraybuffer";
