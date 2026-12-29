@@ -491,6 +491,7 @@ export async function submitInteractiveInput(
 				forwarded = await session.prompt(input.text, {
 					submittedAt: input.submittedAt,
 					...(input.richText && { richText: input.richText }),
+					typed: input.typed,
 					images: input.images,
 					audios: input.audios,
 					streamingBehavior,

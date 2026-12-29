@@ -46,14 +46,7 @@ export function eligible(entry: SessionEntry): boolean {
 	if (entry.type !== "message") return false;
 	const m = entry.message;
 	if (m.role === "assistant" && m.content.some(p => p.type === "toolCall")) return true;
-	if (m.role === "user") {
-		if (m.attribution !== "user" || m.synthetic || m.parentIrc) return false;
-		if (m.richText)
-			return m.richText.some(p => (typeof p === "string" ? /\S/.test(p) : p.type === "md" && /\S/.test(p.data)));
-		return typeof m.content === "string"
-			? /\S/.test(m.content)
-			: m.content.some(p => p.type === "text" && /\S/.test(p.text));
-	}
+	if (m.role === "user") return typedText(m) !== undefined;
 	return (
 		m.role === "assistant" &&
 		m.stopReason === "stop" &&
@@ -65,9 +58,11 @@ export function eligible(entry: SessionEntry): boolean {
 	);
 }
 
-/** What the person typed in a message, without pastes, files or secret chips; undefined when someone else sent it. */
+/** What the person typed in a message, without pastes, files or secret chips; undefined when someone else sent or wrote it. */
 export function typedText(m: UserMessage): string | undefined {
 	if (m.attribution !== "user" || m.synthetic || m.parentIrc) return;
+	if (m.typed !== undefined) return m.typed.trim() ? m.typed : undefined;
+	// A message without a document can still be typed: older versions stored none.
 	// In a structured prompt, content can be the model projection of a paste, file, or secret chip.
 	const text = m.richText
 		? m.richText.map(p => (typeof p === "string" ? p : p.type === "md" ? p.data : " ")).join("")

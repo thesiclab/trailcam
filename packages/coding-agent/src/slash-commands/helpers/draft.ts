@@ -1,8 +1,25 @@
 import type { ImageContent } from "@oh-my-pi/pi-ai";
-import type { RichText } from "@oh-my-pi/pi-wire";
-import { shiftImageAtoms } from "../../atoms";
+import type { RichText, RichTextPart } from "@oh-my-pi/pi-wire";
+import { shiftImageAtoms, typedDocumentText } from "../../atoms";
+import { stripDraftPrefix } from "../../modes/view-model/prompt/queue-input";
 import type { Composer } from "../../ui/composer/composer";
 import type { ParsedSlashCommand, TuiSlashCommandRuntime } from "../types";
+import { parseSlashCommand } from "./parse";
+
+/**
+ * What the person wrote of the `prompt` a built-in command returned for `text`: the rest of the draft when it is the
+ * end of what they typed (`/loop 3 fix it`), else only the words after the command name (`/commit in two parts`).
+ */
+export function commandPromptInput(
+	text: string,
+	richText: readonly RichTextPart[] | undefined,
+	prompt: string,
+): { richText?: readonly RichTextPart[]; typed?: string } {
+	if (text.endsWith(prompt)) return { richText: stripDraftPrefix(richText, text.length - prompt.length) };
+	const args = parseSlashCommand(text)?.args;
+	if (!args) return { typed: "" };
+	return { typed: typedDocumentText(stripDraftPrefix(richText ?? [text], text.trimEnd().length - args.length)) ?? "" };
+}
 
 /** Clear only text still owned by this submission, never a newer detached draft. */
 export function clearSubmittedText(runtime: TuiSlashCommandRuntime): void {

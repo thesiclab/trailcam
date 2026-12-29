@@ -152,6 +152,7 @@ import {
 	richTextToLlmText,
 	richTextToPlainCopy,
 	SessionAtomRefs,
+	typedDocumentText,
 } from "../atoms";
 import type { ModelRoleLookup } from "../modes/view-model/overlays/model-browser";
 import { ASYNC_NOTIFY_MESSAGE_TYPE } from "./transcript/messages";
@@ -692,18 +693,6 @@ export type { AdvisorStats, AdvisorStatusOverviewEntry, PerAdvisorStat } from ".
 
 const SESSION_STOP_CONTINUATION_CAP = 8;
 
-/**
- * What the owner typed in a submitted composer document: no pastes, secrets or
- * attachments, and the command line rather than the template it expands to. Only
- * the composer submits a document; text from extensions, guests, scripts and
- * other agents has none and is not the owner's.
- */
-function typedDocumentText(richText: readonly RichTextPart[] | undefined): string | undefined {
-	const text = richText
-		?.map(part => (typeof part === "string" ? part : part.type === "md" ? part.data : " "))
-		.join("");
-	return text?.trim() || undefined;
-}
 /** Hidden notice carrying image descriptions that settled after their images were sent. */
 const IMAGE_DESCRIPTION_NOTICE_MESSAGE_TYPE = "image-description-notice";
 /** Assistant thinking+reply words a deferred auto-title waits for before retitling from context. */
@@ -11380,7 +11369,10 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				}
 			}
 		}
-		const reply = replyTo && { replyTo, ...(reaction && { reaction }) };
+		const extras = {
+			...(replyTo && { replyTo, ...(reaction && { reaction }) }),
+			...this.#typedField(options?.typed),
+		};
 
 		// If streaming, queue via steer()/followUp()/aside based on option
 		if (this.isStreaming) {
@@ -11405,7 +11397,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				onPromptQueued: options?.onPromptQueued,
 				onPromptAdmitted: onPromptQueuedAdmitted,
 				preparedInput: input,
-				reply,
+				extras,
 				promptGeneration: queueGeneration,
 			});
 			outcome.sessionClaimed = queued;
@@ -11485,7 +11477,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				audios: options?.audios,
 				preprocessed: { images: normalizedImages },
 				preparedInput: input,
-				reply,
+				extras,
 				onPromptAdmitted: onPromptQueuedAdmitted,
 				onPromptQueued: options?.onPromptQueued,
 			});
@@ -11514,7 +11506,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 					role: "user" as const,
 					content: userContent,
 					...(input.richText && { richText: input.richText }),
-					...reply,
+					...extras,
 					attribution: promptAttribution,
 					timestamp: submittedAt,
 				};
@@ -12644,6 +12636,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			timestamp: submittedAt,
 			attribution: options?.attribution,
 			richText: expanded.richText,
+			extras: this.#typedField(options?.typed),
 			audios: options?.audios,
 			rawText: text,
 			ownerText: options?.attribution === "agent" ? undefined : typedDocumentText(options?.richText),
@@ -12712,6 +12705,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				timestamp: submittedAt,
 				attribution: options?.attribution,
 				richText: expanded.richText,
+				extras: this.#typedField(options?.typed),
 				audios: options?.audios,
 				rawText: text,
 				ownerText: options?.attribution === "agent" ? undefined : typedDocumentText(options?.richText),
@@ -12849,6 +12843,10 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		}
 	}
 
+	#typedField(typed: string | undefined): Pick<UserMessage, "typed"> | undefined {
+		return typed === undefined ? undefined : { typed: this.#providerBoundary.obfuscateText(typed) ?? typed };
+	}
+
 	async #queueUserMessage(
 		text: string,
 		images: ImageContent[] | undefined,
@@ -12865,7 +12863,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			rawText?: string;
 			/** Original structured prompt for raw queue admission, or a previously prepared input. */
 			richText?: readonly RichTextPart[];
-			reply?: Pick<UserMessage, "replyTo" | "reaction">;
+			extras?: Pick<UserMessage, "replyTo" | "reaction" | "typed">;
 			audios?: AudioContent[];
 			preparedInput?: {
 				richText?: readonly RichTextPart[];
@@ -12986,7 +12984,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				role: "user",
 				content,
 				...(richText && { richText }),
-				...options?.reply,
+				...options?.extras,
 				attribution,
 				timestamp: timestamp ?? Date.now(),
 			};
@@ -13013,7 +13011,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			timestamp ?? Date.now(),
 			rawText,
 			richText,
-			options?.reply,
+			options?.extras,
 		);
 		if (options?.ownerText) this.#ownerText.set(queued.at(-1)!, options.ownerText);
 		options?.onPromptQueued?.(queued);
@@ -13039,14 +13037,14 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		timestamp: number,
 		rawText: string,
 		richText?: readonly RichTextPart[],
-		reply?: Pick<UserMessage, "replyTo" | "reaction">,
+		extras?: Pick<UserMessage, "replyTo" | "reaction" | "typed">,
 	): AgentMessage[] {
 		this.#allowQueuedMessageDrainRetry();
 		const userMessage: AgentMessage = {
 			role: "user",
 			content,
 			...(richText && { richText }),
-			...reply,
+			...extras,
 			...(mode === "steer" && { steering: true }),
 			attribution,
 			timestamp,
