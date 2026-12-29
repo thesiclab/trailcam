@@ -2183,16 +2183,13 @@ export async function updateViaShimTakeover(
 }
 
 /**
- * Platform-appropriate installer one-liner for recovery instructions.
- *
- * Forces the installer's binary mode (`--binary` / `-Binary`): the default
- * mode prefers a bun-based install whenever bun is present, which would send
- * a user recovering from a binary-only release straight back through bun.
+ * Platform-appropriate install one-liner for recovery instructions. The web
+ * installer needs macOS or Linux, so Windows gets the package-manager command.
  */
 function installerHint(): string {
 	return process.platform === "win32"
-		? "& ([scriptblock]::Create((irm https://omp.sh/install.ps1))) -Binary"
-		: "curl -fsSL https://omp.sh/install | sh -s -- --binary";
+		? "bun add -g @thesiclab/trailcam"
+		: "curl -fsSL https://trailcam.sh/install | bash";
 }
 
 /** Persisted channel, or undefined when settings are unavailable (SDK/test embedding without `Settings.init()`). */

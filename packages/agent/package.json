@@ -3,7 +3,7 @@
   "name": "@thesiclab/trailcam-agent-core",
   "version": "19.8.2",
   "description": "General-purpose agent with transport abstraction, state management, and attachment support",
-  "homepage": "https://omp.sh",
+  "homepage": "https://trailcam.sh",
   "author": { "name": "The SiC Lab", "url": "https://thesiclab.mabus.ai" },
   "contributors": [
     { "name": "Stencil Labs, Inc.", "url": "https://stencil.so" },
@@ -12,11 +12,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/can1357/oh-my-pi.git",
+    "url": "git+https://github.com/thesiclab/trailcam.git",
     "directory": "packages/agent"
   },
   "bugs": {
-    "url": "https://github.com/can1357/oh-my-pi/issues"
+    "url": "https://github.com/thesiclab/trailcam/issues"
   },
   "keywords": [
     "ai",

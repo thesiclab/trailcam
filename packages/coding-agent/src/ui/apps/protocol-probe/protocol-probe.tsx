@@ -11,6 +11,7 @@ import { type JSXNode, nativeRendering } from "@thesiclab/trailcam-tui";
 import { registerBlob } from "@thesiclab/trailcam-tui/native/blobs";
 import { textSized } from "@thesiclab/trailcam-tui/text/osc";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { APP_URL } from "@thesiclab/trailcam-utils";
 import type { TspSpan } from "@thesiclab/trailcam-wire";
 import type { SampleImage } from "../../../modes/view-model/apps/debug/protocol-probe";
 import "../../styles/apps/protocol-probe/look";
@@ -20,7 +21,6 @@ import { openableImage } from "../../transcript/messages/image";
 /** Cells of the truecolor sweep in the styling sample. */
 export const TRUECOLOR_CELLS = 32;
 
-const REPO_URL = "https://github.com/can1357/oh-my-pi";
 const SIZED_SAMPLE = "Aa Bb 123";
 
 /** What the terminal supports, as the driver probed it. */
@@ -103,7 +103,7 @@ export function ProtocolProbe(props: ProtocolProbeProps): JSXNode {
 					{ t: " — " },
 					support(caps.hyperlinks),
 					{ t: "\n  " },
-					{ t: "Trailcam repo", href: REPO_URL },
+					{ t: "Trailcam repo", href: APP_URL },
 				]}
 			/>
 			<spacer size="sm" />

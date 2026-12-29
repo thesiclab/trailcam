@@ -3,7 +3,7 @@
   "name": "@thesiclab/trailcam-wire",
   "version": "19.8.2",
   "description": "Shared wire protocol types for Trailcam packages",
-  "homepage": "https://omp.sh",
+  "homepage": "https://trailcam.sh",
   "author": { "name": "The SiC Lab", "url": "https://thesiclab.mabus.ai" },
   "contributors": [
     { "name": "Stencil Labs, Inc.", "url": "https://stencil.so" }
@@ -11,11 +11,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/can1357/oh-my-pi.git",
+    "url": "git+https://github.com/thesiclab/trailcam.git",
     "directory": "packages/wire"
   },
   "bugs": {
-    "url": "https://github.com/can1357/oh-my-pi/issues"
+    "url": "https://github.com/thesiclab/trailcam/issues"
   },
   "keywords": [
     "wire",
