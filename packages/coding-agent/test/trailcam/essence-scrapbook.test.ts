@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -165,6 +165,14 @@ test("a note stays when its save fails", async () => {
 	(await chat("finished", fact, junk)).release();
 	failSave = true;
 	expect(await sort()).toEqual({ notes: 0, places: [] });
+	expect(await left()).toEqual([fact]);
+});
+
+test("a note stays when the save is refused before it reaches Essence", async () => {
+	(await chat("finished", fact)).release();
+	const save = spyOn(store, "save").mockRejectedValue(new Error("Nothing was saved."));
+	expect(await sort()).toEqual({ notes: 0, places: [] });
+	expect(save).toHaveBeenCalledTimes(1);
 	expect(await left()).toEqual([fact]);
 });
 
