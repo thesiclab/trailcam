@@ -93,6 +93,8 @@ To track requests across workdirs, [enable the Project Manager](project-manager.
 
 ## Replies
 
+Code blocks in replies use your theme's syntax colors when Trailcam recognizes the language.
+
 Completed replies end with **Still waiting on you** and only the decisions or actions you owe, or `Nothing.` Replies report results and blockers rather than each tool call. RPC and ACP hosts do not get these reply instructions.
 
 `--workshop` is deprecated and has no effect; everything it selected is now the default.

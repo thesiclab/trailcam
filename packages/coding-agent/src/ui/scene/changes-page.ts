@@ -188,7 +188,8 @@ export class ChangesPage implements ScenePage {
 					: lines(whole)
 							.map((line, i) => ` ${i + 1}|${line}`)
 							.join("\n"));
-			if (text) for (const row of renderDiff(text, { theme, path: file })) rows.push(...wrapDiffRow(row, width));
+			// Leave unchanged lines muted instead of highlighting them as a code block.
+			if (text) for (const row of renderDiff(text, { theme })) rows.push(...wrapDiffRow(row, width));
 		}
 		this.#drawn = { changes, width, theme, rows };
 		return { rows };
