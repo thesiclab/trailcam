@@ -16,7 +16,6 @@ import {
 	createRoot,
 	effect,
 	type JSXNode,
-	nativeRendering,
 	nativeSupports,
 	type Signal,
 	signal,
@@ -254,10 +253,6 @@ export class AppFrame {
 			vim: options.vim === true,
 			caret: options.hardwareCursor === false ? "drawn" : "terminal",
 			imeSafeCursor: options.imeSafeCursor === true,
-			dictating: () => {
-				const state = this.dictation();
-				return state === "recording" || state === "transcribing";
-			},
 			// Folded under a dialog drawn over it until a click on the folded row gives it the keys back.
 			held: () => this.dialogInPlace() && this.shell.focused() !== this.composer.field,
 			...(options.autocompleteMaxVisible !== undefined
@@ -559,63 +554,10 @@ export class AppFrame {
 			extras: facts.extras,
 			usage: facts.usage,
 			hostChips: facts.hostChips,
-			dictation: () => {
-				const state = this.dictation();
-				if (state === undefined) return undefined;
-				const busy = state === "starting" || state === "transcribing";
-				return (
-					<row
-						key="dictation"
-						role="omp.composer.dictation"
-						align="center"
-						gap="xs"
-						tone={state === "recording" ? "error" : busy ? "pending" : undefined}
-						title={DICTATION_TITLES[state]}
-						// A start stays cancellable: the model can take a while to load on first use.
-						actions={state === "transcribing" ? undefined : { click: "dictation.toggle" }}
-					>
-						{busy ? (
-							<spinner
-								key="pending"
-								style="orbit"
-								label={state === "starting" ? "Starting…" : "Transcribing…"}
-							/>
-						) : (
-							[
-								<icon key="icon" name={state === "recording" ? "stop" : "mic"} />,
-								state === "recording" &&
-									(nativeRendering() ? (
-										// Natively the voice as a wave and the time recorded say "recording".
-										[
-											<meter
-												key="wave"
-												role="omp.composer.dictation.wave"
-												value={() => this.dictationLevel()}
-												style="wave"
-												size="sm"
-												tone="error"
-											/>,
-											<elapsed key="time" age={0} format="clock" />,
-										]
-									) : (
-										<text key="label" text="Recording · Stop" wrap="none" />
-									)),
-							]
-						)}
-					</row>
-				);
-			},
 		});
 	}
 
 	readonly #statusPanel = signal<JSXNode>(undefined);
-	/**
-	 * The composer's dictation control while speech-to-text is on; undefined when it is off (no
-	 * control). The interactive mode follows its speech-to-text state here.
-	 */
-	readonly dictation: Signal<DictationState | undefined> = signal(undefined);
-	/** The microphone's loudness while dictation records, as the wave meter's value (0–1, in its steps). */
-	readonly dictationLevel: Signal<number> = signal(0);
 	/** The context the bar's startup prediction shows; undefined without one, or once a session's line took over. */
 	get predictedContext(): StatusContext | undefined {
 		return this.#barLive.peek() ? undefined : this.#barLine?.peek().facts().context;
@@ -850,14 +792,3 @@ function keyedTitle(label: string, action: Keybinding): string {
 	const [key] = getKeybindings().keysFor(action);
 	return key === undefined ? label : `${label}  ${formatTooltipKey(key)}`;
 }
-
-/** Where speech-to-text dictation into the composer stands. */
-export type DictationState = "idle" | "starting" | "recording" | "transcribing";
-
-/** The dictation control's tooltip per state. */
-const DICTATION_TITLES: Record<DictationState, string> = {
-	idle: "Start dictation",
-	starting: "Cancel dictation",
-	recording: "Stop recording and transcribe",
-	transcribing: "Transcribing dictation",
-};

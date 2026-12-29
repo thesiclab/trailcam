@@ -59,7 +59,7 @@ const executableSettings = [
 	"images.urls.options.command.command",
 	"images.urls.options.ftp.commandBinary",
 ];
-const commandSettings = ["live.apiKey", "auth.broker.url", "auth.broker.token"];
+const commandSettings = ["auth.broker.url", "auth.broker.token"];
 
 function record(value: unknown): value is Record<string, unknown> {
 	return value !== null && typeof value === "object" && !Array.isArray(value);

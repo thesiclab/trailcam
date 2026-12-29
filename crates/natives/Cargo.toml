@@ -55,7 +55,6 @@ omp-shell.workspace = true
 omp-vfs.workspace = true
 omp-voice.workspace = true
 omp-web.workspace = true
-ptts.workspace = true
 png.workspace = true
 rayon.workspace = true
 regex.workspace = true

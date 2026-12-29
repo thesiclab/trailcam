@@ -331,8 +331,6 @@ export type EditorTerm = {
 	readonly selection?: { readonly from: number; readonly to: number } | null;
 	/** Cells right of the wrap width an end-of-row caret may take (padding the chrome lends it). */
 	readonly caretOverflow?: number;
-	/** One cell (ANSI-styled) drawn in place of the end-of-row caret bar (push-to-talk's mic glyph). */
-	readonly caretGlyph?: string;
 };
 
 /** What the painter reads from an `editor`/`input` node. */
@@ -632,7 +630,7 @@ export function paintField(node: UiNode, cx: PaintContext, options?: { wrap?: bo
 				tail += `${INVERSE_ON} ${INVERSE_OFF}`;
 				width += 1;
 			} else if (width + 1 <= room || options?.wrap === false) {
-				tail += term?.caretGlyph ?? BAR;
+				tail += BAR;
 				width += 1;
 			} else {
 				// No cell left for the bar: the last grapheme carries the caret.
@@ -671,8 +669,7 @@ export function paintField(node: UiNode, cx: PaintContext, options?: { wrap?: bo
 		}
 		const lead = promptWidth === 0 ? "" : r === 0 ? truncate(promptText, promptWidth, "") : " ".repeat(promptWidth);
 		out.push(`${lead}${base[0]}${body}${tail}${base[1]}`);
-		// The mic glyph stands in for the caret: the hardware cursor stays hidden while it shows.
-		if (hasCaret && focused && term?.caretGlyph === undefined) {
+		if (hasCaret && focused) {
 			let col = promptWidth + columnOf(text, row, caret);
 			for (const { style, grow } of labels) if (style.to <= caret) col += grow;
 			cursor = { row: r - top, col };

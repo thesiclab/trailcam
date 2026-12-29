@@ -104,7 +104,7 @@ const CREDENTIAL_SCOPED_PROVIDERS = new Set([
  * catalog: their previous-snapshot rows are never resurrected, so an id
  * the host retired (e.g. CoralBricks' GLM 5.3 Flash, 2026-10-07) cannot
  * return as a previous-snapshot zombie. `local` lists exactly the on-device
- * workers this build ships, so a replaced one (Kokoro → Phonon) drops out.
+ * workers this build ships, so a removed one drops out.
  */
 const STATIC_SEED_COMPLETE_PROVIDERS = new Set(["yolo-auto", "coralbricks", "coralbricks-subscription", "local"]);
 

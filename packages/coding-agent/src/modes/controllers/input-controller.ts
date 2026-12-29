@@ -59,7 +59,6 @@ import { routeProjectManagerInput } from "../../trailcam/project-manager";
 import { projectManagerInput } from "../../trailcam/project-manager/routing";
 import { cancelRoomDraftExchange, routeRoomDraft } from "../../trailcam/room";
 import { resolveReadPath } from "../../tools/path-utils";
-import { vocalizer } from "../../tts/vocalizer";
 import { type AttachmentLoad, collapsesPaste } from "../../ui/composer/attachments";
 import { enabledMagicKeywords, magicKeywordDecorator } from "../../ui/composer/magic-keywords";
 import { attachQueueShorthand } from "../../ui/composer/queue-shorthand";
@@ -785,11 +784,6 @@ export class InputController {
 		this.#keyHooks.push(() => composer.setRichTextParser(undefined));
 		// Images restored without a link (a recalled or returned draft) get their chip link back.
 		composer.setImageLinkResolver(images => materializeImageChipLinks(images, this.ctx.sessionManager));
-		// Push-to-talk uses its own binding, separate from the STT toggle.
-		composer.setSpaceHold(
-			this.ctx.keybindings.keysFor("app.stt.pushToTalk").map(canonicalKeyId),
-			this.ctx.dictationSpaceHold(composer),
-		);
 		this.registerExtensionShortcuts();
 		this.#setupEnhancedPaste();
 	}
@@ -917,8 +911,6 @@ export class InputController {
 			["app.session.resume", () => this.ctx.showSessionSelector()],
 			["app.message.followUp", () => void this.handleFollowUp()],
 			["app.message.reply", () => this.ctx.showReplySelector()],
-			["app.stt.toggle", () => void this.ctx.handleSTTToggle()],
-			["app.live.toggle", () => void this.ctx.handleLiveCommand()],
 			["app.clipboard.copyLine", () => this.handleCopyCurrentLine()],
 			// A modifier chord, not a bare letter: it sends text into the main session, mid-run if it is working.
 			["app.btw.inject", () => this.ctx.handleBtwInjectKey()],
@@ -1288,14 +1280,6 @@ export class InputController {
 				aborted = true;
 			}
 			if (aborted) return;
-		}
-
-		if (vocalizer.isSpeaking()) {
-			// Playback from the completed response can overlap the next agent
-			// turn. Silence it before interrupting any ongoing main-turn work.
-			vocalizer.clear();
-			this.ctx.lastEscapeTime = 0;
-			return;
 		}
 
 		if (this.ctx.loopModeEnabled) {

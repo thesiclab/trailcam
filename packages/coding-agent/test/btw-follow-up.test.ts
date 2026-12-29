@@ -4,13 +4,11 @@ import * as os from "node:os";
 import * as path from "node:path";
 import type { AssistantMessage, ImageContent, Message } from "@oh-my-pi/pi-ai";
 import { KeybindingsManager } from "@oh-my-pi/pi-coding-agent/config/keybindings/keybindings";
-import { SPACE_HOLD_RELEASE_MS, type SpaceHoldHandler } from "@oh-my-pi/pi-coding-agent/config/keybindings/space-hold";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { BtwController } from "@oh-my-pi/pi-coding-agent/modes/controllers/btw-controller";
 import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
 import { type BtwHistoryRecord, BtwHistoryStore, getBtwTurns } from "@oh-my-pi/pi-coding-agent/session/btw-history";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import type { DictationTarget } from "@oh-my-pi/pi-coding-agent/stt";
 import { BtwHistoryModel } from "@oh-my-pi/pi-coding-agent/ui/overlays/panels/btw-history-panel-model";
 import { printRows } from "@oh-my-pi/pi-coding-agent/ui/print-rows";
 import { Shell } from "@oh-my-pi/pi-coding-agent/ui/shell/index";
@@ -96,7 +94,6 @@ async function harness() {
 		requests.push(pending);
 		return pending.promise;
 	});
-	const speech = { start: vi.fn((_target: DictationTarget) => {}), end: vi.fn((_target: DictationTarget) => {}) };
 	const handleImagePathPaste = vi.fn(async (_path: string) => {});
 	const ctx = {
 		...btwShellMembers(new Shell()),
@@ -109,12 +106,6 @@ async function harness() {
 		handleBtwBranch: vi.fn(async () => {}),
 		handleImagePaste: vi.fn(async () => false),
 		handleImagePathPaste,
-		// Push-to-talk as the interactive mode wires it: what a recognized hold starts, dictating into `target`.
-		dictationSpaceHold: (target: DictationTarget): SpaceHoldHandler => ({
-			enabled: () => true,
-			onStart: () => speech.start(target),
-			onEnd: () => speech.end(target),
-		}),
 	} as unknown as InteractiveModeContext;
 	const controller = new BtwController(ctx);
 	cleanups.push(async () => {
@@ -181,7 +172,6 @@ async function harness() {
 		controller,
 		requests,
 		runEphemeralTurn,
-		speech,
 		handleImagePathPaste,
 		last,
 		settle,
@@ -503,42 +493,6 @@ describe("BTW follow-up lifecycle", () => {
 			}
 		},
 	);
-
-	it("dictates into the history follow-up on a held Space: the transcription at the caret, the mic glyph, committed on release", async () => {
-		const h = await harness();
-		await h.root("Topic", "Answer");
-		const panel = await h.history();
-		panel.press("f");
-		panel.paste("Why ");
-		h.speech.start.mockImplementation(target => {
-			target.setCaretGlyph("🎙");
-			target.setVolatileText("is the sky");
-		});
-		h.speech.end.mockImplementation(target => {
-			target.commitVolatileText("is the sky blue");
-			target.setCaretGlyph(undefined);
-		});
-
-		vi.useFakeTimers();
-		try {
-			// Auto-repeat: steady fast presses become a hold; the spaces typed before it was recognized go.
-			for (let i = 0; i < 4; i++) panel.press("space");
-			expect(h.speech.start).toHaveBeenCalledTimes(1);
-			expect(h.speech.start.mock.calls[0]![0]).toBe(panel.model);
-			expect(panel.text(120)).toContain("Follow up: Why is the sky🎙");
-			// Repeats keep the hold without typing.
-			panel.press("space");
-			expect(panel.model.composer?.draft.text).toBe("Why is the sky");
-			// Release: the repeats stop.
-			vi.advanceTimersByTime(SPACE_HOLD_RELEASE_MS);
-		} finally {
-			vi.useRealTimers();
-		}
-		expect(h.speech.end).toHaveBeenCalledTimes(1);
-		expect(panel.model.composer?.draft).toEqual({ text: "Why is the sky blue", cursor: 19 });
-		expect(panel.text(120)).toContain("Follow up: Why is the sky blue");
-		expect(panel.text(120)).not.toContain("🎙");
-	});
 
 	it("attaches an image path pasted into the history follow-up and types what it hands back", async () => {
 		const h = await harness();
@@ -897,37 +851,5 @@ describe("BTW follow-up composer", () => {
 		h.panel.press("c");
 		expect(h.onCopy).toHaveBeenCalledWith(h.record);
 		expect(h.onCancel).not.toHaveBeenCalled();
-	});
-});
-
-describe("BTW follow-up push-to-talk where Tern reports holds", () => {
-	it("lists the keys while a follow-up is open, takes back the space a held Space typed, then starts and stops", () => {
-		const events: string[] = [];
-		const model = new BtwHistoryModel({
-			records: [topicRecord("hold-root", "Original question", "Original answer", 1)],
-			onClose: () => {},
-			onCopy: () => {},
-			onCancel: () => {},
-			canFollowUp: () => true,
-			onFollowUp: async () => true,
-			terminalRows: () => 30,
-			spaceHold: () => ({
-				enabled: () => true,
-				hosted: () => true,
-				onStart: () => events.push("start"),
-				onEnd: () => events.push("end"),
-			}),
-		});
-		expect(model.holdKeys()).toBeUndefined();
-		model.openFollowUp("hold-root");
-		expect(model.holdKeys()).toEqual(["space"]);
-		model.paste("Why");
-		model.key(keyEvent("space"));
-		expect(model.composer?.draft.text).toBe("Why ");
-		model.hold("space", true);
-		expect(model.composer?.draft.text).toBe("Why");
-		model.hold("space", false);
-		expect(events).toEqual(["start", "end"]);
-		model.dispose();
 	});
 });

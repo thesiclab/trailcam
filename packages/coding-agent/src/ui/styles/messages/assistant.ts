@@ -3,8 +3,7 @@
  * as transcript rows.
  *
  * - Text: Markdown with the standard inset, code fences drawn literally at column 0,
- *   and prose in `assistantMessageText` when the theme sets it. Spoken replies use
- *   plain text with accent and italic styling.
+ *   and prose in `assistantMessageText` when the theme sets it.
  * - Thinking: italic Markdown in `thinkingText`, set off from what follows
  *   by a blank row. Hidden thinking draws nothing; while it streams, a
  *   pulsing `✻ Thinking` line (with tokens and speed when known) follows
@@ -28,7 +27,6 @@
 import type { UiNode } from "@oh-my-pi/pi-tui";
 import { type Block, defineRolePainter, type Hit, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
 import { paintImage } from "@oh-my-pi/pi-tui/term/painters/image";
-import { styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
 import { spinnerFrame } from "@oh-my-pi/pi-tui/term/painters/spinner";
 import { routedLinkSchemes } from "@oh-my-pi/pi-tui/term/painters/md";
 import {
@@ -42,7 +40,6 @@ import { type CopyRow, placeCopyRows } from "@oh-my-pi/pi-tui/text/copy-rows";
 import { replaceTabs, wrap } from "@oh-my-pi/pi-tui/text/width";
 import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
 import { formatNumber } from "@oh-my-pi/pi-utils";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
 import type { RichTextTermChip } from "../../../atoms";
 import { providerDisplayText } from "../../transcript/provider-text";
 import { terminalPaddingX } from "../terminal-padding";
@@ -277,10 +274,7 @@ function paintAssistant(node: UiNode, cx: PaintContext): Block {
 	for (const child of node.children()) {
 		const role = propsOf<{ role: string }>(child).role ?? "";
 		const key = child.key() ?? "";
-		if (role === "omp.assistant.spoken") {
-			const { spans } = propsOf<{ spans: readonly TspSpan[] }>(child);
-			rows.push(...paddedText(styledText(theme, spans), cx.width));
-		} else if (role === "omp.figure.chart.pending") {
+		if (role === "omp.figure.chart.pending") {
 			// A late chart goes here, not after prose already committed to scrollback.
 			deferredAt = Math.min(deferredAt, rows.length);
 			afterFigure = rendered;

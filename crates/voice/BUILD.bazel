@@ -5,10 +5,8 @@ package(default_visibility = ["//visibility:public"])
 
 exports_files(["Cargo.toml"])
 
-# napi-free voice engine (in-house capture/playback backends + WebRTC/Opus live
-# peer). Keeping the webrtc/opus graph behind this rlib means the pi_natives
-# leaf — which recompiles whenever its own sources change — does not pay for
-# the voice stack's monomorphization.
+# napi-free audio engine: speaker playback and system-output recording over
+# in-house OS backends.
 rust_library(
     name = "voice",
     lint_config = "//bazel/lints:workspace_lints",

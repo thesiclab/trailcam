@@ -17,8 +17,6 @@ import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/eve
 import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
 import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
 import { cfgTerminalShowProgress } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { cfgSpeechEnabled, cfgSpeechMode } from "@oh-my-pi/pi-coding-agent/tts/settings";
-import { vocalizer } from "@oh-my-pi/pi-coding-agent/tts/vocalizer";
 import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
 import * as runStatus from "@oh-my-pi/pi-coding-agent/utils/run-status";
 import { createInteractiveModeContext } from "../helpers/interactive-mode-context";
@@ -67,7 +65,7 @@ const welcomeState = {
 	participants: [{ name: "Host", role: "host" as const }],
 };
 
-/** An EventController over global settings (speech) whose handled events are recorded. */
+/** An EventController over global settings whose handled events are recorded. */
 async function recordingController(onEvent: (event: AgentSessionEvent) => Promise<void> | void = () => {}) {
 	resetSettingsForTest();
 	await Settings.init({ inMemory: true });
@@ -270,14 +268,8 @@ describe("collab guest extension lifecycle mirror", () => {
 		expect(handled).not.toContain("message_update");
 	});
 
-	it("speaks and mirrors the text of updates the host superseded", async () => {
+	it("mirrors the text of updates the host superseded", async () => {
 		const controller = await recordingController();
-		cfgSpeechEnabled.set(settings, true);
-		cfgSpeechMode.set(settings, "all");
-		const spoken: string[] = [];
-		spyOn(vocalizer, "pushDelta").mockImplementation(text => {
-			spoken.push(text);
-		});
 		const room = await openRoom({ eventController: controller });
 		const planned = assistantMessage([{ type: "thinking", thinking: "Plan" }]);
 		// The updates carrying " it" and "Hello" were superseded on the host's queue.
@@ -302,7 +294,6 @@ describe("collab guest extension lifecycle mirror", () => {
 		);
 		await room.barrier();
 
-		expect(spoken).toEqual(["Plan", " it", "Hello", " world"]);
 		const extensionDeltas = ofType("message_update").flatMap(event =>
 			"delta" in event.assistantMessageEvent ? [event.assistantMessageEvent.delta] : [],
 		);

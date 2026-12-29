@@ -1,4 +1,3 @@
-import { vi } from "bun:test";
 import * as path from "node:path";
 import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
@@ -23,19 +22,4 @@ export function textOutput(result: AgentToolResult<unknown>): string {
 		.filter(block => block.type === "text")
 		.map(block => block.text)
 		.join("\n");
-}
-
-export function dictationEditor() {
-	return {
-		insertText: vi.fn(),
-		setVolatileText: vi.fn(),
-		clearVolatileText: vi.fn(),
-		commitVolatileText: vi.fn(),
-		submit: vi.fn(),
-		deleteBeforeCursor: vi.fn(),
-	};
-}
-
-export function dictationOptions() {
-	return { showWarning: vi.fn(), showStatus: vi.fn(), clearStatus: vi.fn(), onStateChange: vi.fn() };
 }
