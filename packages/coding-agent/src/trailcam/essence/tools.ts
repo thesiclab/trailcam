@@ -216,10 +216,10 @@ export function essenceTools(
 					return text(lines.join("\n"));
 				}
 				if (!kindOf(params.id)) throw new Error(`Unknown Essence document id: ${display(params.id)}.`);
-				if (params.section !== undefined) {
+				const heading = params.section?.trim();
+				if (heading) {
 					if (a.engine.capabilities.sectionRead !== 1)
 						throw new Error("This Essence companion cannot open one section. Read the whole document.");
-					const heading = params.section.trim();
 					const found = await a.store.section(params.id, heading, ages);
 					if (!found.length) return text(`[${params.id}] No section “${display(heading)}”.`);
 					return text(
