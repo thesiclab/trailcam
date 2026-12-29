@@ -5,7 +5,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { $env, $which, errorMessage, isEnoent, logger } from "@oh-my-pi/pi-utils";
-import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
+import { launchCommandEnv } from "@oh-my-pi/pi-utils/env";
 
 /**
  * Returns the user's preferred editor command, or a platform default.
@@ -163,7 +163,7 @@ export async function editInEditorLive(
 		try {
 			const spawnCommand = resolveEditorSpawnCommand(editorCmd, file);
 			const child = Bun.spawn(spawnCommand.cmd, {
-				env: getLaunchShellEnv(),
+				env: launchCommandEnv(),
 				stdin: "ignore",
 				stdout: "ignore",
 				stderr: "pipe",
@@ -193,7 +193,7 @@ export async function openEditorOnPath(editorCmd: string, filePath: string): Pro
 	// Inherit the real pane pty so terminal editors (including emacsclient,
 	// which resolves the device via ttyname) render into the visible pane.
 	const child = Bun.spawn(spawnCommand.cmd, {
-		env: getLaunchShellEnv(),
+		env: launchCommandEnv(),
 		stdin: "inherit",
 		stdout: "inherit",
 		stderr: "inherit",

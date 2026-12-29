@@ -3,7 +3,7 @@ import * as path from "node:path";
 import { parseEnv } from "node:util";
 import { commandEnv } from "./bun-options";
 import { getAgentDir, getConfigRootDir, getProjectDir, refreshDirsFromEnv } from "./dirs";
-import { homeDir, launchProjectDir } from "./dotenv-pin";
+import { getDotenvProjectDir, homeDir, launchProjectDir } from "./dotenv-pin";
 import { isBunTestRuntime } from "./test-runtime";
 
 export * from "./test-runtime";
@@ -142,7 +142,15 @@ export function getLaunchShellEnv(): Record<string, string> | undefined {
 	if (!launchEnvValues) return undefined;
 	const env = Object.fromEntries(launchEnvValues);
 	stripGitRepoLocationEnv(env);
+	// The IPC channel to the program that started Trailcam is not the child's: Node would open it and crash.
+	delete env.NODE_CHANNEL_FD;
+	delete env.NODE_CHANNEL_SERIALIZATION_MODE;
 	return commandEnv(env);
+}
+
+/** {@link getLaunchShellEnv} for a command that runs either way: without a launch snapshot, the child-shell environment. */
+export function launchCommandEnv(): Record<string, string> {
+	return getLaunchShellEnv() ?? commandEnv(filterChildShellEnv(Bun.env, getDotenvProjectDir()));
 }
 
 function expandDotenvValues(values: Record<string, string>, env: Record<string, string>): Record<string, string> {

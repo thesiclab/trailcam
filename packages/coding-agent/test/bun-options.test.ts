@@ -51,12 +51,16 @@ const PROBE = path.join(import.meta.dir, "fixtures/bun-options-probe.ts");
 const ENTRY = path.resolve(import.meta.dir, "../src/trailcam-entry.ts");
 /** How the npm bin's shebang starts its file. `PI_BUNDLED` is what the bundle defines. */
 const NPM = [process.execPath, ...OWN.split(" ")];
+/** `bun cli.js`: Bun itself reads the project's files into this one process. */
+const PLAIN = [process.execPath];
 
 test.skipIf(process.platform === "win32").each([
 	["the launcher", "nothing", undefined, []],
 	["the launcher", "their own value", "--smol", []],
 	["the npm bin", "nothing", undefined, []],
 	["the npm bin", "their own value", "--smol", []],
+	["a plain bun start", "nothing", undefined, []],
+	["a plain bun start", "their own value", "--smol", []],
 	["the launcher, after a restart", "their own value", "--smol", ["restart"]],
 	["the npm bin, after a restart", "nothing", undefined, ["restart"]],
 	["the launcher, after a supervised restart", "their own value", "--smol", ["supervised"]],
@@ -66,8 +70,9 @@ test.skipIf(process.platform === "win32").each([
 		using temp = TempDir.createSync("trailcam-bun-options-");
 		const { cwd, env, log } = await project(temp.path());
 		const own = user ? `${user} ${OWN}` : OWN;
-		const stdout = start.startsWith("the npm bin")
-			? await output([...NPM, PROBE, ...args], cwd, {
+		const plain = start === "a plain bun start";
+		const stdout = !start.startsWith("the launcher")
+			? await output([...(plain ? PLAIN : NPM), PROBE, ...args], cwd, {
 					...env,
 					PI_BUNDLED: "true",
 					...(user ? { BUN_OPTIONS: user } : {}),
@@ -87,8 +92,11 @@ test.skipIf(process.platform === "win32").each([
 			worker: `dotenv=no options=${own}`,
 		});
 		// The JS kernel, the service's shell, the subreaper, the nested and the restarted Trailcam all start in the
-		// project: none ran its preload.
-		expect((await Bun.file(log).text()).trim().split("\n")).toEqual(Array(8).fill("show.ts"));
+		// project: none ran its preload. A plain first start does.
+		expect((await Bun.file(log).text()).trim().split("\n")).toEqual([
+			...(plain ? [path.basename(PROBE)] : []),
+			...Array(8).fill("show.ts"),
+		]);
 	},
 	60_000,
 );
@@ -98,21 +106,44 @@ test.skipIf(process.platform === "win32").each([
 	["the launcher", "their own value", "--smol"],
 	["the npm bin", "nothing", undefined],
 	["the npm bin", "their own value", "--smol"],
+	["a plain bun start", "nothing", undefined],
+	["a plain bun start", "their own value", "--smol"],
 ] as const)(
 	"%s passes on the BUN_OPTIONS of its launch, when the user set %s",
 	async (start, _name, user) => {
 		using temp = TempDir.createSync("trailcam-bun-options-");
 		const { cwd, env, log } = await project(temp.path());
-		const npm = start === "the npm bin";
+		const npm = start !== "the launcher";
+		const plain = start === "a plain bun start";
 		const launched = { ...env, ...(npm ? { PI_BUNDLED: "true" } : {}), ...(user ? { BUN_OPTIONS: user } : {}) };
-		const trailcam = npm ? [...NPM, ENTRY] : [launcher];
+		const trailcam = npm ? [...(plain ? PLAIN : NPM), ENTRY] : [launcher];
 		const nested = `${trailcam.map(arg => `'${arg}'`).join(" ")} bash -c "bun show.ts"`;
 
 		const seen = `dotenv=yes options=${user ?? ""}`;
 		expect(await output([...trailcam, "bash", "-c", "bun show.ts"], cwd, launched)).toBe(seen);
 		expect(await output([...trailcam, "bash", "-c", nested], cwd, launched)).toBe(seen);
 		expect(await output([...trailcam, "__omp_worker_shell_process", "--", "bun show.ts"], cwd, launched)).toBe(seen);
-		expect((await Bun.file(log).text()).trim().split("\n")).toEqual(Array(3).fill("show.ts"));
+		const ran = (await Bun.file(log).text()).trim().split("\n");
+		expect(ran.filter(name => !plain || name !== path.basename(ENTRY))).toEqual(Array(3).fill("show.ts"));
+	},
+	60_000,
+);
+
+test.each([
+	["a plain bun start", PLAIN, "--smol", OWN],
+	["the npm bin", NPM, "--smol", `--smol ${OWN}`],
+	["the npm bin", NPM, undefined, OWN],
+] as const)(
+	"where the OS environment cannot be read, %s takes a value only when it is surely the user's",
+	async (_start, bun, user, seen) => {
+		using temp = TempDir.createSync("trailcam-bun-options-");
+		const { cwd, env } = await project(temp.path());
+		// Windows is the platform without a reader.
+		const script = `Object.defineProperty(process, "platform", { value: "win32" });
+await import(${JSON.stringify(path.resolve(import.meta.dir, "../src/trailcam/launch-bun-options.ts"))});
+console.log(process.env.BUN_OPTIONS);`;
+		const launched = { ...env, PI_BUNDLED: "true", ...(user ? { BUN_OPTIONS: user } : {}) };
+		expect(await output([...bun, "--eval", script], cwd, launched)).toBe(seen);
 	},
 	60_000,
 );

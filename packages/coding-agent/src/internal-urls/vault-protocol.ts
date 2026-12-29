@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { $which } from "@oh-my-pi/pi-utils";
-import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
+import { launchCommandEnv } from "@oh-my-pi/pi-utils/env";
 import { isSettingsInitialized, settings } from "../config/settings";
 
 import vaultDoc from "../prompts/internal-urls/vault.md" with { type: "text" };
@@ -247,7 +247,7 @@ export async function spawnObsidian(
 
 	const proc = Bun.spawn({
 		cmd: [bin, ...args],
-		env: getLaunchShellEnv(),
+		env: launchCommandEnv(),
 		stdout: "pipe",
 		stderr: "pipe",
 	});

@@ -1,6 +1,6 @@
 import * as path from "node:path";
 import { errorMessage, isCompiledBinary, logger, postmortem, untilAborted, workerHostEntry } from "@oh-my-pi/pi-utils";
-import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
+import { launchCommandEnv } from "@oh-my-pi/pi-utils/env";
 import type { Subprocess } from "bun";
 import type { Browser, ConnectOptions } from "puppeteer-core";
 import { ToolAbortError, ToolError } from "../tool-errors";
@@ -423,7 +423,7 @@ async function openSpawnedHandle(
 		if (owned !== null) await seedOwnedProfilePreferences(owned);
 		const child = Bun.spawn([exe, ...launchArgs], {
 			cwd: opts.cwd,
-			env: getLaunchShellEnv(),
+			env: launchCommandEnv(),
 			stdout: "ignore",
 			stderr: "ignore",
 			stdin: "ignore",

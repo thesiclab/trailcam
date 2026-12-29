@@ -9,7 +9,7 @@ import {
 	WhichCachePolicy,
 	type WhichOptions,
 } from "@oh-my-pi/pi-utils";
-import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
+import { launchCommandEnv } from "@oh-my-pi/pi-utils/env";
 import { YAML } from "bun";
 import type { ClaudePluginRoot } from "../discovery/helpers";
 import {
@@ -380,7 +380,7 @@ function typescriptSpeaksLsp(tscPath: string, cwd: string): boolean {
 	try {
 		const { stdout } = Bun.spawnSync([tscPath, "--version"], {
 			cwd,
-			env: getLaunchShellEnv(),
+			env: launchCommandEnv(),
 			stderr: "ignore",
 			timeout: 3_000,
 		});

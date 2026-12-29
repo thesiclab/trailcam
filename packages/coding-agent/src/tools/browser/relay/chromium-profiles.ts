@@ -7,7 +7,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { chromiumExit, chromiumProcesses } from "@oh-my-pi/pi-natives";
 import { isRecord } from "@oh-my-pi/pi-utils";
-import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
+import { launchCommandEnv } from "@oh-my-pi/pi-utils/env";
 import type { RelayBrowserId, RelayBrowserPreference } from "../settings";
 
 /** A supported Chromium browser; directories are `/`-separated and relative to each platform's base. */
@@ -428,7 +428,7 @@ export async function startBrowser(browser: ChromiumBrowser, args: readonly stri
 		return;
 	}
 	Bun.spawn([browser.executable, ...args], {
-		env: getLaunchShellEnv(),
+		env: launchCommandEnv(),
 		stdio: ["ignore", "ignore", "ignore"],
 		detached: true,
 	}).unref();

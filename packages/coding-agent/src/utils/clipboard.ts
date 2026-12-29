@@ -9,7 +9,7 @@ import { isSsh } from "@oh-my-pi/pi-tui/driver/mux/detect";
 import { activeTerminalDriver, writeTerminalSequence } from "@oh-my-pi/pi-tui/driver/session";
 import { isWsl } from "@oh-my-pi/pi-utils";
 import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
-import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
+import { launchCommandEnv } from "@oh-my-pi/pi-utils/env";
 import * as logger from "@oh-my-pi/pi-utils/logger";
 import { SUPPORTED_IMAGE_MIME_TYPES } from "@oh-my-pi/pi-utils/mime";
 import MAC_FILE_URL_SCRIPT from "./mac-file-urls.applescript" with { type: "text" };
@@ -42,7 +42,7 @@ async function spawnCapture(
 		stdout: "pipe",
 		stderr: "pipe",
 		stdin: options.input !== undefined ? Buffer.from(options.input) : "ignore",
-		env: options.env ?? getLaunchShellEnv(),
+		env: options.env ?? launchCommandEnv(),
 	});
 	let timedOut = false;
 	const timer = setTimeout(() => {
@@ -314,7 +314,7 @@ async function readImageViaPowerShell(): Promise<ClipboardImage | null> {
 async function runPowerShell(args: readonly string[], failureMessage: string): Promise<string | null> {
 	try {
 		const proc = Bun.spawn(["powershell.exe", ...args], {
-			env: getLaunchShellEnv(),
+			env: launchCommandEnv(),
 			stdout: "pipe",
 			stderr: "ignore",
 			stdin: "ignore",

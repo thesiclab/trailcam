@@ -53,6 +53,28 @@ export function setOsEnv(name: string, value: string): void {
 	}
 }
 
+/**
+ * `name` in the OS environment, which dotenv files never reach: null when it is not set, undefined when the
+ * OS environment cannot be read (no libc found, or Windows).
+ */
+export function readOsEnv(name: string): string | null | undefined {
+	if (process.platform === "win32") return undefined;
+	for (const candidate of LIBC_CANDIDATES) {
+		try {
+			const libc = dlopen(candidate, { getenv: { args: [FFIType.ptr], returns: FFIType.cstring } });
+			try {
+				const value = libc.symbols.getenv(ptr(Buffer.from(`${name}\0`)));
+				return value === null ? null : String(value);
+			} finally {
+				libc.close();
+			}
+		} catch {
+			// bun:ffi unavailable or this soname missing; try the next candidate.
+		}
+	}
+	return undefined;
+}
+
 // Darwin: dyld resolves libSystem from the shared cache. Linux: glibc, then musl-style layouts.
 const LIBC_CANDIDATES = process.platform === "darwin" ? ["libSystem.B.dylib"] : ["libc.so.6", "libc.so"];
 
