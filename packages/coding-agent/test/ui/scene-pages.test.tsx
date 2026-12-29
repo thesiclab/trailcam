@@ -233,6 +233,17 @@ describe("changes", () => {
 		expect(text(page)).toContain("two");
 	});
 
+	it("keeps unchanged code muted in Changes", () => {
+		const diff = " 1|const context = 1;\n-2|old\n+2|new";
+		const page = new ChangesPage(
+			() => [call("a", "edit", {}, { path: "/work/a.ts", diff, op: "update" })],
+			() => "/work",
+		);
+		const theme = labTheme(currentTheme());
+		const { rows } = page.body({ width: 80, height: 20, focused: true, theme, paint: () => ({ rows: [] }) });
+		expect(rows.join("\n")).toContain("const context = 1;");
+	});
+
 	it("says what will stand here while nothing changed", () => {
 		const page = new ChangesPage(
 			() => [],
