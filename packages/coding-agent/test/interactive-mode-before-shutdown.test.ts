@@ -323,7 +323,7 @@ async function createShutdownHost() {
 				errors.push(message);
 			},
 			setToolUIContext() {},
-			composer: { setText() {}, insertText() {}, text: () => "" },
+			composer: { setText() {}, insertText() {}, text: () => "", addEditListener() {} },
 			setWorkingMessage() {},
 			toolOutputExpanded: false,
 			setToolsExpanded() {},

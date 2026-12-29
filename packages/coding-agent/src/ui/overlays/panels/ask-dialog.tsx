@@ -69,6 +69,8 @@ export interface AskDialogOptions {
 	claimKeys?(): void;
 	/** Escape (and Tab past the last question): the host hands the keyboard to the composer. */
 	releaseKeys?(): void;
+	/** False while the host still gives the answer keys to a draft. */
+	readonly ready?: Accessor<boolean>;
 	/** Terminal rows (the terminal box takes at most 70% of them). */
 	readonly terminalRows?: Accessor<number>;
 }
@@ -827,7 +829,12 @@ export function AskDialog(props: AskDialogProps): JSXNode {
 			reveal="start"
 			term={() => (model.rev(), { model })}
 			onKey={key => model.key(key.id, key.text)}
-			onAction={(act, event) => model.action(act, event.key)}
+			onAction={(act, event) => {
+				if (!act.startsWith("answer:")) model.action(act, event.key);
+				// A click on the split screen's card, where the keys may still belong to a draft.
+				else if (untrack(() => model.options.ready?.() ?? true))
+					model.rowEvent("select", `q${model.current}`, act.slice("answer:".length));
+			}}
 			onSelect={(item, event) => model.rowEvent("select", event.key, item)}
 			onActivate={(item, event) => model.rowEvent("activate", event.key, item)}
 		>

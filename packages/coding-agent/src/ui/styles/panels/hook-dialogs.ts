@@ -15,7 +15,7 @@ import type { TspEditorProps, TspInputProps } from "@thesiclab/trailcam-wire";
 import { type ComposerChromeContext, composerRowLines, composerShape } from "../composer/shapes";
 import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { keyLabel } from "../../keys/hints";
-import { bindingGlyph, boxRows, keyLabels, propsOf, termOf } from "./common";
+import { bindingGlyph, questionRows, keyLabels, propsOf, termOf } from "./common";
 import { findNode } from "../../node-tree";
 import { appExternalEditorKeys, appFollowUpKeys, appInterruptKeys } from "../../../config/keybindings/matchers";
 
@@ -37,7 +37,7 @@ defineRolePainter("col", "omp.overlay.hook-input", (node, cx): Block => {
 		`${bindingGlyph("tui.input.submit", "enter", theme)} submit  ${interruptGlyph(theme)} cancel`,
 	);
 	const title = termOf<{ title: string }>(node).title ?? "";
-	return { rows: boxRows(theme, title, ["", field, "", ...wrap(hints, inner), ""], cx.width) };
+	return { rows: questionRows(theme, title, ["", field, "", ...wrap(hints, inner), ""], cx.width) };
 });
 
 /**
@@ -118,5 +118,5 @@ defineRolePainter("col", "omp.overlay.hook-editor", (node, cx): Block => {
 		? `${keyLabel(theme, "enter")} or ${keyLabel(theme, followUp[0]!)} submit  ${tail}`
 		: `${keyLabels(theme, followUp)} submit  ${tail}`;
 	content.push("", ...wrap(theme.fg("dim", hint), inner), "");
-	return { rows: boxRows(theme, term.title ?? "", content, cx.width) };
+	return { rows: questionRows(theme, term.title ?? "", content, cx.width) };
 });

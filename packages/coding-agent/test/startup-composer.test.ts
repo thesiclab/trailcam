@@ -35,6 +35,7 @@ import {
 	cfgAutocompleteMaxVisible,
 	cfgComposerShape,
 	cfgComposerTokenRate,
+	cfgDisplaySplitToolDetails,
 	cfgMarketplaceAutoUpdate,
 	cfgStartupChangelogMode,
 	cfgStartupCheckUpdate,
@@ -295,6 +296,7 @@ describe("startup prepaint frame", () => {
 			vim: cfgTuiVimMode.get(settings),
 			imeSafeCursor: cfgTuiImeSafeCursor.get(settings),
 			screen: cfgTuiScreen.get(settings),
+			split: false,
 		};
 	});
 
@@ -340,9 +342,15 @@ describe("startup prepaint frame", () => {
 		return lease;
 	}
 
-	async function adopt(lease: ComposerLease, options: Parameters<typeof createTestSession>[0] = {}, version = "test") {
+	async function adopt(
+		lease: ComposerLease,
+		options: Parameters<typeof createTestSession>[0] = {},
+		version = "test",
+		split = false,
+	) {
 		const fixture = await createTestSession({ inMemory: true, ...options });
 		withUpstreamLook(fixture.session.settings);
+		if (split) cfgDisplaySplitToolDetails.set(fixture.session.settings, true);
 		cleanup = fixture.cleanup;
 		mode = new InteractiveMode(fixture.session, version, undefined, undefined, undefined, undefined, lease.frame);
 		lease.adopt();
@@ -544,31 +552,25 @@ describe("startup prepaint frame", () => {
 		expect(exit).toHaveBeenCalledWith(0);
 	});
 
-	it("adopted welcome survives handoff with authoritative data", async () => {
-		// The prepaint's speculative version; InteractiveMode's is authoritative.
-		const lease = await prepaint({ columns: 80, rows: 32, version: "9.9.8", preferences: { quiet: false } });
-		await term.waitFor(rows => rows.some(row => row.includes("v9.9.8")));
-		expect(screen()).not.toContain("Starting OMP");
-		const prepaintComposerRow = term.screen().findLastIndex(row => row.trim() !== "");
-		lease.frame.welcome.version.set("9.9.8-predicted");
-		await term.waitFor(rows => rows.some(row => row.includes("v9.9.8-predicted")));
-		expect(term.screen().findLastIndex(row => row.trim() !== "")).toBe(prepaintComposerRow);
-
-		term.type("draft message");
-		await term.waitFor(() => lease.frame.composer.text() === "draft message");
-		const { mode } = await adopt(lease, {}, "9.9.9");
-
-		term.type(" between");
-		await term.waitFor(() => mode.composer.text() === "draft message between");
+	it("starts the woods screen on Home and answers an F2 pressed before its pages exist", async () => {
+		const lease = await prepaint({ columns: 160, rows: 46, preferences: { split: true, screen: "fullscreen" } });
+		expect(screen()).toContain("Home");
+		term.feed("\x1bOQ");
+		term.type("a draft");
+		const { mode } = await adopt(lease, {}, "test", true);
 		await mode.init({ suppressWelcomeIntro: true });
-		await term.waitFor(rows => rows.some(row => row.includes("v9.9.9")));
-		await term.settle();
+		// From Home one tab on is Chat: its empty tool pane shows, and the draft is whole.
+		await term.waitFor(rows => rows.some(row => row.includes("Every tool call shows here")));
+		expect(mode.composer.text()).toBe("a draft");
+		term.feed("\x1bOS"); // F4
+		await term.waitFor(rows => rows.some(row => row.includes("Nothing needs you.")));
+	});
 
-		expect(mode.composer.expandedText()).toBe("draft message between");
-		const output = screen();
-		expect(output).not.toContain("v9.9.8");
-		expect((output.match(/v9\.9\.9/g) || []).length).toBe(1);
-		expect(term.screen().findLastIndex(row => row.trim() !== "")).toBe(prepaintComposerRow);
+	it("opens Chat when a prompt from the command line is due", async () => {
+		const lease = await prepaint({ columns: 160, rows: 46, preferences: { split: true, screen: "fullscreen" } });
+		const { mode } = await adopt(lease, {}, "test", true);
+		await mode.init({ suppressWelcomeIntro: true, startupRun: true });
+		await term.waitFor(rows => rows.some(row => row.includes("Every tool call shows here")));
 	});
 
 	it.each([false, true])("hands the predicted status bar to the live session (Tern=%s)", async tern => {

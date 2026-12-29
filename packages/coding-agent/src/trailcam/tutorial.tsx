@@ -5,6 +5,7 @@ import { getKeybindings } from "../config/keybindings/keybindings";
 import { actionKbd } from "../ui/keys/hints";
 import { findNode } from "../ui/node-tree";
 import { ActionButton, applyEdit, type LineValue } from "../ui/overlays/panels/common";
+import { SPLIT_MIN } from "../ui/scene/page";
 import { mountNode, type OverlayHandle, type OverlayOptions, type Shell, type ViewEntry, within } from "../ui/shell";
 import { ToolDetails } from "../ui/transcript/tool-details";
 import { isProtectedFile } from "./guards";
@@ -13,8 +14,6 @@ const EXAMPLE = "moss possum";
 const PRACTICE_CONFIG = "tsconfig.json";
 const TRACKS = ["moss possum", "twig fox", "moss possum", "twig fox", "moss possum", "puddle owl"];
 const MAX_LABEL = 48;
-// Native Tern has no terminal side pane; use the wide toggle for its inline tool view.
-const NATIVE_DETAIL_COLUMNS = 96;
 
 type Stage = "label" | "details" | "guard" | "practice" | "decision" | "memory" | "finish";
 
@@ -162,7 +161,7 @@ export function startTrailcamTutorial(
 									<text text="Track count ran locally. F6 shows or hides Tool details." />
 									{() =>
 										shell.native() ? (
-											details.pane(NATIVE_DETAIL_COLUMNS) && (
+											details.pane(SPLIT_MIN) && (
 												<col>
 													<text text="Tool details · Track count" />
 													<text text={resultText} />
@@ -251,8 +250,8 @@ export function startTrailcamTutorial(
 			skipChapter();
 			return true;
 		}
-		if (current === "details" && details.key(key, shell.native() ? NATIVE_DETAIL_COLUMNS : shell.size().columns))
-			return true;
+		// Native Tern has no terminal side pane; use the wide toggle for its inline tool view.
+		if (current === "details" && details.key(key, shell.native() ? SPLIT_MIN : shell.size().columns)) return true;
 		if (onKey(key)) return true;
 		// Only pass local label edits to the focused widget.
 		// Other chords can change real chat state via older interceptors/global bindings.

@@ -55,11 +55,13 @@ import { copyToClipboard, isClipboardTerminalLocal } from "../../utils/clipboard
 import { Dock, type DockSlot, NATIVE_DOCK, NATIVE_TAIL, TERMINAL_DOCK } from "./dock";
 import { Overlays } from "./overlays";
 import { Transcript } from "./transcript";
+import { Slot } from "./views";
 
 /** Configuration of {@link Shell.start}. */
 export interface ShellStartOptions extends Pick<
 	HostOptions,
 	| "screen"
+	| "page"
 	| "copyOnSelect"
 	| "wheelLines"
 	| "scrollbar"
@@ -106,6 +108,9 @@ export class Shell {
 	readonly transcript = new Transcript();
 	readonly dock = new Dock();
 	readonly sidePane = signal<HostOptions["sidePane"]>(undefined);
+	/** Full-width rows over and under a fullscreen terminal session. */
+	readonly head = new Slot();
+	readonly foot = new Slot();
 	readonly overlays: Overlays;
 	readonly surface: Surface;
 	readonly #native: Signal<boolean> = signal(false);
@@ -141,6 +146,8 @@ export class Shell {
 		this.surface = createSurface(() => ({
 			main: () => (this.#native() ? [this.transcript.nativeNodes, nativeTail] : this.transcript.nodes),
 			dock: () => (this.#native() ? nativeDock : terminalDock),
+			head: this.head.view,
+			foot: this.foot.view,
 			layer: this.overlays.nodes,
 			coverInline: this.transcript.parked,
 			holdDock: () => this.dock.held(),
@@ -155,6 +162,12 @@ export class Shell {
 
 	/** The terminal's size in cells (reactive; follows resizes once started). */
 	readonly size: Accessor<TerminalSize> = () => this.#size();
+
+	/** Columns of the chat and the dock: what a side pane leaves of the terminal's. */
+	readonly chatColumns: Accessor<number> = () => {
+		const { columns } = this.#size();
+		return columns - (this.sidePane()?.(columns)?.width ?? 0) || columns;
+	};
 
 	/** The running host (driver access, scrollback queries); undefined until started. */
 	get host(): Host | undefined {
@@ -238,6 +251,7 @@ export class Shell {
 			...(options.reduceMotion ? { reduceMotion: options.reduceMotion } : {}),
 			...(options.screen ? { screen: options.screen } : {}),
 			sidePane: columns => this.sidePane()?.(columns),
+			...(options.page ? { page: options.page } : {}),
 			copySelection: text =>
 				void copyToClipboard(text, { terminalOnly: !isClipboardTerminalLocal(), passthrough: true }),
 			isPrompt: node => this.transcript.blockOf(node)?.prompt === true,

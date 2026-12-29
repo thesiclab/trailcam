@@ -41,7 +41,7 @@ interface Site {
 	inspectToken: TokenInspector;
 }
 
-const ACCESS_SOURCES = ["file", "tiers", "window", "lockup", "doors", "keep", "keys", "doorTool"] as const;
+const ACCESS_SOURCES = ["file", "tiers", "window", "lockup", "doors", "jobs", "keep", "keys", "doorTool"] as const;
 
 const shortcutRe = /^(?:(?:alt|ctrl|shift)\+){1,3}[a-z0-9]$/;
 const sasUsage = "Usage: /sas on [length] | /sas renew [length] | /sas off (e.g. 30m, 2h, or 90)";
@@ -201,13 +201,19 @@ export default async function item17(
 	/** Send the `/item17` page what the monitors above last read; this reads nothing itself. */
 	function publish() {
 		const q = operator?.queue.current;
+		const facts = access?.facts();
+		const windowUntil = q?.window_until ? q.window_until * 1000 : null;
+		const window = facts?.window;
 		const state: Item17State = {
 			approvals: q && {
-				windowUntil: q.window_until === null ? null : q.window_until * 1000,
+				windowUntil,
+				windowOpened: window?.open && window.until === windowUntil ? window.opened : undefined,
 				waiting: q.reviews.map(({ who, operation, tier }) => ({ who, operation, tier })),
 			},
+			decided: operator && [...operator.queue.decided],
 			sas: sasWatch?.current(),
-			doors: access?.doorCount(),
+			doors: facts?.doorList,
+			jobs: facts?.jobList,
 		};
 		pi.events.emit("item17:state", state);
 	}

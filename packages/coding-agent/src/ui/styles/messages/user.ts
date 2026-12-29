@@ -13,6 +13,8 @@
  * - With prompt zones on, the first content row is marked as an OSC 133 command
  *   (`B`..`C`) when it enters terminal history.
  * - An empty prompt draws nothing.
+ * - On the lab's page the prompt has no fill and no padding rows: its text is strong, and the
+ *   marker and reaction follow it on a row of their own.
  */
 import type { UiNode } from "@thesiclab/trailcam-tui";
 import {
@@ -30,9 +32,11 @@ import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { fgSgr } from "@thesiclab/trailcam-tui/theme/color";
 import type { TspCardProps } from "@thesiclab/trailcam-wire";
 import { type GlowingKeyword, MAGIC_KEYWORD_PERIOD_MS, magicKeywordLetters } from "../../composer/magic-keywords";
+import { isLabTheme } from "../../scene/lab";
 import type { RichTextTermChip } from "../../../atoms";
 import { fileLink } from "../tools/file-common";
 import { expandKeyLabel } from "../../keys/hints";
+import { terminalPaddingX } from "../terminal-padding";
 import { chipInk, fillRow, propsOf, termOf, withResolvedColor } from "./fill";
 
 /** Prompt start, then command start: terminals that list commands read the marked row (#20123). */
@@ -86,7 +90,10 @@ export function bubbleMarkdown(
 		chips?: readonly RichTextTermChip[];
 		paintProse?: (prose: string, from: number) => string;
 		synthetic?: boolean;
+		strong?: boolean;
 		padding?: number;
+		/** Blank rows above and below (default `padding`). */
+		paddingY?: number;
 		/** The terminal draws OSC 8 links: chips link to their files. */
 		hyperlinks?: boolean;
 	},
@@ -98,24 +105,29 @@ export function bubbleMarkdown(
 		// A terminal-default text color reads as the theme's contrast fallback on the fill.
 		theme: withResolvedColor(theme, "userMessageText"),
 		paddingX: padding,
-		paddingY: padding,
-		textStyle: options.synthetic ? "dim" : "userMessageText",
+		paddingY: options.paddingY ?? padding,
+		textStyle: options.synthetic ? "dim" : options.strong ? "userMessageText strong" : "userMessageText",
 	});
 }
 
-/** The bubble's rows: Markdown with its padding, filled (chips linked on a terminal that draws links). */
+/**
+ * The bubble's rows: Markdown with its padding, filled (chips linked on a terminal that draws links);
+ * on the lab's page plain rows of strong text.
+ */
 export function bubbleRows(cx: PaintContext, prompt: UiNode, width: number): Block & { rows: string[] } {
 	const theme = cx.theme;
+	const lab = isLabTheme(theme);
 	const term = termOf<PromptTerm>(prompt);
 	const text = propsOf<{ text: string }>(prompt).text ?? "";
 	const { rows, copyRows } = bubbleMarkdown(theme, text, width, {
 		paintProse: glowKeywords(cx, text, term.keywords ?? [], term.chips ?? []),
 		chips: term.chips,
 		synthetic: term.synthetic,
-		padding: 1,
+		padding: lab ? terminalPaddingX() : 1,
+		...(lab ? { strong: true, paddingY: 0 } : {}),
 		hyperlinks: cx.hyperlinks,
 	});
-	return { rows: rows.map(row => fillRow(theme, BG, row, width)), copyRows };
+	return { rows: lab ? rows.slice() : rows.map(row => fillRow(theme, BG, row, width)), copyRows };
 }
 
 /**
@@ -153,10 +165,10 @@ export function glowKeywords(
 	};
 }
 
-/** The index of the first row holding text (the top fill row when none does). */
+/** The index of the first row holding text; when none does, the row under the top fill row. */
 function firstContentRow(rows: readonly string[]): number {
-	for (let i = 1; i < rows.length - 1; i++) if (stripEscapes(rows[i]!).trim()) return i;
-	return rows.length >= 3 ? 1 : 0;
+	const at = rows.findIndex(row => stripEscapes(row).trim() !== "");
+	return at >= 0 ? at : rows.length >= 3 ? 1 : 0;
 }
 
 function paintUser(node: UiNode, cx: PaintContext): Block {
@@ -170,13 +182,18 @@ function paintUser(node: UiNode, cx: PaintContext): Block {
 		return { rows: [rows[at]!], copyRows: promptCopyRows?.slice(at, at + 1) };
 	}
 	const term = termOf<UserTerm>(node);
+	const promptRow = firstContentRow(rows);
+	let badges: string | undefined;
 	if (term.steered || term.reaction !== undefined) {
 		const marker = term.steered ? theme.fg("accent", "*") : "";
 		const emoji = term.reaction ?? "";
-		const gap = Math.max(0, cx.width - 2 - visibleWidth(marker) - visibleWidth(emoji));
-		rows[0] = fillRow(theme, BG, ` ${marker}${" ".repeat(gap)}${emoji}`, cx.width);
+		if (isLabTheme(theme)) {
+			badges = `${" ".repeat(terminalPaddingX())}${[marker, emoji].filter(Boolean).join(" ")}`;
+		} else {
+			const gap = Math.max(0, cx.width - 2 - visibleWidth(marker) - visibleWidth(emoji));
+			rows[0] = fillRow(theme, BG, ` ${marker}${" ".repeat(gap)}${emoji}`, cx.width);
+		}
 	}
-	const promptRow = firstContentRow(rows);
 	const quote = node.children().find(child => child.key() === "reply-quote");
 	const paintedQuote = quote && cx.paint(quote, cx.width);
 	const quoteRows = paintedQuote?.rows ?? [];
@@ -185,7 +202,12 @@ function paintUser(node: UiNode, cx: PaintContext): Block {
 	const copyRows =
 		quoteRows.length && promptCopyRows
 			? [...quoteRows.map(row => ({ col: 0, text: stripEscapes(row) })), ...promptCopyRows]
-			: promptCopyRows;
+			: promptCopyRows?.slice();
+	if (badges !== undefined) {
+		// Not the prompt's words: a selection over the row copies nothing.
+		if (copyRows) copyRows[rows.length] = { col: 0, text: "", join: "" };
+		rows.push(badges);
+	}
 	// Images sit under the bubble, after the prompt mark's row: their rows keep the exact shape the
 	// image protocol needs. One under another: a `row` sizes children by visible width, and an image
 	// row's is all escapes.

@@ -118,6 +118,10 @@ test("cards: the key's request asks for a touch, others wait, and a request that
 		q.update(undefined); // unavailable is never a result
 		await Bun.sleep(0);
 		expect(texts()).toEqual(["POST /items/42 — refused", "rotate_archive — approved"]);
+		expect(q.decided.map(({ operation, word }) => `${operation} ${word}`)).toEqual([
+			"POST /items/42 refused",
+			"rotate_archive approved",
+		]);
 	} finally {
 		q.stop();
 	}

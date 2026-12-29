@@ -240,7 +240,9 @@ test("a hook that does not describe its rules, and missing sources, are said pla
 		`- Not read: the tier list (${site.tiers}) is missing or unreadable, so this map leaves it out.`,
 	);
 	expect(text).toContain("- What Sas Mode allows and blocks: unknown (the session hook does not describe its rules).");
-	expect(notices[0]).toContain("Sas Mode unknown; the approval window is closed; no doors; 0 vault items");
+	expect(notices[0]).toContain(
+		"Sas Mode unknown; whether the approval window is open is unknown; doors unknown; vault items unknown",
+	);
 });
 
 test("Sas Mode read for the first time after an unknown start is told, even when off", async () => {
@@ -261,4 +263,38 @@ test("Sas Mode read for the first time after an unknown start is told, even when
 	map.stop();
 	expect(notices[1]).toBe(`Access map changed (${s.site.file}): Sas Mode is OFF.`);
 	expect(fs.readFileSync(s.site.file, "utf8")).toContain("- Sas Mode is OFF.");
+});
+
+test("a window or door file that cannot be read is unknown, never closed or removed", async () => {
+	using temp = TempDir.createSync("item17-access-");
+	const s = setup(temp);
+	const doors = path.join(temp.path(), "doors");
+	const door = path.join(doors, "example.json");
+	const good = JSON.stringify({ v: 2, door: "example", service: "Example", rows: [] });
+	fs.mkdirSync(doors);
+	fs.writeFileSync(door, good);
+	const site = { ...s.site, doors };
+	const notices: string[] = [];
+	const map = accessMap(
+		site,
+		async () => rules,
+		async () => s.state.sas,
+		l => notices.push(l),
+		{ pollMs: 3_600_000, clock: () => now },
+	);
+	await map.refresh();
+	// No window file yet: it was never opened.
+	expect(notices[0]).toContain("the approval window is closed; doors: example;");
+	fs.writeFileSync(door, "{");
+	fs.writeFileSync(site.window, "{");
+	await map.check();
+	expect(notices[1]).toContain("whether the approval window is open is unknown");
+	expect(notices[1]).toContain(`not read: the door file ${door}, the approval window (${site.window})`);
+	expect(notices[1]).not.toMatch(/door example removed|window is closed/);
+	expect(s.line("`wrangler-deploy`")).toContain("whether it is open now is unknown");
+	fs.writeFileSync(door, good);
+	fs.rmSync(site.window);
+	await map.check();
+	map.stop();
+	expect(notices[2]).toContain("door example can be read");
 });

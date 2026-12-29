@@ -65,11 +65,11 @@ describe("startup cache status prediction", () => {
 			vim: false,
 			imeSafeCursor: false,
 		} as const;
-		store.write("/work/alpha", { ...older, screen: "fullscreen" }, {});
-		expect(store.read("/work/alpha").preferences?.screen).toBe("fullscreen");
+		store.write("/work/alpha", { ...older, screen: "fullscreen", split: true }, {});
+		expect(store.read("/work/alpha").preferences).toMatchObject({ screen: "fullscreen", split: true });
 		// An entry written before the setting existed carries no screen field.
 		store.write("/work/gamma", older as startupCache.StartupPreferences, {});
-		expect(store.read("/work/gamma").preferences?.screen).toBe("inline");
+		expect(store.read("/work/gamma").preferences).toMatchObject({ screen: "inline", split: false });
 	});
 
 	it("ignores a stored prediction that names segments the bar does not have", () => {

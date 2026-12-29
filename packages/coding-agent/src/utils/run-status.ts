@@ -24,8 +24,13 @@ export type BlockedKind = "permission" | "question";
  */
 export type DialogKind = BlockedKind | "user";
 
-/** A dialog waiting on the user; `msg` says for what. */
-export type BlockedStatus = { readonly state: "blocked"; readonly kind: BlockedKind; readonly msg?: string };
+/** A dialog waiting on the user; `msg` says for what, `callIds` which tool call it holds up (and the one that made it). */
+export type BlockedStatus = {
+	readonly state: "blocked";
+	readonly kind: BlockedKind;
+	readonly msg?: string;
+	readonly callIds?: readonly string[];
+};
 
 /**
  * The agent's run status, in OSC 7501 terms:
@@ -117,7 +122,13 @@ function report(): void {
 	runtime.reported = next;
 }
 
+const waiting = signal<BlockedStatus | undefined>(undefined);
+
+/** The dialog the run waits on now (reactive): the newest open one. */
+export const waitingOnUser: Accessor<BlockedStatus | undefined> = () => waiting();
+
 function publish(): void {
+	waiting.set(runtime.dialogs.at(-1));
 	setTerminalTitleState(titleState(shownStatus()));
 	report();
 	syncPromptZones();

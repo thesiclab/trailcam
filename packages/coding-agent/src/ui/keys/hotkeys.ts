@@ -100,6 +100,11 @@ export function hotkeyGroups(keybindings: KeybindingsManager, extensions: readon
 				},
 				{ keys: [act("app.transcript.search")], action: "Find text (opens the transcript reader in inline mode)" },
 				{ keys: [act("app.transcript.copySelection")], action: "Copy selected fullscreen transcript text" },
+				{ keys: [keys("f3")], action: "Woods on or off (split screen)" },
+				{
+					keys: [keys("shift+f7"), { text: " / " }, keys("shift+f8")],
+					action: "Show the previous / next step's calls (split screen)",
+				},
 				{ keys: [act("app.thinking.cycle")], action: "Cycle thinking level" },
 				{ keys: [act("app.model.cycleForward")], action: "Cycle role models (slow/default/smol)" },
 				{ keys: [act("app.model.cycleBackward")], action: "Cycle role models (backward)" },

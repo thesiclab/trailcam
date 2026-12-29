@@ -1,13 +1,20 @@
 /** @jsxImportSource @thesiclab/trailcam-tui */
-/** The Item 17 Home page as a component, and its mount above the input. It takes no focus: the chat keeps working. */
+/** The Item 17 pages as a component, and their mount above the input. They take no focus: the chat keeps working. */
 import { homedir } from "node:os";
 import { type Accessor, type JSXNode, onCleanup, type Signal, signal } from "@thesiclab/trailcam-tui";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import type { InteractiveModeContext } from "../modes/types";
+import { item17DoorsRows } from "./item17-doors-page";
 import { ITEM17_ASK, ITEM17_STATE, type Item17Home, item17HomeRows, type Item17State } from "./item17-home";
 import { checkItem17Host } from "./item17-install";
+import { item17JobsRows } from "./item17-jobs-page";
 
-const KEY = "item17-home";
+const KEY = "item17";
+const PAGES = { home: item17HomeRows, doors: item17DoorsRows, jobs: item17JobsRows };
+
+export type Item17PageName = keyof typeof PAGES;
+
+export const isItem17Page = (name: string): name is Item17PageName => Object.hasOwn(PAGES, name);
 
 /** What the pages read of the session. */
 export type Item17Context = Pick<InteractiveModeContext, "eventBus" | "session">;
@@ -31,8 +38,12 @@ export function askItem17({ eventBus, session }: Item17Context, home: Signal<Ite
 	return () => search.abort();
 }
 
-/** The live page. Its container gives the width when it paints, and the height. */
-export function Item17HomePage(props: { readonly ctx: Item17Context; readonly height: Accessor<number> }): JSXNode {
+/** One live page. Its container gives the width when it paints, and the height. */
+export function Item17Page(props: {
+	readonly page: Item17PageName;
+	readonly ctx: Item17Context;
+	readonly height: Accessor<number>;
+}): JSXNode {
 	const { ctx } = props;
 	const home = signal<Item17Home>({ host: "checking" });
 	// The extension of this same process validates what it reads before it sends it.
@@ -42,17 +53,20 @@ export function Item17HomePage(props: { readonly ctx: Item17Context; readonly he
 		stop?.();
 		stopAsking();
 	});
-	return <canvas paint={width => item17HomeRows(home(), width, props.height(), currentTheme())} />;
+	return <canvas paint={width => PAGES[props.page](home(), width, props.height(), currentTheme())} />;
 }
 
-/** `/item17`: open the page, or close it when it is open. */
-export function toggleItem17Home(ctx: Item17Context & Pick<InteractiveModeContext, "hud" | "shell">): void {
+/** Show `page`. Without one: close the page that is open, or open Home. */
+export function showItem17Page(
+	ctx: Item17Context & Pick<InteractiveModeContext, "hud" | "shell">,
+	page?: Item17PageName,
+): void {
 	const { widgets } = ctx.hud;
-	if (widgets.above().some(widget => widget.key === KEY)) return widgets.set(KEY, undefined);
+	if (!page && widgets.above().some(widget => widget.key === KEY)) return widgets.set(KEY, undefined);
 	widgets.set(KEY, () => (
 		<col>
 			<canvas paint={width => [currentTheme().fg("borderMuted", "─".repeat(width))]} />
-			<Item17HomePage ctx={ctx} height={() => Math.floor(ctx.shell.size().rows / 2) - 1} />
+			<Item17Page page={page ?? "home"} ctx={ctx} height={() => Math.floor(ctx.shell.size().rows / 2) - 1} />
 		</col>
 	));
 }

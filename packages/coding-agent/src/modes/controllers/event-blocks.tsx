@@ -12,6 +12,13 @@ interface UsageBlock extends TranscriptBlock {
 	[usageInputs]?: UsageRowProps;
 }
 
+/** The caption of the step whose usage row `block` is. */
+export function stepCaption(block: TranscriptBlock): { readonly at: number; readonly summary: string } | undefined {
+	const props = (block as UsageBlock)[usageInputs];
+	const summary = props && read(props.summary);
+	return summary && props.timestamp !== undefined ? { at: props.timestamp, summary } : undefined;
+}
+
 /** Present a row fully described by a scalar key, keeping an identical parked row during repair. */
 export function presentKeyedRow(host: Pick<ReplayTarget, "present" | "shell">, key: string, draw: () => JSXNode): void {
 	const transcript = host.shell.transcript;

@@ -4,6 +4,8 @@
  * - `main`: the flowing document (the transcript). A terminal backend moves
  *   settled main nodes into terminal history; a Tern terminal scrolls it.
  * - `dock`: live chrome under it (composer, status line, HUDs).
+ * - `head` and `foot`: full-width rows over and under the session on the
+ *   terminal's fullscreen screen. Inline and native sessions do not draw them.
  * - `layer`: floating content (overlays, toasts, pickers, sheets).
  * - `coverInline`: draw the current regions on a temporary native screen. The
  *   terminal retains its inline document underneath, unchanged until uncovered.
@@ -24,6 +26,8 @@ import type { JSXNode } from "./types";
 export interface SurfaceTemplate {
 	readonly main?: JSXNode;
 	readonly dock?: JSXNode;
+	readonly head?: JSXNode;
+	readonly foot?: JSXNode;
 	readonly layer?: JSXNode;
 	readonly coverInline?: Accessor<boolean>;
 	readonly holdDock?: Accessor<boolean>;
@@ -58,6 +62,8 @@ export function isSettled(node: UiNode): boolean {
 export interface Surface {
 	readonly main: Accessor<readonly UiNode[]>;
 	readonly dock: Accessor<readonly UiNode[]>;
+	readonly head?: Accessor<readonly UiNode[]>;
+	readonly foot?: Accessor<readonly UiNode[]>;
 	readonly layer: Accessor<readonly UiNode[]>;
 	/** Show the active regions on a screen while preserving the previous inline document. */
 	readonly coverInline?: Accessor<boolean>;
@@ -83,6 +89,8 @@ export function createSurface(template: () => SurfaceTemplate): Surface {
 		return {
 			main: resolveChildren(regions.main),
 			dock: resolveChildren(regions.dock),
+			head: resolveChildren(regions.head),
+			foot: resolveChildren(regions.foot),
 			layer: resolveChildren(regions.layer),
 			coverInline: regions.coverInline,
 			holdDock: regions.holdDock,

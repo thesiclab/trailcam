@@ -48,6 +48,7 @@ export interface HostOptions extends Pick<
 	TermBackendOptions,
 	| "screen"
 	| "sidePane"
+	| "page"
 	| "isPrompt"
 	| "copySelection"
 	| "copyOnSelect"
@@ -525,6 +526,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
 			},
 			mouseReporting,
 			...(options.sidePane ? { sidePane: options.sidePane } : {}),
+			...(options.page ? { page: options.page } : {}),
 			...(options.isPrompt ? { isPrompt: options.isPrompt } : {}),
 			...(options.copySelection ? { copySelection: options.copySelection } : {}),
 			...(options.copyOnSelect ? { copyOnSelect: options.copyOnSelect } : {}),

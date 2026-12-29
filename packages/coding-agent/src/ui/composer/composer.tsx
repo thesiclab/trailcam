@@ -354,6 +354,8 @@ export interface ComposerOptions {
 	/** Shape id (`box` default; unknown ids draw as `box`). */
 	readonly shape?: string;
 	readonly paddingX?: number;
+	/** A shape the screen draws in place of the set one, which stays set; undefined: the set one. */
+	readonly screenShape?: Accessor<string | undefined>;
 	readonly vim?: boolean;
 	readonly disableSubmit?: boolean;
 	/** Something drawn over the composer holds its keys (Tern: a dialog in its place): Tern folds it, as under an ask. */
@@ -574,6 +576,7 @@ export class Composer {
 	readonly #faint = signal(false);
 	readonly #status = signal<ComposerStatus | undefined>(undefined);
 	readonly #shape: Signal<string>;
+	readonly #screenShape: ComposerOptions["screenShape"];
 	readonly #paddingX: Signal<number | undefined>;
 	readonly #border = signal<string | undefined>(undefined);
 	readonly #borderFaint = signal(false);
@@ -600,6 +603,7 @@ export class Composer {
 		this.#symbols = options.symbol;
 		this.#cursor = signal(text.length);
 		this.#shape = signal(options.shape ?? "box");
+		this.#screenShape = options.screenShape;
 		this.#paddingX = signal(options.paddingX);
 		this.#disableSubmit = signal(options.disableSubmit === true);
 		this.#caret = signal(options.caret ?? "drawn");
@@ -3023,7 +3027,9 @@ export class Composer {
 			untrack(() => this.#chipPreview.set(undefined));
 		});
 		const shell = computed(() => this.#state().shell);
-		const shape = computed(() => composerShape(this.#shape()));
+		const shapeId = computed(() => this.#screenShape?.() ?? this.#shape());
+		const padding = () => (this.#screenShape?.() === undefined ? this.#paddingX() : undefined);
+		const shape = computed(() => composerShape(shapeId()));
 		const mode = computed(() => this.#vim?.mode() ?? null);
 
 		const decorations = computed(() => {
@@ -3093,7 +3099,7 @@ export class Composer {
 			const terminal = this.#caret() === "terminal";
 			const caretFocus = terminal ? this.#caretFocus() : undefined;
 			const sel = visual();
-			const paddingX = this.#paddingX() ?? shape().paddingX;
+			const paddingX = padding() ?? shape().paddingX;
 			return {
 				decor: termDecor(),
 				caret: terminal ? "none" : m === "insert" || m === "replace" ? "underline" : "block",
@@ -3108,8 +3114,8 @@ export class Composer {
 			};
 		});
 		const composerTerm = computed((): ComposerTerm => ({
-			shape: this.#shape(),
-			...(this.#paddingX() !== undefined ? { paddingX: this.#paddingX() } : {}),
+			shape: shapeId(),
+			...(padding() !== undefined ? { paddingX: padding() } : {}),
 			...(this.#status() ? { status: this.#status() } : {}),
 			...(this.#border() ? { border: this.#border() } : {}),
 			...(this.#borderFaint() ? { borderFaint: true } : {}),
