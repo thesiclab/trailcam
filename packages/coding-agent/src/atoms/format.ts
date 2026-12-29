@@ -160,6 +160,19 @@ export function richTextToPlainCopy(rich: RichText): string {
 	return text;
 }
 
+/**
+ * What the owner typed in a submitted composer document: no pastes, secrets or
+ * attachments, and the command line rather than the template it expands to. Only
+ * the composer submits a document; text from extensions, guests, scripts and
+ * other agents has none and is not the owner's.
+ */
+export function typedDocumentText(richText: readonly RichTextPart[] | undefined): string | undefined {
+	const text = richText
+		?.map(part => (typeof part === "string" ? part : part.type === "md" ? part.data : " "))
+		.join("");
+	return text?.trim() || undefined;
+}
+
 export interface RichTextViewOptions {
 	readonly singleLine?: boolean;
 	readonly fleetStatus?: (id: string) => TspTrayStatus | undefined;

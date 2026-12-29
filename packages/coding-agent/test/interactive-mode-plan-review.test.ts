@@ -1061,7 +1061,8 @@ describe("InteractiveMode plan review rendering", () => {
 		await approve();
 		await approve();
 
-		expect(prompt).toHaveBeenCalledWith(REFINE_FEEDBACK);
+		// Learning takes the note, not the plan text quoted around it.
+		expect(prompt).toHaveBeenCalledWith(REFINE_FEEDBACK, { typed: "Clarify the rollback path." });
 		expect(restored).toEqual([undefined, undefined]);
 	});
 
