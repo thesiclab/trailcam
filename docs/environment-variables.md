@@ -22,6 +22,8 @@ Most runtime lookups use `$env` from `@oh-my-pi/pi-utils` (`packages/utils/src/e
 
 `BUN_OPTIONS` in any `.env` file is ignored by Trailcam: set it before you start Trailcam.
 
+A project `.env` cannot set runtime and loader variables, such as `NODE_OPTIONS`, `PYTHONPATH` and `LD_LIBRARY_PATH`, or Trailcam's own directories, such as `PI_CODING_AGENT_DIR` and `XDG_DATA_HOME`. Set those in your shell or in one of your own `.env` files. The full list is `USER_ONLY_ENV_NAMES` in `packages/utils/src/env.ts`.
+
 `OTEL_*` entries in the agent, config-root and home `.env` files are not part of `$env`: Trailcam's telemetry reads them privately (see [OpenTelemetry export](#11-opentelemetry-export)). Their precedence among themselves, and below a shell export or project `.env`, is unchanged.
 
 The agent/root locations respect profiles, `PI_CONFIG_DIR`, and—only for the default profile—`PI_CODING_AGENT_DIR`. Whole dotenv files are parsed with Bun's `node:util.parseEnv`, including quoted multiline values, escaped newlines, and inline comments. Names must be shell identifiers (`[A-Za-z_][A-Za-z0-9_]*`); unsafe names/values are discarded. Variable references remain literal in this parser; only Bun's launch-directory dotenv autoload performs variable expansion before this module runs. Child-shell filtering uses the same parser to identify project dotenv values across `.env`, `.env.<NODE_ENV>` (default `development`), `.env.local`, and `.env.<NODE_ENV>.local`. It removes project-dotenv credentials from shell subprocesses while preserving launcher-owned variables; Linux's original exec environment provides the authoritative launch snapshot, with best-effort value matching elsewhere.

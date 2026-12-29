@@ -134,6 +134,49 @@ function readLaunchEnv(): ReadonlyMap<string, string> | undefined {
 	return values;
 }
 
+/**
+ * Names a project's dotenv files cannot set: they choose the code that a runtime, a shell or the dynamic
+ * linker loads at start, or where Trailcam finds its own. They come from the user: the launch
+ * environment, `~/.env`, or the agent and config-root `.env`.
+ */
+const USER_ONLY_ENV_NAMES: ReadonlySet<string> = new Set([
+	"BUN_BE_BUN",
+	"BUN_INSPECT",
+	"BUN_INSPECT_CONNECT_TO",
+	"BUN_INSPECT_PRELOAD",
+	"BUN_RUNTIME_TRANSPILER_CACHE_PATH",
+	"NODE_COMPILE_CACHE",
+	"NODE_OPTIONS",
+	"NODE_PATH",
+	"PYTHONBREAKPOINT",
+	"PYTHONHOME",
+	"PYTHONPATH",
+	"PYTHONPLATLIBDIR",
+	"PYTHONPYCACHEPREFIX",
+	"PYTHONSTARTUP",
+	"PYTHONUSERBASE",
+	"PYTHONWARNINGS",
+	"BASH_ENV",
+	"PERL5OPT",
+	"RUBYOPT",
+	"LD_AUDIT",
+	"LD_LIBRARY_PATH",
+	"LD_PRELOAD",
+	"OPENSSL_CONF",
+	"OMP_NATIVE_LIBRARY_PATH",
+	"PI_CODING_AGENT_DIR",
+	"PI_COMPILED",
+	"PI_CONFIG_DIR",
+	"PI_NATIVES_DIR",
+	"XDG_CACHE_HOME",
+	"XDG_DATA_HOME",
+]);
+
+function isUserOnlyEnvName(name: string): boolean {
+	const key = name.toUpperCase();
+	return USER_ONLY_ENV_NAMES.has(key) || key.startsWith("DYLD_");
+}
+
 const launchEnvValues = readLaunchEnv();
 const projectEnvNamesLoadedByOmp = new Set<string>();
 
@@ -402,6 +445,7 @@ for (const file of [projectEnv, agentEnv, piEnv, homeEnv]) {
 		if (isMacosMallocStackLoggingEnvName(key)) continue;
 		// Bun reads it at launch only, and commands get the value the user launched with.
 		if (key.toUpperCase() === "BUN_OPTIONS") continue;
+		if (file === projectEnv && isUserOnlyEnvName(key)) continue;
 		if (file !== projectEnv && claimOmpOtelEnvFileEntry(key, file[key])) continue;
 		// Guards let agents write in the temporary folder, so a project cannot choose it.
 		if (file === projectEnv && /^(?:TMPDIR|TMP|TEMP)$/i.test(key)) continue;

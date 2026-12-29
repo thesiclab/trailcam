@@ -25,6 +25,7 @@
 ### Fixed
 
 - `notes-guard` no longer asks you about a status note because it records your approval or a one-time to-do that involves you. A lasting rule about the agent's behavior still needs your yes ([#750](https://github.com/thesiclab/trailcam/issues/750)).
+- A project's `.env` no longer changes the runtime and directory settings of Trailcam's own processes. Values from your shell, `~/.env` and Trailcam's own `.env` files still apply, and a project's other values load as before.
 - Commands that run in a project follow that project's `bunfig.toml` and `.env` files again. Trailcam's own `BUN_OPTIONS` no longer reaches the bash tool, eval cells, hooks, services, MCP and language servers, debuggers and terminals; a value you set before you start Trailcam does, and Trailcam reads it at launch only. Trailcam itself still ignores a project's Bun settings ([#731](https://github.com/thesiclab/trailcam/issues/731)).
 
 ## [5.0.0] - 2026-12-28

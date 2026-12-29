@@ -200,6 +200,72 @@ describe("filterChildShellEnv", () => {
 	});
 });
 
+describe("a project's .env", () => {
+	/** `name` in the environment Trailcam's own processes inherit, with these project and home dotenv files. */
+	async function loaded(name: string, files: { project: string; home?: string }, launch?: string): Promise<unknown> {
+		const home = tempProject(files.home ?? "");
+		return runFresh(
+			[
+				"--no-install",
+				"--no-env-file",
+				"--eval",
+				`${importEnv("$env")}\nprocess.stdout.write(JSON.stringify($env[${JSON.stringify(name)}] ?? null));`,
+			],
+			{ cwd: tempProject(files.project), env: { HOME: home, USERPROFILE: home, [name]: launch } },
+		);
+	}
+
+	it.each([
+		"BUN_BE_BUN",
+		"BUN_INSPECT",
+		"BUN_INSPECT_CONNECT_TO",
+		"BUN_INSPECT_PRELOAD",
+		"BUN_RUNTIME_TRANSPILER_CACHE_PATH",
+		"NODE_COMPILE_CACHE",
+		"NODE_OPTIONS",
+		"NODE_PATH",
+		"PYTHONBREAKPOINT",
+		"PYTHONHOME",
+		"PYTHONPATH",
+		"PYTHONPLATLIBDIR",
+		"PYTHONPYCACHEPREFIX",
+		"PYTHONSTARTUP",
+		"PYTHONUSERBASE",
+		"PYTHONWARNINGS",
+		"BASH_ENV",
+		"PERL5OPT",
+		"RUBYOPT",
+		"DYLD_INSERT_LIBRARIES",
+		"LD_AUDIT",
+		"LD_LIBRARY_PATH",
+		"LD_PRELOAD",
+		"OPENSSL_CONF",
+		"OMP_NATIVE_LIBRARY_PATH",
+		"PI_CODING_AGENT_DIR",
+		"PI_COMPILED",
+		"PI_CONFIG_DIR",
+		"PI_NATIVES_DIR",
+		"XDG_CACHE_HOME",
+		"XDG_DATA_HOME",
+	])("does not set %s", async name => {
+		expect(await loaded(name, { project: `${name}=project\n` })).toBeNull();
+	});
+
+	it("does not set a user-only name through its OMP_ alias", async () => {
+		expect(await loaded("PI_NATIVES_DIR", { project: "OMP_NATIVES_DIR=project\n" })).toBeNull();
+	});
+
+	it("still sets an ordinary name", async () => {
+		expect(await loaded("DATABASE_URL", { project: "DATABASE_URL=project\n" })).toBe("project");
+	});
+
+	it("leaves a user-only name to the launch environment, then to ~/.env", async () => {
+		const files = { project: "NODE_OPTIONS=--project\n", home: "NODE_OPTIONS=--home\n" };
+		expect(await loaded("NODE_OPTIONS", files, "--launch")).toBe("--launch");
+		expect(await loaded("NODE_OPTIONS", files)).toBe("--home");
+	});
+});
+
 it("stripGitRepoLocationEnv matches case-insensitively on win32 and exactly on POSIX", () => {
 	const win32Env: Record<string, string> = { GIT_DIR: "a", git_dir: "b", GIT_WORK_TREE: "c", KEEP: "d" };
 	stripGitRepoLocationEnv(win32Env, "win32");
