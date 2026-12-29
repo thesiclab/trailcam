@@ -112,6 +112,41 @@ test("a desk receipt and its status update announce one renewal and reset the te
 	]);
 });
 
+test("while a touch is pending the shown state follows the status socket and the chat hears of it afterwards", async () => {
+	const lines: string[] = [];
+	let wire = active(3600);
+	let polled = Promise.withResolvers<void>();
+	const watch = watchSas(
+		line => lines.push(line),
+		async () => {
+			polled.resolve();
+			return wire;
+		},
+		{ pollMs: 1 },
+	);
+	const nextPolls = async () => {
+		for (let i = 0; i < 3; i++) {
+			polled = Promise.withResolvers<void>();
+			await polled.promise;
+		}
+	};
+	await watch.status();
+	expect(watch.current()?.on).toBe(true);
+	watch.beginTouch();
+	wire = locked;
+	await nextPolls();
+	expect(watch.current()).toEqual({ on: false });
+	wire = "";
+	await nextPolls();
+	expect(watch.current()).toBeUndefined();
+	expect(lines).toHaveLength(1);
+	wire = locked;
+	watch.endTouch(false);
+	await nextPolls();
+	watch.stop();
+	expect(lines).toEqual([expect.stringContaining("Sas Mode is ON"), "Sas Mode is OFF"]);
+});
+
 test.skipIf(process.platform !== "linux")(
 	"reads one reply from the status socket; a missing socket reads nothing",
 	async () => {
