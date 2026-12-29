@@ -3,6 +3,7 @@
  * says only what its calls report; how many steps are still to come is not known, so none are drawn.
  */
 import { formatDuration } from "@thesiclab/trailcam-utils";
+import type { BlockedStatus } from "../../utils/run-status";
 import { conciseLine, type ToolCall } from "../transcript/tool-block";
 import type { Shape, StepStatus, Thing } from "./horizon";
 
@@ -36,8 +37,17 @@ export interface StepView extends Thing {
 	readonly ms: number | undefined;
 }
 
-/** How `step` stands. `asking`: a question on screen waits for the user. */
-export function viewStep(step: Step, asking: boolean, now: () => number): StepView {
+/**
+ * Whether `waiting` holds up the open `call`. An approval names its call; one that names none (a check
+ * that runs before a call) holds up whatever is open. A question comes from the `ask` tool.
+ */
+function heldUp(call: ToolCall, waiting: BlockedStatus): boolean {
+	if (waiting.callIds) return waiting.callIds.includes(call.id);
+	return waiting.kind === "permission" || call.name === "ask";
+}
+
+/** How `step` stands. `waiting`: what on screen waits for the user. */
+export function viewStep(step: Step, waiting: BlockedStatus | undefined, now: () => number): StepView {
 	const { calls } = step;
 	let open = 0;
 	let failed = 0;
@@ -49,7 +59,7 @@ export function viewStep(step: Step, asking: boolean, now: () => number): StepVi
 		const status = call.status();
 		if (status === "pending" || status === "running") {
 			open++;
-			waits ||= asking && call.name === "ask";
+			waits ||= waiting !== undefined && heldUp(call, waiting);
 		} else if (status === "error") failed++;
 		else if (status === "cancelled") cancelled++;
 		startedAt = Math.min(startedAt, call.facts.startedAt() ?? call.calledAt);

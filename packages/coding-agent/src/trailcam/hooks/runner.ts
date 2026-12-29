@@ -264,7 +264,9 @@ export function commandHookExtension(
 				if (ask) {
 					const answer =
 						ctx.hasUI && ctx.ui.approve
-							? await ctx.ui.approve({ full: ask, compact: ask }).catch(() => "deny")
+							? await ctx.ui
+									.approve({ full: ask, compact: ask }, { toolCallId: event.toolCallId })
+									.catch(() => "deny")
 							: "deny";
 					if (answer !== "once") return { block: true, reason: ask };
 				}

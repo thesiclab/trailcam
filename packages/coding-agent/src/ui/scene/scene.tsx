@@ -9,6 +9,7 @@ import { padTo, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/widt
 import { bgSgr, fgSgr } from "@thesiclab/trailcam-tui/theme/color";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import * as path from "node:path";
+import type { BlockedStatus } from "../../utils/run-status";
 import type { StatusFacts } from "../status/facts";
 import { termOf } from "../styles/messages/fill";
 import { fitStamp, stampTime } from "../welcome/stamp";
@@ -32,7 +33,7 @@ export interface SceneModel {
 	readonly trail: Accessor<Trail | undefined>;
 	readonly facts: Accessor<StatusFacts | undefined>;
 	/** What on this screen waits for the user. */
-	readonly waiting: Accessor<"a question" | "an approval" | undefined>;
+	readonly waiting: Accessor<BlockedStatus | undefined>;
 	readonly working: Accessor<boolean>;
 	readonly helpers: Accessor<number>;
 	/** The screen's rows; the photo's size goes by them, not by what is left over. */
@@ -125,8 +126,10 @@ function stampRow(
 ): string {
 	const waiting = model.waiting();
 	const left: string[] = [];
-	if (waiting) left.push(`! NEEDS YOU  ${waiting} is waiting below`, `! NEEDS YOU  ${waiting}`, "! NEEDS YOU");
-	else if (model.working()) {
+	if (waiting) {
+		const what = waiting.kind === "question" ? "a question" : "an approval";
+		left.push(`! NEEDS YOU  ${what} is waiting below`, `! NEEDS YOU  ${what}`, "! NEEDS YOU");
+	} else if (model.working()) {
 		if (step && view?.status === "running") {
 			const head = `● ${stampTime(new Date(view.startedAt), "clock")}  Step ${number}`;
 			left.push(`${head}  ${stepTitle(step, trail?.summary(step.at))}`, head);
@@ -172,7 +175,7 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 	const first = Math.max(0, Math.min(steps.length - fit, shown - Math.floor(fit / 2)));
 	const now = (): number => cx.now();
 	const visible = steps.slice(first, first + fit);
-	const views = visible.map(step => viewStep(step, waiting === "a question", now));
+	const views = visible.map(step => viewStep(step, waiting, now));
 	const left = Math.floor((width - visible.length * slot) / 2);
 	const at = visible.map((_, i) => left + i * slot + Math.floor(slot / 2));
 
@@ -270,7 +273,7 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 	}
 	rows.push(bed(names, width, p.page, p.ink, p), bed(marks, width, p.page, p.ink, p));
 	const busy = steps[current];
-	const busyView = busy && (views[current - first] ?? viewStep(busy, waiting === "a question", now));
+	const busyView = busy && (views[current - first] ?? viewStep(busy, waiting, now));
 	rows.push(stampRow(model, trail, busyView, busy, current + 1, width, p));
 	return { rows, hits };
 }

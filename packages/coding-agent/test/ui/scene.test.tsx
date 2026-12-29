@@ -26,22 +26,37 @@ describe("a step", () => {
 		const edit = call("b", "edit", 1000);
 		settle(read, 1000);
 		edit.setExecutionStarted(1000);
-		expect(viewStep(step(read, edit), false, () => 5200)).toMatchObject({
+		expect(viewStep(step(read, edit), undefined, () => 5200)).toMatchObject({
 			name: "Edit",
 			status: "running",
 			fact: "4.0s",
 			ms: undefined,
 		});
 		settle(edit, 1000, true);
-		expect(viewStep(step(read, edit), false, () => 9000)).toMatchObject({ status: "failed", fact: "1 of 2 failed" });
-		expect(viewStep(step(read), false, () => 9000)).toMatchObject({ name: "Read", status: "done", fact: "1.5s" });
+		expect(viewStep(step(read, edit), undefined, () => 9000)).toMatchObject({ status: "failed", fact: "1 of 2 failed" });
+		expect(viewStep(step(read), undefined, () => 9000)).toMatchObject({ name: "Read", status: "done", fact: "1.5s" });
 	});
 
-	it("waits for the user only while a question is on screen", () => {
+	it("waits for the user only while what is on screen holds up one of its calls", () => {
+		const question = { state: "blocked", kind: "question" } as const;
+		const approval = (...callIds: string[]) => ({ state: "blocked", kind: "permission", callIds }) as const;
 		const ask = call("q", "ask", 1000);
+		const run = call("r", "bash", 1000);
+		const status = (tool: ToolCall, waiting?: Parameters<typeof viewStep>[1]) =>
+			viewStep(step(tool), waiting, () => 2000);
 		ask.setExecutionStarted(1000);
-		expect(viewStep(step(ask), true, () => 2000).status).toBe("waiting");
-		expect(viewStep(step(ask), false, () => 2000).status).toBe("running");
+		expect(status(ask, question)).toMatchObject({ status: "waiting", fact: "needs you" });
+		expect(status(ask).status).toBe("running");
+		expect(status(run, question).status).toBe("running");
+		expect(status(run, approval("r"))).toMatchObject({ status: "waiting", fact: "needs you" });
+		// The call an eval made is not on the trail; the eval is.
+		expect(status(run, approval("inner", "r")).status).toBe("waiting");
+		expect(status(run, approval("other")).status).toBe("running");
+		expect(status(run, { state: "blocked", kind: "permission" }).status).toBe("waiting");
+		run.setExecutionStarted(1000);
+		expect(status(run).status).toBe("running");
+		settle(run, 1000, true);
+		expect(status(run, approval("r")).status).toBe("failed");
 	});
 
 	it("takes its saved summary as title, else what its first call is for", () => {

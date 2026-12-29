@@ -45,6 +45,7 @@ import {
 import type { ComposerBarItem } from "../../config/status-line-schema";
 import { Composer, ComposerChips } from "../../ui/composer";
 import { editInEditorLive, getTernEditorCommand } from "../../utils/external-editor";
+import { waitingOnUser } from "../../utils/run-status";
 import {
 	DeferredCommand,
 	DeferredCommandModel,
@@ -717,8 +718,10 @@ export class AppFrame {
 		const scene: SceneModel = {
 			trail: this.trail,
 			facts: () => this.#facts()?.(),
+			// A background review holds up no call and reports no blocked run, but it does wait for the user.
 			waiting: () =>
-				dock.slot("approval").occupied() ? "an approval" : dock.slot("ask").occupied() ? "a question" : undefined,
+				waitingOnUser() ??
+				(dock.slot("approval").occupied() ? { state: "blocked", kind: "permission", callIds: [] } : undefined),
 			working: () => hud.status.current()?.kind === "working",
 			helpers: () => hud.subagents.entries().length,
 			screenRows: () => this.shell.size().rows,

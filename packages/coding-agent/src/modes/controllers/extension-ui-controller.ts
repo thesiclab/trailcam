@@ -5,7 +5,9 @@ import {
 	effect,
 	type JSXNode,
 	jsx,
+	type KeyEvent,
 	onCleanup,
+	type PasteEvent,
 	type Signal,
 	signal,
 	type UiNode,
@@ -13,7 +15,7 @@ import {
 } from "@thesiclab/trailcam-tui";
 import { bubbleKey, bubblePaste, pathTo } from "@thesiclab/trailcam-tui/dispatch";
 import { decodeInput } from "@thesiclab/trailcam-tui/driver/input/decoder";
-import { widgetContext, widgetFor } from "@thesiclab/trailcam-tui/term/widgets";
+import { type WidgetContext, widgetContext, widgetFor } from "@thesiclab/trailcam-tui/term/widgets";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { errorMessage, logger } from "@thesiclab/trailcam-utils";
 import type { CollabUiRequestDraft, CollabUiSelectItem } from "@thesiclab/trailcam-wire";
@@ -45,6 +47,7 @@ import type {
 	SendUserMessageHandler,
 	TerminalInputHandler,
 } from "../../extensibility/extensions";
+import type { Keybinding } from "../../config/keybindings/app-keybindings";
 import { getSessionSlashCommands } from "../../extensibility/extensions/get-commands-handler";
 import { extensionLinkClicksAvailable } from "../../extensibility/extensions/link-clicks";
 import type { ExtensionHostUIContext } from "../../extensibility/extensions/runner";
@@ -113,6 +116,7 @@ import {
 	type AskDialogPromptValue,
 	normalizeDialogQuestions,
 } from "../view-model/overlays/ask-dialog";
+import { APPROVE_ARM_MS } from "../view-model/overlays/approval-dialog";
 import { boundPromptTitle, type HookEditorOptions } from "../view-model/overlays/hook-editor";
 import type { HookSelectorSlider } from "../view-model/overlays/hook-selector";
 import { extensionOverlay } from "./extension-ui-blocks";
@@ -121,6 +125,16 @@ import { extensionOverlay } from "./extension-ui-blocks";
 function guestAskHelpText(enterAction: string, extra = ""): string {
 	return `${formatKeyHints(["up", "down"])} navigate  ${formatKeyHint("enter")} ${enterAction}  ${extra}${formatKeyHint("escape")} cancel`;
 }
+
+/** Keys that answer a prompt, or send the draft that would answer it. */
+const ANSWER_KEYS: readonly Keybinding[] = [
+	"tui.input.submit",
+	"tui.select.confirm",
+	"tui.select.cancel",
+	"app.approval.approve",
+	"app.message.followUp",
+	"app.interrupt",
+];
 
 const ASK_OTHER_OPTION = "Other (type your own)";
 const ASK_CHAT_OPTION = "Chat about this";
@@ -216,6 +230,8 @@ export class ExtensionUiController {
 	#dialogQueue: Array<() => void> = [];
 	#reviewQueue: Array<() => void> = [];
 	#pauseReview?: () => void;
+	/** Ends {@link #guardDraft}, while it runs. */
+	#releaseDraft?: () => void;
 	#reviewNode?: UiNode;
 	/** Corner cards by extension key (insertion order: the newest key last) and their one overlay. */
 	readonly #cornerCards = new Map<string, readonly ExtensionCornerCard[]>();
@@ -230,7 +246,13 @@ export class ExtensionUiController {
 	 */
 	#denyingSteering: readonly AgentMessage[] | undefined;
 	#toolUIContext: ExtensionUIContext | undefined;
-	constructor(private ctx: InteractiveModeContext) {}
+	/** When the user last edited the composer's draft. */
+	#editedAt = 0;
+	constructor(private ctx: InteractiveModeContext) {
+		ctx.composer.addEditListener(() => {
+			this.#editedAt = Date.now();
+		});
+	}
 
 	/** Ctrl+G in a dialog editor: the editor gets the terminal, the TUI stops rendering and reading keys until it exits. */
 	#editDialogExternally = async (text: string): Promise<string | null> => {
@@ -756,6 +778,7 @@ export class ExtensionUiController {
 			options: approvalChoiceLabels(prompt),
 			approval: true,
 		};
+		const callIds = [dialogOptions?.toolCallId, dialogOptions?.parentToolCallId].filter(id => id !== undefined);
 		const session = this.ctx.session;
 		const agent = session.agent;
 		const pendingSteering = agent.peekSteeringQueue();
@@ -781,7 +804,7 @@ export class ExtensionUiController {
 		});
 		try {
 			const choice = await this.#raceCollabDialog(request, linkedSignal(dialogOptions?.signal, steered), signal =>
-				this.#presentDialog({ kind: "permission", msg: prompt.compact }, signal, settle => {
+				this.#presentDialog({ kind: "permission", msg: prompt.compact, callIds }, signal, settle => {
 					const composer = this.ctx.composer;
 					const grants = prompt.grants ?? [];
 					const answer = (choice: ApprovalChoice): void => {
@@ -792,14 +815,6 @@ export class ExtensionUiController {
 							settle(grant && (choice.remember ? grant.alwaysLabel : grant.label));
 						}
 					};
-					// Keep focus on the dialog, but give edits, pastes and undo to the real composer field.
-					const field = composer.field;
-					const path = pathTo([composer.node], field);
-					const fieldContext = () =>
-						widgetContext(path, {
-							focus: node => this.ctx.shell.focus(node),
-							pageRows: this.ctx.shell.size().rows,
-						});
 					this.ctx.closeLinkBrowser();
 					// Right over the composer, which stays and takes the typing the dialog hands it.
 					const slot = this.ctx.shell.dock.slot("approval");
@@ -823,17 +838,9 @@ export class ExtensionUiController {
 										...(grants.length > 0 ? { grants } : {}),
 										draft: {
 											hasDraft: () => composer.text().length > 0 || composer.pendingImages.length > 0,
-											handleInput: key => {
-												if (this.ctx.keybindings.matches(key, "app.clear")) composer.clearDraft();
-												else if (this.ctx.keybindings.matches(key, "app.clipboard.pasteImage"))
-													void this.ctx.handleImagePaste();
-												else if (!composer.handleDraftKey(key))
-													widgetFor(field)?.key?.(field, key, fieldContext());
-											},
-											handlePaste: paste => {
-												if (!bubblePaste(path, paste))
-													widgetFor(field)?.paste?.(field, paste, fieldContext());
-											},
+											// Focus stays on the dialog; edits, pastes and undo go to the real composer field.
+											handleInput: key => void this.#keyToDraft(key),
+											handlePaste: paste => this.#pasteToDraft(paste),
 										},
 									},
 								}),
@@ -980,6 +987,7 @@ export class ExtensionUiController {
 
 	/** Gives the keys to the ask waiting above the composer; false when none waits. */
 	focusAsk(): boolean {
+		this.#releaseDraft?.();
 		const ask = this.#ask.peek();
 		if (!ask) {
 			if (!this.#reviewNode) return false;
@@ -2133,7 +2141,12 @@ export class ExtensionUiController {
 	 * `blocked` on `prompt` (OSC 7501 and the title), unless the user opened it (`user`).
 	 */
 	#presentDialog<T = string>(
-		prompt: { readonly kind: DialogKind; readonly msg?: string; readonly hostOnly?: boolean },
+		prompt: {
+			readonly kind: DialogKind;
+			readonly msg?: string;
+			readonly hostOnly?: boolean;
+			readonly callIds?: readonly string[];
+		},
 		signal: AbortSignal | undefined,
 		present: (settle: (value: T | undefined) => void) => () => void,
 		background = false,
@@ -2153,6 +2166,7 @@ export class ExtensionUiController {
 		const handOff = (): void => {
 			this.#dialogActive = false;
 			this.#privateDialogActive = false;
+			this.#releaseDraft?.();
 			this.#advanceDialogQueue();
 			release?.();
 		};
@@ -2174,7 +2188,15 @@ export class ExtensionUiController {
 			this.#dialogActive = true;
 			this.#privateDialogActive = hostOnly;
 			// Held before `present` so a synchronous settle still releases it.
-			if (kind !== "user") release = holdBlockedStatus({ state: "blocked", kind, msg });
+			if (kind !== "user") {
+				release = holdBlockedStatus({
+					state: "blocked",
+					kind,
+					msg,
+					...(prompt.callIds?.length ? { callIds: prompt.callIds } : {}),
+				});
+				this.#guardDraft();
+			}
 			try {
 				hide = present(settle);
 			} catch (error) {
@@ -2195,6 +2217,71 @@ export class ExtensionUiController {
 			if (!background) this.#pauseReview?.();
 		} else startPresentation();
 		return promise;
+	}
+
+	/**
+	 * A prompt that opens over a draft, or right after typing, leaves the keys with the draft until the user has paused for
+	 * {@link APPROVE_ARM_MS}: what they were typing goes on into the draft, and the Enter, Esc or approve key
+	 * at its end answers nothing and sends nothing. Moving to the question ({@link focusAsk}) ends it too.
+	 */
+	#guardDraft(): void {
+		this.#releaseDraft?.();
+		const { composer, keybindings } = this.ctx;
+		let last = Date.now();
+		if (!composer.text().trim() && !composer.pendingImages.length && last - this.#editedAt >= APPROVE_ARM_MS) return;
+		const stop = this.ctx.interceptInput(event => {
+			if (event.type !== "key" && event.type !== "paste") return false;
+			if (event.type === "key" && event.key.kind === "release") return false;
+			const now = Date.now();
+			if (now - last >= APPROVE_ARM_MS) {
+				release();
+				return false;
+			}
+			last = now;
+			if (event.type === "paste") {
+				if (this.#composerFocused()) return false;
+				this.#pasteToDraft(event.paste);
+				return true;
+			}
+			const { key } = event;
+			if (
+				ANSWER_KEYS.some(action => keybindings.matches(key, action)) &&
+				// Clearing the draft (Ctrl+C) is the draft's own.
+				!keybindings.matches(key, "app.clear")
+			)
+				return true;
+			if (this.#composerFocused()) return false;
+			return this.#keyToDraft(key);
+		});
+		const release = (): void => {
+			stop();
+			if (this.#releaseDraft === release) this.#releaseDraft = undefined;
+		};
+		this.#releaseDraft = release;
+	}
+
+	/** Give `key` to the composer's draft while a dialog holds the focus; false when it means nothing there. */
+	#keyToDraft(key: KeyEvent): boolean {
+		const { composer, keybindings } = this.ctx;
+		if (keybindings.matches(key, "app.clear")) composer.clearDraft();
+		else if (keybindings.matches(key, "app.clipboard.pasteImage")) void this.ctx.handleImagePaste();
+		else if (!composer.handleDraftKey(key))
+			return widgetFor(composer.field)?.key?.(composer.field, key, this.#draftContext()) ?? false;
+		return true;
+	}
+
+	#pasteToDraft(paste: PasteEvent): void {
+		const { composer } = this.ctx;
+		if (!bubblePaste(pathTo([composer.node], composer.field), paste))
+			widgetFor(composer.field)?.paste?.(composer.field, paste, this.#draftContext());
+	}
+
+	#draftContext(): WidgetContext {
+		const { composer, shell } = this.ctx;
+		return widgetContext(pathTo([composer.node], composer.field), {
+			focus: node => shell.focus(node),
+			pageRows: shell.size().rows,
+		});
 	}
 
 	#advanceDialogQueue(): void {
