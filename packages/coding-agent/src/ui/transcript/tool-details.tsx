@@ -6,10 +6,11 @@ import { defineRolePainter, EMPTY_BLOCK } from "@thesiclab/trailcam-tui/term/pai
 import { padTo, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { termOf } from "../styles/messages/fill";
-import { labTheme } from "../scene/lab";
+import { isLabTheme, labTheme } from "../scene/lab";
 import { SPLIT_MIN, textColumns } from "../scene/page";
 import type { Trail } from "../scene/scene";
 import { type Step, stepTitle } from "../scene/steps";
+import { chatGutter } from "./messages/speaker-frame";
 import { conciseLine, type ToolCall } from "./tool-block";
 
 const REFERENCE = "[Reference]";
@@ -54,10 +55,13 @@ defineRolePainter("col", "trailcam.activity", (node, cx) => {
 	const { pinned, reference } = termOf<{ pinned: boolean; reference?: boolean }>(node);
 	const showReference = reference && cx.width >= REFERENCE.length + 12;
 	const summaryWidth = showReference ? cx.width - REFERENCE.length - 1 : cx.width;
-	const room = Math.max(1, summaryWidth - 2);
+	// On the lab's page the call stands under the messages' text, its mark in the cell before it.
+	const lab = isLabTheme(cx.theme);
+	const lead = `${" ".repeat(lab ? chatGutter(cx.width) : 0)}${pinned ? "▸" : " "}${lab ? "" : " "}`;
+	const room = Math.max(1, summaryWidth - lead.length);
 	const row = cx.paint(child, room).rows.find(line => Bun.stripANSI(line).trim());
 	if (row === undefined) return EMPTY_BLOCK;
-	const summary = truncate(`${pinned ? "▸ " : "  "}${row}`, summaryWidth);
+	const summary = truncate(`${lead}${row}`, summaryWidth);
 	const hits = [{ node, act: "pin", row: 0, col: 0, width: showReference ? summaryWidth + 1 : cx.width, height: 1 }];
 	if (showReference) {
 		hits.push({ node, act: "reference", row: 0, col: summaryWidth + 1, width: REFERENCE.length, height: 1 });

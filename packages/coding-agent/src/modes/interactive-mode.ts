@@ -231,6 +231,7 @@ import {
 	disposeProgramStatus,
 	holdAcceptedRun,
 	holdBlockedStatus,
+	waitingOnUser,
 	initProgramStatus,
 	promptZonesEnabled,
 	setProgramStatusEnabled,
@@ -341,13 +342,13 @@ import { feedback, type ShowStatusOptions } from "./view-model/chrome/status-not
 import { DEFAULT_FIGURE_CELL, type FigureCell, figureMaxRows } from "../ui/transcript/figures/svg";
 import { isForeignSession, listRecentSessions, type SessionInfo as SavedSession } from "../session/session-listing";
 import { ChangesPage } from "../ui/scene/changes-page";
-import { HelpersPage } from "../ui/scene/helpers-page";
+import { helperFacts, HelpersPage } from "../ui/scene/helpers-page";
 import { HomePage, type OpenJob } from "../ui/scene/home-page";
 import { ITEM17_ASK, ITEM17_STATE, type Item17State } from "../trailcam/item17-home";
 import { item17ScenePage } from "../trailcam/item17-scene-page";
 import { MemoryPage } from "../ui/scene/memory-page";
 import { Places } from "../ui/scene/page";
-import { stepTitle } from "../ui/scene/steps";
+import { stepTitle, treeOf, viewStep } from "../ui/scene/steps";
 import { memoryPages } from "../trailcam/essence/pages";
 import { readOtherWindows } from "./interactive/other-windows";
 import { ToolDetails } from "../ui/transcript/tool-details";
@@ -502,7 +503,9 @@ import {
 	type Signal,
 	signal,
 	untrack,
+	type UiNode,
 } from "@thesiclab/trailcam-tui";
+import { isRecord } from "@thesiclab/trailcam-utils/type-guards";
 
 import { insideMultiplexer } from "@thesiclab/trailcam-tui/driver/mux/detect";
 import { setLinkSchemes } from "@thesiclab/trailcam-tui/term/painters/md";
@@ -1967,6 +1970,11 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#frame.trail.set(this.#details.trail);
 		this.#places = this.#makePlaces();
 		this.#frame.places.set(this.#places);
+		this.#effect(() => {
+			const { dock } = this.shell;
+			const request = dock.slot("approval").view() ?? dock.slot("ask").view();
+			this.#waitingSince.set(request === undefined ? undefined : Date.now());
+		});
 		this.#eventBusUnsubscribers.push(() => this.#places.dispose());
 		const item17 = eventBus?.on(ITEM17_STATE, state => this.#frame.item17.set(state as Item17State));
 		if (item17) this.#eventBusUnsubscribers.push(item17);
@@ -2148,6 +2156,10 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#omfgController = new OmfgController(this);
 		this.#cleanseController = new CleanseCommandController(this);
 		this.#extensionUiController = new ExtensionUiController(this);
+		this.#extensionUiController.changes = {
+			shown: () => this.#places.place() !== "changes" && this.#places.pages.changes.stand.count() > 0,
+			open: () => this.#places.go("changes"),
+		};
 		this.#eventController = new EventController(this);
 		this.#commandController = new CommandController(this);
 		this.#todoCommandController = new TodoCommandController(this);
@@ -2396,16 +2408,41 @@ export class InteractiveMode implements InteractiveModeContext {
 					() => this.viewSession.sessionManager.getCwd(),
 				),
 				item17: item17ScenePage(this),
-				memory: new MemoryPage(() => memoryPages(this.sessionManager.getCwd())),
-				helpers: new HelpersPage(this.#frame.workShelf.helpers, id => {
-					this.#places.go("chat");
-					this.#focusSubagentFromHud(id);
-				}),
+				memory: new MemoryPage(
+					() => memoryPages(this.sessionManager.getCwd()),
+					() => {
+						const used = new Set<string>();
+						for (const step of this.#details.trail.steps())
+							for (const { name, facts } of step.calls) {
+								const args = facts.args();
+								const done = facts.result()?.isError === false && !facts.partial();
+								if ((name === "essence_read" || name === "essence_save") && done && isRecord(args))
+									used.add(String(args.id));
+							}
+						return used;
+					},
+				),
+				helpers: new HelpersPage(
+					this.#frame.workShelf.helpers,
+					id => {
+						this.#places.go("chat");
+						this.#focusSubagentFromHud(id);
+					},
+					id => {
+						// Read again with every change of the list: the observers are no signals.
+						this.#frame.workShelf.helpers();
+						const session = this.#observerRegistry.getSessions().find(helper => helper.id === id);
+						return session && helperFacts(session, AgentRegistry.global().get(id));
+					},
+				),
 			},
 			() => shell.focused() === composer.field && composer.text() === "" && composer.pendingImages.length === 0,
 			this.splitToolDetails && this.session.messages.length === 0 ? "home" : "chat",
 		);
 	}
+
+	/** When the request on screen came up. */
+	readonly #waitingSince = signal<number | undefined>(undefined);
 
 	/** The chat of this window as the home screen lists it. */
 	#openJob(): OpenJob {
@@ -2418,12 +2455,20 @@ export class InteractiveMode implements InteractiveModeContext {
 		const running = this.hud.status.current()?.kind === "working";
 		const { trail } = this.#details;
 		const step = trail.steps()[trail.current()];
+		const approval = dock.slot("approval").view();
+		const request = approval ?? dock.slot("ask").view();
+		const since = this.#waitingSince();
 		const { sessionName, cwd } = this.statusLine.facts();
 		return {
 			id: this.sessionManager.getSessionId(),
 			name: sessionName ?? "This chat",
 			cwd,
 			state: asks ? "waiting" : running ? "running" : "resting",
+			trees: trail.steps().map(each => treeOf(viewStep(each, waitingOnUser(), Date.now))),
+			helpers: this.hud.subagents.entries().length,
+			question: asks !== undefined && approval === undefined,
+			...(asks && since !== undefined ? { waitingSince: since } : {}),
+			...(asks && request ? { request: request as UiNode } : {}),
 			said: asks ?? (step ? stepTitle(step, trail.summary(step.at)) : running ? "Working" : "No steps yet"),
 		};
 	}

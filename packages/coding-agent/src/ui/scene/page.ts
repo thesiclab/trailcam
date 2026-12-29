@@ -88,6 +88,8 @@ export interface ScenePage {
 	key?(key: KeyEvent): boolean;
 	/** The page came on screen; the returned function runs when it leaves. */
 	open?(): (() => void) | undefined;
+	/** The dock's dialog that this page draws itself; the dock keeps it, with its keys, and draws no rows for it. */
+	readonly holds?: Accessor<UiNode | undefined>;
 	/** After the name on its tab: a count, or `!` when it needs the user. */
 	flag?(): string;
 }
@@ -168,6 +170,8 @@ export class Places {
 			}
 			case "pageUp":
 			case "pageDown":
+				// They scroll the details of the request that has the keys.
+				if (!focused && page.holds?.()) return false;
 				this.scroll(key.id === "pageUp" ? -8 : 8);
 				return true;
 			case "up":

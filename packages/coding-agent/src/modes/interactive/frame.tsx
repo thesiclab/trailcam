@@ -25,7 +25,12 @@ import {
 import type { ResizeScrollback, TerminalDriverOptions } from "@thesiclab/trailcam-tui/driver/index";
 import { setBlobFiles } from "@thesiclab/trailcam-tui/native/blobs";
 import { floats } from "@thesiclab/trailcam-tui/native/reconcile";
-import { DEFAULT_SPINNER_INTERVAL_MS, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import {
+	DEFAULT_SPINNER_INTERVAL_MS,
+	defineRolePainter,
+	EMPTY_BLOCK,
+	staticEnvironment,
+} from "@thesiclab/trailcam-tui/term/paint";
 import type { ScreenMode, SelectionMotion, TranscriptScroll } from "@thesiclab/trailcam-tui/term/backend";
 import { renderBlock } from "@thesiclab/trailcam-tui/term/render";
 import { bgSgr, fgSgr } from "@thesiclab/trailcam-tui/theme/color";
@@ -92,6 +97,7 @@ import {
 import type { StatusContext } from "../../ui/status/facts";
 import { type ActivityFooter, createStatusLine, shapePlacement } from "../../ui/status/status-line";
 import { paintActivityFooter } from "../../ui/styles/dock/status";
+import { termOf } from "../../ui/styles/messages/fill";
 import { composerShape, SCREEN_SHAPE, type StatusAttachment } from "../../ui/styles/composer/shapes";
 import { welcomeTip } from "../../ui/welcome/tips";
 import { Welcome, WelcomeModel } from "../../ui/welcome/welcome";
@@ -120,6 +126,13 @@ const TRANSCRIPT_SELECTION_KEYS: readonly (readonly [Keybinding, SelectionMotion
 	["app.transcript.selectLineEnd", "line-end"],
 	["app.transcript.clearSelection", "clear"],
 ];
+
+/** See {@link AppFrame.places}: a dialog that the open page draws takes no rows in the dock. */
+defineRolePainter("col", "trailcam.dialog", (node, cx) => {
+	const child = node.children()[0];
+	if (!child || termOf<{ held(): boolean }>(node).held?.()) return EMPTY_BLOCK;
+	return cx.paint(child, cx.width, cx.height);
+});
 
 /** How the frame starts. */
 export interface AppFrameOptions {
@@ -765,6 +778,18 @@ export class AppFrame {
 		this.welcomeBlock = undefined;
 	}
 
+	/** `dialog` as the dock draws it: no rows while the open page draws it, and still there for its keys. */
+	#unlessHeld(dialog: JSXNode): JSXNode {
+		return (
+			<col
+				role="trailcam.dialog"
+				term={{ held: () => dialog !== undefined && this.places()?.page()?.holds?.() === dialog }}
+			>
+				{dialog}
+			</col>
+		);
+	}
+
 	#mountDock(): void {
 		const { dock } = this.shell;
 		const hud = this.hud;
@@ -813,6 +838,7 @@ export class AppFrame {
 					</col>
 				) : undefined,
 		);
+		dock.wrapAsk = ask => this.#unlessHeld(ask);
 		dock.held = () => hud.status.current()?.kind === "working";
 		dock.slot("pendingShell").set(() => <PendingShellRuns runs={this.pendingShellRuns} />);
 		dock.slot("pendingMessages").set(() => <QueuedMessages model={hud.queue} />);
@@ -861,7 +887,7 @@ export class AppFrame {
 		dock.slot("widgetsAbove").set(() => <HookWidgets model={hud.widgets} placement="aboveEditor" />);
 		dock.slot("widgetsBelow").set(() => <HookWidgets model={hud.widgets} placement="belowEditor" />);
 		dock.slot("composer").set(() => (
-			<col key="composer" transition="layout">
+			<col key="composer" transition="layout" term={{ role: "omp.dock.ask-column" }}>
 				{/* A waiting tool approval shares the composer's column, over the editor that takes its typing. */}
 				{() => this.#approvalView()}
 				{() => this.#dialogView()}
@@ -897,7 +923,7 @@ export class AppFrame {
 	 */
 	#approvalView(): JSXNode {
 		const approval = this.shell.dock.slot("approval");
-		if (!this.shell.native()) return approval.view();
+		if (!this.shell.native()) return approval.occupied() ? this.#unlessHeld(approval.view()) : undefined;
 		if (!approval.occupied()) return undefined;
 		return (
 			<col key="approval" role="omp.dock.dialog" motionKey="dialog">
