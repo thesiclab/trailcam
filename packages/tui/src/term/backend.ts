@@ -32,7 +32,7 @@ import type {
 	TerminalCapabilities,
 	TerminalDriver,
 } from "../driver/contract";
-import { dropCutImages, holdsImage } from "../driver/images/anchor";
+import { dropCutImages, holdsImage, RESERVED_ROW } from "../driver/images/anchor";
 import { DEFAULT_CELL, layoutCell } from "../driver/images/fit";
 import type { TerminalImages } from "../driver/images/store";
 import { KITTY_PLACEHOLDER } from "../driver/images/kitty";
@@ -79,6 +79,8 @@ import { TranscriptPointer } from "./transcript-pointer";
 import { type WidgetContext, widgetContext, widgetFor } from "./widgets";
 import "./painters";
 
+/** Transcript rows a fullscreen head leaves free before it shrinks. */
+const MIN_CHAT_ROWS = 6;
 /** Tick of a block drawing smooth motion (a shimmer sweep), ms. */
 const SMOOTH_TICK_MS = 1000 / 20;
 
@@ -91,7 +93,7 @@ export type ScreenMode = "inline" | "fullscreen";
 
 type SidePaneAction = Cell & { readonly width: number; run(): void };
 
-/** A companion to the fullscreen transcript. Full width covers chat, not its composer. */
+/** A companion to the fullscreen transcript and its dock. Full width covers chat, not the dock. */
 export interface FullscreenSidePane {
 	readonly width: number;
 	rows(
@@ -100,6 +102,12 @@ export interface FullscreenSidePane {
 		paint: (node: UiNode, width: number) => Block,
 	): { readonly rows: readonly string[]; readonly actions?: readonly SidePaneAction[] };
 	scroll(by: number): void;
+}
+
+/** SGR that opens a screen's background and its text color. */
+export interface ScreenPage {
+	readonly bg: string;
+	readonly fg: string;
 }
 
 /** Adjust the active transcript selection from the keyboard. */
@@ -128,6 +136,8 @@ interface ScrollAnchor {
 interface SessionWindow {
 	/** Its first row (the tail-following window's too, so scrolling starts from what is on screen). */
 	readonly top: ScrollAnchor | undefined;
+	/** Screen row it starts on, under the head. */
+	readonly screenTop: number;
 	/** Transcript rows on screen (the indicator row included). */
 	readonly rows: number;
 	readonly width: number;
@@ -193,6 +203,8 @@ export interface TermBackendOptions {
 	/** Whether the terminal is reporting mouse events now; absent when the driver supplies them directly. */
 	readonly mouseReporting?: Accessor<boolean>;
 	readonly sidePane?: (columns: number) => FullscreenSidePane | undefined;
+	/** Colors of the fullscreen screen under its head; undefined: the terminal's own. */
+	readonly page?: Accessor<ScreenPage | undefined>;
 	/** Copy plain transcript text through the host's clipboard service. */
 	readonly copySelection?: (text: string) => void;
 	/** Copy non-empty fullscreen selections on release (default true). */
@@ -359,6 +371,7 @@ function composite(
 	left: number,
 	width: number,
 	fullscreenSession: boolean,
+	head: number,
 ): void {
 	for (let i = 0; i < block.rows.length; i++) {
 		const target = top + i;
@@ -372,13 +385,26 @@ function composite(
 		let after = "";
 		if (afterStart < width) {
 			const full = padTo(base, width);
-			// Placeholder colors and diacritics are image coordinates, not decoration.
+			// Placeholder colors and diacritics are image coordinates, not decoration. The head is a picture too.
 			after =
-				fullscreenSession && full.includes(KITTY_PLACEHOLDER)
+				target < head || (fullscreenSession && full.includes(KITTY_PLACEHOLDER))
 					? sliceColumns(full, afterStart, width)
 					: sliceAfter(full, afterStart);
 		}
 		rows[target] = `${before}\x1b[0m${cell}\x1b[0m${after}`;
+	}
+}
+
+/** Put `rows` from row `from` on `page`: a reset inside them gives back the color it ended, and only that. */
+function layPage(rows: string[], from: number, width: number, { bg, fg }: ScreenPage): void {
+	for (let y = from; y < rows.length; y++) {
+		const row = rows[y]!;
+		// A picture's empty rows stay as they are; padding a row that draws one would paint over it.
+		if (row.trim() === RESERVED_ROW) continue;
+		const laid = (holdsImage(row) ? row : padTo(row, width)).replace(/\x1b\[(0|39|49)?m/g, (reset, code) =>
+			code === "39" ? fg : code === "49" ? bg : `${reset}${bg}${fg}`,
+		);
+		rows[y] = `${bg}${fg}${laid}\x1b[0m`;
 	}
 }
 
@@ -584,7 +610,15 @@ export class TermBackend {
 	#search: TranscriptSearch | undefined;
 	/** The fullscreen transcript window the last frame drew; undefined when none is on screen. */
 	#window: SessionWindow | undefined;
-	#side: { pane: FullscreenSidePane; left: number; height: number; actions?: readonly SidePaneAction[] } | undefined;
+	#side:
+		| {
+				pane: FullscreenSidePane;
+				left: number;
+				top: number;
+				height: number;
+				actions?: readonly SidePaneAction[];
+		  }
+		| undefined;
 	#mainJump: Cell | undefined;
 	#index: TranscriptIndex | undefined;
 	#pointer: TranscriptPointer | undefined;
@@ -855,15 +889,17 @@ export class TermBackend {
 			this.requestRender();
 			return false;
 		}
-		if (
-			event.type === "mouse" &&
-			event.mouse.action === "press" &&
-			event.mouse.row < (this.#window?.rows ?? 0) &&
-			(event.mouse.button === "wheel-up" || event.mouse.button === "wheel-down")
-		) {
-			search.browse();
-			this.#pointer?.input(event.mouse, event.mouse.row);
-			return true;
+		if (event.type === "mouse" && event.mouse.action === "press" && this.#window) {
+			const row = event.mouse.row - this.#window.screenTop;
+			if (
+				row >= 0 &&
+				row < this.#window.rows &&
+				(event.mouse.button === "wheel-up" || event.mouse.button === "wheel-down")
+			) {
+				search.browse();
+				this.#pointer?.input(event.mouse, row);
+				return true;
+			}
 		}
 		if (
 			event.type === "key" &&
@@ -1176,6 +1212,9 @@ export class TermBackend {
 		}
 		this.#pointerCovers.length = 0;
 		this.#hitLayer = layer;
+		/** Rows of the fullscreen session's head. */
+		let head = 0;
+		const page = flush ? undefined : this.#options.page?.();
 		/** Draw a layer over `rows`; `term.transcriptInset` puts it inside the chat pane instead of the whole screen. */
 		const place = (rows: string[], node: UiNode): void => {
 			const props = node.props();
@@ -1219,7 +1258,7 @@ export class TermBackend {
 				fullscreenSession && this.#options.images
 					? maskOverlayImages(rows, top, block.rows.length, left, overlayCols, this.#options.images.rasterCell().w)
 					: undefined;
-			composite(rows, block, top, left, width, fullscreenSession);
+			composite(rows, block, top, left, width, fullscreenSession, head);
 			restore?.();
 			if (block.cursor) cursor = { row: top + block.cursor.row, col: left + block.cursor.col };
 			for (const hit of block.hits ?? []) hits.push({ hit, top, left });
@@ -1237,6 +1276,7 @@ export class TermBackend {
 			for (const hit of block.hits ?? []) hits.push({ hit, top: 0, left: 0 });
 			// Sheets opened over a fullscreen layer (a help sheet over an app) draw on top of it.
 			for (const node of layer.slice(fullscreenAt + 1)) place(rows, node);
+			if (page && screen === "fullscreen") layPage(rows, 0, width, page);
 			this.#hits = hits;
 			// The normal screen stays as it was under the alternate one: the viewport keeps its place.
 			this.#nextPin = this.#pin;
@@ -1249,7 +1289,9 @@ export class TermBackend {
 			if (modal) this.#pointer?.blur();
 			const session = this.#composeSession(width, height, hits, !modal);
 			cursor = session.cursor;
+			head = session.head;
 			for (const node of layer) place(session.rows, node);
+			if (page) layPage(session.rows, head, width, page);
 			this.#hits = hits;
 			// The normal screen stays as it was under the alternate one.
 			this.#nextPin = this.#pin;
@@ -1735,8 +1777,9 @@ export class TermBackend {
 	}
 
 	/**
-	 * The fullscreen session frame (before layers): the transcript window over the dock pinned to the
-	 * bottom row. The window follows the tail, or starts at {@link #anchor} (clamped to the
+	 * The fullscreen session frame (before layers): the head, the transcript window over the dock with
+	 * the side pane beside both, and the foot pinned to the bottom row.
+	 * The window follows the tail, or starts at {@link #anchor} (clamped to the
 	 * transcript; one that reaches the tail follows it again) with a row counting what is below it.
 	 */
 	#composeSession(
@@ -1744,12 +1787,18 @@ export class TermBackend {
 		height: number,
 		hits: { hit: Hit; top: number; left: number }[],
 		wheel: boolean,
-	): { rows: string[]; cursor: Cell | null } {
+	): { rows: string[]; cursor: Cell | null; head: number } {
 		let cursor: Cell | null = null;
 		const search = this.#search;
+		const foot = search ? [] : (this.#surface.foot?.() ?? []).map(node => this.#paint(node, screenWidth));
+		const footRows = foot.reduce((sum, block) => sum + block.rows.length, 0);
+		const pane = search ? undefined : this.#options.sidePane?.(screenWidth);
+		const left = pane ? Math.max(0, screenWidth - pane.width) : screenWidth;
+		// A narrow details view covers chat without unmounting its document or losing its anchor.
+		const chatWidth = left || screenWidth;
 		const dock: Placed[] = [];
 		let dockRows = search ? 1 : 0;
-		for (const block of search ? [] : this.#paintDock(screenWidth, height)) {
+		for (const block of search ? [] : this.#paintDock(chatWidth, Math.max(1, height - footRows))) {
 			// Inline dock painters include breathing room between the ledger and controls.
 			// On the fixed screen give leading, purely decorative blank rows back to the transcript.
 			let skip = 0;
@@ -1764,11 +1813,20 @@ export class TermBackend {
 			dock.push({ block, top: dockRows - skip, left: 0 });
 			dockRows += block.rows.length - skip;
 		}
-		const room = Math.max(0, height - dockRows);
-		const pane = search ? undefined : this.#options.sidePane?.(screenWidth);
-		const left = pane ? Math.max(0, screenWidth - pane.width) : screenWidth;
-		// A narrow details view covers chat without unmounting its document or losing its anchor.
-		const chatWidth = left || screenWidth;
+		// The dock and a few rows of chat come before the head, which is painted again to fit what is left.
+		const head: string[] = [];
+		for (const node of this.#surface.head?.() ?? []) {
+			const free = Math.max(0, height - footRows - dockRows - MIN_CHAT_ROWS - head.length);
+			let block = this.#paint(node, screenWidth);
+			if (block.rows.length > free) block = this.#paint(node, screenWidth, free);
+			for (const hit of block.hits ?? []) hits.push({ hit, top: head.length, left: 0 });
+			for (const row of block.rows) head.push(row);
+		}
+		const headHits = hits.length;
+		const room = Math.max(0, height - head.length - footRows - dockRows);
+		// Where a screen too short for everything cuts: the head goes first.
+		const over = Math.max(0, head.length + room + dockRows + footRows - height);
+		const screenTop = head.length - over;
 		const main = this.#surface.main();
 		const lane = chatWidth > 1 && (this.#options.scrollbar?.() ?? true);
 		const width = lane ? chatWidth - 1 : chatWidth;
@@ -1831,10 +1889,11 @@ export class TermBackend {
 			}
 			if (block.cursor && this.#surface.focused()) {
 				const row = top + block.cursor.row;
-				if (row >= 0 && row < window.length) cursor = { row, col: block.cursor.col };
+				if (row >= 0 && row < window.length) cursor = { row: head.length + row, col: block.cursor.col };
 			}
 			for (const hit of block.hits ?? []) {
-				if (top + hit.row >= 0 && top + hit.row + hit.height <= window.length) hits.push({ hit, top, left: 0 });
+				if (top + hit.row >= 0 && top + hit.row + hit.height <= window.length)
+					hits.push({ hit, top: head.length + top, left: 0 });
 			}
 		}
 		dropCutImages(window, 0);
@@ -1845,6 +1904,7 @@ export class TermBackend {
 		while (window.length < room) window.push("");
 		this.#window = {
 			top: index < main.length ? { node: main[index]!, row: skip } : undefined,
+			screenTop,
 			rows: room,
 			width,
 			wheel,
@@ -1864,27 +1924,26 @@ export class TermBackend {
 			below > 0 && !search,
 		);
 		if (left && !search) {
-			if (gutterJumpRow !== undefined) this.#mainJump = { row: gutterJumpRow, col: width };
-			else if (indicator) this.#mainJump = { row: room - 1, col: 0 };
+			if (gutterJumpRow !== undefined) this.#mainJump = { row: screenTop + gutterJumpRow, col: width };
+			else if (indicator) this.#mainJump = { row: screenTop + room - 1, col: 0 };
 		}
-		if (pane) {
-			const { rows: details, actions } = pane.rows(screenWidth - left, room, (node, cols) => this.#paint(node, cols));
-			if (!left) {
-				hits.length = 0;
-				cursor = null;
-			}
-			for (let y = 0; y < room; y++) {
-				const prefix = left ? `${padTo(window[y]!, left)}\x1b[0m` : "";
-				window[y] = prefix + (details[y] ?? "");
-			}
-			this.#side = { pane, left, height: room, actions };
-		}
-		const rows = window;
+		const rows = head;
+		const headRows = head.length;
 		if (search) {
 			const bar = search.bar(this.#driver.columns, room);
+			for (const row of window) rows.push(row);
 			rows.push(bar.text);
-			return { rows, cursor: { row: room, col: bar.col } };
+			return { rows, cursor: { row: headRows + room, col: bar.col }, head: headRows };
 		}
+		if (pane && !left) {
+			// It stands in the chat's place: the dock under it stays.
+			const { rows: details, actions } = pane.rows(screenWidth, room, (node, cols) => this.#paint(node, cols));
+			hits.length = headHits;
+			cursor = null;
+			for (let y = 0; y < room; y++) window[y] = details[y] ?? "";
+			this.#side = { pane, left, top: screenTop, height: room, actions };
+		}
+		for (const row of window) rows.push(row);
 		const dockTop = rows.length;
 		for (const placed of dock) {
 			for (let row = Math.max(0, -placed.top); row < placed.block.rows.length; row++)
@@ -1893,19 +1952,38 @@ export class TermBackend {
 				cursor = { row: dockTop + placed.top + placed.block.cursor.row, col: placed.block.cursor.col };
 			for (const hit of placed.block.hits ?? []) hits.push({ hit, top: dockTop + placed.top, left: 0 });
 		}
-		// A dock taller than the screen keeps its bottom rows (the editor).
-		const over = rows.length - height;
+		if (pane && left) {
+			const tall = rows.length - headRows;
+			const { rows: details, actions } = pane.rows(screenWidth - left, tall, (node, cols) =>
+				this.#paint(node, cols),
+			);
+			for (let y = 0; y < tall; y++)
+				rows[headRows + y] = `${padTo(rows[headRows + y]!, left)}\x1b[0m${details[y] ?? ""}`;
+			this.#side = { pane, left, top: screenTop, height: tall, actions };
+		}
+		for (const block of foot) {
+			for (const hit of block.hits ?? []) hits.push({ hit, top: rows.length, left: 0 });
+			for (const row of block.rows) rows.push(row);
+		}
+		// A screen too short for its dock keeps the bottom rows (the editor).
 		if (over > 0) {
 			rows.splice(0, over);
 			dropCutImages(rows, 0);
 			if (cursor) cursor = cursor.row >= over ? { row: cursor.row - over, col: cursor.col } : null;
 			for (const entry of hits) entry.top -= over;
 		}
-		return { rows, cursor };
+		return { rows, cursor, head: Math.max(0, screenTop) };
 	}
 
 	#regions(): UiNode[] {
-		return [...this.#surface.layer(), ...this.#surface.dock(), ...this.#surface.main()];
+		const surface = this.#surface;
+		return [
+			...surface.layer(),
+			...surface.dock(),
+			...(surface.head?.() ?? []),
+			...(surface.foot?.() ?? []),
+			...surface.main(),
+		];
 	}
 
 	#widgetContext(path: readonly UiNode[]): WidgetContext {
@@ -1991,6 +2069,7 @@ export class TermBackend {
 		}
 		const pointer =
 			this.#window?.wheel && (!this.#hitLayer?.length || this.#searchable()) ? this.#pointer : undefined;
+		const windowRow = viewportRow - (this.#window?.screenTop ?? 0);
 		const pressed = this.#pressedAction;
 		this.#pressedAction = undefined;
 		// Resolve a click before the same release can copy a selection, but only against drawn hits.
@@ -2002,7 +2081,7 @@ export class TermBackend {
 			pressed.row === viewportRow &&
 			pressed.col === mouse.col &&
 			this.#driver.frameCurrent?.() !== false;
-		if (!release && pointer?.capture(mouse, viewportRow)) return;
+		if (!release && pointer?.capture(mouse, windowRow)) return;
 		const cover =
 			(pointer || pressed || !this.#window) &&
 			this.#pointerCovers.findLast(
@@ -2011,7 +2090,8 @@ export class TermBackend {
 			);
 		const side = this.#side;
 		if (pointer && !cover) {
-			const inSide = side && viewportRow < side.height && mouse.col >= side.left;
+			const inSide =
+				side && viewportRow >= side.top && viewportRow < side.top + side.height && mouse.col >= side.left;
 			if (
 				mouse.action === "press" &&
 				mouse.button === "left" &&
@@ -2021,7 +2101,7 @@ export class TermBackend {
 				if (inSide) {
 					const col = mouse.col - side.left;
 					const action = side.actions?.find(
-						hit => viewportRow === hit.row && col >= hit.col && col < hit.col + hit.width,
+						hit => viewportRow - side.top === hit.row && col >= hit.col && col < hit.col + hit.width,
 					);
 					if (action) {
 						pointer.reset();
@@ -2069,7 +2149,7 @@ export class TermBackend {
 							row: viewportRow,
 							col: mouse.col,
 						};
-					if (!cover) pointer?.input(mouse, viewportRow);
+					if (!cover && windowRow >= 0) pointer?.input(mouse, windowRow);
 					return;
 				}
 				break;
@@ -2096,8 +2176,8 @@ export class TermBackend {
 				return;
 			}
 		}
-		if (pointer && !cover) {
-			if (!release || !pointer.capture(mouse, viewportRow)) pointer.input(mouse, viewportRow);
+		if (pointer && !cover && windowRow >= 0) {
+			if (!release || !pointer.capture(mouse, windowRow)) pointer.input(mouse, windowRow);
 		}
 	}
 
