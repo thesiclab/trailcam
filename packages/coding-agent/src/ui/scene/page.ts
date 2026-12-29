@@ -157,14 +157,18 @@ export class Places {
 			return true;
 		}
 		const { stand } = page;
-		switch (key.id) {
+		const browse = focused && page === this.pages.memory;
+		const id = browse && key.id === "left" ? "f7" : browse && key.id === "right" ? "f8" : key.id;
+		switch (id) {
 			case "f7":
 			case "f8":
 			case "shift+f7":
 			case "shift+f8": {
-				const by = key.id.endsWith("f7") ? -1 : 1;
+				const by = id.endsWith("f7") ? -1 : 1;
 				const count = stand.count();
-				if (count > 0) stand.pick(Math.max(0, Math.min(count - 1, stand.picked() + by)));
+				const next = stand.picked() + by;
+				if (id !== key.id && (next < 0 || next >= count)) return true;
+				if (count > 0) stand.pick(Math.max(0, Math.min(count - 1, next)));
 				this.#top();
 				return true;
 			}

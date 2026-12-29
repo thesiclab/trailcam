@@ -76,7 +76,7 @@ Morgan line cards close individually after 5 seconds. Change **Morgan Card Timeo
 - **Home** lists your newest saved chats: what needs you, what runs, what is open in another window, and what rests. Choose with the arrow keys and press **Enter**, or click. A window works on one chat at a time, so Trailcam asks before it leaves a chat whose work still runs. For a chat in another window, Home knows whether it runs or waits only when that window shares it with `/collab`; otherwise it says only that the chat is open.
 - **Changes** shows each file that the calls in this chat changed, with what was done to it.
 - **Item 17** shows its [Home page](item17.md).
-- **Memory** shows the pages of Essence, read only. `/essence` changes them.
+- **Memory** shows the pages of Essence, read only. With an empty draft, press **←** or **→** for the previous or next file. `/essence` changes them.
 - **Helpers** lists the agents that work or worked for this chat. **Enter** or a click shows an agent's chat.
 
 On a page, **F7** and **F8** pick the previous or next thing in the photo, and the arrow keys, **PgUp**, **PgDn** and the wheel scroll. Tabs need the split screen (`display.splitToolDetails`).
