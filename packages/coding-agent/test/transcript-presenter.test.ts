@@ -411,9 +411,9 @@ describe("extension transcript presenters", () => {
 		appendReply(words, 3);
 		await startRendered();
 		const drag = async (named: RegExp, right: number) => {
-			await term.waitFor(rows => rows.some(row => named.test(row)) && rows.some(row => row.includes("the end")));
+			await term.waitFor(rows => rows.some(row => named.test(row)) && rows.some(row => /\bend +│/.test(row)));
 			const top = term.screen().findIndex(row => named.test(row)) + 1;
-			const bottom = term.screen().findIndex(row => row.includes("the end")) + 1;
+			const bottom = term.screen().findIndex(row => /\bend +│/.test(row)) + 1;
 			expect(bottom).toBeGreaterThan(top);
 			copied.mockClear();
 			term.feed(`\x1b[<0;1;${top}M\x1b[<32;${right};${bottom}M\x1b[<0;${right};${bottom}m`);
@@ -421,9 +421,9 @@ describe("extension transcript presenters", () => {
 			if (!copied.mock.calls.length) mode.shell.host!.copySelection();
 			expect(copied.mock.calls.at(-1)?.[0].trim()).toBe(words);
 		};
-		await drag(/^ +\d\d:\d\d  Trailcam +[┃│]/, 76);
+		await drag(/^ +╭ \d\d:\d\d  Trailcam ─/, 76);
 		term.feed("\x1b[17~"); // F6 gives the chat the whole width.
-		await drag(/^ +\d\d:\d\d  Trailcam  Body contains/, 130);
+		await drag(/^ +\d\d:\d\d  Trailcam +│ Body contains/, 130);
 		expect(screen()).not.toMatch(/[╭╰]─.*Assistant/);
 	});
 

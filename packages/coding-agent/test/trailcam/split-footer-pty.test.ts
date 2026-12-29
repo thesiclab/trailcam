@@ -95,6 +95,7 @@ test.skipIf(process.platform !== "linux")(
 			const scrollChatUp = () => terminal.write("\x1b[<64;10;20M".repeat(40));
 			const scrollDetailsUp = () => terminal.write("\x1b[<64;120;20M".repeat(500));
 			expect(chatArrow()).toBe(-1);
+			expect(screen().some(line => line.includes("[Reference]│"))).toBe(true);
 			expect(detailArrow()).toBe(false);
 			scrollChatUp();
 			await until(() => rowOf("Chat 0") >= 0 && chatArrow() >= 0);

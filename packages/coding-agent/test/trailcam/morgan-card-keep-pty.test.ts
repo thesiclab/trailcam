@@ -162,11 +162,14 @@ test.skipIf(process.platform !== "linux")(
 		function card(text: string) {
 			const lines = screen();
 			const body = lines.findIndex(line => line.includes(text));
+			// A chat frame can start beside the card body. Search only inside the Morgan panel.
+			const panel = lines.find(line => line.includes("╭─ Morgan line"))?.indexOf("╭─ Morgan line") ?? -1;
+			if (panel < 0 || body < 0) return { kept: false, dismissRow: -1 };
 			let head = body;
-			while (head > 0 && !lines[head]!.includes("╭")) head--;
+			while (head > 0 && !lines[head]!.slice(panel + 1).includes("╭")) head--;
 			let foot = body;
 			while (foot < lines.length - 1 && !lines[foot]!.includes("[ dismiss ]")) foot++;
-			return { kept: body >= 0 && lines[head]!.includes("kept"), dismissRow: foot };
+			return { kept: lines[head]!.slice(panel + 1).includes("kept"), dismissRow: foot };
 		}
 		try {
 			await until(() => contains(kept) && contains(other));
