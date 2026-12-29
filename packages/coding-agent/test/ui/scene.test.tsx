@@ -2,6 +2,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import { signal, type UiNode } from "@thesiclab/trailcam-tui";
 import { createTestTerminal, type TestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { renderMarkdownFrame } from "@thesiclab/trailcam-tui/text/markdown/index";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import { labTheme } from "../../src/ui/scene/lab";
 import { type Step, stepTitle, viewStep } from "../../src/ui/scene/steps";
 import { initTheme } from "../../src/ui/theme/service";
 import { Transcript } from "../../src/ui/shell/transcript";
@@ -21,6 +24,17 @@ const settle = (tool: ToolCall, at: number, isError = false) => {
 	tool.updateResult({ content: [{ type: "text", text: `${tool.id} body` }], isError }, false, at + 1500);
 };
 const step = (...calls: ToolCall[]): Step => ({ at: calls[0]!.calledAt, calls });
+
+for (const name of ["dark", "light"]) {
+	it(`keeps ${name} syntax colors in code blocks even with plain prose`, () => {
+		const base = loadThemeSync(name);
+		const theme = labTheme(base);
+		const { rows } = renderMarkdownFrame('```ts\nconst label = "ready";\n```', 80, { theme, colorful: false });
+		const code = rows.find(row => Bun.stripANSI(row).includes("const label"))!;
+		expect(code).toContain(base.fg("syntaxKeyword", "const"));
+		expect(code).toContain(base.fg("syntaxString", "ready"));
+	});
+}
 
 describe("a step", () => {
 	it("says how its calls stand and nothing it does not know", () => {
