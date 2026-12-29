@@ -426,7 +426,12 @@ export interface KeysModel {
 /** A key as it is shown, what it does, and the key a click presses. */
 type KeyWord = readonly [shown: string, does: string, press?: string];
 
-function keyWords(model: KeysModel, typing: "empty" | "draft" | undefined, working: boolean): KeyWord[] {
+function keyWords(
+	model: KeysModel,
+	typing: "empty" | "draft" | undefined,
+	working: boolean,
+	reserveTrail = false,
+): KeyWord[] {
 	const place = model.place();
 	const pane = model.pane();
 	const chat = place === "chat";
@@ -441,7 +446,8 @@ function keyWords(model: KeysModel, typing: "empty" | "draft" | undefined, worki
 		const trail = model.trail();
 		const pinned = trail?.pinned() === true;
 		if (typing) keys.push(["PgUp/PgDn", "scroll chat"]);
-		if (trail?.steps().length) keys.push(["Shift+F7/F8", "walk the trail"], ["F7/F8", "one call"]);
+		if (trail && (reserveTrail || trail.steps().length))
+			keys.push(["Shift+F7/F8", "walk the trail"], ["F7/F8", "one call"]);
 		if (pinned) keys.push(["F9", "live", "f9"]);
 		if (pinned && pane) {
 			keys.push(["Shift+PgUp/PgDn", "scroll calls"]);
@@ -490,10 +496,10 @@ defineRolePainter("col", "trailcam.keys", (node, cx) => {
 	const line = beside ? `${"─".repeat(middle)}┴${"─".repeat(Math.max(0, width - middle - 1))}` : "─".repeat(width);
 	const typing = model.typing();
 	const working = model.working();
-	// Typing or a run changes the words, never the rows: the input stays where it is.
+	// Reserve room for typing, a run and its first trail step so the input stays where it is.
 	const states = typing ? (["empty", "draft"] as const) : [undefined];
 	const most = Math.max(
-		...states.flatMap(state => [true, false].map(busy => layKeys(keyWords(model, state, busy), width).length)),
+		...states.flatMap(state => [true, false].map(busy => layKeys(keyWords(model, state, busy, true), width).length)),
 	);
 	const room = height < 22 ? 1 : most;
 	const laid = layKeys(keyWords(model, typing, working), width);
