@@ -1,7 +1,8 @@
-/** Changes: every file that the calls in the chat changed, each with what was done to it. */
+/** Changes: every file that the calls in the chat changed, a tree for each, with its diff as its page. */
 import { type Accessor, computed, signal } from "@thesiclab/trailcam-tui";
 import { renderDiff, wrapDiffRow } from "@thesiclab/trailcam-tui/text/diff";
-import { truncate } from "@thesiclab/trailcam-tui/text/width";
+import { wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { isRecord } from "@thesiclab/trailcam-utils";
 import * as path from "node:path";
 import { changedPaths, type FileChangeDispatch } from "../../session/transcript/file-change-calls";
@@ -20,8 +21,8 @@ interface Change {
 	/** In words, where there is no diff. */
 	readonly note?: string;
 	readonly diff?: string;
-	/** Lines of a written file: what they replaced is not known. */
-	readonly written?: number;
+	/** The text of a written file: what it replaced is not known. */
+	readonly written?: string;
 }
 
 function editChanges(file: string, details: EditToolDetails | EditToolPerFileResult, at: number): Change {
@@ -38,12 +39,12 @@ function editChanges(file: string, details: EditToolDetails | EditToolPerFileRes
 	return { file: target, at, ...(diff ? { diff } : {}), ...(note ? { note } : {}) };
 }
 
-const lines = (text: string): number => (text ? text.split("\n").length - (text.endsWith("\n") ? 1 : 0) : 0);
+const lines = (text: string): string[] => (text ? text.replace(/\n$/, "").split("\n") : []);
 
 function dispatchChanges({ tool, args, inner }: FileChangeDispatch, at: number): Change[] {
 	const file = changedPaths({ tool, args })[0];
 	if (!file) return [];
-	if (tool === "write") return [{ file, at, written: lines(typeof args.content === "string" ? args.content : "") }];
+	if (tool === "write") return [{ file, at, written: typeof args.content === "string" ? args.content : "" }];
 	return isRecord(inner) ? [editChanges(file, inner as unknown as EditToolDetails, at)] : [];
 }
 
@@ -64,7 +65,7 @@ function changesOf(call: ToolCall, cwd: string): Change[] {
 		if (result.isError || !isRecord(args) || typeof args.path !== "string") return [];
 		const { touchesNoFiles, resolvedPath } = (details ?? {}) as WriteToolDetails;
 		if (touchesNoFiles || (!resolvedPath && args.path.includes("://"))) return [];
-		const written = lines(typeof args.content === "string" ? args.content : "");
+		const written = typeof args.content === "string" ? args.content : "";
 		return [{ file: absolute(resolvedPath ?? args.path), at, written }];
 	}
 	if (!isRecord(details)) return [];
@@ -118,7 +119,7 @@ export class ChangesPage implements ScenePage {
 		);
 	};
 
-	#counts(index: number): { fact: string; total: number } {
+	#counts(index: number): { readonly added: number; readonly removed: number; readonly written: number } {
 		let added = 0;
 		let removed = 0;
 		let written = 0;
@@ -127,20 +128,20 @@ export class ChangesPage implements ScenePage {
 			added += stats.added;
 			removed += stats.removed;
 			// The last write says how long the file is now.
-			if (whole !== undefined) written = whole;
+			if (whole !== undefined) written = lines(whole).length;
 		}
-		const diffs = added + removed > 0 ? `+${added} -${removed}` : "";
-		const whole = written > 0 ? `${written} lines` : "";
-		return { fact: [whole, diffs].filter(Boolean).join(" ") || "changed", total: added + removed + written };
+		return { added, removed, written };
 	}
 
 	readonly stand = {
 		count: () => this.#files().length,
 		picked: this.#at,
 		view: (index: number) => {
-			const { fact, total } = this.#counts(index);
+			const { added, removed, written } = this.#counts(index);
+			const diffs = added + removed > 0 ? `+${added} -${removed}` : "";
+			const fact = [written > 0 ? `${written} lines` : "", diffs].filter(Boolean).join(" ") || "changed";
 			const name = path.basename(this.#files()[index]!.file);
-			const size = Math.min(1, 0.35 + total / 60);
+			const size = Math.min(1, 0.35 + (added + removed + written) / 22);
 			return { name, fact, size, grown: 1, lit: false, status: "done" as const, shape: "pine" as const };
 		},
 		pick: (index: number) => this.#pick.set(this.#files()[index]?.file),
@@ -148,22 +149,48 @@ export class ChangesPage implements ScenePage {
 
 	flag = (): string => String(this.#files().length || "");
 
+	/** The open page as it was drawn last: a long diff is not made again for each frame. */
+	#drawn:
+		| { readonly changes: readonly Change[]; readonly width: number; readonly theme: Theme; rows: string[] }
+		| undefined;
+
 	body: ScenePage["body"] = ({ width, theme }) => {
+		const index = this.#at();
+		const picked = this.#files()[index];
+		if (!picked)
+			return {
+				rows: wrap(
+					"No files changed yet. Each changed file will stand here as a tree: more lines, taller tree.",
+					width,
+				),
+			};
+		const { changes, file } = picked;
+		const last = this.#drawn;
+		if (last?.changes === changes && last.width === width && last.theme === theme) return { rows: last.rows };
 		const quiet = (text: string): string => theme.fg("muted", text);
-		const picked = this.#files()[this.#at()];
-		if (!picked) return { rows: [quiet(truncate("The calls shown in this chat changed no files.", width))] };
-		const rows = [
-			theme.style("strong", truncate(displayPath(picked.file), width)),
-			quiet(
-				`${this.#counts(this.#at()).fact}, file ${this.#at() + 1} of ${this.#files().length} · F7/F8 previous or next file`,
-			),
+		const { added, removed, written } = this.#counts(index);
+		const about = [
+			written > 0 ? `Written whole, ${written} line${written === 1 ? "" : "s"}.` : "",
+			added + removed > 0 ? `${added} added, ${removed} removed.` : "",
 		];
-		for (const { at, note, diff, written } of picked.changes) {
-			const what = note ?? (written === undefined ? "Edited" : `Written whole, ${written} lines`);
-			rows.push("", quiet(`${stampTime(new Date(at), "clock")}  ${what}`));
-			if (diff)
-				for (const row of renderDiff(diff, { theme, path: picked.file })) rows.push(...wrapDiffRow(row, width));
+		const rows = wrap(theme.style("strong", displayPath(file)), width);
+		if (about.some(Boolean)) rows.push(quiet(about.filter(Boolean).join(" ")));
+		for (const { at, note, diff, written: whole } of changes) {
+			rows.push("");
+			const what = note ?? (whole === undefined ? "Edited" : "Written whole");
+			if (note || changes.length > 1)
+				rows.push(...wrap(quiet(`${stampTime(new Date(at), "clock")}  ${what}`), width));
+			// A written file is shown as it is now: no line of it is known to be new.
+			const text =
+				diff ??
+				(whole === undefined
+					? ""
+					: lines(whole)
+							.map((line, i) => ` ${i + 1}|${line}`)
+							.join("\n"));
+			if (text) for (const row of renderDiff(text, { theme, path: file })) rows.push(...wrapDiffRow(row, width));
 		}
+		this.#drawn = { changes, width, theme, rows };
 		return { rows };
 	};
 }
