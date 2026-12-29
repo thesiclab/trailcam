@@ -1,6 +1,6 @@
 /**
  * Journals off-transcript model calls (side channels: recaps, commit messages,
- * memory extraction, …) as `model_usage` entries, so their spend counts in
+ * …) as `model_usage` entries, so their spend counts in
  * session totals and `omp stats`, and what they were sent and replied survives.
  *
  * No static prompt is ever written: the entry's `purpose` names it. Dynamic
