@@ -8,8 +8,8 @@ import { resolveCliArgv } from "@thesiclab/trailcam-coding-agent/cli-commands";
 
 describe("join command is registered as a top-level subcommand", () => {
 	test("CLI runner routes `join <link>` to the join command, not launch", () => {
-		expect(resolveCliArgv(["join", "wss://my.omp.sh/s/abc#key"])).toEqual({
-			argv: ["join", "wss://my.omp.sh/s/abc#key"],
+		expect(resolveCliArgv(["join", "wss://my.trailcam.sh/s/abc#key"])).toEqual({
+			argv: ["join", "wss://my.trailcam.sh/s/abc#key"],
 		});
 	});
 });

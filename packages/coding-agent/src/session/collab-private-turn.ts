@@ -1,5 +1,6 @@
 import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
 import type { Model, StreamOptions } from "@thesiclab/trailcam-ai";
+import { CONTEXT_NOTES_ENTRY_TYPE } from "./context-notes";
 import { isUserWrittenPrompt } from "./messages";
 import { bindPrivateChatReference, getPrivateChatReference, privateChatBaseUrl } from "./private-chat-reference";
 import type { SessionEntry } from "./session-entries";
@@ -98,7 +99,10 @@ export function withoutPrivateTurnHistory(
 	if (!index) history.set(entries, (index = { scanned: 0 }));
 	for (; index.scanned < entries.length; index.scanned++) {
 		const entry = entries[index.scanned];
-		if (!entry.privateTurn || (entry.type !== "message" && entry.type !== "custom_message")) continue;
+		if (!entry.privateTurn) continue;
+		// Saved context notes come back as a custom message with their entry's timestamp.
+		const notes = entry.type === "custom" && entry.customType === CONTEXT_NOTES_ENTRY_TYPE;
+		if (entry.type !== "message" && entry.type !== "custom_message" && !notes) continue;
 		const key =
 			entry.type === "message"
 				? messageKey(entry.message.role, entry.message.timestamp)
@@ -130,6 +134,25 @@ export function withoutPrivateTurnHistory(
 		filtered?.push(message);
 	}
 	return filtered ?? messages;
+}
+
+/**
+ * The branch as the current turn may read it: when {@link shouldHidePrivateTurnHistory}, without private turns and
+ * without the summaries and titles that can quote them.
+ */
+export function collabSafeBranch(
+	session: Pick<SessionManager, "getBranch" | "getEntries"> & Partial<Session>,
+): SessionEntry[] {
+	const branch = session.getBranch();
+	if (!shouldHidePrivateTurnHistory(session as Session)) return branch;
+	if (!session.getEntries().some(entry => entry.privateTurn)) return branch;
+	return branch.filter(
+		entry =>
+			!entry.privateTurn &&
+			entry.type !== "compaction" &&
+			entry.type !== "branch_summary" &&
+			entry.type !== "title_change",
+	);
 }
 
 export function collabSafeContext(

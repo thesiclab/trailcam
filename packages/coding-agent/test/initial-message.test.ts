@@ -18,3 +18,30 @@ it("consumes no arguments when there is no file or stdin input", () => {
 	expect(initialImages).toBeUndefined();
 	expect(parsed.messages).toEqual(["first", "second"]);
 });
+
+it.each([
+	[
+		["/share delete https://x/s/a#key", "next"],
+		["/share delete https://x/s/a#key", "next"],
+	],
+	[["/share", "delete", "https://x/s/a#key"], ["/share delete https://x/s/a#key"]],
+	[
+		["first", "/share", "delete", "https://x/s/a#key"],
+		["first", "/share delete https://x/s/a#key"],
+	],
+	[
+		["/share", "this"],
+		["/share", "this"],
+	],
+])("keeps a startup /share delete out of the prompt: %j", (argv, messages) => {
+	const parsed = parseArgs(argv);
+	expect(buildInitialMessage({ parsed }).initialMessage).toBeUndefined();
+	expect(parsed.messages).toEqual(messages);
+});
+
+it("leaves /share delete out of the message that carries file or stdin content", () => {
+	const parsed = parseArgs(["/share", "delete", "https://x/s/a#key"]);
+	const result = buildInitialMessage({ parsed, stdinContent: "stdin", fileText: "file" });
+	expect(result).toMatchObject({ initialMessage: "stdin\nfile", commandStart: 10 });
+	expect(parsed.messages).toEqual(["/share delete https://x/s/a#key"]);
+});

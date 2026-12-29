@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it } from "bun:test";
 import { type LocalRelay, startLocalRelay } from "../scripts/local-relay";
-import { packEnvelope, unpackEnvelope } from "../src/lib/link";
+import { generateHostSecret, packEnvelope, unpackEnvelope } from "../src/lib/link";
 
 const ROOM = "/r/RelayRoom_12345";
+const SECRET = generateHostSecret();
 let relay: LocalRelay;
 const sockets: WebSocket[] = [];
 
@@ -14,8 +15,9 @@ afterEach(() => {
 	relay.stop();
 });
 
-function socket(role: "host" | "guest"): WebSocket {
-	const ws = new WebSocket(`${relay.url}${ROOM}?role=${role}`);
+function socket(role: "host" | "guest", secret = SECRET): WebSocket {
+	const headers = role === "host" ? { Authorization: `Bearer ${secret}` } : undefined;
+	const ws = new WebSocket(`${relay.url}${ROOM}?role=${role}`, { headers });
 	ws.binaryType = "arraybuffer";
 	sockets.push(ws);
 	return ws;
@@ -40,7 +42,8 @@ async function envelope(ws: WebSocket) {
 it("rejects unknown HTTP paths, non-upgrade requests and guests joining a missing room", async () => {
 	const http = relay.url.replace(/^ws:/, "http:");
 	expect((await fetch(`${http}/nope`)).status).toBe(404);
-	expect((await fetch(`${http}${ROOM}?role=host`)).status).toBe(426);
+	expect((await fetch(`${http}${ROOM}?role=guest`)).status).toBe(426);
+	expect((await fetch(`${http}${ROOM}?role=host`)).status).toBe(400);
 	const close = await next(socket("guest"), "close");
 	expect(close.code).toBe(4004);
 	expect(close.reason).toBe("no such room");
@@ -78,7 +81,7 @@ it("labels guest traffic, broadcasts to everyone, and routes targeted frames onl
 it("enforces a single host and notifies and disconnects guests once the host leaves", async () => {
 	const host = socket("host");
 	await next(host, "open");
-	const duplicate = await next(socket("host"), "close");
+	const duplicate = await next(socket("host", generateHostSecret()), "close");
 	expect(duplicate.code).toBe(4009);
 	expect(duplicate.reason).toBe("a host is already connected for this room");
 
@@ -89,4 +92,30 @@ it("enforces a single host and notifies and disconnects guests once the host lea
 	host.close(1000);
 	expect(await closing).toEqual({ t: "room-closed" });
 	expect((await closed).code).toBe(4001);
+}, 1_000);
+
+it("lets a host reconnect and replace its old connection", async () => {
+	const first = socket("host");
+	await next(first, "open");
+	const left = next(first, "close");
+	first.close(1000);
+	await left;
+	expect((await next(socket("host", generateHostSecret()), "close")).code).toBe(4009);
+	expect((await next(socket("guest"), "close")).code).toBe(4004);
+
+	const second = socket("host");
+	await next(second, "open");
+	const guest = socket("guest");
+	await next(guest, "open");
+	const replaced = next(second, "close");
+	const closed = next(guest, "close");
+	const third = socket("host");
+	await next(third, "open");
+	expect((await replaced).code).toBe(4009);
+	expect((await closed).code).toBe(4001);
+
+	const joined = control(third);
+	const back = socket("guest");
+	await next(back, "open");
+	expect(await joined).toEqual({ t: "peer-joined", peer: 1 });
 }, 1_000);
