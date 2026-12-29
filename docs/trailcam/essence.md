@@ -7,9 +7,10 @@
 - **Landscapes:** one per area of work, saying what is true there now.
 - **Strokes:** one per procedure, how the agent does one thing.
 - **Brushes:** one per ability (a login, a role, a token or a tool): what it can reach and where its key lives.
-- **The sketchbook:** the agent's running notes, one file per month.
+- **The sketchbook:** tasks, with the details of each one, and ideas for later, one file per month.
+- **The scrapbook:** loose notes, kept only until a later chat sorts them.
 
-Trailcam never runs an Essence installer at startup. The packaged CLI pins the separate [Essence 7.1.0 companion](https://github.com/thesiclab/essence/tree/v7.1.0), which speaks protocol v1. The historical 3.7.0 hook installer cannot serve native requests. When the companion is missing or incompatible, `/essence` explains why and ordinary chat remains available.
+Trailcam never runs an Essence installer at startup. The packaged CLI pins the separate [Essence 7.1.1 companion](https://github.com/thesiclab/essence/tree/v7.1.1), which speaks protocol v1. The historical 3.7.0 hook installer cannot serve native requests. When the companion is missing or incompatible, `/essence` explains why and ordinary chat remains available.
 
 Essence is on by default. With a compatible companion installed, the first interactive, persistent session with a chat model sets up the profile's private store. A new store starts with the Identity that Essence ships: **Mabus**, with no personal memories. The first turn can already carry the starter Identity. Existing portraits and bindings aren't rewritten. Before you choose a model, or without a companion, there is no automatic setup.
 
@@ -23,7 +24,7 @@ Choose **Edit Identity** in `/essence` to change the text yourself. The current 
 
 The agent never writes its Identity, and neither does learning. When you want it changed, the agent points you to these two choices. It follows a correction or a remark about tone in the chat, without comment. A rule about its own behavior it does not save: it says so, and you decide.
 
-The one thing the agent can fill in is your name, in the line **The user's name:** at the top of the Identity (Essence with `userName: 1`). When you tell it your name, Trailcam shows you the exact name to confirm, and only that value changes. **Undo name change** in `/essence` takes it back during the same session, as long as the portrait has not changed since. An Identity without that line stays as it is; you can add the line with **Edit Identity**.
+The one thing the agent can fill in is your name, in the line **The user's name:** at the top of the Identity (Essence with `userName: 1`). When you tell it your name, Trailcam shows you the exact name to confirm and why the agent wants to save it, and only that value changes. **Undo name change** in `/essence` takes it back during the same session, as long as the portrait has not changed since. An Identity without that line stays as it is; you can add the line with **Edit Identity**.
 
 In a chat that carries memory, the Identity is the prompt's "Who you are". Without Essence, or while the Identity is empty, that is [one plain line](../system-prompt-customization.md#who-you-are).
 
@@ -109,7 +110,7 @@ A card with a `Before:` line is shown at that moment, in the main session only: 
 
 An Ollama address you entered yourself (`OLLAMA_HOST`, `OLLAMA_BASE_URL`, or the `ollama` provider in `models.yml` that `/login` saves) counts as verified, plain http on your LAN included; any other provider Trailcam cannot verify still gets no memory.
 
-On turns that carry memory, Trailcam gives the model `essence_read` to browse memory, `essence_search` to find exact quotes (Essence 3.10.0 or later; with 3.11.1, `essence_read` opens a match's section by its heading), `essence_note` to append to the sketchbook, `essence_save` to save to landscapes, strokes and brushes, and `essence_name` to save your name. Cards and lines apply at once with automatic learning and can be reviewed and undone in **Changes**. Your name always needs your confirmation. You can block a tool with `tools.approval.<tool>: deny`. The tools refuse while a collab guest is connected or when the chat model's destination cannot be verified.
+On turns that carry memory, Trailcam gives the model `essence_read` to browse memory, `essence_search` to find exact quotes (Essence 3.10.0 or later; with 3.11.1, `essence_read` opens a match's section by its heading), `essence_note` to append to the sketchbook or put a loose note in the scrapbook, `essence_save` to save to landscapes, strokes and brushes, and `essence_name` to save your name. Cards and lines apply at once with automatic learning and can be reviewed and undone in **Changes**. Your name always needs your confirmation. You can block a tool with `tools.approval.<tool>: deny`. The tools refuse while a collab guest is connected or when the chat model's destination cannot be verified.
 
 With cards, learning files each lesson as a card in the landscape it is about. Learning does not save lessons about how the agent acts with you, and it never picks your action-rules landscape by itself: that page is a target only when its own triggers match, like any other. The same lesson raises the card's `Count:`. A contradiction replaces the card, and the old one moves to `history/<name>.md` with the date. If it is unclear whether you meant a standing rule or only that moment, nothing changes and the agent is told to ask you.
 
@@ -120,9 +121,24 @@ With an Essence that has `memorySave: 1`, `essence_save` can also create or chan
 - Trailcam always asks you before it removes a landscape, and names it. Its cards and history go with it.
 - Trailcam asks you before it saves a stroke or brush with a link to a site that your store does not know yet, and names each site. A landscape with such a link is refused.
 - When learning is off or set to **Review first**, Trailcam shows you each new page, or the whole lines of a change before (−) and after (+), and saves it only on a yes.
+- Each of these questions has the line **Why** with the agent's own reason, which Trailcam does not check. A call with a reason under 8 words goes back to the agent once, to say why.
 - Every save is in **Changes → Undo history**, where you can undo it.
 
 After the first such save, Essence 7.0.0 and older can no longer learn or undo in that store. With an Essence that lacks `memorySave`, cards and lines still work, and the agent is told that the rest does not.
+
+### The scrapbook
+
+With an Essence that has `scrapbook: 1` (7.1.0 or later), the agent can put a loose note in the scrapbook with `essence_note`. When a new chat starts, Trailcam sorts the notes of finished chats in the background; the chat does not wait for it.
+
+- **What is kept:** a fact or step that clearly belongs to one landscape, card, stroke or brush goes there. Something about a task, or an idea for later, goes in the sketchbook as an entry that starts with "Task:" or "Idea:". Sorting only adds text; it never changes or removes what a page says.
+- **What is deleted:** everything else, for good and without an undo. Most notes are deleted.
+- **When a note stays:** when a save fails or would need your yes, or when the model gives no usable answer. A later new chat tries again.
+- **Open chats:** the notes of a chat that is open in any tab are left alone. When two chats start at once, only one of them sorts.
+- **Rules for the agent:** a rule about the agent's behavior or identity is refused when the note is written, and sorting never saves one ([notes-guard](hooks.md#notes-guard)).
+
+One line tells you how many notes were kept and where. When nothing was kept, you see nothing.
+
+Sorting uses the model and the consent of [session learning](#session-learning): the notes, and the pages whose names or triggers appear in them, go to that model, with known secrets and secret-shaped values hidden. It runs only while learning is on and applies changes automatically. While learning is off, paused or set to **Review first**, the notes wait.
 
 ## Setup and opt-out
 

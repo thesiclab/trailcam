@@ -4,7 +4,7 @@
 	"version": "0.2.0",
 	"description": "Trailcam in Chrome: a side panel for Trailcam sessions that drive your real tabs through the local Trailcam relay.",
 	"author": "Stencil Labs, Inc.",
-	"homepage_url": "https://omp.sh",
+	"homepage_url": "https://trailcam.sh",
 	"minimum_chrome_version": "120",
 	"permissions": [
 		"debugger",

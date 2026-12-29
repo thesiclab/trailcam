@@ -371,6 +371,15 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		expect(await write(path.join(store, "portrait.md"))).toMatchObject({ block: true });
 	});
 
+	test("the scrapbook takes a fact without a question and never a rule", async () => {
+		const { call } = open();
+		allow();
+		expect(await call("essence_note", { text: fact, scrapbook: true })).toBeUndefined();
+		reply = "yes";
+		expect(await call("essence_note", { text: rule, scrapbook: true })).toMatchObject({ block: true });
+		expect(asked).not.toHaveBeenCalled();
+	});
+
 	test("a rule about the agent's behavior needs a yes, whichever way it is saved", async () => {
 		reply = "yes";
 		await Bun.write(dir.join("work/a.log"), rule);
@@ -444,6 +453,7 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 			sessionId: "s",
 			model: { provider: "p", id: "m" },
 			nameEdit: () => Promise.reject(new Error("unused")),
+			scrapbookNote: () => Promise.reject(new Error("unused")),
 		})).find(({ name }) => name === "essence_save")!;
 		const { call } = open();
 		/** Every call of a reply is checked before the first one saves. */
@@ -930,7 +940,7 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		const cut = (file: string, tag: string | null) => call("edit", { input: `[${file}#${tag}]\nCUT 3\n` }, [file]);
 		const old = tagOf(card);
 		await Bun.write(card, `# Home\n\n- ${rule}\n`);
-		expect((await cut(card, old))?.reason).toContain("Read the page");
+		expect((await cut(card, old))?.reason).toContain("with the `read` tool");
 		expect(model).not.toHaveBeenCalled();
 		expect(await cut(other, "A1B2")).toBeUndefined();
 		expect(await cut(card, tagOf(card))).toBeUndefined();

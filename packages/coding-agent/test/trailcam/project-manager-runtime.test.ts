@@ -3,12 +3,23 @@ import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentTool, AgentToolContext } from "@thesiclab/trailcam-agent-core";
+import { ModelRegistry } from "../../src/config/model-registry";
+import { Settings } from "../../src/config/settings";
+import { ExtensionRuntime } from "../../src/extensibility/extensions/loader";
+import { ExtensionRunner } from "../../src/extensibility/extensions/runner";
 import type {
 	ExtensionAPI,
 	ExtensionContext,
 	ExtensionHandler,
+	ToolCallEvent,
 	ToolDefinition,
 } from "../../src/extensibility/extensions/types";
+import { ExtensionToolWrapper } from "../../src/extensibility/extensions/wrapper";
+import { AuthStorage } from "../../src/session/auth-storage";
+import { SessionManager } from "../../src/session/session-manager";
+import { noteCall } from "../../src/trailcam/hooks/call-reason";
 import type { SingleResult } from "../../src/task/task-details";
 import {
 	formatProjectManagerStatus,
@@ -40,6 +51,7 @@ function runtime(
 		confirm?: ExtensionContext["ui"]["confirm"];
 		helper?: ProjectManagerHost["helper"];
 		startHelper?: ProjectManagerHost["startHelper"];
+		sessionManager?: SessionManager;
 	} = {},
 ) {
 	const handlers = new Map<string, ExtensionHandler<unknown>>();
@@ -55,7 +67,7 @@ function runtime(
 		mode: "tui",
 		hasUI: true,
 		modelRegistry: { getAll: () => [] },
-		sessionManager: { getSessionId: () => sessionId },
+		sessionManager: options.sessionManager ?? { getSessionId: () => sessionId },
 		ui: {
 			notify: (message: string) => {
 				for (const listener of listeners) listener(message);
@@ -114,6 +126,7 @@ function runtime(
 			sessionId = "other";
 			emit("session_switch");
 		},
+		pickup: tools.get("project_manager_handoff")!,
 		handoff: (handoffId: string) =>
 			tools.get("project_manager_handoff")!.execute("fixture", { handoffId }, undefined, undefined, ctx),
 		close: () => {
@@ -714,6 +727,74 @@ test("a native helper result survives reopening, but a duplicate feeder event ca
 			observation: { state: "running" },
 		});
 	} finally {
+		await rm(dir, { force: true, recursive: true });
+	}
+});
+
+test("a launch that needs approval says why the agent picked it up, after a short reason went back once", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "trailcam-pm-why-"));
+	const store = new ProjectStore(dir);
+	const queue = store.openSession();
+	const manager = SessionManager.inMemory(dir);
+	const authStorage = await AuthStorage.create(join(dir, "auth.db"));
+	const runner = new ExtensionRunner([], new ExtensionRuntime(), dir, manager, new ModelRegistry(authStorage));
+	const titles: string[] = [];
+	const launch = Promise.withResolvers<void>();
+	const context = {
+		sessionManager: manager,
+		settings: Settings.isolated({ "tools.approvalMode": "always-ask" }),
+	} as unknown as AgentToolContext;
+	const asking = (name: string, execute: AgentTool["execute"]) =>
+		new ExtensionToolWrapper(
+			{ name, label: name, description: name, parameters: type({}), approval: "exec", execute } as AgentTool,
+			runner,
+		);
+	const terminal = runtime(dir, {
+		sessionManager: manager,
+		helper: (_kind, _assignment, signal, start) =>
+			asking("task", () => start()).execute("pm-1", {}, signal, undefined, context),
+		startHelper: () => new Promise(() => {}),
+	});
+	const ui = Object.create(runner.getUIContext(), {
+		select: {
+			value: async (title: string) => {
+				titles.push(title);
+				if (title.startsWith("Allow tool: task")) launch.resolve();
+				return "Approve";
+			},
+		},
+	});
+	runner.initialize({} as never, {} as never, undefined, ui, "tui");
+	try {
+		await createRequest(queue);
+		await plan(queue, { id: "helper", kind: "helper", owner: "Spec owner" });
+		terminal.emit("session_start");
+		await terminal.submit("grant R helper", "Queue updated");
+		const handoffId = await terminal.pickups.dispatch.promise;
+		const { name: toolName } = terminal.pickup;
+		const pickup = asking(toolName, (id, _params, signal) =>
+			terminal.pickup.execute(id, { handoffId }, signal, undefined, terminal.ctx),
+		);
+		const call = (toolCallId: string) => {
+			const input = { handoffId };
+			noteCall(
+				{ type: "tool_call", toolName, toolCallId, input, intent: "Picking up" } as ToolCallEvent,
+				terminal.ctx,
+			);
+			return pickup.execute(toolCallId, input, undefined, undefined, context);
+		};
+		await expect(call("first")).rejects.toThrow("Send the same call again");
+		expect(titles).toEqual([]);
+		await call("second");
+		await launch.promise;
+		expect(titles.map(title => title.split("\n").slice(0, 2))).toEqual([
+			["Allow tool: project_manager_handoff", "Why: Picking up."],
+			["Allow tool: task", "Why: Picking up."],
+		]);
+	} finally {
+		terminal.close();
+		queue.close();
+		authStorage.close();
 		await rm(dir, { force: true, recursive: true });
 	}
 });

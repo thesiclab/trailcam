@@ -24,6 +24,9 @@ export type ContentOperation =
 	| "portrait.setName"
 	| "sketch.append"
 	| "memory.save"
+	| "scrapbook.add"
+	| "scrapbook.list"
+	| "scrapbook.remove"
 	| "context.select"
 	| "cards.before";
 /** One change of a landscape, stroke or brush (companion `memorySave` v1). */
@@ -34,6 +37,11 @@ export type ChangedLines = { before: string; after: string };
 /** What the agent reads when a replacement does not fit the page, or no longer. */
 export const readAgain =
 	"Nothing was saved: the old text is not on the page exactly once, or its lines changed after they were checked. Read the page with essence_read, then send the change again.";
+/** A trimmed line of a landscape that says nothing by itself: blank, a heading, or a header line as Essence writes it. */
+const noText = /^(?:#{1,6}(?:\s.*)?|(?:Last updated|Triggers|About):.*)?$/;
+/** What the agent reads when a replacement would leave a landscape with nothing but such lines. */
+const useRemove =
+	"Nothing was saved: this change would leave the landscape without any text. To take the landscape away, send remove: true instead; Trailcam then asks the person.";
 /** The lines that notes-guard checked, by {@link checkedKey}: the hook runs for every call of a reply before any of them saves. */
 export const checkedLines = new Map<string, ChangedLines>();
 export const checkedKey = (sessionId: string, toolCallId: string) => `${sessionId}\0${toolCallId}`;
@@ -56,6 +64,8 @@ export function linesBetween(old: string, next: string): ChangedLines {
 	return { before: changed(was), after: changed(will) };
 }
 export type LoadEvent = "start" | "resume" | "switch" | "compact" | "input";
+/** One loose note of one chat (companion `scrapbook` v1). */
+export type ScrapbookNote = { id: string; sessionId: string; time: string; text: string };
 export type Item = { id: string; title: string; triggers?: string[] };
 /** One matching line, quoted exactly (≤240 characters) with where it is. */
 export type Match = {
@@ -250,6 +260,37 @@ export class Content {
 		const id = identifier(res.id);
 		return kindOf(id) === "month" ? id : invalid();
 	}
+	/** Put a loose note in the scrapbook (companion `scrapbook` v1). */
+	async addScrapbookNote(sessionId: string, text: string) {
+		const res = await this.call("scrapbook.add", { sessionId, text }, true);
+		if (typeof res.id !== "string") invalid();
+	}
+	/** Every scrapbook note, oldest first. */
+	async scrapbookNotes(): Promise<ScrapbookNote[]> {
+		const notes: ScrapbookNote[] = [];
+		let cursor: number | null = 0;
+		while (cursor !== null) {
+			const res = await this.call("scrapbook.list", { cursor });
+			if (!Array.isArray(res.items)) invalid();
+			for (const v of res.items) {
+				const { id, sessionId, time, text } = obj(v);
+				if (
+					typeof id !== "string" ||
+					typeof sessionId !== "string" ||
+					typeof time !== "string" ||
+					typeof text !== "string"
+				)
+					invalid();
+				notes.push({ id, sessionId, time, text });
+			}
+			cursor = next(res.nextCursor, cursor);
+		}
+		return notes;
+	}
+	/** Delete these notes for good: there is no undo. */
+	async removeScrapbookNotes(ids: readonly string[]) {
+		await this.call("scrapbook.remove", { ids }, true);
+	}
 	/** The text of the cards to show before an action, if any. A shell command is told apart by the companion. */
 	async before(action: { before: Moment } | { command: string }) {
 		const res = await this.call("cards.before", action);
@@ -399,25 +440,30 @@ export class Content {
 	}
 	/**
 	 * Create, change or remove one page. The host must have the person's yes for `remove` and for each of `allowHosts`.
-	 * With `checked`, a replacement is saved only while it changes exactly those lines.
+	 * With `checked`, a replacement is saved only while it changes exactly those lines. One that would leave a landscape
+	 * without text is refused.
 	 */
 	async save(id: string, reason: string, change: PageChange, checked?: ChangedLines, allowHosts?: readonly string[]) {
 		const args = { id, reason, ...change, ...(allowHosts && { allowHosts }) };
 		const res = await this.call("memory.save", args, true, async () => {
-			if (!checked || !("replace" in change)) return;
+			if (!("replace" in change) || !(checked || id.startsWith("landscape:"))) return;
 			const now = await this.changedLines(id, change.replace);
+			if (!checked) return;
 			if (now.before !== checked.before || now.after !== checked.after) throw new Error(readAgain);
 		});
 		if (res.id !== id || typeof res.transactionId !== "string") invalid();
 	}
-	/** The whole lines that `replace` changes on the page as it is now. */
+	/** The whole lines that `replace` changes on the page as it is now. Throws when it would leave a landscape without text. */
 	async changedLines(id: string, replace: Replacement): Promise<ChangedLines> {
-		const lines = changedLines((await this.readWhole(id)).raw, replace);
+		const { raw } = await this.readWhole(id);
+		const lines = changedLines(raw, replace);
 		if (!lines) throw new Error(readAgain);
+		const left = raw.replace(replace.old, () => replace.new).split("\n");
+		if (id.startsWith("landscape:") && left.every(line => noText.test(line.trim()))) throw new Error(useRemove);
 		return lines;
 	}
 	/** Read a single exact revision of a document, even when the companion paginates it. */
-	private async readWhole(id: string) {
+	async readWhole(id: string) {
 		let raw = "",
 			hash: string | undefined,
 			cursor = 0;

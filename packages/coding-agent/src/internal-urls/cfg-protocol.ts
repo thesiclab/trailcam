@@ -33,6 +33,7 @@ import cfgApprovalTimeoutTemplate from "../prompts/tools/cfg-approval-timeout.md
 import cfgEntryConfiguredTemplate from "../prompts/tools/cfg-entry-configured.md" with { type: "text" };
 import cfgWriteResultTemplate from "../prompts/tools/cfg-write-result.md" with { type: "text" };
 import type { ToolSession } from "../tools";
+import { whyFor } from "../trailcam/hooks/call-reason";
 import type {
 	InternalResource,
 	InternalUrl,
@@ -77,6 +78,8 @@ export interface CfgChangeRequest {
 	save: boolean;
 	/** Higher layer that will keep a `/save` from taking effect here (e.g. `project config`); absent when it applies. */
 	shadowedBy?: string;
+	/** The question's line with the agent's reason. */
+	why?: string;
 }
 
 /** An approved change that took effect on one {@link Settings} instance. */
@@ -158,11 +161,20 @@ async function decide(
 	sessionId: string | undefined,
 	signal: AbortSignal | undefined,
 	askAgain: boolean,
+	toolCall: WriteContext["toolCall"],
 ): Promise<CfgApproval> {
 	const grant =
 		!askAgain && sessionId !== undefined && sessionGrant?.sessionId === sessionId ? sessionGrant : undefined;
 	if (grant && (grant.save || !request.save)) return "once";
-	const answer = await host.approve(request, { signal });
+	// Without a tool call the person's own command makes the change.
+	const why =
+		toolCall &&
+		whyFor(sessionId ?? "", {
+			toolCallId: toolCall.id,
+			toolName: "write",
+			parentToolCallId: toolCall.context?.parentToolCallId,
+		});
+	const answer = await host.approve({ ...request, why }, { signal });
 	if (answer === "session" && sessionId !== undefined) {
 		sessionGrant = { sessionId, save: request.save || (grant?.save ?? false) };
 	}
@@ -590,7 +602,9 @@ export class CfgProtocolHandler implements ProtocolHandler {
 			if (shadowedBy) request.shadowedBy = shadowedBy;
 			// When the person allowed something else, a grant does not answer for them.
 			const askAgain = allowed !== undefined;
-			const decision = approvalQueue.then(() => decide(host, request, sessionId, context?.signal, askAgain));
+			const decision = approvalQueue.then(() =>
+				decide(host, request, sessionId, context?.signal, askAgain, context?.toolCall),
+			);
 			approvalQueue = decision.catch(() => undefined);
 			const answer = await decision;
 			if (answer === "timeout") {

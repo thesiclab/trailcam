@@ -24,6 +24,8 @@ The [bundled Essence adapter](essence.md) is a static factory, not a filesystem 
 
 Trailcam asks about each new or changed extension, tool, MCP file, and executable project settings file in a popup, with **Approve** and **Not now**. Only you can answer, at the terminal Trailcam runs in. After Approve, restart Trailcam to load it. Not now does not ask again for the same content in this session. Hooks ask in the same way and run without a restart: see [Hooks](hooks.md#approval).
 
+The line **Why** is the reason an agent gave when it changed the file with a file tool or a shell command. Trailcam does not check it. It also shows in a later session, but only for exactly that content. A call with a reason under 8 words goes back to the agent once, to say why. When Trailcam has no reason, the line says so, and that Trailcam did not see who changed the file. It can still have been an agent.
+
 What you did not approve is listed above the editor. The list tells you whether the path is new or changed and shows its current SHA-256, or why it could not be fingerprinted.
 
 ```text

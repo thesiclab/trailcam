@@ -14,6 +14,7 @@ import {
 	resolveApproval,
 	resolveApprovalFromContext,
 } from "../tools/approval";
+import { whyFor } from "../trailcam/hooks/call-reason";
 
 /** Host context supplied when an eval prelude calls back out of its language VM. */
 export interface EvalPreludeContext {
@@ -220,8 +221,10 @@ async function approvePreludeInvocation(
 	// Through the session's broker the approval is reported like a tool's (events and journal) and an extension
 	// may answer it; a context without one (no extension runner) shows the dialog alone.
 	const broker = context.context?.approvalBroker;
+	const why = ui && whyFor(context.session.getSessionId?.() ?? "", { ...context, toolName: definition.name });
 	const { answer, by } = await untilAborted(context.signal, () =>
 		requestApproval(ui, subject, parameters, {
+			why,
 			reason: resolved.reason,
 			signal: context.signal,
 			broker: broker

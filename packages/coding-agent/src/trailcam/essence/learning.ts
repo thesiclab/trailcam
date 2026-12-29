@@ -5,7 +5,7 @@ import type { ExtensionContext } from "../../extensibility/extensions/types";
 import type { ModelRegistry } from "../../config/model-registry";
 import { type Description, EssenceError, type EssenceClient } from "./client";
 import { type Consent, type EssenceProfile, storeIdentity } from "./consent";
-import { display } from "./content";
+import { Content, display } from "./content";
 import { JournalLimitError, learningSession, readLearningRange, SessionFloor } from "./learning-journal";
 import { type CaptureEvent, type LearningGrant, LearningOwners } from "./learning-owners";
 import {
@@ -21,8 +21,11 @@ import {
 import type { Api, Model } from "@thesiclab/trailcam-ai";
 import { type FailureStage, LearningQueue, validLearningId, type Work } from "./learning-queue";
 import { type LearningInterval, type LearningMessage, type LearningSlice, learningSlices } from "./learning-slice";
+import { readsRule } from "../hooks/notes-guard";
 import { signalLearningFailed } from "../needs-you";
+import { masker } from "../small-model";
 import { recordedOutcome, showOutcome } from "./outcome";
+import { sortScrapbook } from "./scrapbook";
 
 const MAX_LANDSCAPES = 6;
 type Target = { documentId: string };
@@ -104,6 +107,15 @@ function commandKey(registry: ModelRegistry, provider: string): boolean {
 			.some(({ credential }) => credential.type === "api_key" && credential.key.startsWith("!"))
 	);
 }
+/** The model the person gave learning, while its address is still the one they agreed to. */
+function grantedModel(registry: ModelRegistry, g: LearningGrant): Model<Api> {
+	const model = registry.find(g.provider, g.id);
+	if (!model || model.id !== g.id || model.provider !== g.provider || !supportsSynthesisModel(model))
+		throw new SynthesisError("unavailable", "model");
+	if (!g.route || model.baseUrl !== g.baseUrl || new URL(model.baseUrl).origin !== g.origin)
+		throw new SynthesisError("unavailable", "route");
+	return model;
+}
 const lanNote = (baseUrl: string) =>
 	unencryptedLan(baseUrl) ? " This address uses plain http: the slice travels unencrypted on your LAN." : "";
 type Active = {
@@ -126,6 +138,8 @@ export type LearningNote = {
 export class LearningRuntime {
 	#active?: Active;
 	#draining?: Promise<void>;
+	/** The last sorting of the scrapbook; tests wait for it. */
+	sorting: Promise<void> = Promise.resolve();
 	#epoch = 0;
 	#previews = new Map<string, { snapshot: string; payload: LearningPayload }>();
 	#streak = 0;
@@ -202,6 +216,73 @@ export class LearningRuntime {
 			};
 		});
 		this.schedule();
+		const a = this.#active;
+		if (
+			a &&
+			grant.policy === "automatic" &&
+			engine.capabilities.scrapbook === 1 &&
+			engine.capabilities.memorySave === 1 &&
+			!ctx.sessionManager.getEntries().some(e => e.type === "message")
+		)
+			// After the one a session switch just stopped, which may still hold the notes.
+			this.sorting = this.sorting.then(() => this.#sort(a)).catch(() => {});
+	}
+	/** Sorts the scrapbook notes of finished chats in the background, with the model and the consent of learning. */
+	async #sort(a: Active) {
+		const { ctx, grant: g, abort } = a;
+		const { signal } = abort;
+		const valid = () =>
+			this.#active === a &&
+			!signal.aborted &&
+			this.owners.matches(g) &&
+			a.queue.active(g.revision) &&
+			sameGrant(this.profile.read(), a.store, g);
+		if (!valid()) return;
+		const model = grantedModel(ctx.modelRegistry, g);
+		const { notes, places } = await sortScrapbook({
+			profile: this.profile,
+			sessionId: a.sessionId,
+			store: new Content(this.client, a.store, this.profile.file, write => {
+				if (write && !valid()) throw new SynthesisError("consent_changed");
+			}),
+			valid,
+			fits: (system, prompt) => fitsContext(model, system, prompt),
+			ask: async (system, prompt) => {
+				const key = await ctx.modelRegistry.peekApiKey(model);
+				if (!key) throw new SynthesisError("unavailable");
+				const result = await runSynthesis(model, key, {
+					provider: g.provider,
+					model: g.id,
+					origin: g.origin,
+					system,
+					prompt,
+					signal,
+					route: g.route,
+					commandKey: commandKey(ctx.modelRegistry, model.provider),
+					claim: async send => {
+						let response: Promise<Response> | undefined;
+						await withFileLock(
+							this.profile.file,
+							async () => {
+								if (valid()) response = send();
+							},
+							{ signal },
+						);
+						return response ?? false;
+					},
+				});
+				if (result.kind !== "output") throw new SynthesisError("unavailable");
+				return result.output;
+			},
+			isRule: (lines, replace) => readsRule(ctx, lines, replace),
+			mask: masker(ctx),
+			model: { provider: g.provider, id: g.id },
+		});
+		if (notes)
+			ctx.ui.notify(
+				`Essence: kept ${notes} scrapbook note${notes === 1 ? "" : "s"} in ${display(places.join(", "))}.`,
+				"info",
+			);
 	}
 	capture(ctx: ExtensionContext, event: CaptureEvent) {
 		const a = this.#active;
@@ -434,12 +515,7 @@ export class LearningRuntime {
 				return;
 			}
 			stage = "model";
-			const model = ctx.modelRegistry.find(g.provider, g.id);
-			if (!model || model.id !== g.id || model.provider !== g.provider || !supportsSynthesisModel(model))
-				throw new SynthesisError("unavailable");
-			stage = "route";
-			if (!g.route || model.baseUrl !== g.baseUrl || new URL(model.baseUrl).origin !== g.origin)
-				throw new SynthesisError("unavailable");
+			const model = grantedModel(ctx.modelRegistry, g);
 			stage = "credential";
 			const key = await ctx.modelRegistry.peekApiKey(model);
 			if (!key) throw new SynthesisError("unavailable");

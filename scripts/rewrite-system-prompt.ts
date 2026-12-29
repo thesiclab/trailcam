@@ -40,6 +40,7 @@
 
 import * as path from "node:path";
 import { parseArgs } from "node:util";
+import { APP_NAME, APP_URL } from "../packages/utils/src/dirs";
 import STYLE_GUIDE from "./rewrite-system-prompt.style.md" with { type: "text" };
 
 const DEFAULT_INPUT = "packages/coding-agent/src/prompts/system/system-prompt.md";
@@ -415,8 +416,8 @@ export function makeOpenRouterRewriter(opts: OpenRouterOptions): RewriteChunk {
 					headers: {
 						Authorization: `Bearer ${opts.apiKey}`,
 						"Content-Type": "application/json",
-						"HTTP-Referer": "https://omp.sh/",
-						"X-Title": "omp",
+						"HTTP-Referer": APP_URL,
+						"X-Title": APP_NAME,
 					},
 					body,
 				});

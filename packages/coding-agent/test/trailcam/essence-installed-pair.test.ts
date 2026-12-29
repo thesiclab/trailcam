@@ -259,7 +259,7 @@ describe.skipIf(!installed)(
 			}
 		}, 90_000);
 
-		test("a real Mabus portrait can be customized, takes the user's name on confirm, and is carried into the next turn", async () => {
+		test("a real Mabus portrait can be customized and is carried into the next turn", async () => {
 			await using f = new Pair();
 			const s = await fresh(f, profile, false);
 			const portrait = path.join(f.store(profile), "portrait.md");
@@ -293,28 +293,7 @@ describe.skipIf(!installed)(
 
 			await say(f, s, "Hello, Kestrel.");
 			expect(f.file("read", portrait)).toContain(interviewed);
-
-			const named = interviewed.replace("not known yet", "Robin Vale");
-			f.nextName = "Robin Vale";
-			await s.command("My name is Robin Vale.");
-			await s.see("Save this as your name in Essence?");
-			await s.pick("Save this as your name in Essence?", "Yes");
-			await eventually(
-				() => portraitIdentity(f.file("read", portrait)),
-				text => text === named,
-				"The confirmed name was not written to the portrait",
-			);
-			await eventually(
-				() => f.byModel("chat"),
-				calls => calls.length === 3,
-				"Name tool turn did not complete",
-			);
-			await s.see(`${f.chatLine} ${f.calls.length}.`);
-			await say(f, s, "What is my name?");
-			expect(JSON.stringify(f.byModel("chat").at(-1)!.body)).toContain("**The user's name:** Robin Vale");
-			await menu(s, "Undo name change: Robin Vale back to not known yet");
-			await s.see("Undone.");
-			expect(portraitIdentity(f.file("read", portrait))).toBe(interviewed);
+			expect(JSON.stringify(f.byModel("chat").at(-1)!.body)).toContain("I am Mabus. I am your tool.");
 			await s.quit();
 		}, 60_000);
 

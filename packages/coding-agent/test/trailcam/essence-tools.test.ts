@@ -2,7 +2,12 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ExtensionAPI, ExtensionContext, ToolDefinition } from "../../src/extensibility/extensions/types";
+import type {
+	ExtensionAPI,
+	ExtensionContext,
+	ToolCallEvent,
+	ToolDefinition,
+} from "../../src/extensibility/extensions/types";
 import { beginCollabTurn, endCollabTurn, observeCollabGuests } from "../../src/session/collab-private-turn";
 import { EssenceClient, type WireRequest } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
@@ -13,6 +18,7 @@ import { MemoryRuntime } from "../../src/trailcam/essence/memory";
 import { essenceTools } from "../../src/trailcam/essence/tools";
 import { Content } from "../../src/trailcam/essence/content";
 import { resolveApproval } from "../../src/tools/approval";
+import { noteCall } from "../../src/trailcam/hooks/call-reason";
 import { companion, realCompanion } from "./fixtures/real-companion";
 
 const model = { provider: "openai-codex", api: "openai-codex-responses", id: "chat", baseUrl: "http://127.0.0.1:1/v1" };
@@ -186,6 +192,7 @@ async function setup(
 					: { items: [], nextCursor: null, status: "no_match" },
 			"memory.save": { id: req.args.id, transactionId: "t3" },
 			"sketch.append": { id: "month:2026-12" },
+			"scrapbook.add": { id: "a".repeat(32) },
 			"proposal.prepare": {
 				snapshotId: "snap",
 				system: "s",
@@ -339,6 +346,30 @@ test("tools read, note and propose only inside a private turn", async () => {
 	expect(h.requests.map(r => r.op)).toContain("proposal.approve");
 	endCollabTurn(h.sessionManager);
 });
+
+test.each([1, 0])(
+	"a scrapbook note goes to the scrapbook, or to the sketchbook of an older Essence: %p",
+	async able => {
+		const h = await setup("automatic", false, false, false, false, able ? { scrapbook: 1 } : {});
+		await h.listeners.get("session_start")!({}, h.ctx);
+		await h.prompt();
+		beginCollabTurn(h.sessionManager);
+		try {
+			await h.output("essence_note", { text: "The gate sticks.", scrapbook: true });
+			await h.output("essence_note", { text: "Started the plan." });
+			const written = h.requests.filter(r => r.op === "scrapbook.add" || r.op === "sketch.append");
+			expect(written.map(r => [r.op, r.args.text, r.args.sessionId])).toEqual([
+				able
+					? ["scrapbook.add", "The gate sticks.", "session-1"]
+					: ["sketch.append", "The gate sticks.", undefined],
+				["sketch.append", "Started the plan.", undefined],
+			]);
+		} finally {
+			endCollabTurn(h.sessionManager);
+			h.memory.chat.release();
+		}
+	},
+);
 
 test("essence_save adds text to a landscape and nothing of the portrait", async () => {
 	const h = await setup("review", true);
@@ -536,7 +567,7 @@ test("the user's name is saved only once they confirm that exact name, and the c
 
 		confirmed = true;
 		expect(await h.output("essence_name", { name: " Robin Vale " })).toContain("Saved the user's name.");
-		expect(h.confirms.at(-1)).toBe("Save this as your name in Essence? Robin Vale");
+		expect(h.confirms.at(-1)).toBe("Save this as your name in Essence? Why: the agent gave no reason\nRobin Vale");
 		expect(h.requests.find(r => r.op === "portrait.setName")!.args).toEqual({
 			name: "Robin Vale",
 			path: h.profile.freshPath,
@@ -738,4 +769,82 @@ test("without automatic learning a new page needs a yes, and an older companion 
 			endCollabTurn(h.sessionManager);
 		}
 	}
+});
+
+test("each Essence question says why, and a call with a short reason goes back once before it asks", async () => {
+	const h = await setup("review", true, false, false, true, { memorySave: 1, userName: 1 });
+	await h.listeners.get("session_start")!({}, h.ctx);
+	await h.prompt();
+	confirmed = false;
+	const note = "Asked for.";
+	const calls: [name: string, input: object, question: string][] = [
+		[
+			"essence_save",
+			{ id: "landscape:orchard", reason: note, remove: true },
+			"Remove this landscape from Essence?\n",
+		],
+		["essence_save", { id: "brush:pump", reason: note, create: "# Brush: Pump\n" }, "Create this page in Essence?\n"],
+		["essence_name", { name: "Robin" }, "Save this as your name in Essence? "],
+	];
+	const noted = (toolName: string, input: object, intent: string) =>
+		noteCall({ type: "tool_call", toolName, toolCallId: `call-${toolName}`, input, intent } as ToolCallEvent, h.ctx);
+	beginCollabTurn(h.sessionManager);
+	try {
+		for (const [name, input, question] of calls) {
+			const asked = h.confirms.length;
+			noted(name, input, "Saving");
+			await expect(h.call(name, input)).rejects.toThrow("Send the same call again");
+			expect(h.confirms).toHaveLength(asked);
+			noted(name, input, "Saving");
+			await h.call(name, input);
+			expect(h.confirms.at(-1)).toStartWith(`${question}Why: Saving.\n`);
+		}
+		confirmed = true;
+		const brush = { id: "brush:pump", reason: note, create: "# Brush: Pump\n\nManual: https://docs.example/pump\n" };
+		noted("essence_save", brush, "You asked me to keep the address of the pump manual");
+		await h.call("essence_save", brush);
+		expect(h.confirms.at(-1)).toStartWith(
+			"Save links to these new sites in Essence?\nWhy: You asked me to keep the address of the pump manual.\n",
+		);
+	} finally {
+		endCollabTurn(h.sessionManager);
+	}
+});
+
+test("a replacement that leaves a landscape without text is refused, and any other is saved", async () => {
+	const file = join(home, "page.md");
+	const header = "# Orchard\n\nLast updated: 2026-12-28 16:40\nTriggers: pears, apples\nAbout: The old trees.\n";
+	const page = `${header}\n## Now\n\nAll is well.\n`;
+	fs.writeFileSync(file, page);
+	const client = new EssenceClient(async ({ id: request, op, args }) => {
+		const text = fs.readFileSync(file, "utf8");
+		const { old, new: added } = (args.replace ?? {}) as { old: string; new: string };
+		if (op === "memory.save")
+			fs.writeFileSync(
+				file,
+				text.replace(old, () => added),
+			);
+		const read = { text, baseHash: "a".repeat(64), nextCursor: null };
+		return { v: 1, id: request, ok: true, result: { id: args.id, transactionId: "t1", ...read } };
+	});
+	const store = new Content(client, home, undefined, () => {});
+	const save = (id: string, old: string, added: string) =>
+		store.save(id, "Asked for.", { replace: { old, new: added } });
+	for (const [old, added] of [
+		[page, ""],
+		["All is well.", "### Later"],
+		["\n## Now\n\nAll is well.\n", ""],
+	] as const) {
+		await expect(save("landscape:orchard", old, added)).rejects.toThrow("send remove: true");
+		expect(fs.readFileSync(file, "utf8")).toBe(page);
+	}
+	await save("landscape:orchard", "well", "fine");
+	expect(fs.readFileSync(file, "utf8")).toBe(page.replace("well", "fine"));
+	// A landscape that has no text yet takes some.
+	fs.writeFileSync(file, `${header}\n## Now\n`);
+	await save("landscape:orchard", "## Now", "## Now\n\nAll is fine.");
+	expect(fs.readFileSync(file, "utf8")).toBe(page.replace("well", "fine"));
+	// Only a landscape can be removed, so a stroke may be emptied.
+	await save("stroke:water", "All is fine.", "");
+	expect(fs.readFileSync(file, "utf8")).not.toContain("fine");
 });

@@ -58,7 +58,7 @@ Run `./trailcam` to start a session. To work in another project, invoke the chec
 
 The agent knows Trailcam, Item 17, Essence and [The SiC Lab](docs/trailcam/sic-lab.md) from docs built into the package; it reads them at `trailcam://`.
 
-See the [fork documentation](docs/trailcam/) for Trailcam-specific behavior and the [Oh My Pi manual](https://github.com/can1357/oh-my-pi/blob/v19.4.10/README.md) for shared tools and commands. The upstream installers install Oh My Pi, not Trailcam.
+See the [fork documentation](docs/trailcam/) for Trailcam-specific behavior and the [full documentation](docs/) for shared tools and commands. The upstream installers install Oh My Pi, not Trailcam.
 
 ## Release channels
 
