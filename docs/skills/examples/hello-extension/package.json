@@ -2,7 +2,7 @@
 	"name": "hello-extension",
 	"version": "1.0.0",
 	"description": "Minimal Trailcam extension example",
-	"homepage": "https://omp.sh",
+	"homepage": "https://trailcam.sh",
 	"omp": {
 		"extensions": [
 			"./index.ts"

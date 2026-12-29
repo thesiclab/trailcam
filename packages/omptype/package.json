@@ -3,7 +3,7 @@
   "name": "@thesiclab/trailcam-omptype",
   "version": "19.8.2",
   "description": "ArkType-compatible runtime schema validation with lazy JIT compilation",
-  "homepage": "https://omp.sh",
+  "homepage": "https://trailcam.sh",
   "author": { "name": "The SiC Lab", "url": "https://thesiclab.mabus.ai" },
   "contributors": [
     { "name": "Stencil Labs, Inc.", "url": "https://stencil.so" }
@@ -11,11 +11,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/can1357/oh-my-pi.git",
+    "url": "git+https://github.com/thesiclab/trailcam.git",
     "directory": "packages/omptype"
   },
   "bugs": {
-    "url": "https://github.com/can1357/oh-my-pi/issues"
+    "url": "https://github.com/thesiclab/trailcam/issues"
   },
   "keywords": [
     "schema",

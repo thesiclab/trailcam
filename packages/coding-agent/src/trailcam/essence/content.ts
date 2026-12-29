@@ -24,6 +24,9 @@ export type ContentOperation =
 	| "portrait.setName"
 	| "sketch.append"
 	| "memory.save"
+	| "scrapbook.add"
+	| "scrapbook.list"
+	| "scrapbook.remove"
 	| "context.select"
 	| "cards.before";
 /** One change of a landscape, stroke or brush (companion `memorySave` v1). */
@@ -61,6 +64,8 @@ export function linesBetween(old: string, next: string): ChangedLines {
 	return { before: changed(was), after: changed(will) };
 }
 export type LoadEvent = "start" | "resume" | "switch" | "compact" | "input";
+/** One loose note of one chat (companion `scrapbook` v1). */
+export type ScrapbookNote = { id: string; sessionId: string; time: string; text: string };
 export type Item = { id: string; title: string; triggers?: string[] };
 /** One matching line, quoted exactly (≤240 characters) with where it is. */
 export type Match = {
@@ -255,6 +260,37 @@ export class Content {
 		const id = identifier(res.id);
 		return kindOf(id) === "month" ? id : invalid();
 	}
+	/** Put a loose note in the scrapbook (companion `scrapbook` v1). */
+	async addScrapbookNote(sessionId: string, text: string) {
+		const res = await this.call("scrapbook.add", { sessionId, text }, true);
+		if (typeof res.id !== "string") invalid();
+	}
+	/** Every scrapbook note, oldest first. */
+	async scrapbookNotes(): Promise<ScrapbookNote[]> {
+		const notes: ScrapbookNote[] = [];
+		let cursor: number | null = 0;
+		while (cursor !== null) {
+			const res = await this.call("scrapbook.list", { cursor });
+			if (!Array.isArray(res.items)) invalid();
+			for (const v of res.items) {
+				const { id, sessionId, time, text } = obj(v);
+				if (
+					typeof id !== "string" ||
+					typeof sessionId !== "string" ||
+					typeof time !== "string" ||
+					typeof text !== "string"
+				)
+					invalid();
+				notes.push({ id, sessionId, time, text });
+			}
+			cursor = next(res.nextCursor, cursor);
+		}
+		return notes;
+	}
+	/** Delete these notes for good: there is no undo. */
+	async removeScrapbookNotes(ids: readonly string[]) {
+		await this.call("scrapbook.remove", { ids }, true);
+	}
 	/** The text of the cards to show before an action, if any. A shell command is told apart by the companion. */
 	async before(action: { before: Moment } | { command: string }) {
 		const res = await this.call("cards.before", action);
@@ -427,7 +463,7 @@ export class Content {
 		return lines;
 	}
 	/** Read a single exact revision of a document, even when the companion paginates it. */
-	private async readWhole(id: string) {
+	async readWhole(id: string) {
 		let raw = "",
 			hash: string | undefined,
 			cursor = 0;

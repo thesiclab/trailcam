@@ -34,7 +34,7 @@ async function firstRequestHeaders(model: Model<Api>, headers?: Record<string, s
 }
 
 describe("Vercel AI Gateway app attribution", () => {
-	it("credits omp on the Anthropic and OpenAI-compatible routes", async () => {
+	it("credits Trailcam on the Anthropic and OpenAI-compatible routes", async () => {
 		for (const model of [
 			vercelModel("anthropic-messages", "https://ai-gateway.vercel.sh"),
 			vercelModel("openai-completions", "https://ai-gateway.vercel.sh/v1"),
@@ -42,8 +42,8 @@ describe("Vercel AI Gateway app attribution", () => {
 			const headers = await firstRequestHeaders(model);
 			expect([model.api, headers.get("http-referer"), headers.get("x-title")]).toEqual([
 				model.api,
-				"https://omp.sh/",
-				"omp",
+				"https://github.com/thesiclab/trailcam",
+				"trailcam",
 			]);
 		}
 	});

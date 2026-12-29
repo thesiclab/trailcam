@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import * as ai from "@thesiclab/trailcam-ai";
 import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import type { ExtensionContext } from "../../src/extensibility/extensions/types";
 import type { SessionHeader, SessionEntry } from "../../src/session/session-entries";
@@ -12,6 +13,7 @@ import { learnAfterBind, learningOffText } from "../../src/trailcam/essence/nati
 import { type LearningGrant, LearningOwners } from "../../src/trailcam/essence/learning-owners";
 import { runSynthesis } from "../../src/trailcam/essence/learning-provider";
 import { LearningQueue } from "../../src/trailcam/essence/learning-queue";
+import { OpenChat } from "../../src/trailcam/essence/scrapbook";
 import { onLearningFailed } from "../../src/trailcam/needs-you";
 
 const engine = {
@@ -1256,3 +1258,83 @@ test.skipIf(!companion)("learning with the real companion updates a landscape wh
 		/\n- (?:\d{4}-\d\d-\d\d \d\d:\d\d )?The oven runs hot \(record\)\.\n$/,
 	);
 });
+
+test.each(["on", "paused", "review", "off", "older Essence", "resumed chat"])(
+	"a new chat sorts the scrapbook only while learning applies changes by itself: %s",
+	async state => {
+		const fact = "The oven runs hot.";
+		let page = "# Oven\n\n## Now\n\n- The oven is in the kitchen.\n";
+		let notes = [{ id: "n", sessionId: "finished", time: "", text: fact }];
+		const ops: Operation[] = [];
+		const client = new EssenceClient(async ({ id, op, args }) => {
+			ops.push(op);
+			const results: Partial<Record<Operation, () => unknown>> = {
+				"browse.list": () => ({
+					items: args.kind === "landscape" ? [{ id: "landscape:oven", title: "Oven", triggers: ["oven"] }] : [],
+					nextCursor: null,
+				}),
+				"browse.read": () => ({ id: args.id, text: page, baseHash: "a".repeat(64), nextCursor: null }),
+				"scrapbook.list": () => ({ items: notes, nextCursor: null }),
+				"memory.save": () => {
+					const { old, new: added } = args.replace as { old: string; new: string };
+					page = page.replace(old, added);
+					return { id: args.id, transactionId: "t" };
+				},
+				"scrapbook.remove": () => {
+					notes = [];
+					return { removed: 1 };
+				},
+			};
+			return { v: 1, id, ok: true, result: results[op]!() };
+		});
+		const able = { ...engine, capabilities: { ...engine.capabilities, memorySave: 1, scrapbook: 1 } };
+		if (!saved.learning) throw new Error("missing fixture grant");
+		saved = {
+			...saved,
+			learning: state === "off" ? false : { ...saved.learning, policy: state === "review" ? "review" : "automatic" },
+		};
+		await profile.save(profile.read(), saved);
+		if (state === "paused") {
+			const queue = new LearningQueue(dir(), profile.learningKey());
+			queue.bind("epoch-one");
+			queue.pause("epoch-one", true);
+		}
+		if (state !== "resumed chat") entries = [];
+		const chat = new OpenChat();
+		chat.hold(profile, "finished", true);
+		chat.release();
+		replyEdits = () => [
+			{
+				note: 1,
+				id: "landscape:oven",
+				old: "- The oven is in the kitchen.",
+				new: `- The oven is in the kitchen.\n- ${fact}`,
+				reason: "It is about the oven.",
+			},
+		];
+		// The check for rules only asks a model whose address Trailcam can verify.
+		Object.assign(ctx, { model: { ...ctx.modelRegistry.getAvailable()[0], provider: "ollama" } });
+		Object.assign(ctx.modelRegistry, { resolver: () => "fixture" });
+		const guard = spyOn(ai, "completeSimple").mockResolvedValue({
+			role: "assistant",
+			content: [{ type: "text", text: "no" }],
+			stopReason: "stop",
+		} as ai.AssistantMessage);
+		try {
+			runtime = new LearningRuntime(profile, client, owners);
+			await runtime.start(ctx, saved, state === "older Essence" ? engine : able);
+			await runtime.sorting;
+		} finally {
+			guard.mockRestore();
+		}
+		if (state === "on") {
+			expect(page).toContain(fact);
+			expect(notes).toEqual([]);
+			expect(notices).toEqual([expect.stringContaining("landscape:oven")]);
+		} else {
+			expect(ops).toEqual([]);
+			expect(bodies).toEqual([]);
+			expect(notices).toEqual([]);
+		}
+	},
+);

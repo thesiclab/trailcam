@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"private": true,
 	"description": "Chrome extension that lets the Trailcam browser tool drive your existing tabs (relay server lives in the Trailcam CLI: `trailcam browser-relay`)",
-	"homepage": "https://omp.sh",
+	"homepage": "https://trailcam.sh",
 	"license": "MIT",
 	"author": {
 		"name": "The SiC Lab",
@@ -17,7 +17,7 @@
 	],
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/can1357/oh-my-pi.git",
+		"url": "git+https://github.com/thesiclab/trailcam.git",
 		"directory": "packages/browser-relay"
 	},
 	"type": "module",

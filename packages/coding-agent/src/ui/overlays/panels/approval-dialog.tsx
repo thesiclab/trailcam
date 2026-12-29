@@ -137,8 +137,8 @@ function codeSpans(line: string): TspSpan[] {
 	return match[2] ? [{ s: "dim", t: match[1]! }, { t: match[2] }] : [{ s: "dim", t: match[1]! }];
 }
 
-/** A prompt's header lines after the title (`Origin: …`, `Reason: …`): notes, not the call itself. */
-const HEADER_NOTE = /^(Origin|Reason): /;
+/** A prompt's header lines after the title (`Why: …`, `Origin: …`, `Reason: …`): notes, not the call itself. */
+const HEADER_NOTE = /^(Why|Origin|Reason): /;
 
 /** A compound command's segment line (`  ✓ cmd (allowed: …)`, `  ? cmd (requires approval)`). */
 const SEGMENT = /^\s*[✓?]\s/;

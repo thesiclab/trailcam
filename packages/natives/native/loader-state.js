@@ -765,11 +765,9 @@ function compiledAddonPath(ctx) {
 function buildHelpMessage(ctx) {
 	if (ctx.isCompiledBinary) {
 		const targetPath = compiledAddonPath(ctx);
-		const downloadUrl = `https://github.com/can1357/oh-my-pi/releases/latest/download/${ctx.addonFilename}`;
 		return (
 			`The compiled binary should extract:\n  ${targetPath}\n\n` +
-			`If missing, delete ${ctx.versionedDir} and re-run, or download manually:\n` +
-			`  curl -fsSL "${downloadUrl}" -o "${targetPath}"`
+			`If missing, delete ${ctx.versionedDir} and re-run, or reinstall Trailcam: https://trailcam.sh`
 		);
 	}
 	return (

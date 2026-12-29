@@ -2,6 +2,7 @@ import { type } from "@thesiclab/trailcam-omptype";
 import type { ToolApprovalDecision } from "@thesiclab/trailcam-agent-core";
 import type { ExtensionContext, ToolDefinition } from "../../extensibility/extensions/types";
 import { askApproval } from "../hooks/ask";
+import { whyFor } from "../hooks/call-reason";
 import { type Description, EssenceError } from "./client";
 import {
 	type ChangedLines,
@@ -28,6 +29,8 @@ export interface EssenceAccess {
 	model: { provider: string; id: string };
 	/** Open the name line of the Identity before asking the person to confirm. */
 	nameEdit(): Promise<{ save(name: string): Promise<void> }>;
+	/** Put a loose note of this chat in the scrapbook. */
+	scrapbookNote(text: string): Promise<void>;
 }
 
 /**
@@ -59,6 +62,9 @@ const searchSchema = type({
 });
 const noteSchema = type({
 	text: type("1 <= string <= 2000").describe("one plain-prose note"),
+	"scrapbook?": type("boolean").describe(
+		"true puts the note in the scrapbook instead, for anything loose. When a new session starts, anything useful is sorted into the place it belongs, and the rest is deleted. Never a rule about your own behavior or identity",
+	),
 });
 const nameSchema = type({
 	name: type("1 <= string <= 80").describe("the user's name exactly as they gave it, nothing else"),
@@ -109,6 +115,7 @@ function markedLines({ before, after }: ChangedLines): string[] {
 async function savePage(
 	a: EssenceAccess,
 	ctx: ExtensionContext,
+	toolCallId: string,
 	id: string,
 	reason: string,
 	change: PageChange,
@@ -120,9 +127,10 @@ async function savePage(
 		);
 	if (!/^(?:landscape|stroke|brush):[\w.-]+$/u.test(id) || id === "landscape:new")
 		throw new Error("Send the id of a landscape, stroke or brush.");
-	const agreed = (question: string[]) => {
+	const agreed = ([question, ...rest]: [string, ...string[]]) => {
 		if (!ctx.hasUI) throw new Error("Nothing was saved: this needs a yes from the person at the terminal.");
-		return askApproval(ctx.ui, display(question.join("\n")));
+		const why = whyFor(ctx.sessionManager.getSessionId(), { toolCallId, toolName: "essence_save" });
+		return askApproval(ctx.ui, display([question, ...(why ? [why] : []), ...rest].join("\n")));
 	};
 	const refused = "The person did not agree, so nothing was saved. Do not send it again unless they ask.";
 	try {
@@ -265,7 +273,8 @@ export function essenceTools(
 		{
 			name: "essence_note",
 			label: "Essence note",
-			description: "Add one dated note to your Essence sketchbook: what you are doing, decided, promised or found.",
+			description:
+				'Add one dated entry to your Essence sketchbook: a task, a detail of one, or an idea for later. Start it with "Task:" or "Idea:" and its name.',
 			parameters: noteSchema,
 			defaultInactive: true,
 			loadMode: "essential",
@@ -274,6 +283,10 @@ export function essenceTools(
 				const a = open(access, ctx);
 				if (!a.writable || a.engine.capabilities.sketch !== 1)
 					throw new Error("This Essence store does not take sketchbook notes.");
+				if (params.scrapbook && a.engine.capabilities.scrapbook === 1) {
+					await a.scrapbookNote(params.text.trim());
+					return text("Noted in the scrapbook.");
+				}
 				const month = await a.store.append(params.text.trim());
 				return text(`Noted in ${month}.`);
 			},
@@ -301,7 +314,7 @@ export function essenceTools(
 					const key = checkedKey(a.sessionId, toolCallId);
 					const checked = checkedLines.get(key);
 					checkedLines.delete(key);
-					return text(await savePage(a, ctx, id, params.reason.trim(), change, checked));
+					return text(await savePage(a, ctx, toolCallId, id, params.reason.trim(), change, checked));
 				}
 				if (a.engine.capabilities.proposal !== 1) throw new Error("This Essence store does not take proposals.");
 				const cards = a.engine.capabilities.cards === 1;
@@ -351,14 +364,16 @@ export function essenceTools(
 			defaultInactive: true,
 			loadMode: "essential",
 			approval: ownEssenceWrite,
-			async execute(_id, params, _signal, _update, ctx) {
+			async execute(toolCallId, params, _signal, _update, ctx) {
 				const a = open(access, ctx);
 				if (!a.writable || a.engine.capabilities.userName !== 1)
 					throw new Error("This Essence store cannot save the user's name.");
 				if (!ctx.hasUI) throw new Error("Saving a name needs the user at the terminal to confirm it.");
 				const name = params.name.trim();
 				const edit = await a.nameEdit();
-				if (!(await ctx.ui.confirm("Save this as your name in Essence?", display(name), { hostOnly: true })))
+				const why = whyFor(ctx.sessionManager.getSessionId(), { toolCallId, toolName: "essence_name" });
+				const shown = display(why ? `${why}\n${name}` : name);
+				if (!(await ctx.ui.confirm("Save this as your name in Essence?", shown, { hostOnly: true })))
 					return text("The user did not save this name. Carry on, and do not send it again unless they ask.");
 				try {
 					await edit.save(name);

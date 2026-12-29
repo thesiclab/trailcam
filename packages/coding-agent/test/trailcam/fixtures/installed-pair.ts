@@ -191,7 +191,6 @@ export class Pair {
 	readonly #pins = new Map<string, { fd: number; identity: string }>();
 	readonly #writes: string[];
 	nextRead?: string;
-	nextName?: string;
 	badProposal = false;
 	chatLine = "Observation saved";
 	constructor(legacy = false) {
@@ -311,16 +310,11 @@ export class Pair {
 					let answer = `${this.chatLine} ${sequence}.`;
 					if (body.model === "summary") answer = "The reader discussed a diagram.";
 					if (route.endsWith("/v1/messages")) {
-						const name = this.nextName;
 						const readPath = this.nextRead;
-						this.nextName = this.nextRead = undefined;
+						this.nextRead = undefined;
 						const tools = body.tools as { name: string }[] | undefined;
-						const tool = name
-							? tools?.find(t => /^_?essence_name$/i.test(t.name))
-							: readPath
-								? tools?.find(t => /^_?read$/i.test(t.name))
-								: undefined;
-						if ((name || readPath) && !tool) throw Error("Installed chat did not offer the requested tool");
+						const tool = readPath ? tools?.find(t => /^_?read$/i.test(t.name)) : undefined;
+						if (readPath && !tool) throw Error("Installed chat did not offer the requested tool");
 						const events = [
 							{
 								type: "message_start",
@@ -353,9 +347,7 @@ export class Pair {
 								delta: tool
 									? {
 											type: "input_json_delta",
-											partial_json: JSON.stringify(
-												name ? { name } : { path: readPath, i: "Reading fixture reference" },
-											),
+											partial_json: JSON.stringify({ path: readPath, i: "Reading fixture reference" }),
 										}
 									: { type: "text_delta", text: answer },
 							},

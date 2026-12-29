@@ -4,8 +4,8 @@ The compiled macOS `trailcam` binaries (served by build.stencil.so and attached 
 GitHub Releases) can be signed with a
 **Developer ID Application** certificate and **notarized** by Apple. This makes
 them eligible for Gatekeeper acceptance when the notarization ticket is
-available. The repository also maintains a Homebrew tap; formula installs
-have different quarantine behavior from browser downloads (see below).
+available. Homebrew formula installs have different quarantine behavior from
+browser downloads (see below).
 
 Like every other release build, the macOS binaries are built and signed on
 Linux: the Darwin legs of the `release_binary` matrix
@@ -38,10 +38,6 @@ script signs with the Developer ID and notarizes; with none, it signs ad hoc
    asserts that the signature is not ad-hoc. `release_github` and
    `release_build` (build.stencil.so) publish these same artifacts, so nothing
    re-verifies the published assets.
-4. For non-canary releases, `release_brew` regenerates and pushes the tap formula,
-   pointing at the build.stencil.so downloads, once `release_build` has
-   published them. It skips when
-   `HOMEBREW_TAP_DEPLOY_KEY` is absent; that secret is separate from signing.
 
 ### Why the entitlements are mandatory
 
@@ -73,7 +69,7 @@ signing or credential failure.
 
 What this means in practice:
 
-- `curl https://omp.sh/install | sh` — `curl` sets no quarantine bit, so
+- `curl` downloads — `curl` sets no quarantine bit, so
   Gatekeeper is not consulted.
 - Homebrew **formula** installs — Homebrew does not quarantine formula files, so
   Gatekeeper is not consulted.
@@ -127,12 +123,12 @@ and Key ID.
 ```sh
 scripts/ci-macos-upload-secrets.sh ~/omp-signing --dry-run   # validate first
 scripts/ci-macos-upload-secrets.sh ~/omp-signing             # upload all five
-gh secret list --repo can1357/oh-my-pi                       # confirm
+gh secret list --repo thesiclab/trailcam                       # confirm
 ```
 
 Re-run it whenever the certificate is renewed. `OMP_SIGNING_DIR` changes the
 default input directory; `OMP_REPO=owner/repo` changes the target repository
-(default `can1357/oh-my-pi`). The validation path requires macOS `security`;
+(default `thesiclab/trailcam`). The validation path requires macOS `security`;
 uploading also requires an authenticated `gh` CLI.
 
 ### Finding your signing identity / Team ID (sanity check)

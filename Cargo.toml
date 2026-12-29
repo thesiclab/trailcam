@@ -32,8 +32,8 @@ edition = "2024"
 rust-version = "1.101"
 license = "MIT"
 authors = ["The SiC Lab", "Stencil Labs, Inc."]
-homepage = "https://omp.sh/"
-repository = "https://github.com/can1357/oh-my-pi"
+homepage = "https://trailcam.sh"
+repository = "https://github.com/thesiclab/trailcam"
 
 [patch.crates-io]
 # grep-searcher 0.1.17 (latest release) searches either a blocking `io::Read`
