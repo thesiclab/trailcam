@@ -15,6 +15,7 @@ import { BUILTIN_CONTEXT_FILE_NAMES, cfgContextFilesExtra } from "../../session/
 import { approvalCacheKeyForPath } from "../../tools/approval-cache";
 import { insideRepository } from "../../utils/active-repo-context";
 import { EssenceProfile } from "../essence/consent";
+import { changedLines, checkedKey, checkedLines, readAgain, type Replacement } from "../essence/content";
 import { askYesNo } from "../essence/page-picker";
 import { clip, masker } from "../small-model";
 import { launchHome } from "../trust-store";
@@ -188,9 +189,22 @@ async function addedText(input: Record<string, unknown>, { file, from, part }: T
 
 /** The text an Essence tool saves. Undefined for any other tool. */
 function essenceToolText(tool: string, input: Record<string, unknown>): string | undefined {
-	if (tool !== "essence_note" && tool !== "essence_propose") return undefined;
-	const title = isRecord(input.card) ? input.card.title : undefined;
-	return [title, input.text].filter(part => typeof part === "string").join("\n");
+	if (tool !== "essence_note" && tool !== "essence_save") return undefined;
+	const card = isRecord(input.card) ? input.card : {};
+	const changed = isRecord(input.replace) ? input.replace.new : undefined;
+	return [card.title, card.words, input.text, input.create, changed]
+		.flat()
+		.filter(part => typeof part === "string")
+		.join("\n");
+}
+
+const pageFolders: Record<string, string> = { landscape: "landscapes", stroke: "strokes", brush: "brushes" };
+
+/** The text of the page that `replace` of essence_save changes. Undefined for an id that the save itself refuses. */
+async function replacedPage(store: string | undefined, id: unknown): Promise<string | undefined> {
+	const [, kind, slug] = /^(landscape|stroke|brush):([\w-]+)$/.exec(String(id)) ?? [];
+	if (!kind) return undefined;
+	return store ? fileText(path.join(store, pageFolders[kind]!, `${slug}.md`)).catch(() => "") : "";
 }
 
 type Place = "own page" | "store" | "skill" | "instructions" | "elsewhere" | "essence" | "free";
@@ -208,6 +222,8 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 	const allowed = new Set<string>();
 
 	pi.on("tool_call", async (event, ctx) => {
+		// Left over when a call with this ID was checked before.
+		checkedLines.delete(checkedKey(ctx.sessionManager.getSessionId(), event.toolCallId));
 		if (!shippedHookOn(agentDir, name)) return;
 		const input = event.input as Record<string, unknown>;
 		const toolText = essenceToolText(event.toolName, input);
@@ -332,9 +348,25 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 		}
 
 		const kept = hits.filter(({ place, file }) => place === "essence" && isNote(file, true));
+		const page = event.toolName === "essence_save" && input.replace ? await replacedPage(store, input.id) : undefined;
+		const replace = input.replace as Replacement;
+		const lines = page === undefined ? undefined : changedLines(page, replace);
+		// Without the whole lines there is nothing to judge.
+		if (page !== undefined && !lines) return { block: true, reason: readAgain };
+		if (lines) checkedLines.set(checkedKey(ctx.sessionManager.getSessionId(), event.toolCallId), lines);
+		const before = lines?.before ?? "";
 		const text =
-			toolText ?? [...new Set(await Promise.all(kept.map(hit => addedText(input, hit, ctx.cwd))))].join("\n").trim();
-		if (!text) return;
+			lines?.after ??
+			toolText ??
+			[...new Set(await Promise.all(kept.map(hit => addedText(input, hit, ctx.cwd))))].join("\n").trim();
+		if (!text.trim() && !before.trim()) return;
+		const mask = masker(ctx);
+		// Of longer lines the model would miss the middle, so it reads what the call itself replaces.
+		const [was, will] =
+			lines && [before, text].some(part => mask(part).length > maxRead)
+				? [replace.old, replace.new]
+				: [before, text];
+		const shown = (part: string) => clip(mask(part), maxRead, true);
 		const call = callKey(event, ctx);
 		// Another answer to the same call must not save the rule without the person.
 		const rule =
@@ -344,7 +376,7 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 				findScopedSettings(),
 				name,
 				systemPrompt,
-				() => prompt.render(questionPrompt, { text: clip(masker(ctx)(text), maxRead, true) }),
+				() => prompt.render(questionPrompt, { text: shown(will), before: shown(was) }),
 				limitMs,
 			));
 		if (rule === undefined) await tellUserOnce(unchecked);
@@ -353,7 +385,9 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 			kept,
 			"save a rule about its own behavior, or who it is, in Essence",
 			allowChange,
-			await Promise.all(kept.map(({ from }) => fileText(from))),
+			lines
+				? ["The lines as they were:", before, "As they will be:", text]
+				: await Promise.all(kept.map(({ from }) => fileText(from))),
 		);
 		if (!why) return;
 		if (why === giveReason) {

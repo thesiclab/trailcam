@@ -10,7 +10,10 @@ import { TempDir } from "@oh-my-pi/pi-utils";
 import { getAgentDir, setAgentDir } from "@oh-my-pi/pi-utils/dirs";
 import { refreshShellConfigCache } from "@oh-my-pi/pi-utils/procmgr";
 import { $ } from "bun";
+import { EssenceClient } from "../../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../../src/trailcam/essence/consent";
+import { Content } from "../../../src/trailcam/essence/content";
+import { essenceTools } from "../../../src/trailcam/essence/tools";
 import * as ask from "../../../src/trailcam/hooks/ask";
 import { hooksFilePath } from "../../../src/trailcam/hooks/file";
 import { registerHooksMenu } from "../../../src/trailcam/hooks/menu";
@@ -112,14 +115,14 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 				getArtifactsDir: () => dir.join("session"),
 			},
 		};
-		const call = (toolName: string, input: object, targets?: string[], intent?: string) =>
+		const call = (toolName: string, input: object, targets?: string[], intent?: string, toolCallId = "t") =>
 			withActiveSettings(
 				Settings.isolated({ "contextFiles.extra": ["TEAM.md"], "models.offline": offline }),
 				async () => {
 					const event = {
 						type: "tool_call",
 						toolName,
-						toolCallId: "t",
+						toolCallId,
 						input,
 						getApprovalTargets: () => targets,
 						intent,
@@ -370,6 +373,7 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		await Bun.write(dir.join("work/a.log"), rule);
 		const { write, bash, call } = open();
 		const card = path.join(store, "cards/home.md");
+		await Bun.write(path.join(store, "brushes/mail.md"), "# Brush: Mail\n\nTodo\n");
 		const saves = [
 			() => write(card, rule),
 			() => call("edit", { path: card, old_string: "a", new_string: rule }, [card]),
@@ -377,7 +381,9 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 			() => bash(`cp a.log ${card}`),
 			() => call("essence_note", { text: rule }),
 			() =>
-				call("essence_propose", { landscape: "landscape:home", text: rule, reason: "x", card: { title: "Tone" } }),
+				call("essence_save", { id: "landscape:home", text: rule, reason: "x", card: { title: "Tone", words: [] } }),
+			() => call("essence_save", { id: "stroke:reply", create: `# Stroke: Reply\n\n${rule}\n`, reason: "x" }),
+			() => call("essence_save", { id: "brush:mail", replace: { old: "Todo", new: rule }, reason: "x" }),
 		];
 		for (const save of saves) {
 			expect(await save()).toMatchObject({ block: true });
@@ -387,6 +393,87 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		allow();
 		for (const save of saves) expect(await save()).toBeUndefined();
 		expect(told).not.toHaveBeenCalled();
+	});
+
+	test("deleting a word from a rule shows the model the whole line and needs a yes", async () => {
+		reply = "yes";
+		const line = "- Do not merge before I said yes.";
+		await Bun.write(path.join(store, "strokes/merge.md"), `# Stroke: Merge\n\n${line}\n- ${fact}\n`);
+		const save = () =>
+			open().call("essence_save", { id: "stroke:merge", replace: { old: "not ", new: "" }, reason: "x" });
+		expect(await save()).toMatchObject({ block: true });
+		for (const seen of [seenByModel(), title()]) {
+			expect(seen).toContain(line);
+			expect(seen).toContain("- Do merge before I said yes.");
+			expect(seen).not.toContain(fact);
+		}
+		allow();
+		expect(await save()).toBeUndefined();
+	});
+
+	test("of two changes in one reply, only those of the lines that were checked are saved", async () => {
+		const file = path.join(store, "strokes/merge.md");
+		const page = `# Stroke: Merge\n\n- The box is not blue.\n- Do not merge before I said yes.\n`;
+		await Bun.write(file, page);
+		// A companion that only reads and replaces.
+		const client = new EssenceClient(async ({ id: request, op, args }) => {
+			const text = await Bun.file(file).text();
+			const { old, new: added } = (args.replace ?? {}) as { old: string; new: string };
+			if (op === "memory.save")
+				await Bun.write(
+					file,
+					text.replace(old, () => added),
+				);
+			const read = { text, baseHash: "a".repeat(64), nextCursor: null };
+			return { v: 1, id: request, ok: true, result: { id: args.id, transactionId: "t1", ...read } };
+		});
+		const tool = essenceTools(() => ({
+			store: new Content(client, store, dir.join("lock"), () => {}),
+			engine: {
+				packageVersion: "0.0.0",
+				protocol: { major: 1, minor: 0 },
+				storeFormats: { read: [1], write: [1] },
+				capabilities: { memorySave: 1 },
+			},
+			writable: true,
+			automatic: true,
+			profileId: "p",
+			sessionId: "s",
+			model: { provider: "p", id: "m" },
+			nameEdit: () => Promise.reject(new Error("unused")),
+		})).find(({ name }) => name === "essence_save")!;
+		const { call } = open();
+		/** Every call of a reply is checked before the first one saves. */
+		const answer = async (...changes: [old: string, added: string][]) => {
+			const inputs = changes.map(([old, added]) => ({
+				id: "stroke:merge",
+				reason: "x",
+				replace: { old, new: added },
+			}));
+			const checks: Answer[] = [];
+			for (const [at, input] of inputs.entries())
+				checks.push(await call("essence_save", input, undefined, undefined, `c${at}`));
+			const saved: boolean[] = [];
+			for (const [at, input] of inputs.entries()) {
+				const done = checks[at]?.block
+					? false
+					: await tool.execute(`c${at}`, input as never, undefined, undefined, {} as never).then(
+							() => true,
+							error => {
+								expect(String(error)).toContain("Read the page");
+								return false;
+							},
+						);
+				saved.push(done);
+			}
+			return saved;
+		};
+		expect(await answer(["is not blue", "is blue"], ["not ", ""])).toEqual([true, false]);
+		expect(await Bun.file(file).text()).toBe(page.replace("is not blue", "is blue"));
+		// Both are on the page once when they are checked, on the same line.
+		expect(await answer(["box", "crate"], ["blue", "red"])).toEqual([true, false]);
+		expect(await answer(["blue", "red"])).toEqual([true]);
+		expect(await Bun.file(file).text()).toBe(page.replace("box is not blue", "crate is red"));
 	});
 
 	test.each<[string, Reply]>([

@@ -1,8 +1,20 @@
 import { type } from "@oh-my-pi/omptype";
 import type { ToolApprovalDecision } from "@oh-my-pi/pi-agent-core";
 import type { ExtensionContext, ToolDefinition } from "../../extensibility/extensions/types";
+import { askApproval } from "../hooks/ask";
 import { type Description, EssenceError } from "./client";
-import { type Content, display, kinds, type ListedKind, kindOf, searchText } from "./content";
+import {
+	type ChangedLines,
+	checkedKey,
+	checkedLines,
+	type Content,
+	display,
+	kinds,
+	type ListedKind,
+	kindOf,
+	type PageChange,
+	searchText,
+} from "./content";
 
 /** What the model's tools may touch for one call; absent unless memory is attached to a private turn. */
 export interface EssenceAccess {
@@ -51,18 +63,28 @@ const noteSchema = type({
 const nameSchema = type({
 	name: type("1 <= string <= 80").describe("the user's name exactly as they gave it, nothing else"),
 });
-const proposeSchema = type({
-	landscape: type("1 <= string <= 170").describe("existing landscape:<slug>"),
+/** Under what notes-guard reads of one text, so that it always sees all of it. */
+const page = type("string <= 20000");
+const saveSchema = type({
+	id: type("1 <= string <= 170").describe("landscape:<slug>, stroke:<slug> or brush:<slug>"),
+	reason: type("1 <= string <= 180").describe("why, in plain prose"),
+	"text?": type("1 <= string <= 700").describe("add one new observation, in plain prose, to an existing landscape"),
 	"heading?": type("1 <= string <= 768").describe(
-		"exact Markdown heading line, e.g. ## Now; omit for end of landscape",
+		"with text: exact Markdown heading line, e.g. ## Now; omit for end of landscape",
 	),
 	"card?": type({
 		title: type("1 <= string <= 160").describe("a few words"),
 		words: type("string").array().describe("words the person would use for it, synonyms included"),
 		"replaces?": type("string").describe("exact title of the card this one contradicts or corrects"),
-	}).describe("save the text as a card instead of a line"),
-	text: type("1 <= string <= 700").describe("one new observation in plain prose"),
-	reason: type("1 <= string <= 180").describe("why, in plain prose"),
+	}).describe("with text: save it as a card instead of a line"),
+	"create?": page.describe(
+		"the whole Markdown text of a new page. A landscape starts with these lines: # Title, Last updated: YYYY-MM-DD, Triggers: words; then ## What it is, and later ## Now",
+	),
+	"replace?": type({
+		old: type("1 <= string <= 20000").describe("exact text that is on the page once"),
+		new: page.describe("the text in its place; empty deletes it"),
+	}).describe("change one part of an existing page"),
+	"remove?": type("boolean").describe("true removes the landscape with its cards and history"),
 });
 
 function text(value: string) {
@@ -74,13 +96,82 @@ function open(access: (ctx: ExtensionContext) => EssenceAccess | undefined, ctx:
 	return a;
 }
 
+/** The changed lines, each marked, so that no text on the page can pass for the other side. */
+function markedLines({ before, after }: ChangedLines): string[] {
+	const mark = (part: string, sign: string) => (part ? part.split("\n").map(line => `${sign} ${line}`) : []);
+	return [...mark(before, "−"), ...mark(after, "+")];
+}
+
+/**
+ * Creates, changes or removes one page, with the person's yes where one is needed. Returns what to tell the model.
+ * `checked`: the lines notes-guard checked for this call.
+ */
+async function savePage(
+	a: EssenceAccess,
+	ctx: ExtensionContext,
+	id: string,
+	reason: string,
+	change: PageChange,
+	checked: ChangedLines | undefined,
+): Promise<string> {
+	if (a.engine.capabilities.memorySave !== 1)
+		throw new Error(
+			"This Essence cannot create, change or remove pages; that needs a newer one. Adding text to an existing landscape works.",
+		);
+	if (!/^(?:landscape|stroke|brush):[\w.-]+$/u.test(id) || id === "landscape:new")
+		throw new Error("Send the id of a landscape, stroke or brush.");
+	const agreed = (question: string[]) => {
+		if (!ctx.hasUI) throw new Error("Nothing was saved: this needs a yes from the person at the terminal.");
+		return askApproval(ctx.ui, display(question.join("\n")));
+	};
+	const refused = "The person did not agree, so nothing was saved. Do not send it again unless they ask.";
+	try {
+		if ("remove" in change) {
+			if (!id.startsWith("landscape:")) throw new Error("Only a landscape can be removed.");
+			const title = (await a.store.read(id, 0)).text.split("\n", 1)[0]!.replace(/^#\s+/, "");
+			const undo = "Its cards and history go with it. You can undo this in /essence → Changes → Undo history.";
+			if (!(await agreed(["Remove this landscape from Essence?", `${title} (${id})`, undo]))) return refused;
+		} else if (!a.automatic) {
+			// The engine cannot hold these for review in Changes, so the review is this question.
+			const lines = "replace" in change ? await a.store.changedLines(id, change.replace) : undefined;
+			const shown = "create" in change ? [change.create] : markedLines(lines!);
+			// Save what the person sees, or nothing.
+			checked ??= lines;
+			const verb = "create" in change ? "Create" : "Change";
+			if (!(await agreed([`${verb} this page in Essence?`, id, `Reason: ${reason}`, "", ...shown]))) return refused;
+		}
+		try {
+			await a.store.save(id, reason, change, checked);
+		} catch (error) {
+			if (!(error instanceof EssenceError) || !error.newHosts.length) throw error;
+			if (!(await agreed(["Save links to these new sites in Essence?", `In ${id}:`, ...error.newHosts])))
+				return refused;
+			await a.store.save(id, reason, change, checked, error.newHosts);
+		}
+	} catch (error) {
+		if (!(error instanceof EssenceError)) throw error;
+		// Reading a page that does not exist is an io_error.
+		if (error.code === "conflict" || (error.code === "io_error" && !("create" in change)))
+			throw new Error(
+				"Nothing was saved. create needs an id that is not taken, replace and remove one that exists. If that is right, the store changed: read the page again.",
+			);
+		if (error.code === "invalid_request")
+			throw new Error(
+				"Nothing was saved. The id takes letters, digits, - and _, and the reason is one short plain sentence without code, paths, file names or links.",
+			);
+		throw error;
+	}
+	const done = "create" in change ? "Created" : "replace" in change ? "Changed" : "Removed";
+	return `${done} ${id}. The person can undo it in /essence → Changes → Undo history.`;
+}
+
 export function essenceTools(
 	access: (ctx: ExtensionContext) => EssenceAccess | undefined,
 ): [
 	ToolDefinition<typeof readSchema>,
 	ToolDefinition<typeof searchSchema>,
 	ToolDefinition<typeof noteSchema>,
-	ToolDefinition<typeof proposeSchema>,
+	ToolDefinition<typeof saveSchema>,
 	ToolDefinition<typeof nameSchema>,
 ] {
 	return [
@@ -188,32 +279,41 @@ export function essenceTools(
 			},
 		},
 		{
-			name: "essence_propose",
-			label: "Essence propose",
+			name: "essence_save",
+			// A `deny` the person set for the old name still holds.
+			legacyName: "essence_propose",
+			label: "Essence save",
 			description:
-				"Propose one durable fact about an area of work for its existing landscape, never a rule about your own behavior or identity. A lesson, decision or detail goes on a card: read cards:<slug> first, and name the card it replaces. The current state goes under the landscape's heading ## Now. Essence adds the date. With automatic learning it applies at once; otherwise it waits for the person's review in /essence → Changes, where applied changes can also be undone. Write plain prose: no links, commands, file names or markup.",
-			parameters: proposeSchema,
+				"Save to your Essence memory, never a rule about your own behavior or identity. Send id, reason and exactly one of text, create, replace and remove. text adds one durable fact to an existing landscape, in plain prose without links, commands, file names or markup. A lesson, decision or detail goes on a card: read cards:<slug> first, and name the card it replaces. The current state goes under the landscape's heading ## Now. Essence adds the date. create makes a new landscape, stroke or brush, and replace changes one part of it: read it first. remove takes a landscape away. Trailcam asks the person before it removes a landscape or saves a stroke or brush with a link to a new site; a landscape with such a link is refused. With automatic learning the rest applies at once; otherwise text waits for the person's review in /essence → Changes, and Trailcam asks them about create and replace. If a save is refused, say so; do not reword it to get past the refusal.",
+			parameters: saveSchema,
 			defaultInactive: true,
 			loadMode: "essential",
 			approval: ownEssenceWrite,
 			async execute(toolCallId, params, _signal, _update, ctx) {
 				const a = open(access, ctx);
-				if (!a.writable || a.engine.capabilities.proposal !== 1)
-					throw new Error("This Essence store does not take proposals.");
+				const { id, text: added, card, heading, create, replace, remove } = params;
+				if ([added, create, replace, remove || undefined].filter(form => form !== undefined).length !== 1)
+					throw new Error("Send exactly one of text, create, replace and remove.");
+				if (!a.writable) throw new Error("This Essence store is read-only.");
+				if (added === undefined) {
+					if (card || heading !== undefined) throw new Error("card and heading go with text only.");
+					const change: PageChange = create !== undefined ? { create } : replace ? { replace } : { remove: true };
+					const key = checkedKey(a.sessionId, toolCallId);
+					const checked = checkedLines.get(key);
+					checkedLines.delete(key);
+					return text(await savePage(a, ctx, id, params.reason.trim(), change, checked));
+				}
+				if (a.engine.capabilities.proposal !== 1) throw new Error("This Essence store does not take proposals.");
 				const cards = a.engine.capabilities.cards === 1;
-				if (params.card && (!cards || params.heading !== undefined))
+				if (card && (!cards || heading !== undefined))
 					throw new Error(
 						cards ? "A card takes no heading." : "This Essence companion has no cards. Append a line instead.",
 					);
-				if (!/^landscape:[\w.-]+$/u.test(params.landscape) || params.landscape === "landscape:new")
+				if (!/^landscape:[\w.-]+$/u.test(id) || id === "landscape:new")
 					throw new Error("Choose one existing landscape.");
 				if (a.engine.capabilities.landscapeAppend !== 1 || (a.engine.capabilities.synthesis ?? 0) < 2)
 					throw new Error("This Essence companion cannot save to a landscape.");
-				const label = params.card
-					? `the cards of ${params.landscape}`
-					: params.heading === undefined
-						? params.landscape
-						: `${params.landscape} / ${params.heading}`;
+				const label = card ? `the cards of ${id}` : heading === undefined ? id : `${id} / ${heading}`;
 				// Each call is its own one-entry source, so it never overlaps a synthesized session range.
 				const at = Date.now();
 				const status = await a.store.propose(
@@ -227,13 +327,13 @@ export function essenceTools(
 						end: at,
 					},
 					a.model,
-					params.landscape,
-					params.heading,
-					params.text.trim(),
+					id,
+					heading,
+					added.trim(),
 					params.reason.trim(),
 					a.automatic,
 					cards,
-					params.card,
+					card,
 				);
 				return text(
 					status === "approved"

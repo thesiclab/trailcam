@@ -130,7 +130,7 @@ const SHOWN_CHARS = 2000;
  */
 export async function sourceConversation(o: LearnedSource, sessionsRoot?: string): Promise<string[]> {
 	if (o.branchId === "model-tool")
-		return ["Source conversation: the model proposed this itself with essence_propose; there is no range."];
+		return ["Source conversation: the model proposed this itself with essence_save; there is no range."];
 	const missing = ["Source conversation: no longer on disk."];
 	const file = (await findSessionFiles(o.sessionId, sessionsRoot)).find(f =>
 		path.basename(f).endsWith(`_${o.sessionId}.jsonl`),
@@ -169,9 +169,27 @@ function delta(input: unknown, reverse: boolean): string[] {
 			`Reason: ${line(c.reason)}`,
 			...(before ? before.split("\n").map(s => `− ${line(s)}`) : []),
 			...(after ? after.split("\n").map(s => `+ ${line(s)}`) : []),
+			...(c.truncated === true ? ["(The text goes on; only its start is shown.)"] : []),
 			"",
 		];
 	});
+}
+/** One `memory.save` in the undo history: it has no proposal. Undefined for a learned change. */
+function savedPage(item: unknown) {
+	if (!isRecord(item) || item.proposalId !== undefined) return;
+	const { kind, transactionId, id, reason, undone } = item;
+	requireWire(
+		["create", "replace", "remove"].includes(String(kind)) &&
+			typeof transactionId === "string" &&
+			typeof id === "string" &&
+			typeof reason === "string" &&
+			typeof undone === "boolean",
+	);
+	return {
+		transactionId,
+		undone,
+		label: `${kind} · ${line(id)} · ${line(reason)}${undone ? " · undone" : ""}`,
+	};
 }
 type Choice = "approve" | "reject" | "undo";
 type ReviewUI = Pick<ExtensionUIContext, "custom" | "select" | "notify">;
@@ -249,6 +267,10 @@ export async function reviewChanges(
 	const history = section === "Undo history";
 	if (engine.capabilities[history ? "history" : "proposal"] !== 1)
 		return ui.notify(`Companion lacks ${history ? "history" : "proposal"} v1.`, "warning");
+	const undo = async (transactionId: unknown) => {
+		const undone = await call("history.undo", { transactionId });
+		requireWire(isRecord(undone) && undone.undoOf === transactionId && typeof undone.transactionId === "string");
+	};
 	try {
 		let offset = 0;
 		for (;;) {
@@ -256,6 +278,7 @@ export async function reviewChanges(
 				profileId: profile.name,
 				offset,
 				limit: 12,
+				...(history && engine.capabilities.memorySave === 1 && { saves: true }),
 			});
 			requireWire(
 				isRecord(list) &&
@@ -264,6 +287,9 @@ export async function reviewChanges(
 					(list.nextOffset === null || list.nextOffset === offset + 12),
 			);
 			const items = list.items.map((raw: unknown, index: number) => {
+				const at = `${offset + index + 1}. `;
+				const page = history ? savedPage(raw) : undefined;
+				if (page) return { page, label: at + page.label };
 				const s = summary(raw, profile.name);
 				requireWire(
 					isRecord(raw) &&
@@ -275,7 +301,7 @@ export async function reviewChanges(
 					s,
 					tx: raw.transactionId,
 					kind: raw.kind,
-					label: `${offset + index + 1}. ${history ? raw.kind : s.status}${s.labels} · ${s.source} · ${s.model}`,
+					label: `${at}${history ? raw.kind : s.status}${s.labels} · ${s.source} · ${s.model}`,
 				};
 			});
 			const selected = await ui.select(`Essence • ${section}${items.length ? "" : " — none yet"}`, [
@@ -294,6 +320,19 @@ export async function reviewChanges(
 			}
 			const item = items.find(i => i.label === selected);
 			if (!item) return;
+			if (item.page) {
+				const { transactionId, undone } = item.page;
+				if (undone) {
+					ui.notify("This save is already undone.", "info");
+					continue;
+				}
+				const r = await call("history.previewUndo", { transactionId });
+				requireWire(isRecord(r) && r.transactionId === transactionId);
+				if ((await inspectDiff(ui, delta(r.changes, false), "preview")) !== "undo") continue;
+				await undo(transactionId);
+				ui.notify("Undone.", "info");
+				return;
+			}
 			const preview = history && item.kind === "approve";
 			const r = preview
 				? await call("history.previewUndo", { transactionId: item.tx })
@@ -316,8 +355,7 @@ export async function reviewChanges(
 			);
 			if (!action) continue;
 			if (action === "undo") {
-				const undone = await call("history.undo", { transactionId: item.tx });
-				requireWire(isRecord(undone) && undone.undoOf === item.tx && typeof undone.transactionId === "string");
+				await undo(item.tx);
 				ui.notify("Undone. The source range will not be replayed.", "info");
 			} else {
 				const expected = action === "approve" ? "approved" : "rejected";
