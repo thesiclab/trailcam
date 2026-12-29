@@ -7,6 +7,7 @@ The “Essence memory” block in this chat holds your portrait, what you may do
 What there is, and how to open it with `essence_read`:
 
 - **Landscape:** one area of work, id `landscape:<name>`. Open it before you work in that area or answer about it. It lists its strokes and brushes.
+- **Cards:** `id: "cards:orchard"` reads all the orchard cards. Add `section: "Pruning"` for one card by title. Omit `section` for a whole page or a month filtered by `query`. Use the returned `cursor` for the next page.
 - **Stroke:** how to do a job, step by step, id `stroke:<name>`. Read it whole before you start.
 - **Brush:** something you can use, and where its key is, id `brush:<name>`.
 - **Sketchbook:** tasks, with the details of each one, and ideas for later, by month, id `month:YYYY-MM`.
