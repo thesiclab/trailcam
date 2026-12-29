@@ -347,6 +347,8 @@ Broker-backed credential storage is **off** unless `OMP_AUTH_BROKER_URL` (or `au
 | `OMP_AUTH_BROKER_SNAPSHOT_CACHE`    | Path override for the encrypted local snapshot cache. Default `~/.trailcam/cache/auth-broker-snapshot.enc` (or XDG cache equivalent).                                                                                        | Optional in broker mode.                                                                                                  |
 | `OMP_AUTH_BROKER_ACCOUNT_POOL_FILE` | JSON file of per-provider visibility rules for broker credentials (OAuth `identityKey` lists, API-key toggle, `"*"` default for unlisted providers). Parsed once; invalid files abort initialization.                   | Optional in broker mode.                                                                                                  |
 
+Set `OMP_AUTH_BROKER_URL` and `OMP_AUTH_BROKER_TOKEN` in your shell or in one of your own `.env` files (`~/.env`, or the agent or config-root `.env`). Trailcam ignores them in a project's `.env`.
+
 Resolution order in `resolveAuthBrokerConfig()`:
 
 1. `OMP_AUTH_BROKER_URL` env (else `auth.broker.url` from `config.yml`, resolved through `resolveConfigValue`);

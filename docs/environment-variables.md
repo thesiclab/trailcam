@@ -27,6 +27,7 @@ A project `.env` cannot set these; set them in your shell or in one of your own 
 - runtime and loader variables, such as `NODE_OPTIONS`, `PYTHONPATH` and `LD_LIBRARY_PATH`
 - Trailcam's own and the XDG base directories, such as `PI_CODING_AGENT_DIR` and `XDG_CONFIG_HOME`
 - the programs Trailcam and git start, such as `PUPPETEER_EXECUTABLE_PATH`, `PI_SHELL_PREFIX` and `GIT_SSH_COMMAND`
+- the auth broker: `OMP_AUTH_BROKER_URL` and `OMP_AUTH_BROKER_TOKEN`
 - choices that are yours to make, such as `PI_CONFIG_FILES`, `TRAILCAM_EXTENSION_TRUST` and `TRAILCAM_NO_ESSENCE`
 
 `VIRTUAL_ENV` still works there. The full list is `USER_ONLY_ENV_NAMES` in `packages/utils/src/env.ts`.
