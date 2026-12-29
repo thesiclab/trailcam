@@ -198,6 +198,17 @@ test("an unknown value stands nowhere on the photo, and losing the others does n
 	places.dispose();
 });
 
+test("Home points at the gate only while the gate stands on the photo", () => {
+	const { bus, places, text, stand } = panel({ sas: { on: false }, doors: doors(2) });
+	places.go("item17");
+	expect(text()).toMatch(/Doors +2 +F8 to the gate/);
+	bus.emit(ITEM17_STATE, { sas: { on: false } });
+	expect(stand()).toEqual(["tower dark off"]);
+	expect(text()).toMatch(/Doors +unknown$/m);
+	expect(text()).not.toContain("F8");
+	places.dispose();
+});
+
 test("every waiting request can be reached by scrolling a narrow, low panel", () => {
 	const waiting = Array.from({ length: 12 }, (_, i) => request(i));
 	const { places, text } = panel({ approvals: { windowUntil: null, waiting }, sas: { on: false }, doors: doors(1) });

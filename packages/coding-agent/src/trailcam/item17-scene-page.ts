@@ -64,12 +64,13 @@ export function item17ScenePage(ctx: Item17Context): ScenePage {
 			},
 		},
 		// The panel scrolls, so every waiting request and every door is listed.
-		body: ({ width, theme }) => ({
-			rows:
-				standing()[picked()]?.name === DOORS
-					? item17DoorsRows(home(), width, Infinity, theme, "F8 Home")
-					: item17HomeRows(home(), width, Infinity, theme, Date.now(), "", "F8 to the gate"),
-		}),
+		body({ width, theme }) {
+			const things = standing();
+			if (things[picked()]?.name === DOORS)
+				return { rows: item17DoorsRows(home(), width, Infinity, theme, "F8 Home") };
+			const toDoors = things.some(({ name }) => name === DOORS) ? "F8 to the gate" : "";
+			return { rows: item17HomeRows(home(), width, Infinity, theme, Date.now(), "", toDoors) };
+		},
 		open: () => (stopAsking = askItem17(ctx, home)),
 		flag,
 	};
