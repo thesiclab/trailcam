@@ -1,5 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { commandEnv } from "./bun-options";
 import { getAgentDir, MAIN_CONFIG_FILENAMES } from "./dirs";
 import { getDotenvProjectDir } from "./dotenv-pin";
 import { $env, filterChildShellEnv } from "./env";
@@ -35,7 +36,7 @@ let capturedChildShellEnv: Record<string, string> | undefined;
 function buildSpawnEnv(shell: string): Record<string, string> {
 	const noCI = $env.PI_BASH_NO_CI || $env.CLAUDE_BASH_NO_CI;
 	return {
-		...(capturedChildShellEnv ?? filterChildShellEnv(Bun.env, getDotenvProjectDir())),
+		...commandEnv(capturedChildShellEnv ?? filterChildShellEnv(Bun.env, getDotenvProjectDir())),
 		SHELL: shell,
 		GIT_EDITOR: "true",
 		GPG_TTY: "not a tty",

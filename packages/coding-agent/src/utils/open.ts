@@ -2,6 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as url from "node:url";
 import { $which, isWsl, logger } from "@oh-my-pi/pi-utils";
+import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
 import { redactUrlForLog } from "./redact-url";
 
 const URL_SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z\d+.-]*:/;
@@ -99,6 +100,7 @@ export function openPath(urlOrPath: string): void {
 	let child: Bun.Subprocess | undefined;
 	try {
 		child = Bun.spawn(cmd, {
+			env: commandEnv(Bun.env),
 			stdin: "ignore",
 			stdout: "ignore",
 			stderr: "ignore",

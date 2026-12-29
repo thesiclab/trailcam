@@ -1,5 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
 import { ToolAbortError, throwIfAborted } from "../tools/tool-errors";
 
 /** Project type detection result */
@@ -62,6 +63,7 @@ async function runChecker(
 ): Promise<{ stdout: string; stderr: string; exitCode: number; signalCode: NodeJS.Signals | number | null }> {
 	const proc = Bun.spawn(command, {
 		cwd,
+		env: commandEnv(Bun.env),
 		stdout: "pipe",
 		stderr: "pipe",
 		windowsHide: true,

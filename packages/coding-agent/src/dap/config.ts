@@ -3,6 +3,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { Process } from "@oh-my-pi/pi-natives";
 import { isRecord, logger, WhichCachePolicy } from "@oh-my-pi/pi-utils";
+import { OWN_BUN_ARGS } from "@oh-my-pi/pi-utils/bun-options";
 import { hasRootMarkers, parseConfigContent, resolveCommand } from "../lsp/config";
 import { type ConfigFileAdapter, configFileSources } from "../utils/config-file-sources";
 import DEFAULTS from "./defaults.json" with { type: "json" };
@@ -159,7 +160,7 @@ function resolveDefaultJsDebugAdapter(
 	return {
 		name: adapterName,
 		command: nodeCommand ? "node" : "bun",
-		args: [serverPath, DAP_PORT_ARGUMENT, "127.0.0.1"],
+		args: [...(nodeCommand ? [] : OWN_BUN_ARGS), serverPath, DAP_PORT_ARGUMENT, "127.0.0.1"],
 		resolvedCommand,
 		languages: config.languages ?? [],
 		fileTypes: config.fileTypes ?? [],

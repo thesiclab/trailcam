@@ -1,3 +1,4 @@
+import { commandEnv, OWN_BUN_ARGS } from "@oh-my-pi/pi-utils/bun-options";
 import { type RejectionInterceptor, WorkerCore } from "./worker-core";
 import type { WorkerInbound, WorkerOutbound } from "./worker-protocol";
 
@@ -9,6 +10,10 @@ export function startJsEvalProcess(
 	},
 	interceptUnhandledRejections: RejectionInterceptor,
 ): void {
+	// Cells start commands, not Trailcam: undo what `trailcam-entry.ts` added to this process, and the
+	// protective arguments, which `fork()` hands to its child.
+	Object.assign(process.env, commandEnv({ BUN_OPTIONS: process.env.BUN_OPTIONS ?? "" }));
+	process.execArgv = process.execArgv.filter(arg => !OWN_BUN_ARGS.includes(arg));
 	new WorkerCore(
 		{
 			send: message => transport.send(message),

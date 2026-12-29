@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseEnv } from "node:util";
+import { commandEnv } from "./bun-options";
 import { getAgentDir, getConfigRootDir, getProjectDir, refreshDirsFromEnv } from "./dirs";
 import { homeDir, launchProjectDir } from "./dotenv-pin";
 import { isBunTestRuntime } from "./test-runtime";
@@ -141,7 +142,7 @@ export function getLaunchShellEnv(): Record<string, string> | undefined {
 	if (!launchEnvValues) return undefined;
 	const env = Object.fromEntries(launchEnvValues);
 	stripGitRepoLocationEnv(env);
-	return env;
+	return commandEnv(env);
 }
 
 function expandDotenvValues(values: Record<string, string>, env: Record<string, string>): Record<string, string> {

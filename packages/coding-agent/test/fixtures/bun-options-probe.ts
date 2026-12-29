@@ -1,0 +1,60 @@
+/**
+ * Trailcam's process for `bun-options.test.ts`, started in a project with `BUN_OPTIONS` as the launcher sets it.
+ * Prints what a `bun show.ts` in that project reports from each kind of command.
+ */
+import { declareWorkerHostEntry, isWorkerHostSelector } from "@oh-my-pi/pi-utils/worker-host";
+import { runCli } from "../../src/cli";
+
+async function probe(): Promise<void> {
+	declareWorkerHostEntry();
+	const { getLaunchShellEnv } = await import("@oh-my-pi/pi-utils/env");
+	const { Settings } = await import("../../src/config/settings");
+	const { executeBash } = await import("../../src/exec/bash-executor");
+	const { shellProcessCommand } = await import("../../src/exec/shell-process");
+	const { executeJs } = await import("../../src/eval/js/executor");
+	const { disposeAllVmContexts } = await import("../../src/eval/js/context-manager");
+	const { buildServerSpec } = await import("../../src/mcp/client");
+	const { workerEnvFromParent } = await import("../../src/subprocess/worker-client");
+
+	const cwd = process.cwd();
+	const settings = await Settings.init({ cwd });
+	const show = [process.execPath, "show.ts"];
+	const command = `'${process.execPath}' show.ts`;
+	// Trailcam reads the project's `.env` into its own environment. Without that copy, only Bun can load it.
+	const run = async (cmd: string[], env: Record<string, string | undefined>) =>
+		(
+			await new Response(
+				Bun.spawn(cmd, { cwd, env: { ...env, FROM_DOTENV: undefined }, stdout: "pipe", stderr: "inherit" }).stdout,
+			).text()
+		).trim();
+
+	const bash = (await executeBash(command, { cwd })).output.trim();
+	const cell = await executeJs(
+		`const out = Bun.spawnSync(${JSON.stringify(show)}, { cwd: ${JSON.stringify(cwd)} }); console.log(out.stdout.toString().trim());`,
+		{
+			cwd,
+			sessionId: "bun-options",
+			session: { cwd, hasUI: false, getSessionFile: () => null, getSessionSpawns: () => null, settings },
+		},
+	);
+	await disposeAllVmContexts();
+	const service = shellProcessCommand({ command });
+	const mcp = buildServerSpec({ command: "server" }, cwd);
+	if (mcp.transport !== "stdio") throw new Error("expected a stdio server");
+	const hookEnv = getLaunchShellEnv();
+	if (!hookEnv) throw new Error("no launch environment");
+
+	const report = {
+		bash,
+		eval: cell.output.trim(),
+		service: await run([service.application, ...service.args], settings.getShellConfig().env),
+		mcp: await run(show, mcp.spawnEnv),
+		hook: await run(show, hookEnv),
+		worker: await run(show, workerEnvFromParent()),
+	};
+	process.stdout.write(`${JSON.stringify(report)}\n`);
+	process.exit(0);
+}
+
+if (isWorkerHostSelector(process.argv[2])) await runCli(process.argv.slice(2));
+else await probe();

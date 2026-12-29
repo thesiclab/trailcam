@@ -24,10 +24,40 @@ export function unsetEnv(names: readonly string[]): void {
 	else unsetLibcEnv(names);
 }
 
+/**
+ * Set `name` in the OS environment only, which native spawners copy; `process.env` keeps its value.
+ * Same thread rule as {@link unsetEnv}, and never throws.
+ */
+export function setOsEnv(name: string, value: string): void {
+	const windows = process.platform === "win32";
+	const encode = (text: string) => ptr(Buffer.from(`${text}\0`, windows ? "utf16le" : "utf8"));
+	for (const library of windows ? ["kernel32.dll"] : LIBC_CANDIDATES) {
+		try {
+			if (windows) {
+				const kernel32 = dlopen(library, {
+					SetEnvironmentVariableW: { args: [FFIType.ptr, FFIType.ptr], returns: FFIType.i32 },
+				});
+				kernel32.symbols.SetEnvironmentVariableW(encode(name), encode(value));
+				kernel32.close();
+			} else {
+				const libc = dlopen(library, {
+					setenv: { args: [FFIType.ptr, FFIType.ptr, FFIType.i32], returns: FFIType.i32 },
+				});
+				libc.symbols.setenv(encode(name), encode(value), 1);
+				libc.close();
+			}
+			return;
+		} catch {
+			// bun:ffi unavailable or this soname missing; try the next candidate.
+		}
+	}
+}
+
+// Darwin: dyld resolves libSystem from the shared cache. Linux: glibc, then musl-style layouts.
+const LIBC_CANDIDATES = process.platform === "darwin" ? ["libSystem.B.dylib"] : ["libc.so.6", "libc.so"];
+
 function unsetLibcEnv(names: readonly string[]): void {
-	// Darwin: dyld resolves libSystem from the shared cache. Linux: glibc, then musl-style layouts.
-	const candidates = process.platform === "darwin" ? ["libSystem.B.dylib"] : ["libc.so.6", "libc.so"];
-	for (const candidate of candidates) {
+	for (const candidate of LIBC_CANDIDATES) {
 		try {
 			const libc = dlopen(candidate, { unsetenv: { args: [FFIType.ptr], returns: FFIType.i32 } });
 			try {
