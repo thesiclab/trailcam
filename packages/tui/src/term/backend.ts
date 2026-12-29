@@ -91,7 +91,7 @@ const SMOOTH_TICK_MS = 1000 / 20;
  */
 export type ScreenMode = "inline" | "fullscreen";
 
-type SidePaneAction = Cell & { readonly width: number; run(): void };
+export type SidePaneAction = Cell & { readonly width: number; run(): void };
 
 /** A companion to the fullscreen transcript and its dock. Full width covers chat, not the dock. */
 export interface FullscreenSidePane {

@@ -1,0 +1,212 @@
+/**
+ * The places of the fullscreen screen: the chat, and pages that stand in the chat's place over the same
+ * input. A page draws rows; the panel gives it its size, its focus and its keys, scrolls it, and puts
+ * what it names on the photo.
+ */
+import {
+	type Accessor,
+	computed,
+	type KeyEvent,
+	type Signal,
+	signal,
+	type UiNode,
+	untrack,
+} from "@thesiclab/trailcam-tui";
+import type { FullscreenSidePane, SidePaneAction } from "@thesiclab/trailcam-tui/term/backend";
+import type { Block } from "@thesiclab/trailcam-tui/term/paint";
+import { truncate } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { Thing } from "./horizon";
+import { labTheme } from "./lab";
+
+export const PLACES = ["home", "chat", "changes", "item17", "memory", "helpers"] as const;
+export type Place = (typeof PLACES)[number];
+
+/** One thing on the photo, with the two lines under it. */
+export interface StandView extends Thing {
+	readonly name: string;
+	readonly fact: string;
+}
+
+/** What stands on the photo, left to right. */
+export interface Stand {
+	/** How many things stand there. */
+	readonly count: Accessor<number>;
+	/** The picked one, -1 without one. */
+	readonly picked: Accessor<number>;
+	view(index: number): StandView;
+	pick(index: number): void;
+}
+
+/** What the panel gives a page for one drawing. */
+export interface PageView {
+	/** Columns the page may use. */
+	readonly width: number;
+	/** Rows on screen. A page may return more: the panel scrolls it. */
+	readonly height: number;
+	/** The page has the keys: the draft is empty and nothing else took them. */
+	readonly focused: boolean;
+	readonly theme: Theme;
+	paint(node: UiNode, width: number): Block;
+}
+
+export interface PageBody {
+	/** Rows of at most `width` cells; the panel cuts longer ones, so wrap what must be read whole. */
+	readonly rows: readonly string[];
+	/** Clickable cells, by index into `rows`. */
+	readonly actions?: readonly SidePaneAction[];
+	/** Rows to keep in view (the chosen entry): first, and one past the last. */
+	readonly reveal?: readonly [from: number, to: number];
+}
+
+/** A page of the panel. */
+export interface ScenePage {
+	readonly stand: Stand;
+	body(view: PageView): PageBody;
+	/** A key while the page is focused, before the panel's own; true when used. */
+	key?(key: KeyEvent): boolean;
+	/** The page came on screen; the returned function runs when it leaves. */
+	open?(): (() => void) | undefined;
+	/** After the name on its tab: a count, or `!` when it needs the user. */
+	flag?(): string;
+}
+
+/** Which place is open, and the pages. */
+export class Places {
+	readonly #place = signal<Place>("chat");
+	readonly #scroll = signal(0);
+	/** Keep the page's `reveal` rows in view until the user scrolls. */
+	#follow = true;
+	#max = 0;
+	#close: (() => void) | undefined;
+	readonly place: Accessor<Place> = this.#place;
+	readonly page: Accessor<ScenePage | undefined> = computed(() => {
+		const place = this.#place();
+		return place === "chat" ? undefined : this.pages[place];
+	});
+
+	constructor(
+		readonly pages: Readonly<Record<Exclude<Place, "chat">, ScenePage>>,
+		/** Whether the open page has the keys. */
+		private readonly focused: Accessor<boolean>,
+	) {}
+
+	readonly go = (place: Place): void => {
+		if (place === this.#place.peek()) return;
+		this.#close?.();
+		this.#place.set(place);
+		this.#top();
+		this.#close = place === "chat" ? undefined : this.pages[place].open?.();
+	};
+
+	#top(): void {
+		this.#follow = true;
+		this.#scroll.set(0);
+	}
+
+	/** The keys that move between places, from anywhere. */
+	navigate(key: KeyEvent): boolean {
+		if (key.kind === "release") return false;
+		if (key.id === "f4") this.go(this.#place.peek() === "home" ? "chat" : "home");
+		else if (key.id === "f2" || key.id === "shift+f2") {
+			const at = PLACES.indexOf(this.#place.peek()) + (key.id === "f2" ? 1 : PLACES.length - 1);
+			this.go(PLACES[at % PLACES.length]!);
+		} else return false;
+		return true;
+	}
+
+	/** Keys of the open page. */
+	key(key: KeyEvent): boolean {
+		const page = untrack(this.page);
+		if (!page || key.kind === "release") return false;
+		const focused = this.focused();
+		if (focused && page.key?.(key)) {
+			this.#follow = true;
+			return true;
+		}
+		const { stand } = page;
+		switch (key.id) {
+			case "f7":
+			case "f8":
+			case "shift+f7":
+			case "shift+f8": {
+				const by = key.id.endsWith("f7") ? -1 : 1;
+				const count = stand.count();
+				if (count > 0) stand.pick(Math.max(0, Math.min(count - 1, stand.picked() + by)));
+				this.#top();
+				return true;
+			}
+			case "pageUp":
+			case "pageDown":
+				this.scroll(key.id === "pageUp" ? -8 : 8);
+				return true;
+			case "up":
+			case "down":
+				if (!focused) return false;
+				this.scroll(key.id === "up" ? -1 : 1);
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	/** A click on the photo. */
+	pick(index: number): void {
+		untrack(this.page)?.stand.pick(index);
+		this.#top();
+	}
+
+	readonly scroll = (by: number): void => {
+		this.#follow = false;
+		this.#scroll.update(row => Math.max(0, Math.min(this.#max, Math.min(row, this.#max) + by)));
+	};
+
+	/** The open page in the chat's place; undefined in the chat. */
+	pane(columns: number): FullscreenSidePane | undefined {
+		return this.page() && { width: columns, scroll: this.scroll, rows: this.#rows };
+	}
+
+	readonly #rows: FullscreenSidePane["rows"] = (columns, rows, paint) => {
+		const page = this.page();
+		// A blank row under the bar and a margin at the sides, where there is room for them.
+		const lead = rows > 6 ? 1 : 0;
+		const inset = columns >= 60 ? 2 : 0;
+		const height = rows - lead;
+		if (!page || height <= 0) return { rows: [] };
+		const width = Math.max(1, columns - 2 * inset);
+		const body = page.body({ width, height, focused: this.focused(), theme: labTheme(currentTheme()), paint });
+		this.#max = Math.max(0, body.rows.length - height);
+		let top = Math.min(this.#scroll(), this.#max);
+		if (this.#follow && body.reveal) {
+			const [from, to] = body.reveal;
+			top = Math.max(0, Math.min(this.#max, Math.min(from, Math.max(top, to - height))));
+			if (top !== this.#scroll.peek()) queueMicrotask(() => this.#follow && this.#scroll.set(top));
+		}
+		const margin = " ".repeat(inset);
+		const shown = body.rows.slice(top, top + height).map(row => `${margin}${truncate(row, width)}`);
+		// What is out of view is said, in the last cell row there is room for.
+		const under = body.rows.length - top - height;
+		if (under > 0 && shown.length > 1)
+			shown[shown.length - 1] = `${margin}${labTheme(currentTheme()).fg("dim", `↓ ${under + 1} more rows · PgDn`)}`;
+		return {
+			rows: [...Array.from({ length: lead }, () => ""), ...shown],
+			actions: body.actions?.flatMap(action =>
+				action.row >= top && action.row < top + height - (under > 0 ? 1 : 0)
+					? [{ ...action, row: action.row - top + lead, col: action.col + inset }]
+					: [],
+			),
+		};
+	};
+
+	dispose(): void {
+		this.#close?.();
+		this.#close = undefined;
+	}
+}
+
+/** A picked index that stays inside a list which grows and shrinks. */
+export function pickIn(count: Accessor<number>): { readonly picked: Accessor<number>; readonly at: Signal<number> } {
+	const at = signal(0);
+	return { at, picked: () => Math.min(at(), count() - 1) };
+}

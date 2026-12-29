@@ -8,7 +8,18 @@ import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { mixHex } from "@thesiclab/trailcam-utils/color";
 
 /** What stands on the trail for a step: the silhouette says its kind. */
-export type Shape = "pine" | "pines" | "birch" | "cabin" | "tent" | "sign" | "stump";
+export type Shape =
+	| "pine"
+	| "pines"
+	| "birch"
+	| "cabin"
+	| "tent"
+	| "sign"
+	| "stump"
+	| "gate"
+	| "lantern"
+	| "tower"
+	| "hill";
 export type StepStatus = "running" | "waiting" | "done" | "failed" | "cancelled";
 
 /** One thing on the horizon. */
@@ -320,6 +331,31 @@ export function paintHorizon(view: View, p: Palette): string[] {
 			box(cx, ground - small, 1, small, p.wood);
 			box(cx - 3, ground - small, 7, 3, leaf);
 			box(cx - 2, ground - small + 1, 5, 1, p.ground);
+		} else if (shape === "gate") {
+			for (const x of [cx - 4, cx + 4]) box(x, ground - small + 1, 1, small - 1, p.wood);
+			box(cx - 3, ground - small + 3, 7, 1, leaf);
+			box(cx - 3, ground - 2, 7, 1, shade);
+			for (const dx of [-2, 0, 2]) set(cx + dx, ground - 3, shade);
+			if (lit) box(cx - 5, ground - small, 2, 2, p.light);
+		} else if (shape === "lantern") {
+			box(cx, ground - small + 2, 1, small - 2, p.wood);
+			box(cx - 1, ground - small - 1, 3, 3, lit ? p.light : p.shade);
+		} else if (shape === "tower") {
+			const h = Math.min(room, 11);
+			box(cx - 3, ground - h, 7, 1, shade);
+			box(cx - 2, ground - h + 1, 5, 2, lit ? p.light : p.shade);
+			box(cx - 3, ground - h + 3, 7, 1, p.wood);
+			for (let y = ground - h + 4; y < ground; y++) {
+				set(cx - 2, y, p.wood);
+				set(cx + 2, y, p.wood);
+				set(cx - 2 + ((y - ground + h) % 5), y, p.wood);
+			}
+		} else if (shape === "hill") {
+			const h = Math.max(4, Math.round(room * 0.4));
+			for (let y = 0; y < h; y++) {
+				const reach = Math.round(5 * Math.sqrt(1 - ((h - 1 - y) / h) ** 2));
+				for (let dx = -reach; dx <= reach; dx++) set(cx + dx, ground - h + y, dx > 1 ? leaf : shade);
+			}
 		} else {
 			box(cx - 2, ground - 4, 5, 4, p.wood);
 			box(cx - 2, ground - 4, 5, 1, leaf);
