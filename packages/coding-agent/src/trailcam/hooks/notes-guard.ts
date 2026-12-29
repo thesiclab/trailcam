@@ -24,8 +24,10 @@ import {
 	agreedFiles,
 	allowChange,
 	askAboutChange,
+	callKey,
 	changeText,
 	editParts,
+	giveReason,
 	type Target,
 	targetPath,
 	targetsOf,
@@ -195,6 +197,9 @@ async function changedLines(store: string | undefined, { id, replace }: Record<s
 
 type Place = "own page" | "store" | "skill" | "instructions" | "elsewhere" | "essence" | "free";
 
+/** The calls that went back for a reason after the small model read a rule in them, by {@link callKey}. */
+const judgedRules = new Set<number | bigint>();
+
 /**
  * Keeps an agent's notes in the places for them: a note elsewhere, a file that agents load as instructions, a skill,
  * and the Essence pages outside the folders for notes need a yes from the person at the terminal. So does text for
@@ -272,6 +277,7 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 				allow,
 			});
 			if (answer === "yes") return undefined;
+			if (answer === "no reason") return giveReason;
 			return answer === "no"
 				? "It did not get their yes, which only the person at the terminal can give."
 				: "It is too long to show the person in one question.";
@@ -288,6 +294,7 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 			const some = open.filter(hit => hit.place === place && !allowed.has(key(hit.file)));
 			if (!some.length) continue;
 			const why = await refused(some, wants, "Allow this file for this session");
+			if (why === giveReason) return { block: true, reason: why };
 			if (why) {
 				const essence = `${essenceFolders.join(", ")} in the Essence store${store ? ` (${store})` : ""}`;
 				return {
@@ -306,6 +313,7 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 			const some = open.filter(hit => hit.place === place);
 			if (!some.length) continue;
 			const why = await refused(some, wants, allowChange);
+			if (why === giveReason) return { block: true, reason: why };
 			if (why) {
 				return {
 					block: true,
@@ -323,14 +331,18 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 			[...new Set(await Promise.all(kept.map(hit => addedText(input, hit, ctx.cwd))))].join("\n").trim();
 		if (!text && !before) return;
 		const shown = (part: string) => clip(masker(ctx)(part), maxRead, true);
-		const rule = await askYesNo(
-			ctx,
-			findScopedSettings(),
-			name,
-			systemPrompt,
-			() => prompt.render(questionPrompt, { text: shown(text), before: shown(before) }),
-			limitMs,
-		);
+		const call = callKey(event, ctx);
+		// Another answer to the same call must not save the rule without the person.
+		const rule =
+			judgedRules.has(call) ||
+			(await askYesNo(
+				ctx,
+				findScopedSettings(),
+				name,
+				systemPrompt,
+				() => prompt.render(questionPrompt, { text: shown(text), before: shown(before) }),
+				limitMs,
+			));
 		if (rule === undefined) await tellUserOnce(unchecked);
 		if (!rule) return;
 		const why = await refused(
@@ -342,6 +354,10 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 				: await Promise.all(kept.map(({ from }) => fileText(from))),
 		);
 		if (!why) return;
+		if (why === giveReason) {
+			judgedRules.add(call);
+			return { block: true, reason: why };
+		}
 		return {
 			block: true,
 			reason: `Blocked: this text tells you how to behave with the person, or who you are, and the person decides about that. ${why} Facts, product decisions, steps and technical traps can be saved without it. Tell the person which rule you wanted to keep and why.`,

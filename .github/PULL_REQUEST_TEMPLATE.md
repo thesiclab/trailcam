@@ -4,7 +4,7 @@
 
 ## Why
 
-<!-- Motivation, context, or link to issue (fixes #N) -->
+<!-- Motivation and context, with a link to the labelled issue (Fixes #N) -->
 
 ## Testing
 

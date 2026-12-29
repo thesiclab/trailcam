@@ -5,16 +5,25 @@
 ### Added
 
 - The agent can create and change landscapes, strokes and brushes in Essence, and remove a landscape after you say yes. It asks you before it saves a link to a new site, and `/essence` → Changes → Undo history can undo each save. This needs an Essence newer than 7.0.0; after the first such save, older ones can no longer learn or undo in that store ([#744](https://github.com/thesiclab/trailcam/issues/744)).
+- The `notes-guard` and `protected-files` popups say why the agent wants the change. A call with no reason or a very short one goes back to the agent once; if it still gives none, the popup says so ([#742](https://github.com/thesiclab/trailcam/issues/742)).
 
 ### Changed
 
 - The guess of your next message now comes from a small model of your chat model's own company. It reads only your last few messages and the replies to them, not the whole session. `modelRoles.tiny` names another model, and `trailcam stats --predictions` shows acceptance per model ([#736](https://github.com/thesiclab/trailcam/issues/736)).
 - **Breaking:** The tool `essence_propose` is now `essence_save`. A `deny` or `prompt` you set for the old name still holds ([#744](https://github.com/thesiclab/trailcam/issues/744)).
 
+### Fixed
+
+- Essence learning no longer takes text that Trailcam wrote for your own words: the prompt of a built-in command such as `/commit`, the repeats of `/loop`, a job you run again from the tray, and the plan text quoted around your notes when you refine a plan. What you type is still learned from, also after a command name ([#743](https://github.com/thesiclab/trailcam/issues/743)).
+
 ### Removed
 
 - **Breaking:** The Hindsight and Mnemopi memory engines, with their tools `retain`, `recall`, `reflect` and `memory_edit`, the `/memory mm` commands, the global scope of `learn`, their settings and the `memory` model role. A config that still selects one of them starts with memory off and says so once; your data stays where it is. `--tools` skips the names of the removed tools and says so ([#726](https://github.com/thesiclab/trailcam/issues/726)).
 - **Breaking:** Autoresearch: the `/autoresearch` command, its four experiment tools, its dashboard with `Ctrl+X` and `Ctrl+Shift+X`, and the `OMP_AUTORESEARCH_DB_DIR` variable. Old sessions still open and show its tool calls as plain cards, and its files on your disk stay where they are ([#725](https://github.com/thesiclab/trailcam/issues/725)).
+
+### Fixed
+
+- `notes-guard` no longer asks you about a status note because it records your approval or a one-time to-do that involves you. A lasting rule about the agent's behavior still needs your yes ([#750](https://github.com/thesiclab/trailcam/issues/750)).
 
 ## [5.0.0] - 2026-12-28
 
