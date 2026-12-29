@@ -67,7 +67,7 @@ For loosening, Trailcam shows the old tier, request ID, and trusted approval-pag
 
 ## Guard boundary
 
-Registry tool calls (including subagent calls in an extension-enabled session) pass through the configured guard. It receives Claude-shaped `PreToolUse` JSON on stdin. A successful empty reply permits; a `hookSpecificOutput` deny, nonzero exit, invalid response, unsupported decision or timeout blocks. Raw tool input accompanies the compatibility fields. A multi-file edit must pass for each target; edits whose targets cannot be identified are refused.
+Registry tool calls (including subagent calls in an extension-enabled session) pass through the configured guard. It receives Claude-shaped `PreToolUse` JSON on stdin. A successful empty reply permits; a `hookSpecificOutput` deny, nonzero exit, invalid response, unsupported decision or timeout blocks. Raw tool input accompanies the compatibility fields. A multi-file edit must pass for each target; edits whose targets cannot be identified are refused. Eval's own `write()` names no targets, so it is refused unless its path is certainly an ordinary file in the system's temporary folder or in `~/tmp`; the configured guard then checks that file, with links resolved.
 
 Tool-call hooks inspect the proposed input, not changes made later by another trusted extension. Do not combine this operator profile with tool-input rewriters. Do not give the harness direct upstream credentials or rely on tool hooks to sandbox arbitrary programs: the gate checks identity and executes authorized requests.
 
