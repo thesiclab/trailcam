@@ -136,19 +136,19 @@ export function watchSas(
 		const started = generation;
 		const wire = await sample();
 		if (stopped) return;
-		if (started === generation && !touching) {
+		if (started === generation) {
 			const at = clock();
 			const next = sasReading(wire, at);
-			if (!next) current = undefined;
-			else {
-				// The broker's status may lag a receipt briefly. Do not announce the old lease a second time.
-				if (
-					!receipt ||
-					at - receipt.seenAt > 2 * pollMs ||
-					(next.on && Math.abs(next.until - receipt.until) <= STATUS_JITTER_MS)
-				) {
+			// The broker's status may lag a receipt briefly. Do not announce the old lease a second time.
+			const settled =
+				!receipt ||
+				at - receipt.seenAt > 2 * pollMs ||
+				(next?.on && Math.abs(next.until - receipt.until) <= STATUS_JITTER_MS);
+			if (!next || settled) current = next;
+			// While a touch is pending its receipt makes the announcement; only the shown state follows the socket.
+			if (next && !touching) {
+				if (settled) {
 					receipt = undefined;
-					current = next;
 					// Older receipts omit `until`. Wait for the status socket to show a different lease.
 					const renewed =
 						awaitingExpiry && next.on && (!last?.on || Math.abs(last.until - next.until) > STATUS_JITTER_MS);
