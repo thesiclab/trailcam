@@ -296,7 +296,10 @@ test("memory turns carry the instruction block and the tools; nothing else does"
 	const h = await setup("automatic");
 	await expect(h.call("essence_read", {})).rejects.toThrow("not available");
 	await h.listeners.get("session_start")!({}, h.ctx);
-	expect(await h.prompt()).toEqual({ systemPrompt: ["base", expect.stringContaining("## Essence memory")] });
+	const first = await h.prompt();
+	expect(first).toEqual({ systemPrompt: ["base", expect.stringContaining("## Essence memory")] });
+	expect(first?.systemPrompt?.[1]).toContain('id: "cards:orchard"');
+	expect(first?.systemPrompt?.[1]).toContain('section: "Pruning"');
 	expect(h.active()).toEqual(["read", "essence_read", "essence_note", "essence_save"]);
 	Object.assign(h.ctx, { model: { ...model, provider: "openrouter", api: "openai-completions" } });
 	expect(await h.prompt()).toBeUndefined();
@@ -491,6 +494,11 @@ test("without sectionRead the search names no section to open and essence_read s
 	beginCollabTurn(h.sessionManager);
 	try {
 		expect(await h.output("essence_search", { query: "deadline" })).not.toContain("open:");
+		const month = { id: "month:2026-12", cursor: 7, query: "March" };
+		expect(await h.output("essence_read", { ...month, section: " \t " })).toBe(
+			"[month:2026-12]\nPrune in March.\n(end)",
+		);
+		expect(h.requests.at(-1)?.args).toEqual({ ...month, path: expect.any(String) });
 		await expect(h.call("essence_read", { id: "landscape:orchard", section: "Now" })).rejects.toThrow(
 			"Read the whole document",
 		);
@@ -672,7 +680,7 @@ test("with cards, a rule stops an act once in the main session, and the same cal
 });
 
 test("with cards, a message gets the picked page and cards and no order to reread", async () => {
-	const h = await setup("automatic", true, false, false, true);
+	const h = await setup("automatic", true, false, true, true);
 	await h.listeners.get("session_start")!({}, h.ctx);
 	const turn = (await h.listeners.get("before_agent_start")!(
 		{ reason: "prompt", prompt: "prune the apple tree", systemPrompt: [] },
@@ -683,8 +691,14 @@ test("with cards, a message gets the picked page and cards and no order to rerea
 		"[landscape:orchard]\n# Orchard\n[Only the start of landscape:orchard is above. Before you work in this area, read the rest with essence_read.]\n\n[cards:orchard]\n## Pruning",
 	);
 	beginCollabTurn(h.sessionManager);
-	await h.output("essence_read", { id: "cards:orchard" });
-	expect(h.requests.at(-1)?.args).toMatchObject({ id: "cards:orchard", ages: true });
+	const cards = await h.output("essence_read", { id: "cards:orchard" });
+	expect(cards).toBe("[cards:orchard]\nPrune in March.\n(end)");
+	expect(await h.output("essence_read", { id: "cards:orchard", section: "", cursor: 0 })).toBe(cards);
+	expect(h.requests.at(-1)?.args).toMatchObject({ id: "cards:orchard", cursor: 0, ages: true });
+	expect(await h.output("essence_read", { id: "cards:orchard", section: " Now " })).toContain(
+		"[cards:orchard] 2 sections are headed “Now”",
+	);
+	expect(h.requests.at(-1)?.args).toMatchObject({ id: "cards:orchard", section: "Now", ages: true });
 	await h.output("essence_save", {
 		id: "landscape:orchard",
 		card: { title: "Pruning", words: ["prune"], replaces: "Old pruning" },
