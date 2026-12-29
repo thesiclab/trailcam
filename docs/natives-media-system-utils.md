@@ -1,12 +1,11 @@
 # Natives media + system utilities
 
-This document covers the media/system/conversion exports in `@oh-my-pi/pi-natives`: audio capture/playback and live WebRTC media, terminal SIXEL conversion, SVG rasterization, snapcompact PNG rendering, HTML/PDF conversion, clipboard access, token counting, DeviceCheck, macOS appearance/power helpers, and work profiling.
+This document covers the media/system/conversion exports in `@oh-my-pi/pi-natives`: audio playback, terminal SIXEL conversion, SVG rasterization, snapcompact PNG rendering, HTML/PDF conversion, clipboard access, token counting, DeviceCheck, macOS appearance/power helpers, and work profiling.
 
 ## Implementation files
 
 - `crates/natives/src/audio.rs`
-- `crates/natives/src/live.rs`
-- `crates/voice/src/audio.rs` and `crates/voice/src/live.rs` (media engines behind the N-API adapters)
+- `crates/voice/src/audio.rs` (the playback engine behind the N-API adapter)
 - `crates/natives/src/snapcompact.rs`
 - `crates/natives/src/sixel.rs`
 - `crates/natives/src/svg.rs`
@@ -29,9 +28,7 @@ There is no native `PhotonImage` class or `image.rs` in the addon. General-purpo
 
 | JS export                                               | Rust N-API export              | Rust module      |
 | ------------------------------------------------------- | ------------------------------ | ---------------- |
-| `AudioCapture.open(sampleRate, cb)`                     | `AudioCapture::open`           | `audio.rs`       |
 | `new AudioPlayback(sampleRate)`                         | `AudioPlayback`                | `audio.rs`       |
-| `new LiveWebRtcPeer(...)`                               | `LiveWebRtcPeer`               | `live.rs`        |
 | `encodeSixel(bytes, width, height, backgroundRgb)`      | `encode_sixel`                 | `sixel.rs`       |
 | `encodeSixelAsync(bytes, width, height, backgroundRgb)` | `encode_sixel_async`           | `sixel.rs`       |
 | `decodeSixelToPng(bytes)`                               | `decode_sixel_to_png`          | `sixel.rs`       |
@@ -52,12 +49,10 @@ There is no native `PhotonImage` class or `image.rs` in the addon. General-purpo
 
 ## Data format boundaries and conversions
 
-### Audio and live WebRTC
+### Audio playback
 
-- `AudioCapture.open(sampleRate, callback)` starts opening the default microphone off the JS thread and returns an `AudioCaptureOpening`: `wait()` resolves with the `AudioCapture`, which delivers low-latency mono `Float32Array` PCM chunks at the requested logical rate; `cancel()` stops waiting, releases `callback`, and closes a microphone the OS opens later. Opens run one at a time, since the OS can hold one indefinitely (macOS behind an unanswered permission prompt). `stop()` immediately releases capture.
 - `AudioPlayback(sampleRate)` opens the default speaker. `write(samples)` queues mono `Float32Array` PCM in order; `setGain(gain)` changes render-time gain even for queued samples; `end()` drains and closes, while `stop()` discards queued audio immediately.
-- `LiveWebRtcPeer(onEvent, onLevel, onFailure)` owns a WebRTC peer for Codex live media. `createOffer()` returns SDP, `acceptAnswer(sdp)` applies the remote answer, and `waitForOpen(timeoutMs?)` waits for the `oai-events` data channel (default 20 seconds). `pushAudio(samples)` accepts 16 kHz mono PCM with a bounded queue; muted input and input that would overflow the queue are dropped. `setMuted()` controls transmission and discards partial muted frames; `close()` asynchronously tears down media, data channel, peer, and playback.
-- The N-API modules adapt callbacks/buffers; device discovery, conversion, playback, WebRTC, and Opus media live in `omp-voice`. The TypeScript host owns authenticated signaling and sideband protocol handling.
+- The N-API module adapts buffers; device access, conversion, and playback live in `omp-voice`.
 
 ### SIXEL image encoding (`sixel`)
 

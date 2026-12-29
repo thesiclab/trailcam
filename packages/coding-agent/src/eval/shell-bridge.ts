@@ -28,7 +28,6 @@ import { sessionResolveContext } from "../internal-urls/context";
 import { InternalUrlFilesystem } from "../internal-urls/url-filesystem";
 import { ovnfsCommand } from "../task/settings";
 import { owningSessionId } from "../tools/session-id";
-import { sessionShellSpeech } from "../tts/shell-speech";
 import type { FileChange } from "../tools/file-changes";
 
 /** Synthetic bridge name reserved for the `sh` helper across both runtimes. */
@@ -157,7 +156,6 @@ export async function runEvalShell(args: unknown, options: EvalShellBridgeOption
 					? change => recordEvalChange(change, session, options.onFileChange)
 					: undefined,
 		}).shellFilesystem(),
-		speech: sessionShellSpeech(session),
 		commands,
 		// The sink's inline window is a bounded preview; collect the whole stream instead.
 		chunkThrottleMs: 0,

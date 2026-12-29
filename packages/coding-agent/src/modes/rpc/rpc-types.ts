@@ -32,7 +32,6 @@ import type { RpcModelPickerResult } from "./rpc-model-picker";
 import type { SubagentEventPayload, SubagentLifecyclePayload, SubagentProgressPayload } from "../../task";
 import type { TodoPhase } from "../../tools/details/todo";
 import type { LogoutAccount } from "../view-model/overlays/logout-account-selector";
-import type { LivePhase } from "../view-model/apps/live-visualizer";
 import type { RpcMessagesPage } from "./rpc-messages";
 import type { GoalModeState } from "../../goals/state";
 import type { RpcGoalOp, RpcGoalResult } from "./rpc-goal";
@@ -98,15 +97,6 @@ export type RpcCommand =
 	| { id?: string; type: "get_subagent_messages"; subagentId?: string; sessionFile?: string; fromByte?: number }
 	| { id?: string; type: "cancel_subagent"; subagentId: string }
 	| { id?: string; type: "steer_subagent"; subagentId: string; message: string }
-	// Live voice (GPT live bound to this session)
-	| { id?: string; type: "live_start"; voice?: string; instructions?: string }
-	| { id?: string; type: "live_connect"; sdpOffer: string; voice?: string; instructions?: string }
-	| { id?: string; type: "live_stop" }
-	| { id?: string; type: "live_mute"; muted?: boolean }
-
-	// Draft-only speech-to-text
-	| { id?: string; type: "dictation_start"; captureId: string }
-	| { id?: string; type: "dictation_stop" }
 
 	// Model
 	| {
@@ -314,64 +304,6 @@ export interface RpcPromptResultFrame {
 export interface RpcSessionSettledFrame {
 	type: "session_settled";
 }
-
-// ============================================================================
-// Live Voice Frames (stdout, unsolicited; not session events, so `set_event_filter` never drops them)
-// ============================================================================
-
-/** Live session phase change. */
-export interface RpcLivePhaseFrame {
-	type: "live_phase";
-	phase: LivePhase;
-}
-
-/** Microphone/speaker RMS in [0, 1], at most one frame per 100 ms carrying the latest values. */
-export interface RpcLiveLevelsFrame {
-	type: "live_levels";
-	input: number;
-	output: number;
-}
-
-/** Incremental (`final: false`) or final transcript of one realtime turn; coalesce on `role` + `turn`. */
-export interface RpcLiveTranscriptFrame {
-	type: "live_transcript";
-	role: "user" | "assistant";
-	turn: number;
-	text: string;
-	final: boolean;
-}
-
-/** Emitted exactly once per live session when it has ended; `error` carries the failure cause. */
-export interface RpcLiveEndFrame {
-	type: "live_end";
-	error?: string;
-}
-
-export type RpcLiveFrame = RpcLivePhaseFrame | RpcLiveLevelsFrame | RpcLiveTranscriptFrame | RpcLiveEndFrame;
-
-/** Draft-only dictation frames bypass the session event filter. */
-export interface RpcDictationStateFrame {
-	type: "dictation_state";
-	captureId: string;
-	state: "starting" | "recording" | "transcribing";
-}
-
-/** Full accumulated preview, replacing the previous preview for this capture. */
-export interface RpcDictationTranscriptFrame {
-	type: "dictation_transcript";
-	captureId: string;
-	text: string;
-}
-
-/** Exactly one terminal frame per capture, including any failure. */
-export interface RpcDictationEndFrame {
-	type: "dictation_end";
-	captureId: string;
-	text: string;
-	error?: string;
-}
-
-export type RpcDictationFrame = RpcDictationStateFrame | RpcDictationTranscriptFrame | RpcDictationEndFrame;
 
 /** `open_session` result: `resumed` is false when a fresh session was started in the directory. */
 export interface RpcOpenSessionResult {
@@ -665,20 +597,6 @@ export type RpcResponse =
 			data: { text: string | null };
 	  }
 	| { id?: string; type: "response"; command: "set_session_name"; success: true }
-	// Live voice
-	| { id?: string; type: "response"; command: "live_start"; success: true; data: { voice?: string } }
-	| {
-			id?: string;
-			type: "response";
-			command: "live_connect";
-			success: true;
-			data: { voice?: string; sdpAnswer: string };
-	  }
-	| { id?: string; type: "response"; command: "live_stop"; success: true }
-	| { id?: string; type: "response"; command: "live_mute"; success: true; data: { muted: boolean } }
-	// Draft-only speech-to-text
-	| { id?: string; type: "response"; command: "dictation_start"; success: true }
-	| { id?: string; type: "response"; command: "dictation_stop"; success: true; data: { text: string } }
 	| { id?: string; type: "response"; command: "handoff"; success: true; data: RpcHandoffResult | null }
 
 	// Messages

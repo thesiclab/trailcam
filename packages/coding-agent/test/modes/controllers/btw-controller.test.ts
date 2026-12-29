@@ -144,8 +144,6 @@ function makeCtx(session: Session, settings: Readonly<Record<string, unknown>> =
 		handleBtwBranch: vi.fn(async () => {}),
 		handleImagePaste: vi.fn(async () => false),
 		handleImagePathPaste: vi.fn(async () => {}),
-		// Speech-to-text off: the space bar types.
-		dictationSpaceHold: () => ({ enabled: () => false, onStart: () => {}, onEnd: () => {} }),
 		setTestLeafId(next: string | null) {
 			leafId = next;
 		},

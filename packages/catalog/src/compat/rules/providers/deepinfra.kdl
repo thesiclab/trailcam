@@ -22,7 +22,7 @@ provider "deepinfra" {
 		}
 		// Speech rows bill per input character, which ModelCost cannot represent.
 		// Each row serves DeepInfra's `openai-tts` schema with an optional voice
-		// (omp's tts tool omits it by default). Qwen3-TTS-VoiceDesign is not
+		// (callers may omit it). Qwen3-TTS-VoiceDesign is not
 		// seeded: its voice is a required natural-language description.
 		model "hexgrad/Kokoro-82M" name="Kokoro-82M" api="openai-speech" {
 			reasoning #false

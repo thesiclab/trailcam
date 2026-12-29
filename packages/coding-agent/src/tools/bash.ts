@@ -135,7 +135,6 @@ import {
 } from "../exec/settings";
 import { cfgDisplayShellVisualization } from "../modes/settings";
 import { cfgWorktreeClone, ovnfsCommand } from "../task/settings";
-import { sessionShellSpeech } from "../tts/shell-speech";
 
 const BASH_PATTERN_APPROVAL_VALUES = new Set(["allow", "deny", "prompt"]);
 
@@ -1811,7 +1810,6 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 							},
 							access,
 						).shellFilesystem(),
-						speech: sessionShellSpeech(this.session),
 						commands: this.#shellCommands(options.toolCommands, {
 							toolCallId: options.toolCallId,
 							// The job's own signal: the run outlives a call that returned when it was backgrounded.
@@ -2743,7 +2741,6 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 						},
 						access,
 					).shellFilesystem(),
-					speech: sessionShellSpeech(this.session),
 					// The call is the run here: a tool command's approval prompt blocks it until answered.
 					commands: this.#shellCommands(toolCommandNameList, {
 						toolCallId,

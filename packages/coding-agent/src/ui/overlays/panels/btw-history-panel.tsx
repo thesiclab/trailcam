@@ -184,12 +184,10 @@ function Composer(props: { readonly model: BtwHistoryModel; readonly composer: F
 				placeholder="Ask about this answer…"
 				prompt="Follow up: "
 				sendable={false}
-				hold={() => model.holdKeys()}
 				onEdit={event => {
 					const next = applyEdit(composer.draft, event);
 					if (next) model.setDraft(next);
 				}}
-				onHold={event => model.hold(event.held, event.on)}
 			/>
 			{composer.notice && (
 				<text
@@ -267,8 +265,7 @@ export function BtwHistoryPanel(props: { readonly model: BtwHistoryModel }): JSX
 				<col
 					gap="none"
 					role={rowsRole("omp.btw.sheet")}
-					// The mic glyph moves alone (every animation frame), without rebuilding the sheet.
-					term={() => ({ model, rev: untrack(model.rev), caretGlyph: model.caretGlyph() })}
+					term={() => ({ model, rev: untrack(model.rev) })}
 					onKey={key => model.key(key)}
 					onPaste={paste => {
 						if (!model.composer) return false;

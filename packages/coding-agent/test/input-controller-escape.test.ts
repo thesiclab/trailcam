@@ -4,7 +4,6 @@ import type { FileSlashCommand } from "@oh-my-pi/pi-coding-agent/extensibility/s
 import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
 import { cfgDoubleEscapeAction } from "@oh-my-pi/pi-coding-agent/modes/settings";
 import { USER_INTERRUPT_LABEL } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { vocalizer } from "@oh-my-pi/pi-coding-agent/tts/vocalizer";
 import * as logger from "@oh-my-pi/pi-utils/logger";
 import { createInputContext, type InputContextOptions, pngImage, submitDraft } from "./helpers/tcodingagen16";
 
@@ -411,24 +410,6 @@ describe("InputController escape behavior", () => {
 		expect(t.ctx.showTreeSelector).not.toHaveBeenCalled();
 		expect(t.ctx.showUserMessageSelector).not.toHaveBeenCalled();
 		expect(t.session.abort).not.toHaveBeenCalled();
-	});
-
-	it("silences TTS before aborting an overlapping loop turn (#6118) or arming double-Esc (#4521)", () => {
-		const clear = vi.spyOn(vocalizer, "clear").mockImplementation(() => {});
-		const isSpeaking = vi.spyOn(vocalizer, "isSpeaking").mockReturnValue(true);
-		const loop = setup({ ctx: { loopModeEnabled: true, pauseLoop: vi.fn() }, session: { isStreaming: true } });
-		loop.esc();
-		expect(loop.ctx.pauseLoop).not.toHaveBeenCalled();
-		expect(loop.session.abort).not.toHaveBeenCalled();
-
-		const idle = setup();
-		idle.esc();
-		expect(clear).toHaveBeenCalledTimes(2);
-		// A second Esc after silence must NOT fire the double-Esc gesture — the first consumed the arm.
-		isSpeaking.mockReturnValue(false);
-		idle.esc();
-		expect(idle.ctx.showTreeSelector).not.toHaveBeenCalled();
-		expect(idle.ctx.showUserMessageSelector).not.toHaveBeenCalled();
 	});
 });
 

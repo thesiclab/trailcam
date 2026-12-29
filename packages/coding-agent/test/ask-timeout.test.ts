@@ -32,7 +32,6 @@ function createAskTool(): AskTool {
 		settings: Settings.isolated({
 			"ask.timeout": 0.01,
 			"ask.notify": "off",
-			"speech.enabled": false,
 		}),
 		getPlanModeState: () => ({ enabled: false }),
 	} as unknown as ToolSession);

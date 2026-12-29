@@ -104,7 +104,7 @@ function lastInStack(stack: string, names: Iterable<string>): string | undefined
 }
 
 function consumeRunRejection(reason: unknown): boolean {
-	// In-process runs execute guest JS in the shared main-process realm (TTS/STT/MCP and other subsystems live here
+	// In-process runs execute guest JS in the shared main-process realm (MCP and other subsystems live here
 	// too), so only a guest-file stack frame can safely attribute a rejection. A stackless or non-run-stack reason is
 	// indistinguishable from a subsystem failure and keeps the default fatal path.
 	const stack = reason instanceof Error && typeof reason.stack === "string" ? reason.stack : undefined;

@@ -23,13 +23,7 @@ import {
 } from "@oh-my-pi/pi-coding-agent/session/session-context";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
 import { SessionProviderBoundary } from "@oh-my-pi/pi-coding-agent/session/session-provider-boundary";
-import {
-	LIVE_DELEGATION_MESSAGE_TYPE,
-	LIVE_TRANSCRIPT_ENTRY_TYPE,
-	normalizeCustomMessagePayload,
-} from "@oh-my-pi/pi-coding-agent/session/transcript/messages";
-import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { normalizeCustomMessagePayload } from "@oh-my-pi/pi-coding-agent/session/transcript/messages";
 import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import { ZERO_USAGE } from "../../helpers/agent-session-9";
@@ -163,7 +157,7 @@ describe("UiHelpers.renderInitialMessages", () => {
 		expect(harness.commits()).toEqual([false]);
 	});
 
-	it("replays old voice turns in journal order and leaves the coding turn and context intact", async () => {
+	it("opens a session saved with voice turns: the delegated request and its coding turn stay, the spoken rows are skipped", async () => {
 		using dir = TempDir.createSync("omp-live-replay-");
 		const at = 1_767_225_600_000;
 		const timestamp = new Date(at).toISOString();
@@ -175,7 +169,7 @@ describe("UiHelpers.renderInitialMessages", () => {
 		const voice = "I'll check *that*.";
 		const answer = "The release is ready";
 		function speech(id: string, parentId: string, data: unknown, time = timestamp) {
-			return { type: "custom", id, parentId, timestamp: time, customType: LIVE_TRANSCRIPT_ENTRY_TYPE, data };
+			return { type: "custom", id, parentId, timestamp: time, customType: "live-transcript", data };
 		}
 		function message(id: string, parentId: string | null, message: AgentMessage) {
 			return { type: "message", id, parentId, timestamp, message };
@@ -189,7 +183,7 @@ describe("UiHelpers.renderInitialMessages", () => {
 				id: "delegation",
 				parentId: "spoken",
 				timestamp,
-				customType: LIVE_DELEGATION_MESSAGE_TYPE,
+				customType: "live-delegation",
 				content: request,
 				display: true,
 				attribution: "agent",
@@ -250,24 +244,15 @@ describe("UiHelpers.renderInitialMessages", () => {
 			expect(providerInput).not.toContain(spoken);
 			expect(providerInput).not.toContain(voice);
 
-			const markers = [typed, spoken, `Delegated to agent · ${request}`, working, voice, answer];
+			const markers = [typed, request, working, answer];
 			for (let draw = 0; draw < 2; draw++) {
 				await harness.helpers.renderInitialMessages();
 				const rows = renderTranscript(harness.ctx);
 				expect(rows.flatMap(row => markers.filter(marker => row.includes(marker)))).toEqual(markers);
-				expect(rows.join("\n")).not.toMatch(/Off-branch speech|Malformed speech/);
+				expect(rows.join("\n")).not.toMatch(/Off-branch speech|Malformed speech|Spoken question|I'll check/);
 				expect(count(rows.join("\n"), "45 tok this turn")).toBe(1);
 				expect(harness.ctx.lastAssistantUsage?.input).toBe(10);
 			}
-
-			const env = staticEnvironment(loadThemeSync("dark"));
-			const painted = harness.ctx.shell.transcript
-				.blocks()
-				.flatMap(block => paintNode(env, block.node, 90).rows)
-				.join("\n");
-			const [userInk] = env.theme().style("customMessageLabel em", spoken).split(spoken);
-			expect(painted).toContain(`${userInk}${spoken}`);
-			expect(painted).toContain(env.theme().style("accent em", voice));
 
 			manager.appendResetBoundary();
 			await harness.helpers.renderInitialMessages();

@@ -12,16 +12,6 @@ export type ProgressInfo =
 	  }
 	| { status: "ready"; task: string; model: string };
 
-/** Decoded Whisper transcription surface used by the speech worker. */
-export interface AutomaticSpeechRecognitionOutput {
-	text: string;
-}
-
-/** Audio-only Whisper pipeline surface used by the speech worker. */
-export interface AutomaticSpeechRecognitionPipeline {
-	(audio: Float32Array, options: Record<string, unknown>): Promise<AutomaticSpeechRecognitionOutput>;
-}
-
 /** Token decoding and chat-template rendering used by tiny text generation. */
 export interface TextTokenizer {
 	decode(tokens: number[], options: { skip_special_tokens: boolean; clean_up_tokenization_spaces: boolean }): string;

@@ -84,7 +84,6 @@ pub use commands::{
 // Re-exported for `omp-natives`: the builtins live in `omp-builtins`,
 // but the native layer only ever depends on the shell.
 pub use omp_builtins::{
-	extras::{SpeechAudio, SpeechHost, SpeechOutcome, SpeechRequest, SpeechVoice},
 	panic_scope_active, rayon_global_pool_available, set_rayon_global_pool_available,
 };
 // Windows path spellings for host paths presented by the CLI.

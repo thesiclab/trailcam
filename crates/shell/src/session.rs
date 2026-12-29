@@ -72,7 +72,6 @@ use std::{
 };
 
 use bstr::{BString, ByteSlice};
-use omp_builtins::extras::SpeechHost;
 use parking_lot::Mutex;
 use tokio_util::sync::CancellationToken;
 
@@ -150,9 +149,6 @@ pub struct RunOptions {
 	/// Set when a utility reports an error its exit status hides (`jq`
 	/// after a failing input that is not the last).
 	pub reported_error: Option<Arc<AtomicBool>>,
-	/// The application's speech synthesizer, which `say` speaks through;
-	/// `None` leaves `say` to the system's.
-	pub speech:         Option<Arc<dyn SpeechHost>>,
 	/// Commands the host provides for this command ([`crate::commands`]):
 	/// resolved after the shell's builtins, pi's tools and extras, and before
 	/// shell functions, aliases and `PATH` while it or a background job it
@@ -194,7 +190,6 @@ impl RunOptions {
 			cwd:            None,
 			pipe_tap:       None,
 			reported_error: None,
-			speech:         None,
 			commands:       None,
 			filesystem:     None,
 			text_capture:   false,
@@ -214,7 +209,6 @@ impl std::fmt::Debug for RunOptions {
 			.field("cwd", &self.cwd)
 			.field("pipe_tap", &self.pipe_tap.is_some())
 			.field("reported_error", &self.reported_error)
-			.field("speech", &self.speech)
 			.field("commands", &self.commands)
 			.field("filesystem", &self.filesystem.is_some())
 			.field("events", &self.events.is_some())
@@ -1100,7 +1094,6 @@ impl Driver {
 			cwd,
 			pipe_tap,
 			reported_error,
-			speech,
 			commands,
 			filesystem,
 			text_capture,
@@ -1114,7 +1107,6 @@ impl Driver {
 				.shell
 				.set_root_option(&mut self.store, OptId::Errexit, false);
 		}
-		self.host.set_speech(speech);
 		self.host.set_pipe_tap(pipe_tap);
 		// A command owns its observer generation, even when successive
 		// observers request identical event masks.

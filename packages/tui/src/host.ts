@@ -66,7 +66,7 @@ export interface HostOptions extends Pick<
 	readonly role?: string;
 	/** Program version sent in the TSP hello. */
 	readonly version?: string;
-	/** Features the TSP hello advertises besides {@link DEFAULT_HELLO_FEATURES} (e.g. `live-audio`). */
+	/** Features the TSP hello advertises besides {@link DEFAULT_HELLO_FEATURES}. */
 	readonly features?: readonly string[];
 	/** Keys nothing on the focus path consumed (global shortcuts). Return true when handled. */
 	readonly onKey?: (key: KeyEvent) => boolean;

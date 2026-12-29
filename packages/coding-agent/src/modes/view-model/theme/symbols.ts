@@ -77,7 +77,6 @@ export type SlashCommandIconName =
 	| "host"
 	| "package"
 	| "fast"
-	| "voice"
 	| "tools"
 	| "rule"
 	| "skill"

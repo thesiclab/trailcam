@@ -13,12 +13,10 @@ import { SecretObfuscator } from "../../../../src/secrets/obfuscator";
 import { SILENT_ABORT_MARKER, USER_INTERRUPT_LABEL } from "../../../../src/session/messages";
 import type { TurnUsageSummary } from "../../../../src/modes/view-model/overlays/usage-row";
 import type { CacheInvalidation } from "../../../../src/session/transcript/cache-invalidation-marker";
-import { LIVE_DELEGATION_MESSAGE_TYPE } from "../../../../src/session/transcript/messages";
 import type { ServedModelMismatch } from "../../../../src/session/transcript/served-model-marker";
 import { Transcript } from "../../../../src/ui/shell/transcript";
 import { figureWorkSettled } from "../../../../src/ui/transcript/figures/svg";
 import { AssistantMessageBlock, type ToolResultMedia } from "../../../../src/ui/transcript/messages/assistant-message";
-import { CustomMessageBlock } from "../../../../src/ui/transcript/messages/frame";
 import { UserMessage } from "../../../../src/ui/transcript/messages/user-message";
 import { nativeShell } from "../../../helpers/native-shell";
 import { KITTY } from "../figures/harness";
@@ -357,34 +355,6 @@ test("a finished assistant SVG fence draws inline on SIXEL and keeps its source 
 	renderSvg.set(false);
 	expect(view.paint()).toContain("viewBox");
 	expect(view.frame().hits?.find(hit => hit.act === "copy-code")?.value).toBe(svg);
-});
-
-test("live speech and delegations read as differently colored italic text in both renderers", async () => {
-	await using ui = await nativeShell();
-	const message = signal(assistant([{ type: "text", text: "I’ll check." }], 10));
-	const spoken = () => <AssistantMessageBlock model={{ message, spoken: true, transient: true }} />;
-	const delegated = () => (
-		<CustomMessageBlock
-			expanded={false}
-			message={{ customType: LIVE_DELEGATION_MESSAGE_TYPE, content: "Check the last release." }}
-		/>
-	);
-	ui.shell.transcript.append(spoken);
-	ui.shell.transcript.append(delegated);
-	expect(ui.node("text", "t0").p.spans).toEqual([{ t: "I’ll check.", s: "accent em" }]);
-	expect(ui.node("text", "request").p.spans).toEqual([
-		{ t: "Delegated to agent · ", s: "muted strong" },
-		{ t: "Check the last release.", s: "muted em" },
-	]);
-	message.set(assistant([{ type: "text", text: "I’ll check *that*." }], 10));
-	expect(ui.node("text", "t0").p.spans).toEqual([{ t: "I’ll check *that*.", s: "accent em" }]);
-	const env = staticEnvironment(loadThemeSync("dark"));
-	const speech = paintNode(env, single(spoken()), 80).rows.join("\n");
-	const handoff = paintNode(env, single(delegated()), 80).rows.join("\n");
-	expect(speech).toContain(env.theme().style("accent em", "I’ll check *that*."));
-	expect(speech).not.toContain("gpt-live");
-	expect(handoff).toContain(env.theme().style("muted em", "Check the last release."));
-	expect(handoff).toContain("Delegated to agent");
 });
 
 test("assistant Markdown masks placeholders in prose and inline code in both renderers", async () => {

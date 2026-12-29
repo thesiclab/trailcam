@@ -1,5 +1,4 @@
-//! Shared-mode WASAPI playback and capture on Windows endpoints, identified
-//! by their endpoint id strings.
+//! Shared-mode WASAPI playback on the default Windows endpoint.
 
 use std::{
 	ffi::c_void,
@@ -21,7 +20,7 @@ use windows_sys::{
 			Audio::{
 				AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_E_DEVICE_INVALIDATED, AUDCLNT_SHAREMODE_SHARED,
 				AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
-				AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, WAVEFORMATEX, eCapture, eConsole, eRender,
+				AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, WAVEFORMATEX, eConsole, eRender,
 			},
 			Multimedia::WAVE_FORMAT_IEEE_FLOAT,
 		},
@@ -35,7 +34,7 @@ use windows_sys::{
 	core::{GUID, HRESULT, IUnknown_Vtbl},
 };
 
-use super::{AudioDevice, CaptureSink, DeviceConfig, DeviceKind, PlaybackFill};
+use super::{DeviceConfig, PlaybackFill};
 use crate::VoiceResult;
 
 const WAIT_TIMEOUT_MS: u32 = 2_000;
@@ -45,7 +44,6 @@ const CLSID_MMDEVICE_ENUMERATOR: GUID = GUID::from_u128(0xbcde_0395_e52f_467c_8e
 const IID_IMMDEVICE_ENUMERATOR: GUID = GUID::from_u128(0xa956_64d2_9614_4f35_a746_de8d_b636_17e6);
 const IID_IAUDIO_CLIENT: GUID = GUID::from_u128(0x1cb9_ad4c_dbfa_4c32_b178_c2f5_68a7_03b2);
 const IID_IAUDIO_RENDER_CLIENT: GUID = GUID::from_u128(0xf294_acfc_3146_4483_a7bf_addc_a7c2_60e2);
-const IID_IAUDIO_CAPTURE_CLIENT: GUID = GUID::from_u128(0xc8ad_bd64_e71e_48a0_a4de_185c_395c_d317);
 
 #[repr(C)]
 struct RawComInterface<V> {
@@ -144,27 +142,6 @@ struct AudioRenderClientVtable {
 }
 
 impl ComVtable for AudioRenderClientVtable {
-	fn unknown(&self) -> &IUnknown_Vtbl {
-		&self.base
-	}
-}
-
-#[repr(C)]
-struct AudioCaptureClientVtable {
-	base:                 IUnknown_Vtbl,
-	get_buffer: unsafe extern "system" fn(
-		*mut c_void,
-		*mut *mut u8,
-		*mut u32,
-		*mut u32,
-		*mut u64,
-		*mut u64,
-	) -> HRESULT,
-	release_buffer:       unsafe extern "system" fn(*mut c_void, u32) -> HRESULT,
-	get_next_packet_size: unsafe extern "system" fn(*mut c_void, *mut u32) -> HRESULT,
-}
-
-impl ComVtable for AudioCaptureClientVtable {
 	fn unknown(&self) -> &IUnknown_Vtbl {
 		&self.base
 	}
@@ -272,12 +249,7 @@ struct BaseStream {
 }
 
 impl BaseStream {
-	fn open(
-		config: DeviceConfig,
-		data_flow: i32,
-		endpoint: Option<&str>,
-		event: Option<Arc<OwnedEvent>>,
-	) -> VoiceResult<Self> {
+	fn open(config: DeviceConfig, event: Option<Arc<OwnedEvent>>) -> VoiceResult<Self> {
 		let apartment = ComApartment::initialize()?;
 
 		let mut enumerator_raw = null_mut();
@@ -297,28 +269,18 @@ impl BaseStream {
 			ComPtr::new(enumerator_raw, "CoCreateInstance(MMDeviceEnumerator)")?;
 
 		let mut device_raw = null_mut();
-		let device: ComPtr<MmDeviceVtable> = if let Some(id) = endpoint {
-			let wide: Vec<u16> = id.encode_utf16().chain(std::iter::once(0)).collect();
-			// SAFETY: the enumerator is live, `wide` is NUL-terminated, and the
-			// output pointer is writable.
-			let hr = unsafe {
-				(enumerator.vtable().get_device)(enumerator.as_void(), wide.as_ptr(), &mut device_raw)
-			};
-			check_hresult(hr, &format!("IMMDeviceEnumerator::GetDevice(\"{id}\")"))?;
-			ComPtr::new(device_raw, "IMMDeviceEnumerator::GetDevice")?
-		} else {
-			// SAFETY: the enumerator is live and the output pointer is writable.
-			let hr = unsafe {
-				(enumerator.vtable().get_default_audio_endpoint)(
-					enumerator.as_void(),
-					data_flow,
-					eConsole,
-					&mut device_raw,
-				)
-			};
-			check_hresult(hr, "IMMDeviceEnumerator::GetDefaultAudioEndpoint")?;
-			ComPtr::new(device_raw, "IMMDeviceEnumerator::GetDefaultAudioEndpoint")?
+		// SAFETY: the enumerator is live and the output pointer is writable.
+		let hr = unsafe {
+			(enumerator.vtable().get_default_audio_endpoint)(
+				enumerator.as_void(),
+				eRender,
+				eConsole,
+				&mut device_raw,
+			)
 		};
+		check_hresult(hr, "IMMDeviceEnumerator::GetDefaultAudioEndpoint")?;
+		let device: ComPtr<MmDeviceVtable> =
+			ComPtr::new(device_raw, "IMMDeviceEnumerator::GetDefaultAudioEndpoint")?;
 
 		let mut client_raw = null_mut();
 		// SAFETY: the device is live, activation parameters are optional and
@@ -438,18 +400,11 @@ struct PlaybackStream {
 	started:       bool,
 }
 
-impl Stream for PlaybackStream {
-	type Callback = PlaybackFill;
-
-	const NAME: &'static str = "playback";
-	const RUN: fn(&Self, &AtomicBool, &mut PlaybackFill) -> Result<(), RunError> = run_playback;
-
-	fn open(
-		config: DeviceConfig,
-		endpoint: Option<&str>,
-		event: Option<Arc<OwnedEvent>>,
-	) -> VoiceResult<Self> {
-		let base = BaseStream::open(config, eRender, endpoint, event)?;
+impl PlaybackStream {
+	/// Open and start the default console endpoint, reusing `event` after a
+	/// reopen.
+	fn open(config: DeviceConfig, event: Option<Arc<OwnedEvent>>) -> VoiceResult<Self> {
+		let base = BaseStream::open(config, event)?;
 		let period_frames = u32::try_from(config.period_samples())
 			.map_err(|_| "WASAPI playback period is too large".to_owned())?;
 		if period_frames > base.buffer_size {
@@ -476,10 +431,6 @@ impl Stream for PlaybackStream {
 		stream.started = true;
 		Ok(stream)
 	}
-
-	fn event(&self) -> &Arc<OwnedEvent> {
-		&self.base.event
-	}
 }
 
 impl Drop for PlaybackStream {
@@ -490,128 +441,34 @@ impl Drop for PlaybackStream {
 	}
 }
 
-struct CaptureStream {
-	capture: ComPtr<AudioCaptureClientVtable>,
-	base:    BaseStream,
-	started: bool,
-}
-
-impl Stream for CaptureStream {
-	type Callback = CaptureSink;
-
-	const NAME: &'static str = "capture";
-	const RUN: fn(&Self, &AtomicBool, &mut CaptureSink) -> Result<(), RunError> = run_capture;
-
-	fn open(
-		config: DeviceConfig,
-		endpoint: Option<&str>,
-		event: Option<Arc<OwnedEvent>>,
-	) -> VoiceResult<Self> {
-		let base = BaseStream::open(config, eCapture, endpoint, event)?;
-		let mut capture_raw = null_mut();
-		// SAFETY: the initialized client is live and `capture_raw` receives the
-		// requested service interface.
-		let hr = unsafe {
-			(base.client.vtable().get_service)(
-				base.client.as_void(),
-				&IID_IAUDIO_CAPTURE_CLIENT,
-				&mut capture_raw,
-			)
-		};
-		check_hresult(hr, "IAudioClient::GetService(IAudioCaptureClient)")?;
-		let capture = ComPtr::new(capture_raw, "IAudioClient::GetService(IAudioCaptureClient)")?;
-		let mut stream = Self { capture, base, started: false };
-		stream.base.start()?;
-		stream.started = true;
-		Ok(stream)
-	}
-
-	fn event(&self) -> &Arc<OwnedEvent> {
-		&self.base.event
-	}
-}
-
-impl Drop for CaptureStream {
-	fn drop(&mut self) {
-		if self.started {
-			self.base.stop();
-		}
-	}
-}
-
-/// One WASAPI stream direction: how to open it and the loop that drives its
-/// callback.
-trait Stream: Sized {
-	type Callback: Send + 'static;
-
-	const NAME: &'static str;
-	const RUN: fn(&Self, &AtomicBool, &mut Self::Callback) -> Result<(), RunError>;
-
-	/// Open and start `endpoint` (an endpoint id; `None`: the default),
-	/// reusing `event` after a reopen.
-	fn open(
-		config: DeviceConfig,
-		endpoint: Option<&str>,
-		event: Option<Arc<OwnedEvent>>,
-	) -> VoiceResult<Self>;
-
-	fn event(&self) -> &Arc<OwnedEvent>;
-}
-
-/// Running WASAPI worker for either direction.
+/// Running WASAPI playback worker.
 pub struct Device {
-	stop:      Arc<AtomicBool>,
-	event:     Arc<OwnedEvent>,
-	thread:    Option<JoinHandle<VoiceResult<()>>>,
-	direction: &'static str,
+	stop:   Arc<AtomicBool>,
+	event:  Arc<OwnedEvent>,
+	thread: Option<JoinHandle<VoiceResult<()>>>,
 }
 
 impl Device {
-	/// Open and start shared-mode playback on `endpoint` (`None`: the
-	/// default console endpoint).
-	pub fn start_playback(
-		config: DeviceConfig,
-		endpoint: Option<&str>,
-		fill: PlaybackFill,
-	) -> VoiceResult<Self> {
-		Self::start::<PlaybackStream>(config, endpoint, fill)
-	}
-
-	/// Open and start shared-mode capture on `endpoint` (`None`: the default
-	/// console endpoint).
-	pub fn start_capture(
-		config: DeviceConfig,
-		endpoint: Option<&str>,
-		sink: CaptureSink,
-	) -> VoiceResult<Self> {
-		Self::start::<CaptureStream>(config, endpoint, sink)
-	}
-
-	fn start<S: Stream>(
-		config: DeviceConfig,
-		endpoint: Option<&str>,
-		callback: S::Callback,
-	) -> VoiceResult<Self> {
-		let direction = S::NAME;
+	/// Open and start shared-mode playback on the default console endpoint.
+	pub fn start(config: DeviceConfig, fill: PlaybackFill) -> VoiceResult<Self> {
 		let stop = Arc::new(AtomicBool::new(false));
 		let worker_stop = Arc::clone(&stop);
-		let endpoint = endpoint.map(str::to_owned);
 		let (startup_tx, startup_rx) = mpsc::channel();
 		let thread = thread::Builder::new()
-			.name(format!("pi-voice-wasapi-{direction}"))
-			.spawn(move || worker_thread::<S>(config, endpoint, callback, worker_stop, startup_tx))
-			.map_err(|error| format!("failed to spawn WASAPI {direction} thread: {error}"))?;
+			.name("pi-voice-wasapi-playback".to_owned())
+			.spawn(move || worker_thread(config, fill, worker_stop, startup_tx))
+			.map_err(|error| format!("failed to spawn WASAPI playback thread: {error}"))?;
 
 		match startup_rx.recv() {
-			Ok(Ok(event)) => Ok(Self { stop, event, thread: Some(thread), direction }),
+			Ok(Ok(event)) => Ok(Self { stop, event, thread: Some(thread) }),
 			Ok(Err(error)) => {
 				let _ = thread.join();
 				Err(error)
 			},
 			Err(_) => match thread.join() {
 				Ok(Err(error)) => Err(error),
-				Ok(Ok(())) => Err(format!("WASAPI {direction} thread exited during startup")),
-				Err(_) => Err(format!("WASAPI {direction} thread panicked during startup")),
+				Ok(Ok(())) => Err("WASAPI playback thread exited during startup".to_owned()),
+				Err(_) => Err("WASAPI playback thread panicked during startup".to_owned()),
 			},
 		}
 	}
@@ -619,7 +476,7 @@ impl Device {
 	/// Stop the stream and wait until its worker can no longer invoke the
 	/// callback.
 	pub fn stop(&mut self) -> VoiceResult<()> {
-		stop_worker(&self.stop, &self.event, &mut self.thread, self.direction)
+		stop_worker(&self.stop, &self.event, &mut self.thread)
 	}
 }
 
@@ -634,33 +491,31 @@ enum RunError {
 	Other(String),
 }
 
-fn worker_thread<S: Stream>(
+fn worker_thread(
 	config: DeviceConfig,
-	endpoint: Option<String>,
-	mut callback: S::Callback,
+	mut fill: PlaybackFill,
 	stop: Arc<AtomicBool>,
 	startup: Sender<VoiceResult<Arc<OwnedEvent>>>,
 ) -> VoiceResult<()> {
-	let endpoint = endpoint.as_deref();
-	let mut stream = match S::open(config, endpoint, None) {
+	let mut stream = match PlaybackStream::open(config, None) {
 		Ok(stream) => stream,
 		Err(error) => {
 			let _ = startup.send(Err(error.clone()));
 			return Err(error);
 		},
 	};
-	let event = Arc::clone(stream.event());
+	let event = Arc::clone(&stream.base.event);
 	startup
 		.send(Ok(Arc::clone(&event)))
-		.map_err(|_| format!("WASAPI {} startup receiver was dropped", S::NAME))?;
+		.map_err(|_| "WASAPI playback startup receiver was dropped".to_owned())?;
 
 	loop {
-		match S::RUN(&stream, &stop, &mut callback) {
+		match run_playback(&stream, &stop, &mut fill) {
 			Ok(()) => return Ok(()),
 			Err(RunError::Other(error)) => return Err(error),
 			Err(RunError::DeviceInvalidated) => {
 				drop(stream);
-				let Some(reopened) = reopen::<S>(config, endpoint, &event, &stop)? else {
+				let Some(reopened) = reopen(config, &event, &stop)? else {
 					return Ok(());
 				};
 				stream = reopened;
@@ -750,111 +605,14 @@ fn run_playback(
 	}
 }
 
-fn run_capture(
-	stream: &CaptureStream,
-	stop: &AtomicBool,
-	sink: &mut CaptureSink,
-) -> Result<(), RunError> {
-	let silent = vec![0.0_f32; stream.base.buffer_size as usize];
-	'events: loop {
-		if stop.load(Ordering::Acquire) {
-			return Ok(());
-		}
-		wait_for_event(stream.base.event_handle()).map_err(RunError::Other)?;
-		if stop.load(Ordering::Acquire) {
-			return Ok(());
-		}
-
-		loop {
-			if stop.load(Ordering::Acquire) {
-				break 'events;
-			}
-			let mut packet_size = 0;
-			// SAFETY: the capture service is live and the output pointer is valid.
-			let hr = unsafe {
-				(stream.capture.vtable().get_next_packet_size)(
-					stream.capture.as_void(),
-					&mut packet_size,
-				)
-			};
-			check_run_hresult(hr, "IAudioCaptureClient::GetNextPacketSize")?;
-			if packet_size == 0 {
-				break;
-			}
-
-			let mut data = null_mut();
-			let mut frames = 0;
-			let mut flags = 0;
-			// SAFETY: all outputs are valid and device/QPC positions are optional.
-			let hr = unsafe {
-				(stream.capture.vtable().get_buffer)(
-					stream.capture.as_void(),
-					&mut data,
-					&mut frames,
-					&mut flags,
-					null_mut(),
-					null_mut(),
-				)
-			};
-			check_run_hresult(hr, "IAudioCaptureClient::GetBuffer")?;
-
-			if stop.load(Ordering::Acquire) {
-				// SAFETY: release balances the successful buffer acquisition.
-				let hr = unsafe {
-					(stream.capture.vtable().release_buffer)(stream.capture.as_void(), frames)
-				};
-				check_run_hresult(hr, "IAudioCaptureClient::ReleaseBuffer")?;
-				break 'events;
-			}
-
-			if frames != 0 {
-				if flags & AUDCLNT_BUFFERFLAGS_SILENT as u32 != 0 {
-					let Some(samples) = silent.get(..frames as usize) else {
-						// SAFETY: release balances the successful buffer acquisition.
-						let _ = unsafe {
-							(stream.capture.vtable().release_buffer)(stream.capture.as_void(), frames)
-						};
-						return Err(RunError::Other(
-							"WASAPI capture packet exceeds the endpoint buffer".to_owned(),
-						));
-					};
-					sink(samples);
-				} else {
-					if data.is_null() {
-						// SAFETY: release balances the successful buffer acquisition.
-						let _ = unsafe {
-							(stream.capture.vtable().release_buffer)(stream.capture.as_void(), frames)
-						};
-						return Err(RunError::Other(
-							"IAudioCaptureClient::GetBuffer returned null".to_owned(),
-						));
-					}
-					// SAFETY: WASAPI returned `frames` readable mono IEEE-float
-					// samples for the format used to initialize this client.
-					let samples = unsafe { slice::from_raw_parts(data.cast::<f32>(), frames as usize) };
-					sink(samples);
-				}
-			}
-
-			// SAFETY: release balances the successful buffer acquisition.
-			let hr =
-				unsafe { (stream.capture.vtable().release_buffer)(stream.capture.as_void(), frames) };
-			check_run_hresult(hr, "IAudioCaptureClient::ReleaseBuffer")?;
-		}
-	}
-	Ok(())
-}
-
 // We deliberately omit `IMMNotificationClient`: a live endpoint stays selected
 // across default-device changes. Device invalidation is the unambiguous point
-// at which these retries reopen the chosen endpoint, or whichever endpoint is
-// currently the default when none was chosen.
-fn reopen<S: Stream>(
+// at which these retries reopen whichever endpoint is currently the default.
+fn reopen(
 	config: DeviceConfig,
-	endpoint: Option<&str>,
 	event: &Arc<OwnedEvent>,
 	stop: &AtomicBool,
-) -> VoiceResult<Option<S>> {
+) -> VoiceResult<Option<PlaybackStream>> {
 	let mut last_error = "endpoint remained unavailable".to_owned();
 	for attempt in 0..REOPEN_ATTEMPTS {
 		if stop.load(Ordering::Acquire) {
@@ -866,104 +624,14 @@ fn reopen<S: Stream>(
 				return Ok(None);
 			}
 		}
-		match S::open(config, endpoint, Some(Arc::clone(event))) {
+		match PlaybackStream::open(config, Some(Arc::clone(event))) {
 			Ok(stream) => return Ok(Some(stream)),
 			Err(error) => last_error = error,
 		}
 	}
 	Err(format!(
-		"WASAPI {} endpoint recovery failed after {REOPEN_ATTEMPTS} attempts: {last_error}",
-		S::NAME
+		"WASAPI playback endpoint recovery failed after {REOPEN_ATTEMPTS} attempts: {last_error}"
 	))
-}
-
-/// Active endpoints of `kind`, the default console endpoint marked.
-/// Enumerates on a dedicated thread so the caller's COM apartment, if any,
-/// is never touched.
-pub fn list_devices(kind: DeviceKind) -> VoiceResult<Vec<AudioDevice>> {
-	thread::Builder::new()
-		.name("pi-voice-wasapi-list".to_owned())
-		.spawn(move || enumerate_endpoints(kind))
-		.map_err(|error| format!("failed to spawn WASAPI enumeration thread: {error}"))?
-		.join()
-		.map_err(|_| "WASAPI device enumeration panicked".to_owned())?
-}
-
-fn enumerate_endpoints(kind: DeviceKind) -> VoiceResult<Vec<AudioDevice>> {
-	use ::windows::{
-		Win32::{
-			Devices::FunctionDiscovery::PKEY_Device_FriendlyName,
-			Media::Audio::{
-				DEVICE_STATE_ACTIVE, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator,
-				eCapture as CAPTURE, eConsole as CONSOLE, eRender as RENDER,
-			},
-			System::Com::{
-				CLSCTX_ALL as ALL_CONTEXTS, CoCreateInstance as create_instance, CoTaskMemFree,
-				STGM_READ,
-				StructuredStorage::{PropVariantClear, PropVariantToStringAlloc},
-			},
-		},
-		core::PWSTR,
-	};
-
-	/// Take ownership of a COM-allocated wide string.
-	fn take_wide(value: PWSTR) -> String {
-		// SAFETY: `value` is a NUL-terminated string the callee allocated with
-		// the COM allocator; it is read once and freed here.
-		unsafe {
-			let text = value.to_string().unwrap_or_default();
-			CoTaskMemFree(Some(value.0.cast_const().cast()));
-			text
-		}
-	}
-
-	/// The endpoint's friendly name, if its property store has one.
-	///
-	/// # Safety
-	/// `device` must be live on this thread's COM apartment.
-	unsafe fn friendly_name(device: &IMMDevice) -> ::windows::core::Result<String> {
-		// SAFETY: the caller guarantees a live device; the PROPVARIANT is
-		// cleared once after its string is copied out.
-		unsafe {
-			let store = device.OpenPropertyStore(STGM_READ)?;
-			let mut value = store.GetValue(&PKEY_Device_FriendlyName)?;
-			let name = PropVariantToStringAlloc(&raw const value).map(take_wide);
-			let _ = PropVariantClear(&raw mut value);
-			name
-		}
-	}
-
-	let failed =
-		|error: ::windows::core::Error| format!("WASAPI device enumeration failed: {error}");
-	let data_flow = match kind {
-		DeviceKind::Input => CAPTURE,
-		DeviceKind::Output => RENDER,
-	};
-	let _apartment = ComApartment::initialize()?;
-	// SAFETY: every interface is created, used, and released on this thread
-	// inside the balanced apartment.
-	unsafe {
-		let enumerator: IMMDeviceEnumerator =
-			create_instance(&MMDeviceEnumerator, None, ALL_CONTEXTS).map_err(failed)?;
-		// No default endpoint (nothing of this kind plugged in) marks none.
-		let default_id = enumerator
-			.GetDefaultAudioEndpoint(data_flow, CONSOLE)
-			.and_then(|device| device.GetId())
-			.map(take_wide)
-			.ok();
-		let collection = enumerator
-			.EnumAudioEndpoints(data_flow, DEVICE_STATE_ACTIVE)
-			.map_err(failed)?;
-		let mut devices = Vec::new();
-		for index in 0..collection.GetCount().map_err(failed)? {
-			let device = collection.Item(index).map_err(failed)?;
-			let id = device.GetId().map(take_wide).map_err(failed)?;
-			let name = friendly_name(&device).unwrap_or_else(|_| id.clone());
-			let is_default = default_id.as_deref() == Some(id.as_str());
-			devices.push(AudioDevice { id, name, is_default });
-		}
-		Ok(devices)
-	}
 }
 
 fn wait_for_event(event: EventHandle) -> VoiceResult<bool> {
@@ -980,7 +648,6 @@ fn stop_worker(
 	stop: &AtomicBool,
 	event: &OwnedEvent,
 	thread: &mut Option<JoinHandle<VoiceResult<()>>>,
-	direction: &str,
 ) -> VoiceResult<()> {
 	stop.store(true, Ordering::Release);
 	event.signal();
@@ -998,7 +665,7 @@ fn stop_worker(
 	};
 	thread
 		.join()
-		.map_err(|_| format!("WASAPI {direction} thread panicked"))
+		.map_err(|_| "WASAPI playback thread panicked".to_owned())
 		.flatten()
 }
 

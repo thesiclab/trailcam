@@ -31,12 +31,7 @@ import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-sessi
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
 import { cfgExternalThinking } from "@oh-my-pi/pi-coding-agent/session/settings";
 import { cfgTaskMaxRecursionDepth } from "@oh-my-pi/pi-coding-agent/task/settings";
-import {
-	cfgFindEnabled,
-	cfgSecurityEnabled,
-	cfgSpeechgenEnabled,
-	cfgToolsCommands,
-} from "@oh-my-pi/pi-coding-agent/tools/settings";
+import { cfgFindEnabled, cfgSecurityEnabled, cfgToolsCommands } from "@oh-my-pi/pi-coding-agent/tools/settings";
 import { VIBE_TOOL_NAMES } from "@oh-my-pi/pi-coding-agent/tools/vibe";
 import { resetYieldTurnState } from "@oh-my-pi/pi-coding-agent/tools/yield";
 import { logger, removeSyncWithRetries, Snowflake, untilAborted } from "@oh-my-pi/pi-utils";
@@ -1069,14 +1064,6 @@ describe("createAgentSession defaultInactive tool activation", () => {
 		]);
 	});
 
-	it("registers the xAI TTS tool only when enabled, as a mounted command", async () => {
-		const disabled = await open();
-		expect(disabled.getAllToolNames()).not.toContain("tts");
-		const enabled = await open({ settings: Settings.isolated({ "speechgen.enabled": true }) });
-		expect(mountedNames(enabled)).toContain("tts");
-		expect(enabled.getActiveToolNames()).not.toContain("tts");
-	});
-
 	it("adds todo for a prewalk's plan nudge while todo.enabled is off, and /new drops it", async () => {
 		grantAuth("openai");
 		const session = await open({ settings: Settings.isolated({ "todo.enabled": false }) });
@@ -1106,7 +1093,6 @@ describe("createAgentSession defaultInactive tool activation", () => {
 			Settings.isolated({
 				modelRoles: { image: "openai/gpt-image-1" },
 				"generate_image.enabled": true,
-				"speechgen.enabled": true,
 				"autolearn.enabled": true,
 			});
 		const restricted = await open({
@@ -1143,7 +1129,6 @@ describe("createAgentSession defaultInactive tool activation", () => {
 				"yield",
 				"generate_image",
 				"manage_skill",
-				"tts",
 				"default_active_tool",
 				"sdk_custom_tool",
 			]),
@@ -1432,18 +1417,6 @@ describe("createAgentSession defaultInactive tool activation", () => {
 		await settleSettingListeners(selected);
 		expect(selected.getActiveToolNames()).toContain("security_scan");
 		expect(promptText(selected)).toContain("security://");
-	});
-
-	it("rebuilds the mounted command catalog when speechgen.enabled disables mounted tts", async () => {
-		const settings = Settings.isolated({ "tools.commands": true, "speechgen.enabled": true });
-		const session = await open({ settings });
-		expect(mountedNames(session)).toContain("tts");
-		expect(promptText(session)).toContain("`tts`");
-
-		cfgSpeechgenEnabled.override(settings, false);
-		await session.reconcileBuiltinTools();
-		expect(mountedNames(session)).not.toContain("tts");
-		expect(promptText(session)).not.toContain("`tts`");
 	});
 
 	it("rebuilds auto-learn prompt guidance when autolearn.enabled disables inactive built-in tools", async () => {

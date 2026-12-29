@@ -106,7 +106,7 @@ describe("local inference API", () => {
 
 	it("rejects non-tiny local models before invoking the worker client", async () => {
 		const chat = vi.spyOn(tinyModelClient, "chat").mockResolvedValue("should not run");
-		const nonTinyModel = getBundledModel("local", "phonon-31m")!;
+		const nonTinyModel = { ...getBundledModel("local", "lfm2.5-230m")!, id: "not-a-tiny-model" };
 		const stream = streamSimple(nonTinyModel, question);
 		const result = await stream.result();
 
