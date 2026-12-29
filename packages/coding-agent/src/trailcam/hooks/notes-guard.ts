@@ -250,7 +250,7 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 			if (target.removes || !(instructions || isNote(file, target.own))) return "free";
 			if (sessionFolders(ctx).some(within)) return "free";
 			// A wildcard can also match a link or a checkout.
-			const known = !(target.pattern && wildcard.test(file));
+			const known = !target.indirect && !(target.pattern && wildcard.test(file));
 			const scratch = known && temporary.some(within) && !leadsElsewhere(file);
 			if (instructions) return scratch && !shared.has(target) ? "free" : "instructions";
 			if (scratch || insideRepository(folderOf(file))) return "free";

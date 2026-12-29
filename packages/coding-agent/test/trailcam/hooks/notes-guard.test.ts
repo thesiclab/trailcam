@@ -273,6 +273,34 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		}
 	});
 
+	test("shell commands with links or `..` ask as before in a temporary folder", async () => {
+		const { bash, call } = open();
+		const temporary = dir.join("temporary");
+		for (const command of [
+			`ln -s ${dir.join("work")} ${temporary}/l && echo x > ${temporary}/l/plan.md`,
+			`cp -s ${dir.join("work")}/a.log ${temporary}/b.log; echo x > ${temporary}/plan.md`,
+			`echo x > ${temporary}/a/../plan.md`,
+			`D=${temporary}/a/..; echo x > $D/plan.md`,
+		])
+			expect(await bash(command), command).toMatchObject({ block: true });
+		const inside = { command: "echo x > plan.md", cwd: `${temporary}/a/..` };
+		expect(await call("bash", inside)).toMatchObject({ block: true });
+		asked.mockClear();
+		// The text of a note is not a path.
+		expect(await bash(`cat > ${temporary}/plan.md <<'EOF'\nSee ../a and ln -s\nEOF`)).toBeUndefined();
+		expect(asked).not.toHaveBeenCalled();
+	});
+
+	test("a worktree that the same command makes counts as a repository", async () => {
+		const { bash } = open();
+		const tree = dir.join("temporary/wt");
+		for (const add of [`git worktree add ${tree}`, `git -C repo worktree add -f -b new ${tree} main`]) {
+			expect(await bash(`${add} && echo x > ${tree}/AGENTS.md`), add).toMatchObject({ block: true });
+			expect(await bash(`${add} && echo x > ${tree}/README.md`), add).toBeUndefined();
+		}
+		expect(await bash("git worktree add -b new fresh && echo x > fresh/README.md")).toBeUndefined();
+	});
+
 	test("an instruction file in a temporary folder is free, except in a checkout with a remote", async () => {
 		const { write, bash } = open();
 		const repo = dir.join("temporary/repo");

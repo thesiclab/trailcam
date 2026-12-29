@@ -62,7 +62,7 @@ See [Built-in guards](guards.md) for what the guards check.
 A note is a `.md` file, or a `.txt` file whose text the agent wrote itself: with the write or edit tool, `echo`, `printf` or a heredoc. A command's output, a copied `.txt` file and lists that programs read, such as `requirements.txt`, `CMakeLists.txt` and `robots.txt`, are not notes. An agent may create and change notes in these places:
 
 - the `sketchbook`, `landscapes`, `cards`, `strokes` and `brushes` folders of your [Essence](essence.md) store
-- the system's temporary folder and `tmp` in your home folder. Texts on their way to GitHub go in `trailcam-drafts` in the system's temporary folder
+- the system's temporary folder and `tmp` in your home folder, except with a shell command that makes a link or has `..` in a path. Texts on their way to GitHub go in `trailcam-drafts` in the system's temporary folder
 - a git repository or worktree, also one that the same command clones or creates. The Essence store is never free for this reason
 
 A popup asks you about the changes below. **No**, Enter alone and closing the popup refuse. Only the person at the terminal can answer, also when a started agent asks. Without a person at the terminal, such as with `-p`, the answer is no.
