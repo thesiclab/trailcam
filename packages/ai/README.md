@@ -7,7 +7,6 @@ Unified LLM API with automatic model discovery, provider configuration, token an
 ## Table of Contents
 
 - [Supported Providers](#supported-providers)
-- [Installation](#installation)
 - [Quick Start](#quick-start)
 - [Tools](#tools)
    - [Defining Tools](#defining-tools)
