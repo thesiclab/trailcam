@@ -17,6 +17,7 @@ import { approvalGuard, hookApproved, hookIsOn, hookModule, reviewHooks } from "
 import { bindMainScreen } from "./ask";
 import { buildRules } from "./build-rules";
 import type { HookWhen } from "./file";
+import { hookReasons } from "./hook-reasons";
 import { registerHooksMenu } from "./menu";
 import { notesGuard } from "./notes-guard";
 import { prHelperGuard } from "./pr-helper-guard";
@@ -172,7 +173,6 @@ export async function bindToolHooks(
 			prOpened(pi, agentDir, treeBus);
 		}, "<trailcam-guards>"),
 		await bind(pi => buildRules(pi, agentDir), "<trailcam-build-rules>"),
-		await bind(pi => pi.on("tool_result", (_event, ctx) => reviewHooks(agentDir, ctx.cwd)), "<trailcam-hook-review>"),
 	];
 	// Without the launch environment a project's dotenv file could choose what a hook runs.
 	const env = getLaunchShellEnv();
@@ -180,6 +180,13 @@ export async function bindToolHooks(
 	// After the other guards: nobody is asked about a call one of them blocks.
 	extensions.push(await bind(pi => protectedFiles(pi, agentDir), "<trailcam-protected-files>"));
 	extensions.push(await bind(pi => notesGuard(pi, agentDir), "<trailcam-notes-guard>"));
+	extensions.push(
+		await bind(pi => {
+			// Before the review, which shows the reason.
+			hookReasons(pi, agentDir, env ?? {});
+			pi.on("tool_result", (_event, ctx) => reviewHooks(agentDir, ctx.cwd));
+		}, "<trailcam-hook-review>"),
+	);
 	if (!env) return extensions;
 	const modules = moduleHooks(agentDir, env, cwd, eventBus, runtime);
 	let joined = Promise.resolve();

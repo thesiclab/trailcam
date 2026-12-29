@@ -325,7 +325,7 @@ const saveText = ({ path: setting, previous, value, shadowedBy }: CfgChangeReque
 	].join("\n");
 
 /** The agent's reason for a call, on one line so that it cannot pass for another line of the popup. */
-function reasonOf({ intent = "" }: ToolCallEvent): string {
+export function reasonOf({ intent = "" }: ToolCallEvent): string {
 	const reason = clip(sanitizeText(intent), maxReason);
 	// The agent loop drops the last period of an intent.
 	return !reason || /\p{P}$/u.test(reason) ? reason : `${reason}.`;
@@ -337,6 +337,15 @@ export const callKey = (event: ToolCallEvent, ctx: Pick<ExtensionContext, "sessi
 
 /** The calls that went back for a reason, by {@link callKey}: each goes back once. */
 const sentBack = new Set<number | bigint>();
+
+/** Whether a call must go back with {@link giveReason}: its reason is too short, and it did not go back before. */
+export function lacksReason(event: ToolCallEvent, ctx: Pick<ExtensionContext, "sessionManager">): boolean {
+	if (event.intent === undefined || reasonOf(event).split(" ").length >= minReasonWords) return false;
+	const call = callKey(event, ctx);
+	if (sentBack.has(call)) return false;
+	sentBack.add(call);
+	return true;
+}
 
 /**
  * Shows the person at the terminal what a call changes, whole, and why, and asks for a yes. "too long" when one
@@ -367,13 +376,7 @@ export async function askAboutChange(
 		text,
 	].join("\n");
 	if (title.length > maxShown) return "too long";
-	if (event.intent !== undefined && reason.split(" ").length < minReasonWords) {
-		const call = callKey(event, ctx);
-		if (!sentBack.has(call)) {
-			sentBack.add(call);
-			return "no reason";
-		}
-	}
+	if (lacksReason(event, ctx)) return "no reason";
 	// No comes first, so Enter alone does not allow it.
 	return (await askUser(title, ["No", allow])) === allow ? "yes" : "no";
 }

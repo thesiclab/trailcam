@@ -165,9 +165,11 @@ test.skipIf(process.platform !== "linux")(
 			terminal.write("ROLE-second\r");
 			for (const name of ["my-command", "my-module"]) {
 				await shows(`New hook: ${name}`);
-				terminal.write("\x1b[A");
-				await Bun.sleep(150);
-				terminal.write("\r");
+				// Past "Always allow this script", to "Approve this version".
+				for (const key of ["\x1b[A", "\x1b[A", "\r"]) {
+					terminal.write(key);
+					await Bun.sleep(150);
+				}
 			}
 			await until("no popup", () => !screen().includes("Not now"));
 			await shows("Finished second.");

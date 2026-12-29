@@ -2,7 +2,7 @@ import * as path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
-import { hookChanges, isHooksPart } from "./hooks/approval";
+import { alwaysAllowed, hookChanges, isHooksPart } from "./hooks/approval";
 import { hooksFilePath, readUserHooks } from "./hooks/file";
 import {
 	type Approval,
@@ -79,6 +79,11 @@ export async function runTrustCommand(args: string[]): Promise<number> {
 			const entries = readApprovals(cwd).sort((a, b) => a.path.localeCompare(b.path));
 			if (entries.length === 0) process.stdout.write("No approved extension paths.\n");
 			for (const entry of entries) {
+				const always = alwaysAllowed(entry);
+				if (always) {
+					process.stdout.write(`${displayPath(always.script)}\talways allowed in ${displayPath(always.file)}\n`);
+					continue;
+				}
 				process.stdout.write(`${displayPath(entry.path)}\t${entry.sha256}${entry.project ? "\tproject" : ""}\n`);
 			}
 			return 0;
