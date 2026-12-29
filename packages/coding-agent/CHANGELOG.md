@@ -5,6 +5,16 @@
 ### Added
 
 - Essence can recall notes when tools reveal a new topic, before an action and after a failure. Learning shows possible missed recalls over time. [#836](https://github.com/thesiclab/trailcam/issues/836)
+## [6.1.0] - 2026-12-29
+
+### Added
+
+- Each tree in Chat is an open conversation. Press Shift+F5 to start one. Click a tree or use Shift+F7 and Shift+F8 to switch without stopping the others. Each chat keeps its own draft, history, tools and approvals ([#837](https://github.com/thesiclab/trailcam/pull/837)).
+- Home groups conversations under Needs You, Running, Open Chats and History. Select a saved chat in History to reopen it.
+
+### Fixed
+
+- The workspace uses your terminal’s background, including transparency, while keeping the forest art and message frames ([#835](https://github.com/thesiclab/trailcam/pull/835)).
 
 ## [6.0.1] - 2026-12-29
 

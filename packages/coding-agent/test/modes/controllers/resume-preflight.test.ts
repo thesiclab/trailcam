@@ -6,6 +6,7 @@ import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import { SelectorController } from "@thesiclab/trailcam-coding-agent/modes/controllers/selector-controller";
 import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
 import type { SessionInfo } from "@thesiclab/trailcam-coding-agent/session/session-listing";
+import * as imports from "../../../src/session/foreign-session-import";
 import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import { createRoot } from "@thesiclab/trailcam-tui";
 import * as SessionSelectorScreen from "../../../src/ui/overlays/pickers/session-selector";
@@ -109,6 +110,7 @@ function createResumeContext(opts: { flushFails?: boolean; sourceCwd?: string; p
 		flush,
 		switchesTo,
 		openPicker,
+		getPicker: () => picker!,
 		resume: (sessionPath: string, options?: { settingsFlushed?: boolean }) =>
 			new SelectorController(ctx).handleResumeSession(sessionPath, options),
 	};
@@ -140,6 +142,29 @@ const pickerSession = (id: string): SessionInfo => ({
 });
 
 describe("SelectorController.handleResumeSession preflight flush", () => {
+	it("opens a persisted foreign import in its own chat instead of touching the running source", async () => {
+		const { ctx, switchSession, getPicker } = createResumeContext();
+		const original = { ...pickerSession("foreign"), cwd: ctx.sessionManager.getCwd(), source: "claude" as const };
+		const imported = SessionManager.inMemory(original.cwd);
+		const file = "/tmp/workspace-imported.jsonl";
+		vi.spyOn(imported, "getSessionFile").mockReturnValue(file);
+		vi.spyOn(imports, "createForeignSessionStore").mockReturnValue({
+			source: "claude",
+			list: async () => [original],
+			load: async () => imported,
+		});
+		vi.spyOn(imports, "persistForeignSession").mockResolvedValue(imported);
+		const selection = Promise.withResolvers<SessionInfo>();
+		const controller = new SelectorController(ctx, async selected => {
+			selection.resolve(selected);
+			return true;
+		});
+		await controller.showSessionSelector("claude");
+		getPicker().onSelect(original);
+		expect(await selection.promise).toMatchObject({ id: imported.getSessionId(), path: file });
+		expect(switchSession).not.toHaveBeenCalled();
+	});
+
 	it("aborts resume and returns false when flush fails, leaving session untouched", async () => {
 		const { ctx, switchSession, applyCwdChange, resume } = createResumeContext({ flushFails: true });
 		expect(await resume("/tmp/some-session.jsonl")).toBe(false);

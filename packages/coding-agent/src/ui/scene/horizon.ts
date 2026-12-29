@@ -63,7 +63,7 @@ export interface Thing {
 export interface Palette {
 	readonly depth: ColorDepth;
 	readonly night: boolean;
-	/** The page behind text. */
+	/** Base tint of the photo; also the contrasting ink on the selected tab. */
 	readonly page: string;
 	/** Text on the page. */
 	readonly ink: string;

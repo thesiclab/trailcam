@@ -337,7 +337,10 @@ export class SelectorController {
 	/** A history picker waiting for its loading notice's frame. */
 	#historyPickerOpening: Promise<void> | undefined;
 
-	constructor(private ctx: InteractiveModeContext) {}
+	constructor(
+		private ctx: InteractiveModeContext,
+		private readonly openInWorkspace?: (saved: SessionInfo) => Promise<boolean> | undefined,
+	) {}
 
 	/**
 	 * Mount a fullscreen screen (a menu, picker or dashboard on the alternate screen). Its rows and
@@ -2264,8 +2267,10 @@ export class SelectorController {
 				});
 				const sessionFile = imported.getSessionFile();
 				if (!sessionFile) throw new Error(`Failed to persist ${sourceName} session`);
+				const saved = { ...session, id: imported.getSessionId(), cwd: imported.getCwd(), path: sessionFile };
 				await imported.close();
-				return await this.handleResumeSession(sessionFile, { settingsFlushed: true });
+				return await (this.openInWorkspace?.(saved) ??
+					this.handleResumeSession(sessionFile, { settingsFlushed: true }));
 			};
 			selectorOptions = {
 				title: `Import ${sourceName} Session`,
@@ -2289,7 +2294,8 @@ export class SelectorController {
 				? (query: string, sessionIds?: ReadonlySet<string>) =>
 						historyStorage.matchingSessionExcerpts(query, 200, sessionIds)
 				: undefined;
-			onSelectSession = session => this.handleResumeSession(session.path, { followContinuation: true });
+			onSelectSession = session =>
+				this.openInWorkspace?.(session) ?? this.handleResumeSession(session.path, { followContinuation: true });
 			selectorOptions = {
 				onDelete: async session => {
 					if (!(await this.#detachActiveSessionBeforeDeletion(session.path))) {

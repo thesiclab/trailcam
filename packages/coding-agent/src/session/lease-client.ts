@@ -338,6 +338,12 @@ export function localLeaseHeld(profile: string, key: string): boolean {
 	return lease?.profile === profile && lease.share;
 }
 
+/** True only for this realm's writer claim acknowledged by a live broker, never an offline reservation. */
+export function hasBrokeredSessionLease(sessionId: string, profile = getSessionsDir()): boolean {
+	const lease = heldKeys.get(`session:${sessionId}`);
+	return lease?.profile === profile && lease.share && !!lease.session && !!lease.client && !lease.client.lost;
+}
+
 export function tryAcquireSessionLease(sessionId: string, profile = getSessionsDir()): LeaseHandle | null {
 	return claimLease(profile, `session:${sessionId}`, { share: false });
 }

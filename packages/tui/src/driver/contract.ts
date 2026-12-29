@@ -52,6 +52,8 @@ export interface TerminalCapabilities {
 	/** Background color reported by OSC 11, if trusted. */
 	readonly background: { readonly r: number; readonly g: number; readonly b: number } | null;
 	readonly dark: boolean;
+	/** `dark` comes from the terminal or COLORFGBG, not the default guess. */
+	readonly appearanceKnown?: boolean;
 	/** Cell size in pixels, when reported (the image protocol's cell: SIXEL rasters and `CSI 16 t` answers use it). */
 	readonly cell: { readonly w: number; readonly h: number } | null;
 	/**

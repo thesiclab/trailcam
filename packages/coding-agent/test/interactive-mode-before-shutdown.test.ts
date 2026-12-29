@@ -12,6 +12,7 @@ import type {
 } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
 import { ExtensionUiController } from "@thesiclab/trailcam-coding-agent/modes/controllers/extension-ui-controller";
 import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import { LiveWorkspace } from "../src/modes/interactive/live-workspace";
 import { InteractiveMode } from "@thesiclab/trailcam-coding-agent/modes/interactive-mode";
 import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
 import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
@@ -173,6 +174,28 @@ describe("InteractiveMode pre-quit extension gate", () => {
 		await close(h.mode);
 		expect(attempts).toBe(0);
 		expectClosed();
+	});
+
+	it.each(["restart", "extension shutdown"])("declining workspace %s keeps every owner open", async kind => {
+		Object.defineProperty(h.mode, "splitToolDetails", { value: true, configurable: true });
+		expect(h.mode.enableLiveWorkspace([])).toBe(true);
+		const saved = Object.getOwnPropertyDescriptor(LiveWorkspace.prototype, "otherCount")!;
+		Object.defineProperty(LiveWorkspace.prototype, "otherCount", { get: () => 2, configurable: true });
+		using _restore = { [Symbol.dispose]: () => Object.defineProperty(LiveWorkspace.prototype, "otherCount", saved) };
+		const confirm = vi.spyOn(h.mode, "showHookConfirm").mockResolvedValue(false);
+		if (kind === "restart") await h.mode.restart();
+		else {
+			h.mode.shutdownRequested = true;
+			await h.mode.checkShutdownRequested();
+		}
+		expect(confirm).toHaveBeenCalledWith(
+			"Close the workspace?",
+			expect.stringContaining("2 other open chats"),
+			expect.anything(),
+			{ kind: "user" },
+		);
+		expect(h.mode.shutdownRequested).toBe(false);
+		expectOpen();
 	});
 
 	it("keeps an extension shutdown requested during the prompt after the operator cancels", async () => {

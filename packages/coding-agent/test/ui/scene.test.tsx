@@ -5,6 +5,7 @@ import { createTestTerminal, type TestTerminal } from "@thesiclab/trailcam-tui/t
 import { renderMarkdownFrame } from "@thesiclab/trailcam-tui/text/markdown/index";
 import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import { labTheme } from "../../src/ui/scene/lab";
+import { Places, type Stand } from "../../src/ui/scene/page";
 import { type Step, stepTitle, viewStep } from "../../src/ui/scene/steps";
 import { initTheme } from "../../src/ui/theme/service";
 import { Transcript } from "../../src/ui/shell/transcript";
@@ -26,6 +27,14 @@ const settle = (tool: ToolCall, at: number, isError = false) => {
 const step = (...calls: ToolCall[]): Step => ({ at: calls[0]!.calledAt, calls });
 
 for (const name of ["dark", "light"]) {
+	it(`keeps ${name} lab contrast when tools and status use the terminal's background`, () => {
+		const base = loadThemeSync(name);
+		const theme = labTheme(base);
+		expect(theme.dark).toBe(base.dark);
+		for (const token of ["toolPendingBg", "toolSuccessBg", "toolErrorBg", "statusLineBg"])
+			expect(theme.bg(token, "x")).toBe("\x1b[49mx\x1b[49m");
+	});
+
 	it(`keeps ${name} syntax colors in code blocks even with plain prose`, () => {
 		const base = loadThemeSync(name);
 		const theme = labTheme(base);
@@ -163,6 +172,74 @@ describe("the tool pane's steps", () => {
 	});
 });
 
+describe("the chat forest", () => {
+	it("switches among ten live chats by clicking and by key, including chats beyond the edge", () => {
+		const picked = signal(0);
+		const stand: Stand = {
+			count: () => 10,
+			picked,
+			current: picked,
+			pick: index => picked.set(index),
+			view: i => ({
+				name: `Chat ${i + 1}`,
+				status: i === 1 ? "waiting" : i === 2 ? "running" : "done",
+				fact: i === 1 ? "needs you" : i === 2 ? "running" : "open",
+				shape: "pine",
+				size: 1,
+				grown: 1,
+				lit: i === 1,
+			}),
+		};
+		const page = { stand, body: () => ({ rows: [] }) };
+		const places = new Places(
+			{ home: page, changes: page, memory: page, helpers: page, item17: page },
+			() => true,
+			"chat",
+			stand,
+		);
+		const model: SceneModel = {
+			places: () => places,
+			place: places.place,
+			trail: () => undefined,
+			item17: () => undefined,
+			facts: () => undefined,
+			waiting: () => undefined,
+			working: () => false,
+			helpers: () => 0,
+			screenRows: () => 30,
+			folded: () => false,
+		};
+		const term = createTestTerminal(() => ({ head: <Scene model={model} />, main: [] }), {
+			columns: 76,
+			rows: 30,
+			screen: () => "fullscreen",
+			onKey: key => places.navigate(key),
+		});
+		try {
+			const words = () => term.screen().join("\n");
+			expect(words()).toContain("! needs you");
+			expect(words()).toContain("▸ running");
+			expect(words()).toContain("1 chat waiting in the forest");
+			expect(words()).not.toContain("Chat 10");
+			const row = term.screen().findIndex(line => line.includes("Chat 3"));
+			term.mouse({ row, col: term.screen()[row]!.indexOf("Chat 3"), button: "left", action: "press", mods: [] });
+			expect(picked()).toBe(2);
+			for (let i = 3; i < 10; i++) {
+				term.press("shift+f8");
+				expect(picked()).toBe(i);
+				expect(words()).toContain(`Chat ${i + 1}`);
+			}
+			term.press("shift+f7");
+			expect(picked()).toBe(8);
+			term.press("f7");
+			expect(picked()).toBe(8);
+		} finally {
+			term.dispose();
+			places.dispose();
+		}
+	});
+});
+
 describe("the bar under the photo", () => {
 	const bar = (item17: Item17State | undefined, columns = 160): string => {
 		const model: SceneModel = {
@@ -227,10 +304,22 @@ describe("the keys at the bottom", () => {
 		});
 		const text = () => term.screen().join("\n");
 		expect(text()).toContain("Enter open");
+		const newChat = term.screen().findIndex(line => line.includes("Shift+F5 new chat"));
+		term.mouse({
+			row: newChat,
+			col: term.screen()[newChat]!.indexOf("Shift+F5"),
+			button: "left",
+			action: "press",
+			mods: [],
+		});
 		typing.set("draft");
 		term.render();
 		expect(text()).toContain("Enter start this job");
 		const height = term.screen().findIndex(row => row.startsWith("─"));
+		place.set("chat");
+		term.render();
+		expect(text()).toContain("Shift+F7/F8 switch chats");
+		expect(text()).toContain("Shift+F5 new chat");
 		place.set("helpers");
 		typing.set("empty");
 		term.render();
@@ -239,6 +328,6 @@ describe("the keys at the bottom", () => {
 		expect(height).toBeGreaterThan(0);
 		const row = term.screen().findIndex(line => line.includes("F2 next tab"));
 		term.mouse({ row, col: term.screen()[row]!.indexOf("F2"), button: "left", action: "press", mods: [] });
-		expect(pressed).toEqual(["f2"]);
+		expect(pressed).toEqual(["shift+f5", "f2"]);
 	});
 });

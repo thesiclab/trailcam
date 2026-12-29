@@ -48,12 +48,15 @@ const session = (id: string, more: Partial<SessionInfo> = {}): SessionInfo => ({
 });
 
 describe("home", () => {
-	const setup = async (others: OtherWindows, sessions: SessionInfo[]) => {
+	const setup = async (others: OtherWindows, sessions: SessionInfo[], chats: OpenJob[] = []) => {
 		const current = signal<OpenJob>({ id: "here", name: "Here", cwd: "/work/shop", state: "resting", said: "Done" });
 		const opened: (string | undefined)[] = [];
 		const refused: string[] = [];
+		const selected: string[] = [];
 		const page = new HomePage({
 			current,
+			chats: () => [...chats, current()],
+			select: id => selected.push(id),
 			version: () => "v6.0.0",
 			sessions: async () => sessions,
 			others: async () => others,
@@ -62,7 +65,7 @@ describe("home", () => {
 		});
 		const close = page.open();
 		await Bun.sleep(5);
-		return { page, current, opened, refused, close };
+		return { page, current, opened, refused, selected, close };
 	};
 
 	it("puts what needs the user first and says no more of another window than it shares", async () => {
@@ -73,7 +76,7 @@ describe("home", () => {
 			session("asks"),
 		]);
 		const shown = text(page);
-		const order = ["Needs you", "asks", "Open in another window", "silent", "Resting", "Here", "old"];
+		const order = ["Needs You", "asks", "Open Chats", "Here", "silent", "History", "old"];
 		const at = order.map(word => shown.indexOf(word));
 		expect(at).not.toContain(-1);
 		expect(at).toEqual(at.toSorted((a, b) => a - b));
@@ -100,7 +103,7 @@ describe("home", () => {
 		});
 		const card = { rows: ["Allow tool: bash", "Approve", "Deny"] };
 		const shown = text(page, 100, 40, card);
-		const at = ["Needs you", "waiting 0s", "Allow tool: bash", "Deny", "Resting"].map(word => shown.indexOf(word));
+		const at = ["Needs You", "waiting 0s", "Allow tool: bash", "Deny", "History"].map(word => shown.indexOf(word));
 		expect(at).not.toContain(-1);
 		expect(at).toEqual(at.toSorted((a, b) => a - b));
 		expect(page.holds()).toBe(request);
@@ -108,6 +111,48 @@ describe("home", () => {
 		await Bun.sleep(1);
 		expect(page.holds()).toBeUndefined();
 		close();
+	});
+
+	it("groups live chats once, shows only the current request, and selects an open chat without resuming it", async () => {
+		const chat = (id: string, state: OpenJob["state"]): OpenJob => ({
+			id,
+			name: id,
+			state,
+			cwd: "/work/shop",
+			said: "",
+		});
+		const background = { ...chat("Background", "waiting"), request: {} as UiNode };
+		const here = {} as UiNode;
+		const { page, current, selected, opened, close } = await setup(
+			{ open: new Set(), hosts: [] },
+			[session("Builder"), session("Background"), session("here"), session("Saved")],
+			[background, chat("Builder", "running"), chat("Notebook", "resting")],
+		);
+		try {
+			current.set({ ...current(), state: "waiting", request: here });
+			const body = page.body({
+				width: 90,
+				height: 30,
+				focused: true,
+				theme: currentTheme(),
+				paint: node => ({ rows: [node === here ? "Current approval" : "Background approval"] }),
+			});
+			const rows = body.rows.map(row => Bun.stripANSI(row));
+			const words = rows.join("\n");
+			expect(words).toMatch(
+				/Needs You[\s\S]*Background[\s\S]*Here[\s\S]*Current approval[\s\S]*Running[\s\S]*Builder[\s\S]*Open Chats[\s\S]*Notebook[\s\S]*History[\s\S]*Saved/,
+			);
+			expect(words.match(/Current approval/g)).toHaveLength(1);
+			expect(words).not.toContain("Background approval");
+			expect(page.stand.count()).toBe(5);
+			expect(page.stand.view(page.stand.current()).name).toBe("Here");
+			const row = rows.findIndex(line => line.includes("Background"));
+			body.actions?.find(hit => hit.row === row)?.run();
+			expect(selected).toEqual(["Background"]);
+			expect(opened).toEqual([]);
+		} finally {
+			close();
+		}
 	});
 
 	it("passes a click on an answer to the request itself, and answers nothing beside it or too early", async () => {
@@ -187,18 +232,19 @@ describe("home", () => {
 	});
 
 	it("opens the picked job with Enter, and not one that another window has", async () => {
-		const { page, opened, refused, close } = await setup({ open: new Set(["away"]), hosts: [] }, [
+		const { page, opened, refused, selected, close } = await setup({ open: new Set(["away"]), hosts: [] }, [
 			session("away"),
 			session("old"),
 		]);
 		expect(page.stand.picked()).toBe(0);
 		page.key!(press("enter"));
+		expect(selected).toEqual(["here"]);
+		page.key!(press("down"));
+		page.key!(press("enter"));
 		expect(refused).toEqual(["away"]);
 		page.key!(press("down"));
 		page.key!(press("enter"));
-		page.key!(press("down"));
-		page.key!(press("enter"));
-		expect(opened).toEqual([undefined, "old"]);
+		expect(opened).toEqual(["old"]);
 		close();
 	});
 });
