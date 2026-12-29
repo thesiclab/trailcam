@@ -136,12 +136,13 @@ export class Screen {
 		throw Error(`No option ${label} in ${title}`);
 	}
 	async command(value: string) {
-		const editor = () => {
+		const editor = (echo = "") => {
 			const lines = this.text()
 				.split("\n")
 				.map(line => line.trimStart());
 			return lines.findLast((line, i) => {
-				// The screen prompt sits under a rule; a card's ❯ has a padded answer number after it.
+				// A highlighted slash suggestion can follow the editor. Match the echo on the prompt itself.
+				if (echo && !line.slice(2).startsWith(echo)) return false;
 				if (/^›(?: |$)/u.test(line)) return /^─+/u.test(lines[i - 1] ?? "");
 				return /^❯(?: |$)/u.test(line) && !/^❯ {2,}\d+ /u.test(line);
 			});
@@ -149,8 +150,8 @@ export class Screen {
 		await eventually(editor, line => line !== undefined, "Waiting for the composer");
 		this.key(value);
 		await eventually(
-			editor,
-			line => line?.slice(2).startsWith(value) === true,
+			() => editor(value),
+			line => line !== undefined,
 			`Waiting for editor echo of ${value}`,
 		);
 		this.key("\r");
