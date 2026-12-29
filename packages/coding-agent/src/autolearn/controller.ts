@@ -15,7 +15,6 @@
 import { logger } from "@oh-my-pi/pi-utils";
 import type { Settings } from "../config/settings";
 import autolearnGuidance from "../prompts/system/autolearn-guidance.md" with { type: "text" };
-import autolearnGuidanceLearn from "../prompts/system/autolearn-guidance-learn.md" with { type: "text" };
 import autolearnNudgeAutoContinue from "../prompts/system/autolearn-nudge-autocontinue.md" with { type: "text" };
 import type { AgentSession, AgentSessionEvent } from "../session/agent-session";
 
@@ -24,20 +23,17 @@ import { cfgAutolearnAutoContinue, cfgAutolearnEnabled, cfgAutolearnMinToolCalls
 const AUTOLEARN_NUDGE_AUTOCONTINUE = autolearnNudgeAutoContinue.trim();
 
 /**
- * Build the standing auto-learn guidance for the system prompt from the tools
- * actually present in the active set, or null when `manage_skill` is absent.
+ * The standing auto-learn guidance for the system prompt, or null when
+ * `manage_skill` is absent from the active set.
  *
  * Driven by tool presence rather than settings: keying the guidance on
  * `autolearn.enabled` would let a subagent that filtered the tools out — or a
  * session whose registry has not yet reconciled — inject guidance pointing at
- * tools the session does not have. The `learn` addendum is included only when
- * the `learn` tool is present (it requires a memory backend).
+ * tools the session does not have.
  */
-export function buildAutoLearnInstructions(available: { manageSkill: boolean; learn: boolean }): string | null {
+export function buildAutoLearnInstructions(available: { manageSkill: boolean }): string | null {
 	if (!available.manageSkill) return null;
-	const parts = [autolearnGuidance.trim()];
-	if (available.learn) parts.push(autolearnGuidanceLearn.trim());
-	return parts.join("\n\n");
+	return autolearnGuidance.trim();
 }
 
 export interface AutoLearnControllerOptions {

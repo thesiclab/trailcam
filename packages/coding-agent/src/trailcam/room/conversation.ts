@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { sanitizeText } from "@oh-my-pi/pi-utils";
-import { redactMemorySecrets } from "../../memory-backend/redact";
+import { redactCredentials } from "./redact";
 import type { RoomConfig } from "./config";
 import type { RoomLine, RoomModelInput } from "./local";
 import { sendPeer } from "./transport";
@@ -79,7 +79,7 @@ export class RoomConversation {
 	}
 
 	#clean(text: string): string {
-		return redactMemorySecrets(
+		return redactCredentials(
 			sanitizeText(text)
 				.replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")
 				.replace(/\$\$SEC(?:\d+|:[^$]+)\$\$/g, "[REDACTED]"),

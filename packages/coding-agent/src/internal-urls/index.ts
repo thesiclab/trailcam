@@ -19,7 +19,6 @@ export * from "./history-protocol";
 export * from "./issue-pr-protocol";
 export * from "./local-protocol";
 export * from "./mcp-protocol";
-export * from "./memory-protocol";
 export * from "./manual-protocol";
 export * from "./manual-scope";
 export * from "./parse";

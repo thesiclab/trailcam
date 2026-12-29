@@ -12,7 +12,7 @@
 ## Registration / Visibility
 
 - Tool metadata: `approval = "write"`, `strict = true`, `loadMode = "essential"`. It stays top-level rather than becoming a tool command.
-- Registration requires `autolearn.enabled = true` (default `false`) but is independent of `memory.backend`.
+- Registration requires `autolearn.enabled = true` (default `false`).
 - Enabled top-level sessions auto-include it in an ordinary explicit tool list. Subagents do not discover or auto-receive it, but may use it when their requested-tools/frontmatter list explicitly includes it.
 - Execution is single-shot and emits no progress updates.
 
@@ -82,6 +82,6 @@
 
 - Managed skills are generated under `<agent-dir>/managed-skills` and never edit authored skills.
 - Do not include YAML frontmatter in `body`; `writeManagedSkill(...)` generates normalized `name` and sanitized `description` frontmatter plus provenance.
-- Provenance frontmatter (`x-omp-provenance`, never rendered into the system prompt): `generator` (`manage_skill` or `learn`, the last writer), `created` (absent for skills written before provenance existed), `updated`, and `sessions` / `projects` — the contributing session ids and working directories, oldest first; a repeat contributor moves to the end. `update` carries the stored block forward.
+- Provenance frontmatter (`x-omp-provenance`, never rendered into the system prompt): `generator` (the last writer: `manage_skill`, or `learn` for a skill from an older version), `created` (absent for skills written before provenance existed), `updated`, and `sessions` / `projects` — the contributing session ids and working directories, oldest first; a repeat contributor moves to the end. `update` carries the stored block forward.
 - Users review managed skills and their provenance with `/skills learned` and delete one with `/skills forget <name>`.
 - `update` does not bypass authored-skill precedence: if an authored skill has the same name, the managed skill remains shadowed in discovery.

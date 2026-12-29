@@ -52,6 +52,8 @@ export interface ShellWrite {
 	repositories: string[];
 	/** The source itself holds the text it writes: `echo`, `printf`, a heredoc or a `<<<` string. */
 	ownText: boolean;
+	/** The source makes a link or has `..` in a path, so only the shell knows which files its paths name. */
+	indirect: boolean;
 }
 
 /** Where a shell source starts. */
@@ -84,11 +86,12 @@ function commandWords(words: string[]): string[] {
 	return start === -1 ? [] : words.slice(start);
 }
 
-/** The folder of the repository that `git clone` or `git init` makes. */
+/** The folder of the repository or worktree that `git clone`, `git init` or `git worktree add` makes. */
 function newRepository(words: string[]): string | undefined {
 	const [command, ...args] = commandWords(words);
 	if (!command || path.posix.basename(command) !== "git") return undefined;
 	const [verb, ...rest] = skipOptions(args, gitValued);
+	if (verb === "worktree" && rest[0] === "add") return skipOptions(rest.slice(1), ["-b", "-B", "--reason"])[0];
 	if (verb !== "clone" && verb !== "init") return undefined;
 	const operands = rest.filter(
 		(word, index) => !word.startsWith("-") && !repositoryValued.test(rest[index - 1] ?? ""),
@@ -101,6 +104,18 @@ function newRepository(words: string[]): string | undefined {
 			?.replace(/\/*(?:\.git)?\/*$/, "")
 			.split(/[/:]/)
 			.pop()
+	);
+}
+
+/** Whether a word has `..` in a path. */
+export const goesUp = (word: string) => /(?:^|[/=])\.\.(?:\/|$)/.test(word);
+
+/** Whether a command makes a link, also behind `sudo` or inside `bash -c`. */
+function makesLink(words: string[]): boolean {
+	if (words.some(word => /\bln\b/.test(word))) return true;
+	return (
+		words.some(word => path.posix.basename(word) === "cp") &&
+		words.some(word => /^(?:-[a-zA-Z]*[sl]|--(?:symbolic-)?link$)/.test(word))
 	);
 }
 
@@ -245,16 +260,21 @@ export async function shellWrites(source: string, start?: ShellStart): Promise<S
 				)
 			: word;
 
-	const found: ShellWrite[] = [];
+	const found: Omit<ShellWrite, "indirect">[] = [];
 	const repositories: string[] = [];
+	let indirect = false;
 	for (const event of [...steps, ...values].sort((a, b) => a.at - b.at)) {
 		const { at } = event;
 		if ("name" in event) {
 			const before = event.adds ? (valueAt(event.name, at) ?? "$()") : "";
-			known.push({ at, name: event.name, value: before + fill(event.value, at) });
+			const value = before + fill(event.value, at);
+			known.push({ at, name: event.name, value });
+			indirect ||= goesUp(value);
 			continue;
 		}
 		const { words, write, text } = event;
+		const filled = [...words, ...(write?.args ?? [])].map(word => fill(word, at));
+		indirect ||= makesLink(filled) || filled.some(goesUp);
 		if (words[0] === "cd" || words[0] === "pushd")
 			moves.push({ at, to: fill(skipOptions(words.slice(1))[0] ?? "~", at) });
 		const inside = words.indexOf("-C");
@@ -268,7 +288,7 @@ export async function shellWrites(source: string, start?: ShellStart): Promise<S
 		const args = write.args.map(arg => fill(arg, at));
 		found.push({ tool: write.tool, args, text, folder, repositories: [...repositories], ownText: own });
 	}
-	return found;
+	return found.map(write => ({ ...write, indirect }));
 }
 
 export interface RunCommand {

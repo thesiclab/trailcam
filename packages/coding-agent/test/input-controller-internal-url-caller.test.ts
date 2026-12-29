@@ -9,7 +9,7 @@ import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-sessi
 
 const SHARED_CWD = "/tmp/input-controller-internal-url-caller";
 
-function registerSession(id: string, kind: "main" | "sub", backend: "local" | "off"): AgentSession {
+function registerSession(id: string, kind: "main" | "sub"): AgentSession {
 	const session = {
 		sessionManager: {
 			getCwd: () => SHARED_CWD,
@@ -17,7 +17,7 @@ function registerSession(id: string, kind: "main" | "sub", backend: "local" | "o
 			getSessionFile: () => undefined,
 			getArtifactsDir: () => null,
 		},
-		settings: Settings.isolated({ "memory.backend": backend }),
+		settings: Settings.isolated(),
 	} as unknown as AgentSession;
 	AgentRegistry.global().register({
 		id,
@@ -43,8 +43,16 @@ describe("InputController autocomplete caller binding", () => {
 
 	it("completes internal URLs for the session the prompt is submitted to", async () => {
 		// Both sessions live in one cwd, so cwd alone cannot name the caller.
-		const main = registerSession("controller-main", "main", "local");
-		const child = registerSession("controller-child", "sub", "off");
+		const main = registerSession("controller-main", "main");
+		const child = registerSession("controller-child", "sub");
+		InternalUrlRouter.instance().register({
+			scheme: "fixture",
+			spec: { backing: "virtual", selectors: "lines", immutable: true },
+			resolve: async () => {
+				throw new Error("fixture:// never resolves");
+			},
+			complete: async (_query, context) => [{ value: context?.sessionId ?? "nobody" }],
+		});
 
 		let viewSession = main;
 		const ctx = {
@@ -58,14 +66,14 @@ describe("InputController autocomplete caller binding", () => {
 		} as unknown as InteractiveModeContext;
 		const provider = new InputController(ctx).createAutocompleteProvider([], SHARED_CWD);
 
-		const line = "read memory://";
+		const line = "read fixture://";
 		const forMain = await provider.getSuggestions([line], 0, line.length);
-		expect(forMain?.items.map(item => item.value) ?? []).toContain("memory://root");
+		expect(forMain?.items.map(item => item.value)).toEqual(["fixture://controller-main"]);
 
-		// Focusing the child re-points editor submission at it, and it disabled
-		// memory: the popup must follow that caller, not the peer in its cwd.
+		// Focusing the child re-points editor submission at it: the popup must
+		// follow that caller, not the peer in its cwd.
 		viewSession = child;
 		const forChild = await provider.getSuggestions([line], 0, line.length);
-		expect(forChild?.items.map(item => item.value) ?? []).not.toContain("memory://root");
+		expect(forChild?.items.map(item => item.value)).toEqual(["fixture://controller-child"]);
 	});
 });

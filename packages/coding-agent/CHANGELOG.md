@@ -11,6 +11,7 @@
 
 - The guess of your next message now comes from a small model of your chat model's own company. It reads only your last few messages and the replies to them, not the whole session. `modelRoles.tiny` names another model, and `trailcam stats --predictions` shows acceptance per model ([#736](https://github.com/thesiclab/trailcam/issues/736)).
 - **Breaking:** The tool `essence_propose` is now `essence_save`. A `deny` you set for the old name still holds ([#744](https://github.com/thesiclab/trailcam/issues/744)).
+- Agents can write scratch files in the system's temporary folder and in `~/tmp` without a question from `notes-guard`, and the Item 17 extension no longer refuses eval's `write()` there. An instruction file in a git checkout with a remote still asks. A project's `.env` can no longer set `TMPDIR`, `TMP` or `TEMP` for Trailcam ([#761](https://github.com/thesiclab/trailcam/issues/761)).
 
 ### Fixed
 
@@ -18,6 +19,7 @@
 
 ### Removed
 
+- **Breaking:** The `local` and `sharpshooter` memory engines and the `/memory` command, with everything that worked only with them: the `learn` tool, `memory://` addresses, `ctx.memory` for extensions, and the `memory.backend`, `memories.*` and `sharpshooter.*` settings. Essence is the memory in Trailcam. A config that still names one of the engines or its settings starts normally and says so once; the files they saved stay where they are. `--tools` skips `learn` and says so. Auto-learn stays, with `manage_skill` only. If you build on Trailcam's code: `memory.backend` (also `"off"`), `memories.*` and `sharpshooter.*` passed in code now throw `Unknown setting`; `ExtensionRunner` lost its memory argument, so the later arguments move up one place; and the package exports `./memories` and `./memory-backend` with their subpaths are gone ([#747](https://github.com/thesiclab/trailcam/issues/747)).
 - **Breaking:** The Hindsight and Mnemopi memory engines, with their tools `retain`, `recall`, `reflect` and `memory_edit`, the `/memory mm` commands, the global scope of `learn`, their settings and the `memory` model role. A config that still selects one of them starts with memory off and says so once; your data stays where it is. `--tools` skips the names of the removed tools and says so ([#726](https://github.com/thesiclab/trailcam/issues/726)).
 - **Breaking:** Autoresearch: the `/autoresearch` command, its four experiment tools, its dashboard with `Ctrl+X` and `Ctrl+Shift+X`, and the `OMP_AUTORESEARCH_DB_DIR` variable. Old sessions still open and show its tool calls as plain cards, and its files on your disk stay where they are ([#725](https://github.com/thesiclab/trailcam/issues/725)).
 

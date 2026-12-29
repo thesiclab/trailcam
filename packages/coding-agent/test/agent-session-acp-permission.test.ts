@@ -340,15 +340,7 @@ async function makeRunner(config: Record<string, unknown>) {
 	auth.keys.setRuntime("anthropic", "test-key");
 	const settings = Settings.isolated({ "compaction.enabled": false, ...config });
 	const registry = new ModelRegistry(auth, tempDir.join("models.yml"));
-	const runner = new ExtensionRunner(
-		[],
-		new ExtensionRuntime(),
-		tempDir.path(),
-		manager,
-		registry,
-		undefined,
-		settings,
-	);
+	const runner = new ExtensionRunner([], new ExtensionRuntime(), tempDir.path(), manager, registry, settings);
 	return { runner, manager, settings, registry };
 }
 

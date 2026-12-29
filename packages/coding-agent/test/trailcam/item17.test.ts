@@ -481,6 +481,36 @@ test("Item 17 protects installed paths and live config until a valid Sas Mode re
 	expect(await hooks.bash("crontab -e")).toEqual({ block: true, reason: jobReason });
 });
 
+test("eval's write(), which names no targets, passes only for an ordinary file in a temporary folder", async () => {
+	const refused = "Item 17 could not identify the write targets.";
+	// The configured guard answers with the file it was asked about.
+	const guard =
+		"const {tool_input} = JSON.parse(await Bun.stdin.text()); if (tool_input.file_path?.endsWith('.key')) process.stdout.write(JSON.stringify({hookSpecificOutput:{hookEventName:'PreToolUse',permissionDecision:'deny',permissionDecisionReason:tool_input.file_path}}));";
+	await using hooks = await item17Hooks(cwd => ({
+		guard: [process.execPath, "-e", guard],
+		installed: [path.join(cwd, "installed/**")],
+	}));
+	const dir = await fs.realpath(path.dirname(hooks.siteFile));
+	const write = (file: string) =>
+		hooks.fire("tool_call", { toolName: "write", toolCallId: "test-call", input: { path: file, content: "x" } });
+	const reason = async (file: string) => ((await write(file)) as { reason?: string } | undefined)?.reason;
+
+	expect(await write(path.join(dir, "new/scratch.txt"))).toBeUndefined();
+	await Bun.write(path.join(dir, "a.key"), "x");
+	await fs.symlink(path.join(dir, "a.key"), path.join(dir, "key-link"));
+	expect(await reason(path.join(dir, "key-link"))).toBe(path.join(dir, "a.key"));
+	await Bun.write(path.join(dir, "installed/file"), "x");
+	await fs.symlink(path.join(dir, "installed"), path.join(dir, "installed-link"));
+	expect(await reason(path.join(dir, "installed-link/file"))).toBe(installerReason);
+
+	await fs.symlink("/etc/passwd", path.join(dir, "outside"));
+	await fs.symlink("/nonexistent/new", path.join(dir, "dangling"));
+	await fs.link(path.join(dir, "a.key"), path.join(dir, "hard"));
+	for (const file of ["outside", "dangling", "hard", "$$SEC1$$"])
+		expect(await reason(path.join(dir, file)), file).toBe(refused);
+	expect(await reason("/etc/passwd")).toBe(refused);
+});
+
 test("GitHub authentication and configured classic token access go through the door", async () => {
 	await using defaultSite = await item17Hooks(cwd => ({
 		access: { file: path.join(cwd, "access.md"), doors: cwd },

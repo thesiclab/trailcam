@@ -538,8 +538,6 @@ export interface SessionAdvisorsOptions {
 	sharedInstructions?: string;
 	sharedMaxNotesPerUpdate?: number;
 	contextPrompt?: string;
-	/** Active memory backend's developer instructions, wrapped for advisors. */
-	memoryPrompt?: string;
 	configs?: AdvisorConfig[];
 	/** WATCHDOG.yml problems found during discovery; surfaced once as a warning. */
 	configWarnings?: string[];
@@ -655,7 +653,6 @@ export class SessionAdvisors {
 	#advisorSharedInstructions: string | undefined;
 	#advisorSharedMaxNotesPerUpdate: number | undefined;
 	#advisorContextPrompt: string | undefined;
-	#advisorMemoryPrompt: string | undefined;
 	#advisorStreamFn: StreamFn | undefined;
 	#createTransformProviderContext:
 		| (() => (context: Context, model: Model, signal?: AbortSignal) => Context | Promise<Context>)
@@ -739,7 +736,6 @@ export class SessionAdvisors {
 		this.#advisorSharedInstructions = options.sharedInstructions;
 		this.#advisorSharedMaxNotesPerUpdate = options.sharedMaxNotesPerUpdate;
 		this.#advisorContextPrompt = options.contextPrompt;
-		this.#advisorMemoryPrompt = options.memoryPrompt;
 		this.#advisorConfigs = options.configs;
 		this.#advisorConfigWarnings = options.configWarnings ?? [];
 		this.#advisorConfigDir = options.configDir;
@@ -1629,7 +1625,6 @@ export class SessionAdvisors {
 
 			const baseSystemPrompt = [prompt.render(advisorSystemPrompt, { max_notes_per_update: budgetPerUpdate })];
 			if (this.#advisorContextPrompt) baseSystemPrompt.push(this.#advisorContextPrompt);
-			if (this.#advisorMemoryPrompt) baseSystemPrompt.push(this.#advisorMemoryPrompt);
 			if (this.#advisorWatchdogPrompt) baseSystemPrompt.push(this.#advisorWatchdogPrompt);
 			if (this.#advisorSharedInstructions) baseSystemPrompt.push(this.#advisorSharedInstructions);
 			if (config.instructions?.trim()) baseSystemPrompt.push(config.instructions.trim());
@@ -3395,17 +3390,6 @@ export class SessionAdvisors {
 		this.#advisorContextPrompt = contextPrompt;
 		if (!this.#advisorEnabled || this.#advisors.length === 0) return;
 		this.#rebuildAdvisorRuntime();
-	}
-
-	/**
-	 * Store the memory backend's developer instructions for advisor system
-	 * prompts. Unlike {@link setContextPrompt} this never rebuilds live
-	 * runtimes: tearing the advisor down on every change would drop its
-	 * prompt cache. Live advisors pick the new
-	 * value up at the next natural runtime build (compaction, reset, toggle).
-	 */
-	setMemoryPrompt(memoryPrompt: string | undefined): void {
-		this.#advisorMemoryPrompt = memoryPrompt;
 	}
 
 	/**

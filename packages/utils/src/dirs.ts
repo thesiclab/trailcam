@@ -1262,11 +1262,6 @@ export function getAgentModulesDir(agentDir?: string): string {
 	return dirs.agentSubdir(agentDir, "modules");
 }
 
-/** Get the memories directory (~/.omp/agent/memories). */
-export function getMemoriesDir(agentDir?: string): string {
-	return dirs.agentSubdir(agentDir, "memories", "state");
-}
-
 /** Get the terminal sessions directory (~/.omp/agent/terminal-sessions). */
 export function getTerminalSessionsDir(agentDir?: string): string {
 	return dirs.agentSubdir(agentDir, "terminal-sessions", "state");
