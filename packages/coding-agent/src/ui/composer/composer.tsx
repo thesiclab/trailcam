@@ -2761,6 +2761,17 @@ export class Composer {
 		this.#submitDraft(raw);
 	}
 
+	/** Check a submission from outside this field without disturbing the current edit. */
+	prepareDetachedSubmit(rich: readonly RichTextPart[]): string | undefined {
+		if (this.#disableSubmit() || this.#startupSubmissions) return undefined;
+		return this.#submissionText(rich);
+	}
+
+	#submissionText(rich: readonly RichTextPart[]): string | undefined {
+		const text = richTextToLlmText(rich);
+		return this.#submitTransform ? this.#submitTransform(text) : text;
+	}
+
 	#submitDraft(raw: string): boolean {
 		if (raw.trim() === "" && !this.onSubmit) return false;
 		this.#atomizeTyped(true);
@@ -2768,12 +2779,8 @@ export class Composer {
 		const compacted = compactImageAtoms(originalRichText, this.pendingImages);
 		const compactedAudios = compactAudioAtoms(compacted?.richText ?? originalRichText, this.pendingAudios);
 		const richText = compactedAudios?.richText ?? compacted?.richText ?? originalRichText;
-		let text = richTextToLlmText(richText);
-		if (this.#submitTransform) {
-			const next = this.#submitTransform(text);
-			if (next === undefined) return false;
-			text = next;
-		}
+		const text = this.#submissionText(richText);
+		if (text === undefined) return false;
 		const entry: HistoryEntry = { text: this.#text(), state: this.#draftState() };
 		// The app's handler records what it accepted (`addToHistory`); without one the draft is recorded here.
 		if (this.onSubmit) this.#submitted = { entry, sent: text };

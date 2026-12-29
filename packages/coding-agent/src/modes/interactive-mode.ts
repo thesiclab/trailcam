@@ -2208,7 +2208,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#commandController = new CommandController(this);
 		this.#todoCommandController = new TodoCommandController(this);
 		this.#selectorController = new SelectorController(this, saved =>
-			this.#workspace.peek() && !this.collabGuest ? this.#openFromHome(saved) : undefined,
+			this.#activeWorkspace() ? this.#openFromHome(saved) : undefined,
 		);
 		this.#focusController = new SessionFocusController(this);
 		// Through the setter: the blocks read the synced signal, and its effective value needs the view session.
@@ -2571,6 +2571,10 @@ export class InteractiveMode implements InteractiveModeContext {
 					if (
 						waitingOnUser() ||
 						this.approvalOwnsComposer ||
+						this.viewSession !== this.session ||
+						this.isBtwFocused ||
+						this.tangentFocus !== undefined ||
+						this.#inputPending() ||
 						this.shell.focused() !== c.field ||
 						c.replyTarget.peek() ||
 						c.draftMode() ||
@@ -2581,27 +2585,7 @@ export class InteractiveMode implements InteractiveModeContext {
 						c.richText().some(part => typeof part !== "string")
 					)
 						throw new Error("The new chat has a pending input.");
-					const tail = c.richText();
-					const cursor = c.cursor();
-					c.setRichText(draft.rich, draft.images, draft.links, draft.audios, draft.audioLinks);
-					const submit = c.onSubmit;
-					let accepted = false;
-					c.onSubmit = (text, rich) => {
-						if (submit) {
-							submit(text, rich);
-							accepted = true;
-						}
-					};
-					try {
-						c.submit();
-						if (!accepted) throw new Error("The new chat is not ready for input.");
-					} finally {
-						c.onSubmit = submit;
-						if (tail.length || !accepted) {
-							c.setRichText(tail, [], [], [], []);
-							c.setCursor(cursor);
-						}
-					}
+					return this.#inputController.submitWorkspaceDraft(draft);
 				},
 			},
 			argv,
@@ -2657,15 +2641,18 @@ export class InteractiveMode implements InteractiveModeContext {
 		return true;
 	}
 
+	#activeWorkspace(): LiveWorkspace | undefined {
+		return this.splitToolDetails && !this.collabGuest ? this.#workspace.peek() : undefined;
+	}
+
 	#selectChat(id: string): void {
 		if (id === this.sessionManager.getSessionId()) this.#places.go("chat");
-		else if (!this.collabGuest) this.#workspace.peek()?.go({ id });
+		else this.#activeWorkspace()?.go({ id });
 	}
 
 	#newLiveChat(draft?: WorkspaceDraft): void {
-		const workspace = this.#workspace.peek();
-		if (workspace && !this.collabGuest)
-			workspace.go({ id: Bun.randomUUIDv7(), open: { cwd: this.sessionManager.getCwd(), draft } });
+		const workspace = this.#activeWorkspace();
+		if (workspace) workspace.go({ id: Bun.randomUUIDv7(), open: { cwd: this.sessionManager.getCwd(), draft } });
 		else {
 			if (draft) this.composer.setRichText(draft.rich, draft.images, draft.links, draft.audios, draft.audioLinks);
 			this.showWarning("New live chats are unavailable for this launch. Your current chat is unchanged.");
@@ -2679,7 +2666,17 @@ export class InteractiveMode implements InteractiveModeContext {
 		return true;
 	}
 
+	#inputPending(): boolean {
+		return (
+			this.#inputController.hasPendingDispatch || this.hasPendingSubmission() || this.session.hasAdmittedSubmission
+		);
+	}
+
 	async #mayLeaveChat(): Promise<boolean> {
+		if (!this.session.hasPendingWake && this.#inputPending()) {
+			this.showWarning("The current chat is still accepting your request.");
+			return false;
+		}
 		return (
 			!this.session.hasPendingWake ||
 			(await this.showHookConfirm(
@@ -2696,18 +2693,23 @@ export class InteractiveMode implements InteractiveModeContext {
 			this.#places.go("chat");
 			return true;
 		}
-		if (this.#chatRows().some(chat => chat.id === session.id)) {
-			this.#selectChat(session.id);
-			return true;
-		}
-		const workspace = this.#workspace.peek();
-		if (!workspace || this.collabGuest) {
-			if (this.collabGuest || !(await this.#mayLeaveChat())) return false;
-			const opened = await this.#selectorController.handleResumeSession(session.path, { followContinuation: true });
-			if (opened) this.#places.go("chat");
-			return opened;
-		}
 		try {
+			const workspace = this.#activeWorkspace();
+			if (
+				session.id === this.sessionManager.getSessionId() ||
+				(workspace && this.#chatRows().some(chat => chat.id === session.id))
+			) {
+				this.#selectChat(session.id);
+				return true;
+			}
+			if (!workspace) {
+				if (this.collabGuest || !(await this.#mayLeaveChat())) return false;
+				const opened = await this.#selectorController.handleResumeSession(session.path, {
+					followContinuation: true,
+				});
+				if (opened) this.#places.go("chat");
+				return opened;
+			}
 			const elsewhere = await readOtherWindows([session.id]);
 			if (
 				!elsewhere.open ||
@@ -2740,7 +2742,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				command ||
 				this.collabGuest ||
 				this.approvalOwnsComposer ||
-				(!this.session.isStreaming && this.session.messages.length === 0)
+				(!this.#inputPending() && !this.session.isStreaming && this.session.messages.length === 0)
 			) {
 				this.#places.go("chat");
 				return submit?.(text, richText);
@@ -2753,7 +2755,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				audios: c.pendingAudios.splice(0),
 				audioLinks: c.pendingAudioLinks.splice(0),
 			};
-			if (this.#workspace.peek()) return this.#newLiveChat(draft);
+			if (this.#activeWorkspace()) return this.#newLiveChat(draft);
 			void (async () => {
 				const before = this.sessionManager.getSessionId();
 				try {
@@ -8527,7 +8529,7 @@ export class InteractiveMode implements InteractiveModeContext {
 
 	/** User-initiated `/new`: {@link handleClearCommand}, then `plan.defaultOnStartup` as at launch. */
 	async handleNewCommand(): Promise<void> {
-		if (this.#workspace.peek() && !this.collabGuest) return this.#newLiveChat();
+		if (this.#activeWorkspace()) return this.#newLiveChat();
 		const previousSessionId = this.sessionManager.getSessionId();
 		await this.handleClearCommand();
 		if (this.sessionManager.getSessionId() === previousSessionId) return;
@@ -8784,7 +8786,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	}
 
 	async handleResumeSession(sessionPath: string, options?: ResumeSessionOptions): Promise<void> {
-		if (this.#workspace.peek() && !this.collabGuest) {
+		if (this.#activeWorkspace()) {
 			const saved = await readSessionInfo(sessionPath);
 			if (!saved) return this.showWarning("That saved chat is unavailable.");
 			await this.#openFromHome(saved);
