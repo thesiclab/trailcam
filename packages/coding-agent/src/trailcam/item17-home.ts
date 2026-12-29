@@ -39,7 +39,7 @@ export type Item17Home =
 const MAX_WIDTH = 76;
 const LABEL = 10;
 
-const clock = (ms: number): string => new Date(ms).toTimeString().slice(0, 5);
+export const clock = (ms: number): string => new Date(ms).toTimeString().slice(0, 5);
 
 function heading(home: Item17Home): { word: string; symbol: string; color: string; note?: string } {
 	if (home.state) {
@@ -123,8 +123,10 @@ export function item17HomeRows(
 	height: number,
 	theme: Theme,
 	now = Date.now(),
+	/** How to leave the page, at the end of its first row. */
+	leave = "/item17 closes",
 ): string[] {
-	const { rows, inner, muted, add, line } = item17Sheet(home, "Item 17", "/item17 closes", width, theme);
+	const { rows, inner, muted, add, line } = item17Sheet(home, "Item 17", leave, width, theme);
 	const fact = (label: string, value: string, color: string, command?: string): void =>
 		line(padTo(muted(label), LABEL) + theme.fg(color, value), command, LABEL);
 
