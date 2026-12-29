@@ -2440,10 +2440,11 @@ export class InteractiveMode implements InteractiveModeContext {
 		const submit = this.composer.onSubmit;
 		this.composer.onSubmit = (text, richText) => {
 			const home = untrack(this.#places.place) === "home";
-			this.#places.go("chat");
 			const command = /^\s*(?:[/!]|\$\s)/.test(text);
-			if (!home || command || this.collabGuest || this.approvalOwnsComposer || this.session.messages.length === 0)
+			if (!home || command || this.collabGuest || this.approvalOwnsComposer || this.session.messages.length === 0) {
+				this.#places.go("chat");
 				return submit?.(text, richText);
+			}
 			void (async () => {
 				const before = this.sessionManager.getSessionId();
 				try {
@@ -2451,8 +2452,10 @@ export class InteractiveMode implements InteractiveModeContext {
 				} catch (error) {
 					this.showError(errorMessage(error));
 				}
-				if (this.sessionManager.getSessionId() !== before) submit?.(text, richText);
-				else this.composer.setRichText(richText);
+				// Not left: the draft stays at home, where Enter still means a new job.
+				if (this.sessionManager.getSessionId() === before) return this.composer.setRichText(richText);
+				this.#places.go("chat");
+				submit?.(text, richText);
 			})();
 		};
 	}

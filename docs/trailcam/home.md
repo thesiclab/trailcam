@@ -63,11 +63,23 @@ Count tracks in a tiny built-in field log and press **F6** to toggle Tool detail
 
 ## Default look
 
-Every Trailcam session opens fullscreen. On top are the woods: each step, which is the tool calls of one reply, stands on the trail with its name and time, and the bar under it says what runs, whether something waits for you and how much context is left. Below, the chat is on the left and tool details are on the right, with framed messages and concise activity, on black in a dark theme and on white in a light one. Click a step or press **Shift+F7** or **Shift+F8** to see only its calls, and **F9** to follow live again. **F3** turns the woods off or on; a window under 22 rows never shows them. Until the conversation has content, the chat side shows the full start screen: the trail-camera photo with the TRAILCAM wordmark, a startup tip and the stamp row. The first message, or resuming a session that has messages, shrinks it to the one-line stamp masthead. `startup.quiet: true` hides it. On wide screens the tool details pane shows from launch, with "Tool calls show here" until the first call; F6 hides or shows it. On narrow screens, use F6 to switch between chat and details. Set `display.splitToolDetails: false` for a single pane or `display.messageFrames: false` for unframed messages. An explicit `tui.screen: inline` disables the implicit split. Saved settings, `--config` overlays and CLI overrides win; Trailcam does not write these defaults to disk.
+Every Trailcam session opens fullscreen. On top are the woods: each step, which is the tool calls of one reply, stands on the trail with its name and time, and the bar under it says what runs, whether something waits for you and how much context is left. Below, the chat is on the left and tool details are on the right, with framed messages and concise activity, on black in a dark theme and on white in a light one. Click a step or press **Shift+F7** or **Shift+F8** to see only its calls, and **F9** to follow live again. **F3** turns the woods off or on; a window under 22 rows never shows them. The [tabs](#tabs) at the very top open other pages in the chat's place. Until the conversation has content, the chat side shows the full start screen: the trail-camera photo with the TRAILCAM wordmark, a startup tip and the stamp row. The first message, or resuming a session that has messages, shrinks it to the one-line stamp masthead. `startup.quiet: true` hides it. On wide screens the tool details pane shows from launch, with "Tool calls show here" until the first call; F6 hides or shows it. On narrow screens, use F6 to switch between chat and details. Set `display.splitToolDetails: false` for a single pane or `display.messageFrames: false` for unframed messages. An explicit `tui.screen: inline` disables the implicit split. Saved settings, `--config` overlays and CLI overrides win; Trailcam does not write these defaults to disk.
 
 Thinking summaries stay hidden both while a reply streams and after it finishes. Press Ctrl+T to show them, or set `hideThinkingBlock: false` in your config. This changes only the display, not how much the model reasons.
 
 Morgan line cards close individually after 5 seconds. Change **Morgan Card Timeout** under **Appearance → Display**, or set `display.morganCardTimeoutSeconds` in `config.yml` to a custom time in seconds. Set it to `0` to keep cards open until you click **Dismiss**. To keep one card open, click anywhere on it except **dismiss**: it shows **kept** and stays until you dismiss it, even when its delivery state changes. Other cards still close on their own timers, and typing stays in the composer. Closing a card only hides the popup; the agent still receives the note unchanged.
+
+## Tabs
+
+**F2** and **Shift+F2** walk through the tabs, **F4** goes home and back to the chat, and a click opens a tab. The input stays under every page: what you type goes to the chat, and what you type at Home starts a new job.
+
+- **Home** lists your newest saved chats: what needs you, what runs, what is open in another window, and what rests. Choose with the arrow keys and press **Enter**, or click. A window works on one chat at a time, so Trailcam asks before it leaves a chat whose work still runs. For a chat in another window, Home knows whether it runs or waits only when that window shares it with `/collab`; otherwise it says only that the chat is open.
+- **Changes** shows each file that the calls in this chat changed, with what was done to it.
+- **Item 17** shows its [Home page](item17.md).
+- **Memory** shows the pages of Essence, read only. `/essence` changes them.
+- **Helpers** lists the agents that work or worked for this chat. **Enter** or a click shows an agent's chat.
+
+On a page, **F7** and **F8** pick the previous or next thing in the photo, and the arrow keys, **PgUp**, **PgDn** and the wheel scroll. Tabs need the split screen (`display.splitToolDetails`).
 
 ## Approvals and background work
 

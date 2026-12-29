@@ -4,6 +4,7 @@
 
 ### Added
 
+- The split screen has tabs: Home lists your newest chats with what needs you first, Changes shows every file the chat changed, Item 17 shows its Home page, Memory shows the Essence pages, and Helpers lists the agents of this chat. F2 and Shift+F2 walk through them, F4 goes home and back, and what you type at Home starts a new job ([#729](https://github.com/thesiclab/trailcam/issues/729)).
 - The split screen has the woods on top: every step stands on the trail with its name and time, and a bar says what runs, what waits for you and how much context is left. Click a step or press Shift+F7/F8 to see only its calls. F3 turns the woods off or on ([#729](https://github.com/thesiclab/trailcam/issues/729)).
 - The agent can create and change landscapes, strokes and brushes in Essence, and remove a landscape after you say yes. It asks you before it saves a stroke or brush with a link to a new site; a landscape with such a link is refused. `/essence` → Changes → Undo history can undo each save. This needs Essence 7.1.0 or later; Trailcam now installs 7.1.1 ([#744](https://github.com/thesiclab/trailcam/issues/744)).
 - The `notes-guard` and `protected-files` popups say why the agent wants the change. A call with no reason or a very short one goes back to the agent once; if it still gives none, the popup says so ([#742](https://github.com/thesiclab/trailcam/issues/742)).
