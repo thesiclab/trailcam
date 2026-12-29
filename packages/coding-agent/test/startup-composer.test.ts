@@ -35,6 +35,7 @@ import {
 	cfgAutocompleteMaxVisible,
 	cfgComposerShape,
 	cfgComposerTokenRate,
+	cfgDisplaySplitToolDetails,
 	cfgMarketplaceAutoUpdate,
 	cfgStartupChangelogMode,
 	cfgStartupCheckUpdate,
@@ -341,9 +342,15 @@ describe("startup prepaint frame", () => {
 		return lease;
 	}
 
-	async function adopt(lease: ComposerLease, options: Parameters<typeof createTestSession>[0] = {}, version = "test") {
+	async function adopt(
+		lease: ComposerLease,
+		options: Parameters<typeof createTestSession>[0] = {},
+		version = "test",
+		split = false,
+	) {
 		const fixture = await createTestSession({ inMemory: true, ...options });
 		withUpstreamLook(fixture.session.settings);
+		if (split) cfgDisplaySplitToolDetails.set(fixture.session.settings, true);
 		cleanup = fixture.cleanup;
 		mode = new InteractiveMode(fixture.session, version, undefined, undefined, undefined, undefined, lease.frame);
 		lease.adopt();
@@ -570,6 +577,27 @@ describe("startup prepaint frame", () => {
 		expect(output).not.toContain("v9.9.8");
 		expect((output.match(/v9\.9\.9/g) || []).length).toBe(1);
 		expect(term.screen().findLastIndex(row => row.trim() !== "")).toBe(prepaintComposerRow);
+	});
+
+	it("starts the woods screen on Home and answers an F2 pressed before its pages exist", async () => {
+		const lease = await prepaint({ columns: 160, rows: 46, preferences: { split: true, screen: "fullscreen" } });
+		expect(screen()).toContain("Home");
+		term.feed("\x1bOQ");
+		term.type("a draft");
+		const { mode } = await adopt(lease, {}, "test", true);
+		await mode.init({ suppressWelcomeIntro: true });
+		// From Home one tab on is Chat: its empty tool pane shows, and the draft is whole.
+		await term.waitFor(rows => rows.some(row => row.includes("Every tool call shows here")));
+		expect(mode.composer.text()).toBe("a draft");
+		term.feed("\x1bOS"); // F4
+		await term.waitFor(rows => rows.some(row => row.includes("Nothing needs you.")));
+	});
+
+	it("opens Chat when a prompt from the command line is due", async () => {
+		const lease = await prepaint({ columns: 160, rows: 46, preferences: { split: true, screen: "fullscreen" } });
+		const { mode } = await adopt(lease, {}, "test", true);
+		await mode.init({ suppressWelcomeIntro: true, startupRun: true });
+		await term.waitFor(rows => rows.some(row => row.includes("Every tool call shows here")));
 	});
 
 	it.each([false, true])("hands the predicted status bar to the live session (Tern=%s)", async tern => {

@@ -411,6 +411,7 @@ export function paintHorizon(view: View, p: Palette): string[] {
 				const reach = Math.round(5 * Math.sqrt(1 - ((h - 1 - y) / h) ** 2));
 				for (let dx = -reach; dx <= reach; dx++) set(cx + dx, ground - h + y, dx > 1 ? leaf : shade);
 			}
+			if (lit) box(cx, ground - h - 2, 1, 2, p.light);
 		} else {
 			box(cx - 2, ground - 4, 5, 4, p.wood);
 			box(cx - 2, ground - 4, 5, 1, leaf);

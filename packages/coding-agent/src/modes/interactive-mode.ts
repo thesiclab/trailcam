@@ -4599,7 +4599,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			const keys = this.#extensionUiController.askKeyHints();
 			return keys === undefined ? ASK_COMPOSER_HINT : [{ t: keys, s: "dim" }];
 		}
-		if (this.splitToolDetails && this.#places.place() === "home") return "Start a new job";
+		if (this.splitToolDetails && this.#places.place() === "home") return [{ t: "Start a new job", s: "dim" }];
 		return resolveComposerHint({
 			runningAgents:
 				this.#frame.splitDetails() && this.hud.subagents.entries().length ? 0 : this.#runningSubagentCount,

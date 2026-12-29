@@ -36,7 +36,7 @@ test.skipIf(!tmux || process.platform === "win32")(
 		let bytes = "";
 		let changed = Promise.withResolvers<void>();
 		await using tty = new Bun.Terminal({
-			cols: 120,
+			cols: 160,
 			rows: 32,
 			data(_, chunk) {
 				bytes += Buffer.from(chunk).toString("latin1");
@@ -70,8 +70,9 @@ test.skipIf(!tmux || process.platform === "win32")(
 			expect(encoded).toBe(Buffer.from(expected).toString("base64"));
 		}
 		try {
-			for (const width of [120, 101]) {
-				if (width !== 120) {
+			for (const width of [160, 141]) {
+				const divider = Math.floor((width - 9) / 2) + 4;
+				if (width !== 160) {
 					tty.resize(width, 32);
 					// Size the private tmux pane as well. Not every PTY host signals the attached client.
 					expect(run("resize-window", "-x", String(width), "-y", "32").exitCode).toBe(0);
@@ -79,8 +80,8 @@ test.skipIf(!tmux || process.platform === "win32")(
 				await until(() => {
 					const rows = screen();
 					return (
-						rows[0]?.indexOf("│ Tool details") === Math.ceil(width / 2) &&
-						rows.some(row => row.slice(Math.ceil(width / 2)).includes("Selection context")) &&
+						rows[1]?.indexOf("│  Tool calls") === divider &&
+						rows.some(row => row.slice(divider).includes("Selection context")) &&
 						rows.some(row => row.includes("only second"))
 					);
 				}, `split transcript at ${width} columns`);
@@ -98,7 +99,7 @@ test.skipIf(!tmux || process.platform === "win32")(
 				expect(rows[footer - 1]).toMatch(/^╰─+╯/);
 				expect(rows[footer - 2]).toMatch(/^│\s*(?:⏱\s*)?3 tok this turn\s*│/);
 				expect(rows.slice(0, footer).filter(row => row.includes("⧉ copy"))).toHaveLength(2);
-				if (process.env.TRAILCAM_CAPTURE_COPY_FRAME && width === 120) {
+				if (process.env.TRAILCAM_CAPTURE_COPY_FRAME && width === 160) {
 					console.log(rows.slice(footer - 2, footer + 1).join("\n"));
 				}
 				for (const [heading, expected] of [

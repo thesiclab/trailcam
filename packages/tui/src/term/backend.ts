@@ -2098,7 +2098,8 @@ export class TermBackend {
 		const pointer =
 			this.#window?.wheel && (!this.#hitLayer?.length || this.#searchable()) ? this.#pointer : undefined;
 		const windowRow = viewportRow - (this.#window?.screenTop ?? 0);
-		const inWindow = this.#window?.left ? { ...mouse, col: mouse.col - this.#window.left } : mouse;
+		// A drag that starts in the left margin takes its row from the start.
+		const inWindow = this.#window?.left ? { ...mouse, col: Math.max(0, mouse.col - this.#window.left) } : mouse;
 		const pressed = this.#pressedAction;
 		this.#pressedAction = undefined;
 		// Resolve a click before the same release can copy a selection, but only against drawn hits.

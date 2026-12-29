@@ -433,8 +433,10 @@ function keyWords(model: KeysModel, typing: "empty" | "draft" | undefined, worki
 	const keys: KeyWord[] = [];
 	if (place === "home") {
 		if (typing === "draft") keys.push(["Enter", "start this job", "enter"]);
-		else if (typing) keys.push(["↑↓", "choose"], ["Enter", "open", "enter"]);
+		else if (typing)
+			keys.push(["↑↓", "choose"], ["Enter", "open", "enter"], ["Type", "to start a job"], ["/resume", "older jobs"]);
 	} else if (typing === "draft") keys.push(["Enter", "send", "enter"]);
+	else if (typing && place === "helpers") keys.push(["Enter", "show its chat", "enter"]);
 	if (chat) {
 		const trail = model.trail();
 		const pinned = trail?.pinned() === true;
@@ -446,12 +448,12 @@ function keyWords(model: KeysModel, typing: "empty" | "draft" | undefined, worki
 			if (trail?.reference()) keys.push(["F10", "reference", "f10"]);
 		}
 	} else {
-		if (place !== "home") keys.push(["F7/F8", "choose"]);
+		if (place !== "home") keys.push(["F7/F8", "previous or next"]);
 		if (typing) keys.push([typing === "empty" && place !== "home" ? "↑↓ PgUp/PgDn" : "PgUp/PgDn", "scroll"]);
 	}
 	const interrupt = model.interrupt();
 	if (working && interrupt) keys.push([formatKeyHint(interrupt), "stop", interrupt]);
-	keys.push(["F2", "next tab", "f2"], ["F4", place === "home" ? "chat" : "home", "f4"]);
+	keys.push(["F2", "next tab", "f2"], ["F4", place === "home" ? "back to the chat" : "home", "f4"]);
 	keys.push(["F3", "woods on/off", "f3"]);
 	if (chat) keys.push(["F6", pane === "over" ? "chat" : "tool calls on/off", "f6"]);
 	const clear = model.clear();

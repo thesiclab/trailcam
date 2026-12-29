@@ -466,25 +466,6 @@ export class AppFrame {
 				: shapePlacement(composerShape(this.#shape()), this.composer.completing()),
 		);
 		const status = StatusContent({ model: this.hud.status });
-		let line: ReturnType<typeof createStatusLine> | undefined;
-		const facts = (
-			<status
-				role="omp.status"
-				term={() => {
-					const draft = view.facts().draft !== undefined;
-					const folder = this.shell.size().columns >= SPLIT_MIN && this.place() !== "home";
-					return {
-						groups: "both",
-						separator: "none",
-						segs: line!.bar().filter(seg => {
-							const key = seg.key() ?? "";
-							// A draft's mode takes the brand's place.
-							return !SAID_ABOVE.has(key) && (key !== "pi" || draft) && (key !== "path" || !folder);
-						}),
-					};
-				}}
-			/>
-		) as UiNode;
 		const footer: ActivityFooter = (cx, bar) => {
 			const todo = !this.splitDetails() && this.hud.todo.compact() ? this.hud.todo.window() : undefined;
 			const compacting = this.hud.status.row() && this.hud.status.background.visible();
@@ -503,12 +484,30 @@ export class AppFrame {
 				bar && this.#scenic() ? facts : bar,
 			);
 		};
-		line = createStatusLine({
+		const line = createStatusLine({
 			settings: view.settings,
 			facts: view.facts,
 			placement,
 			footer: () => (this.#fixedActivity() ? footer : undefined),
 		});
+		const facts = (
+			<status
+				role="omp.status"
+				term={() => {
+					const draft = view.facts().draft !== undefined;
+					const folder = this.shell.size().columns >= SPLIT_MIN && this.place() !== "home";
+					return {
+						groups: "both",
+						separator: "none",
+						segs: line.bar().filter(seg => {
+							const key = seg.key() ?? "";
+							// A draft's mode takes the brand's place.
+							return !SAID_ABOVE.has(key) && (key !== "pi" || draft) && (key !== "path" || !folder);
+						}),
+					};
+				}}
+			/>
+		) as UiNode;
 		this.composer.setStatus(line.chrome.composerStatus);
 		this.#statusPreview = line.preview;
 		this.#statusPanel.set(line.panel);
