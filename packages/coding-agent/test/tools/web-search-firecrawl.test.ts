@@ -1,8 +1,8 @@
 import { afterAll, afterEach, describe, expect, it, vi } from "bun:test";
-import type { AuthStorage } from "@oh-my-pi/pi-ai";
-import { resolveFirecrawlUrl } from "@oh-my-pi/pi-coding-agent/web/firecrawl";
-import { FirecrawlProvider, searchFirecrawl } from "@oh-my-pi/pi-coding-agent/web/search/providers/firecrawl";
-import { SearchProviderError } from "@oh-my-pi/pi-coding-agent/web/search/types";
+import type { AuthStorage } from "@thesiclab/trailcam-ai";
+import { resolveFirecrawlUrl } from "@thesiclab/trailcam-coding-agent/web/firecrawl";
+import { FirecrawlProvider, searchFirecrawl } from "@thesiclab/trailcam-coding-agent/web/search/providers/firecrawl";
+import { SearchProviderError } from "@thesiclab/trailcam-coding-agent/web/search/types";
 import { createInMemoryAuthStorage } from "../helpers/agent-session-setup";
 import { recordingFetch, webSearchParams, withEnv } from "../helpers/Ucodingagen4";
 

@@ -1,6 +1,9 @@
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { clampThinkingLevelForModel, mapEffortToAnthropicAdaptiveEffort } from "@oh-my-pi/pi-catalog/model-thinking";
-import { prompt } from "@oh-my-pi/pi-utils";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import {
+	clampThinkingLevelForModel,
+	mapEffortToAnthropicAdaptiveEffort,
+} from "@thesiclab/trailcam-catalog/model-thinking";
+import { prompt } from "@thesiclab/trailcam-utils";
 import * as AIError from "../../error";
 import type { Context, DeveloperMessage, ImageContent, Model, ToolResultMessage, UserMessage } from "../../types";
 import { toolWireSchema } from "../../utils/schema/wire";

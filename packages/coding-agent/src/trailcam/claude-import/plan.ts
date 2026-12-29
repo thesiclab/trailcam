@@ -1,9 +1,9 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { getAgentDir, isEnoent, isRecord, parseFrontmatter, sanitizeText } from "@oh-my-pi/pi-utils";
-import { pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
-import { stringifyYamlConfig } from "@oh-my-pi/pi-utils/yaml-config";
+import { getAgentDir, isEnoent, isRecord, parseFrontmatter, sanitizeText } from "@thesiclab/trailcam-utils";
+import { pathIsWithinLexical } from "@thesiclab/trailcam-utils/dirs";
+import { stringifyYamlConfig } from "@thesiclab/trailcam-utils/yaml-config";
 import { resolveClaudePaths } from "../../config/claude-paths";
 import { expandAtImports } from "../../discovery/at-imports";
 import { parseAgentFields } from "../../discovery/helpers";

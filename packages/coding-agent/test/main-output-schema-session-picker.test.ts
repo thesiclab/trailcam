@@ -1,7 +1,7 @@
 import { expect, it, vi } from "bun:test";
-import { CliUsageError } from "@oh-my-pi/pi-coding-agent/cli/usage-error";
-import type { ForeignSessionStore } from "@oh-my-pi/pi-coding-agent/session/foreign-session-store";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { CliUsageError } from "@thesiclab/trailcam-coding-agent/cli/usage-error";
+import type { ForeignSessionStore } from "@thesiclab/trailcam-coding-agent/session/foreign-session-store";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { resumeThroughCli, writeSessionFile } from "./helpers/Ucodingagen27";
 
 const SCHEMA = ["--output-schema", '{"type":"object"}', "q"];

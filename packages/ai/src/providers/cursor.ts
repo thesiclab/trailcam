@@ -1,9 +1,9 @@
 import * as fs from "node:fs/promises";
 import http2 from "node:http2";
-import { cursorModelParameters } from "@oh-my-pi/pi-catalog/compat/behavior";
-import { isCursorMaxModeWireId } from "@oh-my-pi/pi-catalog/compat/collapse";
-import { classifyModel, collapseVariantId } from "@oh-my-pi/pi-catalog/compat/taxonomy";
-import * as proto from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
+import { cursorModelParameters } from "@thesiclab/trailcam-catalog/compat/behavior";
+import { isCursorMaxModeWireId } from "@thesiclab/trailcam-catalog/compat/collapse";
+import { classifyModel, collapseVariantId } from "@thesiclab/trailcam-catalog/compat/taxonomy";
+import * as proto from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
 import {
 	CURSOR_BIDI_APPEND_PATH,
 	CURSOR_CLIENT_VERSION,
@@ -11,7 +11,7 @@ import {
 	CURSOR_RUN_PATH,
 	CURSOR_RUN_SSE_PATH,
 	cursorClientHeaders,
-} from "@oh-my-pi/pi-catalog/wire/cursor";
+} from "@thesiclab/trailcam-catalog/wire/cursor";
 import {
 	create,
 	decodeJsonValue,
@@ -20,9 +20,9 @@ import {
 	type JsonValue,
 	toBinary,
 	toJson,
-} from "@oh-my-pi/pi-catalog/discovery/protobuf";
-import { STANDARD_EFFORTS } from "@oh-my-pi/pi-catalog/effort";
-import { calculateCost } from "@oh-my-pi/pi-catalog/models";
+} from "@thesiclab/trailcam-catalog/discovery/protobuf";
+import { STANDARD_EFFORTS } from "@thesiclab/trailcam-catalog/effort";
+import { calculateCost } from "@thesiclab/trailcam-catalog/models";
 import {
 	$env,
 	asRecord,
@@ -33,9 +33,9 @@ import {
 	parseStreamingJsonThrottled,
 	prompt,
 	sanitizeText,
-} from "@oh-my-pi/pi-utils";
-import { classifyJsonPrefix } from "@oh-my-pi/pi-utils/json-parse";
-import { LRUCache } from "@oh-my-pi/pi-utils/lru";
+} from "@thesiclab/trailcam-utils";
+import { classifyJsonPrefix } from "@thesiclab/trailcam-utils/json-parse";
+import { LRUCache } from "@thesiclab/trailcam-utils/lru";
 import * as AIError from "../error";
 import { jsonSchemaToTypeScript } from "../utils/schema/typescript";
 import { parseToolCallArguments } from "../utils/tool-call-arguments";

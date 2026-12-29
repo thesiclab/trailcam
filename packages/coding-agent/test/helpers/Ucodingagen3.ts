@@ -1,9 +1,9 @@
 import { spyOn } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { createBrowserPrelude } from "@oh-my-pi/pi-coding-agent/tools/browser";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools/index";
-import { CmuxSocketClient } from "@oh-my-pi/pi-coding-agent/tools/browser/cmux/socket-client";
-import { getTabsMapForTest, releaseTab } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { createBrowserPrelude } from "@thesiclab/trailcam-coding-agent/tools/browser";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools/index";
+import { CmuxSocketClient } from "@thesiclab/trailcam-coding-agent/tools/browser/cmux/socket-client";
+import { getTabsMapForTest, releaseTab } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
 
 type Reply = Record<string, unknown>;
 type RequestHandler = (

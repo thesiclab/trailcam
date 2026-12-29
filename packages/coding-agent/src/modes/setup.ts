@@ -4,9 +4,9 @@
  * fullscreen app, and binds the scenes to the application's settings, theme
  * service and model registry.
  */
-import { type JSXNode, jsx, type PageProps, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { terminalCapabilities } from "@oh-my-pi/pi-tui/driver/session";
-import { getAgentDir } from "@oh-my-pi/pi-utils";
+import { type JSXNode, jsx, type PageProps, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { terminalCapabilities } from "@thesiclab/trailcam-tui/driver/session";
+import { getAgentDir } from "@thesiclab/trailcam-utils";
 import { canSelfUpdate } from "../cli/update-cli";
 import { cfgDisabledProviders, cfgModelRoleStorage } from "../config/model-settings";
 import type { Settings } from "../config/settings";

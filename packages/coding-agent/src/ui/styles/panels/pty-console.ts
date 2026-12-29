@@ -1,6 +1,6 @@
 /** `omp.overlay.console`: the interactive console, a box with the status head, the PTY screen and the Escape hint. */
-import { type Block, defineRolePainter } from "@oh-my-pi/pi-tui/term/paint";
-import { padTo, replaceTabs, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import { type Block, defineRolePainter } from "@thesiclab/trailcam-tui/term/paint";
+import { padTo, replaceTabs, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import { keyLabel } from "../../keys/hints";
 import type { PtyConsoleState } from "../../overlays/panels/pty-console";
 import { styleReplayedRow } from "../../transcript/pty-replay";

@@ -1,4 +1,4 @@
-import { Args, Command, Flags } from "@oh-my-pi/pi-utils/cli";
+import { Args, Command, Flags } from "@thesiclab/trailcam-utils/cli";
 import { sizeBenchHelp as commandHelp } from "../cli/command-help";
 import { runSizeBenchCommand } from "../size-bench";
 import { SIZE_BENCH_PROBES } from "../size-bench/score";

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import * as themeService from "@oh-my-pi/pi-coding-agent/ui/theme/service";
-import { CONSERVATIVE_EMOJI } from "@oh-my-pi/pi-tui/theme/contract";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
+import * as themeService from "@thesiclab/trailcam-coding-agent/ui/theme/service";
+import { CONSERVATIVE_EMOJI } from "@thesiclab/trailcam-tui/theme/contract";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
 import { useModeHarness } from "./helpers/tcodingagen19";
 
 /**

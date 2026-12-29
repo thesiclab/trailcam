@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Attached and produced images as `image` nodes: the bytes go to the blob
  * registry once (the node names them by content address) and the header's
@@ -6,10 +6,10 @@
  * decodes it. The terminal backend draws images where the terminal supports
  * a graphics protocol; transcript looks fall back to a `[Image: mime]` line.
  */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { computed, createRoot, effect, type Reactive, read, signal } from "@oh-my-pi/pi-tui/reactive";
-import { getBlob, registerBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import type { TspImageProps } from "@oh-my-pi/pi-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { computed, createRoot, effect, type Reactive, read, signal } from "@thesiclab/trailcam-tui/reactive";
+import { getBlob, registerBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import type { TspImageProps } from "@thesiclab/trailcam-wire";
 import { type ImageHeaderDimensions, readImageHeaderDimensions } from "../../../utils/image-resize";
 
 /** An image content part (base64 bytes). */

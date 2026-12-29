@@ -2,11 +2,11 @@
  * #9106: validate marketplace packages omitted from the runtime list.
  */
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { runPluginCommand } from "@oh-my-pi/pi-coding-agent/cli/plugin-cli";
-import { PluginManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/manager";
-import type { InstalledPluginSummary } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace";
-import { MarketplaceManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace";
-import type { InstalledPlugin } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/types";
+import { runPluginCommand } from "@thesiclab/trailcam-coding-agent/cli/plugin-cli";
+import { PluginManager } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/manager";
+import type { InstalledPluginSummary } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace";
+import { MarketplaceManager } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace";
+import type { InstalledPlugin } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/types";
 
 describe("plugin config validate", () => {
 	function plugin(path: string, values: string[]): InstalledPlugin {

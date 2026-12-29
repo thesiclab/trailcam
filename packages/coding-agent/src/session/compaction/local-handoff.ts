@@ -1,6 +1,6 @@
-import { isExcludedFromContext, isSyntheticToolResultMessage } from "@oh-my-pi/pi-agent-core";
-import { extractFileOpsFromMessage } from "@oh-my-pi/pi-agent-core/compaction";
-import { computeFileLists, createFileOps } from "@oh-my-pi/snapcompact";
+import { isExcludedFromContext, isSyntheticToolResultMessage } from "@thesiclab/trailcam-agent-core";
+import { extractFileOpsFromMessage } from "@thesiclab/trailcam-agent-core/compaction";
+import { computeFileLists, createFileOps } from "@thesiclab/trailcam-snapcompact";
 import { operatorTitleText } from "../messages";
 import type { SessionEntry } from "../session-entries";
 import { contentToText } from "../session-history-format";

@@ -23,13 +23,13 @@ import {
 	type ToolChoice,
 	type ToolResultMessage,
 	type UserMessage,
-} from "@oh-my-pi/pi-ai";
-import type { Dialect } from "@oh-my-pi/pi-ai/dialect";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { openAIResponsesReplaysNativeHistory } from "@oh-my-pi/pi-ai/providers/openai-responses-state";
-import type { HarmonyAuditEvent } from "@oh-my-pi/pi-ai/utils/harmony-leak";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { Laps, logger, prompt } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai";
+import type { Dialect } from "@thesiclab/trailcam-ai/dialect";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { openAIResponsesReplaysNativeHistory } from "@thesiclab/trailcam-ai/providers/openai-responses-state";
+import type { HarmonyAuditEvent } from "@thesiclab/trailcam-ai/utils/harmony-leak";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { Laps, logger, prompt } from "@thesiclab/trailcam-utils";
 import {
 	AgentLoopError,
 	abortReasonText,

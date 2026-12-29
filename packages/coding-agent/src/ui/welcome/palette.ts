@@ -9,9 +9,9 @@
  * grey) and a 16-color slot; NO_COLOR keeps the shapes, drops decoration and keeps the
  * eyes readable (reverse video in text, a lit pixel or a hole in half-block art).
  */
-import { bgSgr, type ColorDepth, fgSgr } from "@oh-my-pi/pi-tui/theme/color";
-import { type Theme, themeCacheId } from "@oh-my-pi/pi-tui/theme/contract";
-import { ResolvedTheme } from "@oh-my-pi/pi-tui/theme/theme";
+import { bgSgr, type ColorDepth, fgSgr } from "@thesiclab/trailcam-tui/theme/color";
+import { type Theme, themeCacheId } from "@thesiclab/trailcam-tui/theme/contract";
+import { ResolvedTheme } from "@thesiclab/trailcam-tui/theme/theme";
 
 /** Depth the art paints at: the theme's, or `none` when NO_COLOR is set. */
 export type InkDepth = ColorDepth | "none";

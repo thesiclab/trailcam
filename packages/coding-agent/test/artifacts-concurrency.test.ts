@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { ArtifactManager } from "@oh-my-pi/pi-coding-agent/session/artifacts";
-import { spillFileName, TempDir } from "@oh-my-pi/pi-utils";
+import { ArtifactManager } from "@thesiclab/trailcam-coding-agent/session/artifacts";
+import { spillFileName, TempDir } from "@thesiclab/trailcam-utils";
 
 async function read(manager: ArtifactManager, id: string): Promise<string> {
 	const file = await manager.getPath(id);

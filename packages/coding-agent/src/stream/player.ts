@@ -7,8 +7,8 @@
  * stays inspectable after playback ends.
  */
 import { replaceTabs, truncateToWidth } from "../utils/text-width";
-import * as postmortem from "@oh-my-pi/pi-utils/postmortem";
-import type { StreamRow } from "@oh-my-pi/pi-wire";
+import * as postmortem from "@thesiclab/trailcam-utils/postmortem";
+import type { StreamRow } from "@thesiclab/trailcam-wire";
 import { applyScreenFrame, type StreamScreen, type StreamScreenFrame } from "./protocol";
 import type { Recording } from "./recording";
 

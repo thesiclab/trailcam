@@ -1,18 +1,18 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
 import * as url from "node:url";
-import { resetSettingsForTest, Settings, settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { resetSettingsForTest, Settings, settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 // Installs the scheme router that decides which reads collapse into the group.
-import "@oh-my-pi/pi-coding-agent/internal-urls/router";
+import "@thesiclab/trailcam-coding-agent/internal-urls/router";
 
-import { readArgsCollapseIntoGroup } from "@oh-my-pi/pi-coding-agent/session/transcript/read-tool-group";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { USAGE_ITEMS } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/usage-row";
+import { readArgsCollapseIntoGroup } from "@thesiclab/trailcam-coding-agent/session/transcript/read-tool-group";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { USAGE_ITEMS } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/usage-row";
 
 const ALL_USAGE = new Set(USAGE_ITEMS);
 import "../src/ui/styles/tools";
 import "../src/ui/styles/transcript/read-group";
-import { cfgTuiHyperlinks } from "@oh-my-pi/pi-coding-agent/modes/settings";
+import { cfgTuiHyperlinks } from "@thesiclab/trailcam-coding-agent/modes/settings";
 import { printRows } from "../src/ui/print-rows";
 import { ReadGroup, ReadGroupBlock } from "../src/ui/transcript/read-group";
 

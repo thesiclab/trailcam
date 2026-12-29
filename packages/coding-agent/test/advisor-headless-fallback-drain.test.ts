@@ -11,16 +11,16 @@
  * recovery and pushes session teardown past its cleanup deadline.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
-import { Agent } from "@oh-my-pi/pi-agent-core";
-import type { Api, Context, Model, SimpleStreamOptions } from "@oh-my-pi/pi-ai";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import type { Api, Context, Model, SimpleStreamOptions } from "@thesiclab/trailcam-ai";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const PRIMARY_ADVISOR = "claude-sonnet-4-5";
 const BACKUP_ADVISOR = "claude-opus-4-5";

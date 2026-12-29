@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import type { SessionSelectorEntry } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/session-selector";
+import type { SessionSelectorEntry } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/session-selector";
 import { mountSessionSelector, sessionEntry } from "../../helpers/session-selector";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 
 const restoreTheme = currentTheme();
 afterAll(() => setCurrentTheme(restoreTheme));

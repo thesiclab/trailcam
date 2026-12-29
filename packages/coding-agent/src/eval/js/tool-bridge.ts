@@ -3,10 +3,10 @@ import {
 	type AgentToolResult,
 	type AgentToolUpdateCallback,
 	validateAgentToolArguments,
-} from "@oh-my-pi/pi-agent-core";
-import { type ImageContent, toolWireSchema } from "@oh-my-pi/pi-ai";
-import { formatDuration, isRecord } from "@oh-my-pi/pi-utils";
-import { INTENT_FIELD } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-agent-core";
+import { type ImageContent, toolWireSchema } from "@thesiclab/trailcam-ai";
+import { formatDuration, isRecord } from "@thesiclab/trailcam-utils";
+import { INTENT_FIELD } from "@thesiclab/trailcam-wire";
 import type { ToolSession } from "../../tools";
 import { committedTodoPhases } from "../../tools/todo";
 import { parseMCPProgress } from "../../tools/mcp-progress";

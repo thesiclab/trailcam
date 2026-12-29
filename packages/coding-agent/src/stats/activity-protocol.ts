@@ -7,7 +7,7 @@
  * for the whole load when it ran inline. See `activity-client.ts` for the
  * spawn/terminate glue.
  */
-import type { DailyActivityPoint, WrappedReport } from "@oh-my-pi/omp-stats/shared-types";
+import type { DailyActivityPoint, WrappedReport } from "@thesiclab/trailcam-stats/shared-types";
 
 export { STATS_ACTIVITY_WORKER_ARG } from "../cli/worker-selectors";
 

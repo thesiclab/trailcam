@@ -15,10 +15,10 @@ import {
 	type TokenizerThis,
 	type Tokens,
 	type TokensList,
-} from "@oh-my-pi/pi-utils/marked";
-import { LRUCache } from "@oh-my-pi/pi-utils/lru";
-import { mathBlockInContext, mathSpanInContext, mathStartIndex } from "@oh-my-pi/pi-utils/math-delimiters";
-import { escapeLength } from "@oh-my-pi/pi-utils/ansi-escape";
+} from "@thesiclab/trailcam-utils/marked";
+import { LRUCache } from "@thesiclab/trailcam-utils/lru";
+import { mathBlockInContext, mathSpanInContext, mathStartIndex } from "@thesiclab/trailcam-utils/math-delimiters";
+import { escapeLength } from "@thesiclab/trailcam-utils/ansi-escape";
 import { alertExtension, detailsExtension, directiveExtension, inlineTagExtension } from "./directives";
 import { locationExtension } from "./location";
 

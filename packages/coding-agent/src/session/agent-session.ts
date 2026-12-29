@@ -49,7 +49,7 @@ import {
 	systemPromptHash,
 	wireModelKey,
 	wireToolsHash,
-} from "@oh-my-pi/pi-agent-core";
+} from "@thesiclab/trailcam-agent-core";
 import {
 	type CompactionPreparation,
 	type CompactionResult,
@@ -58,7 +58,7 @@ import {
 	generateBranchSummary,
 	getMessageFromEntry,
 	messageEstimateVersion,
-} from "@oh-my-pi/pi-agent-core/compaction";
+} from "@thesiclab/trailcam-agent-core/compaction";
 import type {
 	AnthropicFallbackCreditHandle,
 	AssistantMessage,
@@ -88,36 +88,36 @@ import type {
 	ToolChoice,
 	ToolResultMessage,
 	UsageReport,
-} from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-ai";
 import {
 	type Effort,
 	SERVICE_TIER_UNAVAILABLE_FEATURE,
 	serviceTierFamily,
 	streamSimple,
 	validateToolCall,
-} from "@oh-my-pi/pi-ai";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { getOAuthCredentialProvider } from "@oh-my-pi/pi-ai/oauth";
-import { clearAnthropicFastModeFallback } from "@oh-my-pi/pi-ai/providers/anthropic-state";
-import { noteClaudeCacheActivity } from "@oh-my-pi/pi-ai/providers/anthropic-cache-keepalive";
-import { prewarmModelConnection } from "@oh-my-pi/pi-ai/providers/connection-prewarm";
-import { resetOpenAICodexHistoryAfterCompaction } from "@oh-my-pi/pi-ai/providers/openai-codex-state";
-import { withCredentialRedaction } from "@oh-my-pi/pi-ai/providers/transform-messages";
+} from "@thesiclab/trailcam-ai";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { getOAuthCredentialProvider } from "@thesiclab/trailcam-ai/oauth";
+import { clearAnthropicFastModeFallback } from "@thesiclab/trailcam-ai/providers/anthropic-state";
+import { noteClaudeCacheActivity } from "@thesiclab/trailcam-ai/providers/anthropic-cache-keepalive";
+import { prewarmModelConnection } from "@thesiclab/trailcam-ai/providers/connection-prewarm";
+import { resetOpenAICodexHistoryAfterCompaction } from "@thesiclab/trailcam-ai/providers/openai-codex-state";
+import { withCredentialRedaction } from "@thesiclab/trailcam-ai/providers/transform-messages";
 import {
 	type CursorExecResolvedCarrier,
 	isSideRequestStart,
 	kCursorExecResolved,
 	markPerCallContextMessage,
 	markSideRequestStart,
-} from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { presentNarrationAsAnswer } from "@oh-my-pi/pi-ai/utils/narration";
-import { toolWireSchema } from "@oh-my-pi/pi-ai/utils/schema";
-import { resolveCatalogPolicy } from "@oh-my-pi/pi-catalog/compat/catalog-policy";
-import { supportsOutputTokenLimit } from "@oh-my-pi/pi-catalog/compat/output-limits";
-import { requiresNativeTools, requiresToolFreeHistoryForToolOptOut } from "@oh-my-pi/pi-catalog/compat/tools";
-import { modelsAreEqual, routedModelsAreEqual } from "@oh-my-pi/pi-catalog/models";
-import type { CatalogPolicyInputs } from "@oh-my-pi/pi-catalog/types";
-import { EditStore, type PowerAssertionOptions } from "@oh-my-pi/pi-natives";
+} from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { presentNarrationAsAnswer } from "@thesiclab/trailcam-ai/utils/narration";
+import { toolWireSchema } from "@thesiclab/trailcam-ai/utils/schema";
+import { resolveCatalogPolicy } from "@thesiclab/trailcam-catalog/compat/catalog-policy";
+import { supportsOutputTokenLimit } from "@thesiclab/trailcam-catalog/compat/output-limits";
+import { requiresNativeTools, requiresToolFreeHistoryForToolOptOut } from "@thesiclab/trailcam-catalog/compat/tools";
+import { modelsAreEqual, routedModelsAreEqual } from "@thesiclab/trailcam-catalog/models";
+import type { CatalogPolicyInputs } from "@thesiclab/trailcam-catalog/types";
+import { EditStore, type PowerAssertionOptions } from "@thesiclab/trailcam-natives";
 import {
 	$env,
 	escapeXmlText,
@@ -138,10 +138,10 @@ import {
 	withTimeout,
 	spillUrl,
 	withFileLock,
-} from "@oh-my-pi/pi-utils";
-import { writeArchive } from "@oh-my-pi/pi-utils/ar";
-import { flattenRichText, type RichText, type RichTextPart } from "@oh-my-pi/pi-wire";
-import { frameDataBytesBudget, readerIncludesThinking } from "@oh-my-pi/snapcompact";
+} from "@thesiclab/trailcam-utils";
+import { writeArchive } from "@thesiclab/trailcam-utils/ar";
+import { flattenRichText, type RichText, type RichTextPart } from "@thesiclab/trailcam-wire";
+import { frameDataBytesBudget, readerIncludesThinking } from "@thesiclab/trailcam-snapcompact";
 import type { AdvisorConfig } from "../advisor/advisor-config-types";
 import {
 	type MentionChipHost,
@@ -666,7 +666,7 @@ import { sessionTreeAiu, sumSubagentTreeCost } from "../modes/agent-hub-runtime"
 import type { AgentCostSnapshot, AgentTreeSpend } from "../modes/view-model/overlays/agent-hub-projection";
 import { registerPersistedSubagents } from "../registry/persisted-agents";
 import type { SessionObserverRegistry } from "../task/session-observer-registry";
-import { isPromptCachePersistent } from "@oh-my-pi/pi-catalog/compat/prompt-cache-persistent";
+import { isPromptCachePersistent } from "@thesiclab/trailcam-catalog/compat/prompt-cache-persistent";
 import {
 	samePromptBlocks,
 	type HeadFold,

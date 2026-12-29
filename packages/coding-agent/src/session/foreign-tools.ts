@@ -24,11 +24,11 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 	UserMessage,
-} from "@oh-my-pi/pi-ai";
-import { editDiffString } from "@oh-my-pi/pi-natives";
-import { compactDiffText, parseUnifiedDiff } from "@oh-my-pi/pi-tui/text/diff";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import { INTENT_FIELD, type TspDiffHunk } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-ai";
+import { editDiffString } from "@thesiclab/trailcam-natives";
+import { compactDiffText, parseUnifiedDiff } from "@thesiclab/trailcam-tui/text/diff";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import { INTENT_FIELD, type TspDiffHunk } from "@thesiclab/trailcam-wire";
 import { normalizeToLF } from "../edit/normalize";
 import { createMCPToolName } from "../mcp/tool-bridge";
 import { type BashToolDetails, formatEmptyOutputNotice, formatExitCodeNotice } from "../tools/details/bash";

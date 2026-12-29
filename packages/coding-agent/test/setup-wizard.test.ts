@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, mock, vi } from "bun:test";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import * as updateCli from "@oh-my-pi/pi-coding-agent/cli/update-cli";
-import { runOnboardingSetup } from "@oh-my-pi/pi-coding-agent/commands/setup";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgSetupVersion, cfgSymbolPreset } from "@oh-my-pi/pi-coding-agent/modes/settings";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import * as updateCli from "@thesiclab/trailcam-coding-agent/cli/update-cli";
+import { runOnboardingSetup } from "@thesiclab/trailcam-coding-agent/commands/setup";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgSetupVersion, cfgSymbolPreset } from "@thesiclab/trailcam-coding-agent/modes/settings";
 import {
 	ALL_SCENES,
 	CURRENT_SETUP_VERSION,
@@ -12,15 +12,15 @@ import {
 	runSetupWizard,
 	type SetupScene,
 	selectSetupScenes,
-} from "@oh-my-pi/pi-coding-agent/modes/setup";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { jsx, signal } from "@oh-my-pi/pi-tui";
-import * as terminalSession from "@oh-my-pi/pi-tui/driver/session";
+} from "@thesiclab/trailcam-coding-agent/modes/setup";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { jsx, signal } from "@thesiclab/trailcam-tui";
+import * as terminalSession from "@thesiclab/trailcam-tui/driver/session";
 import type { SceneResult, SetupHost } from "../src/ui/setup/types";
 import { SetupWizard, type SetupWizardModel } from "../src/ui/setup/wizard";
 import { LOGO } from "../src/ui/welcome/logo";
 import { welcomeInk } from "../src/ui/welcome/palette";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import type { SetupSceneSelectionOptions } from "../src/modes/view-model/setup/wizard";
 import { type LayerTerminal, mountLayer } from "./helpers/layer-terminal";
 

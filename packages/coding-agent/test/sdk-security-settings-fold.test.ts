@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgSecretsEnabled } from "@oh-my-pi/pi-coding-agent/secrets/settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgSecretsEnabled } from "@thesiclab/trailcam-coding-agent/secrets/settings";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 
 /** The Hide Secrets rule the system prompt renders (`system-prompt.md`). */

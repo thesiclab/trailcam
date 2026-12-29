@@ -1,6 +1,6 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { expect, test } from "bun:test";
-import { bubbleKey } from "@oh-my-pi/pi-tui/dispatch";
+import { bubbleKey } from "@thesiclab/trailcam-tui/dispatch";
 import type { TranscriptEntryLike } from "../../../../src/session/transcript/transcript-entry";
 import { RewindSelector } from "../../../../src/ui/overlays/pickers/rewind-selector";
 import { withPainted } from "../../../helpers/codingagen-11";

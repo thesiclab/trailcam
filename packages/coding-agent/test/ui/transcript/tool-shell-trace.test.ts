@@ -1,10 +1,10 @@
 /** A bash call's shell presentation across its result frames. */
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { executeBash } from "@oh-my-pi/pi-coding-agent/exec/bash-executor";
-import { createRoot, effect } from "@oh-my-pi/pi-tui";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import { isShellTrace, type ShellVizPresentation } from "@oh-my-pi/pi-wire";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { executeBash } from "@thesiclab/trailcam-coding-agent/exec/bash-executor";
+import { createRoot, effect } from "@thesiclab/trailcam-tui";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import { isShellTrace, type ShellVizPresentation } from "@thesiclab/trailcam-wire";
 import { attachedShellVisualization, persistedShellTrace } from "../../../src/tools/shell-viz";
 import "../../../src/ui/tools";
 import { ToolCall } from "../../../src/ui/transcript/tool-block";

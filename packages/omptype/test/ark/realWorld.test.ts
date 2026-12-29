@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { scope, type Type, type } from "@oh-my-pi/omptype/ark";
+import { scope, type Type, type } from "@thesiclab/trailcam-omptype/ark";
 
 // https://github.com/arktypeio/arktype/issues/915
 it("time stub w/ private constructor", () => {

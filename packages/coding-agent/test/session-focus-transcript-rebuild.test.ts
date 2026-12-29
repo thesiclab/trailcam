@@ -10,20 +10,20 @@
  * delivered through the newly installed subscription.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, ToolCall, ToolResultMessage } from "@oh-my-pi/pi-ai";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import { SessionFocusController } from "@oh-my-pi/pi-coding-agent/modes/controllers/session-focus-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { UiHelpers } from "@oh-my-pi/pi-coding-agent/modes/utils/ui-helpers";
-import { AgentLifecycleManager } from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { AgentRegistry, MAIN_AGENT_ID } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession, AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { RequestMonitor } from "@oh-my-pi/pi-coding-agent/session/request-trace";
-import type { SessionContext } from "@oh-my-pi/pi-coding-agent/session/session-context";
-import type { SessionInitEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import type { AgentProgress, TaskToolDetails } from "@oh-my-pi/pi-coding-agent/task/task-details";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, ToolCall, ToolResultMessage } from "@thesiclab/trailcam-ai";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import { SessionFocusController } from "@thesiclab/trailcam-coding-agent/modes/controllers/session-focus-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { UiHelpers } from "@thesiclab/trailcam-coding-agent/modes/utils/ui-helpers";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { AgentRegistry, MAIN_AGENT_ID } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession, AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { RequestMonitor } from "@thesiclab/trailcam-coding-agent/session/request-trace";
+import type { SessionContext } from "@thesiclab/trailcam-coding-agent/session/session-context";
+import type { SessionInitEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import type { AgentProgress, TaskToolDetails } from "@thesiclab/trailcam-coding-agent/task/task-details";
 import { createInteractiveModeContext, renderTranscript } from "./helpers/interactive-mode-context";
 import { nativeShell } from "./helpers/native-shell";
 import { testModel } from "./helpers/t-model-3";

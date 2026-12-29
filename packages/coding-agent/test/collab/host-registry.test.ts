@@ -15,19 +15,23 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { setImmediate } from "node:timers/promises";
-import { Agent } from "@oh-my-pi/pi-agent-core";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { type CollabGuestUiResult, CollabHost, type CollabHostOptions } from "@oh-my-pi/pi-coding-agent/collab/host";
-import { COLLAB_PROTO, type CollabFrame } from "@oh-my-pi/pi-coding-agent/collab/protocol";
-import * as registry from "@oh-my-pi/pi-coding-agent/collab/registry";
-import { CollabSocket } from "@oh-my-pi/pi-coding-agent/collab/relay-client";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import {
+	type CollabGuestUiResult,
+	CollabHost,
+	type CollabHostOptions,
+} from "@thesiclab/trailcam-coding-agent/collab/host";
+import { COLLAB_PROTO, type CollabFrame } from "@thesiclab/trailcam-coding-agent/collab/protocol";
+import * as registry from "@thesiclab/trailcam-coding-agent/collab/registry";
+import { CollabSocket } from "@thesiclab/trailcam-coding-agent/collab/relay-client";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import {
 	hostContext,
 	joinRawGuest,

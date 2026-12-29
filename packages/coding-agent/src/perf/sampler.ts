@@ -14,8 +14,8 @@
  * (`/pause`) nor blocked on an `ask` for over {@link ASK_IDLE_MS}. Going idle ends the open
  * window early; its partial profile is still recorded.
  */
-import { agentPauseGate } from "@oh-my-pi/pi-agent-core";
-import { getPerfDir, logger } from "@oh-my-pi/pi-utils";
+import { agentPauseGate } from "@thesiclab/trailcam-agent-core";
+import { getPerfDir, logger } from "@thesiclab/trailcam-utils";
 import { effect } from "../config/registry";
 import { pingPerfDaemon } from "../daemon/modules/perf";
 import type { AgentSessionEvent } from "../session/agent-session-events";

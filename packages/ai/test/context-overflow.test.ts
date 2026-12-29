@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import type { ChildProcess } from "node:child_process";
 import { execSync, spawn } from "node:child_process";
-import { isContextOverflow } from "@oh-my-pi/pi-ai/error";
-import { complete } from "@oh-my-pi/pi-ai/stream";
-import type { AssistantMessage, Context, Model } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { $which } from "@oh-my-pi/pi-utils";
+import { isContextOverflow } from "@thesiclab/trailcam-ai/error";
+import { complete } from "@thesiclab/trailcam-ai/stream";
+import type { AssistantMessage, Context, Model } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { $which } from "@thesiclab/trailcam-utils";
 
 import { e2eApiKey, resolveApiKey } from "./oauth";
 

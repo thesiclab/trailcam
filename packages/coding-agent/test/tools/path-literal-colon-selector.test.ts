@@ -1,20 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EditTool } from "@oh-my-pi/pi-coding-agent/edit";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { splitPathAndSel } from "@oh-my-pi/pi-coding-agent/tools/details/read";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EditTool } from "@thesiclab/trailcam-coding-agent/edit";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { splitPathAndSel } from "@thesiclab/trailcam-coding-agent/tools/details/read";
 import {
 	expandPath,
 	probeLiteralPathExists,
 	resolveToCwd,
 	splitPathAndSelPreferringLiteral,
 	splitPathAndSelPreferringLiteralSync,
-} from "@oh-my-pi/pi-coding-agent/tools/path-utils";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { GrepOutputMode } from "@oh-my-pi/pi-natives";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/tools/path-utils";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { GrepOutputMode } from "@thesiclab/trailcam-natives";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { runGrepCommand } from "../../src/cli/grep-cli";
 import { GrepTool } from "../../src/tools/grep";
 import { initTheme } from "../../src/ui/theme/service";

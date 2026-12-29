@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { closeModelCache } from "@oh-my-pi/pi-catalog/model-cache";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { InteractiveMode } from "@oh-my-pi/pi-coding-agent/modes/interactive-mode";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import { HistoryStorage } from "@oh-my-pi/pi-coding-agent/session/history-storage";
-import { closeSessionIndex } from "@oh-my-pi/pi-coding-agent/session/session-index";
-import { __resetDirsFromEnvForTests, setAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+import { closeModelCache } from "@thesiclab/trailcam-catalog/model-cache";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { InteractiveMode } from "@thesiclab/trailcam-coding-agent/modes/interactive-mode";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import { HistoryStorage } from "@thesiclab/trailcam-coding-agent/session/history-storage";
+import { closeSessionIndex } from "@thesiclab/trailcam-coding-agent/session/session-index";
+import { __resetDirsFromEnvForTests, setAgentDir, TempDir } from "@thesiclab/trailcam-utils";
 import { beginSettingsTest, restoreSettingsTestState, type SettingsTestState } from "./helpers/settings-test-state";
 import { disableStartupChrome } from "./helpers/Ucodingagen27";
 import { createModeTerminal, type ModeTerminal } from "./helpers/mode-terminal";

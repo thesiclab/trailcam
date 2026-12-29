@@ -4,12 +4,12 @@ import {
 	encodeResponse,
 	encodeStream,
 	parseRequest,
-} from "@oh-my-pi/pi-ai/providers/openai-chat-server";
-import { convertOpenAICodexResponsesTools } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import { transformMessages } from "@oh-my-pi/pi-ai/providers/transform-messages";
-import type { AssistantMessage, AssistantMessageEvent, Model, ToolCall } from "@oh-my-pi/pi-ai/types";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+} from "@thesiclab/trailcam-ai/providers/openai-chat-server";
+import { convertOpenAICodexResponsesTools } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import { transformMessages } from "@thesiclab/trailcam-ai/providers/transform-messages";
+import type { AssistantMessage, AssistantMessageEvent, Model, ToolCall } from "@thesiclab/trailcam-ai/types";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { createCodexModel } from "./helpers";
 import { assistant, eventsFor, rawStream, readSse, streamOf, usage } from "./helpers/tai7";
 

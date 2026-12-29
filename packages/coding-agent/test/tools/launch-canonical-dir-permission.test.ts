@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from "bun:test";
 import type { PathLike } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { canonicalProjectDir } from "../../src/daemon/paths";
 
 afterEach(() => vi.restoreAllMocks());

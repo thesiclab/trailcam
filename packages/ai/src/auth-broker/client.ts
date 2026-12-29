@@ -6,8 +6,8 @@
  * `/v1/healthz` require a bearer token.
  */
 
-import { type } from "@oh-my-pi/omptype";
-import { isRecord, logger, readSseEvents, VERSION } from "@oh-my-pi/pi-utils";
+import { type } from "@thesiclab/trailcam-omptype";
+import { isRecord, logger, readSseEvents, VERSION } from "@thesiclab/trailcam-utils";
 import type { AuthCredential, DisabledCredentialSummary, OAuthRefreshReason } from "../auth-storage";
 import { AuthBrokerError, AuthBrokerStreamUnsupportedError } from "../error";
 import type {

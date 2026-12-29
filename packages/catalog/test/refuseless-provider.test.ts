@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { carriesReasoning } from "@oh-my-pi/pi-catalog/compat/reasoning-carry";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { clampThinkingLevelForModel } from "@oh-my-pi/pi-catalog/model-thinking";
-import { refuselessModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { carriesReasoning } from "@thesiclab/trailcam-catalog/compat/reasoning-carry";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { clampThinkingLevelForModel } from "@thesiclab/trailcam-catalog/model-thinking";
+import { refuselessModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
 import { listFetch } from "./helpers/ucatalog2";
 
 /** Rows mirror keyed `GET https://api.refuseless.com/v1/models` (2026-11-25). */

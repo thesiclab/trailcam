@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, spyOn } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import {
 	type Agent,
 	type AgentMessage,
@@ -7,16 +7,16 @@ import {
 	type AgentToolContext,
 	type StreamFn,
 	type ToolCallContext,
-} from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, Context, Model, ToolResultMessage } from "@oh-my-pi/pi-ai";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import type { AdvisorConfig } from "@oh-my-pi/pi-coding-agent/advisor/advisor-config-types";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { finalizeSubagentLifecycle } from "@oh-my-pi/pi-coding-agent/task/executor";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, Context, Model, ToolResultMessage } from "@thesiclab/trailcam-ai";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import type { AdvisorConfig } from "@thesiclab/trailcam-coding-agent/advisor/advisor-config-types";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { finalizeSubagentLifecycle } from "@thesiclab/trailcam-coding-agent/task/executor";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { AdvisorLoopGuard } from "../src/advisor/loop-guard";
 import { cfgAdvisorReviewInterval } from "../src/advisor/settings";
 import { activateTodoTool, createInMemoryAuthStorage, fixedAdvisorTools } from "./helpers/agent-session-setup";

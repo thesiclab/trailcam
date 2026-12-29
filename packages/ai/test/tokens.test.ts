@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { stream } from "@oh-my-pi/pi-ai/stream";
-import type { Api, Context, Model, OptionsForApi } from "@oh-my-pi/pi-ai/types";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { stream } from "@thesiclab/trailcam-ai/stream";
+import type { Api, Context, Model, OptionsForApi } from "@thesiclab/trailcam-ai/types";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { e2eApiKey, resolveApiKey } from "./oauth";
 import { userMessage } from "./helpers/uai7";
 

@@ -14,8 +14,8 @@
  * canvas.draw(face, { x: 30, y: 10, roll: 12, yaw: -20 }, surface);
  * const rows = canvas.rows("truecolor");
  */
-import { FG_DEFAULT, fgSgr, type ColorDepth } from "@oh-my-pi/pi-tui/theme/color";
-import { type RGB, rgbToHex } from "@oh-my-pi/pi-utils/color";
+import { FG_DEFAULT, fgSgr, type ColorDepth } from "@thesiclab/trailcam-tui/theme/color";
+import { type RGB, rgbToHex } from "@thesiclab/trailcam-utils/color";
 
 /** How many cell widths a row is tall. */
 export const ASPECT = 2;

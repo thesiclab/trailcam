@@ -1,7 +1,7 @@
 /** Deferred command preview (`col` `omp.hud.deferred`): the queued panels capped to a row budget, then a dim note. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { truncate } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { truncate } from "@thesiclab/trailcam-tui/text/width";
 import { keyLabel } from "../../keys/hints";
 import { type DeferredCommandModel, queuedOutputs } from "../../dock/deferred";
 import { termOf } from "../messages/fill";

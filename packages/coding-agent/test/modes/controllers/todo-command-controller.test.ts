@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, type Mock, vi } from "bun:test";
-import { TodoCommandController } from "@oh-my-pi/pi-coding-agent/modes/controllers/todo-command-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import type { TodoPhase } from "@oh-my-pi/pi-coding-agent/tools/details/todo";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TodoCommandController } from "@thesiclab/trailcam-coding-agent/modes/controllers/todo-command-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import type { TodoPhase } from "@thesiclab/trailcam-coding-agent/tools/details/todo";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const WORK: TodoPhase[] = [{ name: "Work", tasks: [{ content: "Ship it", status: "pending" }] }];
 

@@ -1,5 +1,5 @@
-import type { Api, Model } from "@oh-my-pi/pi-catalog/types";
-import { tryParseJson } from "@oh-my-pi/pi-utils";
+import type { Api, Model } from "@thesiclab/trailcam-catalog/types";
+import { tryParseJson } from "@thesiclab/trailcam-utils";
 import * as AIError from "../error";
 import { calculateOpenAIUsageAccounting } from "../providers/openai-shared";
 import { jsonBodyError, postSpeechRequest, SpeechApiError } from "./transport";

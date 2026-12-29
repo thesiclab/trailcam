@@ -1,5 +1,5 @@
 import * as fs from "node:fs";
-import { isWsl } from "@oh-my-pi/pi-utils";
+import { isWsl } from "@thesiclab/trailcam-utils";
 
 let wslNetworkingMode: string | undefined;
 let retryAfter = 0;

@@ -2,12 +2,12 @@ import { spyOn } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { getPuppeteerDir, withTimeout } from "@oh-my-pi/pi-utils";
-import * as browsers from "@oh-my-pi/pi-utils/browsers";
+import { getPuppeteerDir, withTimeout } from "@thesiclab/trailcam-utils";
+import * as browsers from "@thesiclab/trailcam-utils/browsers";
 import {
 	ensureChromiumExecutable,
 	ensureSignInChromiumExecutable,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
 import { asGlobalFetch } from "../helpers/fetch-mock";
 
 // Launch policy reads `process.platform`; Chrome-for-Testing platform detection reads `os.platform()`, which Bun does

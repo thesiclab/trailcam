@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "bun:test";
-import * as oauthUtils from "@oh-my-pi/pi-ai/registry/oauth";
+import * as oauthUtils from "@thesiclab/trailcam-ai/registry/oauth";
 import { diskAuthFixture, oauthCredential } from "./helpers/uai1";
 
 const PROVIDER = "unit-oauth-identity";

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { relativeLuminance } from "@oh-my-pi/pi-utils";
-import { loadTheme, loadThemeJson } from "@oh-my-pi/pi-tui/theme/loader";
-import { resolveColorValue } from "@oh-my-pi/pi-tui/theme/theme";
+import { relativeLuminance } from "@thesiclab/trailcam-utils";
+import { loadTheme, loadThemeJson } from "@thesiclab/trailcam-tui/theme/loader";
+import { resolveColorValue } from "@thesiclab/trailcam-tui/theme/theme";
 
 /** WCAG contrast ratio between two resolved colors. */
 function contrastRatio(foreground: string | number, background: string | number, label: string): number {

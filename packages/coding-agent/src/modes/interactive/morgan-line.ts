@@ -4,9 +4,9 @@
  * Display only: the session's messages, and so what the model reads, are untouched.
  */
 import * as fs from "node:fs";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { jsx, signal } from "@oh-my-pi/pi-tui";
-import type { TspSpan, TspTone } from "@oh-my-pi/pi-wire";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { jsx, signal } from "@thesiclab/trailcam-tui";
+import type { TspSpan, TspTone } from "@thesiclab/trailcam-wire";
 import type { Settings } from "../../config/settings";
 import { sanitizeDisplayText } from "../../extensibility/inventory/display-text";
 import { tokenizeShellSegments } from "../../tools/shell-tokenize";

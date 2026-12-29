@@ -8,10 +8,10 @@
  * a newer install's client sends.
  */
 import * as fs from "node:fs/promises";
-import { daemonEndpoint, daemonTokenPath } from "@oh-my-pi/pi-coding-agent/daemon/paths";
-import { DAEMON_PROTOCOL_VERSION, type DaemonHello } from "@oh-my-pi/pi-coding-agent/daemon/protocol";
-import { resolveCliEntryCmd } from "@oh-my-pi/pi-coding-agent/subprocess/worker-client";
-import { IpcConnection } from "@oh-my-pi/pi-natives";
+import { daemonEndpoint, daemonTokenPath } from "@thesiclab/trailcam-coding-agent/daemon/paths";
+import { DAEMON_PROTOCOL_VERSION, type DaemonHello } from "@thesiclab/trailcam-coding-agent/daemon/protocol";
+import { resolveCliEntryCmd } from "@thesiclab/trailcam-coding-agent/subprocess/worker-client";
+import { IpcConnection } from "@thesiclab/trailcam-natives";
 
 /** Newer than any build this checkout can report. */
 const NEWER_BUILD = "999.0.0+1";

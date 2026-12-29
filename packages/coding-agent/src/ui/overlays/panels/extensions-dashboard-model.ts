@@ -7,12 +7,12 @@
  * PgUp/PgDn page the inspector (when it overflows), the expand key expands
  * it, typing searches, Esc clears the search then closes, Ctrl+C closes.
  */
-import type { Accessor } from "@oh-my-pi/pi-tui";
-import { signal } from "@oh-my-pi/pi-tui";
-import type { MouseEvent } from "@oh-my-pi/pi-tui/driver/contract";
-import { tabAt } from "@oh-my-pi/pi-tui/term/painters/tabs";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { logger } from "@oh-my-pi/pi-utils";
+import type { Accessor } from "@thesiclab/trailcam-tui";
+import { signal } from "@thesiclab/trailcam-tui";
+import type { MouseEvent } from "@thesiclab/trailcam-tui/driver/contract";
+import { tabAt } from "@thesiclab/trailcam-tui/term/painters/tabs";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { logger } from "@thesiclab/trailcam-utils";
 import type {
 	ExtensionDashboardRuntime,
 	ExtensionToggleBlocks,

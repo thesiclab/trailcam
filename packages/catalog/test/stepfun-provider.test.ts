@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import * as path from "node:path";
-import { providerEntry } from "@oh-my-pi/pi-catalog/compat/providers";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { resolveProviderModels } from "@oh-my-pi/pi-catalog/model-manager";
-import { getBundledModels } from "@oh-my-pi/pi-catalog/models";
-import { isStepfunChatModelId, stepfunModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
+import { providerEntry } from "@thesiclab/trailcam-catalog/compat/providers";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { resolveProviderModels } from "@thesiclab/trailcam-catalog/model-manager";
+import { getBundledModels } from "@thesiclab/trailcam-catalog/models";
+import {
+	isStepfunChatModelId,
+	stepfunModelManagerOptions,
+} from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
 import { discoverById, listFetch, withTempDir } from "./helpers/ucatalog2";
 
 /** StepFun's documented three-tier ladder; the relay-host default spans minimal…xhigh. */

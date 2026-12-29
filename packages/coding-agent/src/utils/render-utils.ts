@@ -1,10 +1,10 @@
 import * as os from "node:os";
 import * as path from "node:path";
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core/thinking";
-import { Ellipsis } from "@oh-my-pi/pi-natives";
-import { expandWindowsLongPath, getWindowsShortPath } from "@oh-my-pi/pi-natives/path";
-import { flattenLine } from "@oh-my-pi/pi-tui/text/sanitize";
-import { pluralize, sanitizeText } from "@oh-my-pi/pi-utils";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core/thinking";
+import { Ellipsis } from "@thesiclab/trailcam-natives";
+import { expandWindowsLongPath, getWindowsShortPath } from "@thesiclab/trailcam-natives/path";
+import { flattenLine } from "@thesiclab/trailcam-tui/text/sanitize";
+import { pluralize, sanitizeText } from "@thesiclab/trailcam-utils";
 import { stripInlineMarkdown } from "../plan-mode/plan-toc";
 import { replaceTabs, truncateToWidth } from "./text-width";
 

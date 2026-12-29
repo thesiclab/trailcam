@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { clearCustomApis } from "@oh-my-pi/pi-ai/api-registry";
-import { createMockModel, registerMockApi } from "@oh-my-pi/pi-ai/providers/mock";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { clearCustomApis } from "@thesiclab/trailcam-ai/api-registry";
+import { createMockModel, registerMockApi } from "@thesiclab/trailcam-ai/providers/mock";
 import {
 	__providerInFlightForTesting,
 	configureProviderMaxInFlightRequests,
 	configureProviderSlotBroker,
 	stream,
 	streamSimple,
-} from "@oh-my-pi/pi-ai/stream";
-import type { Context, Model, RawSseEvent } from "@oh-my-pi/pi-ai/types";
+} from "@thesiclab/trailcam-ai/stream";
+import type { Context, Model, RawSseEvent } from "@thesiclab/trailcam-ai/types";
 import { textEvents } from "./helpers/tai10-anthropic";
 import { testModel } from "./helpers/uai2";
 

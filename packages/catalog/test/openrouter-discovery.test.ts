@@ -1,10 +1,10 @@
 import { expect, it } from "bun:test";
 import * as path from "node:path";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { seedModels } from "@oh-my-pi/pi-catalog/compat/providers";
-import { resolveProviderModels } from "@oh-my-pi/pi-catalog/model-manager";
-import { openrouterModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
-import { type FetchImpl, modelKind } from "@oh-my-pi/pi-catalog/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { seedModels } from "@thesiclab/trailcam-catalog/compat/providers";
+import { resolveProviderModels } from "@thesiclab/trailcam-catalog/model-manager";
+import { openrouterModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
+import { type FetchImpl, modelKind } from "@thesiclab/trailcam-catalog/types";
 import { withTempDir } from "./helpers/ucatalog1";
 
 const baseUrl = "https://openrouter.ai/api/v1";

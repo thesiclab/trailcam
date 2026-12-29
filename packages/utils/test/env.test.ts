@@ -13,7 +13,7 @@ import {
 	setInteractiveHost,
 	stripGitRepoLocationEnv,
 	withOmpOtelEnv,
-} from "@oh-my-pi/pi-utils/env";
+} from "@thesiclab/trailcam-utils/env";
 
 const tempDirs: string[] = [];
 const envModulePath = path.join(import.meta.dir, "..", "src", "env.ts");

@@ -1,5 +1,5 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import { signal } from "@oh-my-pi/pi-tui";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import { signal } from "@thesiclab/trailcam-tui";
 import { legacyTextToRichText } from "../../../../src/atoms";
 import { SyntheticMessage } from "../../../../src/ui/transcript/messages/user-message";
 import { screenSuite, single } from "./harness";

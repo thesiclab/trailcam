@@ -1,6 +1,6 @@
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { minimumSupportedEffort, requireSupportedEffort } from "@oh-my-pi/pi-catalog/model-thinking";
-import { $env } from "@oh-my-pi/pi-utils";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { minimumSupportedEffort, requireSupportedEffort } from "@thesiclab/trailcam-catalog/model-thinking";
+import { $env } from "@thesiclab/trailcam-utils";
 import type { Model, ReasoningSummary } from "../../types";
 import { stripOpenAIResponsesInternalMetadataForReplay } from "../../utils";
 import {

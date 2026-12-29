@@ -9,10 +9,10 @@
  */
 
 import * as path from "node:path";
-import { type Context, type ImageContent, type Model, messageImageBlocks } from "@oh-my-pi/pi-ai/types";
-import { errorMessage, getBlobsDir, logger } from "@oh-my-pi/pi-utils";
-import { LRUCache } from "@oh-my-pi/pi-utils/lru";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+import { type Context, type ImageContent, type Model, messageImageBlocks } from "@thesiclab/trailcam-ai/types";
+import { errorMessage, getBlobsDir, logger } from "@thesiclab/trailcam-utils";
+import { LRUCache } from "@thesiclab/trailcam-utils/lru";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import type { Settings } from "../config/settings";
 import { daemonClient } from "../daemon/client";
 import { canonicalProjectDir } from "../daemon/paths";

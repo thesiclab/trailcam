@@ -2,7 +2,7 @@ import * as fs from "node:fs";
 import { isIP } from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { ExtensionAPI, ExtensionContext, KeyId } from "@oh-my-pi/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext, KeyId } from "@thesiclab/trailcam-coding-agent";
 import agentInstructions from "./agent-instructions.md" with { type: "text" };
 import { type AccessMap, type AccessSite, accessMap, askRules } from "./access";
 import { operatorApi } from "./api";

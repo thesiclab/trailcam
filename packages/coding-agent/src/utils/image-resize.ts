@@ -1,6 +1,6 @@
-import type { BoxEdges, ImageContent } from "@oh-my-pi/pi-ai";
-import { JUDGMENT_IMAGE_PATCH_SIDE, judgmentImagePatches } from "@oh-my-pi/pi-catalog/compat/judgment-images";
-import { parseImageMetadata } from "@oh-my-pi/pi-utils/mime";
+import type { BoxEdges, ImageContent } from "@thesiclab/trailcam-ai";
+import { JUDGMENT_IMAGE_PATCH_SIDE, judgmentImagePatches } from "@thesiclab/trailcam-catalog/compat/judgment-images";
+import { parseImageMetadata } from "@thesiclab/trailcam-utils/mime";
 import { encodeRawPng } from "./png-encode";
 
 export interface ImageResizeOptions {

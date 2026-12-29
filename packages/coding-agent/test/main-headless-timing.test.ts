@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { clearOmpExtensionCliRoots } from "@oh-my-pi/pi-coding-agent/discovery/omp-extension-roots";
-import { runRootCommand } from "@oh-my-pi/pi-coding-agent/main";
-import type { CreateAgentSessionResult } from "@oh-my-pi/pi-coding-agent/sdk";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { logger, postmortem, TempDir } from "@oh-my-pi/pi-utils";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { clearOmpExtensionCliRoots } from "@thesiclab/trailcam-coding-agent/discovery/omp-extension-roots";
+import { runRootCommand } from "@thesiclab/trailcam-coding-agent/main";
+import type { CreateAgentSessionResult } from "@thesiclab/trailcam-coding-agent/sdk";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { logger, postmortem, TempDir } from "@thesiclab/trailcam-utils";
 
 import { createSessionDefaults } from "./helpers/session-defaults";
 import { headlessArgs } from "./helpers/Ucodingagen29";

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The session picker scrolls at the edge (the old selector's `nearest`
  * window): ↓ walks the selection down to the last shown session before the
@@ -6,8 +6,8 @@
  * inside the window; a new search opens the list centred again.
  */
 import { afterAll, expect, test } from "bun:test";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import type { SessionSelectorEntry } from "../../../../src/modes/view-model/overlays/session-selector";
 import { SessionSelector } from "../../../../src/ui/overlays/pickers/session-selector";
 import "../../../../src/ui/styles/pickers/sessions";

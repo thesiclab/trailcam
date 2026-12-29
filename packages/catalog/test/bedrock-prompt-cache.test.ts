@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
 import { buildGeneratedModel } from "../scripts/generate-models";
 import { modelSpec } from "./helpers/tcatalog2";
 

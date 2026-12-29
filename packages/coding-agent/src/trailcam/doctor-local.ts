@@ -1,5 +1,5 @@
 import * as fs from "node:fs";
-import { errorMessage, isEnoent } from "@oh-my-pi/pi-utils";
+import { errorMessage, isEnoent } from "@thesiclab/trailcam-utils";
 import { bridgeConfigPath, loadBridgeConfig, parseListen } from "./bridge";
 import { type DoctorResult, off, ok, problem, shellArg } from "./doctor-result";
 import { inboxConfigPath, loadInboxConfig, ownerUid, verifyInboxDirectory } from "./inbox";

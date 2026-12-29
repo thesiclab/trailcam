@@ -2,11 +2,11 @@
  * Generate commit messages from diffs using a smol, fast model.
  * Follows the same pattern as title-generator.ts.
  */
-import type { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { Api, Model } from "@oh-my-pi/pi-ai";
-import { completeSimple, retryTransientCompletion } from "@oh-my-pi/pi-ai";
-import { roleDefaultModels } from "@oh-my-pi/pi-catalog/compat/behavior";
-import { logger, prompt } from "@oh-my-pi/pi-utils";
+import type { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { Api, Model } from "@thesiclab/trailcam-ai";
+import { completeSimple, retryTransientCompletion } from "@thesiclab/trailcam-ai";
+import { roleDefaultModels } from "@thesiclab/trailcam-catalog/compat/behavior";
+import { logger, prompt } from "@thesiclab/trailcam-utils";
 
 import { cfgOffline } from "../config/auxiliary-model-policy";
 import type { ModelRegistry } from "../config/model-registry";

@@ -1,23 +1,23 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentMessage, AgentTool } from "@oh-my-pi/pi-agent-core";
-import type { MockResponse } from "@oh-my-pi/pi-ai/providers/mock";
-import { convertMessageToLlm } from "@oh-my-pi/pi-agent-core/compaction";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentMessage, AgentTool } from "@thesiclab/trailcam-agent-core";
+import type { MockResponse } from "@thesiclab/trailcam-ai/providers/mock";
+import { convertMessageToLlm } from "@thesiclab/trailcam-agent-core/compaction";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	DEFAULT_IDLE_COMPACTION_METHOD_ORDER,
 	resolveIdleCompactionPlan,
-} from "@oh-my-pi/pi-coding-agent/session/compaction";
-import { cfgCompaction } from "@oh-my-pi/pi-coding-agent/session/context-settings";
-import { IdleMaintenance } from "@oh-my-pi/pi-coding-agent/session/idle-maintenance";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { SHAKE_DELTA_TYPE } from "@oh-my-pi/pi-coding-agent/session/shake-delta";
+} from "@thesiclab/trailcam-coding-agent/session/compaction";
+import { cfgCompaction } from "@thesiclab/trailcam-coding-agent/session/context-settings";
+import { IdleMaintenance } from "@thesiclab/trailcam-coding-agent/session/idle-maintenance";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { SHAKE_DELTA_TYPE } from "@thesiclab/trailcam-coding-agent/session/shake-delta";
 import {
 	IDLE_COMPACTION_MARKER_MESSAGE_TYPE,
 	isIdleCompactionMarkerInfo,
-} from "@oh-my-pi/pi-coding-agent/session/compaction/labels";
-import { withTimeout } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/compaction/labels";
+import { withTimeout } from "@thesiclab/trailcam-utils";
 import { assistantMessage, useSessionHarness, userMessage } from "./helpers/agent-session-8";
 
 const IDLE_TIMEOUT_MS = 60_000;

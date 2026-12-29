@@ -1,11 +1,11 @@
 /** `omp config <command>` handlers; the settings registry (`config/registry.ts`) is the source of truth. */
-import { APP_NAME, getAgentDir, isRecord } from "@oh-my-pi/pi-utils";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+import { APP_NAME, getAgentDir, isRecord } from "@thesiclab/trailcam-utils";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import { orderedSettings } from "../config/all-settings";
 import { type AnySetting, lookup } from "../config/registry";
 import { Settings, settings } from "../config/settings";
 import { initXdg } from "./commands/init-xdg";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 
 export type ConfigAction = "list" | "get" | "set" | "reset" | "path" | "init-xdg";
 

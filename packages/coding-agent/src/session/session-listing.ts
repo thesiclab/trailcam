@@ -1,8 +1,8 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { Message } from "@oh-my-pi/pi-ai";
-import { singleLine, stripControl } from "@oh-my-pi/pi-tui/text/sanitize";
+import type { Message } from "@thesiclab/trailcam-ai";
+import { singleLine, stripControl } from "@thesiclab/trailcam-tui/text/sanitize";
 import { titleTextFromSkillPrompt } from "./transcript/skill-title-input";
 import type { SessionListing } from "../modes/view-model/overlays/session-selector";
 import {
@@ -13,12 +13,12 @@ import {
 	conversationStep,
 	recordText,
 } from "./conversation-tree";
-import { getSessionsDir } from "@oh-my-pi/pi-utils/dirs";
-import { hasFsCode, isEacces, isEnoent, isEnotdir } from "@oh-my-pi/pi-utils/fs-error";
-import * as logger from "@oh-my-pi/pi-utils/logger";
-import { LRUCache } from "@oh-my-pi/pi-utils/lru";
-import { parseJsonlLenient } from "@oh-my-pi/pi-utils/stream";
-import { toError } from "@oh-my-pi/pi-utils/type-guards";
+import { getSessionsDir } from "@thesiclab/trailcam-utils/dirs";
+import { hasFsCode, isEacces, isEnoent, isEnotdir } from "@thesiclab/trailcam-utils/fs-error";
+import * as logger from "@thesiclab/trailcam-utils/logger";
+import { LRUCache } from "@thesiclab/trailcam-utils/lru";
+import { parseJsonlLenient } from "@thesiclab/trailcam-utils/stream";
+import { toError } from "@thesiclab/trailcam-utils/type-guards";
 import { EVAL_STATE_CONTEXT_TYPE } from "../eval/state";
 import {
 	parseSessionForkTrigger,

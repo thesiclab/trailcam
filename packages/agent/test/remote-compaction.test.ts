@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
 import type { ServerWebSocket } from "bun";
-import { ThinkingLevel, Tokenizer } from "@oh-my-pi/pi-agent-core";
+import { ThinkingLevel, Tokenizer } from "@thesiclab/trailcam-agent-core";
 import {
 	type CompactionPreparation,
 	compact,
@@ -11,8 +11,8 @@ import {
 	prepareCompaction,
 	type SessionEntry,
 	type SummaryOptions,
-} from "@oh-my-pi/pi-agent-core/compaction";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+} from "@thesiclab/trailcam-agent-core/compaction";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import {
 	buildCompactionV2Request,
 	buildOpenAiNativeHistory,
@@ -25,18 +25,18 @@ import {
 	shouldUseCompactionV2Streaming,
 	shouldUseOpenAiRemoteCompaction,
 	trimRemoteCompactionInputToContextWindow,
-} from "@oh-my-pi/pi-agent-core/compaction/openai";
-import * as ai from "@oh-my-pi/pi-ai";
-import { NO_AUTH_SENTINEL } from "@oh-my-pi/pi-ai/auth-retry";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { clearAwsCredentialCache } from "@oh-my-pi/pi-ai/providers/aws-credentials";
+} from "@thesiclab/trailcam-agent-core/compaction/openai";
+import * as ai from "@thesiclab/trailcam-ai";
+import { NO_AUTH_SENTINEL } from "@thesiclab/trailcam-ai/auth-retry";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { clearAwsCredentialCache } from "@thesiclab/trailcam-ai/providers/aws-credentials";
 import {
 	buildTransformedCodexRequestBody,
 	type OpenAICodexCompactionBody,
-} from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import { buildParams, getOpenAIResponsesProviderSessionState } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import { getOpenAIPromptCacheKey } from "@oh-my-pi/pi-ai/providers/openai-shared";
-import { getOpenAICodexTransportDetails } from "@oh-my-pi/pi-ai/providers/openai-codex-state";
+} from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import { buildParams, getOpenAIResponsesProviderSessionState } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import { getOpenAIPromptCacheKey } from "@thesiclab/trailcam-ai/providers/openai-shared";
+import { getOpenAICodexTransportDetails } from "@thesiclab/trailcam-ai/providers/openai-codex-state";
 import type {
 	AssistantMessage,
 	CodexCompactionContext,
@@ -46,12 +46,12 @@ import type {
 	SimpleStreamOptions,
 	ToolResultMessage,
 	UserMessage,
-} from "@oh-my-pi/pi-ai/types";
-import { __resetProxyCache } from "@oh-my-pi/pi-ai/utils/proxy";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { resolveCatalogPolicy } from "@oh-my-pi/pi-catalog/compat/catalog-policy";
-import type { Api, ModelSpec } from "@oh-my-pi/pi-catalog/types";
-import * as piUtils from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/types";
+import { __resetProxyCache } from "@thesiclab/trailcam-ai/utils/proxy";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { resolveCatalogPolicy } from "@thesiclab/trailcam-catalog/compat/catalog-policy";
+import type { Api, ModelSpec } from "@thesiclab/trailcam-catalog/types";
+import * as piUtils from "@thesiclab/trailcam-utils";
 
 const { isRecord } = piUtils;
 const TEST_INSTALLATION_ID = "00000000-0000-4000-8000-000000000001";

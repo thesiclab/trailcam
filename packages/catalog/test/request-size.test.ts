@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import {
 	resolveImageCountBudget,
 	resolveInlineImageByteBudget,
 	resolveRequestBodyByteLimit,
-} from "@oh-my-pi/pi-catalog/compat/request-size";
-import type { Api, Model } from "@oh-my-pi/pi-catalog/types";
-import { CODEX_BASE_URL } from "@oh-my-pi/pi-catalog/wire/codex";
+} from "@thesiclab/trailcam-catalog/compat/request-size";
+import type { Api, Model } from "@thesiclab/trailcam-catalog/types";
+import { CODEX_BASE_URL } from "@thesiclab/trailcam-catalog/wire/codex";
 import { spec } from "./helpers/ucatalog2";
 
 const ANTHROPIC_API = "https://api.anthropic.com";

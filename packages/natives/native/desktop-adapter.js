@@ -87,7 +87,7 @@ export function adaptDesktopSession(NativeDesktopSession, addon = nativeAddonSta
  */
 function outdatedAddonMessage(missing, addon) {
 	const loaded = addon
-		? ` Loaded ${addon.path} (${addon.version ? `@oh-my-pi/pi-natives@${addon.version}` : "no release stamp"}; this host is @${addon.packageVersion}).`
+		? ` Loaded ${addon.path} (${addon.version ? `@thesiclab/trailcam-natives@${addon.version}` : "no release stamp"}; this host is @${addon.packageVersion}).`
 		: "";
 	return (
 		`Unsupported: the desktop native addon is older than this host (missing ${missing.join(", ")}).${loaded} ` +

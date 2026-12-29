@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
-import { Agent, type AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { EvalPreludeDefinition } from "@oh-my-pi/pi-coding-agent/eval/preludes";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { cfgBrowserEnabled } from "@oh-my-pi/pi-coding-agent/tools/browser/settings";
-import { cfgComputerEnabled } from "@oh-my-pi/pi-coding-agent/tools/settings";
+import { Agent, type AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { EvalPreludeDefinition } from "@thesiclab/trailcam-coding-agent/eval/preludes";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { cfgBrowserEnabled } from "@thesiclab/trailcam-coding-agent/tools/browser/settings";
+import { cfgComputerEnabled } from "@thesiclab/trailcam-coding-agent/tools/settings";
 
 const model = buildModel({
 	api: "openai-completions",

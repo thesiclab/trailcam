@@ -1,8 +1,8 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { afterEach, expect, it } from "bun:test";
-import { signal } from "@oh-my-pi/pi-tui";
-import { cellGrid } from "@oh-my-pi/pi-tui/testing/cells";
-import { createTestTerminal, type TestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
+import { signal } from "@thesiclab/trailcam-tui";
+import { cellGrid } from "@thesiclab/trailcam-tui/testing/cells";
+import { createTestTerminal, type TestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
 
 let term: TestTerminal | undefined;
 const searchStatus = (t: TestTerminal) => t.screen().at(-1);

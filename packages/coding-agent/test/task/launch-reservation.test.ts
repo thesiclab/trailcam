@@ -6,10 +6,10 @@ import {
 	AgentLifecycleManager,
 	LAUNCH_CLEANUP_DEADLINE_MS,
 	releaseLaunchAfter,
-} from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { runSubprocess } from "@oh-my-pi/pi-coding-agent/task/executor";
-import { runIsolatedSubprocess } from "@oh-my-pi/pi-coding-agent/task/isolation-runner";
+} from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { runSubprocess } from "@thesiclab/trailcam-coding-agent/task/executor";
+import { runIsolatedSubprocess } from "@thesiclab/trailcam-coding-agent/task/isolation-runner";
 import { taskResult } from "../helpers/Ucodingagen10";
 import { executorOptions, fakeSession, mockCreateAgentSession } from "../helpers/ucodingagen9";
 

@@ -1,7 +1,13 @@
 /** Activity line (`row` `omp.hud.activity`): the status rows, the trailer docked right, the todo folded in on short terminals. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext, roleOf } from "@oh-my-pi/pi-tui/term/paint";
-import { truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import {
+	type Block,
+	defineRolePainter,
+	EMPTY_BLOCK,
+	type PaintContext,
+	roleOf,
+} from "@thesiclab/trailcam-tui/term/paint";
+import { truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import type { StatusHudModel } from "../../dock/status";
 import { termOf } from "../messages/fill";
 import { todoCompactLine } from "./todo";

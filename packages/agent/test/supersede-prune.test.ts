@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { type AgentMessage, Tokenizer } from "@oh-my-pi/pi-agent-core";
+import { type AgentMessage, Tokenizer } from "@thesiclab/trailcam-agent-core";
 import {
 	type BranchSummaryEntry,
 	type CacheLookbackConfig,
@@ -18,11 +18,11 @@ import {
 	type SupersedeCompleteFn,
 	type SupersedePruneConfig,
 	USELESS_NOTICE,
-} from "@oh-my-pi/pi-agent-core/compaction";
-import type { ProtectedToolContext } from "@oh-my-pi/pi-agent-core/compaction/tool-protection";
-import type { AssistantMessage, ImageContent, Message, TextContent, ToolResultMessage } from "@oh-my-pi/pi-ai";
-import { convertAnthropicMessages } from "@oh-my-pi/pi-ai/providers/anthropic";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+} from "@thesiclab/trailcam-agent-core/compaction";
+import type { ProtectedToolContext } from "@thesiclab/trailcam-agent-core/compaction/tool-protection";
+import type { AssistantMessage, ImageContent, Message, TextContent, ToolResultMessage } from "@thesiclab/trailcam-ai";
+import { convertAnthropicMessages } from "@thesiclab/trailcam-ai/providers/anthropic";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { createAssistantMessage } from "./helpers";
 
 const tokenizer = new Tokenizer();

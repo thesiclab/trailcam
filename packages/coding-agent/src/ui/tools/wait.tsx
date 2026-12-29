@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Wait: background jobs and running agents as the wait call left them.
  *
@@ -25,10 +25,10 @@
  * Terminal look: `wait` (`src/ui/styles/tools/wait.ts`), from the snapshot
  * on `term.wait`.
  */
-import type { TspSpan, TspTone } from "@oh-my-pi/pi-wire";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import { formatCount, sanitizeText } from "@oh-my-pi/pi-utils";
+import type { TspSpan, TspTone } from "@thesiclab/trailcam-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import { formatCount, sanitizeText } from "@thesiclab/trailcam-utils";
 import { jobDisplayLabel } from "../../async/job-label";
 import type { AsyncNotifyReport } from "../../session/transcript/messages";
 import type { AgentActivitySnapshot, CoordinationDetails, JobSnapshot } from "../../tools/details/wait";

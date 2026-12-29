@@ -1,4 +1,4 @@
-import type { CollabUiRequest } from "@oh-my-pi/pi-wire";
+import type { CollabUiRequest } from "@thesiclab/trailcam-wire";
 import { SendHorizontal, Square } from "lucide-react";
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { memo, useCallback, useLayoutEffect, useRef, useState } from "react";

@@ -9,8 +9,11 @@ import {
 	resolveExecHandler,
 	streamCursor,
 	type ToolCallState,
-} from "@oh-my-pi/pi-ai/providers/cursor";
-import { streamCursor as lazyStreamCursor, setCursorProviderModule } from "@oh-my-pi/pi-ai/providers/register-builtins";
+} from "@thesiclab/trailcam-ai/providers/cursor";
+import {
+	streamCursor as lazyStreamCursor,
+	setCursorProviderModule,
+} from "@thesiclab/trailcam-ai/providers/register-builtins";
 import type {
 	AssistantMessage,
 	Context,
@@ -20,11 +23,11 @@ import type {
 	Model,
 	ToolCall,
 	ToolResultMessage,
-} from "@oh-my-pi/pi-ai/types";
-import { kCursorExecResolved } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import type { ExecServerMessage, McpResult, ReadResult } from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
+} from "@thesiclab/trailcam-ai/types";
+import { kCursorExecResolved } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import type { ExecServerMessage, McpResult, ReadResult } from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
 import {
 	type AgentRunRequest,
 	AgentServerMessageSchema,
@@ -41,9 +44,9 @@ import {
 	ReadResultSchema,
 	ReadSuccessSchema,
 	ShellArgsSchema,
-} from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
-import { create, encodeJsonValue } from "@oh-my-pi/pi-catalog/discovery/protobuf";
-import { logger } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
+import { create, encodeJsonValue } from "@thesiclab/trailcam-catalog/discovery/protobuf";
+import { logger } from "@thesiclab/trailcam-utils";
 import { cursorAssistant, cursorBlockState } from "./helpers/tai9";
 
 afterEach(() => {

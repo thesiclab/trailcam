@@ -8,7 +8,7 @@
  * format the protocol cannot draw, past the image budget) it shows its `alt`
  * text in `muted`, cut to the width, in the rows the picture would take.
  */
-import type { TspExtent, TspImageProps } from "@oh-my-pi/pi-wire";
+import type { TspExtent, TspImageProps } from "@thesiclab/trailcam-wire";
 import type { ImageRows } from "../../driver/images/store";
 import type { UiNode } from "../../node";
 import { type BlobEntry, getBlob } from "../../native/blobs";

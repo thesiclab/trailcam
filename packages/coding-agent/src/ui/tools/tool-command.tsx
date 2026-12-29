@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Tool commands: a mounted tool invoked inside a bash run (`<tool> …`,
  * `<tool> --help`), recorded on the bash result as dispatches.
@@ -9,10 +9,10 @@
  *
  * Terminal look: `tool-command` (`src/ui/styles/tools/tool-command.ts`).
  */
-import { sanitizeText } from "@oh-my-pi/pi-utils";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import type { TspSpan, TspText } from "@oh-my-pi/pi-wire";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import type { TspSpan, TspText } from "@thesiclab/trailcam-wire";
 import type { ToolPresenter, ToolResult, ToolView, ToolViewState } from "./contract";
 import { defaultPresenter } from "./default";
 import { opIcon } from "./eval-status";

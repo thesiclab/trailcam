@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
 import * as path from "node:path";
-import { RpcClient } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-client";
-import type { TodoPhase } from "@oh-my-pi/pi-coding-agent/tools/details/todo";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { RpcClient } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-client";
+import type { TodoPhase } from "@thesiclab/trailcam-coding-agent/tools/details/todo";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 it("restores RPC todo edits and explicit clears after reloading the session", async () => {
 	using dir = TempDir.createSync("omp-rpc-todos-");

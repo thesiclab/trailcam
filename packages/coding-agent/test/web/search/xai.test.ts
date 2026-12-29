@@ -1,11 +1,11 @@
 import { afterAll, afterEach, describe, expect, it, vi } from "bun:test";
-import { generateOpenAIImage } from "@oh-my-pi/pi-ai/images/openai-images";
-import { resolveOpenAIRequestSetup } from "@oh-my-pi/pi-ai/providers/openai-shared";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import type { SearchParams } from "@oh-my-pi/pi-coding-agent/web/search/providers/base";
-import { searchXAI } from "@oh-my-pi/pi-coding-agent/web/search/providers/xai";
+import { generateOpenAIImage } from "@thesiclab/trailcam-ai/images/openai-images";
+import { resolveOpenAIRequestSetup } from "@thesiclab/trailcam-ai/providers/openai-shared";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import type { SearchParams } from "@thesiclab/trailcam-coding-agent/web/search/providers/base";
+import { searchXAI } from "@thesiclab/trailcam-coding-agent/web/search/providers/xai";
 import { createInMemoryAuthStorage } from "../../helpers/agent-session-setup";
 
 const SELECTED_MODEL_ID = "grok-selected-grounding";

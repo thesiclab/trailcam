@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils/temp";
+import { TempDir } from "@thesiclab/trailcam-utils/temp";
 import { resolveEvalUrlRoots } from "../../src/eval/backend";
 import { createHelpers } from "../../src/eval/js/shared/helpers";
 import type { ToolSession } from "../../src/tools";

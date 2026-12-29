@@ -1,8 +1,8 @@
 import { assistant as replayedAssistant } from "./helpers/tai7";
 import { testModel } from "./helpers/uai2";
 import { describe, expect, it } from "bun:test";
-import { convertAnthropicMessages } from "@oh-my-pi/pi-ai/providers/anthropic";
-import type { AssistantMessage, Model, UserMessage } from "@oh-my-pi/pi-ai/types";
+import { convertAnthropicMessages } from "@thesiclab/trailcam-ai/providers/anthropic";
+import type { AssistantMessage, Model, UserMessage } from "@thesiclab/trailcam-ai/types";
 
 const model: Model<"anthropic-messages"> = testModel("anthropic-messages", "anthropic", "claude-sonnet-4-6", {
 	name: "Claude Sonnet 4.6",

@@ -13,31 +13,31 @@ import { Database } from "bun:sqlite";
 import * as fs from "node:fs";
 import * as fsp from "node:fs/promises";
 import * as path from "node:path";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import type {
 	ArchiveProject,
 	ArchiveRecap,
 	ArchiveSession,
 	ArchiveSessionDetail,
-} from "@oh-my-pi/pi-coding-agent/archive/archive";
-import { createArchivePrelude } from "@oh-my-pi/pi-coding-agent/archive/prelude-definition";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { SelectorController } from "@oh-my-pi/pi-coding-agent/modes/controllers/selector-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { createAgentSession } from "@oh-my-pi/pi-coding-agent/sdk";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { HistoryStorage } from "@oh-my-pi/pi-coding-agent/session/history-storage";
-import { closeSessionIndex } from "@oh-my-pi/pi-coding-agent/session/session-index";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+} from "@thesiclab/trailcam-coding-agent/archive/archive";
+import { createArchivePrelude } from "@thesiclab/trailcam-coding-agent/archive/prelude-definition";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { SelectorController } from "@thesiclab/trailcam-coding-agent/modes/controllers/selector-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { createAgentSession } from "@thesiclab/trailcam-coding-agent/sdk";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { HistoryStorage } from "@thesiclab/trailcam-coding-agent/session/history-storage";
+import { closeSessionIndex } from "@thesiclab/trailcam-coding-agent/session/session-index";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import {
 	FileSessionStorage,
 	MemorySessionStorage,
 	type SessionStorage,
-} from "@oh-my-pi/pi-coding-agent/session/session-storage";
-import { SqlSessionStorage } from "@oh-my-pi/pi-coding-agent/session/sql-session-storage";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { getHistoryDbPath } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/session-storage";
+import { SqlSessionStorage } from "@thesiclab/trailcam-coding-agent/session/sql-session-storage";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { getHistoryDbPath } from "@thesiclab/trailcam-utils";
 import { SQL } from "bun";
 import { useTempAgentDir } from "../helpers/session-dirs-3";
 import { makeAssistantMessage } from "../session-manager/helpers";

@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { OAuthManualInputManager } from "@oh-my-pi/pi-coding-agent/modes/oauth-manual-input";
+import { OAuthManualInputManager } from "@thesiclab/trailcam-coding-agent/modes/oauth-manual-input";
 
 it("a second provider cannot replace a pending input and submission clears it", async () => {
 	const manager = new OAuthManualInputManager();

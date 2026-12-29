@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { stableStringifyJson, stringifyJson, stringifyJsonLine } from "@oh-my-pi/pi-utils/json";
+import { stableStringifyJson, stringifyJson, stringifyJsonLine } from "@thesiclab/trailcam-utils/json";
 
 describe("stableStringifyJson", () => {
 	it("canonicalizes nested object key order while preserving array order", () => {

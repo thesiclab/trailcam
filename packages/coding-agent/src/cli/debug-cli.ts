@@ -4,8 +4,8 @@
  */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { isEnoent, isPidAlive } from "@oh-my-pi/pi-utils";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+import { isEnoent, isPidAlive } from "@thesiclab/trailcam-utils";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import {
 	type DebugAction,
 	type DebugResult,

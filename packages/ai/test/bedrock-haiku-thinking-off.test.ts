@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import { streamBedrock } from "@oh-my-pi/pi-ai/providers/amazon-bedrock";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { Context, SimpleStreamOptions } from "@oh-my-pi/pi-ai/types";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { type } from "@oh-my-pi/omptype";
+import { streamBedrock } from "@thesiclab/trailcam-ai/providers/amazon-bedrock";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type { Context, SimpleStreamOptions } from "@thesiclab/trailcam-ai/types";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { type } from "@thesiclab/trailcam-omptype";
 import {
 	BEDROCK_TEST_CONTEXT,
 	type BedrockCapture,

@@ -1,22 +1,22 @@
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import {
 	type FactoryDroidModelPolicy,
 	factoryDroidRegionalLimits,
 	resolveFactoryDroidPolicy,
 	resolveFactoryDroidRotation,
-} from "@oh-my-pi/pi-catalog/compat/factory-droid";
-import { resolveCatalogPolicy } from "@oh-my-pi/pi-catalog/compat/catalog-policy";
-import { resolveModelPolicy } from "@oh-my-pi/pi-catalog/compat/resolve";
-import { serverSideFallbackModels } from "@oh-my-pi/pi-catalog/compat/server-side-fallback";
-import type { RequestPolicy } from "@oh-my-pi/pi-catalog/compat/types";
-import type { Effort, StandardEffort } from "@oh-my-pi/pi-catalog/effort";
+} from "@thesiclab/trailcam-catalog/compat/factory-droid";
+import { resolveCatalogPolicy } from "@thesiclab/trailcam-catalog/compat/catalog-policy";
+import { resolveModelPolicy } from "@thesiclab/trailcam-catalog/compat/resolve";
+import { serverSideFallbackModels } from "@thesiclab/trailcam-catalog/compat/server-side-fallback";
+import type { RequestPolicy } from "@thesiclab/trailcam-catalog/compat/types";
+import type { Effort, StandardEffort } from "@thesiclab/trailcam-catalog/effort";
 import {
 	FACTORY_DROID_CLIENT_VERSION,
 	type FactoryDroidWire,
 	factoryDroidClientHeaders,
 	factoryDroidWireBaseUrl,
 	resolveFactoryDroidInferenceRegion,
-} from "@oh-my-pi/pi-catalog/wire/factory-droid";
+} from "@thesiclab/trailcam-catalog/wire/factory-droid";
 import { NO_AUTH_SENTINEL } from "../auth-retry";
 import type { OAuthRequestIdentity } from "../auth/types";
 import * as AIError from "../error";

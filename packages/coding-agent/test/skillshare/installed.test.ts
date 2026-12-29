@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { loadSkillshareSkills } from "@oh-my-pi/pi-coding-agent/discovery/skillshare";
-import { listInstalledSkills, uninstallSkillPackages } from "@oh-my-pi/pi-coding-agent/skillshare/installed";
+import { loadSkillshareSkills } from "@thesiclab/trailcam-coding-agent/discovery/skillshare";
+import { listInstalledSkills, uninstallSkillPackages } from "@thesiclab/trailcam-coding-agent/skillshare/installed";
 import {
 	getProjectSkillsInstallPaths,
 	getSkillStorePath,
@@ -13,9 +13,9 @@ import {
 	STORE_INTEGRITY_FILE,
 	writeSkillsLock,
 	writeSkillsManifest,
-} from "@oh-my-pi/pi-coding-agent/skillshare/manifest";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
-import { getAgentDir, setAgentDir } from "@oh-my-pi/pi-utils/dirs";
+} from "@thesiclab/trailcam-coding-agent/skillshare/manifest";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
+import { getAgentDir, setAgentDir } from "@thesiclab/trailcam-utils/dirs";
 
 describe("skills manifest and lock", () => {
 	let dir: string;

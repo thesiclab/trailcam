@@ -1,7 +1,7 @@
 // Child of tutorial-pty.test.ts. No model, workspace tools, or Essence extension.
 import "../../src/trailcam/environment";
-import { Agent } from "@oh-my-pi/pi-agent-core";
-import { jsx } from "@oh-my-pi/pi-tui";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import { jsx } from "@thesiclab/trailcam-tui";
 import { ModelRegistry } from "../../src/config/model-registry";
 import { Settings } from "../../src/config/settings";
 import { AppFrame } from "../../src/modes/interactive/frame";

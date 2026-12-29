@@ -7,7 +7,7 @@
  * included) is never captured.
  */
 import { describe, expect, it } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
 import { useSessionHarness } from "./helpers/agent-session-8";
 
 const OUTPUT_TYPE = "slash-command-output";

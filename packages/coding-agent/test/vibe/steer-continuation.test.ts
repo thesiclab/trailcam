@@ -5,16 +5,16 @@
  * settling is delivered as the next turn (#16490).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async/job-manager";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { ExecutorOptions, FollowUpTurnOptions } from "@oh-my-pi/pi-coding-agent/task/executor";
-import * as executorModule from "@oh-my-pi/pi-coding-agent/task/executor";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { VibeSessionRegistry } from "@oh-my-pi/pi-coding-agent/vibe/runtime";
-import { withTimeout } from "@oh-my-pi/pi-utils";
-import type { SingleResult } from "@oh-my-pi/pi-coding-agent/task/task-details";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async/job-manager";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { ExecutorOptions, FollowUpTurnOptions } from "@thesiclab/trailcam-coding-agent/task/executor";
+import * as executorModule from "@thesiclab/trailcam-coding-agent/task/executor";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { VibeSessionRegistry } from "@thesiclab/trailcam-coding-agent/vibe/runtime";
+import { withTimeout } from "@thesiclab/trailcam-utils";
+import type { SingleResult } from "@thesiclab/trailcam-coding-agent/task/task-details";
 
 const OWNER = "vibe-parent";
 

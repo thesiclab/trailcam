@@ -3,8 +3,8 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as url from "node:url";
-import { __rewriteLegacyExtensionSourceForTests } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/legacy-pi-compat";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+import { __rewriteLegacyExtensionSourceForTests } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/legacy-pi-compat";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 
 let rewriteRoot: string;
 let rewriteImporter: string;

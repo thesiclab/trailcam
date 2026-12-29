@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { type Api, AuthStorage, type Model } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { toPiNativeModelSpec } from "@oh-my-pi/pi-catalog/discovery/pi-native";
-import { getBundledModels } from "@oh-my-pi/pi-catalog/models";
-import { modelKind } from "@oh-my-pi/pi-catalog/types";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { type Api, AuthStorage, type Model } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { toPiNativeModelSpec } from "@thesiclab/trailcam-catalog/discovery/pi-native";
+import { getBundledModels } from "@thesiclab/trailcam-catalog/models";
+import { modelKind } from "@thesiclab/trailcam-catalog/types";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import {
 	createSerializedRebuilder,
 	gatewayRoutableModels,

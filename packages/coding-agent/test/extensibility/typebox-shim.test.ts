@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import type { Tool } from "@oh-my-pi/pi-ai/types";
-import { isValidJsonSchema, toolWireSchema } from "@oh-my-pi/pi-ai/utils/schema";
-import { validateToolArguments } from "@oh-my-pi/pi-ai/utils/validation";
-import { type TSchema, Type } from "@oh-my-pi/pi-coding-agent/extensibility/legacy-typebox";
+import type { Tool } from "@thesiclab/trailcam-ai/types";
+import { isValidJsonSchema, toolWireSchema } from "@thesiclab/trailcam-ai/utils/schema";
+import { validateToolArguments } from "@thesiclab/trailcam-ai/utils/validation";
+import { type TSchema, Type } from "@thesiclab/trailcam-coding-agent/extensibility/legacy-typebox";
 
 /** Legacy `__validator` contract: a `{ message }` object marks failure; anything else is the parsed value. */
 function accepts(schema: TSchema, value: unknown): boolean {

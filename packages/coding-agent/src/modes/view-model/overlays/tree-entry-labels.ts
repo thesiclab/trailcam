@@ -5,7 +5,7 @@
  * `<system-*>` envelope, bookkeeping entries spelled out with sanitized
  * metadata. Styling belongs to the screen that draws the rows.
  */
-import { isRecord, sanitizeText } from "@oh-my-pi/pi-utils";
+import { isRecord, sanitizeText } from "@thesiclab/trailcam-utils";
 import { formatIdleCompactionLabel } from "../../../session/compaction/labels";
 import { compactionEntryLabel, shakeDeltaMarker } from "../../../session/compaction/transcript-label";
 import { shortenPath, toPathList } from "../../../utils/render-utils";

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { tinyTitleClient } from "@oh-my-pi/pi-coding-agent/tiny/title-client";
+import { tinyTitleClient } from "@thesiclab/trailcam-coding-agent/tiny/title-client";
 import { useModeHarness } from "./helpers/tcodingagen19";
 
 // Issue #6462: the first submit used to spawn the local tiny-title worker synchronously ahead of

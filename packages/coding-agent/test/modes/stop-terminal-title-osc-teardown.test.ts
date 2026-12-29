@@ -1,19 +1,22 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import { Agent } from "@oh-my-pi/pi-agent-core";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { InteractiveMode } from "@oh-my-pi/pi-coding-agent/modes/interactive-mode";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import * as restartSupervisor from "@oh-my-pi/pi-coding-agent/cli/restart-supervisor";
-import * as themeService from "@oh-my-pi/pi-coding-agent/ui/theme/service";
-import { resendProgramResume, resetProgramResumeForTests } from "@oh-my-pi/pi-coding-agent/utils/program-resume";
-import { OSC_7577_TOKEN_ENV } from "@oh-my-pi/pi-coding-agent/utils/program-resume-token";
-import { disposeProgramStatus, setRunStatus } from "@oh-my-pi/pi-coding-agent/utils/run-status";
-import { disposeTerminalTitleState, setSessionTerminalTitle } from "@oh-my-pi/pi-coding-agent/utils/title-generator";
-import { APP_NAME, postmortem, TempDir } from "@oh-my-pi/pi-utils";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { InteractiveMode } from "@thesiclab/trailcam-coding-agent/modes/interactive-mode";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import * as restartSupervisor from "@thesiclab/trailcam-coding-agent/cli/restart-supervisor";
+import * as themeService from "@thesiclab/trailcam-coding-agent/ui/theme/service";
+import { resendProgramResume, resetProgramResumeForTests } from "@thesiclab/trailcam-coding-agent/utils/program-resume";
+import { OSC_7577_TOKEN_ENV } from "@thesiclab/trailcam-coding-agent/utils/program-resume-token";
+import { disposeProgramStatus, setRunStatus } from "@thesiclab/trailcam-coding-agent/utils/run-status";
+import {
+	disposeTerminalTitleState,
+	setSessionTerminalTitle,
+} from "@thesiclab/trailcam-coding-agent/utils/title-generator";
+import { APP_NAME, postmortem, TempDir } from "@thesiclab/trailcam-utils";
 import { createModeTerminal, type ModeTerminal } from "../helpers/mode-terminal";
 import { captureTerminalWrites } from "../helpers/Ucodingagen27";
 import { mockWindowsConsoleTitle, type WindowsConsoleTitleMock } from "../terminal-title-test-utils";

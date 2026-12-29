@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import * as os from "node:os";
-import { parseArgs } from "@oh-my-pi/pi-coding-agent/cli/args";
-import { applyStartupCwd } from "@oh-my-pi/pi-coding-agent/cli/startup-cwd";
-import * as utils from "@oh-my-pi/pi-utils";
+import { parseArgs } from "@thesiclab/trailcam-coding-agent/cli/args";
+import { applyStartupCwd } from "@thesiclab/trailcam-coding-agent/cli/startup-cwd";
+import * as utils from "@thesiclab/trailcam-utils";
 
 const originalProjectDir = utils.getProjectDir();
 const platformDescriptor = Object.getOwnPropertyDescriptor(process, "platform");

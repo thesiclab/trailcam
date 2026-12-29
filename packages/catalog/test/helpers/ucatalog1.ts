@@ -1,5 +1,5 @@
-import type { Api, ModelSpec, Provider } from "@oh-my-pi/pi-catalog/types";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { Api, ModelSpec, Provider } from "@thesiclab/trailcam-catalog/types";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 export function fixtureModel<T extends Api>(
 	id: string,

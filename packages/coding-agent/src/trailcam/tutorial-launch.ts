@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { lstat } from "node:fs/promises";
-import { getAgentDir, getConfigRootDir } from "@oh-my-pi/pi-utils/dirs";
-import { isEnoent } from "@oh-my-pi/pi-utils/fs-error";
+import { getAgentDir, getConfigRootDir } from "@thesiclab/trailcam-utils/dirs";
+import { isEnoent } from "@thesiclab/trailcam-utils/fs-error";
 
 const launch = new AsyncLocalStorage<boolean>();
 

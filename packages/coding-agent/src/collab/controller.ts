@@ -11,7 +11,7 @@
  * is started, so a card that names generation N can never reach session N+1.
  */
 import { randomBytes } from "node:crypto";
-import { logger } from "@oh-my-pi/pi-utils";
+import { logger } from "@thesiclab/trailcam-utils";
 import { sanitizeDisplayLine } from "../extensibility/inventory/display-text";
 import type { InteractiveModeContext } from "../modes/types";
 import { TRUNCATE_LENGTHS } from "../utils/render-utils";

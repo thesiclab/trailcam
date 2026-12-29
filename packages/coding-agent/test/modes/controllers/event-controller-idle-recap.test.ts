@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
 import { createInteractiveModeContext } from "../../helpers/interactive-mode-context";
 import { transcriptText } from "../../helpers/transcript-text";
 import { useControllerEnv } from "../../helpers/ucodingagen14";

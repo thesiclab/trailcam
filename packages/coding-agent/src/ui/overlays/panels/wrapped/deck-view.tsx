@@ -1,12 +1,12 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * omp Wrapped drawn by Tern: `el` nodes styled by `wrapped.css` (plus generated size classes). The page holds
  * the segmented progress bar, the deck (the card shown, the one leaving while a change animates, and two click
  * halves for back and next) and the keys. Each card is keyed by its index, so a new card's enter animation and
  * its progress segment's fill restart on every change.
  */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { installNativeStylesheet } from "@oh-my-pi/pi-tui/native/stylesheets";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { installNativeStylesheet } from "@thesiclab/trailcam-tui/native/stylesheets";
 import type {
 	WrappedCard,
 	WrappedDeck,

@@ -1,5 +1,5 @@
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, ToolResultMessage } from "@oh-my-pi/pi-ai";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, ToolResultMessage } from "@thesiclab/trailcam-ai";
 import { type AdvisorAgent, AdvisorRuntime, type AdvisorRuntimeHost } from "../../src/advisor";
 
 export type PromptInput = string | AgentMessage[];

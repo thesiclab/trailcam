@@ -1,12 +1,12 @@
 import { expect, it } from "bun:test";
-import { type AuthCredential, type OAuthCredential, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
+import { type AuthCredential, type OAuthCredential, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai";
 import {
 	AuthTransferError,
 	exportAuthCredentials,
 	importAuthCredentials,
 	parseAuthExport,
-} from "@oh-my-pi/pi-coding-agent/commands/auth";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/commands/auth";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const apiKey: AuthCredential = { type: "api_key", key: "test-laptop-key" };
 const login: OAuthCredential = {

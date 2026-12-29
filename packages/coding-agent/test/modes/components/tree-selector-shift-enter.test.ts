@@ -1,6 +1,6 @@
 import { afterAll, expect, it } from "bun:test";
-import { decodeKey } from "@oh-my-pi/pi-tui/driver/input/keys";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { decodeKey } from "@thesiclab/trailcam-tui/driver/input/keys";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { mountTreeSelector } from "../../helpers/tree-selector";
 import { messageNode } from "../../helpers/ucodingagen12";
 

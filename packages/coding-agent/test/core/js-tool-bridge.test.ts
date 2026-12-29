@@ -1,17 +1,17 @@
 import { describe, expect, it, vi } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentTool, AgentToolContext, AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentTool, AgentToolContext, AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	EVAL_TIMEOUT_PAUSE_OP,
 	EVAL_TIMEOUT_RESUME_OP,
 	isEvalTimeoutControlEvent,
-} from "@oh-my-pi/pi-coding-agent/eval/bridge-timeout";
-import { callSessionTool } from "@oh-my-pi/pi-coding-agent/eval/js/tool-bridge";
-import { type TodoPhase } from "@oh-my-pi/pi-coding-agent/tools/details/todo";
-import { TodoTool, type ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { wrapToolWithMetaNotice } from "@oh-my-pi/pi-coding-agent/tools/output-meta";
-import { INTENT_FIELD } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-coding-agent/eval/bridge-timeout";
+import { callSessionTool } from "@thesiclab/trailcam-coding-agent/eval/js/tool-bridge";
+import { type TodoPhase } from "@thesiclab/trailcam-coding-agent/tools/details/todo";
+import { TodoTool, type ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { wrapToolWithMetaNotice } from "@thesiclab/trailcam-coding-agent/tools/output-meta";
+import { INTENT_FIELD } from "@thesiclab/trailcam-wire";
 
 const text = (value: string) => ({ content: [{ type: "text" as const, text: value }] });
 

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The tool-approval prompt: the call (its first prompt line as title, the
  * rest as scrolling details, command segments tinted by whether a rule
@@ -28,11 +28,11 @@ import {
 	type ScrollRequest,
 	signal,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { APPROVE_ARM_MS } from "../../../modes/view-model/overlays/approval-dialog";
 import "../../styles/panels/approval-dialog";
 import { getKeybindings } from "../../../config/keybindings/keybindings";

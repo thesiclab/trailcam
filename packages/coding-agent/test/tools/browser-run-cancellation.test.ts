@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { postmortem, TempDir } from "@oh-my-pi/pi-utils";
+import { postmortem, TempDir } from "@thesiclab/trailcam-utils";
 import { indirectEval } from "../../src/eval/js/shared/indirect-eval";
 import { JsRuntime, type RuntimeHooks } from "../../src/eval/js/shared/runtime";
 import {
@@ -174,7 +174,7 @@ describe("browser run cancellation", () => {
 	it("keeps a later cause-wrapped rejection on the fatal path", async () => {
 		vi.useRealTimers();
 		const { exit, stderr } = await subprocess(`
-			import { postmortem } from "@oh-my-pi/pi-utils";
+			import { postmortem } from "@thesiclab/trailcam-utils";
 			import { markBrowserRunRejection } from ${JSON.stringify(runScopeModuleUrl)};
 			postmortem.installProcessHandlers();
 			const browserFailure = new Error("browser failure");

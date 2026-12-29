@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * A reply's Markdown with its figures: ```` ```svg ```` fences drawn as
  * rasters, chartable tables followed by their chart, and HTML `<img>` /
@@ -21,9 +21,9 @@ import {
 	read,
 	Show,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import { linkDefinitions } from "@oh-my-pi/pi-tui/text/markdown/lexer";
-import { lexDisplayMarkdown } from "@oh-my-pi/pi-tui/text/markdown/render";
+} from "@thesiclab/trailcam-tui";
+import { linkDefinitions } from "@thesiclab/trailcam-tui/text/markdown/lexer";
+import { lexDisplayMarkdown } from "@thesiclab/trailcam-tui/text/markdown/render";
 import { type EmbedHost, EmbedFigure, parseEmbed } from "./embed";
 import { fenced, type FigureOptions, RasterImage, SvgRaster } from "./svg-figure";
 import type { FigureTerm } from "./svg-figure";

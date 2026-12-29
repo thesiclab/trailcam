@@ -1,6 +1,6 @@
 /** Terminal body of the jobs overlay: job blocks, selected detail and key hints. */
-import { type Block, defineRolePainter, EMPTY_BLOCK } from "@oh-my-pi/pi-tui/term/paint";
-import { replaceTabs, truncate, wrap } from "@oh-my-pi/pi-tui/text/width";
+import { type Block, defineRolePainter, EMPTY_BLOCK } from "@thesiclab/trailcam-tui/term/paint";
+import { replaceTabs, truncate, wrap } from "@thesiclab/trailcam-tui/text/width";
 import { sanitizeDisplaySingleLine } from "../../../extensibility/inventory/display-text";
 import { jobTreeGuide, type JobTreePlace } from "../../../modes/view-model/overlays/job-tree";
 import type { JobWidgetView } from "../../../tools/details/job-widget";

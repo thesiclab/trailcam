@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Plugin settings: the installed plugins (npm and marketplace) and, for one
  * plugin, its on/off switch, feature toggles and manifest settings.
@@ -18,9 +18,9 @@ import {
 	signal,
 	type UiEvent,
 	type UiNode,
-} from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { TspPrefsControl, TspPrefsSection, TspSpan } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { TspPrefsControl, TspPrefsSection, TspSpan } from "@thesiclab/trailcam-wire";
 import type {
 	InstalledPlugin,
 	InstalledPluginSummary,

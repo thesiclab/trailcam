@@ -2,8 +2,8 @@ import { describe, expect, it } from "bun:test";
 import {
 	BUILTIN_SLASH_COMMANDS,
 	lookupBuiltinSlashCommand,
-} from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-registry";
-import { CombinedAutocompleteProvider } from "@oh-my-pi/pi-coding-agent/autocomplete/autocomplete";
+} from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-registry";
+import { CombinedAutocompleteProvider } from "@thesiclab/trailcam-coding-agent/autocomplete/autocomplete";
 
 describe("/clear slash command", () => {
 	it("resolves /clear to the context reset command and removed /clear alias from /new", async () => {

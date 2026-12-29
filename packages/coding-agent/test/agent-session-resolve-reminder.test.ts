@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import { type AgentTool, isSoftToolRequirement } from "@oh-my-pi/pi-agent-core";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import type { Tool, ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { REJECT_COMMAND_NAME, RESOLVE_COMMAND_NAME } from "@oh-my-pi/pi-coding-agent/tools/details/resolve";
-import { queueResolveHandler, specialToolCommands } from "@oh-my-pi/pi-coding-agent/tools/resolve";
-import { buildNamedToolChoice } from "@oh-my-pi/pi-coding-agent/utils/tool-choice";
-import { Snowflake } from "@oh-my-pi/pi-utils";
+import { type } from "@thesiclab/trailcam-omptype";
+import { type AgentTool, isSoftToolRequirement } from "@thesiclab/trailcam-agent-core";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import type { Tool, ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { REJECT_COMMAND_NAME, RESOLVE_COMMAND_NAME } from "@thesiclab/trailcam-coding-agent/tools/details/resolve";
+import { queueResolveHandler, specialToolCommands } from "@thesiclab/trailcam-coding-agent/tools/resolve";
+import { buildNamedToolChoice } from "@thesiclab/trailcam-coding-agent/utils/tool-choice";
+import { Snowflake } from "@thesiclab/trailcam-utils";
 import { useSessionHarness } from "./helpers/agent-session-8";
 
 describe("AgentSession resolve reminder", () => {

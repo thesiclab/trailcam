@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { convertOpenAICodexResponsesTools } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import { convertTools } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import type { Tool } from "@oh-my-pi/pi-ai/types";
-import { adaptSchemaForStrict, sanitizeSchemaForOpenAIResponses } from "@oh-my-pi/pi-ai/utils/schema";
+import { convertOpenAICodexResponsesTools } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import { convertTools } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import type { Tool } from "@thesiclab/trailcam-ai/types";
+import { adaptSchemaForStrict, sanitizeSchemaForOpenAIResponses } from "@thesiclab/trailcam-ai/utils/schema";
 import { createCodexModel } from "./helpers";
 import { testModel } from "./helpers/uai2";
 

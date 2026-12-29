@@ -6,13 +6,21 @@
  * asserts the budget. No network: a capturing fetch answers 400.
  */
 import { describe, expect, it } from "bun:test";
-import { streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
-import type { MessageCreateParams, TextBlockParam } from "@oh-my-pi/pi-ai/providers/anthropic-wire";
-import { claudeBillingHeaderPrefix } from "@oh-my-pi/pi-ai/providers/claude-code-fingerprint";
-import type { AssistantMessage, CacheRetention, Context, Message, Model, ModelSpec, Tool } from "@oh-my-pi/pi-ai/types";
-import { markPerCallContextMessage } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { requestBodyText } from "@oh-my-pi/pi-ai/utils/request-body";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import { streamAnthropic } from "@thesiclab/trailcam-ai/providers/anthropic";
+import type { MessageCreateParams, TextBlockParam } from "@thesiclab/trailcam-ai/providers/anthropic-wire";
+import { claudeBillingHeaderPrefix } from "@thesiclab/trailcam-ai/providers/claude-code-fingerprint";
+import type {
+	AssistantMessage,
+	CacheRetention,
+	Context,
+	Message,
+	Model,
+	ModelSpec,
+	Tool,
+} from "@thesiclab/trailcam-ai/types";
+import { markPerCallContextMessage } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { requestBodyText } from "@thesiclab/trailcam-ai/utils/request-body";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { assistantMessage, toolResult } from "./helpers/tai8";
 
 const MODEL_SPEC: ModelSpec<"anthropic-messages"> = {

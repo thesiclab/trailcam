@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { streamOpenAICompletions } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import type { FetchImpl, ModelSpec } from "@oh-my-pi/pi-ai/types";
-import { getStreamingPartialJson } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import { streamOpenAICompletions } from "@thesiclab/trailcam-ai/providers/openai-completions";
+import type { FetchImpl, ModelSpec } from "@thesiclab/trailcam-ai/types";
+import { getStreamingPartialJson } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 
 const model = buildModel({
 	id: "local-bash-model",

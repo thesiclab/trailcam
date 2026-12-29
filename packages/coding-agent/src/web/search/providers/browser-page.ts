@@ -1,6 +1,6 @@
-import type { FetchImpl } from "@oh-my-pi/pi-ai";
-import type { ReaderHeader, ReaderResponse } from "@oh-my-pi/pi-natives";
-import { AbortError } from "@oh-my-pi/pi-utils/abortable";
+import type { FetchImpl } from "@thesiclab/trailcam-ai";
+import type { ReaderHeader, ReaderResponse } from "@thesiclab/trailcam-natives";
+import { AbortError } from "@thesiclab/trailcam-utils/abortable";
 import { type BrowseHooks, browse, type LoadedHtmlPage } from "../../browse";
 import { HttpSession } from "../../http-session";
 import { buildBrowserNavigationHeaders } from "./browser-headers";

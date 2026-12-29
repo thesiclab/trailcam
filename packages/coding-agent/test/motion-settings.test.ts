@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { parseArgs } from "@oh-my-pi/pi-coding-agent/cli/args";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { parseArgs } from "@thesiclab/trailcam-coding-agent/cli/args";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	cfgDisplayShimmer,
 	cfgMotionResolved,
 	cfgTuiMotion,
 	cfgTuiSpinnerInterval,
-} from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/modes/settings";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { YAML } from "bun";
 
 describe("tui.motion", () => {

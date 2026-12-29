@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { Effort } from "@oh-my-pi/pi-ai";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { parseAgentFields } from "@oh-my-pi/pi-coding-agent/discovery/helpers";
-import { AUTO_THINKING } from "@oh-my-pi/pi-coding-agent/thinking/levels";
-import { resolveBuiltinToolPlan } from "@oh-my-pi/pi-coding-agent/tools";
+import { Effort } from "@thesiclab/trailcam-ai";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { parseAgentFields } from "@thesiclab/trailcam-coding-agent/discovery/helpers";
+import { AUTO_THINKING } from "@thesiclab/trailcam-coding-agent/thinking/levels";
+import { resolveBuiltinToolPlan } from "@thesiclab/trailcam-coding-agent/tools";
 
 const parse = (fields: Record<string, unknown>) => parseAgentFields({ name: "agent", description: "desc", ...fields });
 

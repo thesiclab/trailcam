@@ -1,9 +1,9 @@
 import { describe, expect, test, vi } from "bun:test";
 import * as path from "node:path";
-import type { MCPServerConfig } from "@oh-my-pi/pi-coding-agent/mcp/types";
-import type { MCPDroppedServer } from "@oh-my-pi/pi-coding-agent/mcp/transforms";
-import { MCPCommandController } from "@oh-my-pi/pi-coding-agent/modes/controllers/mcp-command-controller";
-import { getMCPConfigPath } from "@oh-my-pi/pi-utils";
+import type { MCPServerConfig } from "@thesiclab/trailcam-coding-agent/mcp/types";
+import type { MCPDroppedServer } from "@thesiclab/trailcam-coding-agent/mcp/transforms";
+import { MCPCommandController } from "@thesiclab/trailcam-coding-agent/modes/controllers/mcp-command-controller";
+import { getMCPConfigPath } from "@thesiclab/trailcam-utils";
 import { readMcpConfig, useMcpTestEnv, userConfigPath, writeMcpConfig } from "./helpers/halve-mcp-command";
 import { createInteractiveModeContext, createMcpManagerStub } from "./helpers/interactive-mode-context";
 

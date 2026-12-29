@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Conformance of the terminal backend to the Elastic Speculative Slots
  * protocol (https://stencil.so/blog/harness-playbook/elastic-slots.pdf).
@@ -7,15 +7,15 @@
  * counterexample it found, which the backend must keep handling.
  */
 import { afterEach, describe, expect, it } from "bun:test";
-import { For, type Signal, signal } from "@oh-my-pi/pi-tui";
-import type { FramePlan, TerminalDriver } from "@oh-my-pi/pi-tui/driver/contract";
-import { anchoredRows } from "@oh-my-pi/pi-tui/driver/images/anchor";
-import { createSurface, isSettled, type Surface, settle } from "@oh-my-pi/pi-tui/surface";
-import { TermBackend } from "@oh-my-pi/pi-tui/term/backend";
-import { defineRolePainter } from "@oh-my-pi/pi-tui/term/paint";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { renderMarkdownFrame } from "@oh-my-pi/pi-tui/text/markdown/index";
-import { PLAIN_THEME } from "@oh-my-pi/pi-tui/theme/plain";
+import { For, type Signal, signal } from "@thesiclab/trailcam-tui";
+import type { FramePlan, TerminalDriver } from "@thesiclab/trailcam-tui/driver/contract";
+import { anchoredRows } from "@thesiclab/trailcam-tui/driver/images/anchor";
+import { createSurface, isSettled, type Surface, settle } from "@thesiclab/trailcam-tui/surface";
+import { TermBackend } from "@thesiclab/trailcam-tui/term/backend";
+import { defineRolePainter } from "@thesiclab/trailcam-tui/term/paint";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { renderMarkdownFrame } from "@thesiclab/trailcam-tui/text/markdown/index";
+import { PLAIN_THEME } from "@thesiclab/trailcam-tui/theme/plain";
 import { duplicated, Vt, type VtOptions } from "../driver-output/vt";
 import { FakeDriver, lines } from "../helpers/ttui1";
 

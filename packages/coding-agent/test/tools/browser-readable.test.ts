@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { extractReadableFromHtml } from "@oh-my-pi/pi-coding-agent/tools/browser";
+import { extractReadableFromHtml } from "@thesiclab/trailcam-coding-agent/tools/browser";
 
 describe("browser readable extraction", () => {
 	it.each([

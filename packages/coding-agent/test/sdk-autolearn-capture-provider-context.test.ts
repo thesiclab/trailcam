@@ -1,9 +1,9 @@
 import { afterEach, expect, it, vi } from "bun:test";
-import type { Context } from "@oh-my-pi/pi-ai";
+import type { Context } from "@thesiclab/trailcam-ai";
 import * as fs from "node:fs";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { SnapcompactInlineTransformer } from "@oh-my-pi/pi-coding-agent/session/snapcompact-inline";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { SnapcompactInlineTransformer } from "@thesiclab/trailcam-coding-agent/session/snapcompact-inline";
 import { captureFetchBodies, LeanSessionKit } from "./helpers/sdk-lean-session";
 
 afterEach(() => vi.restoreAllMocks());

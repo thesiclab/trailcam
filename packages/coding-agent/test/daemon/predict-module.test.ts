@@ -11,7 +11,7 @@ import { Database } from "bun:sqlite";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { TextPredictor } from "@oh-my-pi/pi-natives";
+import { TextPredictor } from "@thesiclab/trailcam-natives";
 import type { ModuleClient, ModuleContext, ModuleUnit } from "../../src/daemon/module";
 import { predictModule } from "../../src/daemon/modules/predict";
 import { GLOBAL_SCOPE, type UnitSnapshot } from "../../src/daemon/protocol";

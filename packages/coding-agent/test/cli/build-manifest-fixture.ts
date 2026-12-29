@@ -4,7 +4,7 @@ import {
 	buildManifestFileNames,
 	buildManifestMessage,
 	encodeBuildManifest,
-} from "@oh-my-pi/pi-coding-agent/cli/build-manifest";
+} from "@thesiclab/trailcam-coding-agent/cli/build-manifest";
 
 const releaseKey = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
 

@@ -18,8 +18,8 @@
  *   timestamp.
  */
 import * as path from "node:path";
-import { writeTerminalSequence } from "@oh-my-pi/pi-tui/driver/session";
-import { getActiveProfile, isTerminalHeadless } from "@oh-my-pi/pi-utils";
+import { writeTerminalSequence } from "@thesiclab/trailcam-tui/driver/session";
+import { getActiveProfile, isTerminalHeadless } from "@thesiclab/trailcam-utils";
 import { restartArgv } from "../cli/flag-tables";
 import { resolveRestartCmd } from "../subprocess/worker-client";
 

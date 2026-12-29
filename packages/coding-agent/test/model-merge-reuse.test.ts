@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, spyOn, test, vi } from "bun:test";
-import { setRuntimeProviderRule } from "@oh-my-pi/pi-catalog/compat/cascade";
-import { readModelCache, writeModelCache } from "@oh-my-pi/pi-catalog/model-cache";
-import { fingerprintStaticModels } from "@oh-my-pi/pi-catalog/model-manager";
-import * as catalogModels from "@oh-my-pi/pi-catalog/models";
-import { EARLIEST_EFFECTIVE_FROM, NO_RECURRING_TARIFF } from "@oh-my-pi/pi-catalog/pricing";
-import type { Api } from "@oh-my-pi/pi-catalog/types";
-import { mergeDiscoveredModel } from "@oh-my-pi/pi-coding-agent/config/model-patch";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
+import { setRuntimeProviderRule } from "@thesiclab/trailcam-catalog/compat/cascade";
+import { readModelCache, writeModelCache } from "@thesiclab/trailcam-catalog/model-cache";
+import { fingerprintStaticModels } from "@thesiclab/trailcam-catalog/model-manager";
+import * as catalogModels from "@thesiclab/trailcam-catalog/models";
+import { EARLIEST_EFFECTIVE_FROM, NO_RECURRING_TARIFF } from "@thesiclab/trailcam-catalog/pricing";
+import type { Api } from "@thesiclab/trailcam-catalog/types";
+import { mergeDiscoveredModel } from "@thesiclab/trailcam-coding-agent/config/model-patch";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
 import { testModel, useRegistryFixture } from "./helpers/t-model-3";
 
 const OPENAI_URL = "https://api.openai.com/v1";

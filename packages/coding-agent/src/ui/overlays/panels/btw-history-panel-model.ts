@@ -4,8 +4,8 @@
  * paths). Read by the native tree and the terminal
  * look; the terminal painter records the geometry paging and the wheel use.
  */
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import { type Accessor, type KeyEvent, type ScrollRequest, signal, untrack } from "@oh-my-pi/pi-tui";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import { type Accessor, type KeyEvent, type ScrollRequest, signal, untrack } from "@thesiclab/trailcam-tui";
 import type { BtwInjectState } from "../../../modes/view-model/overlays/btw-inject";
 import { compactImageMarkers, formatVisionMarker } from "../../../modes/view-model/prompt/composer-attachments";
 import { extractImagePastePathsFromText } from "../../../modes/view-model/prompt/custom-editor";

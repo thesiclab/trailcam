@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * A titled report (changelog, stats, diagnostics): a scrolling body and Close. Scroll keys move the body (natively
  * forwarded to its scroller); natively the surrounding sheet frames it and carries the title, so no role is sent.
@@ -11,7 +11,7 @@ import {
 	type ScrollRequest,
 	signal,
 	untrack,
-} from "@oh-my-pi/pi-tui";
+} from "@thesiclab/trailcam-tui";
 import "../../styles/panels/report-panel";
 import type { ReportGeometry } from "../../styles/panels/report-panel";
 import { matchesSelectCancel, selectKeyId } from "../../../config/keybindings/matchers";

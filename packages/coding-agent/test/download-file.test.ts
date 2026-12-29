@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { downloadFile } from "@oh-my-pi/pi-coding-agent/downloads/file";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { downloadFile } from "@thesiclab/trailcam-coding-agent/downloads/file";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { asGlobalFetch } from "./helpers/fetch-mock";
 
 function mockDownloadResponse(response: Response): void {

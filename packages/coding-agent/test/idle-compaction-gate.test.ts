@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import type { PromptCacheStatus } from "../src/modes/view-model/status-line/host";
 import { computeIdleCompactionDelayMs, evaluateIdleCompactionGate } from "../src/session/compaction/idle-gate";
 import { cfgCompaction, type CompactionSettings } from "../src/session/context-settings";

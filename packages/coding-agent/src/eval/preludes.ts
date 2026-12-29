@@ -1,5 +1,10 @@
-import type { AgentToolContext, AgentToolResult, AgentToolUpdateCallback, ToolApproval } from "@oh-my-pi/pi-agent-core";
-import { untilAborted } from "@oh-my-pi/pi-utils";
+import type {
+	AgentToolContext,
+	AgentToolResult,
+	AgentToolUpdateCallback,
+	ToolApproval,
+} from "@thesiclab/trailcam-agent-core";
+import { untilAborted } from "@thesiclab/trailcam-utils";
 import type { ToolSession } from "../tools";
 import {
 	approvalRestrictions,

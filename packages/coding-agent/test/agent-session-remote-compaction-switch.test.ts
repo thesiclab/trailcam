@@ -5,12 +5,12 @@
  * session-only switch onto such a target lands at once and leaves that compaction to the target's next turn.
  */
 import { beforeAll, describe, expect, it, vi } from "bun:test";
-import * as compactionModule from "@oh-my-pi/pi-agent-core/compaction";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { SelectorController } from "@oh-my-pi/pi-coding-agent/modes/controllers/selector-controller";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import * as compactionModule from "@thesiclab/trailcam-agent-core/compaction";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { SelectorController } from "@thesiclab/trailcam-coding-agent/modes/controllers/selector-controller";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import { assistantMessage, compactionResult, useSessionHarness, userMessage } from "./helpers/agent-session-8";
 import { createInteractiveModeContext } from "./helpers/interactive-mode-context";
 

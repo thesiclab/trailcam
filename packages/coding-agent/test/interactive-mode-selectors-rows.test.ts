@@ -3,7 +3,7 @@
  * and gives both back when it closes.
  */
 import { describe, expect, it } from "bun:test";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { DEBUG_TOOLS } from "../src/debug/menu";
 import { useModeHarness } from "./helpers/tcodingagen19";
 

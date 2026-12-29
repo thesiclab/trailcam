@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { CONFIG_DIR_NAME, pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
-import { expandTilde } from "@oh-my-pi/pi-utils/path";
+import { CONFIG_DIR_NAME, pathIsWithinLexical } from "@thesiclab/trailcam-utils/dirs";
+import { expandTilde } from "@thesiclab/trailcam-utils/path";
 import { findScopedSettings } from "../../config/settings";
 import { cfgExtensions } from "../../extensibility/settings";
 import { approvalCacheKeyForPath } from "../../tools/approval-cache";

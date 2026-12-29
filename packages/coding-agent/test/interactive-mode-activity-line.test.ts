@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgComposerTokenRate } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import type { TodoPhase } from "@oh-my-pi/pi-coding-agent/tools/details/todo";
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { describeTree } from "@oh-my-pi/pi-tui/testing/corpus";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgComposerTokenRate } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import type { TodoPhase } from "@thesiclab/trailcam-coding-agent/tools/details/todo";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { describeTree } from "@thesiclab/trailcam-tui/testing/corpus";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { useModeHarness } from "./helpers/tcodingagen19";
 
 /** A node as the native backend describes it. */

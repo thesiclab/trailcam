@@ -2,23 +2,23 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "bun:te
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentToolResult, StreamFn } from "@oh-my-pi/pi-agent-core";
-import type { Model, ToolResultMessage } from "@oh-my-pi/pi-ai";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { cfgAutolearnEnabled } from "@oh-my-pi/pi-coding-agent/autolearn/settings";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { CursorExecHandlers } from "@oh-my-pi/pi-coding-agent/cursor";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentToolResult, StreamFn } from "@thesiclab/trailcam-agent-core";
+import type { Model, ToolResultMessage } from "@thesiclab/trailcam-ai";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { cfgAutolearnEnabled } from "@thesiclab/trailcam-coding-agent/autolearn/settings";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { CursorExecHandlers } from "@thesiclab/trailcam-coding-agent/cursor";
 import {
 	EXTENSION_HANDLER_TIMEOUT_MS,
 	testSetExtensionHandlerTimeoutMs,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
-import { ExtensionToolWrapper } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/wrapper";
-import type { MCPManager } from "@oh-my-pi/pi-coding-agent/mcp/manager";
-import * as systemPromptModule from "@oh-my-pi/pi-coding-agent/system-prompt";
-import { initializeExtensions } from "@oh-my-pi/pi-coding-agent/modes/runtime-init";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
+import { ExtensionToolWrapper } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/wrapper";
+import type { MCPManager } from "@thesiclab/trailcam-coding-agent/mcp/manager";
+import * as systemPromptModule from "@thesiclab/trailcam-coding-agent/system-prompt";
+import { initializeExtensions } from "@thesiclab/trailcam-coding-agent/modes/runtime-init";
 import {
 	type CreateAgentSessionOptions,
 	createAgentSession,
@@ -26,15 +26,15 @@ import {
 	type ExtensionContext,
 	type ExtensionFactory,
 	type ToolDefinition,
-} from "@oh-my-pi/pi-coding-agent/sdk";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { cfgExternalThinking } from "@oh-my-pi/pi-coding-agent/session/settings";
-import { cfgTaskMaxRecursionDepth } from "@oh-my-pi/pi-coding-agent/task/settings";
-import { cfgFindEnabled, cfgSecurityEnabled, cfgToolsCommands } from "@oh-my-pi/pi-coding-agent/tools/settings";
-import { VIBE_TOOL_NAMES } from "@oh-my-pi/pi-coding-agent/tools/vibe";
-import { resetYieldTurnState } from "@oh-my-pi/pi-coding-agent/tools/yield";
-import { logger, removeSyncWithRetries, Snowflake, untilAborted } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/sdk";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { cfgExternalThinking } from "@thesiclab/trailcam-coding-agent/session/settings";
+import { cfgTaskMaxRecursionDepth } from "@thesiclab/trailcam-coding-agent/task/settings";
+import { cfgFindEnabled, cfgSecurityEnabled, cfgToolsCommands } from "@thesiclab/trailcam-coding-agent/tools/settings";
+import { VIBE_TOOL_NAMES } from "@thesiclab/trailcam-coding-agent/tools/vibe";
+import { resetYieldTurnState } from "@thesiclab/trailcam-coding-agent/tools/yield";
+import { logger, removeSyncWithRetries, Snowflake, untilAborted } from "@thesiclab/trailcam-utils";
 import { bareSessionOptions } from "./helpers/sdk-bare-session";
 
 type ToolOpts = Partial<

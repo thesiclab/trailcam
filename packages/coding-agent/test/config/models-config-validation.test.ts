@@ -1,18 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { AuthStorage } from "@oh-my-pi/pi-ai";
-import { AXES } from "@oh-my-pi/pi-catalog/compat/axes";
-import { OmpErrors } from "@oh-my-pi/omptype";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
+import { AuthStorage } from "@thesiclab/trailcam-ai";
+import { AXES } from "@thesiclab/trailcam-catalog/compat/axes";
+import { OmpErrors } from "@thesiclab/trailcam-omptype";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
 import {
 	ModelsConfigFile,
 	type ProviderValidationConfig,
 	validateProviderConfiguration,
-} from "@oh-my-pi/pi-coding-agent/config/models-config";
-import { getModelsConfigSchema } from "@oh-my-pi/pi-coding-agent/config/models-config-schema-bundle";
-import { type ModelsConfig, ModelsConfigSchema } from "@oh-my-pi/pi-coding-agent/config/models-config-schema";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/config/models-config";
+import { getModelsConfigSchema } from "@thesiclab/trailcam-coding-agent/config/models-config-schema-bundle";
+import { type ModelsConfig, ModelsConfigSchema } from "@thesiclab/trailcam-coding-agent/config/models-config-schema";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const baseUrl = "https://api.example.invalid/v1";
 const providerWith = (provider: Record<string, unknown>) => ({

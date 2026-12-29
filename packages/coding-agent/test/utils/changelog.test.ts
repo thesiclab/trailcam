@@ -5,8 +5,8 @@
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { Buffer } from "node:buffer";
-import { cfgStartupChangelogMode } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { TempDir, VERSION } from "@oh-my-pi/pi-utils";
+import { cfgStartupChangelogMode } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import { TempDir, VERSION } from "@thesiclab/trailcam-utils";
 import { lookup } from "../../src/config/registry";
 import { Settings } from "../../src/config/settings";
 import {

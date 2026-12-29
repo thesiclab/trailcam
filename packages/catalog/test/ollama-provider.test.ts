@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { streamOllama } from "@oh-my-pi/pi-ai/providers/ollama";
-import type { Tool } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { clampThinkingLevelForModel } from "@oh-my-pi/pi-catalog/model-thinking";
-import { ollamaModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
-import type { Api, ModelSpec } from "@oh-my-pi/pi-catalog/types";
+import { streamOllama } from "@thesiclab/trailcam-ai/providers/ollama";
+import type { Tool } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { clampThinkingLevelForModel } from "@thesiclab/trailcam-catalog/model-thinking";
+import { ollamaModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
+import type { Api, ModelSpec } from "@thesiclab/trailcam-catalog/types";
 import { modelSpec, ollamaChat, ollamaHost, type ShowReply } from "./helpers/tcatalog2";
 
 const LOCAL_V1 = "http://127.0.0.1:11434/v1";

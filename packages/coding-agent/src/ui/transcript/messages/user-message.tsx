@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The user's turn: a head-less user-toned card holding the prompt as
  * Markdown under its attached images (the terminal draws the images under
@@ -16,10 +16,10 @@
  *
  * Terminal look: `omp.user` (`src/ui/styles/messages/user.ts`).
  */
-import type { ImageContent, MessageReplyTarget } from "@oh-my-pi/pi-ai";
-import { For, type JSXNode, nativeSupports, type Reactive, read, Show } from "@oh-my-pi/pi-tui";
-import { formatBytes } from "@oh-my-pi/pi-utils";
-import type { RichTextAtom, RichTextPart, TspSpan } from "@oh-my-pi/pi-wire";
+import type { ImageContent, MessageReplyTarget } from "@thesiclab/trailcam-ai";
+import { For, type JSXNode, nativeSupports, type Reactive, read, Show } from "@thesiclab/trailcam-tui";
+import { formatBytes } from "@thesiclab/trailcam-utils";
+import type { RichTextAtom, RichTextPart, TspSpan } from "@thesiclab/trailcam-wire";
 import {
 	expandUnwrappedPastes,
 	type RichTextTermChip,

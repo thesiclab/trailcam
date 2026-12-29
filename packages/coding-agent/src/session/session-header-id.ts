@@ -1,4 +1,4 @@
-import { jsonContainerEnd, peekFile, peekFileSync, tryParseJson } from "@oh-my-pi/pi-utils";
+import { jsonContainerEnd, peekFile, peekFileSync, tryParseJson } from "@thesiclab/trailcam-utils";
 import type { FileEntry, SessionHeader } from "./session-entries";
 import { parseTitleSlotLine } from "./session-title-slot";
 

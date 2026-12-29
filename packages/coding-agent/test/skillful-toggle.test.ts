@@ -2,17 +2,17 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test"
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { UserMessage } from "@oh-my-pi/pi-ai";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import type { Skill } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { createAgentSession } from "@oh-my-pi/pi-coding-agent/sdk";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { BUILTIN_MODE_SLASH_COMMANDS } from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-modes";
-import type { SlashCommandRuntime } from "@oh-my-pi/pi-coding-agent/slash-commands/types";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { cfgSkillful } from "@oh-my-pi/pi-coding-agent/session/settings";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { UserMessage } from "@thesiclab/trailcam-ai";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import type { Skill } from "@thesiclab/trailcam-coding-agent/extensibility/skills";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { createAgentSession } from "@thesiclab/trailcam-coding-agent/sdk";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { BUILTIN_MODE_SLASH_COMMANDS } from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-modes";
+import type { SlashCommandRuntime } from "@thesiclab/trailcam-coding-agent/slash-commands/types";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { cfgSkillful } from "@thesiclab/trailcam-coding-agent/session/settings";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 import { cleanupTempHome } from "./helpers/temp-home-cleanup";
 

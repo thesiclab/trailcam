@@ -1,4 +1,4 @@
-import { Command, Flags } from "@oh-my-pi/pi-utils/cli";
+import { Command, Flags } from "@thesiclab/trailcam-utils/cli";
 import { importOmpHelp } from "../cli/command-help";
 import { runImportOmp } from "../trailcam/import-omp";
 

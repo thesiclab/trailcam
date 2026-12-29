@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { isPromptCachePersistent } from "@oh-my-pi/pi-catalog/compat/prompt-cache-persistent";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { isPromptCachePersistent } from "@thesiclab/trailcam-catalog/compat/prompt-cache-persistent";
 import { spec } from "./helpers/ucatalog2";
 
 test("only the logged-in Codex endpoint keeps prompt caches indefinitely", () => {

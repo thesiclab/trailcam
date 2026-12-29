@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import * as path from "node:path";
 import type { BlobDestinationId } from "../src/blob-broker/destinations";
 import type { BlobUploadRequest } from "../src/blob-broker/publication";

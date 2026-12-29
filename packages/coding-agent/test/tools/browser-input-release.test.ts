@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { clickAt, pressKey } from "@oh-my-pi/pi-coding-agent/tools/browser/interactions";
+import { clickAt, pressKey } from "@thesiclab/trailcam-coding-agent/tools/browser/interactions";
 import type { Page } from "puppeteer-core";
 
 /** A page whose keyboard records what is sent; `up` decides how each release settles. */

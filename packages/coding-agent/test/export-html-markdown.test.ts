@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Element } from "@oh-my-pi/pi-utils/dom";
+import type { Element } from "@thesiclab/trailcam-utils/dom";
 import { messageEntry, renderExportViewer } from "./helpers/codingagen-18";
 
 function renderMarkdown(source: string): Element {

@@ -1,10 +1,10 @@
 import { expect, it } from "bun:test";
-import { type AssistantMessage, Effort, type FetchImpl, streamSimple } from "@oh-my-pi/pi-ai";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import type { InteractionsRequest } from "@oh-my-pi/pi-ai/providers/google-interactions";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { createSettingsAwareStreamFn } from "@oh-my-pi/pi-coding-agent/session/settings-stream-fn";
+import { type AssistantMessage, Effort, type FetchImpl, streamSimple } from "@thesiclab/trailcam-ai";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import type { InteractionsRequest } from "@thesiclab/trailcam-ai/providers/google-interactions";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { createSettingsAwareStreamFn } from "@thesiclab/trailcam-coding-agent/session/settings-stream-fn";
 import { stubTool, useSessionHarness } from "./helpers/agent-session-9";
 
 // A stream that died after the reply's text rendered used to end the session on the stall

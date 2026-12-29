@@ -10,10 +10,10 @@
  * that fails before its reply starts moves on to the next candidate. Serving
  * ends when stdin does.
  */
-import type { Api, Model } from "@oh-my-pi/pi-ai";
-import type { ModelKind } from "@oh-my-pi/pi-catalog/types";
-import { createAuthGatewayRouter, serveAuthGatewayStdio } from "@oh-my-pi/pi-ai/auth-gateway";
-import { getProjectDir, isRecord, logger, postmortem, VERSION } from "@oh-my-pi/pi-utils";
+import type { Api, Model } from "@thesiclab/trailcam-ai";
+import type { ModelKind } from "@thesiclab/trailcam-catalog/types";
+import { createAuthGatewayRouter, serveAuthGatewayStdio } from "@thesiclab/trailcam-ai/auth-gateway";
+import { getProjectDir, isRecord, logger, postmortem, VERSION } from "@thesiclab/trailcam-utils";
 import { ModelRegistry } from "../config/model-registry";
 import { formatModelStringWithRouting, normalizeModelPatternList, resolveCliModel } from "../config/model-resolver";
 import { Settings } from "../config/settings";

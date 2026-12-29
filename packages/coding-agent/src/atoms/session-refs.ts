@@ -1,7 +1,7 @@
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AudioContent, ImageContent, UserContentBlock } from "@oh-my-pi/pi-ai";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import { flattenRichText, type RichText, type RichTextAtom, type RichTextPart } from "@oh-my-pi/pi-wire";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AudioContent, ImageContent, UserContentBlock } from "@thesiclab/trailcam-ai";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import { flattenRichText, type RichText, type RichTextAtom, type RichTextPart } from "@thesiclab/trailcam-wire";
 import type { ModelMention } from "../session/model-mention-syntax";
 import type { SessionEntry } from "../session/session-entries";
 import { imageAttachmentSource } from "../utils/image-source";

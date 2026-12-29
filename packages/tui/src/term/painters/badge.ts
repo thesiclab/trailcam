@@ -1,5 +1,5 @@
 /** `badge`: a short tone-colored chip (`[truncated]`, `[3]`). */
-import type { TspBadgeProps, TspTone } from "@oh-my-pi/pi-wire";
+import type { TspBadgeProps, TspTone } from "@thesiclab/trailcam-wire";
 import { truncate } from "../../text/width";
 import { type Block, definePainter, EMPTY_BLOCK, type PaintContext } from "../paint";
 

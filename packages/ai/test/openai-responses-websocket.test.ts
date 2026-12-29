@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
-import { streamSimple } from "@oh-my-pi/pi-ai";
-import { type as schemaType } from "@oh-my-pi/omptype";
-import { streamOpenAIResponses, type OpenAIResponsesOptions } from "@oh-my-pi/pi-ai/providers/openai-responses";
+import { streamSimple } from "@thesiclab/trailcam-ai";
+import { type as schemaType } from "@thesiclab/trailcam-omptype";
+import { streamOpenAIResponses, type OpenAIResponsesOptions } from "@thesiclab/trailcam-ai/providers/openai-responses";
 import type {
 	AssistantMessage,
 	AssistantMessageEventStream,
@@ -11,8 +11,8 @@ import type {
 	ProviderSessionState,
 	SimpleStreamOptions,
 	Tool,
-} from "@oh-my-pi/pi-ai/types";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+} from "@thesiclab/trailcam-ai/types";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import {
 	endpoint as createEndpoint,
 	type EndpointBehavior,

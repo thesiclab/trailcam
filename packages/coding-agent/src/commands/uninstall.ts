@@ -1,5 +1,5 @@
-import { Command, Flags } from "@oh-my-pi/pi-utils/cli";
-import { $which } from "@oh-my-pi/pi-utils/which";
+import { Command, Flags } from "@thesiclab/trailcam-utils/cli";
+import { $which } from "@thesiclab/trailcam-utils/which";
 import { uninstallHelp } from "../cli/command-help";
 import { confirmImport } from "../trailcam/import-confirm";
 import { runUninstall } from "../trailcam/uninstall";

@@ -1,6 +1,6 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /** The stats-dashboard notice: where the dashboard runs and a button opening it. */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
 import "../../styles/panels/stats-notice";
 import { ActionButton } from "./common";
 

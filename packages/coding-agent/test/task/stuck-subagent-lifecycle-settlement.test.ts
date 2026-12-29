@@ -1,24 +1,24 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { AgentBusyError, type AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async/job-manager";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentLifecycleManager } from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession, AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+import { AgentBusyError, type AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async/job-manager";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession, AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import {
 	type SubagentLifecyclePayload,
 	TASK_SUBAGENT_LIFECYCLE_CHANNEL,
 	TaskTool,
-} from "@oh-my-pi/pi-coding-agent/task";
-import * as discoveryModule from "@oh-my-pi/pi-coding-agent/task/discovery";
-import * as executorModule from "@oh-my-pi/pi-coding-agent/task/executor";
-import { attachIrcWakeTurnMonitor, runSubagentFollowUpTurn } from "@oh-my-pi/pi-coding-agent/task/executor";
-import { SessionObserverRegistry } from "@oh-my-pi/pi-coding-agent/task/session-observer-registry";
-import type { TaskToolDetails } from "@oh-my-pi/pi-coding-agent/task/task-details";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import * as streamingOutput from "@oh-my-pi/pi-coding-agent/tools/streaming-output";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
+} from "@thesiclab/trailcam-coding-agent/task";
+import * as discoveryModule from "@thesiclab/trailcam-coding-agent/task/discovery";
+import * as executorModule from "@thesiclab/trailcam-coding-agent/task/executor";
+import { attachIrcWakeTurnMonitor, runSubagentFollowUpTurn } from "@thesiclab/trailcam-coding-agent/task/executor";
+import { SessionObserverRegistry } from "@thesiclab/trailcam-coding-agent/task/session-observer-registry";
+import type { TaskToolDetails } from "@thesiclab/trailcam-coding-agent/task/task-details";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import * as streamingOutput from "@thesiclab/trailcam-coding-agent/tools/streaming-output";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
 import { fakeSession, taskAgent } from "../helpers/ucodingagen9";
 afterEach(() => vi.restoreAllMocks());
 

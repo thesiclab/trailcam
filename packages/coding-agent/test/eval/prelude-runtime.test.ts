@@ -1,14 +1,14 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import type { ImageContent, Message } from "@oh-my-pi/pi-ai";
-import { getBundledModels } from "@oh-my-pi/pi-catalog/models";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { EvalPreludeDefinition } from "@oh-my-pi/pi-coding-agent/eval/preludes";
-import { executeJs } from "@oh-my-pi/pi-coding-agent/eval/js/executor";
-import { disposeAllVmContexts } from "@oh-my-pi/pi-coding-agent/eval/js/context-manager";
-import { disposeAllKernelSessions, executePython } from "@oh-my-pi/pi-coding-agent/eval/py/executor";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { EvalTool } from "@oh-my-pi/pi-coding-agent/tools/eval";
-import { normalizeModelContextMessages } from "@oh-my-pi/pi-coding-agent/utils/image-loading";
+import type { ImageContent, Message } from "@thesiclab/trailcam-ai";
+import { getBundledModels } from "@thesiclab/trailcam-catalog/models";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { EvalPreludeDefinition } from "@thesiclab/trailcam-coding-agent/eval/preludes";
+import { executeJs } from "@thesiclab/trailcam-coding-agent/eval/js/executor";
+import { disposeAllVmContexts } from "@thesiclab/trailcam-coding-agent/eval/js/context-manager";
+import { disposeAllKernelSessions, executePython } from "@thesiclab/trailcam-coding-agent/eval/py/executor";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { EvalTool } from "@thesiclab/trailcam-coding-agent/tools/eval";
+import { normalizeModelContextMessages } from "@thesiclab/trailcam-coding-agent/utils/image-loading";
 
 const IMAGE_DATA = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).toString("base64");
 

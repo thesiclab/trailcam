@@ -1,5 +1,5 @@
-import { buildParams, type OpenAIResponsesOptions } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
+import { buildParams, type OpenAIResponsesOptions } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
 import type {
 	Api,
 	AssistantMessage,
@@ -12,8 +12,8 @@ import type {
 	SimpleStreamOptions,
 	TextContent,
 	ToolResultMessage,
-} from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+} from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { sse, textEvents } from "../fixtures/openai-responses-server";
 
 export type WireItem = Record<string, unknown>;

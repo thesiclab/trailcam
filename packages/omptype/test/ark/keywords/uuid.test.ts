@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype/ark";
+import { type } from "@thesiclab/trailcam-omptype/ark";
 import { err, expectOutcome } from "../../helpers/tomptype1";
 
 const v4 = "f70b8242-dd57-4e6b-b0b7-649d997140a0";

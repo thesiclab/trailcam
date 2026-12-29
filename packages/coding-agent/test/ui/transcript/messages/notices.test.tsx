@@ -1,12 +1,12 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { afterEach, expect, test } from "bun:test";
-import { signal } from "@oh-my-pi/pi-tui";
-import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { ResolvedTheme } from "@oh-my-pi/pi-tui/theme/theme";
-import type { TspSpan, TspText } from "@oh-my-pi/pi-wire";
+import { signal } from "@thesiclab/trailcam-tui";
+import { paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { ResolvedTheme } from "@thesiclab/trailcam-tui/theme/theme";
+import type { TspSpan, TspText } from "@thesiclab/trailcam-wire";
 import type { NotificationRule } from "../../../../src/session/transcript/ttsr-notification";
 import {
 	MessageNotice,

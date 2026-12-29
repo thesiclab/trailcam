@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import * as mcpClient from "@oh-my-pi/pi-coding-agent/mcp/client";
-import * as mcpConfigWriter from "@oh-my-pi/pi-coding-agent/mcp/config-writer";
-import type { MCPConfigFile, MCPStdioServerConfig } from "@oh-my-pi/pi-coding-agent/mcp/types";
-import { MCPCommandController } from "@oh-my-pi/pi-coding-agent/modes/controllers/mcp-command-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
+import * as mcpClient from "@thesiclab/trailcam-coding-agent/mcp/client";
+import * as mcpConfigWriter from "@thesiclab/trailcam-coding-agent/mcp/config-writer";
+import type { MCPConfigFile, MCPStdioServerConfig } from "@thesiclab/trailcam-coding-agent/mcp/types";
+import { MCPCommandController } from "@thesiclab/trailcam-coding-agent/modes/controllers/mcp-command-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
 import { useMcpTestEnv, writeMcpConfig } from "./helpers/halve-mcp-command";
 import {
 	type ContextOverrides,

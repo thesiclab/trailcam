@@ -39,8 +39,8 @@ import { prepareHighlighting } from "./text/highlight";
 import type { FramePlan, InputEvent, TerminalDriver } from "./driver/contract";
 import type { MouseTracking } from "./driver/io";
 import { CURSOR_HIDE } from "./driver/output/ansi";
-import { logger } from "@oh-my-pi/pi-utils";
-import { markExpectedCleanupError } from "@oh-my-pi/pi-utils/postmortem";
+import { logger } from "@thesiclab/trailcam-utils";
+import { markExpectedCleanupError } from "@thesiclab/trailcam-utils/postmortem";
 import { type Accessor, type Reactive, signal } from "./reactive";
 
 /** Configuration of {@link startHost}. */

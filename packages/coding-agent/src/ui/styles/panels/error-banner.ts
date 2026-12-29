@@ -1,6 +1,6 @@
 /** The error banner: the message between error rules, capped at four rows, then the dismissal note. */
-import { type Block, defineRolePainter } from "@oh-my-pi/pi-tui/term/paint";
-import { wrap } from "@oh-my-pi/pi-tui/text/width";
+import { type Block, defineRolePainter } from "@thesiclab/trailcam-tui/term/paint";
+import { wrap } from "@thesiclab/trailcam-tui/text/width";
 import { terminalPaddingX } from "../terminal-padding";
 import { expandKeyLabel } from "../../keys/hints";
 

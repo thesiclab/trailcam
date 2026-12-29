@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The composer-shape picker's preview: a read-only prompt in the highlighted shape's chrome, with the session's
  * status line (`createStatusLine(…).chrome`) where that shape puts it; natively it names the shape over the prompt.
  * Terminal look: `src/ui/styles/overlays/composer-shape-preview.ts`.
  */
-import { type Accessor, type JSXNode } from "@oh-my-pi/pi-tui";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import { type Accessor, type JSXNode } from "@thesiclab/trailcam-tui";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import type { StatusChrome } from "../status/status-line";
 import { composerShape } from "../styles/composer/shapes";
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { type Gateway, startGateway } from "./helpers/tai7";
 
 const openaiSpeech = getBundledModel("deepinfra", "hexgrad/Kokoro-82M");

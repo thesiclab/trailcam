@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { ptree, TempDir } from "@oh-my-pi/pi-utils";
+import { ptree, TempDir } from "@thesiclab/trailcam-utils";
 
 const compatPath = import.meta.resolve("../../src/extensibility/plugins/legacy-pi-compat.ts");
 
@@ -36,8 +36,10 @@ describe("bundled extension modules", () => {
 		await Bun.write(
 			entry,
 			[
-				'import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";',
-				'import format, { double } from "@oh-my-pi/pi-utils/virtual-fixture";',
+				'import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";',
+				// Oh My Pi's name for the same package.
+				`import format from "@${"oh-my-pi"}/pi-utils/virtual-fixture";`,
+				'import { double } from "@thesiclab/trailcam-utils/virtual-fixture";',
 				"export { currentTheme };",
 				"export function describe(value) { return format(double(value)); }",
 			].join("\n"),
@@ -47,8 +49,8 @@ describe("bundled extension modules", () => {
 			dir,
 			`import * as host from ${JSON.stringify(runtimePath)};
 import { installLegacyPiSpecifierShim, loadLegacyPiModule } from ${JSON.stringify(compatPath)};`,
-			`"@oh-my-pi/pi-tui/theme/runtime": async () => host,
-"@oh-my-pi/pi-utils/virtual-fixture": async () => ({ default: value => "value=" + value, double: value => value * 2 }),
+			`"@thesiclab/trailcam-tui/theme/runtime": async () => host,
+"@thesiclab/trailcam-utils/virtual-fixture": async () => ({ default: value => "value=" + value, double: value => value * 2 }),
 "unused": async () => { throw new Error("unrelated host module evaluated"); },`,
 			`const extension = await loadLegacyPiModule(${JSON.stringify(entry)});
 console.log(JSON.stringify({ sharedTheme: extension.currentTheme === host.currentTheme, formatted: extension.describe(21) }));`,
@@ -65,8 +67,8 @@ console.log(JSON.stringify({ sharedTheme: extension.currentTheme === host.curren
 		await Bun.write(
 			entry,
 			[
-				"/** @jsxImportSource @oh-my-pi/pi-tui */",
-				'export const pragmaText = "@jsxImportSource @oh-my-pi/pi-tui";',
+				"/** @jsxImportSource @thesiclab/trailcam-tui */",
+				'export const pragmaText = "@jsxImportSource @thesiclab/trailcam-tui";',
 				'export const node = () => <text spans={[{ t: "A" }]} />;',
 			].join("\n"),
 		);
@@ -80,18 +82,18 @@ console.log(JSON.stringify({ sharedTheme: extension.currentTheme === host.curren
 import { __rewriteLegacyExtensionSourceForTests, installLegacyPiSpecifierShim } from ${JSON.stringify(compatPath)};
 const servedKeys = [];
 const serve = (key, module) => async () => { servedKeys.push(key); return module; };`,
-			`"@oh-my-pi/pi-tui": async () => { throw new Error("pi-tui root evaluated"); },
-${runtimes.map(([name], i) => `"@oh-my-pi/pi-tui/${name}": serve("@oh-my-pi/pi-tui/${name}", runtime${i}),`).join("\n")}`,
+			`"@thesiclab/trailcam-tui": async () => { throw new Error("pi-tui root evaluated"); },
+${runtimes.map(([name], i) => `"@thesiclab/trailcam-tui/${name}": serve("@thesiclab/trailcam-tui/${name}", runtime${i}),`).join("\n")}`,
 			`const rewritten = await __rewriteLegacyExtensionSourceForTests(await Bun.file(${JSON.stringify(entry)}).text(), ${JSON.stringify(entry)});
 await Bun.write(${JSON.stringify(rewrittenEntry)}, rewritten);
 const extension = await import(${JSON.stringify(rewrittenEntry)});
 console.log(JSON.stringify({ pragma: rewritten.split("\\n")[0], pragmaText: extension.pragmaText, kind: extension.node().kind, servedKeys }));`,
 		);
 		expect(observed).toMatchObject({
-			pragma: "/** @jsxImportSource omp-legacy-pi-bundled:@oh-my-pi/pi-tui */",
-			pragmaText: "@jsxImportSource @oh-my-pi/pi-tui",
+			pragma: "/** @jsxImportSource omp-legacy-pi-bundled:@thesiclab/trailcam-tui */",
+			pragmaText: "@jsxImportSource @thesiclab/trailcam-tui",
 			kind: "text",
-			servedKeys: [expect.stringMatching(/^@oh-my-pi\/pi-tui\/jsx(-dev)?-runtime$/)],
+			servedKeys: [expect.stringMatching(/^@thesiclab\/trailcam-tui\/jsx(-dev)?-runtime$/)],
 		});
 	});
 });

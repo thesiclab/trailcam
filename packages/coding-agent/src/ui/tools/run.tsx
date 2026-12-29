@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * One run of a command or code cell as one box (`omp.run`): its input, its
  * output, and a foot naming the state with the run time. Shared by the
@@ -6,10 +6,10 @@
  * card (`src/ui/styles/tools/run.ts`).
  */
 import * as path from "node:path";
-import { formatBytes, getProjectDir, parseSpillUrl, sanitizeText, spillUrl } from "@oh-my-pi/pi-utils";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import type { TspSpan, TspTone } from "@oh-my-pi/pi-wire";
+import { formatBytes, getProjectDir, parseSpillUrl, sanitizeText, spillUrl } from "@thesiclab/trailcam-utils";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import type { TspSpan, TspTone } from "@thesiclab/trailcam-wire";
 import {
 	formatArtifactErrorNotice,
 	formatTruncationMetaNotice,

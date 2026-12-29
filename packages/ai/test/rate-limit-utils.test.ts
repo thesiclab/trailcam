@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { ProviderHttpError } from "@oh-my-pi/pi-ai/error";
-import { classify, Flag, is, isUsageLimit, retriable } from "@oh-my-pi/pi-ai/error/flags";
+import { ProviderHttpError } from "@thesiclab/trailcam-ai/error";
+import { classify, Flag, is, isUsageLimit, retriable } from "@thesiclab/trailcam-ai/error/flags";
 import {
 	calculateRateLimitBackoffMs,
 	is402BillingCapBody,
@@ -12,10 +12,10 @@ import {
 	isUsageLimitStatus,
 	matchesUsageLimitText,
 	parseRateLimitReason,
-} from "@oh-my-pi/pi-ai/error/rate-limit";
-import { streamGoogle } from "@oh-my-pi/pi-ai/providers/google";
-import type { FetchImpl, Model } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+} from "@thesiclab/trailcam-ai/error/rate-limit";
+import { streamGoogle } from "@thesiclab/trailcam-ai/providers/google";
+import type { FetchImpl, Model } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 
 // MiniMax CN Token Plan exhaustion (2067): phrased 用量上限, not 使用上限 like Zhipu.
 const MINIMAX_CN =

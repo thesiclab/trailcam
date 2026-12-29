@@ -1,24 +1,32 @@
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
-import { clearCustomApis, registerCustomApi } from "@oh-my-pi/pi-ai/api-registry";
-import { renderDemotedThinking } from "@oh-my-pi/pi-ai/dialect";
+import { clearCustomApis, registerCustomApi } from "@thesiclab/trailcam-ai/api-registry";
+import { renderDemotedThinking } from "@thesiclab/trailcam-ai/dialect";
 import {
 	applyOpenRouterRoutingVariant,
 	convertMessages,
 	type OpenAICompletionsOptions,
 	parseChunkUsage,
 	streamOpenAICompletions,
-} from "@oh-my-pi/pi-ai/providers/openai-completions";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { Api, AssistantMessage, Context, Model, ModelSpec, OpenAICompat, Tool } from "@oh-my-pi/pi-ai/types";
-import { parseReasoningDetailsSignature } from "@oh-my-pi/pi-ai/utils/reasoning-source";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { withDefusedToolMarkup } from "@oh-my-pi/pi-ai/utils/tool-markup-defuse";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { clampThinkingLevelForModel, getSupportedEfforts } from "@oh-my-pi/pi-catalog/model-thinking";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import type { ResolvedOpenAICompat } from "@oh-my-pi/pi-catalog/types";
-import { serializeAlibabaTokenPlanCredential } from "@oh-my-pi/pi-catalog/wire/alibaba-token-plan";
+} from "@thesiclab/trailcam-ai/providers/openai-completions";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type {
+	Api,
+	AssistantMessage,
+	Context,
+	Model,
+	ModelSpec,
+	OpenAICompat,
+	Tool,
+} from "@thesiclab/trailcam-ai/types";
+import { parseReasoningDetailsSignature } from "@thesiclab/trailcam-ai/utils/reasoning-source";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { withDefusedToolMarkup } from "@thesiclab/trailcam-ai/utils/tool-markup-defuse";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { clampThinkingLevelForModel, getSupportedEfforts } from "@thesiclab/trailcam-catalog/model-thinking";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import type { ResolvedOpenAICompat } from "@thesiclab/trailcam-catalog/types";
+import { serializeAlibabaTokenPlanCredential } from "@thesiclab/trailcam-catalog/wire/alibaba-token-plan";
 import { minimaxTokenPlanOpenAIModel } from "./helpers";
 import {
 	assistantMessage,

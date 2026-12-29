@@ -3,14 +3,14 @@
  * `ls`/`find` use the cache when fresh (`online-if-uncached`); only `refresh` forces the network
  * (`online`), the supported replacement for deleting `~/.omp/models.db` when the 24h cache lags.
  */
-import type { Api, Model } from "@oh-my-pi/pi-ai";
-import { sendsImageInputOnWire } from "@oh-my-pi/pi-ai/providers/vision-guard";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
-import { getEffectiveTokenCost, getModelPricingStatus } from "@oh-my-pi/pi-catalog/models";
-import { getSupportedEfforts } from "@oh-my-pi/pi-catalog/model-thinking";
-import { type ModelKind, modelKind } from "@oh-my-pi/pi-catalog/types";
-import { formatNumber, getProjectDir, isRecord } from "@oh-my-pi/pi-utils";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+import type { Api, Model } from "@thesiclab/trailcam-ai";
+import { sendsImageInputOnWire } from "@thesiclab/trailcam-ai/providers/vision-guard";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
+import { getEffectiveTokenCost, getModelPricingStatus } from "@thesiclab/trailcam-catalog/models";
+import { getSupportedEfforts } from "@thesiclab/trailcam-catalog/model-thinking";
+import { type ModelKind, modelKind } from "@thesiclab/trailcam-catalog/types";
+import { formatNumber, getProjectDir, isRecord } from "@thesiclab/trailcam-utils";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import type { ConfigError } from "../config/config-file";
 import { ModelRegistry } from "../config/model-registry";
 import { SKIPPED_MODELS_CONFIG_ENTRIES_STAGE } from "../config/models-config";

@@ -1,4 +1,4 @@
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { setImmediate } from "node:timers/promises";
@@ -13,8 +13,8 @@ import {
 	jsonlWindowEnd,
 	parseJsonlLenient,
 	parseJsonlLenientAsync,
-} from "@oh-my-pi/pi-utils";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+} from "@thesiclab/trailcam-utils";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import { Semaphore } from "../task/parallel";
 import {
 	BlobStore,

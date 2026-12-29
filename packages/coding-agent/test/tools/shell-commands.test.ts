@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { executeBash } from "@oh-my-pi/pi-coding-agent/exec/bash-executor";
-import { shellStep, traceCommands } from "@oh-my-pi/pi-coding-agent/tools/shell-commands";
-import { persistedShellTrace } from "@oh-my-pi/pi-coding-agent/tools/shell-viz";
-import type { ShellTrace } from "@oh-my-pi/pi-wire";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { executeBash } from "@thesiclab/trailcam-coding-agent/exec/bash-executor";
+import { shellStep, traceCommands } from "@thesiclab/trailcam-coding-agent/tools/shell-commands";
+import { persistedShellTrace } from "@thesiclab/trailcam-coding-agent/tools/shell-viz";
+import type { ShellTrace } from "@thesiclab/trailcam-wire";
 
 describe("traceCommands", () => {
 	let dir: string;

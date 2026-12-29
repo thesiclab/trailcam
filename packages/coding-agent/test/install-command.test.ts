@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
-import { resolveCliArgv } from "@oh-my-pi/pi-coding-agent/cli-commands";
-import { looksLikeLocalPath } from "@oh-my-pi/pi-coding-agent/commands/install";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { resolveCliArgv } from "@thesiclab/trailcam-coding-agent/cli-commands";
+import { looksLikeLocalPath } from "@thesiclab/trailcam-coding-agent/commands/install";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 test("routes install to management rather than treating it as a model prompt (#1496)", () => {
 	expect(resolveCliArgv(["install", "./my-extension"])).toEqual({ argv: ["install", "./my-extension"] });
@@ -21,7 +21,7 @@ test.each([
 	["~/extensions/foo", true],
 	["C:\\extensions\\foo", true],
 	["D:/extensions/foo", true],
-	["@oh-my-pi/exa", false],
+	["@scope/plugin", false],
 	["my-pkg@1.2.3", false],
 	["name@marketplace", false],
 ])("classifies %s for local linking or installation", (spec, local) => {

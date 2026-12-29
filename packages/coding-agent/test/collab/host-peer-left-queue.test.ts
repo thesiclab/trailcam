@@ -8,10 +8,10 @@
  * `hello` that arrived *before* the departure can land *after* it.
  */
 import { afterEach, expect, it, spyOn } from "bun:test";
-import type { CollabHost } from "@oh-my-pi/pi-coding-agent/collab/host";
-import { importRoomKey } from "@oh-my-pi/pi-coding-agent/collab/crypto";
-import { type CollabFrame, parseCollabLink } from "@oh-my-pi/pi-coding-agent/collab/protocol";
-import { CollabSocket } from "@oh-my-pi/pi-coding-agent/collab/relay-client";
+import type { CollabHost } from "@thesiclab/trailcam-coding-agent/collab/host";
+import { importRoomKey } from "@thesiclab/trailcam-coding-agent/collab/crypto";
+import { type CollabFrame, parseCollabLink } from "@thesiclab/trailcam-coding-agent/collab/protocol";
+import { CollabSocket } from "@thesiclab/trailcam-coding-agent/collab/relay-client";
 import { defer, joinRawGuest, runDeferred, startHost } from "../helpers/tcodingagen21";
 import { FakeWebSocket, installInMemoryRelay, uninstallInMemoryRelay } from "./helpers/in-memory-relay";
 import {

@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import * as os from "node:os";
-import { RunOutput } from "@oh-my-pi/pi-coding-agent/tools/browser/run-output";
-import { type DomQuery, domQueryFor } from "@oh-my-pi/pi-coding-agent/tools/browser/tern/dom";
-import { parseTernSelector, type TernSelector } from "@oh-my-pi/pi-coding-agent/tools/browser/tern/selectors";
-import { TernTab } from "@oh-my-pi/pi-coding-agent/tools/browser/tern/tern-tab";
-import { TernSocketClient } from "@oh-my-pi/pi-coding-agent/tools/browser/tern/wire";
+import { RunOutput } from "@thesiclab/trailcam-coding-agent/tools/browser/run-output";
+import { type DomQuery, domQueryFor } from "@thesiclab/trailcam-coding-agent/tools/browser/tern/dom";
+import { parseTernSelector, type TernSelector } from "@thesiclab/trailcam-coding-agent/tools/browser/tern/selectors";
+import { TernTab } from "@thesiclab/trailcam-coding-agent/tools/browser/tern/tern-tab";
+import { TernSocketClient } from "@thesiclab/trailcam-coding-agent/tools/browser/tern/wire";
 import { type FakeAnswer, type FakeDaemon, startFakeDaemon } from "./tern-fake-daemon";
 
 type Fields = Record<string, unknown>;

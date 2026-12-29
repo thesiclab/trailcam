@@ -7,8 +7,8 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import { isCompiledBinary } from "@oh-my-pi/pi-utils/env";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import { isCompiledBinary } from "@thesiclab/trailcam-utils/env";
 
 /** Source checkouts (including `bun link`) update through git, not the installer. */
 export function isSourceCheckout(): boolean {

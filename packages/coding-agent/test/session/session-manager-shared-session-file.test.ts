@@ -1,10 +1,13 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, setDefaultTimeout } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { readSessionHeaderId } from "@oh-my-pi/pi-coding-agent/session/session-loader";
-import { SessionManager, type SessionPersistenceNotice } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { FileSessionStorage, tryAcquireSessionLease } from "@oh-my-pi/pi-coding-agent/session/session-storage";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { readSessionHeaderId } from "@thesiclab/trailcam-coding-agent/session/session-loader";
+import {
+	SessionManager,
+	type SessionPersistenceNotice,
+} from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { FileSessionStorage, tryAcquireSessionLease } from "@thesiclab/trailcam-coding-agent/session/session-storage";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { IsolatedDaemon } from "../fixtures/daemon-harness";
 
 const SESSION_MANAGER_MODULE = path.join(import.meta.dir, "../../src/session/session-manager.ts");

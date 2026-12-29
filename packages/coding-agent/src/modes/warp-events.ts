@@ -1,9 +1,9 @@
 import * as path from "node:path";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { hasMultiplexerSession } from "@oh-my-pi/pi-tui/driver/mux/detect";
-import { wrapTmuxPassthrough } from "@oh-my-pi/pi-tui/driver/mux/tmux";
-import { writeTerminalSequence } from "@oh-my-pi/pi-tui/driver/session";
-import { VERSION } from "@oh-my-pi/pi-utils/dirs";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { hasMultiplexerSession } from "@thesiclab/trailcam-tui/driver/mux/detect";
+import { wrapTmuxPassthrough } from "@thesiclab/trailcam-tui/driver/mux/tmux";
+import { writeTerminalSequence } from "@thesiclab/trailcam-tui/driver/session";
+import { VERSION } from "@thesiclab/trailcam-utils/dirs";
 import type { ExtensionContext, ExtensionFactory } from "../extensibility/extensions/types";
 import { isSilentAbort, isUserInterruptAbort, SKILL_PROMPT_MESSAGE_TYPE } from "../session/messages";
 

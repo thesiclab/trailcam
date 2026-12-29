@@ -3,18 +3,18 @@ import * as fs from "node:fs/promises";
 import { createConnection } from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
-import { createDraft } from "@oh-my-pi/pi-coding-agent/commit/selective/draft";
+import { createDraft } from "@thesiclab/trailcam-coding-agent/commit/selective/draft";
 import {
 	ChangeJournal,
 	type ChangeRecord,
 	shellChangeSnapshots,
-} from "@oh-my-pi/pi-coding-agent/commit/selective/journal";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { executeBash } from "@oh-my-pi/pi-coding-agent/exec/bash-executor";
-import { InternalUrlFilesystem } from "@oh-my-pi/pi-coding-agent/internal-urls/url-filesystem";
-import { quotePosixArgv } from "@oh-my-pi/pi-coding-agent/utils/shell-quote";
-import { hasSeccompTracking } from "@oh-my-pi/pi-natives";
-import { isRecord, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/commit/selective/journal";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { executeBash } from "@thesiclab/trailcam-coding-agent/exec/bash-executor";
+import { InternalUrlFilesystem } from "@thesiclab/trailcam-coding-agent/internal-urls/url-filesystem";
+import { quotePosixArgv } from "@thesiclab/trailcam-coding-agent/utils/shell-quote";
+import { hasSeccompTracking } from "@thesiclab/trailcam-natives";
+import { isRecord, TempDir } from "@thesiclab/trailcam-utils";
 import { initWorktreeFixture } from "./helpers/git-worktree";
 import { cleanupTempDirs, commitFiles, initRepo, tempDir } from "./helpers/tcodingagen38";
 import { trackedFilesPrefix } from "./helpers/tracked-files";

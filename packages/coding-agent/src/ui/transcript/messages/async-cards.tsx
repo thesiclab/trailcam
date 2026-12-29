@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Background activity the session reports into the transcript, each a status
  * block hidden with tool activity, plus the IRC coordination cards:
@@ -21,11 +21,11 @@
  * `omp.activity` (`panel.ts`), the `omp.custom` frame (`frame.ts`) and the
  * `omp.irc.*` cards (`src/ui/styles/tools/irc.ts`).
  */
-import { type JSXNode, nativeRendering, type Reactive, read } from "@oh-my-pi/pi-tui";
-import { replaceTabs, truncate } from "@oh-my-pi/pi-tui/text/width";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { formatCount, formatDuration, sanitizeText } from "@oh-my-pi/pi-utils";
-import { type TspSpan, toolIntentLabel } from "@oh-my-pi/pi-wire";
+import { type JSXNode, nativeRendering, type Reactive, read } from "@thesiclab/trailcam-tui";
+import { replaceTabs, truncate } from "@thesiclab/trailcam-tui/text/width";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { formatCount, formatDuration, sanitizeText } from "@thesiclab/trailcam-utils";
+import { type TspSpan, toolIntentLabel } from "@thesiclab/trailcam-wire";
 import type { PersistedSnapshot } from "../../../daemon/daemon-types";
 import type { AsyncNotifyDetails } from "../../../session/transcript/messages";
 import { formatArtifactErrorNotice, type OutputMeta } from "../../../tools/output-meta-format";

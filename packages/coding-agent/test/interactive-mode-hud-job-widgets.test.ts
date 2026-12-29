@@ -1,11 +1,11 @@
 import { describe, expect, it, spyOn } from "bun:test";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AsyncJobSnapshot } from "@oh-my-pi/pi-coding-agent/session/agent-session-types";
-import type { JobWidgetEntry, JobWidgetView } from "@oh-my-pi/pi-coding-agent/tools/details/job-widget";
-import { createRoot, resolveChildren } from "@oh-my-pi/pi-tui";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { describeTree } from "@oh-my-pi/pi-tui/testing/corpus";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AsyncJobSnapshot } from "@thesiclab/trailcam-coding-agent/session/agent-session-types";
+import type { JobWidgetEntry, JobWidgetView } from "@thesiclab/trailcam-coding-agent/tools/details/job-widget";
+import { createRoot, resolveChildren } from "@thesiclab/trailcam-tui";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { describeTree } from "@thesiclab/trailcam-tui/testing/corpus";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { HudPills, type HudPillsModel } from "../src/ui/dock";
 import { useModeHarness } from "./helpers/tcodingagen19";
 

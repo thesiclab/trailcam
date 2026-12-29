@@ -2,11 +2,11 @@ import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { $ } from "bun";
-import { createDraft } from "@oh-my-pi/pi-coding-agent/commit/selective/draft";
-import { ChangeJournal } from "@oh-my-pi/pi-coding-agent/commit/selective/journal";
-import { createCommitPrelude } from "@oh-my-pi/pi-coding-agent/commit/selective/prelude-definition";
-import { EvalTool } from "@oh-my-pi/pi-coding-agent/tools/eval";
-import { quotePosixArgv } from "@oh-my-pi/pi-coding-agent/utils/shell-quote";
+import { createDraft } from "@thesiclab/trailcam-coding-agent/commit/selective/draft";
+import { ChangeJournal } from "@thesiclab/trailcam-coding-agent/commit/selective/journal";
+import { createCommitPrelude } from "@thesiclab/trailcam-coding-agent/commit/selective/prelude-definition";
+import { EvalTool } from "@thesiclab/trailcam-coding-agent/tools/eval";
+import { quotePosixArgv } from "@thesiclab/trailcam-coding-agent/utils/shell-quote";
 import { evalToolSandbox } from "../helpers/codingagen-11";
 import { commitFiles, git, initRepo } from "../helpers/tcodingagen38";
 

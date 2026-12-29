@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { sanitizeText, truncate } from "@oh-my-pi/pi-utils";
+import { sanitizeText, truncate } from "@thesiclab/trailcam-utils";
 import { redactCredentialPatterns } from "../../secrets/patterns";
 
 /** Only a trusted adapter can supply a verifiable running owner. */

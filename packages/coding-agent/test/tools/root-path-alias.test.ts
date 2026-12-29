@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { ToolChoiceQueue } from "@oh-my-pi/pi-coding-agent/session/tool-choice-queue";
-import { createTools, type ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { resolveToCwd } from "@oh-my-pi/pi-coding-agent/tools/path-utils";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { ToolChoiceQueue } from "@thesiclab/trailcam-coding-agent/session/tool-choice-queue";
+import { createTools, type ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { resolveToCwd } from "@thesiclab/trailcam-coding-agent/tools/path-utils";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 import { resultText as getText, toolSession } from "../helpers/ucodingagen7";
 
 function createTestSession(cwd: string, overrides: Partial<ToolSession> = {}): ToolSession {

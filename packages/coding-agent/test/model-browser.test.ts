@@ -1,18 +1,18 @@
 import { afterEach, describe, expect, onTestFinished, setSystemTime, spyOn, test, vi } from "bun:test";
-import { Agent, ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import * as catalog from "@oh-my-pi/pi-catalog/compat/providers";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
+import { Agent, ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import * as catalog from "@thesiclab/trailcam-catalog/compat/providers";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
 import {
 	createModelMentionSource,
 	getModelMentionSuggestions,
-} from "@oh-my-pi/pi-coding-agent/autocomplete/model-mention";
-import { parseMentionQuery } from "@oh-my-pi/pi-coding-agent/autocomplete/mentions/parse";
-import { ModelsMentionSource } from "@oh-my-pi/pi-coding-agent/autocomplete/mentions/sources/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+} from "@thesiclab/trailcam-coding-agent/autocomplete/model-mention";
+import { parseMentionQuery } from "@thesiclab/trailcam-coding-agent/autocomplete/mentions/parse";
+import { ModelsMentionSource } from "@thesiclab/trailcam-coding-agent/autocomplete/mentions/sources/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	buildBrowserItems,
 	buildSearchAffinity,
@@ -20,11 +20,11 @@ import {
 	rankModelItems,
 	resolveRoleAssignments,
 	sortModelItems,
-} from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/model-browser";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+} from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/model-browser";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { createModelBrowserSource } from "../src/modes/model-browser-source";
 import { ModelBrowser, modelPreview } from "../src/ui/overlays/pickers/model-browser";
 import { isSeparator, ModelBrowserState } from "../src/ui/overlays/pickers/model-browser-state";

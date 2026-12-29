@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { isSettled, jsx } from "@oh-my-pi/pi-tui";
-import { PLAIN_THEME } from "@oh-my-pi/pi-tui/theme/plain";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { isSettled, jsx } from "@thesiclab/trailcam-tui";
+import { PLAIN_THEME } from "@thesiclab/trailcam-tui/theme/plain";
 import { createInteractiveModeContext, renderTranscript } from "./helpers/interactive-mode-context";
 
 function successResult() {

@@ -2,8 +2,8 @@
  * Root command for the coding agent CLI.
  */
 
-import { Command } from "@oh-my-pi/pi-utils/cli";
-import * as logger from "@oh-my-pi/pi-utils/logger";
+import { Command } from "@thesiclab/trailcam-utils/cli";
+import * as logger from "@thesiclab/trailcam-utils/logger";
 import { type Args as ParsedArgs, parseArgs, reportCliUsageError } from "../cli/args";
 import { prepareAcpTerminalAuthArgs } from "../modes/acp/terminal-auth";
 import { launchHelp } from "./launch-help";

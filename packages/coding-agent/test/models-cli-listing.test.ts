@@ -1,17 +1,17 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, spyOn } from "bun:test";
-import { AuthStorage } from "@oh-my-pi/pi-ai";
-import type { Api, ModelSpec } from "@oh-my-pi/pi-ai/types";
-import { MODEL_KINDS, type ModelKind, modelKind } from "@oh-my-pi/pi-catalog/types";
+import { AuthStorage } from "@thesiclab/trailcam-ai";
+import type { Api, ModelSpec } from "@thesiclab/trailcam-ai/types";
+import { MODEL_KINDS, type ModelKind, modelKind } from "@thesiclab/trailcam-catalog/types";
 import {
 	type ModelsListingSource,
 	type RunModelsListingOptions,
 	renderProviderModels,
 	runModelsListing,
-} from "@oh-my-pi/pi-coding-agent/cli/models-cli";
-import Models from "@oh-my-pi/pi-coding-agent/commands/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import type { CliConfig } from "@oh-my-pi/pi-utils/cli";
+} from "@thesiclab/trailcam-coding-agent/cli/models-cli";
+import Models from "@thesiclab/trailcam-coding-agent/commands/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import type { CliConfig } from "@thesiclab/trailcam-utils/cli";
 import { testModel } from "./helpers/t-model-3";
 
 /** Runs `action` with stdout captured and returns what it wrote, without ANSI styling. */

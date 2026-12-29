@@ -3,7 +3,7 @@ import {
 	CLOSED_TAB_MEMORY_MS,
 	DOWNLOAD_ARM_GRACE_MS,
 	DownloadAttributor,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/relay/download-attribution";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/relay/download-attribution";
 
 const download = (referrer: string, url = "https://files.example/export.csv") => ({ url, finalUrl: url, referrer });
 const drivesAll = () => true;

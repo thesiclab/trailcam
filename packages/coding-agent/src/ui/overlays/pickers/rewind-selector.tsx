@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Rewind (`/rewind`): pick the turn of the current branch to continue from.
  *
@@ -28,7 +28,7 @@
  * opens with a fork note counting them; outlined, the rest of the branch and
  * each sibling branch stand side by side in a strip.
  */
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
 import {
 	type Accessor,
 	batch,
@@ -44,9 +44,9 @@ import {
 	signal,
 	type UiNode,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { TspMark, TspSpan } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { TspMark, TspSpan } from "@thesiclab/trailcam-wire";
 import type { TranscriptReplica } from "../../../modes/interactive/transcript-replica";
 import type { BranchVariantPath, RewindOpen } from "../../../modes/view-model/overlays/rewind-selector";
 import { messageReplyTarget } from "../../../session/transcript/reply";

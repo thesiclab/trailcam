@@ -46,36 +46,40 @@
  */
 import { vi } from "bun:test";
 import type { FigureCell } from "../../src/ui/transcript/figures/svg";
-import { isSettingsInitialized, Settings, settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { KeybindingsManager } from "@oh-my-pi/pi-coding-agent/config/keybindings/keybindings";
-import type { MCPManager } from "@oh-my-pi/pi-coding-agent/mcp/manager";
-import type { MCPDroppedServer } from "@oh-my-pi/pi-coding-agent/mcp/transforms";
-import type { MCPServerConnection } from "@oh-my-pi/pi-coding-agent/mcp/types";
+import { isSettingsInitialized, Settings, settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { KeybindingsManager } from "@thesiclab/trailcam-coding-agent/config/keybindings/keybindings";
+import type { MCPManager } from "@thesiclab/trailcam-coding-agent/mcp/manager";
+import type { MCPDroppedServer } from "@thesiclab/trailcam-coding-agent/mcp/transforms";
+import type { MCPServerConnection } from "@thesiclab/trailcam-coding-agent/mcp/types";
 import { AppFrame } from "../../src/modes/interactive/frame";
 import { MorganLineCards } from "../../src/modes/interactive/morgan-line";
 import { TranscriptPresenter } from "../../src/modes/interactive/transcript";
-import { OAuthManualInputManager } from "@oh-my-pi/pi-coding-agent/modes/oauth-manual-input";
-import { cfgTerminalShowImages, type ToolActivityMode, usageItems } from "@oh-my-pi/pi-coding-agent/modes/settings";
+import { OAuthManualInputManager } from "@thesiclab/trailcam-coding-agent/modes/oauth-manual-input";
+import {
+	cfgTerminalShowImages,
+	type ToolActivityMode,
+	usageItems,
+} from "@thesiclab/trailcam-coding-agent/modes/settings";
 import type {
 	InteractiveModeContext,
 	PresentOptions,
 	StatusLineModel,
 	WorkingKind,
-} from "@oh-my-pi/pi-coding-agent/modes/types";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { RequestMonitor } from "@oh-my-pi/pi-coding-agent/session/request-trace";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { ServedModelTracker } from "@oh-my-pi/pi-coding-agent/session/transcript/served-model-marker";
+} from "@thesiclab/trailcam-coding-agent/modes/types";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { RequestMonitor } from "@thesiclab/trailcam-coding-agent/session/request-trace";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { ServedModelTracker } from "@thesiclab/trailcam-coding-agent/session/transcript/served-model-marker";
 import { getAssistantMessageLinkTargets } from "../../src/session/transcript/link-targets";
 import type { BlockOptions, InputInterceptor, OverlayOptions } from "../../src/ui/shell";
 import type { OverlayHandle } from "../../src/ui/shell/overlays";
 import { ViewList } from "../../src/ui/shell/views";
-import type { StatusFacts, StatusLineSettings } from "@oh-my-pi/pi-coding-agent/ui/status/facts";
-import { TokenRateMeter } from "@oh-my-pi/pi-coding-agent/utils/token-rate";
-import { type JSXNode, type KeyEvent, type Signal, signal } from "@oh-my-pi/pi-tui";
-import type { InputEvent } from "@oh-my-pi/pi-tui/driver/index";
-import type { RichText, RichTextNode } from "@oh-my-pi/pi-wire";
-import { createTestTerminal, type TestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
+import type { StatusFacts, StatusLineSettings } from "@thesiclab/trailcam-coding-agent/ui/status/facts";
+import { TokenRateMeter } from "@thesiclab/trailcam-coding-agent/utils/token-rate";
+import { type JSXNode, type KeyEvent, type Signal, signal } from "@thesiclab/trailcam-tui";
+import type { InputEvent } from "@thesiclab/trailcam-tui/driver/index";
+import type { RichText, RichTextNode } from "@thesiclab/trailcam-wire";
+import { createTestTerminal, type TestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
 
 type AnyFn = (...args: never[]) => unknown;
 

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { parseSasLength, sampleSas, sasLine, sasNotice, sasReading, watchSas } from "../../../../extensions/item17/sas";
 
 const locked = JSON.stringify({ mode: "locked", seconds_left: null, valid_for_ms: 4999 });

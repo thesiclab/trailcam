@@ -1,8 +1,14 @@
-import { resolveCatalogPolicy } from "@oh-my-pi/pi-catalog/compat/catalog-policy";
-import { resolveResponsesWebSocketPreference } from "@oh-my-pi/pi-catalog/compat/responses-websocket";
-import type { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { minimumSupportedEffort } from "@oh-my-pi/pi-catalog/model-thinking";
-import { $flag, cloneJsonTree, isUnexpectedSocketCloseMessage, logger, structuredCloneJSON } from "@oh-my-pi/pi-utils";
+import { resolveCatalogPolicy } from "@thesiclab/trailcam-catalog/compat/catalog-policy";
+import { resolveResponsesWebSocketPreference } from "@thesiclab/trailcam-catalog/compat/responses-websocket";
+import type { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { minimumSupportedEffort } from "@thesiclab/trailcam-catalog/model-thinking";
+import {
+	$flag,
+	cloneJsonTree,
+	isUnexpectedSocketCloseMessage,
+	logger,
+	structuredCloneJSON,
+} from "@thesiclab/trailcam-utils";
 import * as AIError from "../error";
 import { getEnvApiKey } from "../env-api-key";
 import type {

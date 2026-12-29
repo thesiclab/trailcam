@@ -1,9 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
-import { buildSpec, type CompletionSpec, generateCompletion } from "@oh-my-pi/pi-coding-agent/cli/completion-gen";
-import { generateLiveCompletion } from "@oh-my-pi/pi-coding-agent/commands/completions";
-import { $which, TempDir } from "@oh-my-pi/pi-utils";
-import type { CliConfig, CommandCtor } from "@oh-my-pi/pi-utils/cli";
+import {
+	buildSpec,
+	type CompletionSpec,
+	generateCompletion,
+} from "@thesiclab/trailcam-coding-agent/cli/completion-gen";
+import { generateLiveCompletion } from "@thesiclab/trailcam-coding-agent/commands/completions";
+import { $which, TempDir } from "@thesiclab/trailcam-utils";
+import type { CliConfig, CommandCtor } from "@thesiclab/trailcam-utils/cli";
 
 type Flag = CompletionSpec["root"]["flags"][number];
 const flag = (name: string, description: string, value: Flag["value"], extra: Partial<Flag> = {}): Flag => ({

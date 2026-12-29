@@ -1,4 +1,4 @@
-# @oh-my-pi/pi-tui
+# @thesiclab/trailcam-tui
 
 TSP-first terminal UI: one retained tree of [Tern Surface Protocol](../wire/src/tsp.ts) nodes, rendered natively by terminals that speak TSP (Tern) and as rows by an in-process renderer everywhere else.
 
@@ -15,9 +15,9 @@ TSP-first terminal UI: one retained tree of [Tern Surface Protocol](../wire/src/
 ## Example
 
 ```tsx
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import { createSurface, For, settle, signal, startHost } from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import { createSurface, For, settle, signal, startHost } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 
 const lines = signal<string[]>([]);
 const surface = createSurface(() => ({
@@ -44,10 +44,10 @@ const host = await startHost({
 
 - `bun run test:tern` (repo root) drives a headless Tern with a temporary profile. It clicks an autocomplete row, the effort ring, the model chip and a model result, then checks the model and draft. The regular test suite runs this on POSIX hosts with `tern` on `PATH`; the explicit command fails instead of skipping if unavailable. It does not access your panes or send a prompt.
 
-- `@oh-my-pi/pi-tui/testing/terminal` — `createTestTerminal(template)` runs a surface on the real terminal backend over an in-memory driver (`press`, `type`, `paste`, `mouse`, `tick`, `resize`, `screen`, `cursor`).
+- `@thesiclab/trailcam-tui/testing/terminal` — `createTestTerminal(template)` runs a surface on the real terminal backend over an in-memory driver (`press`, `type`, `paste`, `mouse`, `tick`, `resize`, `screen`, `cursor`).
 - `TspEvent` is a closed union; its decoder and dispatch are checked against it. Application action IDs are open strings. For a new action, send the event to the control the live shell rendered and check its effect: the sheet opened, the field changed, or the selection was applied. A snapshot or a key-decoder test cannot prove that.
-- `@oh-my-pi/pi-tui/testing/cells` — rendered-cell comparison of ANSI rows (glyph, colors, attributes, links).
-- `@oh-my-pi/pi-tui/testing/corpus` — `describeTree` (the native description of a node) and helpers for corpus parity suites.
+- `@thesiclab/trailcam-tui/testing/cells` — rendered-cell comparison of ANSI rows (glyph, colors, attributes, links).
+- `@thesiclab/trailcam-tui/testing/corpus` — `describeTree` (the native description of a node) and helpers for corpus parity suites.
 
 ## Debugging
 

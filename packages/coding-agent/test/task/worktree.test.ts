@@ -16,11 +16,11 @@ import {
 	mergeTaskBranches,
 	parseIsolationBackend,
 	type WorktreeBaseline,
-} from "@oh-my-pi/pi-coding-agent/task/worktree";
-import { readRetainedMountBackend } from "@oh-my-pi/pi-coding-agent/task/isolation-ownership";
-import * as natives from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { removeWithRetries, setWorktreesDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/task/worktree";
+import { readRetainedMountBackend } from "@thesiclab/trailcam-coding-agent/task/isolation-ownership";
+import * as natives from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { removeWithRetries, setWorktreesDir } from "@thesiclab/trailcam-utils";
 
 const tempDirs: string[] = [];
 const isWindows = process.platform === "win32";

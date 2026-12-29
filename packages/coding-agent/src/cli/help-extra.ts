@@ -1,6 +1,6 @@
-import "@oh-my-pi/pi-utils/env";
-import chalk from "@oh-my-pi/pi-utils/chalk";
-import { getConfigDirName } from "@oh-my-pi/pi-utils/dirs";
+import "@thesiclab/trailcam-utils/env";
+import chalk from "@thesiclab/trailcam-utils/chalk";
+import { getConfigDirName } from "@thesiclab/trailcam-utils/dirs";
 import { BUILTIN_TOOL_HELP, type BuiltinToolHelp } from "../tools/builtin-names";
 
 function renderBuiltinToolSummary(help: BuiltinToolHelp): string {

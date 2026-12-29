@@ -19,7 +19,7 @@ import {
 	logger,
 	raiseOomScore,
 	Snowflake,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { Settings } from "../../config/settings";
 import { registerOnBoard } from "../../daemon/client";
 import {

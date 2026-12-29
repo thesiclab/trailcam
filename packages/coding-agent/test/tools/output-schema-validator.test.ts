@@ -6,7 +6,7 @@ import {
 	formatAllValidationIssues,
 	formatValidationIssueHeadline,
 	summarizeValidationFailure,
-} from "@oh-my-pi/pi-coding-agent/tools/output-schema-validator";
+} from "@thesiclab/trailcam-coding-agent/tools/output-schema-validator";
 
 describe("buildOutputValidator", () => {
 	it("distinguishes absent, unconstrained, and reject-all schemas", () => {

@@ -5,7 +5,7 @@
  * text used to come back, so the pasted image vanished on retry.
  */
 import { describe, expect, it, vi } from "bun:test";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
 import { createInputContext, pngImage, submitDraft } from "./helpers/tcodingagen16";
 
 describe("InputController focused submit restore-on-error", () => {

@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn, vi } from "bun:test";
 import * as path from "node:path";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as client from "@oh-my-pi/pi-coding-agent/disasm/client";
-import { readBinaryMetadata } from "@oh-my-pi/pi-coding-agent/disasm/metadata";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/sdk";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { readBinary } from "@oh-my-pi/pi-coding-agent/tools/read-binary";
-import { parseSel } from "@oh-my-pi/pi-coding-agent/tools/read-selector";
-import type { ReadToolDetails } from "@oh-my-pi/pi-coding-agent/tools/details/read";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as client from "@thesiclab/trailcam-coding-agent/disasm/client";
+import { readBinaryMetadata } from "@thesiclab/trailcam-coding-agent/disasm/metadata";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/sdk";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { readBinary } from "@thesiclab/trailcam-coding-agent/tools/read-binary";
+import { parseSel } from "@thesiclab/trailcam-coding-agent/tools/read-selector";
+import type { ReadToolDetails } from "@thesiclab/trailcam-coding-agent/tools/details/read";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 /** One __TEXT segment, one section and LC_MAIN; arm64 and x86_64 share the same layout. */
 function macho(cpu = 0x0100000c): Buffer {

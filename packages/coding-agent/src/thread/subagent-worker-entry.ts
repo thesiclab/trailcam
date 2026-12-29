@@ -19,9 +19,9 @@
  */
 import "./worker-log-install";
 import { MessagePort, parentPort } from "node:worker_threads";
-import { installGlobalProxyFetch } from "@oh-my-pi/pi-ai/utils/proxy";
-import { logger } from "@oh-my-pi/pi-utils";
-import { consumeWorkerInbox } from "@oh-my-pi/pi-utils/worker-host";
+import { installGlobalProxyFetch } from "@thesiclab/trailcam-ai/utils/proxy";
+import { logger } from "@thesiclab/trailcam-utils";
+import { consumeWorkerInbox } from "@thesiclab/trailcam-utils/worker-host";
 import { captureCpuProfile } from "../debug/profiler";
 import { isThreadId, setCurrentThreadId } from "./identity";
 import type { SubagentWorkerInit, SubagentWorkerReady, WorkerThreadLink } from "./protocol";

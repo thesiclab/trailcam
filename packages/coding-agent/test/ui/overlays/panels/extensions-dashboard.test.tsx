@@ -1,6 +1,6 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import { signal, type UiEvent } from "@oh-my-pi/pi-tui";
-import { corpusEnvironment } from "@oh-my-pi/pi-tui/testing/corpus";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import { signal, type UiEvent } from "@thesiclab/trailcam-tui";
+import { corpusEnvironment } from "@thesiclab/trailcam-tui/testing/corpus";
 import type { ExtensionDashboardRuntime } from "../../../../src/extensibility/inventory/extension-dashboard";
 import type {
 	MCPConnectionDisplay,

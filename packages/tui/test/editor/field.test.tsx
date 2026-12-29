@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { describe, expect, test } from "bun:test";
 import { createRoot, type KeyEvent, signal, type UiEvent, type UiNode } from "../../src";
 import { type EditorProps, lastLayout, layoutText, rowOf } from "../../src/term/painters/editor";

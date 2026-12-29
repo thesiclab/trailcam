@@ -1,6 +1,6 @@
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
 import { shortenEmbeddedPaths } from "../utils/render-utils";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 
 /** How many trailing messages {@link resolveToolCallIntent} looks through. */
 const INTENT_LOOKBACK = 16;

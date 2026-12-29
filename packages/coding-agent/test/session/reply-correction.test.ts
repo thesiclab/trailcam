@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { serializeConversation } from "@oh-my-pi/pi-agent-core/compaction/utils";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { preferredDialect } from "@oh-my-pi/pi-catalog/identity/dialect";
-import { serializeConversation as snapcompact } from "@oh-my-pi/snapcompact";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { serializeConversation } from "@thesiclab/trailcam-agent-core/compaction/utils";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { preferredDialect } from "@thesiclab/trailcam-catalog/identity/dialect";
+import { serializeConversation as snapcompact } from "@thesiclab/trailcam-snapcompact";
 import { convertToLlm } from "../../src/session/messages";
 import { applyCorrection, correctionRequest } from "../../src/session/reply-correction";
 import { assistantMessage } from "../helpers/tcodingagen17";

@@ -10,8 +10,8 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 	UserMessage,
-} from "@oh-my-pi/pi-ai";
-import { isEnoent, isRecord } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai";
+import { isEnoent, isRecord } from "@thesiclab/trailcam-utils";
 import { readForeignJsonRecords } from "./foreign-session-jsonl";
 import { emptyForeignUsage, type ForeignSessionInfo, type ForeignSessionStore } from "./foreign-session-store";
 import { ForeignToolTranslator } from "./foreign-tools";

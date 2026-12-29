@@ -1,9 +1,9 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { expect, test } from "bun:test";
-import { signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { renderBlock } from "@oh-my-pi/pi-tui/term/render";
-import { PLAIN_THEME } from "@oh-my-pi/pi-tui/theme/plain";
+import { signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { renderBlock } from "@thesiclab/trailcam-tui/term/render";
+import { PLAIN_THEME } from "@thesiclab/trailcam-tui/theme/plain";
 
 test("renderBlock reuses its layout until the text changes", () => {
 	const text = signal("before");

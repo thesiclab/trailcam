@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { createTools, type ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { createTools, type ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
 import { LeanSessionKit } from "../helpers/sdk-lean-session";
 import { toolSession } from "../helpers/tcodingagen12";
 

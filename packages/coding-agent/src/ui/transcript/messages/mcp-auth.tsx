@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The MCP OAuth fallback block: always the full authorization URL as the
  * primary target (it works from any machine, including SSH/WSL/headless
@@ -8,7 +8,7 @@
  *
  * Terminal look: `src/ui/styles/messages/mcp-auth.ts`.
  */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
 import "../../styles/messages/mcp-auth";
 
 /** A labelled URL that copies on click and wraps anywhere, so no parameter is hidden. */

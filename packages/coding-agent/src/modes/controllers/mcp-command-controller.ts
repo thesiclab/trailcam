@@ -1,7 +1,7 @@
 /** Handles /mcp subcommands for managing MCP servers. */
-import { signal } from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { errorMessage, getMCPConfigPath, getProjectDir } from "@oh-my-pi/pi-utils";
+import { signal } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { errorMessage, getMCPConfigPath, getProjectDir } from "@thesiclab/trailcam-utils";
 import { sanitizeMcpStatusText } from "../../mcp/startup-events";
 import { TRUNCATE_LENGTHS } from "../../utils/render-utils";
 import { actionKey, formatKeyHint } from "../../ui/keys/hints";

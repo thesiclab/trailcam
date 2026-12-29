@@ -8,10 +8,10 @@
  * result pairs collapsed to single lines, thinking elided, custom messages
  * as one-liners. No system prompt, no tool catalog, no config sections.
  */
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, ToolResultMessage, UserContentBlock } from "@oh-my-pi/pi-ai";
-import { countNewlines, escapeXmlText, isRecord } from "@oh-my-pi/pi-utils";
-import { INTENT_FIELD } from "@oh-my-pi/pi-wire";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, ToolResultMessage, UserContentBlock } from "@thesiclab/trailcam-ai";
+import { countNewlines, escapeXmlText, isRecord } from "@thesiclab/trailcam-utils";
+import { INTENT_FIELD } from "@thesiclab/trailcam-wire";
 import type {
 	BashExecutionMessage,
 	BranchSummaryMessage,

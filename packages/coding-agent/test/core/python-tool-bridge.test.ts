@@ -1,14 +1,14 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import type { AgentTool, AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { isEvalTimeoutControlEvent } from "@oh-my-pi/pi-coding-agent/eval/bridge-timeout";
+import type { AgentTool, AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { isEvalTimeoutControlEvent } from "@thesiclab/trailcam-coding-agent/eval/bridge-timeout";
 import {
 	disposePyToolBridge,
 	ensurePyToolBridge,
 	registerPyToolBridge,
-} from "@oh-my-pi/pi-coding-agent/eval/py/tool-bridge";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import { INTENT_FIELD } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-coding-agent/eval/py/tool-bridge";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import { INTENT_FIELD } from "@thesiclab/trailcam-wire";
 import { runPrelude } from "../eval/py/run-prelude";
 
 const text = (value: string): AgentToolResult => ({ content: [{ type: "text", text: value }] });

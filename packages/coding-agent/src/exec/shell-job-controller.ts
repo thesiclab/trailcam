@@ -1,5 +1,5 @@
-import type { Shell, ShellDeadline, ShellJobEvent, ShellJobExit, ShellJobInfo } from "@oh-my-pi/pi-natives";
-import { formatDuration, logger, prompt, sanitizeText } from "@oh-my-pi/pi-utils";
+import type { Shell, ShellDeadline, ShellJobEvent, ShellJobExit, ShellJobInfo } from "@thesiclab/trailcam-natives";
+import { formatDuration, logger, prompt, sanitizeText } from "@thesiclab/trailcam-utils";
 import {
 	AsyncJobError,
 	formatAsyncJobLabel,

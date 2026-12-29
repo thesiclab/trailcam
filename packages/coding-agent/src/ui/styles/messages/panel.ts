@@ -1,9 +1,9 @@
 /** Transcript containers: `omp.transcript` blocks set off by blank rows, `omp.activity` stacked, `omp.panel` sections. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { stack } from "@oh-my-pi/pi-tui/term/painters/layout";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { replaceTabs, wrap } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { stack } from "@thesiclab/trailcam-tui/term/painters/layout";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { replaceTabs, wrap } from "@thesiclab/trailcam-tui/text/width";
 import { propsOf, termOf } from "./fill";
 
 /** A block's rows; bare `text` and `md` blocks one cell in from both edges. */

@@ -3,7 +3,7 @@
  * `ESC _ tsp ; <verb> [; key=value]* ; <body> ESC \`, or the ConPTY-safe
  * `ESC ] 877 ; tsp ; … BEL|ST` framing. The body stays encoded.
  */
-import { TSP_APC_ID } from "@oh-my-pi/pi-wire";
+import { TSP_APC_ID } from "@thesiclab/trailcam-wire";
 
 export interface TspMessage {
 	readonly verb: string;

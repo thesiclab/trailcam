@@ -1,18 +1,12 @@
-# @oh-my-pi/pi-agent
+# @thesiclab/trailcam-agent-core
 
-Stateful agent with tool execution and event streaming. Built on `@oh-my-pi/pi-ai`.
-
-## Installation
-
-```bash
-npm install @oh-my-pi/pi-agent
-```
+Stateful agent with tool execution and event streaming. Built on `@thesiclab/trailcam-ai`.
 
 ## Quick Start
 
 ```typescript
-import { Agent } from "@oh-my-pi/pi-agent";
-import { getModel } from "@oh-my-pi/pi-ai";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import { getModel } from "@thesiclab/trailcam-ai";
 
 const agent = new Agent({
 	initialState: {
@@ -260,7 +254,7 @@ remain separate. `replaceQueue("steering" | "followUp", messages)` replaces only
 Extend `AgentMessage` via declaration merging:
 
 ```typescript
-declare module "@oh-my-pi/pi-agent" {
+declare module "@thesiclab/trailcam-agent-core" {
 	interface CustomAgentMessages {
 		notification: { role: "notification"; text: string; timestamp: number };
 	}
@@ -287,7 +281,7 @@ const agent = new Agent({
 Define tools using `AgentTool` with an omptype parameter schema.
 
 ```typescript
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 
 const readFileTool: AgentTool = {
 	name: "read_file",
@@ -333,7 +327,7 @@ Thrown errors are caught by the agent and reported to the LLM as tool errors wit
 For browser apps that proxy through a backend:
 
 ```typescript
-import { Agent, streamProxy } from "@oh-my-pi/pi-agent";
+import { Agent, streamProxy } from "@thesiclab/trailcam-agent-core";
 
 const agent = new Agent({
 	streamFn: (model, context, options) =>
@@ -350,7 +344,7 @@ const agent = new Agent({
 For direct control without the Agent class:
 
 ```typescript
-import { agentLoop, agentLoopContinue } from "@oh-my-pi/pi-agent";
+import { agentLoop, agentLoopContinue } from "@thesiclab/trailcam-agent-core";
 
 const context: AgentContext = {
 	systemPrompt: ["You are helpful."],
@@ -448,7 +442,7 @@ Callers that drive the loop multiple times (verify pass, benchmark harness)
 fold N summaries with `aggregateAgentRunSummaries` / `aggregateAgentRunCoverage`:
 
 ```typescript
-import { aggregateAgentRunSummaries, aggregateAgentRunCoverage } from "@oh-my-pi/pi-agent";
+import { aggregateAgentRunSummaries, aggregateAgentRunCoverage } from "@thesiclab/trailcam-agent-core";
 
 const summaries: AgentRunSummary[] = [];
 const coverages: AgentRunCoverage[] = [];

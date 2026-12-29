@@ -1,24 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as os from "node:os";
-import * as ai from "@oh-my-pi/pi-ai";
-import type { AssistantMessage, Model, ToolResultMessage } from "@oh-my-pi/pi-ai";
-import type { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { getSettingsForTab } from "@oh-my-pi/pi-coding-agent/config/settings-defs";
-import { createSettingsHost } from "@oh-my-pi/pi-coding-agent/config/settings-ui";
-import { cfgDisplayUsageEnabled, cfgDisplayUsageItems } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { DEFAULT_USAGE_ITEMS } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/usage-row";
-import { SecretObfuscator } from "@oh-my-pi/pi-coding-agent/secrets/obfuscator";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { journalCompletion } from "@oh-my-pi/pi-coding-agent/session/model-usage-journal";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import * as ai from "@thesiclab/trailcam-ai";
+import type { AssistantMessage, Model, ToolResultMessage } from "@thesiclab/trailcam-ai";
+import type { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { getSettingsForTab } from "@thesiclab/trailcam-coding-agent/config/settings-defs";
+import { createSettingsHost } from "@thesiclab/trailcam-coding-agent/config/settings-ui";
+import { cfgDisplayUsageEnabled, cfgDisplayUsageItems } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import { DEFAULT_USAGE_ITEMS } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/usage-row";
+import { SecretObfuscator } from "@thesiclab/trailcam-coding-agent/secrets/obfuscator";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { journalCompletion } from "@thesiclab/trailcam-coding-agent/session/model-usage-journal";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import {
 	buildStepDigest,
 	normalizeStepSummary,
 	requestStepSummary,
 	STEP_SUMMARY_PURPOSE,
 	stepSummariesFromUsage,
-} from "@oh-my-pi/pi-coding-agent/step-summary/step-summarizer";
+} from "@thesiclab/trailcam-coding-agent/step-summary/step-summarizer";
 
 let clock = 1_000;
 

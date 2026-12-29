@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentTool, StreamFn } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, Context, ToolCall, ToolResultMessage } from "@oh-my-pi/pi-ai";
-import { type CursorExecResolvedCarrier, kCursorExecResolved } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import type { AdvisorToolFactory } from "@oh-my-pi/pi-coding-agent/session/session-advisors";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentTool, StreamFn } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, Context, ToolCall, ToolResultMessage } from "@thesiclab/trailcam-ai";
+import { type CursorExecResolvedCarrier, kCursorExecResolved } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import type { AdvisorToolFactory } from "@thesiclab/trailcam-coding-agent/session/session-advisors";
 import { emptyUsage } from "../helpers/retry-fallback-harness";
 import { stubTool, useSessionHarness } from "../helpers/agent-session-8";
 

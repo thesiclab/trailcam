@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { StreamPaintEncoder } from "@oh-my-pi/pi-coding-agent/stream/paint-encoder";
-import { StreamRedactor } from "@oh-my-pi/pi-coding-agent/stream/redactor";
+import { StreamPaintEncoder } from "@thesiclab/trailcam-coding-agent/stream/paint-encoder";
+import { StreamRedactor } from "@thesiclab/trailcam-coding-agent/stream/redactor";
 
 const SIZE = { columns: 80, rows: 24 };
 

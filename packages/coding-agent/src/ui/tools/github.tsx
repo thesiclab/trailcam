@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * GitHub: the operation as the title (`GitHub Search Issues`), its subject
  * (repo, query, branch) after it. Results are the CLI's markdown; a run
@@ -7,9 +7,9 @@
  *
  * Terminal look: `github` (`src/ui/styles/tools/github.ts`).
  */
-import type { TspSpan, TspTone } from "@oh-my-pi/pi-wire";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import type { TspSpan, TspTone } from "@thesiclab/trailcam-wire";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import { sanitizeDisplayWarning } from "../../utils/render-utils";
 import type { ToolPresenter, ToolView, ToolViewState } from "./contract";
 import { resultText } from "./default";

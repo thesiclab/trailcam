@@ -1,5 +1,5 @@
-import * as native from "@oh-my-pi/pi-natives";
-import { logger, withTimeout } from "@oh-my-pi/pi-utils";
+import * as native from "@thesiclab/trailcam-natives";
+import { logger, withTimeout } from "@thesiclab/trailcam-utils";
 import { isMagicKeyword } from "../../../session/magic-keywords";
 import { maskNonProse } from "./markdown-prose";
 import { isProseWord, lineContext, ProseSource, type SpellingDecorationContext } from "./prose-gate";

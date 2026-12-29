@@ -1,12 +1,12 @@
 import { expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { getFileChangePrivacy } from "@oh-my-pi/pi-coding-agent/exec/file-change-privacy";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { type FileChangePrivacy, TouchSession } from "@oh-my-pi/pi-natives";
-import { __saveDirsForTests, setAgentDir, setProfile } from "@oh-my-pi/pi-utils/dirs";
-import { TempDir } from "@oh-my-pi/pi-utils/temp";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { getFileChangePrivacy } from "@thesiclab/trailcam-coding-agent/exec/file-change-privacy";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { type FileChangePrivacy, TouchSession } from "@thesiclab/trailcam-natives";
+import { __saveDirsForTests, setAgentDir, setProfile } from "@thesiclab/trailcam-utils/dirs";
+import { TempDir } from "@thesiclab/trailcam-utils/temp";
 import { withEnv } from "./helpers/Ucodingagen4";
 import { initRepo } from "./helpers/tcodingagen38";
 import { trackedFilesPrefix } from "./helpers/tracked-files";

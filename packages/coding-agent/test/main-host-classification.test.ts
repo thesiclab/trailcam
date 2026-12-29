@@ -1,10 +1,10 @@
 import { afterEach, expect, it } from "bun:test";
-import { discoverAuthStorage } from "@oh-my-pi/pi-coding-agent/sdk";
-import { parseArgs } from "@oh-my-pi/pi-coding-agent/cli/args";
-import { resetSettingsForTest } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { clearOmpExtensionCliRoots } from "@oh-my-pi/pi-coding-agent/discovery/omp-extension-roots";
-import { runRootCommand } from "@oh-my-pi/pi-coding-agent/main";
-import { getDbBusyTimeoutMs, setInteractiveHost, TempDir } from "@oh-my-pi/pi-utils";
+import { discoverAuthStorage } from "@thesiclab/trailcam-coding-agent/sdk";
+import { parseArgs } from "@thesiclab/trailcam-coding-agent/cli/args";
+import { resetSettingsForTest } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { clearOmpExtensionCliRoots } from "@thesiclab/trailcam-coding-agent/discovery/omp-extension-roots";
+import { runRootCommand } from "@thesiclab/trailcam-coding-agent/main";
+import { getDbBusyTimeoutMs, setInteractiveHost, TempDir } from "@thesiclab/trailcam-utils";
 import { restoreEnvValue } from "./helpers/settings-test-state";
 
 // `runRootCommand` registers the CLI's extension roots (`--no-extensions` → explicit-only) process-wide.

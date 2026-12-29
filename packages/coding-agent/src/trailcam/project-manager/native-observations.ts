@@ -3,7 +3,7 @@ import type { Stats } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import { trustedDirectory } from "../essence/trusted-path";
 import type { CrewPipelineReceipt } from "./domain";
 import {

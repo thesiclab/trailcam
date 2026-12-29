@@ -9,13 +9,13 @@
  * card's borders), else its glyph. While its image still loads (a `progress`
  * child), the glyph over a bar filled as far as it is along.
  */
-import type { TspImageProps, TspMeterProps, TspProgressProps, TspSpan, TspText } from "@oh-my-pi/pi-wire";
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { waveRows } from "@oh-my-pi/pi-tui/term/painters/meter";
-import { pictureRows } from "@oh-my-pi/pi-tui/term/painters/image";
-import { fgSgr } from "@oh-my-pi/pi-tui/theme/color";
-import { replaceTabs, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import type { TspImageProps, TspMeterProps, TspProgressProps, TspSpan, TspText } from "@thesiclab/trailcam-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { waveRows } from "@thesiclab/trailcam-tui/term/painters/meter";
+import { pictureRows } from "@thesiclab/trailcam-tui/term/painters/image";
+import { fgSgr } from "@thesiclab/trailcam-tui/theme/color";
+import { replaceTabs, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import { fileLink } from "../tools/file-common";
 
 /** Terminal-only facts of a chip card (its `term` prop). */

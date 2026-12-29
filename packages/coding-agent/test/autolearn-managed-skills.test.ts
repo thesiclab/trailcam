@@ -13,11 +13,11 @@ import {
 	sanitizeSkillName,
 	toSkillFrontmatter,
 	writeManagedSkill,
-} from "@oh-my-pi/pi-coding-agent/autolearn/managed-skills";
-import { BUILTIN_SKILLS_SLASH_COMMANDS } from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-skills";
-import type { TuiSlashCommandRuntime } from "@oh-my-pi/pi-coding-agent/slash-commands/types";
-import { parseFrontmatter, removeWithRetries } from "@oh-my-pi/pi-utils";
-import { getAgentDir, setAgentDir } from "@oh-my-pi/pi-utils/dirs";
+} from "@thesiclab/trailcam-coding-agent/autolearn/managed-skills";
+import { BUILTIN_SKILLS_SLASH_COMMANDS } from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-skills";
+import type { TuiSlashCommandRuntime } from "@thesiclab/trailcam-coding-agent/slash-commands/types";
+import { parseFrontmatter, removeWithRetries } from "@thesiclab/trailcam-utils";
+import { getAgentDir, setAgentDir } from "@thesiclab/trailcam-utils/dirs";
 
 describe("managed-skills primitives", () => {
 	let tempHome: string;

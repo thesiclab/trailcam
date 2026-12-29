@@ -6,16 +6,16 @@
  */
 import { afterEach, beforeAll, describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { resetSettingsForTest } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { SelectorController } from "@oh-my-pi/pi-coding-agent/modes/controllers/selector-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SessionObserverRegistry } from "@oh-my-pi/pi-coding-agent/task/session-observer-registry";
-import { type KeyEvent, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { bubbleKey, pathTo } from "@oh-my-pi/pi-tui/dispatch";
-import { jsx } from "@oh-my-pi/pi-tui/jsx-runtime";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { resetSettingsForTest } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { SelectorController } from "@thesiclab/trailcam-coding-agent/modes/controllers/selector-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SessionObserverRegistry } from "@thesiclab/trailcam-coding-agent/task/session-observer-registry";
+import { type KeyEvent, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { bubbleKey, pathTo } from "@thesiclab/trailcam-tui/dispatch";
+import { jsx } from "@thesiclab/trailcam-tui/jsx-runtime";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { Overlays } from "../../../src/ui/shell/overlays";
 import { initTheme } from "../../../src/ui/theme/service";
 

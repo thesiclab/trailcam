@@ -1,4 +1,4 @@
-import { Args, Command, Flags } from "@oh-my-pi/pi-utils/cli";
+import { Args, Command, Flags } from "@thesiclab/trailcam-utils/cli";
 import { importHelp } from "../cli/command-help";
 import { runClaudeImport } from "../trailcam/claude-import/cli";
 

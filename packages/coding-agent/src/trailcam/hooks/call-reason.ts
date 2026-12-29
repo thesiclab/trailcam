@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import type { ExtensionContext, ToolCallEvent } from "../../extensibility/extensions/types";
 import { clip } from "../small-model";
 import { line } from "./change-reason";

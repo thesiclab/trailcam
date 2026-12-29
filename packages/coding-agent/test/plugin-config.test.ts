@@ -1,10 +1,10 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { runPluginCommand } from "@oh-my-pi/pi-coding-agent/cli/plugin-cli";
-import { PluginManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/manager";
-import type { PluginManifest } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/types";
-import * as piUtils from "@oh-my-pi/pi-utils";
+import { runPluginCommand } from "@thesiclab/trailcam-coding-agent/cli/plugin-cli";
+import { PluginManager } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/manager";
+import type { PluginManifest } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/types";
+import * as piUtils from "@thesiclab/trailcam-utils";
 import { initTheme } from "../src/ui/theme/service";
 
 beforeAll(() => initTheme());

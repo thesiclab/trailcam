@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import * as shim from "@oh-my-pi/pi-coding-agent/extensibility/legacy-pi-coding-agent-shim";
+import * as shim from "@thesiclab/trailcam-coding-agent/extensibility/legacy-pi-coding-agent-shim";
 
 // Issue #8161: pi-lean-ctx imports the `is<Tool>ToolResult` guards from the legacy package root.
 it("narrows a tool_result event by tool name", () => {

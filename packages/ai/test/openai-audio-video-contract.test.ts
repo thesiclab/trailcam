@@ -1,15 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import {
 	buildTransformedCodexRequestBody,
 	convertCodexResponsesMessages,
 	convertOpenAICodexResponsesTools,
-} from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import { convertMessages } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import { buildParams } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import type { ResponseInput, ResponseStreamEvent } from "@oh-my-pi/pi-ai/providers/openai-responses-wire";
-import { buildResponsesInput, processResponsesStream } from "@oh-my-pi/pi-ai/providers/openai-shared";
-import { flattenFallbackMediaBlocks, NON_AUDIO_PLACEHOLDER } from "@oh-my-pi/pi-ai/providers/vision-guard";
+} from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import { convertMessages } from "@thesiclab/trailcam-ai/providers/openai-completions";
+import { buildParams } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import type { ResponseInput, ResponseStreamEvent } from "@thesiclab/trailcam-ai/providers/openai-responses-wire";
+import { buildResponsesInput, processResponsesStream } from "@thesiclab/trailcam-ai/providers/openai-shared";
+import { flattenFallbackMediaBlocks, NON_AUDIO_PLACEHOLDER } from "@thesiclab/trailcam-ai/providers/vision-guard";
 import type {
 	AssistantMessage,
 	AudioContent,
@@ -20,9 +20,9 @@ import type {
 	Tool,
 	ToolResultMessage,
 	VideoReferenceContent,
-} from "@oh-my-pi/pi-ai/types";
-import { sanitizeOpenAIResponsesHistoryItemsForReplay } from "@oh-my-pi/pi-ai/utils";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+} from "@thesiclab/trailcam-ai/types";
+import { sanitizeOpenAIResponsesHistoryItemsForReplay } from "@thesiclab/trailcam-ai/utils";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 
 function buildTestModel<TApi extends "openai-responses" | "openai-codex-responses">(
 	api: TApi,

@@ -8,12 +8,12 @@ import type {
 	OAuthAccess,
 	OAuthAccessResolution,
 	SimpleStreamOptions,
-} from "@oh-my-pi/pi-ai";
-import { streamSimple } from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-ai";
+import { streamSimple } from "@thesiclab/trailcam-ai";
 import { replaceTabs, truncateToWidth } from "../utils/text-width";
 import { SPINNER_FRAMES } from "../modes/view-model/theme/symbols";
-import { formatDuration } from "@oh-my-pi/pi-utils";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+import { formatDuration } from "@thesiclab/trailcam-utils";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import {
 	formatModelString,
 	getModelMatchPreferences,

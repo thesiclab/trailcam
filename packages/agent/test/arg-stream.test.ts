@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { agentLoop } from "@oh-my-pi/pi-agent-core/agent-loop";
-import type { AgentEvent, AgentTool } from "@oh-my-pi/pi-agent-core/types";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
+import { type } from "@thesiclab/trailcam-omptype";
+import { agentLoop } from "@thesiclab/trailcam-agent-core/agent-loop";
+import type { AgentEvent, AgentTool } from "@thesiclab/trailcam-agent-core/types";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
 import { createAssistantMessage, createUserMessage } from "./helpers";
 import { toLlm } from "./helpers/uagent2";
 

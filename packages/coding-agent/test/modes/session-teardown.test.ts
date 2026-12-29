@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { postmortem } from "@oh-my-pi/pi-utils";
+import { postmortem } from "@thesiclab/trailcam-utils";
 import { createSessionTeardown } from "../../src/modes/session-teardown";
 
 describe("createSessionTeardown (#4080)", () => {

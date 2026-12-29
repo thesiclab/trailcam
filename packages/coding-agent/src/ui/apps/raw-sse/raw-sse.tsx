@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * `/debug raw-sse`: the raw provider stream. The page is the capture counters
  * over the SSE wire text (one `ansi` block that follows its tail until the
@@ -9,9 +9,9 @@
  * scrolling stream with the counters above and the key hints below (the
  * `omp.debug.bar` look).
  */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { formatRawSseIsoTime, type RawSseSource } from "../../../debug/raw-sse-buffer";
 import { copyToClipboard } from "../../../utils/clipboard";
 import { formatTooltipKey } from "../../keys/hints";

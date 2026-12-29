@@ -2,10 +2,10 @@ import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { clearClaudePluginRootsCache } from "@oh-my-pi/pi-coding-agent/discovery/helpers";
-import { getEnabledPlugins, getPluginSettings } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/loader";
-import * as piUtils from "@oh-my-pi/pi-utils";
-import { logger, removeWithRetries } from "@oh-my-pi/pi-utils";
+import { clearClaudePluginRootsCache } from "@thesiclab/trailcam-coding-agent/discovery/helpers";
+import { getEnabledPlugins, getPluginSettings } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/loader";
+import * as piUtils from "@thesiclab/trailcam-utils";
+import { logger, removeWithRetries } from "@thesiclab/trailcam-utils";
 
 const tempRoots: string[] = [];
 

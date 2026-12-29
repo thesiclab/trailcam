@@ -1,8 +1,8 @@
 import { afterEach, expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
-import { clearClaudePluginRootsCache } from "@oh-my-pi/pi-coding-agent/discovery/helpers";
-import { getEnabledPlugins } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/loader";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { clearClaudePluginRootsCache } from "@thesiclab/trailcam-coding-agent/discovery/helpers";
+import { getEnabledPlugins } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/loader";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { declarePlugins, installPlugins, lockPlugins, pluginPackage } from "./helpers/Ucodingagen30";
 
 afterEach(clearClaudePluginRootsCache);

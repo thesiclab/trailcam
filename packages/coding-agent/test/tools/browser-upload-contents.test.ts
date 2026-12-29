@@ -2,17 +2,24 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { disposeAllVmContexts } from "@oh-my-pi/pi-coding-agent/eval/js/context-manager";
-import { findFreeCdpPort, gracefulKillTreeOnce, waitForCdp } from "@oh-my-pi/pi-coding-agent/tools/browser/attach";
-import { prepareElementUpload } from "@oh-my-pi/pi-coding-agent/tools/browser/interactions";
-import { ensureChromiumExecutable, RENDERER_PRIORITY_ARGS } from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
-import { releaseAllTabs } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
+import { disposeAllVmContexts } from "@thesiclab/trailcam-coding-agent/eval/js/context-manager";
+import {
+	findFreeCdpPort,
+	gracefulKillTreeOnce,
+	waitForCdp,
+} from "@thesiclab/trailcam-coding-agent/tools/browser/attach";
+import { prepareElementUpload } from "@thesiclab/trailcam-coding-agent/tools/browser/interactions";
+import {
+	ensureChromiumExecutable,
+	RENDERER_PRIORITY_ARGS,
+} from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
+import { releaseAllTabs } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
 import {
 	openUploadSource,
 	sweepUploadStaging,
 	type UploadRoute,
 	UploadStaging,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/upload-files";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/upload-files";
 import type { ElementHandle, Page } from "puppeteer-core";
 import { chromiumHost } from "../helpers/Ucodingagen3";
 import { rejectionOf } from "../helpers/rejection";

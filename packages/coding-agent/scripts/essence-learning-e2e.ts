@@ -14,7 +14,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { ModelRegistry } from "../src/config/model-registry";
 import { discoverSessionAuthStorage } from "../src/session/auth-broker-config";
 import type { ExtensionContext } from "../src/extensibility/extensions/types";

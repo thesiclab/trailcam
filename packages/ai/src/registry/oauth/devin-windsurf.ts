@@ -8,10 +8,10 @@
 import {
 	ExchangePKCEAuthorizationCodeRequestSchema,
 	ExchangePKCEAuthorizationCodeResponseSchema,
-} from "@oh-my-pi/pi-catalog/discovery/devin-proto";
-import { create, toBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
-import { DEVIN_DEFAULT_BASE_URL } from "@oh-my-pi/pi-catalog/wire/devin";
-import { decodeDevinUnaryMessage } from "@oh-my-pi/pi-catalog/wire/devin-proto";
+} from "@thesiclab/trailcam-catalog/discovery/devin-proto";
+import { create, toBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
+import { DEVIN_DEFAULT_BASE_URL } from "@thesiclab/trailcam-catalog/wire/devin";
+import { decodeDevinUnaryMessage } from "@thesiclab/trailcam-catalog/wire/devin-proto";
 import * as AIError from "../../error";
 import { OAuthCallbackFlow } from "./callback-server";
 import { generatePKCE } from "./pkce";

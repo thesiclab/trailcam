@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { createTestTerminal, type TestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { createTestTerminal, type TestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import { Settings } from "../../../src/config/settings";
 import {
 	type CodexResetFireworksEvent,
 	detectCodexResetFireworks,
-} from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/codex-reset-fireworks";
+} from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/codex-reset-fireworks";
 import { CodexResetFireworks } from "../../../src/ui/overlays/panels/codex-reset-fireworks";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 
 const restoreTheme = currentTheme();
 afterAll(() => setCurrentTheme(restoreTheme));

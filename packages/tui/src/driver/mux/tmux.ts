@@ -6,7 +6,7 @@
  * records the attached client's terminal-type reply (`#{client_termtype}`)
  * and `TERM` (`#{client_termname}`), so asking it recovers the emulator.
  */
-import { logger } from "@oh-my-pi/pi-utils";
+import { logger } from "@thesiclab/trailcam-utils";
 import type { Env, MultiplexerId } from "./detect";
 
 /** Runs `tmux <args>` and returns stdout, or null on failure/timeout. */

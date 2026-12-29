@@ -4,28 +4,28 @@ import * as os from "node:os";
 import * as path from "node:path";
 import * as url from "node:url";
 import * as zlib from "node:zlib";
-import type { AgentTool, AgentToolContext } from "@oh-my-pi/pi-agent-core";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EditTool } from "@oh-my-pi/pi-coding-agent/edit";
-import * as bashExecutor from "@oh-my-pi/pi-coding-agent/exec/bash-executor";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { BashTool } from "@oh-my-pi/pi-coding-agent/tools/bash";
-import { wrapToolWithMetaNotice } from "@oh-my-pi/pi-coding-agent/tools/output-meta";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { RACY_STAMP_WINDOW_MS } from "@oh-my-pi/pi-coding-agent/tools/racy-stamp";
-import * as toolTimeouts from "@oh-my-pi/pi-coding-agent/tools/tool-timeouts";
-import { WriteTool } from "@oh-my-pi/pi-coding-agent/tools/write";
-import { $which, removeSyncWithRetries, Snowflake, spillFileName, spillUrl } from "@oh-my-pi/pi-utils";
-import { encodeArchive, openArchive, readArchiveEntries, writeArchive } from "@oh-my-pi/pi-utils/ar";
+import type { AgentTool, AgentToolContext } from "@thesiclab/trailcam-agent-core";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EditTool } from "@thesiclab/trailcam-coding-agent/edit";
+import * as bashExecutor from "@thesiclab/trailcam-coding-agent/exec/bash-executor";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { BashTool } from "@thesiclab/trailcam-coding-agent/tools/bash";
+import { wrapToolWithMetaNotice } from "@thesiclab/trailcam-coding-agent/tools/output-meta";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { RACY_STAMP_WINDOW_MS } from "@thesiclab/trailcam-coding-agent/tools/racy-stamp";
+import * as toolTimeouts from "@thesiclab/trailcam-coding-agent/tools/tool-timeouts";
+import { WriteTool } from "@thesiclab/trailcam-coding-agent/tools/write";
+import { $which, removeSyncWithRetries, Snowflake, spillFileName, spillUrl } from "@thesiclab/trailcam-utils";
+import { encodeArchive, openArchive, readArchiveEntries, writeArchive } from "@thesiclab/trailcam-utils/ar";
 import { GlobTool } from "../src/tools/glob";
 import { DEFAULT_FILE_LIMIT, GrepTool, MULTI_FILE_PER_FILE_MATCHES } from "../src/tools/grep";
 
-import { cfgEditFuzzyMatch, cfgEditFuzzyThreshold } from "@oh-my-pi/pi-coding-agent/edit/settings";
-import { cfgReadDefaultLimit } from "@oh-my-pi/pi-coding-agent/tools/settings";
-import { toolWireSchema } from "@oh-my-pi/pi-ai";
+import { cfgEditFuzzyMatch, cfgEditFuzzyThreshold } from "@thesiclab/trailcam-coding-agent/edit/settings";
+import { cfgReadDefaultLimit } from "@thesiclab/trailcam-coding-agent/tools/settings";
+import { toolWireSchema } from "@thesiclab/trailcam-ai";
 
 function getTextOutput(result: { content: ReadonlyArray<{ type: string; text?: string }> }): string {
 	return result.content

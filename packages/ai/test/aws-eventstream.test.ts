@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import * as AIError from "@oh-my-pi/pi-ai/error";
+import * as AIError from "@thesiclab/trailcam-ai/error";
 import {
 	crc32,
 	decodeEventStream,
 	decodeMessage,
 	MAX_HEADERS_LEN,
 	MAX_MESSAGE_LEN,
-} from "@oh-my-pi/pi-ai/providers/aws-eventstream";
+} from "@thesiclab/trailcam-ai/providers/aws-eventstream";
 
 import { bedrockEvent, bedrockStreamExceptionFrame, encodeBedrockFrame as encodeFrame } from "./helpers/bedrock-stream";
 

@@ -1,5 +1,5 @@
-import { isRecord, logger, untilAborted } from "@oh-my-pi/pi-utils";
-import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
+import { isRecord, logger, untilAborted } from "@thesiclab/trailcam-utils";
+import { errorMessage } from "@thesiclab/trailcam-utils/type-guards";
 import type { ExtensionAPI } from "../../extensibility/extensions/types";
 import type { SessionEntry } from "../../session/session-entries";
 import { ASYNC_RESULT_MESSAGE_TYPE } from "../../session/async-job-delivery";

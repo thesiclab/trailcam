@@ -4,19 +4,19 @@ import {
 	type Dialect,
 	encodeInbandToolHistory,
 	getDialectDefinition,
-} from "@oh-my-pi/pi-ai/dialect";
-import { messageContentText } from "@oh-my-pi/pi-ai/dialect/rendering";
-import { wrapInbandToolStream } from "@oh-my-pi/pi-ai/dialect/owned-stream";
-import type { Api, Context, Model, ModelSpec, ToolCall } from "@oh-my-pi/pi-ai/types";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { MarkupHealingScanner } from "@oh-my-pi/pi-ai/utils/stream-markup-healing";
+} from "@thesiclab/trailcam-ai/dialect";
+import { messageContentText } from "@thesiclab/trailcam-ai/dialect/rendering";
+import { wrapInbandToolStream } from "@thesiclab/trailcam-ai/dialect/owned-stream";
+import type { Api, Context, Model, ModelSpec, ToolCall } from "@thesiclab/trailcam-ai/types";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { MarkupHealingScanner } from "@thesiclab/trailcam-ai/utils/stream-markup-healing";
 import {
 	defuseInbandMessages,
 	inbandSystemPrompt,
 	restoreToolMarkup,
 	withDefusedToolMarkup,
-} from "@oh-my-pi/pi-ai/utils/tool-markup-defuse";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+} from "@thesiclab/trailcam-ai/utils/tool-markup-defuse";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { assistant } from "./helpers/uai5";
 
 const toolResult = (text: string, id = "call_read"): Context["messages"][number] => ({

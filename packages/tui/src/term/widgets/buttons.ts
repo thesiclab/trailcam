@@ -3,7 +3,7 @@
  * group's buttons, ⏎/␣ run the focused one's click action (⏎: the widget
  * keymap's `select.confirm` keys).
  */
-import type { TspButtonProps } from "@oh-my-pi/pi-wire";
+import type { TspButtonProps } from "@thesiclab/trailcam-wire";
 import { clickAction } from "../painters/button";
 import { BUTTONS_FOCUS } from "../painters/buttons";
 import { widgetKeyMatches } from "../keymap";

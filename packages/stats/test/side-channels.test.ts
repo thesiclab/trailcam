@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { getOverviewStats } from "@oh-my-pi/omp-stats/aggregator";
-import { initDb, insertMessageStats } from "@oh-my-pi/omp-stats/db";
-import { refreshRollups } from "@oh-my-pi/omp-stats/rollup";
-import type { AgentType, MessageStats, UsageAttributionTotals } from "@oh-my-pi/omp-stats/types";
+import { getOverviewStats } from "@thesiclab/trailcam-stats/aggregator";
+import { initDb, insertMessageStats } from "@thesiclab/trailcam-stats/db";
+import { refreshRollups } from "@thesiclab/trailcam-stats/rollup";
+import type { AgentType, MessageStats, UsageAttributionTotals } from "@thesiclab/trailcam-stats/types";
 import { message, USAGE } from "./helpers/ustats2";
 import { installStatsTestIsolation } from "./helpers/temp-agent";
 

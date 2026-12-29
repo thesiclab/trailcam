@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
-import type { AssistantMessage, AssistantMessageEvent, AssistantMessageEventStream } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { runBenchCommand } from "@oh-my-pi/pi-coding-agent/cli/bench-cli";
-import type { BenchModelRegistry } from "@oh-my-pi/pi-coding-agent/cli/bench-runtime";
+import type { AssistantMessage, AssistantMessageEvent, AssistantMessageEventStream } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { runBenchCommand } from "@thesiclab/trailcam-coding-agent/cli/bench-cli";
+import type { BenchModelRegistry } from "@thesiclab/trailcam-coding-agent/cli/bench-runtime";
 
 const acmeModel = (id: string, maxTokens: number, contextWindow: number) =>
 	buildModel({

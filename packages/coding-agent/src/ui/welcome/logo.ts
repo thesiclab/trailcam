@@ -2,8 +2,8 @@
  * The Trailcam brand mark for terminals (the setup screens): the TRAILCAM
  * half-block lettering of the start screen, and the wordmark.
  */
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { APP_NAME } from "@oh-my-pi/pi-utils/dirs";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { APP_NAME } from "@thesiclab/trailcam-utils/dirs";
 import { LETTERING, LETTERING_WIDTH } from "./evidence";
 import { brandTheme } from "./palette";
 

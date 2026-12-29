@@ -9,10 +9,10 @@
  * failures never reconnect. Hosts discard undecryptable guest frames without
  * closing the room.
  */
-import { getProxyForUrl } from "@oh-my-pi/pi-ai/utils/proxy";
-import { logger } from "@oh-my-pi/pi-utils";
-import { sealText } from "@oh-my-pi/pi-utils/aes-gcm";
-import { RelayRetry } from "@oh-my-pi/pi-wire/relay-retry";
+import { getProxyForUrl } from "@thesiclab/trailcam-ai/utils/proxy";
+import { logger } from "@thesiclab/trailcam-utils";
+import { sealText } from "@thesiclab/trailcam-utils/aes-gcm";
+import { RelayRetry } from "@thesiclab/trailcam-wire/relay-retry";
 import { open } from "./crypto";
 import type { CollabFrame, EncodedFrame, RelayControlMessage } from "./protocol";
 import { packEnvelope, unpackEnvelope } from "./protocol";

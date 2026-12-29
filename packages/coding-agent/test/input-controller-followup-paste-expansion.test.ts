@@ -4,7 +4,7 @@
  * `handleFollowUp` once sent the chip's literal label and dropped the paste.
  */
 import { describe, expect, it } from "bun:test";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
 import { createInputContext } from "./helpers/tcodingagen16";
 
 const LINES = Array.from({ length: 12 }, (_, i) => `line${i + 1}`).join("\n");

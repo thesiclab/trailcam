@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
-import { embed } from "@oh-my-pi/pi-ai/embeddings";
-import { transcribeAudio } from "@oh-my-pi/pi-ai/transcription";
-import { pollVideo } from "@oh-my-pi/pi-ai/video";
-import type { Api, FetchImpl } from "@oh-my-pi/pi-catalog/types";
+import { embed } from "@thesiclab/trailcam-ai/embeddings";
+import { transcribeAudio } from "@thesiclab/trailcam-ai/transcription";
+import { pollVideo } from "@thesiclab/trailcam-ai/video";
+import type { Api, FetchImpl } from "@thesiclab/trailcam-catalog/types";
 import { captureFetch, modelFixture } from "./helpers/uai9";
 
 function model(api: Api, id: string, kind: "embedding" | "stt" | "video") {

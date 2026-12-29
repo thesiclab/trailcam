@@ -7,8 +7,8 @@
  */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { OmpErrors, type } from "@oh-my-pi/omptype";
-import { getAgentDir, hasFsCode, isEnoent } from "@oh-my-pi/pi-utils";
+import { OmpErrors, type } from "@thesiclab/trailcam-omptype";
+import { getAgentDir, hasFsCode, isEnoent } from "@thesiclab/trailcam-utils";
 import { resolveOrDefaultProjectRegistryPath } from "../discovery/helpers";
 import { replaceFileAtomically } from "../utils/atomic-file";
 

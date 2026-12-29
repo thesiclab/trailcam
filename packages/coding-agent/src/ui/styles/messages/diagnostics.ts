@@ -1,7 +1,7 @@
 /** Late diagnostics (`card` `omp.diagnostics.late`): the edit/write diagnostics tree, capped while collapsed. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { languageFromPath } from "@oh-my-pi/pi-tui/text/lang";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { languageFromPath } from "@thesiclab/trailcam-tui/text/lang";
 import type { FileDiagnostics } from "../../tools/file-common";
 import { diagnosticsRows } from "../tools/file-common";
 import { paddedText, propsOf, termOf } from "./fill";

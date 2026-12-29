@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { readCgroupLimits } from "@oh-my-pi/pi-utils/cgroup";
+import { readCgroupLimits } from "@thesiclab/trailcam-utils/cgroup";
 
 const GiB = 1024 ** 3;
 

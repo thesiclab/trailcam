@@ -10,8 +10,8 @@ import type {
 	ToolResultMessage,
 	Usage,
 	UserMessage,
-} from "@oh-my-pi/pi-ai";
-import { directoryIsEnterable, isRecord, parseJsonlLenient, sanitizeText } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai";
+import { directoryIsEnterable, isRecord, parseJsonlLenient, sanitizeText } from "@thesiclab/trailcam-utils";
 import { resolveClaudePaths } from "../config/claude-paths";
 import { recordForeignSessionImport } from "./foreign-session-import";
 import {

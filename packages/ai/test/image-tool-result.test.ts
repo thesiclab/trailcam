@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { complete } from "@oh-my-pi/pi-ai";
-import type { Api, Context, Model, ToolResultMessage } from "@oh-my-pi/pi-ai";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { type } from "@thesiclab/trailcam-omptype";
+import { complete } from "@thesiclab/trailcam-ai";
+import type { Api, Context, Model, ToolResultMessage } from "@thesiclab/trailcam-ai";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { e2eApiKey, resolveApiKey } from "./oauth";
 
 const [anthropic, copilot, codex] = await Promise.all([

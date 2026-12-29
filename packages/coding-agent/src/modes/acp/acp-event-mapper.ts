@@ -1,5 +1,5 @@
 import * as fs from "node:fs";
-import { INTENT_FIELD, toolIntentLabel } from "@oh-my-pi/pi-wire";
+import { INTENT_FIELD, toolIntentLabel } from "@thesiclab/trailcam-wire";
 import type {
 	SessionNotification,
 	SessionUpdate,
@@ -7,7 +7,7 @@ import type {
 	ToolCallContent,
 	ToolCallLocation,
 	ToolKind,
-} from "@oh-my-pi/pi-utils/acp";
+} from "@thesiclab/trailcam-utils/acp";
 import { InternalUrlRouter } from "../../internal-urls/router";
 import { extractUriScheme } from "../../internal-urls/parse";
 import type { SchemeSpec } from "../../internal-urls/types";

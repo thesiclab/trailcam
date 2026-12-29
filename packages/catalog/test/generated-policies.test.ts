@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { calculateCost } from "@oh-my-pi/pi-catalog/models";
-import type { Api, Model, ModelSpec, Provider, Usage } from "@oh-my-pi/pi-catalog/types";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { calculateCost } from "@thesiclab/trailcam-catalog/models";
+import type { Api, Model, ModelSpec, Provider, Usage } from "@thesiclab/trailcam-catalog/types";
 import {
 	applyCatalogScores,
 	applyGeneratedModelPolicies,

@@ -4,8 +4,8 @@ import {
 	type OutputMeta,
 	stripGeneratedOutputNotice,
 	stripOutputNotice,
-} from "@oh-my-pi/pi-coding-agent/tools/output-meta-format";
-import { outputMeta } from "@oh-my-pi/pi-coding-agent/tools/output-meta";
+} from "@thesiclab/trailcam-coding-agent/tools/output-meta-format";
+import { outputMeta } from "@thesiclab/trailcam-coding-agent/tools/output-meta";
 
 const truncation: OutputMeta = {
 	truncation: {

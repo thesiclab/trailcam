@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
-import { STATS_BUSY_TIMEOUT_MS_ENV } from "@oh-my-pi/omp-stats/db";
-import { getStatsDbPath } from "@oh-my-pi/pi-utils";
+import { STATS_BUSY_TIMEOUT_MS_ENV } from "@thesiclab/trailcam-stats/db";
+import { getStatsDbPath } from "@thesiclab/trailcam-utils";
 
 /** Hold the write lock from another connection while `fn` runs. */
 export async function whileLocked<T>(fn: () => Promise<T> | T): Promise<T> {

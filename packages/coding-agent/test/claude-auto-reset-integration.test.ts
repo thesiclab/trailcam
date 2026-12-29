@@ -1,31 +1,31 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
-import { Agent } from "@oh-my-pi/pi-agent-core";
+import { Agent } from "@thesiclab/trailcam-agent-core";
 import type {
 	ResetCreditAccountStatus,
 	ResetCreditTarget,
 	SessionRestrictionLease,
 	UsageReport,
-} from "@oh-my-pi/pi-ai";
-import * as envApiKey from "@oh-my-pi/pi-ai/env-api-key";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { closeModelCache } from "@oh-my-pi/pi-catalog/model-cache";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { runUsageCommand } from "@oh-my-pi/pi-coding-agent/cli/usage-cli";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { ExtensionRuntime } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
-import { initializeExtensions } from "@oh-my-pi/pi-coding-agent/modes/runtime-init";
-import * as sdkModule from "@oh-my-pi/pi-coding-agent/sdk";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
+} from "@thesiclab/trailcam-ai";
+import * as envApiKey from "@thesiclab/trailcam-ai/env-api-key";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { closeModelCache } from "@thesiclab/trailcam-catalog/model-cache";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { runUsageCommand } from "@thesiclab/trailcam-coding-agent/cli/usage-cli";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { ExtensionRuntime } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
+import { initializeExtensions } from "@thesiclab/trailcam-coding-agent/modes/runtime-init";
+import * as sdkModule from "@thesiclab/trailcam-coding-agent/sdk";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
 import {
 	type CodexAutoRedeemCoordinator,
 	createCodexAutoRedeemCoordinator,
-} from "@oh-my-pi/pi-coding-agent/session/codex-auto-reset";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { resetWindowModes } from "@oh-my-pi/pi-coding-agent/session/settings";
-import { __resetDirsFromEnvForTests, logger, setAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/codex-auto-reset";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { resetWindowModes } from "@thesiclab/trailcam-coding-agent/session/settings";
+import { __resetDirsFromEnvForTests, logger, setAgentDir, TempDir } from "@thesiclab/trailcam-utils";
 import { mockSchedulerWaitWithClock } from "./helpers/mock-scheduler-clock";
 
 const ACCOUNT_ID = "claude-account";

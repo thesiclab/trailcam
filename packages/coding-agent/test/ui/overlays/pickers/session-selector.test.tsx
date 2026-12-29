@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { expect, test, vi } from "bun:test";
-import type { TspPickerProps } from "@oh-my-pi/pi-wire";
+import type { TspPickerProps } from "@thesiclab/trailcam-wire";
 import { fullscreenMenuView } from "../../../../src/modes/controllers/selector-views";
 import { nativeShell } from "../../../helpers/native-shell";
-import { signal, type UiEvent } from "@oh-my-pi/pi-tui";
-import { memoryTerminal } from "@oh-my-pi/pi-tui/testing/memory-terminal";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { signal, type UiEvent } from "@thesiclab/trailcam-tui";
+import { memoryTerminal } from "@thesiclab/trailcam-tui/testing/memory-terminal";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import type { SessionSelectorEntry } from "../../../../src/modes/view-model/overlays/session-selector";
 import { SessionSelector, sessionSelectorFocus } from "../../../../src/ui/overlays/pickers/session-selector";
 import { Shell } from "../../../../src/ui/shell/shell";

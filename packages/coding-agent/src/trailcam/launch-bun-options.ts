@@ -5,8 +5,8 @@
  * The npm bin's shebang protects the first launch. This protects ordinary Bun subprocess re-entry too, as
  * the source launcher does.
  */
-import { protectedBunOptions } from "@oh-my-pi/pi-utils/bun-options";
-import { readOsEnv } from "@oh-my-pi/pi-utils/unset-env";
+import { protectedBunOptions } from "@thesiclab/trailcam-utils/bun-options";
+import { readOsEnv } from "@thesiclab/trailcam-utils/unset-env";
 
 /**
  * The value from the OS environment: Bun may have loaded dotenv files into `process.env` already. Where the

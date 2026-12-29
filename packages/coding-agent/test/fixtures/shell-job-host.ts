@@ -1,5 +1,5 @@
 import { once } from "node:events";
-import { Shell } from "@oh-my-pi/pi-natives";
+import { Shell } from "@thesiclab/trailcam-natives";
 import { AsyncJobManager } from "../../src/async/job-manager";
 import { shellJobController, type ShellJobLaunch } from "../../src/exec/shell-job-controller";
 

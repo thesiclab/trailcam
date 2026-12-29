@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, setDefaultTimeout } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	disposeAllVmContexts,
 	executeInVmContext,
 	type JsEvalWorkerFactories,
 	type JsEvalWorkerHandle,
 	setJsEvalWorkerFactoriesForTests,
-} from "@oh-my-pi/pi-coding-agent/eval/js/context-manager";
-import type { WorkerOutbound } from "@oh-my-pi/pi-coding-agent/eval/js/worker-protocol";
+} from "@thesiclab/trailcam-coding-agent/eval/js/context-manager";
+import type { WorkerOutbound } from "@thesiclab/trailcam-coding-agent/eval/js/worker-protocol";
 
 setDefaultTimeout(2_000);
 

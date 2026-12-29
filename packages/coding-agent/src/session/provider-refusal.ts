@@ -8,8 +8,8 @@
  * later request.
  */
 import { basename } from "node:path";
-import type { AssistantMessage, Usage } from "@oh-my-pi/pi-ai";
-import { rawHttpRequestDumpPath } from "@oh-my-pi/pi-ai/utils/http-inspector";
+import type { AssistantMessage, Usage } from "@thesiclab/trailcam-ai";
+import { rawHttpRequestDumpPath } from "@thesiclab/trailcam-ai/utils/http-inspector";
 import type { SessionEntry } from "./session-entries";
 
 export const PROVIDER_REFUSAL_CUSTOM_TYPE = "provider_refusal";

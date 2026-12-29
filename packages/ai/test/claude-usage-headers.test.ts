@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { getClaudeCodeVersion } from "@oh-my-pi/pi-ai/providers/claude-code-fingerprint";
-import type { UsageLimit, UsageReport } from "@oh-my-pi/pi-ai/usage";
-import { claudeRankingStrategy } from "@oh-my-pi/pi-ai/usage/claude";
+import { getClaudeCodeVersion } from "@thesiclab/trailcam-ai/providers/claude-code-fingerprint";
+import type { UsageLimit, UsageReport } from "@thesiclab/trailcam-ai/usage";
+import { claudeRankingStrategy } from "@thesiclab/trailcam-ai/usage/claude";
 import { CANONICAL_USAGE_URL, claudeUsage, jsonResponse, plainUsageUrls, recordingFetch } from "./helpers/tai12";
 
 const HOUR = 3_600_000;

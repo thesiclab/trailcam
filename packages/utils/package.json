@@ -1,5 +1,5 @@
 {
-	"name": "@oh-my-pi/pi-utils",
+	"name": "@thesiclab/trailcam-utils",
 	"version": "19.8.2",
 	"description": "Shared utilities for pi packages",
 	"keywords": [
@@ -57,8 +57,8 @@
 		"fmt": "oxfmt --no-error-on-unmatched-pattern 'src/**/*.{ts,tsx}' '{test,bench,examples,scripts}/**/*.ts' '*.ts'"
 	},
 	"dependencies": {
-		"@oh-my-pi/omptype": "catalog:",
-		"@oh-my-pi/pi-natives": "catalog:"
+		"@thesiclab/trailcam-omptype": "catalog:",
+		"@thesiclab/trailcam-natives": "catalog:"
 	},
 	"devDependencies": {
 		"@types/bun": "catalog:"

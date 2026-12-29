@@ -8,7 +8,7 @@
  * like a photo. Nothing personal goes in the frame: no host, user, path,
  * project or branch is ever read here.
  */
-import { spaces, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import { spaces, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import captionsText from "./captions.txt" with { type: "text" };
 
 /** Mean synodic month, days. */

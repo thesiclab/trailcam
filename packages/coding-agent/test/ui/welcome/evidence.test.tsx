@@ -1,9 +1,9 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { describe, expect, test } from "bun:test";
-import { createRoot, type JSXNode, resolveChildren } from "@oh-my-pi/pi-tui";
-import { paintNode, releasePaintCache, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { createRoot, type JSXNode, resolveChildren } from "@thesiclab/trailcam-tui";
+import { paintNode, releasePaintCache, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import "../../../src/ui/styles/welcome";
 import { EVIDENCE_INTRO_MS, SCENE_ROWS } from "../../../src/ui/welcome/evidence";
 import { sightingAt } from "../../../src/ui/welcome/stamp";

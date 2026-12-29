@@ -3,52 +3,55 @@
  * behind `ClientBridge.requestPermission`; regular file-editing tools keep their TUI no-approval behavior.
  */
 import { afterAll, afterEach, beforeAll, expect, it, spyOn } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { Agent, type AgentTool, type AgentToolContext } from "@oh-my-pi/pi-agent-core";
-import { createMockModel, type MockHandler, type MockResponse } from "@oh-my-pi/pi-ai/providers/mock";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { CursorExecHandlers } from "@oh-my-pi/pi-coding-agent/cursor";
-import { EditTool } from "@oh-my-pi/pi-coding-agent/edit";
-import { callSessionTool } from "@oh-my-pi/pi-coding-agent/eval/js/tool-bridge";
-import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
-import { ExtensionRuntime } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { ExtensionToolWrapper } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/wrapper";
-import { createMCPToolName } from "@oh-my-pi/pi-coding-agent/mcp/tool-bridge";
-import { createAcpClientBridge } from "@oh-my-pi/pi-coding-agent/modes/acp/acp-client-bridge";
-import { mapAgentSessionEventToAcpSessionUpdates } from "@oh-my-pi/pi-coding-agent/modes/acp/acp-event-mapper";
-import { AgentSideConnection, type AnyMessage, type RequestPermissionRequest } from "@oh-my-pi/pi-utils/acp";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
+import { type } from "@thesiclab/trailcam-omptype";
+import { Agent, type AgentTool, type AgentToolContext } from "@thesiclab/trailcam-agent-core";
+import { createMockModel, type MockHandler, type MockResponse } from "@thesiclab/trailcam-ai/providers/mock";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { CursorExecHandlers } from "@thesiclab/trailcam-coding-agent/cursor";
+import { EditTool } from "@thesiclab/trailcam-coding-agent/edit";
+import { callSessionTool } from "@thesiclab/trailcam-coding-agent/eval/js/tool-bridge";
+import { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
+import { ExtensionRuntime } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { ExtensionToolWrapper } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/wrapper";
+import { createMCPToolName } from "@thesiclab/trailcam-coding-agent/mcp/tool-bridge";
+import { createAcpClientBridge } from "@thesiclab/trailcam-coding-agent/modes/acp/acp-client-bridge";
+import { mapAgentSessionEventToAcpSessionUpdates } from "@thesiclab/trailcam-coding-agent/modes/acp/acp-event-mapper";
+import { AgentSideConnection, type AnyMessage, type RequestPermissionRequest } from "@thesiclab/trailcam-utils/acp";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
 import type {
 	ClientBridge,
 	ClientBridgePermissionOption,
 	ClientBridgePermissionOutcome,
 	ClientBridgePermissionToolCall,
-} from "@oh-my-pi/pi-coding-agent/session/client-bridge";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+} from "@thesiclab/trailcam-coding-agent/session/client-bridge";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import {
 	deobfuscateToolArguments,
 	obfuscateToolArguments,
 	obfuscateToolResult,
-} from "@oh-my-pi/pi-coding-agent/secrets/message-transform";
-import { SecretObfuscator } from "@oh-my-pi/pi-coding-agent/secrets/obfuscator";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { ApprovalBroker } from "@oh-my-pi/pi-coding-agent/tools/approval";
-import * as toolInterceptor from "@oh-my-pi/pi-coding-agent/tools/tool-interceptor";
-import { BashTool } from "@oh-my-pi/pi-coding-agent/tools/bash";
-import { WriteTool } from "@oh-my-pi/pi-coding-agent/tools/write";
-import { computerTurnInFlight, registerComputerController } from "@oh-my-pi/pi-coding-agent/tools/computer/supervisor";
-import { EvalTool } from "@oh-my-pi/pi-coding-agent/tools/eval";
+} from "@thesiclab/trailcam-coding-agent/secrets/message-transform";
+import { SecretObfuscator } from "@thesiclab/trailcam-coding-agent/secrets/obfuscator";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { ApprovalBroker } from "@thesiclab/trailcam-coding-agent/tools/approval";
+import * as toolInterceptor from "@thesiclab/trailcam-coding-agent/tools/tool-interceptor";
+import { BashTool } from "@thesiclab/trailcam-coding-agent/tools/bash";
+import { WriteTool } from "@thesiclab/trailcam-coding-agent/tools/write";
+import {
+	computerTurnInFlight,
+	registerComputerController,
+} from "@thesiclab/trailcam-coding-agent/tools/computer/supervisor";
+import { EvalTool } from "@thesiclab/trailcam-coding-agent/tools/eval";
 import {
 	dispatchToolCommand,
 	resolveMountedToolCommandExecutable,
 	type ToolCommandState,
-} from "@oh-my-pi/pi-coding-agent/tools/tool-commands";
-import { TempDir, withTimeout } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/tools/tool-commands";
+import { TempDir, withTimeout } from "@thesiclab/trailcam-utils";
 import { fixedAdvisorTools } from "./helpers/agent-session-setup";
 
 let tempDir: TempDir;

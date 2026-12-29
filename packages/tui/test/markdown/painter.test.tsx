@@ -1,9 +1,9 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { expect, test } from "bun:test";
-import { signal } from "@oh-my-pi/pi-tui";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { setLinkSchemes } from "@oh-my-pi/pi-tui/term/painters/md";
-import { renderBlock } from "@oh-my-pi/pi-tui/term/render";
+import { signal } from "@thesiclab/trailcam-tui";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { setLinkSchemes } from "@thesiclab/trailcam-tui/term/painters/md";
+import { renderBlock } from "@thesiclab/trailcam-tui/term/render";
 import { plainRows } from "../../src/testing/cells";
 import { renderMarkdown } from "../../src/text/markdown";
 import { loadThemeSync } from "../../src/theme";

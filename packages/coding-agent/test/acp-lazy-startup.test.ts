@@ -1,27 +1,32 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { type Args, parseArgs } from "@oh-my-pi/pi-coding-agent/cli/args";
-import { formatModelString } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
-import { cfgEnabledModels } from "@oh-my-pi/pi-coding-agent/config/model-settings";
-import { lookup } from "@oh-my-pi/pi-coding-agent/config/registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { clearOmpExtensionCliRoots } from "@oh-my-pi/pi-coding-agent/discovery/omp-extension-roots";
-import { type RunRootCommandDependencies, runRootCommand } from "@oh-my-pi/pi-coding-agent/main";
-import { createAcpConnection } from "@oh-my-pi/pi-coding-agent/modes/acp/acp-mode";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { type Args, parseArgs } from "@thesiclab/trailcam-coding-agent/cli/args";
+import { formatModelString } from "@thesiclab/trailcam-coding-agent/config/model-resolver";
+import { cfgEnabledModels } from "@thesiclab/trailcam-coding-agent/config/model-settings";
+import { lookup } from "@thesiclab/trailcam-coding-agent/config/registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { clearOmpExtensionCliRoots } from "@thesiclab/trailcam-coding-agent/discovery/omp-extension-roots";
+import { type RunRootCommandDependencies, runRootCommand } from "@thesiclab/trailcam-coding-agent/main";
+import { createAcpConnection } from "@thesiclab/trailcam-coding-agent/modes/acp/acp-mode";
 import {
 	type CreateAgentSessionOptions,
 	type CreateAgentSessionResult,
 	createAgentSession,
-} from "@oh-my-pi/pi-coding-agent/sdk";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { cfgAsyncMaxJobs } from "@oh-my-pi/pi-coding-agent/tools/settings";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import { type Client, ClientSideConnection, ndJsonStream, type SessionNotification } from "@oh-my-pi/pi-utils/acp";
+} from "@thesiclab/trailcam-coding-agent/sdk";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { cfgAsyncMaxJobs } from "@thesiclab/trailcam-coding-agent/tools/settings";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import {
+	type Client,
+	ClientSideConnection,
+	ndJsonStream,
+	type SessionNotification,
+} from "@thesiclab/trailcam-utils/acp";
 import { createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 
 const STOP = "stop test ACP mode";

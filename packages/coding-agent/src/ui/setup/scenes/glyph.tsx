@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Glyph mode: pick the symbol preset whose sample row renders cleanly. The
  * highlighted preset previews across the whole UI; Enter saves it.

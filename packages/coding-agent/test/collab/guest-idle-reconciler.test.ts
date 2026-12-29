@@ -8,7 +8,7 @@ import {
 	type GuestSnapshotActivityReconcilerCtx,
 	reconcileGuestIdleHostState,
 	reconcileGuestSnapshotHostState,
-} from "@oh-my-pi/pi-coding-agent/collab/guest";
+} from "@thesiclab/trailcam-coding-agent/collab/guest";
 
 it.each([
 	// Idle state frame: close the meter and only the turn's row (a compaction or retry row is not the turn's).

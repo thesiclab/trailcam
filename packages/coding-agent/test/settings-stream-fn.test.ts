@@ -1,17 +1,17 @@
 import { describe, expect, it } from "bun:test";
-import type { StreamFn } from "@oh-my-pi/pi-agent-core";
-import { type Context, type Model, type SimpleStreamOptions, streamSimple } from "@oh-my-pi/pi-ai";
-import { configureProviderStoreResponses } from "@oh-my-pi/pi-ai/providers/openai-responses-state";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { bindEffects } from "@oh-my-pi/pi-coding-agent/config/registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgProvidersMuseCodeStoreResponses } from "@oh-my-pi/pi-coding-agent/session/settings";
+import type { StreamFn } from "@thesiclab/trailcam-agent-core";
+import { type Context, type Model, type SimpleStreamOptions, streamSimple } from "@thesiclab/trailcam-ai";
+import { configureProviderStoreResponses } from "@thesiclab/trailcam-ai/providers/openai-responses-state";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { bindEffects } from "@thesiclab/trailcam-coding-agent/config/registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgProvidersMuseCodeStoreResponses } from "@thesiclab/trailcam-coding-agent/session/settings";
 import {
 	createSettingsAwareStreamFn,
 	resolveWebsocketPreference,
-} from "@oh-my-pi/pi-coding-agent/session/settings-stream-fn";
+} from "@thesiclab/trailcam-coding-agent/session/settings-stream-fn";
 
 /** Settings whose global (persisted) layer holds `storeResponses`; a runtime override would outrank the env var. */
 function persistedStore(value: boolean | undefined): Settings {

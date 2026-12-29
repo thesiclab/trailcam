@@ -12,9 +12,9 @@ import {
 	resolveEquivalentPath,
 	isTestOnRealAgentDir,
 	stripWindowsExtendedLengthPrefix,
-} from "@oh-my-pi/pi-utils/dirs";
-import { isEnoent } from "@oh-my-pi/pi-utils/fs-error";
-import * as logger from "@oh-my-pi/pi-utils/logger";
+} from "@thesiclab/trailcam-utils/dirs";
+import { isEnoent } from "@thesiclab/trailcam-utils/fs-error";
+import * as logger from "@thesiclab/trailcam-utils/logger";
 import type { Settings } from "../config/settings";
 import { worktreeFamily } from "../worktree/worktrees";
 import type { SessionStorage } from "./session-storage";

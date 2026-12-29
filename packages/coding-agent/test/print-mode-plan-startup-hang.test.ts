@@ -1,10 +1,10 @@
 import { afterEach, expect, it, vi } from "bun:test";
 import * as os from "node:os";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { runPrintMode } from "@oh-my-pi/pi-coding-agent/modes/print-mode";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { createTools } from "@oh-my-pi/pi-coding-agent/tools";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { runPrintMode } from "@thesiclab/trailcam-coding-agent/modes/print-mode";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { createTools } from "@thesiclab/trailcam-coding-agent/tools";
 import { captureStdio, mockModelSession } from "./helpers/ucodingagen17";
 
 afterEach(() => vi.restoreAllMocks());

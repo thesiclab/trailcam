@@ -2,19 +2,19 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ContextBreakdown } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import { initializeExtensions } from "@oh-my-pi/pi-coding-agent/modes/runtime-init";
-import { createAgentSession, discoverAuthStorage, type ExtensionFactory } from "@oh-my-pi/pi-coding-agent/sdk";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ContextBreakdown } from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import { initializeExtensions } from "@thesiclab/trailcam-coding-agent/modes/runtime-init";
+import { createAgentSession, discoverAuthStorage, type ExtensionFactory } from "@thesiclab/trailcam-coding-agent/sdk";
 import {
 	computeSessionContextBreakdown,
 	estimateSessionSnapcompactSavings,
-} from "@oh-my-pi/pi-coding-agent/session/context-usage-runtime";
-import type { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { removeSyncWithRetries, Snowflake } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/context-usage-runtime";
+import type { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { removeSyncWithRetries, Snowflake } from "@thesiclab/trailcam-utils";
 
 describe("ExtensionContext.getContextBreakdown", () => {
 	let tempDir: string;

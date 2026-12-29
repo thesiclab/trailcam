@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * omp Wrapped: the once-a-year offer sheet and the fullscreen card presentation. Tern draws the presentation
  * from `el` nodes and a program stylesheet (`deck-view.tsx`); terminals paint it from the deck model
  * (`../../../styles/panels/wrapped.ts`), on the alternate screen.
  */
-import type { WrappedReport } from "@oh-my-pi/omp-stats/shared-types";
-import { type JSXNode, type KeyEvent, nativeFeature, nativeSupports } from "@oh-my-pi/pi-tui";
+import type { WrappedReport } from "@thesiclab/trailcam-stats/shared-types";
+import { type JSXNode, type KeyEvent, nativeFeature, nativeSupports } from "@thesiclab/trailcam-tui";
 import { buildWrappedCards, WrappedDeck, wrappedTeaser } from "../../../../modes/view-model/overlays/wrapped";
 import { sanitizeErrorLine } from "../../../../modes/view-model/chrome/error-block";
 import { shortenPath } from "../../../../utils/render-utils";

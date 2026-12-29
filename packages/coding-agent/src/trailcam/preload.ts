@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { isWorkerHostSelector } from "@oh-my-pi/pi-utils/worker-host";
+import { isWorkerHostSelector } from "@thesiclab/trailcam-utils/worker-host";
 import { resolveCliArgv } from "../cli-commands";
 import { flagConsumesValue } from "../cli/flag-tables";
 import { isNativeShell } from "../cli/native-shell";

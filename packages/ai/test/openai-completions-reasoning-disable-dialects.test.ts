@@ -1,7 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { type OpenAICompletionsOptions, streamOpenAICompletions } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import type { Model, OpenAICompat } from "@oh-my-pi/pi-ai/types";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import {
+	type OpenAICompletionsOptions,
+	streamOpenAICompletions,
+} from "@thesiclab/trailcam-ai/providers/openai-completions";
+import type { Model, OpenAICompat } from "@thesiclab/trailcam-ai/types";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { capturePayload, completionsModel, expectFields, fromGpt4oMini, userContext } from "./helpers/tai8";
 
 // Each reasoning dialect carries "thinking is on" on a different wire field. The

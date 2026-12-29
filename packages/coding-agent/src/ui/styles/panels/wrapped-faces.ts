@@ -3,11 +3,11 @@
  * block font, the unit and copy, and the card's visual drawn in Unicode (bars, grids, timelines, a ring, a
  * receipt), all in the card category's gradient colours. The intro's starfield and scroller move with `frame`.
  */
-import { stripControl, flattenLine } from "@oh-my-pi/pi-tui/text/sanitize";
-import { truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { hexToRgb, type RGB } from "@oh-my-pi/pi-utils/color";
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+import { stripControl, flattenLine } from "@thesiclab/trailcam-tui/text/sanitize";
+import { truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { hexToRgb, type RGB } from "@thesiclab/trailcam-utils/color";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
 import type {
 	WrappedCard,
 	WrappedCategory,

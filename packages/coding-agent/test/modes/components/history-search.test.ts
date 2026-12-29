@@ -1,12 +1,12 @@
 import { afterAll, afterEach, describe, expect, it, vi } from "bun:test";
-import type { TestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
+import type { TestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
 import {
 	HistorySearch,
 	type HistorySearchEntry,
 	type HistorySource,
 } from "../../../src/ui/overlays/pickers/history-search";
 import { mountOverlay } from "../../helpers/overlay-terminal";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 
 const restoreTheme = currentTheme();
 afterAll(() => setCurrentTheme(restoreTheme));

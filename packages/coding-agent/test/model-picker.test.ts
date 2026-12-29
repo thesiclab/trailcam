@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, test, vi } from "bun:test";
 import { stripVTControlCharacters } from "node:util";
-import { Effort, type Model } from "@oh-my-pi/pi-ai";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import type { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { Effort, type Model } from "@thesiclab/trailcam-ai";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import type { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import type {
 	ModelPickerCallbacks,
 	ModelPickerOptions,
-} from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/model-picker";
-import type { ResolvedRoleModel } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+} from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/model-picker";
+import type { ResolvedRoleModel } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { createModelBrowserSource } from "../src/modes/model-browser-source";
 import { ModelPicker } from "../src/ui/overlays/pickers/model-picker";
 import { segmentPalette } from "../src/ui/styles/pickers/model-browser";

@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import type { FetchImpl } from "@oh-my-pi/pi-ai";
-import { buildDiscoveredModel, buildModel } from "@oh-my-pi/pi-catalog/build";
-import { COPILOT_API_HEADERS } from "@oh-my-pi/pi-catalog/wire/github-copilot";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import type { SearchParams } from "@oh-my-pi/pi-coding-agent/web/search/providers/base";
-import { searchAnthropic } from "@oh-my-pi/pi-coding-agent/web/search/providers/anthropic";
+import type { FetchImpl } from "@thesiclab/trailcam-ai";
+import { buildDiscoveredModel, buildModel } from "@thesiclab/trailcam-catalog/build";
+import { COPILOT_API_HEADERS } from "@thesiclab/trailcam-catalog/wire/github-copilot";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import type { SearchParams } from "@thesiclab/trailcam-coding-agent/web/search/providers/base";
+import { searchAnthropic } from "@thesiclab/trailcam-coding-agent/web/search/providers/anthropic";
 import { createInMemoryAuthStorage } from "../../helpers/agent-session-setup";
 import { rejectionOf } from "../../helpers/rejection";
 

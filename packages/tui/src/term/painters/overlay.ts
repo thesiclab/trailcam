@@ -4,7 +4,7 @@
  * The backend sizes and places it (a `full` overlay gets the screen's height
  * and its body is padded to fill it).
  */
-import type { TspOverlayProps } from "@oh-my-pi/pi-wire";
+import type { TspOverlayProps } from "@thesiclab/trailcam-wire";
 import { padTo, truncate, visibleWidth } from "../../text/width";
 import { type Block, definePainter, EMPTY_BLOCK, type Hit } from "../paint";
 import { styledText } from "./layout";

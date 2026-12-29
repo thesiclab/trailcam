@@ -7,13 +7,13 @@
  * center a dim message; a streaming file shows its arrived lines side by
  * side; a media/binary change compares its two sides.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { defineRolePainter, type PaintImages } from "@oh-my-pi/pi-tui/term/paint";
-import { renderSpans } from "@oh-my-pi/pi-tui/text/highlight";
-import { sliceCells, spaces, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { formatBytes } from "@oh-my-pi/pi-utils";
-import { mixHex } from "@oh-my-pi/pi-utils/color";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { defineRolePainter, type PaintImages } from "@thesiclab/trailcam-tui/term/paint";
+import { renderSpans } from "@thesiclab/trailcam-tui/text/highlight";
+import { sliceCells, spaces, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { formatBytes } from "@thesiclab/trailcam-utils";
+import { mixHex } from "@thesiclab/trailcam-utils/color";
 import type { DiffDocument } from "../../../../cli/git-tui/model/diff-pane";
 import type { FileAssetSide } from "../../../../cli/git-tui/model/state";
 import {

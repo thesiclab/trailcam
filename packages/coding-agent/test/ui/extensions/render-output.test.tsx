@@ -1,10 +1,10 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { createRoot, isUiNode, type JSXNode, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { builtinThemes } from "@oh-my-pi/pi-tui/theme/loader";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { createTheme, type ResolvedTheme } from "@oh-my-pi/pi-tui/theme/theme";
+import { createRoot, isUiNode, type JSXNode, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { builtinThemes } from "@thesiclab/trailcam-tui/theme/loader";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { createTheme, type ResolvedTheme } from "@thesiclab/trailcam-tui/theme/theme";
 import type { ExtensionRows } from "../../../src/extensibility/extensions/render-types";
 import {
 	extensionOutput,

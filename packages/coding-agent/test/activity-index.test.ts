@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
-import { TRANSCRIPT_READ_CAP } from "@oh-my-pi/pi-coding-agent/collab/host";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TRANSCRIPT_READ_CAP } from "@thesiclab/trailcam-coding-agent/collab/host";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { AgentActivityIndex, activityRowsFromProgress } from "../src/activity";
 
 function messageEntry(id: string, timestamp: number, message: Record<string, unknown>): string {

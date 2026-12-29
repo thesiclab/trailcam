@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { fixtureModel } from "./helpers/ucatalog1";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
 
 // A model that only live discovery knows arrives text-only, non-reasoning,
 // unpriced and without limits; the rules must restore the model card.

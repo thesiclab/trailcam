@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Fleet rows in the transcript:
  * - an unfolded agent's children (`omp.agent.tail`, `omp.agent.out`, `omp.agent.acts`),
@@ -10,8 +10,8 @@
  * Buttons carry `<act>=<ref>`; nothing under them handles the act, so it reaches the
  * transcript's action handler, which routes it to the tray feed or the composer.
  */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { formatDuration } from "@oh-my-pi/pi-utils";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { formatDuration } from "@thesiclab/trailcam-utils";
 import { formatCost } from "../../modes/view-model/overlays/agent-hub-renderer";
 import { TRAY_GLYPHS } from "../dock/tray";
 import type { AgentThread, FleetSentDetails, Receipt } from "./types";

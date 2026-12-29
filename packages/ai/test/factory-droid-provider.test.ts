@@ -1,7 +1,7 @@
 import { describe, expect, it, mock } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { buildFactoryDroidModel } from "@oh-my-pi/pi-catalog/discovery";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { buildFactoryDroidModel } from "@thesiclab/trailcam-catalog/discovery";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import { streamFactoryDroid } from "../src/providers/factory-droid";
 import { streamSimple } from "../src/stream";
 import type { FetchImpl } from "../src/types";

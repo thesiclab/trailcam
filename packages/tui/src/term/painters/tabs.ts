@@ -5,7 +5,7 @@
  * rows is the last resort. `tabBar` is the strip itself, for kinds that draw
  * one in their chrome (settings pages).
  */
-import type { TspTabsProps } from "@oh-my-pi/pi-wire";
+import type { TspTabsProps } from "@thesiclab/trailcam-wire";
 import type { UiNode } from "../../node";
 import type { Theme } from "../../theme/contract";
 import { truncate, visibleWidth } from "../../text/width";

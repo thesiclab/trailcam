@@ -7,8 +7,8 @@
  * full snapshots or row patches against what it last emitted; the caller only
  * decides when to drain it and where the frames go.
  */
-import { STREAM_HISTORY_LIMIT, type StreamRow } from "@oh-my-pi/pi-wire";
-import type { PresentedFrame } from "@oh-my-pi/pi-tui";
+import { STREAM_HISTORY_LIMIT, type StreamRow } from "@thesiclab/trailcam-wire";
+import type { PresentedFrame } from "@thesiclab/trailcam-tui";
 import type { StreamScreenFrame } from "./protocol";
 import type { StreamRedactor } from "./redactor";
 

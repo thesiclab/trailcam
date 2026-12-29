@@ -14,7 +14,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
-import { getActiveProfile } from "@oh-my-pi/pi-utils/dirs";
+import { getActiveProfile } from "@thesiclab/trailcam-utils/dirs";
 import { EssenceClient } from "../src/trailcam/essence/client";
 import { EssenceProfile } from "../src/trailcam/essence/consent";
 import { applyCatchUp, planCatchUp, type SentRange, sentRanges } from "../src/trailcam/essence/learning-catchup";

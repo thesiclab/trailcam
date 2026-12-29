@@ -5,8 +5,8 @@
  * overwrite the developer's pasteboard.
  */
 import { describe, expect, it, vi } from "bun:test";
-import { copyToClipboard } from "@oh-my-pi/pi-coding-agent/utils/clipboard";
-import * as natives from "@oh-my-pi/pi-natives/clipboard";
+import { copyToClipboard } from "@thesiclab/trailcam-coding-agent/utils/clipboard";
+import * as natives from "@thesiclab/trailcam-natives/clipboard";
 import type { Subprocess } from "bun";
 import { fakeProcess, type SpawnCall, spySpawn, usePlatformEnv } from "../helpers/ucodingagen14";
 

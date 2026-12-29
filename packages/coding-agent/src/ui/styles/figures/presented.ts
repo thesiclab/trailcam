@@ -1,9 +1,9 @@
 /** Compact row of a presented transcript block: a dim `•`, the summary or label, then the presenter's rows. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
-import { truncate } from "@oh-my-pi/pi-tui/text/width";
-import type { TspSpan, TspToolProps } from "@oh-my-pi/pi-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { styledText } from "@thesiclab/trailcam-tui/term/painters/layout";
+import { truncate } from "@thesiclab/trailcam-tui/text/width";
+import type { TspSpan, TspToolProps } from "@thesiclab/trailcam-wire";
 import { PRESENTED_ROLES, type PresentedTerm } from "../../transcript/figures/presented-block";
 
 function isText(node: UiNode | undefined): node is UiNode<"text"> {

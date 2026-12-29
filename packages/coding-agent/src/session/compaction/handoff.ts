@@ -14,16 +14,16 @@ import {
 	resolveTelemetry,
 	type StreamFn,
 	type ThinkingLevel,
-} from "@oh-my-pi/pi-agent-core";
+} from "@thesiclab/trailcam-agent-core";
 import {
 	CompactionCancelledError,
 	generateHandoffFromContext,
 	renderHandoffPrompt,
-} from "@oh-my-pi/pi-agent-core/compaction";
-import type { AssistantMessage, Context, Message, Model, SimpleStreamOptions } from "@oh-my-pi/pi-ai";
-import { markSideRequestStart } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { modelsAreEqual } from "@oh-my-pi/pi-catalog/models";
-import { logger, ptree, Snowflake } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-agent-core/compaction";
+import type { AssistantMessage, Context, Message, Model, SimpleStreamOptions } from "@thesiclab/trailcam-ai";
+import { markSideRequestStart } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { modelsAreEqual } from "@thesiclab/trailcam-catalog/models";
+import { logger, ptree, Snowflake } from "@thesiclab/trailcam-utils";
 import type { ModelRegistry } from "../../config/model-registry";
 import type { Settings } from "../../config/settings";
 import { obfuscateProviderContext } from "../../secrets/message-transform";

@@ -14,15 +14,15 @@
  * The key hints sit under a rule. Row hits name the agent or event under the
  * pointer; the hovered entry is highlighted.
  */
-import { formatNumber } from "@oh-my-pi/pi-utils";
-import type { Hit, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { definePickerLook, PICKER_HOVER, sheetHit } from "@oh-my-pi/pi-tui/term/painters/picker";
-import { pickerStep } from "@oh-my-pi/pi-tui/term/widgets/picker";
-import { defineRoleWidget, nodeState } from "@oh-my-pi/pi-tui/term/widgets";
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { PickerTerm } from "@oh-my-pi/pi-tui/term/painters/picker";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { padTo, spaces, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
+import { formatNumber } from "@thesiclab/trailcam-utils";
+import type { Hit, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { definePickerLook, PICKER_HOVER, sheetHit } from "@thesiclab/trailcam-tui/term/painters/picker";
+import { pickerStep } from "@thesiclab/trailcam-tui/term/widgets/picker";
+import { defineRoleWidget, nodeState } from "@thesiclab/trailcam-tui/term/widgets";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { PickerTerm } from "@thesiclab/trailcam-tui/term/painters/picker";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { padTo, spaces, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
 import { sanitizeDisplaySingleLine } from "../../../extensibility/inventory/display-text";
 import type { AggregateMetrics, AgentMetrics } from "../../../modes/view-model/overlays/agent-hub-projection";
 import { formatCost } from "../../../modes/view-model/overlays/agent-hub-renderer";

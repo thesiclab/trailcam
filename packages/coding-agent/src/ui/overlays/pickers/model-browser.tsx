@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The standalone model browser: a search field, the model list (keyed
  * `list`, one `item` per model, a `rule` after the Recent block) and the
@@ -12,11 +12,11 @@
  * `edit` events. The terminal look is `omp.model-browser`
  * (`styles/pickers/model-browser`).
  */
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
-import { For, type JSXNode } from "@oh-my-pi/pi-tui";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
-import type { TspSpan, TspText } from "@oh-my-pi/pi-wire";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
+import { For, type JSXNode } from "@thesiclab/trailcam-tui";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
+import type { TspSpan, TspText } from "@thesiclab/trailcam-wire";
 import {
 	formatCostDetail,
 	heldRoles,

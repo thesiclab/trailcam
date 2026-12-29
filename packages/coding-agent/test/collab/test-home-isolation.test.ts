@@ -10,10 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, spyOn, vi } from "bun:test
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { CollabGuestLink } from "@oh-my-pi/pi-coding-agent/collab/guest";
-import { CollabHost } from "@oh-my-pi/pi-coding-agent/collab/host";
-import { collabHostsRuntimeDir, listCollabHosts } from "@oh-my-pi/pi-coding-agent/collab/registry";
-import * as utils from "@oh-my-pi/pi-utils";
+import { CollabGuestLink } from "@thesiclab/trailcam-coding-agent/collab/guest";
+import { CollabHost } from "@thesiclab/trailcam-coding-agent/collab/host";
+import { collabHostsRuntimeDir, listCollabHosts } from "@thesiclab/trailcam-coding-agent/collab/registry";
+import * as utils from "@thesiclab/trailcam-utils";
 import {
 	directoryExists,
 	getAgentDir,
@@ -23,7 +23,7 @@ import {
 	refreshDirsFromEnv,
 	removeWithRetries,
 	setAgentDir,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { restoreEnvValue } from "../helpers/settings-test-state";
 import { guestContext, hostContext, RELAY_URL } from "../helpers/tcodingagen21";
 import { installInMemoryRelay, uninstallInMemoryRelay } from "./helpers/in-memory-relay";

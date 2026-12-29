@@ -1,5 +1,5 @@
 /** `rate`: a throughput (`42.3 tok/s`): the value, then its unit per second. */
-import type { TspRateProps, TspTone } from "@oh-my-pi/pi-wire";
+import type { TspRateProps, TspTone } from "@thesiclab/trailcam-wire";
 import { definePainter } from "../paint";
 import { lineBlock } from "./badge";
 

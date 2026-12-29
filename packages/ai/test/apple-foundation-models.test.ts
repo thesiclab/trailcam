@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { streamAppleFoundationModels } from "@oh-my-pi/pi-ai/providers/apple-foundation-models";
-import type { Context } from "@oh-my-pi/pi-ai/types";
-import * as natives from "@oh-my-pi/pi-natives";
+import { streamAppleFoundationModels } from "@thesiclab/trailcam-ai/providers/apple-foundation-models";
+import type { Context } from "@thesiclab/trailcam-ai/types";
+import * as natives from "@thesiclab/trailcam-natives";
 import { modelFixture, userContext } from "./helpers/uai9";
 
 const model = modelFixture({

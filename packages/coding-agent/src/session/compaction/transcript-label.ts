@@ -1,5 +1,5 @@
-import type { IdleCompactionInfo } from "@oh-my-pi/pi-agent-core/compaction/idle";
-import type { SymbolSet } from "@oh-my-pi/pi-tui/theme/contract";
+import type { IdleCompactionInfo } from "@thesiclab/trailcam-agent-core/compaction/idle";
+import type { SymbolSet } from "@thesiclab/trailcam-tui/theme/contract";
 import {
 	compactionLabel,
 	compactionSummaryLabel,

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The interactive app's screen before and after a session exists: the
  * {@link Shell}, the {@link Composer} in the `composer` slot (with the status
@@ -21,21 +21,21 @@ import {
 	signal,
 	type UiNode,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import type { ResizeScrollback, TerminalDriverOptions } from "@oh-my-pi/pi-tui/driver/index";
-import { setBlobFiles } from "@oh-my-pi/pi-tui/native/blobs";
-import { floats } from "@oh-my-pi/pi-tui/native/reconcile";
-import { DEFAULT_SPINNER_INTERVAL_MS, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import type { ScreenMode, SelectionMotion, TranscriptScroll } from "@oh-my-pi/pi-tui/term/backend";
-import { renderBlock } from "@oh-my-pi/pi-tui/term/render";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { getBlobsDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-tui";
+import type { ResizeScrollback, TerminalDriverOptions } from "@thesiclab/trailcam-tui/driver/index";
+import { setBlobFiles } from "@thesiclab/trailcam-tui/native/blobs";
+import { floats } from "@thesiclab/trailcam-tui/native/reconcile";
+import { DEFAULT_SPINNER_INTERVAL_MS, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import type { ScreenMode, SelectionMotion, TranscriptScroll } from "@thesiclab/trailcam-tui/term/backend";
+import { renderBlock } from "@thesiclab/trailcam-tui/term/render";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { getBlobsDir } from "@thesiclab/trailcam-utils";
 import { BlobStore, terminalBlobFiles } from "../../session/blob-store";
 import { setTerminalSymbolPreset } from "../../ui/theme/service";
 import type { Keybinding } from "../../config/keybindings/app-keybindings";
 import { getKeybindings } from "../../config/keybindings/keybindings";
 import { configuredProviderIcon, PROVIDER_ICON_SIDE, ternLogo } from "../../config/provider-icons";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import {
 	credentialStatusInstalled,
 	formatCredentialBadge,

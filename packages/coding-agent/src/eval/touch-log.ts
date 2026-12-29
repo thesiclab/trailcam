@@ -12,8 +12,8 @@
  * ends ({@link CellTouchLog.record}), or midway when a call reads the change journal
  * ({@link CellTouchLog.sync}).
  */
-import { type ShellFileChange, TouchSession } from "@oh-my-pi/pi-natives";
-import { logger } from "@oh-my-pi/pi-utils";
+import { type ShellFileChange, TouchSession } from "@thesiclab/trailcam-natives";
+import { logger } from "@thesiclab/trailcam-utils";
 import { shellChangeSnapshots } from "../commit/selective/journal";
 import { openDaemonTouch } from "../daemon/touch-client";
 import { getFileChangePrivacy } from "../exec/file-change-privacy";

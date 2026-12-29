@@ -5,7 +5,7 @@ import * as path from "node:path";
 import type {
 	InstalledPluginEntry,
 	MarketplaceRegistryEntry,
-} from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace";
+} from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace";
 import {
 	addInstalledPlugin,
 	addMarketplaceEntry,
@@ -20,8 +20,8 @@ import {
 	removeMarketplaceEntry,
 	writeInstalledPluginsRegistry,
 	writeMarketplacesRegistry,
-} from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace";
-import { removeSyncWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace";
+import { removeSyncWithRetries } from "@thesiclab/trailcam-utils";
 
 const MARKET: MarketplaceRegistryEntry = {
 	name: "test-market",

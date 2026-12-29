@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Live board and scoreboard for `omp size-bench`.
  *
@@ -8,8 +8,8 @@
  * estimate. Completed models scroll above the live board with T1→T6 tier
  * sparklines, followed by a ranked comparison table.
  */
-import { formatDuration, formatNumber } from "@oh-my-pi/pi-utils";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import { formatDuration, formatNumber } from "@thesiclab/trailcam-utils";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { formatBenchCost } from "../cli/bench-runtime";
 import { createLiveBoard, type LiveBoardOutput } from "../modes/view-model/chrome/live-board";
 import { printRows } from "../ui/print-rows";

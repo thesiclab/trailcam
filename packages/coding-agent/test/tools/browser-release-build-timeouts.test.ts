@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { isPuppeteerTimeout, loadPuppeteer } from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
-import { navigateMainFrame } from "@oh-my-pi/pi-coding-agent/tools/browser/navigation";
-import { getTab } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
+import { isPuppeteerTimeout, loadPuppeteer } from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
+import { navigateMainFrame } from "@thesiclab/trailcam-coding-agent/tools/browser/navigation";
+import { getTab } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
 import { type Page, TimeoutError } from "puppeteer-core";
 import { chromiumAvailable } from "./chromium-probe";
 import { browserInvoker, cleanUpBrowser, managedChromiumSession } from "../helpers/ucodingagen7";

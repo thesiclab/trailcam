@@ -11,25 +11,25 @@ import type {
 	Tool,
 	ToolResultMessage,
 	UserMessage,
-} from "@oh-my-pi/pi-ai";
-import { emptyUsage } from "@oh-my-pi/pi-ai/images/shared";
-import { streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
-import { ledgerEntries, planTurn } from "@oh-my-pi/pi-ai/providers/antigravity-cli/reconcile";
-import { streamFactoryDroid } from "@oh-my-pi/pi-ai/providers/factory-droid";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { factoryDroidRegistry } from "@oh-my-pi/pi-catalog/compat/factory-droid";
-import { buildFactoryDroidModel } from "@oh-my-pi/pi-catalog/discovery";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { toModelSpec } from "@oh-my-pi/pi-catalog/provider-models/bundled-references";
-import { DEVIN_DEFAULT_BASE_URL } from "@oh-my-pi/pi-catalog/wire/devin";
-import { factoryDroidWireBaseUrl } from "@oh-my-pi/pi-catalog/wire/factory-droid";
-import { decorateContextImages } from "@oh-my-pi/pi-coding-agent/blob-broker/context-images";
+} from "@thesiclab/trailcam-ai";
+import { emptyUsage } from "@thesiclab/trailcam-ai/images/shared";
+import { streamAnthropic } from "@thesiclab/trailcam-ai/providers/anthropic";
+import { ledgerEntries, planTurn } from "@thesiclab/trailcam-ai/providers/antigravity-cli/reconcile";
+import { streamFactoryDroid } from "@thesiclab/trailcam-ai/providers/factory-droid";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { factoryDroidRegistry } from "@thesiclab/trailcam-catalog/compat/factory-droid";
+import { buildFactoryDroidModel } from "@thesiclab/trailcam-catalog/discovery";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { toModelSpec } from "@thesiclab/trailcam-catalog/provider-models/bundled-references";
+import { DEVIN_DEFAULT_BASE_URL } from "@thesiclab/trailcam-catalog/wire/devin";
+import { factoryDroidWireBaseUrl } from "@thesiclab/trailcam-catalog/wire/factory-droid";
+import { decorateContextImages } from "@thesiclab/trailcam-coding-agent/blob-broker/context-images";
 import {
 	capArchiveFrameBytes,
 	clampProviderContextImageBytes,
 	clampProviderContextImages,
-} from "@oh-my-pi/pi-coding-agent/session/provider-image-budget";
-import { isRecord } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/provider-image-budget";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import { restoreEnvValue } from "../helpers/settings-test-state";
 
 const SPEC_BASE = {

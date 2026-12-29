@@ -1,4 +1,4 @@
-# @oh-my-pi/pi-coding-agent
+# @thesiclab/trailcam-coding-agent
 
 Core implementation package for the `trailcam` coding agent in the `trailcam` monorepo.
 

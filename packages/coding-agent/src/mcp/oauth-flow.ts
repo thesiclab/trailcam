@@ -5,12 +5,12 @@
  * by providing authorization URL, token URL, and client credentials.
  */
 
-import type { OAuthCallbackFlowOptions } from "@oh-my-pi/pi-ai/oauth/callback-server";
-import { OAuthCallbackFlow } from "@oh-my-pi/pi-ai/oauth/callback-server";
-import type { OAuthController, OAuthCredentials } from "@oh-my-pi/pi-ai/oauth/types";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
-import { getActiveProfile } from "@oh-my-pi/pi-utils/dirs";
-import { wrapFetchForExtraCa } from "@oh-my-pi/pi-utils";
+import type { OAuthCallbackFlowOptions } from "@thesiclab/trailcam-ai/oauth/callback-server";
+import { OAuthCallbackFlow } from "@thesiclab/trailcam-ai/oauth/callback-server";
+import type { OAuthController, OAuthCredentials } from "@thesiclab/trailcam-ai/oauth/types";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
+import { getActiveProfile } from "@thesiclab/trailcam-utils/dirs";
+import { wrapFetchForExtraCa } from "@thesiclab/trailcam-utils";
 import type { OAuthCredential } from "../session/auth-storage";
 import { buildWellKnownUrls } from "./oauth-discovery";
 

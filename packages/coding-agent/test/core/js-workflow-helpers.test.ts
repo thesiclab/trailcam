@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import type { GoalModeState } from "@oh-my-pi/pi-coding-agent/goals/state";
-import type { UsageStatistics } from "@oh-my-pi/pi-coding-agent/session/session-entries";
+import type { GoalModeState } from "@thesiclab/trailcam-coding-agent/goals/state";
+import type { UsageStatistics } from "@thesiclab/trailcam-coding-agent/session/session-entries";
 import { useJsCellSandbox } from "../helpers/tcodingagen33-halvejstests";
 
 describe("executeJs workflow helpers", () => {

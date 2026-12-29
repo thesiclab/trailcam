@@ -6,21 +6,21 @@ import {
 	createMCPJsonRpcError,
 	MCPTransportError,
 	normalizeMCPTransportError,
-} from "@oh-my-pi/pi-coding-agent/mcp/errors";
-import { disposeLocalMcpHost } from "@oh-my-pi/pi-coding-agent/mcp/host/local";
-import { MCPManager } from "@oh-my-pi/pi-coding-agent/mcp/manager";
-import type { MCPReconnect } from "@oh-my-pi/pi-coding-agent/mcp/tool-bridge";
+} from "@thesiclab/trailcam-coding-agent/mcp/errors";
+import { disposeLocalMcpHost } from "@thesiclab/trailcam-coding-agent/mcp/host/local";
+import { MCPManager } from "@thesiclab/trailcam-coding-agent/mcp/manager";
+import type { MCPReconnect } from "@thesiclab/trailcam-coding-agent/mcp/tool-bridge";
 import {
 	createLegacyMCPToolName,
 	createMCPToolName,
 	deduplicateMCPToolsByName,
 	isRetriableConnectionError,
 	MCPTool,
-} from "@oh-my-pi/pi-coding-agent/mcp/tool-bridge";
-import type { MCPImageContent } from "@oh-my-pi/pi-coding-agent/tools/details/mcp";
-import type { MCPServerConnection, MCPToolCallResult, MCPTransport } from "@oh-my-pi/pi-coding-agent/mcp/types";
-import { ToolAbortError } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
-import { logger, removeWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/mcp/tool-bridge";
+import type { MCPImageContent } from "@thesiclab/trailcam-coding-agent/tools/details/mcp";
+import type { MCPServerConnection, MCPToolCallResult, MCPTransport } from "@thesiclab/trailcam-coding-agent/mcp/types";
+import { ToolAbortError } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
+import { logger, removeWithRetries } from "@thesiclab/trailcam-utils";
 import { asGlobalFetch } from "./helpers/fetch-mock";
 
 /** Create a minimal mock transport where `request` is controlled by the caller. */

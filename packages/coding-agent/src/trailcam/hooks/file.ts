@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { isEnoent, isRecord } from "@oh-my-pi/pi-utils";
-import { withFileLock } from "@oh-my-pi/pi-utils/file-lock";
+import { isEnoent, isRecord } from "@thesiclab/trailcam-utils";
+import { withFileLock } from "@thesiclab/trailcam-utils/file-lock";
 import { type Document, isMap, isNode, isScalar, LineCounter, parseDocument } from "yaml";
 import { reconcileYamlConfig } from "../../config/yaml-reconcile";
 import { writeFileAtomically } from "../../utils/atomic-file";

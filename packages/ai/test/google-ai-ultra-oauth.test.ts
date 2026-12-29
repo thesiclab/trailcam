@@ -4,16 +4,16 @@
  * header, a code-derived `jti` at sign-in, and the refresh nonce challenge.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { getAgentDir, isRecord, setAgentDir, TempDir } from "@oh-my-pi/pi-utils";
-import { isDefinitiveOAuthFailure, isInvalidatedOAuthTokenError, OAuthError } from "@oh-my-pi/pi-ai/error";
-import { streamGoogleInteractions } from "@oh-my-pi/pi-ai/providers/google-interactions";
+import { getAgentDir, isRecord, setAgentDir, TempDir } from "@thesiclab/trailcam-utils";
+import { isDefinitiveOAuthFailure, isInvalidatedOAuthTokenError, OAuthError } from "@thesiclab/trailcam-ai/error";
+import { streamGoogleInteractions } from "@thesiclab/trailcam-ai/providers/google-interactions";
 import {
 	type DpopKey,
 	type DpopPublicJwk,
 	generateDpopKey,
 	parseDpopPrivateJwk,
 	signDpopProof,
-} from "@oh-my-pi/pi-ai/registry/oauth/dpop";
+} from "@thesiclab/trailcam-ai/registry/oauth/dpop";
 import {
 	GOOGLE_TOKEN_URL,
 	GoogleTokenEndpoint,
@@ -21,10 +21,10 @@ import {
 	PER_USER_QUOTA_SCOPE,
 	refreshGoogleAiUltra,
 	signOutGoogleAiUltra,
-} from "@oh-my-pi/pi-ai/registry/oauth/google-ai-ultra";
-import type { OAuthCredentials } from "@oh-my-pi/pi-ai/registry/oauth/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { providerAccessOff } from "@oh-my-pi/pi-catalog/compat/auth";
+} from "@thesiclab/trailcam-ai/registry/oauth/google-ai-ultra";
+import type { OAuthCredentials } from "@thesiclab/trailcam-ai/registry/oauth/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { providerAccessOff } from "@thesiclab/trailcam-catalog/compat/auth";
 
 interface Proof {
 	header: Record<string, unknown>;

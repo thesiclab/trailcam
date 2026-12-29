@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Extension renderer output as pi-tui nodes.
  *
@@ -18,13 +18,13 @@
  *   reported through `onError` (the mount point then shows its own default);
  *   rows that throw while painting draw one error row instead.
  */
-import type { JSXNode, KeyEvent, PasteEvent } from "@oh-my-pi/pi-tui";
-import { isUiNode, type UiNode } from "@oh-my-pi/pi-tui/node";
-import { type Accessor, onCleanup, signal, untrack } from "@oh-my-pi/pi-tui/reactive";
-import { truncate } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { bold, inverse, strikethrough, underline } from "@oh-my-pi/pi-tui/theme/theme";
+import type { JSXNode, KeyEvent, PasteEvent } from "@thesiclab/trailcam-tui";
+import { isUiNode, type UiNode } from "@thesiclab/trailcam-tui/node";
+import { type Accessor, onCleanup, signal, untrack } from "@thesiclab/trailcam-tui/reactive";
+import { truncate } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { bold, inverse, strikethrough, underline } from "@thesiclab/trailcam-tui/theme/theme";
 import type { ExtensionRows, ExtensionTheme } from "../../extensibility/extensions/render-types";
 
 /** How a mount point adapts extension output. */

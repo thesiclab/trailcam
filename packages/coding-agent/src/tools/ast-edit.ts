@@ -1,17 +1,22 @@
 import type { AstEditToolDetails } from "./details/ast-edit";
 import { earlierCalls, OBSERVED_BY } from "./earlier-calls";
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import type {
 	AgentTool,
 	AgentToolContext,
 	AgentToolResult,
 	AgentToolUpdateCallback,
 	ToolApprovalDecision,
-} from "@oh-my-pi/pi-agent-core";
-import type { ToolExample } from "@oh-my-pi/pi-ai";
-import { type AstReplaceChange, type AstReplaceFileChange, astEdit, type ShellFilesystem } from "@oh-my-pi/pi-natives";
+} from "@thesiclab/trailcam-agent-core";
+import type { ToolExample } from "@thesiclab/trailcam-ai";
+import {
+	type AstReplaceChange,
+	type AstReplaceFileChange,
+	astEdit,
+	type ShellFilesystem,
+} from "@thesiclab/trailcam-natives";
 
-import { $envpos, isRecord, prompt, untilAborted } from "@oh-my-pi/pi-utils";
+import { $envpos, isRecord, prompt, untilAborted } from "@thesiclab/trailcam-utils";
 import { getEditStore } from "../edit/store";
 import { normalizeToLF } from "../edit/normalize";
 import { InternalUrlRouter, sessionResolveContext } from "../internal-urls";
@@ -31,7 +36,7 @@ import { formatGroupedFiles } from "./grouped-file-output";
 
 import { relativeSearchResultPath, resolveTargetResultPath, resolveToolSearchScope } from "./path-utils";
 import { capParseErrors, formatCodeFrameLine, formatParseErrors } from "../utils/render-utils";
-import { formatCount } from "@oh-my-pi/pi-utils";
+import { formatCount } from "@thesiclab/trailcam-utils";
 import { PREVIEW_PENDING_NOTICE, queueResolveHandler } from "./resolve";
 import { ToolError } from "./tool-errors";
 import { toolResult } from "./tool-result";

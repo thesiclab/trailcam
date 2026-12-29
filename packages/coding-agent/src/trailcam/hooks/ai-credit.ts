@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { expandTilde } from "@oh-my-pi/pi-utils/path";
+import { expandTilde } from "@thesiclab/trailcam-utils/path";
 import type { ExtensionAPI } from "../../extensibility/extensions/types";
 import { readShellWord } from "../../tools/shell-tokenize";
 import { type RunCommand, runCommands, skipOptions } from "./shell";

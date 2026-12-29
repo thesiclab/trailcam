@@ -1,5 +1,5 @@
-import { toNumber } from "@oh-my-pi/pi-catalog/utils";
-import { isRecord } from "@oh-my-pi/pi-utils/type-guards";
+import { toNumber } from "@thesiclab/trailcam-catalog/utils";
+import { isRecord } from "@thesiclab/trailcam-utils/type-guards";
 import { ProviderHttpError } from "../error";
 import type {
 	UsageFetchContext,

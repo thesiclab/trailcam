@@ -1,5 +1,5 @@
 import * as path from "node:path";
-import * as AIError from "@oh-my-pi/pi-ai/error";
+import * as AIError from "@thesiclab/trailcam-ai/error";
 import { describe, expect, it, vi } from "bun:test";
 import {
 	Effort,
@@ -13,18 +13,24 @@ import {
 	type ProviderSessionState,
 	type FetchImpl,
 	type Message,
-} from "@oh-my-pi/pi-ai";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { ExtensionRuntime, loadExtensionFromFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
-import { USER_INTERRUPT_LABEL, convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { cfgRetryUsageReservePolicy } from "@oh-my-pi/pi-coding-agent/session/settings";
-import { computerTurnInFlight, registerComputerController } from "@oh-my-pi/pi-coding-agent/tools/computer/supervisor";
-import { editVariantForModel } from "@oh-my-pi/pi-coding-agent/utils/edit-mode";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
+} from "@thesiclab/trailcam-ai";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import {
+	ExtensionRuntime,
+	loadExtensionFromFactory,
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
+import { USER_INTERRUPT_LABEL, convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { cfgRetryUsageReservePolicy } from "@thesiclab/trailcam-coding-agent/session/settings";
+import {
+	computerTurnInFlight,
+	registerComputerController,
+} from "@thesiclab/trailcam-coding-agent/tools/computer/supervisor";
+import { editVariantForModel } from "@thesiclab/trailcam-coding-agent/utils/edit-mode";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
 import {
 	account,
 	applied,
@@ -57,29 +63,32 @@ import {
 	thinkingLoopErrorStream,
 } from "./helpers/retry-fallback-harness";
 import { fixedAdvisorTools } from "./helpers/agent-session-setup";
-import { type } from "@oh-my-pi/omptype";
-import { Agent, type AgentTool } from "@oh-my-pi/pi-agent-core";
-import * as compactionModule from "@oh-my-pi/pi-agent-core/compaction";
-import { buildParams } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import { createCodexProviderStreamError } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import type { AgentSession, AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { type MockResponse, createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
+import { type } from "@thesiclab/trailcam-omptype";
+import { Agent, type AgentTool } from "@thesiclab/trailcam-agent-core";
+import * as compactionModule from "@thesiclab/trailcam-agent-core/compaction";
+import { buildParams } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import { createCodexProviderStreamError } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import type { AgentSession, AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { type MockResponse, createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
 import { mockSchedulerWaitWithClock } from "./helpers/mock-scheduler-clock";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { parseModelPattern, formatModelStringWithRouting } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import {
+	parseModelPattern,
+	formatModelStringWithRouting,
+} from "@thesiclab/trailcam-coding-agent/config/model-resolver";
 import {
 	type ServingModel,
 	validateRetryFallbackChains,
-} from "@oh-my-pi/pi-coding-agent/session/retry-fallback-chains";
-import type { ConfiguredThinkingLevel } from "@oh-my-pi/pi-coding-agent/utils/render-utils";
+} from "@thesiclab/trailcam-coding-agent/session/retry-fallback-chains";
+import type { ConfiguredThinkingLevel } from "@thesiclab/trailcam-coding-agent/utils/render-utils";
 import { scheduler } from "node:timers/promises";
-import { writeModelCache } from "@oh-my-pi/pi-catalog/model-cache";
-import type { ModelRefreshStrategy } from "@oh-my-pi/pi-catalog/model-manager";
-import { resolveModelCacheProviderId } from "@oh-my-pi/pi-catalog/provider-models";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { TempDir, withTimeout } from "@oh-my-pi/pi-utils";
+import { writeModelCache } from "@thesiclab/trailcam-catalog/model-cache";
+import type { ModelRefreshStrategy } from "@thesiclab/trailcam-catalog/model-manager";
+import { resolveModelCacheProviderId } from "@thesiclab/trailcam-catalog/provider-models";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { TempDir, withTimeout } from "@thesiclab/trailcam-utils";
 import { restoreEnvValue } from "./helpers/settings-test-state";
 
 const OVERLOADED_503 = "overloaded_error: provider returned error 503";

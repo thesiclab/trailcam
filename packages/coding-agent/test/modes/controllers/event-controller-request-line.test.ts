@@ -4,10 +4,10 @@
  * connection line has a place in the transcript from the first second.
  */
 import { describe, expect, it, vi } from "bun:test";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import type { AssistantView } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { RequestMonitor } from "@oh-my-pi/pi-coding-agent/session/request-trace";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import type { AssistantView } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { RequestMonitor } from "@thesiclab/trailcam-coding-agent/session/request-trace";
 import { createInteractiveModeContext } from "../../helpers/interactive-mode-context";
 import { assistantMessage, useControllerEnv } from "../../helpers/ucodingagen14";
 

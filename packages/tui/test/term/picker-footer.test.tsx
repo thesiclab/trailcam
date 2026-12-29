@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { afterEach, expect, test } from "bun:test";
 import type { UiNode } from "../../src";
 import { renderBlock } from "../../src/term/render";

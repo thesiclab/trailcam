@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { streamOllama } from "@oh-my-pi/pi-ai/providers/ollama";
+import { streamOllama } from "@thesiclab/trailcam-ai/providers/ollama";
 import { modelFixture, ndjson, userContext } from "./helpers/uai9";
 
 const model = modelFixture({

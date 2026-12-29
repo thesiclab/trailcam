@@ -1,7 +1,7 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import { computed, type JSXNode, signal } from "@oh-my-pi/pi-tui";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import { computed, type JSXNode, signal } from "@thesiclab/trailcam-tui";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import type { AgentRecordLike } from "../../registry/agent-hub-types";
 import type { ObservableSession } from "../../task/session-observer-registry";
 import { isClosedTodo } from "../../tools/details/todo";

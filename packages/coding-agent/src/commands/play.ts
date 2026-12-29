@@ -1,6 +1,6 @@
 import * as path from "node:path";
-import { isEnoent } from "@oh-my-pi/pi-utils";
-import { Args, CliUsageError, Command, Flags } from "@oh-my-pi/pi-utils/cli";
+import { isEnoent } from "@thesiclab/trailcam-utils";
+import { Args, CliUsageError, Command, Flags } from "@thesiclab/trailcam-utils/cli";
 import { playHelp as commandHelp } from "../cli/command-help";
 import { playRecording } from "../stream/player";
 import { latestRecording, parseRecording, type Recording, recordingsDir } from "../stream/recording";

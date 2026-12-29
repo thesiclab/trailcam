@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { FileMentions, type MentionedFile } from "../../../../src/ui/transcript/messages/file-mention";
 import { screenSuite, single } from "./harness";
 

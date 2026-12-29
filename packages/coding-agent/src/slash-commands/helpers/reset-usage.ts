@@ -4,8 +4,8 @@
  * `<provider>/<credential id>` target, and map a redeem outcome code to a
  * human message.
  */
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import type { ResetCreditAccountStatus, ResetCreditRedeemOutcome, ResetCreditTarget } from "../../session/auth-storage";
 import type { ResetUsageAccount } from "../../modes/view-model/overlays/reset-usage-selector";
 import { summarizeUsageResetCredits } from "../../session/usage-display";

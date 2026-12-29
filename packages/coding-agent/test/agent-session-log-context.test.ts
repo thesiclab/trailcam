@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { StreamFn } from "@oh-my-pi/pi-agent-core";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { logger } from "@oh-my-pi/pi-utils";
+import type { StreamFn } from "@thesiclab/trailcam-agent-core";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { logger } from "@thesiclab/trailcam-utils";
 import { useSessionHarness } from "./helpers/agent-session-9";
 
 const h = useSessionHarness({ mock: "test-key" });

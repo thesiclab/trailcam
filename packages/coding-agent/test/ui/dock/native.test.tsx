@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Native trees of the dock HUDs against what the old interactive mode
  * described for the same inputs (`native-fixtures.json`, captured from the
@@ -7,11 +7,11 @@
  * pills), written out here.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { createRoot, type JSXNode, resolveChildren, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { describeTree, firstDiff } from "@oh-my-pi/pi-tui/testing/corpus";
-import { setKeyHintPlatform } from "@oh-my-pi/pi-tui/theme/keys";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { createRoot, type JSXNode, resolveChildren, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { describeTree, firstDiff } from "@thesiclab/trailcam-tui/testing/corpus";
+import { setKeyHintPlatform } from "@thesiclab/trailcam-tui/theme/keys";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import {
 	BackgroundCompactionModel,
 	type ConsoleLine,

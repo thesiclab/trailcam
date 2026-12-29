@@ -10,8 +10,8 @@
  * are swallowed all the same.
  */
 import * as os from "node:os";
-import { enableConsoleVtInput, restoreConsoleInputMode, startConsoleInputReader } from "@oh-my-pi/pi-natives";
-import { logger } from "@oh-my-pi/pi-utils";
+import { enableConsoleVtInput, restoreConsoleInputMode, startConsoleInputReader } from "@thesiclab/trailcam-natives";
+import { logger } from "@thesiclab/trailcam-utils";
 import { isDarkBackground } from "../caps/color";
 import { detectTerminal } from "../caps/detect";
 import { rawBackspaceIsCtrl, synchronizedOutputOverride } from "../caps/env";
@@ -100,7 +100,7 @@ export interface ProcessInputOptions {
 	readonly isLoopStalled?: () => boolean;
 	/** Runs tmux for the client identity and passthrough lookups. */
 	readonly tmux?: TmuxRunner;
-	/** The Windows console input mode switch (native console only). Default: `@oh-my-pi/pi-natives`. */
+	/** The Windows console input mode switch (native console only). Default: `@thesiclab/trailcam-natives`. */
 	readonly consoleMode?: ConsoleMode;
 	/** Reads Windows Terminal's displayed cell aspect from its settings (genuine local WT only). */
 	readonly windowsTerminalCell?: (env: Env, platform: NodeJS.Platform) => Promise<number | null>;

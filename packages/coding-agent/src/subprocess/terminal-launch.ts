@@ -1,4 +1,4 @@
-import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
+import { commandEnv } from "@thesiclab/trailcam-utils/bun-options";
 import { terminalLaunchProviders } from "./terminal-launch/providers";
 import { processCli } from "./terminal-launch/shared";
 import type {

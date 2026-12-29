@@ -1,8 +1,8 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Shell } from "@oh-my-pi/pi-natives";
-import { isEnoent, logger } from "@oh-my-pi/pi-utils";
-import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
+import { Shell } from "@thesiclab/trailcam-natives";
+import { isEnoent, logger } from "@thesiclab/trailcam-utils";
+import { commandEnv } from "@thesiclab/trailcam-utils/bun-options";
 import { cfgBashDirenvLoadTimeoutMs } from "./settings";
 
 const utf8Decoder = new TextDecoder("utf-8", { ignoreBOM: true });

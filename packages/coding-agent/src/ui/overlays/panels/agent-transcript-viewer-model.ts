@@ -10,8 +10,8 @@
  * read-only.
  */
 import type * as fs from "node:fs";
-import type { AssistantMessage, MessageReplyTarget } from "@oh-my-pi/pi-ai";
-import { getPreservedArchive } from "@oh-my-pi/snapcompact";
+import type { AssistantMessage, MessageReplyTarget } from "@thesiclab/trailcam-ai";
+import { getPreservedArchive } from "@thesiclab/trailcam-snapcompact";
 import type { CustomMessageContent } from "../../../session/messages";
 import {
 	IDLE_COMPACTION_MARKER_MESSAGE_TYPE,
@@ -20,9 +20,9 @@ import {
 } from "../../../session/compaction/labels";
 import { pairedIdleCompaction } from "../../../session/transcript/idle-compaction-marker";
 import type { CompactionSummary } from "../../transcript/messages/summaries";
-import { type Accessor, signal, untrack } from "@oh-my-pi/pi-tui";
-import { formatDuration, logger } from "@oh-my-pi/pi-utils";
-import type { TranscriptFileIdentity } from "@oh-my-pi/pi-wire";
+import { type Accessor, signal, untrack } from "@thesiclab/trailcam-tui";
+import { formatDuration, logger } from "@thesiclab/trailcam-utils";
+import type { TranscriptFileIdentity } from "@thesiclab/trailcam-wire";
 import { legacyTextToRichText, richTextToPlainCopy } from "../../../atoms";
 import type { Settings } from "../../../config/settings";
 import { formatModelString } from "../../../config/model-resolver";

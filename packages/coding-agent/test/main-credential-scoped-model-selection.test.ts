@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
 import * as fsp from "node:fs/promises";
-import type { Api } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { closeModelCache, writeModelCache } from "@oh-my-pi/pi-catalog/model-cache";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { resolveModelCacheProviderId } from "@oh-my-pi/pi-catalog/provider-models";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
-import { COPILOT_API_HEADERS } from "@oh-my-pi/pi-catalog/wire/github-copilot";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { clearOmpExtensionCliRoots } from "@oh-my-pi/pi-coding-agent/discovery/omp-extension-roots";
-import { runRootCommand } from "@oh-my-pi/pi-coding-agent/main";
-import type { CreateAgentSessionOptions } from "@oh-my-pi/pi-coding-agent/sdk";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { __resetDirsFromEnvForTests, getModelDbPath, setAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+import type { Api } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { closeModelCache, writeModelCache } from "@thesiclab/trailcam-catalog/model-cache";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { resolveModelCacheProviderId } from "@thesiclab/trailcam-catalog/provider-models";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
+import { COPILOT_API_HEADERS } from "@thesiclab/trailcam-catalog/wire/github-copilot";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { clearOmpExtensionCliRoots } from "@thesiclab/trailcam-coding-agent/discovery/omp-extension-roots";
+import { runRootCommand } from "@thesiclab/trailcam-coding-agent/main";
+import type { CreateAgentSessionOptions } from "@thesiclab/trailcam-coding-agent/sdk";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { __resetDirsFromEnvForTests, getModelDbPath, setAgentDir, TempDir } from "@thesiclab/trailcam-utils";
 
 import { headlessArgs } from "./helpers/Ucodingagen29";
 

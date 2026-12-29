@@ -3,7 +3,7 @@
  * but never reaches the public `session_before_compact` hook (extensions read `customInstructions` as user focus).
  */
 import { describe, expect, it, vi } from "bun:test";
-import * as compactionModule from "@oh-my-pi/pi-agent-core/compaction";
+import * as compactionModule from "@thesiclab/trailcam-agent-core/compaction";
 import { SessionManager } from "../src/session/session-manager";
 import { convertToLlm } from "../src/session/messages";
 import { compactionResult, inlineExtensionRunner, useSessionHarness } from "./helpers/agent-session-8";

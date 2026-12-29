@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, it, vi } from "bun:test";
-import { CombinedAutocompleteProvider } from "@oh-my-pi/pi-coding-agent/autocomplete/autocomplete";
-import { BUILTIN_SLASH_COMMANDS } from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-registry";
-import { createRoot } from "@oh-my-pi/pi-tui";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { CombinedAutocompleteProvider } from "@thesiclab/trailcam-coding-agent/autocomplete/autocomplete";
+import { BUILTIN_SLASH_COMMANDS } from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-registry";
+import { createRoot } from "@thesiclab/trailcam-tui";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { Composer } from "../../src/ui/composer";
 import { tuiSlash } from "../helpers/codingagen-29";
 import { key, sendKey } from "../ui/composer/harness";

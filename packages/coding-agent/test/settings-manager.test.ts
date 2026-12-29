@@ -3,27 +3,27 @@ import { Database } from "bun:sqlite";
 import * as fs from "node:fs";
 import * as fsp from "node:fs/promises";
 import * as path from "node:path";
-import { Effort } from "@oh-my-pi/pi-ai";
-import { clearCustomApis } from "@oh-my-pi/pi-ai/api-registry";
-import { createMockModel, registerMockApi } from "@oh-my-pi/pi-ai/providers/mock";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { Context } from "@oh-my-pi/pi-ai/types";
+import { Effort } from "@thesiclab/trailcam-ai";
+import { clearCustomApis } from "@thesiclab/trailcam-ai/api-registry";
+import { createMockModel, registerMockApi } from "@thesiclab/trailcam-ai/providers/mock";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type { Context } from "@thesiclab/trailcam-ai/types";
 import {
 	__physicalTargetSegmentsForTesting,
 	resetSettingsForTest,
 	Settings,
 	type SettingsOptions,
-} from "@oh-my-pi/pi-coding-agent/config/settings";
-import { bindEffects, lookup } from "@oh-my-pi/pi-coding-agent/config/registry";
+} from "@thesiclab/trailcam-coding-agent/config/settings";
+import { bindEffects, lookup } from "@thesiclab/trailcam-coding-agent/config/registry";
 
-import * as discovery from "@oh-my-pi/pi-coding-agent/discovery";
-import { editVariantForModel } from "@oh-my-pi/pi-coding-agent/utils/edit-mode";
-import { roleDefaultModels } from "@oh-my-pi/pi-catalog/compat/behavior";
-import { getBundledModels } from "@oh-my-pi/pi-catalog/models";
-import { resolveRoleChain } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import { getAgentDbPath, getProjectAgentDir, logger, TempDir } from "@oh-my-pi/pi-utils";
-import * as fileLock from "@oh-my-pi/pi-utils/file-lock";
+import * as discovery from "@thesiclab/trailcam-coding-agent/discovery";
+import { editVariantForModel } from "@thesiclab/trailcam-coding-agent/utils/edit-mode";
+import { roleDefaultModels } from "@thesiclab/trailcam-catalog/compat/behavior";
+import { getBundledModels } from "@thesiclab/trailcam-catalog/models";
+import { resolveRoleChain } from "@thesiclab/trailcam-coding-agent/config/model-resolver";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import { getAgentDbPath, getProjectAgentDir, logger, TempDir } from "@thesiclab/trailcam-utils";
+import * as fileLock from "@thesiclab/trailcam-utils/file-lock";
 import { YAML } from "bun";
 import { beginSettingsTest, restoreSettingsTestState, type SettingsTestState } from "./helpers/settings-test-state";
 import {
@@ -34,31 +34,35 @@ import {
 	cfgSetupVersion,
 	cfgStatusLineLeftSegments,
 	cfgComposerPredictionTimeoutMs,
-} from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { DEFAULT_USAGE_ITEMS, USAGE_ITEMS } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/usage-row";
-import { cfgExtensions } from "@oh-my-pi/pi-coding-agent/extensibility/settings";
+} from "@thesiclab/trailcam-coding-agent/modes/settings";
+import { DEFAULT_USAGE_ITEMS, USAGE_ITEMS } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/usage-row";
+import { cfgExtensions } from "@thesiclab/trailcam-coding-agent/extensibility/settings";
 import {
 	cfgProvidersMaxInFlightRequests,
 	cfgRetryFallbackChains,
 	cfgDefaultThinkingLevel,
 	cfgInlineToolDescriptors,
 	cfgRetryModelFallback,
-} from "@oh-my-pi/pi-coding-agent/session/settings";
+} from "@thesiclab/trailcam-coding-agent/session/settings";
 import {
 	cfgTodoReminders,
 	cfgTodoRemindersMax,
 	cfgDevAutoqa,
 	cfgDevAutoqaConsent,
-} from "@oh-my-pi/pi-coding-agent/tools/settings";
+} from "@thesiclab/trailcam-coding-agent/tools/settings";
 import {
 	cfgTaskMaxConcurrency,
 	cfgTaskEnableEffort,
 	cfgTaskAgentModelOverrides,
-} from "@oh-my-pi/pi-coding-agent/task/settings";
-import { cfgEditMode } from "@oh-my-pi/pi-coding-agent/edit/settings";
-import { cfgModelRoles, cfgDisabledProviders, cfgEnabledModels } from "@oh-my-pi/pi-coding-agent/config/model-settings";
-import { cfgShellPath } from "@oh-my-pi/pi-coding-agent/exec/settings";
-import { cfgCompactionIdleEnabled } from "@oh-my-pi/pi-coding-agent/session/context-settings";
+} from "@thesiclab/trailcam-coding-agent/task/settings";
+import { cfgEditMode } from "@thesiclab/trailcam-coding-agent/edit/settings";
+import {
+	cfgModelRoles,
+	cfgDisabledProviders,
+	cfgEnabledModels,
+} from "@thesiclab/trailcam-coding-agent/config/model-settings";
+import { cfgShellPath } from "@thesiclab/trailcam-coding-agent/exec/settings";
+import { cfgCompactionIdleEnabled } from "@thesiclab/trailcam-coding-agent/session/context-settings";
 
 /** Lets microtask-coalesced setting listeners run. */
 const tick = () => Promise.resolve();

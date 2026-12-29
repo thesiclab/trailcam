@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The add-MCP-server sheet: the phase strip, the step's title and lead,
  * its body (the field, a status, the review), its choices, and a footer
@@ -6,8 +6,8 @@
  * (Cancel) run. The terminal draws the step in a box (role look
  * `omp.mcpAddWizard`); see {@link MCPAddWizardModel}.
  */
-import { computed, type JSXNode, onCleanup, type UiNode, untrack } from "@oh-my-pi/pi-tui";
-import type { TspSpan, TspText, TspTone } from "@oh-my-pi/pi-wire";
+import { computed, type JSXNode, onCleanup, type UiNode, untrack } from "@thesiclab/trailcam-tui";
+import type { TspSpan, TspText, TspTone } from "@thesiclab/trailcam-wire";
 import { keyGlyph } from "../../styles/panels/common";
 import { findNode } from "../../node-tree";
 import "../../styles/panels/mcp-add-wizard";

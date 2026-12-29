@@ -1,10 +1,10 @@
 /** The `glob` look: a head line and a branch tree of the matched paths, capped while collapsed, then notes. */
 import * as path from "node:path";
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { languageFromPath } from "@oh-my-pi/pi-tui/text/lang";
-import { truncate, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { languageFromPath } from "@thesiclab/trailcam-tui/text/lang";
+import { truncate, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import type { GlobTerm } from "../../tools/glob";
 import { fileLink } from "./file-common";
 import { standaloneErrorRows } from "./frame";

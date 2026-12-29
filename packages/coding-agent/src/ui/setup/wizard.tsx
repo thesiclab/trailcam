@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The setup wizard: each scene under the brand, step strip, title and key
  * hints, then a short outro before handing off to the app. It opens on the
@@ -20,9 +20,9 @@ import {
 	signal,
 	type UiNode,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import { bubbleKey, pathTo } from "@oh-my-pi/pi-tui/dispatch";
-import type { TspTone } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui";
+import { bubbleKey, pathTo } from "@thesiclab/trailcam-tui/dispatch";
+import type { TspTone } from "@thesiclab/trailcam-wire";
 import "../styles/setup";
 import type { OutroTerm, SceneFrameTerm, WizardTerm } from "../styles/setup/wizard";
 import { keyLabel } from "./scenes/choice";

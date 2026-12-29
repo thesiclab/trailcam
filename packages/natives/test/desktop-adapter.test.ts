@@ -79,7 +79,7 @@ describe("desktop native ABI requirements", () => {
 		expect(message).toStartWith(
 			"Unsupported: the desktop native addon is older than this host (missing captureRegion,",
 		);
-		expect(message).toContain(`Loaded ${addon.path} (@oh-my-pi/pi-natives@18.8.7; this host is @18.12.1)`);
+		expect(message).toContain(`Loaded ${addon.path} (@thesiclab/trailcam-natives@18.8.7; this host is @18.12.1)`);
 		expect(message).toContain("bun run build:native");
 		expect(message).not.toContain("click,");
 		const Missing = adaptDesktopSession(undefined, { ...addon, version: null });

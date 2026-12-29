@@ -1,9 +1,9 @@
-import type { AgentMessage, AgentTool } from "@oh-my-pi/pi-agent-core";
-import type { CompactionOutcome } from "@oh-my-pi/pi-agent-core/compaction";
-import type { AssistantMessage, AudioContent, ImageContent, Model, Usage, UsageReport } from "@oh-my-pi/pi-ai";
-import type { Accessor, JSXNode, KeyEvent, Signal, UiNode } from "@oh-my-pi/pi-tui";
+import type { AgentMessage, AgentTool } from "@thesiclab/trailcam-agent-core";
+import type { CompactionOutcome } from "@thesiclab/trailcam-agent-core/compaction";
+import type { AssistantMessage, AudioContent, ImageContent, Model, Usage, UsageReport } from "@thesiclab/trailcam-ai";
+import type { Accessor, JSXNode, KeyEvent, Signal, UiNode } from "@thesiclab/trailcam-tui";
 
-import type { RichTextPart, TspText } from "@oh-my-pi/pi-wire";
+import type { RichTextPart, TspText } from "@thesiclab/trailcam-wire";
 import type { CollabController } from "../collab/controller";
 import type { CollabGuestLink } from "../collab/guest";
 import type { CollabHost } from "../collab/host";

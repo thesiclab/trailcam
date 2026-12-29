@@ -3,14 +3,14 @@ import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
-import { githubCopilotUsageProvider } from "@oh-my-pi/pi-ai/usage/github-copilot";
-import { resolveModelCacheProviderId } from "@oh-my-pi/pi-catalog/provider-models/cache-provider-id";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai";
+import { githubCopilotUsageProvider } from "@thesiclab/trailcam-ai/usage/github-copilot";
+import { resolveModelCacheProviderId } from "@thesiclab/trailcam-catalog/provider-models/cache-provider-id";
 import {
 	discoverGitHubCopilotAccount,
 	parseGitHubCopilotApiKey,
 	resolveCopilotTokenBilling,
-} from "@oh-my-pi/pi-catalog/wire/github-copilot";
+} from "@thesiclab/trailcam-catalog/wire/github-copilot";
 
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 

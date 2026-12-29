@@ -1,8 +1,8 @@
 /** Skill invocations (`card` `omp.skill`): a callout box or an inline chip in the user bubble, the skill prompt when expanded. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { type CopyRow, placeCopyRows } from "@oh-my-pi/pi-tui/text/copy-rows";
-import { wrap } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { type CopyRow, placeCopyRows } from "@thesiclab/trailcam-tui/text/copy-rows";
+import { wrap } from "@thesiclab/trailcam-tui/text/width";
 import type { RichTextTermChip } from "../../../atoms";
 import { fillRow, termOf } from "./fill";
 import { fileLink } from "../tools/file-common";

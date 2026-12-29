@@ -4,7 +4,7 @@
  * props (plus the `term` facts a program adds for exact looks). Shared by the
  * `prefs` painter and widget so drawing and keys agree.
  */
-import type { TspPrefsControl, TspPrefsProps, TspPrefsRow, TspSpan } from "@oh-my-pi/pi-wire";
+import type { TspPrefsControl, TspPrefsProps, TspPrefsRow, TspSpan } from "@thesiclab/trailcam-wire";
 import type { UiNode } from "../../node";
 import type { Theme } from "../../theme/contract";
 

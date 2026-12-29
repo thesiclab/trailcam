@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "bun:test";
-import { applyStealthPatches, STEALTH_SCRIPTS } from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
+import { applyStealthPatches, STEALTH_SCRIPTS } from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
 import type { Frame, Page } from "puppeteer-core";
 import { browserFixture } from "../../helpers/Ucodingagen15";
 

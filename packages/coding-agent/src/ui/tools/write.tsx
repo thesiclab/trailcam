@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Write: the file's content as numbered code under `Write path · N lines`
  * (executable and diagnostics chips once written), a drawing for figure
@@ -10,10 +10,10 @@
  * `src/ui/styles/tools/write.ts`.
  */
 import * as path from "node:path";
-import type { TspSpan, TspTone } from "@oh-my-pi/pi-wire";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { shortenHome } from "@oh-my-pi/pi-tui/text/sanitize";
-import { formatDuration } from "@oh-my-pi/pi-utils";
+import type { TspSpan, TspTone } from "@thesiclab/trailcam-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { shortenHome } from "@thesiclab/trailcam-tui/text/sanitize";
+import { formatDuration } from "@thesiclab/trailcam-utils";
 import type {
 	ToolActivity,
 	ToolFigure,

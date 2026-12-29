@@ -1,5 +1,5 @@
 import * as fs from "node:fs/promises";
-import { getRemovedMemoryEngineNoticePath, isEnoent, logger } from "@oh-my-pi/pi-utils";
+import { getRemovedMemoryEngineNoticePath, isEnoent, logger } from "@thesiclab/trailcam-utils";
 import type { Settings } from "./settings";
 
 /** `memory.backend` values of engines Trailcam no longer has, by the name to show. A config may still hold one. */

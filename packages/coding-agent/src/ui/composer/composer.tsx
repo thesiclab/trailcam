@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The composer: the prompt field and its state.
  *
@@ -24,7 +24,7 @@
  * (rewrite or cancel what is sent) and the shape ({@link Composer.setShape};
  * shapes are registered with `registerComposerShape`).
  */
-import type { MessageReplyTarget } from "@oh-my-pi/pi-ai";
+import type { MessageReplyTarget } from "@thesiclab/trailcam-ai";
 import {
 	type Accessor,
 	batch,
@@ -40,7 +40,7 @@ import {
 	type UiNode,
 	effect,
 	untrack,
-} from "@oh-my-pi/pi-tui";
+} from "@thesiclab/trailcam-tui";
 import {
 	type EditorTerm,
 	type EditorTermRange,
@@ -48,7 +48,7 @@ import {
 	lastWrapWidth,
 	layoutText,
 	rowOf,
-} from "@oh-my-pi/pi-tui/term/painters/editor";
+} from "@thesiclab/trailcam-tui/term/painters/editor";
 import {
 	lineEnd,
 	lineStart,
@@ -56,10 +56,10 @@ import {
 	previousBoundary,
 	wordEndAfter,
 	wordStartBefore,
-} from "@oh-my-pi/pi-tui/term/widgets/editor";
-import type { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { formatNumber } from "@oh-my-pi/pi-utils";
-import { isSingleGrapheme } from "@oh-my-pi/pi-utils/graphemes";
+} from "@thesiclab/trailcam-tui/term/widgets/editor";
+import type { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { formatNumber } from "@thesiclab/trailcam-utils";
+import { isSingleGrapheme } from "@thesiclab/trailcam-utils/graphemes";
 import {
 	flattenRichText,
 	isRichTextAtom,
@@ -72,8 +72,8 @@ import {
 	type TspPickerLevel,
 	type TspSpan,
 	type TspText,
-} from "@oh-my-pi/pi-wire";
-import type { AudioContent } from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-wire";
+import type { AudioContent } from "@thesiclab/trailcam-ai";
 import {
 	type AtomSymbols,
 	compactAudioAtoms,
@@ -85,7 +85,7 @@ import {
 	typedRichTextRanges,
 	type ParseTypedRichTextOptions,
 } from "../../atoms";
-import { terminalIdentity } from "@oh-my-pi/pi-tui/driver/session";
+import { terminalIdentity } from "@thesiclab/trailcam-tui/driver/session";
 import "../styles/composer";
 import { CHIP_BAND_ROWS } from "../styles/composer/chips";
 import type { UnifiedMentionSnapshot } from "../../autocomplete/mentions/engine";
@@ -126,8 +126,8 @@ import {
 	type PositionedAtom,
 	type PositionedAttachment,
 } from "./atom-doc";
-import { untilAborted } from "@oh-my-pi/pi-utils/abortable";
-import * as logger from "@oh-my-pi/pi-utils/logger";
+import { untilAborted } from "@thesiclab/trailcam-utils/abortable";
+import * as logger from "@thesiclab/trailcam-utils/logger";
 import {
 	type AutocompleteProvider,
 	type AutocompleteResult,

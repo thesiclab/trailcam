@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { parseXUrl, type XTarget } from "@oh-my-pi/pi-coding-agent/web/x";
+import { parseXUrl, type XTarget } from "@thesiclab/trailcam-coding-agent/web/x";
 
 describe("parseXUrl", () => {
 	it.each<[string, XTarget | null]>([

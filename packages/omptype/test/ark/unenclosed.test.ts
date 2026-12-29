@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { scope, type } from "@oh-my-pi/omptype/ark";
+import { scope, type } from "@thesiclab/trailcam-omptype/ark";
 
 it("alias resolves in scope", () => {
 	expect(scope({ a: "string" }).type("a").expression).toBe("string");

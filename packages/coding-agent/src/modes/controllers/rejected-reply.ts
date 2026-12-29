@@ -1,5 +1,5 @@
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
 import { replyText } from "../../session/reply-correction";
 import { isSilentAbort, type ReplyRejectionDetails, rejectionOf } from "../../session/transcript/messages";
 import { canonicalizeMessage } from "../../session/transcript/thinking-display";

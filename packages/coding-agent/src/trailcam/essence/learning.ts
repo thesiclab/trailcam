@@ -1,6 +1,6 @@
 import * as path from "node:path";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import { withFileLock } from "@oh-my-pi/pi-utils/file-lock";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import { withFileLock } from "@thesiclab/trailcam-utils/file-lock";
 import type { ExtensionContext } from "../../extensibility/extensions/types";
 import type { ModelRegistry } from "../../config/model-registry";
 import { type Description, EssenceError, type EssenceClient } from "./client";
@@ -18,7 +18,7 @@ import {
 	type SynthesisRoute,
 	unencryptedLan,
 } from "./learning-provider";
-import type { Api, Model } from "@oh-my-pi/pi-ai";
+import type { Api, Model } from "@thesiclab/trailcam-ai";
 import { type FailureStage, LearningQueue, validLearningId, type Work } from "./learning-queue";
 import { type LearningInterval, type LearningMessage, type LearningSlice, learningSlices } from "./learning-slice";
 import { signalLearningFailed } from "../needs-you";

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import { Tokenizer } from "@oh-my-pi/pi-agent-core";
-import type { SessionMessageEntry } from "@oh-my-pi/pi-agent-core/compaction/entries";
-import { DEFAULT_PRUNE_CONFIG, pruneToolOutputs } from "@oh-my-pi/pi-agent-core/compaction/pruning";
-import { AGGRESSIVE_SHAKE_CONFIG, collectShakeRegions } from "@oh-my-pi/pi-agent-core/compaction/shake";
-import type { ProtectedToolContext } from "@oh-my-pi/pi-agent-core/compaction/tool-protection";
-import type { AssistantMessage, ToolResultMessage } from "@oh-my-pi/pi-ai";
-import { createPlanReadMatcher } from "@oh-my-pi/pi-coding-agent/plan-mode/plan-protection";
+import { Tokenizer } from "@thesiclab/trailcam-agent-core";
+import type { SessionMessageEntry } from "@thesiclab/trailcam-agent-core/compaction/entries";
+import { DEFAULT_PRUNE_CONFIG, pruneToolOutputs } from "@thesiclab/trailcam-agent-core/compaction/pruning";
+import { AGGRESSIVE_SHAKE_CONFIG, collectShakeRegions } from "@thesiclab/trailcam-agent-core/compaction/shake";
+import type { ProtectedToolContext } from "@thesiclab/trailcam-agent-core/compaction/tool-protection";
+import type { AssistantMessage, ToolResultMessage } from "@thesiclab/trailcam-ai";
+import { createPlanReadMatcher } from "@thesiclab/trailcam-coding-agent/plan-mode/plan-protection";
 
 import { createAssistantMessage } from "../helpers/agent-session-setup";
 

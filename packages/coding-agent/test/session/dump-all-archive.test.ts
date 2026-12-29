@@ -5,10 +5,10 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { readArchiveEntries } from "@oh-my-pi/pi-utils/ar";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { readArchiveEntries } from "@thesiclab/trailcam-utils/ar";
 import { assistantMessage, useSessionHarness, userMessage } from "../helpers/agent-session-8";
 
 /** A subagent session file: header, plus a model change and user message when `userText` is given. */

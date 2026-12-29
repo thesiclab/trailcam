@@ -1,4 +1,4 @@
-# @oh-my-pi/pi-utils
+# @thesiclab/trailcam-utils
 
 Shared utilities for [Trailcam](https://github.com/thesiclab/trailcam) packages. Zero ceremony, Bun-first.
 
@@ -21,13 +21,7 @@ Shared utilities for [Trailcam](https://github.com/thesiclab/trailcam) packages.
 | `peek-file`                                                                                                        | Read the first N bytes of a file with pooled buffers                                         |
 | `frontmatter`, `glob`, `mime`, `temp`, `format`, `color`, `snowflake`, `tab-spacing`, `path-tree`, `sanitize-text` | Smaller single-purpose helpers                                                               |
 
-Import from the root barrel or per-module subpaths (`@oh-my-pi/pi-utils/<module>`).
-
-## Install
-
-```sh
-bun add @oh-my-pi/pi-utils
-```
+Import from the root barrel or per-module subpaths (`@thesiclab/trailcam-utils/<module>`).
 
 Ships TypeScript source directly (no build step); requires Bun ≥ 1.4.4.
 

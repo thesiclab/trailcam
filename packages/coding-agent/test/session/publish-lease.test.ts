@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 import * as fs from "node:fs";
-import { FileSessionStorage, SessionLockError } from "@oh-my-pi/pi-coding-agent/session/session-storage";
-import { getSessionsDir, TempDir } from "@oh-my-pi/pi-utils";
+import { FileSessionStorage, SessionLockError } from "@thesiclab/trailcam-coding-agent/session/session-storage";
+import { getSessionsDir, TempDir } from "@thesiclab/trailcam-utils";
 import { daemonClient } from "../../src/daemon/client";
 import { SESSION_LEASES_KIND } from "../../src/session/move-control";
 import { IsolatedDaemon } from "../fixtures/daemon-harness";

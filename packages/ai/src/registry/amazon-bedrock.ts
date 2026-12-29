@@ -1,4 +1,4 @@
-import { $flag } from "@oh-my-pi/pi-utils";
+import { $flag } from "@thesiclab/trailcam-utils";
 import { createAwsAuthenticatedFetch } from "../providers/aws-fetch";
 import { resolveAwsAmbientRegion, resolveAwsRegion } from "../utils/aws-profile";
 import { type AwsBedrockProviderOptions, hasAwsCredentialSource, resolveAwsBearerToken } from "./aws";

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import { redactCredentials } from "./redact";
 import type { RoomConfig } from "./config";
 import type { RoomLine, RoomModelInput } from "./local";

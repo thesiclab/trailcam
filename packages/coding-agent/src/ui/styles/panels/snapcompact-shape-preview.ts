@@ -1,7 +1,7 @@
 /** The snapcompact preview: the muted caption and a notice where the (native-only) sample image would be. */
-import { type Block, defineRolePainter } from "@oh-my-pi/pi-tui/term/paint";
-import { truncate } from "@oh-my-pi/pi-tui/text/width";
-import type { TspTextProps } from "@oh-my-pi/pi-wire";
+import { type Block, defineRolePainter } from "@thesiclab/trailcam-tui/term/paint";
+import { truncate } from "@thesiclab/trailcam-tui/text/width";
+import type { TspTextProps } from "@thesiclab/trailcam-wire";
 import { plainText, propsOf, termOf } from "./common";
 
 const NOTICES: Readonly<Record<string, string>> = {

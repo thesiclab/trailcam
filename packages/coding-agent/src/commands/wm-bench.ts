@@ -1,4 +1,4 @@
-import { Args, Command, Flags } from "@oh-my-pi/pi-utils/cli";
+import { Args, Command, Flags } from "@thesiclab/trailcam-utils/cli";
 import { wmBenchHelp as commandHelp } from "../cli/command-help";
 import { runWmBenchCommand } from "../wm-bench";
 import { MAX_NAMES } from "../wm-bench/case";

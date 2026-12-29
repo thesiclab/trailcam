@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { z } from "@oh-my-pi/omptype/zod";
+import { z } from "@thesiclab/trailcam-omptype/zod";
 import {
 	ToolCliUsageError,
 	TOOL_CLI_INPUT_LIMIT_BYTES,

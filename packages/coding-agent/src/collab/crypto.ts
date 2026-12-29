@@ -4,9 +4,9 @@
  * The room key lives only in the link fragment; the relay sees opaque bytes.
  * Sealed layout: `[12B IV][ciphertext+tag]`.
  */
-import { asStrictBytes } from "@oh-my-pi/pi-utils";
-import { openText, sealText } from "@oh-my-pi/pi-utils/aes-gcm";
-import { ROOM_KEY_BYTES, WRITE_TOKEN_BYTES } from "@oh-my-pi/pi-wire";
+import { asStrictBytes } from "@thesiclab/trailcam-utils";
+import { openText, sealText } from "@thesiclab/trailcam-utils/aes-gcm";
+import { ROOM_KEY_BYTES, WRITE_TOKEN_BYTES } from "@thesiclab/trailcam-wire";
 import type { CollabFrame } from "./protocol";
 
 const AES_ALGORITHM = "AES-GCM";

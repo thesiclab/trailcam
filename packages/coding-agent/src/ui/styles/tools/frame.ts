@@ -4,13 +4,13 @@
  * edge; status glyphs (spinner while running); the expand hints collapsed
  * bodies end with; the bounds of JSON bodies.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import type { JsonLimits } from "@oh-my-pi/pi-tui/term/painters/json";
-import { spinnerIndex } from "@oh-my-pi/pi-tui/term/painters/spinner";
-import { padTo, replaceTabs, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import type { JsonLimits } from "@thesiclab/trailcam-tui/term/painters/json";
+import { spinnerIndex } from "@thesiclab/trailcam-tui/term/painters/spinner";
+import { padTo, replaceTabs, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import { expandKeyLabel } from "../../keys/hints";
 import { type ToolProps, toolProps } from "./look";
 

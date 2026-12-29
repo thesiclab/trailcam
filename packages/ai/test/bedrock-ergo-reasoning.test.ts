@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { type BedrockOptions, streamBedrock } from "@oh-my-pi/pi-ai/providers/amazon-bedrock";
-import type { AssistantMessage, AssistantMessageEvent, Context, Model } from "@oh-my-pi/pi-ai/types";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { type BedrockOptions, streamBedrock } from "@thesiclab/trailcam-ai/providers/amazon-bedrock";
+import type { AssistantMessage, AssistantMessageEvent, Context, Model } from "@thesiclab/trailcam-ai/types";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import { BEDROCK_TEST_CONTEXT, bedrockEvent, bedrockTestModel } from "./helpers/bedrock-stream";
 import { userMessage } from "./helpers/uai7";
 import { assistantTurn, capturePayload } from "./helpers/uai8";

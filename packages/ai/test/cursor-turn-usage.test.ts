@@ -1,15 +1,19 @@
 import { describe, expect, it } from "bun:test";
-import { type BlockState, handleServerMessage, processInteractionUpdate } from "@oh-my-pi/pi-ai/providers/cursor";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai/types";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
+import {
+	type BlockState,
+	handleServerMessage,
+	processInteractionUpdate,
+} from "@thesiclab/trailcam-ai/providers/cursor";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai/types";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
 import {
 	type AgentServerMessage,
 	AgentServerMessageSchema,
 	ConversationStateStructureSchema,
 	ConversationTokenDetailsSchema,
 	type InteractionUpdate,
-} from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
-import { create, fromBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+} from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
+import { create, fromBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 
 /**
  * Live `AgentServerMessage` frame captured from a Cursor turn: `turn_ended`

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import type { SessionPinAccount } from "../../../../src/modes/view-model/overlays/session-account-selector";
 import type { ConfiguredThinkingLevel } from "../../../../src/utils/render-utils";
 import { SessionAccountSelector } from "../../../../src/ui/overlays/pickers/session-account-selector";

@@ -1,7 +1,7 @@
 import { activityOneLine, compareActivityRows, toolCallSummary } from "../modes/view-model/overlays/agent-activity";
 import type { Stats } from "node:fs";
 import * as fs from "node:fs/promises";
-import type { TranscriptFileIdentity } from "@oh-my-pi/pi-wire";
+import type { TranscriptFileIdentity } from "@thesiclab/trailcam-wire";
 import type { AgentActivityRow, AgentActivityQuery } from "../modes/view-model/overlays/agent-activity";
 export type {
 	AgentActivityRow,

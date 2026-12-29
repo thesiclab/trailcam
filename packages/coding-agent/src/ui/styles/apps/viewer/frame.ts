@@ -1,11 +1,11 @@
 /** `omp.viewer.frame`: a debug viewer's rounded box of header rows, a scrollable body window and footer rows. */
-import type { UiKind, UiNode } from "@oh-my-pi/pi-tui";
-import type { MouseEvent } from "@oh-my-pi/pi-tui/driver/contract";
-import { type Block, defineRolePainter } from "@oh-my-pi/pi-tui/term/paint";
-import { boxBottom, boxRow, boxRule, boxTop, scrollbar } from "@oh-my-pi/pi-tui/term/painters/picker";
-import { padTo, truncate } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { defineRoleWidget } from "@oh-my-pi/pi-tui/term/widgets";
+import type { UiKind, UiNode } from "@thesiclab/trailcam-tui";
+import type { MouseEvent } from "@thesiclab/trailcam-tui/driver/contract";
+import { type Block, defineRolePainter } from "@thesiclab/trailcam-tui/term/paint";
+import { boxBottom, boxRow, boxRule, boxTop, scrollbar } from "@thesiclab/trailcam-tui/term/painters/picker";
+import { padTo, truncate } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { defineRoleWidget } from "@thesiclab/trailcam-tui/term/widgets";
 
 /** The terminal role of a viewer frame's `canvas`. */
 export const FRAME_ROLE = "omp.viewer.frame";

@@ -1,4 +1,4 @@
-import { countTokens, Encoding } from "@oh-my-pi/pi-natives";
+import { countTokens, Encoding } from "@thesiclab/trailcam-natives";
 import { CONNECTION_URL_PASSWORD_RE, CREDENTIAL_PATTERNS } from "./patterns";
 
 export interface DetectedSecretSpan {

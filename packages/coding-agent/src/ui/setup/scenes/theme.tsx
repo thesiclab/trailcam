@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Theme: curated looks (follow the terminal, the default dark and light
  * themes, colorblind colors, ANSI-safe), or every installed theme. Moving the
@@ -16,11 +16,11 @@ import {
 	type Signal,
 	signal,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import { loadTheme } from "@oh-my-pi/pi-tui/theme/loader";
-import { wrap } from "@oh-my-pi/pi-tui/text/width";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui";
+import { loadTheme } from "@thesiclab/trailcam-tui/theme/loader";
+import { wrap } from "@thesiclab/trailcam-tui/text/width";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { fuzzyFilter } from "../../../utils/fuzzy";
 import "../../styles/setup";
 import { fittedListMax } from "../../styles/setup/scenes";

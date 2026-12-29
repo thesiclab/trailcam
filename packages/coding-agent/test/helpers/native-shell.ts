@@ -1,8 +1,8 @@
-import type { TerminalDriverOptions } from "@oh-my-pi/pi-tui/driver/index";
-import { encodeTsp, encodeTspJson } from "@oh-my-pi/pi-tui/native/apc";
-import { memoryTerminal } from "@oh-my-pi/pi-tui/testing/memory-terminal";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { TspEvent, TspNode } from "@oh-my-pi/pi-wire";
+import type { TerminalDriverOptions } from "@thesiclab/trailcam-tui/driver/index";
+import { encodeTsp, encodeTspJson } from "@thesiclab/trailcam-tui/native/apc";
+import { memoryTerminal } from "@thesiclab/trailcam-tui/testing/memory-terminal";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { TspEvent, TspNode } from "@thesiclab/trailcam-wire";
 import { FakeTern } from "../../../tui/test/native/fake-tern";
 import { Shell } from "../../src/ui/shell/shell";
 

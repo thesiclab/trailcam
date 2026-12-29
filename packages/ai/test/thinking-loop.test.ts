@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { scheduler } from "node:timers/promises";
-import { clearCustomApis, registerCustomApi } from "@oh-my-pi/pi-ai/api-registry";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { createMockModel, type MockContent, registerMockApi } from "@oh-my-pi/pi-ai/providers/mock";
-import { stream, streamSimple } from "@oh-my-pi/pi-ai/stream";
+import { clearCustomApis, registerCustomApi } from "@thesiclab/trailcam-ai/api-registry";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { createMockModel, type MockContent, registerMockApi } from "@thesiclab/trailcam-ai/providers/mock";
+import { stream, streamSimple } from "@thesiclab/trailcam-ai/stream";
 import type {
 	Api,
 	AssistantMessage,
@@ -12,9 +12,9 @@ import type {
 	Model,
 	ModelSpec,
 	ThinkingContent,
-} from "@oh-my-pi/pi-ai/types";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { wrapLeakedThinkingStream } from "@oh-my-pi/pi-ai/utils/leaked-thinking-stream";
+} from "@thesiclab/trailcam-ai/types";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { wrapLeakedThinkingStream } from "@thesiclab/trailcam-ai/utils/leaked-thinking-stream";
 import {
 	GEMINI_HEADER_RUNAWAY_THRESHOLD,
 	GeminiHeaderRunDetector,
@@ -23,11 +23,11 @@ import {
 	THINKING_LOOP_ERROR_MARKER,
 	ThinkingLoopDetector,
 	withThinkingLoopGuard,
-} from "@oh-my-pi/pi-ai/utils/thinking-loop";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { classifyModel } from "@oh-my-pi/pi-catalog/compat/taxonomy";
-import { isRetryableError } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/utils/thinking-loop";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { classifyModel } from "@thesiclab/trailcam-catalog/compat/taxonomy";
+import { isRetryableError } from "@thesiclab/trailcam-utils";
 import { sseResponse } from "./helpers/tai12";
 
 function context(): Context {

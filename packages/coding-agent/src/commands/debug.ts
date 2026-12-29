@@ -2,7 +2,7 @@
  * Run a debug action (CPU profile, report bundle, memory stats) on a live omp process from another terminal.
  */
 
-import { Args, Command, Flags } from "@oh-my-pi/pi-utils/cli";
+import { Args, Command, Flags } from "@thesiclab/trailcam-utils/cli";
 import { debugHelp as commandHelp } from "../cli/command-help";
 import { runDebugCommand } from "../cli/debug-cli";
 import { DEBUG_ACTIONS, type DebugAction } from "../debug/debug-request";

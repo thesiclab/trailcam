@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { setImmediate } from "node:timers/promises";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { executablePolicy } from "../../../src/extensibility/executable-policy";
 import { ExtensionRuntime } from "../../../src/extensibility/extensions/loader";
 import type { Extension, ExtensionAPI, ExtensionUIDialogOptions } from "../../../src/extensibility/extensions/types";

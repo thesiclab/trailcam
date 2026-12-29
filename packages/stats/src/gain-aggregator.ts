@@ -10,8 +10,8 @@
 import type { Stats } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { getStatsDbPath, isEnoent, logger, parseJsonlLenient } from "@oh-my-pi/pi-utils";
-import { format } from "@oh-my-pi/pi-utils/dates";
+import { getStatsDbPath, isEnoent, logger, parseJsonlLenient } from "@thesiclab/trailcam-utils";
+import { format } from "@thesiclab/trailcam-utils/dates";
 import { getTimeRangeConfig } from "./aggregator";
 import { initDb } from "./db";
 import type { GainDashboardStats, GainSourceTotals, GainTimeSeriesPoint } from "./shared-types";

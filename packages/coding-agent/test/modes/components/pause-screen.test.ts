@@ -1,26 +1,26 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import {
 	type AgentEvent,
 	type AgentTool,
 	type AgentToolContext,
 	agentLoop,
 	agentPauseGate,
-} from "@oh-my-pi/pi-agent-core";
-import type { Message } from "@oh-my-pi/pi-ai";
-import { createMockModel, type MockContent, type MockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async/job-manager";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+} from "@thesiclab/trailcam-agent-core";
+import type { Message } from "@thesiclab/trailcam-ai";
+import { createMockModel, type MockContent, type MockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async/job-manager";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 // Through the registry, as production loads it: importing builtin-control first enters the
 // builtin-control → vibe → agent-session → builtin-registry cycle before control's commands exist.
-import { lookupBuiltinSlashCommand } from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-registry";
-import type { TuiSlashCommandRuntime } from "@oh-my-pi/pi-coding-agent/slash-commands/types";
-import { VibeWaitTool } from "@oh-my-pi/pi-coding-agent/tools/vibe";
-import { VibeSessionRegistry } from "@oh-my-pi/pi-coding-agent/vibe/runtime";
-import type { TestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { lookupBuiltinSlashCommand } from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-registry";
+import type { TuiSlashCommandRuntime } from "@thesiclab/trailcam-coding-agent/slash-commands/types";
+import { VibeWaitTool } from "@thesiclab/trailcam-coding-agent/tools/vibe";
+import { VibeSessionRegistry } from "@thesiclab/trailcam-coding-agent/vibe/runtime";
+import type { TestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { Settings } from "../../../src/config/settings";
 import { attachTerminal, createInteractiveModeContext } from "../../helpers/interactive-mode-context";
 import { vibeParent } from "../../helpers/Ucodingagen20";

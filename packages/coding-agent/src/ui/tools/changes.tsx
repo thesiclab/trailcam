@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * `changes`: the files one bash run or eval cell changed outside the edit tools, as one card
  * (`session/transcript/file-change-calls.ts` groups only large batches). Folded, the head
@@ -8,9 +8,9 @@
  * Terminal look: `changes` (`src/ui/styles/tools/changes.ts`), fed by {@link ChangesTerm}.
  */
 import * as path from "node:path";
-import { isRecord, sanitizeText } from "@oh-my-pi/pi-utils";
-import type { TspSpan, TspText } from "@oh-my-pi/pi-wire";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
+import { isRecord, sanitizeText } from "@thesiclab/trailcam-utils";
+import type { TspSpan, TspText } from "@thesiclab/trailcam-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
 import {
 	changedPaths,
 	type FileChangeDispatch,

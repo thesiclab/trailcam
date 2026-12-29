@@ -1,9 +1,9 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { DailyActivityPoint, WrappedReport } from "@oh-my-pi/omp-stats/shared-types";
-import { TempDir } from "@oh-my-pi/pi-utils/temp";
-import { workerHostEntry } from "@oh-my-pi/pi-utils/worker-host";
+import type { DailyActivityPoint, WrappedReport } from "@thesiclab/trailcam-stats/shared-types";
+import { TempDir } from "@thesiclab/trailcam-utils/temp";
+import { workerHostEntry } from "@thesiclab/trailcam-utils/worker-host";
 import { CURRENT_SESSION_VERSION, type ModelUsageEntry, type SessionHeader } from "../session/session-entries";
 import { logWorkerMessage } from "../subprocess/worker-client";
 import {

@@ -2,9 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { MarketplacePluginEntry } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace";
-import { resolvePluginSource, validatePluginSource } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace";
-import { removeSyncWithRetries } from "@oh-my-pi/pi-utils";
+import type { MarketplacePluginEntry } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace";
+import {
+	resolvePluginSource,
+	validatePluginSource,
+} from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace";
+import { removeSyncWithRetries } from "@thesiclab/trailcam-utils";
 
 const FIXTURE_DIR = path.resolve(import.meta.dir, "fixtures/valid-marketplace");
 const HELLO_DIR = path.resolve(FIXTURE_DIR, "plugins/hello-plugin");

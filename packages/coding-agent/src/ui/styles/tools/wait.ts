@@ -16,13 +16,13 @@
  * job or service `ⓘ Background job output ssh-xeon-7 (4 lines)` over its
  * latest lines (all of them expanded).
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { shimmerTiers } from "@oh-my-pi/pi-tui/term/painters/shimmer";
-import { shimmerText } from "@oh-my-pi/pi-tui/text/shimmer";
-import { replaceTabs, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { formatCount, formatDuration } from "@oh-my-pi/pi-utils";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { shimmerTiers } from "@thesiclab/trailcam-tui/term/painters/shimmer";
+import { shimmerText } from "@thesiclab/trailcam-tui/text/shimmer";
+import { replaceTabs, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { formatCount, formatDuration } from "@thesiclab/trailcam-utils";
 import { jobDisplayLabel } from "../../../async/job-label";
 import type { AgentActivitySnapshot, JobSnapshot } from "../../../tools/details/wait";
 import { formatArtifactErrorNotice, stripOutputNotice } from "../../../tools/output-meta-format";

@@ -8,8 +8,8 @@
  * queue's admission cap ends sharing for every guest (#16956).
  */
 import { afterEach, expect, it } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session-events";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session-events";
 import {
 	cleanupCollab,
 	collabEnded,

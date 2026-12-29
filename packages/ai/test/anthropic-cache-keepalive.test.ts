@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
+import { streamAnthropic } from "@thesiclab/trailcam-ai/providers/anthropic";
 import {
 	armClaudeCacheKeepalive,
 	claudeCacheKeepaliveHeldUntil,
@@ -7,10 +7,10 @@ import {
 	noteClaudeCacheActivity,
 	resetClaudeCacheKeepaliveForTesting,
 	settleClaudeCacheKeepalive,
-} from "@oh-my-pi/pi-ai/providers/anthropic-cache-keepalive";
-import type { Context, FetchImpl } from "@oh-my-pi/pi-ai/types";
-import { requestBodyText } from "@oh-my-pi/pi-ai/utils/request-body";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+} from "@thesiclab/trailcam-ai/providers/anthropic-cache-keepalive";
+import type { Context, FetchImpl } from "@thesiclab/trailcam-ai/types";
+import { requestBodyText } from "@thesiclab/trailcam-ai/utils/request-body";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { withOfficialAnthropicEndpoint } from "./helpers";
 
 withOfficialAnthropicEndpoint();

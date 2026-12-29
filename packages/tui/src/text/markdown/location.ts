@@ -3,7 +3,7 @@
  * `src/y.rs:108,234`) as inline chips: a code span whose whole content is a
  * location, or a bare location in text between word boundaries.
  */
-import type { TokenizerAndRendererExtension } from "@oh-my-pi/pi-utils/marked";
+import type { TokenizerAndRendererExtension } from "@thesiclab/trailcam-utils/marked";
 
 /** A parsed location. */
 export interface Location {

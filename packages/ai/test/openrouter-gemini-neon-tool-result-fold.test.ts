@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { stream } from "@oh-my-pi/pi-ai";
-import { repairOrphanResponsesToolCalls } from "@oh-my-pi/pi-ai/providers/openai-shared";
-import type { AssistantMessage, Context, Model } from "@oh-my-pi/pi-ai/types";
+import { stream } from "@thesiclab/trailcam-ai";
+import { repairOrphanResponsesToolCalls } from "@thesiclab/trailcam-ai/providers/openai-shared";
+import type { AssistantMessage, Context, Model } from "@thesiclab/trailcam-ai/types";
 import { inspectPayload, modelFixture } from "./helpers/uai9";
 
 // Gemini 4 Neon ends ~half of the requests that close on a user message right

@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { ThinkingLevel, wireModelKey } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, Message, Model, StopReason, Usage } from "@oh-my-pi/pi-ai";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { CacheWarmer } from "@oh-my-pi/pi-coding-agent/session/cache-warmer";
-import { COMMITTED_HEAD_CUSTOM_TYPE } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { cfgProvidersCacheRetention, cfgProvidersCacheWarming } from "@oh-my-pi/pi-coding-agent/session/settings";
+import { ThinkingLevel, wireModelKey } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, Message, Model, StopReason, Usage } from "@thesiclab/trailcam-ai";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { CacheWarmer } from "@thesiclab/trailcam-coding-agent/session/cache-warmer";
+import { COMMITTED_HEAD_CUSTOM_TYPE } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import {
+	cfgProvidersCacheRetention,
+	cfgProvidersCacheWarming,
+} from "@thesiclab/trailcam-coding-agent/session/settings";
 import { createAssistantMessage } from "../helpers/agent-session-setup";
 import { useSessionHarness } from "../helpers/agent-session-9";
 

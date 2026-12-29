@@ -1,9 +1,9 @@
 import { afterAll, afterEach, describe, expect, it, setSystemTime, vi } from "bun:test";
-import type { AuthStorage, FetchImpl } from "@oh-my-pi/pi-ai";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { type KagiSearchRequest, searchWithKagi } from "@oh-my-pi/pi-coding-agent/web/kagi";
-import { KagiProvider, searchKagi } from "@oh-my-pi/pi-coding-agent/web/search/providers/kagi";
-import { SearchProviderError } from "@oh-my-pi/pi-coding-agent/web/search/types";
+import type { AuthStorage, FetchImpl } from "@thesiclab/trailcam-ai";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { type KagiSearchRequest, searchWithKagi } from "@thesiclab/trailcam-coding-agent/web/kagi";
+import { KagiProvider, searchKagi } from "@thesiclab/trailcam-coding-agent/web/search/providers/kagi";
+import { SearchProviderError } from "@thesiclab/trailcam-coding-agent/web/search/types";
 import { mockFetch } from "../helpers/fetch-mock";
 import { createInMemoryAuthStorage } from "../helpers/agent-session-setup";
 

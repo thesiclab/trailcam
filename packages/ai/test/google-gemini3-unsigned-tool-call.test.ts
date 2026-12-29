@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { convertMessages } from "@oh-my-pi/pi-ai/providers/google-shared";
-import type { ModelSpec, ToolCall } from "@oh-my-pi/pi-ai/types";
+import { convertMessages } from "@thesiclab/trailcam-ai/providers/google-shared";
+import type { ModelSpec, ToolCall } from "@thesiclab/trailcam-ai/types";
 import { testModel, userMessage } from "./helpers/uai7";
 import { assistantTurn } from "./helpers/uai8";
 

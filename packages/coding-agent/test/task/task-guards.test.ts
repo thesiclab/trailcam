@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { AgentSession, AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { formatResultOutputFallback } from "@oh-my-pi/pi-coding-agent/task";
-import { runSubprocess } from "@oh-my-pi/pi-coding-agent/task/executor";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { AgentSession, AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { formatResultOutputFallback } from "@thesiclab/trailcam-coding-agent/task";
+import { runSubprocess } from "@thesiclab/trailcam-coding-agent/task/executor";
 import {
 	childSessionDefaults,
 	executorOptions,

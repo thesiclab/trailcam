@@ -3,9 +3,9 @@
  * for the token after `^`, effort and speed rows (`^model:high`, `^model:high:fast`),
  * and applying the picked selector.
  */
-import type { Model } from "@oh-my-pi/pi-ai";
-import { getSupportedEfforts } from "@oh-my-pi/pi-catalog/model-thinking";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { getSupportedEfforts } from "@thesiclab/trailcam-catalog/model-thinking";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import {
 	buildSearchAffinity,
 	buildSessionModelScope,

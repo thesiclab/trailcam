@@ -1,4 +1,4 @@
-import { extractHttpStatusFromError } from "@oh-my-pi/pi-utils";
+import { extractHttpStatusFromError } from "@thesiclab/trailcam-utils";
 import type {
 	CredentialRotation,
 	LimitsApi,

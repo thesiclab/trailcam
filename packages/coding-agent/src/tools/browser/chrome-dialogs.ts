@@ -1,5 +1,5 @@
-import type { DesktopRosterWindow } from "@oh-my-pi/pi-natives";
-import { desktopWindowRoster } from "@oh-my-pi/pi-natives/desktop";
+import type { DesktopRosterWindow } from "@thesiclab/trailcam-natives";
+import { desktopWindowRoster } from "@thesiclab/trailcam-natives/desktop";
 import { ToolError } from "../tool-errors";
 import {
 	type ChromeDialogKind,

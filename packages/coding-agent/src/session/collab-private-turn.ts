@@ -1,5 +1,5 @@
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { Model, StreamOptions } from "@oh-my-pi/pi-ai";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { Model, StreamOptions } from "@thesiclab/trailcam-ai";
 import { isUserWrittenPrompt } from "./messages";
 import { bindPrivateChatReference, getPrivateChatReference, privateChatBaseUrl } from "./private-chat-reference";
 import type { SessionEntry } from "./session-entries";

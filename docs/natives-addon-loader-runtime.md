@@ -47,7 +47,7 @@ Every platform loads one file, `addonFilename = pi_natives.<tag>.node`.
 
 ### Installed, non-compiled package
 
-1. The leaf package `@oh-my-pi/pi-natives-<tag>`.
+1. The leaf package `@thesiclab/trailcam-natives-<tag>`.
 2. Package-local `nativeDir`, then the executable directory.
 
 The platform leaf wins over a stale core artifact. Workspace loads deliberately skip leaf resolution. The leaf is found with `require.resolve`; when that misses (a release copied into bun's install cache, where the leaf is a version-pinned sibling `pi-natives-<tag>@<version>@@@N` of the core package), the loader takes the sibling `pi-natives-<tag>` directory in the core package's scope directory that holds `addonFilename`, matching the running version (`pi-natives-<tag>@<version>@@@N`, or the bare `pi-natives-<tag>`).

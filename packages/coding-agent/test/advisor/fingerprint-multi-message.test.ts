@@ -3,8 +3,8 @@
 // rendered field must replay. Consecutive user messages fold into one block, so `seed-body-001`
 // (never mutated) appearing in the last prompt proves the whole history was re-rendered.
 import { describe, expect, it } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { spillUrl } from "@oh-my-pi/pi-utils";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { spillUrl } from "@thesiclab/trailcam-utils";
 import { advisorHarness, custom, entry, user } from "../helpers/tcodingagen25";
 
 describe("delivered-prefix fingerprint", () => {
