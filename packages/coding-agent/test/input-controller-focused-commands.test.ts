@@ -4,7 +4,7 @@
  * `/jobs` lists its background jobs, `/usage` reports account-wide limits, and the
  * model and thinking controls (`/model`, `/effort`, their keys) and `/retry` act on
  * it. Session reports (`/tools`, `/dump`, `/context`, `/session info`, `/stats`,
- * `/trace`, `/share`, `/dirs`, `/todo`, `/advisor status`, `/memory view`,
+ * `/trace`, `/share`, `/dirs`, `/todo`, `/advisor status`,
  * `/rename`, `/changelog`) run the same TUI handler as the main session, against
  * the viewed session.
  * Host-only, workspace-relocation, main-mode and mutating forms (`/compact`,

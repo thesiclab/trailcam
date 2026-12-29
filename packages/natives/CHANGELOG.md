@@ -6,6 +6,7 @@
 
 - Removed the embedded Gemma and Gemini tokenizers and their native `Encoding` options ([#8](https://github.com/thesiclab/trailcam/issues/8)).
 - Removed `cosineSimilarityPairs`, `vectorIndexTopK`, `mmrRerankIndices` and the `VectorTopK` type. Only the removed Mnemopi memory engine used them ([#726](https://github.com/thesiclab/trailcam/issues/726)).
+- Removed `hashlineCountOps` and the `HashlineOpCount` type. Only the removed edit benchmark used them ([#723](https://github.com/thesiclab/trailcam/issues/723)).
 
 ### Fixed
 

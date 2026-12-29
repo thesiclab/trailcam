@@ -23,9 +23,9 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://omp.sh/"
-Repository = "https://github.com/can1357/oh-my-pi"
-Documentation = "https://github.com/can1357/oh-my-pi/blob/main/docs/rpc.md"
+Homepage = "https://trailcam.sh"
+Repository = "https://github.com/thesiclab/trailcam"
+Documentation = "https://github.com/thesiclab/trailcam/blob/main/docs/rpc.md"
 
 [tool.setuptools]
 package-dir = { "" = "src" }

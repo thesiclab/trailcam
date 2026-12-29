@@ -55,11 +55,10 @@ describe("--no-tools", () => {
 		await tempDir.remove();
 	});
 
-	it("enables only the named built-ins despite auto-learn, memory, Auto-QA, MCP, extension and custom tools", async () => {
-		// Auto-learn plus local memory is the profile that widens the list with manage_skill and learn.
+	it("enables only the named built-ins despite auto-learn, Auto-QA, MCP, extension and custom tools", async () => {
+		// Auto-learn widens the list with manage_skill.
 		const settings = Settings.isolated({
 			"autolearn.enabled": true,
-			"memory.backend": "local",
 			"dev.autoqa": true,
 		});
 		const modelRegistry = new ModelRegistry(authStorage, tempDir.join("models.yml"));
@@ -88,7 +87,7 @@ describe("--no-tools", () => {
 
 		expect(session.getEnabledToolNames()).toEqual(["read"]);
 		const prompt = session.systemPrompt.join("\n");
-		for (const absent of ["manage_skill", "long-term memory", "report_issue"]) expect(prompt).not.toContain(absent);
+		for (const absent of ["manage_skill", "report_issue"]) expect(prompt).not.toContain(absent);
 	});
 
 	it("rejects explicit extensions, which a --no-tools session would not load", () => {
