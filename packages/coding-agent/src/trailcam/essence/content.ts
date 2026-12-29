@@ -37,12 +37,16 @@ export const readAgain =
 /** The lines that notes-guard checked, by {@link checkedKey}: the hook runs for every call of a reply before any of them saves. */
 export const checkedLines = new Map<string, ChangedLines>();
 export const checkedKey = (sessionId: string, toolCallId: string) => `${sessionId}\0${toolCallId}`;
-/** Undefined when `old` is not in `page` exactly once. */
+/** What {@link ChangedLines} a replacement makes. Undefined when `old` is not in `page` exactly once. */
 export function changedLines(page: string, { old, new: added }: Replacement): ChangedLines | undefined {
 	const at = page.indexOf(old);
 	if (at < 0 || page.indexOf(old, at + 1) >= 0) return undefined;
-	const was = page.split("\n");
-	const will = (page.slice(0, at) + added + page.slice(at + old.length)).split("\n");
+	return linesBetween(page, page.slice(0, at) + added + page.slice(at + old.length));
+}
+/** The whole lines from the first to the last one that differs between two texts of a page. */
+export function linesBetween(old: string, next: string): ChangedLines {
+	const was = old.split("\n");
+	const will = next.split("\n");
 	const most = Math.min(was.length, will.length);
 	let start = 0;
 	while (start < most && was[start] === will[start]) start++;

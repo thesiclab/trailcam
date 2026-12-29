@@ -14,6 +14,7 @@
 
 ### Fixed
 
+- `notes-guard` also asks you before an agent rewords or removes a rule about its own behavior directly on a page in Essence, with the edit or write tool or a simple `sed` or `perl` replacement ([#773](https://github.com/thesiclab/trailcam/issues/773)).
 - Essence learning no longer takes text that Trailcam wrote for your own words: the prompt of a built-in command such as `/commit`, the repeats of `/loop`, a job you run again from the tray, and the plan text quoted around your notes when you refine a plan. What you type is still learned from, also after a command name ([#743](https://github.com/thesiclab/trailcam/issues/743)).
 
 ### Removed

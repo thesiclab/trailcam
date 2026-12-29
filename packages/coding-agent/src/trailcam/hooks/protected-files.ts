@@ -18,6 +18,7 @@ import { InternalUrlRouter } from "../../internal-urls/router";
 import { formatApprovalArguments } from "../../tools/approval";
 import { approvalCacheKeyForPath } from "../../tools/approval-cache";
 import { approvalTargetKey } from "../../tools/approval-targets";
+import type { EditMode } from "../../tools/details/edit";
 import { expandDelimitedPathEntries, resolveToCwd } from "../../tools/path-utils";
 import { clip } from "../small-model";
 import { displayPath, launchHome } from "../trust-store";
@@ -243,18 +244,21 @@ export async function targetsOf(event: ToolCallEvent, cwd: string, agentDir: str
 	});
 }
 
+/** The format of an edit, by the shape of its input. */
+export function editFormat(input: Record<string, unknown>): EditMode {
+	const text = typeof input.input === "string" ? input.input : "";
+	const edits = Array.isArray(input.edits) ? input.edits.filter(isRecord) : [];
+	if ([input, ...edits].some(edit => typeof edit.old_string === "string")) return "replace";
+	if (Array.isArray(input.edits)) return "patch";
+	if (/^\*\*\* (?:Add|Update|Delete) File: /m.test(text)) return "apply_patch";
+	return /^@@:open /m.test(text) ? "sloppy" : "hashline";
+}
+
 /** The files an edit only takes away or moves, by their real path. */
 function editMoves(input: Record<string, unknown>, cwd: string): Map<string, Partial<Target>> {
-	const text = typeof input.input === "string" ? input.input : "";
-	const mode = Array.isArray(input.edits)
-		? "patch"
-		: /^\*\*\* (?:Add|Update|Delete) File: /m.test(text)
-			? "apply_patch"
-			: /^@@:open /m.test(text)
-				? undefined
-				: "hashline";
+	const mode = editFormat(input);
 	const found = new Map<string, Partial<Target>>();
-	if (!mode) return found;
+	if (mode === "replace" || mode === "sloppy") return found;
 	let inspection: ReturnType<typeof editInspect>;
 	try {
 		inspection = editInspect(mode, JSON.stringify(input));

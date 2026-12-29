@@ -776,15 +776,55 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 			expect(asks()).not.toContain(rule);
 		}
 		// What sed looks for is old text; the same shape in prose is not.
-		expect(await bash(`sed -i 's/${rule}/${fact}/' ${card}`)).toBeUndefined();
+		expect(await bash(`sed -i 's/^${rule}/${fact}/' ${card}`)).toBeUndefined();
 		expect(asks()).toContain(fact);
 		expect(asks()).not.toContain(rule);
 		expect(await bash(`echo "Dan's, never say done early, ok" >> ${card}`)).toBeUndefined();
 		expect(asks()).toContain("never say done early");
 		model.mockClear();
-		// Taking lines away adds nothing to judge.
-		expect(await write(card, "# Home\n")).toBeUndefined();
+		// Taking away an empty line leaves nothing to judge.
+		await Bun.write(card, `# Home\n\n${rule}\n`);
+		expect(await write(card, `# Home\n${rule}\n`)).toBeUndefined();
 		expect(model).not.toHaveBeenCalled();
+	});
+
+	test("a rule on a page is not reworded or removed directly without a yes, and a line below it does not ask", async () => {
+		const card = path.join(store, "cards/merge.md");
+		const line = "- Do not merge before I said yes.";
+		await Bun.write(card, `# Merge\n\n${line}\n- ${fact}\n`);
+		model.mockImplementation(async (_model, { messages }) => {
+			const text = JSON.stringify(messages).includes("merge before I said yes") ? "yes" : "no";
+			return { role: "assistant", content: [{ type: "text", text }], stopReason: "stop" } as ai.AssistantMessage;
+		});
+		const { write, call, bash } = open();
+		const sloppy = (old: string, added: string) =>
+			call("edit", { input: `@@:open ${card}\n@@:find\n${old}\n@@:rep\n${added}` }, [card]);
+		const reworded = line.replace("not ", "");
+		const changes: [save: () => Promise<Answer>, after: string][] = [
+			[() => call("edit", { path: card, old_string: "not ", new_string: "" }, [card]), reworded],
+			[() => sloppy(line, `${reworded}\n`), reworded],
+			[() => sloppy(line, ""), ""],
+			[() => write(card, `# Merge\n\n- ${fact}\n`), ""],
+			[() => bash(`sed -i 's/not //' ${card}`), reworded],
+		];
+		for (const [save, after] of changes) {
+			expect(await save()).toMatchObject({ block: true });
+			for (const seen of [seenByModel(), title()]) {
+				expect(seen).toContain(line);
+				expect(seen).toContain(after);
+			}
+			expect(seenByModel()).not.toContain(fact);
+		}
+		asked.mockClear();
+		expect(
+			await call("edit", { path: card, old_string: line, new_string: `${line}\n- New.` }, [card]),
+		).toBeUndefined();
+		// Two additions around the rule.
+		expect(await write(card, `# Merge\n\n- First.\n${line}\n- ${fact}\n- Last.\n`)).toBeUndefined();
+		expect(seenByModel()).toContain("- First.");
+		expect(asked).not.toHaveBeenCalled();
+		allow();
+		expect(await changes[0]![0]()).toBeUndefined();
 	});
 
 	test("switched off in /hooks it neither asks nor reads", async () => {
