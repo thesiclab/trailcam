@@ -2,7 +2,7 @@ import * as path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
-import { hookChanges, isHooksPart } from "./hooks/approval";
+import { alwaysAllowed, hookChanges, isHooksPart } from "./hooks/approval";
 import { hooksFilePath, readUserHooks } from "./hooks/file";
 import {
 	type Approval,
@@ -79,6 +79,11 @@ export async function runTrustCommand(args: string[]): Promise<number> {
 			const entries = readApprovals(cwd).sort((a, b) => a.path.localeCompare(b.path));
 			if (entries.length === 0) process.stdout.write("No approved extension paths.\n");
 			for (const entry of entries) {
+				const always = alwaysAllowed(entry);
+				if (always) {
+					process.stdout.write(`${displayPath(always.script)}\talways allowed in ${displayPath(always.file)}\n`);
+					continue;
+				}
 				process.stdout.write(`${displayPath(entry.path)}\t${entry.sha256}${entry.project ? "\tproject" : ""}\n`);
 			}
 			return 0;
@@ -94,8 +99,10 @@ export async function runTrustCommand(args: string[]): Promise<number> {
 		if (values.remove) {
 			let removed: string | undefined;
 			await editApprovals(cwd, entries => {
-				const named = (entry: Approval) =>
-					entry.path === absolute || entry.path === canonical || isHooksPart(entry, absolute);
+				const named = (entry: Approval) => {
+					const file = alwaysAllowed(entry)?.script ?? entry.path;
+					return file === absolute || file === canonical || isHooksPart(entry, absolute);
+				};
 				if (!entries.some(named)) return undefined;
 				removed = entries.find(entry => entry.path === absolute || entry.path === canonical)?.path ?? absolute;
 				return entries.filter(entry => !named(entry));

@@ -34,9 +34,9 @@ if (process.env[ownHome] !== launchHome) {
 } else {
 	type Handler = (event: object, ctx: object) => unknown;
 	let dir: TempDir;
-	let popups: { title: string; options: ExtensionUIDialogOptions }[];
+	let popups: { title: string; choices: string[]; options: ExtensionUIDialogOptions }[];
 	let answers: string[];
-	let close: (() => void)[];
+	let close: (() => Promise<unknown>)[];
 
 	/** Approvals being saved. The next popup comes only after them. */
 	const saves: Promise<void>[] = [];
@@ -66,7 +66,7 @@ if (process.env[ownHome] !== launchHome) {
 		enableHooks(dir.path());
 	});
 	afterEach(async () => {
-		for (const end of close) end();
+		for (const end of close) await end();
 		enableHooks(undefined);
 		await dir.remove();
 	});
@@ -88,9 +88,11 @@ if (process.env[ownHome] !== launchHome) {
 			ui: {
 				notify: (text: string) => notices.push(text),
 				setWidget: () => {},
-				select: async (title: string, _options: string[], options: ExtensionUIDialogOptions) => {
-					popups.push({ title, options });
-					return answers.shift();
+				select: async (title: string, choices: string[], options: ExtensionUIDialogOptions) => {
+					popups.push({ title, choices, options });
+					const answer = answers.shift();
+					// "Approve" is also "Approve this version".
+					return answer && choices.find(choice => choice.startsWith(answer));
 				},
 			},
 			sessionManager: { getSessionId: () => "s", getSessionFile: () => undefined, getBranch: () => [] },
@@ -115,10 +117,11 @@ if (process.env[ownHome] !== launchHome) {
 			return undefined;
 		}
 		const call = (toolName: string, input: object) => emit("tool_call", { toolName, toolCallId: "t", input });
-		close.push(() => void emit("session_shutdown"));
+		close.push(() => emit("session_shutdown"));
 		if (kind === "main") await emit("session_start");
 		return {
 			notices,
+			emit,
 			call,
 			bash: (command: string) => call("bash", { command }),
 			say: () => emit("input", { source: "interactive", text: "hi" }),
@@ -654,6 +657,204 @@ if (process.env[ownHome] !== launchHome) {
 		expect(popups).toHaveLength(2);
 		expect(main.notices.join()).toContain("Restart Trailcam to load it");
 		expect(allowed()).toBe(true);
+	});
+
+	test("after a restart the popup shows the reason the agent gave, and only for that content", async () => {
+		const script = dir.join("tidy.sh");
+		await Bun.write(script, "echo first >&2; exit 2\n");
+		await write(`hooks:\n  - name: tidy\n    when: before-tool\n    match: bash\n    run: sh ${script}\n`);
+		answers = ["Approve"];
+		await open();
+		// The agent's change happens in another process, which ends before the popup.
+		const src = path.resolve(import.meta.dir, "../../../src");
+		const reason = "The cleanup now also covers a second folder\nthat you asked me to add";
+		const agent = `
+			import { ExtensionRuntime } from ${JSON.stringify(path.join(src, "extensibility/extensions/loader.ts"))};
+			import { bindToolHooks, enableHooks } from ${JSON.stringify(path.join(src, "trailcam/hooks/index.ts"))};
+			import { enableTrailcam } from ${JSON.stringify(path.join(src, "trailcam/policy.ts"))};
+			import { EventBus } from ${JSON.stringify(path.join(src, "utils/event-bus.ts"))};
+			const [cwd, path, intent] = process.argv.slice(-3);
+			enableTrailcam();
+			enableHooks(cwd);
+			const extensions = await bindToolHooks(cwd, new EventBus(), new ExtensionRuntime(), async () => {});
+			const ctx = { cwd, agent: { kind: "sub" }, sessionManager: { getSessionId: () => "s", getSessionFile: () => undefined, getBranch: () => [] } };
+			async function emit(name, event) {
+				for (const { handlers } of extensions)
+					for (const handler of handlers.get(name) ?? []) {
+						const answer = await handler({ toolName: "write", toolCallId: "t", input: { path }, ...event }, ctx);
+						if (answer?.block) return answer.reason;
+					}
+			}
+			console.log(await emit("tool_call", { intent: "Writing the script" }));
+			const again = await emit("tool_call", { intent });
+			if (again) throw new Error(again);
+			await Bun.write(path, "echo second >&2; exit 2\\n");
+			await emit("tool_result", { content: [], isError: false });
+			process.exit(0);`;
+		await Bun.write(dir.join("agent.ts"), agent);
+		const child = Bun.spawn([process.execPath, dir.join("agent.ts"), dir.path(), script, reason], {
+			env: process.env,
+			stdout: "pipe",
+			stderr: "pipe",
+		});
+		const [status, out, err] = await Promise.all([child.exited, child.stdout.text(), child.stderr.text()]);
+		expect(status, err).toBe(0);
+		expect(out).toContain("Send the same call again");
+
+		const main = await open();
+		expect(popups[1]!.title.split("\n")).toEqual([
+			"Changed hook: tidy",
+			"Why: The cleanup now also covers a second folder that you asked me to add.",
+			`File: "${hooksFilePath(dir.path())}"`,
+			"when: before-tool",
+			"match: bash",
+			`run: sh ${script}`,
+			`Script (changed): "${script}"`,
+		]);
+		await Bun.write(script, "echo third >&2; exit 2\n");
+		await main.say();
+		expect(popups[2]!.title).toContain(
+			"\nWhy: no reason was given. Trailcam did not see who changed this file.\nFile: ",
+		);
+	});
+
+	test("a script that is always allowed asks no more, but a changed hook entry does, until it is taken back", async () => {
+		const script = dir.join("check.sh");
+		await Bun.write(script, "echo first >&2; exit 2\n");
+		const hook = (rest = "") =>
+			write(`hooks:\n  - name: check\n    when: before-tool\n    run: sh ${script}\n${rest}`);
+		await hook();
+		answers = ["Always allow this script"];
+		const { bash, say } = await open();
+		expect(popups[0]!.choices).toEqual(["Approve this version", "Always allow this script", "Not now"]);
+		expect(popups[0]!.options).toMatchObject({ hostOnly: true, initialIndex: 2 });
+		await Bun.write(script, "echo second >&2; exit 2\n");
+		await say();
+		expect(popups).toHaveLength(1);
+		expect(await bash("ls")).toBe("second");
+		await hook("    timeout: 9\n");
+		await say();
+		expect(popups).toHaveLength(2);
+		expect(popups[1]!.choices).toEqual(["Approve", "Not now"]);
+		expect(await bash("ls")).toBeUndefined();
+
+		await hook();
+		const written = spyOn(process.stdout, "write").mockReturnValue(true);
+		try {
+			await runTrustCommand(["--list"]);
+			expect(written.mock.calls.join("")).toContain(`"${script}"\talways allowed in "${hooksFilePath(dir.path())}"`);
+		} finally {
+			written.mockRestore();
+		}
+		expect(await runTrustCommand(["--remove", hooksFilePath(dir.path())])).toBe(0);
+		expect(await bash("ls")).toBeUndefined();
+	});
+
+	test("a module hook is approved one version at a time", async () => {
+		await Bun.write(dir.join("mine.ts"), "export default () => {};");
+		await write("hooks:\n  - name: mine\n    file: mine.ts\n");
+		await open();
+		expect(popups.map(({ choices }) => choices)).toEqual([["Approve", "Not now"]]);
+	});
+
+	test("removing a script by its own path takes back its lasting yes for every hooks.yml", async () => {
+		const script = dir.join("check.sh");
+		await Bun.write(script, "echo ran >&2; exit 2\n");
+		await write(`hooks:\n  - name: check\n    when: before-tool\n    run: sh ${script}\n`);
+		answers = ["Always allow this script"];
+		const { bash } = await open();
+		const lasting = () =>
+			trustStore.readApprovals(dir.path()).filter(({ path }) => path.includes("#trailcam:always:"));
+		const [saved] = lasting();
+		await approve(dir.path(), [
+			{ ...saved!, path: `${dir.join("other", "hooks.yml")}#${saved!.path.split("#")[1]}` },
+		]);
+		expect(lasting()).toHaveLength(2);
+		expect(await bash("ls")).toBe("ran");
+		expect(await runTrustCommand(["--remove", script])).toBe(0);
+		expect(lasting()).toEqual([]);
+		expect(await bash("ls")).toBeUndefined();
+	});
+
+	test("the popup waits for an open call that changes a hook, and a call without a result does not stall it", async () => {
+		const script = dir.join("check.sh");
+		await Bun.write(script, "echo first >&2; exit 2\n");
+		await write(`hooks:\n  - name: check\n    when: before-tool\n    match: bash\n    run: sh ${script}\n`);
+		answers = ["Approve"];
+		const main = await open();
+		const agent = await open("sub");
+		const intent = "The check now also looks at the second folder";
+		const start = (toolCallId: string) =>
+			agent.emit("tool_call", { toolName: "write", toolCallId, input: { path: script }, intent });
+
+		expect(await start("open")).toBeUndefined();
+		await Bun.write(script, "echo second >&2; exit 2\n");
+		await main.toolDone();
+		expect(popups).toHaveLength(1);
+		await agent.emit("tool_result", {
+			toolName: "write",
+			toolCallId: "open",
+			input: {},
+			content: [],
+			isError: false,
+		});
+		expect(popups).toHaveLength(2);
+		expect(popups[1]!.title).toContain(`\nWhy: ${intent}.\n`);
+
+		// Blocked or cancelled: only the call ends, or the whole run does.
+		for (const [name, event] of [
+			["tool_execution_end", { toolCallId: "gone" }],
+			["agent_end", { messages: [] }],
+		] as const) {
+			const before = popups.length;
+			await start("gone");
+			await Bun.write(script, `echo ${before} >&2; exit 2\n`);
+			await main.toolDone();
+			expect(popups).toHaveLength(before);
+			await agent.emit(name, event);
+			expect(popups).toHaveLength(before + 1);
+		}
+	});
+
+	test("the lasting yes covers only the scripts that are new or changed", async () => {
+		const [one, two] = [dir.join("one.sh"), dir.join("two.sh")];
+		await Bun.write(one, "exit 0\n");
+		await Bun.write(two, "exit 0\n");
+		await write(`hooks:\n  - name: both\n    when: before-tool\n    run: sh ${one}; sh ${two}\n`);
+		answers = ["Approve this version"];
+		const { say } = await open();
+		expect(popups[0]!.choices[1]).toBe("Always allow these scripts");
+		await Bun.write(one, "exit 0 # changed\n");
+		answers = ["Always allow this script"];
+		await say();
+		expect(popups).toHaveLength(2);
+		await Bun.write(one, "exit 0 # again\n");
+		await say();
+		expect(popups).toHaveLength(2);
+		await Bun.write(two, "exit 0 # changed\n");
+		await say();
+		expect(popups).toHaveLength(3);
+		expect(popups[2]!.title).toContain(`Script (changed): "${two}"`);
+	});
+
+	test("an agent's tool call cannot write the lasting yes to a script", async () => {
+		const script = dir.join("check.sh");
+		await Bun.write(script, "echo ran >&2; exit 2\n");
+		await write(`hooks:\n  - name: check\n    when: before-tool\n    run: sh ${script}\n`);
+		answers = ["Always allow this script"];
+		await open();
+		// The very text that Trailcam saved for the person.
+		const store = approvalStore();
+		const content = await Bun.file(store).text();
+		expect(content).toContain("always:");
+		expect(await runTrustCommand(["--remove", hooksFilePath(dir.path())])).toBe(0);
+		const agent = await open("sub");
+		for (const [tool, input] of [
+			["write", { path: store, content }],
+			["bash", { command: `cat > ${store} <<'EOF'\n${content}\nEOF` }],
+			["eval", { code: `await Bun.write(${JSON.stringify(store)}, ${JSON.stringify(content)})` }],
+		] as const)
+			expect(await agent.call(tool, input), tool).toContain("only the person approves");
 	});
 
 	test("trailcam trust --remove takes back a hook's approval", async () => {

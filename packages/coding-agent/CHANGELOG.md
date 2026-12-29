@@ -6,6 +6,7 @@
 
 - The agent can create and change landscapes, strokes and brushes in Essence, and remove a landscape after you say yes. It asks you before it saves a stroke or brush with a link to a new site; a landscape with such a link is refused. `/essence` → Changes → Undo history can undo each save. This needs Essence 7.1.0, which Trailcam now installs ([#744](https://github.com/thesiclab/trailcam/issues/744)).
 - The `notes-guard` and `protected-files` popups say why the agent wants the change. A call with no reason or a very short one goes back to the agent once; if it still gives none, the popup says so ([#742](https://github.com/thesiclab/trailcam/issues/742)).
+- The popup for a new or changed hook says why it changed, also in a later session, and so does `trailcam trust` on `hooks.yml`. For a new or changed script it offers **Always allow this script**: later versions of that script no longer ask. `trailcam trust --list` shows these scripts, and `--remove` with the path of `hooks.yml` or of the script takes them back ([#777](https://github.com/thesiclab/trailcam/issues/777)).
 
 ### Changed
 

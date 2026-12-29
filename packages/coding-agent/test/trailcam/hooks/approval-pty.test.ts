@@ -163,11 +163,17 @@ test.skipIf(process.platform !== "linux")(
 
 			await Bun.write(path.join(dir, "hooks.yml"), hooks(9));
 			terminal.write("ROLE-second\r");
-			for (const name of ["my-command", "my-module"]) {
+			for (const [name, keys] of [
+				// Past "Always allow this script", to "Approve this version".
+				["my-command", ["\x1b[A", "\x1b[A", "\r"]],
+				// A module has only "Approve" above "Not now".
+				["my-module", ["\x1b[A", "\r"]],
+			] as const) {
 				await shows(`New hook: ${name}`);
-				terminal.write("\x1b[A");
-				await Bun.sleep(150);
-				terminal.write("\r");
+				for (const key of keys) {
+					terminal.write(key);
+					await Bun.sleep(150);
+				}
 			}
 			await until("no popup", () => !screen().includes("Not now"));
 			await shows("Finished second.");

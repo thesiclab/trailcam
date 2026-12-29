@@ -195,13 +195,16 @@ When a `reply` hook or one of Trailcam's own checks sends an answer back, the ag
 
 ## Approval
 
-A new or changed hook does not run until you approve it. Trailcam shows a popup with the hook, the script files it names and what is new or changed. Choose **Approve** or **Not now**. Closing the popup, or pressing Enter without choosing, is Not now.
+A new or changed hook does not run until you approve it. Trailcam shows a popup with the hook, why it changed, the script files it names and what is new or changed. Choose **Approve** or **Not now**. Closing the popup, or pressing Enter without choosing, is Not now. When a script that a `run` command names is new or changed, the choices are **Approve this version**, **Always allow this script** and **Not now**.
 
 - **Each hook has its own approval.** It covers the hook's entry in `hooks.yml` and the script or module files it names. The other hooks keep running. Switching a hook on or off needs no new approval.
 - **Approve** makes the hook run at once, in started agents too. A module joins at your next message or the next tool call.
+- **Always allow this script** also approves every later version of the new and changed scripts in that popup, for the hooks of this `hooks.yml`, in every session. Whoever can change such a file then decides what the hook runs. A `file` module does not have this choice: each version needs your approval. A change to the hook's entry in `hooks.yml`, another script, or the script at another path still asks.
 - **Not now** leaves it off. Trailcam asks again when the content changes or in the next session.
 - **Settings under `trailcam`** that were changed outside Trailcam's own menus and questions ask too. Until you approve them, the last approved settings stay in force in every session.
 - **Only you can answer**, at the terminal Trailcam runs in. Agents, extensions and remote guests cannot.
+
+The line **Why** is the reason an agent gave when it changed `hooks.yml` or the script with a file tool or a shell command. Trailcam does not check it. It is kept in `change-reasons.json` in the agent folder, so it also shows in a later session, but only for exactly that content. A call with a reason under 8 words goes back to the agent once, to say why. When Trailcam has no reason, the line says so, and that Trailcam did not see who changed the file. It can still have been an agent.
 
 Without a screen, such as with `-p`, nothing is asked and nothing new runs. Approve in a terminal instead:
 
@@ -209,7 +212,7 @@ Without a screen, such as with `-p`, nothing is asked and nothing new runs. Appr
 trailcam trust ~/.trailcam/agent/hooks.yml
 ```
 
-This shows every new or changed hook and setting in the file, with the scripts, and asks once for all of them. `trailcam trust --remove` with the same path takes all of the file's approvals back.
+This shows every new or changed hook and setting in the file, with the reason and the scripts, and asks once for all of them. `trailcam trust --list` also shows the scripts you always allow. `trailcam trust --remove` with the same path takes all of the file's approvals back, those included. With the path of a script it takes back the approval of that script, also when you always allow it.
 
 A script a command names but that does not exist keeps its hook from running. Files a script loads itself are not checked.
 
