@@ -239,6 +239,7 @@ test.skipIf(!realEntry)(
 			sessionId: "one",
 			model: row.model,
 			nameEdit: () => Promise.reject(new Error("unused")),
+			scrapbookNote: () => Promise.reject(new Error("unused")),
 		})).find(t => t.name === "essence_save")!;
 		const save = (params: object) =>
 			tool.execute("call", { reason: "The person asked for it.", ...params } as never, undefined, undefined, ctx);

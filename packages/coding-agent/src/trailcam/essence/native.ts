@@ -1,6 +1,7 @@
 import { withPrivateDialog } from "../../modes/controllers/private-dialog";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import * as logger from "@oh-my-pi/pi-utils/logger";
 import * as prompt from "@oh-my-pi/pi-utils/prompt";
 import { getActiveProfile } from "@oh-my-pi/pi-utils/dirs";
 import { findScopedSettings } from "../../config/settings";
@@ -318,6 +319,21 @@ export function nativeEssenceExtension(
 			await stopped;
 		});
 		if (interactive && persistent) memory.register(pi);
+		if (persistent) {
+			// In every mode: another chat must not sort the scrapbook notes of a chat that is open.
+			const hold = (_event: unknown, ctx: ExtensionContext) => {
+				if (ctx.agent.kind !== "main" || !ctx.sessionManager.getSessionFile()) return;
+				try {
+					memory.chat.hold(new EssenceProfile(home, getActiveProfile(), cwd), ctx.sessionManager.getSessionId());
+				} catch (error) {
+					logger.warn("Essence could not mark this chat as open", { error: String(error) });
+				}
+			};
+			pi.on("session_start", hold);
+			pi.on("session_switch", hold);
+			pi.on("session_branch", hold);
+			pi.on("session_shutdown", () => memory.chat.release());
+		}
 		const checkSettings = (engine: Description) =>
 			engine.capabilities.check === 1 ? { enabled: true, owners: owners.auto(["Stop"]) } : undefined;
 		/** Learning and checks start the same way for every writable binding. */

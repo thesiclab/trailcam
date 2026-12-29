@@ -334,6 +334,32 @@ async function replacedPage(store: string | undefined, id: unknown): Promise<str
 
 type Place = "own page" | "store" | "skill" | "instructions" | "elsewhere" | "essence" | "free";
 
+/**
+ * Whether a small model reads in these lines a rule about the agent's behavior, or its identity. Undefined without a
+ * usable answer. `replace`: the change that makes the lines.
+ */
+export function readsRule(
+	ctx: ExtensionContext,
+	{ before, after }: ChangedLines,
+	replace?: Replacement,
+): Promise<boolean | undefined> {
+	const mask = masker(ctx);
+	// Of longer lines the model would miss the middle, so it reads what the call itself replaces.
+	const [was, will] =
+		replace && [before, after].some(part => mask(part).length > maxRead)
+			? [replace.old, replace.new]
+			: [before, after];
+	const shown = (part: string) => clip(mask(part), maxRead, true);
+	return askYesNo(
+		ctx,
+		findScopedSettings(),
+		name,
+		systemPrompt,
+		() => prompt.render(questionPrompt, { text: shown(will), before: shown(was) }),
+		limitMs,
+	);
+}
+
 /** The calls that went back for a reason after the small model read a rule in them, by {@link callKey}. */
 const judgedRules = new Set<number | bigint>();
 
@@ -491,27 +517,20 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 		const before = lines?.before ?? joined("before");
 		const text = lines?.after ?? toolText ?? joined("after");
 		if (!text.trim() && !before.trim()) return;
-		const mask = masker(ctx);
-		// Of longer lines the model would miss the middle, so it reads what the call itself replaces.
-		const [was, will] =
-			lines && [before, text].some(part => mask(part).length > maxRead)
-				? [replace.old, replace.new]
-				: [before, text];
-		const shown = (part: string) => clip(mask(part), maxRead, true);
 		const call = callKey(event, ctx);
 		// Another answer to the same call must not save the rule without the person.
 		const rule =
-			judgedRules.has(call) ||
-			(await askYesNo(
-				ctx,
-				findScopedSettings(),
-				name,
-				systemPrompt,
-				() => prompt.render(questionPrompt, { text: shown(will), before: shown(was) }),
-				limitMs,
-			));
+			judgedRules.has(call) || (await readsRule(ctx, { before, after: text }, lines ? replace : undefined));
 		if (rule === undefined) await tellUserOnce(unchecked);
 		if (!rule) return;
+		if (event.toolName === "essence_note" && input.scrapbook === true) {
+			recordFired(agentDir, name);
+			return {
+				block: true,
+				reason:
+					"Blocked: this text tells you how to behave with the person, or who you are, and that never goes in the scrapbook. Tell the person which rule you wanted to keep and why.",
+			};
+		}
 		const why = await refused(
 			kept,
 			"save a rule about its own behavior, or who it is, in Essence",

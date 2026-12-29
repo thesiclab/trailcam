@@ -14,6 +14,7 @@ import { browse, openDocument, pickDocument, searchMemory } from "./browser";
 import { type Description, EssenceClient, EssenceError } from "./client";
 import { type Consent, type EssenceProfile, storeIdentity } from "./consent";
 import { budget, Content, display, kindOf, type LoadEvent, type Moment, nameLine } from "./content";
+import { OpenChat } from "./scrapbook";
 import type { Settings } from "../../config/settings";
 import { resolveApproval, resolveApprovalFromContext } from "../../tools/approval";
 import type { LearningOwners } from "./learning-owners";
@@ -126,6 +127,7 @@ interface Loaded {
 }
 
 export class MemoryRuntime {
+	readonly chat = new OpenChat();
 	#loaded?: Loaded;
 	#generation = 0;
 	#pending?: Promise<void>;
@@ -632,15 +634,22 @@ export class MemoryRuntime {
 		const state = this.#loaded!;
 		const bound = this.bound(ctx)!;
 		const model = ctx.model!;
+		const store = this.store(bound, state.writable);
+		const sessionId = ctx.sessionManager.getSessionId();
 		return {
-			store: this.store(bound, state.writable),
+			store,
 			engine: state.engine,
 			writable: state.writable,
 			automatic: bound.mode === "fresh" && !!bound.learning && bound.learning.policy === "automatic",
 			profileId: this.profile().name,
-			sessionId: ctx.sessionManager.getSessionId(),
+			sessionId,
 			model: { provider: model.provider, id: model.id },
 			nameEdit: () => this.nameEdit(bound),
+			scrapbookNote: text => {
+				// First, so that no other chat sorts the note while this one is open.
+				this.chat.hold(this.profile(), sessionId, true);
+				return store.addScrapbookNote(sessionId, text);
+			},
 		};
 	}
 	/** True when memory is attached to the current model's requests; tools and instructions follow the same gate. */
