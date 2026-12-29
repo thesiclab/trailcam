@@ -54,7 +54,7 @@ import { isNativeShell, runNativeShell } from "./cli/native-shell";
 import { isSessionPathArg } from "./cli/flag-tables";
 import { extractProfileFlags } from "./cli/profile-bootstrap";
 import { scanPrepaintArgv } from "./cli/prepaint";
-import { attachRestartSupervisor, superviseRestarts } from "./cli/restart-supervisor";
+import { attachRestartSupervisor, replaceProcess, superviseRestarts } from "./cli/restart-supervisor";
 import {
 	AUTO_UPDATE_WORKER_ARG,
 	COMPUTER_WORKER_ARG,
@@ -83,6 +83,28 @@ import type * as WorkerClient from "./subprocess/worker-client";
 import { captureProgramResumeToken, getProgramResumeToken } from "./utils/program-resume-token";
 import { brandCliText } from "./trailcam/branding";
 
+// `Bun.build`-API compiled Windows executables report `import.meta.main ===
+// false`: the standalone loader keys the entry module with native backslashes
+// (`B:\~BUN\root\cli.js`) but registers the main path with forward slashes
+// (`B:/~BUN/root/cli.js`), so Bun's internal match fails. `bun build --compile`
+// CLI builds are unaffected. A compiled binary's entry module is by definition
+// the process entry, so the define-folded PI_COMPILED marker stands in.
+const isProcessEntry = productCliEntry || import.meta.main || process.env.PI_COMPILED === "true";
+
+// `bun cli.js`, which older profile aliases and some hosts run, skips the shebang's `--no-install`.
+// Start over with it before anything reads stdin, edits the environment or loads an extension.
+// Windows cannot replace a process; its terminal launches get the flag from the supervisor below.
+if (
+	isProcessEntry &&
+	Bun.isMainThread &&
+	process.platform !== "win32" &&
+	process.env.PI_COMPILED !== "true" &&
+	!process.execArgv.includes("--no-install") &&
+	!isWorkerHostSelector(process.argv[2])
+) {
+	replaceProcess(["--no-install", ...runtimeFlagsForRespawn(process.execArgv), ...process.argv.slice(1)]);
+}
+
 // Capture OSC7577_TOKEN into memory and remove it from process.env before any
 // subprocess, worker, or tool can inherit it.
 captureProgramResumeToken();
@@ -109,13 +131,6 @@ if (process.platform !== "win32") {
 	} catch {}
 }
 
-// `Bun.build`-API compiled Windows executables report `import.meta.main ===
-// false`: the standalone loader keys the entry module with native backslashes
-// (`B:\~BUN\root\cli.js`) but registers the main path with forward slashes
-// (`B:/~BUN/root/cli.js`), so Bun's internal match fails. `bun build --compile`
-// CLI builds are unaffected. A compiled binary's entry module is by definition
-// the process entry, so the define-folded PI_COMPILED marker stands in.
-const isProcessEntry = productCliEntry || import.meta.main || process.env.PI_COMPILED === "true";
 const supervised = isProcessEntry && Bun.isMainThread && attachRestartSupervisor();
 
 /**
@@ -505,8 +520,8 @@ async function runTinyWorker(): Promise<void> {
 let runningCommand: string | undefined;
 
 /**
- * Bun's flags to hand the supervised child: all but `--cwd`. Bun already applied it to this
- * process and the child inherits the result, so a relative `--cwd` passed on would be resolved a
+ * Bun's flags to hand the process that takes over: all but `--cwd`. Bun already applied it to this
+ * process and the next one inherits the result, so a relative `--cwd` passed on would be resolved a
  * second time from inside it (`bun --cwd=packages/coding-agent` → ENOENT). Other path-valued
  * flags (`--preload`, `--env-file`) still pass through as given.
  */

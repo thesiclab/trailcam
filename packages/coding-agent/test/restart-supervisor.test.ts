@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { Process, ProcessStatus, PtySession } from "@oh-my-pi/pi-natives";
 import { TempDir } from "@oh-my-pi/pi-utils";
@@ -116,3 +117,53 @@ test("two terminal restarts reopen the journal without retaining either previous
 		await done;
 	}
 }, 25_000);
+
+test.skipIf(process.platform === "win32")(
+	"replacing the process keeps its pid, arguments, stdin, directory, IPC channel, exit code and launch environment",
+	async () => {
+		using dir = TempDir.createSync("omp-replace-process-");
+		const cwd = await fs.realpath(dir.path());
+		await Bun.write(path.join(cwd, ".env"), "FROM_PROJECT_ENV=1\n");
+		const script = path.join(cwd, "replace.ts");
+		await Bun.write(
+			script,
+			`import { replaceProcess } from ${JSON.stringify(path.join(import.meta.dir, "../src/cli/restart-supervisor.ts"))};
+if (!process.execArgv.includes("--no-env-file")) replaceProcess(["--no-env-file", ...process.argv.slice(1)]);
+process.send({
+	pid: process.pid,
+	args: process.argv.slice(2),
+	stdin: await Bun.stdin.text(),
+	cwd: process.cwd(),
+	leaked: process.env.FROM_PROJECT_ENV,
+	kept: process.env.KEPT,
+	substituted: await Bun.file("/dev/fd/3").text(),
+});
+process.disconnect();
+process.exitCode = 7;
+`,
+		);
+		await Bun.write(path.join(cwd, "third"), "from fd 3");
+		using third = await fs.open(path.join(cwd, "third")).then(handle => ({
+			fd: handle.fd,
+			[Symbol.dispose]: () => void handle.close(),
+		}));
+		let report: unknown;
+		const args = ["a b", "", "é", "--", "@/dev/fd/3"];
+		const child = Bun.spawn([process.execPath, script, ...args], {
+			cwd,
+			env: { PATH: process.env.PATH, KEPT: "yes" },
+			stdio: [new Blob(["typed input"]), "inherit", "inherit", third.fd],
+			ipc: message => void (report = message),
+		});
+		expect(await child.exited).toBe(7);
+		expect(report).toEqual({
+			pid: child.pid,
+			args,
+			stdin: "typed input",
+			cwd,
+			kept: "yes",
+			substituted: "from fd 3",
+		});
+	},
+	20_000,
+);

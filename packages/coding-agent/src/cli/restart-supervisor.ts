@@ -1,3 +1,5 @@
+import { dlopen, FFIType, ptr } from "bun:ffi";
+import * as fs from "node:fs";
 import type * as Postmortem from "@oh-my-pi/pi-utils/postmortem";
 import { unsetEnv } from "@oh-my-pi/pi-utils/unset-env";
 import { OSC_7577_TOKEN_ENV } from "../utils/program-resume-token";
@@ -86,4 +88,45 @@ export async function superviseRestarts(cmd: string[], resumeToken: string | und
 		if (status !== 0 || !replacement) return status;
 		launch = replacement;
 	}
+}
+
+const EXEC_SYMBOLS = {
+	dup: { args: [FFIType.i32], returns: FFIType.i32 },
+	dup2: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 },
+	execv: { args: [FFIType.ptr, FFIType.ptr], returns: FFIType.i32 },
+	getenv: { args: [FFIType.ptr], returns: FFIType.cstring },
+} as const;
+
+function openLibc() {
+	if (process.platform === "darwin") return dlopen("libSystem.B.dylib", EXEC_SYMBOLS).symbols;
+	try {
+		return dlopen("libc.so.6", EXEC_SYMBOLS).symbols;
+	} catch {
+		return dlopen("libc.so", EXEC_SYMBOLS).symbols; // musl
+	}
+}
+
+/**
+ * Run Bun with `args` in place of this process (POSIX), keeping its pid, stdio, working directory and
+ * IPC channel. For the entry's first statements only: nothing is cleaned up. Unlike `execReplace` this
+ * needs no native addon, and libc passes on the environment as launched, without the values Bun loaded
+ * from a project's `.env`.
+ */
+export function replaceProcess(args: string[]): never {
+	const libc = openLibc();
+	// Bun marks inherited descriptors close-on-exec; `dup2` clears that for the IPC channel, whose
+	// variable Bun hides from `process.env`, and for the ones `<(command)` arguments name.
+	const channel = libc.getenv(ptr(Buffer.from("NODE_CHANNEL_FD\0")));
+	const inherited = Array.from(args.join("\n").matchAll(/\/dev\/fd\/(\d+)/g), match => match[1]);
+	if (channel) inherited.push(channel.toString());
+	for (const digits of inherited) {
+		const fd = Number(digits);
+		const copy = libc.dup(fd);
+		if (copy < 0) continue;
+		libc.dup2(copy, fd);
+		fs.closeSync(copy);
+	}
+	const argv = [process.execPath, ...args].map(arg => Buffer.from(`${arg}\0`));
+	libc.execv(ptr(argv[0]!), ptr(BigUint64Array.from([...argv.map(arg => BigInt(ptr(arg))), 0n])));
+	throw new Error(`Could not restart ${process.execPath} with ${args[0]}`);
 }

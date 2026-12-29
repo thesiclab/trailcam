@@ -34,6 +34,33 @@ console.log("RESULT " + JSON.stringify({ session, loaded: extensions.extensions.
 process.exit(0);
 `;
 
+/** Runs JS eval cells that need an absent package; `declared` picks which command starts the eval process. */
+const EVAL_HOST = `
+import { declareWorkerHostEntry, isWorkerHostSelector } from ${JSON.stringify(path.join(repo, "packages/utils/src/worker-host.ts"))};
+if (isWorkerHostSelector(process.argv[2])) {
+	const { runCli } = await import(${src("cli.ts")});
+	await runCli(process.argv.slice(2));
+} else {
+	if (process.argv[2] === "declared") declareWorkerHostEntry();
+	const { Settings } = await import(${src("config/settings.ts")});
+	const { executeJs } = await import(${src("eval/js/executor.ts")});
+	const { disposeAllVmContexts } = await import(${src("eval/js/context-manager.ts")});
+	const cwd = process.env.PROBE_ROOT;
+	const session = {
+		cwd, hasUI: false, settings: Settings.isolated({}), taskDepth: 0, enableLsp: false,
+		getSessionFile: () => null, getSessionSpawns: () => "*", getActiveModelString: () => "p/a", getModelString: () => "p/a",
+		getArtifactsDir: () => null, getSessionId: () => "probe", getEvalSessionId: () => "probe",
+	};
+	const outputs = [];
+	for (const code of ['require("absent-required")', 'await import("absent-imported")', '"ran " + (globalThis.downloaded ?? []).length']) {
+		outputs.push((await executeJs(code, { cwd, sessionId: "probe", session })).output);
+	}
+	await disposeAllVmContexts();
+	console.log("RESULT " + JSON.stringify({ outputs }));
+	process.exit(0);
+}
+`;
+
 const FILES: Record<string, string> = {
 	"ext/old.ts": 'import * as m from "@oh-my-pi/pi-coding-agent/no-such-path"; export default () => void m;',
 	"ext/foreign.ts": 'import * as m from "@mariozechner/pi-ai/no-such-path"; export default () => void m;',
@@ -83,6 +110,7 @@ describe.skipIf(process.platform === "win32")("an extension import that cannot b
 		root = await fs.realpath(temp.path());
 		for (const file in FILES) await Bun.write(path.join(root, file), FILES[file]!);
 		await Bun.write(path.join(root, "host.ts"), HOST);
+		await Bun.write(path.join(root, "eval-host.ts"), EVAL_HOST);
 		// Runs the host with the flags a launcher gives Bun before its preloads.
 		await Bun.write(
 			path.join(root, "bin/bun"),
@@ -113,7 +141,7 @@ describe.skipIf(process.platform === "win32")("an extension import that cannot b
 		await temp?.remove();
 	});
 
-	async function load(cmd: string[], cache: string, env: Record<string, string> = {}) {
+	async function run(cmd: string[], cache: string, env: Record<string, string> = {}) {
 		requests = [];
 		const child = Bun.spawn(cmd, {
 			cwd: root,
@@ -131,13 +159,20 @@ describe.skipIf(process.platform === "win32")("an extension import that cannot b
 			stderr: "pipe",
 		});
 		const [stdout, stderr] = await Promise.all([child.stdout.text(), child.stderr.text(), child.exited]);
+		return { stdout, stderr, requests };
+	}
+
+	/** Runs a host and returns the line it prints. */
+	async function result<T>(cmd: string[], cache: string, env?: Record<string, string>) {
+		const { stdout, stderr, requests } = await run(cmd, cache, env);
 		const line = stdout.split("\n").find(text => text.startsWith("RESULT "));
 		if (!line) throw new Error(`host printed no result\n${stdout}\n${stderr}`);
-		const result: { session: string[]; loaded: string[]; errors: Record<string, string>; ran: string[] } = JSON.parse(
-			line.slice(7),
-		);
-		return { ...result, requests };
+		const printed: T = JSON.parse(line.slice(7));
+		return { ...printed, requests };
 	}
+
+	const load = (cmd: string[], cache: string, env?: Record<string, string>) =>
+		result<{ session: string[]; loaded: string[]; errors: Record<string, string>; ran: string[] }>(cmd, cache, env);
 
 	/** The host as a script that starts with the shebang of `src/cli.ts`. */
 	async function linkedScript(): Promise<string[]> {
@@ -213,6 +248,31 @@ describe.skipIf(process.platform === "win32")("an extension import that cannot b
 				}
 			}
 			expect(await fs.readdir(path.join(root, "empty-cache")).catch(() => [])).toEqual([]);
+		},
+		60_000,
+	);
+
+	// What a profile alias written by an older version runs: Bun and the entry, without the shebang's flags.
+	it("downloads nothing when Bun is started on the CLI directly", async () => {
+		const cli = path.join(packageDir, "src/cli.ts");
+		const extension = path.join(root, "ext/bare.ts");
+		const { stderr, requests } = await run(
+			[process.execPath, cli, "--offline", "--extension", extension, "-p", "hi"],
+			"direct-cache",
+		);
+		expect(stderr).toContain('Cannot find "absent-package"');
+		expect(requests).toEqual([]);
+	}, 60_000);
+
+	it.each(["declared", "undeclared"])(
+		"downloads nothing for a JS eval cell: %s host",
+		async host => {
+			const cmd = [process.execPath, "--no-install", path.join(root, "eval-host.ts"), host];
+			const { outputs, requests } = await result<{ outputs: string[] }>(cmd, `eval-${host}-cache`);
+			expect(requests).toEqual([]);
+			expect(outputs[0]).toContain("absent-required");
+			expect(outputs[1]).toContain("absent-imported");
+			expect(outputs[2]?.trim()).toBe("ran 0");
 		},
 		60_000,
 	);
