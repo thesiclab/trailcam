@@ -454,7 +454,8 @@ function keyWords(
 			if (trail?.reference()) keys.push(["F10", "reference", "f10"]);
 		}
 	} else {
-		if (place !== "home") keys.push(["F7/F8", "previous or next"]);
+		if (place === "memory" && typing === "empty") keys.push(["← →", "previous or next file"]);
+		else if (place !== "home") keys.push(["F7/F8", "previous or next"]);
 		if (typing) keys.push([typing === "empty" && place !== "home" ? "↑↓ PgUp/PgDn" : "PgUp/PgDn", "scroll"]);
 	}
 	const interrupt = model.interrupt();

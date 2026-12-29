@@ -372,7 +372,7 @@ describe("memory", () => {
 });
 
 describe("the panel", () => {
-	const setup = (rows: number) => {
+	const setup = (rows: number, memory?: MemoryPage) => {
 		const focused = signal(true);
 		const closed: Place[] = [];
 		const page = (place: Place): ScenePage => ({
@@ -385,7 +385,7 @@ describe("the panel", () => {
 				home: page("home"),
 				changes: page("changes"),
 				item17: page("item17"),
-				memory: page("memory"),
+				memory: memory ?? page("memory"),
 				helpers: page("helpers"),
 			},
 			focused,
@@ -410,6 +410,31 @@ describe("the panel", () => {
 		places.navigate(press("f4"));
 		expect(places.place()).toBe("chat");
 		expect(closed).toEqual(["changes", "home"]);
+	});
+
+	it("browses memory with arrows, but leaves them to a draft or another tab", async () => {
+		const memory = new MemoryPage(() => ({
+			list: async () => [
+				{ id: "portrait", kind: "portrait", title: "Portrait" },
+				{ id: "landscape:shop", kind: "landscape", title: "Shop" },
+			],
+			read: async id => id,
+		}));
+		const { places, focused, screen } = setup(1, memory);
+		places.go("memory");
+		await Bun.sleep(5);
+		expect(places.key(press("right"))).toBe(true);
+		expect(screen()!.join("\n")).toContain("Landscape: Shop");
+		places.key(press("right"));
+		expect(memory.stand.picked()).toBe(1);
+		focused.set(false);
+		expect(places.key(press("left"))).toBe(false);
+		expect(memory.stand.picked()).toBe(1);
+		focused.set(true);
+		expect(places.key(press("left"))).toBe(true);
+		expect(screen()!.join("\n")).toContain("Identity");
+		places.go("changes");
+		expect(places.key(press("right"))).toBe(false);
 	});
 
 	it("scrolls a long page and says how much is out of view", () => {
