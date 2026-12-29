@@ -1,12 +1,91 @@
 /** @jsxImportSource @thesiclab/trailcam-tui */
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { parseHtmlForm } from "../src/tools/html-form/parse";
 import { HtmlFormDialog, HtmlFormModel } from "../src/ui/forms/html-form";
 import { initTheme } from "../src/ui/theme/service";
+import { SpeakerFrame } from "../src/ui/transcript/messages/speaker-frame";
+import { ToolBlock, ToolCall } from "../src/ui/transcript/tool-block";
+import { ToolDetails } from "../src/ui/transcript/tool-details";
 import { createModeTerminal, type ModeTerminal } from "./helpers/mode-terminal";
 
 const ERASE_SCROLLBACK = "\x1b[3J";
+
+for (const appearance of ["dark", "light"] as const) {
+	it(`uses the ${appearance} terminal's default background around the woods and chat`, async () => {
+		resetSettingsForTest();
+		await Settings.init({ inMemory: true });
+		const previous = currentTheme();
+		const term = createModeTerminal({ columns: 160, rows: 40 });
+		try {
+			// Until the terminal answers, use the selected theme; its appearance intentionally disagrees.
+			setCurrentTheme(loadThemeSync(appearance === "dark" ? "light" : "dark"));
+			term.frame.screen.set("fullscreen");
+			term.frame.splitDetails.set(true);
+			term.frame.shell.transcript.append(() => (
+				<SpeakerFrame speaker="user" at={() => undefined}>
+					<text>Sample prompt</text>
+				</SpeakerFrame>
+			));
+			term.frame.shell.transcript.append(() => <text>Sample response</text>);
+			const { transcript, sidePane } = term.frame.shell;
+			const details = new ToolDetails(transcript.nodes);
+			sidePane.set(columns => details.pane(columns));
+			const call = new ToolCall({ id: "sample", name: "read", args: { path: "sample.txt" } });
+			call.updateResult({ content: [{ type: "text", text: "Sample contents" }], isError: false }, false);
+			transcript.append(() => details.row(call, () => call.id, (<ToolBlock call={call} />) as UiNode, () => true));
+			await term.start();
+			await term.waitFor(rows => rows.some(row => row.includes("Sample contents")));
+			await term.frame.shell.nextFrame();
+
+			// Inspect the cells produced by the actual driver bytes: null is default, not black or white.
+			const cell = (word: string) => {
+				const rows = term.screen();
+				const y = rows.findIndex(row => row.includes(word));
+				expect(y).toBeGreaterThanOrEqual(0);
+				return term.engine.cell(rows[y]!.indexOf(word), y)!;
+			};
+			expect(cell("Sample response").fg).toEqual({ rgb: appearance === "dark" ? 0x131416 : 0xecebe6 });
+			const photo = term.engine.cell(0, 1)!.bg;
+			const selected = cell("Chat").bg;
+			expect(photo).not.toBeNull();
+			expect(selected).not.toBeNull();
+			term.feed(appearance === "dark" ? "\x1b]11;rgb:0000/0000/0000\x07" : "\x1b[?997;2n");
+			await term.frame.shell.nextFrame();
+			expect(cell("Home")).toMatchObject({ bg: null, fg: { rgb: appearance === "dark" ? 0xf4f0d9 : 0x202e2b } });
+			expect(cell("Chat").bg).toEqual(selected);
+			expect(cell("TRAILCAM").bg).toBeNull();
+			expect(cell("Each step")).toMatchObject({ bg: null, fg: { rgb: appearance === "dark" ? 0xb6c8be : 0x435956 } });
+			expect(term.engine.cell(0, 1)!.bg).toEqual(photo);
+			expect(cell("ALL QUIET").bg).not.toBeNull();
+			expect(cell("Sample prompt").bg).toEqual({ rgb: appearance === "dark" ? 0x303237 : 0xd6d6d1 });
+			expect(cell("Sample response")).toMatchObject({
+				bg: null,
+				fg: { rgb: appearance === "dark" ? 0xecebe6 : 0x131416 },
+			});
+			expect(cell("next tab").bg).toBeNull();
+			expect(cell("Tool calls, live")).toMatchObject({ bg: null, fg: { rgb: appearance === "dark" ? 0xa4a6ab : 0x55585e } });
+			const rows = term.screen();
+			const y = rows.findIndex(row => row.includes("Sample contents"));
+			const x = rows[y]!.indexOf("Sample contents");
+			expect(x).toBeGreaterThan(80);
+			expect(term.engine.cell(x, y)).toMatchObject({
+				bg: null,
+				fg: { rgb: appearance === "dark" ? 0xecebe6 : 0x131416 },
+			});
+			expect(term.engine.cell(x + "Sample contents".length + 1, y)!.bg).toBeNull();
+			expect(term.engine.cell(159, y)!.bg).toBeNull();
+		} finally {
+			await term.frame.shell.stop();
+			term.dispose();
+			resetSettingsForTest();
+			setCurrentTheme(previous);
+		}
+	});
+}
 
 describe("fullscreen screen mode", () => {
 	let term: ModeTerminal;

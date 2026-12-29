@@ -1,12 +1,11 @@
 /**
- * The SiC Lab's colors for everything under the photo, from thesiclab.ai. The page is real black in
- * the dark theme. The accent is for small things; amber means "needs you" and nothing else.
+ * The SiC Lab's colors for everything under the photo, from thesiclab.ai, on the terminal's
+ * own background. The accent is for small things; amber means "needs you" and nothing else.
  */
 import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { ResolvedTheme } from "@thesiclab/trailcam-tui/theme/theme";
 
 export interface Lab {
-	readonly page: string;
 	readonly ink: string;
 	readonly muted: string;
 	/** Rules between parts. */
@@ -25,7 +24,6 @@ export const AMBER = "#f0b13c";
 export const ON_AMBER = "#1d1503";
 
 const DARK: Lab = {
-	page: "#000000",
 	ink: "#ecebe6",
 	muted: "#a4a6ab",
 	line: "#3a3c41",
@@ -35,7 +33,6 @@ const DARK: Lab = {
 	bad: "#ff7085",
 };
 const LIGHT: Lab = {
-	page: "#ffffff",
 	ink: "#131416",
 	muted: "#55585e",
 	line: "#c9c9c4",
@@ -47,19 +44,21 @@ const LIGHT: Lab = {
 
 export const labOf = (theme: Theme): Lab => (theme.dark ? DARK : LIGHT);
 
-const themes = new WeakMap<Theme, Theme>();
+const darkThemes = new WeakMap<Theme, Theme>();
+const lightThemes = new WeakMap<Theme, Theme>();
 const made = new WeakSet<Theme>();
 
 /** Whether `theme` is one of {@link labTheme}'s: the block it paints stands on the lab's page. */
 export const isLabTheme = (theme: Theme): boolean => made.has(theme);
 
 /** `theme` with the lab's colors: what replies, diffs and the input are drawn in. */
-export function labTheme(theme: Theme): Theme {
+export function labTheme(theme: Theme, dark = theme.dark): Theme {
 	if (!(theme instanceof ResolvedTheme)) return theme;
+	const themes = dark ? darkThemes : lightThemes;
 	let out = themes.get(theme);
 	if (!out) {
-		const { page, ink, muted, line, faint, accent, good, bad } = labOf(theme);
-		out = theme.withColors({
+		const { ink, muted, line, faint, accent, good, bad } = dark ? DARK : LIGHT;
+		const colors = {
 			text: ink,
 			muted,
 			dim: muted,
@@ -67,7 +66,7 @@ export function labTheme(theme: Theme): Theme {
 			border: line,
 			borderAccent: accent,
 			borderMuted: line,
-			warning: theme.dark ? AMBER : "#7a5200",
+			warning: dark ? AMBER : "#7a5200",
 			assistantMessageText: ink,
 			thinkingText: muted,
 			userMessageText: ink,
@@ -93,10 +92,10 @@ export function labTheme(theme: Theme): Theme {
 			selectedBg: faint,
 			userMessageBg: faint,
 			customMessageBg: faint,
-			toolPendingBg: page,
-			toolSuccessBg: page,
-			toolErrorBg: page,
-			statusLineBg: page,
+			toolPendingBg: "",
+			toolSuccessBg: "",
+			toolErrorBg: "",
+			statusLineBg: "",
 			statusLineSep: line,
 			statusLineModel: ink,
 			statusLinePath: muted,
@@ -110,7 +109,8 @@ export function labTheme(theme: Theme): Theme {
 			statusLineOutput: muted,
 			statusLineCost: muted,
 			statusLineSubagents: accent,
-		});
+		};
+		out = theme.withColors(colors, dark);
 		themes.set(theme, out);
 		made.add(out);
 	}

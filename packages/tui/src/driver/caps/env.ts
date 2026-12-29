@@ -171,6 +171,7 @@ export function capabilitiesFromEnv(env: Env, context: EnvCapabilityContext): Te
 		(context.platform === "win32" && !isSsh(env));
 	const colors = truecolor ? 16_777_216 : (env.TERM ?? "").includes("256") ? 256 : 16;
 	const multiplexer = contractMultiplexer(classifyMultiplexer(env));
+	const dark = darkFromColorFgBg(env);
 	return {
 		truecolor,
 		colors,
@@ -182,7 +183,8 @@ export function capabilitiesFromEnv(env: Env, context: EnvCapabilityContext): Te
 		kittyKeyboard: false,
 		bracketedPaste: true,
 		background: null,
-		dark: darkFromColorFgBg(env) ?? true,
+		dark: dark ?? true,
+		appearanceKnown: dark !== null,
 		cell: null,
 		cellAspect: null,
 		multiplexer,

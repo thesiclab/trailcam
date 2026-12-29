@@ -204,14 +204,14 @@ export class Places {
 		return this.page() && { width: columns, scroll: this.scroll, rows: this.#rows };
 	}
 
-	readonly #rows: FullscreenSidePane["rows"] = (columns, rows, paint) => {
+	readonly #rows: FullscreenSidePane["rows"] = (columns, rows, paint, theme = labTheme(currentTheme())) => {
 		const page = this.page();
 		// A blank row under the bar, where there is room for it.
 		const lead = rows > 6 ? 1 : 0;
 		const height = rows - lead;
 		if (!page || height <= 0) return { rows: [] };
 		const { width, left: inset } = textColumns(columns, false);
-		const body = page.body({ width, height, focused: this.focused(), theme: labTheme(currentTheme()), paint });
+		const body = page.body({ width, height, focused: this.focused(), theme, paint });
 		this.#max = Math.max(0, body.rows.length - height);
 		let top = Math.min(this.#scroll(), this.#max);
 		if (this.#follow && body.reveal) {
@@ -224,7 +224,7 @@ export class Places {
 		// What is out of view is said, in the last cell row there is room for.
 		const under = body.rows.length - top - height;
 		if (under > 0 && shown.length > 1)
-			shown[shown.length - 1] = `${margin}${labTheme(currentTheme()).fg("dim", `↓ ${under + 1} more rows · PgDn`)}`;
+			shown[shown.length - 1] = `${margin}${theme.fg("dim", `↓ ${under + 1} more rows · PgDn`)}`;
 		return {
 			rows: [...Array.from({ length: lead }, () => ""), ...shown],
 			actions: body.actions?.flatMap(action =>
