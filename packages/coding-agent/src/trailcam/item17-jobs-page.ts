@@ -33,7 +33,8 @@ const RUNS: Readonly<Record<Item17Run["kind"], (at: string) => string>> = {
 	always: () => "always on",
 };
 
-function runsOf({ runs, off }: Item17Job): string[] {
+/** When a job runs, in words. */
+export function runsOf({ runs, off }: Item17Job): string[] {
 	if (!runs) return ["unknown"];
 	const list = runs.map(({ kind, at = "", part }) => plain(`${part ? `${part}: ` : ""}${RUNS[kind](at)}`));
 	if (!list.length) list.push("no schedule");

@@ -27,6 +27,8 @@ Enter `/item17` to open or close a page above the input with the window, Sas Mod
 
 `/item17 jobs` lists the job files in the `jobs` folder. Without `access.jobs` in `site.json` it says **unknown**.
 
+The **Item 17** tab of the fullscreen screen shows the same facts, with a page for each door and job. What was decided comes from the results that this session saw, and starts empty in each session. When the window was opened comes from `access.window`.
+
 ## Sas Mode
 
 Use `/sas on [length]` to turn on Sas Mode with the desk YubiKey. While it is on, use `/sas renew [length]`, choose **Renew** in the `/sas` popup, or press **Ctrl+Alt+R** to renew. Set `sasRenewShortcut` in `site.json` to change the chord. The cards ask for a YubiKey touch and show the result. `/sas off` turns it off with no touch.

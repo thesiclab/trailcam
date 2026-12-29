@@ -11,7 +11,8 @@ const until = new Date(2026, 11, 28, 18, 30).getTime();
 const page = (home: Item17Home, width = 100, height = 20) =>
 	item17HomeRows(home, width, height, theme, now).map(row => stripEscapes(row).trimEnd());
 const row = (state: Item17State, label: string) => page({ state }).find(line => line.startsWith(` ${label}`));
-const doors = (count: number) => Array.from({ length: count }, (_, i) => ({ name: `door-${i}` }));
+const doors = (count: number) =>
+	Array.from({ length: count }, (_, i) => ({ name: `door-${i}`, service: `Service ${i}` }));
 const quiet: Item17State = { approvals: { windowUntil: null, waiting: [] }, sas: { on: false }, doors: doors(4) };
 const request = (n: number) => ({ who: "job:publisher", operation: `POST /items/${n}`, tier: "touch" });
 

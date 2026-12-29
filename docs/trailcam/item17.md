@@ -28,6 +28,8 @@ Type `/item17 doors` for the enrolled doors: what each one reaches, the tiers of
 
 Type `/item17 jobs` for the installed jobs: what each one does, when it runs and which doors it uses, as its job file says. It does not show when a job last ran. To add one, run `trailcam item17 job add` in a terminal.
 
+In the fullscreen screen, the **Item 17** tab shows the same overview, and the window, Sas Mode, every door and every job stand on the photo. A light burns in what is open, on or active, and **needs you** marks what a waiting request is for. If a request fits no door or job there, the window is marked. Click a thing or press **F7**/**F8** to open its page. The tab only shows things: you approve and change them where you do now.
+
 The live state comes from the [operator extension](../../extensions/item17/README.md). Without it, the page only says whether Item 17 is installed on this computer. A value that cannot be read says **unknown**.
 
 ## Add a door, then a job

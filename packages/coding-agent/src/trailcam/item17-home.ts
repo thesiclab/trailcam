@@ -18,6 +18,10 @@ export interface Item17Door {
 	/** How its one test at install went; nothing tests a door after that. */
 	readonly test?: "ok" | "failed" | "not tested";
 	readonly testedAt?: number;
+	/** Who its key acts as. */
+	readonly account?: string;
+	/** What it may do. Without a tier, how that is approved could not be read. */
+	readonly actions?: readonly { readonly id: string; readonly what: string; readonly tier?: string }[];
 }
 
 /** One thing that starts a job, or its helper `part`. `at` is a systemd calendar time or a time span. */
@@ -38,13 +42,27 @@ export interface Item17Job {
 	readonly doors?: readonly string[];
 }
 
+/** One request that waits for the user. */
+export interface Item17Request {
+	readonly who: string;
+	readonly operation: string;
+	readonly tier: string;
+}
+
 /** What the Item 17 extension reads. A value it could not read is absent, never closed, off or zero. Times are in ms. */
 export interface Item17State {
 	/** The approval service's last answer. */
 	readonly approvals?: {
 		readonly windowUntil: number | null;
-		readonly waiting: readonly { readonly who: string; readonly operation: string; readonly tier: string }[];
+		readonly windowOpened?: number;
+		readonly waiting: readonly Item17Request[];
 	};
+	/** The requests of this session that were answered or ran out, newest first. */
+	readonly decided?: readonly {
+		readonly at: number;
+		readonly operation: string;
+		readonly word: "approved" | "refused" | "expired";
+	}[];
 	readonly sas?: { readonly on: false } | { readonly on: true; readonly until: number };
 	readonly doors?: readonly Item17Door[];
 	readonly jobs?: readonly Item17Job[];
@@ -146,14 +164,21 @@ export function item17HomeRows(
 	height: number,
 	theme: Theme,
 	now = Date.now(),
-	/** How to leave the page, at the end of its first row. */
-	leave = "/item17 closes",
-	/** How to get to the Doors page. */
-	toDoors = "/item17 doors",
+	/** What ends the first row, and the rows of the doors and the jobs. */
+	{ leave, toDoors, toJobs } = { leave: "/item17 closes", toDoors: "/item17 doors", toJobs: "/item17 jobs" },
 ): string[] {
 	const { rows, inner, muted, add, line } = item17Sheet(home, "Item 17", leave, width, theme);
 	const fact = (label: string, value: string, color: string, command?: string): void =>
 		line(padTo(muted(label), LABEL) + theme.fg(color, value), command, LABEL);
+
+	/** How many there are, and how many of those are only a name because their file cannot be read. */
+	const count = (label: string, all: readonly unknown[] | undefined, unread: number, command: string): void =>
+		fact(
+			label,
+			all ? `${all.length}${unread ? `, ${unread} cannot be read` : ""}` : "unknown",
+			all ? "text" : "muted",
+			command,
+		);
 
 	if (home.state) {
 		const { approvals, sas, doors, jobs } = home.state;
@@ -166,8 +191,8 @@ export function item17HomeRows(
 		if (!sas || (sas.on && sas.until <= now)) fact("Sas Mode", "unknown", "muted");
 		else if (sas.on) fact("Sas Mode", `on until ${clock(sas.until)}`, "warning", "/sas renew · /sas off");
 		else fact("Sas Mode", "off", "text", "/sas on");
-		fact("Doors", doors ? String(doors.length) : "unknown", doors ? "text" : "muted", toDoors);
-		fact("Jobs", jobs ? String(jobs.length) : "unknown", jobs ? "text" : "muted", "/item17 jobs");
+		count("Doors", doors, doors?.filter(door => door.service === undefined).length ?? 0, toDoors);
+		count("Jobs", jobs, jobs?.filter(job => job.runs === undefined).length ?? 0, toJobs);
 		const waiting = approvals?.waiting;
 		if (!waiting) fact("Waiting", "unknown", "muted");
 		else if (!waiting.length) fact("Waiting", "nothing", "text");

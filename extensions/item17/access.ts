@@ -54,6 +54,8 @@ export interface Door {
 	rows: string[];
 	/** The tiers the door file itself gives its rows (public Item 17); a tier list in site.json goes before them. */
 	rowTiers: Record<string, Tier>;
+	/** What each row does, where the door file says so. */
+	rowActions: Record<string, string>;
 	limits: string[];
 	probe?: Probe;
 }
@@ -70,10 +72,11 @@ export interface HookRules {
 	allows: string[];
 	blocks: { what: string; why: string }[];
 }
-export type Window = { open: false } | { open: true; until: number };
+export type Window = { open: false } | { open: true; until: number; opened: number };
 export interface Facts {
 	rows: Row[];
-	window: Window;
+	/** Absent when its file is not configured or not readable. */
+	window?: Window;
 	sas?: Sas;
 	rules?: HookRules;
 	doors: Door[];
@@ -81,7 +84,8 @@ export interface Facts {
 	doorList?: Item17Door[];
 	/** Every installed job for the `/item17` page; absent when the job files are not configured or not readable. */
 	jobList?: Item17Job[];
-	keep: Keep[];
+	/** Absent when the keep list is not configured or not readable. */
+	keep?: Keep[];
 	keys?: number;
 	missing: string[];
 }
@@ -151,25 +155,41 @@ function readRows(doc: Obj | undefined): Row[] | undefined {
 	);
 }
 
-/** The approval window as the gate reads it: opened, not past `not_after`, and not ended by a later lock up. */
-export function readWindow(windowFile: string | undefined, lockupFile: string | undefined, now: number): Window {
+/** No such file, as opposed to one that cannot be read. */
+function absent(file: string): boolean {
+	try {
+		return !fs.statSync(file, { throwIfNoEntry: false });
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * The approval window as the gate reads it: opened, not past `not_after`, and not ended by a later lock up. Without
+ * a window file it was never opened; a file that cannot be read says nothing.
+ */
+export function readWindow(
+	windowFile: string | undefined,
+	lockupFile: string | undefined,
+	now: number,
+): Window | undefined {
+	if (!windowFile) return;
 	const w = readJson(windowFile);
+	if (!w && !absent(windowFile)) return;
 	const s = Math.floor(now / 1000);
 	const opened = int(w?.opened);
 	const notAfter = int(w?.not_after);
 	if (opened === undefined || notAfter === undefined || opened > s || notAfter <= s) return { open: false };
 	const lock = readJson(lockupFile);
+	if (lockupFile && !lock && !absent(lockupFile)) return;
 	const at = int(lock?.at);
 	if (lock !== undefined && !(at !== undefined && opened > at)) return { open: false };
-	return { open: true, until: notAfter * 1000 };
+	return { open: true, until: notAfter * 1000, opened: opened * 1000 };
 }
 
 /** The door files `door add` installed (`<door>.json`: framework v2, or a site's legacy door files with
  * `users`, `routes` and `client`) and each one's probe answer; `unread` names the files that are not readable. */
-function readDoors(
-	dir: string | undefined,
-	tool: string | undefined,
-): { doors: Door[]; unread: string[] } | undefined {
+function readDoors(dir: string | undefined, tool: string | undefined): { doors: Door[]; unread: string[] } | undefined {
 	if (!dir) return;
 	let names: string[];
 	try {
@@ -212,6 +232,9 @@ function readDoors(
 			rowTiers: Object.fromEntries(
 				objs(d.rows).flatMap(r => (str(r.id) && isTier(r.tier) ? [[r.id, r.tier] as const] : [])),
 			),
+			rowActions: Object.fromEntries(
+				objs(d.rows).flatMap(r => (str(r.id) && str(r.action) ? [[r.id, r.action] as const] : [])),
+			),
 			limits: strs(d.limits),
 			probe: p && {
 				path: opt(p.path),
@@ -229,14 +252,21 @@ function readDoors(
 	return { doors, unread };
 }
 
-/** A door as the `/item17` page shows it. `tierOf` gives a row's tier, or nothing when it cannot be read. */
-function pageDoor(d: Door, tierOf: (door: Door, id: string) => Tier | undefined): Item17Door {
-	const tiers = d.rows.map(id => tierOf(d, id));
+/** A door as the `/item17` pages show it. `tierOf` gives a row's tier, or nothing when it cannot be read. */
+function pageDoor(d: Door, rows: readonly Row[], tierOf: (door: Door, id: string) => Tier | undefined): Item17Door {
+	const actions = d.rows.map(id => ({
+		id,
+		what: rows.find(r => r.id === id)?.action ?? d.rowActions[id] ?? id,
+		tier: tierOf(d, id),
+	}));
+	const tiers = actions.map(({ tier }) => tier);
 	const s = d.probe?.status;
 	const worked = s === "ok" || (typeof s === "number" && s >= 200 && s < 300);
 	return {
 		name: d.name,
 		service: d.service,
+		account: d.probe?.account ?? d.account,
+		actions,
 		tiers: !tiers.length || tiers.includes(undefined) ? undefined : TIERS.filter(tier => tiers.includes(tier)),
 		test: worked
 			? "ok"
@@ -267,14 +297,11 @@ function readJobs(dir: string | undefined): Item17Job[] | undefined {
 	if (!dir) return;
 	let names: string[];
 	try {
-		names = fs
-			.readdirSync(dir)
-			.filter(f => f.endsWith(".toml"))
-			.sort();
+		names = fs.readdirSync(dir).filter(f => f.endsWith(".toml"));
 	} catch {
 		return;
 	}
-	return names.map(f => {
+	const jobs = names.map((f): Item17Job => {
 		const file = path.basename(f, ".toml");
 		const d = readJson(path.join(dir, f), Bun.TOML.parse);
 		if (d?.schema !== 1) return { name: file };
@@ -296,6 +323,7 @@ function readJobs(dir: string | undefined): Item17Job[] | undefined {
 			doors: Object.keys(obj(d.routes) ?? {}),
 		};
 	});
+	return jobs.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 function readKeep(doc: Obj | undefined): Keep[] | undefined {
@@ -365,22 +393,26 @@ export function readFacts(
 		return row && !row.fixed ? row.tier : "touch";
 	};
 	if (site.doors && !doors) missing.push(`the doors (${site.doors})`);
+	if (site.doors)
+		for (const name of read?.unread ?? []) missing.push(`the door file ${path.join(site.doors, `${name}.json`)}`);
+	const window = readWindow(site.window, site.lockup, now);
+	if (site.window && !window) missing.push(`the approval window (${site.window})`);
 	const keep = readKeep(readJson(site.keep));
 	if (site.keep && !keep) missing.push(`the vault keep list (${site.keep})`);
 	const k = int(readJson(site.keys)?.count);
 	return {
 		rows: rows ?? [],
-		window: readWindow(site.window, site.lockup, now),
+		window,
 		sas,
 		rules,
 		doors: doors ?? [],
 		doorList:
 			read &&
-			[...read.doors.map(d => pageDoor(d, tierOf)), ...read.unread.map(name => ({ name }))].sort((a, b) =>
-				a.name.localeCompare(b.name),
+			[...read.doors.map(d => pageDoor(d, rows ?? [], tierOf)), ...read.unread.map(name => ({ name }))].sort(
+				(a, b) => a.name.localeCompare(b.name),
 			),
 		jobList: readJobs(site.jobs),
-		keep: keep ?? [],
+		keep,
 		keys: k !== undefined && k >= 0 ? k : undefined,
 		missing,
 	};
@@ -395,6 +427,9 @@ export function rowLine(f: Facts, id: string): string {
 	if (row.tier === "free") now = "works now";
 	else if (row.tier === "touch" || row.fixed)
 		now = "needs a touch each time: the operator approves the request in Trailcam";
+	else if (!f.window)
+		now =
+			"works while the approval window is open; whether it is open now is unknown. If a call is refused, ask the operator to open it (Ctrl+Alt+W or /window)";
 	else if (f.window.open) now = `works now (the window is open until ${hhmm(f.window.until)})`;
 	else
 		now = "needs the approval window (closed): ask the operator to open it (Ctrl+Alt+W or /window), then call again";
@@ -460,7 +495,7 @@ function things(f: Facts): Thing[] {
 			lines: rows.map(r => rowLine(f, r.id)),
 		});
 
-	for (const k of f.keep) {
+	for (const k of f.keep ?? []) {
 		const fields = k.fields.includes("*") ? "every field" : k.fields.join(", ") || "none listed";
 		const lines = [`Fields: ${fields}${k.fields.length > 1 ? ` (${k.fields.length} values)` : ""}.`];
 		if (k.deliver === "door-only") lines.push("Does not work: the session cannot read it; only its door uses it.");
@@ -478,6 +513,13 @@ function things(f: Facts): Thing[] {
 	return out;
 }
 
+const windowLine = (w: Window | undefined): string =>
+	!w
+		? "whether the approval window is open is unknown"
+		: w.open
+			? `the approval window is open until ${hhmm(w.until)}`
+			: "the approval window is closed";
+
 /** `access.md`: the lines of each thing, under its heading. */
 export function render(f: Facts, now = Date.now(), sasRenewShortcut: string | null = DEFAULT_SAS_RENEW_SHORTCUT): Map {
 	const lines = [
@@ -488,9 +530,11 @@ export function render(f: Facts, now = Date.now(), sasRenewShortcut: string | nu
 		`- ${f.sas ? sasLine(f.sas) : "Sas Mode: unknown (no status)"}${
 			f.sas?.on ? `; renew with /sas renew${sasRenewShortcut ? ` (or ${sasRenewShortcut})` : ""}` : ""
 		}.`,
-		f.window.open
-			? `- The approval window is open until ${hhmm(f.window.until)}: Window rows work now.`
-			: "- The approval window is closed: Window rows need it. Ask the operator to open it (Ctrl+Alt+W or /window).",
+		!f.window
+			? "- Whether the approval window is open is unknown. Window rows need it."
+			: f.window.open
+				? `- The approval window is open until ${hhmm(f.window.until)}: Window rows work now.`
+				: "- The approval window is closed: Window rows need it. Ask the operator to open it (Ctrl+Alt+W or /window).",
 	];
 	if (f.keys !== undefined) lines.push(`- Keys exposed in this session: ${f.keys}.`);
 	for (const m of f.missing) lines.push(`- Not read: ${m} is missing or unreadable, so this map leaves it out.`);
@@ -516,16 +560,15 @@ export function changes(a: Facts, b: Facts, announceSas = true): string[] {
 		const sas = a.sas ? sasNotice(a.sas, b.sas) : sasLine(b.sas);
 		if (sas) out.push(sas);
 	}
-	if (a.window.open !== b.window.open || (a.window.open && b.window.open && a.window.until !== b.window.until))
-		out.push(
-			b.window.open ? `the approval window is open until ${hhmm(b.window.until)}` : "the approval window is closed",
-		);
+	if (hash(a.window ?? null) !== hash(b.window ?? null)) out.push(windowLine(b.window));
 	const doorsA = new globalThis.Map(a.doors.map(d => [d.name, d]));
 	const doorsB = new globalThis.Map(b.doors.map(d => [d.name, d]));
+	// A door that cannot be read is still there: `missing` names it below.
+	const listed = (f: Facts, name: string): boolean => !f.doorList || f.doorList.some(d => d.name === name);
 	for (const [n, d] of doorsB)
-		if (!doorsA.has(n)) out.push(`door ${n} added`);
+		if (!doorsA.has(n)) out.push(`door ${n} ${listed(a, n) ? "can be read" : "added"}`);
 		else if (hash(doorsA.get(n)) !== hash(d)) out.push(`door ${n} changed`);
-	for (const n of doorsA.keys()) if (!doorsB.has(n)) out.push(`door ${n} removed`);
+	for (const n of doorsA.keys()) if (!doorsB.has(n) && !listed(b, n)) out.push(`door ${n} removed`);
 	const rowsA = new globalThis.Map(a.rows.map(r => [r.id, r]));
 	const rowsB = new globalThis.Map(b.rows.map(r => [r.id, r]));
 	for (const [id, r] of rowsB) {
@@ -534,11 +577,12 @@ export function changes(a: Facts, b: Facts, announceSas = true): string[] {
 		else if (o.tier !== r.tier || o.fixed !== r.fixed) out.push(`row ${id} is ${r.tier} (was ${o.tier})`);
 	}
 	for (const id of rowsA.keys()) if (!rowsB.has(id)) out.push(`row ${id} removed`);
-	const keepA = new Set(a.keep.map(k => hash(k)));
-	const keepB = new Set(b.keep.map(k => hash(k)));
-	for (const k of b.keep) if (!keepA.has(hash(k))) out.push(`vault item ${k.item} added or changed`);
-	for (const k of a.keep)
-		if (!keepB.has(hash(k)) && !b.keep.some(x => x.item === k.item)) out.push(`vault item ${k.item} removed`);
+	if (a.keep && b.keep) {
+		const keepA = new Set(a.keep.map(k => hash(k)));
+		const now = b.keep;
+		for (const k of now) if (!keepA.has(hash(k))) out.push(`vault item ${k.item} added or changed`);
+		for (const k of a.keep) if (!now.some(x => x.item === k.item)) out.push(`vault item ${k.item} removed`);
+	}
 	if (hash(a.rules ?? null) !== hash(b.rules ?? null)) out.push("the Sas Mode rules changed");
 	if (a.keys !== b.keys && b.keys !== undefined) out.push(`keys exposed in this session: ${b.keys}`);
 	if (hash(a.missing) !== hash(b.missing))
@@ -549,9 +593,13 @@ export function changes(a: Facts, b: Facts, announceSas = true): string[] {
 export function summary(f: Facts): string {
 	const parts = [
 		f.sas ? sasLine(f.sas) : "Sas Mode unknown",
-		f.window.open ? `the approval window is open until ${hhmm(f.window.until)}` : "the approval window is closed",
-		f.doors.length ? `doors: ${f.doors.map(d => d.name).join(", ")}` : "no doors",
-		`${f.keep.length} vault items`,
+		windowLine(f.window),
+		!f.doorList
+			? "doors unknown"
+			: f.doorList.length
+				? `doors: ${f.doorList.map(d => d.name).join(", ")}`
+				: "no doors",
+		f.keep ? `${f.keep.length} vault items` : "vault items unknown",
 	];
 	if (f.keys !== undefined) parts.push(`keys exposed: ${f.keys}`);
 	return parts.join("; ");
@@ -592,10 +640,8 @@ export interface AccessMap {
 	failed(toolName: string, input: Record<string, unknown>, text: string): string | undefined;
 	/** The pointer to the map line a refusal is about, if any. */
 	pointer(text: string): string | undefined;
-	/** {@link Facts.doorList} of the last reading. */
-	doors(): Item17Door[] | undefined;
-	/** {@link Facts.jobList} of the last reading. */
-	jobs(): Item17Job[] | undefined;
+	/** The last reading. */
+	facts(): Facts | undefined;
 	stop(): void;
 }
 
@@ -624,8 +670,7 @@ export function accessMap(
 	let map: Map | undefined;
 	let hookRule: HookRules | undefined;
 	let lastSas: Sas | undefined;
-	let doorList: Item17Door[] | undefined;
-	let jobList: Item17Job[] | undefined;
+	let latest: Facts | undefined;
 	let stopped = false;
 	let timer: NodeJS.Timeout | undefined;
 
@@ -638,10 +683,7 @@ export function accessMap(
 	async function read(): Promise<Facts> {
 		const s = await sas();
 		if (s) lastSas = s;
-		const next = readFacts(site, lastSas, hookRule, clock());
-		doorList = next.doorList;
-		jobList = next.jobList;
-		return next;
+		return (latest = readFacts(site, lastSas, hookRule, clock()));
 	}
 
 	async function tick() {
@@ -696,8 +738,7 @@ export function accessMap(
 			const n = map.rowLine.get(best) ?? 0;
 			return `Access map, ${site.file} line ${n}: ${map.lines[n - 1].slice(2)}`;
 		},
-		doors: () => doorList,
-		jobs: () => jobList,
+		facts: () => latest,
 		stop() {
 			stopped = true;
 			clearTimeout(timer);

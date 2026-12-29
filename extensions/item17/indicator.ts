@@ -105,6 +105,14 @@ export function outcome(data: unknown, id: string): Outcome | undefined {
 	if (["ok", "granted", "window", "used"].includes(data.state as string)) return { word: "approved", tone: "success" };
 }
 
+/** A request of this session that was answered, or ran out, and when Trailcam saw it. */
+export interface Decided {
+	at: number;
+	operation: string;
+	word: Outcome["word"];
+}
+const DECIDED_MAX = 20;
+
 type UI = Pick<ExtensionUIContext, "setCornerCards" | "notify" | "setStatus">;
 
 /**
@@ -113,6 +121,8 @@ type UI = Pick<ExtensionUIContext, "setCornerCards" | "notify" | "setStatus">;
  */
 export class OperatorQueue {
 	current?: Queue;
+	/** Newest first. */
+	readonly decided: Decided[] = [];
 	#asking?: Asking;
 	#sasPending?: "on" | "renew";
 	#seen = new Map<string, Review>();
@@ -150,7 +160,10 @@ export class OperatorQueue {
 		} catch {
 			/* unknown is not a result */
 		}
-		if (result && !this.#stopped) this.result(`${r.operation} — ${result.word}`, result.tone);
+		if (!result || this.#stopped) return;
+		this.decided.unshift({ at: Date.now(), operation: r.operation, word: result.word });
+		this.decided.length = Math.min(this.decided.length, DECIDED_MAX);
+		this.result(`${r.operation} — ${result.word}`, result.tone);
 	}
 	result(textLine: string, tone: Tone) {
 		this.#results.unshift({ card: { text: textLine, tone }, until: Date.now() + RESULT_MS });
