@@ -11,23 +11,24 @@ const until = new Date(2026, 11, 28, 18, 30).getTime();
 const page = (home: Item17Home, width = 100, height = 20) =>
 	item17HomeRows(home, width, height, theme, now).map(row => stripEscapes(row).trimEnd());
 const row = (state: Item17State, label: string) => page({ state }).find(line => line.startsWith(` ${label}`));
-const quiet: Item17State = { approvals: { windowUntil: null, waiting: [] }, sas: { on: false }, doors: 4 };
+const doors = (count: number) => Array.from({ length: count }, (_, i) => ({ name: `door-${i}` }));
+const quiet: Item17State = { approvals: { windowUntil: null, waiting: [] }, sas: { on: false }, doors: doors(4) };
 const request = (n: number) => ({ who: "job:publisher", operation: `POST /items/${n}`, tier: "touch" });
 
 test("a running service shows the window, Sas Mode, doors and requests with the command for each", () => {
 	expect(page({ state: quiet })[0]).toMatch(/Item 17\s+\S+ running/);
 	expect(row(quiet, "Window")).toMatch(/closed\s+\/window$/);
 	expect(row(quiet, "Sas Mode")).toMatch(/off\s+\/sas on$/);
-	expect(row(quiet, "Doors")).toMatch(/4\s+\/doors$/);
+	expect(row(quiet, "Doors")).toMatch(/4\s+\/item17 doors$/);
 	expect(row(quiet, "Waiting")).toMatch(/nothing$/);
 	const busy: Item17State = {
 		approvals: { windowUntil: until, waiting: [request(42)] },
 		sas: { on: true, until },
-		doors: 0,
+		doors: [],
 	};
 	expect(row(busy, "Window")).toMatch(/open until 18:30$/);
 	expect(row(busy, "Sas Mode")).toMatch(/on until 18:30\s+\/sas renew · \/sas off$/);
-	expect(row(busy, "Doors")).toMatch(/0\s+\/doors$/);
+	expect(row(busy, "Doors")).toMatch(/0\s+\/item17 doors$/);
 	expect(row(busy, "Waiting")).toMatch(/1 for you\s+\/approvals$/);
 	expect(page({ state: busy }).at(-1)).toMatch(/POST \/items\/42\s+job:publisher · touch$/);
 });
@@ -59,14 +60,14 @@ test("a narrow page keeps every fact and command inside its width, and a low one
 	const state: Item17State = {
 		approvals: { windowUntil: null, waiting: Array.from({ length: 9 }, (_, i) => request(i)) },
 		sas: { on: true, until },
-		doors: 12,
+		doors: doors(12),
 	};
 	for (const width of [80, 40, 28]) {
 		const rows = page({ state }, width, 12);
 		expect(rows.length).toBeLessThanOrEqual(12);
 		for (const line of rows) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
 		const text = rows.join("\n");
-		for (const part of ["until 18:30", "/window", "/sas renew", "/doors", "9 for you", "/approvals"])
+		for (const part of ["until 18:30", "/window", "/sas renew", "/item17 doors", "9 for you", "/approvals"])
 			expect(text).toContain(part);
 		const listed = rows.filter(line => line.includes("POST /items/")).length;
 		expect(rows.at(-1)).toContain(`and ${9 - listed} more`);

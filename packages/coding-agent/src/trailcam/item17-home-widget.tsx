@@ -1,17 +1,22 @@
 /** @jsxImportSource @thesiclab/trailcam-tui */
-/** The Item 17 Home page as a component, and its mount above the input. It takes no focus: the chat keeps working. */
+/** The Item 17 pages as a component, and their mount above the input. They take no focus: the chat keeps working. */
 import { homedir } from "node:os";
 import { type Accessor, type JSXNode, onCleanup, signal } from "@thesiclab/trailcam-tui";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import type { InteractiveModeContext } from "../modes/types";
 import type { EventBus } from "../utils/event-bus";
+import { item17DoorsRows } from "./item17-doors-page";
 import { ITEM17_ASK, ITEM17_STATE, type Item17Home, item17HomeRows, type Item17State } from "./item17-home";
 import { findItem17Host } from "./item17-install";
 
-const KEY = "item17-home";
+const KEY = "item17";
+const PAGES = { home: item17HomeRows, doors: item17DoorsRows };
 
-/** The live page. Its container gives the width when it paints, and the height. */
-export function Item17HomePage(props: {
+export type Item17PageName = keyof typeof PAGES;
+
+/** One live page. Its container gives the width when it paints, and the height. */
+export function Item17Page(props: {
+	readonly page: Item17PageName;
 	readonly bus: EventBus | undefined;
 	/** What to say while no Item 17 extension answers. */
 	readonly host: Extract<Item17Home, { state?: undefined }>["host"];
@@ -27,7 +32,7 @@ export function Item17HomePage(props: {
 		<canvas
 			paint={width => {
 				const reading = state();
-				return item17HomeRows(
+				return PAGES[props.page](
 					reading ? { state: reading } : { host: props.host },
 					width,
 					props.height(),
@@ -38,11 +43,14 @@ export function Item17HomePage(props: {
 	);
 }
 
-/** `/item17`: open the page, or close it when it is open. */
-export function toggleItem17Home(ctx: Pick<InteractiveModeContext, "eventBus" | "hud" | "session" | "shell">): void {
+/** Show `page`. Without one: close the page that is open, or open Home. */
+export function showItem17Page(
+	ctx: Pick<InteractiveModeContext, "eventBus" | "hud" | "session" | "shell">,
+	page?: Item17PageName,
+): void {
 	const { eventBus: bus, shell } = ctx;
 	const { widgets } = ctx.hud;
-	if (widgets.above().some(widget => widget.key === KEY)) return widgets.set(KEY, undefined);
+	if (!page && widgets.above().some(widget => widget.key === KEY)) return widgets.set(KEY, undefined);
 	// An extension copy from before this page has its commands but does not answer.
 	const host = bus?.hasListeners(ITEM17_ASK)
 		? undefined
@@ -52,7 +60,7 @@ export function toggleItem17Home(ctx: Pick<InteractiveModeContext, "eventBus" | 
 	widgets.set(KEY, () => (
 		<col>
 			<canvas paint={width => [currentTheme().fg("borderMuted", "─".repeat(width))]} />
-			<Item17HomePage bus={bus} host={host} height={() => Math.floor(shell.size().rows / 2) - 1} />
+			<Item17Page page={page ?? "home"} bus={bus} host={host} height={() => Math.floor(shell.size().rows / 2) - 1} />
 		</col>
 	));
 }
