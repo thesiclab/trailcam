@@ -114,7 +114,7 @@ export function stripGitRepoLocationEnv(
 // runs — including inside `bun build --compile` binaries — so a snapshot of
 // `Bun.env` is only pre-dotenv when autoloading was explicitly disabled. Linux
 // keeps the original exec environment in procfs, which is authoritative.
-function readLaunchEnv(): ReadonlyMap<string, string> | undefined {
+function readLaunchEnv(): Map<string, string> | undefined {
 	if (process.platform === "linux") {
 		try {
 			const values = new Map<string, string>();
@@ -135,10 +135,8 @@ function readLaunchEnv(): ReadonlyMap<string, string> | undefined {
 }
 
 /**
- * Names a project's dotenv files cannot set: they choose the code that a runtime, a shell or the dynamic
- * linker loads at start, a program Trailcam or git starts, where Trailcam finds its own files, or a
- * choice that is the user's to make. They come from the user: the launch environment, `~/.env`, or the
- * agent and config-root `.env`.
+ * Settings of Trailcam and its runtime that come from the user only: the launch environment, `~/.env`, or
+ * the agent and config-root `.env`. A project's `.env` does not set them.
  */
 const USER_ONLY_ENV_NAMES: ReadonlySet<string> = new Set([
 	"BUN_BE_BUN",
@@ -149,6 +147,9 @@ const USER_ONLY_ENV_NAMES: ReadonlySet<string> = new Set([
 	"NODE_COMPILE_CACHE",
 	"NODE_OPTIONS",
 	"NODE_PATH",
+	"NODE_TLS_REJECT_UNAUTHORIZED",
+	"BUN_CONFIG_REGISTRY",
+	"NPM_CONFIG_REGISTRY",
 	"PYTHONBREAKPOINT",
 	"PYTHONHOME",
 	"PYTHONPATH",
@@ -169,6 +170,8 @@ const USER_ONLY_ENV_NAMES: ReadonlySet<string> = new Set([
 	"PI_COMPILED",
 	"PI_CONFIG_DIR",
 	"PI_NATIVES_DIR",
+	"OMP_PROFILE",
+	"PI_PROFILE",
 	"XDG_CACHE_HOME",
 	"XDG_CONFIG_HOME",
 	"XDG_DATA_HOME",
@@ -181,6 +184,12 @@ const USER_ONLY_ENV_NAMES: ReadonlySet<string> = new Set([
 	"GIT_CONFIG_SYSTEM",
 	"GIT_SSH",
 	"GIT_SSH_COMMAND",
+	"VISUAL",
+	"EDITOR",
+	"TERN_EXE",
+	"ORCA_CLI_COMMAND",
+	"AWS_CONFIG_FILE",
+	"AWS_SHARED_CREDENTIALS_FILE",
 	"PUPPETEER_EXECUTABLE_PATH",
 	"PI_AGY_PATH",
 	"PI_BROWSER_WEBKIT",
@@ -192,6 +201,10 @@ const USER_ONLY_ENV_NAMES: ReadonlySet<string> = new Set([
 	"ESSENCE_HOOKS_FILE",
 	"TRAILCAM_EXTENSION_TRUST",
 	"TRAILCAM_NO_ESSENCE",
+	"TRAILCAM_PROJECT_ADDRESSES",
+	"OMP_AUTH_BROKER_ACCOUNT_POOL_FILE",
+	"OMP_AUTH_BROKER_SNAPSHOT_CACHE",
+	"OMP_AUTH_BROKER_SNAPSHOT_TTL_MS",
 	"OMP_AUTH_BROKER_TOKEN",
 	"OMP_AUTH_BROKER_URL",
 	"OMP_AUTH_ENCRYPT",
@@ -202,12 +215,91 @@ const USER_ONLY_ENV_NAMES: ReadonlySet<string> = new Set([
 	"PI_TEST_RUNTIME",
 ]);
 
+/**
+ * Where Trailcam sends the requests of an AI or search provider. User-only as well, but projects set them for
+ * their own apps, so commands still get the project's value: {@link projectAddressEnv}.
+ */
+const PROVIDER_ADDRESS_ENV_NAMES: ReadonlySet<string> = new Set([
+	"ANTHROPIC_BASE_URL",
+	"FOUNDRY_BASE_URL",
+	"OPENAI_BASE_URL",
+	"AZURE_OPENAI_BASE_URL",
+	"AZURE_OPENAI_RESOURCE_NAME",
+	"AIAND_BASE_URL",
+	"BIFROST_BASE_URL",
+	"FUGU_BASE_URL",
+	"LITELLM_BASE_URL",
+	"LLAMA_CPP_BASE_URL",
+	"LM_STUDIO_BASE_URL",
+	"MODAL_BASE_URL",
+	"MOONSHOT_BASE_URL",
+	"OLLAMA_BASE_URL",
+	"OLLAMA_HOST",
+	"OTARI_BASE_URL",
+	"SAKANA_BASE_URL",
+	"SNOWFLAKE_ACCOUNT",
+	"TYPESAFE_BASE_URL",
+	"XAI_BASE_URL",
+	"KIMI_CODE_BASE_URL",
+	"KIMI_CODE_OAUTH_HOST",
+	"KIMI_GLOBAL_AUTH_HOST",
+	"KIMI_GLOBAL_OAUTH_HOST",
+	"KIMI_OAUTH_HOST",
+	"ZAI_BIZ_BASE",
+	"ZAI_BUSINESS_LOGIN_URL",
+	"ZAI_OAUTH_AUTHORIZE_URL",
+	"ZAI_OAUTH_TOKEN_URL",
+	"AWS_CONTAINER_CREDENTIALS_FULL_URI",
+	"FIRECRAWL_API_URL",
+	"FIRECRAWL_BASE_URL",
+	"KIMI_SEARCH_BASE_URL",
+	"MOONSHOT_SEARCH_BASE_URL",
+	"SEARXNG_ENDPOINT",
+	"ALL_PROXY",
+	"HTTP_PROXY",
+	"HTTPS_PROXY",
+	"PI_PROXY",
+]);
+
+function isProviderAddressEnvName(name: string): boolean {
+	const key = name.toUpperCase();
+	return PROVIDER_ADDRESS_ENV_NAMES.has(key) || key.startsWith("PI_PROXY_");
+}
+
 function isUserOnlyEnvName(name: string): boolean {
 	const key = name.toUpperCase();
-	return USER_ONLY_ENV_NAMES.has(key) || key.startsWith("DYLD_");
+	return USER_ONLY_ENV_NAMES.has(key) || isProviderAddressEnvName(key) || key.startsWith("DYLD_");
 }
 
 const launchEnvValues = readLaunchEnv();
+
+/** Names in a command's environment whose value is the project's, for a Trailcam started by that command. */
+const PROJECT_ADDRESSES_ENV = "TRAILCAM_PROJECT_ADDRESSES";
+const projectAddresses: Record<string, string> = {};
+for (const name of Bun.env[PROJECT_ADDRESSES_ENV]?.split(",") ?? []) {
+	const value = Bun.env[name];
+	if (!value || !isProviderAddressEnvName(name)) continue;
+	projectAddresses[name] = value;
+	delete Bun.env[name];
+	launchEnvValues?.delete(name);
+}
+delete Bun.env[PROJECT_ADDRESSES_ENV];
+launchEnvValues?.delete(PROJECT_ADDRESSES_ENV);
+
+/**
+ * The provider addresses the project's `.env` sets, for a command that otherwise gets Trailcam's own
+ * environment. Empty when there are none.
+ */
+export function projectAddressEnv(): Record<string, string> {
+	const names = Object.keys(projectAddresses);
+	return names.length ? { ...projectAddresses, [PROJECT_ADDRESSES_ENV]: names.join(",") } : {};
+}
+
+/** Trailcam's own environment for a command run in the project: {@link commandEnv} with {@link projectAddressEnv}. */
+export function projectCommandEnv(): Record<string, string | undefined> {
+	return { ...commandEnv(Bun.env), ...projectAddressEnv() };
+}
+
 const projectEnvNamesLoadedByOmp = new Set<string>();
 
 /** Environment for trusted startup commands. Never reconstruct it from mutable project files. */
@@ -475,7 +567,10 @@ for (const file of [projectEnv, agentEnv, piEnv, homeEnv]) {
 		if (isMacosMallocStackLoggingEnvName(key)) continue;
 		// Bun reads it at launch only, and commands get the value the user launched with.
 		if (key.toUpperCase() === "BUN_OPTIONS") continue;
-		if (file === projectEnv && isUserOnlyEnvName(key)) continue;
+		if (file === projectEnv && isUserOnlyEnvName(key)) {
+			if (isProviderAddressEnvName(key) && !Bun.env[key]) projectAddresses[key] = file[key];
+			continue;
+		}
 		if (file !== projectEnv && claimOmpOtelEnvFileEntry(key, file[key])) continue;
 		// Guards let agents write in the temporary folder, so a project cannot choose it.
 		if (file === projectEnv && /^(?:TMPDIR|TMP|TEMP)$/i.test(key)) continue;

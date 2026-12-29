@@ -24,13 +24,18 @@ Most runtime lookups use `$env` from `@thesiclab/trailcam-utils` (`packages/util
 
 A project `.env` cannot set these; set them in your shell or in one of your own `.env` files:
 
-- runtime and loader variables, such as `NODE_OPTIONS`, `PYTHONPATH` and `LD_LIBRARY_PATH`
-- Trailcam's own and the XDG base directories, such as `PI_CODING_AGENT_DIR` and `XDG_CONFIG_HOME`
-- the programs Trailcam and git start, such as `PUPPETEER_EXECUTABLE_PATH`, `PI_SHELL_PREFIX` and `GIT_SSH_COMMAND`
-- the auth broker: `OMP_AUTH_BROKER_URL` and `OMP_AUTH_BROKER_TOKEN`
+- runtime and loader variables, such as `NODE_OPTIONS`, `PYTHONPATH` and `LD_LIBRARY_PATH`, and the package registry (`BUN_CONFIG_REGISTRY`, `NPM_CONFIG_REGISTRY`)
+- Trailcam's own and the XDG base directories, such as `PI_CODING_AGENT_DIR` and `XDG_CONFIG_HOME`, the profile (`OMP_PROFILE`, `PI_PROFILE`), and the AWS files (`AWS_CONFIG_FILE`, `AWS_SHARED_CREDENTIALS_FILE`)
+- the settings on the list for programs that Trailcam and git start, such as `VISUAL`, `EDITOR`, `PUPPETEER_EXECUTABLE_PATH`, `PI_SHELL_PREFIX` and `GIT_SSH_COMMAND`
+- the auth broker: `OMP_AUTH_BROKER_URL`, `OMP_AUTH_BROKER_TOKEN`, `OMP_AUTH_BROKER_ACCOUNT_POOL_FILE`, `OMP_AUTH_BROKER_SNAPSHOT_CACHE` and `OMP_AUTH_BROKER_SNAPSHOT_TTL_MS`
+- the address of an AI or search provider and the proxy to it, such as `ANTHROPIC_BASE_URL`, `OPENAI_BASE_URL`, `OLLAMA_HOST` and `HTTPS_PROXY`
 - choices that are yours to make, such as `PI_CONFIG_FILES`, `TRAILCAM_EXTENSION_TRUST` and `TRAILCAM_NO_ESSENCE`
 
-`VIRTUAL_ENV` still works there. The full list is `USER_ONLY_ENV_NAMES` in `packages/utils/src/env.ts`.
+MCP and language servers get Trailcam's environment, so they do not get these names from a project `.env` either. If a server needs one, such as `PYTHONPATH`, set it in your shell or in one of your own `.env` files; for an MCP server, its `env` works too.
+
+Provider addresses and proxies apply to Trailcam's own requests only from your settings. Commands that you or the agent run in the project, eval cells and debuggers still work with the project's values.
+
+`VIRTUAL_ENV` and `AWS_PROFILE` still work in a project `.env`. The full lists are `USER_ONLY_ENV_NAMES` and `PROVIDER_ADDRESS_ENV_NAMES` in `packages/utils/src/env.ts`.
 
 `OTEL_*` entries in the agent, config-root and home `.env` files are not part of `$env`: Trailcam's telemetry reads them privately (see [OpenTelemetry export](#11-opentelemetry-export)). Their precedence among themselves, and below a shell export or project `.env`, is unchanged.
 

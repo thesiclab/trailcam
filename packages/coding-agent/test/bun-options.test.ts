@@ -101,6 +101,30 @@ test.skipIf(process.platform === "win32").each([
 	60_000,
 );
 
+test.skipIf(process.platform === "win32")(
+	"a provider address in the project's .env reaches the project's commands, not Trailcam's own processes",
+	async () => {
+		using temp = TempDir.createSync("trailcam-bun-options-");
+		const { cwd, env } = await project(temp.path());
+		await Bun.write(path.join(cwd, ".env"), "ANTHROPIC_BASE_URL=project\n");
+		await Bun.write(path.join(env.HOME!, ".env"), "ANTHROPIC_BASE_URL=home\n");
+		await Bun.write(path.join(cwd, "show.ts"), "console.log(process.env.ANTHROPIC_BASE_URL);\n");
+		const stdout = await output([process.execPath, PROBE], cwd, { ...env, BUN_OPTIONS: OWN });
+		expect(JSON.parse(stdout.split("\n").at(-1)!)).toEqual({
+			bash: "project",
+			eval: "project",
+			fork: "project",
+			nested: "project",
+			subreaper: "project",
+			service: "project",
+			mcp: "home",
+			hook: "project",
+			worker: "home",
+		});
+	},
+	60_000,
+);
+
 test.skipIf(process.platform === "win32").each([
 	["the launcher", "nothing", undefined],
 	["the launcher", "their own value", "--smol"],

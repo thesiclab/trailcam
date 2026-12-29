@@ -73,8 +73,7 @@ const FILES: Record<string, string> = {
 	"ext/require.cjs": 'require("absent-require"); module.exports = () => {};',
 	"ext/tool.ts": 'import * as m from "absent-tool"; export default () => m;',
 	"agent/commands/probe/index.ts": 'import * as m from "absent-command"; export default () => m;',
-	"ext/host.ts":
-		`import { getAgentDir } from "${LEGACY_SCOPE}/pi-utils"; import * as natives from "${LEGACY_SCOPE}/pi-natives"; export default () => { if (!getAgentDir() || !Object.keys(natives).length) throw new Error("no host"); };`,
+	"ext/host.ts": `import { getAgentDir } from "${LEGACY_SCOPE}/pi-utils"; import * as natives from "${LEGACY_SCOPE}/pi-natives"; export default () => { if (!getAgentDir() || !Object.keys(natives).length) throw new Error("no host"); };`,
 	"ext/own/own.ts":
 		'import own from "own-package"; export default () => { if (own !== "own") throw new Error("wrong package"); };',
 	"ext/own/node_modules/own-package/package.json": '{ "name": "own-package", "version": "1.0.0", "main": "index.js" }',
@@ -217,7 +216,7 @@ describe.skipIf(process.platform === "win32")("an extension import that cannot b
 		return [cli];
 	}
 
-	it("would be downloaded and run by a plain Bun process", async () => {
+	it("loads with Bun's default settings", async () => {
 		const result = await load([process.execPath, path.join(root, "host.ts")], "warm-cache");
 		expect(result.requests).toContain("/absent-package");
 		expect(result.ran).toContain("absent-package");

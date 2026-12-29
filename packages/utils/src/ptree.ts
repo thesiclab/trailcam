@@ -10,7 +10,8 @@
 import * as os from "node:os";
 import { Process, type ProcessTerminateOptions } from "@thesiclab/trailcam-natives";
 import type { Spawn, Subprocess } from "bun";
-import { commandEnv, OWN_BUN_ARGS } from "./bun-options";
+import { OWN_BUN_ARGS } from "./bun-options";
+import { projectCommandEnv } from "./env";
 
 type InMask = "pipe" | "ignore" | Buffer | Uint8Array | null;
 
@@ -768,7 +769,7 @@ function spawnInternal<In extends InMask = InMask>(
 	const useSubreaper = subreaper && process.platform === "linux";
 	// Bun.spawn's own default is the startup environment, which misses values
 	// omp loads from its `.env` files into `Bun.env` afterwards.
-	const childEnv = rest.env ?? commandEnv(Bun.env);
+	const childEnv = rest.env ?? projectCommandEnv();
 	const child = Bun.spawn(useSubreaper ? [process.execPath, ...OWN_BUN_ARGS, "-e", LINUX_SUBREAPER_SCRIPT] : cmd, {
 		stdin: "ignore",
 		stdout: "pipe",

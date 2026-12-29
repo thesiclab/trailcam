@@ -11,6 +11,7 @@ function workerThreads(): typeof WorkerThreads {
 	return workerThreadsCache;
 }
 import { isRecord, logger, raiseOomScore, Snowflake, workerHostEntry } from "@thesiclab/trailcam-utils";
+import { projectAddressEnv } from "@thesiclab/trailcam-utils/env";
 import {
 	createWorkerHandle,
 	createWorkerSubprocess,
@@ -1026,7 +1027,7 @@ function spawnBunWorker(): JsEvalWorkerHandle {
 	try {
 		const hostEntry = workerHostEntry() ?? bundledHostEntry();
 		// Both variants run model code under `jsKernelEnv`: the compiled binary's `bun` stub (kernel-env.ts).
-		const env = jsKernelEnv(workerEnvFromParent());
+		const env = jsKernelEnv(workerEnvFromParent(projectAddressEnv()));
 		const worker = hostEntry
 			? new Worker(hostEntry, { type: "module", argv: ["__omp_worker_js_eval"], env })
 			: new Worker(SOURCE_WORKER_ENTRY.href, { type: "module", env });
@@ -1046,7 +1047,7 @@ function spawnBunWorker(): JsEvalWorkerHandle {
 function spawnJsProcess(sessionId?: string): JsEvalWorkerHandle {
 	const spawned = createWorkerSubprocess<WorkerOutbound>({
 		spawnCommand: resolveWorkerSpawnCmd(JS_EVAL_PROCESS_ARG, { sameBuild: true }),
-		env: jsKernelEnv(workerEnvFromParent()),
+		env: jsKernelEnv(workerEnvFromParent(projectAddressEnv())),
 		exitLabel: "JS eval worker",
 		detached: shouldDetachKernel(process.platform),
 		reportCleanExit: true,

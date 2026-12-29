@@ -1,4 +1,5 @@
 import { MessagePort, parentPort } from "node:worker_threads";
+import { projectAddressEnv } from "@thesiclab/trailcam-utils/env";
 import { consumeWorkerInbox } from "@thesiclab/trailcam-utils/worker-host";
 import { WorkerCore } from "./worker-core";
 import type { Transport, WorkerInbound, WorkerOutbound, WorkerOutboxMessage } from "./worker-protocol";
@@ -50,4 +51,5 @@ const transport: Transport = {
 	},
 };
 
+Object.assign(process.env, projectAddressEnv());
 new WorkerCore(transport, { mode: "isolated" });

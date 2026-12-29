@@ -276,6 +276,63 @@ describe("a project's .env", () => {
 		"PI_AUTO_QA_PUSH_URL",
 		"PI_MODELS_CATALOG_URL",
 		"PI_TEST_RUNTIME",
+		"NODE_TLS_REJECT_UNAUTHORIZED",
+		"BUN_CONFIG_REGISTRY",
+		"NPM_CONFIG_REGISTRY",
+		"OMP_PROFILE",
+		"PI_PROFILE",
+		"VISUAL",
+		"EDITOR",
+		"TERN_EXE",
+		"ORCA_CLI_COMMAND",
+		"AWS_CONFIG_FILE",
+		"AWS_SHARED_CREDENTIALS_FILE",
+		"TRAILCAM_PROJECT_ADDRESSES",
+		"OMP_AUTH_BROKER_ACCOUNT_POOL_FILE",
+		"OMP_AUTH_BROKER_SNAPSHOT_CACHE",
+		"OMP_AUTH_BROKER_SNAPSHOT_TTL_MS",
+		// Provider addresses.
+		"ANTHROPIC_BASE_URL",
+		"FOUNDRY_BASE_URL",
+		"OPENAI_BASE_URL",
+		"AZURE_OPENAI_BASE_URL",
+		"AZURE_OPENAI_RESOURCE_NAME",
+		"AIAND_BASE_URL",
+		"BIFROST_BASE_URL",
+		"FUGU_BASE_URL",
+		"LITELLM_BASE_URL",
+		"LLAMA_CPP_BASE_URL",
+		"LM_STUDIO_BASE_URL",
+		"MODAL_BASE_URL",
+		"MOONSHOT_BASE_URL",
+		"OLLAMA_BASE_URL",
+		"OLLAMA_HOST",
+		"OTARI_BASE_URL",
+		"SAKANA_BASE_URL",
+		"SNOWFLAKE_ACCOUNT",
+		"TYPESAFE_BASE_URL",
+		"XAI_BASE_URL",
+		"KIMI_CODE_BASE_URL",
+		"KIMI_CODE_OAUTH_HOST",
+		"KIMI_GLOBAL_AUTH_HOST",
+		"KIMI_GLOBAL_OAUTH_HOST",
+		"KIMI_OAUTH_HOST",
+		"ZAI_BIZ_BASE",
+		"ZAI_BUSINESS_LOGIN_URL",
+		"ZAI_OAUTH_AUTHORIZE_URL",
+		"ZAI_OAUTH_TOKEN_URL",
+		"AWS_CONTAINER_CREDENTIALS_FULL_URI",
+		"FIRECRAWL_API_URL",
+		"FIRECRAWL_BASE_URL",
+		"KIMI_SEARCH_BASE_URL",
+		"MOONSHOT_SEARCH_BASE_URL",
+		"SEARXNG_ENDPOINT",
+		"ALL_PROXY",
+		"HTTP_PROXY",
+		"HTTPS_PROXY",
+		"PI_PROXY",
+		"PI_PROXY_ANTHROPIC",
+		"https_proxy",
 	])("does not set %s", async name => {
 		expect(await loaded(name, { project: `${name}=project\n` })).toBeNull();
 	});
@@ -285,7 +342,7 @@ describe("a project's .env", () => {
 	});
 
 	// A project's own virtual environment is an ordinary setting.
-	it.each(["DATABASE_URL", "VIRTUAL_ENV"])("still sets %s", async name => {
+	it.each(["DATABASE_URL", "VIRTUAL_ENV", "AWS_PROFILE"])("still sets %s", async name => {
 		expect(await loaded(name, { project: `${name}=project\n` })).toBe("project");
 	});
 
@@ -293,6 +350,27 @@ describe("a project's .env", () => {
 		const files = { project: "NODE_OPTIONS=--project\n", home: "NODE_OPTIONS=--home\n" };
 		expect(await loaded("NODE_OPTIONS", files, "--launch")).toBe("--launch");
 		expect(await loaded("NODE_OPTIONS", files)).toBe("--home");
+	});
+
+	it("sets a provider address for commands, not for Trailcam or a Trailcam they start", async () => {
+		const name = "ANTHROPIC_BASE_URL";
+		const home = tempProject(`${name}=home\n`);
+		const cwd = tempProject(`${name}=project\n`);
+		const addresses = async (launch: Record<string, string | undefined>) =>
+			(await runFresh(
+				[
+					"--no-install",
+					"--no-env-file",
+					"--eval",
+					`${importEnv("$env, projectCommandEnv")}\nconst command = projectCommandEnv();\nprocess.stdout.write(JSON.stringify({ own: $env.${name}, command: command.${name}, marker: command.TRAILCAM_PROJECT_ADDRESSES }));`,
+				],
+				{ cwd, env: { HOME: home, USERPROFILE: home, [name]: undefined, ...launch } },
+			)) as { own: string; command: string; marker?: string };
+
+		const first = await addresses({});
+		expect(first).toEqual({ own: "home", command: "project", marker: name });
+		expect(await addresses({ [name]: first.command, TRAILCAM_PROJECT_ADDRESSES: first.marker })).toEqual(first);
+		expect(await addresses({ [name]: "launch" })).toEqual({ own: "launch", command: "launch" });
 	});
 });
 
