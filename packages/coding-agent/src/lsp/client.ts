@@ -1842,7 +1842,7 @@ export async function getOrCreateClient(
 				cwd,
 				stdin: "pipe",
 				detached: process.platform !== "win32",
-				env: env ? { ...commandEnv(Bun.env), ...env } : undefined,
+				env: { ...commandEnv(Bun.env), ...env },
 			});
 
 		const projectLoad = createProjectLoad();

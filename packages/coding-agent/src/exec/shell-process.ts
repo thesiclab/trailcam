@@ -10,8 +10,7 @@
  */
 import * as fs from "node:fs/promises";
 import type { ToolTier } from "@thesiclab/trailcam-agent-core";
-import { isCompiledBinary, SHELL_PROCESS_SELECTOR } from "@thesiclab/trailcam-utils";
-import { protectedCmd } from "@thesiclab/trailcam-utils/bun-options";
+import { SHELL_PROCESS_SELECTOR } from "@thesiclab/trailcam-utils";
 import { getActiveSkills } from "../extensibility/skills";
 import { LocalProtocolHandler, resolveLocalRoot } from "../internal-urls/local-protocol";
 import { InternalUrlRouter } from "../internal-urls/router";
@@ -23,7 +22,7 @@ import { type ShellProcessSpec, shellProcessArgs } from "./shell-process-protoco
 
 /** The program and arguments that run `spec` as a shell process of this build, under its command's environment. */
 export function shellProcessCommand(spec: ShellProcessSpec): { application: string; args: string[] } {
-	const [application, ...entry] = protectedCmd(resolveCliEntryCmd(), isCompiledBinary());
+	const [application, ...entry] = resolveCliEntryCmd();
 	return { application, args: [...entry, SHELL_PROCESS_SELECTOR, ...shellProcessArgs(spec)] };
 }
 

@@ -9,6 +9,7 @@ import type { AgentEvent, AgentMessage, AgentToolResult, ThinkingLevel } from "@
 import type { CompactionResult } from "@thesiclab/trailcam-agent-core/compaction";
 import type { ImageContent, Model } from "@thesiclab/trailcam-ai";
 import { isRecord, ptree, readJsonl, toError } from "@thesiclab/trailcam-utils";
+import { ENTRY_BUN_ARGS } from "@thesiclab/trailcam-utils/bun-options";
 import type { LogoutAccount } from "../view-model/overlays/logout-account-selector";
 import type { ConfiguredThinkingLevel } from "../../utils/render-utils";
 import type { TodoPhase } from "../../tools/details/todo";
@@ -393,7 +394,7 @@ export class RpcClient {
 			: ptree.spawn(
 					typeof this.options.command === "function"
 						? this.options.command(args)
-						: [...(this.options.command ?? ["bun", cliPath]), ...args],
+						: [...(this.options.command ?? ["bun", ...ENTRY_BUN_ARGS, cliPath]), ...args],
 					{
 						cwd: this.options.cwd,
 						env: { ...Bun.env, ...this.options.env },

@@ -200,6 +200,180 @@ describe("filterChildShellEnv", () => {
 	});
 });
 
+describe("a project's .env", () => {
+	/** `name` in the environment Trailcam's own processes inherit, with these project and home dotenv files. */
+	async function loaded(name: string, files: { project: string; home?: string }, launch?: string): Promise<unknown> {
+		const home = tempProject(files.home ?? "");
+		return runFresh(
+			[
+				"--no-install",
+				"--no-env-file",
+				"--eval",
+				`${importEnv("$env")}\nprocess.stdout.write(JSON.stringify($env[${JSON.stringify(name)}] ?? null));`,
+			],
+			{ cwd: tempProject(files.project), env: { HOME: home, USERPROFILE: home, [name]: launch } },
+		);
+	}
+
+	it.each([
+		"BUN_BE_BUN",
+		"BUN_INSPECT",
+		"BUN_INSPECT_CONNECT_TO",
+		"BUN_INSPECT_PRELOAD",
+		"BUN_RUNTIME_TRANSPILER_CACHE_PATH",
+		"NODE_COMPILE_CACHE",
+		"NODE_OPTIONS",
+		"NODE_PATH",
+		"PYTHONBREAKPOINT",
+		"PYTHONHOME",
+		"PYTHONPATH",
+		"PYTHONPLATLIBDIR",
+		"PYTHONPYCACHEPREFIX",
+		"PYTHONSTARTUP",
+		"PYTHONUSERBASE",
+		"PYTHONWARNINGS",
+		"BASH_ENV",
+		"PERL5OPT",
+		"RUBYOPT",
+		"DYLD_INSERT_LIBRARIES",
+		"LD_AUDIT",
+		"LD_LIBRARY_PATH",
+		"LD_PRELOAD",
+		"OPENSSL_CONF",
+		"OMP_NATIVE_LIBRARY_PATH",
+		"PI_CODING_AGENT_DIR",
+		"PI_COMPILED",
+		"PI_CONFIG_DIR",
+		"PI_NATIVES_DIR",
+		"XDG_CACHE_HOME",
+		"XDG_DATA_HOME",
+		"XDG_CONFIG_HOME",
+		"XDG_STATE_HOME",
+		"OMP_DAEMON_DIR",
+		"OMP_DAEMON_TCP",
+		"GIT_CONFIG_COUNT",
+		"GIT_CONFIG_GLOBAL",
+		"GIT_CONFIG_PARAMETERS",
+		"GIT_CONFIG_SYSTEM",
+		"GIT_SSH",
+		"GIT_SSH_COMMAND",
+		"PUPPETEER_EXECUTABLE_PATH",
+		"PI_AGY_PATH",
+		"PI_BROWSER_WEBKIT",
+		"PI_BROWSER_WEBKIT_PATH",
+		"PI_SHELL_PREFIX",
+		"CLAUDE_CODE_SHELL_PREFIX",
+		"PI_CONFIG_FILES",
+		"ESSENCE_DIR",
+		"ESSENCE_HOOKS_FILE",
+		"TRAILCAM_EXTENSION_TRUST",
+		"TRAILCAM_NO_ESSENCE",
+		"OMP_AUTH_BROKER_TOKEN",
+		"OMP_AUTH_BROKER_URL",
+		"OMP_AUTH_ENCRYPT",
+		"OMP_STATS_ALLOWED_HOSTS",
+		"PI_AUTO_QA_PUSH",
+		"PI_AUTO_QA_PUSH_URL",
+		"PI_MODELS_CATALOG_URL",
+		"PI_TEST_RUNTIME",
+		"NODE_TLS_REJECT_UNAUTHORIZED",
+		"BUN_CONFIG_REGISTRY",
+		"NPM_CONFIG_REGISTRY",
+		"OMP_PROFILE",
+		"PI_PROFILE",
+		"VISUAL",
+		"EDITOR",
+		"TERN_EXE",
+		"ORCA_CLI_COMMAND",
+		"AWS_CONFIG_FILE",
+		"AWS_SHARED_CREDENTIALS_FILE",
+		"TRAILCAM_PROJECT_ADDRESSES",
+		"OMP_AUTH_BROKER_ACCOUNT_POOL_FILE",
+		"OMP_AUTH_BROKER_SNAPSHOT_CACHE",
+		"OMP_AUTH_BROKER_SNAPSHOT_TTL_MS",
+		// Provider addresses.
+		"ANTHROPIC_BASE_URL",
+		"FOUNDRY_BASE_URL",
+		"OPENAI_BASE_URL",
+		"AZURE_OPENAI_BASE_URL",
+		"AZURE_OPENAI_RESOURCE_NAME",
+		"AIAND_BASE_URL",
+		"BIFROST_BASE_URL",
+		"FUGU_BASE_URL",
+		"LITELLM_BASE_URL",
+		"LLAMA_CPP_BASE_URL",
+		"LM_STUDIO_BASE_URL",
+		"MODAL_BASE_URL",
+		"MOONSHOT_BASE_URL",
+		"OLLAMA_BASE_URL",
+		"OLLAMA_HOST",
+		"OTARI_BASE_URL",
+		"SAKANA_BASE_URL",
+		"SNOWFLAKE_ACCOUNT",
+		"TYPESAFE_BASE_URL",
+		"XAI_BASE_URL",
+		"KIMI_CODE_BASE_URL",
+		"KIMI_CODE_OAUTH_HOST",
+		"KIMI_GLOBAL_AUTH_HOST",
+		"KIMI_GLOBAL_OAUTH_HOST",
+		"KIMI_OAUTH_HOST",
+		"ZAI_BIZ_BASE",
+		"ZAI_BUSINESS_LOGIN_URL",
+		"ZAI_OAUTH_AUTHORIZE_URL",
+		"ZAI_OAUTH_TOKEN_URL",
+		"AWS_CONTAINER_CREDENTIALS_FULL_URI",
+		"FIRECRAWL_API_URL",
+		"FIRECRAWL_BASE_URL",
+		"KIMI_SEARCH_BASE_URL",
+		"MOONSHOT_SEARCH_BASE_URL",
+		"SEARXNG_ENDPOINT",
+		"ALL_PROXY",
+		"HTTP_PROXY",
+		"HTTPS_PROXY",
+		"PI_PROXY",
+		"PI_PROXY_ANTHROPIC",
+		"https_proxy",
+	])("does not set %s", async name => {
+		expect(await loaded(name, { project: `${name}=project\n` })).toBeNull();
+	});
+
+	it("does not set a user-only name through its OMP_ alias", async () => {
+		expect(await loaded("PI_NATIVES_DIR", { project: "OMP_NATIVES_DIR=project\n" })).toBeNull();
+	});
+
+	// A project's own virtual environment is an ordinary setting.
+	it.each(["DATABASE_URL", "VIRTUAL_ENV", "AWS_PROFILE"])("still sets %s", async name => {
+		expect(await loaded(name, { project: `${name}=project\n` })).toBe("project");
+	});
+
+	it("leaves a user-only name to the launch environment, then to ~/.env", async () => {
+		const files = { project: "NODE_OPTIONS=--project\n", home: "NODE_OPTIONS=--home\n" };
+		expect(await loaded("NODE_OPTIONS", files, "--launch")).toBe("--launch");
+		expect(await loaded("NODE_OPTIONS", files)).toBe("--home");
+	});
+
+	it("sets a provider address for commands, not for Trailcam or a Trailcam they start", async () => {
+		const name = "ANTHROPIC_BASE_URL";
+		const home = tempProject(`${name}=home\n`);
+		const cwd = tempProject(`${name}=project\n`);
+		const addresses = async (launch: Record<string, string | undefined>) =>
+			(await runFresh(
+				[
+					"--no-install",
+					"--no-env-file",
+					"--eval",
+					`${importEnv("$env, projectCommandEnv")}\nconst command = projectCommandEnv();\nprocess.stdout.write(JSON.stringify({ own: $env.${name}, command: command.${name}, marker: command.TRAILCAM_PROJECT_ADDRESSES }));`,
+				],
+				{ cwd, env: { HOME: home, USERPROFILE: home, [name]: undefined, ...launch } },
+			)) as { own: string; command: string; marker?: string };
+
+		const first = await addresses({});
+		expect(first).toEqual({ own: "home", command: "project", marker: name });
+		expect(await addresses({ [name]: first.command, TRAILCAM_PROJECT_ADDRESSES: first.marker })).toEqual(first);
+		expect(await addresses({ [name]: "launch" })).toEqual({ own: "launch", command: "launch" });
+	});
+});
+
 it("stripGitRepoLocationEnv matches case-insensitively on win32 and exactly on POSIX", () => {
 	const win32Env: Record<string, string> = { GIT_DIR: "a", git_dir: "b", GIT_WORK_TREE: "c", KEEP: "d" };
 	stripGitRepoLocationEnv(win32Env, "win32");

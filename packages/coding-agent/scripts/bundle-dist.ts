@@ -3,6 +3,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { isEnoent } from "@thesiclab/trailcam-utils";
+import { ENTRY_BUN_ARGS } from "@thesiclab/trailcam-utils/bun-options";
 import { buildWithLicenseCheck, recordOrCheckBundle } from "../../../scripts/trailcam/release-inputs";
 import { BUNDLE_RUNTIME_DEPENDENCIES } from "./bundle-externals";
 import { embeddedRelayExtensionFiles } from "./embed-relay-extension";
@@ -12,7 +13,8 @@ import { createLegacyPiVirtualModulePlugin } from "./legacy-pi-virtual-module";
 
 const packageDir = path.join(import.meta.dir, "..");
 const defaultOutDir = path.join(packageDir, "dist");
-const shebang = "#!/usr/bin/env bun\n";
+/** The installed command takes nothing from the working directory at start, and an import never installs a package. */
+export const TRAILCAM_SHEBANG = `#!/usr/bin/env -S bun ${ENTRY_BUN_ARGS.join(" ")}\n`;
 // Remove old inline-viewer sidecars left in an existing output directory.
 const obsoleteHtmlExportAssetPattern =
 	/^(?:template-[^.]+\.(?:css|html|js)|tool-views\.generated-[^.]+\.js|(?:marked|highlight)\.min-[^.]+\.js)$/;
@@ -142,8 +144,7 @@ async function buildBundle(outDir: string, trailcam: boolean): Promise<void> {
 		if (!output.success) {
 			throw new Error(`CLI bundle failed:\n${output.logs.map(log => log.message).join("\n")}`);
 		}
-		// The installed Trailcam binary must not load Bun startup files from the working directory.
-		await ensureShebang(cliPath, trailcam ? "#!/usr/bin/env -S bun --config=/dev/null --no-env-file\n" : shebang);
+		await ensureShebang(cliPath, TRAILCAM_SHEBANG);
 		await Bun.write(path.join(outDir, "docs-index.generated.txt"), docsPayload.payload);
 		await Bun.write(path.join(outDir, "trailcam-docs.generated.txt"), trailcamDocsPayload.payload);
 	} finally {

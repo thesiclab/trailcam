@@ -1,5 +1,6 @@
 import * as os from "node:os";
 import * as path from "node:path";
+import { ENTRY_BUN_ARGS } from "@thesiclab/trailcam-utils/bun-options";
 import { normalizeProfileName } from "@thesiclab/trailcam-utils/dirs";
 import { quotePosixArgument } from "../utils/shell-quote";
 
@@ -200,12 +201,14 @@ export function resolveProfileAliasCommandFromProcess({
 	// bash/zsh/fish can't resolve backslash-separated paths, even on Windows (Git Bash, WSL).
 	const posixScriptPath = toPosix(scriptPath);
 	const posixRuntime = toPosix(runtime);
-	const posix = `${quotePosixArgument(posixRuntime)} ${quotePosixArgument(posixScriptPath)}`;
+	// The arguments of the shebang this command skips.
+	const args = ENTRY_BUN_ARGS.join(" ");
+	const posix = `${quotePosixArgument(posixRuntime)} ${args} ${quotePosixArgument(posixScriptPath)}`;
 	return {
-		display: `${posixRuntime} ${posixScriptPath}`,
+		display: `${posixRuntime} ${args} ${posixScriptPath}`,
 		posix,
 		fish: posix,
-		powerShell: `${quoteForPowerShell(runtime)} ${quoteForPowerShell(scriptPath)}`,
+		powerShell: `${quoteForPowerShell(runtime)} ${args} ${quoteForPowerShell(scriptPath)}`,
 	};
 }
 

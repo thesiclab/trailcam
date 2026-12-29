@@ -180,7 +180,7 @@ function includesAsciiCaseInsensitive(value: string, lowerNeedle: string): boole
 export function resolveVertexEndpointHost(location: string): string {
 	if (location === "global") return "aiplatform.googleapis.com";
 	if (location === "eu" || location === "us") return `aiplatform.${location}.rep.googleapis.com`;
-	return `${location}-aiplatform.googleapis.com`;
+	return `${encodeURIComponent(location)}-aiplatform.googleapis.com`;
 }
 
 /**

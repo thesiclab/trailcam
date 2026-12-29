@@ -50,11 +50,12 @@ export OMP_LAUNCH_CWD
 cd "$launch_dir"
 # Herdr 0.7.5 validates the foreground process name. The macOS shell can
 # preserve OMP's identity while still running the development CLI through Bun.
+# The arguments of the shebang in src/cli.ts, which this command skips.
 run_bun() {
 	if [ "${HERDR_ENV:-}" = 1 ] && [ "$(uname -s)" = Darwin ]; then
-		exec -a omp bun "$@"
+		exec -a omp bun --config=/dev/null --no-env-file --no-install "$@"
 	fi
-	exec bun "$@"
+	exec bun --config=/dev/null --no-env-file --no-install "$@"
 }
 
 # Plain timing measures startup without source instrumentation. Match whole

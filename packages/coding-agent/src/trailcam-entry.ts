@@ -1,4 +1,6 @@
-// First: it reads the environment as launched.
+// First: it may start this process over.
+import "./cli/direct-start";
+// Before the rest: it reads the environment as launched.
 import "./trailcam/launch-bun-options";
 import { runItem17Command } from "./trailcam/item17-command";
 import { enableTrailcam } from "./trailcam/policy";

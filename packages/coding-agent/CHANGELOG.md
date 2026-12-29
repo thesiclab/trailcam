@@ -2,11 +2,13 @@
 
 ## [Unreleased]
 
+## [6.0.0] - 2026-12-29
+
 ### Added
 
+- The agent can create and change landscapes, strokes and brushes in Essence, and remove a landscape after you say yes. It asks you before it saves a stroke or brush with a link to a new site; a landscape with such a link is refused. `/essence` → Changes → Undo history can undo the newest save of a page. This needs Essence 7.1.0 or later; Trailcam now installs 7.1.1 ([#744](https://github.com/thesiclab/trailcam/issues/744)).
 - The split screen has tabs: Home lists your newest chats with what needs you first, Changes shows every file the chat changed, Item 17 shows its Home page, Memory shows the Essence pages, and Helpers lists the agents of this chat. F2 and Shift+F2 walk through them, F4 goes home and back, and what you type at Home starts a new job ([#729](https://github.com/thesiclab/trailcam/issues/729)).
 - The split screen has the woods on top: every step stands on the trail with its name and time, and a bar says what runs, what waits for you and how much context is left. Click a step or press Shift+F7/F8 to see only its calls. F3 turns the woods off or on ([#729](https://github.com/thesiclab/trailcam/issues/729)).
-- The agent can create and change landscapes, strokes and brushes in Essence, and remove a landscape after you say yes. It asks you before it saves a stroke or brush with a link to a new site; a landscape with such a link is refused. `/essence` → Changes → Undo history can undo each save. This needs Essence 7.1.0 or later; Trailcam now installs 7.1.1 ([#744](https://github.com/thesiclab/trailcam/issues/744)).
 - `/share delete <link>` deletes a snapshot you shared from the same computer, when the share server gives a delete token. `/share` and `trailcam share` then print the command with the link filled in ([#721](https://github.com/thesiclab/trailcam/issues/721)).
 - The `notes-guard` and `protected-files` popups say why the agent wants the change. A call with no reason or a very short one goes back to the agent once; if it still gives none, the popup says so ([#742](https://github.com/thesiclab/trailcam/issues/742)).
 - Every other popup in which an agent needs your approval says why too: a command or tool, a new or changed extension or tool server, saving to Essence, a changed setting, and a Project Manager launch. A call with a very short reason goes back to the agent once. For eval, the line shows the title of the cell ([#776](https://github.com/thesiclab/trailcam/issues/776)).
@@ -17,6 +19,7 @@
 ### Changed
 
 - On the split screen the input stands under the chat only, the tool pane runs down beside it, and the page is black in dark themes and white in light ones, in the colors of thesiclab.ai ([#729](https://github.com/thesiclab/trailcam/issues/729)).
+- An extension, custom tool, custom command, hook or JavaScript eval cell that imports a package or path that cannot be found now fails with a message that names it, instead of the package being installed.
 - HTML exports and the page of a shared session have the colors of [trailcam.sh](https://trailcam.sh), in dark and light. Files you exported before keep their look ([#802](https://github.com/thesiclab/trailcam/issues/802)).
 - The rules that ship with Trailcam say what the sketchbook and the scrapbook are for: rules 34 and 35 are new, the old rule 34 is now 36, and rule 30 keeps loose notes off the pages. The sketchbook now holds tasks and ideas ([#779](https://github.com/thesiclab/trailcam/issues/779)).
 - **Breaking:** `/collab`, `/join`, `trailcam join` and `/share` use our own server, `my.trailcam.sh`, instead of `my.omp.sh`. Browser and `/share` links to the old server keep working while it is up. A link without a server name now means the new one, so when one side runs Trailcam 5 or older, join with the browser link in a browser. Your own `collab.relayUrl` and `share.serverUrl` stay as they are ([#721](https://github.com/thesiclab/trailcam/issues/721)).
@@ -24,14 +27,21 @@
 - **Breaking:** The tool `essence_propose` is now `essence_save`. A `deny` you set for the old name still holds. After the first page it creates, changes or removes, Essence 7.0.0 and older can no longer learn or undo in that store, so restart every open Trailcam session at the update ([#744](https://github.com/thesiclab/trailcam/issues/744)).
 - Agents can write scratch files in the system's temporary folder and in `~/tmp` without a question from `notes-guard`, and the Item 17 extension no longer refuses eval's `write()` there. An instruction file in a git checkout with a remote still asks. A project's `.env` can no longer set `TMPDIR`, `TMP` or `TEMP` for Trailcam ([#761](https://github.com/thesiclab/trailcam/issues/761)).
 - Links that Trailcam shows or writes go to its own repository and site: the schema address in a new `mcp.json`, reinstall hints, and the repository link in the terminal protocol test ([#789](https://github.com/thesiclab/trailcam/issues/789)).
+- Extensions and custom tools import Trailcam's packages as `@thesiclab/trailcam-*`, for example `@thesiclab/trailcam-coding-agent`. The older names keep loading ([#720](https://github.com/thesiclab/trailcam/issues/720)).
 
 ### Fixed
 
+- `essence_read` accepts an empty section when reading a page or filtering a sketchbook month. The first memory prompt shows how to open a card by title ([#819](https://github.com/thesiclab/trailcam/issues/819)).
 - Collab guests no longer receive text from private turns through a waiting question or plan review, `history://`, saved context notes, or notices about learned skills ([#321](https://github.com/thesiclab/trailcam/issues/321), [#322](https://github.com/thesiclab/trailcam/issues/322), [#323](https://github.com/thesiclab/trailcam/issues/323), [#325](https://github.com/thesiclab/trailcam/issues/325)).
 - `/collab` gets its room back sooner after a dropped connection, on a relay that supports it ([#721](https://github.com/thesiclab/trailcam/issues/721)).
 - Shift+PgUp and Shift+PgDn scroll a pinned call on the split screen again. The input took these keys first ([#729](https://github.com/thesiclab/trailcam/issues/729)).
 - `notes-guard` also asks you before an agent rewords or removes a rule about its own behavior directly on a page in Essence, with the edit or write tool or a simple `sed` or `perl` replacement ([#773](https://github.com/thesiclab/trailcam/issues/773)).
 - Essence learning no longer takes text that Trailcam wrote for your own words: the prompt of a built-in command such as `/commit`, the repeats of `/loop`, a job you run again from the tray, and the plan text quoted around your notes when you refine a plan. What you type is still learned from, also after a command name ([#743](https://github.com/thesiclab/trailcam/issues/743)).
+- `notes-guard` no longer asks you about a status note because it records your approval or a one-time to-do that involves you. A lasting rule about the agent's behavior still needs your yes ([#750](https://github.com/thesiclab/trailcam/issues/750)).
+- Commands that run in a project follow that project's `bunfig.toml` and `.env` files again. Trailcam's own `BUN_OPTIONS` no longer reaches the bash tool, eval cells, hooks, services, MCP and language servers, debuggers and terminals; a value you set before you start Trailcam does, and Trailcam reads it at launch only. Trailcam itself still ignores a project's Bun settings ([#731](https://github.com/thesiclab/trailcam/issues/731)).
+- A project's `.env` no longer sets the names on a fixed list: runtime and directory settings of Trailcam's own processes, settings for programs that Trailcam and git start, such as `VISUAL` and `EDITOR`, the package registry, the profile, the auth broker, and choices that are yours, such as `PI_CONFIG_FILES`. MCP and language servers no longer get these names from a project's `.env` either: if a server needs one, such as `PYTHONPATH`, set it in your shell or `~/.env`. Values from your shell, `~/.env` and Trailcam's own `.env` files still apply, and a project's other values, `VIRTUAL_ENV` and `AWS_PROFILE` included, load as before. The [environment variables](https://github.com/thesiclab/trailcam/blob/main/docs/environment-variables.md) page says which names this covers.
+- Trailcam no longer takes the address of an AI or search provider, or the proxy to it, from a project's `.env`, for example `ANTHROPIC_BASE_URL`, `OPENAI_BASE_URL`, `OLLAMA_BASE_URL` or `HTTPS_PROXY`. Set it in your shell or `~/.env`. Commands that you or the agent run in the project still work with the project's values.
+- On Linux and macOS, `bun cli.js` and aliases made with `--alias` start Trailcam with the same Bun arguments as the `trailcam` command, so a project's `bunfig.toml` and `.env` no longer apply to the running Trailcam. An alias you already have restarts Trailcam once to get there; make it again with `--alias` to start that way directly.
 
 ### Removed
 
@@ -39,14 +49,6 @@
 - **Breaking:** The `local` and `sharpshooter` memory engines and the `/memory` command, with everything that worked only with them: the `learn` tool, `memory://` addresses, `ctx.memory` for extensions, and the `memory.backend`, `memories.*` and `sharpshooter.*` settings. Essence is the memory in Trailcam. A config that still names one of the engines or its settings starts normally and says so once; the files they saved stay where they are. `--tools` skips `learn` and says so. Auto-learn stays, with `manage_skill` only. If you build on Trailcam's code: `memory.backend` (also `"off"`), `memories.*` and `sharpshooter.*` passed in code now throw `Unknown setting`; `ExtensionRunner` lost its memory argument, so the later arguments move up one place; and the package exports `./memories` and `./memory-backend` with their subpaths are gone ([#747](https://github.com/thesiclab/trailcam/issues/747)).
 - **Breaking:** The Hindsight and Mnemopi memory engines, with their tools `retain`, `recall`, `reflect` and `memory_edit`, the `/memory mm` commands, the global scope of `learn`, their settings and the `memory` model role. A config that still selects one of them starts with memory off and says so once; your data stays where it is. `--tools` skips the names of the removed tools and says so ([#726](https://github.com/thesiclab/trailcam/issues/726)).
 - **Breaking:** Autoresearch: the `/autoresearch` command, its four experiment tools, its dashboard with `Ctrl+X` and `Ctrl+Shift+X`, and the `OMP_AUTORESEARCH_DB_DIR` variable. Old sessions still open and show its tool calls as plain cards, and its files on your disk stay where they are ([#725](https://github.com/thesiclab/trailcam/issues/725)).
-
-### Fixed
-
-- `notes-guard` no longer asks you about a status note because it records your approval or a one-time to-do that involves you. A lasting rule about the agent's behavior still needs your yes ([#750](https://github.com/thesiclab/trailcam/issues/750)).
-- Commands that run in a project follow that project's `bunfig.toml` and `.env` files again. Trailcam's own `BUN_OPTIONS` no longer reaches the bash tool, eval cells, hooks, services, MCP and language servers, debuggers and terminals; a value you set before you start Trailcam does, and Trailcam reads it at launch only. Trailcam itself still ignores a project's Bun settings ([#731](https://github.com/thesiclab/trailcam/issues/731)).
-### Changed
-
-- Extensions and custom tools import Trailcam's packages as `@thesiclab/trailcam-*`, for example `@thesiclab/trailcam-coding-agent`. The older names keep loading ([#720](https://github.com/thesiclab/trailcam/issues/720)).
 
 ## [5.0.0] - 2026-12-28
 

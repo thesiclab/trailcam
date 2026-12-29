@@ -187,6 +187,8 @@ describe("Bedrock cross-region inference-profile geo routing", () => {
 		["global", undefined, "us-east-1", undefined],
 		["eu", "eu-central-1", "eu-central-1", undefined],
 		["eu", "eu-central-1", "eu-west-3", "eu-west-3"],
+		// Not a region: the request stays on the AWS host.
+		["global", "other.example/x", "us-east-1", undefined],
 	] as const)("routes %s profile with ambient region %s to %s", async (geo, AWS_REGION, expected, region) => {
 		await withEnv({ ...NO_REGION, AWS_REGION }, async () => {
 			expect(await capturedRequestHost(bedrockModel(`${geo}.${OPUS}`), { region })).toBe(AWS_HOST(expected));
