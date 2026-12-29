@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- The `notes-guard` and `protected-files` popups say why the agent wants the change. A call with no reason or a very short one goes back to the agent once; if it still gives none, the popup says so ([#742](https://github.com/thesiclab/trailcam/issues/742)).
+
 ### Changed
 
 - The guess of your next message now comes from a small model of your chat model's own company. It reads only your last few messages and the replies to them, not the whole session. `modelRoles.tiny` names another model, and `trailcam stats --predictions` shows acceptance per model ([#736](https://github.com/thesiclab/trailcam/issues/736)).

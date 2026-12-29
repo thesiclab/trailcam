@@ -1919,6 +1919,11 @@ interface ToolCallEventBase extends ToolEventIdentity {
 	type: "tool_call";
 	/** The tool's own approval targets for this input, when known. Includes edit move destinations. */
 	getApprovalTargets?(): readonly string[] | undefined;
+	/**
+	 * What the agent says the call is for: its `i` field. Empty when it could say so and did not; undefined when the
+	 * call cannot carry one, such as a call from eval or with intent tracing off.
+	 */
+	intent?: string;
 }
 
 export interface BashToolCallEvent extends ToolCallEventBase {
