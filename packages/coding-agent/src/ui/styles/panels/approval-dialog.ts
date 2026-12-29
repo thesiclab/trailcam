@@ -40,6 +40,7 @@ import { appApproveKeys } from "../../../config/keybindings/matchers";
 import { expandKeyLabel } from "../../keys/hints";
 
 const DETAIL_ROWS = 8;
+const CHANGES = "See the changes";
 /** Rows of the reason that stay in view while the call above it scrolls. */
 const REASON_ROWS = 3;
 
@@ -69,6 +70,8 @@ interface ApprovalTerm {
 	readonly armed: boolean;
 	/** The deny key answers. */
 	readonly ready: boolean;
+	/** The link to the changed files shows. */
+	readonly changes: boolean;
 }
 
 defineRolePainter("col", "omp.approval", (node, cx): Block => {
@@ -189,6 +192,10 @@ function paintCard(node: UiNode, cx: PaintContext, term: Partial<ApprovalTerm>):
 		);
 		return { act: `choose:${id}`, rows };
 	});
+	if (term.changes) {
+		const link = theme.fg("accent", theme.style("underline", CHANGES));
+		blocks.push({ act: "changes", rows: [`${" ".repeat(keyWidth + 4)}${link}`] });
+	}
 	const answers = blocks.flatMap(block => block.rows);
 
 	// The choices carry their own keys; the rest is said here.

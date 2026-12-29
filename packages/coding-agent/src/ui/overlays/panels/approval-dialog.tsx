@@ -94,6 +94,8 @@ export interface ApprovalDialogOptions {
 	onTimeoutStart?(): void;
 	/** Input restarted the countdown. */
 	onTimeoutReset?(): void;
+	/** The split screen's "See the changes": shown while `shown`; it opens them and answers nothing. */
+	readonly changes?: { readonly shown: Accessor<boolean>; open(): void };
 	/** Rows of the terminal, which the split screen's card goes by. */
 	readonly screenRows?: Accessor<number>;
 	/** False while the host still gives the answer keys to a draft. */
@@ -354,6 +356,7 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 				screenRows: options.screenRows?.(),
 				armed: armedLook() && ready(),
 				ready: ready(),
+				changes: options.changes?.shown() ?? false,
 			})}
 			onKey={key => {
 				if (key.kind === "release") return false;
@@ -454,6 +457,7 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 					if (armed()) props.onApprove({ kind: "once" });
 				} else if (act === "deny") props.onDeny();
 				else if (act === "expand") toggle();
+				else if (act === "changes") options.changes?.open();
 				else if (act.startsWith("choose:")) {
 					resetCountdown();
 					click(act.slice("choose:".length));

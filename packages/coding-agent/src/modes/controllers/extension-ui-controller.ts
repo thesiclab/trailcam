@@ -92,7 +92,11 @@ import {
 import { htmlFormKeyHints } from "../../ui/styles/forms/html-form";
 import { swipeDeckKeyHints } from "../../ui/styles/forms/swipe-deck";
 import { formatKeyHint, formatKeyHints } from "../../ui/keys/hints";
-import { type ApprovalChoice, ApprovalDialog } from "../../ui/overlays/panels/approval-dialog";
+import {
+	type ApprovalChoice,
+	ApprovalDialog,
+	type ApprovalDialogOptions,
+} from "../../ui/overlays/panels/approval-dialog";
 import { AskDialog, AskDialogModel } from "../../ui/overlays/panels/ask-dialog";
 import { HookEditor, type HookEditorHandle, HookInput } from "../../ui/overlays/panels/hook-dialogs";
 import {
@@ -254,6 +258,8 @@ export class ExtensionUiController {
 	 */
 	#denyingSteering: readonly AgentMessage[] | undefined;
 	#toolUIContext: ExtensionUIContext | undefined;
+	/** Opens the changed files from an approval; the mode sets it once its pages exist. */
+	changes: ApprovalDialogOptions["changes"];
 	/** When the user last edited the composer's draft. */
 	#editedAt = 0;
 	constructor(private ctx: InteractiveModeContext) {
@@ -868,6 +874,7 @@ export class ExtensionUiController {
 									options: {
 										fullPrompt: prompt.full,
 										shellCommand: prompt.shellCommand,
+										changes: this.changes,
 										screenRows: () => this.ctx.shell.size().rows,
 										ready: () => !this.#keysHeld(),
 										strictKeys: cfgToolsApprovalKeys.get(this.ctx.settings) === "strict",

@@ -1,7 +1,7 @@
 /** @jsxImportSource @thesiclab/trailcam-tui */
 /** What asks the user something on the split screen: nothing hidden without a count, the answers always there (#729, #762). */
 import { afterEach, beforeAll, expect, test, vi } from "bun:test";
-import type { JSXNode, KeyEvent } from "@thesiclab/trailcam-tui";
+import { type JSXNode, type KeyEvent, signal } from "@thesiclab/trailcam-tui";
 import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { HtmlFormDialog, HtmlFormModel } from "../../../../src/ui/forms/html-form";
@@ -230,4 +230,19 @@ test("a click takes an answer of the plain question card", () => {
 	expect(sent).toEqual([]);
 	card.click("Never");
 	expect(sent).toEqual([["Never"]]);
+});
+
+test("the link to the changes shows only when there are some, opens them and leaves the request open", () => {
+	vi.useFakeTimers();
+	const shown = signal(false);
+	let opened = 0;
+	using card = approval("ls", { changes: { shown, open: () => void opened++ } });
+	expect(card.text()).not.toContain("See the changes");
+	shown.set(true);
+	vi.advanceTimersByTime(600);
+	card.click("See the changes");
+	expect(opened).toBe(1);
+	expect(card.answers).toEqual([]);
+	card.click("Deny");
+	expect(card.answers).toEqual(["deny"]);
 });
