@@ -54,7 +54,6 @@ import type {
 import type { CompactionResult } from "@oh-my-pi/pi-agent-core/compaction";
 import type { ContextUsage } from "../../modes/view-model/status-line/types";
 import type { LoopConditionConfig } from "../../modes/view-model/status-line/loop";
-import type { LivePhase } from "../../modes/view-model/apps/live-visualizer";
 import type { SlashCommandIconName } from "../../modes/view-model/theme/symbols";
 import type { ConfiguredThinkingLevel } from "../../utils/render-utils";
 import type { ContextBreakdown } from "../../session/context-usage";
@@ -103,7 +102,6 @@ export type {
 import type { ModelRegistry, ProviderConfigInput } from "../../config/model-registry";
 import type { PythonResult } from "../../eval/py/executor";
 import type { BashResult } from "../../exec/bash-executor";
-import type { LiveTranscript } from "../../live/controller";
 import type { ExecOptions, ExecResult } from "../../exec/exec";
 import type * as PiCodingAgent from "../../index";
 import type { LocalProtocolOptions } from "../../internal-urls/local-protocol";
@@ -982,50 +980,6 @@ export type ExtensionAnnotationsFactory = (
 	sendUserMessage: (text: string, options?: SendUserMessageOptions) => void,
 ) => ExtensionAnnotationsAPI;
 
-/** Options for {@link ExtensionContext.startLive}. */
-export interface ExtensionLiveStartOptions {
-	/**
-	 * SDP offer from the extension's own WebRTC peer, e.g. a browser `RTCPeerConnection` with one
-	 * sendrecv Opus audio track and an `oai-events` data channel. That peer carries all audio;
-	 * the host opens no microphone or speaker.
-	 */
-	sdpOffer: string;
-	/** Realtime voice; defaults to the `live.voice` setting. */
-	voice?: string;
-	/**
-	 * Template replacing the bundled live instructions, rendered with
-	 * `{ username, firstName }` like the bundled prompt.
-	 */
-	instructions?: string;
-	/**
-	 * Phase changes (`connecting`, `listening`, `working`, `muted`, `error`). `muted` is a request:
-	 * the host has no track to mute, so silence the peer's microphone track until the next phase.
-	 */
-	onPhase?(phase: LivePhase): void;
-	/** Streaming and final transcripts of both sides of the conversation. */
-	onTranscript?(transcript: LiveTranscript): void;
-	/**
-	 * Called exactly once when the session ends, with the failure that ended it if any. A start
-	 * that fails to connect calls it too, before `startLive` rejects.
-	 */
-	onEnd?(error?: Error): void;
-}
-
-/** A live voice session started by {@link ExtensionContext.startLive}. */
-export interface ExtensionLiveSession {
-	/** SDP answer to apply to the extension's peer. */
-	sdpAnswer: string;
-	/** Voice requested (`live.voice` or the start option); absent uses the account's selected voice. */
-	voice?: string;
-	/**
-	 * Ends the session; resolves once it has stopped. Safe to call repeatedly. The host has no media
-	 * peer, so it never sees the extension's peer go away: call this when that peer disconnects
-	 * (`connectionstatechange` to `failed` or `closed`, or the relay socket closing). Until then the
-	 * call stays open and the TUI keeps its live visualizer up.
-	 */
-	stop(): Promise<void>;
-}
-
 /** Context passed to extension event handlers. */
 export interface ExtensionContext {
 	/** UI methods for user interaction */
@@ -1160,13 +1114,6 @@ export interface ExtensionContext {
 	 * Optional for compatibility with hosts that do not provide side turns.
 	 */
 	runEphemeralTurn?(options: EphemeralTurnOptions): Promise<EphemeralTurnResult>;
-	/**
-	 * Start a live voice session (`live.provider`) bound to this session, like `/live`, but with audio on the
-	 * extension's own WebRTC peer (for example a browser on another device). Delegated work runs as
-	 * normal turns of this session. Rejects while another live session is active.
-	 * Optional: present only in hosts that run live sessions (currently interactive mode).
-	 */
-	startLive?(options: ExtensionLiveStartOptions): Promise<ExtensionLiveSession>;
 	/**
 	 * Run `run` as a background job of this session's agent and return its id at once. `wait`, `cancel`,
 	 * `proc://` and the job list treat it like a native job: cancelling aborts `signal`, the string `run`
@@ -2912,7 +2859,6 @@ export interface ExtensionContextActions {
 	setSkillHidden: (name: string, hidden: boolean) => Promise<void>;
 	getContextBreakdown?: () => Promise<ContextBreakdown | undefined>;
 	runEphemeralTurn?: (options: EphemeralTurnOptions) => Promise<EphemeralTurnResult>;
-	startLive?: (options: ExtensionLiveStartOptions) => Promise<ExtensionLiveSession>;
 }
 
 /** Actions for ExtensionCommandContext (ctx.* in command handlers). */

@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from "bun:test";
 import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
 import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { cfgSpeechEnabled, cfgSpeechMode } from "@oh-my-pi/pi-coding-agent/tts/settings";
-import { vocalizer } from "@oh-my-pi/pi-coding-agent/tts/vocalizer";
 import { createInteractiveModeContext } from "./helpers/interactive-mode-context";
 import { assistant, sessionEvent, useEventControllerEnv } from "./helpers/t-coding-agen-1";
 
@@ -77,19 +74,6 @@ describe("EventController message_update coalescing", () => {
 		);
 
 		expect(shownText()).toEqual([{ type: "text", text: "tok1 tok2" }]);
-	});
-
-	it("speaks every delta exactly once even when intermediate snapshots are coalesced away", async () => {
-		const { emit } = createStreamingFixture();
-		const pushDelta = vi.spyOn(vocalizer, "pushDelta");
-		cfgSpeechEnabled.set(settings, true);
-		cfgSpeechMode.set(settings, "assistant");
-
-		emit(...["one ", "one two ", "one two three "].map(messageUpdate));
-		vi.advanceTimersByTime(33);
-		await flushMicrotasks();
-
-		expect(pushDelta.mock.calls).toEqual([["one "], ["one two "], ["one two three "]]);
 	});
 
 	it("dispatches events queued behind an in-flight window flush strictly one after another", async () => {

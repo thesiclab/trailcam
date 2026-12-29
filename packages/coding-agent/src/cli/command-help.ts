@@ -153,10 +153,6 @@ export const renderSystemHelp = {
 		"Print the system prompt a fresh session in the current directory sends: settings, skills, rules, context files, extensions and MCP tools included",
 } satisfies CommandMetadata;
 
-export const sayHelp = {
-	description: "Synthesize text with the local TTS engine and play it through the speakers",
-} satisfies CommandMetadata;
-
 export const searchHelp = { description: "Test web search providers" } satisfies CommandMetadata;
 
 export const secretsHelp = {

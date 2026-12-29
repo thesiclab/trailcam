@@ -2,6 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
 import { expandTilde, getAgentDir, isEnoent, isRecord } from "@oh-my-pi/pi-utils";
+import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
 import { type SubagentLifecyclePayload, TASK_SUBAGENT_LIFECYCLE_CHANNEL } from "../task/session-observer-registry";
 import { onLearningFailed, onNeedsYou } from "./needs-you";
 
@@ -229,7 +230,7 @@ export const defaultSendDeps: SendDeps = {
 	fetch: (url, init) => fetch(url, init),
 	spawn: async (argv, env) => {
 		const child = Bun.spawn(argv, {
-			env: { ...process.env, ...env },
+			env: { ...commandEnv(process.env), ...env },
 			stdin: "ignore",
 			stdout: "ignore",
 			stderr: "ignore",

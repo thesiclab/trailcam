@@ -1,12 +1,12 @@
 /**
- * Bridges the progress events of the local model workers (tiny text models,
- * speech-to-text, text-to-speech) into the download registry: one tracker per
+ * Bridges the progress events of the local tiny text model
+ * worker into the download registry: one tracker per
  * in-flight model load, bytes aggregated across the model's files, and
  * side-runtime installs (`pkg@version`) shown as the current step.
  */
 import { type DownloadProgressUpdate, type DownloadTracker, trackDownload } from "./activity";
 
-/** Structural subset of the tiny/STT/TTS worker progress events. */
+/** Structural subset of the tiny worker progress events. */
 export interface ModelLoadProgressEvent {
 	modelKey: string;
 	status: "initiate" | "download" | "progress" | "progress_total" | "done" | "ready" | "error";

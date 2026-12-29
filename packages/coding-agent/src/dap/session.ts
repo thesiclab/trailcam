@@ -1,6 +1,7 @@
 import * as path from "node:path";
 import * as timers from "node:timers/promises";
 import { logger, ptree, raiseOomScore, untilAborted } from "@oh-my-pi/pi-utils";
+import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
 import { NON_INTERACTIVE_ENV } from "../exec/non-interactive-env";
 import { DapClient } from "./client";
 import type {
@@ -1332,7 +1333,7 @@ export class DapSessionManager {
 				cwd: path.resolve(session.cwd, args.cwd ?? "."),
 				stdin: "pipe",
 				env: {
-					...Bun.env,
+					...commandEnv(Bun.env),
 					...NON_INTERACTIVE_ENV,
 					...env,
 				},

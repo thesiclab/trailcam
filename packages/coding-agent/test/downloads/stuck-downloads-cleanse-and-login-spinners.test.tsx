@@ -2,7 +2,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "bun:test";
 import { type DownloadActivity, onDownloadActivity } from "@oh-my-pi/pi-coding-agent/downloads/activity";
 import { ModelDownloadActivity } from "@oh-my-pi/pi-coding-agent/downloads/model-downloads";
-import { ModelWorkerHost } from "@oh-my-pi/pi-coding-agent/subprocess/model-worker-host";
 import { TinyTitleClient } from "@oh-my-pi/pi-coding-agent/tiny/title-client";
 import { initTheme } from "@oh-my-pi/pi-coding-agent/ui/theme/service";
 import { createRoot, resolveChildren, type UiNode } from "@oh-my-pi/pi-tui";
@@ -34,7 +33,7 @@ function mountLoginDialog(state: LoginDialogState): { roles: () => string[]; dis
 }
 
 describe("PR 6: downloads, /cleanse, and login dialog stuck spinners", () => {
-	it("ModelDownloadActivity.failAllOpen and ModelWorkerHost.terminate mark open trackers failed", async () => {
+	it("ModelDownloadActivity.failAllOpen marks open trackers failed", async () => {
 		const activities: DownloadActivity[] = [];
 		const stop = onDownloadActivity(a => activities.push(a));
 		try {
@@ -47,29 +46,6 @@ describe("PR 6: downloads, /cleanse, and login dialog stuck spinners", () => {
 			expect(failed).toHaveLength(2);
 			expect(failed.map(a => a.label)).toEqual(["model:a", "model:b"]);
 			expect(failed.every(a => a.error === "shutdown reason")).toBe(true);
-
-			// ModelWorkerHost.terminate() closes any open tracker left behind after an aborted download.
-			activities.length = 0;
-			const host = new ModelWorkerHost<
-				"whisper",
-				{ type: "ping"; id: string },
-				{ type: "pong"; id?: string; event?: { modelKey: "whisper"; status: "initiate"; name?: string } },
-				{ kind: "transcribe"; modelKey: "whisper" },
-				{ modelKey: "whisper"; status: "initiate"; name?: string }
-			>({
-				name: "stt",
-				workerArg: "__omp_worker_stt",
-				modelLabel: key => `STT ${key}`,
-				handleMessage: () => {},
-				failRequest: () => {},
-			});
-			host.emitProgress({ modelKey: "whisper", status: "initiate", name: "onnxruntime-node@1.22.0" });
-			await host.terminate();
-
-			expect(activities).toEqual([
-				expect.objectContaining({ label: "STT whisper", state: "running" }),
-				expect.objectContaining({ label: "STT whisper", state: "failed", error: "stt worker terminated" }),
-			]);
 
 			// TinyTitleClient.terminate() delegates to failAllOpen("tiny worker terminated").
 			const failAllOpenSpy = vi.spyOn(ModelDownloadActivity.prototype, "failAllOpen");

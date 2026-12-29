@@ -8,7 +8,7 @@ export * from "./openai-transcriptions";
 export * from "./types";
 export * from "./xai-stt";
 
-/** Catalog APIs {@link transcribeAudio} serves; dictation and the gateway gate on these. */
+/** Catalog APIs {@link transcribeAudio} serves; the gateway gates on these. */
 export const TRANSCRIPTION_APIS = ["openai-transcriptions", "xai-stt"] as const;
 export type TranscriptionApi = (typeof TRANSCRIPTION_APIS)[number];
 

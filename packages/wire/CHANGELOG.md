@@ -4,6 +4,7 @@
 
 ### Removed
 
+- Removed the live audio queries, replies and events, and `TspAudioEndpoint` ([#727](https://github.com/thesiclab/trailcam/issues/727)).
 - Removed `MAX_SPOTLIGHT_BODY_BYTES` ([#617](https://github.com/thesiclab/trailcam/issues/617)).
 - Removed `STREAM_AUTH_PROVIDER`, `STREAM_AUTH_ENV` and the `STENCIL_*_HEADER` names ([#618](https://github.com/thesiclab/trailcam/issues/618)).
 

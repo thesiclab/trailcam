@@ -1,6 +1,7 @@
 /** `/login` runs agy's own sign-in, then exports its isolated consumer grant. */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
 import type { Subprocess } from "bun";
 import * as AIError from "../../error";
 import { agyGeminiDir, resolveAgyBinary } from "../../providers/antigravity-cli/binary";
@@ -182,7 +183,7 @@ export async function loginAntigravityCli(ctrl: OAuthController): Promise<OAuthC
 				stdin: "pipe",
 				stdout: "pipe",
 				stderr: "pipe",
-				env: { ...Bun.env, ...agyCredentialEnv(), AGY_CLI_DISABLE_AUTO_UPDATE: "1" },
+				env: { ...commandEnv(Bun.env), ...agyCredentialEnv(), AGY_CLI_DISABLE_AUTO_UPDATE: "1" },
 			},
 		);
 		child = process;

@@ -53,7 +53,7 @@ describe("ModelDownloadActivity", () => {
 		vi.spyOn(Date, "now").mockReturnValue(1_000);
 		const recorder = record();
 		stop = recorder.stop;
-		const downloads = new ModelDownloadActivity(() => "Phonon 31M");
+		const downloads = new ModelDownloadActivity(() => "LFM2.5 230M");
 
 		downloads.observe({ modelKey: "m", status: "initiate", name: "onnxruntime-node@1.22.0" });
 		downloads.observe({ modelKey: "m", status: "error" }, "bun install exited 1");
@@ -65,7 +65,7 @@ describe("ModelDownloadActivity", () => {
 	it("reports a first-use failure that precedes any progress once, and never after the model loaded", () => {
 		const recorder = record();
 		stop = recorder.stop;
-		const downloads = new ModelDownloadActivity(() => "Whisper small");
+		const downloads = new ModelDownloadActivity(() => "LFM2.5 350M");
 
 		downloads.observe({ modelKey: "offline", status: "error" }, "TypeError: Unable to connect\n    at fetch");
 		downloads.observe({ modelKey: "offline", status: "error" }, "TypeError: Unable to connect\n    at fetch");

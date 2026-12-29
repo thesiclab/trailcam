@@ -9,6 +9,7 @@ import {
 	WhichCachePolicy,
 	type WhichOptions,
 } from "@oh-my-pi/pi-utils";
+import { launchCommandEnv } from "@oh-my-pi/pi-utils/env";
 import { YAML } from "bun";
 import type { ClaudePluginRoot } from "../discovery/helpers";
 import {
@@ -377,7 +378,12 @@ function typescriptSpeaksLsp(tscPath: string, cwd: string): boolean {
 	const packageDir = typescriptPackageDir(tscPath);
 	if (packageDir !== null) return !fs.existsSync(path.join(packageDir, "lib", "tsserver.js"));
 	try {
-		const { stdout } = Bun.spawnSync([tscPath, "--version"], { cwd, stderr: "ignore", timeout: 3_000 });
+		const { stdout } = Bun.spawnSync([tscPath, "--version"], {
+			cwd,
+			env: launchCommandEnv(),
+			stderr: "ignore",
+			timeout: 3_000,
+		});
 		const major = /^Version (\d+)\./.exec(stdout.toString())?.[1];
 		return major !== undefined && Number(major) >= 7;
 	} catch {

@@ -57,7 +57,6 @@ pub mod ipc;
 pub mod js;
 pub mod keys;
 pub mod line_match;
-pub mod live;
 pub mod memory;
 pub mod mermaid;
 mod nonce;
@@ -89,7 +88,6 @@ pub(crate) mod testing;
 pub mod text;
 pub mod tokens;
 pub mod transcripts;
-pub mod tts;
 pub(crate) mod utils;
 pub mod workspace;
 

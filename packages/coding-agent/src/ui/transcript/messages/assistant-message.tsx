@@ -4,7 +4,6 @@
  * in order, keyed by content index so streamed deltas reach a native terminal
  * as appends to the same node.
  *
- * - A voice model's spoken reply is accented italic plain text, not Markdown.
  * - Text is `md`; the block being written carries `stream: true` until the
  *   reply settles. Relative links are handed to native terminals resolved
  *   (once the block closes). A settled reply's ```svg fences become rasters
@@ -54,7 +53,6 @@ import {
 	speculativeStreamingSource,
 	stripMarkdownComments,
 } from "@oh-my-pi/pi-tui/text/markdown/index";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { formatDuration, formatNumber, logger } from "@oh-my-pi/pi-utils";
 import type { TspSpan } from "@oh-my-pi/pi-wire";
@@ -153,8 +151,6 @@ export interface AssistantMessageModel {
 	readonly toolResultMedia?: Reactive<ReadonlyMap<string, ToolResultMedia>>;
 	/** Session-resolved destinations of relative prose links. */
 	readonly linkTargets?: Reactive<ReadonlyMap<string, string>>;
-	/** Render a spoken transcript as accented, italic text, not Markdown. */
-	readonly spoken?: boolean;
 	/** Show the whole turn-ending error. */
 	readonly errorExpanded?: Reactive<boolean>;
 	/** The same error is pinned above the composer (the terminal then keeps only the expanded inline copy). */
@@ -235,7 +231,6 @@ type Part =
 			marks?: readonly TspSpan[];
 			termChips?: readonly RichTextTermChip[];
 	  }
-	| { kind: "spoken"; text: string }
 	| { kind: "chart"; source: string | Promise<void> }
 	| { kind: "svg"; source: string }
 	| { kind: "embed"; html: string }
@@ -563,11 +558,6 @@ export function AssistantMessageBlock(props: {
 			if (content.type !== "thinking") finishThinking();
 			if (content.type === "text") {
 				const rendered = renderedBlocks?.[i] ?? content.text;
-				if (model.spoken) {
-					const text = providerDisplayText(rendered.trim(), obfuscator, streaming, wireRefs);
-					out.set(`t${i}`, { kind: "spoken", text: replaceTabs(text) });
-					continue;
-				}
 				let count = 0;
 				const slot = (): string => (count++ === 0 ? `t${i}` : `t${i}.${count - 1}`);
 				const setText = (raw: string, part: Extract<Part, { kind: "text" }>): void => {
@@ -970,19 +960,6 @@ function ReplyPart(props: {
 	const initial = untrack(props.part);
 	const kind = initial?.kind;
 	const slot = props.slot;
-	if (kind === "spoken") {
-		return (
-			<text
-				key={slot}
-				role="omp.assistant.spoken"
-				wrap="word"
-				spans={() => {
-					const part = props.part();
-					return part?.kind === "spoken" ? [{ t: part.text, s: "accent em" }] : [];
-				}}
-			/>
-		);
-	}
 	if (kind === "text") {
 		const text = (): Extract<Part, { kind: "text" }> | undefined => {
 			const part = props.part();

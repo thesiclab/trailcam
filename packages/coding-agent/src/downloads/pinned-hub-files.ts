@@ -1,6 +1,6 @@
 /**
  * Pinned Hugging Face file installs for on-device model weights (SmolLM2
- * word completion, the local TTS checkpoint): every file fetched from one repo
+ * word completion): every file fetched from one repo
  * revision and verified by size and SHA-256, installed under a cross-process
  * lock as `.part` downloads renamed into place, and stamped with a ready
  * marker listing every digest, so a warm start is one small read and any

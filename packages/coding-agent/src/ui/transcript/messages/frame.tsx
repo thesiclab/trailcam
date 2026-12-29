@@ -8,15 +8,11 @@
  *   hide its persisted message).
  * - With `collapseAfterLines`, the card is collapsible and clamps the body
  *   while collapsed.
- * - `/live` delegations show as a compact callout; the user's finished spoken
- *   turn ({@link SpokenTurnBlock}) reads as a right-aligned bubble.
  *
  * Terminal look: `omp.custom*` / `omp.hook` (`src/ui/styles/messages/frame.ts`).
  */
 import { computed, type JSXNode, type Reactive, untrack } from "@oh-my-pi/pi-tui";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
 import type { TspTone } from "@oh-my-pi/pi-wire";
-import { LIVE_DELEGATION_MESSAGE_TYPE } from "../../../session/transcript/messages";
 import { cardExpansion } from "../expansion";
 
 /** The message a frame shows. */
@@ -118,28 +114,13 @@ export function MessageFrame(props: MessageFrameProps): JSXNode {
 	};
 }
 
-/** An extension's custom message (`custom` role; legacy hook messages and live delegations included). */
+/** An extension's custom message (`custom` role; legacy hook messages included). */
 export function CustomMessageBlock(props: {
 	message: FramedMessage & { readonly role?: string };
 	expanded: Reactive<boolean>;
 	renderer?: FrameRenderer;
 	onToggle?: (expanded: boolean) => void;
 }): JSXNode {
-	if (props.message.customType === LIVE_DELEGATION_MESSAGE_TYPE) {
-		const text = replaceTabs(messageText(props.message.content));
-		return (
-			<col role="omp.custom.delegation">
-				<text
-					key="request"
-					wrap="word"
-					spans={[
-						{ t: "Delegated to agent · ", s: "muted strong" },
-						{ t: text, s: "muted em" },
-					]}
-				/>
-			</col>
-		);
-	}
 	const hook = props.message.role === "hookMessage";
 	// Item 17 and Essence messages carry Trailcam's own mark.
 	const trailcam = /^(?:item17|essence)/.test(props.message.customType ?? "");
@@ -152,15 +133,6 @@ export function CustomMessageBlock(props: {
 			expanded={props.expanded}
 			onToggle={props.onToggle}
 		/>
-	);
-}
-
-/** What the user said in a `/live` call, shown in a right-aligned bubble once final. */
-export function SpokenTurnBlock(props: { text: string }): JSXNode {
-	return (
-		<row role="omp.user.spoken" justify="end">
-			<text wrap="word" spans={[{ t: replaceTabs(props.text), s: "customMessageLabel em" }]} />
-		</row>
 	);
 }
 
