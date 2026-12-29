@@ -739,11 +739,15 @@ it("includes title and kind for a coordination write suppressed from the ACP too
 			extensionRunner: true,
 			loopSteeringSignal: new AbortController().signal,
 			responses: [
-				toolCallResponse("ollama:0:write", "write", { path: "first.txt", content: "hello" }),
+				toolCallResponse("ollama:0:write", "write", {
+					path: "first.txt",
+					content: "hello",
+					i: "The next step of this test reads the greeting in this file",
+				}),
 				toolCallResponse("ollama:0:write", "write", {
 					path: "agent://peer",
 					content: "hello",
-					i: "Ask peer for help",
+					i: "Ask the peer for help with the next step of this test",
 				}),
 				{ content: ["done"] },
 			],

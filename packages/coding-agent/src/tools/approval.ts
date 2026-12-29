@@ -751,9 +751,9 @@ export function formatApprovalArguments(args: unknown, options?: { showEmpty?: b
 	return [`Arguments:\n${truncateForPrompt(formatted, options?.maxChars)}`];
 }
 
-/** The prompt's header rows: tool name, MCP origin, and the reason it asks. */
-function approvalHeader(tool: ApprovalSubject, reason?: string): string[] {
-	const lines = [`Allow tool: ${tool.name}`];
+/** The prompt's header rows: tool name, why the agent wants it, MCP origin, and the reason it asks. */
+function approvalHeader(tool: ApprovalSubject, reason?: string, why?: string): string[] {
+	const lines = [`Allow tool: ${tool.name}`, ...(why ? [why] : [])];
 
 	if (tool.name.startsWith("mcp__") && tool.approval === undefined) {
 		lines.push("Origin: MCP server tool");
@@ -922,6 +922,8 @@ export async function buildApprovalPrompt(
 	tool: ApprovalSubject,
 	args: unknown,
 	options: {
+		/** The agent's reason for the call, as its `Why:` line. */
+		why?: string;
 		reason?: string;
 		appendix?: readonly string[];
 		sessionSubject?: string;
@@ -930,7 +932,7 @@ export async function buildApprovalPrompt(
 	} = {},
 ): Promise<ExtensionApprovalPrompt> {
 	const { reason, appendix = [], sessionSubject, sanitizeText = (text: string) => text } = options;
-	const header = approvalHeader(tool, reason);
+	const header = approvalHeader(tool, reason, options.why);
 	const details = approvalDetails(tool, args);
 	const session = sessionSubject === undefined ? undefined : `Approve ${sessionSubject} for this session`;
 	const folder = options.grants ? approvalFolderCandidate(tool, args) : undefined;
@@ -1227,6 +1229,7 @@ export async function requestApproval(
 	tool: ApprovalSubject,
 	args: unknown,
 	options: {
+		why?: string;
 		reason?: string;
 		appendix?: readonly string[];
 		sessionSubject?: string;

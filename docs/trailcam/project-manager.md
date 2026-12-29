@@ -46,7 +46,7 @@ The coordinator does not receive the rest of your chat automatically. The queue 
 | `/pm refresh` | Check the original runs and PRs again. An unknown result is not a restart instruction. |
 | `/pm cancel REQUEST REASON` | Record a cancellation, not a successful delivery. |
 
-A hold, cancellation or revocation does not terminate an already running job. Grants do not remove normal tool approvals, supply credentials or override site policy. Crew receives a private copy of the spec you approved, not later edits to the original file.
+A hold, cancellation or revocation does not terminate an already running job. Grants do not remove normal tool approvals, supply credentials or override site policy. When a launch needs such an approval, its popup has the line **Why** with the reason the agent gave when it picked the step up. A check that the queue starts by itself has no such line. Crew receives a private copy of the spec you approved, not later edits to the original file.
 
 For a merge, name the destination branch and the owner who will land the PR. The PM tracks the handoff and checks that the approved head actually merged into that branch. It does not merge the PR itself. A changed head requires fresh checks, review and scoped authority.
 
