@@ -3,6 +3,7 @@ import { isIP } from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
 import type { ExtensionAPI, ExtensionContext, KeyId } from "@thesiclab/trailcam-coding-agent";
+import type { Item17State } from "@thesiclab/trailcam-coding-agent/trailcam/item17-home";
 import agentInstructions from "./agent-instructions.md" with { type: "text" };
 import { type AccessMap, type AccessSite, accessMap, askRules } from "./access";
 import { operatorApi } from "./api";
@@ -196,7 +197,26 @@ export default async function item17(
 	let sasWatch: SasWatch | undefined;
 	let sasDialog: AbortController | undefined;
 	let access: AccessMap | undefined;
+	let stopAnswering: (() => void) | undefined;
+	/** Send the `/item17` page what the monitors above last read; this reads nothing itself. */
+	function publish() {
+		const q = operator?.queue.current;
+		const state: Item17State = {
+			approvals: q && {
+				windowUntil: q.window_until === null ? null : q.window_until * 1000,
+				waiting: q.reviews.map(({ who, operation, tier }) => ({ who, operation, tier })),
+			},
+			sas: sasWatch?.current(),
+			doors: access?.doorCount(),
+		};
+		pi.events.emit("item17:state", state);
+	}
 	function stop() {
+		if (stopAnswering) {
+			stopAnswering();
+			stopAnswering = undefined;
+			pi.events.emit("item17:state", {});
+		}
 		tierDialog?.abort();
 		cancelDialog?.abort();
 		sasDialog?.abort();
@@ -285,6 +305,7 @@ export default async function item17(
 		startState(ctx, renewClash || renewConflict ? null : renewShortcut);
 		if (!operatorSession) return;
 		operatorUi = ctx.ui;
+		stopAnswering = pi.events.on("item17:ask", publish);
 		if (!config) {
 			ctx.ui.notify(badConfig, "error");
 			return;
@@ -316,6 +337,7 @@ export default async function item17(
 				signers: config.signers,
 				status: readSas && (async () => sasReading(await readSas())),
 				watch: sasWatch,
+				updated: publish,
 			},
 		);
 	}

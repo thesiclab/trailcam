@@ -97,7 +97,7 @@ function confirm(prompt: string): boolean | undefined {
 	}
 }
 
-type HostState = "installed" | "incomplete" | "absent";
+export type HostState = "installed" | "incomplete" | "absent";
 
 function readHostState(cli: string, env: NodeJS.ProcessEnv): HostState | undefined {
 	try {

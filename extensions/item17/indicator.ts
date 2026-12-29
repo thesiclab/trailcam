@@ -199,10 +199,13 @@ export function monitor(
 		signers,
 		status,
 		watch,
+		updated,
 	}: {
 		signers?: string;
 		status?: () => Promise<Sas | undefined>;
 		watch?: SasWatch;
+		/** Called after every poll, answered or not. */
+		updated?: () => void;
 	} = {},
 ): OperatorMonitor {
 	const life = new AbortController();
@@ -235,6 +238,7 @@ export function monitor(
 			}
 		if (life.signal.aborted) return;
 		queue.update(q, key);
+		updated?.();
 		timer = setTimeout(tick, 1000);
 		timer.unref();
 	}
