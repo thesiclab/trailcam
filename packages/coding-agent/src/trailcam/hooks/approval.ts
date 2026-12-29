@@ -6,6 +6,7 @@ import { expandTilde } from "@oh-my-pi/pi-utils/path";
 import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
 import { executablePolicy } from "../../extensibility/executable-policy";
 import type { ExtensionAPI, ToolCallEvent } from "../../extensibility/extensions/types";
+import type { ThreadId } from "../../thread/identity";
 import type { ThreadService } from "../../thread/services";
 import { isShellEnvironmentAssignment, tokenizeShellSegments } from "../../tools/shell-tokenize";
 import {
@@ -266,7 +267,8 @@ function reviewHook(
 	const files = hookScripts(agentDir, hook, cwd, env).map((file): ReviewedFile => {
 		if (!path.isAbsolute(file)) return { path: file, canonical: undefined, project: false, state: "new" };
 		const canonical = canonicalPath(file);
-		return canonical && isAlways(approvals, agentDir, canonical)
+		// A module loads only in an approved version.
+		return canonical && !hook.file && isAlways(approvals, agentDir, canonical)
 			? { path: file, canonical, project: false, state: "approved" }
 			: reviewFile(approvals, file, cwd, false, canonical);
 	});
@@ -341,7 +343,7 @@ interface Change {
 	title: string;
 	/** Saved when the user approves. */
 	approvals: Approval[];
-	/** The lasting yes the user can also give, to the scripts of a hook with a new or changed one. */
+	/** The lasting yes the user can also give, to the new and changed scripts of a hook's command. */
 	always?: Approval[];
 	/** Why it cannot be approved. */
 	problem?: string;
@@ -386,8 +388,8 @@ export function hookChanges(agentDir: string, file: UserHooksFile, cwd: string, 
 		if (approved) continue;
 		const change: Change = { key: entry.path + entry.sha256, name: hook.name, title: "", approvals: [entry] };
 		const waiting: (Content & { new?: boolean })[] = known?.sha256 === entry.sha256 ? [] : [entry];
-		if (files.some(({ state }) => state !== "approved"))
-			change.always = files.flatMap(({ canonical }) => (canonical ? alwaysApproval(agentDir, canonical) : []));
+		const open = files.flatMap(({ canonical, state }) => (canonical && state !== "approved" ? canonical : []));
+		if (hook.run && open.length) change.always = [...new Set(open)].map(script => alwaysApproval(agentDir, script));
 		const rows: string[] = [];
 		// Seen from another folder, only the project's scripts move. A path with a space, `:` or `=` may be misread.
 		const clear = hook.run && files.every(file => !/[\s:=]/.test(path.relative(cwd, file.path)));
@@ -427,6 +429,10 @@ export function hookChanges(agentDir: string, file: UserHooksFile, cwd: string, 
 /** Contents the user was asked about in this session. */
 const asked = new Set<string>();
 let reviewing = false;
+/** Open calls that change a hook, by {@link holdReview}'s key, with the worker thread they run in. */
+const openCalls = new Map<string, ThreadId | undefined>();
+/** The review that waits for them. */
+let held: { agentDir: string; cwd: string } | undefined;
 
 async function askAboutChanges(agentDir: string, cwd: string): Promise<void> {
 	// Without the launch environment the user's own hooks never run.
@@ -435,6 +441,11 @@ async function askAboutChanges(agentDir: string, cwd: string): Promise<void> {
 	reviewing = true;
 	try {
 		for (;;) {
+			// The popup shows the reason of such a call, which is saved when it ends.
+			if (openCalls.size) {
+				held = { agentDir, cwd };
+				return;
+			}
 			// Read again each time: files can change while a question is open.
 			const { source } = currentHooks(agentDir);
 			if (!source) return;
@@ -470,22 +481,56 @@ async function askAboutChanges(agentDir: string, cwd: string): Promise<void> {
 	}
 }
 
+function endCall(key: string): void {
+	if (!openCalls.delete(key) || openCalls.size || !held) return;
+	const { agentDir, cwd } = held;
+	held = undefined;
+	reviewHooks(agentDir, cwd);
+}
+
+interface Review {
+	ask(agentDir: string, cwd: string): unknown;
+	hold(key: string): unknown;
+	release(key: string): unknown;
+}
 /** A worker thread leaves the review to the main thread. */
-let review: (agentDir: string, cwd: string) => unknown = askAboutChanges;
+let review: Review = { ask: askAboutChanges, hold: key => openCalls.set(key, undefined), release: endCall };
 
 /** Ask the user about new and changed hooks, without holding up the caller. */
 export function reviewHooks(agentDir: string, cwd: string): void {
-	void (async () => review(agentDir, cwd))().catch((error: unknown) =>
+	void (async () => review.ask(agentDir, cwd))().catch((error: unknown) =>
 		logger.warn("Could not ask about changed hooks", { error: errorMessage(error) }),
+	);
+}
+
+/** Let the review wait until {@link releaseReview} gets the same key. */
+export async function holdReview(key: string): Promise<void> {
+	try {
+		await review.hold(key);
+	} catch (error) {
+		logger.warn("Could not hold the question about changed hooks", { error: errorMessage(error) });
+	}
+}
+
+export function releaseReview(key: string): void {
+	void (async () => review.release(key))().catch((error: unknown) =>
+		logger.warn("Could not release the question about changed hooks", { error: errorMessage(error) }),
 	);
 }
 
 /** Lets a worker thread have the main thread ask about hooks. */
 export const hookReviewThreadService: ThreadService = {
 	name: "hook-review",
-	globals: () => askAboutChanges,
+	globals: ({ threadId }): Review => ({
+		ask: askAboutChanges,
+		hold: key => void openCalls.set(key, threadId),
+		release: endCall,
+	}),
+	onWorkerExit({ threadId }) {
+		for (const [key, thread] of openCalls) if (thread === threadId) endCall(key);
+	},
 	boot(globals) {
-		review = globals as typeof review;
+		review = globals as Review;
 	},
 };
 

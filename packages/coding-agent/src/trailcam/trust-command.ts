@@ -99,8 +99,10 @@ export async function runTrustCommand(args: string[]): Promise<number> {
 		if (values.remove) {
 			let removed: string | undefined;
 			await editApprovals(cwd, entries => {
-				const named = (entry: Approval) =>
-					entry.path === absolute || entry.path === canonical || isHooksPart(entry, absolute);
+				const named = (entry: Approval) => {
+					const file = alwaysAllowed(entry)?.script ?? entry.path;
+					return file === absolute || file === canonical || isHooksPart(entry, absolute);
+				};
 				if (!entries.some(named)) return undefined;
 				removed = entries.find(entry => entry.path === absolute || entry.path === canonical)?.path ?? absolute;
 				return entries.filter(entry => !named(entry));
