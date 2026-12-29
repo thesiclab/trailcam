@@ -32,7 +32,7 @@
  */
 import { logger } from "@thesiclab/trailcam-utils";
 import { widthEpoch } from "../../text/width";
-import type { FramePlan, HistoryBatch, TerminalWriteOptions } from "../contract";
+import type { FramePlan, HistoryBatch, RetainedScreen, TerminalWriteOptions } from "../contract";
 import { dropCutImages, RESERVED_ROW } from "../images/anchor";
 import { kittyReferences } from "../images/kitty";
 import { alternatePlacement, rasterDamage } from "../images/viewport";
@@ -114,8 +114,8 @@ export interface FrameImages {
 	 * sent on one is unknown to the other.
 	 */
 	takeSequences(screen: Screen, rows: readonly string[]): ImageSequences;
-	/** The alternate screen was entered: kitty and Ghostty start it with an empty image store. */
-	enteredAlternate?(): void;
+	/** A fresh alternate screen has an empty image store; a retained one still holds the outgoing IDs. */
+	enteredAlternate?(previousIds?: readonly number[]): void;
 	/**
 	 * The main screen and its history are being erased (the erase precedes
 	 * the next sequences): an erase frees every image left without a
@@ -300,6 +300,7 @@ export class FrameWriter {
 
 	// Alternate screen.
 	#alt = false;
+	#inheritedImageIds?: readonly number[];
 	/** The alternate screen shows a fullscreen frame (otherwise a resize borrow). */
 	#fullscreen = false;
 	/** Rows on the alternate screen, null to repaint all. */
@@ -375,6 +376,14 @@ export class FrameWriter {
 		return this.#rows;
 	}
 
+	get shellAnchor(): RetainedScreen["shell"] {
+		return { row: this.#topKnown() ? this.#topLo : null, partialLine: this.#partialShellLine };
+	}
+
+	get fullscreen(): boolean {
+		return this.#started && this.#alt && this.#fullscreen;
+	}
+
 	get frameCurrent(): boolean {
 		return this.#started && this.#frameCurrent;
 	}
@@ -405,7 +414,11 @@ export class FrameWriter {
 	 * known (CPR at startup); otherwise the viewport top stays unknown until
 	 * content fills the screen.
 	 */
-	start(cursor?: { readonly row: number; readonly col: number } | null, deferShellLine = false): void {
+	start(
+		cursor?: { readonly row: number; readonly col: number } | null,
+		deferShellLine = false,
+		inherited?: RetainedScreen,
+	): void {
 		this.#epoch++;
 		this.#started = true;
 		this.#frameCurrent = false;
@@ -416,8 +429,10 @@ export class FrameWriter {
 		this.#cursorCol = 0;
 		this.#extent = 1;
 		this.#visible = undefined;
-		this.#alt = false;
-		this.#fullscreen = false;
+		this.#alt = inherited !== undefined;
+		this.#fullscreen = this.#alt;
+		this.#altPlacements = undefined;
+		this.#inheritedImageIds = inherited?.imageIds;
 		this.#altShown = null;
 		this.#altShownGraphics = false;
 		this.#altNormalized.clear();
@@ -433,8 +448,10 @@ export class FrameWriter {
 		this.#refill = undefined;
 		this.#pushed = [];
 		this.#pushedCursor = undefined;
-		this.#partialShellLine = deferShellLine && (!cursor || cursor.col > 0);
-		if (cursor) {
+		this.#partialShellLine = inherited?.shell.partialLine ?? (deferShellLine && (!cursor || cursor.col > 0));
+		if (inherited && inherited.shell.row !== null) {
+			this.#topLo = this.#topHi = Math.min(inherited.shell.row, this.#rows - 1);
+		} else if (cursor) {
 			let row = Math.min(Math.max(0, cursor.row), this.#rows - 1);
 			if (cursor.col > 0 && !this.#partialShellLine) {
 				// Leave a partial line the shell left behind.
@@ -631,7 +648,7 @@ export class FrameWriter {
 	 * autowrap and the cursor. The caller restores input modes and flushes the
 	 * sink.
 	 */
-	stop(emergency = false): void {
+	stop(emergency = false, retainAlternate = false): void {
 		if (!this.#started) return;
 		this.#epoch++;
 		this.#started = false;
@@ -644,6 +661,8 @@ export class FrameWriter {
 		const fill = emergency ? undefined : this.#fill;
 		this.#fill = undefined;
 		this.#refill = undefined;
+		// The workspace keeps this frame until its next owner paints every row. Input modes still drain.
+		if (retainAlternate && this.#alt && this.#fullscreen) return;
 		const leaveAlt = this.#alt ? this.#leaveAlt() : "";
 		const pendingLeaveAlt = leaveAlt || this.#unflushedLeaveAlt;
 		this.#stoppedRestore = {
@@ -1281,6 +1300,10 @@ export class FrameWriter {
 	}
 
 	#paintAlternate(rows: readonly string[], cursor: FramePlan["cursor"], prefix: string, fullscreen: boolean): void {
+		if (this.#inheritedImageIds) {
+			this.#options.images?.enteredAlternate?.(this.#inheritedImageIds);
+			this.#inheritedImageIds = undefined;
+		}
 		let lead = this.#alt ? prefix : prefix + this.#enterAlt();
 		let body = "";
 		this.#fullscreen = fullscreen;

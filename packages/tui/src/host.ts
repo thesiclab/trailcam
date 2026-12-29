@@ -36,7 +36,7 @@ import {
 } from "./term/backend";
 import type { Theme } from "./theme/contract";
 import { prepareHighlighting } from "./text/highlight";
-import type { FramePlan, InputEvent, TerminalDriver } from "./driver/contract";
+import type { FramePlan, InputEvent, RetainedScreen, TerminalDriver } from "./driver/contract";
 import type { MouseTracking } from "./driver/io";
 import { CURSOR_HIDE } from "./driver/output/ansi";
 import { logger } from "@thesiclab/trailcam-utils";
@@ -176,9 +176,13 @@ export interface Host {
 	/**
 	 * Hand the terminal to `run` (an external editor, a job-control stop): rendering and input pause
 	 * and the terminal is restored; once `run` settles the driver starts again and the display is
-	 * redrawn whole.
+	 * redrawn whole. For a fullscreen-to-fullscreen handoff, supply `retainedScreen`: keep the frame
+	 * while parked and adopt the screen on return if the callback says the other owner retained it.
 	 */
-	suspend<R>(run: () => Promise<R>): Promise<R>;
+	suspend<R>(
+		run: (screen?: RetainedScreen) => Promise<R>,
+		retainedScreen?: () => RetainedScreen | undefined,
+	): Promise<R>;
 	/**
 	 * Observe every frame the terminal renderer presents (never called natively: Tern draws the
 	 * surface itself). Returns the removal.
@@ -381,7 +385,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
 	});
 	watchdog.start();
 	try {
-		await driver.start();
+		await driver.start(options.driver?.inheritedScreen);
 	} catch (error) {
 		offEarly();
 		watchdog.stop();
@@ -572,20 +576,29 @@ export async function startHost(options: HostOptions): Promise<Host> {
 			openSearch: () => backend.openSearch(),
 			copySelection: () => backend.copySelection(),
 			extendSelection: motion => backend.extendSelection(motion),
-			async suspend(run) {
+			async suspend(run, retainedScreen) {
 				backend.renderNow();
 				backend.stop();
-				await driver.stop();
+				let screen: RetainedScreen | undefined;
 				try {
-					return await run();
+					if (retainedScreen) screen = await driver.park();
+					else await driver.stop();
+				} catch (error) {
+					if (!stopped) backend.start();
+					throw error;
+				}
+				try {
+					return await run(screen);
 				} finally {
-					await driver.start();
-					// A fullscreen session that never wrote history has nothing to redraw on the normal
-					// screen (a reset would clear it at exit): its next frame paints the alternate screen whole.
-					const fullscreen = options.screen?.() === "fullscreen";
-					syncMouse();
-					if (!fullscreen || backend.wroteHistory) driver.resetDisplay();
-					backend.start();
+					if (!stopped) await driver.start(retainedScreen?.());
+					if (!stopped) {
+						// A fullscreen session that never wrote history has nothing to redraw on the normal
+						// screen (a reset would clear it at exit): its next frame paints the alternate screen whole.
+						const fullscreen = options.screen?.() === "fullscreen";
+						syncMouse();
+						if (!fullscreen || backend.wroteHistory) driver.resetDisplay();
+						backend.start();
+					}
 				}
 			},
 			stop() {
@@ -618,7 +631,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
 		dispatch: event => renderer.dispatch(event),
 		feature: name => renderer.feature(name),
 		checkoutShown: () => renderer.checkoutShown(),
-		suspend: run => renderer.suspend(run),
+		suspend: (run, retainedScreen) => renderer.suspend(run, retainedScreen),
 		requestFrame: () => renderer.requestFrame(),
 		presentNow: () => renderer.presentNow(),
 		onFrame(listener) {

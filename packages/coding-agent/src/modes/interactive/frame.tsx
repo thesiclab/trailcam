@@ -10,6 +10,7 @@
  * while the session loads; the interactive mode adopts it. Otherwise the mode
  * builds its own.
  */
+import { initialWorkspaceScreen } from "./workspace-screen";
 import {
 	type Accessor,
 	computed,
@@ -387,7 +388,12 @@ export class AppFrame {
 			role: "omp.session",
 			...(options.title ? { title: options.title } : {}),
 			version: this.welcome.version.peek(),
-			driver: { resizeScrollback: options.resizeScrollback, ...this.#terminal?.driver, ...options.driver },
+			driver: {
+				resizeScrollback: options.resizeScrollback,
+				inheritedScreen: initialWorkspaceScreen(),
+				...this.#terminal?.driver,
+				...options.driver,
+			},
 			...((options.native ?? this.#terminal?.native) === undefined
 				? {}
 				: { native: options.native ?? this.#terminal?.native }),
