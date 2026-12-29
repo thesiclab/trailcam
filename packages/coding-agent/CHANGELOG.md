@@ -4,13 +4,13 @@
 
 ### Added
 
-- The agent can create and change landscapes, strokes and brushes in Essence, and remove a landscape after you say yes. It asks you before it saves a stroke or brush with a link to a new site; a landscape with such a link is refused. `/essence` → Changes → Undo history can undo each save. This needs an Essence newer than 7.0.0; after the first such save, older ones can no longer learn or undo in that store ([#744](https://github.com/thesiclab/trailcam/issues/744)).
+- The agent can create and change landscapes, strokes and brushes in Essence, and remove a landscape after you say yes. It asks you before it saves a stroke or brush with a link to a new site; a landscape with such a link is refused. `/essence` → Changes → Undo history can undo each save. This needs Essence 7.1.0, which Trailcam now installs ([#744](https://github.com/thesiclab/trailcam/issues/744)).
 - The `notes-guard` and `protected-files` popups say why the agent wants the change. A call with no reason or a very short one goes back to the agent once; if it still gives none, the popup says so ([#742](https://github.com/thesiclab/trailcam/issues/742)).
 
 ### Changed
 
 - The guess of your next message now comes from a small model of your chat model's own company. It reads only your last few messages and the replies to them, not the whole session. `modelRoles.tiny` names another model, and `trailcam stats --predictions` shows acceptance per model ([#736](https://github.com/thesiclab/trailcam/issues/736)).
-- **Breaking:** The tool `essence_propose` is now `essence_save`. A `deny` you set for the old name still holds ([#744](https://github.com/thesiclab/trailcam/issues/744)).
+- **Breaking:** The tool `essence_propose` is now `essence_save`. A `deny` you set for the old name still holds. After the first page it creates, changes or removes, Essence 7.0.0 and older can no longer learn or undo in that store, so restart every open Trailcam session at the update ([#744](https://github.com/thesiclab/trailcam/issues/744)).
 - Agents can write scratch files in the system's temporary folder and in `~/tmp` without a question from `notes-guard`, and the Item 17 extension no longer refuses eval's `write()` there. An instruction file in a git checkout with a remote still asks. A project's `.env` can no longer set `TMPDIR`, `TMP` or `TEMP` for Trailcam ([#761](https://github.com/thesiclab/trailcam/issues/761)).
 
 ### Fixed
