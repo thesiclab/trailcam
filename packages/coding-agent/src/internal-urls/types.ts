@@ -170,8 +170,6 @@ export interface SchemeHost {
 	skillUriAccess: boolean;
 	/** Number of rulebook rules addressable through rule://. */
 	ruleCount: number;
-	/** Active `memory.backend` id; undefined when memory is off. */
-	memoryBackend?: string;
 	securityEnabled: boolean;
 	/** The user approves `cfg://` writes for this session (top-level TUI session). */
 	settingsApproval: boolean;
@@ -320,7 +318,7 @@ export interface ResolveContext {
 	/**
 	 * Calling session's stable session-manager id. Sessions that have no
 	 * session file yet (SDK, embedded, `-p`) are only addressable by this id,
-	 * so handlers that must bind a URL to its caller (`memory://`) accept it
+	 * so handlers that must bind a URL to its caller accept it
 	 * as a second exact identity alongside {@link sessionFile}.
 	 */
 	sessionId?: string;
@@ -465,7 +463,7 @@ export interface RemoteEditHooks {
 }
 
 /**
- * Handler for a specific internal URL scheme (e.g., agent://, memory://, skill://).
+ * Handler for a specific internal URL scheme (e.g., agent://, local://, skill://).
  */
 export interface ProtocolHandler {
 	/** The scheme this handler processes (without trailing ://) */

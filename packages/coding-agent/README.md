@@ -23,14 +23,8 @@ In Tern, the toggle and menu stay in the command segment; replay controls live i
 
 Replay retains up to 20,000 records, 2 MiB output and 8 MiB payload; evictions are indicated. Effect badges are heuristic, not safety guarantees. Remote-script interiors are marked untraced; PTY/user-shell calls keep their plain command view.
 
-## Memory backends
+## Memory
 
-The agent supports three mutually-exclusive memory backends, selected via the `memory.backend` setting (Settings → Memory tab, or `~/.trailcam/agent/config.yml`):
+Trailcam's memory is Essence; see [essence.md](../../docs/trailcam/essence.md).
 
-- `off` (default) — no memory subsystem runs.
-- `local` — existing rollout-summarisation pipeline; writes `memory_summary.md` and consolidated artifacts under the agent dir.
-- `sharpshooter` — keeps short project decision files (architecture, product, style) and consolidates them in the background.
-
-See [memory.md](../../docs/memory.md).
-
-Switching backends mid-session immediately replaces the live backend, memory tools, listeners, and system-prompt context. Existing users with `memories.enabled = true|false` are migrated to `memory.backend = "local"|"off"` exactly once on first launch; afterward, `memory.backend` is the sole runtime selector.
+The engines from Oh My Pi (`local`, `sharpshooter`, Hindsight and Mnemopi) are gone. A config that still names one starts normally and says so once, and the files they saved stay where they are.

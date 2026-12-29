@@ -582,8 +582,6 @@ export interface BuildSystemPromptOptions {
 	secretsEnabled?: boolean;
 	/** Pre-loaded workspace tree (skips discovery if provided). May be a Promise to allow early kick-off. */
 	workspaceTree?: WorkspaceTree | Promise<WorkspaceTree>;
-	/** Active `memory.backend` id; undefined when memory is off. */
-	memoryBackend?: string;
 	/** Whether the read-only security:// resource namespace is active. */
 	securityEnabled?: boolean;
 	/** Whether the user approves `cfg://` writes for this session; gates advertising `cfg://`. */
@@ -726,7 +724,6 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions = {}):
 		secretsEnabled = false,
 		workspaceTree: providedWorkspaceTree,
 		delegationBias = "balanced",
-		memoryBackend,
 		securityEnabled = false,
 		settingsApproval = false,
 		crossInstanceAgents = false,
@@ -1028,7 +1025,6 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions = {}):
 	const schemeHost: SchemeHost = {
 		skillUriAccess: hasSkillUriAccess,
 		ruleCount: rules?.length ?? 0,
-		memoryBackend,
 		securityEnabled,
 		settingsApproval,
 		crossInstanceAgents,

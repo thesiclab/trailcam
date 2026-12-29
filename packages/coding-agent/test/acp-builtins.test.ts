@@ -7,7 +7,6 @@ import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { PluginManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins";
 import { MarketplaceManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace";
 import * as mcpConfigWriter from "@oh-my-pi/pi-coding-agent/mcp/config-writer";
-import { cfgMemoryBackend } from "@oh-my-pi/pi-coding-agent/memory-backend/settings";
 import type { AgentSession, AsyncJobSnapshotItem, SessionStats } from "@oh-my-pi/pi-coding-agent/session/agent-session";
 import { cfgExtendedContext } from "@oh-my-pi/pi-coding-agent/session/context-settings";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
@@ -69,8 +68,6 @@ function createRuntime() {
 		setTitleSystemPrompt: () => {},
 		refreshSkillsAndCommands: async () => {},
 		refreshProjectScope: async () => {},
-		settleMemoryBackend: async () => {},
-		applyMemoryBackend: async () => {},
 		isFastModeEnabled: () => session.fastMode,
 		isUltrafastModeEnabled: () => false,
 		isSlowModeEnabled: () => false,
@@ -235,16 +232,6 @@ const outputCases: Array<{ cmd: string; failed?: boolean; out: Array<string | Re
 	{ cmd: "/todo edit", failed: true, out: ["TUI editor"] },
 	{ cmd: "/todo expand", failed: true, out: ["interactive HUD"] },
 	{ cmd: "/todo foobar", failed: true, out: ["Unknown /todo subcommand"] },
-	{ cmd: "/memory unknownverb", failed: true, out: ["Usage: /memory"] },
-	{ cmd: "/memory mm list", failed: true, out: ["Usage: /memory"] },
-	// Memory off is not an "off backend".
-	{ cmd: "/memory stats", out: ["Memory backend is off — there is nothing to show."] },
-	{ cmd: "/memory diagnose", out: ["Memory backend is off — there is nothing to show."] },
-	{
-		cmd: "/memory stats",
-		out: ["Memory stats is not available for the local backend."],
-		setup: t => cfgMemoryBackend.set(t.runtime.settings, "local"),
-	},
 	{ cmd: "/compact", out: ["Compacted."] },
 	{
 		// Print mode maps the `failed` marker to a nonzero exit.
