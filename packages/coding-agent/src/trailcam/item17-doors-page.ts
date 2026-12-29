@@ -1,18 +1,14 @@
 /** The Doors page of `/item17`. It only lists: `/doors` and `/approvals tiers` make the changes. */
 import { padTo, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
-import { sanitizeText } from "@thesiclab/trailcam-utils";
-import { type Item17Door, type Item17Home, item17Sheet } from "./item17-home";
+import { type Item17Door, type Item17Home, item17Sheet, plain } from "./item17-home";
 
 const NAME_MAX = 16;
 const GAP = 2;
 /** With less room than this, what a door reaches goes on a row of its own. */
 const SERVICE_MIN = 18;
 
-/** Door files are text from outside: one row, no control characters. */
-const plain = (text: string | undefined): string => sanitizeText(text ?? "unknown").replace(/\s+/g, " ");
-
-function day(ms: number): string {
+export function day(ms: number): string {
 	const at = new Date(ms);
 	return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
 }
@@ -29,15 +25,8 @@ function cells({ name, service, tiers, test, testedAt }: Item17Door) {
 }
 
 /** The page at `width`, in at most `height` rows while that leaves room for one door. */
-export function item17DoorsRows(
-	home: Item17Home,
-	width: number,
-	height: number,
-	theme: Theme,
-	/** How to leave the page, at the end of its first row. */
-	leave = "/item17 home · /item17 closes",
-): string[] {
-	const sheet = item17Sheet(home, "Item 17 · Doors", leave, width, theme);
+export function item17DoorsRows(home: Item17Home, width: number, height: number, theme: Theme): string[] {
+	const sheet = item17Sheet(home, "Item 17 · Doors", "/item17 home · /item17 closes", width, theme);
 	const { rows, inner, muted, add, line } = sheet;
 	if (!home.state) return rows;
 	const { doors } = home.state;

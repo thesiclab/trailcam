@@ -38,8 +38,8 @@ function panel(state?: Item17State) {
 			.join("\n");
 	const stand = () =>
 		Array.from({ length: page.stand.count() }, (_, i) => {
-			const { shape, lit, fact } = page.stand.view(i);
-			return `${shape} ${lit ? "lit" : "dark"} ${fact}`;
+			const { name, shape, lit, fact } = page.stand.view(i);
+			return `${name}: ${shape} ${lit ? "lit" : "dark"} ${fact}`;
 		});
 	return { bus, extension, page, places, text, stand, endSession };
 }
@@ -64,11 +64,14 @@ test("the tab says that something waits while another page is open, until the se
 	expect(text()).toMatch(/Item 17 +\S+ running/);
 	expect(text()).toMatch(/Window +closed +\/window/);
 	expect(text()).not.toContain("closes");
-	expect(stand()).toEqual(["lantern dark closed", "tower dark off", "gate lit 3"]);
+	const gates = ["door-0: gate dark free", "door-1: gate dark free", "door-2: gate dark free"];
+	expect(stand()).toEqual(["Window: lantern dark closed", "Sas Mode: tower dark off", ...gates]);
 	bus.emit(ITEM17_STATE, busy);
-	expect(stand().slice(0, 2)).toEqual([
-		expect.stringMatching(/^lantern lit until \d\d:\d\d$/),
-		expect.stringMatching(/^tower lit until \d\d:\d\d$/),
+	// The request fits no door or job here, so the window is marked.
+	expect(stand()).toEqual([
+		"Window: lantern lit needs you",
+		expect.stringMatching(/^Sas Mode: tower lit until \d\d:\d\d$/),
+		...gates,
 	]);
 	places.go("chat");
 	expect(page.flag!()).toBe("!");
@@ -84,7 +87,7 @@ test("a session switch in the real extension clears what the last session read",
 	const siteFile = path.join(temp.path(), "site.json");
 	// Nothing listens on this port, so the extension reads no state of its own.
 	await Bun.write(siteFile, JSON.stringify({ approvalOrigin: "https://127.0.0.1:1", guard: ["/bin/true"] }));
-	const { bus, page, endSession } = panel();
+	const { bus, page, stand, endSession } = panel();
 	const listeners = new Map<string, (event: object, ctx: ExtensionContext) => unknown>();
 	const pi = {
 		events: bus,
@@ -102,7 +105,7 @@ test("a session switch in the real extension clears what the last session read",
 		expect(page.flag!()).toBe("!");
 		listeners.get("session_switch")!({}, ctx);
 		expect(page.flag!()).toBe("");
-		expect(page.stand.count()).toBe(0);
+		expect(stand()).toEqual(["Window: lantern dark unknown", "Sas Mode: tower dark unknown"]);
 	} finally {
 		listeners.get("session_shutdown")!({}, ctx);
 		endSession();
@@ -145,67 +148,113 @@ test("without the extension the page checks in the background and drops an answe
 	endSession();
 });
 
-test("the gate opens Doors with the panel's own F8 or a click, and the same way leads back", () => {
-	const { places, text } = panel({
-		approvals: { windowUntil: null, waiting: [] },
-		sas: { on: false },
-		doors: doors(12),
-	});
-	const f8 = () => places.key({ id: "f8", kind: "press" } as KeyEvent);
+const f8 = { id: "f8", kind: "press" } as KeyEvent;
+const until = Date.now() + 3600_000;
+const site: Item17State = {
+	approvals: {
+		windowUntil: until,
+		waiting: [
+			{ who: "spiffe://example/job/reports", operation: "tracker-close", tier: "touch" },
+			{ who: "operator", operation: "wiki.edit_page", tier: "touch" },
+		],
+	},
+	decided: [
+		{ at: until, operation: "tracker-comment", word: "approved" },
+		{ at: until, operation: "wiki.drop_page", word: "refused" },
+	],
+	sas: { on: false },
+	doors: [
+		{
+			name: "tracker",
+			service: "Example tracker",
+			account: "example-bot",
+			tiers: ["free", "touch"],
+			test: "ok",
+			testedAt: new Date(2026, 11, 12, 12).getTime(),
+			actions: [
+				{ id: "tracker-read", what: "Read issues", tier: "free" },
+				{ id: "tracker-close", what: "Close an issue", tier: "touch" },
+			],
+		},
+		{ name: "unread" },
+		{ name: "wiki", service: "Example wiki", actions: [{ id: "wiki-odd", what: "Edit a page" }] },
+	],
+	jobs: [
+		{ name: "cleanup", what: "Removes old drafts", runs: [], off: true, doors: [] },
+		{
+			name: "reports",
+			what: "Writes the daily report",
+			runs: [{ kind: "calendar", at: "*:0/15" }],
+			doors: ["tracker"],
+		},
+	],
+};
+
+test("the window, Sas Mode, every door and every job stand there, and what a request is for is marked", () => {
+	const { page, places, stand } = panel(site);
 	places.go("item17");
-	expect(text()).toMatch(/Doors +12 +F8 to the gate/);
-	for (let press = 0; press < 3; press++) {
-		expect(text()).not.toContain("Item 17 · Doors");
-		f8();
-	}
-	expect(text()).toMatch(/Item 17 · Doors +\S+ running +F8 Home/);
-	expect(text()).toMatch(/door-0 +Service 0 +free +unknown/);
-	expect(text()).not.toContain("/item17");
-	expect(text(60, 14)).toContain("more rows");
-	places.scroll(100);
-	expect(text(60, 14)).toMatch(/door-11 +Service 11.*\n.*\/doors\n.*\/approvals tiers/);
-	f8();
-	expect(text()).toMatch(/Window +closed/);
-	places.pick(2);
-	expect(text()).toContain("Item 17 · Doors");
-	places.pick(2);
-	expect(text()).toMatch(/Window +closed/);
+	expect(stand()).toEqual([
+		expect.stringMatching(/^Window: lantern lit until /),
+		"Sas Mode: tower dark off",
+		"tracker: gate lit needs you",
+		"unread: gate dark unknown",
+		"wiki: gate lit needs you",
+		"cleanup: tent dark off",
+		"reports: tent lit needs you",
+	]);
+	expect(page.stand.view(2).status).toBe("waiting");
 	places.dispose();
 });
 
-test("an unknown value stands nowhere on the photo, and losing the others does not open Doors", () => {
-	const { bus, page, places, text, stand } = panel({
-		approvals: { windowUntil: null, waiting: [] },
-		sas: { on: false },
-		doors: doors(2),
-	});
+test("picking a thing opens its page; F8 past the last one leads back to the overview", () => {
+	const { places, text } = panel(site);
 	places.go("item17");
-	places.pick(0);
-	expect(page.stand.picked()).toBe(0);
-	bus.emit(ITEM17_STATE, { doors: doors(2) });
-	expect(stand()).toEqual(["gate lit 2"]);
-	expect(page.stand.picked()).toBe(-1);
-	expect(text()).toMatch(/Window +unknown/);
-	// Doors is the only thing left: it opens, and Home can still be reached.
-	places.pick(0);
-	expect(text()).toContain("Item 17 · Doors");
-	places.pick(0);
-	expect(text()).toMatch(/Window +unknown/);
+	expect(text()).toMatch(/Doors +3, 1 cannot be read/);
+	const pages = [
+		[
+			/^ +Approval window\n +Open until \d\d:\d\d/m,
+			/spiffe:\/\/example\/job\/reports +tracker-close · touch/,
+			/✗ refused +wiki\.drop_page/,
+		],
+		[/Off: every action goes through its door/, /Turn on +\/sas on 30m/],
+		[
+			/As example-bot\. Test at install on 2026-12-12: works/,
+			/Read issues +free/,
+			/Close an issue +touch, every time/,
+		],
+		[/Reaches +unknown/, /Unknown: its door file cannot be read/],
+		[/operator +wiki\.edit_page/, /Edit a page +unknown/],
+		[/schedule off/, /Does +Removes old drafts/, /Doors +none/],
+		[/Does +Writes the daily report/, /Runs +every 15 min/, /Doors +tracker/],
+	];
+	for (const wanted of pages) {
+		places.key(f8);
+		for (const part of wanted) expect(text(100, 40)).toMatch(part);
+	}
+	places.key(f8);
+	expect(text()).toMatch(/Item 17 +\S+ running/);
+	places.pick(2);
+	expect(text()).toContain("tracker door");
+	places.pick(2);
+	expect(text()).toMatch(/Item 17 +\S+ running/);
+	places.dispose();
+});
+
+test("an unknown value says so, and a door that goes away opens no other page", () => {
+	const { bus, page, places, text, stand } = panel(site);
+	places.go("item17");
+	places.pick(2);
 	// A lease past its end says nothing about now.
 	bus.emit(ITEM17_STATE, { sas: { on: true, until: Date.now() - 1 } });
-	expect(stand()).toEqual([]);
 	expect(page.stand.picked()).toBe(-1);
-	places.dispose();
-});
-
-test("Home points at the gate only while the gate stands on the photo", () => {
-	const { bus, places, text, stand } = panel({ sas: { on: false }, doors: doors(2) });
-	places.go("item17");
-	expect(text()).toMatch(/Doors +2 +F8 to the gate/);
-	bus.emit(ITEM17_STATE, { sas: { on: false } });
-	expect(stand()).toEqual(["tower dark off"]);
-	expect(text()).toMatch(/Doors +unknown$/m);
-	expect(text()).not.toContain("F8");
+	expect(stand()).toEqual(["Window: lantern dark unknown", "Sas Mode: tower dark unknown"]);
+	expect(text()).toMatch(/Doors +unknown/);
+	expect(text()).toMatch(/Jobs +unknown/);
+	places.pick(0);
+	expect(text()).toContain("Unknown: no answer from the approval service");
+	expect(text()).not.toMatch(/Closed|Nothing/);
+	places.pick(1);
+	expect(text()).toContain("Unknown: its status cannot be read");
 	places.dispose();
 });
 

@@ -11,7 +11,8 @@ const until = new Date(2026, 11, 28, 18, 30).getTime();
 const page = (home: Item17Home, width = 100, height = 20) =>
 	item17HomeRows(home, width, height, theme, now).map(row => stripEscapes(row).trimEnd());
 const row = (state: Item17State, label: string) => page({ state }).find(line => line.startsWith(` ${label}`));
-const doors = (count: number) => Array.from({ length: count }, (_, i) => ({ name: `door-${i}` }));
+const doors = (count: number) =>
+	Array.from({ length: count }, (_, i) => ({ name: `door-${i}`, service: `Service ${i}` }));
 const quiet: Item17State = { approvals: { windowUntil: null, waiting: [] }, sas: { on: false }, doors: doors(4) };
 const request = (n: number) => ({ who: "job:publisher", operation: `POST /items/${n}`, tier: "touch" });
 
@@ -63,11 +64,19 @@ test("a narrow page keeps every fact and command inside its width, and a low one
 		doors: doors(12),
 	};
 	for (const width of [80, 40, 28]) {
-		const rows = page({ state }, width, 12);
-		expect(rows.length).toBeLessThanOrEqual(12);
+		const rows = page({ state }, width, 14);
+		expect(rows.length).toBeLessThanOrEqual(14);
 		for (const line of rows) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
 		const text = rows.join("\n");
-		for (const part of ["until 18:30", "/window", "/sas renew", "/item17 doors", "9 for you", "/approvals"])
+		for (const part of [
+			"until 18:30",
+			"/window",
+			"/sas renew",
+			"/item17 doors",
+			"/item17 jobs",
+			"9 for you",
+			"/approvals",
+		])
 			expect(text).toContain(part);
 		const listed = rows.filter(line => line.includes("POST /items/")).length;
 		expect(rows.at(-1)).toContain(`and ${9 - listed} more`);

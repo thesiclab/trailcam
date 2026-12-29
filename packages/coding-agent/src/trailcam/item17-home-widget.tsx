@@ -7,11 +7,14 @@ import type { InteractiveModeContext } from "../modes/types";
 import { item17DoorsRows } from "./item17-doors-page";
 import { ITEM17_ASK, ITEM17_STATE, type Item17Home, item17HomeRows, type Item17State } from "./item17-home";
 import { checkItem17Host } from "./item17-install";
+import { item17JobsRows } from "./item17-jobs-page";
 
 const KEY = "item17";
-const PAGES = { home: item17HomeRows, doors: item17DoorsRows };
+const PAGES = { home: item17HomeRows, doors: item17DoorsRows, jobs: item17JobsRows };
 
 export type Item17PageName = keyof typeof PAGES;
+
+export const isItem17Page = (name: string): name is Item17PageName => Object.hasOwn(PAGES, name);
 
 /** What the pages read of the session. */
 export type Item17Context = Pick<InteractiveModeContext, "eventBus" | "session">;

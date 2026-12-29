@@ -38,6 +38,11 @@ for (const [columns, rows] of [
 						],
 					}),
 				);
+			const jobs = path.join(home, "site-jobs");
+			await Bun.write(
+				path.join(jobs, "reports.toml"),
+				'schema = 1\nclass = "reports"\ndescription = "Write the daily report"\n[schedule]\non_calendar = ["*:0/15"]\n[routes.tracker]\n',
+			);
 			const sasStatus = path.join(home, "status.sock");
 			let sasUntil = 0;
 			const status = Bun.listen({
@@ -77,7 +82,7 @@ for (const [columns, rows] of [
 				JSON.stringify({
 					approvalOrigin: `https://${approvalHost}:${service.port}`,
 					approvalAddress: "127.0.0.1",
-					access: { file: path.join(agentDir, "access.md"), doors },
+					access: { file: path.join(agentDir, "access.md"), doors, jobs },
 					sasStatus,
 					guard: [process.execPath, "-e", "await Bun.stdin.text()"],
 				}),
@@ -171,7 +176,12 @@ for (const [columns, rows] of [
 				);
 				await see(/wiki .*free/);
 				tty.write("/item17 home\r");
-				await see(/Doors +4 /);
+				await see(/Doors +4 /, /Jobs +1 /);
+				tty.write("/item17 jobs\r");
+				await see(/Item 17 · Jobs +\S+ running/, /reports +every 15 min +tracker/, /Write the daily report/);
+				await see(/trailcam item17 job add/);
+				tty.write("/item17 home\r");
+				await see(/Jobs +1 /);
 
 				up = false;
 				await see(/Item 17 +\S+ unknown/, /Window +unknown/, /Waiting +unknown/, /Sas Mode +on until/);
