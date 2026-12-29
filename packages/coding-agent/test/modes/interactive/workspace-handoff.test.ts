@@ -1,4 +1,12 @@
 import { afterEach, expect, it, spyOn } from "bun:test";
+import { join } from "node:path";
+import { ExtensionRuntime, loadExtensionFromFactory } from "../../../src/extensibility/extensions/loader";
+import { ExtensionRunner } from "../../../src/extensibility/extensions/runner";
+import type { Extension } from "../../../src/extensibility/extensions/types";
+import { EventBus } from "../../../src/utils/event-bus";
+import * as listing from "../../../src/session/session-listing";
+import { SessionManager } from "../../../src/session/session-manager";
+import * as picker from "../../../src/ui/overlays/pickers/session-selector";
 import { cfgDisplaySplitToolDetails } from "../../../src/modes/settings";
 import { createModeHarness } from "../../helpers/tcodingagen19";
 import { LiveWorkspace, type ChatSummary, type WorkspaceDraft } from "../../../src/modes/interactive/live-workspace";
@@ -10,41 +18,104 @@ afterEach(() => {
 	for (const fn of cleanups.splice(0).reverse()) fn();
 });
 
-it.each([true, false])(
-	"the receiving composer keeps its typeahead and cursor when dispatch accepts=%s",
-	async accepts => {
-		const h = await createModeHarness({ startTerminal: true });
+/** Stall the actual interactive input path, before the session owns the request. */
+async function gatedMode() {
+	const entered = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	let extension: Extension;
+	const runtime = new ExtensionRuntime();
+	const h = await createModeHarness({
+		startTerminal: true,
+		setup: async ({ dir }) => {
+			extension = await loadExtensionFromFactory(
+				pi =>
+					pi.on("input", async () => {
+						entered.resolve();
+						await release.promise;
+					}),
+				dir,
+				new EventBus(),
+				runtime,
+				"gated-input",
+			);
+		},
+		session: ({ dir, modelRegistry, sessionManager }) => ({
+			extensionRunner: new ExtensionRunner([extension], runtime, dir, sessionManager, modelRegistry),
+		}),
+	});
+	cfgDisplaySplitToolDetails.set(h.mode.settings, true);
+	await h.mode.init({ suppressWelcomeIntro: true });
+	return { h, entered: entered.promise, release: release.resolve };
+}
+
+it.each(["admitted", "transform veto", "not admitted", ...(process.platform === "win32" ? [] : ["child exits"])])(
+	"keeps startup selection and undo, and acknowledges only after session admission: %s",
+	async outcome => {
+		const gate = await gatedMode();
+		const { h } = gate;
+		const source = outcome === "child exits" ? start() : undefined;
+		source?.ipc({ kind: "state", chat });
 		const priorChild = process.env.TRAILCAM_WORKSPACE_CHILD;
 		const priorSend = Object.getOwnPropertyDescriptor(process, "send");
 		const reply = Promise.withResolvers<string>();
+		const receipts: string[] = [];
+		const turn = Promise.withResolvers<boolean>();
 		try {
 			process.env.TRAILCAM_WORKSPACE_CHILD = "1";
 			Object.defineProperty(process, "send", {
 				configurable: true,
 				value: (msg: { kind: string }) => {
-					if (msg.kind.startsWith("draft-")) reply.resolve(msg.kind);
+					if (msg.kind.startsWith("draft-")) {
+						source?.ipc(msg);
+						receipts.push(msg.kind);
+						reply.resolve(msg.kind);
+					}
 				},
 			});
-			cfgDisplaySplitToolDetails.set(h.mode.settings, true);
+			const reached = Promise.withResolvers<() => void>();
+			const prompt = spyOn(h.session, "prompt").mockImplementation(async (_text, options) => {
+				reached.resolve(options?.onPromptAdmitted ?? (() => {}));
+				return turn.promise;
+			});
 			const composer = h.mode.composer;
-			await composer.releaseStartupSubmissions(async () => true);
-			const submitted: string[] = [];
-			composer.onSubmit = text => {
-				submitted.push(text);
-			};
 			h.mode.shell.focus(composer.field);
 			expect(h.mode.enableLiveWorkspace([])).toBe(true);
-			if (!accepts) composer.setSubmitTransform(() => undefined);
-			composer.setText("typeahead");
+			if (outcome === "transform veto") composer.setSubmitTransform(() => undefined);
+			composer.setText("type");
+			composer.setCursor(4);
+			composer.insertText("ahead");
 			composer.setCursor(3);
+			composer.field.fieldSelection!.anchor = 1;
 			process.emit("message", { kind: "focus", draft }, undefined);
+			if (outcome !== "transform veto") {
+				await gate.entered;
+				expect(receipts).toEqual([]);
+				expect(prompt).not.toHaveBeenCalled();
+				if (source) {
+					source.exit(1);
+					await source.woke;
+					expect(source.page()).toBe("home");
+					expect(source.restores).toEqual([draft]);
+					return;
+				}
+				gate.release();
+				const admit = await reached.promise;
+				expect(receipts).toEqual([]);
+				if (outcome === "admitted") admit();
+				else turn.resolve(false);
+			} else gate.release();
 			const receipt = await reply.promise;
 			if (receipt === "draft-declined") process.emit("message", { kind: "focus" }, undefined);
-			expect(receipt).toBe(accepts ? "draft-accepted" : "draft-declined");
-			expect(submitted).toEqual(accepts ? ["new job"] : []);
+			expect(receipt).toBe(outcome === "admitted" ? "draft-accepted" : "draft-declined");
+			expect(prompt.mock.calls.map(([text]) => text)).toEqual(outcome === "transform veto" ? [] : ["new job"]);
 			expect(composer.text()).toBe("typeahead");
 			expect(composer.cursor()).toBe(3);
+			expect(composer.field.fieldSelection!.anchor).toBe(1);
+			composer.undo();
+			expect(composer.text()).toBe("type");
 		} finally {
+			gate.release();
+			turn.resolve(true);
 			await h.dispose();
 			if (priorChild === undefined) delete process.env.TRAILCAM_WORKSPACE_CHILD;
 			else process.env.TRAILCAM_WORKSPACE_CHILD = priorChild;
@@ -53,6 +124,102 @@ it.each([true, false])(
 		}
 	},
 );
+
+it("opens a sibling for the second Home request while the first is still in an input hook", async () => {
+	const { h, entered, release } = await gatedMode();
+	try {
+		expect(h.mode.enableLiveWorkspace([])).toBe(true);
+		const open = spyOn(LiveWorkspace.prototype, "go").mockImplementation(() => {});
+		const prompt = spyOn(h.session, "prompt").mockResolvedValue(true);
+		const { composer } = h.mode;
+		const places = h.term.frame.places.peek()!;
+		places.go("home");
+		composer.setText("first job");
+		composer.submit();
+		await entered;
+		places.go("home");
+		composer.setText("second job");
+		composer.submit();
+		expect(open.mock.calls.map(([to]) => to.open?.draft?.rich)).toEqual([["second job"]]);
+		release();
+		await h.mode.waitForSubmissionDispatches();
+		expect(prompt.mock.calls.map(([text]) => text)).toEqual(["first job"]);
+	} finally {
+		release();
+		await h.dispose();
+	}
+});
+
+async function savedSession(dir: string) {
+	const id = Bun.randomUUIDv7();
+	const path = join(dir, `${id}.jsonl`);
+	await Bun.write(
+		path,
+		JSON.stringify({ type: "session", version: 3, id, cwd: dir, timestamp: new Date().toISOString() }) + "\n",
+	);
+	const saved = await listing.readSessionInfo(path);
+	if (!saved) throw new Error("Expected saved session");
+	return saved;
+}
+
+it("keeps the current chat when a History transcript becomes unreadable after listing", async () => {
+	const h = await createModeHarness({ startTerminal: true });
+	try {
+		const saved = await savedSession(h.dir);
+		spyOn(listing, "listRecentSessions").mockResolvedValue([saved]);
+		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
+		await h.mode.init({ suppressWelcomeIntro: true });
+		const id = h.mode.sessionManager.getSessionId();
+		const error = Promise.withResolvers<string>();
+		spyOn(h.mode, "showError").mockImplementation(text => error.resolve(text));
+		const places = h.term.frame.places.peek()!;
+		places.go("home");
+		await h.term.waitFor(() => places.stand()?.count() === 2);
+		await Bun.write(saved.path, "not a session header\n");
+		places.stand()!.pick(1);
+		h.mode.shell.focus(h.mode.composer.field);
+		h.term.press("enter");
+		expect(await error.promise).toBeTruthy();
+		expect(h.mode.sessionManager.getSessionId()).toBe(id);
+		h.term.feed("\x1bOS");
+		await h.term.waitFor(() => places.place() === "chat");
+	} finally {
+		await h.dispose();
+	}
+});
+
+it("routes /new, /resume and an already-open picker in place after the split is disabled", async () => {
+	const h = await createModeHarness({ startTerminal: true });
+	try {
+		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
+		await h.mode.init({ suppressWelcomeIntro: true });
+		expect(h.mode.enableLiveWorkspace([])).toBe(true);
+		const open = spyOn(LiveWorkspace.prototype, "go").mockImplementation(() => {});
+		const saved = await savedSession(h.dir);
+		spyOn(SessionManager, "listForPicker").mockResolvedValue({
+			sessions: [saved],
+			complete: Promise.resolve([saved]),
+		});
+		const selector = Promise.withResolvers<picker.SessionSelectorProps>();
+		spyOn(picker, "SessionSelector").mockImplementation(props => {
+			selector.resolve(props);
+			return [];
+		});
+		h.mode.showSessionSelector();
+		const ready = await selector.promise;
+		cfgDisplaySplitToolDetails.set(h.mode.settings, false);
+		ready.onSelect(saved);
+		await h.term.waitFor(() => h.mode.sessionManager.getSessionId() === saved.id);
+		await h.term.waitFor(() => !h.mode.shell.overlays.open());
+		await h.mode.handleNewCommand();
+		expect(h.mode.sessionManager.getSessionId()).not.toBe(saved.id);
+		await h.mode.handleResumeSession(saved.path);
+		expect(h.mode.sessionManager.getSessionId()).toBe(saved.id);
+		expect(open).not.toHaveBeenCalled();
+	} finally {
+		await h.dispose();
+	}
+});
 
 /** An owned child with controllable IPC delivery and exit, independent of rendering and startup speed. */
 function start() {

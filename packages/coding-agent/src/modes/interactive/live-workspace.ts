@@ -25,7 +25,7 @@ interface WorkspaceHost {
 	showChat(): void;
 	showHome(): void;
 	/** With send=true, return only on actual dispatch; refuse by throwing without consuming the editable draft. */
-	draft(draft: WorkspaceDraft, send: boolean): void;
+	draft(draft: WorkspaceDraft, send: boolean): Promise<void> | void;
 	error(message: string): void;
 }
 
@@ -88,15 +88,21 @@ export class LiveWorkspace {
 		if (msg.restore) this.host.draft(msg.restore, false);
 		if (msg.error) this.host.error(msg.error);
 		if (msg.draft) {
-			try {
-				// Acceptance is synchronous and must leave the child's own editable draft untouched.
-				this.host.draft(msg.draft, true);
-			} catch {
-				// Keep this chat (and its typeahead) alive. Return the terminal before its source wakes.
+			// The source owns recovery until the receiving session actually admits the request.
+			this.#awaitingFocus = true;
+			void this.#receiveDraft(msg.draft);
+		}
+	}
+
+	async #receiveDraft(draft: WorkspaceDraft): Promise<void> {
+		try {
+			await this.host.draft(draft, true);
+			if (!this.#disposed) process.send!({ kind: "draft-accepted" } satisfies ToHost);
+		} catch {
+			if (!this.#disposed)
 				this.#park(() => process.send!({ kind: "draft-declined" } satisfies ToHost), this.#disconnect);
-				return;
-			}
-			process.send!({ kind: "draft-accepted" } satisfies ToHost);
+		} finally {
+			this.#awaitingFocus = false;
 		}
 	}
 
