@@ -139,6 +139,20 @@ const BUILTIN_SHAPE_IDS: Readonly<Record<string, true>> = {
 	rule: true,
 	field: true,
 	rail: true,
+	"trailcam-screen": true,
+};
+
+/** The input of the woods screen. That screen alone asks for it, so it is in no list of shapes. */
+export const SCREEN_SHAPE = "trailcam-screen";
+/** A quiet line above and an accent `›`; the line under it is the foot's, across the whole page. */
+const screenShape: ComposerShape = {
+	id: SCREEN_SHAPE,
+	sideBorders: false,
+	gutter: "› ",
+	paddingX: 0,
+	sideWidth: () => 0,
+	top: cx => cx.theme.fg("border", cx.box.horizontal.repeat(cx.width)),
+	row: cx => [cx.accent(cx.gutter) + cx.text + cx.pad],
 };
 
 /** Whether `id` names a built-in shape. */
@@ -163,6 +177,7 @@ export function registerComposerShape(shape: ComposerShape): () => void {
 
 /** The shape registered as `id`; `box` when there is none. */
 export function composerShape(id: string | undefined): ComposerShape {
+	if (id === SCREEN_SHAPE) return screenShape;
 	return (id !== undefined ? shapes.get(id) : undefined) ?? shapes.get("box")!;
 }
 

@@ -56,6 +56,8 @@ export interface Thing {
 	readonly grown: number;
 	/** A light burns in it. */
 	readonly lit: boolean;
+	/** A job's trees, one for every step. */
+	readonly trees?: readonly { readonly grown: number; readonly size: number; readonly failed: boolean }[];
 }
 
 export interface Palette {
@@ -229,6 +231,8 @@ export interface View {
 	readonly walker: Walker | undefined;
 	/** Lit share of the moon: the context that is left. */
 	readonly moon: number;
+	/** Columns each thing has to itself. */
+	readonly slot: number;
 	/** Which of its two shapes a fire has now. */
 	readonly flame: 0 | 1;
 }
@@ -304,7 +308,34 @@ export function paintHorizon(view: View, p: Palette): string[] {
 	view.things.forEach((thing, index) => {
 		const cx = Math.round(view.at[index]! - camera);
 		if (cx < -8 || cx > width + 8) return;
-		const { shape, status, lit } = thing;
+		const { shape, status, lit, trees } = thing;
+		if (trees) {
+			// A job seen from home: its steps as one stand of trees, right of where she stands.
+			top = 0;
+			const middle = cx + Math.min(4, Math.floor(view.slot / 7));
+			const gap = trees.length > 1 ? Math.min(4, (view.slot - 9) / (trees.length - 1)) : 0;
+			const chosen = view.selected === index;
+			trees.forEach((tree, i) => {
+				const x = Math.round(middle + (i - (trees.length - 1) / 2) * gap);
+				if (tree.grown === 0) {
+					// Steps to come, where there is room to tell them apart.
+					if (gap >= 2) box(x, ground - 2, 1, 2, p.faint);
+					return;
+				}
+				const full = (ground - 2) * (0.3 + 0.5 * tree.size) * (0.8 + 0.2 * noise(i + index * 7));
+				const h = Math.max(3, Math.round(full * tree.grown));
+				if (tree.failed) box(x, ground - h, 1, h, p.dead);
+				else if (tree.grown < 1) pine(x, h, p.light, mixHex(p.light, p.shade, 0.5));
+				else pine(x, h, chosen ? p.bright : p.leaf, chosen ? p.leaf : p.shade);
+			});
+			if (status === "waiting") {
+				// A lit lantern: every job that waits has one, also when she stands somewhere else.
+				const x = Math.round(middle + ((trees.length - 1) / 2) * gap) + 2;
+				box(x, ground - 5, 1, 5, p.wood);
+				box(x - 1, ground - 8, 3, 3, p.light);
+			}
+			return;
+		}
 		const busy = status === "running" || status === "waiting";
 		const leaf = busy ? p.light : view.selected === index ? p.bright : p.leaf;
 		const shade = busy ? mixHex(p.light, p.shade, 0.5) : view.selected === index ? p.leaf : p.shade;

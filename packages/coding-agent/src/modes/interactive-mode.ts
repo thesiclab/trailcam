@@ -343,6 +343,7 @@ import { isForeignSession, listRecentSessions, type SessionInfo as SavedSession 
 import { ChangesPage } from "../ui/scene/changes-page";
 import { HelpersPage } from "../ui/scene/helpers-page";
 import { HomePage, type OpenJob } from "../ui/scene/home-page";
+import { ITEM17_ASK, ITEM17_STATE, type Item17State } from "../trailcam/item17-home";
 import { item17ScenePage } from "../trailcam/item17-scene-page";
 import { MemoryPage } from "../ui/scene/memory-page";
 import { Places } from "../ui/scene/page";
@@ -862,6 +863,8 @@ export class InteractiveMode implements InteractiveModeContext {
 	/** Shell, composer, welcome card and dock models (adopted from the CLI's prepaint when it built one). */
 	readonly #details: ToolDetails;
 	readonly #places: Places;
+	/** No message has come since the screen started. */
+	#firstHome = true;
 	readonly #tutorial = signal<TrailcamTutorial | undefined>(undefined);
 	readonly #frame: AppFrame;
 	get shell(): Shell {
@@ -1965,6 +1968,12 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#places = this.#makePlaces();
 		this.#frame.places.set(this.#places);
 		this.#eventBusUnsubscribers.push(() => this.#places.dispose());
+		const item17 = eventBus?.on(ITEM17_STATE, state => this.#frame.item17.set(state as Item17State));
+		if (item17) this.#eventBusUnsubscribers.push(item17);
+		eventBus?.emit(ITEM17_ASK, undefined);
+		this.#effect(() => {
+			if (this.#places.place() === "chat") this.#frame.unseen.set(undefined);
+		});
 		this.shell.sidePane.set(columns => {
 			const tutorial = this.#tutorial();
 			if (tutorial) return tutorial.pane(columns);
@@ -2394,6 +2403,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				}),
 			},
 			() => shell.focused() === composer.field && composer.text() === "" && composer.pendingImages.length === 0,
+			this.splitToolDetails && this.session.messages.length === 0 ? "home" : "chat",
 		);
 	}
 
@@ -2742,6 +2752,8 @@ export class InteractiveMode implements InteractiveModeContext {
 		// Picker and composer marks show this session's models.yml icons, not another registry's.
 		showProviderIconsFrom(this.session.modelRegistry.modelsConfigPath());
 		if (options.suppressWelcomeIntro) this.#frame.welcome.skipIntro();
+		if (options.startupRun) this.#places.go("chat");
+		else this.#places.begin();
 		this.#idleMaintenanceActivity.scheduledTurn = target =>
 			target === this.session &&
 			(this.#goalContinuationTimer !== undefined ||
@@ -4587,6 +4599,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			const keys = this.#extensionUiController.askKeyHints();
 			return keys === undefined ? ASK_COMPOSER_HINT : [{ t: keys, s: "dim" }];
 		}
+		if (this.splitToolDetails && this.#places.place() === "home") return "Start a new job";
 		return resolveComposerHint({
 			runningAgents:
 				this.#frame.splitDetails() && this.hud.subagents.entries().length ? 0 : this.#runningSubagentCount,
@@ -7728,6 +7741,7 @@ export class InteractiveMode implements InteractiveModeContext {
 
 	showStatus(message: string, options?: ShowStatusOptions): void {
 		this.#uiHelpers.showStatus(message, options);
+		this.#noteUnseen(message, false);
 	}
 
 	/** Keep the status outside the transcript so it cannot move the reading position. */
@@ -7756,6 +7770,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#working.setMessage();
 		this.clearWorking("turn");
 		this.#uiHelpers.showError(message);
+		this.#noteUnseen(message, true);
 	}
 
 	showPinnedError(message: string, actions?: readonly ErrorBannerAction[]): void {
@@ -7776,6 +7791,13 @@ export class InteractiveMode implements InteractiveModeContext {
 
 	showWarning(message: string, options?: { hideWithToolActivity?: boolean }): void {
 		this.#uiHelpers.showWarning(message, options);
+		this.#noteUnseen(message, true);
+	}
+
+	/** Notices stand in the chat: another tab shows the newest under the keys. A warning stays until the chat opens. */
+	#noteUnseen(message: string, warns: boolean): void {
+		if (untrack(this.#places.place) === "chat" || (!warns && this.#frame.unseen.peek()?.warns)) return;
+		this.#frame.unseen.set({ text: sanitizeStatusText(message), warns });
 	}
 
 	showActiveModelNotice(): void {
@@ -7814,6 +7836,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		const factories: (() => JSXNode)[] = this.session.configWarnings.map(
 			warning => () => jsx(NoticeLine, { tone: "warning", message: warning }),
 		);
+		for (const warning of this.session.configWarnings) this.#noteUnseen(warning, true);
 		if (this.#headerAfter) factories.push(this.#headerAfter);
 		if (factories.length === 0) return;
 		const blocks = transcript.blocks();
@@ -7891,6 +7914,12 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#presenter.clearPendingExecRuns();
 	}
 
+	/** Home is where a fresh screen starts: a prompt or a saved chat that comes in shows in Chat. */
+	#leaveFirstHome(): void {
+		if (this.#firstHome && untrack(this.#places.place) === "home") this.#places.go("chat");
+		this.#firstHome = false;
+	}
+
 	isKnownSlashCommand(text: string): boolean {
 		return this.#uiHelpers.isKnownSlashCommand(text);
 	}
@@ -7900,11 +7929,15 @@ export class InteractiveMode implements InteractiveModeContext {
 		options?: { imageLinks?: readonly (string | undefined)[]; live?: boolean },
 	): TranscriptBlock[] {
 		this.#frame.endStartScreen();
+		if (message.role === "user") this.#leaveFirstHome();
 		return this.#uiHelpers.addMessageToChat(message, options);
 	}
 
 	renderSessionContext(sessionContext: SessionContext, options?: RenderSessionContextOptions): void {
-		if (sessionContext.messages.length) this.#frame.endStartScreen();
+		if (sessionContext.messages.length) {
+			this.#frame.endStartScreen();
+			this.#leaveFirstHome();
+		}
 		for (const message of sessionContext.messages) this.noteDisplayableThinkingContent(message);
 		this.#uiHelpers.renderSessionContext(sessionContext, options);
 	}
@@ -7915,7 +7948,10 @@ export class InteractiveMode implements InteractiveModeContext {
 		options: RenderSessionContextOptions,
 		renderChunk?: () => void,
 	): Promise<void> {
-		if (sessionContext.messages.length) this.#frame.endStartScreen();
+		if (sessionContext.messages.length) {
+			this.#frame.endStartScreen();
+			this.#leaveFirstHome();
+		}
 		for (const message of sessionContext.messages) this.noteDisplayableThinkingContent(message);
 		await this.#uiHelpers.renderSessionContextIncrementally(sessionContext, options, renderChunk);
 	}

@@ -3,8 +3,16 @@
  * input. A page draws rows; the panel gives it its size, its focus and its keys, scrolls it, and puts
  * what it names on the photo.
  */
-import { type Accessor, computed, type KeyEvent, signal, type UiNode, untrack } from "@thesiclab/trailcam-tui";
-import type { FullscreenSidePane, SidePaneAction } from "@thesiclab/trailcam-tui/term/backend";
+import {
+	type Accessor,
+	computed,
+	type KeyEvent,
+	type Signal,
+	signal,
+	type UiNode,
+	untrack,
+} from "@thesiclab/trailcam-tui";
+import type { FullscreenSidePane, SidePaneAction, TextColumns } from "@thesiclab/trailcam-tui/term/backend";
 import type { Block } from "@thesiclab/trailcam-tui/term/paint";
 import { truncate } from "@thesiclab/trailcam-tui/text/width";
 import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
@@ -16,8 +24,22 @@ import { labTheme } from "./lab";
 export const PLACES = ["home", "chat", "changes", "item17", "memory", "helpers"] as const;
 export type Place = (typeof PLACES)[number];
 
-/** Widest a page gets: longer lines are hard to read. */
+/** Widest line of text: longer ones are hard to read. */
 const MEASURE = 100;
+/** From this many columns the chat and the tool calls stand side by side; below, one takes the other's place. */
+export const SPLIT_MIN = 140;
+/** Columns between the two sides, the line in their middle included. */
+const SPLIT_GAP = 5;
+
+/** Where the text stands on a screen of `columns`: in the middle, in one column or, `split`, in two. */
+export function textColumns(columns: number, split: boolean): TextColumns {
+	const width = Math.max(1, Math.min(split ? 2 * MEASURE + SPLIT_GAP : MEASURE, columns - 4));
+	return {
+		left: Math.max(0, Math.floor((columns - width) / 2)),
+		width,
+		chat: split ? Math.max(1, Math.floor((width - SPLIT_GAP) / 2)) : width,
+	};
+}
 
 /** One thing on the photo, with the two lines under it. */
 export interface StandView extends Thing {
@@ -72,13 +94,13 @@ export interface ScenePage {
 
 /** Which place is open, and the pages. */
 export class Places {
-	readonly #place = signal<Place>("chat");
+	readonly #place: Signal<Place>;
 	readonly #scroll = signal(0);
 	/** Keep the page's `reveal` rows in view until the user scrolls. */
 	#follow = true;
 	#max = 0;
 	#close: (() => void) | undefined;
-	readonly place: Accessor<Place> = this.#place;
+	readonly place: Accessor<Place> = () => this.#place();
 	readonly page: Accessor<ScenePage | undefined> = computed(() => {
 		const place = this.#place();
 		return place === "chat" ? undefined : this.pages[place];
@@ -88,7 +110,16 @@ export class Places {
 		readonly pages: Readonly<Record<Exclude<Place, "chat">, ScenePage>>,
 		/** Whether the open page has the keys. */
 		private readonly focused: Accessor<boolean>,
-	) {}
+		first: Place = "chat",
+	) {
+		this.#place = signal(first);
+	}
+
+	/** The place it starts on is on screen. */
+	begin(): void {
+		const page = untrack(this.page);
+		if (!this.#close) this.#close = page?.open?.();
+	}
 
 	readonly go = (place: Place): void => {
 		if (place === this.#place.peek()) return;
@@ -167,12 +198,11 @@ export class Places {
 
 	readonly #rows: FullscreenSidePane["rows"] = (columns, rows, paint) => {
 		const page = this.page();
-		// A blank row under the bar and margins at the sides, where there is room for them.
+		// A blank row under the bar, where there is room for it.
 		const lead = rows > 6 ? 1 : 0;
 		const height = rows - lead;
 		if (!page || height <= 0) return { rows: [] };
-		const width = Math.max(1, Math.min(MEASURE, columns >= 60 ? columns - 4 : columns));
-		const inset = Math.floor((columns - width) / 2);
+		const { width, left: inset } = textColumns(columns, false);
 		const body = page.body({ width, height, focused: this.focused(), theme: labTheme(currentTheme()), paint });
 		this.#max = Math.max(0, body.rows.length - height);
 		let top = Math.min(this.#scroll(), this.#max);

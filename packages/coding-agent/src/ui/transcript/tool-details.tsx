@@ -1,22 +1,21 @@
 /** @jsxImportSource @thesiclab/trailcam-tui */
 import { type Accessor, computed, type JSXNode, type KeyEvent, signal, type UiNode } from "@thesiclab/trailcam-tui";
 import { dropCutImages } from "@thesiclab/trailcam-tui/driver/images/anchor";
-import type { FullscreenSidePane } from "@thesiclab/trailcam-tui/term/backend";
+import type { FullscreenSidePane, SidePaneAction } from "@thesiclab/trailcam-tui/term/backend";
 import { defineRolePainter, EMPTY_BLOCK } from "@thesiclab/trailcam-tui/term/paint";
-import { padTo, truncate } from "@thesiclab/trailcam-tui/text/width";
+import { padTo, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { termOf } from "../styles/messages/fill";
 import { labTheme } from "../scene/lab";
+import { SPLIT_MIN, textColumns } from "../scene/page";
 import type { Trail } from "../scene/scene";
 import { type Step, stepTitle } from "../scene/steps";
 import { conciseLine, type ToolCall } from "./tool-block";
 
 const REFERENCE = "[Reference]";
 const PANE_REFERENCE = "[Reference · F10]";
-/** Below this many columns the pane takes the chat's place instead of standing beside it. */
-const SPLIT_MIN = 96;
-/** The line between the chat and the pane, and the blank after it. */
-const DIVIDER = 2;
+/** The line between the chat and the pane, and the blanks after it. */
+const DIVIDER = 3;
 
 interface ReferenceAction {
 	readonly available: Accessor<boolean>;
@@ -149,6 +148,16 @@ export class ToolDetails {
 					}),
 				);
 				return open < 0 ? steps.length - 1 : open;
+			}),
+			pinned: computed(() => this.#pin() !== undefined),
+			reference: computed(() => {
+				const pin = this.#pin();
+				return (
+					typeof pin === "function" &&
+					this.#entries()
+						.find(entry => entry.id === pin)
+						?.reference?.available() === true
+				);
 			}),
 			summary,
 			pick: step => this.#select({ at: step.at }),
@@ -310,33 +319,60 @@ export class ToolDetails {
 		}
 		const narrow = columns < SPLIT_MIN;
 		if (narrow ? !this.#openNarrow() : this.#hideWide()) return undefined;
-		return { width: narrow ? columns : Math.floor(columns / 2), scroll: this.#scroll, rows: this.#rows };
+		const text = textColumns(columns, !narrow);
+		// The chat, one column for its scrollbar and one blank; then the line.
+		const start = narrow ? 0 : text.left + text.chat + 2;
+		const inset = narrow ? text.left : DIVIDER;
+		const width = narrow ? text.width : Math.max(1, text.left + text.width - start - DIVIDER);
+		return {
+			width: columns - start,
+			scroll: this.#scroll,
+			rows: (_, height, paint) => this.#rows(narrow, inset, width, height, paint),
+		};
 	}
 
-	readonly #rows: FullscreenSidePane["rows"] = (columns, height, paint) => {
-		if (!height) return { rows: [] };
-		const width = Math.max(1, columns - DIVIDER);
+	#rows(
+		narrow: boolean,
+		inset: number,
+		width: number,
+		screenRows: number,
+		paint: Parameters<FullscreenSidePane["rows"]>[2],
+	): ReturnType<FullscreenSidePane["rows"]> {
+		if (!screenRows) return { rows: [] };
+		// A blank row under the bar and one under the title, where there is room for them.
+		const lead = screenRows > 6 ? 1 : 0;
+		const height = screenRows - lead;
+		const theme = labTheme(currentTheme());
+		const quiet = (text: string): string => theme.fg("muted", text);
+		const strong = (text: string): string => theme.style("strong", text);
 		const entries = this.#entries();
 		const selected = this.#pin();
 		const step = typeof selected === "object" ? this.#steps().find(step => step.at === selected.at) : undefined;
 		const pin = typeof selected === "function" ? entries.find(entry => entry.id === selected) : undefined;
 		const pinned = step?.entries ?? (pin && [pin]);
-		const rows = [""];
-		const room = Math.max(0, height - 2);
+		const rows = lead ? ["", ""] : [""];
+		const top = rows.length;
+		const room = Math.max(0, height - top);
+		const actions: SidePaneAction[] = [];
 		let scrolledUp = false;
 		if (pinned) {
 			this.#top = undefined;
 			const bodies = pinned.map(entry => paint(entry.detail, width).rows);
+			if (step) bodies.unshift([strong(truncate(stepTitle(step, this.trail.summary(step.at)), width)), ""]);
 			const total = bodies.reduce((sum, body) => sum + body.length, 0);
 			this.#maxOffset = Math.max(0, total - room);
-			let skip = Math.min(this.#maxOffset, this.#offset());
-			scrolledUp = room > 0 && skip < this.#maxOffset;
+			const from = Math.min(this.#maxOffset, this.#offset());
+			let skip = from;
 			for (const body of bodies) {
-				for (let row = skip; row < body.length && rows.length <= room; row++) rows.push(body[row]!);
+				for (let row = skip; row < body.length && rows.length < height; row++) rows.push(body[row]!);
 				skip = Math.max(0, skip - body.length);
 			}
+			// The first or last row says when there is more past it.
+			const under = total - from - room;
+			if (room > 2 && from > 0) rows[top] = quiet(`↑ ${from + 1} earlier lines`);
+			if (room > 2 && under > 0) rows[rows.length - 1] = quiet(`↓ ${under + 1} more lines`);
 		} else if (!entries.length) {
-			if (room) rows.push("Tool calls show here");
+			if (room) rows.push(quiet("Every tool call shows here as it happens."));
 		} else if (room) {
 			const stream = this.#stream();
 			const steps = this.#steps();
@@ -347,8 +383,8 @@ export class ToolDetails {
 				const index = stepOf.get(stream[i]!);
 				if (index === undefined || (i > 0 && stepOf.get(stream[i - 1]!) === index)) return rows;
 				const step = steps[index]!;
-				const title = `Step ${index + 1}  \x1b[1m${stepTitle(step, this.trail.summary(step.at))}\x1b[22m`;
-				return [truncate(title, width), ...rows];
+				const title = strong(truncate(stepTitle(step, this.trail.summary(step.at)), width));
+				return i > 0 ? ["", title, ...rows] : [title, ...rows];
 			};
 			const last = stream.length - 1;
 			// Resolve the requested bottom edge, then walk back one window. This clamps either end
@@ -373,46 +409,38 @@ export class ToolDetails {
 			while (i > 0 && row < 0) row += body(--i).length;
 			row = Math.max(0, row);
 			this.#top = { entry: stream[i]!, row };
-			for (; i <= last && rows.length <= room; i++) {
+			const earlier = i > 0 || row > 0;
+			for (; i <= last && rows.length < height; i++) {
 				const lines = body(i);
-				const stop = Math.min(lines.length, row + room + 1 - rows.length);
+				const stop = Math.min(lines.length, row + height - rows.length);
 				for (; row < stop; row++) rows.push(lines[row]!);
 				if (i === last && row === lines.length) this.#reading = false;
 				row = 0;
 			}
 			scrolledUp = this.#reading;
+			// How many is not known: only what is on screen is laid out.
+			if (room > 2 && earlier) rows[top] = quiet("↑ earlier lines");
 		}
 		const title = step
-			? `Step ${this.trail.picked() + 1}: ${truncate(stepTitle(step, this.trail.summary(step.at)), Math.max(1, width - 27))} · F9 Follow live`
+			? `Step ${this.trail.picked() + 1} of ${this.#steps().length}`
 			: pin
-				? `Pinned: ${pin.name} · F9 Follow live`
-				: !entries.length
-					? "Tool details"
-					: this.#reading
-						? "Tool details · F9 Follow live"
-						: "Tool details · Following live";
-		rows[0] = scrolledUp ? `↓ ${truncate(title, Math.max(0, width - 2))}` : truncate(title, width);
-		dropCutImages(rows, 1);
-		while (rows.length < height - 1) rows.push("");
-		const reference = pin && pin.reference;
-		const showReference = height > 1 && width >= PANE_REFERENCE.length && reference?.available() === true;
-		const navigation = "F6 view · F7/F8 call · Shift+F7/F8 step · F9 live · Shift+Pg scroll · F2 tabs · F3 woods";
-		if (height > 1) rows.push(truncate(showReference ? `${PANE_REFERENCE} · ${navigation}` : navigation, width));
-		let actions = scrolledUp
-			? [{ row: 0, col: columns > DIVIDER ? DIVIDER : 0, width: 1, run: this.followLive }]
-			: undefined;
-		if (reference && showReference) {
-			(actions ??= []).push({ row: height - 1, col: DIVIDER, width: PANE_REFERENCE.length, run: reference.run });
-		}
-		const theme = labTheme(currentTheme());
-		const divider = theme.fg("border", "│");
-		rows[0] = theme.fg("muted", rows[0]!);
-		if (height > 1) rows[height - 1] = theme.fg("muted", rows[height - 1]!);
+				? `Pinned: ${pin.name}`
+				: `Tool calls, ${this.#reading ? "scrolled up" : "live"}`;
+		const reference = pin?.reference?.available() === true ? pin.reference : undefined;
+		const attach = reference && width >= PANE_REFERENCE.length + 10 ? `${PANE_REFERENCE}   ` : "";
+		const live = pinned || scrolledUp ? `${strong("F9")} ${quiet("live")}` : "";
+		const right = attach.length + visibleWidth(live);
+		rows[0] = quiet(truncate(title, Math.max(1, width - right - 1)));
+		if (right) rows[0] = padTo(rows[0], width - right) + quiet(attach) + live;
+		if (live) actions.push({ row: lead, col: inset + width - visibleWidth(live), width: 7, run: this.followLive });
+		if (reference && attach)
+			actions.push({ row: lead, col: inset + width - right, width: PANE_REFERENCE.length, run: reference.run });
+		dropCutImages(rows, top);
+		while (rows.length < height) rows.push("");
+		const margin = narrow ? " ".repeat(inset) : `${theme.fg("border", "│")}  `;
 		return {
-			rows: rows.map((row, i) =>
-				columns > DIVIDER ? `${divider} ${truncate(row, width, "")}` : i === 0 && scrolledUp ? "↓" : divider,
-			),
+			rows: [...(lead ? [""] : []), ...rows].map(row => `${margin}${truncate(row, width, "")}`),
 			actions,
 		};
-	};
+	}
 }
