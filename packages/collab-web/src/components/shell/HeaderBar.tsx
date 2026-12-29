@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { memo } from "react";
 import type { ConnectionPhase } from "../../lib/client";
 import { fmtPercent, shortenPath } from "../../lib/format";
-import { OmpMark } from "./OmpMark";
+import { BrandMark } from "./BrandMark";
 import { ThemeToggle } from "./ThemeToggle";
 
 const PHASE_LABEL: Record<ConnectionPhase, string> = {
@@ -52,7 +52,8 @@ export const HeaderBar = memo(function HeaderBar({
 		<header className="sh-header">
 			<div className="sh-header-left">
 				<span className="sh-brand" aria-label="Trailcam collab">
-					<OmpMark />
+					<BrandMark />
+					<span className="sh-brand-name">Trailcam</span>
 					<span className="sh-brand-slash">/</span>
 				</span>
 				<span className="sh-title" title={title}>

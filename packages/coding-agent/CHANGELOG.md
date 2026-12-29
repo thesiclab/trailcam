@@ -12,6 +12,7 @@
 
 ### Changed
 
+- HTML exports and the page of a shared session have the colors of [trailcam.sh](https://trailcam.sh), in dark and light. Files you exported before keep their look ([#802](https://github.com/thesiclab/trailcam/issues/802)).
 - The rules that ship with Trailcam say what the sketchbook and the scrapbook are for: rules 34 and 35 are new, the old rule 34 is now 36, and rule 30 keeps loose notes off the pages. The sketchbook now holds tasks and ideas ([#779](https://github.com/thesiclab/trailcam/issues/779)).
 - The guess of your next message now comes from a small model of your chat model's own company. It reads only your last few messages and the replies to them, not the whole session. `modelRoles.tiny` names another model, and `trailcam stats --predictions` shows acceptance per model ([#736](https://github.com/thesiclab/trailcam/issues/736)).
 - **Breaking:** The tool `essence_propose` is now `essence_save`. A `deny` you set for the old name still holds. After the first page it creates, changes or removes, Essence 7.0.0 and older can no longer learn or undo in that store, so restart every open Trailcam session at the update ([#744](https://github.com/thesiclab/trailcam/issues/744)).

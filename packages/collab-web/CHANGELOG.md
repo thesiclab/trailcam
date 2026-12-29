@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The web client has Trailcam’s own look, in dark and light: The SiC Lab’s icon and the colors and fonts of [trailcam.sh](https://trailcam.sh), without the pink and cyan glow. The browser icons, the social image and the page’s author and address are ours too ([#802](https://github.com/thesiclab/trailcam/issues/802)).
+
 ## [19.5.1] - 2026-12-11
 
 ### Fixed
