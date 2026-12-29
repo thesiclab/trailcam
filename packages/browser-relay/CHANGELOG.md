@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The side panel uses The SiC Lab’s icon and Trailcam’s colors, which it shares with the web client ([#802](https://github.com/thesiclab/trailcam/issues/802)).
+
 ## [19.8.0] - 2026-12-17
 
 ### Changed

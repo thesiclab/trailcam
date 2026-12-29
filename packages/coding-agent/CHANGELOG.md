@@ -13,6 +13,7 @@
 
 ### Changed
 
+- HTML exports and the page of a shared session have the colors of [trailcam.sh](https://trailcam.sh), in dark and light. Files you exported before keep their look ([#802](https://github.com/thesiclab/trailcam/issues/802)).
 - The rules that ship with Trailcam say what the sketchbook and the scrapbook are for: rules 34 and 35 are new, the old rule 34 is now 36, and rule 30 keeps loose notes off the pages. The sketchbook now holds tasks and ideas ([#779](https://github.com/thesiclab/trailcam/issues/779)).
 - **Breaking:** `/collab`, `/join`, `trailcam join` and `/share` use our own server, `my.trailcam.sh`, instead of `my.omp.sh`. Browser and `/share` links to the old server keep working while it is up. A link without a server name now means the new one, so when one side runs Trailcam 5 or older, join with the browser link in a browser. Your own `collab.relayUrl` and `share.serverUrl` stay as they are ([#721](https://github.com/thesiclab/trailcam/issues/721)).
 - The guess of your next message now comes from a small model of your chat model's own company. It reads only your last few messages and the replies to them, not the whole session. `modelRoles.tiny` names another model, and `trailcam stats --predictions` shows acceptance per model ([#736](https://github.com/thesiclab/trailcam/issues/736)).

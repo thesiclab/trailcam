@@ -16,15 +16,6 @@
 	background: var(--bg);
 }
 
-.sh-ambient {
-	position: absolute;
-	inset: 0;
-	pointer-events: none;
-	background:
-		radial-gradient(60rem 28rem at 12% -10%, var(--ambient-a), transparent 70%),
-		radial-gradient(50rem 26rem at 95% -12%, var(--ambient-b), transparent 70%);
-}
-
 .sh-main {
 	position: relative;
 	display: flex;
@@ -197,7 +188,7 @@
 	font: 600 9.5px / 15px var(--font-mono);
 	text-align: center;
 	color: var(--accent-fg);
-	background: var(--accent-gradient);
+	background: var(--accent);
 	border-radius: 999px;
 }
 
@@ -326,7 +317,7 @@
 .sh-gauge-fill {
 	display: block;
 	height: 100%;
-	background: var(--accent-gradient);
+	background: var(--accent);
 	border-radius: inherit;
 	transition: width 360ms var(--ease-out);
 }
@@ -889,6 +880,7 @@
 	.sh-main {
 		padding: 0 4px 4px;
 	}
+	.sh-header .sh-brand-name,
 	.sh-brand-slash,
 	.sh-cwd,
 	.sh-chip-meta,

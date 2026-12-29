@@ -1,7 +1,7 @@
 import { ArrowRight, Lock } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 import { useState } from "react";
-import { OmpMark } from "./OmpMark";
+import { BrandMark } from "./BrandMark";
 import { ThemeToggle } from "./ThemeToggle";
 
 export interface ConnectScreenProps {
@@ -30,10 +30,9 @@ export function ConnectScreen({ defaultName, error, onConnect }: ConnectScreenPr
 
 	return (
 		<div className="sh-connect">
-			<div className="sh-ambient" />
 			<div className="sh-connect-top">
 				<div className="sh-brand">
-					<OmpMark />
+					<BrandMark />
 					<span>Trailcam</span>
 					<span className="sh-brand-slash">/</span>
 					<span className="sh-brand-app">collab</span>
