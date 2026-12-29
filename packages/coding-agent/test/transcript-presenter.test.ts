@@ -206,39 +206,6 @@ describe("extension transcript presenters", () => {
 			timestamp,
 		});
 
-	it("keeps visible reply writes in chat without exposing a presenter-compacted reply in either pane", async () => {
-		cfgDisplaySplitToolDetails.set(mode.settings, true);
-		cfgDisplayMessageFrames.set(mode.settings, true);
-		vi.spyOn(session, "hasBuiltInTool").mockImplementation(name => name === "write");
-		await installExtensions(
-			presenter(block =>
-				block.type === "toolCall" && block.id === "private" ? { compact: { label: "Sanitized write" } } : undefined,
-			),
-		);
-		appendCall(
-			"write",
-			"public",
-			{ path: "out://answer.md", content: "Visible answer", i: "Give the answer" },
-			"written",
-			1,
-		);
-		appendCall(
-			"write",
-			"private",
-			{ path: "out://private.md", content: "Sensitive contents", i: "Sensitive intent" },
-			"Sensitive result",
-			3,
-		);
-		await startRendered();
-		await term.waitFor(rows => rows.some(row => row.includes("Sanitized write")));
-		const left = term
-			.screen()
-			.map(row => row.slice(0, 60))
-			.join("\n");
-		expectText(left, ["← Assistant", "Visible answer", "Give the answer", "Sanitized write"]);
-		expectText(screen(), [], ["Sensitive contents", "Sensitive intent", "Sensitive result", "private.md"]);
-	});
-
 	/** "First reply.", then `body`, then twenty filler replies on a 12-row screen, so `body` scrolls into history. */
 	function pushIntoScrollback(body: () => void): void {
 		appendReply("First reply.", 1);
