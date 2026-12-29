@@ -35,9 +35,11 @@ import {
 	setProfile,
 } from "@oh-my-pi/pi-utils/dirs";
 
+import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
 import { materializeDatalessFiles } from "@oh-my-pi/pi-utils/dataless-files";
 import { adoptJitDump } from "@oh-my-pi/pi-utils/jit-dump";
 import { raiseInteractiveQos } from "@oh-my-pi/pi-utils/process-qos";
+import { setOsEnv } from "@oh-my-pi/pi-utils/unset-env";
 import {
 	declareWorkerHostEntry,
 	installWorkerInbox,
@@ -84,6 +86,13 @@ import { brandCliText } from "./trailcam/branding";
 // Capture OSC7577_TOKEN into memory and remove it from process.env before any
 // subprocess, worker, or tool can inherit it.
 captureProgramResumeToken();
+
+// Native code (the shell, PTYs, git hooks) starts commands from the OS environment. `process.env` keeps
+// Trailcam's own BUN_OPTIONS for the workers, restarts and forks started from it.
+if (Bun.isMainThread && process.env.BUN_OPTIONS) {
+	const { BUN_OPTIONS } = commandEnv(process.env);
+	if (BUN_OPTIONS !== process.env.BUN_OPTIONS) setOsEnv("BUN_OPTIONS", BUN_OPTIONS ?? "");
+}
 
 if (Bun.semver.order(Bun.version, MIN_BUN_VERSION) < 0) {
 	process.stderr.write(

@@ -10,6 +10,7 @@
 import * as os from "node:os";
 import { Process, type ProcessTerminateOptions } from "@oh-my-pi/pi-natives";
 import type { Spawn, Subprocess } from "bun";
+import { commandEnv, OWN_BUN_ARGS } from "./bun-options";
 
 type InMask = "pipe" | "ignore" | Buffer | Uint8Array | null;
 
@@ -767,8 +768,8 @@ function spawnInternal<In extends InMask = InMask>(
 	const useSubreaper = subreaper && process.platform === "linux";
 	// Bun.spawn's own default is the startup environment, which misses values
 	// omp loads from its `.env` files into `Bun.env` afterwards.
-	const commandEnv = rest.env ?? Bun.env;
-	const child = Bun.spawn(useSubreaper ? [process.execPath, "-e", LINUX_SUBREAPER_SCRIPT] : cmd, {
+	const childEnv = rest.env ?? commandEnv(Bun.env);
+	const child = Bun.spawn(useSubreaper ? [process.execPath, ...OWN_BUN_ARGS, "-e", LINUX_SUBREAPER_SCRIPT] : cmd, {
 		stdin: "ignore",
 		stdout: "pipe",
 		stderr: "pipe",
@@ -777,12 +778,12 @@ function spawnInternal<In extends InMask = InMask>(
 		...rest,
 		env: useSubreaper
 			? {
-					...commandEnv,
+					...childEnv,
 					BUN_BE_BUN: "1",
 					[LINUX_SUBREAPER_COMMAND_ENV]: JSON.stringify(cmd),
-					[LINUX_SUBREAPER_BUN_BE_BUN_ENV]: commandEnv.BUN_BE_BUN,
+					[LINUX_SUBREAPER_BUN_BE_BUN_ENV]: childEnv.BUN_BE_BUN,
 				}
-			: commandEnv,
+			: childEnv,
 	});
 	const cp = new ChildProcess(child, stderr === "full", retainFullStderr, detached === true, useSubreaper);
 	if (signal) cp.attachSignal(signal);

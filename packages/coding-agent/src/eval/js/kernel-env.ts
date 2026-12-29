@@ -21,6 +21,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { $which, errorMessage, getBunStubDir, isCompiledBinary, isEnoent, logger } from "@oh-my-pi/pi-utils";
+import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
 import { resolvePathKey } from "../py/runtime";
 import { TOUCH_ID_ENV, TOUCH_SOCK_ENV, TOUCH_SYNC_ENV } from "../touch-hook/env";
 
@@ -97,11 +98,13 @@ function publishStub(stubDir: string, stub: string, script: string): void {
 }
 
 /**
- * Kernel env: `base` with the `bun` stub directory appended to PATH when needed.
+ * Kernel env: `base` as commands get it ({@link commandEnv}), with the `bun`
+ * stub directory appended to PATH when needed.
  * The result stores PATH under `PATH` exactly: a Worker's `Bun.$` ignores a
  * Windows-style `Path` key, and Windows subprocesses read either casing.
  */
 export function jsKernelEnv(base: Record<string, string>, options?: BunStubOptions): Record<string, string> {
+	base = commandEnv(base);
 	// A nested omp can itself run under an interpreter preload. This worker
 	// installs its own per-cell tracker; it must not also report to the outer step.
 	if (base[TOUCH_SOCK_ENV] || base[TOUCH_ID_ENV]) {

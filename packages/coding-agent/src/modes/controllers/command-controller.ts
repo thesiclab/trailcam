@@ -1382,6 +1382,8 @@ export class CommandController {
 					XDG_DATA_HOME: environment.XDG_DATA_HOME,
 					XDG_STATE_HOME: environment.XDG_STATE_HOME,
 					XDG_CACHE_HOME: environment.XDG_CACHE_HOME,
+					// The fork is Trailcam itself: it keeps the protection from project Bun settings.
+					BUN_OPTIONS: environment.BUN_OPTIONS,
 				}),
 				...dependencies.resolveCliEntryCmd(),
 				...childArgs,

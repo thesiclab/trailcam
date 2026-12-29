@@ -271,6 +271,15 @@ describe("/fork terminal placement", () => {
 		expect(env.lastIndexOf("-u")).toBeLessThan(env.findIndex(arg => arg.includes("=")));
 	});
 
+	it("keeps the fork protected from the project's Bun settings", async () => {
+		const own = "--config=/dev/null --no-env-file";
+		const { controller, launched } = createContext({
+			environment: () => ({ TMUX: "server,1,0", TMUX_PANE: "%1", BUN_OPTIONS: own }) as NodeJS.ProcessEnv,
+		});
+		await controller.handleForkCommand("pane");
+		expect(launched().env).toContain(`BUN_OPTIONS=${own}`);
+	});
+
 	it("replaces stale profile and session-source arguments with current values", async () => {
 		const { ctx, launchTerminal, launched } = createContext();
 		const controller = new CommandController(ctx, {

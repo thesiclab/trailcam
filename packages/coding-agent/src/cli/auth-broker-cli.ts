@@ -41,6 +41,7 @@ import type { OAuthCredentials } from "@oh-my-pi/pi-ai/oauth/types";
 import { BROKER_CALLBACK_PORT_ENV, resolveCallbackPort } from "@oh-my-pi/pi-ai/registry/engine/oauth-code";
 import { authPolicyFor, providerDeviceBound } from "@oh-my-pi/pi-catalog/compat/auth";
 import { $which, APP_NAME, getAgentDbPath, getConfigRootDir, logger, postmortem, VERSION } from "@oh-my-pi/pi-utils";
+import { launchCommandEnv } from "@oh-my-pi/pi-utils/env";
 import chalk from "@oh-my-pi/pi-utils/chalk";
 import { CliUsageError } from "@oh-my-pi/pi-utils/cli";
 import { setTransports as setLoggerTransports } from "@oh-my-pi/pi-utils/logger";
@@ -267,6 +268,7 @@ async function runRemoteLogin(provider: string, via: string, dryRun: boolean): P
 	}
 	const proc = Bun.spawn({
 		cmd: [sshBin, ...sshArgs],
+		env: launchCommandEnv(),
 		stdin: "inherit",
 		stdout: "inherit",
 		stderr: "inherit",
