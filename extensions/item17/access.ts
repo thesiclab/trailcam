@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { Item17Door } from "@thesiclab/trailcam-coding-agent/trailcam/item17-home";
+import type { Item17Door, Item17Job, Item17Run } from "@thesiclab/trailcam-coding-agent/trailcam/item17-home";
 import { DEFAULT_SAS_RENEW_SHORTCUT, hhmm, SAS_GUIDANCE, type Sas, sasLine, sasNotice } from "./sas";
 
 /** Where the access map's sources are (all optional) and where `access.md` goes; from `access` in site.json. */
@@ -11,6 +11,8 @@ export interface AccessSite {
 	window?: string;
 	lockup?: string;
 	doors?: string;
+	/** The installed job files (`<job>.toml`), only for the `/item17` page. */
+	jobs?: string;
 	keep?: string;
 	keys?: string;
 	/** The shared door client (`<doorTool> <door> METHOD /path`) for a door file without its own `client`. */
@@ -77,6 +79,8 @@ export interface Facts {
 	doors: Door[];
 	/** Every door for the `/item17` page; absent when the door files are not configured or not readable. */
 	doorList?: Item17Door[];
+	/** Every installed job for the `/item17` page; absent when the job files are not configured or not readable. */
+	jobList?: Item17Job[];
 	keep: Keep[];
 	keys?: number;
 	missing: string[];
@@ -117,12 +121,12 @@ const objs = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj).filter((o): o
 const opt = (v: unknown): string | undefined => (str(v) ? v : undefined);
 const int = (v: unknown): number | undefined => (Number.isSafeInteger(v) ? (v as number) : undefined);
 
-/** A small JSON object file, else nothing: a missing or unreadable source is reported, never guessed. */
-function readJson(file: string | undefined): Obj | undefined {
+/** A small JSON (or TOML) object file, else nothing: a missing or unreadable source is reported, never guessed. */
+function readJson(file: string | undefined, parse: (text: string) => unknown = JSON.parse): Obj | undefined {
 	if (!file) return;
 	try {
 		if (fs.statSync(file).size > FILE_MAX) return;
-		return obj(JSON.parse(fs.readFileSync(file, "utf8")));
+		return obj(parse(fs.readFileSync(file, "utf8")));
 	} catch {
 		return;
 	}
@@ -245,6 +249,55 @@ function pageDoor(d: Door, tierOf: (door: Door, id: string) => Tier | undefined)
 	};
 }
 
+/** When one schedule table starts the job, or its helper `part`. */
+function readRuns(s: Obj, part?: string): Item17Run[] {
+	const every = opt(s.on_unit_active_sec);
+	return [
+		...strs(s.on_calendar).map(at => ({ kind: "calendar" as const, at, part })),
+		...(every
+			? [{ kind: "every" as const, at: every, part }]
+			: str(s.on_boot_sec)
+				? [{ kind: "boot" as const, part }]
+				: []),
+	];
+}
+
+/** The job files the framework installed (`<job>.toml`), as the `/item17` page shows them. */
+function readJobs(dir: string | undefined): Item17Job[] | undefined {
+	if (!dir) return;
+	let names: string[];
+	try {
+		names = fs
+			.readdirSync(dir)
+			.filter(f => f.endsWith(".toml"))
+			.sort();
+	} catch {
+		return;
+	}
+	return names.map(f => {
+		const file = path.basename(f, ".toml");
+		const d = readJson(path.join(dir, f), Bun.TOML.parse);
+		if (d?.schema !== 1) return { name: file };
+		const s = obj(d.schedule) ?? {};
+		const queue = opt(s.queue_trigger);
+		const runs: Item17Run[] = [
+			...(obj(d.service) ? [{ kind: "always" as const }] : []),
+			...readRuns(s),
+			...(str(s.queue_start) ? [{ kind: "queue" as const }] : []),
+			...(queue ? [{ kind: "queue" as const, part: queue === "@main" ? undefined : queue }] : []),
+			...(strs(s.path_changed).length ? [{ kind: "file" as const }] : []),
+			...Object.entries(obj(s.helpers) ?? {}).flatMap(([part, h]) => readRuns(obj(h) ?? {}, part)),
+		];
+		return {
+			name: opt(d.class) ?? file,
+			what: opt(d.description) ?? "",
+			runs,
+			off: d.enabled === false,
+			doors: Object.keys(obj(d.routes) ?? {}),
+		};
+	});
+}
+
 function readKeep(doc: Obj | undefined): Keep[] | undefined {
 	if (!Array.isArray(doc?.items)) return;
 	return objs(doc.items).flatMap(k =>
@@ -326,6 +379,7 @@ export function readFacts(
 			[...read.doors.map(d => pageDoor(d, tierOf)), ...read.unread.map(name => ({ name }))].sort((a, b) =>
 				a.name.localeCompare(b.name),
 			),
+		jobList: readJobs(site.jobs),
 		keep: keep ?? [],
 		keys: k !== undefined && k >= 0 ? k : undefined,
 		missing,
@@ -540,6 +594,8 @@ export interface AccessMap {
 	pointer(text: string): string | undefined;
 	/** {@link Facts.doorList} of the last reading. */
 	doors(): Item17Door[] | undefined;
+	/** {@link Facts.jobList} of the last reading. */
+	jobs(): Item17Job[] | undefined;
 	stop(): void;
 }
 
@@ -569,6 +625,7 @@ export function accessMap(
 	let hookRule: HookRules | undefined;
 	let lastSas: Sas | undefined;
 	let doorList: Item17Door[] | undefined;
+	let jobList: Item17Job[] | undefined;
 	let stopped = false;
 	let timer: NodeJS.Timeout | undefined;
 
@@ -583,6 +640,7 @@ export function accessMap(
 		if (s) lastSas = s;
 		const next = readFacts(site, lastSas, hookRule, clock());
 		doorList = next.doorList;
+		jobList = next.jobList;
 		return next;
 	}
 
@@ -639,6 +697,7 @@ export function accessMap(
 			return `Access map, ${site.file} line ${n}: ${map.lines[n - 1].slice(2)}`;
 		},
 		doors: () => doorList,
+		jobs: () => jobList,
 		stop() {
 			stopped = true;
 			clearTimeout(timer);

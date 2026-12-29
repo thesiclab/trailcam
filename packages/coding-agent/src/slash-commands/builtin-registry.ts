@@ -6,7 +6,7 @@ import type { InteractiveModeContext } from "../modes/types";
 import type { AgentSession } from "../session/agent-session";
 import { isTrailcamEntry } from "../trailcam/environment";
 import { showItem17Doors } from "../trailcam/item17-doors";
-import { showItem17Page } from "../trailcam/item17-home-widget";
+import { isItem17Page, showItem17Page } from "../trailcam/item17-home-widget";
 import { BUILTIN_COLLABORATION_SLASH_COMMANDS } from "./builtin-collaboration";
 import { BUILTIN_COMMIT_SLASH_COMMANDS } from "./builtin-commit";
 import {
@@ -86,13 +86,15 @@ const item17: SlashCommandSpec = {
 	subcommands: [
 		{ name: "home", description: "Show whether Item 17 is running and what waits for you" },
 		{ name: "doors", description: "Show the doors, what they reach and their tiers" },
+		{ name: "jobs", description: "Show the jobs, when they run and the doors they use" },
 	],
 	subcommandOptional: true,
 	allowArgs: true,
 	handleTui: ({ args }, runtime) => {
 		clearSubmittedText(runtime);
-		if (args === "" || args === "home" || args === "doors") showItem17Page(runtime.ctx, args || undefined);
-		else runtime.ctx.showWarning("Usage: /item17 [home|doors]");
+		if (args === "") showItem17Page(runtime.ctx);
+		else if (isItem17Page(args)) showItem17Page(runtime.ctx, args);
+		else runtime.ctx.showWarning("Usage: /item17 [home|doors|jobs]");
 	},
 };
 

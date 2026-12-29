@@ -63,11 +63,19 @@ test("a narrow page keeps every fact and command inside its width, and a low one
 		doors: doors(12),
 	};
 	for (const width of [80, 40, 28]) {
-		const rows = page({ state }, width, 12);
-		expect(rows.length).toBeLessThanOrEqual(12);
+		const rows = page({ state }, width, 14);
+		expect(rows.length).toBeLessThanOrEqual(14);
 		for (const line of rows) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
 		const text = rows.join("\n");
-		for (const part of ["until 18:30", "/window", "/sas renew", "/item17 doors", "9 for you", "/approvals"])
+		for (const part of [
+			"until 18:30",
+			"/window",
+			"/sas renew",
+			"/item17 doors",
+			"/item17 jobs",
+			"9 for you",
+			"/approvals",
+		])
 			expect(text).toContain(part);
 		const listed = rows.filter(line => line.includes("POST /items/")).length;
 		expect(rows.at(-1)).toContain(`and ${9 - listed} more`);

@@ -41,7 +41,7 @@ interface Site {
 	inspectToken: TokenInspector;
 }
 
-const ACCESS_SOURCES = ["file", "tiers", "window", "lockup", "doors", "keep", "keys", "doorTool"] as const;
+const ACCESS_SOURCES = ["file", "tiers", "window", "lockup", "doors", "jobs", "keep", "keys", "doorTool"] as const;
 
 const shortcutRe = /^(?:(?:alt|ctrl|shift)\+){1,3}[a-z0-9]$/;
 const sasUsage = "Usage: /sas on [length] | /sas renew [length] | /sas off (e.g. 30m, 2h, or 90)";
@@ -208,6 +208,7 @@ export default async function item17(
 			},
 			sas: sasWatch?.current(),
 			doors: access?.doors(),
+			jobs: access?.jobs(),
 		};
 		pi.events.emit("item17:state", state);
 	}

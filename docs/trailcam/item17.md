@@ -26,6 +26,8 @@ Type `/item17` to open the Item 17 page above the input, and again to close it. 
 
 Type `/item17 doors` for the enrolled doors: what each one reaches, the tiers of its actions and how its test at install went. The page only lists them. `/doors` adds or removes a door, and `/approvals tiers` changes a tier. `/item17 home` goes back.
 
+Type `/item17 jobs` for the installed jobs: what each one does, when it runs and which doors it uses, as its job file says. It does not show when a job last ran. To add one, run `trailcam item17 job add` in a terminal.
+
 The live state comes from the [operator extension](../../extensions/item17/README.md). Without it, the page only says whether Item 17 is installed on this computer. A value that cannot be read says **unknown**.
 
 ## Add a door, then a job

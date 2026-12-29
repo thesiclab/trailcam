@@ -1,16 +1,12 @@
 /** The Doors page of `/item17`. It only lists: `/doors` and `/approvals tiers` make the changes. */
 import { padTo, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
-import { sanitizeText } from "@thesiclab/trailcam-utils";
-import { type Item17Door, type Item17Home, item17Sheet } from "./item17-home";
+import { type Item17Door, type Item17Home, item17Sheet, plain } from "./item17-home";
 
 const NAME_MAX = 16;
 const GAP = 2;
 /** With less room than this, what a door reaches goes on a row of its own. */
 const SERVICE_MIN = 18;
-
-/** Door files are text from outside: one row, no control characters. */
-const plain = (text: string | undefined): string => sanitizeText(text ?? "unknown").replace(/\s+/g, " ");
 
 function day(ms: number): string {
 	const at = new Date(ms);
