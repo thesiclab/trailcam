@@ -19,6 +19,7 @@ import { formatApprovalArguments } from "../../tools/approval";
 import { approvalCacheKeyForPath } from "../../tools/approval-cache";
 import { approvalTargetKey } from "../../tools/approval-targets";
 import { expandDelimitedPathEntries, resolveToCwd } from "../../tools/path-utils";
+import { clip } from "../small-model";
 import { displayPath, launchHome } from "../trust-store";
 import { askUser } from "./ask";
 import { type ShellWrite, shellPath, shellWrites } from "./shell";
@@ -33,6 +34,8 @@ const maxShown = 100_000;
 const maxGlance = 200;
 /** A call with a shorter reason, such as "Writing the file", goes back once for a better one. */
 const minReasonWords = 8;
+/** A longer reason is cut, so that the file and the change stay on the first page of the popup. */
+const maxReason = 300;
 /** What the agent reads when its call goes back for a reason. */
 export const giveReason = `Blocked for now: the person decides about this change, and you did not tell them why you want it. Send the same call again, with one or two plain sentences in \`i\`, at least ${minReasonWords} words, written for the person: what the change is for.`;
 
@@ -320,12 +323,16 @@ const saveText = ({ path: setting, previous, value, shadowedBy }: CfgChangeReque
 
 /** The agent's reason for a call, on one line so that it cannot pass for another line of the popup. */
 function reasonOf({ intent = "" }: ToolCallEvent): string {
-	const reason = sanitizeText(intent).replace(/\s+/g, " ").trim();
+	const reason = clip(sanitizeText(intent), maxReason);
 	// The agent loop drops the last period of an intent.
 	return !reason || /\p{P}$/u.test(reason) ? reason : `${reason}.`;
 }
 
-/** The calls that went back for a reason, by session, tool and input: each goes back once. */
+/** The same for a call that the agent sends again: its session, tool and input. */
+export const callKey = (event: ToolCallEvent, ctx: Pick<ExtensionContext, "sessionManager">) =>
+	Bun.hash(JSON.stringify([ctx.sessionManager.getSessionId(), event.toolName, event.input]));
+
+/** The calls that went back for a reason, by {@link callKey}: each goes back once. */
 const sentBack = new Set<number | bigint>();
 
 /**
@@ -358,7 +365,7 @@ export async function askAboutChange(
 	].join("\n");
 	if (title.length > maxShown) return "too long";
 	if (event.intent !== undefined && reason.split(" ").length < minReasonWords) {
-		const call = Bun.hash(JSON.stringify([ctx.sessionManager.getSessionId(), event.toolName, event.input]));
+		const call = callKey(event, ctx);
 		if (!sentBack.has(call)) {
 			sentBack.add(call);
 			return "no reason";

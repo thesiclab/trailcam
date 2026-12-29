@@ -341,6 +341,18 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		10_000,
 	);
 
+	test("a rule sent back for a reason still asks when the model would now say no", async () => {
+		const { call } = open();
+		const save = () =>
+			call("write", { path: path.join(store, "cards/tone.md"), content: rule }, undefined, "Saving the rule");
+		reply = "yes";
+		expect((await save())?.reason).toContain("Send the same call again");
+		expect(asked).not.toHaveBeenCalled();
+		reply = "no";
+		expect(await save()).toMatchObject({ block: true });
+		expect(title()).toContain("save a rule about its own behavior");
+	});
+
 	test("a local Ollama chat's text is not read in Ollama's cloud, and offline a cloud chat's by nobody", async () => {
 		const ollama = (id: string) =>
 			buildModel({
