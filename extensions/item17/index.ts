@@ -1,3 +1,4 @@
+import * as fs from "node:fs";
 import { isIP } from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -147,6 +148,29 @@ export function guardTargets(
 					.filter(Boolean)
 			: [];
 	return { paths: [...new Set([...targets, ...members])] };
+}
+
+/**
+ * The file that eval's own `write()` changes, when it is certainly an ordinary file in the system's temporary folder
+ * or in `tmp` in the home folder. Eval gives the hooks no approval targets, so its other writes stay refused.
+ */
+function temporaryTarget(target: unknown, home: string): string[] | undefined {
+	// A masked secret (`$$…$$`) in the path hides which file it is.
+	if (!absolutePath(target) || path.resolve(target) !== target || target.includes("$$")) return;
+	try {
+		let existing = target;
+		// lstat also finds a link to a file that does not exist yet; realpath then throws.
+		while (!fs.lstatSync(existing, { throwIfNoEntry: false })) existing = path.dirname(existing);
+		const real = fs.realpathSync(existing);
+		const stat = fs.statSync(real);
+		// A second hard link can be a file in another place.
+		if (existing === target ? !stat.isFile() || stat.nlink > 1 : !stat.isDirectory()) return;
+		const file = path.join(real, path.relative(existing, target));
+		const folders = [fs.realpathSync(os.tmpdir()), path.join(fs.realpathSync(home), "tmp")];
+		return folders.some(folder => file.startsWith(folder + path.sep)) ? [file] : undefined;
+	} catch {
+		return;
+	}
 }
 
 export default async function item17(
@@ -424,8 +448,9 @@ export default async function item17(
 		if (schedulerTool(event.toolName) || (name !== event.toolName && schedulerTool(name)))
 			return block(scheduleReason);
 		const input = event.input as Record<string, unknown>;
-		const approvalTargets =
-			name === "Write" || name === "Edit" || name === "Read" ? event.getApprovalTargets?.() : undefined;
+		let approvalTargets: readonly string[] | undefined;
+		if (name === "Write" && !event.getApprovalTargets) approvalTargets = temporaryTarget(input.path, home);
+		else if (name === "Write" || name === "Edit" || name === "Read") approvalTargets = event.getApprovalTargets?.();
 		const reason = localToolReason({
 			name,
 			input,

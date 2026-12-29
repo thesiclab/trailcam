@@ -81,6 +81,9 @@ export async function scriptedHome(tmp: TempDir, script: Record<string, Call[][]
 	const gh = tmp.join("bin", "gh");
 	await Bun.write(gh, `#!/bin/sh\necho "$*" >>'${opened}'\n`);
 	await fs.chmod(gh, 0o755);
+	// The home and the working folder must not count as temporary.
+	const temporary = tmp.join("temporary");
+	await fs.mkdir(temporary);
 	return {
 		cwd,
 		seen,
@@ -92,6 +95,7 @@ export async function scriptedHome(tmp: TempDir, script: Record<string, Call[][]
 				.catch(() => ""),
 		env: {
 			HOME: home,
+			TMPDIR: temporary,
 			PATH: `${tmp.join("bin")}:${process.env.PATH}`,
 			TERM: "xterm-256color",
 			PI_TUI_NATIVE: "0",
