@@ -4,15 +4,15 @@
  * registers from that hook must still reach the revived session's first request.
  */
 import { expect, it, vi } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import type { ExtensionFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import { AgentLifecycleManager } from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { runSubprocess } from "@oh-my-pi/pi-coding-agent/task/executor";
-import { createPersistedSubagentReviverFactory } from "@oh-my-pi/pi-coding-agent/task/persisted-revive";
+import { type } from "@thesiclab/trailcam-omptype";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import type { ExtensionFactory } from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { runSubprocess } from "@thesiclab/trailcam-coding-agent/task/executor";
+import { createPersistedSubagentReviverFactory } from "@thesiclab/trailcam-coding-agent/task/persisted-revive";
 import { createInMemoryAuthStorage } from "../helpers/agent-session-setup";
 import { localSession } from "../helpers/local-session";
 import { quietWorkerSettings, useMockWorkspace } from "../helpers/Ucodingagen10";

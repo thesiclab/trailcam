@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { declare, type } from "@oh-my-pi/omptype/ark";
+import { declare, type } from "@thesiclab/trailcam-omptype/ark";
 import { expectAllows } from "../helpers/tomptype1";
 
 it("declared types validate like their undeclared equivalents", () => {

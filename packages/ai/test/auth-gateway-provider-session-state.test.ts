@@ -13,12 +13,12 @@ import {
 	AUTH_GATEWAY_MAX_SESSION_STATES,
 	AuthGatewaySessionStateStore,
 	type AuthGatewaySessionStateRequest,
-} from "@oh-my-pi/pi-ai/auth-gateway";
-import { type AuthCredentialStore, AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-storage";
-import { ProviderHttpError } from "@oh-my-pi/pi-ai/error";
-import type { Context, ProviderSessionState } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/auth-gateway";
+import { type AuthCredentialStore, AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-storage";
+import { ProviderHttpError } from "@thesiclab/trailcam-ai/error";
+import type { Context, ProviderSessionState } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { withEnv, withOfficialAnthropicEndpoint } from "./helpers";
 import {
 	anthropicChunks,

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { Usage } from "@oh-my-pi/pi-ai";
-import { isSyntheticToolResultMessage } from "@oh-my-pi/pi-agent-core";
+import type { Usage } from "@thesiclab/trailcam-ai";
+import { isSyntheticToolResultMessage } from "@thesiclab/trailcam-agent-core";
 import {
 	collectPendingToolCalls,
 	createInterruptedToolResults,
@@ -10,24 +10,30 @@ import {
 	describePendingToolCalls,
 	SESSION_EXIT_CUSTOM_TYPE,
 	TOOL_EXECUTION_START_CUSTOM_TYPE,
-} from "@oh-my-pi/pi-coding-agent/session/exit-diagnostics";
+} from "@thesiclab/trailcam-coding-agent/session/exit-diagnostics";
 import {
 	CURRENT_SESSION_VERSION,
 	type SessionEntry,
 	type SessionHeader,
 	type SessionMessageEntry,
-} from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { readSessionInfo } from "@oh-my-pi/pi-coding-agent/session/session-listing";
-import { loadEntriesFromFile } from "@oh-my-pi/pi-coding-agent/session/session-loader";
+} from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { readSessionInfo } from "@thesiclab/trailcam-coding-agent/session/session-listing";
+import { loadEntriesFromFile } from "@thesiclab/trailcam-coding-agent/session/session-loader";
 import {
 	IndexedSessionStorage,
 	type SessionStorageBackend,
-} from "@oh-my-pi/pi-coding-agent/session/indexed-session-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { FileSessionStorage, MemorySessionStorage } from "@oh-my-pi/pi-coding-agent/session/session-storage";
-import { isTaskToolDetails, type TaskToolDetails } from "@oh-my-pi/pi-coding-agent/task/task-details";
-import { getTerminalId } from "@oh-my-pi/pi-coding-agent/utils/ttyid";
-import { getAgentDir, getTerminalSessionsDir, removeWithRetries, setAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/indexed-session-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { FileSessionStorage, MemorySessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
+import { isTaskToolDetails, type TaskToolDetails } from "@thesiclab/trailcam-coding-agent/task/task-details";
+import { getTerminalId } from "@thesiclab/trailcam-coding-agent/utils/ttyid";
+import {
+	getAgentDir,
+	getTerminalSessionsDir,
+	removeWithRetries,
+	setAgentDir,
+	TempDir,
+} from "@thesiclab/trailcam-utils";
 
 type Json = Record<string, unknown>;
 const timestamp = new Date().toISOString();

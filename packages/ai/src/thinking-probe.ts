@@ -1,5 +1,5 @@
-import { Effort, STANDARD_EFFORTS } from "@oh-my-pi/pi-catalog/effort";
-import { clampThinkingLevelForModel, getSupportedStandardEfforts } from "@oh-my-pi/pi-catalog/model-thinking";
+import { Effort, STANDARD_EFFORTS } from "@thesiclab/trailcam-catalog/effort";
+import { clampThinkingLevelForModel, getSupportedStandardEfforts } from "@thesiclab/trailcam-catalog/model-thinking";
 import {
 	applyThinkingCapability,
 	readThinkingCapability,
@@ -10,8 +10,8 @@ import {
 	type ThinkingProbeAttempt,
 	type ThinkingProbeFormat,
 	writeThinkingCapability,
-} from "@oh-my-pi/pi-catalog/thinking-capability";
-import { $env, logger, untilAborted } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-catalog/thinking-capability";
+import { $env, logger, untilAborted } from "@thesiclab/trailcam-utils";
 import * as AIError from "./error";
 import prompt from "./prompts/thinking-probe.md" with { type: "text" };
 import type { Api, Context, FetchImpl, Model, OpenAIReasoningDisableMode, SimpleStreamOptions } from "./types";

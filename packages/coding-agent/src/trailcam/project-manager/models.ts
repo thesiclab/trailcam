@@ -1,5 +1,5 @@
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core/thinking";
-import type { Model } from "@oh-my-pi/pi-ai";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core/thinking";
+import type { Model } from "@thesiclab/trailcam-ai";
 import type { ModelRegistry } from "../../config/model-registry";
 import {
 	resolveAgentModelSelection,

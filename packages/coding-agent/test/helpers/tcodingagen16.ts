@@ -5,16 +5,16 @@
  * reprogrammed; `ctx` / `session` overrides merge over the defaults.
  */
 import { vi } from "bun:test";
-import type { ImageContent, MessageReplyTarget } from "@oh-my-pi/pi-ai";
-import { legacyTextToRichText } from "@oh-my-pi/pi-coding-agent/atoms";
-import type { KeybindingsConfig } from "@oh-my-pi/pi-coding-agent/config/keybindings/config-file";
-import { KeybindingsManager } from "@oh-my-pi/pi-coding-agent/config/keybindings/keybindings";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { RequestMonitor } from "@oh-my-pi/pi-coding-agent/session/request-trace";
-import type { KeyEvent, UiNode } from "@oh-my-pi/pi-tui";
-import type { InputEvent } from "@oh-my-pi/pi-tui/driver/index";
-import type { RichTextPart } from "@oh-my-pi/pi-wire";
+import type { ImageContent, MessageReplyTarget } from "@thesiclab/trailcam-ai";
+import { legacyTextToRichText } from "@thesiclab/trailcam-coding-agent/atoms";
+import type { KeybindingsConfig } from "@thesiclab/trailcam-coding-agent/config/keybindings/config-file";
+import { KeybindingsManager } from "@thesiclab/trailcam-coding-agent/config/keybindings/keybindings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { RequestMonitor } from "@thesiclab/trailcam-coding-agent/session/request-trace";
+import type { KeyEvent, UiNode } from "@thesiclab/trailcam-tui";
+import type { InputEvent } from "@thesiclab/trailcam-tui/driver/index";
+import type { RichTextPart } from "@thesiclab/trailcam-wire";
 import { Composer } from "../../src/ui/composer/composer";
 import { createInputHarness } from "./input-harness";
 

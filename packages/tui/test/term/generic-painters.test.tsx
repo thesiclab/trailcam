@@ -1,14 +1,14 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { expect, test } from "bun:test";
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { DEFAULT_SPINNER_INTERVAL_MS, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import "@oh-my-pi/pi-tui/term/painters/index";
-import { formatDuration } from "@oh-my-pi/pi-tui/term/painters/elapsed";
-import { type JsonLimits, jsonRows } from "@oh-my-pi/pi-tui/term/painters/json";
-import { renderBlock } from "@oh-my-pi/pi-tui/term/render";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { DEFAULT_SPINNER_INTERVAL_MS, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import "@thesiclab/trailcam-tui/term/painters/index";
+import { formatDuration } from "@thesiclab/trailcam-tui/term/painters/elapsed";
+import { type JsonLimits, jsonRows } from "@thesiclab/trailcam-tui/term/painters/json";
+import { renderBlock } from "@thesiclab/trailcam-tui/term/render";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 
 const theme = loadThemeSync("dark");
 const paint = (node: unknown, width: number, clock: { now?: number; spinnerInterval?: number } = {}): string[] =>

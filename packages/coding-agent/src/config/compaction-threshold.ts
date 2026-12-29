@@ -1,4 +1,4 @@
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { isRecord } from "@thesiclab/trailcam-utils";
 
 /**
  * One `task.agentCompactionThresholdOverrides` or `compaction.modelThresholds`

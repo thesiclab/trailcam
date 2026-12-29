@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { CommandController } from "@oh-my-pi/pi-coding-agent/modes/controllers/command-controller";
-import type { InteractiveModeContext, WorkingKind } from "@oh-my-pi/pi-coding-agent/modes/types";
-import * as sessionWorktree from "@oh-my-pi/pi-coding-agent/session/session-worktree";
+import { CommandController } from "@thesiclab/trailcam-coding-agent/modes/controllers/command-controller";
+import type { InteractiveModeContext, WorkingKind } from "@thesiclab/trailcam-coding-agent/modes/types";
+import * as sessionWorktree from "@thesiclab/trailcam-coding-agent/session/session-worktree";
 
 type MoveCtx = InteractiveModeContext & { working: WorkingKind | undefined };
 

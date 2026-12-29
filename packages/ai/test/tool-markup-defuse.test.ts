@@ -5,15 +5,30 @@ import {
 	type Dialect,
 	encodeInbandToolHistory,
 	getDialectDefinition,
-} from "@oh-my-pi/pi-ai/dialect";
-import { buildStringArgsResolver } from "@oh-my-pi/pi-ai/dialect/coercion";
-import { streamOpenAICompletions } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import { stream } from "@oh-my-pi/pi-ai/stream";
-import type { Api, AssistantMessage, Context, FetchImpl, Model, ModelSpec, ToolCall } from "@oh-my-pi/pi-ai/types";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { MarkupHealingScanner, type StreamMarkupHealingPattern } from "@oh-my-pi/pi-ai/utils/stream-markup-healing";
-import { inbandSystemPrompt, restoreToolMarkup, withDefusedToolMarkup } from "@oh-my-pi/pi-ai/utils/tool-markup-defuse";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+} from "@thesiclab/trailcam-ai/dialect";
+import { buildStringArgsResolver } from "@thesiclab/trailcam-ai/dialect/coercion";
+import { streamOpenAICompletions } from "@thesiclab/trailcam-ai/providers/openai-completions";
+import { stream } from "@thesiclab/trailcam-ai/stream";
+import type {
+	Api,
+	AssistantMessage,
+	Context,
+	FetchImpl,
+	Model,
+	ModelSpec,
+	ToolCall,
+} from "@thesiclab/trailcam-ai/types";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import {
+	MarkupHealingScanner,
+	type StreamMarkupHealingPattern,
+} from "@thesiclab/trailcam-ai/utils/stream-markup-healing";
+import {
+	inbandSystemPrompt,
+	restoreToolMarkup,
+	withDefusedToolMarkup,
+} from "@thesiclab/trailcam-ai/utils/tool-markup-defuse";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { sseResponse } from "./helpers/tai12";
 import { assistant } from "./helpers/uai5";
 

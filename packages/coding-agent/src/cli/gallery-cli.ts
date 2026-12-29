@@ -25,8 +25,8 @@ import { captureGalleryScreenshots } from "./gallery-screenshot";
 
 import { themePreferences } from "../modes/settings";
 import { initTheme } from "../ui/theme/service";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { bold } from "@oh-my-pi/pi-tui/theme/theme";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { bold } from "@thesiclab/trailcam-tui/theme/theme";
 
 /** Lifecycle states the gallery renders, in display order. */
 export const GALLERY_STATES = ["streaming", "progress", "success", "error"] as const;

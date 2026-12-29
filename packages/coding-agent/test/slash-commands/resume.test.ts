@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { listAllSessions, resolveResumableSession } from "@oh-my-pi/pi-coding-agent/session/session-listing";
-import { computeDefaultSessionDir } from "@oh-my-pi/pi-coding-agent/session/session-paths";
-import { FileSessionStorage } from "@oh-my-pi/pi-coding-agent/session/session-storage";
-import { getConfigRootDir, refreshDirsFromEnv, setAgentDir } from "@oh-my-pi/pi-utils";
+import { listAllSessions, resolveResumableSession } from "@thesiclab/trailcam-coding-agent/session/session-listing";
+import { computeDefaultSessionDir } from "@thesiclab/trailcam-coding-agent/session/session-paths";
+import { FileSessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
+import { getConfigRootDir, refreshDirsFromEnv, setAgentDir } from "@thesiclab/trailcam-utils";
 import { tuiSlash } from "../helpers/codingagen-29";
 
 let tempDir: string;

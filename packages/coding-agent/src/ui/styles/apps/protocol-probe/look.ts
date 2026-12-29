@@ -1,11 +1,11 @@
 /** `omp.app.probe`: the protocol probe, ruled text rows plus a styling sample showing what TSP spans cannot carry. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { hyperlink } from "@oh-my-pi/pi-tui/text/osc";
-import { padTo, replaceTabs, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { hsvToRgb } from "@oh-my-pi/pi-utils";
-import type { TspSpan, TspTextProps } from "@oh-my-pi/pi-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { hyperlink } from "@thesiclab/trailcam-tui/text/osc";
+import { padTo, replaceTabs, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { hsvToRgb } from "@thesiclab/trailcam-utils";
+import type { TspSpan, TspTextProps } from "@thesiclab/trailcam-wire";
 
 const SWEEP_CELLS = 32;
 /** The styling sample shows the bare SGR attributes behind these span tokens. */

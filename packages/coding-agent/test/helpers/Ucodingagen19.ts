@@ -1,5 +1,5 @@
-import type { Model } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 
 export function createPrefixBindingModel(): Model<"anthropic-messages"> {
 	return buildModel({

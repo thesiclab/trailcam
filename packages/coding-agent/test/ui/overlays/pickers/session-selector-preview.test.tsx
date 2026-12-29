@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The session picker's native and terminal surfaces, including late listing metadata.
  */
 import { describe, expect, test } from "bun:test";
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { corpusEnvironment, describeTree } from "@oh-my-pi/pi-tui/testing/corpus";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { corpusEnvironment, describeTree } from "@thesiclab/trailcam-tui/testing/corpus";
 import type { SessionSelectorEntry } from "../../../../src/modes/view-model/overlays/session-selector";
 import { SessionSelector, type SessionSelectorProps } from "../../../../src/ui/overlays/pickers/session-selector";
 

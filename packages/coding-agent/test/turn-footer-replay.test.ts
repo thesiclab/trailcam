@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { UiHelpers } from "@oh-my-pi/pi-coding-agent/modes/utils/ui-helpers";
-import type { SessionContext } from "@oh-my-pi/pi-coding-agent/session/session-context";
-import { type UiNode, untrack } from "@oh-my-pi/pi-tui";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { USAGE_ITEMS } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/usage-row";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { UiHelpers } from "@thesiclab/trailcam-coding-agent/modes/utils/ui-helpers";
+import type { SessionContext } from "@thesiclab/trailcam-coding-agent/session/session-context";
+import { type UiNode, untrack } from "@thesiclab/trailcam-tui";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { USAGE_ITEMS } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/usage-row";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { createInteractiveModeContext } from "./helpers/interactive-mode-context";
 

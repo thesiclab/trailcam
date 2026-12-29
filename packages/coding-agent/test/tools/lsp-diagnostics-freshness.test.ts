@@ -1,27 +1,27 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EditTool } from "@oh-my-pi/pi-coding-agent/edit";
-import { createLspWritethrough } from "@oh-my-pi/pi-coding-agent/lsp";
-import * as lspClient from "@oh-my-pi/pi-coding-agent/lsp/client";
-import * as lspConfig from "@oh-my-pi/pi-coding-agent/lsp/config";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EditTool } from "@thesiclab/trailcam-coding-agent/edit";
+import { createLspWritethrough } from "@thesiclab/trailcam-coding-agent/lsp";
+import * as lspClient from "@thesiclab/trailcam-coding-agent/lsp/client";
+import * as lspConfig from "@thesiclab/trailcam-coding-agent/lsp/config";
 import {
 	formatContent,
 	getDiagnosticsForFile,
 	INLINE_DIAGNOSTICS_WAIT_TIMEOUT_MS,
-} from "@oh-my-pi/pi-coding-agent/lsp/diagnostics";
+} from "@thesiclab/trailcam-coding-agent/lsp/diagnostics";
 import {
 	type Diagnostic,
 	FileChangeType,
 	type LinterClient,
 	type LspClient,
 	type ServerConfig,
-} from "@oh-my-pi/pi-coding-agent/lsp/types";
-import { EquivalentUriMap, fileToUri } from "@oh-my-pi/pi-coding-agent/lsp/uri";
-import type { DeferredDiagnosticsEntry, ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { type FileDiagnosticsResult, FileFormatResult } from "@oh-my-pi/pi-coding-agent/tools/details/lsp";
-import { WriteTool } from "@oh-my-pi/pi-coding-agent/tools/write";
-import { type ptree, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/lsp/types";
+import { EquivalentUriMap, fileToUri } from "@thesiclab/trailcam-coding-agent/lsp/uri";
+import type { DeferredDiagnosticsEntry, ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { type FileDiagnosticsResult, FileFormatResult } from "@thesiclab/trailcam-coding-agent/tools/details/lsp";
+import { WriteTool } from "@thesiclab/trailcam-coding-agent/tools/write";
+import { type ptree, TempDir } from "@thesiclab/trailcam-utils";
 
 const TEST_SERVER: ServerConfig = { command: "test-lsp", fileTypes: ["ts"], rootMarkers: [] };
 const FORMATTED = "export const value = 1;\n";

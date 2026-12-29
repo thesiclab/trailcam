@@ -3,8 +3,8 @@
  * spawn list of its args, the display order of agents, each result's
  * outcome, the run tally, a reviewer's verdict. Plain data, no styling.
  */
-import { isRecord, sanitizeText } from "@oh-my-pi/pi-utils";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
+import { isRecord, sanitizeText } from "@thesiclab/trailcam-utils";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
 import { repairDoubleEncodedJsonString } from "../../../task/repair-args";
 import {
 	type AgentProgress,

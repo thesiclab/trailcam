@@ -1,6 +1,6 @@
-import { isRecord } from "@oh-my-pi/pi-utils";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { INTENT_FIELD } from "@oh-my-pi/pi-wire";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { INTENT_FIELD } from "@thesiclab/trailcam-wire";
 import { EvalKernelNotRunningError } from "../eval/executor-base";
 import { invokeJsTool } from "../eval/js/context-manager";
 import { resolveJsKernelIdentity } from "../eval/js";

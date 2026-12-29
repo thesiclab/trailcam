@@ -7,7 +7,7 @@
  * remaining model/tier scopes, exact-model groups outrank provider-wide ones
  * and untiered groups outrank tiered ones.
  */
-import { RETRY_AFTER_WINDOW_ID, type UsageReport, usageSubscriptionPlan } from "@oh-my-pi/pi-ai";
+import { RETRY_AFTER_WINDOW_ID, type UsageReport, usageSubscriptionPlan } from "@thesiclab/trailcam-ai";
 import { summarizeUsageResetCredits } from "../../session/usage-display";
 import type { StatusQuota } from "../../ui/status/facts";
 import type { CodexResetUsageSnapshot } from "../view-model/overlays/codex-reset-fireworks";

@@ -1,15 +1,15 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { createRoot, resolveChildren } from "@oh-my-pi/pi-tui";
-import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { createRoot, resolveChildren } from "@thesiclab/trailcam-tui";
+import { paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import {
 	buildWrappedCards,
 	WRAPPED_NOTICE_MS,
 	WrappedDeck,
-} from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/wrapped";
+} from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/wrapped";
 import "../../src/ui/styles/panels/wrapped";
 import { casualReport } from "../helpers/wrapped-report";
 

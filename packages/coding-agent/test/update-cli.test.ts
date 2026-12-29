@@ -3,9 +3,9 @@ import * as nodeFs from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { BuildAnswer, BuildPatch, Fetch } from "@oh-my-pi/pi-coding-agent/cli/build-service";
-import * as updateCli from "@oh-my-pi/pi-coding-agent/cli/update-cli";
-import { $which, ptree, removeWithRetries } from "@oh-my-pi/pi-utils";
+import type { BuildAnswer, BuildPatch, Fetch } from "@thesiclab/trailcam-coding-agent/cli/build-service";
+import * as updateCli from "@thesiclab/trailcam-coding-agent/cli/update-cli";
+import { $which, ptree, removeWithRetries } from "@thesiclab/trailcam-utils";
 
 const miseBinary = Bun.env.MISE_BIN ?? $which("mise");
 const npmBinary = $which("npm");
@@ -200,7 +200,7 @@ describe("update-cli install target detection", () => {
 		[
 			"a package-manager launcher on a binary-only release",
 			path.join(npmLayout.binDir, "omp"),
-			path.join(npmLayout.nodeModulesDir, "@oh-my-pi", "pi-coding-agent", "omp"),
+			path.join(npmLayout.nodeModulesDir, "@thesiclab", "trailcam-coding-agent", "omp"),
 			false,
 			false,
 		],
@@ -233,7 +233,7 @@ describe("update-cli install target detection", () => {
 		async (manager, bin, modules) => {
 			const dir = await makeTempDir();
 			const [binDir, nodeModulesDir] = [path.join(dir, bin), path.join(dir, modules)];
-			const packagePath = path.join(nodeModulesDir, "@oh-my-pi", "pi-coding-agent");
+			const packagePath = path.join(nodeModulesDir, "@thesiclab", "trailcam-coding-agent");
 			const checkoutCli = path.join(dir, "checkout", "dist", "cli.js");
 			const aliasPath = path.join(binDir, "omp");
 			await Bun.write(checkoutCli, "linked checkout");
@@ -309,35 +309,35 @@ describe("update-cli package manager commands", () => {
 	const registry = "--registry=https://registry.npmjs.org/";
 	it("builds pinned bun and npm install argv", () => {
 		const renamed = { pkg: "@new/omp", natives: "@new/natives" };
-		const official = { pkg: "@oh-my-pi/pi-coding-agent", natives: "@oh-my-pi/pi-natives" };
+		const official = { pkg: "@thesiclab/trailcam-coding-agent", natives: "@thesiclab/trailcam-natives" };
 		// Bun pins the official registry and skips its manifest cache, since a lagging mirror or stale snapshot would
 		// reject the version omp just read from registry.npmjs.org (#1686), and pins the natives core and platform
 		// leaf to the release, since a stale leaf aborts the next launch in validateLoadedBindings (#1824).
 		expect(updateCli.buildBunInstallArgs("15.7.6", "linux-x64").join(" ")).toBe(
-			`install -g --no-cache --minimum-release-age=0 ${registry} @oh-my-pi/pi-coding-agent@15.7.6 @oh-my-pi/pi-natives@15.7.6 @oh-my-pi/pi-natives-linux-x64@15.7.6`,
+			`install -g --no-cache --minimum-release-age=0 ${registry} @thesiclab/trailcam-coding-agent@15.7.6 @thesiclab/trailcam-natives@15.7.6 @thesiclab/trailcam-natives-linux-x64@15.7.6`,
 		);
 		// An unsupported tag gets no leaf, so an EBADPLATFORM swap cannot mask a `no matching version` error.
 		expect(updateCli.buildBunInstallArgs("15.9.0", "linux-arm").join(" ")).toBe(
-			`install -g --no-cache --minimum-release-age=0 ${registry} @oh-my-pi/pi-coding-agent@15.9.0 @oh-my-pi/pi-natives@15.9.0`,
+			`install -g --no-cache --minimum-release-age=0 ${registry} @thesiclab/trailcam-coding-agent@15.9.0 @thesiclab/trailcam-natives@15.9.0`,
 		);
 		const legacyBun = updateCli.buildBunInstallArgs("16.3.15", "linux-x64", official, {
 			supportsReleaseAgeOverride: false,
 		});
 		expect(legacyBun.join(" ")).toBe(
-			`install -g --no-cache ${registry} @oh-my-pi/pi-coding-agent@16.3.15 @oh-my-pi/pi-natives@16.3.15 @oh-my-pi/pi-natives-linux-x64@16.3.15`,
+			`install -g --no-cache ${registry} @thesiclab/trailcam-coding-agent@16.3.15 @thesiclab/trailcam-natives@16.3.15 @thesiclab/trailcam-natives-linux-x64@16.3.15`,
 		);
 		expect(updateCli.buildBunInstallArgs("17.0.0", "linux-x64", renamed).join(" ")).toBe(
 			`install -g --no-cache --minimum-release-age=0 ${registry} @new/omp@17.0.0 @new/natives@17.0.0 @new/natives-linux-x64@17.0.0`,
 		);
 		expect(updateCli.buildNpmInstallArgs("16.3.15", "win32-x64").join(" ")).toBe(
-			`install -g ${registry} @oh-my-pi/pi-coding-agent@16.3.15 @oh-my-pi/pi-natives@16.3.15 @oh-my-pi/pi-natives-win32-x64@16.3.15`,
+			`install -g ${registry} @thesiclab/trailcam-coding-agent@16.3.15 @thesiclab/trailcam-natives@16.3.15 @thesiclab/trailcam-natives-win32-x64@16.3.15`,
 		);
 		// Only rename migrations force npm, so the old package's bin can be clobbered.
 		expect(updateCli.buildNpmInstallArgs("17.0.0", "linux-x64", renamed, { force: true }).join(" ")).toBe(
 			`install -g --force ${registry} @new/omp@17.0.0 @new/natives@17.0.0 @new/natives-linux-x64@17.0.0`,
 		);
 		for (const tag of ["linux-x64", "linux-arm64", "darwin-x64", "darwin-arm64", "win32-x64", "win32-arm64"]) {
-			expect(updateCli.buildBunInstallArgs("15.9.0", tag)).toContain(`@oh-my-pi/pi-natives-${tag}@15.9.0`);
+			expect(updateCli.buildBunInstallArgs("15.9.0", tag)).toContain(`@thesiclab/trailcam-natives-${tag}@15.9.0`);
 		}
 	});
 
@@ -634,13 +634,13 @@ describe("update-cli npm rename contract", () => {
 		expect(updateCli.resolveReleaseRename(manifest)).toEqual(expected);
 	});
 
-	const oldPackages = ["@oh-my-pi/pi-coding-agent", "@oh-my-pi/pi-natives"];
+	const oldPackages = ["@thesiclab/trailcam-coding-agent", "@thesiclab/trailcam-natives"];
 	it.each([
-		["@new/natives", "darwin-arm64", [...oldPackages, "@oh-my-pi/pi-natives-darwin-arm64"]],
+		["@new/natives", "darwin-arm64", [...oldPackages, "@thesiclab/trailcam-natives-darwin-arm64"]],
 		["@new/natives", "linux-arm", oldPackages],
 		// Agent-only rename: cleanup must not strip the addon the new install pinned.
-		["@oh-my-pi/pi-natives", "darwin-arm64", oldPackages.slice(0, 1)],
-		["@oh-my-pi/pi-natives", "linux-arm", oldPackages.slice(0, 1)],
+		["@thesiclab/trailcam-natives", "darwin-arm64", oldPackages.slice(0, 1)],
+		["@thesiclab/trailcam-natives", "linux-arm", oldPackages.slice(0, 1)],
 	])("cleans up old packages when natives move to %s on %s", (natives, tag, expected) => {
 		expect(updateCli.buildRenameCleanupPackages({ pkg: "@new/omp", natives }, tag)).toEqual(expected);
 	});
@@ -703,7 +703,10 @@ describe("migrateRenamedInstall transaction", () => {
 });
 
 describe("update-cli manager update recovery", () => {
-	const release = releaseInfo("18.0.1", { pkg: "@oh-my-pi/pi-coding-agent", natives: "@oh-my-pi/pi-natives" });
+	const release = releaseInfo("18.0.1", {
+		pkg: "@thesiclab/trailcam-coding-agent",
+		natives: "@thesiclab/trailcam-natives",
+	});
 	const launcherPath = "C:/Users/test/AppData/Roaming/npm/omp.cmd";
 	const repair = `repair:${launcherPath}`;
 	const failed = new Error("npm install failed with exit code 1");
@@ -769,7 +772,7 @@ describe("update-cli bun cache pruning", () => {
 		return { name, version: token.split("@@")[0], files };
 	}
 
-	const utils = "@oh-my-pi/pi-utils";
+	const utils = "@thesiclab/trailcam-utils";
 	const [older, newer] = ["1.0.99999999999999999999", "1.0.100000000000000000000"];
 	it.each<[string, string[], string[] | undefined, [number, number], string[]]>([
 		[

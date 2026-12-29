@@ -1,20 +1,23 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import type { AudioContent, ImageContent, TextContent } from "@oh-my-pi/pi-ai";
-import type { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { ExtensionRuntime, loadExtensionFromFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
-import type { ExtensionFactory, InputEvent } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { buildSkillPromptMessage } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import { CommandController } from "@oh-my-pi/pi-coding-agent/modes/controllers/command-controller";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import { cfgContinueShortcuts } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { UiHelpers } from "@oh-my-pi/pi-coding-agent/modes/utils/ui-helpers";
-import type { PromptOptions } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { BlobPutOptions, BlobPutResult } from "@oh-my-pi/pi-coding-agent/session/blob-store";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { AudioContent, ImageContent, TextContent } from "@thesiclab/trailcam-ai";
+import type { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import {
+	ExtensionRuntime,
+	loadExtensionFromFactory,
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
+import type { ExtensionFactory, InputEvent } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { buildSkillPromptMessage } from "@thesiclab/trailcam-coding-agent/extensibility/skills";
+import { CommandController } from "@thesiclab/trailcam-coding-agent/modes/controllers/command-controller";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import { cfgContinueShortcuts } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import { UiHelpers } from "@thesiclab/trailcam-coding-agent/modes/utils/ui-helpers";
+import type { PromptOptions } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { BlobPutOptions, BlobPutResult } from "@thesiclab/trailcam-coding-agent/session/blob-store";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { createEssenceExtension } from "../src/trailcam/essence";
 import * as room from "../src/trailcam/room";
 import { createInputContext, draftParts, type Gate, gate } from "./helpers/tcodingagen16";

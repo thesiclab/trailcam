@@ -8,7 +8,7 @@ import {
 	historySteps,
 	type RecordedEdit,
 	toLines,
-} from "@oh-my-pi/pi-coding-agent/commit/selective/attribution";
+} from "@thesiclab/trailcam-coding-agent/commit/selective/attribution";
 
 interface Edit {
 	actor: string;

@@ -3,7 +3,7 @@
  * Markdown source itself and would resolve `./a.ts` against its own idea of
  * the working directory.
  */
-import { isDirective, lexMarkdown, type Token } from "@oh-my-pi/pi-tui/text/markdown/lexer";
+import { isDirective, lexMarkdown, type Token } from "@thesiclab/trailcam-tui/text/markdown/lexer";
 
 /**
  * `text` with the destination of every inline link and link definition

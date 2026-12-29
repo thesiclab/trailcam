@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { InternalUrlRouter } from "@oh-my-pi/pi-coding-agent/internal-urls";
-import { resetRegisteredArtifactDirsForTests } from "@oh-my-pi/pi-coding-agent/internal-urls/registry-helpers";
-import * as mesh from "@oh-my-pi/pi-coding-agent/irc/mesh";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { InternalUrlRouter } from "@thesiclab/trailcam-coding-agent/internal-urls";
+import { resetRegisteredArtifactDirsForTests } from "@thesiclab/trailcam-coding-agent/internal-urls/registry-helpers";
+import * as mesh from "@thesiclab/trailcam-coding-agent/irc/mesh";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { readText, sessionJsonl, userMessage } from "../helpers/ucodingagen8";
 
 let tempDir: TempDir;

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "bun:test";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import { SILENT_ABORT_MARKER, USER_INTERRUPT_LABEL } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { resolveAssistantErrorPresentation } from "@oh-my-pi/pi-coding-agent/session/transcript/transcript-render-helpers";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import { SILENT_ABORT_MARKER, USER_INTERRUPT_LABEL } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { resolveAssistantErrorPresentation } from "@thesiclab/trailcam-coding-agent/session/transcript/transcript-render-helpers";
 import { createInteractiveModeContext } from "./helpers/interactive-mode-context";
 import { assistant, emit, useEventControllerEnv } from "./helpers/t-coding-agen-1";
 

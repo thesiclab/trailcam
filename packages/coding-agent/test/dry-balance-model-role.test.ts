@@ -1,10 +1,13 @@
 import { expect, test } from "bun:test";
-import { type Api, type FetchImpl, type Model, type OAuthAccess, streamSimple } from "@oh-my-pi/pi-ai";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-storage";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { type DryBalanceModelRegistry, runDryBalanceCommand } from "@oh-my-pi/pi-coding-agent/cli/dry-balance-cli";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { type Api, type FetchImpl, type Model, type OAuthAccess, streamSimple } from "@thesiclab/trailcam-ai";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-storage";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import {
+	type DryBalanceModelRegistry,
+	runDryBalanceCommand,
+} from "@thesiclab/trailcam-coding-agent/cli/dry-balance-cli";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 
 const model = buildModel({
 	provider: "acme",

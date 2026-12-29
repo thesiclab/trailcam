@@ -9,10 +9,10 @@
  * open field's group lists its legend, text and fields (the others folded
  * to their answers); other groups show only their folded fields.
  */
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import { batch, type KeyEvent, type Signal, signal, type TextEdit, untrack } from "@oh-my-pi/pi-tui";
-import { columnOf, layoutText, offsetAt, rowOf } from "@oh-my-pi/pi-tui/term/painters/editor";
-import { flattenLine } from "@oh-my-pi/pi-tui/text/sanitize";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import { batch, type KeyEvent, type Signal, signal, type TextEdit, untrack } from "@thesiclab/trailcam-tui";
+import { columnOf, layoutText, offsetAt, rowOf } from "@thesiclab/trailcam-tui/term/painters/editor";
+import { flattenLine } from "@thesiclab/trailcam-tui/text/sanitize";
 import { applyEdit, applyMaskedEdit } from "../../overlays/panels/common";
 import { getKeybindings } from "../../../config/keybindings/keybindings";
 import { formatVisionMarker } from "../../../modes/view-model/prompt/composer-attachments";

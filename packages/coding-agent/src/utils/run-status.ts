@@ -10,10 +10,10 @@
  * send `state=clear` so no stale record outlives the session.
  */
 import { truncateLineBytes } from "../tools/streaming-output";
-import { APP_NAME, isTerminalHeadless, sanitizeText } from "@oh-my-pi/pi-utils";
+import { APP_NAME, isTerminalHeadless, sanitizeText } from "@thesiclab/trailcam-utils";
 import { setTerminalTitleState, type TerminalTitleState } from "./title-generator";
-import { type Accessor, signal } from "@oh-my-pi/pi-tui";
-import { writeTerminalSequence } from "@oh-my-pi/pi-tui/driver/session";
+import { type Accessor, signal } from "@thesiclab/trailcam-tui";
+import { writeTerminalSequence } from "@thesiclab/trailcam-tui/driver/session";
 
 /** What a blocked run waits on: an approval (`permission`) or an answer (`question`). */
 export type BlockedKind = "permission" | "question";

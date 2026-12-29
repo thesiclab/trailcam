@@ -1,5 +1,5 @@
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import {
 	flattenRichText,
 	type RichText,
@@ -8,7 +8,7 @@ import {
 	type TspPropNode,
 	type TspSpan,
 	type TspTrayStatus,
-} from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-wire";
 import { mentionStyle } from "../autocomplete/mentions/style";
 import { mentionedPrelude } from "../eval/mentionable-preludes";
 import type { SecretObfuscator } from "../secrets/obfuscator";

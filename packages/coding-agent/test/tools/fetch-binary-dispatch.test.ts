@@ -3,12 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { HttpSession } from "@oh-my-pi/pi-coding-agent/web/http-session";
-import * as scraperUtils from "@oh-my-pi/pi-coding-agent/web/scrapers/utils";
-import { removeSyncWithRetries, Snowflake } from "@oh-my-pi/pi-utils";
-import { encodeArchive } from "@oh-my-pi/pi-utils/ar";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { HttpSession } from "@thesiclab/trailcam-coding-agent/web/http-session";
+import * as scraperUtils from "@thesiclab/trailcam-coding-agent/web/scrapers/utils";
+import { removeSyncWithRetries, Snowflake } from "@thesiclab/trailcam-utils";
+import { encodeArchive } from "@thesiclab/trailcam-utils/ar";
 import { artifactSession, resultText as textOutput } from "../helpers/Ucodingagen5";
 import { mockFetch } from "../helpers/fetch-mock";
 

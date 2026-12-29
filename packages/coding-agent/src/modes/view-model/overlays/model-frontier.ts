@@ -4,15 +4,19 @@
  * several thinking/effort variants, is one point), each with a nice name, its
  * family, blended list price, intelligence and speed, and the roles each model holds.
  */
-import { getEffectiveTokenCost } from "@oh-my-pi/pi-catalog/models";
-import { billingVariantPlain, frontierMarkerPlain, routingVariantPlain } from "@oh-my-pi/pi-catalog/compat/taxonomy";
+import { getEffectiveTokenCost } from "@thesiclab/trailcam-catalog/models";
+import {
+	billingVariantPlain,
+	frontierMarkerPlain,
+	routingVariantPlain,
+} from "@thesiclab/trailcam-catalog/compat/taxonomy";
 import {
 	bareModelId,
 	buildModelProviderPriorityRank,
 	stripBracketedModelIdAffixes,
-} from "@oh-my-pi/pi-catalog/identity";
-import type { TspChartPoint } from "@oh-my-pi/pi-wire";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
+} from "@thesiclab/trailcam-catalog/identity";
+import type { TspChartPoint } from "@thesiclab/trailcam-wire";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
 import {
 	formatCostLeg,
 	heldRolesByModel,

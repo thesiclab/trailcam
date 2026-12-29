@@ -4,10 +4,10 @@ import {
 	goalTokenDelta,
 	renderGoalPrompt,
 	renderTrustedObjective,
-} from "@oh-my-pi/pi-coding-agent/goals/runtime";
-import type { GoalModeState, GoalRuntimeEvent, GoalTokenUsage } from "@oh-my-pi/pi-coding-agent/goals/state";
-import type { Goal } from "@oh-my-pi/pi-coding-agent/tools/details/goal";
-import { escapeXmlText } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/goals/runtime";
+import type { GoalModeState, GoalRuntimeEvent, GoalTokenUsage } from "@thesiclab/trailcam-coding-agent/goals/state";
+import type { Goal } from "@thesiclab/trailcam-coding-agent/tools/details/goal";
+import { escapeXmlText } from "@thesiclab/trailcam-utils";
 
 function usage(overrides: Partial<GoalTokenUsage> = {}): GoalTokenUsage {
 	return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, ...overrides };

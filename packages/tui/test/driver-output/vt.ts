@@ -3,8 +3,8 @@
  * plus helpers to inspect the screen, scrollback and every intermediate
  * screen a frame's bytes pass through.
  */
-import type { FramePlan } from "@oh-my-pi/pi-tui/driver/contract";
-import { FrameWriter, type FrameWriterOptions, type Invalidation } from "@oh-my-pi/pi-tui/driver/output/writer";
+import type { FramePlan } from "@thesiclab/trailcam-tui/driver/contract";
+import { FrameWriter, type FrameWriterOptions, type Invalidation } from "@thesiclab/trailcam-tui/driver/output/writer";
 import { KittyTerminal } from "kitty-vt-wasm";
 
 export interface VtOptions extends Partial<Omit<FrameWriterOptions, "sink" | "columns" | "rows">> {

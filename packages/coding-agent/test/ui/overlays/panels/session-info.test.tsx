@@ -1,6 +1,6 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import { signal } from "@oh-my-pi/pi-tui";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import { signal } from "@thesiclab/trailcam-tui";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import { type SessionContextUsage, SessionInfo } from "../../../../src/ui/overlays/panels/session-info";
 import { panelSuite } from "./harness";
 

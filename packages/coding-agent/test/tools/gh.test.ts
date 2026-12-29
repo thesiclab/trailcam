@@ -2,11 +2,11 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { ToolCall } from "@oh-my-pi/pi-ai";
-import { validateToolArguments } from "@oh-my-pi/pi-ai/utils/validation";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import type { GhToolDetails } from "@oh-my-pi/pi-coding-agent/tools/details/github";
+import type { ToolCall } from "@thesiclab/trailcam-ai";
+import { validateToolArguments } from "@thesiclab/trailcam-ai/utils/validation";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import type { GhToolDetails } from "@thesiclab/trailcam-coding-agent/tools/details/github";
 import {
 	buildSearchDateQualifier,
 	GithubTool,
@@ -14,20 +14,24 @@ import {
 	parsePrUnifiedDiff,
 	parseSearchDateBound,
 	resolveDefaultRepoMemoized,
-} from "@oh-my-pi/pi-coding-agent/tools/gh";
+} from "@thesiclab/trailcam-coding-agent/tools/gh";
 import {
 	parseIssueUrl,
 	parsePullRequestUrl,
 	tryResolveCurrentRepoFresh,
-} from "@oh-my-pi/pi-coding-agent/tools/gh-common";
-import { sanitizeRemoteName } from "@oh-my-pi/pi-coding-agent/tools/gh-pr-checkout";
-import { getCached, putCached, resetForTests as resetGithubCache } from "@oh-my-pi/pi-coding-agent/tools/github-cache";
-import { ToolError } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
-import { github } from "@oh-my-pi/pi-coding-agent/utils/github";
-import { withRepoLock } from "@oh-my-pi/pi-coding-agent/utils/repo-lock";
-import type { VcsGitRepo } from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { hashPath, normalizePathForComparison, removeWithRetries, spillFileName } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/tools/gh-common";
+import { sanitizeRemoteName } from "@thesiclab/trailcam-coding-agent/tools/gh-pr-checkout";
+import {
+	getCached,
+	putCached,
+	resetForTests as resetGithubCache,
+} from "@thesiclab/trailcam-coding-agent/tools/github-cache";
+import { ToolError } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
+import { github } from "@thesiclab/trailcam-coding-agent/utils/github";
+import { withRepoLock } from "@thesiclab/trailcam-coding-agent/utils/repo-lock";
+import type { VcsGitRepo } from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { hashPath, normalizePathForComparison, removeWithRetries, spillFileName } from "@thesiclab/trailcam-utils";
 import { mockSchedulerWaitWithClock } from "../helpers/mock-scheduler-clock";
 
 const TINY_PNG_BASE64 =

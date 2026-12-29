@@ -1,15 +1,15 @@
 import { describe, expect, it } from "bun:test";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgSetupVersion, cfgTuiMotion } from "@oh-my-pi/pi-coding-agent/modes/settings";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgSetupVersion, cfgTuiMotion } from "@thesiclab/trailcam-coding-agent/modes/settings";
 import {
 	ALL_SCENES,
 	CURRENT_SETUP_VERSION,
 	runProviderSetupWizard,
 	runSetupWizard,
-} from "@oh-my-pi/pi-coding-agent/modes/setup";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
+} from "@thesiclab/trailcam-coding-agent/modes/setup";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
 import type { Shell } from "../src/ui/shell/shell";
 import { type NativePage, nativeShell } from "./helpers/native-shell";
 

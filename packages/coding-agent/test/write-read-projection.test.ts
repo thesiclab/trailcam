@@ -2,17 +2,17 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "bun:
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import * as capability from "@oh-my-pi/pi-coding-agent/capability";
-import { InternalUrlRouter } from "@oh-my-pi/pi-coding-agent/internal-urls/router";
-import type { ProtocolHandler } from "@oh-my-pi/pi-coding-agent/internal-urls/types";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ClientBridge } from "@oh-my-pi/pi-coding-agent/session/client-bridge";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { wrapToolWithMetaNotice } from "@oh-my-pi/pi-coding-agent/tools/output-meta";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { WriteTool } from "@oh-my-pi/pi-coding-agent/tools/write";
-import { readArchiveEntries, writeArchive } from "@oh-my-pi/pi-utils/ar";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import * as capability from "@thesiclab/trailcam-coding-agent/capability";
+import { InternalUrlRouter } from "@thesiclab/trailcam-coding-agent/internal-urls/router";
+import type { ProtocolHandler } from "@thesiclab/trailcam-coding-agent/internal-urls/types";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ClientBridge } from "@thesiclab/trailcam-coding-agent/session/client-bridge";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { wrapToolWithMetaNotice } from "@thesiclab/trailcam-coding-agent/tools/output-meta";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { WriteTool } from "@thesiclab/trailcam-coding-agent/tools/write";
+import { readArchiveEntries, writeArchive } from "@thesiclab/trailcam-utils/ar";
 import { fakeSshTransport } from "./helpers/fake-ssh-transport";
 import { rejectionOf } from "./helpers/rejection";
 
@@ -20,7 +20,7 @@ import {
 	cfgReadDefaultLimit,
 	cfgReadLineNumbers,
 	cfgToolsOutputMaxColumns,
-} from "@oh-my-pi/pi-coding-agent/tools/settings";
+} from "@thesiclab/trailcam-coding-agent/tools/settings";
 
 function createSession(cwd: string, bridge?: ClientBridge, editMode: "replace" | "hashline" = "replace"): ToolSession {
 	return {

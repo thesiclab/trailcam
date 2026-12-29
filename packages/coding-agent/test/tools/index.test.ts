@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as pythonKernel from "@oh-my-pi/pi-coding-agent/eval/py/kernel";
-import { toolCommandNames } from "@oh-my-pi/pi-coding-agent/exec/tool-command-host";
-import { createTools, resolveBuiltinToolPlan, type ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as pythonKernel from "@thesiclab/trailcam-coding-agent/eval/py/kernel";
+import { toolCommandNames } from "@thesiclab/trailcam-coding-agent/exec/tool-command-host";
+import { createTools, resolveBuiltinToolPlan, type ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
 
 Bun.env.PI_PYTHON_SKIP_CHECK = "1";
 

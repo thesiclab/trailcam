@@ -4,10 +4,10 @@ import {
 	processInteractionUpdate,
 	type ToolCallState,
 	type UsageState,
-} from "@oh-my-pi/pi-ai/providers/cursor";
-import type { AssistantMessage, CursorTodoSnapshot, ToolResultMessage } from "@oh-my-pi/pi-ai/types";
-import { kCursorExecResolved } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
+} from "@thesiclab/trailcam-ai/providers/cursor";
+import type { AssistantMessage, CursorTodoSnapshot, ToolResultMessage } from "@thesiclab/trailcam-ai/types";
+import { kCursorExecResolved } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
 import {
 	AgentServerMessageSchema,
 	InteractionUpdateSchema,
@@ -28,8 +28,8 @@ import {
 	UpdateTodosResultSchema,
 	UpdateTodosSuccessSchema,
 	UpdateTodosToolCallSchema,
-} from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
-import { create, fromBinary, toBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+} from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
+import { create, fromBinary, toBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 
 interface SyncCall {
 	snapshot: CursorTodoSnapshot | null;

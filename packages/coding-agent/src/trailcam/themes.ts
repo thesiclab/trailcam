@@ -1,4 +1,4 @@
-import type { ThemeJson } from "@oh-my-pi/pi-tui/theme/schema";
+import type { ThemeJson } from "@thesiclab/trailcam-tui/theme/schema";
 
 const forest = "#1f3d2b";
 const amber = "#e0a030";

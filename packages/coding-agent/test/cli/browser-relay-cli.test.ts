@@ -1,15 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { findFreeCdpPort } from "@oh-my-pi/pi-coding-agent/tools/browser/attach";
-import { extensionIdForPath, relayExtensionFiles } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/extension-files";
-import { installRelayExtension } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/installs";
-import { serveRelayLink } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/native-relay";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import { VERSION } from "@oh-my-pi/pi-utils/dirs";
+import { findFreeCdpPort } from "@thesiclab/trailcam-coding-agent/tools/browser/attach";
+import {
+	extensionIdForPath,
+	relayExtensionFiles,
+} from "@thesiclab/trailcam-coding-agent/tools/browser/relay/extension-files";
+import { installRelayExtension } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/installs";
+import { serveRelayLink } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/native-relay";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import { VERSION } from "@thesiclab/trailcam-utils/dirs";
 import { $ } from "bun";
-import { relayExtensionNotice } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/probe";
-import { type RelayServer, startRelayServer } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/server";
+import { relayExtensionNotice } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/probe";
+import { type RelayServer, startRelayServer } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/server";
 import type { FromNativeHost, ToNativeHost } from "../../../browser-relay/extension/messages";
 
 /**

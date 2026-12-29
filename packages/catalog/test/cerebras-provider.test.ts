@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { cerebrasModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
+import { cerebrasModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
 import { discoverById, listFetch } from "./helpers/ucatalog2";
 
 describe("Cerebras provider discovery", () => {

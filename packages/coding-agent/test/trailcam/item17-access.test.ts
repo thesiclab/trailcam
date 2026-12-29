@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { accessMap, askRules, hookRules } from "../../../../extensions/item17/access";
 import type { Sas } from "../../../../extensions/item17/sas";
 

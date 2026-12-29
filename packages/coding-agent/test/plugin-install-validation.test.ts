@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import * as path from "node:path";
-import { PluginManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/manager";
+import { PluginManager } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/manager";
 import {
 	mockSpawn,
 	simulateInstall,

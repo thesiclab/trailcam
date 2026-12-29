@@ -1,8 +1,8 @@
 import { withPrivateDialog } from "../../modes/controllers/private-dialog";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import * as prompt from "@oh-my-pi/pi-utils/prompt";
-import { getActiveProfile } from "@oh-my-pi/pi-utils/dirs";
+import * as prompt from "@thesiclab/trailcam-utils/prompt";
+import { getActiveProfile } from "@thesiclab/trailcam-utils/dirs";
 import { findScopedSettings } from "../../config/settings";
 import type { ExtensionContext, ExtensionFactory, ExtensionUIContext } from "../../extensibility/extensions/types";
 import { launchHome } from "../trust-store";

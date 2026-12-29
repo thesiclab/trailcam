@@ -1,10 +1,10 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Turns of a transcript selector (`/rewind`, `/copy`) drawn by the transcript's own blocks (prompt bubble, reply,
  * tool cards, read groups); only the terminal looks paint them, never the screen's native tree.
  */
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { MessageReplyTarget } from "@oh-my-pi/pi-ai";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { MessageReplyTarget } from "@thesiclab/trailcam-ai";
 import {
 	type Accessor,
 	getOwner,
@@ -15,7 +15,7 @@ import {
 	signal,
 	type UiNode,
 	untrack,
-} from "@oh-my-pi/pi-tui";
+} from "@thesiclab/trailcam-tui";
 import { legacyTextToRichText } from "../../../atoms";
 import { readArgsCollapseIntoGroup } from "../../../session/transcript/read-tool-group";
 import { imageContent, textContent } from "../../../session/transcript/transcript-entry";

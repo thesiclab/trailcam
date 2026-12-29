@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const SHIM_PATH = path.join(import.meta.dir, "../../src/extensibility/plugins/legacy-pi-compat.ts");
 
@@ -36,24 +36,24 @@ describe("legacy-pi specifier shim", () => {
 		tempDir = undefined;
 	});
 
-	// Regression: the resolve hook re-entered itself on `@oh-my-pi/pi-*` specifiers until
+	// Regression: the resolve hook re-entered itself on `@thesiclab/trailcam-*` specifiers until
 	// the import died as `NameTooLong reading "file:file:…"` (broke `/login`).
-	it("resolves a canonical @oh-my-pi subpath that remaps to itself", async () => {
-		const loaded = await requireThroughShim("@oh-my-pi/pi-ai/index.js");
+	it("resolves a canonical @thesiclab subpath that remaps to itself", async () => {
+		const loaded = await requireThroughShim("@thesiclab/trailcam-ai/index.js");
 		expect(loaded.pluginLocal).toBe(false);
 		expect(loaded.keys).toBeGreaterThan(1);
 	}, 30_000);
 
 	it("keeps a plugin's canonical subpath import on the host copy, not a plugin-local install", async () => {
 		tempDir = TempDir.createSync("pi-legacy-canonical-shadow-");
-		const localPackage = tempDir.join("node_modules/@oh-my-pi/pi-ai");
+		const localPackage = tempDir.join("node_modules/@thesiclab/trailcam-ai");
 		await Bun.write(
 			path.join(localPackage, "package.json"),
-			JSON.stringify({ name: "@oh-my-pi/pi-ai", version: "0.0.0", main: "index.js" }),
+			JSON.stringify({ name: "@thesiclab/trailcam-ai", version: "0.0.0", main: "index.js" }),
 		);
 		await Bun.write(path.join(localPackage, "index.js"), "module.exports = { PLUGIN_LOCAL_COPY: true };");
 		const pluginEntry = tempDir.join("plugin.cjs");
-		await Bun.write(pluginEntry, 'module.exports = require("@oh-my-pi/pi-ai/index.js");');
+		await Bun.write(pluginEntry, 'module.exports = require("@thesiclab/trailcam-ai/index.js");');
 
 		const loaded = await requireThroughShim(pluginEntry);
 		expect(loaded.pluginLocal).toBe(false);

@@ -6,8 +6,8 @@ import {
 	type BrowserCookie,
 	normalizeCookieArguments,
 	storageStatePath,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/storage-state";
-import { __resetDirsFromEnvForTests } from "@oh-my-pi/pi-utils/dirs";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/storage-state";
+import { __resetDirsFromEnvForTests } from "@thesiclab/trailcam-utils/dirs";
 import { browserHost, disposeBrowsers, serveHtml } from "../helpers/Ucodingagen6";
 import { chromiumAvailable } from "./chromium-probe";
 

@@ -1,5 +1,5 @@
 import { transcriptEntryMessage } from "../../../../session/transcript/transcript-entry";
-import { jsx } from "@oh-my-pi/pi-tui";
+import { jsx } from "@thesiclab/trailcam-tui";
 import { CopySelector } from "../../../../ui/overlays/pickers/copy-selector";
 import { openPath } from "../../../../utils/open";
 import { type CopyPickSource } from "../../../../modes/view-model/overlays/copy-selector";

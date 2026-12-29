@@ -1,10 +1,10 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "bun:test";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { SessionStatusLine } from "@oh-my-pi/pi-coding-agent/modes/interactive/status-line";
-import { quotaFromReports } from "@oh-my-pi/pi-coding-agent/modes/interactive/status-quota";
-import { statusLineHost } from "@oh-my-pi/pi-coding-agent/modes/status-line-host";
-import type { StatusQuota } from "@oh-my-pi/pi-coding-agent/ui/status/facts";
-import { effectiveStatusSettings, segmentView } from "@oh-my-pi/pi-coding-agent/ui/status/segments";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { SessionStatusLine } from "@thesiclab/trailcam-coding-agent/modes/interactive/status-line";
+import { quotaFromReports } from "@thesiclab/trailcam-coding-agent/modes/interactive/status-quota";
+import { statusLineHost } from "@thesiclab/trailcam-coding-agent/modes/status-line-host";
+import type { StatusQuota } from "@thesiclab/trailcam-coding-agent/ui/status/facts";
+import { effectiveStatusSettings, segmentView } from "@thesiclab/trailcam-coding-agent/ui/status/segments";
 import {
 	disposeStatusLines,
 	flushStatus,

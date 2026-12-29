@@ -1,7 +1,7 @@
 /** Dividers and turn markers (`omp.divider`, `omp.marker.*`): a short rule and the label between blank rows. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import { termOf } from "./fill";
 
 /** Terminal facts of a divider. */

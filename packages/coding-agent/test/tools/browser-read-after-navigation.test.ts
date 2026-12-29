@@ -1,6 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { acquireBrowser, type BrowserHandle, releaseBrowser } from "@oh-my-pi/pi-coding-agent/tools/browser/registry";
-import { acquireTab, releaseTab, runInTab } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
+import {
+	acquireBrowser,
+	type BrowserHandle,
+	releaseBrowser,
+} from "@thesiclab/trailcam-coding-agent/tools/browser/registry";
+import { acquireTab, releaseTab, runInTab } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
 import { chromiumAvailable } from "./chromium-probe";
 import { toolSession } from "../helpers/ucodingagen7";
 const CHROMIUM_AVAILABLE = await chromiumAvailable();

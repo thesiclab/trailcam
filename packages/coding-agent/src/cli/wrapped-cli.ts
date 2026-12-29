@@ -2,10 +2,10 @@
  * `omp wrapped [year]`: sync the session logs, build the year's recap and present it fullscreen with
  * its soundtrack until the user closes it.
  */
-import { syncAllSessions } from "@oh-my-pi/omp-stats/aggregator";
-import { closeDb } from "@oh-my-pi/omp-stats/db";
-import { computeWrappedReport } from "@oh-my-pi/omp-stats/wrapped";
-import type { WrappedReport } from "@oh-my-pi/omp-stats/shared-types";
+import { syncAllSessions } from "@thesiclab/trailcam-stats/aggregator";
+import { closeDb } from "@thesiclab/trailcam-stats/db";
+import { computeWrappedReport } from "@thesiclab/trailcam-stats/wrapped";
+import type { WrappedReport } from "@thesiclab/trailcam-stats/shared-types";
 import { settings } from "../config/settings";
 import { withStandaloneShell } from "../ui/apps/fullscreen";
 import { defaultWrappedYear, isWrappedEligible, notEnoughActivityMessage, spendWrappedOffer } from "../wrapped/offer";

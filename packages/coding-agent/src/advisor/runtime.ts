@@ -1,9 +1,9 @@
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, UserContentBlock } from "@oh-my-pi/pi-ai";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { raceWithSignal } from "@oh-my-pi/pi-ai/utils/abort";
-import { dropReasoningDetailsEnvelopes } from "@oh-my-pi/pi-ai/utils/reasoning-source";
-import { extractRetryHint, logger } from "@oh-my-pi/pi-utils";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, UserContentBlock } from "@thesiclab/trailcam-ai";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { raceWithSignal } from "@thesiclab/trailcam-ai/utils/abort";
+import { dropReasoningDetailsEnvelopes } from "@thesiclab/trailcam-ai/utils/reasoning-source";
+import { extractRetryHint, logger } from "@thesiclab/trailcam-utils";
 import { isEvalStateContext } from "../eval/state";
 import {
 	collectNativeReplayRegexSecretValues,

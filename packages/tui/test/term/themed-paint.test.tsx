@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { expect, test } from "bun:test";
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { defineRolePainter, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { renderBlock } from "@oh-my-pi/pi-tui/term/render";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
-import type { ResolvedTheme } from "@oh-my-pi/pi-tui/theme/theme";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { defineRolePainter, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { renderBlock } from "@thesiclab/trailcam-tui/term/render";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import type { ResolvedTheme } from "@thesiclab/trailcam-tui/theme/theme";
 
 const looks = new WeakMap<Theme, Theme>();
 /** Accent green on dark themes, magenta on light ones. */

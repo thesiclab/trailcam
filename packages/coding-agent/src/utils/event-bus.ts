@@ -1,4 +1,4 @@
-import { logger } from "@oh-my-pi/pi-utils";
+import { logger } from "@thesiclab/trailcam-utils";
 
 /**
  * Methods are bound arrow fields: upstream Pi's `createEventBus()` returns

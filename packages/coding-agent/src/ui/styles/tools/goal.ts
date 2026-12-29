@@ -1,7 +1,7 @@
 /** The `goal` look: a pending one-liner, or a card with the objective, usage and completion report. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { truncate, wrap } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { truncate, wrap } from "@thesiclab/trailcam-tui/text/width";
 import type { GoalTerm } from "../../tools/goal";
 import { type FrameSection, frameRows } from "./frame";
 import { defineToolLook, toolProps } from "./look";

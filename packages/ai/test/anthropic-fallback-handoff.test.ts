@@ -1,9 +1,9 @@
 // A declining model's output must never reach the final turn, gateway client, or replay.
 import { describe, expect, it } from "bun:test";
-import { type AnthropicOptions, streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
-import { encodeStream } from "@oh-my-pi/pi-ai/providers/anthropic-messages-server";
-import type { MessageParam } from "@oh-my-pi/pi-ai/providers/anthropic-wire";
-import type { AssistantMessageEvent, FetchImpl } from "@oh-my-pi/pi-ai/types";
+import { type AnthropicOptions, streamAnthropic } from "@thesiclab/trailcam-ai/providers/anthropic";
+import { encodeStream } from "@thesiclab/trailcam-ai/providers/anthropic-messages-server";
+import type { MessageParam } from "@thesiclab/trailcam-ai/providers/anthropic-wire";
+import type { AssistantMessageEvent, FetchImpl } from "@thesiclab/trailcam-ai/types";
 import { type AnthropicEvent, textBlock, thinkingBlock, toolUseBlock, wholeBlock } from "./helpers/tai10-anthropic";
 import { toolResult } from "./helpers/tai8";
 import { testModel, userMessage } from "./helpers/uai7";

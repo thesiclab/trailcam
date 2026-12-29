@@ -1,4 +1,4 @@
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import { replaceTabs, truncateToWidth } from "../utils/text-width";
 import { shortenPath, TRUNCATE_LENGTHS } from "../utils/render-utils";
 import type { SessionContinuation } from "../session/session-listing";

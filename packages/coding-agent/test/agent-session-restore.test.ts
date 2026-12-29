@@ -1,14 +1,14 @@
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentTool } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, Message, ToolResultMessage } from "@oh-my-pi/pi-ai";
-import type { MockHandler, MockResponse } from "@oh-my-pi/pi-ai/providers/mock";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EVAL_STATE_CONTEXT_TYPE } from "@oh-my-pi/pi-coding-agent/eval/state";
-import { parseInternalUrl } from "@oh-my-pi/pi-coding-agent/internal-urls/parse";
-import { ProcProtocolHandler } from "@oh-my-pi/pi-coding-agent/internal-urls/proc-protocol";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentTool } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, Message, ToolResultMessage } from "@thesiclab/trailcam-ai";
+import type { MockHandler, MockResponse } from "@thesiclab/trailcam-ai/providers/mock";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EVAL_STATE_CONTEXT_TYPE } from "@thesiclab/trailcam-coding-agent/eval/state";
+import { parseInternalUrl } from "@thesiclab/trailcam-coding-agent/internal-urls/parse";
+import { ProcProtocolHandler } from "@thesiclab/trailcam-coding-agent/internal-urls/proc-protocol";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import {
 	createInterruptedToolResults,
 	createInterruptedTurnAbortMessage,
@@ -17,11 +17,11 @@ import {
 	isInterruptedTurnAbort,
 	SESSION_EXIT_CUSTOM_TYPE,
 	TOOL_EXECUTION_START_CUSTOM_TYPE,
-} from "@oh-my-pi/pi-coding-agent/session/exit-diagnostics";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { WaitTool } from "@oh-my-pi/pi-coding-agent/tools/wait";
-import { postmortem } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/exit-diagnostics";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { WaitTool } from "@thesiclab/trailcam-coding-agent/tools/wait";
+import { postmortem } from "@thesiclab/trailcam-utils";
 import { assistantMessage, sonnet, useSessionHarness } from "./helpers/agent-session-9";
 
 const model = sonnet();

@@ -1,20 +1,20 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import type { AgentTool } from "@oh-my-pi/pi-agent-core";
-import type { Tool as AiTool } from "@oh-my-pi/pi-ai";
-import { toolWireSchema } from "@oh-my-pi/pi-ai/utils/schema";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { JsRuntime, type RuntimeHooks } from "@oh-my-pi/pi-coding-agent/eval/js/shared/runtime";
-import type { EvalPreludeDefinition } from "@oh-my-pi/pi-coding-agent/eval/preludes";
-import { disposeAllKernelSessions, executePython } from "@oh-my-pi/pi-coding-agent/eval/py/executor";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { EvalTool, getEvalToolDescription } from "@oh-my-pi/pi-coding-agent/tools/eval";
-import { getEvalDocTopics } from "@oh-my-pi/pi-coding-agent/tools/eval-doc-topics";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { AgentTool } from "@thesiclab/trailcam-agent-core";
+import type { Tool as AiTool } from "@thesiclab/trailcam-ai";
+import { toolWireSchema } from "@thesiclab/trailcam-ai/utils/schema";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { JsRuntime, type RuntimeHooks } from "@thesiclab/trailcam-coding-agent/eval/js/shared/runtime";
+import type { EvalPreludeDefinition } from "@thesiclab/trailcam-coding-agent/eval/preludes";
+import { disposeAllKernelSessions, executePython } from "@thesiclab/trailcam-coding-agent/eval/py/executor";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { EvalTool, getEvalToolDescription } from "@thesiclab/trailcam-coding-agent/tools/eval";
+import { getEvalDocTopics } from "@thesiclab/trailcam-coding-agent/tools/eval-doc-topics";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
-import { cfgEvalPy } from "@oh-my-pi/pi-coding-agent/eval/settings";
-import { cfgTaskMaxRecursionDepth } from "@oh-my-pi/pi-coding-agent/task/settings";
+import { cfgEvalPy } from "@thesiclab/trailcam-coding-agent/eval/settings";
+import { cfgTaskMaxRecursionDepth } from "@thesiclab/trailcam-coding-agent/task/settings";
 
 function makeSession(opts: {
 	cwd?: string;

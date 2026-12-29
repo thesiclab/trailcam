@@ -10,9 +10,9 @@
  * as a `model_usage` entry attached to the step, and a rebuilt transcript reads
  * its captions from those entries.
  */
-import type { AssistantMessage, ToolResultMessage } from "@oh-my-pi/pi-ai";
-import { withCredentialRedaction } from "@oh-my-pi/pi-ai/providers/transform-messages";
-import { prompt } from "@oh-my-pi/pi-utils";
+import type { AssistantMessage, ToolResultMessage } from "@thesiclab/trailcam-ai";
+import { withCredentialRedaction } from "@thesiclab/trailcam-ai/providers/transform-messages";
+import { prompt } from "@thesiclab/trailcam-utils";
 import { extractTextContent } from "../commit/utils";
 import stepSummaryPrompt from "../prompts/system/step-summary.md" with { type: "text" };
 import type { SecretObfuscator } from "../secrets/obfuscator";

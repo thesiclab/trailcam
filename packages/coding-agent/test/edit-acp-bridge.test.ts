@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import * as path from "node:path";
-import { hashlineFileHash } from "@oh-my-pi/pi-natives";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { type EditMode, EditTool } from "@oh-my-pi/pi-coding-agent/edit";
-import { type EditToolDetails } from "@oh-my-pi/pi-coding-agent/tools/details/edit";
-import { resolveLocalUrlToPath } from "@oh-my-pi/pi-coding-agent/internal-urls";
-import type { PlanModeState } from "@oh-my-pi/pi-coding-agent/plan-mode/state";
-import type { ClientBridge } from "@oh-my-pi/pi-coding-agent/session/client-bridge";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { hashlineFileHash } from "@thesiclab/trailcam-natives";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { type EditMode, EditTool } from "@thesiclab/trailcam-coding-agent/edit";
+import { type EditToolDetails } from "@thesiclab/trailcam-coding-agent/tools/details/edit";
+import { resolveLocalUrlToPath } from "@thesiclab/trailcam-coding-agent/internal-urls";
+import type { PlanModeState } from "@thesiclab/trailcam-coding-agent/plan-mode/state";
+import type { ClientBridge } from "@thesiclab/trailcam-coding-agent/session/client-bridge";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 interface SessionOptions {
 	bridge?: ClientBridge;

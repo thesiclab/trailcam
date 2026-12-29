@@ -1,4 +1,4 @@
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import * as AIError from "../error";
 import type { SpeechRequest, SpeechResult } from "../speech/types";
 

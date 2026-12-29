@@ -1,7 +1,7 @@
 import { dlopen, FFIType, ptr } from "bun:ffi";
 import * as fs from "node:fs";
-import type * as Postmortem from "@oh-my-pi/pi-utils/postmortem";
-import { unsetEnv } from "@oh-my-pi/pi-utils/unset-env";
+import type * as Postmortem from "@thesiclab/trailcam-utils/postmortem";
+import { unsetEnv } from "@thesiclab/trailcam-utils/unset-env";
 import { OSC_7577_TOKEN_ENV } from "../utils/program-resume-token";
 
 // The child is started from the physical binary, but /restart must still follow
@@ -37,7 +37,7 @@ export function attachRestartSupervisor(): boolean {
 	process.argv.length = index;
 	launcherArgv0 = launcher;
 	process.once("disconnect", () => {
-		const postmortem: typeof Postmortem = require("@oh-my-pi/pi-utils/postmortem.js");
+		const postmortem: typeof Postmortem = require("@thesiclab/trailcam-utils/postmortem.js");
 		void postmortem.quit(1);
 	});
 	process.channel?.unref();

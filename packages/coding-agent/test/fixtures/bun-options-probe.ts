@@ -5,15 +5,15 @@
  */
 import "../../src/trailcam/launch-bun-options";
 import * as path from "node:path";
-import { execReplace } from "@oh-my-pi/pi-natives";
-import { ptree } from "@oh-my-pi/pi-utils";
-import { declareWorkerHostEntry, isWorkerHostSelector } from "@oh-my-pi/pi-utils/worker-host";
+import { execReplace } from "@thesiclab/trailcam-natives";
+import { ptree } from "@thesiclab/trailcam-utils";
+import { declareWorkerHostEntry, isWorkerHostSelector } from "@thesiclab/trailcam-utils/worker-host";
 import { runCli } from "../../src/cli";
 import { attachRestartSupervisor, requestSupervisedRestart, superviseRestarts } from "../../src/cli/restart-supervisor";
 import { resolveRestartCmd } from "../../src/subprocess/worker-client";
 
 async function probe(): Promise<void> {
-	const { getLaunchShellEnv } = await import("@oh-my-pi/pi-utils/env");
+	const { getLaunchShellEnv } = await import("@thesiclab/trailcam-utils/env");
 	const { Settings } = await import("../../src/config/settings");
 	const { executeBash } = await import("../../src/exec/bash-executor");
 	const { shellProcessCommand } = await import("../../src/exec/shell-process");

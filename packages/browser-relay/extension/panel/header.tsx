@@ -1,6 +1,6 @@
 /** The 44px header: mark, session switcher, New chat and the More menu. */
-import { OmpMark } from "@oh-my-pi/collab-web/src/components/shell/OmpMark";
-import { formatCompactAge } from "@oh-my-pi/pi-utils/format";
+import { OmpMark } from "@thesiclab/trailcam-collab-web/src/components/shell/OmpMark";
+import { formatCompactAge } from "@thesiclab/trailcam-utils/format";
 import { Check, ChevronDown, Ellipsis, FolderPlus, Plus } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { PanelCollabHost, PanelPastSession, RpcSessionInfo } from "../messages";

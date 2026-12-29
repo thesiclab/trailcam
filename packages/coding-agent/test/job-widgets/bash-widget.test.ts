@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { procmgr, TempDir } from "@oh-my-pi/pi-utils";
+import { procmgr, TempDir } from "@thesiclab/trailcam-utils";
 import * as autoBackground from "../../src/async/auto-background";
 import { snapshotJobs } from "../../src/async/job-control";
 import { AsyncJobManager } from "../../src/async/job-manager";

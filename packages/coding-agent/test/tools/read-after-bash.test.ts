@@ -8,14 +8,14 @@ import {
 	type AgentToolContext,
 	agentLoop,
 	type ToolCallContext,
-} from "@oh-my-pi/pi-agent-core";
-import type { Message, ToolResultMessage } from "@oh-my-pi/pi-ai";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { BashTool } from "@oh-my-pi/pi-coding-agent/tools/bash";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-agent-core";
+import type { Message, ToolResultMessage } from "@thesiclab/trailcam-ai";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { BashTool } from "@thesiclab/trailcam-coding-agent/tools/bash";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 
 const temporaryDirectories: string[] = [];
 

@@ -5,19 +5,25 @@
  * the Interactions API's per-user quota method for Google AI Ultra plan models
  * (`google-interactions`); auth uses the selected model's registry resolver.
  */
-import { type Api, type AuthStorage, type FetchImpl, type Model, withAuth } from "@oh-my-pi/pi-ai";
+import { type Api, type AuthStorage, type FetchImpl, type Model, withAuth } from "@thesiclab/trailcam-ai";
 import {
 	GOOGLE_INTERACTIONS_BASE_URL,
 	GOOGLE_INTERACTIONS_PATH,
 	interactionRefusal,
 	isRetryableInteractionResponse,
-} from "@oh-my-pi/pi-ai/providers/google-interactions";
-import type { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { clampThinkingLevelForModel, resolveWireModelId } from "@oh-my-pi/pi-catalog/model-thinking";
-import { parseCloudflareCredential } from "@oh-my-pi/pi-catalog/wire/cloudflare";
+} from "@thesiclab/trailcam-ai/providers/google-interactions";
+import type { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { clampThinkingLevelForModel, resolveWireModelId } from "@thesiclab/trailcam-catalog/model-thinking";
+import { parseCloudflareCredential } from "@thesiclab/trailcam-catalog/wire/cloudflare";
 import { type ConfiguredThinkingLevel } from "../../../utils/render-utils";
 import { concreteThinkingLevel, toReasoningEffort } from "../../../thinking/levels";
-import { fetchWithRetry, readSseJson, readSseJsonOrText, USER_AGENT, wrapFetchForExtraCa } from "@oh-my-pi/pi-utils";
+import {
+	fetchWithRetry,
+	readSseJson,
+	readSseJsonOrText,
+	USER_AGENT,
+	wrapFetchForExtraCa,
+} from "@thesiclab/trailcam-utils";
 
 import type { SearchCitation, SearchResponse, SearchSource, SearchUsage } from "../types";
 import type { ModelRegistry } from "../../../config/model-registry";

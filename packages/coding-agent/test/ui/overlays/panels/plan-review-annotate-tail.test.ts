@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import {
 	type PlanReviewAnnotationState,
 	PlanReviewModel,

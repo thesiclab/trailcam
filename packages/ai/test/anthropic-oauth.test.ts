@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { mergeRefreshedCredential } from "@oh-my-pi/pi-ai/auth/refresh";
-import type { OAuthCredential } from "@oh-my-pi/pi-ai/auth/types";
-import { isDefinitiveOAuthFailure } from "@oh-my-pi/pi-ai/error";
-import { claudeCodeAxiosVersion, getClaudeCodeVersion } from "@oh-my-pi/pi-ai/providers/claude-code-fingerprint";
-import { getProviderDefinition } from "@oh-my-pi/pi-ai/registry";
-import type { OAuthCredentials, OAuthController } from "@oh-my-pi/pi-ai/registry/oauth/types";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
+import { mergeRefreshedCredential } from "@thesiclab/trailcam-ai/auth/refresh";
+import type { OAuthCredential } from "@thesiclab/trailcam-ai/auth/types";
+import { isDefinitiveOAuthFailure } from "@thesiclab/trailcam-ai/error";
+import { claudeCodeAxiosVersion, getClaudeCodeVersion } from "@thesiclab/trailcam-ai/providers/claude-code-fingerprint";
+import { getProviderDefinition } from "@thesiclab/trailcam-ai/registry";
+import type { OAuthCredentials, OAuthController } from "@thesiclab/trailcam-ai/registry/oauth/types";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
 import {
 	buildAnthropicAuthConfig,
 	buildAnthropicSearchHeaders,
 	buildAnthropicUrl,
-} from "@oh-my-pi/pi-ai/utils/anthropic-auth";
+} from "@thesiclab/trailcam-ai/utils/anthropic-auth";
 import { withEnv } from "./helpers";
 
 afterEach(() => {

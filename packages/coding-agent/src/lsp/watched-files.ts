@@ -17,9 +17,9 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import { DirectoryChangeAction, type DirectoryChanges, DirectoryWatcher } from "@oh-my-pi/pi-natives";
-import { hasFsCode, logger, relativePathWithinNormalizedRoot } from "@oh-my-pi/pi-utils";
+import { type } from "@thesiclab/trailcam-omptype";
+import { DirectoryChangeAction, type DirectoryChanges, DirectoryWatcher } from "@thesiclab/trailcam-natives";
+import { hasFsCode, logger, relativePathWithinNormalizedRoot } from "@thesiclab/trailcam-utils";
 import { mapWithConcurrencyLimit, Semaphore } from "../task/parallel";
 import { FileChangeType, type FileEvent } from "./types";
 import { fileToUri, uriToFile } from "./uri";

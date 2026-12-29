@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test, vi } from "bun:test";
 import * as nodeFs from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { $ } from "bun";
 import { git } from "../helpers/ucodingagen14";
 
@@ -88,7 +88,7 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { $ } from "bun";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
 
 const dir = await fs.mkdtemp(path.join(os.tmpdir(), "omp-split-commit-"));
 try {

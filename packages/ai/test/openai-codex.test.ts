@@ -1,20 +1,20 @@
 import { describe, expect, it } from "bun:test";
-import * as AIError from "@oh-my-pi/pi-ai/error";
+import * as AIError from "@thesiclab/trailcam-ai/error";
 import {
 	createOpenAICodexAuthorizationUrl,
 	formatOpenAICodexTokenEndpointError,
-} from "@oh-my-pi/pi-ai/oauth/openai-codex";
+} from "@thesiclab/trailcam-ai/oauth/openai-codex";
 import {
 	type InputItem,
 	type RequestBody,
 	transformRequestBody,
-} from "@oh-my-pi/pi-ai/providers/openai-codex/request-transformer";
-import { CodexApiError, parseCodexError } from "@oh-my-pi/pi-ai/providers/openai-codex/response-handler";
-import { convertOpenAICodexResponsesTools } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import type { Tool } from "@oh-my-pi/pi-ai/types";
-import { extractProviderRetryHint } from "@oh-my-pi/pi-ai/utils/retry-after";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { OPENAI_HEADER_VALUES } from "@oh-my-pi/pi-catalog/wire/codex";
+} from "@thesiclab/trailcam-ai/providers/openai-codex/request-transformer";
+import { CodexApiError, parseCodexError } from "@thesiclab/trailcam-ai/providers/openai-codex/response-handler";
+import { convertOpenAICodexResponsesTools } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import type { Tool } from "@thesiclab/trailcam-ai/types";
+import { extractProviderRetryHint } from "@thesiclab/trailcam-ai/utils/retry-after";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { OPENAI_HEADER_VALUES } from "@thesiclab/trailcam-catalog/wire/codex";
 import { createCodexModel } from "./helpers";
 
 const DEFAULT_PROMPT_PREFIX =

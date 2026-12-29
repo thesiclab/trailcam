@@ -1,6 +1,6 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { afterEach, describe, expect, test } from "bun:test";
-import { type Signal, signal } from "@oh-my-pi/pi-tui";
+import { type Signal, signal } from "@thesiclab/trailcam-tui";
 import "../../../src/ui/styles/composer/popup";
 import { mountLayer } from "../../helpers/layer-terminal";
 

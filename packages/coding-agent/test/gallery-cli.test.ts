@@ -8,15 +8,15 @@ import {
 	renderGalleryState,
 	renderGallerySurfaceSections,
 	resolveFixture,
-} from "@oh-my-pi/pi-coding-agent/cli/gallery-cli";
+} from "@thesiclab/trailcam-coding-agent/cli/gallery-cli";
 import {
 	type GalleryFixture,
 	getComposerGalleryInventory,
 	getSegmentGalleryInventory,
-} from "@oh-my-pi/pi-coding-agent/cli/gallery-fixtures";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { initTheme } from "@oh-my-pi/pi-coding-agent/ui/theme/service";
-import { toolPresenterNames } from "@oh-my-pi/pi-coding-agent/ui/tools/registry";
+} from "@thesiclab/trailcam-coding-agent/cli/gallery-fixtures";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { initTheme } from "@thesiclab/trailcam-coding-agent/ui/theme/service";
+import { toolPresenterNames } from "@thesiclab/trailcam-coding-agent/ui/tools/registry";
 
 beforeAll(async () => {
 	resetSettingsForTest();

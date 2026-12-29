@@ -1,7 +1,7 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { describe, expect, it, vi } from "bun:test";
-import { createRoot, isUiNode, type UiNode } from "@oh-my-pi/pi-tui";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
+import { createRoot, isUiNode, type UiNode } from "@thesiclab/trailcam-tui";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
 import "../../../src/ui/styles/tools";
 import "../../../src/ui/tools";
 import type { ExtensionTheme } from "../../../src/extensibility/extensions/render-types";

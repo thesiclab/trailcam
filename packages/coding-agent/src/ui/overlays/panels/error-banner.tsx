@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The error banner over the composer: the headline, `Details`/`Less` (unfold the whole message in place) when it
  * has more to show, `Dismiss` when dismissable, and recovery buttons. The terminal draws a red-ruled block.
  */
-import { type JSXNode, nativeRendering, signal } from "@oh-my-pi/pi-tui";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
+import { type JSXNode, nativeRendering, signal } from "@thesiclab/trailcam-tui";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
 import "../../styles/panels/error-banner";
 import { ActionButton } from "./common";
 

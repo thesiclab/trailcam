@@ -26,8 +26,8 @@ import type {
 	SessionState,
 	SubagentLifecyclePayload,
 	SubagentProgressPayload,
-} from "@oh-my-pi/pi-wire";
-import { takeAutoRejoin } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-wire";
+import { takeAutoRejoin } from "@thesiclab/trailcam-wire";
 import {
 	IDLE_COMPACTION_MARKER_MESSAGE_TYPE,
 	type IdleCompactionMarkerInfo,

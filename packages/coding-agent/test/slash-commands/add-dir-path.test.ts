@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { shellPathArg } from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-lifecycle";
+import { shellPathArg } from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-lifecycle";
 
 describe("/add-dir path argument", () => {
 	test.skipIf(process.platform === "win32")("takes a path copied from Finder with shell escapes", () => {

@@ -1,17 +1,17 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Dock HUD looks and behaviour the app corpus does not reach: overflowing
  * lists, click targets, maintenance rows, the folded todo, widget limits,
  * the editor gap, progress rows and the deferred preview.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { createRoot, type JSXNode, resolveChildren, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { setKeyHintPlatform } from "@oh-my-pi/pi-tui/theme/keys";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
-import { formatDuration } from "@oh-my-pi/pi-utils";
+import { createRoot, type JSXNode, resolveChildren, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { setKeyHintPlatform } from "@thesiclab/trailcam-tui/theme/keys";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import { formatDuration } from "@thesiclab/trailcam-utils";
 import type { DownloadActivity } from "../../../src/downloads/activity";
 import type { ObservableSession } from "../../../src/task/session-observer-registry";
 import type { JobWidgetView } from "../../../src/tools/details/job-widget";

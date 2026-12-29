@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
-import { cellRow } from "@oh-my-pi/pi-tui/testing/cells";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { cellRow } from "@thesiclab/trailcam-tui/testing/cells";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import { astGrepPresenter } from "../../../src/ui/tools/ast-grep";
 import { ToolBlock } from "../../../src/ui/transcript/tool-block";
 import { toolCall } from "../../helpers/tool-text";

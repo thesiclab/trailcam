@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { streamCursor } from "@oh-my-pi/pi-ai/providers/cursor";
-import type { Context, Model } from "@oh-my-pi/pi-ai/types";
-import type { AgentRunRequest } from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { streamCursor } from "@thesiclab/trailcam-ai/providers/cursor";
+import type { Context, Model } from "@thesiclab/trailcam-ai/types";
+import type { AgentRunRequest } from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import { testModel, userMessage } from "./helpers/uai7";
 
 function cursorModel(id: string, overrides?: Partial<Model<"cursor-agent">>): Model<"cursor-agent"> {

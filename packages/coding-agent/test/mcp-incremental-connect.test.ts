@@ -4,13 +4,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { MCPManager } from "@oh-my-pi/pi-coding-agent/mcp/manager";
-import type { MCPStdioServerConfig } from "@oh-my-pi/pi-coding-agent/mcp/types";
+import { MCPManager } from "@thesiclab/trailcam-coding-agent/mcp/manager";
+import type { MCPStdioServerConfig } from "@thesiclab/trailcam-coding-agent/mcp/types";
 import {
 	applyMcpToggleRuntime,
 	type MCPToggleSession,
-} from "@oh-my-pi/pi-coding-agent/modes/components/extensions/mcp-runtime";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/modes/components/extensions/mcp-runtime";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { MANY_TOOL_COUNT, manyToolName } from "./fixtures/many-tools-mcp";
 
 const FIXTURE_PATH = path.join(import.meta.dir, "fixtures", "many-tools-mcp.ts");

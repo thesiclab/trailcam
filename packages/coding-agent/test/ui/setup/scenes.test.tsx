@@ -1,15 +1,15 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * `setup/<scene>` corpus: each onboarding scene's body mounted the way the
  * wizard mounts it, with the body budget (`maxLines`) the case records.
  */
 import { afterAll } from "bun:test";
-import type { StaticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { listThemes, loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { setAgentDir } from "@oh-my-pi/pi-utils/dirs";
-import type { OAuthLoginCallbacks } from "@oh-my-pi/pi-ai/oauth/types";
-import type { CorpusCase } from "@oh-my-pi/pi-tui/testing/corpus";
+import type { StaticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { listThemes, loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { setAgentDir } from "@thesiclab/trailcam-utils/dirs";
+import type { OAuthLoginCallbacks } from "@thesiclab/trailcam-ai/oauth/types";
+import type { CorpusCase } from "@thesiclab/trailcam-tui/testing/corpus";
 import {
 	composerScene,
 	modelScene,

@@ -1,5 +1,5 @@
 import { Database } from "bun:sqlite";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import { type SessionEntry, type SessionHeader, sessionEntryLeafId } from "../../session/session-entries";
 import { loadEntriesFromFile } from "../../session/session-loader";
 import type { EssenceClient } from "./client";

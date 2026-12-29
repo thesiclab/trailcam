@@ -8,10 +8,10 @@
 import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { runPluginCommand } from "@oh-my-pi/pi-coding-agent/cli/plugin-cli";
-import { PluginManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/manager";
-import { MarketplaceManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace";
-import type { InstalledPlugin } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/types";
+import { runPluginCommand } from "@thesiclab/trailcam-coding-agent/cli/plugin-cli";
+import { PluginManager } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/manager";
+import { MarketplaceManager } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace";
+import type { InstalledPlugin } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/types";
 import { usePluginEnv, writeManifest } from "./helpers/tcodingagen39-plugin-install";
 
 const FAKE_INSTALLED: InstalledPlugin = {

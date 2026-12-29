@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The status line's facts inside the native composer, where no status strip
  * is drawn: the context meter along the field's top edge
@@ -13,8 +13,8 @@
  * while Tern shows the checkout (the facts then carry none), the branch and
  * changes (git).
  */
-import { type Accessor, computed, For, type JSXNode, Show } from "@oh-my-pi/pi-tui";
-import { formatNumber } from "@oh-my-pi/pi-utils";
+import { type Accessor, computed, For, type JSXNode, Show } from "@thesiclab/trailcam-tui";
+import { formatNumber } from "@thesiclab/trailcam-utils";
 import type {
 	TspHostChip,
 	TspMeterMark,
@@ -23,7 +23,7 @@ import type {
 	TspSpan,
 	TspText,
 	TspTone,
-} from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-wire";
 import { type ComposerBarItem, DEFAULT_COMPOSER_BAR, type StatusLineSegmentId } from "../../config/status-line-schema";
 import { sanitizeStatusText } from "../../modes/view-model/chrome/shared";
 import type { PromptCacheStatus } from "../../modes/view-model/status-line/host";

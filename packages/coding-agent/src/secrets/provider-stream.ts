@@ -1,14 +1,19 @@
-import { type AssistantMessage, type AssistantMessageEvent, type RawSseEvent, type ToolCall } from "@oh-my-pi/pi-ai";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import * as AIError from "@oh-my-pi/pi-ai/error";
+import {
+	type AssistantMessage,
+	type AssistantMessageEvent,
+	type RawSseEvent,
+	type ToolCall,
+} from "@thesiclab/trailcam-ai";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import * as AIError from "@thesiclab/trailcam-ai/error";
 import {
 	clearStreamingPartialJson,
 	copyCursorExecResolved,
 	getStreamingPartialJson,
 	setStreamingPartialJson,
-} from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { parseReasoningDetailsSignature } from "@oh-my-pi/pi-ai/utils/reasoning-source";
-import { isRecord, parseStreamingJson, tryParseJson } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { parseReasoningDetailsSignature } from "@thesiclab/trailcam-ai/utils/reasoning-source";
+import { isRecord, parseStreamingJson, tryParseJson } from "@thesiclab/trailcam-utils";
 import { CostCapError } from "../session/cost-gate";
 import { obfuscateMessages, transformAssistantReplayText, transformNativeReplayText } from "./message-transform";
 import type { JsonValue, SecretObfuscator } from "./obfuscator";

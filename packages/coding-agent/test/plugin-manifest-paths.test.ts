@@ -3,9 +3,9 @@ import {
 	resolvePluginExtensionPaths,
 	resolvePluginManifestEntries,
 	resolvePluginToolPaths,
-} from "@oh-my-pi/pi-coding-agent/extensibility/plugins/loader";
-import type { InstalledPlugin, PluginManifest } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/types";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/extensibility/plugins/loader";
+import type { InstalledPlugin, PluginManifest } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/types";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 function plugin(dir: TempDir, entries: Partial<PluginManifest>): InstalledPlugin {
 	const name = "fixture-plugin";

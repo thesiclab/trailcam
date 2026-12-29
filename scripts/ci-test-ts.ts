@@ -3,7 +3,7 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { isEnoent } from "@oh-my-pi/pi-utils/fs-error";
+import { isEnoent } from "@thesiclab/trailcam-utils/fs-error";
 
 type Mode =
 	| "all"
@@ -150,7 +150,7 @@ const codingAgentRuntimePathPatterns = [
 ];
 
 const codingAgentNativeContentMarkers = [
-	"@oh-my-pi/pi-natives",
+	"@thesiclab/trailcam-natives",
 	"pi-natives",
 	"native",
 	"readImageMetadata",
@@ -186,7 +186,7 @@ const codingAgentSingletonContentPatterns = [
 ];
 
 const codingAgentUiContentMarkers = [
-	"@oh-my-pi/pi-tui",
+	"@thesiclab/trailcam-tui",
 	"InteractiveMode",
 	"InputController",
 	"StatusLine",

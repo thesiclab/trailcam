@@ -1,8 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "bun:test";
-import { CollabController } from "@oh-my-pi/pi-coding-agent/collab/controller";
-import type { CollabHostSnapshot } from "@oh-my-pi/pi-coding-agent/collab/registry";
-import * as registry from "@oh-my-pi/pi-coding-agent/collab/registry";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { CollabController } from "@thesiclab/trailcam-coding-agent/collab/controller";
+import type { CollabHostSnapshot } from "@thesiclab/trailcam-coding-agent/collab/registry";
+import * as registry from "@thesiclab/trailcam-coding-agent/collab/registry";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import { initTheme } from "../../src/ui/theme/service";
 import { tuiSlash } from "../helpers/codingagen-29";
 

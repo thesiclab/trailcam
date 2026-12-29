@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
-import { managedInstallName } from "@oh-my-pi/pi-coding-agent/cli/managed-install";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { managedInstallName } from "@thesiclab/trailcam-coding-agent/cli/managed-install";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 async function managed(dir: TempDir): Promise<string> {
 	const launcher = dir.join("managed", "bin", "omp.exe");

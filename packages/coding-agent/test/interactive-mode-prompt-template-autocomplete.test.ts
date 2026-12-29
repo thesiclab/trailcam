@@ -4,11 +4,11 @@
  */
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as os from "node:os";
-import type { AutocompleteProvider } from "@oh-my-pi/pi-coding-agent/autocomplete/autocomplete";
-import type { PromptTemplate } from "@oh-my-pi/pi-coding-agent/config/prompt-templates";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgStartupQuiet } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { logger } from "@oh-my-pi/pi-utils";
+import type { AutocompleteProvider } from "@thesiclab/trailcam-coding-agent/autocomplete/autocomplete";
+import type { PromptTemplate } from "@thesiclab/trailcam-coding-agent/config/prompt-templates";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgStartupQuiet } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import { logger } from "@thesiclab/trailcam-utils";
 import { createModeHarness, type ModeHarness } from "./helpers/tcodingagen19";
 
 /** Wrap `current` like a well-behaved extension: add items for `##`, delegate everything else. */

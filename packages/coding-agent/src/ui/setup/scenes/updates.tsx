@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /** Updates: install new releases automatically, or only announce them. */
 import "../../styles/setup";
 import type { SetupScene } from "../types";

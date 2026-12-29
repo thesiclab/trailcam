@@ -1,6 +1,6 @@
 {
   "type": "module",
-  "name": "@oh-my-pi/snapcompact",
+  "name": "@thesiclab/trailcam-snapcompact",
   "version": "19.8.2",
   "description": "Bitmap-frame context compression for vision-capable LLMs",
   "homepage": "https://omp.sh",
@@ -34,12 +34,12 @@
     "fmt": "oxfmt --no-error-on-unmatched-pattern 'src/**/*.{ts,tsx}' '{test,bench,examples,scripts}/**/*.ts' '*.ts'"
   },
   "dependencies": {
-    "@oh-my-pi/omptype": "catalog:",
-    "@oh-my-pi/pi-ai": "catalog:",
-    "@oh-my-pi/pi-catalog": "catalog:",
-    "@oh-my-pi/pi-natives": "catalog:",
-    "@oh-my-pi/pi-utils": "catalog:",
-    "@oh-my-pi/pi-wire": "catalog:"
+    "@thesiclab/trailcam-omptype": "catalog:",
+    "@thesiclab/trailcam-ai": "catalog:",
+    "@thesiclab/trailcam-catalog": "catalog:",
+    "@thesiclab/trailcam-natives": "catalog:",
+    "@thesiclab/trailcam-utils": "catalog:",
+    "@thesiclab/trailcam-wire": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:"

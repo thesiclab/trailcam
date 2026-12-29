@@ -3,8 +3,8 @@
  * form that walks focus between fields. Components (`./field.tsx`) render
  * these; hosts drive them with keys and calls (`setValue`, `submit`, …).
  */
-import { batch, computed, type KeyEvent, type Signal, signal, untrack } from "@oh-my-pi/pi-tui";
-import { errorMessage } from "@oh-my-pi/pi-utils";
+import { batch, computed, type KeyEvent, type Signal, signal, untrack } from "@thesiclab/trailcam-tui";
+import { errorMessage } from "@thesiclab/trailcam-utils";
 import { fuzzyFilter } from "../../utils/fuzzy";
 import { editLine, type LineState } from "../overlays/settings/line-edit";
 import { listKeyId, matchesSelectCancel } from "../../config/keybindings/matchers";

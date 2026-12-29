@@ -17,8 +17,8 @@
  * });
  * ```
  */
-import { authProviders } from "@oh-my-pi/pi-catalog/compat/auth";
-import { logger } from "@oh-my-pi/pi-utils";
+import { authProviders } from "@thesiclab/trailcam-catalog/compat/auth";
+import { logger } from "@thesiclab/trailcam-utils";
 import type {
 	AuthCredentialStore,
 	CredentialRefreshLeaseFence,

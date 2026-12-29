@@ -11,12 +11,12 @@
  * a concise read (`display.toolActivity: concise`) is its recent-activity row.
  * Reads {@link ReadGroupTerm}.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { languageFromPath } from "@oh-my-pi/pi-tui/text/lang";
-import { renderMarkdown } from "@oh-my-pi/pi-tui/text/markdown/index";
-import { truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import { styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { languageFromPath } from "@thesiclab/trailcam-tui/text/lang";
+import { renderMarkdown } from "@thesiclab/trailcam-tui/text/markdown/index";
+import { truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import { styledText } from "@thesiclab/trailcam-tui/term/painters/layout";
 import { terminalPaddingX } from "../terminal-padding";
 import {
 	READ_PREVIEW_LINES,

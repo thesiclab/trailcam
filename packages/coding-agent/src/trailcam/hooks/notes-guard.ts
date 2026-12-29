@@ -1,13 +1,13 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { EditSession, EditStore } from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { prompt } from "@oh-my-pi/pi-utils";
-import { CONFIG_DIR_NAME, getActiveProfile, pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
-import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
-import { expandTilde } from "@oh-my-pi/pi-utils/path";
-import { isRecord } from "@oh-my-pi/pi-utils/type-guards";
+import { EditSession, EditStore } from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { prompt } from "@thesiclab/trailcam-utils";
+import { CONFIG_DIR_NAME, getActiveProfile, pathIsWithinLexical } from "@thesiclab/trailcam-utils/dirs";
+import { getLaunchShellEnv } from "@thesiclab/trailcam-utils/env";
+import { expandTilde } from "@thesiclab/trailcam-utils/path";
+import { isRecord } from "@thesiclab/trailcam-utils/type-guards";
 import { findScopedSettings } from "../../config/settings";
 import { AGENT_DIR_CANDIDATES } from "../../discovery/agents";
 import { cfgEditFuzzyMatch, cfgEditFuzzyThreshold } from "../../edit/settings";
@@ -68,6 +68,10 @@ const maxFile = 256 * 1024;
 
 const unchecked =
 	"Notes saved to Essence are not checked for rules about the agent's behavior right now: the small model gave no usable answer. They are saved anyway.";
+
+/** What the agent reads when its edit has the tag of an older read: only the read tool gives a new one. */
+const olderRead =
+	"Nothing was saved: this edit was made for an older read of the page. Read the file again with the `read` tool, then send the edit with the new tag.";
 
 /** Files that agents load as instructions from any folder, beside those Trailcam's context files name. */
 const instructionNames = new Set([
@@ -485,7 +489,7 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 				return change === undefined ? { before: "", after: await addedText(input, hit, ctx.cwd) } : change;
 			}),
 		);
-		if (direct.includes(null)) return { block: true, reason: readAgain };
+		if (direct.includes(null)) return { block: true, reason: olderRead };
 		const joined = (side: keyof ChangedLines) =>
 			[...new Set(direct.map(change => change?.[side] ?? ""))].join("\n").trim();
 		const before = lines?.before ?? joined("before");

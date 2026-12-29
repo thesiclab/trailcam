@@ -1,18 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { Agent, type AgentMessage, type AgentTool } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { createMockModel, type MockResponse } from "@oh-my-pi/pi-ai/providers/mock";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ExtensionFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { createAgentSession } from "@oh-my-pi/pi-coding-agent/sdk";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session-events";
-import type { EphemeralTurnResult } from "@oh-my-pi/pi-coding-agent/session/agent-session-types";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import * as preciseStopClassifier from "@oh-my-pi/pi-coding-agent/session/precise-stop-classifier";
+import { type } from "@thesiclab/trailcam-omptype";
+import { Agent, type AgentMessage, type AgentTool } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { createMockModel, type MockResponse } from "@thesiclab/trailcam-ai/providers/mock";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ExtensionFactory } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { createAgentSession } from "@thesiclab/trailcam-coding-agent/sdk";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session-events";
+import type { EphemeralTurnResult } from "@thesiclab/trailcam-coding-agent/session/agent-session-types";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import * as preciseStopClassifier from "@thesiclab/trailcam-coding-agent/session/precise-stop-classifier";
 import {
 	buildPreciseStopState,
 	evaluatePreciseStopScores,
@@ -20,10 +20,10 @@ import {
 	PRECISE_MAX_CORRECTIONS,
 	type PreciseStopScores,
 	type PreciseStopVerdict,
-} from "@oh-my-pi/pi-coding-agent/session/precise-stop-classifier";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import * as unexpectedStopClassifier from "@oh-my-pi/pi-coding-agent/session/unexpected-stop-classifier";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/precise-stop-classifier";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import * as unexpectedStopClassifier from "@thesiclab/trailcam-coding-agent/session/unexpected-stop-classifier";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 import { bareSessionOptions } from "./helpers/sdk-bare-session";
 

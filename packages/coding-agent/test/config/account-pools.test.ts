@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { validateAgentAccountPools } from "@oh-my-pi/pi-coding-agent/config/account-pools";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgTaskAgentAccountPools } from "@oh-my-pi/pi-coding-agent/task/settings";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { validateAgentAccountPools } from "@thesiclab/trailcam-coding-agent/config/account-pools";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgTaskAgentAccountPools } from "@thesiclab/trailcam-coding-agent/task/settings";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 describe("task.agentAccountPools", () => {
 	it("keeps an empty provider list as a deny-all pool and lets null clear an agent", () => {

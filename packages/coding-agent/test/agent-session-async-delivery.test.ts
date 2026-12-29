@@ -6,43 +6,46 @@
  */
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import { Agent } from "@oh-my-pi/pi-agent-core";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import { createMockModel, type MockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import * as autoBackground from "@oh-my-pi/pi-coding-agent/async/auto-background";
-import type { AsyncJob } from "@oh-my-pi/pi-coding-agent/async/job-manager";
-import { LineJournal, runJobOutputs } from "@oh-my-pi/pi-coding-agent/async/job-output";
-import { collectElapsedTails, tailCursors } from "@oh-my-pi/pi-coding-agent/async/wait-output";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { DaemonCompletionEvent } from "@oh-my-pi/pi-coding-agent/daemon/protocol";
-import { ExtensionRuntime, loadExtensionFromFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
-import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { AcpAgent } from "@oh-my-pi/pi-coding-agent/modes/acp/acp-agent";
-import { MAIN_AGENT_ID } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { ArtifactManager } from "@oh-my-pi/pi-coding-agent/session/artifacts";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import { createMockModel, type MockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import * as autoBackground from "@thesiclab/trailcam-coding-agent/async/auto-background";
+import type { AsyncJob } from "@thesiclab/trailcam-coding-agent/async/job-manager";
+import { LineJournal, runJobOutputs } from "@thesiclab/trailcam-coding-agent/async/job-output";
+import { collectElapsedTails, tailCursors } from "@thesiclab/trailcam-coding-agent/async/wait-output";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { DaemonCompletionEvent } from "@thesiclab/trailcam-coding-agent/daemon/protocol";
+import {
+	ExtensionRuntime,
+	loadExtensionFromFactory,
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
+import type { ExtensionAPI } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { AcpAgent } from "@thesiclab/trailcam-coding-agent/modes/acp/acp-agent";
+import { MAIN_AGENT_ID } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { ArtifactManager } from "@thesiclab/trailcam-coding-agent/session/artifacts";
 import {
 	ASYNC_INLINE_RESULT_MAX_CHARS,
 	type AsyncResultDetails,
 	type AsyncResultEntry,
 	buildAsyncResultBatchMessage,
 	buildTanResultMessages,
-} from "@oh-my-pi/pi-coding-agent/session/async-job-delivery";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { type CustomMessage, convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { formatTaskResultSummary, INLINE_OUTPUT_CHARS } from "@oh-my-pi/pi-coding-agent/task/result-summary";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { BashTool } from "@oh-my-pi/pi-coding-agent/tools/bash";
-import { formatOutputNotice, type OutputMeta } from "@oh-my-pi/pi-coding-agent/tools/output-meta-format";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import type { AgentSideConnection, SessionNotification } from "@oh-my-pi/pi-utils/acp";
+} from "@thesiclab/trailcam-coding-agent/session/async-job-delivery";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { type CustomMessage, convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { formatTaskResultSummary, INLINE_OUTPUT_CHARS } from "@thesiclab/trailcam-coding-agent/task/result-summary";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { BashTool } from "@thesiclab/trailcam-coding-agent/tools/bash";
+import { formatOutputNotice, type OutputMeta } from "@thesiclab/trailcam-coding-agent/tools/output-meta-format";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import type { AgentSideConnection, SessionNotification } from "@thesiclab/trailcam-utils/acp";
 import "../src/ui/styles/messages";
 import { printRows } from "../src/ui/print-rows";
 import { AsyncResult } from "../src/ui/transcript/messages/async-cards";

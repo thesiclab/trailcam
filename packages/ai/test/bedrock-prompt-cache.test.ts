@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { streamBedrock } from "@oh-my-pi/pi-ai/providers/amazon-bedrock";
-import type { Model } from "@oh-my-pi/pi-ai/types";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { streamBedrock } from "@thesiclab/trailcam-ai/providers/amazon-bedrock";
+import type { Model } from "@thesiclab/trailcam-ai/types";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { withEnv } from "./helpers";
 import { testModel, userMessage } from "./helpers/uai7";
 import { capturePayload } from "./helpers/uai8";

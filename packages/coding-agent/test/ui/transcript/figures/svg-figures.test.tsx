@@ -1,7 +1,7 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { expect, test } from "bun:test";
-import { createRoot, nativeRendering, setNativeRenderingForTest, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { getBlob } from "@oh-my-pi/pi-tui/native/blobs";
+import { createRoot, nativeRendering, setNativeRenderingForTest, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { getBlob } from "@thesiclab/trailcam-tui/native/blobs";
 import { propsOf } from "../../../../src/ui/styles/messages/fill";
 import {
 	DEFAULT_FIGURE_CELL,

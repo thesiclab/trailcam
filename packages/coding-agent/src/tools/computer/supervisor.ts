@@ -1,11 +1,15 @@
-import type { AgentToolContext } from "@oh-my-pi/pi-agent-core";
-import { postmortem, untilAborted } from "@oh-my-pi/pi-utils";
-import type { DesktopCapabilities } from "@oh-my-pi/pi-natives";
-import { closeDesktopEventTaps, desktopEscapeStops, forgetDesktopEscapeStops } from "@oh-my-pi/pi-natives/desktop";
-import { withTimeout } from "@oh-my-pi/pi-utils/async";
-import * as logger from "@oh-my-pi/pi-utils/logger";
-import { Snowflake } from "@oh-my-pi/pi-utils/snowflake";
-import { workerHostEntry } from "@oh-my-pi/pi-utils/worker-host";
+import type { AgentToolContext } from "@thesiclab/trailcam-agent-core";
+import { postmortem, untilAborted } from "@thesiclab/trailcam-utils";
+import type { DesktopCapabilities } from "@thesiclab/trailcam-natives";
+import {
+	closeDesktopEventTaps,
+	desktopEscapeStops,
+	forgetDesktopEscapeStops,
+} from "@thesiclab/trailcam-natives/desktop";
+import { withTimeout } from "@thesiclab/trailcam-utils/async";
+import * as logger from "@thesiclab/trailcam-utils/logger";
+import { Snowflake } from "@thesiclab/trailcam-utils/snowflake";
+import { workerHostEntry } from "@thesiclab/trailcam-utils/worker-host";
 import {
 	type ApprovalContextSource,
 	type ApprovalPolicy,

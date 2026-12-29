@@ -1,16 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import * as path from "node:path";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { resolveModelPolicy } from "@oh-my-pi/pi-catalog/compat/resolve";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { resolveProviderModels } from "@oh-my-pi/pi-catalog/model-manager";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { resolveModelPolicy } from "@thesiclab/trailcam-catalog/compat/resolve";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { resolveProviderModels } from "@thesiclab/trailcam-catalog/model-manager";
 import {
 	DEFAULT_MODEL_PER_PROVIDER,
 	MODELS_DEV_PROVIDER_DESCRIPTORS,
 	mapModelsDevToModels,
 	modelsDevCatalogFallback,
 	PROVIDER_DESCRIPTORS,
-} from "@oh-my-pi/pi-catalog/provider-models";
+} from "@thesiclab/trailcam-catalog/provider-models";
 import { spec, withTempDir } from "./helpers/ucatalog2";
 
 const azureSpec = (id: string, overrides = {}) => spec("azure-openai-responses", "azure", id, overrides);

@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { registerComputerController } from "@oh-my-pi/pi-coding-agent/tools/computer/supervisor";
-import { COLLAB_PROMPT_MESSAGE_TYPE } from "@oh-my-pi/pi-wire";
+import { registerComputerController } from "@thesiclab/trailcam-coding-agent/tools/computer/supervisor";
+import { COLLAB_PROMPT_MESSAGE_TYPE } from "@thesiclab/trailcam-wire";
 import { useSessionHarness } from "./helpers/agent-session-9";
 
 const h = useSessionHarness();

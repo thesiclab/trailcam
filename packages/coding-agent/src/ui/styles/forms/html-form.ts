@@ -12,18 +12,18 @@
  * highlighted row in view and moving as little as it can. Collapsed (alt+h)
  * the card is one line.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { columnOf, type EditorRow, layoutText, rowOf } from "@oh-my-pi/pi-tui/term/painters/editor";
-import { paintPicture } from "@oh-my-pi/pi-tui/term/painters/image";
-import { mermaidRows } from "@oh-my-pi/pi-tui/text/markdown/mermaid";
-import { fitColumns, longestWord } from "@oh-my-pi/pi-tui/text/markdown/table";
-import { flattenLine } from "@oh-my-pi/pi-tui/text/sanitize";
-import { fgSgr } from "@oh-my-pi/pi-tui/theme/color";
-import type { Widget } from "@oh-my-pi/pi-tui/term/widgets";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { padTo, sliceCells, spaces, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { columnOf, type EditorRow, layoutText, rowOf } from "@thesiclab/trailcam-tui/term/painters/editor";
+import { paintPicture } from "@thesiclab/trailcam-tui/term/painters/image";
+import { mermaidRows } from "@thesiclab/trailcam-tui/text/markdown/mermaid";
+import { fitColumns, longestWord } from "@thesiclab/trailcam-tui/text/markdown/table";
+import { flattenLine } from "@thesiclab/trailcam-tui/text/sanitize";
+import { fgSgr } from "@thesiclab/trailcam-tui/theme/color";
+import type { Widget } from "@thesiclab/trailcam-tui/term/widgets";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { padTo, sliceCells, spaces, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
 import { chipColor } from "../../../atoms/format";
 import type { AtomDocument } from "../../composer/atom-doc";
 import type { ChoiceField, FormBlock, FormField, FormSpan } from "../../../tools/html-form/parse";

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import type { AgentEvent } from "@oh-my-pi/pi-agent-core";
-import { defineRpcClientTool } from "@oh-my-pi/pi-coding-agent/modes";
-import { RpcHostToolBridge } from "@oh-my-pi/pi-coding-agent/modes/rpc/host-tools";
+import type { AgentEvent } from "@thesiclab/trailcam-agent-core";
+import { defineRpcClientTool } from "@thesiclab/trailcam-coding-agent/modes";
+import { RpcHostToolBridge } from "@thesiclab/trailcam-coding-agent/modes/rpc/host-tools";
 import type {
 	RpcHostToolCallRequest,
 	RpcHostToolCancelRequest,
 	RpcHostToolUpdate,
-} from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-types";
-import { toolReadsSkillUris } from "@oh-my-pi/pi-coding-agent/system-prompt";
+} from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-types";
+import { toolReadsSkillUris } from "@thesiclab/trailcam-coding-agent/system-prompt";
 import { startFakeRpcServer } from "./helpers/ucodingagen23";
 
 const emptyParameters = { type: "object", properties: {}, additionalProperties: false } as const;

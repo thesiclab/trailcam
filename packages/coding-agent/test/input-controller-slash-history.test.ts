@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { cfgBareExitOnEmptySession, cfgBareSlashCommands } from "@oh-my-pi/pi-coding-agent/modes/settings";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { cfgBareExitOnEmptySession, cfgBareSlashCommands } from "@thesiclab/trailcam-coding-agent/modes/settings";
 import {
 	queueShorthandMarks,
 	splitQueuedMessages,
-} from "@oh-my-pi/pi-coding-agent/modes/view-model/prompt/queue-input";
+} from "@thesiclab/trailcam-coding-agent/modes/view-model/prompt/queue-input";
 import {
 	buildTuiBuiltinSlashCommands,
 	executeInlineBuiltinSlashCommand,
-} from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-registry";
+} from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-registry";
 import { createInputContext, gate, pngImage, submitDraft } from "./helpers/tcodingagen16";
 
 const HISTORY: AgentMessage[] = [{ role: "user", content: "hi", timestamp: 0 }];

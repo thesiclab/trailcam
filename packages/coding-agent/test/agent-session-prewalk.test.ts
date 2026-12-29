@@ -1,24 +1,24 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import { Agent, type AgentMessage, type AgentTool, ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import { type Api, type Context, Effort, type Model } from "@oh-my-pi/pi-ai";
-import { createMockModel, type MockResponse } from "@oh-my-pi/pi-ai/providers/mock";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { parseModelPattern } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { CustomToolAdapter } from "@oh-my-pi/pi-coding-agent/extensibility/custom-tools/wrapper";
-import { IrcBus } from "@oh-my-pi/pi-coding-agent/irc/bus";
-import { MCPTool } from "@oh-my-pi/pi-coding-agent/mcp/tool-bridge";
-import type { MCPServerConnection } from "@oh-my-pi/pi-coding-agent/mcp/types";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { getRestorableSessionModels } from "@oh-my-pi/pi-coding-agent/session/session-context";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import { type } from "@thesiclab/trailcam-omptype";
+import { Agent, type AgentMessage, type AgentTool, ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import { type Api, type Context, Effort, type Model } from "@thesiclab/trailcam-ai";
+import { createMockModel, type MockResponse } from "@thesiclab/trailcam-ai/providers/mock";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { parseModelPattern } from "@thesiclab/trailcam-coding-agent/config/model-resolver";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { CustomToolAdapter } from "@thesiclab/trailcam-coding-agent/extensibility/custom-tools/wrapper";
+import { IrcBus } from "@thesiclab/trailcam-coding-agent/irc/bus";
+import { MCPTool } from "@thesiclab/trailcam-coding-agent/mcp/tool-bridge";
+import type { MCPServerConnection } from "@thesiclab/trailcam-coding-agent/mcp/types";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { getRestorableSessionModels } from "@thesiclab/trailcam-coding-agent/session/session-context";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import {
 	cfgPrewalkEnabled,
 	cfgPrewalkFrom,
@@ -26,19 +26,19 @@ import {
 	cfgRetryBaseDelayMs,
 	cfgRetryFallbackChains,
 	cfgRetryFallbackRevertPolicy,
-} from "@oh-my-pi/pi-coding-agent/session/settings";
-import { executeBuiltinSlashCommand } from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-registry";
-import type { TuiSlashCommandRuntime } from "@oh-my-pi/pi-coding-agent/slash-commands/types";
-import { AUTO_THINKING } from "@oh-my-pi/pi-coding-agent/thinking/levels";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
+} from "@thesiclab/trailcam-coding-agent/session/settings";
+import { executeBuiltinSlashCommand } from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-registry";
+import type { TuiSlashCommandRuntime } from "@thesiclab/trailcam-coding-agent/slash-commands/types";
+import { AUTO_THINKING } from "@thesiclab/trailcam-coding-agent/thinking/levels";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
 import {
 	dispatchToolCommand,
 	type ToolCommandDispatch,
 	type ToolCommandState,
-} from "@oh-my-pi/pi-coding-agent/tools/tool-commands";
-import { WriteTool } from "@oh-my-pi/pi-coding-agent/tools/write";
-import type { ConfiguredThinkingLevel } from "@oh-my-pi/pi-coding-agent/utils/render-utils";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/tools/tool-commands";
+import { WriteTool } from "@thesiclab/trailcam-coding-agent/tools/write";
+import type { ConfiguredThinkingLevel } from "@thesiclab/trailcam-coding-agent/utils/render-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 import { mockSchedulerWaitWithClock } from "./helpers/mock-scheduler-clock";
 

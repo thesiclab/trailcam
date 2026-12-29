@@ -2,9 +2,9 @@ import { describe, expect, it } from "bun:test";
 import type {
 	ChatCompletionAssistantMessageParam,
 	ChatCompletionToolMessageParam,
-} from "@oh-my-pi/pi-ai/providers/openai-chat-wire";
-import { convertMessages } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import { transformMessages } from "@oh-my-pi/pi-ai/providers/transform-messages";
+} from "@thesiclab/trailcam-ai/providers/openai-chat-wire";
+import { convertMessages } from "@thesiclab/trailcam-ai/providers/openai-completions";
+import { transformMessages } from "@thesiclab/trailcam-ai/providers/transform-messages";
 import type {
 	Api,
 	AssistantMessage,
@@ -13,9 +13,9 @@ import type {
 	TextContent,
 	ToolCall,
 	ToolResultMessage,
-} from "@oh-my-pi/pi-ai/types";
-import { normalizeToolCallId } from "@oh-my-pi/pi-ai/utils";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+} from "@thesiclab/trailcam-ai/types";
+import { normalizeToolCallId } from "@thesiclab/trailcam-ai/utils";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 
 function model<A extends Api>(api: A, provider: string, id: string, baseUrl: string): Model<A> {
 	return buildModel({

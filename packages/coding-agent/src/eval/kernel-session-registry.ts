@@ -1,6 +1,6 @@
 import * as path from "node:path";
 
-import { logger } from "@oh-my-pi/pi-utils";
+import { logger } from "@thesiclab/trailcam-utils";
 import { formatTimeoutNotice } from "../tools/details/bash";
 import {
 	attachSessionOwner,

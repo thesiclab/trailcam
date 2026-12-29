@@ -6,22 +6,22 @@ import {
 	type ImageContent,
 	type Model,
 	type OAuthCredential,
-} from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+} from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import {
 	hashProviderFileContent,
 	ProviderFileCache,
 	type ProviderFileClient,
 	type ProviderFileHandle,
 	type ProviderFileUploadRequest,
-} from "@oh-my-pi/pi-coding-agent/blob-broker/provider-file-types";
-import { resolveProviderFileCredential } from "@oh-my-pi/pi-coding-agent/blob-broker/provider-file-credential";
-import { ProviderFileManager } from "@oh-my-pi/pi-coding-agent/blob-broker/provider-files";
-import { createAnthropicFileClient } from "@oh-my-pi/pi-coding-agent/blob-broker/provider-files-anthropic";
-import { createGeminiProviderFileClient } from "@oh-my-pi/pi-coding-agent/blob-broker/provider-files-gemini";
-import { createOpenAIFileClient } from "@oh-my-pi/pi-coding-agent/blob-broker/provider-files-openai";
-import type { FetchImpl } from "@oh-my-pi/pi-coding-agent/blob-broker/uploader-runtime";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/blob-broker/provider-file-types";
+import { resolveProviderFileCredential } from "@thesiclab/trailcam-coding-agent/blob-broker/provider-file-credential";
+import { ProviderFileManager } from "@thesiclab/trailcam-coding-agent/blob-broker/provider-files";
+import { createAnthropicFileClient } from "@thesiclab/trailcam-coding-agent/blob-broker/provider-files-anthropic";
+import { createGeminiProviderFileClient } from "@thesiclab/trailcam-coding-agent/blob-broker/provider-files-gemini";
+import { createOpenAIFileClient } from "@thesiclab/trailcam-coding-agent/blob-broker/provider-files-openai";
+import type { FetchImpl } from "@thesiclab/trailcam-coding-agent/blob-broker/uploader-runtime";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 interface RecordedRequest {
 	readonly url: string;

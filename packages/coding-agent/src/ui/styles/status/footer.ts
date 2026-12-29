@@ -1,9 +1,9 @@
 /** The footer (`src/ui/status/footer.tsx`): the path row, the counters with the model right-aligned, extension statuses. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { stack } from "@oh-my-pi/pi-tui/term/painters/layout";
-import { spaces, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import type { TspSegProps } from "@oh-my-pi/pi-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { stack } from "@thesiclab/trailcam-tui/term/painters/layout";
+import { spaces, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import type { TspSegProps } from "@thesiclab/trailcam-wire";
 
 /** Columns kept between the stats and the model. */
 const MODEL_GAP = 2;

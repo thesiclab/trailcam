@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { chmod } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
 import { MORGAN_LINE_PREFIX } from "../../src/modes/interactive/morgan-line";
 

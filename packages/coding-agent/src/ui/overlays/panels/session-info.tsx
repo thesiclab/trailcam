@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * `/session` info: the session report as structured groups (identity fields
  * with copy buttons, the context-window meter, message/token/cost columns,
@@ -8,11 +8,11 @@
  * The report arrives as styled text (`Key: value` lines with a dim key, bold
  * section heads); {@link parseSessionReport} reads it back into groups.
  */
-import { type Accessor, type JSXNode, signal, untrack } from "@oh-my-pi/pi-tui";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { formatNumber } from "@oh-my-pi/pi-utils";
-import type { TspKvProps, TspSpan } from "@oh-my-pi/pi-wire";
+import { type Accessor, type JSXNode, signal, untrack } from "@thesiclab/trailcam-tui";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { formatNumber } from "@thesiclab/trailcam-utils";
+import type { TspKvProps, TspSpan } from "@thesiclab/trailcam-wire";
 import "../../styles/panels/session-info";
 import { matchesSelectCancel, selectKeyId } from "../../../config/keybindings/matchers";
 import { actionKeyId, cancelKbd } from "../../keys/hints";

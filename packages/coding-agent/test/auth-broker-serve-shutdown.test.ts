@@ -1,9 +1,9 @@
 import { expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
-import { type MCPStoredOAuthCredential, mcpOAuthCredentialId } from "@oh-my-pi/pi-coding-agent/mcp/oauth-flow";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai";
+import { type MCPStoredOAuthCredential, mcpOAuthCredentialId } from "@thesiclab/trailcam-coding-agent/mcp/oauth-flow";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { isolatedCliEnv } from "./helpers/Ucodingagen29";
 
 const cliEntry = path.resolve(import.meta.dir, "../src/cli.ts");

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, setSystemTime } from "bun:test";
-import { streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
-import type { ContentBlockParam, MessageCreateParams } from "@oh-my-pi/pi-ai/providers/anthropic-wire";
-import type { AnthropicOptions } from "@oh-my-pi/pi-ai/providers/anthropic";
+import { streamAnthropic } from "@thesiclab/trailcam-ai/providers/anthropic";
+import type { ContentBlockParam, MessageCreateParams } from "@thesiclab/trailcam-ai/providers/anthropic-wire";
+import type { AnthropicOptions } from "@thesiclab/trailcam-ai/providers/anthropic";
 import type {
 	AssistantMessage,
 	Context,
@@ -9,10 +9,10 @@ import type {
 	Message,
 	ProviderSessionState,
 	TextContent,
-} from "@oh-my-pi/pi-ai/types";
-import { markPerCallContextMessage } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { requestBodyText } from "@oh-my-pi/pi-ai/utils/request-body";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+} from "@thesiclab/trailcam-ai/types";
+import { markPerCallContextMessage } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { requestBodyText } from "@thesiclab/trailcam-ai/utils/request-body";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { withOfficialAnthropicEndpoint } from "./helpers";
 
 const THREADS_BETA = "message-threads-2026-08-12";

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { modalModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { modalModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
 import { discoverById, listFetch } from "./helpers/ucatalog2";
 
 const GATEWAY_URL = "https://inference.us-west.modal.direct/v1";

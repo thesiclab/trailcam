@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { configureCodexAccessPrograms } from "@oh-my-pi/pi-ai/providers/openai-codex/access-programs";
-import { streamOpenAICodexResponses } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
+import { configureCodexAccessPrograms } from "@thesiclab/trailcam-ai/providers/openai-codex/access-programs";
+import { streamOpenAICodexResponses } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
 import { createCodexModel } from "./helpers";
 import {
 	captureFetch,

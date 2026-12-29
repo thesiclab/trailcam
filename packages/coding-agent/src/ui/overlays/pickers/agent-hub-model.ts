@@ -4,9 +4,9 @@
  * status glyphs and tones, the model a row's work came from, activity glyphs,
  * clocks and the usage formats.
  */
-import { thinkingColor } from "@oh-my-pi/pi-tui/theme/schema";
-import { formatDuration, formatNumber } from "@oh-my-pi/pi-utils";
-import { type TspSpan, type TspTone, toolIntentLabel } from "@oh-my-pi/pi-wire";
+import { thinkingColor } from "@thesiclab/trailcam-tui/theme/schema";
+import { formatDuration, formatNumber } from "@thesiclab/trailcam-utils";
+import { type TspSpan, type TspTone, toolIntentLabel } from "@thesiclab/trailcam-wire";
 import { sanitizeDisplaySingleLine } from "../../../extensibility/inventory/display-text";
 import type { AgentActivityKind, AgentActivityRow } from "../../../modes/view-model/overlays/agent-activity";
 import type { HubRecentLine } from "../../styles/pickers/agent-hub";

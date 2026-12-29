@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { classifyGatewayError } from "@oh-my-pi/pi-ai/error";
+import { classifyGatewayError } from "@thesiclab/trailcam-ai/error";
 
 const withStatus = (status: number) => Object.assign(new Error("boom"), { status });
 const aborted = Object.assign(new Error("client gave up"), { name: "AbortError" });

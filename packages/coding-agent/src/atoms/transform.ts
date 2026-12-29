@@ -1,4 +1,4 @@
-import { flattenRichText, type RichText, type RichTextAtom, type RichTextPart } from "@oh-my-pi/pi-wire";
+import { flattenRichText, type RichText, type RichTextAtom, type RichTextPart } from "@thesiclab/trailcam-wire";
 import type { SecretObfuscator } from "../secrets/obfuscator";
 import { TOKEN_OPENING_DELIMITERS, TOKEN_TRAILING_PUNCTUATION } from "../session/model-mention-syntax";
 import { richTextFromProviderText, richTextToLlmText } from "./format";

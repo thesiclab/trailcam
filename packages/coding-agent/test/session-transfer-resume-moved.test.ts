@@ -1,14 +1,14 @@
 import { describe, expect, it } from "bun:test";
-import { parseArgs } from "@oh-my-pi/pi-coding-agent/cli/args";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { createSessionManager } from "@oh-my-pi/pi-coding-agent/main";
-import { loadEntriesFromFile } from "@oh-my-pi/pi-coding-agent/session/session-loader";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import { parseArgs } from "@thesiclab/trailcam-coding-agent/cli/args";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { createSessionManager } from "@thesiclab/trailcam-coding-agent/main";
+import { loadEntriesFromFile } from "@thesiclab/trailcam-coding-agent/session/session-loader";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import {
 	lastSessionTransfer,
 	markSessionMoved,
 	SESSION_TRANSFER_MESSAGE_TYPE,
-} from "@oh-my-pi/pi-coding-agent/session/session-transfer";
+} from "@thesiclab/trailcam-coding-agent/session/session-transfer";
 import { useTempAgentDir } from "./helpers/session-dirs-3";
 import { makeAssistantMessage } from "./session-manager/helpers";
 

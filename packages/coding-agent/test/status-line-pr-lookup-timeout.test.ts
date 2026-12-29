@@ -9,8 +9,8 @@
  * looked up again once its lookup expires.
  */
 import { afterEach, beforeEach, describe, expect, it, setSystemTime, vi } from "bun:test";
-import { github } from "@oh-my-pi/pi-coding-agent/utils/github";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
+import { github } from "@thesiclab/trailcam-coding-agent/utils/github";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
 import { disposeStatusLines, lineText, statusLine, statusSession } from "./helpers/session-status-line";
 import { bar, gitRepo, mockRepos, paint, refHead, useInMemorySettings } from "./helpers/ucodingagen13";
 

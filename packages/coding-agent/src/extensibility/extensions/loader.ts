@@ -4,9 +4,9 @@
 import type * as fs1 from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import * as zod from "@oh-my-pi/omptype/zod";
-import type { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
+import { type } from "@thesiclab/trailcam-omptype";
+import * as zod from "@thesiclab/trailcam-omptype/zod";
+import type { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
 import type {
 	ImageContent,
 	Model,
@@ -15,9 +15,9 @@ import type {
 	ServiceTierFamily,
 	TextContent,
 	TSchema,
-} from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-ai";
 import { type KeyId } from "../../config/keybindings/key-id";
-import { isEnoent, logger } from "@oh-my-pi/pi-utils";
+import { isEnoent, logger } from "@thesiclab/trailcam-utils";
 import { type ExtensionModule, extensionModuleCapability } from "../../capability/extension-module";
 import { isServiceTierFamily, isServiceTierForFamily } from "../../config/service-tier";
 import { loadCapability } from "../../discovery";

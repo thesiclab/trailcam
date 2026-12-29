@@ -1,5 +1,5 @@
 import { afterAll, expect, it } from "bun:test";
-import { logger } from "@oh-my-pi/pi-utils";
+import { logger } from "@thesiclab/trailcam-utils";
 import { logTurnError } from "../../src/session/messages";
 import { assistant } from "../helpers/session-dirs-3";
 

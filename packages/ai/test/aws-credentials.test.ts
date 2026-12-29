@@ -6,8 +6,8 @@ import {
 	clearAwsCredentialCache,
 	resolveAwsCredentials,
 	tokenizeCredentialProcessCommand,
-} from "@oh-my-pi/pi-ai/providers/aws-credentials";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
+} from "@thesiclab/trailcam-ai/providers/aws-credentials";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
 import { removeWithRetries } from "../../utils/src/temp";
 import { waitForDelayOrAbort } from "./helpers";
 

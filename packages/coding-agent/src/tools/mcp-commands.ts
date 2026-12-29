@@ -10,7 +10,7 @@
  * Grouping comes from the namespace planner ({@link buildMCPServerTrees}); this
  * module only maps argv onto its trees and renders the CLI help.
  */
-import { prompt } from "@oh-my-pi/pi-utils";
+import { prompt } from "@thesiclab/trailcam-utils";
 import type { ToolCliResult } from "../exec/tool-cli";
 import {
 	buildMCPServerTrees,

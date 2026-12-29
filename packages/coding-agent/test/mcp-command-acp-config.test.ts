@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { clearCache as clearFsCache } from "@oh-my-pi/pi-coding-agent/capability/fs";
-import { reset as resetDiscoveryCache } from "@oh-my-pi/pi-coding-agent/discovery";
-import { loadAllMCPConfigs } from "@oh-my-pi/pi-coding-agent/mcp/config";
-import { cfgMcpEnableProjectConfig } from "@oh-my-pi/pi-coding-agent/mcp/settings";
-import type { MCPConfigFile } from "@oh-my-pi/pi-coding-agent/mcp/types";
-import { getMCPConfigPath, removeWithRetries, setProjectDir } from "@oh-my-pi/pi-utils";
+import { clearCache as clearFsCache } from "@thesiclab/trailcam-coding-agent/capability/fs";
+import { reset as resetDiscoveryCache } from "@thesiclab/trailcam-coding-agent/discovery";
+import { loadAllMCPConfigs } from "@thesiclab/trailcam-coding-agent/mcp/config";
+import { cfgMcpEnableProjectConfig } from "@thesiclab/trailcam-coding-agent/mcp/settings";
+import type { MCPConfigFile } from "@thesiclab/trailcam-coding-agent/mcp/types";
+import { getMCPConfigPath, removeWithRetries, setProjectDir } from "@thesiclab/trailcam-utils";
 import {
 	type AcpHarness,
 	acceptConnect,

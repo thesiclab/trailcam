@@ -3,20 +3,20 @@ import { describe, expect, it, spyOn } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { buildDiscoveredModel, buildModel } from "@oh-my-pi/pi-catalog/build";
-import { isOfficialAnthropicApiUrl } from "@oh-my-pi/pi-catalog/compat/anthropic";
-import { resolveModelPolicy } from "@oh-my-pi/pi-catalog/compat/resolve";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { defaultSupportedEffort } from "@oh-my-pi/pi-catalog/model-thinking";
-import { readModelCache, writeModelCache } from "@oh-my-pi/pi-catalog/model-cache";
-import { fingerprintStaticModels, resolveProviderModels } from "@oh-my-pi/pi-catalog/model-manager";
-import * as bundled from "@oh-my-pi/pi-catalog/models";
-import { toModelSpec } from "@oh-my-pi/pi-catalog/provider-models/bundled-references";
+import { buildDiscoveredModel, buildModel } from "@thesiclab/trailcam-catalog/build";
+import { isOfficialAnthropicApiUrl } from "@thesiclab/trailcam-catalog/compat/anthropic";
+import { resolveModelPolicy } from "@thesiclab/trailcam-catalog/compat/resolve";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { defaultSupportedEffort } from "@thesiclab/trailcam-catalog/model-thinking";
+import { readModelCache, writeModelCache } from "@thesiclab/trailcam-catalog/model-cache";
+import { fingerprintStaticModels, resolveProviderModels } from "@thesiclab/trailcam-catalog/model-manager";
+import * as bundled from "@thesiclab/trailcam-catalog/models";
+import { toModelSpec } from "@thesiclab/trailcam-catalog/provider-models/bundled-references";
 import {
 	deepinfraModelManagerOptions,
 	openrouterModelManagerOptions,
-} from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
-import type { Api, Model, ModelSpec } from "@oh-my-pi/pi-catalog/types";
+} from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
+import type { Api, Model, ModelSpec } from "@thesiclab/trailcam-catalog/types";
 
 const { getBundledModel, getBundledModels, getBundledModelSlice } = bundled;
 

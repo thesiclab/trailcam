@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The selector `ctx.ui.searchSelect` opens: a `picker` sheet whose options a
  * source fetches for the typed query (drawn in the terminal with the hook
@@ -18,8 +18,8 @@
  * last page and the next page loads once that scrolls into sight; elsewhere a
  * trailing "Load more…" row fetches it.
  */
-import { batch, computed, type JSXNode, type KeyEvent, onCleanup, signal } from "@oh-my-pi/pi-tui";
-import type { TspPickerItem } from "@oh-my-pi/pi-wire";
+import { batch, computed, type JSXNode, type KeyEvent, onCleanup, signal } from "@thesiclab/trailcam-tui";
+import type { TspPickerItem } from "@thesiclab/trailcam-wire";
 import { matchesSelectCancel, selectKeyId } from "../../../config/keybindings/matchers";
 import {
 	type ExtensionUISearchItem,

@@ -1,5 +1,5 @@
 /** Graphics which are not text cells need explicit clipping/damage in an alternate-screen viewport. */
-import { escapeLength } from "@oh-my-pi/pi-utils/ansi-escape";
+import { escapeLength } from "@thesiclab/trailcam-utils/ansi-escape";
 import { stripEscapes } from "../../text/ansi";
 import { padTo, visibleWidth } from "../../text/width";
 import { wrapTmuxPassthrough } from "../mux/tmux";

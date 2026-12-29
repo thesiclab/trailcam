@@ -1,4 +1,4 @@
-import { errorMessage } from "@oh-my-pi/pi-utils";
+import { errorMessage } from "@thesiclab/trailcam-utils";
 import { reset as resetCapabilities } from "../capability";
 import {
 	clearPluginRootsAndCaches,

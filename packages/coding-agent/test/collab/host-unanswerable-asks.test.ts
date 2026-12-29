@@ -5,8 +5,8 @@
  * that was handed the ask may answer it.
  */
 import { afterEach, expect, it, spyOn } from "bun:test";
-import { COLLAB_PROTO } from "@oh-my-pi/pi-coding-agent/collab/protocol";
-import { CollabSocket } from "@oh-my-pi/pi-coding-agent/collab/relay-client";
+import { COLLAB_PROTO } from "@thesiclab/trailcam-coding-agent/collab/protocol";
+import { CollabSocket } from "@thesiclab/trailcam-coding-agent/collab/relay-client";
 import { cleanupCollab, drainUntil, hostFixture, onCleanup, startHost } from "../helpers/ucodingagen12";
 import { installInMemoryRelay } from "./helpers/in-memory-relay";
 import { HIGH_WATER_MARK, instrumentRelay, makeSnapshot, waitFor } from "./helpers/throttled-host";

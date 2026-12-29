@@ -10,9 +10,9 @@ import {
 	IndexedSessionStorage,
 	type SessionStorageBackend,
 	type SessionStorageIndexEntry,
-} from "@oh-my-pi/pi-coding-agent/session/indexed-session-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { SessionWriteConflictError } from "@oh-my-pi/pi-coding-agent/session/session-storage";
+} from "@thesiclab/trailcam-coding-agent/session/indexed-session-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { SessionWriteConflictError } from "@thesiclab/trailcam-coding-agent/session/session-storage";
 import { createAssistantMessage } from "../helpers/agent-session-setup";
 
 const byteLength = (text: string) => Buffer.byteLength(text, "utf8");

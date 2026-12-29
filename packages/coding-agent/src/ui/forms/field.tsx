@@ -1,11 +1,20 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Form controls: a field frame (label, description, details, preview, the
  * control, error, summary, hint, footer), a text field, a select field and a
  * form of text fields. Looks: `../styles/forms`.
  */
-import { type Accessor, computed, For, type JSXNode, type KeyEvent, type Reactive, read, Show } from "@oh-my-pi/pi-tui";
-import type { TspPickerAction, TspPickerItem, TspSpan } from "@oh-my-pi/pi-wire";
+import {
+	type Accessor,
+	computed,
+	For,
+	type JSXNode,
+	type KeyEvent,
+	type Reactive,
+	read,
+	Show,
+} from "@thesiclab/trailcam-tui";
+import type { TspPickerAction, TspPickerItem, TspSpan } from "@thesiclab/trailcam-wire";
 import "../styles/forms";
 import { type FieldSlot, type FieldTerm, SELECT_LOOK } from "../styles/forms/field";
 import { applyEdit } from "../overlays/panels/common";

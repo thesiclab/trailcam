@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * What the inline selectors and hook dialogs send a Tern terminal: the composer stays in the dock
  * under each, which is a card over it (`omp.dock.dialog`, the composer folded while the card holds
  * the keys) or a `picker` Tern hoists into `layer`, and the composer opens again when it closes.
  */
 import { describe, expect, it, vi } from "bun:test";
-import type { TspNode, TspPickerProps } from "@oh-my-pi/pi-wire";
+import type { TspNode, TspPickerProps } from "@thesiclab/trailcam-wire";
 import { DEBUG_TOOLS, type DebugTool } from "../src/debug/menu";
 import { executeBuiltinSlashCommand } from "../src/slash-commands/builtin-registry";
 import { HistorySearch } from "../src/ui/overlays/pickers/history-search";

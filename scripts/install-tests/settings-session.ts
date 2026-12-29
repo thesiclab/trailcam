@@ -52,9 +52,9 @@ try {
 			String.raw`
 import assert from "node:assert/strict";
 import { SettingsManager } from "@mariozechner/pi-coding-agent";
-import { cfgExtensions } from "@oh-my-pi/pi-coding-agent/extensibility/settings";
-import { cfgTaskAgentModelOverrides } from "@oh-my-pi/pi-coding-agent/task/settings";
-import { hasMatch } from "@oh-my-pi/pi-natives";
+import { cfgExtensions } from "@thesiclab/trailcam-coding-agent/extensibility/settings";
+import { cfgTaskAgentModelOverrides } from "@thesiclab/trailcam-coding-agent/task/settings";
+import { hasMatch } from "@thesiclab/trailcam-natives";
 
 function registerFixtureProvider(api) {
 	// Same registration shape as sdk-default-role-extension-provider.test.ts.

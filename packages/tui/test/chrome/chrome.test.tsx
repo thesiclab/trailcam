@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { describe, expect, test } from "bun:test";
-import { type KeyEvent, type UiEvent, type UiNode } from "@oh-my-pi/pi-tui";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { renderBlock } from "@oh-my-pi/pi-tui/term/render";
-import { widgetContext, widgetFor } from "@oh-my-pi/pi-tui/term/widgets";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { PLAIN_THEME } from "@oh-my-pi/pi-tui/theme/plain";
+import { type KeyEvent, type UiEvent, type UiNode } from "@thesiclab/trailcam-tui";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { renderBlock } from "@thesiclab/trailcam-tui/term/render";
+import { widgetContext, widgetFor } from "@thesiclab/trailcam-tui/term/widgets";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { PLAIN_THEME } from "@thesiclab/trailcam-tui/theme/plain";
 
 const env = staticEnvironment(PLAIN_THEME);
 

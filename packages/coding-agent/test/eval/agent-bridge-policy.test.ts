@@ -5,8 +5,8 @@ import type {
 	AgentProgress,
 	SingleResult,
 	StructuredSubagentOutput,
-} from "@oh-my-pi/pi-coding-agent/task/task-details";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/task/task-details";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { AsyncJobManager } from "../../src/async";
 import { Settings } from "../../src/config/settings";
 import { type EvalAgentBridgeOptions, type EvalAgentResult, runEvalAgent } from "../../src/eval/agent-bridge";

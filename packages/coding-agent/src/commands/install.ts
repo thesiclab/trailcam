@@ -20,7 +20,7 @@
 
 import { existsSync } from "node:fs";
 import * as path from "node:path";
-import { Args, Command, Flags, formatCliText } from "@oh-my-pi/pi-utils/cli";
+import { Args, Command, Flags, formatCliText } from "@thesiclab/trailcam-utils/cli";
 import { installHelp as commandHelp } from "../cli/command-help";
 import { type PluginAction, type PluginCommandArgs, runPluginCommand } from "../cli/plugin-cli";
 import { initTheme } from "../ui/theme/service";

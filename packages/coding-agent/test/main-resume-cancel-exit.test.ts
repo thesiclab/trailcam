@@ -1,5 +1,5 @@
 import { expect, it, vi } from "bun:test";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { resumeThroughCli, writeSessionFile } from "./helpers/Ucodingagen27";
 
 it("exits cleanly when the startup --resume picker is cancelled instead of hanging", async () => {

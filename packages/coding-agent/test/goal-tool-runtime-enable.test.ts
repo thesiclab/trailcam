@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgGoalEnabled } from "@oh-my-pi/pi-coding-agent/goals/settings";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgGoalEnabled } from "@thesiclab/trailcam-coding-agent/goals/settings";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 import { beginSettingsTest, restoreSettingsTestState } from "./helpers/settings-test-state";
 

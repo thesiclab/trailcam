@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * How to keep a credential the user pasted, asked in one card: a borderless name field first (its
  * placeholder, `ephemeral`, in italics) — Enter on it blank protects the value for this session, a
@@ -11,9 +11,9 @@
  * `omp.hook-select.field` row over the options list) and its terminal look (`omp.hook`), the field
  * as the first option with a caret.
  */
-import { batch, type JSXNode, type KeyEvent, signal, untrack } from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { isSingleGrapheme } from "@oh-my-pi/pi-utils/graphemes";
+import { batch, type JSXNode, type KeyEvent, signal, untrack } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { isSingleGrapheme } from "@thesiclab/trailcam-utils/graphemes";
 import { getKeybindings } from "../../../config/keybindings/keybindings";
 import { matchesSelectCancel, selectKeyId } from "../../../config/keybindings/matchers";
 import { normalizeSecretId } from "../../../secrets/id";

@@ -5,13 +5,13 @@
  * those times as its steps' and runs'.
  */
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { PendingTool } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { UiHelpers } from "@oh-my-pi/pi-coding-agent/modes/utils/ui-helpers";
-import { TOOL_EXECUTION_START_CUSTOM_TYPE } from "@oh-my-pi/pi-coding-agent/session/exit-diagnostics";
-import type { SessionContext } from "@oh-my-pi/pi-coding-agent/session/session-context";
-import { isSettled, type UiNode } from "@oh-my-pi/pi-tui";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { PendingTool } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { UiHelpers } from "@thesiclab/trailcam-coding-agent/modes/utils/ui-helpers";
+import { TOOL_EXECUTION_START_CUSTOM_TYPE } from "@thesiclab/trailcam-coding-agent/session/exit-diagnostics";
+import type { SessionContext } from "@thesiclab/trailcam-coding-agent/session/session-context";
+import { isSettled, type UiNode } from "@thesiclab/trailcam-tui";
 import { ZERO_USAGE } from "../../helpers/agent-session-9";
 import { createInteractiveModeContext } from "../../helpers/interactive-mode-context";
 

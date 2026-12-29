@@ -5,7 +5,7 @@
  * Eligibility is lexical: ordinary prose never starts an asynchronous file
  * or model lookup. The provider owns ranking, lookup and application.
  */
-import type { Effort } from "@oh-my-pi/pi-catalog/effort";
+import type { Effort } from "@thesiclab/trailcam-catalog/effort";
 import type {
 	AutocompleteItem as LiveItem,
 	AutocompleteProvider as LiveProvider,

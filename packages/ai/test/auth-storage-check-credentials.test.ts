@@ -8,10 +8,10 @@ import {
 	type OAuthCredential,
 	REMOTE_REFRESH_SENTINEL,
 	type StoredAuthCredential,
-} from "@oh-my-pi/pi-ai/auth-storage";
-import type { UsageReport } from "@oh-my-pi/pi-ai/usage";
-import { claudeUsageProvider } from "@oh-my-pi/pi-ai/usage/claude";
-import { ollamaCloudUsageProvider } from "@oh-my-pi/pi-ai/usage/ollama";
+} from "@thesiclab/trailcam-ai/auth-storage";
+import type { UsageReport } from "@thesiclab/trailcam-ai/usage";
+import { claudeUsageProvider } from "@thesiclab/trailcam-ai/usage/claude";
+import { ollamaCloudUsageProvider } from "@thesiclab/trailcam-ai/usage/ollama";
 import { oauthCredential, seededAuthStore } from "./helpers/uai1";
 
 function row(id: number, provider: string, credential: AuthCredential): StoredAuthCredential {

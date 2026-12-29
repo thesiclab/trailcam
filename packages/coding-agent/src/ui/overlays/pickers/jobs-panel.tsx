@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The background jobs sheet: one tab per job, with facts, command and
  * output, and a live widget for the selected job. A tab can cancel its
@@ -14,9 +14,9 @@
  *
  * Terminal rows show a framed list of job blocks and the selected job's extra details.
  */
-import { type Accessor, computed, type JSXNode, type KeyEvent, signal, untrack } from "@oh-my-pi/pi-tui";
-import { formatDuration } from "@oh-my-pi/pi-utils";
-import { ShellVisualization } from "@oh-my-pi/pi-natives";
+import { type Accessor, computed, type JSXNode, type KeyEvent, signal, untrack } from "@thesiclab/trailcam-tui";
+import { formatDuration } from "@thesiclab/trailcam-utils";
+import { ShellVisualization } from "@thesiclab/trailcam-natives";
 import type {
 	ShellTrace,
 	ShellVizLayer,
@@ -26,7 +26,7 @@ import type {
 	TspMenuProps,
 	TspTabsProps,
 	TspTone,
-} from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-wire";
 import type { JobWidgetView } from "../../../tools/details/job-widget";
 import type { ShellStream } from "../../../tools/shell-steps";
 import { defaultShellVizPreferences, readShellPresentation } from "../../../tools/shell-viz";

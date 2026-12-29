@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { Model } from "@oh-my-pi/pi-catalog/types";
+import type { Model } from "@thesiclab/trailcam-catalog/types";
 import { generateOpenAIImage } from "../src/images/openai-images";
 import { resolveOpenAIRequestSetup } from "../src/providers/openai-shared";
 import { withEnv } from "./helpers";

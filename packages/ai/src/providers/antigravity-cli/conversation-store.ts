@@ -3,7 +3,7 @@ import { Database } from "bun:sqlite";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { isEnoent, isRecord, openSqliteReader } from "@oh-my-pi/pi-utils";
+import { isEnoent, isRecord, openSqliteReader } from "@thesiclab/trailcam-utils";
 import type { AntigravityCliCheckpoint } from "../../types";
 import type { Ledger, LedgerEntry } from "./reconcile";
 

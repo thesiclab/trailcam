@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, vi } from "bun:test";
-import { type ConfigCommandArgs, runConfigCommand } from "@oh-my-pi/pi-coding-agent/cli/config-cli";
-import { resetSettingsForTest } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import { __saveDirsForTests, setAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+import { type ConfigCommandArgs, runConfigCommand } from "@thesiclab/trailcam-coding-agent/cli/config-cli";
+import { resetSettingsForTest } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import { __saveDirsForTests, setAgentDir, TempDir } from "@thesiclab/trailcam-utils";
 import { restoreEnvValue } from "./settings-test-state";
 
 /**

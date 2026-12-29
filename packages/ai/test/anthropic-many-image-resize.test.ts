@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
-import type { ImageContent, Model, ProviderSessionState, StreamOptions } from "@oh-my-pi/pi-ai/types";
+import { streamAnthropic } from "@thesiclab/trailcam-ai/providers/anthropic";
+import type { ImageContent, Model, ProviderSessionState, StreamOptions } from "@thesiclab/trailcam-ai/types";
 import { assistantMessage, testModel, toolResultMessage } from "./helpers/uai2";
 
 const RED_1X1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";

@@ -1,19 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { JsRuntime } from "@oh-my-pi/pi-coding-agent/eval/js/shared/runtime";
-import { createBrowserPrelude } from "@oh-my-pi/pi-coding-agent/tools/browser";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { JsRuntime } from "@thesiclab/trailcam-coding-agent/eval/js/shared/runtime";
+import { createBrowserPrelude } from "@thesiclab/trailcam-coding-agent/tools/browser";
 import {
 	callInProcessTab,
 	type InProcessRunContext,
 	type InProcessRunTab,
 	runInProcessTab,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/in-process-run";
-import { acquireBrowser } from "@oh-my-pi/pi-coding-agent/tools/browser/registry";
-import type { SessionSnapshot } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-protocol";
-import { acquireTab, releaseTab, runInTab } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools/index";
-import { ToolError } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
-import { isRecord } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/in-process-run";
+import { acquireBrowser } from "@thesiclab/trailcam-coding-agent/tools/browser/registry";
+import type { SessionSnapshot } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-protocol";
+import { acquireTab, releaseTab, runInTab } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools/index";
+import { ToolError } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import { type FakeAnswer, startFakeDaemon } from "./tern-fake-daemon";
 
 const describeCall = (fn: unknown, args: unknown[]) => ({

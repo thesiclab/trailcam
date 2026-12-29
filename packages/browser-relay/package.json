@@ -1,5 +1,5 @@
 {
-	"name": "@oh-my-pi/browser-relay",
+	"name": "@thesiclab/trailcam-browser-relay",
 	"version": "0.1.0",
 	"private": true,
 	"description": "Chrome extension that lets the Trailcam browser tool drive your existing tabs (relay server lives in the Trailcam CLI: `trailcam browser-relay`)",
@@ -32,9 +32,9 @@
 		"fmt": "oxfmt --no-error-on-unmatched-pattern 'src/**/*.{ts,tsx}' '{test,bench,examples,scripts}/**/*.ts' '*.ts'"
 	},
 	"dependencies": {
-		"@oh-my-pi/collab-web": "workspace:*",
-		"@oh-my-pi/pi-utils": "catalog:",
-		"@oh-my-pi/pi-wire": "catalog:",
+		"@thesiclab/trailcam-collab-web": "workspace:*",
+		"@thesiclab/trailcam-utils": "catalog:",
+		"@thesiclab/trailcam-wire": "catalog:",
 		"gifenc": "1.0.3",
 		"lucide-react": "catalog:",
 		"react": "catalog:",

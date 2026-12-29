@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The fullscreen /models hub as a `lg` picker sheet: the sidebar is the
  * picker's scopes (Roles, All models, providers), the model list or the
@@ -6,10 +6,10 @@
  * selection's facts its side preview. State and behaviour live in
  * {@link ModelHubState}; the terminal look is `omp.model-hub`.
  */
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import { getOAuthProviders } from "@oh-my-pi/pi-ai/oauth";
-import { modelKind } from "@oh-my-pi/pi-catalog/types";
-import { computed, effect, type JSXNode, onCleanup } from "@oh-my-pi/pi-tui";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import { getOAuthProviders } from "@thesiclab/trailcam-ai/oauth";
+import { modelKind } from "@thesiclab/trailcam-catalog/types";
+import { computed, effect, type JSXNode, onCleanup } from "@thesiclab/trailcam-tui";
 import type {
 	TspPickerAction,
 	TspPickerColumn,
@@ -18,7 +18,7 @@ import type {
 	TspPickerProps,
 	TspPickerScope,
 	TspSpan,
-} from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-wire";
 import {
 	MODEL_PICKER_COLUMNS,
 	type ModelBrowserItem,

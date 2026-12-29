@@ -3,8 +3,8 @@
  * text blocks link to, resolved to local targets once per session and cached so
  * synchronous transcript rebuilds reuse them.
  */
-import type { AssistantMessage, TextContent } from "@oh-my-pi/pi-ai";
-import { lexMarkdown, walkMarkdownTokens } from "@oh-my-pi/pi-tui/text/markdown/lexer";
+import type { AssistantMessage, TextContent } from "@thesiclab/trailcam-ai";
+import { lexMarkdown, walkMarkdownTokens } from "@thesiclab/trailcam-tui/text/markdown/lexer";
 
 /** What resolving and caching links needs from the interactive host. */
 export interface LinkTargetHost {

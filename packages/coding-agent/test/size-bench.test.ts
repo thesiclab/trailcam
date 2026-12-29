@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import type { BenchModelRegistry, StreamSimpleFn } from "@oh-my-pi/pi-coding-agent/cli/bench-runtime";
-import { runSizeBenchCommand, type SizeBenchCommandArgs } from "@oh-my-pi/pi-coding-agent/size-bench";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import type { BenchModelRegistry, StreamSimpleFn } from "@thesiclab/trailcam-coding-agent/cli/bench-runtime";
+import { runSizeBenchCommand, type SizeBenchCommandArgs } from "@thesiclab/trailcam-coding-agent/size-bench";
 import {
 	formatParamCount,
 	formatTierSparkline,
@@ -14,7 +14,7 @@ import {
 	scoreFactProbe,
 	scoreVerbatimProbe,
 	summarizeSizeBench,
-} from "@oh-my-pi/pi-coding-agent/size-bench/score";
+} from "@thesiclab/trailcam-coding-agent/size-bench/score";
 
 const model = buildModel({
 	provider: "openrouter",

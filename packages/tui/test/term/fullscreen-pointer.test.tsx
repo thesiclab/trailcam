@@ -1,8 +1,8 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { type Signal, signal } from "@oh-my-pi/pi-tui";
-import type { MouseEvent } from "@oh-my-pi/pi-tui/driver/contract";
-import { createTestTerminal, type TestTerminal, type TestTerminalOptions } from "@oh-my-pi/pi-tui/testing/terminal";
+import { type Signal, signal } from "@thesiclab/trailcam-tui";
+import type { MouseEvent } from "@thesiclab/trailcam-tui/driver/contract";
+import { createTestTerminal, type TestTerminal, type TestTerminalOptions } from "@thesiclab/trailcam-tui/testing/terminal";
 import { TranscriptWheel } from "../../src/term/transcript-wheel";
 
 let term: TestTerminal;

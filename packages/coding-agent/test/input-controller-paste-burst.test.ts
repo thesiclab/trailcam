@@ -9,12 +9,12 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "bun:test";
 import { join, normalize } from "node:path";
 import { pathToFileURL } from "node:url";
-import { isSettingsInitialized, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { ExtensionUiController } from "@oh-my-pi/pi-coding-agent/modes/controllers/extension-ui-controller";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import { imageAttachmentSource } from "@oh-my-pi/pi-coding-agent/utils/image-source";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { isSettingsInitialized, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { ExtensionUiController } from "@thesiclab/trailcam-coding-agent/modes/controllers/extension-ui-controller";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import { imageAttachmentSource } from "@thesiclab/trailcam-coding-agent/utils/image-source";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import * as uiHelpers from "../src/modes/utils/ui-helpers";
 import { initTheme } from "../src/ui/theme/service";
 import * as video from "../src/utils/video";

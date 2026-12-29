@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "bun:test";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import * as terminalSession from "@oh-my-pi/pi-tui/driver/session";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import * as terminalSession from "@thesiclab/trailcam-tui/driver/session";
 import { createInteractiveModeContext } from "../../helpers/interactive-mode-context";
 import { AGENT_START, agentEnd, agentPause, assistantMessage, useControllerEnv } from "../../helpers/ucodingagen14";
 

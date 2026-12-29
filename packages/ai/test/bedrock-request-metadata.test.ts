@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import type { BedrockOptions } from "@oh-my-pi/pi-ai/providers/amazon-bedrock";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
+import type { BedrockOptions } from "@thesiclab/trailcam-ai/providers/amazon-bedrock";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
 import {
 	bedrockTestModel,
 	BEDROCK_TEST_CONTEXT,

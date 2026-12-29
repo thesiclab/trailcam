@@ -1,7 +1,7 @@
 import { expect, test, vi } from "bun:test";
-import { AuthStorage, REMOTE_REFRESH_SENTINEL } from "@oh-my-pi/pi-ai";
-import { AuthBrokerClient, RemoteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-broker";
-import type { UsageReport } from "@oh-my-pi/pi-ai/usage";
+import { AuthStorage, REMOTE_REFRESH_SENTINEL } from "@thesiclab/trailcam-ai";
+import { AuthBrokerClient, RemoteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-broker";
+import type { UsageReport } from "@thesiclab/trailcam-ai/usage";
 import { startGateway } from "./helpers/tai7";
 
 test("excluded providers stay out of usage and credential health", async () => {

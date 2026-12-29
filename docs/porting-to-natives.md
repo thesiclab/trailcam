@@ -1,6 +1,6 @@
 # Porting Hot Paths to `omp-natives`
 
-This is the contributor path for moving a measured JS/TS hot path into `crates/natives` and exposing it through `@oh-my-pi/pi-natives`.
+This is the contributor path for moving a measured JS/TS hot path into `crates/natives` and exposing it through `@thesiclab/trailcam-natives`.
 
 ## Decide whether to port
 
@@ -15,8 +15,8 @@ The package has no `packages/natives/src/<module>` wrapper layer. Its entrypoint
 - eager root: `native/index.js` with generated `native/index.d.ts`;
 - lazy desktop wrapper: `native/desktop.js` / `desktop.d.ts`;
 - lazy clipboard wrapper: `native/clipboard.js` / `clipboard.d.ts`;
-- lazy Windows-path wrapper: `native/path.js` / `path.d.ts` (`@oh-my-pi/pi-natives/path`); other platforms return the input unchanged without loading;
-- lazy vcs wrapper: `native/vcs.js` / `vcs.d.ts` (`@oh-my-pi/pi-natives/vcs`).
+- lazy Windows-path wrapper: `native/path.js` / `path.d.ts` (`@thesiclab/trailcam-natives/path`); other platforms return the input unchanged without loading;
+- lazy vcs wrapper: `native/vcs.js` / `vcs.d.ts` (`@thesiclab/trailcam-natives/vcs`).
 
 The VCS subpath exposes discovery and Git/Jujutsu operations through `git`,
 `repo`, `repoForDisplay`, `require`, `requireGit`, and `jj`, plus metadata,
@@ -84,7 +84,7 @@ Do not add a wrapper merely to rename a generated root export.
 
 ### 4. Migrate consumers cleanly
 
-- Import the generated root symbol or intentional lazy subpath from `@oh-my-pi/pi-natives`.
+- Import the generated root symbol or intentional lazy subpath from `@thesiclab/trailcam-natives`.
 - Compare results and errors against the JS baseline on boundary cases.
 - Switch every intended caller and remove the obsolete implementation in the same change.
 - Keep user-facing policy and rendering in the consumer when the native primitive does not own it.

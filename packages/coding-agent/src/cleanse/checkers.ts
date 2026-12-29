@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { $which, isRecord, ptree, sanitizeText } from "@oh-my-pi/pi-utils";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { $which, isRecord, ptree, sanitizeText } from "@thesiclab/trailcam-utils";
 import { CLEANSE_PARSER_KINDS, CleanseStreamParser, type CleanseParserKind, parseCleanseDiagnostics } from "./parsers";
 import type { CleanseCheckResult, CleanseDiagnostic, CleanseDiagnosticReport, SkippedCleanseCheck } from "./types";
 

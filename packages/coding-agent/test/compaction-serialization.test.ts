@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { serializeConversation } from "@oh-my-pi/pi-agent-core/compaction/utils";
-import type { Message } from "@oh-my-pi/pi-ai";
+import { serializeConversation } from "@thesiclab/trailcam-agent-core/compaction/utils";
+import type { Message } from "@thesiclab/trailcam-ai";
 import { assistantMsg } from "./utilities";
 
 const toolResult = (text: string): Message => ({

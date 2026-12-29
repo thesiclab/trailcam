@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { type } from "@thesiclab/trailcam-omptype";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import type { FactoryDroidOptions } from "../src/providers/factory-droid";
 import type { Context, ProviderSessionState } from "../src/types";
 import { factoryModel, responsesChunks, workosJwt } from "./helpers/factory-droid";

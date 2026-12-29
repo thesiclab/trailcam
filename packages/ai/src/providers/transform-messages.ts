@@ -1,10 +1,14 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { resolveCatalogPolicy } from "@oh-my-pi/pi-catalog/compat/catalog-policy";
-import { carriesReasoning } from "@oh-my-pi/pi-catalog/compat/reasoning-carry";
-import { classifyModel } from "@oh-my-pi/pi-catalog/compat/taxonomy";
-import { preferredDialect } from "@oh-my-pi/pi-catalog/identity";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import type { CatalogPolicyInputs, ResolvedOpenAICompat, ResolvedOpenAISharedCompat } from "@oh-my-pi/pi-catalog/types";
+import { resolveCatalogPolicy } from "@thesiclab/trailcam-catalog/compat/catalog-policy";
+import { carriesReasoning } from "@thesiclab/trailcam-catalog/compat/reasoning-carry";
+import { classifyModel } from "@thesiclab/trailcam-catalog/compat/taxonomy";
+import { preferredDialect } from "@thesiclab/trailcam-catalog/identity";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import type {
+	CatalogPolicyInputs,
+	ResolvedOpenAICompat,
+	ResolvedOpenAISharedCompat,
+} from "@thesiclab/trailcam-catalog/types";
 import { renderDemotedThinking } from "../dialect/demotion";
 import { ThinkingInbandScanner } from "../dialect/thinking";
 import type {

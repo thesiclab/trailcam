@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { disposeAllVmContexts } from "@oh-my-pi/pi-coding-agent/eval/js/context-manager";
-import { buildAriaSnapshotScript } from "@oh-my-pi/pi-coding-agent/tools/browser";
-import { releaseAllTabs } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
+import { disposeAllVmContexts } from "@thesiclab/trailcam-coding-agent/eval/js/context-manager";
+import { buildAriaSnapshotScript } from "@thesiclab/trailcam-coding-agent/tools/browser";
+import { releaseAllTabs } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
 import { browserHarness, browserValue, htmlUrl } from "../helpers/Ucodingagen5";
 import { chromiumAvailable } from "./chromium-probe";
 

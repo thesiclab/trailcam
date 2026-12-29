@@ -1,7 +1,7 @@
 /** URL patterns as `tab.waitForUrl`, `tab.waitForResponse` and `tab.requests()` read them: a string with `*` is a glob, any other a substring. */
 import { describe, expect, it } from "bun:test";
-import { parseUrlPattern } from "@oh-my-pi/pi-coding-agent/tools/browser/navigation";
-import { matchesRequest, toPublicRecord, urlMatcher } from "@oh-my-pi/pi-coding-agent/tools/browser/network";
+import { parseUrlPattern } from "@thesiclab/trailcam-coding-agent/tools/browser/navigation";
+import { matchesRequest, toPublicRecord, urlMatcher } from "@thesiclab/trailcam-coding-agent/tools/browser/network";
 
 const PAGE_URL = "https://www.stardoll.com/en/starplaza.php";
 

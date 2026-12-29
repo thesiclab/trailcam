@@ -1,5 +1,5 @@
-import { LRUCache } from "@oh-my-pi/pi-utils/lru";
-import { buildLiteralDetector, compileLiteralTest } from "@oh-my-pi/pi-utils/regex/literal-test";
+import { LRUCache } from "@thesiclab/trailcam-utils/lru";
+import { buildLiteralDetector, compileLiteralTest } from "@thesiclab/trailcam-utils/regex/literal-test";
 import { SECRET_ID_RE } from "./id";
 import { isReservedWireReferenceBase } from "../atoms/wire-reference";
 import {

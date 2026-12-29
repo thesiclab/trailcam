@@ -3,7 +3,7 @@
  * Indeterminate progress (`value: null`) slides a block along the track on
  * the terminal clock.
  */
-import type { TspProgressProps, TspTone } from "@oh-my-pi/pi-wire";
+import type { TspProgressProps, TspTone } from "@thesiclab/trailcam-wire";
 import { definePainter, type PaintContext } from "../paint";
 import { lineBlock } from "./badge";
 import { styledText } from "./layout";

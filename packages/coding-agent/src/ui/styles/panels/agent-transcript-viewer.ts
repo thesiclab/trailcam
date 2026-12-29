@@ -6,13 +6,13 @@
  * the send failure, the draft in a rounded field, the stats, the key hints
  * and a closing rule. The wheel scrolls three rows a notch.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { defineRoleWidget } from "@oh-my-pi/pi-tui/term/widgets";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { padTo, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { formatDuration, formatNumber } from "@oh-my-pi/pi-utils";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { defineRoleWidget } from "@thesiclab/trailcam-tui/term/widgets";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { padTo, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { formatDuration, formatNumber } from "@thesiclab/trailcam-utils";
 import { sanitizeErrorLine } from "../../../modes/view-model/chrome/error-block";
 import type {
 	AgentTranscriptViewerModel,

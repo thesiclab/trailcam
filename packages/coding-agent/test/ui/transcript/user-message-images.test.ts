@@ -1,11 +1,11 @@
 import { afterEach, expect, test } from "bun:test";
-import { createRoot, isUiNode, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import type { TerminalCapabilities } from "@oh-my-pi/pi-tui/driver/contract";
-import { TerminalImages } from "@oh-my-pi/pi-tui/driver/images/store";
-import { driverImages } from "@oh-my-pi/pi-tui/term/backend";
-import { type Block, paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { CONSERVATIVE_EMOJI } from "@oh-my-pi/pi-tui/theme/contract";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { createRoot, isUiNode, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import type { TerminalCapabilities } from "@thesiclab/trailcam-tui/driver/contract";
+import { TerminalImages } from "@thesiclab/trailcam-tui/driver/images/store";
+import { driverImages } from "@thesiclab/trailcam-tui/term/backend";
+import { type Block, paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { CONSERVATIVE_EMOJI } from "@thesiclab/trailcam-tui/theme/contract";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import "../../../src/ui/styles/messages/user";
 import { UserMessage, type UserMessageModel } from "../../../src/ui/transcript/messages/user-message";
 

@@ -7,11 +7,16 @@
 import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import * as daemonClientModule from "@oh-my-pi/pi-coding-agent/daemon/client";
-import { daemonClient } from "@oh-my-pi/pi-coding-agent/daemon/client";
-import type { DaemonClient, DaemonTunnel } from "@oh-my-pi/pi-coding-agent/daemon/protocol";
-import { encodeMessageFrame, MessageFramer } from "@oh-my-pi/pi-coding-agent/jsonrpc/message-framing";
-import { getOrCreateClient, holdSharedLsp, sendRequest, shutdownAll } from "@oh-my-pi/pi-coding-agent/lsp/client";
+import * as daemonClientModule from "@thesiclab/trailcam-coding-agent/daemon/client";
+import { daemonClient } from "@thesiclab/trailcam-coding-agent/daemon/client";
+import type { DaemonClient, DaemonTunnel } from "@thesiclab/trailcam-coding-agent/daemon/protocol";
+import { encodeMessageFrame, MessageFramer } from "@thesiclab/trailcam-coding-agent/jsonrpc/message-framing";
+import {
+	getOrCreateClient,
+	holdSharedLsp,
+	sendRequest,
+	shutdownAll,
+} from "@thesiclab/trailcam-coding-agent/lsp/client";
 import {
 	LSP_ACQUIRE_METHOD,
 	LSP_MODULE_KIND,
@@ -21,8 +26,8 @@ import {
 	lspInstanceKey,
 	MUX_SERVER_EXITED_METHOD,
 	muxServerKey,
-} from "@oh-my-pi/pi-coding-agent/lsp/mux/protocol";
-import { Process } from "@oh-my-pi/pi-natives";
+} from "@thesiclab/trailcam-coding-agent/lsp/mux/protocol";
+import { Process } from "@thesiclab/trailcam-natives";
 import { IsolatedDaemon, waitFor } from "../fixtures/daemon-harness";
 
 setDefaultTimeout(60_000);

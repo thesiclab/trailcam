@@ -9,10 +9,15 @@
  * timeout submits the form's preselected values.
  */
 
-import { type as arkType } from "@oh-my-pi/omptype";
-import type { AgentTool, AgentToolContext, AgentToolResult, AgentToolUpdateCallback } from "@oh-my-pi/pi-agent-core";
-import type { ImageContent, TextContent } from "@oh-my-pi/pi-ai";
-import { notifyTerminal } from "@oh-my-pi/pi-tui/driver/session";
+import { type as arkType } from "@thesiclab/trailcam-omptype";
+import type {
+	AgentTool,
+	AgentToolContext,
+	AgentToolResult,
+	AgentToolUpdateCallback,
+} from "@thesiclab/trailcam-agent-core";
+import type { ImageContent, TextContent } from "@thesiclab/trailcam-ai";
+import { notifyTerminal } from "@thesiclab/trailcam-tui/driver/session";
 import { actionKey, formatKeyHint } from "../ui/keys/hints";
 import {
 	cardContext,
@@ -42,7 +47,7 @@ import { disambiguateDisplayLabels } from "../utils/render-utils";
 import { earlierCalls, everyCall, type FileTouchingTool } from "./earlier-calls";
 import type { AskToolDetails } from "./details/ask";
 import { ToolError } from "./tool-errors";
-import { isRecord, logger, prompt, untilAborted } from "@oh-my-pi/pi-utils";
+import { isRecord, logger, prompt, untilAborted } from "@thesiclab/trailcam-utils";
 import type {
 	ExtensionFormDialogResult,
 	ExtensionUIContext,
@@ -61,7 +66,7 @@ import { describeAttachedImagesForTextModel, shouldDescribeImagesForTextModel } 
 import type { ToolSession } from ".";
 import { signalNeedsYou } from "../trailcam/needs-you";
 import { ToolAbortError } from "./tool-errors";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 
 /** Returned to a headless fork's model instead of aborting its run. */
 const HEADLESS_FORK_ASK_ERROR = prompt.render(askHeadlessForkMessage);

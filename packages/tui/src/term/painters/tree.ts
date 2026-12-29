@@ -3,7 +3,7 @@
  * with children shows `▾` when open (its children follow) and `▸` when
  * folded.
  */
-import type { TspTreeNode, TspTreeProps } from "@oh-my-pi/pi-wire";
+import type { TspTreeNode, TspTreeProps } from "@thesiclab/trailcam-wire";
 import type { Theme } from "../../theme/contract";
 import { truncate } from "../../text/width";
 import { type Block, definePainter, EMPTY_BLOCK } from "../paint";

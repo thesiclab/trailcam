@@ -1,4 +1,4 @@
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import { YAML } from "bun";
 import { readSwitch } from "./file";
 import { currentHooks } from "./state";

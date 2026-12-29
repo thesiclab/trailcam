@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import { withFileLockSync } from "@oh-my-pi/pi-utils/file-lock";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import { withFileLockSync } from "@thesiclab/trailcam-utils/file-lock";
 import { writeFileAtomicallySync } from "../../utils/atomic-file";
 import { type Approval, displayPath } from "../trust-store";
 

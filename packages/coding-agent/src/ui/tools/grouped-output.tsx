@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Grouped file output, as ast-grep and ast-edit print it for display:
  *
@@ -14,8 +14,8 @@
  */
 
 import * as nodePath from "node:path";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { isUrlLikePath, parseJsonStringArray } from "@oh-my-pi/pi-utils";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { isUrlLikePath, parseJsonStringArray } from "@thesiclab/trailcam-utils";
 import { HASHLINE_TAG_SUFFIX_RE } from "../../tools/hashline-format";
 import { countText, pathSpans } from "./search-common";
 

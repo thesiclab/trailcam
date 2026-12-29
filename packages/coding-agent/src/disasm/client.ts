@@ -6,7 +6,7 @@
  * (the daemon closes the least recently used idle one beyond `disassembler.maxOpen`), attaches a
  * tunnel to each, and forwards NDJSON requests over it.
  */
-import { errorMessage, logger, postmortem, untilAborted } from "@oh-my-pi/pi-utils";
+import { errorMessage, logger, postmortem, untilAborted } from "@thesiclab/trailcam-utils";
 import { ToolError } from "../tools/tool-errors";
 import { daemonClient } from "../daemon/client";
 import { type DaemonTunnel, GLOBAL_SCOPE, type UnitSnapshot } from "../daemon/protocol";

@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { DEFAULT_MODEL_PER_PROVIDER } from "@oh-my-pi/pi-catalog/provider-models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { pickDefaultAvailableModel } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { DEFAULT_MODEL_PER_PROVIDER } from "@thesiclab/trailcam-catalog/provider-models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { pickDefaultAvailableModel } from "@thesiclab/trailcam-coding-agent/config/model-resolver";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 import { restoreEnvValue } from "./helpers/settings-test-state";
 

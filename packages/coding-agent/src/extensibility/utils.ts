@@ -1,12 +1,12 @@
 import * as path from "node:path";
-import { activeTerminalDriver, activeTerminalStdinListeners } from "@oh-my-pi/pi-tui/driver/session";
-import type { ProcessTerminalDriver } from "@oh-my-pi/pi-tui/driver/index";
-import { postmortem } from "@oh-my-pi/pi-utils";
+import { activeTerminalDriver, activeTerminalStdinListeners } from "@thesiclab/trailcam-tui/driver/session";
+import type { ProcessTerminalDriver } from "@thesiclab/trailcam-tui/driver/index";
+import { postmortem } from "@thesiclab/trailcam-utils";
 import { extractUriScheme } from "../internal-urls/parse";
 import { InternalUrlRouter } from "../internal-urls/router";
 import { expandPath } from "../tools/path-utils";
 import type { CustomToolUIContext } from "./custom-tools/types";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { extensionTheme } from "../ui/extensions/render-output";
 
 /**

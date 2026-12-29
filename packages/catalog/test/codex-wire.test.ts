@@ -5,7 +5,7 @@ import {
 	getCodexResidency,
 	JWT_CLAIM_PATH,
 	OPENAI_HEADERS,
-} from "@oh-my-pi/pi-catalog/wire/codex";
+} from "@thesiclab/trailcam-catalog/wire/codex";
 
 function codexToken(auth: Record<string, unknown>): string {
 	const encode = (value: unknown) => Buffer.from(JSON.stringify(value), "utf8").toString("base64url");

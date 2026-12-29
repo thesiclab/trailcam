@@ -1,9 +1,9 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { isEnoent, isRecord, logger } from "@oh-my-pi/pi-utils";
-import { pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
-import { withFileLock } from "@oh-my-pi/pi-utils/file-lock";
-import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
+import { isEnoent, isRecord, logger } from "@thesiclab/trailcam-utils";
+import { pathIsWithinLexical } from "@thesiclab/trailcam-utils/dirs";
+import { withFileLock } from "@thesiclab/trailcam-utils/file-lock";
+import { errorMessage } from "@thesiclab/trailcam-utils/type-guards";
 import { clearCache } from "../../capability/fs";
 import { resolveClaudePaths } from "../../config/claude-paths";
 import { listClaudePluginRoots, SOURCE_PATHS } from "../../discovery/helpers";

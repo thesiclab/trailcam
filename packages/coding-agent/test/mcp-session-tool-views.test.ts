@@ -2,30 +2,33 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { closeModelCache } from "@oh-my-pi/pi-catalog/model-cache";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { CustomTool, CustomToolContext } from "@oh-my-pi/pi-coding-agent/extensibility/custom-tools/types";
-import { IrcBus } from "@oh-my-pi/pi-coding-agent/irc/bus";
-import { MCPManager, type MCPToolGrant, type MCPToolScope } from "@oh-my-pi/pi-coding-agent/mcp/manager";
-import { createMCPToolName } from "@oh-my-pi/pi-coding-agent/mcp/tool-bridge";
-import type { MCPStdioServerConfig } from "@oh-my-pi/pi-coding-agent/mcp/types";
-import { AgentLifecycleManager } from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import type { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
+import { closeModelCache } from "@thesiclab/trailcam-catalog/model-cache";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { CustomTool, CustomToolContext } from "@thesiclab/trailcam-coding-agent/extensibility/custom-tools/types";
+import { IrcBus } from "@thesiclab/trailcam-coding-agent/irc/bus";
+import { MCPManager, type MCPToolGrant, type MCPToolScope } from "@thesiclab/trailcam-coding-agent/mcp/manager";
+import { createMCPToolName } from "@thesiclab/trailcam-coding-agent/mcp/tool-bridge";
+import type { MCPStdioServerConfig } from "@thesiclab/trailcam-coding-agent/mcp/types";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import type { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
 import {
 	createMCPProxyTools,
 	followMCPTools,
 	runSubagentFollowUpTurn,
 	runSubprocess,
-} from "@oh-my-pi/pi-coding-agent/task/executor";
-import type { AgentDefinition } from "@oh-my-pi/pi-coding-agent/task/types";
-import { RemoteAgentSession } from "@oh-my-pi/pi-coding-agent/thread/remote-agent-session";
-import type { RemoteObject } from "@oh-my-pi/pi-coding-agent/thread/rpc";
-import { type McpManagerProtocol, RemoteMCPManager } from "@oh-my-pi/pi-coding-agent/thread/services/mcp-remote";
-import { SubagentWorkerPool, setSubagentWorkerPoolForTests } from "@oh-my-pi/pi-coding-agent/thread/subagent-worker";
-import { __resetDirsFromEnvForTests, removeSyncWithRetries, removeWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/task/executor";
+import type { AgentDefinition } from "@thesiclab/trailcam-coding-agent/task/types";
+import { RemoteAgentSession } from "@thesiclab/trailcam-coding-agent/thread/remote-agent-session";
+import type { RemoteObject } from "@thesiclab/trailcam-coding-agent/thread/rpc";
+import { type McpManagerProtocol, RemoteMCPManager } from "@thesiclab/trailcam-coding-agent/thread/services/mcp-remote";
+import {
+	SubagentWorkerPool,
+	setSubagentWorkerPoolForTests,
+} from "@thesiclab/trailcam-coding-agent/thread/subagent-worker";
+import { __resetDirsFromEnvForTests, removeSyncWithRetries, removeWithRetries } from "@thesiclab/trailcam-utils";
 import { LATE_LOADER_TOOL, LIST_DELAY_ENV, LOADED_TOOL, LOADER_TOOL, UNLOADER_TOOL } from "./fixtures/lazy-loader-mcp";
 import { createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 

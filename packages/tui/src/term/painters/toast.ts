@@ -3,7 +3,7 @@
  * the action's button (`[ Undo ]`) at the end; a click on the button sends
  * the action. Timing (`ttl`) is the program's: it removes the node.
  */
-import type { TspToastProps } from "@oh-my-pi/pi-wire";
+import type { TspToastProps } from "@thesiclab/trailcam-wire";
 import { spaces, truncate, visibleWidth } from "../../text/width";
 import { type Block, definePainter, EMPTY_BLOCK } from "../paint";
 

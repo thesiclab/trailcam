@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The annotation review sheet: for a diff, the file rail (totals over the
  * changed files) beside the current file's head and its lines (text: its
@@ -9,12 +9,12 @@
  * The terminal draws it as one box (role look `omp.annotationReview`)
  * driven by keys: see {@link AnnotationReviewModel}.
  */
-import { computed, type JSXNode, type KeyEvent, type UiNode } from "@oh-my-pi/pi-tui";
-import type { TspSpan, TspTone } from "@oh-my-pi/pi-wire";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import { computed, type JSXNode, type KeyEvent, type UiNode } from "@thesiclab/trailcam-tui";
+import type { TspSpan, TspTone } from "@thesiclab/trailcam-wire";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import type { ReviewDiffFile } from "../../../extensibility/custom-commands/bundled/annotate/annotation-types";
 import "../../styles/panels/annotation-review";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
 import { statusText } from "./annotation-review-frame";
 import {
 	type AnnotationReviewModel,

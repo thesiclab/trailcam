@@ -4,7 +4,7 @@
 
 ### Added
 
-- The agent can create and change landscapes, strokes and brushes in Essence, and remove a landscape after you say yes. It asks you before it saves a stroke or brush with a link to a new site; a landscape with such a link is refused. `/essence` → Changes → Undo history can undo each save. This needs Essence 7.1.0, which Trailcam now installs ([#744](https://github.com/thesiclab/trailcam/issues/744)).
+- The agent can create and change landscapes, strokes and brushes in Essence, and remove a landscape after you say yes. It asks you before it saves a stroke or brush with a link to a new site; a landscape with such a link is refused. `/essence` → Changes → Undo history can undo each save. This needs Essence 7.1.0 or later; Trailcam now installs 7.1.1 ([#744](https://github.com/thesiclab/trailcam/issues/744)).
 - The `notes-guard` and `protected-files` popups say why the agent wants the change. A call with no reason or a very short one goes back to the agent once; if it still gives none, the popup says so ([#742](https://github.com/thesiclab/trailcam/issues/742)).
 - The popup for a new or changed hook says why it changed, also in a later session, and so does `trailcam trust` on `hooks.yml`. For a new or changed script it offers **Always allow this script**: later versions of that script no longer ask. `trailcam trust --list` shows these scripts, and `--remove` with the path of `hooks.yml` or of the script takes them back ([#777](https://github.com/thesiclab/trailcam/issues/777)).
 
@@ -33,6 +33,9 @@
 - A project's `.env` no longer changes the runtime and directory settings of Trailcam's own processes, the programs Trailcam and git start, the auth broker (`OMP_AUTH_BROKER_URL` and `OMP_AUTH_BROKER_TOKEN`), or choices that are yours, such as `PI_CONFIG_FILES`. Values from your shell, `~/.env` and Trailcam's own `.env` files still apply, and a project's other values, `VIRTUAL_ENV` included, load as before. The [environment variables](https://github.com/thesiclab/trailcam/blob/main/docs/environment-variables.md) page says which names this covers.
 - On Linux and macOS, `bun cli.js` and aliases made with `--alias` start Trailcam with the same Bun arguments as the `trailcam` command, so a project's `bunfig.toml` and `.env` no longer apply to the running Trailcam. An alias you already have restarts Trailcam once to get there; make it again with `--alias` to start that way directly.
 - Commands that run in a project follow that project's `bunfig.toml` and `.env` files again. Trailcam's own `BUN_OPTIONS` no longer reaches the bash tool, eval cells, hooks, services, MCP and language servers, debuggers and terminals; a value you set before you start Trailcam does, and Trailcam reads it at launch only. Trailcam itself still ignores a project's Bun settings ([#731](https://github.com/thesiclab/trailcam/issues/731)).
+### Changed
+
+- Extensions and custom tools import Trailcam's packages as `@thesiclab/trailcam-*`, for example `@thesiclab/trailcam-coding-agent`. The older names keep loading ([#720](https://github.com/thesiclab/trailcam/issues/720)).
 
 ## [5.0.0] - 2026-12-28
 

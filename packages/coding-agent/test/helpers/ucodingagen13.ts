@@ -1,7 +1,7 @@
 /** Fixtures shared by the status-line tests: in-memory settings, fake git checkouts, bar settings. */
 import { afterAll, beforeAll, vi } from "bun:test";
-import type { VcsGitRepo, VcsHeadState, VcsRepo } from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
+import type { VcsGitRepo, VcsHeadState, VcsRepo } from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
 import { resetSettingsForTest, Settings } from "../../src/config/settings";
 import type { StatusLineSegmentId } from "../../src/config/status-line-schema";
 import type { SessionStatusLine } from "../../src/modes/interactive/status-line";

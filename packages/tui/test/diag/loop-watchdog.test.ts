@@ -5,8 +5,8 @@ import {
 	type LoopSampleFrame,
 	type LoopSampler,
 	summarizeBlock,
-} from "@oh-my-pi/pi-tui/diag/loop-sampler";
-import { LoopWatchdog, type LoopWatchdogOptions } from "@oh-my-pi/pi-tui/diag/loop-watchdog";
+} from "@thesiclab/trailcam-tui/diag/loop-sampler";
+import { LoopWatchdog, type LoopWatchdogOptions } from "@thesiclab/trailcam-tui/diag/loop-watchdog";
 import {
 	currentLoopPhase,
 	logger,
@@ -14,7 +14,7 @@ import {
 	pushLoopPhase,
 	resetLoopPhaseWindow,
 	takeLoopPhaseAttribution,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 
 function harness(options: LoopWatchdogOptions = {}) {
 	let now = 0;
@@ -262,7 +262,7 @@ function blockLoopInSamplerProbe(ms: number): number {
 
 describe("LoopWatchdog with the JSC sampler", () => {
 	test("keeps the sampling interval when the last watchdog pauses the profiler", async () => {
-		const samplerModule = Bun.resolveSync("@oh-my-pi/pi-tui/diag/loop-sampler", import.meta.dir);
+		const samplerModule = Bun.resolveSync("@thesiclab/trailcam-tui/diag/loop-sampler", import.meta.dir);
 		const script = [
 			'import { spyOn } from "bun:test";',
 			'import * as jsc from "bun:jsc";',
@@ -313,7 +313,7 @@ describe("LoopWatchdog with the JSC sampler", () => {
 		async () => {
 			// The profiler and the count of running samplers are process-wide, and a watchdog
 			// another test file left running would keep it sampling: run in a fresh process.
-			const watchdogModule = Bun.resolveSync("@oh-my-pi/pi-tui/diag/loop-watchdog", import.meta.dir);
+			const watchdogModule = Bun.resolveSync("@thesiclab/trailcam-tui/diag/loop-watchdog", import.meta.dir);
 			const script = [
 				'import { samplingProfilerStackTraces } from "bun:jsc";',
 				`import { LoopWatchdog } from ${JSON.stringify(watchdogModule)};`,

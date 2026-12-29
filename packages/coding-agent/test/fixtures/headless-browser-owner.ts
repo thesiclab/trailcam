@@ -1,4 +1,4 @@
-import { launchHeadlessBrowser } from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
+import { launchHeadlessBrowser } from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
 
 // Launches a process-local headless browser, reports where it listens, and dies by SIGKILL (no
 // cleanup hook runs) once the parent writes a line to stdin.

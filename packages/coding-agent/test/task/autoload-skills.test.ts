@@ -2,15 +2,15 @@ import { afterEach, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { Skill } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import * as skillsModule from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SKILL_PROMPT_MESSAGE_TYPE } from "@oh-my-pi/pi-coding-agent/session/messages";
-import * as discoveryModule from "@oh-my-pi/pi-coding-agent/task/discovery";
-import { runSubprocess } from "@oh-my-pi/pi-coding-agent/task/executor";
-import { runStructuredSubagent } from "@oh-my-pi/pi-coding-agent/task/structured-subagent";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { Skill } from "@thesiclab/trailcam-coding-agent/extensibility/skills";
+import * as skillsModule from "@thesiclab/trailcam-coding-agent/extensibility/skills";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SKILL_PROMPT_MESSAGE_TYPE } from "@thesiclab/trailcam-coding-agent/session/messages";
+import * as discoveryModule from "@thesiclab/trailcam-coding-agent/task/discovery";
+import { runSubprocess } from "@thesiclab/trailcam-coding-agent/task/executor";
+import { runStructuredSubagent } from "@thesiclab/trailcam-coding-agent/task/structured-subagent";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
 import {
 	childSessionDefaults,
 	executorOptions,

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import * as natives from "@oh-my-pi/pi-natives";
-import { buildDirectoryTree, buildWorkspaceTree } from "@oh-my-pi/pi-coding-agent/workspace-tree";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import * as natives from "@thesiclab/trailcam-natives";
+import { buildDirectoryTree, buildWorkspaceTree } from "@thesiclab/trailcam-coding-agent/workspace-tree";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const BASE = Date.now() - 60_000;
 const pad = (i: number) => String(i).padStart(2, "0");

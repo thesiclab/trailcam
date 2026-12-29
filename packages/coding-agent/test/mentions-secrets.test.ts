@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
-import { CredentialCipher } from "@oh-my-pi/pi-ai/auth/credential-cipher";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { CredentialCipher } from "@thesiclab/trailcam-ai/auth/credential-cipher";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { parseMentionQuery, SecretsMentionSource } from "../src/autocomplete/mentions";
 import { createPromptActionAutocompleteProvider } from "../src/autocomplete/prompt-actions";
 import { KeybindingsManager } from "../src/config/keybindings/keybindings";

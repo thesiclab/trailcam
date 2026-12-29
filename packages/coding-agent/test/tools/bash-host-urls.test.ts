@@ -7,20 +7,20 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "bun:t
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AgentToolContext } from "@oh-my-pi/pi-agent-core";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as daemonClients from "@oh-my-pi/pi-coding-agent/daemon/client";
-import type { DaemonClient } from "@oh-my-pi/pi-coding-agent/daemon/protocol";
-import { runEvalShell } from "@oh-my-pi/pi-coding-agent/eval/shell-bridge";
-import { resolveLocalRoot } from "@oh-my-pi/pi-coding-agent/internal-urls";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { BashTool } from "@oh-my-pi/pi-coding-agent/tools/bash";
-import { hostCommandUrls, type UrlBacking } from "@oh-my-pi/pi-coding-agent/tools/bash-host-urls";
-import { KeybindingsManager } from "@oh-my-pi/pi-coding-agent/config/keybindings/keybindings";
-import type { ProcSpec, UnitSnapshot } from "@oh-my-pi/pi-coding-agent/daemon/daemon-types";
-import { SHELL_PROCESS_SELECTOR } from "@oh-my-pi/pi-utils";
+import type { AgentToolContext } from "@thesiclab/trailcam-agent-core";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as daemonClients from "@thesiclab/trailcam-coding-agent/daemon/client";
+import type { DaemonClient } from "@thesiclab/trailcam-coding-agent/daemon/protocol";
+import { runEvalShell } from "@thesiclab/trailcam-coding-agent/eval/shell-bridge";
+import { resolveLocalRoot } from "@thesiclab/trailcam-coding-agent/internal-urls";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { BashTool } from "@thesiclab/trailcam-coding-agent/tools/bash";
+import { hostCommandUrls, type UrlBacking } from "@thesiclab/trailcam-coding-agent/tools/bash-host-urls";
+import { KeybindingsManager } from "@thesiclab/trailcam-coding-agent/config/keybindings/keybindings";
+import type { ProcSpec, UnitSnapshot } from "@thesiclab/trailcam-coding-agent/daemon/daemon-types";
+import { SHELL_PROCESS_SELECTOR } from "@thesiclab/trailcam-utils";
 import { extensionTheme } from "../../src/ui/extensions/render-output";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 
 import { resultText, toolSession } from "../helpers/Ucodingagen5";
 

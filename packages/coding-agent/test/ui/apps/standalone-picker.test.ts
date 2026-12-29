@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import type { TspPickerAction, TspPickerItem } from "@oh-my-pi/pi-wire";
+import type { TspPickerAction, TspPickerItem } from "@thesiclab/trailcam-wire";
 import { nativeShell } from "../../helpers/native-shell";
-import { isUiNode, type UiNode } from "@oh-my-pi/pi-tui";
+import { isUiNode, type UiNode } from "@thesiclab/trailcam-tui";
 import { firstOfKind } from "../../../src/modes/controllers/selector-views";
 import {
 	StandaloneSelect,

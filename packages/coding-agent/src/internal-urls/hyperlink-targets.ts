@@ -3,8 +3,8 @@ import * as path from "node:path";
 import * as url from "node:url";
 import { extractUriScheme, InternalUrlRouter, parseInternalUrl, type ResolveContext } from "./index";
 import { expandPath } from "../tools/path-utils";
-import { terminalIdentity } from "@oh-my-pi/pi-tui/driver/session";
-import { type Location, parseLocation } from "@oh-my-pi/pi-tui/text/markdown/lexer";
+import { terminalIdentity } from "@thesiclab/trailcam-tui/driver/session";
+import { type Location, parseLocation } from "@thesiclab/trailcam-tui/text/markdown/lexer";
 import { fileUriForTerminal } from "../utils/file-links";
 
 /**

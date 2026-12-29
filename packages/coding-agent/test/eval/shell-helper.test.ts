@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { EvalTool } from "@oh-my-pi/pi-coding-agent/tools/eval";
+import { EvalTool } from "@thesiclab/trailcam-coding-agent/tools/eval";
 import { evalToolSandbox, PYTHON_INTEGRATION } from "../helpers/codingagen-11";
 
 const sandbox = evalToolSandbox("eval-shell-helper");

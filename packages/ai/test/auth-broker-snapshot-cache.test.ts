@@ -6,8 +6,8 @@ import {
 	type SnapshotResponse,
 	scheduleAuthBrokerSnapshotCacheWrite,
 	writeAuthBrokerSnapshotCache,
-} from "@oh-my-pi/pi-ai/auth-broker";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/auth-broker";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const TOKEN = "broker-cache-token";
 const URL = "http://127.0.0.1:8765";

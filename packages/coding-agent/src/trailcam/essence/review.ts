@@ -1,6 +1,6 @@
-import { decodeKey } from "@oh-my-pi/pi-tui/driver/input/keys";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import { withFileLock } from "@oh-my-pi/pi-utils/file-lock";
+import { decodeKey } from "@thesiclab/trailcam-tui/driver/input/keys";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import { withFileLock } from "@thesiclab/trailcam-utils/file-lock";
 import * as path from "node:path";
 import type { ExtensionUIContext } from "../../extensibility/extensions/types";
 import type { SessionEntry } from "../../session/session-entries";

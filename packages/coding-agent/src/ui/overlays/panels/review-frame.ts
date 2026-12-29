@@ -3,9 +3,9 @@
  * rounded box (optionally split by a sidebar), the scrolled body with its
  * scrollbar, note callouts, the note editor and key hints.
  */
-import { padTo, replaceTabs, truncate, visibleWidth, wrapChars } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import { padTo, replaceTabs, truncate, visibleWidth, wrapChars } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import type { Keybinding } from "../../../config/keybindings/app-keybindings";
 import { actionKeyId } from "../../keys/hints";
 import { keyGlyph } from "../../styles/panels/common";

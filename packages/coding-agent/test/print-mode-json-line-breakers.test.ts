@@ -4,8 +4,8 @@
  * them raw split an event and the consumer's `json.loads` failed on half a record.
  */
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { runPrintMode } from "@oh-my-pi/pi-coding-agent/modes/print-mode";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+import { runPrintMode } from "@thesiclab/trailcam-coding-agent/modes/print-mode";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import { captureStdio, fakePrintSession } from "./helpers/ucodingagen17";
 
 /** Python `str.splitlines()` boundaries. */

@@ -1,8 +1,8 @@
 /** The run status (title separator + OSC 7501) between Enter and the run's `agent_start`. */
 import { describe, expect, it, vi } from "bun:test";
-import { submitInteractiveInput } from "@oh-my-pi/pi-coding-agent/main";
-import { setRunStatus } from "@oh-my-pi/pi-coding-agent/utils/run-status";
-import * as titleGenerator from "@oh-my-pi/pi-coding-agent/utils/title-generator";
+import { submitInteractiveInput } from "@thesiclab/trailcam-coding-agent/main";
+import { setRunStatus } from "@thesiclab/trailcam-coding-agent/utils/run-status";
+import * as titleGenerator from "@thesiclab/trailcam-coding-agent/utils/title-generator";
 import { useModeHarness } from "../helpers/tcodingagen19";
 
 describe("run status of an accepted prompt", () => {

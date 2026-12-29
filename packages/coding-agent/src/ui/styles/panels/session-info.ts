@@ -1,6 +1,6 @@
 /** The session-info box: the report text wrapped and scrolled inside a `Session Info` box, then the key hint. */
-import { type Block, defineRolePainter, EMPTY_BLOCK } from "@oh-my-pi/pi-tui/term/paint";
-import { padTo, wrap } from "@oh-my-pi/pi-tui/text/width";
+import { type Block, defineRolePainter, EMPTY_BLOCK } from "@thesiclab/trailcam-tui/term/paint";
+import { padTo, wrap } from "@thesiclab/trailcam-tui/text/width";
 import { bindingGlyph, boxRows, selectNavGlyphs, termOf } from "./common";
 
 interface InfoTerm {

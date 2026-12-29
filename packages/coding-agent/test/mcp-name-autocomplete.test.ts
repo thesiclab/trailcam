@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { SourceMeta } from "@oh-my-pi/pi-coding-agent/capability/types";
-import type { MCPServerConfig } from "@oh-my-pi/pi-coding-agent/mcp/types";
-import { collectMcpServerNames } from "@oh-my-pi/pi-coding-agent/modes/controllers/mcp-command-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { buildTuiBuiltinSlashCommands } from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-registry";
+import type { SourceMeta } from "@thesiclab/trailcam-coding-agent/capability/types";
+import type { MCPServerConfig } from "@thesiclab/trailcam-coding-agent/mcp/types";
+import { collectMcpServerNames } from "@thesiclab/trailcam-coding-agent/modes/controllers/mcp-command-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { buildTuiBuiltinSlashCommands } from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-registry";
 import {
 	getConfigRootDir,
 	getMCPConfigPath,
@@ -14,7 +14,7 @@ import {
 	removeWithRetries,
 	setAgentDir,
 	setProjectDir,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 
 const originalProjectDir = getProjectDir();
 const originalAgentDir = process.env.PI_CODING_AGENT_DIR;

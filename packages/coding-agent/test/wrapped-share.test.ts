@@ -1,18 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { WrappedReport } from "@oh-my-pi/omp-stats/shared-types";
-import { buildWrappedCards } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/wrapped";
-import * as atomicFile from "@oh-my-pi/pi-coding-agent/utils/atomic-file";
-import { WRAPPED_SCENE_HEIGHT, WRAPPED_SCENE_WIDTH } from "@oh-my-pi/pi-coding-agent/wrapped/card-svg";
-import { GifWriter } from "@oh-my-pi/pi-coding-agent/wrapped/gif";
+import type { WrappedReport } from "@thesiclab/trailcam-stats/shared-types";
+import { buildWrappedCards } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/wrapped";
+import * as atomicFile from "@thesiclab/trailcam-coding-agent/utils/atomic-file";
+import { WRAPPED_SCENE_HEIGHT, WRAPPED_SCENE_WIDTH } from "@thesiclab/trailcam-coding-agent/wrapped/card-svg";
+import { GifWriter } from "@thesiclab/trailcam-coding-agent/wrapped/gif";
 import {
 	renderWrappedGif,
 	saveWrappedGif,
 	shareableReport,
 	wrappedShareDir,
-} from "@oh-my-pi/pi-coding-agent/wrapped/share";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/wrapped/share";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { rejectionOf } from "./helpers/rejection";
 import { casualReport, day, start } from "./helpers/wrapped-report";
 

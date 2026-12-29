@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { seedModels } from "@oh-my-pi/pi-catalog/compat/providers";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { seedModels } from "@thesiclab/trailcam-catalog/compat/providers";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 
 const gpt51 = seedModels("snowflake").find(model => model.id === "openai-gpt-5.1")!;
 

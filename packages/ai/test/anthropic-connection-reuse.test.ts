@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
-import type { Context, Model } from "@oh-my-pi/pi-ai/types";
+import { streamAnthropic } from "@thesiclab/trailcam-ai/providers/anthropic";
+import type { Context, Model } from "@thesiclab/trailcam-ai/types";
 import { modelFixture, userContext } from "./helpers/uai9";
 
 const SSE_EVENTS = [

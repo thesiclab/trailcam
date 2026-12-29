@@ -4,16 +4,16 @@
  */
 import { expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import { createMockModel, type MockHandler } from "@oh-my-pi/pi-ai/providers/mock";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async/job-manager";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { runEvalAgent } from "@oh-my-pi/pi-coding-agent/eval/agent-bridge";
-import type { Skill } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { extractSessionInit } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { runStructuredSubagent } from "@oh-my-pi/pi-coding-agent/task/structured-subagent";
-import type { AgentDefinition } from "@oh-my-pi/pi-coding-agent/task/types";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
+import { createMockModel, type MockHandler } from "@thesiclab/trailcam-ai/providers/mock";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async/job-manager";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { runEvalAgent } from "@thesiclab/trailcam-coding-agent/eval/agent-bridge";
+import type { Skill } from "@thesiclab/trailcam-coding-agent/extensibility/skills";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { extractSessionInit } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { runStructuredSubagent } from "@thesiclab/trailcam-coding-agent/task/structured-subagent";
+import type { AgentDefinition } from "@thesiclab/trailcam-coding-agent/task/types";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
 import { createInMemoryAuthStorage } from "../helpers/agent-session-setup";
 import { localSession } from "../helpers/local-session";
 import { mockDiscovery, quietWorkerSettings, useMockWorkspace } from "../helpers/Ucodingagen10";

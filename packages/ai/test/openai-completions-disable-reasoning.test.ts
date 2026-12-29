@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import type { OpenAICompletionsOptions } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import type { Context, Model, ModelSpec } from "@oh-my-pi/pi-ai/types";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { getSupportedEfforts } from "@oh-my-pi/pi-catalog/model-thinking";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import type { OpenAICompletionsOptions } from "@thesiclab/trailcam-ai/providers/openai-completions";
+import type { Context, Model, ModelSpec } from "@thesiclab/trailcam-ai/types";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { getSupportedEfforts } from "@thesiclab/trailcam-catalog/model-thinking";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { capturePayload, completionsModel, expectFields, userContext } from "./helpers/tai8";
 
 const custom = (spec: Partial<ModelSpec<"openai-completions">>) =>

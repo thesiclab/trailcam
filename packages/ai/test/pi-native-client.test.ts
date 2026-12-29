@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, mock } from "bun:test";
 import type { BodyInit } from "bun";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { streamPiNative } from "@oh-my-pi/pi-ai/providers/pi-native-client";
-import { encodeStream } from "@oh-my-pi/pi-ai/providers/pi-native-server";
-import { withCredentialRedaction } from "@oh-my-pi/pi-ai/providers/transform-messages";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { streamPiNative } from "@thesiclab/trailcam-ai/providers/pi-native-client";
+import { encodeStream } from "@thesiclab/trailcam-ai/providers/pi-native-server";
+import { withCredentialRedaction } from "@thesiclab/trailcam-ai/providers/transform-messages";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
 import type {
 	AssistantMessage,
 	AssistantMessageEvent,
@@ -15,9 +15,9 @@ import type {
 	ModelSpec,
 	OptionsForApi,
 	ProviderResponseMetadata,
-} from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+} from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 
 function sseEventBytes(event: AssistantMessageEvent): Uint8Array {
 	return new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`);

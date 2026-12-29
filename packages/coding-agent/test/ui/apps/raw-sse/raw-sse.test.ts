@@ -1,11 +1,11 @@
 import * as path from "node:path";
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
-import { createRoot, resolveChildren } from "@oh-my-pi/pi-tui";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { ResolvedTheme } from "@oh-my-pi/pi-tui/theme/theme";
-import { CORPUS_NOW, type CorpusCase, corpusEnvironment, describeTree } from "@oh-my-pi/pi-tui/testing/corpus";
+import { createRoot, resolveChildren } from "@thesiclab/trailcam-tui";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { ResolvedTheme } from "@thesiclab/trailcam-tui/theme/theme";
+import { CORPUS_NOW, type CorpusCase, corpusEnvironment, describeTree } from "@thesiclab/trailcam-tui/testing/corpus";
 import { RawSseDebugBuffer } from "../../../../src/debug/raw-sse-buffer";
 import { RawSseMain, RawSseViewer, RawSseViewerModel } from "../../../../src/ui/apps/raw-sse";
 import { type AppDriver, appSuite, caseFiles, nativeDiff, paintAppRows } from "../harness";

@@ -1,5 +1,5 @@
 /** `icon`: a named glyph from the theme's symbol preset, tinted by its tone. */
-import type { TspIconProps, TspTone } from "@oh-my-pi/pi-wire";
+import type { TspIconProps, TspTone } from "@thesiclab/trailcam-wire";
 import { definePainter, EMPTY_BLOCK } from "../paint";
 import { lineBlock } from "./badge";
 

@@ -1,9 +1,9 @@
 import { expect, it } from "bun:test";
-import type { AssistantMessageRequest } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { withDefusedToolMarkup } from "@oh-my-pi/pi-ai/utils/tool-markup-defuse";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import type { AssistantMessageRequest } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { withDefusedToolMarkup } from "@thesiclab/trailcam-ai/utils/tool-markup-defuse";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { recoverInlineSloppyEdit } from "../../src/session/inline-edit-recovery";
 import { assistant } from "../helpers/session-dirs-3";
 

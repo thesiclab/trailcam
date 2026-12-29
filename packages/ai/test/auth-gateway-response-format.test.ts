@@ -4,7 +4,7 @@
  * that parse the reply as JSON (#20815).
  */
 import { describe, expect, it } from "bun:test";
-import type { Api, Model } from "@oh-my-pi/pi-ai/types";
+import type { Api, Model } from "@thesiclab/trailcam-ai/types";
 import { withOfficialAnthropicEndpoint } from "./helpers";
 import { anthropicChunks, type CapturedRequest, captureFetch, completionsChunks } from "./helpers/factory-droid";
 import { startGateway } from "./helpers/tai7";

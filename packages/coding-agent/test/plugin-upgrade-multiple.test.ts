@@ -1,9 +1,9 @@
 import { afterEach, expect, test, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import Plugin from "@oh-my-pi/pi-coding-agent/commands/plugin";
-import * as piUtils from "@oh-my-pi/pi-utils";
-import type { CliConfig } from "@oh-my-pi/pi-utils/cli";
+import Plugin from "@thesiclab/trailcam-coding-agent/commands/plugin";
+import * as piUtils from "@thesiclab/trailcam-utils";
+import type { CliConfig } from "@thesiclab/trailcam-utils/cli";
 
 const CLI_CONFIG: CliConfig = { bin: "omp", version: "0.0.0-test", commands: new Map() };
 

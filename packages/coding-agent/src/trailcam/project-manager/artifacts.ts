@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { constants, lstatSync, mkdirSync } from "node:fs";
 import { lstat, open, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import { trustedDirectory } from "../essence/trusted-path";
 import type { ProjectStepAddress } from "./domain";
 import type { Observation } from "./handoffs";

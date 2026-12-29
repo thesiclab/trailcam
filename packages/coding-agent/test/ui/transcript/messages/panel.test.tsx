@@ -1,5 +1,5 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import { signal, type UiNode } from "@oh-my-pi/pi-tui";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import { signal, type UiNode } from "@thesiclab/trailcam-tui";
 import { ToolActivity, TranscriptBlocks } from "../../../../src/ui/transcript/messages/panel";
 import { screenSuite, single } from "./harness";
 

@@ -8,7 +8,7 @@
  */
 
 import * as os from "node:os";
-import { Process, type ProcessTerminateOptions } from "@oh-my-pi/pi-natives";
+import { Process, type ProcessTerminateOptions } from "@thesiclab/trailcam-natives";
 import type { Spawn, Subprocess } from "bun";
 import { commandEnv, OWN_BUN_ARGS } from "./bun-options";
 

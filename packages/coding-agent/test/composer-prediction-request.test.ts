@@ -1,18 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import * as ai from "@oh-my-pi/pi-ai";
-import type { AssistantMessage, Model } from "@oh-my-pi/pi-ai";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { SecretObfuscator } from "@oh-my-pi/pi-coding-agent/secrets/obfuscator";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { observeCollabGuests } from "@oh-my-pi/pi-coding-agent/session/collab-private-turn";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import * as ai from "@thesiclab/trailcam-ai";
+import type { AssistantMessage, Model } from "@thesiclab/trailcam-ai";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { SecretObfuscator } from "@thesiclab/trailcam-coding-agent/secrets/obfuscator";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { observeCollabGuests } from "@thesiclab/trailcam-coding-agent/session/collab-private-turn";
 import {
 	predictionModel,
 	predictionQuestion,
 	requestPrediction,
-} from "@oh-my-pi/pi-coding-agent/session/composer-prediction-request";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { getProjectAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/composer-prediction-request";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { getProjectAgentDir, TempDir } from "@thesiclab/trailcam-utils";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { withOfficialAnthropicEndpoint } from "./helpers/anthropic-endpoint";
 

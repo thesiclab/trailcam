@@ -1,4 +1,4 @@
-import { type MermaidRenderOptions, renderMermaidAscii } from "@oh-my-pi/pi-natives";
+import { type MermaidRenderOptions, renderMermaidAscii } from "@thesiclab/trailcam-natives";
 
 /**
  * Native Mermaid → ASCII/Unicode renderer (flowchart, state, sequence, class,

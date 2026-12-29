@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * MCP tools: the server/tool label as the title, a one-line args summary as
  * the target; the result's JSON as a tree, other output as raw text, the

@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import { afterEach, describe, expect, it, spyOn, vi } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { postmortem, TempDir } from "@oh-my-pi/pi-utils";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { postmortem, TempDir } from "@thesiclab/trailcam-utils";
 import { Settings } from "../../src/config/settings";
 import { runPrintMode } from "../../src/modes/print-mode";
 import type { AgentSession } from "../../src/session/agent-session";

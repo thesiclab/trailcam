@@ -1,15 +1,15 @@
 import { Database } from "bun:sqlite";
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
-import * as mcpClient from "@oh-my-pi/pi-coding-agent/mcp/client";
-import { disposeLocalMcpHost } from "@oh-my-pi/pi-coding-agent/mcp/host/local";
-import { MCPManager } from "@oh-my-pi/pi-coding-agent/mcp/manager";
-import * as oauthDiscovery from "@oh-my-pi/pi-coding-agent/mcp/oauth-discovery";
-import { type MCPStoredOAuthCredential, mcpOAuthCredentialId } from "@oh-my-pi/pi-coding-agent/mcp/oauth-flow";
-import { MCPOAuthCancelledError, reauthorizeMcpServer } from "@oh-my-pi/pi-coding-agent/mcp/oauth-reauth";
-import type { MCPTool } from "@oh-my-pi/pi-coding-agent/mcp/tool-bridge";
-import type { MCPAuthChallenge, MCPServerConfig } from "@oh-my-pi/pi-coding-agent/mcp/types";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai";
+import * as mcpClient from "@thesiclab/trailcam-coding-agent/mcp/client";
+import { disposeLocalMcpHost } from "@thesiclab/trailcam-coding-agent/mcp/host/local";
+import { MCPManager } from "@thesiclab/trailcam-coding-agent/mcp/manager";
+import * as oauthDiscovery from "@thesiclab/trailcam-coding-agent/mcp/oauth-discovery";
+import { type MCPStoredOAuthCredential, mcpOAuthCredentialId } from "@thesiclab/trailcam-coding-agent/mcp/oauth-flow";
+import { MCPOAuthCancelledError, reauthorizeMcpServer } from "@thesiclab/trailcam-coding-agent/mcp/oauth-reauth";
+import type { MCPTool } from "@thesiclab/trailcam-coding-agent/mcp/tool-bridge";
+import type { MCPAuthChallenge, MCPServerConfig } from "@thesiclab/trailcam-coding-agent/mcp/types";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { asGlobalFetch } from "./helpers/fetch-mock";
 
 const STEP_UP_CHALLENGE =

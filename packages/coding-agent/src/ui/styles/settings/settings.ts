@@ -1,9 +1,9 @@
 /** Settings window looks: the status-line preview and editors without a page control. */
 import "../forms";
-import { type Block, defineRolePainter } from "@oh-my-pi/pi-tui/term/paint";
-import { styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
-import { truncate } from "@oh-my-pi/pi-tui/text/width";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import { type Block, defineRolePainter } from "@thesiclab/trailcam-tui/term/paint";
+import { styledText } from "@thesiclab/trailcam-tui/term/painters/layout";
+import { truncate } from "@thesiclab/trailcam-tui/text/width";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 
 /** Terminal facts of the preview child. */
 interface PreviewTerm {

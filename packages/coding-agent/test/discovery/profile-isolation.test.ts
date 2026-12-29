@@ -7,13 +7,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
 import * as os from "node:os";
 import * as path from "node:path";
-import { clearCache as clearFsCache } from "@oh-my-pi/pi-coding-agent/capability/fs";
-import { mcpCapability } from "@oh-my-pi/pi-coding-agent/capability/mcp";
-import { skillCapability } from "@oh-my-pi/pi-coding-agent/capability/skill";
-import { slashCommandCapability } from "@oh-my-pi/pi-coding-agent/capability/slash-command";
-import type { SourceMeta } from "@oh-my-pi/pi-coding-agent/capability/types";
-import { loadCapability } from "@oh-my-pi/pi-coding-agent/discovery";
-import { setAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+import { clearCache as clearFsCache } from "@thesiclab/trailcam-coding-agent/capability/fs";
+import { mcpCapability } from "@thesiclab/trailcam-coding-agent/capability/mcp";
+import { skillCapability } from "@thesiclab/trailcam-coding-agent/capability/skill";
+import { slashCommandCapability } from "@thesiclab/trailcam-coding-agent/capability/slash-command";
+import type { SourceMeta } from "@thesiclab/trailcam-coding-agent/capability/types";
+import { loadCapability } from "@thesiclab/trailcam-coding-agent/discovery";
+import { setAgentDir, TempDir } from "@thesiclab/trailcam-utils";
 import { beginSettingsTest, restoreSettingsTestState, type SettingsTestState } from "../helpers/settings-test-state";
 import { writeFiles } from "../helpers/tcodingagen30-discovery-context";
 

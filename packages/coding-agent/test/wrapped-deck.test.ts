@@ -4,7 +4,7 @@ import {
 	censorWord,
 	WRAPPED_CARD_MS,
 	WrappedDeck,
-} from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/wrapped";
+} from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/wrapped";
 import { casualReport } from "./helpers/wrapped-report";
 
 describe("buildWrappedCards", () => {

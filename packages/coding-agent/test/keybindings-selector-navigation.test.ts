@@ -1,11 +1,11 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { KeybindingsManager, setKeybindings } from "@oh-my-pi/pi-coding-agent/config/keybindings/keybindings";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { Extension } from "@oh-my-pi/pi-coding-agent/extensibility/inventory/types";
-import { HistoryStorage } from "@oh-my-pi/pi-coding-agent/session/history-storage";
-import type { SessionMessageEntry, SessionTreeNode } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { KeybindingsManager, setKeybindings } from "@thesiclab/trailcam-coding-agent/config/keybindings/keybindings";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { Extension } from "@thesiclab/trailcam-coding-agent/extensibility/inventory/types";
+import { HistoryStorage } from "@thesiclab/trailcam-coding-agent/session/history-storage";
+import type { SessionMessageEntry, SessionTreeNode } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { ExtensionListModel } from "../src/ui/overlays/panels/extension-list-model";
 import { HistorySearch } from "../src/ui/overlays/pickers/history-search";
 import { RewindSelector } from "../src/ui/overlays/pickers/rewind-selector";

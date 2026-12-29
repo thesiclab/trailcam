@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Embeds of a reply's HTML: `<img src alt width height>` and `<iframe src>`.
  *
@@ -26,9 +26,9 @@ import {
 	read,
 	signal,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import { registerBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import { errorMessage } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-tui";
+import { registerBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import { errorMessage } from "@thesiclab/trailcam-utils";
 import { readImageHeaderDimensions } from "../../../utils/image-resize";
 import { holdSettle } from "../../shell/transcript";
 import { closePartialSvg, type FigureRaster, PX_PER_ROW, trackFigureWork } from "./svg";

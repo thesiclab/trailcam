@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
 import * as path from "node:path";
-import { discoverAuthStorage, loadAuthAccountPolicyConfig, resolveAuthBrokerConfig } from "@oh-my-pi/pi-ai/auth-broker";
-import { writeAuthBrokerSnapshotCache } from "@oh-my-pi/pi-ai/auth-broker/snapshot-cache";
-import { type AuthAccountPolicies, DEFAULT_USAGE_RESERVE_PCT } from "@oh-my-pi/pi-ai/auth-storage";
-import * as oauthUtils from "@oh-my-pi/pi-ai/registry/oauth";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import {
+	discoverAuthStorage,
+	loadAuthAccountPolicyConfig,
+	resolveAuthBrokerConfig,
+} from "@thesiclab/trailcam-ai/auth-broker";
+import { writeAuthBrokerSnapshotCache } from "@thesiclab/trailcam-ai/auth-broker/snapshot-cache";
+import { type AuthAccountPolicies, DEFAULT_USAGE_RESERVE_PCT } from "@thesiclab/trailcam-ai/auth-storage";
+import * as oauthUtils from "@thesiclab/trailcam-ai/registry/oauth";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { withEnv } from "./helpers";
 
 const BROKER_ENV_KEYS = [

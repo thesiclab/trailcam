@@ -1,14 +1,14 @@
 import { expect, it } from "bun:test";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgTtsrEnabled } from "@oh-my-pi/pi-coding-agent/export/ttsr-settings";
-import { cfgInterruptMode, cfgSteeringMode } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { createAgentSession, discoverAuthStorage } from "@oh-my-pi/pi-coding-agent/sdk";
-import { cfgToolsFormat } from "@oh-my-pi/pi-coding-agent/session/context-settings";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import * as cfg from "@oh-my-pi/pi-coding-agent/session/settings";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgTtsrEnabled } from "@thesiclab/trailcam-coding-agent/export/ttsr-settings";
+import { cfgInterruptMode, cfgSteeringMode } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import { createAgentSession, discoverAuthStorage } from "@thesiclab/trailcam-coding-agent/sdk";
+import { cfgToolsFormat } from "@thesiclab/trailcam-coding-agent/session/context-settings";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import * as cfg from "@thesiclab/trailcam-coding-agent/session/settings";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const TREE_MARKER = "live-settings-tree-marker/";
 

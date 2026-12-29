@@ -1,7 +1,7 @@
-import { isOfficialAnthropicApiUrl } from "@oh-my-pi/pi-catalog/compat/anthropic";
-import { isCatalogEndpointUrl } from "@oh-my-pi/pi-catalog/compat/catalog-endpoint";
-import { resolveCatalogPolicy } from "@oh-my-pi/pi-catalog/compat/catalog-policy";
-import { $env } from "@oh-my-pi/pi-utils";
+import { isOfficialAnthropicApiUrl } from "@thesiclab/trailcam-catalog/compat/anthropic";
+import { isCatalogEndpointUrl } from "@thesiclab/trailcam-catalog/compat/catalog-endpoint";
+import { resolveCatalogPolicy } from "@thesiclab/trailcam-catalog/compat/catalog-policy";
+import { $env } from "@thesiclab/trailcam-utils";
 import type { Api, Model, ProviderSessionState } from "../types";
 import { isFoundryEnabled } from "../utils/foundry";
 

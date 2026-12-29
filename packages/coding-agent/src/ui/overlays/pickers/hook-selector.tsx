@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The option selector extensions and hooks open (`ctx.ui.select`): a list of
  * options (inline markdown, optional descriptions), with radio or checkbox
@@ -30,12 +30,12 @@ import {
 	read,
 	type Reactive,
 	signal,
-} from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { unstyledText } from "@oh-my-pi/pi-tui/text/styled-spans";
-import { wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { TspPickerItem, TspSpan } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { unstyledText } from "@thesiclab/trailcam-tui/text/styled-spans";
+import { wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { TspPickerItem, TspSpan } from "@thesiclab/trailcam-wire";
 import type { HookSelectorSlider } from "../../../modes/view-model/overlays/hook-selector";
 import { fuzzyFilter } from "../../../utils/fuzzy";
 import { plainInlineMarkdown } from "../../styles/pickers/common";

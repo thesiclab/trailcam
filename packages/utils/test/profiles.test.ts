@@ -16,8 +16,8 @@ import {
 	resolveProfileEnv,
 	setAgentDir,
 	setProfile,
-} from "@oh-my-pi/pi-utils/dirs";
-import { Snowflake } from "@oh-my-pi/pi-utils/snowflake";
+} from "@thesiclab/trailcam-utils/dirs";
+import { Snowflake } from "@thesiclab/trailcam-utils/snowflake";
 import { saveEnv } from "./helpers/Uutils2";
 
 const xdgKeys = ["XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"] as const;
@@ -225,7 +225,7 @@ describe("dirs module import behavior", () => {
 	});
 
 	it("exposes worker-host without loading agent env", async () => {
-		const host = JSON.stringify(import.meta.resolve("@oh-my-pi/pi-utils/worker-host"));
+		const host = JSON.stringify(import.meta.resolve("@thesiclab/trailcam-utils/worker-host"));
 		const agentDir = path.join(root, "agent");
 		await Bun.write(path.join(agentDir, ".env"), "OMP_WORKER_HOST_PROBE=from-agent-env\n");
 		const result = await probe(

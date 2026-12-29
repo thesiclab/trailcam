@@ -1,5 +1,5 @@
-import type { PipeStreamInfo, PipeStreams, Shell } from "@oh-my-pi/pi-natives";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import type { PipeStreamInfo, PipeStreams, Shell } from "@thesiclab/trailcam-natives";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import { replaceTabs } from "../utils/text-width";
 import type { AsyncJob } from "./job-manager";
 

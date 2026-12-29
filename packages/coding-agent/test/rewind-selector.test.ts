@@ -6,12 +6,12 @@
  * rendered their call so rewinding a turn keeps its tool output.
  */
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { KeybindingsManager, setKeybindings } from "@oh-my-pi/pi-coding-agent/config/keybindings/keybindings";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { BranchVariantPath } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/rewind-selector";
-import type { SessionMessageEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import type { BashExecutionMessage } from "@oh-my-pi/pi-coding-agent/session/transcript/messages";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { KeybindingsManager, setKeybindings } from "@thesiclab/trailcam-coding-agent/config/keybindings/keybindings";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { BranchVariantPath } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/rewind-selector";
+import type { SessionMessageEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import type { BashExecutionMessage } from "@thesiclab/trailcam-coding-agent/session/transcript/messages";
 import { RewindSelector } from "../src/ui/overlays/pickers/rewind-selector";
 import { type LayerTerminal, mountLayer } from "./helpers/layer-terminal";
 

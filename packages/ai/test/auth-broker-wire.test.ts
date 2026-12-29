@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { type AuthStorage, REMOTE_REFRESH_SENTINEL, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
+import { type AuthStorage, REMOTE_REFRESH_SENTINEL, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai";
 import {
 	AUTH_BROKER_CAPABILITIES_HEADER,
 	AUTH_BROKER_CAPABILITY_CODEX_METER_BLOCK_SCOPES,
@@ -11,12 +11,12 @@ import {
 	type SnapshotResponse,
 	type SnapshotStreamEvent,
 	RemoteAuthCredentialStore,
-} from "@oh-my-pi/pi-ai/auth-broker";
-import { AuthBrokerError } from "@oh-my-pi/pi-ai/error";
-import * as oauthUtils from "@oh-my-pi/pi-ai/registry/oauth";
-import { googleAiUltraUsageProvider } from "@oh-my-pi/pi-ai/usage/google-ai-ultra";
-import * as utils from "@oh-my-pi/pi-utils";
-import { logger, VERSION } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/auth-broker";
+import { AuthBrokerError } from "@thesiclab/trailcam-ai/error";
+import * as oauthUtils from "@thesiclab/trailcam-ai/registry/oauth";
+import { googleAiUltraUsageProvider } from "@thesiclab/trailcam-ai/usage/google-ai-ultra";
+import * as utils from "@thesiclab/trailcam-utils";
+import { logger, VERSION } from "@thesiclab/trailcam-utils";
 import { removeWithRetries } from "../../utils/src/temp";
 import {
 	BROKER_TOKEN,

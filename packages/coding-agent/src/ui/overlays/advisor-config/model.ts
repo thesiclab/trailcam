@@ -3,10 +3,10 @@
  * (deps, callbacks, live stats), the one-line summaries every view shares,
  * and the model catalogue the model picker browses.
  */
-import type { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { Model, UsageLimit, UsageReport } from "@oh-my-pi/pi-ai";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
-import type { Accessor } from "@oh-my-pi/pi-tui";
+import type { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { Model, UsageLimit, UsageReport } from "@thesiclab/trailcam-ai";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
+import type { Accessor } from "@thesiclab/trailcam-tui";
 import type {
 	AdvisorConfig,
 	AdvisorConfigScope,

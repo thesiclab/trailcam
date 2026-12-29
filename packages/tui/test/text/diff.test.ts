@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { type Cell, cellGrid, describeStyle, isBlankCell } from "@oh-my-pi/pi-tui/testing/cells";
-import { hasCorpus, loadCase, stageNative } from "@oh-my-pi/pi-tui/testing/corpus";
+import { type Cell, cellGrid, describeStyle, isBlankCell } from "@thesiclab/trailcam-tui/testing/cells";
+import { hasCorpus, loadCase, stageNative } from "@thesiclab/trailcam-tui/testing/corpus";
 import {
 	compactDiffText,
 	parseCompactDiff,
@@ -8,8 +8,8 @@ import {
 	renderDiff,
 	renderDiffHunks,
 	wrapDiffRow,
-} from "@oh-my-pi/pi-tui/text/diff";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+} from "@thesiclab/trailcam-tui/text/diff";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 
 const theme = loadThemeSync("dark");
 const strip = (rows: readonly string[]): string[] => rows.map(row => Bun.stripANSI(row));

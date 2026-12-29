@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { streamAzureOpenAIResponses } from "@oh-my-pi/pi-ai/providers/azure-openai-responses";
+import { streamAzureOpenAIResponses } from "@thesiclab/trailcam-ai/providers/azure-openai-responses";
 import {
 	buildParams,
 	type OpenAIResponsesOptions,
 	streamOpenAIResponses,
-} from "@oh-my-pi/pi-ai/providers/openai-responses";
-import { stream as streamModel, streamSimple } from "@oh-my-pi/pi-ai/stream";
+} from "@thesiclab/trailcam-ai/providers/openai-responses";
+import { stream as streamModel, streamSimple } from "@thesiclab/trailcam-ai/stream";
 import type {
 	AssistantMessage,
 	Context,
@@ -14,9 +14,9 @@ import type {
 	ProviderSessionState,
 	SimpleStreamOptions,
 	ToolResultMessage,
-} from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+} from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { withEnv } from "./helpers";
 
 type Body = Record<string, unknown>;

@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { cfgAdvisorEnabled } from "@oh-my-pi/pi-coding-agent/advisor/settings";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { initializeWithSettings } from "@oh-my-pi/pi-coding-agent/discovery";
-import { cfgDisabledExtensionList } from "@oh-my-pi/pi-coding-agent/extensibility/settings";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import { cfgAdvisorEnabled } from "@thesiclab/trailcam-coding-agent/advisor/settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { initializeWithSettings } from "@thesiclab/trailcam-coding-agent/discovery";
+import { cfgDisabledExtensionList } from "@thesiclab/trailcam-coding-agent/extensibility/settings";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 
 const INITIAL_CONTEXT = "reload-context-initial-marker";

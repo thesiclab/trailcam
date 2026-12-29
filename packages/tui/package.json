@@ -1,5 +1,5 @@
 {
-	"name": "@oh-my-pi/pi-tui",
+	"name": "@thesiclab/trailcam-tui",
 	"version": "19.8.2",
 	"description": "TSP-first terminal UI: one component tree, rendered natively over the Tern Surface Protocol or as terminal rows",
 	"keywords": [
@@ -60,9 +60,9 @@
 		"bench:scenarios": "bun bench/scenarios.tsx"
 	},
 	"dependencies": {
-		"@oh-my-pi/pi-natives": "catalog:",
-		"@oh-my-pi/pi-utils": "catalog:",
-		"@oh-my-pi/pi-wire": "catalog:"
+		"@thesiclab/trailcam-natives": "catalog:",
+		"@thesiclab/trailcam-utils": "catalog:",
+		"@thesiclab/trailcam-wire": "catalog:"
 	},
 	"devDependencies": {
 		"kitty-vt-wasm": "catalog:"

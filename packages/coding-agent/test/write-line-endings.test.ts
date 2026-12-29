@@ -1,12 +1,12 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EditTool } from "@oh-my-pi/pi-coding-agent/edit";
-import type { ClientBridge } from "@oh-my-pi/pi-coding-agent/session/client-bridge";
-import { WriteTool } from "@oh-my-pi/pi-coding-agent/tools/write";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import type { AgentToolContext } from "@oh-my-pi/pi-agent-core";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EditTool } from "@thesiclab/trailcam-coding-agent/edit";
+import type { ClientBridge } from "@thesiclab/trailcam-coding-agent/session/client-bridge";
+import { WriteTool } from "@thesiclab/trailcam-coding-agent/tools/write";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import type { AgentToolContext } from "@thesiclab/trailcam-agent-core";
 import { rejectionOf } from "./helpers/rejection";
 
 import { fileToolSession, textOutput } from "./helpers/Ucodingagen26";

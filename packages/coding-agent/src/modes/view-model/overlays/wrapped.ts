@@ -3,8 +3,8 @@
  * categories, an outro) and the deck that steps through them on a timer. Both surfaces draw from this model:
  * Tern from `el` nodes and a stylesheet, terminals through a role painter.
  */
-import type { WrappedReport } from "@oh-my-pi/omp-stats/shared-types";
-import { type Accessor, signal } from "@oh-my-pi/pi-tui";
+import type { WrappedReport } from "@thesiclab/trailcam-stats/shared-types";
+import { type Accessor, signal } from "@thesiclab/trailcam-tui";
 import type { MusicHandle } from "../../../wrapped/music";
 
 /** Milliseconds a card shows before the deck moves on. */

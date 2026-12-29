@@ -2,10 +2,10 @@ import { afterAll, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { resolveBrowserKind, resolveWebKitKind, type WebKitKind } from "@oh-my-pi/pi-coding-agent/tools/browser";
-import type { BrowserParams } from "@oh-my-pi/pi-coding-agent/tools/browser/actions";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools/index";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { resolveBrowserKind, resolveWebKitKind, type WebKitKind } from "@thesiclab/trailcam-coding-agent/tools/browser";
+import type { BrowserParams } from "@thesiclab/trailcam-coding-agent/tools/browser/actions";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools/index";
 
 // Real path: the kind names the host by its real path (macOS's tmpdir is a link).
 const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "webkit-kind-")));

@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, type Mock, vi } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { SelectorController } from "@oh-my-pi/pi-coding-agent/modes/controllers/selector-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import type { HistoryStorage } from "@oh-my-pi/pi-coding-agent/session/history-storage";
-import type { SessionInfo } from "@oh-my-pi/pi-coding-agent/session/session-listing";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { createRoot } from "@oh-my-pi/pi-tui";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { SelectorController } from "@thesiclab/trailcam-coding-agent/modes/controllers/selector-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import type { HistoryStorage } from "@thesiclab/trailcam-coding-agent/session/history-storage";
+import type { SessionInfo } from "@thesiclab/trailcam-coding-agent/session/session-listing";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { createRoot } from "@thesiclab/trailcam-tui";
 import * as historySearchModule from "../../../src/ui/overlays/pickers/history-search";
 import * as sessionSelectorModule from "../../../src/ui/overlays/pickers/session-selector";
 

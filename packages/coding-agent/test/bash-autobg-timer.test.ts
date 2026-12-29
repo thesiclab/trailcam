@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { AsyncJobManager } from "../src/async/job-manager";
 import { Settings } from "../src/config/settings";
 import { releaseShellSessions } from "../src/exec/bash-executor";

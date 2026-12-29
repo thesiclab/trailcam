@@ -4,7 +4,7 @@
  * (`3 req · 9.0s`) — with its children (the expanded content) indented under
  * it unless it is folded. A retry adds a warning row.
  */
-import type { TspAgentProps } from "@oh-my-pi/pi-wire";
+import type { TspAgentProps } from "@thesiclab/trailcam-wire";
 import { truncate, wrap } from "../../text/width";
 import { type Block, definePainter, EMPTY_BLOCK, type PaintContext } from "../paint";
 import { formatDuration } from "./elapsed";

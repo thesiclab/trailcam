@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { openaiModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
+import { openaiModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
 import { discoverById, listFetch } from "./helpers/ucatalog2";
 
 describe("OpenAI /v1/models discovery", () => {

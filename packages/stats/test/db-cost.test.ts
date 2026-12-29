@@ -1,17 +1,17 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, it, spyOn } from "bun:test";
-import { closeDb, getRecentRequests, initDb, insertMessageStats } from "@oh-my-pi/omp-stats/db";
+import { closeDb, getRecentRequests, initDb, insertMessageStats } from "@thesiclab/trailcam-stats/db";
 import {
 	getCostTimeSeries,
 	getOverallStats,
 	getSessionRollups,
 	getStatsByModel,
 	getStatsByProvider,
-} from "@oh-my-pi/omp-stats/rollup";
-import type { MessageStats } from "@oh-my-pi/omp-stats/types";
-import * as catalogModels from "@oh-my-pi/pi-catalog/models";
-import { getBundledModel, getBundledModels } from "@oh-my-pi/pi-catalog/models";
-import { getStatsDbPath, VERSION } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-stats/rollup";
+import type { MessageStats } from "@thesiclab/trailcam-stats/types";
+import * as catalogModels from "@thesiclab/trailcam-catalog/models";
+import { getBundledModel, getBundledModels } from "@thesiclab/trailcam-catalog/models";
+import { getStatsDbPath, VERSION } from "@thesiclab/trailcam-utils";
 import { installStatsTestIsolation } from "./helpers/temp-agent";
 
 installStatsTestIsolation("pi-stats-db-");

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { describe, expect, test } from "bun:test";
 import { type SecretPasteAnswer, SecretPastePrompt } from "../../../../src/ui/overlays/panels/secret-paste-prompt";
 import { mountOverlay } from "../../../helpers/overlay-terminal";

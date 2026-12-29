@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { createKeygenSynth, renderKeygenLoop } from "@oh-my-pi/pi-coding-agent/wrapped/music";
+import { createKeygenSynth, renderKeygenLoop } from "@thesiclab/trailcam-coding-agent/wrapped/music";
 
 const SAMPLE_RATE = 22_050;
 

@@ -1,5 +1,5 @@
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import type { RichText, RichTextPart } from "@oh-my-pi/pi-wire";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import type { RichText, RichTextPart } from "@thesiclab/trailcam-wire";
 import { shiftImageAtoms, typedDocumentText } from "../../atoms";
 import { stripDraftPrefix } from "../../modes/view-model/prompt/queue-input";
 import type { Composer } from "../../ui/composer/composer";

@@ -1,6 +1,6 @@
-import { romanNumeral, sanitizeText } from "@oh-my-pi/pi-utils";
+import { romanNumeral, sanitizeText } from "@thesiclab/trailcam-utils";
 import { formatMoreItems } from "../../utils/render-utils";
-import { pluralize } from "@oh-my-pi/pi-utils";
+import { pluralize } from "@thesiclab/trailcam-utils";
 import { replaceTabs } from "../../utils/text-width";
 
 // =============================================================================

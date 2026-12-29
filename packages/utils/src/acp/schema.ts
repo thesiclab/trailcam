@@ -1,4 +1,4 @@
-import { type Type, type } from "@oh-my-pi/omptype";
+import { type Type, type } from "@thesiclab/trailcam-omptype";
 import type {
 	ForkSessionResponse,
 	LoadSessionResponse,

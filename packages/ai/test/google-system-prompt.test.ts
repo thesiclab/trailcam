@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
-import { renderDemotedThinking } from "@oh-my-pi/pi-ai/dialect";
-import { streamGoogle } from "@oh-my-pi/pi-ai/providers/google";
-import type { Context } from "@oh-my-pi/pi-ai/types";
+import { renderDemotedThinking } from "@thesiclab/trailcam-ai/dialect";
+import { streamGoogle } from "@thesiclab/trailcam-ai/providers/google";
+import type { Context } from "@thesiclab/trailcam-ai/types";
 import { sseResponse } from "./helpers/tai12";
 import { testModel, userMessage } from "./helpers/uai7";
 import { assistantTurn, capturePayload } from "./helpers/uai8";

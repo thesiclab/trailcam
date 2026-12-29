@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { getProviderDefinition } from "@oh-my-pi/pi-ai/registry";
+import { getProviderDefinition } from "@thesiclab/trailcam-ai/registry";
 import { mockFetch } from "./helpers/fetch-mock";
 
 it("opens the dashboard and validates the trimmed key against the account identity route", async () => {

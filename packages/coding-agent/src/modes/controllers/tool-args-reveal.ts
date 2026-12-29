@@ -1,4 +1,8 @@
-import { parseStreamingJson, parseStreamingJsonThrottled, STREAMING_JSON_PARSE_MIN_GROWTH } from "@oh-my-pi/pi-utils";
+import {
+	parseStreamingJson,
+	parseStreamingJsonThrottled,
+	STREAMING_JSON_PARSE_MIN_GROWTH,
+} from "@thesiclab/trailcam-utils";
 import { nextStep, STREAMING_REVEAL_FRAME_MS } from "./streaming-reveal";
 
 /** What the reveal pushes frames into (a pending tool's handle). */

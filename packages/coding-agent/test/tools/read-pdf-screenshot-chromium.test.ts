@@ -3,17 +3,17 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { deflateSync } from "node:zlib";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	acquireBrowser,
 	type BrowserHandle,
 	holdBrowser,
 	releaseBrowser,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/registry";
-import { readRgba } from "@oh-my-pi/pi-coding-agent/utils/image-resize";
-import { releaseAllTabs } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
-import { renderPdfPageInChromium } from "@oh-my-pi/pi-coding-agent/tools/read-pdf";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/registry";
+import { readRgba } from "@thesiclab/trailcam-coding-agent/utils/image-resize";
+import { releaseAllTabs } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
+import { renderPdfPageInChromium } from "@thesiclab/trailcam-coding-agent/tools/read-pdf";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 import { chromiumAvailable } from "./chromium-probe";
 import { toolSession } from "../helpers/ucodingagen7";
 

@@ -1,18 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { fixtureModel, withTempDir } from "./helpers/ucatalog1";
 import * as path from "node:path";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { authPolicyFor } from "@oh-my-pi/pi-catalog/compat/auth";
-import { providerEntry } from "@oh-my-pi/pi-catalog/compat/providers";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { resolveProviderModels } from "@oh-my-pi/pi-catalog/model-manager";
-import { getBundledModels } from "@oh-my-pi/pi-catalog/models";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { authPolicyFor } from "@thesiclab/trailcam-catalog/compat/auth";
+import { providerEntry } from "@thesiclab/trailcam-catalog/compat/providers";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { resolveProviderModels } from "@thesiclab/trailcam-catalog/model-manager";
+import { getBundledModels } from "@thesiclab/trailcam-catalog/models";
 import {
 	CORALBRICKS_BASE_URL,
 	coralbricksModelManagerOptions,
-} from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
-import { toModelSpec } from "@oh-my-pi/pi-catalog/provider-models/bundled-references";
-import type { FetchImpl } from "@oh-my-pi/pi-catalog/types";
+} from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
+import { toModelSpec } from "@thesiclab/trailcam-catalog/provider-models/bundled-references";
+import type { FetchImpl } from "@thesiclab/trailcam-catalog/types";
 import { applyGeneratedModelPolicies } from "../scripts/generated-policies";
 
 const DISCOVERY_URL = `${CORALBRICKS_BASE_URL}/models`;

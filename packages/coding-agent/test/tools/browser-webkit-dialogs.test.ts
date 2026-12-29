@@ -1,10 +1,10 @@
 /** omp's WebKit browser on the installed engine (or `PI_BROWSER_WEBKIT_PATH`'s): held dialogs and plain-http session cookies. */
 import { afterAll, expect, test } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { createBrowserPrelude } from "@oh-my-pi/pi-coding-agent/tools/browser";
-import { releaseAllTabs } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
-import { resolveWebKitKind } from "@oh-my-pi/pi-coding-agent/tools/browser/webkit/kind";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools/index";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { createBrowserPrelude } from "@thesiclab/trailcam-coding-agent/tools/browser";
+import { releaseAllTabs } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
+import { resolveWebKitKind } from "@thesiclab/trailcam-coding-agent/tools/browser/webkit/kind";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools/index";
 
 const SID = "c0ffee";
 const server = Bun.serve({

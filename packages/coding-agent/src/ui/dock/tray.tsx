@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The tray (`tray` slot, native only): on a host whose `hello` advertises
  * `tray`, a row of live cards over the composer — one per subagent, and a
@@ -26,10 +26,10 @@
  * host that shows no tray) go to {@link TrayModel.onAction}. A text terminal
  * draws nothing.
  */
-import { actionRef, For, type JSXNode, signal, untrack } from "@oh-my-pi/pi-tui";
-import type { TspSpan, TspTrayMain, TspTrayStatus } from "@oh-my-pi/pi-wire";
+import { actionRef, For, type JSXNode, signal, untrack } from "@thesiclab/trailcam-tui";
+import type { TspSpan, TspTrayMain, TspTrayStatus } from "@thesiclab/trailcam-wire";
 import "../styles/dock";
-import { kbdKeys } from "@oh-my-pi/pi-tui/theme/keys";
+import { kbdKeys } from "@thesiclab/trailcam-tui/theme/keys";
 import type { TapeView } from "./tape";
 
 /** Fields every card face has. */

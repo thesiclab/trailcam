@@ -6,7 +6,7 @@
  * Pointer: a trigger click toggles; a row click chooses. ↑/↓, ⏎ and ⎋
  * follow the widget keymap (`../keymap`).
  */
-import type { TspMenuProps } from "@oh-my-pi/pi-wire";
+import type { TspMenuProps } from "@thesiclab/trailcam-wire";
 import type { UiNode } from "../../node";
 import { type MenuRow, menuRows } from "../painters/menu";
 import { widgetKeyMatches } from "../keymap";

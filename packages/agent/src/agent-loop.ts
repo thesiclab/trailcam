@@ -31,7 +31,7 @@ import {
 	type VideoMetadataWireOutput,
 	type VideoReadFrameOptions,
 	type VideoReadMediaWireOutput,
-} from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-ai";
 import {
 	type Dialect,
 	encodeInbandToolHistory,
@@ -39,18 +39,18 @@ import {
 	renderInbandToolPrompt,
 	renderToolExamples,
 	wrapInbandToolStream,
-} from "@oh-my-pi/pi-ai/dialect";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { appendDuplicateSuffix, MAX_TOOL_CALL_ID_LENGTH } from "@oh-my-pi/pi-ai/providers/transform-messages";
+} from "@thesiclab/trailcam-ai/dialect";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { appendDuplicateSuffix, MAX_TOOL_CALL_ID_LENGTH } from "@thesiclab/trailcam-ai/providers/transform-messages";
 import {
 	type CursorExecResolvedCarrier,
 	copyCursorExecResolved,
 	getStreamingPartialJson,
 	kCursorExecResolved,
-} from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { schemaDefinesProperty } from "@oh-my-pi/pi-ai/utils/schema/json-schema-validator";
-import { stamp } from "@oh-my-pi/pi-ai/utils/schema/stamps";
-import { allowsForcedToolChoice } from "@oh-my-pi/pi-ai/utils/tool-choice";
+} from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { schemaDefinesProperty } from "@thesiclab/trailcam-ai/utils/schema/json-schema-validator";
+import { stamp } from "@thesiclab/trailcam-ai/utils/schema/stamps";
+import { allowsForcedToolChoice } from "@thesiclab/trailcam-ai/utils/tool-choice";
 import {
 	createHarmonyAuditEvent,
 	detectHarmonyLeakInAssistantMessage,
@@ -60,10 +60,10 @@ import {
 	isHarmonyLeakMitigationTarget,
 	recoverHarmonyToolCall,
 	signalListLabel,
-} from "@oh-my-pi/pi-ai/utils/harmony-leak";
-import { inbandSystemPrompt, restoreReplyText } from "@oh-my-pi/pi-ai/utils/tool-markup-defuse";
-import { cloneJsonTree, Laps, logger, sanitizeText, structuredCloneJSON, toError } from "@oh-my-pi/pi-utils";
-import { INTENT_FIELD } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-ai/utils/harmony-leak";
+import { inbandSystemPrompt, restoreReplyText } from "@thesiclab/trailcam-ai/utils/tool-markup-defuse";
+import { cloneJsonTree, Laps, logger, sanitizeText, structuredCloneJSON, toError } from "@thesiclab/trailcam-utils";
+import { INTENT_FIELD } from "@thesiclab/trailcam-wire";
 import { LiveSteeringChannel } from "./live-steering";
 import { agentPauseGate } from "./pause";
 import { type AgentRunCoverage, type AgentRunSummary, ToolCallBlockedError } from "./run-collector";

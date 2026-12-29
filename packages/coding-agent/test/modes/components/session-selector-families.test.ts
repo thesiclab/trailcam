@@ -1,9 +1,9 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import type { SessionForkTrigger } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import type { SessionSelectorEntry } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/session-selector";
-import { foldSessionFamilies } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/session-families";
-import type { ConversationNode } from "@oh-my-pi/pi-coding-agent/session/conversation-tree";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import type { SessionForkTrigger } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import type { SessionSelectorEntry } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/session-selector";
+import { foldSessionFamilies } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/session-families";
+import type { ConversationNode } from "@thesiclab/trailcam-coding-agent/session/conversation-tree";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { type MountedSessionSelector, mountSessionSelector, sessionEntry } from "../../helpers/session-selector";
 
 const restoreTheme = currentTheme();

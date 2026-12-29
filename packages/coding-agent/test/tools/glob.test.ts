@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import type { GlobToolDetails } from "@oh-my-pi/pi-coding-agent/tools/details/glob";
-import { postProcessToolResult } from "@oh-my-pi/pi-coding-agent/tools/output-meta";
-import { formatOutputNotice } from "@oh-my-pi/pi-coding-agent/tools/output-meta-format";
-import { FileType } from "@oh-my-pi/pi-natives";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import type { GlobToolDetails } from "@thesiclab/trailcam-coding-agent/tools/details/glob";
+import { postProcessToolResult } from "@thesiclab/trailcam-coding-agent/tools/output-meta";
+import { formatOutputNotice } from "@thesiclab/trailcam-coding-agent/tools/output-meta-format";
+import { FileType } from "@thesiclab/trailcam-natives";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { Settings } from "../../src/config/settings";
 import type { ToolSession } from "../../src/tools";
 import { GlobTool, type GlobToolInput } from "../../src/tools/glob";

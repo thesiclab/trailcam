@@ -15,7 +15,7 @@
  */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { executeShell } from "@oh-my-pi/pi-natives";
+import { executeShell } from "@thesiclab/trailcam-natives";
 import {
 	compareVersions,
 	errorMessage,
@@ -24,9 +24,9 @@ import {
 	logger,
 	tryAcquireFileLock,
 	withFileLock,
-} from "@oh-my-pi/pi-utils";
-import { extractArchive } from "@oh-my-pi/pi-utils/ar";
-import { BROWSER_ARCHIVE_LIMITS } from "@oh-my-pi/pi-utils/browsers";
+} from "@thesiclab/trailcam-utils";
+import { extractArchive } from "@thesiclab/trailcam-utils/ar";
+import { BROWSER_ARCHIVE_LIMITS } from "@thesiclab/trailcam-utils/browsers";
 import { STENCIL_RELEASE_KEYS } from "../../../cli/build-manifest";
 import {
 	BUILD_DOWNLOAD_TIMEOUT_MS,

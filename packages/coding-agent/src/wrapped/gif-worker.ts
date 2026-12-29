@@ -3,7 +3,7 @@
  * {@link renderWrappedGif} and replies with the GIF or the error text.
  */
 import { parentPort } from "node:worker_threads";
-import { consumeWorkerInbox } from "@oh-my-pi/pi-utils/worker-host";
+import { consumeWorkerInbox } from "@thesiclab/trailcam-utils/worker-host";
 import type { WrappedCard } from "../modes/view-model/overlays/wrapped";
 import { renderWrappedGif } from "./share";
 

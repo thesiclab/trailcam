@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import type { BrowserA11yResult } from "@oh-my-pi/pi-coding-agent/tools/browser/a11y/audit";
+import type { BrowserA11yResult } from "@thesiclab/trailcam-coding-agent/tools/browser/a11y/audit";
 import { chromiumAvailable } from "./chromium-probe";
 import { browserInvoker, browserValue, cleanUpBrowser, managedChromiumSession } from "../helpers/ucodingagen7";
 

@@ -2,7 +2,7 @@
 // path must emit a structured debug event, and the delivered-prefix path reports which message
 // diverged and which fields changed, so production replay storms stay diagnosable.
 import { afterEach, beforeEach, describe, expect, it, type Mock, spyOn } from "bun:test";
-import { logger } from "@oh-my-pi/pi-utils";
+import { logger } from "@thesiclab/trailcam-utils";
 import { AdvisorOutputQuarantinedError } from "../../src/advisor/runtime";
 import { advisorHarness, settleUntil, user } from "../helpers/tcodingagen25";
 

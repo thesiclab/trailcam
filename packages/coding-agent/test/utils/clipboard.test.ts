@@ -4,9 +4,9 @@ import {
 	readImageFromClipboard,
 	readMacFileUrlsFromClipboard,
 	readTextFromClipboard,
-} from "@oh-my-pi/pi-coding-agent/utils/clipboard";
-import * as native from "@oh-my-pi/pi-natives/clipboard";
-import * as logger from "@oh-my-pi/pi-utils/logger";
+} from "@thesiclab/trailcam-coding-agent/utils/clipboard";
+import * as native from "@thesiclab/trailcam-natives/clipboard";
+import * as logger from "@thesiclab/trailcam-utils/logger";
 import type { Subprocess } from "bun";
 import { fakeProcess, type SpawnOutput, spySpawn, usePlatformEnv } from "../helpers/ucodingagen14";
 

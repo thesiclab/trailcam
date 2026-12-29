@@ -1,6 +1,6 @@
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { createCustomMessage } from "@oh-my-pi/pi-agent-core/compaction/messages";
-import type { ImageContent, MessageAttribution, UserContentBlock } from "@oh-my-pi/pi-ai";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { createCustomMessage } from "@thesiclab/trailcam-agent-core/compaction/messages";
+import type { ImageContent, MessageAttribution, UserContentBlock } from "@thesiclab/trailcam-ai";
 import {
 	type CustomMessage,
 	type CustomMessageContent,

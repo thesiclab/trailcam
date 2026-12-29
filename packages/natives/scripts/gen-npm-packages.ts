@@ -87,7 +87,7 @@ export function buildLeafManifest({ tag, os, cpu, files, version }: BuildLeafMan
 	}
 	const main = selectPrimaryAddonFile(tag, addonFiles);
 	return {
-		name: `@oh-my-pi/pi-natives-${tag}`,
+		name: `@thesiclab/trailcam-natives-${tag}`,
 		version,
 		author: { name: "The SiC Lab", url: "https://thesiclab.mabus.ai" },
 		contributors: [{ name: "Stencil Labs, Inc.", url: "https://stencil.so" }],
@@ -108,7 +108,7 @@ export function buildLeafManifest({ tag, os, cpu, files, version }: BuildLeafMan
 }
 
 function buildReadme(tag: string, manifest: LeafManifest): string {
-	return `# ${manifest.name}\n\nPlatform native addon package for \`@oh-my-pi/pi-natives\` on ${tag}.\n\nThis package is generated during release and installed as an optional dependency of the core package.\n`;
+	return `# ${manifest.name}\n\nPlatform native addon package for \`@thesiclab/trailcam-natives\` on ${tag}.\n\nThis package is generated during release and installed as an optional dependency of the core package.\n`;
 }
 
 function selectTargets(tags: readonly string[] | undefined): readonly LeafTarget[] {

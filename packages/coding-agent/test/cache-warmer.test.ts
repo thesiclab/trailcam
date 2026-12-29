@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
-import type { AssistantMessage, AssistantMessageEvent, SimpleStreamOptions, Usage } from "@oh-my-pi/pi-ai";
+import type { AssistantMessage, AssistantMessageEvent, SimpleStreamOptions, Usage } from "@thesiclab/trailcam-ai";
 import {
 	armClaudeCacheKeepalive,
 	resetClaudeCacheKeepaliveForTesting,
 	settleClaudeCacheKeepalive,
-} from "@oh-my-pi/pi-ai/providers/anthropic-cache-keepalive";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import type { Api, Model, ModelSpec } from "@oh-my-pi/pi-catalog/types";
+} from "@thesiclab/trailcam-ai/providers/anthropic-cache-keepalive";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import type { Api, Model, ModelSpec } from "@thesiclab/trailcam-catalog/types";
 import { factoryModel } from "../../ai/test/helpers/factory-droid";
 import {
 	type CacheBridgeCompactor,

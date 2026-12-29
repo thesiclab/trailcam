@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { hasFsCode, isEnoent, isRecord, toError, untilAborted } from "@oh-my-pi/pi-utils";
+import { hasFsCode, isEnoent, isRecord, toError, untilAborted } from "@thesiclab/trailcam-utils";
 import type { Browser, CDPSession, Connection, HTTPResponse, Page } from "puppeteer-core";
 import { ToolError } from "../tool-errors";
 import { replaceFileAcrossDevices, replaceFileAtomically } from "../../utils/atomic-file";

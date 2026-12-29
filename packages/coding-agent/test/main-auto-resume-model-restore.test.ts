@@ -1,7 +1,7 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import * as path from "node:path";
-import { isRecord, TempDir } from "@oh-my-pi/pi-utils";
-import { Terminal as VirtualTerminal } from "@oh-my-pi/pi-utils/vterm";
+import { isRecord, TempDir } from "@thesiclab/trailcam-utils";
+import { Terminal as VirtualTerminal } from "@thesiclab/trailcam-utils/vterm";
 
 setDefaultTimeout(30_000);
 

@@ -1,5 +1,5 @@
-import { STANDARD_EFFORTS } from "@oh-my-pi/pi-catalog/effort";
-import { isTransientErrnoCode, isUnexpectedSocketCloseMessage } from "@oh-my-pi/pi-utils/fetch-retry";
+import { STANDARD_EFFORTS } from "@thesiclab/trailcam-catalog/effort";
+import { isTransientErrnoCode, isUnexpectedSocketCloseMessage } from "@thesiclab/trailcam-utils/fetch-retry";
 import type { Api, AssistantMessage, Usage } from "../types";
 import { AwsCredentialsError } from "./aws";
 import {

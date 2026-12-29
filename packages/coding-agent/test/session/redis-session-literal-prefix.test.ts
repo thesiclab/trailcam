@@ -3,7 +3,7 @@
  * Each case writes under two prefixes tagged with a new hex id and removes their keys afterwards.
  */
 import { describe, expect, it } from "bun:test";
-import { RedisSessionStorage } from "@oh-my-pi/pi-coding-agent/session/redis-session-storage";
+import { RedisSessionStorage } from "@thesiclab/trailcam-coding-agent/session/redis-session-storage";
 import { RedisClient } from "bun";
 
 const redisUrl = process.env.OMP_TEST_REDIS_URL || undefined;

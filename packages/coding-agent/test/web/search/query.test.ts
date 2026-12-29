@@ -8,8 +8,8 @@ import {
 	matchesSite,
 	parseDateValue,
 	parseSearchQuery,
-} from "@oh-my-pi/pi-coding-agent/web/search/query";
-import type { SearchSource } from "@oh-my-pi/pi-coding-agent/web/search/types";
+} from "@thesiclab/trailcam-coding-agent/web/search/query";
+import type { SearchSource } from "@thesiclab/trailcam-coding-agent/web/search/types";
 
 const termTexts = (query: string) => parseSearchQuery(query).terms.map(t => t.text);
 

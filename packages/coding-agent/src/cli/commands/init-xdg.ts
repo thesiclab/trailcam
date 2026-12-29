@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { getXdgAppName } from "@oh-my-pi/pi-utils/dirs";
+import { getXdgAppName } from "@thesiclab/trailcam-utils/dirs";
 
 export async function initXdg(): Promise<void> {
 	if (process.platform !== "linux" && process.platform !== "darwin") {

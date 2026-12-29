@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import { Terminal as VirtualTerminal } from "@oh-my-pi/pi-utils/vterm";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { Terminal as VirtualTerminal } from "@thesiclab/trailcam-utils/vterm";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const restoreTheme = currentTheme();
 afterAll(() => setCurrentTheme(restoreTheme));

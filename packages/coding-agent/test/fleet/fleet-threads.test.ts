@@ -13,8 +13,8 @@ import {
 	setNativeRenderingForTest,
 	signal,
 	type UiNode,
-} from "@oh-my-pi/pi-tui";
-import type { TspTrayStatus } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui";
+import type { TspTrayStatus } from "@thesiclab/trailcam-wire";
 import type { AsyncJob, AsyncJobManagerApi } from "../../src/async/job-manager";
 import { InputController } from "../../src/modes/controllers/input-controller";
 import { type FleetRow, FleetThreads, type FleetThreadsHost, fleetMentions } from "../../src/modes/fleet-threads";

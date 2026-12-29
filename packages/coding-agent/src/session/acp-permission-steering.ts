@@ -1,4 +1,4 @@
-import type { AgentToolContext } from "@oh-my-pi/pi-agent-core";
+import type { AgentToolContext } from "@thesiclab/trailcam-agent-core";
 import { ToolAbortError } from "../tools/tool-errors";
 import type { SessionToolsHost } from "./session-tools";
 

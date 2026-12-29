@@ -1,19 +1,19 @@
 import { describe, expect, it } from "bun:test";
-import { invalidateMessageCache } from "@oh-my-pi/pi-agent-core/compaction/message-cache";
+import { invalidateMessageCache } from "@thesiclab/trailcam-agent-core/compaction/message-cache";
 import {
 	type AgentMessage,
 	filterProviderReplayMessages,
 	PROVIDER_ERROR_NOT_EXECUTED_TEXT,
-} from "@oh-my-pi/pi-agent-core";
-import type { ImageContent, Message, TextContent } from "@oh-my-pi/pi-ai";
-import { inferCopilotInitiator } from "@oh-my-pi/pi-ai/providers/github-copilot-headers";
+} from "@thesiclab/trailcam-agent-core";
+import type { ImageContent, Message, TextContent } from "@thesiclab/trailcam-ai";
+import { inferCopilotInitiator } from "@thesiclab/trailcam-ai/providers/github-copilot-headers";
 import {
 	convertToLlm,
 	SKILL_PROMPT_MESSAGE_TYPE,
 	wrapSteeringForModel,
-} from "@oh-my-pi/pi-coding-agent/session/messages";
-import { isEmojiOnly } from "@oh-my-pi/pi-coding-agent/session/transcript/reaction";
-import { COLLAB_PROMPT_MESSAGE_TYPE } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-coding-agent/session/messages";
+import { isEmojiOnly } from "@thesiclab/trailcam-coding-agent/session/transcript/reaction";
+import { COLLAB_PROMPT_MESSAGE_TYPE } from "@thesiclab/trailcam-wire";
 import { assistantMsg } from "./utilities";
 
 type Block = TextContent | ImageContent;

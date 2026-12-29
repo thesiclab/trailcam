@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The settings window: every setting the host declares, as a `prefs` page
  * set (one page per settings tab plus the installed plugins).
@@ -26,12 +26,12 @@ import {
 	nativeRendering,
 	type UiNode,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
-import { PREFS_MENU_FOOTER_ROLE, PREFS_SEARCH_ROLE } from "@oh-my-pi/pi-tui/term/painters/prefs";
-import type { PrefsTerm } from "@oh-my-pi/pi-tui/term/painters/prefs-model";
-import { slugify } from "@oh-my-pi/pi-utils";
-import type { TspPrefsControl, TspPrefsProps, TspPrefsRow, TspPrefsSection, TspSpan } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
+import { PREFS_MENU_FOOTER_ROLE, PREFS_SEARCH_ROLE } from "@thesiclab/trailcam-tui/term/painters/prefs";
+import type { PrefsTerm } from "@thesiclab/trailcam-tui/term/painters/prefs-model";
+import { slugify } from "@thesiclab/trailcam-utils";
+import type { TspPrefsControl, TspPrefsProps, TspPrefsRow, TspPrefsSection, TspSpan } from "@thesiclab/trailcam-wire";
 import {
 	getSettingDef,
 	getSettingsForTab,
@@ -51,7 +51,7 @@ import "../../styles/settings/settings";
 import { composerShape, composerShapeIds } from "../../styles/composer/shapes";
 import { listKeyId } from "../../../config/keybindings/matchers";
 import { getKeybindings } from "../../../config/keybindings/keybindings";
-import type { ShapeTarget } from "@oh-my-pi/snapcompact";
+import type { ShapeTarget } from "@thesiclab/trailcam-snapcompact";
 import type { StatusFacts } from "../../status/facts";
 import { createStatusLine, shapePlacement, type StatusChrome } from "../../status/status-line";
 import type { StatusLineSettings } from "../../../modes/view-model/status-line/types";

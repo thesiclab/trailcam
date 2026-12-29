@@ -3,21 +3,21 @@ import {
 	isAnthropicSigningProxyUrl,
 	isOfficialAnthropicApiUrl,
 	resolveAnthropicApiVersion,
-} from "@oh-my-pi/pi-catalog/compat/anthropic";
-import { isKimiCodeEndpoint } from "@oh-my-pi/pi-catalog/compat/kimi-code";
-import { hostMatchesUrl, isVertexRawPredictUrl, modelMatchesHost } from "@oh-my-pi/pi-catalog/hosts";
-import type { Effort } from "@oh-my-pi/pi-catalog/effort";
+} from "@thesiclab/trailcam-catalog/compat/anthropic";
+import { isKimiCodeEndpoint } from "@thesiclab/trailcam-catalog/compat/kimi-code";
+import { hostMatchesUrl, isVertexRawPredictUrl, modelMatchesHost } from "@thesiclab/trailcam-catalog/hosts";
+import type { Effort } from "@thesiclab/trailcam-catalog/effort";
 import {
 	getSupportedStandardEfforts,
 	mapEffortToAnthropicAdaptiveEffort,
 	minimumSupportedEffort,
-} from "@oh-my-pi/pi-catalog/model-thinking";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
-import { calculateCost, getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { isAnthropicOAuthToken } from "@oh-my-pi/pi-catalog/utils";
-import { parseGitHubCopilotApiKey, resolveCopilotTokenBilling } from "@oh-my-pi/pi-catalog/wire/github-copilot";
-import { resolveCatalogPolicy } from "@oh-my-pi/pi-catalog/compat/catalog-policy";
+} from "@thesiclab/trailcam-catalog/model-thinking";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
+import { calculateCost, getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { isAnthropicOAuthToken } from "@thesiclab/trailcam-catalog/utils";
+import { parseGitHubCopilotApiKey, resolveCopilotTokenBilling } from "@thesiclab/trailcam-catalog/wire/github-copilot";
+import { resolveCatalogPolicy } from "@thesiclab/trailcam-catalog/compat/catalog-policy";
 import {
 	$env,
 	$flag,
@@ -26,7 +26,7 @@ import {
 	parseStreamingJsonThrottled,
 	readSseEvents,
 	type ServerSentEvent,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { NO_AUTH_SENTINEL } from "../auth-retry";
 import { renderDemotedThinking } from "../dialect/demotion";
 import * as AIError from "../error";

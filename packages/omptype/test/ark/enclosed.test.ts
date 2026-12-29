@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype/ark";
+import { type } from "@thesiclab/trailcam-omptype/ark";
 import { expectAllows } from "../helpers/tomptype1";
 
 const pi = `3.

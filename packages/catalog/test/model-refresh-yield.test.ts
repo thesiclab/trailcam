@@ -1,20 +1,20 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, it } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { bypassCascadeMemoForTesting, setRuntimeProviderRule } from "@oh-my-pi/pi-catalog/compat/cascade";
-import { clampsContextOverride, resolveMaxContextWindow } from "@oh-my-pi/pi-catalog/compat/context-window";
-import { hasModelScopedEffortLadder, resolveModelPolicy } from "@oh-my-pi/pi-catalog/compat/resolve";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { bypassCascadeMemoForTesting, setRuntimeProviderRule } from "@thesiclab/trailcam-catalog/compat/cascade";
+import { clampsContextOverride, resolveMaxContextWindow } from "@thesiclab/trailcam-catalog/compat/context-window";
+import { hasModelScopedEffortLadder, resolveModelPolicy } from "@thesiclab/trailcam-catalog/compat/resolve";
 import {
 	getModelCacheWriteStats,
 	type ModelCacheWriteOutcome,
 	readModelCache,
 	writeModelCache,
 	writeModelCacheAsync,
-} from "@oh-my-pi/pi-catalog/model-cache";
-import { resolveProviderModels } from "@oh-my-pi/pi-catalog/model-manager";
-import { getBundledModels } from "@oh-my-pi/pi-catalog/models";
-import type { Api, Model, ModelSpec } from "@oh-my-pi/pi-catalog/types";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-catalog/model-cache";
+import { resolveProviderModels } from "@thesiclab/trailcam-catalog/model-manager";
+import { getBundledModels } from "@thesiclab/trailcam-catalog/models";
+import type { Api, Model, ModelSpec } from "@thesiclab/trailcam-catalog/types";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const TTL_MS = 24 * 60 * 60 * 1000;
 const PROVIDER = "refresh-yield-test";

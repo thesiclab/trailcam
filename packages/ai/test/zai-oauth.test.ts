@@ -1,11 +1,11 @@
 import type { Mock } from "bun:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { getProviderDefinition } from "@oh-my-pi/pi-ai/registry";
-import { refreshProviderOAuthToken } from "@oh-my-pi/pi-ai/registry/oauth";
-import * as nativeSchemeCallback from "@oh-my-pi/pi-ai/registry/oauth/native-scheme-callback";
-import type { OAuthCredentials, OAuthController } from "@oh-my-pi/pi-ai/registry/oauth/types";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { getProviderDefinition } from "@thesiclab/trailcam-ai/registry";
+import { refreshProviderOAuthToken } from "@thesiclab/trailcam-ai/registry/oauth";
+import * as nativeSchemeCallback from "@thesiclab/trailcam-ai/registry/oauth/native-scheme-callback";
+import type { OAuthCredentials, OAuthController } from "@thesiclab/trailcam-ai/registry/oauth/types";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
 
 const CLIENT_ID = "client_P8X5CMWmlaRO9gyO-KSqtg";
 const AUTHORIZE_URL = "https://chat.z.ai/api/oauth/authorize";

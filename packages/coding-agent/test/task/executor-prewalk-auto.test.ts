@@ -4,10 +4,10 @@
  * `fetch`; the child is a real session on mock models.
  */
 import { describe, expect, it, type Mock, vi } from "bun:test";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { formatModelStringWithRouting } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { runSubprocess } from "@oh-my-pi/pi-coding-agent/task/executor";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { formatModelStringWithRouting } from "@thesiclab/trailcam-coding-agent/config/model-resolver";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { runSubprocess } from "@thesiclab/trailcam-coding-agent/task/executor";
 import { createInMemoryAuthStorage } from "../helpers/agent-session-setup";
 import { asGlobalFetch } from "../helpers/fetch-mock";
 import {

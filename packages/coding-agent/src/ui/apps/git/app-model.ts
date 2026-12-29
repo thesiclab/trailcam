@@ -12,13 +12,13 @@
  * pane's hunk and line actions, and routes keys and the pointer to the pane
  * with the keyboard.
  */
-import { type Accessor, batch, type KeyEvent, type ScrollRequest, signal, untrack } from "@oh-my-pi/pi-tui";
-import type { MouseEvent } from "@oh-my-pi/pi-tui/driver/contract";
+import { type Accessor, batch, type KeyEvent, type ScrollRequest, signal, untrack } from "@thesiclab/trailcam-tui";
+import type { MouseEvent } from "@thesiclab/trailcam-tui/driver/contract";
 import { buildLineSelectionPatch, type HunkBlock, type WhitespaceMode } from "../../../cli/git-tui/model/diff-pane";
 import type { GitTuiHost } from "../../../cli/git-tui/model/git-tui";
 import type { SidebarAction } from "../../../cli/git-tui/model/sidebar";
 import type { ChangedFile, FileContents, GitTuiModel } from "../../../cli/git-tui/model/state";
-import { formatKey } from "@oh-my-pi/pi-tui/theme/keys";
+import { formatKey } from "@thesiclab/trailcam-tui/theme/keys";
 import { DiffPaneModel, type HunkAction, type ViewMode } from "./diff-pane-model";
 import { buildDiffDocument } from "./document";
 import { SidebarModel } from "./sidebar-model";

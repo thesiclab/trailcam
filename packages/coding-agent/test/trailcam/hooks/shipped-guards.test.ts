@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import type { AgentRef } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { ExtensionAPI } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import type { AgentRef } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { aiCredit } from "../../../src/trailcam/hooks/ai-credit";
 import { hooksFilePath } from "../../../src/trailcam/hooks/file";
 import { repoDeleteGuard, repoDeleteProblem } from "../../../src/trailcam/hooks/repo-delete-guard";

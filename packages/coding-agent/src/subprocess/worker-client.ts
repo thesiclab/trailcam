@@ -15,9 +15,9 @@ import {
 	stripWindowsExtendedLengthPathPrefix,
 	WhichCachePolicy,
 	workerHostEntry,
-} from "@oh-my-pi/pi-utils";
-import { ENTRY_BUN_ARGS } from "@oh-my-pi/pi-utils/bun-options";
-import { stripGitRepoLocationEnv } from "@oh-my-pi/pi-utils/env";
+} from "@thesiclab/trailcam-utils";
+import { ENTRY_BUN_ARGS } from "@thesiclab/trailcam-utils/bun-options";
+import { stripGitRepoLocationEnv } from "@thesiclab/trailcam-utils/env";
 import type { Subprocess } from "bun";
 import { restartLauncherArgv0 } from "../cli/restart-supervisor";
 

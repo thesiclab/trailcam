@@ -1,6 +1,6 @@
-import type { AxNode, DesktopRosterWindow } from "@oh-my-pi/pi-natives";
-import { createDesktopSession, desktopWindowRoster } from "@oh-my-pi/pi-natives/desktop";
-import { isRecord, prompt, withTimeout } from "@oh-my-pi/pi-utils";
+import type { AxNode, DesktopRosterWindow } from "@thesiclab/trailcam-natives";
+import { createDesktopSession, desktopWindowRoster } from "@thesiclab/trailcam-natives/desktop";
+import { isRecord, prompt, withTimeout } from "@thesiclab/trailcam-utils";
 import type { Browser, Page } from "puppeteer-core";
 import nativeWindowNotice from "../../prompts/tools/browser-native-window.md" with { type: "text" };
 import { probeCdpResponse } from "./attach";

@@ -8,11 +8,11 @@
  * (`i/n · label · N lines  ⧉ copy  ↗ open`), the focused one boxed; the
  * wheel scrolls the view.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { definePickerLook, type PickerTerm, sheetHit } from "@oh-my-pi/pi-tui/term/painters/picker";
-import { defineRoleWidget } from "@oh-my-pi/pi-tui/term/widgets";
-import { truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { definePickerLook, type PickerTerm, sheetHit } from "@thesiclab/trailcam-tui/term/painters/picker";
+import { defineRoleWidget } from "@thesiclab/trailcam-tui/term/widgets";
+import { truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import { expandKeyLabel } from "../../keys/hints";
 import { termOf } from "../panels/common";
 import { type LaneItem, laneRows, transcriptScreen, wheelTranscriptView } from "./transcript-view";

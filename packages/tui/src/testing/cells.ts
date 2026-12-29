@@ -9,7 +9,7 @@
  * blank cells without visible decoration are ignored, and so are the
  * invisible parts of a space's style (its foreground, weight and slant).
  */
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
 
 /** One terminal cell. A wide grapheme fills its first cell; the cells it covers hold `""`. */
 export interface Cell {

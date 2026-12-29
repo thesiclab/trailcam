@@ -2,24 +2,24 @@
 // task.maxConcurrency spawn semaphore. Param validation lives in task-schema.test.ts.
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "bun:test";
 import * as fs from "node:fs/promises";
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import { snapshotJobs } from "@oh-my-pi/pi-coding-agent/async/job-control";
-import { type AsyncJob, AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async/job-manager";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { IrcBus } from "@oh-my-pi/pi-coding-agent/irc/bus";
-import { createAgentsHubDeps } from "@oh-my-pi/pi-coding-agent/modes/agents-hub-deps";
-import { AgentLifecycleManager } from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { AgentRegistry, type RegisterInput } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { TaskTool } from "@oh-my-pi/pi-coding-agent/task";
-import * as discoveryModule from "@oh-my-pi/pi-coding-agent/task/discovery";
-import * as executorModule from "@oh-my-pi/pi-coding-agent/task/executor";
-import * as isolationRunner from "@oh-my-pi/pi-coding-agent/task/isolation-runner";
-import { cfgTaskAgentModelOverrides, cfgTaskMaxConcurrency } from "@oh-my-pi/pi-coding-agent/task/settings";
-import type { AgentProgress, SingleResult, TaskParams } from "@oh-my-pi/pi-coding-agent/task/task-details";
-import type { AgentDefinition } from "@oh-my-pi/pi-coding-agent/task/types";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { WaitTool } from "@oh-my-pi/pi-coding-agent/tools/wait";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import { snapshotJobs } from "@thesiclab/trailcam-coding-agent/async/job-control";
+import { type AsyncJob, AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async/job-manager";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { IrcBus } from "@thesiclab/trailcam-coding-agent/irc/bus";
+import { createAgentsHubDeps } from "@thesiclab/trailcam-coding-agent/modes/agents-hub-deps";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { AgentRegistry, type RegisterInput } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { TaskTool } from "@thesiclab/trailcam-coding-agent/task";
+import * as discoveryModule from "@thesiclab/trailcam-coding-agent/task/discovery";
+import * as executorModule from "@thesiclab/trailcam-coding-agent/task/executor";
+import * as isolationRunner from "@thesiclab/trailcam-coding-agent/task/isolation-runner";
+import { cfgTaskAgentModelOverrides, cfgTaskMaxConcurrency } from "@thesiclab/trailcam-coding-agent/task/settings";
+import type { AgentProgress, SingleResult, TaskParams } from "@thesiclab/trailcam-coding-agent/task/task-details";
+import type { AgentDefinition } from "@thesiclab/trailcam-coding-agent/task/types";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { WaitTool } from "@thesiclab/trailcam-coding-agent/tools/wait";
 import { createInMemoryAuthStorage } from "../helpers/agent-session-setup";
 
 const taskAgent: AgentDefinition = {

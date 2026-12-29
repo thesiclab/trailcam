@@ -2,14 +2,14 @@ import { afterEach, beforeEach, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { getCapability } from "@oh-my-pi/pi-coding-agent/capability";
-import { clearCache as clearFsCache } from "@oh-my-pi/pi-coding-agent/capability/fs";
-import type { LoadContext } from "@oh-my-pi/pi-coding-agent/capability/types";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { initializeWithSettings } from "@oh-my-pi/pi-coding-agent/discovery";
-import { clearClaudePluginRootsCache } from "@oh-my-pi/pi-coding-agent/discovery/helpers";
-import { __closeExtensionParseCacheForTests } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/legacy-pi-compat";
-import { __resetDirsFromEnvForTests, removeSyncWithRetries, setAgentDir } from "@oh-my-pi/pi-utils";
+import { getCapability } from "@thesiclab/trailcam-coding-agent/capability";
+import { clearCache as clearFsCache } from "@thesiclab/trailcam-coding-agent/capability/fs";
+import type { LoadContext } from "@thesiclab/trailcam-coding-agent/capability/types";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { initializeWithSettings } from "@thesiclab/trailcam-coding-agent/discovery";
+import { clearClaudePluginRootsCache } from "@thesiclab/trailcam-coding-agent/discovery/helpers";
+import { __closeExtensionParseCacheForTests } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/legacy-pi-compat";
+import { __resetDirsFromEnvForTests, removeSyncWithRetries, setAgentDir } from "@thesiclab/trailcam-utils";
 import { restoreEnvValue } from "./settings-test-state";
 
 // setAgentDir() rewrites the agent/profile keys; restore them all so later test files see the original resolver.

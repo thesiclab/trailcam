@@ -1,7 +1,7 @@
 import * as os from "node:os";
 import * as path from "node:path";
-import { ENTRY_BUN_ARGS } from "@oh-my-pi/pi-utils/bun-options";
-import { normalizeProfileName } from "@oh-my-pi/pi-utils/dirs";
+import { ENTRY_BUN_ARGS } from "@thesiclab/trailcam-utils/bun-options";
+import { normalizeProfileName } from "@thesiclab/trailcam-utils/dirs";
 import { quotePosixArgument } from "../utils/shell-quote";
 
 export type ProfileAliasShell = "bash" | "zsh" | "fish" | "powershell" | "pwsh";

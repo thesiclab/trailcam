@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import type { Api, Context, completeSimple, ImageContent, Model } from "@oh-my-pi/pi-ai";
-import type { ModelSpec, SimpleStreamOptions } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { cfgOffline } from "@oh-my-pi/pi-coding-agent/config/auxiliary-model-policy";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { CostGate } from "@oh-my-pi/pi-coding-agent/session/cost-gate";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import type { Api, Context, completeSimple, ImageContent, Model } from "@thesiclab/trailcam-ai";
+import type { ModelSpec, SimpleStreamOptions } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { cfgOffline } from "@thesiclab/trailcam-coding-agent/config/auxiliary-model-policy";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { CostGate } from "@thesiclab/trailcam-coding-agent/session/cost-gate";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import {
 	type DescribeAttachedImagesDeps,
 	describeAttachedImagesForTextModel,
 	ImageDescriptions,
-} from "@oh-my-pi/pi-coding-agent/utils/image-vision-fallback";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/utils/image-vision-fallback";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { assistantMessage } from "../helpers/ucodingagen14";
 
 // 1x1 transparent PNG, and a second, distinct 1x1 red PNG.

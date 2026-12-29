@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
-import { completeSimple } from "@oh-my-pi/pi-ai/stream";
-import type { Context, FetchImpl, ModelSpec } from "@oh-my-pi/pi-ai/types";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { streamAnthropic } from "@thesiclab/trailcam-ai/providers/anthropic";
+import { completeSimple } from "@thesiclab/trailcam-ai/stream";
+import type { Context, FetchImpl, ModelSpec } from "@thesiclab/trailcam-ai/types";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import { textEvents } from "./helpers/tai10-anthropic";
 import { testModel, userMessage } from "./helpers/uai7";
 

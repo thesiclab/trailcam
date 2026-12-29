@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { createRoot, resolveChildren } from "@oh-my-pi/pi-tui";
-import { paintNode, releasePaintCache, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { sliceCells, sliceColumns, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { createRoot, resolveChildren } from "@thesiclab/trailcam-tui";
+import { paintNode, releasePaintCache, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { sliceCells, sliceColumns, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import { buildDiffDocument, DiffPaneModel as DiffPane, GitDiffPane } from "../src/ui/apps/git";
 import { wrapDiffLine } from "../src/ui/apps/git/diff-wrap";
 

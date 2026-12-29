@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { getEnvApiKey } from "@oh-my-pi/pi-ai/env-api-key";
-import { getOAuthProviders } from "@oh-my-pi/pi-ai/registry/oauth";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { getBundledModels } from "@oh-my-pi/pi-catalog/models";
-import { DEFAULT_MODEL_PER_PROVIDER, PROVIDER_DESCRIPTORS } from "@oh-my-pi/pi-catalog/provider-models/descriptors";
-import { aiandModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
+import { getEnvApiKey } from "@thesiclab/trailcam-ai/env-api-key";
+import { getOAuthProviders } from "@thesiclab/trailcam-ai/registry/oauth";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { getBundledModels } from "@thesiclab/trailcam-catalog/models";
+import {
+	DEFAULT_MODEL_PER_PROVIDER,
+	PROVIDER_DESCRIPTORS,
+} from "@thesiclab/trailcam-catalog/provider-models/descriptors";
+import { aiandModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
 import { discoverById, listFetch, restoreEnvAfterEach } from "./helpers/ucatalog2";
 
 restoreEnvAfterEach("AIAND_API_KEY", "AIAND_BASE_URL");

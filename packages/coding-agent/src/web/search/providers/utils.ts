@@ -1,10 +1,10 @@
-import type { Api, Model } from "@oh-my-pi/pi-ai";
-import { mapOpenAIReasoningEffort } from "@oh-my-pi/pi-ai/providers/openai-shared";
-import { clampThinkingLevelForModel } from "@oh-my-pi/pi-catalog/model-thinking";
+import type { Api, Model } from "@thesiclab/trailcam-ai";
+import { mapOpenAIReasoningEffort } from "@thesiclab/trailcam-ai/providers/openai-shared";
+import { clampThinkingLevelForModel } from "@thesiclab/trailcam-catalog/model-thinking";
 import { type ConfiguredThinkingLevel } from "../../../utils/render-utils";
 import { concreteThinkingLevel, toReasoningEffort } from "../../../thinking/levels";
-import { readBoundedBody } from "@oh-my-pi/pi-utils/bounded-json";
-import { debug } from "@oh-my-pi/pi-utils/logger";
+import { readBoundedBody } from "@thesiclab/trailcam-utils/bounded-json";
+import { debug } from "@thesiclab/trailcam-utils/logger";
 import type { AgentStorageApi } from "../../../session/agent-storage";
 import { DEFAULT_WEB_SEARCH_TIMEOUT_SECONDS, SearchProviderError } from "../../../web/search/types";
 import { SEARCH_PROVIDER_LABELS, type SearchProviderId, type SearchSource } from "../types";

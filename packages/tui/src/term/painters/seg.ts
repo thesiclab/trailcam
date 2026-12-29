@@ -4,7 +4,7 @@
  * ellipsis, or at the start when the `term` look says `truncate: "start"`
  * (paths, whose tail is what matters).
  */
-import type { TspSegProps, TspTone } from "@oh-my-pi/pi-wire";
+import type { TspSegProps, TspTone } from "@thesiclab/trailcam-wire";
 import type { UiNode } from "../../node";
 import { truncate, truncateStart } from "../../text/width";
 import type { Theme } from "../../theme/contract";

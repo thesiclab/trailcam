@@ -8,7 +8,7 @@
  * which would end sharing for every guest (#17286).
  */
 import { afterEach, expect, it } from "bun:test";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session-events";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session-events";
 import { cleanupCollab, collabEnded, hostFixture, startHost, unthrottle } from "../helpers/ucodingagen12";
 import { installInMemoryRelay } from "./helpers/in-memory-relay";
 import { instrumentRelay, makeSnapshot, waitFor } from "./helpers/throttled-host";

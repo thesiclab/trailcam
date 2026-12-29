@@ -6,9 +6,9 @@
  * chips. Looks ask only when the terminal draws links, so a terminal without
  * them never writes blobs.
  */
-import { getBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import { logger } from "@oh-my-pi/pi-utils";
-import type { RichTextPart } from "@oh-my-pi/pi-wire";
+import { getBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import { logger } from "@thesiclab/trailcam-utils";
+import type { RichTextPart } from "@thesiclab/trailcam-wire";
 import { blobExtensionForImageMimeType } from "../../utils/image-format";
 
 /**

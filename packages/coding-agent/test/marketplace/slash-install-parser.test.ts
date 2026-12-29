@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
 	parseMarketplaceInstallArgs,
 	parsePluginScopeArgs,
-} from "@oh-my-pi/pi-coding-agent/slash-commands/marketplace-install-parser";
+} from "@thesiclab/trailcam-coding-agent/slash-commands/marketplace-install-parser";
 
 const SPEC = "hello@market";
 const parseScope = (rest: string) => parsePluginScopeArgs(rest, "Usage: /test [--scope user|project] <id@mkt>");

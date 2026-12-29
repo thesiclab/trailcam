@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { isContextOverflow, isPayloadRejection } from "@oh-my-pi/pi-ai/error";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { isContextOverflow, isPayloadRejection } from "@thesiclab/trailcam-ai/error";
 
 function createErrorMessage(errorMessage: string): AssistantMessage {
 	return {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { parseInternalUrl } from "@oh-my-pi/pi-coding-agent/internal-urls/parse";
+import { parseInternalUrl } from "@thesiclab/trailcam-coding-agent/internal-urls/parse";
 
 describe("parseInternalUrl", () => {
 	it.each([

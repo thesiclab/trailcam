@@ -19,8 +19,8 @@ import {
 	flushTelemetryExport,
 	initTelemetryExport,
 	isTelemetryExportEnabled,
-} from "@oh-my-pi/pi-coding-agent/telemetry-export";
-import { logger, withOmpOtelEnv } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/telemetry-export";
+import { logger, withOmpOtelEnv } from "@thesiclab/trailcam-utils";
 import { metrics, trace } from "@opentelemetry/api";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { SimpleSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";

@@ -1,7 +1,7 @@
-import { quotaTierFor } from "@oh-my-pi/pi-catalog/compat/behavior";
-import type { FetchImpl } from "@oh-my-pi/pi-catalog/types";
-import { toNumber } from "@oh-my-pi/pi-catalog/utils";
-import { factoryDroidApiBaseUrl, factoryDroidClientHeaders } from "@oh-my-pi/pi-catalog/wire/factory-droid";
+import { quotaTierFor } from "@thesiclab/trailcam-catalog/compat/behavior";
+import type { FetchImpl } from "@thesiclab/trailcam-catalog/types";
+import { toNumber } from "@thesiclab/trailcam-catalog/utils";
+import { factoryDroidApiBaseUrl, factoryDroidClientHeaders } from "@thesiclab/trailcam-catalog/wire/factory-droid";
 import { ProviderHttpError } from "../error";
 import type {
 	CredentialRankingContext,

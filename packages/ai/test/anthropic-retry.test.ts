@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { isProviderRetryableError } from "@oh-my-pi/pi-ai/error";
-import { streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
-import { AnthropicMessages } from "@oh-my-pi/pi-ai/providers/anthropic-client";
-import type { ProviderRetry } from "@oh-my-pi/pi-ai/types";
+import { isProviderRetryableError } from "@thesiclab/trailcam-ai/error";
+import { streamAnthropic } from "@thesiclab/trailcam-ai/providers/anthropic";
+import { AnthropicMessages } from "@thesiclab/trailcam-ai/providers/anthropic-client";
+import type { ProviderRetry } from "@thesiclab/trailcam-ai/types";
 import {
 	sayHiContext as context,
 	httpError,

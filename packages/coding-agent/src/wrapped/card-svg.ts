@@ -1,8 +1,8 @@
 /** The Wrapped deck's GIF frames, drawn in SVG for the native rasterizer. */
-import { flattenLine } from "@oh-my-pi/pi-tui/text/sanitize";
-import { truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import { escapeXmlAttribute, sanitizeText } from "@oh-my-pi/pi-utils/sanitize-text";
-import { seededRandom } from "@oh-my-pi/pi-utils/seeded-random";
+import { flattenLine } from "@thesiclab/trailcam-tui/text/sanitize";
+import { truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import { escapeXmlAttribute, sanitizeText } from "@thesiclab/trailcam-utils/sanitize-text";
+import { seededRandom } from "@thesiclab/trailcam-utils/seeded-random";
 import type { WrappedCard, WrappedVisual } from "../modes/view-model/overlays/wrapped";
 import { WRAPPED_STOPS } from "../ui/styles/panels/wrapped-faces";
 

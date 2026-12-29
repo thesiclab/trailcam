@@ -2,22 +2,26 @@ import { afterAll, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { BrowserDownload } from "@oh-my-pi/pi-coding-agent/tools/browser/downloads";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { BrowserDownload } from "@thesiclab/trailcam-coding-agent/tools/browser/downloads";
 import {
 	closeLaunchedBrowser,
 	ensureChromiumExecutable,
 	RENDERER_PRIORITY_ARGS,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
-import { type BrowserHandle, acquireBrowser, releaseBrowser } from "@oh-my-pi/pi-coding-agent/tools/browser/registry";
-import { unpackedExtensionId } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/extension-files";
-import { waitForRelayExtension } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/probe";
-import { type RelayServer, startRelayServer } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/server";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
+import {
+	type BrowserHandle,
+	acquireBrowser,
+	releaseBrowser,
+} from "@thesiclab/trailcam-coding-agent/tools/browser/registry";
+import { unpackedExtensionId } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/extension-files";
+import { waitForRelayExtension } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/probe";
+import { type RelayServer, startRelayServer } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/server";
 import type {
 	WorkerInbound,
 	WorkerInitPayload,
 	WorkerOutbound,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/tab-protocol";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/tab-protocol";
 import {
 	type AcquireTabOptions,
 	type AcquireTabResult,
@@ -26,10 +30,10 @@ import {
 	releaseTab,
 	releaseTabsForOwner,
 	runInTab,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
-import { WorkerCore } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-worker";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools/index";
-import { getPuppeteerDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
+import { WorkerCore } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-worker";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools/index";
+import { getPuppeteerDir } from "@thesiclab/trailcam-utils";
 import puppeteer, { type Browser, type Page, type Protocol } from "puppeteer-core";
 import { type FixtureRelayExtension, prepareRelayExtension } from "./browser-relay-fixture";
 import { chromiumAvailable } from "./chromium-probe";

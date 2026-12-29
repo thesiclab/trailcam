@@ -11,7 +11,7 @@
  * segments on its side (those with `min.w`) give up cells down to their
  * minimum, so a path or a title truncates before its neighbours vanish.
  */
-import type { TspExtent, TspSegProps } from "@oh-my-pi/pi-wire";
+import type { TspExtent, TspSegProps } from "@thesiclab/trailcam-wire";
 import type { UiNode } from "../../node";
 import { spaces, visibleWidth } from "../../text/width";
 import { type Block, definePainter, EMPTY_BLOCK, type Hit, type PaintContext } from "../paint";

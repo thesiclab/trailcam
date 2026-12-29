@@ -1,14 +1,14 @@
 import { describe, expect, it } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import {
 	deliveredImageSize,
 	type ImageTokenization,
 	imageTokens,
 	resolveImageMaxEdge,
 	resolveImageTokenization,
-} from "@oh-my-pi/pi-catalog/compat/image-tokenization";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { isRecord } from "@oh-my-pi/pi-utils/type-guards";
+} from "@thesiclab/trailcam-catalog/compat/image-tokenization";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { isRecord } from "@thesiclab/trailcam-utils/type-guards";
 import rules from "../src/compat/rules.json";
 import { fixtureModel } from "./helpers/ucatalog1";
 

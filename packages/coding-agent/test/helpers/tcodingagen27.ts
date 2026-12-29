@@ -2,8 +2,8 @@ import { afterAll } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { loadLegacyPiModule } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/legacy-pi-compat";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+import { loadLegacyPiModule } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/legacy-pi-compat";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 
 export type Files = Record<string, string>;
 

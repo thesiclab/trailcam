@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { type AssistantMessage, type AssistantMessageEvent, type Context, streamSimple } from "@oh-my-pi/pi-ai";
-import { unregisterCustomApis } from "@oh-my-pi/pi-ai/api-registry";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { type AssistantMessage, type AssistantMessageEvent, type Context, streamSimple } from "@thesiclab/trailcam-ai";
+import { unregisterCustomApis } from "@thesiclab/trailcam-ai/api-registry";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import {
 	buildLocalInferenceMessages,
 	registerLocalInferenceApi,
-} from "@oh-my-pi/pi-coding-agent/tiny/local-inference-api";
-import { tinyModelClient } from "@oh-my-pi/pi-coding-agent/tiny/title-client";
+} from "@thesiclab/trailcam-coding-agent/tiny/local-inference-api";
+import { tinyModelClient } from "@thesiclab/trailcam-coding-agent/tiny/title-client";
 
 const SOURCE_ID = "omp/local-inference";
 const model = getBundledModel("local", "lfm2.5-230m")!;

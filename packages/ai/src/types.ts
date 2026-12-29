@@ -1,7 +1,7 @@
-export * from "@oh-my-pi/pi-catalog/effort";
-export * from "@oh-my-pi/pi-catalog/types";
+export * from "@thesiclab/trailcam-catalog/effort";
+export * from "@thesiclab/trailcam-catalog/types";
 
-import type { Type } from "@oh-my-pi/omptype";
+import type { Type } from "@thesiclab/trailcam-omptype";
 import type { ToolEffect } from "./tool-effects";
 import type { AnthropicSlowModeHooks } from "./providers/anthropic-slow-mode";
 import type {
@@ -34,10 +34,18 @@ import type {
 	ShellResult,
 	WriteArgs,
 	WriteResult,
-} from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
-import type { Effort } from "@oh-my-pi/pi-catalog/effort";
-import type { Api, FetchImpl, KnownApi, Model, Provider, ThinkingBudgets, Usage } from "@oh-my-pi/pi-catalog/types";
-import type { RichTextPart } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
+import type { Effort } from "@thesiclab/trailcam-catalog/effort";
+import type {
+	Api,
+	FetchImpl,
+	KnownApi,
+	Model,
+	Provider,
+	ThinkingBudgets,
+	Usage,
+} from "@thesiclab/trailcam-catalog/types";
+import type { RichTextPart } from "@thesiclab/trailcam-wire";
 import type { ApiKey } from "./auth-retry";
 import type { OAuthRequestIdentity } from "./auth/types";
 import type { BedrockOptions } from "./providers/amazon-bedrock";

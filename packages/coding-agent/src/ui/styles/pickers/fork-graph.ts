@@ -2,7 +2,7 @@
  * Commit-style lane graphs in terminal rows, shared by the pickers that draw a conversation's branches (`/resume`
  * families, `/tree` branches): a row's lanes two cells apiece, its node in its lane, rails down the lanes running on.
  */
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import {
 	type LaneWindow,
 	laneWindow,

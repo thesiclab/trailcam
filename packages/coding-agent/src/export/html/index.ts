@@ -1,9 +1,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { buildSessionTraceFromSnapshots } from "@oh-my-pi/omp-stats/trace";
-import type { SessionTrace } from "@oh-my-pi/omp-stats/types";
-import type { AgentState } from "@oh-my-pi/pi-agent-core";
-import { APP_NAME, isCompiledBinary, isEnoent, VERSION } from "@oh-my-pi/pi-utils";
+import { buildSessionTraceFromSnapshots } from "@thesiclab/trailcam-stats/trace";
+import type { SessionTrace } from "@thesiclab/trailcam-stats/types";
+import type { AgentState } from "@thesiclab/trailcam-agent-core";
+import { APP_NAME, isCompiledBinary, isEnoent, VERSION } from "@thesiclab/trailcam-utils";
 import { COMMITTED_HEAD_CUSTOM_TYPE, type SessionEntry, type SessionHeader } from "../../session/session-entries";
 import { SessionManager } from "../../session/session-manager";
 import type { SessionStorage } from "../../session/session-storage";

@@ -1,7 +1,7 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { afterAll } from "bun:test";
-import { getOAuthProviders } from "@oh-my-pi/pi-ai/oauth";
-import { type Signal, signal, type UiEvent } from "@oh-my-pi/pi-tui";
+import { getOAuthProviders } from "@thesiclab/trailcam-ai/oauth";
+import { type Signal, signal, type UiEvent } from "@thesiclab/trailcam-tui";
 import {
 	type OAuthAuthState,
 	OAuthSelector,

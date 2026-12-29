@@ -6,8 +6,8 @@ import {
 	type MockModel,
 	type MockResponse,
 	streamMock,
-} from "@oh-my-pi/pi-ai/providers/mock";
-import type { AssistantMessage, Context, StreamOptions } from "@oh-my-pi/pi-ai/types";
+} from "@thesiclab/trailcam-ai/providers/mock";
+import type { AssistantMessage, Context, StreamOptions } from "@thesiclab/trailcam-ai/types";
 
 const context = (...texts: string[]): Context => ({
 	systemPrompt: [],

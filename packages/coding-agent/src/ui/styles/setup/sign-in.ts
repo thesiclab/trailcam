@@ -1,6 +1,6 @@
 /** Setup sign-in scene (`omp.setup.sign-in`): the provider sheet with intro and outcome, or the login dialog. */
-import { type Block, defineRolePainter } from "@oh-my-pi/pi-tui/term/paint";
-import { wrap } from "@oh-my-pi/pi-tui/text/width";
+import { type Block, defineRolePainter } from "@thesiclab/trailcam-tui/term/paint";
+import { wrap } from "@thesiclab/trailcam-tui/text/width";
 import { propsOf, roleOf } from "../panels/common";
 
 /** One status line under the sheet. */

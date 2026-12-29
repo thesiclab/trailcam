@@ -14,8 +14,8 @@
  */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { AssistantMessage, Message, ToolResultMessage } from "@oh-my-pi/pi-ai";
-import { hashlineFormatHeader, hashlineFormatNumberedLines } from "@oh-my-pi/pi-natives";
+import type { AssistantMessage, Message, ToolResultMessage } from "@thesiclab/trailcam-ai";
+import { hashlineFormatHeader, hashlineFormatNumberedLines } from "@thesiclab/trailcam-natives";
 import { serializeConversation, TOOL_RESULT_MAX_CHARS } from "../src/snapcompact";
 
 const [seedArg, windowsArg, outDir] = Bun.argv.slice(2);

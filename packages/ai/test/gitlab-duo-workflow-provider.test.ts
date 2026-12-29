@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import { isContextOverflow } from "@oh-my-pi/pi-ai/error";
+import { type } from "@thesiclab/trailcam-omptype";
+import { isContextOverflow } from "@thesiclab/trailcam-ai/error";
 import {
 	buildGitLabDuoWorkflowApprovalStartRequest,
 	buildGitLabDuoWorkflowCreateBody,
@@ -27,8 +27,8 @@ import {
 	runGitLabDuoWorkflowSocket,
 	streamGitLabDuoWorkflow,
 	traceGitLabDuoWorkflow,
-} from "@oh-my-pi/pi-ai/providers/gitlab-duo-workflow";
-import { configureCredentialRedaction } from "@oh-my-pi/pi-ai/providers/transform-messages";
+} from "@thesiclab/trailcam-ai/providers/gitlab-duo-workflow";
+import { configureCredentialRedaction } from "@thesiclab/trailcam-ai/providers/transform-messages";
 import type {
 	AssistantMessage,
 	Context,
@@ -38,11 +38,11 @@ import type {
 	ProviderSessionState,
 	Tool,
 	ToolResultMessage,
-} from "@oh-my-pi/pi-ai/types";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { validateToolArguments } from "@oh-my-pi/pi-ai/utils/validation";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { extractHttpStatusFromError } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/types";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { validateToolArguments } from "@thesiclab/trailcam-ai/utils/validation";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { extractHttpStatusFromError } from "@thesiclab/trailcam-utils";
 import { withEnv } from "./helpers";
 
 beforeAll(() => configureCredentialRedaction(true));

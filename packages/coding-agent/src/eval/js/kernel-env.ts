@@ -20,8 +20,8 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { $which, errorMessage, getBunStubDir, isCompiledBinary, isEnoent, logger } from "@oh-my-pi/pi-utils";
-import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
+import { $which, errorMessage, getBunStubDir, isCompiledBinary, isEnoent, logger } from "@thesiclab/trailcam-utils";
+import { commandEnv } from "@thesiclab/trailcam-utils/bun-options";
 import { resolvePathKey } from "../py/runtime";
 import { TOUCH_ID_ENV, TOUCH_SOCK_ENV, TOUCH_SYNC_ENV } from "../touch-hook/env";
 

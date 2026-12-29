@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "bun:test";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { findUnpackedInstalls, relayChromiumBrowser } from "../../src/tools/browser/relay/chromium-profiles";
 
 afterEach(() => {

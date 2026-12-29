@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { runPluginCommand } from "@oh-my-pi/pi-coding-agent/cli/plugin-cli";
-import { PluginManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/manager";
-import type { InstalledPluginSummary } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace";
-import { MarketplaceManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace";
+import { runPluginCommand } from "@thesiclab/trailcam-coding-agent/cli/plugin-cli";
+import { PluginManager } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/manager";
+import type { InstalledPluginSummary } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace";
+import { MarketplaceManager } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace";
 import { initTheme } from "../src/ui/theme/service";
 
 describe("plugin uninstall dry-run and name resolution (#8178)", () => {

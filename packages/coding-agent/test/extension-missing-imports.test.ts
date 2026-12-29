@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { TRAILCAM_SHEBANG } from "../scripts/bundle-dist";
 import { BUNDLE_RUNTIME_DEPENDENCIES } from "../scripts/bundle-externals";
 import { COMPILED_EXTERNAL_DEPENDENCIES } from "../scripts/compile-binary";
@@ -61,8 +61,11 @@ if (isWorkerHostSelector(process.argv[2])) {
 }
 `;
 
+// Kept apart so that renaming our own packages leaves it alone.
+const LEGACY_SCOPE = `@${"oh-my-pi"}`;
+
 const FILES: Record<string, string> = {
-	"ext/old.ts": 'import * as m from "@oh-my-pi/pi-coding-agent/no-such-path"; export default () => void m;',
+	"ext/old.ts": `import * as m from "${LEGACY_SCOPE}/pi-coding-agent/no-such-path"; export default () => void m;`,
 	"ext/foreign.ts": 'import * as m from "@mariozechner/pi-ai/no-such-path"; export default () => void m;',
 	"ext/renamed.ts": 'import * as m from "@thesiclab/trailcam-ai/no-such-path"; export default () => void m;',
 	"ext/bare.ts": 'import * as m from "absent-package"; export default () => void m;',
@@ -71,7 +74,7 @@ const FILES: Record<string, string> = {
 	"ext/tool.ts": 'import * as m from "absent-tool"; export default () => m;',
 	"agent/commands/probe/index.ts": 'import * as m from "absent-command"; export default () => m;',
 	"ext/host.ts":
-		'import { getAgentDir } from "@oh-my-pi/pi-utils"; import * as natives from "@oh-my-pi/pi-natives"; export default () => { if (!getAgentDir() || !Object.keys(natives).length) throw new Error("no host"); };',
+		`import { getAgentDir } from "${LEGACY_SCOPE}/pi-utils"; import * as natives from "${LEGACY_SCOPE}/pi-natives"; export default () => { if (!getAgentDir() || !Object.keys(natives).length) throw new Error("no host"); };`,
 	"ext/own/own.ts":
 		'import own from "own-package"; export default () => { if (own !== "own") throw new Error("wrong package"); };',
 	"ext/own/node_modules/own-package/package.json": '{ "name": "own-package", "version": "1.0.0", "main": "index.js" }',
@@ -79,7 +82,7 @@ const FILES: Record<string, string> = {
 };
 
 const MISSING: Record<string, string> = {
-	"ext/old.ts": "@oh-my-pi/pi-coding-agent/no-such-path",
+	"ext/old.ts": `${LEGACY_SCOPE}/pi-coding-agent/no-such-path`,
 	"ext/foreign.ts": "@mariozechner/pi-ai/no-such-path",
 	"ext/renamed.ts": "@thesiclab/trailcam-ai/no-such-path",
 	"ext/bare.ts": "absent-package",
@@ -200,7 +203,7 @@ describe.skipIf(process.platform === "win32")("an extension import that cannot b
 			await fs.mkdir(path.dirname(path.join(modules, name)), { recursive: true });
 			await fs.symlink(await fs.realpath(path.join(repo, "node_modules", name)), path.join(modules, name));
 		}
-		for (const name of ["@oh-my-pi/pi-coding-agent", "@oh-my-pi/pi-ai"]) {
+		for (const name of [`${LEGACY_SCOPE}/pi-coding-agent`, `${LEGACY_SCOPE}/pi-ai`]) {
 			await Bun.write(path.join(modules, name, "package.json"), JSON.stringify({ name, version: "1.0.0" }));
 			await Bun.write(
 				path.join(modules, name, "no-such-path.js"),

@@ -8,7 +8,7 @@
  * signature tests substitute for a synthetic stream. The injectable process
  * output hooks live here too.
  */
-import type { ResolvedThinkingLevel } from "@oh-my-pi/pi-agent-core";
+import type { ResolvedThinkingLevel } from "@thesiclab/trailcam-agent-core";
 import type {
 	Api,
 	ApiKeyResolver,
@@ -18,10 +18,10 @@ import type {
 	Context,
 	Model,
 	SimpleStreamOptions,
-} from "@oh-my-pi/pi-ai";
-import { buildModelProviderPriorityRank } from "@oh-my-pi/pi-catalog/identity";
-import { getProjectDir, logger } from "@oh-my-pi/pi-utils";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+} from "@thesiclab/trailcam-ai";
+import { buildModelProviderPriorityRank } from "@thesiclab/trailcam-catalog/identity";
+import { getProjectDir, logger } from "@thesiclab/trailcam-utils";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import type { ApiKeyResolverModel } from "../config/api-key-resolver";
 import { ModelRegistry } from "../config/model-registry";
 import { formatModelString, getModelMatchPreferences, resolveCliModel } from "../config/model-resolver";

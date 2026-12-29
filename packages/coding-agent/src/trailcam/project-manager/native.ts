@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import type { Model } from "@oh-my-pi/pi-ai";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import type { Model } from "@thesiclab/trailcam-ai";
 import type { Settings } from "../../config/settings";
 import { formatModelStringWithRouting } from "../../config/model-resolver";
 import type { ExtensionContext, ToolDefinition } from "../../extensibility/extensions/types";

@@ -14,8 +14,8 @@
  * shown, and (TUI only) where manual code input comes from.
  */
 import * as path from "node:path";
-import { getMCPConfigPath, getProjectDir, toError } from "@oh-my-pi/pi-utils";
-import type { OAuthController } from "@oh-my-pi/pi-ai/oauth/types";
+import { getMCPConfigPath, getProjectDir, toError } from "@thesiclab/trailcam-utils";
+import type { OAuthController } from "@thesiclab/trailcam-ai/oauth/types";
 import { expandEnvVarsDeep } from "../discovery/helpers";
 import { executablePolicy } from "../extensibility/executable-policy";
 import { connectToServer, disconnectServer } from "./client";

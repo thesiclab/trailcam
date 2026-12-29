@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { crc32 } from "@oh-my-pi/pi-ai/providers/aws-eventstream";
-import { type KiroOptions, streamKiro } from "@oh-my-pi/pi-ai/providers/kiro/stream";
-import type { KiroRequest } from "@oh-my-pi/pi-ai/providers/kiro/transform";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { Context, FetchImpl, Model } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { encodeKiroCredential } from "@oh-my-pi/pi-catalog/wire/kiro";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { crc32 } from "@thesiclab/trailcam-ai/providers/aws-eventstream";
+import { type KiroOptions, streamKiro } from "@thesiclab/trailcam-ai/providers/kiro/stream";
+import type { KiroRequest } from "@thesiclab/trailcam-ai/providers/kiro/transform";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type { Context, FetchImpl, Model } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { encodeKiroCredential } from "@thesiclab/trailcam-catalog/wire/kiro";
 import { testModel } from "./helpers/uai2";
 
 const MODEL_ENDPOINT = "https://runtime.us-east-1.kiro.dev/";

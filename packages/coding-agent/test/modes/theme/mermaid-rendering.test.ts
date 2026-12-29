@@ -1,11 +1,11 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import { plainRows } from "@oh-my-pi/pi-tui/testing/cells";
-import { renderMarkdown } from "@oh-my-pi/pi-tui/text/markdown/index";
-import { mermaidRows } from "@oh-my-pi/pi-tui/text/markdown/mermaid";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { plainRows } from "@thesiclab/trailcam-tui/testing/cells";
+import { renderMarkdown } from "@thesiclab/trailcam-tui/text/markdown/index";
+import { mermaidRows } from "@thesiclab/trailcam-tui/text/markdown/mermaid";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import { Settings } from "../../../src/config/settings";
 import { buildSystemPrompt } from "../../../src/system-prompt";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 
 const restoreTheme = currentTheme();
 afterAll(() => setCurrentTheme(restoreTheme));

@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as path from "node:path";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { initializeWithSettings, reset as resetDiscoveryCache } from "@oh-my-pi/pi-coding-agent/discovery";
-import { readMCPConfigFile, setMcpServerEnabled, setServerDisabled } from "@oh-my-pi/pi-coding-agent/mcp/config-writer";
-import { loadAllExtensions } from "@oh-my-pi/pi-coding-agent/modes/components/extensions/state-manager";
-import { __resetDirsFromEnvForTests, getMCPConfigPath, setAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { initializeWithSettings, reset as resetDiscoveryCache } from "@thesiclab/trailcam-coding-agent/discovery";
+import {
+	readMCPConfigFile,
+	setMcpServerEnabled,
+	setServerDisabled,
+} from "@thesiclab/trailcam-coding-agent/mcp/config-writer";
+import { loadAllExtensions } from "@thesiclab/trailcam-coding-agent/modes/components/extensions/state-manager";
+import { __resetDirsFromEnvForTests, getMCPConfigPath, setAgentDir, TempDir } from "@thesiclab/trailcam-utils";
 
 // #3827: the dashboard must honor the same disabled inputs as the MCP runtime.
 describe("MCP dashboard state", () => {

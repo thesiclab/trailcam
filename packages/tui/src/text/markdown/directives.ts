@@ -10,7 +10,7 @@ import {
 	type Token,
 	type TokenizerAndRendererExtension,
 	type TokenizerThis,
-} from "@oh-my-pi/pi-utils/marked";
+} from "@thesiclab/trailcam-utils/marked";
 
 /** A rich block's canonical name (aliases resolved). */
 export type DirectiveName =

@@ -1,7 +1,7 @@
 /** `think`: the reasoning as Markdown in the thinking face, one cell in; nothing while empty. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, EMPTY_BLOCK, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { renderMarkdown } from "@oh-my-pi/pi-tui/text/markdown/index";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, EMPTY_BLOCK, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { renderMarkdown } from "@thesiclab/trailcam-tui/text/markdown/index";
 import { defineToolLook } from "./look";
 
 function paintThink(node: UiNode, cx: PaintContext): Block {

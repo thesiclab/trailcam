@@ -1,9 +1,9 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Process } from "@oh-my-pi/pi-natives";
-import { isRecord, logger, WhichCachePolicy } from "@oh-my-pi/pi-utils";
-import { OWN_BUN_ARGS } from "@oh-my-pi/pi-utils/bun-options";
+import { Process } from "@thesiclab/trailcam-natives";
+import { isRecord, logger, WhichCachePolicy } from "@thesiclab/trailcam-utils";
+import { OWN_BUN_ARGS } from "@thesiclab/trailcam-utils/bun-options";
 import { hasRootMarkers, parseConfigContent, resolveCommand } from "../lsp/config";
 import { type ConfigFileAdapter, configFileSources } from "../utils/config-file-sources";
 import DEFAULTS from "./defaults.json" with { type: "json" };

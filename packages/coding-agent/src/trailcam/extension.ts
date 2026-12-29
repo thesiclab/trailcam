@@ -1,9 +1,9 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
-import { lookup } from "@oh-my-pi/pi-coding-agent/config/registry";
-import { getCustomThemesDir } from "@oh-my-pi/pi-utils/dirs";
-import { isEexist } from "@oh-my-pi/pi-utils/fs-error";
+import type { ExtensionAPI } from "@thesiclab/trailcam-coding-agent";
+import { lookup } from "@thesiclab/trailcam-coding-agent/config/registry";
+import { getCustomThemesDir } from "@thesiclab/trailcam-utils/dirs";
+import { isEexist } from "@thesiclab/trailcam-utils/fs-error";
 import { trailcamThemes } from "./themes";
 
 export default async function trailcam(pi: ExtensionAPI): Promise<void> {

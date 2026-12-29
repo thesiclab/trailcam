@@ -1,5 +1,5 @@
 import { describe, expect, it, spyOn } from "bun:test";
-import { type CliConfig, type CommandCtor, type CommandMetadata, renderRootHelp } from "@oh-my-pi/pi-utils/cli";
+import { type CliConfig, type CommandCtor, type CommandMetadata, renderRootHelp } from "@thesiclab/trailcam-utils/cli";
 import { commands } from "../src/cli-commands";
 
 function captureStdout(render: () => void): string {

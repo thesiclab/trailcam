@@ -13,7 +13,7 @@
  */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { formatBytes, getReportsDir, isEnoent, logger, withTimeout } from "@oh-my-pi/pi-utils";
+import { formatBytes, getReportsDir, isEnoent, logger, withTimeout } from "@thesiclab/trailcam-utils";
 import { AgentRegistry, MAIN_AGENT_ID } from "../registry/agent-registry";
 import type { AgentSessionHandle } from "../session/agent-session-handle";
 import { existingSubagentWorkerPool } from "../thread/subagent-worker";

@@ -1,7 +1,7 @@
-import type { UsageLimit, UsageReport } from "@oh-my-pi/pi-ai";
-import { matchesUsageAccount } from "@oh-my-pi/pi-ai/auth/usage-report";
+import type { UsageLimit, UsageReport } from "@thesiclab/trailcam-ai";
+import { matchesUsageAccount } from "@thesiclab/trailcam-ai/auth/usage-report";
 import type { AuthStorage, OAuthAccountIdentity } from "../../session/auth-storage";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 
 /** Codex's orgName is the login-time plan, not a workspace name. */
 export function codexUsagePlan(report: UsageReport): string | undefined {

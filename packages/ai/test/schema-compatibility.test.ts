@@ -4,7 +4,7 @@ import {
 	normalizeSchemaForGoogle,
 	validateSchemaCompatibility,
 	validateStrictSchemaEnforcement,
-} from "@oh-my-pi/pi-ai/utils/schema";
+} from "@thesiclab/trailcam-ai/utils/schema";
 
 it.each([
 	[

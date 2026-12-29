@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { customToolInput, wireGrammarDefinition } from "@oh-my-pi/pi-ai/providers/grammar";
-import type { CustomToolFormat, Tool, ToolCall } from "@oh-my-pi/pi-ai/types";
-import { validateToolArguments } from "@oh-my-pi/pi-ai/utils/validation";
+import { type } from "@thesiclab/trailcam-omptype";
+import { customToolInput, wireGrammarDefinition } from "@thesiclab/trailcam-ai/providers/grammar";
+import type { CustomToolFormat, Tool, ToolCall } from "@thesiclab/trailcam-ai/types";
+import { validateToolArguments } from "@thesiclab/trailcam-ai/utils/validation";
 
 /** A format that never spells the closer: the wire grammar admits it, the input loses it. */
 const FREE: CustomToolFormat = { syntax: "lark", definition: "start: ROW+\nROW: /[^\\n]*\\n/" };

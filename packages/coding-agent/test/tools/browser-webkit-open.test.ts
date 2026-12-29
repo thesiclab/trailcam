@@ -4,13 +4,13 @@
  */
 import { afterEach, describe, expect, it, spyOn, vi } from "bun:test";
 import * as os from "node:os";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { createBrowserPrelude } from "@oh-my-pi/pi-coding-agent/tools/browser";
-import * as launch from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
-import * as registry from "@oh-my-pi/pi-coding-agent/tools/browser/registry";
-import * as supervisor from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
-import * as install from "@oh-my-pi/pi-coding-agent/tools/browser/webkit/install";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools/index";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { createBrowserPrelude } from "@thesiclab/trailcam-coding-agent/tools/browser";
+import * as launch from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
+import * as registry from "@thesiclab/trailcam-coding-agent/tools/browser/registry";
+import * as supervisor from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
+import * as install from "@thesiclab/trailcam-coding-agent/tools/browser/webkit/install";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools/index";
 import { isolateEnv } from "../helpers/Ucodingagen6";
 import { createFakeHost, type FakeHost, type FakeHostMode, isProcessAlive } from "./webkit-fake-host";
 

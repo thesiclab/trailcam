@@ -14,9 +14,9 @@
  * Throws on any failure (no judge, no key, unparseable output, abort/timeout);
  * the caller falls back to a concrete level and continues the turn.
  */
-import type { AgentTelemetryConfig } from "@oh-my-pi/pi-agent-core";
-import { type ChoiceQuestion, Effort, judgeQuestions, type Model, renderQuestion } from "@oh-my-pi/pi-ai";
-import { getSupportedEfforts } from "@oh-my-pi/pi-catalog/model-thinking";
+import type { AgentTelemetryConfig } from "@thesiclab/trailcam-agent-core";
+import { type ChoiceQuestion, Effort, judgeQuestions, type Model, renderQuestion } from "@thesiclab/trailcam-ai";
+import { getSupportedEfforts } from "@thesiclab/trailcam-catalog/model-thinking";
 import type { ModelRegistry } from "../config/model-registry";
 import type { Settings } from "../config/settings";
 import { type JudgmentUsage, resolveJudge, sharedJudgmentCache } from "../judgment";

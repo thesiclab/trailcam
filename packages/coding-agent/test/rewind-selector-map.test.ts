@@ -1,7 +1,7 @@
 /** The rewind selector's fork column heads, counting the branches under them. */
 import { afterEach, describe, expect, it } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { SessionMessageEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { SessionMessageEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
 import { RewindSelector } from "../src/ui/overlays/pickers/rewind-selector";
 import { type LayerTerminal, mountLayer } from "./helpers/layer-terminal";
 

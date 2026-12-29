@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { ASYNC_JOB_MANAGER_SHUTDOWN_REASON, AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import { logger } from "@oh-my-pi/pi-utils";
+import { ASYNC_JOB_MANAGER_SHUTDOWN_REASON, AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import { logger } from "@thesiclab/trailcam-utils";
 import type { AgentSessionConfig } from "../src/session/agent-session-types";
 import { useSessionHarness } from "./helpers/agent-session-8";
 

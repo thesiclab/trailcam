@@ -2,7 +2,7 @@ import { expect, it } from "bun:test";
 import {
 	skillPromptTitleInput,
 	titleTextFromSkillPrompt,
-} from "@oh-my-pi/pi-coding-agent/session/transcript/skill-title-input";
+} from "@thesiclab/trailcam-coding-agent/session/transcript/skill-title-input";
 import { formatTitleConversationContext } from "../../src/tiny/message-preproc";
 
 const args = "issues/07-manual-llm.md 创建临时工作树实现";

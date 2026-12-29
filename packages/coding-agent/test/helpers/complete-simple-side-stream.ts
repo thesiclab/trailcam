@@ -1,6 +1,6 @@
-import type { StreamFn } from "@oh-my-pi/pi-agent-core";
-import * as ai from "@oh-my-pi/pi-ai";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
+import type { StreamFn } from "@thesiclab/trailcam-agent-core";
+import * as ai from "@thesiclab/trailcam-ai";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
 
 /**
  * A session `sideStreamFn` that answers each side request (compaction included) from `ai.completeSimple`,

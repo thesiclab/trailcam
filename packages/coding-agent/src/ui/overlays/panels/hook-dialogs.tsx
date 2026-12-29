@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The text prompts extensions and tools open: {@link HookInput} (one line,
  * optionally secret and timed) and {@link HookEditor} (multi-line, prompt
@@ -9,7 +9,7 @@
  * sends the same). With `tui.vimMode` the hook editor's box is a Vim box:
  * Escape first leaves Insert mode, and only a quiet Normal mode cancels.
  */
-import type { ImageContent } from "@oh-my-pi/pi-ai";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
 import {
 	type Accessor,
 	type JSXNode,
@@ -19,10 +19,10 @@ import {
 	signal,
 	type TextEdit,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import type { EditorTerm } from "@oh-my-pi/pi-tui/term/painters/editor";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import { isSingleGrapheme } from "@oh-my-pi/pi-utils/graphemes";
+} from "@thesiclab/trailcam-tui";
+import type { EditorTerm } from "@thesiclab/trailcam-tui/term/painters/editor";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import { isSingleGrapheme } from "@thesiclab/trailcam-utils/graphemes";
 import type { HookEditorOptions } from "../../../modes/view-model/overlays/hook-editor";
 import {
 	compactImageMarkers,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import type { Tool, ToolChoice } from "@oh-my-pi/pi-ai/types";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { Tool, ToolChoice } from "@thesiclab/trailcam-ai/types";
 import { capturePayload, completionsModel, userContext } from "./helpers/tai8";
 
 const coverageTool: Tool = {

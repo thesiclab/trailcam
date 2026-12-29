@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { expect, it } from "bun:test";
-import type { JudgmentRequest } from "@oh-my-pi/pi-ai";
-import { TempDir } from "@oh-my-pi/pi-utils/temp";
+import type { JudgmentRequest } from "@thesiclab/trailcam-ai";
+import { TempDir } from "@thesiclab/trailcam-utils/temp";
 import { JudgmentCache, judgmentStateId } from "../src/judgment/cache";
 import { migrateJudgmentCache } from "../src/judgment/cache-migration";
 import { JUDGMENT_SAMPLES_PER_QUESTION } from "../src/judgment/cache-prune";

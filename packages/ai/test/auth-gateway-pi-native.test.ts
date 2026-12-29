@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from "bun:test";
-import { noStoreErrorResponse } from "@oh-my-pi/pi-ai/auth-gateway/http";
-import { encodeStream, parseRequest } from "@oh-my-pi/pi-ai/providers/pi-native-server";
+import { noStoreErrorResponse } from "@thesiclab/trailcam-ai/auth-gateway/http";
+import { encodeStream, parseRequest } from "@thesiclab/trailcam-ai/providers/pi-native-server";
 import type {
 	AssistantMessage,
 	AssistantMessageEvent,
 	AssistantMessageEventStream,
 	Context,
 	SimpleStreamOptions,
-} from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+} from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import { assistant, eventsFor, rawStream, readSse, startGateway, startMockGateway, usage } from "./helpers/tai7";
 
 const context: Context = {

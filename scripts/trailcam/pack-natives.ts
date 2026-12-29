@@ -5,9 +5,7 @@
  *
  * Usage: bun scripts/trailcam/pack-natives.ts <dir with natives-<platform>/*.node>
  *
- * The code keeps importing `@oh-my-pi/pi-natives`; packages install ours under
- * that name with an npm alias, so upstream merges stay free of renames. The
- * version is `natives` in trailcam.version.json, stamped into every addon
+ * The version is `natives` in trailcam.version.json, stamped into every addon
  * because the loader refuses an addon of another version.
  */
 import * as fs from "node:fs/promises";
@@ -22,7 +20,6 @@ import { prepareNativeCorePackage } from "../ci-release-publish";
 import { stampNativeVersion } from "../stamp-native-version";
 
 export const NATIVES_PACKAGE = "@thesiclab/trailcam-natives";
-export const UPSTREAM_PACKAGE = "@oh-my-pi/pi-natives";
 const root = path.resolve(import.meta.dir, "../..");
 const natives = path.join(root, "packages/natives");
 
@@ -71,9 +68,7 @@ export async function packNatives(source: string, destination: string, version: 
 		await prepareNativeCorePackage(stage, true);
 		await identify(stage, NATIVES_PACKAGE, version, {
 			description: "Native code of Trailcam",
-			optionalDependencies: Object.fromEntries(
-				leaves.map(({ tag }) => [`${UPSTREAM_PACKAGE}-${tag}`, `npm:${NATIVES_PACKAGE}-${tag}@${version}`]),
-			),
+			optionalDependencies: Object.fromEntries(leaves.map(({ tag }) => [`${NATIVES_PACKAGE}-${tag}`, version])),
 		});
 		// Platform packages first: the main one depends on them.
 		const packages = leaves.map(leaf => ({ dir: leaf.dir, name: `${NATIVES_PACKAGE}-${leaf.tag}` }));

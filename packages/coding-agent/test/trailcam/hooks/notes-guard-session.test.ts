@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { $ } from "bun";
 import { EssenceProfile } from "../../../src/trailcam/essence/consent";
 import { type Call, launcher, scriptedHome, session, spawn } from "../../helpers/scripted-home";

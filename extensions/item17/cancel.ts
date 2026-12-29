@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import { connect } from "node:net";
 import * as path from "node:path";
-import type { ExtensionUIContext } from "@oh-my-pi/pi-coding-agent";
+import type { ExtensionUIContext } from "@thesiclab/trailcam-coding-agent";
 import { isRecord } from "./api";
 import type { Queue } from "./indicator";
 

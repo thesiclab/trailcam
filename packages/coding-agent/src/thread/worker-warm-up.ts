@@ -13,7 +13,7 @@
  *    a private agent registry (nothing reaches main's), an in-memory session
  *    manager, a derived settings overlay with auto-learn off, no extensions, MCP, LSP, IRC, or UI, and no prompt.
  */
-import { getAgentDir, logger } from "@oh-my-pi/pi-utils";
+import { getAgentDir, logger } from "@thesiclab/trailcam-utils";
 import { discoverAdvisorConfigs } from "../advisor/config";
 import { discoverWatchdogFiles } from "../advisor/watchdog";
 import { cfgGitChildRepoDiscovery } from "../modes/settings";

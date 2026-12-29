@@ -1,11 +1,14 @@
 import { expect, test } from "bun:test";
-import { seedModels } from "@oh-my-pi/pi-catalog/compat/providers";
-import { resolveProviderModels } from "@oh-my-pi/pi-catalog/model-manager";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { DEFAULT_MODEL_PER_PROVIDER, PROVIDER_DESCRIPTORS } from "@oh-my-pi/pi-catalog/provider-models/descriptors";
-import { filterModelsDevCatalogRows } from "@oh-my-pi/pi-catalog/provider-models/models-dev-policies";
-import { bedrockMantleModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
-import type { FetchImpl } from "@oh-my-pi/pi-catalog/types";
+import { seedModels } from "@thesiclab/trailcam-catalog/compat/providers";
+import { resolveProviderModels } from "@thesiclab/trailcam-catalog/model-manager";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import {
+	DEFAULT_MODEL_PER_PROVIDER,
+	PROVIDER_DESCRIPTORS,
+} from "@thesiclab/trailcam-catalog/provider-models/descriptors";
+import { filterModelsDevCatalogRows } from "@thesiclab/trailcam-catalog/provider-models/models-dev-policies";
+import { bedrockMantleModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
+import type { FetchImpl } from "@thesiclab/trailcam-catalog/types";
 import { fixtureModel } from "./helpers/ucatalog1";
 
 const mantle = "bedrock-mantle";

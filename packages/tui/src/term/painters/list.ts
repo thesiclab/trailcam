@@ -6,7 +6,7 @@
  * `max` keeps the first items under a `… N more` row; `empty` shows when
  * there are none.
  */
-import type { TspItemProps, TspListProps, TspTone } from "@oh-my-pi/pi-wire";
+import type { TspItemProps, TspListProps, TspTone } from "@thesiclab/trailcam-wire";
 import type { UiNode } from "../../node";
 import type { Theme } from "../../theme/contract";
 import { padTo, truncate, visibleWidth } from "../../text/width";

@@ -1,5 +1,5 @@
-import { AudioPlayback } from "@oh-my-pi/pi-natives";
-import { logger } from "@oh-my-pi/pi-utils";
+import { AudioPlayback } from "@thesiclab/trailcam-natives";
+import { logger } from "@thesiclab/trailcam-utils";
 import { KEYGEN_SONG } from "./music/song";
 import { TrackerSynth } from "./music/tracker";
 

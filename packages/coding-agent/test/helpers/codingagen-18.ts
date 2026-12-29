@@ -1,8 +1,8 @@
 import * as path from "node:path";
 import * as vm from "node:vm";
-import { $which } from "@oh-my-pi/pi-utils";
-import { type Document, parseHTML } from "@oh-my-pi/pi-utils/dom";
-import { Marked } from "@oh-my-pi/pi-utils/marked";
+import { $which } from "@thesiclab/trailcam-utils";
+import { type Document, parseHTML } from "@thesiclab/trailcam-utils/dom";
+import { Marked } from "@thesiclab/trailcam-utils/marked";
 import { PYTHON_INTERRUPT_EVENT_ENV, WindowsInterruptEvent } from "../../src/eval/py/windows-interrupt";
 import { compactionEntryLabel } from "../../src/session/compaction/transcript-label";
 import { portableCompactionSymbols } from "../../src/session/compaction/portable-symbols";

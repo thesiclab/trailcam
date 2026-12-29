@@ -1,4 +1,4 @@
-import type { Usage } from "@oh-my-pi/pi-ai";
+import type { Usage } from "@thesiclab/trailcam-ai";
 
 /**
  * Minimum prefix the previous turn must have READ back from cache before a

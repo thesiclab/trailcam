@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, it, spyOn } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { disposeAllVmContexts } from "@oh-my-pi/pi-coding-agent/eval/js/context-manager";
-import * as toolBridge from "@oh-my-pi/pi-coding-agent/eval/js/tool-bridge";
-import { createBrowserPrelude } from "@oh-my-pi/pi-coding-agent/tools/browser";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { disposeAllVmContexts } from "@thesiclab/trailcam-coding-agent/eval/js/context-manager";
+import * as toolBridge from "@thesiclab/trailcam-coding-agent/eval/js/tool-bridge";
+import { createBrowserPrelude } from "@thesiclab/trailcam-coding-agent/tools/browser";
 import {
 	getTab,
 	listTabs,
@@ -10,9 +10,9 @@ import {
 	releaseTab,
 	runInTab,
 	type WorkerTabSession,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
-import type { WorkerInbound } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-protocol";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools/index";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
+import type { WorkerInbound } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-protocol";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools/index";
 import { rejectionOf } from "../helpers/rejection";
 import { chromiumAvailable } from "./chromium-probe";
 

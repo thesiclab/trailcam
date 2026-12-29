@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "bun:test";
-import { BROKER_CALLBACK_PORT_ENV } from "@oh-my-pi/pi-ai/registry/engine/oauth-code";
-import { remoteLoginSshArgs } from "@oh-my-pi/pi-coding-agent/cli/auth-broker-cli";
+import { BROKER_CALLBACK_PORT_ENV } from "@thesiclab/trailcam-ai/registry/engine/oauth-code";
+import { remoteLoginSshArgs } from "@thesiclab/trailcam-coding-agent/cli/auth-broker-cli";
 import { restoreEnvValue } from "./helpers/settings-test-state";
 
 const env = "PI_ANTHROPIC_OAUTH_CALLBACK_PORT";

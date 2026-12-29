@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import { cfgConfirmExit } from "@oh-my-pi/pi-coding-agent/modes/settings";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import { cfgConfirmExit } from "@thesiclab/trailcam-coding-agent/modes/settings";
 import { createInputContext } from "./helpers/tcodingagen16";
 
 beforeEach(async () => {

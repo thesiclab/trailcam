@@ -1,7 +1,7 @@
 import { describe, expect, it, spyOn } from "bun:test";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai/types";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai/types";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
 
 function createPartial(text = ""): AssistantMessage {
 	return {

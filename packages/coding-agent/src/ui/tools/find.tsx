@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Find (semantic search): `Find “retry budget”  12 hits · 2 files`, then the
  * hits by relevance: a score bar, the file, how much was judged, and the
@@ -8,8 +8,8 @@
  * Terminal look: `find` (`src/ui/styles/tools/find.ts`).
  */
 import * as nodePath from "node:path";
-import type { TspText, TspTone } from "@oh-my-pi/pi-wire";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
+import type { TspText, TspTone } from "@thesiclab/trailcam-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
 import type { FindCoverage, FindLexicalMatch } from "../../tools/details/find";
 import { splitUrlScheme } from "../../internal-urls/url-scheme";
 import type { ToolHead, ToolPresenter, ToolView } from "./contract";

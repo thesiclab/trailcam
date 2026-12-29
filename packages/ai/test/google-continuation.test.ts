@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { streamGoogle } from "@oh-my-pi/pi-ai/providers/google";
-import { CONTINUATION_MAX_ATTEMPTS } from "@oh-my-pi/pi-ai/providers/google-shared";
-import type { AssistantMessage, Context, FetchImpl, Model } from "@oh-my-pi/pi-ai/types";
+import { streamGoogle } from "@thesiclab/trailcam-ai/providers/google";
+import { CONTINUATION_MAX_ATTEMPTS } from "@thesiclab/trailcam-ai/providers/google-shared";
+import type { AssistantMessage, Context, FetchImpl, Model } from "@thesiclab/trailcam-ai/types";
 import { bodyFetch, sseResponse } from "./helpers/tai12";
 import { userMessage, testModel } from "./helpers/uai7";
 

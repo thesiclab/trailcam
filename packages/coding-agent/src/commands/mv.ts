@@ -1,4 +1,4 @@
-import { Args, CliUsageError, Command, Flags } from "@oh-my-pi/pi-utils/cli";
+import { Args, CliUsageError, Command, Flags } from "@thesiclab/trailcam-utils/cli";
 import { mvHelp } from "../cli/command-help";
 import { moveProject } from "../session/project-move";
 

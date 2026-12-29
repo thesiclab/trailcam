@@ -1,11 +1,11 @@
 import { afterAll, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, ImageContent, ProviderPayload } from "@oh-my-pi/pi-ai";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { getBlobsDir, isRecord, TempDir } from "@oh-my-pi/pi-utils";
-import { PRESERVE_KEY } from "@oh-my-pi/snapcompact";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, ImageContent, ProviderPayload } from "@thesiclab/trailcam-ai";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { getBlobsDir, isRecord, TempDir } from "@thesiclab/trailcam-utils";
+import { PRESERVE_KEY } from "@thesiclab/trailcam-snapcompact";
 
 function assistant(content: AssistantMessage["content"], overrides: Partial<AssistantMessage> = {}): AssistantMessage {
 	return {

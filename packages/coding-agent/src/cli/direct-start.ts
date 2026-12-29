@@ -6,8 +6,8 @@
  * Windows cannot replace a process; there the supervisor hands the arguments to terminal sessions.
  */
 import * as path from "node:path";
-import { ENTRY_BUN_ARGS } from "@oh-my-pi/pi-utils/bun-options";
-import { isWorkerHostSelector } from "@oh-my-pi/pi-utils/worker-host";
+import { ENTRY_BUN_ARGS } from "@thesiclab/trailcam-utils/bun-options";
+import { isWorkerHostSelector } from "@thesiclab/trailcam-utils/worker-host";
 import { replaceProcess, runtimeFlagsForRespawn } from "./restart-supervisor";
 
 /** The npm bundle is one file, so there the entry is this module. */

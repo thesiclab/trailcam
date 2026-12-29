@@ -1,7 +1,7 @@
-import { getAgentDir, isRecord } from "@oh-my-pi/pi-utils";
+import { getAgentDir, isRecord } from "@thesiclab/trailcam-utils";
 import type { Settings } from "../../config/settings";
 import * as path from "node:path";
-import { expandTilde } from "@oh-my-pi/pi-utils/path";
+import { expandTilde } from "@thesiclab/trailcam-utils/path";
 import type { ExtensionAPI, ExtensionUIContext, ToolResultEvent } from "../../extensibility/extensions/types";
 import type { SessionStopEvent } from "../../extensibility/shared-events";
 import { shippedHookOn } from "../hooks/shipped";

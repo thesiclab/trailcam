@@ -1,5 +1,5 @@
-import { RpcClient, type RpcClientOptions } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-client";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { RpcClient, type RpcClientOptions } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-client";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 /**
  * Start an RpcClient against a scripted fake RPC server. The script announces `ready`, parses

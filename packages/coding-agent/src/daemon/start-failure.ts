@@ -6,7 +6,7 @@
  * across every caller instead of spawning, and logging, one daemon per dial.
  */
 import * as fs from "node:fs/promises";
-import { errorMessage, isEnoent, isRecord } from "@oh-my-pi/pi-utils";
+import { errorMessage, isEnoent, isRecord } from "@thesiclab/trailcam-utils";
 import { daemonDir, daemonEndpoint, daemonStartFailurePath, daemonTcpAddress } from "./paths";
 import { DAEMON_DIR_ENV, DAEMON_TCP_ENV } from "./protocol";
 

@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { TaskTool, taskSchema } from "@oh-my-pi/pi-coding-agent/task";
-import { loadBundledAgents } from "@oh-my-pi/pi-coding-agent/task/agents";
-import { cfgTaskPerCallModel, cfgTaskPerCallModelAllow } from "@oh-my-pi/pi-coding-agent/task/settings";
-import { getTaskSchema } from "@oh-my-pi/pi-coding-agent/task/types";
-import type { AgentDefinition } from "@oh-my-pi/pi-coding-agent/task/types";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { TaskTool, taskSchema } from "@thesiclab/trailcam-coding-agent/task";
+import { loadBundledAgents } from "@thesiclab/trailcam-coding-agent/task/agents";
+import { cfgTaskPerCallModel, cfgTaskPerCallModelAllow } from "@thesiclab/trailcam-coding-agent/task/settings";
+import { getTaskSchema } from "@thesiclab/trailcam-coding-agent/task/types";
+import type { AgentDefinition } from "@thesiclab/trailcam-coding-agent/task/types";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import { mockDiscovery, taskSession } from "../helpers/Ucodingagen10";
 
 let taskSchemaSessionIndex = 0;

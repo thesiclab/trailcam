@@ -1,9 +1,9 @@
 import { expect, it } from "bun:test";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { BlobStore } from "../../src/session/blob-store";
 import { prepareEntryForPersistence, TRUNCATION_NOTICE } from "../../src/session/session-persistence";
 import { assistantMsg } from "../utilities";
-import type { ProgressiveShakeItem, ShakeRegion } from "@oh-my-pi/pi-agent-core/compaction";
+import type { ProgressiveShakeItem, ShakeRegion } from "@thesiclab/trailcam-agent-core/compaction";
 import type { SessionEntry, SessionMessageEntry } from "../../src/session/session-entries";
 import { projectShakeBranch, SHAKE_DELTA_TYPE, shakePlanDelta, type ShakeDelta } from "../../src/session/shake-delta";
 

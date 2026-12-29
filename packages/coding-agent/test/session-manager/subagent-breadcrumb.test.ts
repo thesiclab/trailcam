@@ -3,10 +3,10 @@ import * as fs from "node:fs";
 import * as fsp from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { readTerminalBreadcrumbEntry } from "@oh-my-pi/pi-coding-agent/session/session-paths";
-import { getTerminalId } from "@oh-my-pi/pi-coding-agent/utils/ttyid";
-import { getConfigRootDir, getTerminalSessionsDir, setAgentDir } from "@oh-my-pi/pi-utils";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { readTerminalBreadcrumbEntry } from "@thesiclab/trailcam-coding-agent/session/session-paths";
+import { getTerminalId } from "@thesiclab/trailcam-coding-agent/utils/ttyid";
+import { getConfigRootDir, getTerminalSessionsDir, setAgentDir } from "@thesiclab/trailcam-utils";
 
 import { makeAssistantMessage } from "./helpers";
 

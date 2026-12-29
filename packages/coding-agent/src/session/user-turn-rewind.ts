@@ -1,8 +1,8 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import { isFsError, isRecord, logger } from "@oh-my-pi/pi-utils";
-import type { RichText } from "@oh-my-pi/pi-wire";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import { isFsError, isRecord, logger } from "@thesiclab/trailcam-utils";
+import type { RichText } from "@thesiclab/trailcam-wire";
 import { type LocalProtocolOptions, resolveLocalUrlToPath } from "../internal-urls/local-protocol";
 import { imageAttachmentSource, tagImageAttachmentSource } from "../utils/image-source";
 import {

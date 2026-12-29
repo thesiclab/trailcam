@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach } from "bun:test";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai";
 import {
 	AuthBrokerClient,
 	type AuthBrokerClientOptions,
@@ -9,9 +9,9 @@ import {
 	type FetchSnapshotOptions,
 	type FetchSnapshotResult,
 	startAuthBroker,
-} from "@oh-my-pi/pi-ai/auth-broker";
-import type { BlockState } from "@oh-my-pi/pi-ai/providers/cursor";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai/types";
+} from "@thesiclab/trailcam-ai/auth-broker";
+import type { BlockState } from "@thesiclab/trailcam-ai/providers/cursor";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai/types";
 
 export const BROKER_TOKEN = "test-bearer";
 

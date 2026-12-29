@@ -1,9 +1,13 @@
 /** Shared setup for the composer tests under test/ui/composer. */
 import { afterAll, beforeAll } from "bun:test";
-import { createRoot, type JSXNode } from "@oh-my-pi/pi-tui";
-import { createTestTerminal, type TestTerminal, type TestTerminalOptions } from "@oh-my-pi/pi-tui/testing/terminal";
-import { CONSERVATIVE_EMOJI } from "@oh-my-pi/pi-tui/theme/contract";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { createRoot, type JSXNode } from "@thesiclab/trailcam-tui";
+import {
+	createTestTerminal,
+	type TestTerminal,
+	type TestTerminalOptions,
+} from "@thesiclab/trailcam-tui/testing/terminal";
+import { CONSERVATIVE_EMOJI } from "@thesiclab/trailcam-tui/theme/contract";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import type { KeybindingsConfig } from "../../src/config/keybindings/config-file";
 import { getKeybindings, KeybindingsManager, setKeybindings } from "../../src/config/keybindings/keybindings";
 import type { Composer } from "../../src/ui/composer";

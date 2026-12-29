@@ -1,9 +1,9 @@
 import { afterEach, beforeAll, beforeEach, vi } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { AgentSessionEventListener } from "@oh-my-pi/pi-coding-agent/session/agent-session-events";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { AgentSessionEventListener } from "@thesiclab/trailcam-coding-agent/session/agent-session-events";
 import type { Subprocess } from "bun";
 import { initTheme } from "../../src/ui/theme/service";
 import { createAssistantMessage } from "./agent-session-setup";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { quotaTierFor } from "@oh-my-pi/pi-catalog/compat/behavior";
-import { factoryDroidRegistry } from "@oh-my-pi/pi-catalog/compat/factory-droid";
+import { quotaTierFor } from "@thesiclab/trailcam-catalog/compat/behavior";
+import { factoryDroidRegistry } from "@thesiclab/trailcam-catalog/compat/factory-droid";
 import type { UsageFetchContext, UsageReport } from "../src/usage";
 import {
 	factoryDroidRankingStrategy as strategy,

@@ -4,9 +4,9 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
-import type { AgentTool } from "@oh-my-pi/pi-agent-core";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { BashTool } from "@oh-my-pi/pi-coding-agent/tools";
+import type { AgentTool } from "@thesiclab/trailcam-agent-core";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { BashTool } from "@thesiclab/trailcam-coding-agent/tools";
 import { toolCallResponse, useSessionHarness } from "./helpers/agent-session-8";
 
 const skip = process.platform === "win32" || spawnSync("python3", ["--version"]).status !== 0;

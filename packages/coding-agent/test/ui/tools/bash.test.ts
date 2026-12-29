@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import * as os from "node:os";
 import * as path from "node:path";
-import { executeBash } from "@oh-my-pi/pi-coding-agent/exec/bash-executor";
-import { createRoot, isUiNode, type UiNode } from "@oh-my-pi/pi-tui";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { executeBash } from "@thesiclab/trailcam-coding-agent/exec/bash-executor";
+import { createRoot, isUiNode, type UiNode } from "@thesiclab/trailcam-tui";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import { type BashArgs, bashPresenter, shellPresenter } from "../../../src/ui/tools/bash";
 import { ToolBlock, ToolCall } from "../../../src/ui/transcript/tool-block";
 import { plainToolRows, toolScreenSuite } from "./screens";

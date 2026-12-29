@@ -8,8 +8,8 @@ import {
 	parseFrontmatter,
 	prompt,
 	relativePathWithinNormalizedRoot,
-} from "@oh-my-pi/pi-utils";
-import { flattenRichText, type RichText, type RichTextPart } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-utils";
+import { flattenRichText, type RichText, type RichTextPart } from "@thesiclab/trailcam-wire";
 import { richTextToPlainCopy } from "../atoms/format";
 import {
 	isValidManagedSkillName,

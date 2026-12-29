@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "bun:test";
-import { CompactionCancelledError, ManualCompactionNoOpError } from "@oh-my-pi/pi-agent-core/compaction";
-import type { CompactOptions } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { USER_INTERRUPT_LABEL } from "@oh-my-pi/pi-coding-agent/session/messages";
+import { CompactionCancelledError, ManualCompactionNoOpError } from "@thesiclab/trailcam-agent-core/compaction";
+import type { CompactOptions } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { USER_INTERRUPT_LABEL } from "@thesiclab/trailcam-coding-agent/session/messages";
 import { acpSlash, tuiSlash } from "../helpers/codingagen-29";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { ArtifactManager } from "@oh-my-pi/pi-coding-agent/session/artifacts";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { ArtifactManager } from "@thesiclab/trailcam-coding-agent/session/artifacts";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { assistantMessage, userMessage } from "../helpers/agent-session-8";
 
 const acp = () => {

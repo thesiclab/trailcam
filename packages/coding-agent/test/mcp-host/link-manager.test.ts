@@ -8,16 +8,20 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { Database } from "bun:sqlite";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
-import { encodeHostError, MCP_RESTART_METHOD, MCP_STATUS_METHOD } from "@oh-my-pi/pi-coding-agent/mcp/host/contract";
-import { HostLink } from "@oh-my-pi/pi-coding-agent/mcp/link";
-import { MCPManager } from "@oh-my-pi/pi-coding-agent/mcp/manager";
-import * as oauthFlow from "@oh-my-pi/pi-coding-agent/mcp/oauth-flow";
-import { reconnectMcpManagerServer } from "@oh-my-pi/pi-coding-agent/mcp/oauth-reauth";
-import type { McpConnectionStatusEvent } from "@oh-my-pi/pi-coding-agent/mcp/startup-events";
-import type { MCPTool } from "@oh-my-pi/pi-coding-agent/mcp/tool-bridge";
-import type { MCPHttpServerConfig } from "@oh-my-pi/pi-coding-agent/mcp/types";
-import { removeSyncWithRetries } from "@oh-my-pi/pi-utils";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai";
+import {
+	encodeHostError,
+	MCP_RESTART_METHOD,
+	MCP_STATUS_METHOD,
+} from "@thesiclab/trailcam-coding-agent/mcp/host/contract";
+import { HostLink } from "@thesiclab/trailcam-coding-agent/mcp/link";
+import { MCPManager } from "@thesiclab/trailcam-coding-agent/mcp/manager";
+import * as oauthFlow from "@thesiclab/trailcam-coding-agent/mcp/oauth-flow";
+import { reconnectMcpManagerServer } from "@thesiclab/trailcam-coding-agent/mcp/oauth-reauth";
+import type { McpConnectionStatusEvent } from "@thesiclab/trailcam-coding-agent/mcp/startup-events";
+import type { MCPTool } from "@thesiclab/trailcam-coding-agent/mcp/tool-bridge";
+import type { MCPHttpServerConfig } from "@thesiclab/trailcam-coding-agent/mcp/types";
+import { removeSyncWithRetries } from "@thesiclab/trailcam-utils";
 import { FakeHost, type FakeTunnel, type Message, paramsOf, settled, unauthorized } from "./link-fake-host";
 
 const TIMEOUT_ENV = "OMP_MCP_TIMEOUT_MS";

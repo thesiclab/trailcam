@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { deferredDiagnosticsWaitMs } from "@oh-my-pi/pi-coding-agent/lsp/diagnostics";
-import { ToolAbortError, throwIfAborted } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
-import { clampTimeout, resolveLspTimeouts, TOOL_TIMEOUTS } from "@oh-my-pi/pi-coding-agent/tools/tool-timeouts";
-import { postmortem } from "@oh-my-pi/pi-utils";
+import { deferredDiagnosticsWaitMs } from "@thesiclab/trailcam-coding-agent/lsp/diagnostics";
+import { ToolAbortError, throwIfAborted } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
+import { clampTimeout, resolveLspTimeouts, TOOL_TIMEOUTS } from "@thesiclab/trailcam-coding-agent/tools/tool-timeouts";
+import { postmortem } from "@thesiclab/trailcam-utils";
 
 const { bash, lsp } = TOOL_TIMEOUTS;
 

@@ -1,9 +1,9 @@
 import { Database } from "bun:sqlite";
 import { afterEach, describe, expect, test, vi } from "bun:test";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-storage";
-import type { UsageFetchContext, UsageReport } from "@oh-my-pi/pi-ai/usage";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-storage";
+import type { UsageFetchContext, UsageReport } from "@thesiclab/trailcam-ai/usage";
 import { mockFetch } from "./helpers/fetch-mock";
-import { museCodeUsageProvider } from "@oh-my-pi/pi-ai/usage/muse-code";
+import { museCodeUsageProvider } from "@thesiclab/trailcam-ai/usage/muse-code";
 
 const credential = {
 	type: "oauth" as const,
