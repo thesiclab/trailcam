@@ -1,9 +1,8 @@
 /** Item 17 Home as a page of the fullscreen panel (`ui/scene/page.ts`). */
-import { signal } from "@thesiclab/trailcam-tui";
-import type { InteractiveModeContext } from "../modes/types";
+import { computed, signal } from "@thesiclab/trailcam-tui";
 import type { ScenePage, StandView } from "../ui/scene/page";
 import { clock, ITEM17_ASK, ITEM17_STATE, type Item17Home, item17HomeRows, type Item17State } from "./item17-home";
-import { item17Host } from "./item17-home-widget";
+import { askItem17, type Item17Context } from "./item17-home-widget";
 
 /** One built thing: a light burns in it while it is on or open. */
 const thing = (name: string, shape: StandView["shape"], lit: boolean, fact: string): StandView => ({
@@ -29,12 +28,25 @@ function things({ approvals, sas, doors }: Item17State, now = Date.now()): Stand
 	return out;
 }
 
-/** Home for the panel. It reads `ctx` only when the page opens, and knows nothing while it is closed. */
-export function item17ScenePage(ctx: Pick<InteractiveModeContext, "eventBus" | "session">): ScenePage {
-	const home = signal<Item17Home>({ host: undefined });
-	const standing = (): StandView[] => things(home().state ?? {});
+/**
+ * Home for the panel. It listens to the extension from its creation until the session ends, so its tab can say that
+ * something waits while another page is open. The extension clears its values itself when the session switches.
+ */
+export function item17ScenePage(ctx: Item17Context): ScenePage {
+	const home = signal<Item17Home>({ host: "checking" });
+	const stop = ctx.eventBus?.on(ITEM17_STATE, data => home.set({ state: data as Item17State }));
+	let stopAsking: (() => void) | undefined;
+	ctx.session.addDisposer(() => {
+		stop?.();
+		stopAsking?.();
+		home.set({ host: "checking" });
+	});
+	ctx.eventBus?.emit(ITEM17_ASK, undefined);
+	const standing = computed(() => things(home().state ?? {}));
 	const count = (): number => standing().length;
 	const at = signal(0);
+	// A computed value: the tabs are drawn again when this changes, not at every reading.
+	const flag = computed(() => (home().state?.approvals?.waiting.length ? "!" : ""));
 	return {
 		stand: {
 			count,
@@ -45,16 +57,7 @@ export function item17ScenePage(ctx: Pick<InteractiveModeContext, "eventBus" | "
 		},
 		// The panel scrolls, so every waiting request is listed.
 		body: ({ width, theme }) => ({ rows: item17HomeRows(home(), width, Infinity, theme, Date.now(), "") }),
-		open() {
-			const bus = ctx.eventBus;
-			home.set({ host: item17Host(ctx) });
-			const stop = bus?.on(ITEM17_STATE, data => home.set({ state: data as Item17State }));
-			bus?.emit(ITEM17_ASK, undefined);
-			return () => {
-				stop?.();
-				home.set({ host: undefined });
-			};
-		},
-		flag: () => (home().state?.approvals?.waiting.length ? "!" : ""),
+		open: () => (stopAsking = askItem17(ctx, home)),
+		flag,
 	};
 }
