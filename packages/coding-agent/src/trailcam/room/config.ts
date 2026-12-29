@@ -1,7 +1,7 @@
 import { constants } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { getAgentDir, isEexist, isEnoent, isRecord } from "@oh-my-pi/pi-utils";
+import { getAgentDir, isEexist, isEnoent, isRecord } from "@thesiclab/trailcam-utils";
 import { roomDoorEndpoint, type RoomPeer } from "./transport";
 
 export interface RoomConfig {

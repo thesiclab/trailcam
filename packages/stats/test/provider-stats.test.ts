@@ -2,16 +2,16 @@ import { Database } from "bun:sqlite";
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { getProviderDashboardStats, getProviderWindowStats } from "@oh-my-pi/omp-stats/aggregator";
-import { initDb, insertMessageStats } from "@oh-my-pi/omp-stats/db";
-import type { MessageStats } from "@oh-my-pi/omp-stats/types";
+import { getProviderDashboardStats, getProviderWindowStats } from "@thesiclab/trailcam-stats/aggregator";
+import { initDb, insertMessageStats } from "@thesiclab/trailcam-stats/db";
+import type { MessageStats } from "@thesiclab/trailcam-stats/types";
 import {
 	computeUsageWindowStats,
 	readUsageSnapshots,
 	sumFleetTokens,
 	type UsageSnapshotRow,
-} from "@oh-my-pi/omp-stats/usage-windows";
-import { getAgentDbPath } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-stats/usage-windows";
+import { getAgentDbPath } from "@thesiclab/trailcam-utils";
 import { installStatsTestIsolation } from "./helpers/temp-agent";
 
 installStatsTestIsolation("pi-stats-providers-");

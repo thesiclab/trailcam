@@ -4,8 +4,8 @@
  * `session.prompt`; `handleFollowUp` once ignored `pendingImages`.
  */
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
 import { createInputContext, draftParts, gate, pngImage } from "./helpers/tcodingagen16";
 
 const image = pngImage("aW1hZ2U=");

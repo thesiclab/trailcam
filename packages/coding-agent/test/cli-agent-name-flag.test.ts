@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
-import { parseArgs } from "@oh-my-pi/pi-coding-agent/cli/args";
-import { clearCache } from "@oh-my-pi/pi-coding-agent/capability/fs";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { buildSessionOptions } from "@oh-my-pi/pi-coding-agent/main";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import { parseArgs } from "@thesiclab/trailcam-coding-agent/cli/args";
+import { clearCache } from "@thesiclab/trailcam-coding-agent/capability/fs";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { buildSessionOptions } from "@thesiclab/trailcam-coding-agent/main";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 
 let kit: LeanSessionKit;

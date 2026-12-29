@@ -10,7 +10,7 @@
  * Unknown members and message kinds are skipped, so omp is not tied to a Tern build.
  */
 import * as net from "node:net";
-import { errorMessage } from "@oh-my-pi/pi-utils";
+import { errorMessage } from "@thesiclab/trailcam-utils";
 import { ToolError } from "../../tool-errors";
 
 /** Frames larger than this are a protocol error (the daemon's own cap). */

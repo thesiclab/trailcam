@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { Agent } from "@oh-my-pi/pi-agent-core";
-import { normalizeTools } from "@oh-my-pi/pi-agent-core/agent-loop";
-import type { AgentTool } from "@oh-my-pi/pi-agent-core/types";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { INTENT_FIELD } from "@oh-my-pi/pi-wire";
+import { type } from "@thesiclab/trailcam-omptype";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import { normalizeTools } from "@thesiclab/trailcam-agent-core/agent-loop";
+import type { AgentTool } from "@thesiclab/trailcam-agent-core/types";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { INTENT_FIELD } from "@thesiclab/trailcam-wire";
 import { withEnv } from "./helpers/uagent2";
 
 const toolSchema = type({

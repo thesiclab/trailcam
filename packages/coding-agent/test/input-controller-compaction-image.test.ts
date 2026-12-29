@@ -6,12 +6,12 @@
  * `[Image #N]` markers aligned with the merged `pendingImages` order (#2531).
  */
 import { beforeAll, describe, expect, test, vi } from "bun:test";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import type { RichTextPart } from "@oh-my-pi/pi-wire";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import type { CompactionQueuedMessage, InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { UiHelpers } from "@oh-my-pi/pi-coding-agent/modes/utils/ui-helpers";
-import type { RestoredQueuedMessage } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import type { RichTextPart } from "@thesiclab/trailcam-wire";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import type { CompactionQueuedMessage, InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { UiHelpers } from "@thesiclab/trailcam-coding-agent/modes/utils/ui-helpers";
+import type { RestoredQueuedMessage } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import { Composer } from "../src/ui/composer/composer";
 import { initTheme } from "../src/ui/theme/service";
 import { pngImage as img } from "./helpers/tcodingagen16";

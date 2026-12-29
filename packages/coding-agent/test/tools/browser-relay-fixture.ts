@@ -3,10 +3,10 @@ import * as path from "node:path";
 import {
 	unpackedExtensionId,
 	writeRelayExtension,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/relay/extension-files";
-import { writeRelayNativeHost } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/native-host-manifest";
-import { NATIVE_HOST } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/protocol";
-import { VERSION } from "@oh-my-pi/pi-utils/dirs";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/relay/extension-files";
+import { writeRelayNativeHost } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/native-host-manifest";
+import { NATIVE_HOST } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/protocol";
+import { VERSION } from "@thesiclab/trailcam-utils/dirs";
 import { $ } from "bun";
 
 export interface FixtureRelayExtension {

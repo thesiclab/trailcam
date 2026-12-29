@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * LSP: the action as the title (`Diagnostics`, `Hover`, `References`), the
  * file (and line) as the target, the symbol as meta. Results: diagnostics as
@@ -7,7 +7,7 @@
  * Terminal look: `lsp` (`src/ui/styles/tools/lsp.ts`): `💡 LSP: hover a.ts:3
  * (retry)` then a per-action body.
  */
-import type { TspSpan, TspText, TspTone } from "@oh-my-pi/pi-wire";
+import type { TspSpan, TspText, TspTone } from "@thesiclab/trailcam-wire";
 import type { ToolHead, ToolPresenter, ToolView } from "./contract";
 import { resultText } from "./default";
 import { registerToolPresenter } from "./registry";

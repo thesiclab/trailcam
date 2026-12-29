@@ -1,17 +1,17 @@
 import { describe, expect, it } from "bun:test";
-import { Agent, type AgentEvent, validateAgentToolArguments } from "@oh-my-pi/pi-agent-core";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { convertOpenAICodexResponsesTools } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import type { Model, Tool, ToolCall } from "@oh-my-pi/pi-ai/types";
-import { validateToolArguments } from "@oh-my-pi/pi-ai/utils/validation";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { buildOutputValidator } from "@oh-my-pi/pi-coding-agent/tools/output-schema-validator";
-import { YieldTool } from "@oh-my-pi/pi-coding-agent/tools/yield";
+import { Agent, type AgentEvent, validateAgentToolArguments } from "@thesiclab/trailcam-agent-core";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { convertOpenAICodexResponsesTools } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import type { Model, Tool, ToolCall } from "@thesiclab/trailcam-ai/types";
+import { validateToolArguments } from "@thesiclab/trailcam-ai/utils/validation";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { buildOutputValidator } from "@thesiclab/trailcam-coding-agent/tools/output-schema-validator";
+import { YieldTool } from "@thesiclab/trailcam-coding-agent/tools/yield";
 import { buildWorkPoolOutputSchema } from "../../src/task/workpool-yield";
 import { yieldSectionShapes } from "../../src/task/yield-assembly";
-import { assembleYieldResult } from "@oh-my-pi/pi-coding-agent/task/yield-sections";
+import { assembleYieldResult } from "@thesiclab/trailcam-coding-agent/task/yield-sections";
 
 function makeTool(outputSchema?: unknown, overrides: Partial<ToolSession> = {}): YieldTool {
 	return new YieldTool({

@@ -2,7 +2,7 @@
  * `omp skill version`: edits only the `metadata.version` line of a skill's SKILL.md.
  */
 import * as path from "node:path";
-import { isEnoent, parseFrontmatter } from "@oh-my-pi/pi-utils";
+import { isEnoent, parseFrontmatter } from "@thesiclab/trailcam-utils";
 
 /** Strict SemVer 2.0.0 (semver.org regex). */
 const SEMVER_RE =

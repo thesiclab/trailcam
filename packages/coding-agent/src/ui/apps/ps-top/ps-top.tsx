@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * `omp ps` as a live monitor: a head (title, counts, the scope control,
  * freshness, quit), one section per unit scope with a selectable process
@@ -7,9 +7,9 @@
  *
  * The terminal shows the classic btop-style table (the `omp.app.ps` look).
  */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { formatDuration } from "@oh-my-pi/pi-utils";
-import type { TspSpan, TspText, TspTone } from "@oh-my-pi/pi-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { formatDuration } from "@thesiclab/trailcam-utils";
+import type { TspSpan, TspText, TspTone } from "@thesiclab/trailcam-wire";
 import {
 	collapseCommand,
 	flagsCell,

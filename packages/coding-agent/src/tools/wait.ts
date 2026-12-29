@@ -1,12 +1,12 @@
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import {
 	type AgentTool,
 	type AgentToolContext,
 	type AgentToolResult,
 	type AgentToolUpdateCallback,
 	TOOL_INTERRUPT_ABORT_REASON,
-} from "@oh-my-pi/pi-agent-core";
-import { formatDuration, logger, prompt } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-agent-core";
+import { formatDuration, logger, prompt } from "@thesiclab/trailcam-utils";
 import { IrcBus } from "../irc/bus";
 import { agentMesh } from "../irc/mesh";
 import { parsePeerAddress } from "../irc/mesh-protocol";

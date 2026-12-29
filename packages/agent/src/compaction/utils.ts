@@ -2,25 +2,25 @@
  * Shared utilities for compaction and branch summarization.
  */
 
-import type { Message, TextContent, ToolCall } from "@oh-my-pi/pi-ai";
-import { type Dialect, getDialectDefinition } from "@oh-my-pi/pi-ai/dialect";
-import { escapeHarmonyControlTokens } from "@oh-my-pi/pi-ai/utils/harmony-leak";
-import { joinTextContent } from "@oh-my-pi/pi-ai/utils/text-content";
-import { prompt, stringifyJson } from "@oh-my-pi/pi-utils";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+import type { Message, TextContent, ToolCall } from "@thesiclab/trailcam-ai";
+import { type Dialect, getDialectDefinition } from "@thesiclab/trailcam-ai/dialect";
+import { escapeHarmonyControlTokens } from "@thesiclab/trailcam-ai/utils/harmony-leak";
+import { joinTextContent } from "@thesiclab/trailcam-ai/utils/text-content";
+import { prompt, stringifyJson } from "@thesiclab/trailcam-utils";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import type { AgentMessage } from "../types";
 import summarizationSystemPrompt from "./prompts/summarization-system.md" with { type: "text" };
 
-/** @deprecated Import these from `@oh-my-pi/snapcompact`. */
+/** @deprecated Import these from `@thesiclab/trailcam-snapcompact`. */
 export {
 	computeFileLists,
 	createFileOps,
 	type FileOperations,
 	isUrlSchemePath,
 	upsertFileOperations,
-} from "@oh-my-pi/snapcompact";
+} from "@thesiclab/trailcam-snapcompact";
 
-/** @deprecated Use `upsertFileOperations("", readFiles, modifiedFiles, readSet)` from `@oh-my-pi/snapcompact`. */
+/** @deprecated Use `upsertFileOperations("", readFiles, modifiedFiles, readSet)` from `@thesiclab/trailcam-snapcompact`. */
 export function formatFileOperations(
 	readFiles: string[],
 	modifiedFiles: string[],

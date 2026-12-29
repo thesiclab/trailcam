@@ -3,11 +3,11 @@ import { type ChildProcess, execSync, spawn } from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import { Effort } from "@oh-my-pi/pi-ai";
-import { getEnvApiKey } from "@oh-my-pi/pi-ai/env-api-key";
-import { __resetVertexTokenCache } from "@oh-my-pi/pi-ai/providers/google-auth";
-import { complete, stream } from "@oh-my-pi/pi-ai/stream";
+import { type } from "@thesiclab/trailcam-omptype";
+import { Effort } from "@thesiclab/trailcam-ai";
+import { getEnvApiKey } from "@thesiclab/trailcam-ai/env-api-key";
+import { __resetVertexTokenCache } from "@thesiclab/trailcam-ai/providers/google-auth";
+import { complete, stream } from "@thesiclab/trailcam-ai/stream";
 import type {
 	Api,
 	AssistantMessage,
@@ -16,10 +16,10 @@ import type {
 	OptionsForApi,
 	Tool,
 	ToolResultMessage,
-} from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { $which } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { $which } from "@thesiclab/trailcam-utils";
 import { removeWithRetries } from "../../utils/src/temp";
 import { withEnv } from "./helpers";
 import { e2eApiKey, resolveApiKey } from "./oauth";

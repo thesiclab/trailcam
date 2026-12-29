@@ -6,8 +6,8 @@
  */
 
 import * as fs from "node:fs";
-import { APP_NAME, postmortem, VERSION } from "@oh-my-pi/pi-utils";
-import { Args, type CliConfig, Command, type CommandCtor } from "@oh-my-pi/pi-utils/cli";
+import { APP_NAME, postmortem, VERSION } from "@thesiclab/trailcam-utils";
+import { Args, type CliConfig, Command, type CommandCtor } from "@thesiclab/trailcam-utils/cli";
 import { completionsHelp as commandHelp } from "../cli/command-help";
 import { buildSpec, generateCompletion, type Shell } from "../cli/completion-gen";
 import { commands } from "../cli-commands";

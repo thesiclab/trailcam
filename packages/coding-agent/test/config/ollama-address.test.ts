@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { AuthStorage } from "@oh-my-pi/pi-ai";
-import { LoginCancelledError } from "@oh-my-pi/pi-ai/error";
-import type { OAuthPrompt } from "@oh-my-pi/pi-ai/oauth/types";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { connectOllamaAddress } from "@oh-my-pi/pi-coding-agent/config/ollama-address";
-import { removeSyncWithRetries, Snowflake } from "@oh-my-pi/pi-utils";
+import { AuthStorage } from "@thesiclab/trailcam-ai";
+import { LoginCancelledError } from "@thesiclab/trailcam-ai/error";
+import type { OAuthPrompt } from "@thesiclab/trailcam-ai/oauth/types";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { connectOllamaAddress } from "@thesiclab/trailcam-coding-agent/config/ollama-address";
+import { removeSyncWithRetries, Snowflake } from "@thesiclab/trailcam-utils";
 import { parse } from "yaml";
 
 /** A fake Ollama: `/api/tags` lists `models`, `/api/show` answers for each; records the Authorization it got. */

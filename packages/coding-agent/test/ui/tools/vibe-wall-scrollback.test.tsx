@@ -1,9 +1,9 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { expect, test } from "bun:test";
-import { isUiNode, type UiNode } from "@oh-my-pi/pi-tui";
-import { settle } from "@oh-my-pi/pi-tui/surface";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { isUiNode, type UiNode } from "@thesiclab/trailcam-tui";
+import { settle } from "@thesiclab/trailcam-tui/surface";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import "../../../src/ui/styles/tools";
 import type { VibeScreenSnapshot } from "../../../src/tools/details/vibe";
 import { vibeWaitPresenter } from "../../../src/ui/tools/vibe";

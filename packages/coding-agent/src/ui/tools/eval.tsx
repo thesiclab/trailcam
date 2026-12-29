@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * `eval`: notebook cells (Python, JavaScript) run in a kernel. Each cell is
  * one run box: a caption when there are several, the source (reflowed for
@@ -10,11 +10,11 @@
  * Terminal look: `eval` (`src/ui/styles/tools/eval.ts`), fed by {@link EvalTerm}.
  */
 
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
-import { splitAroundViews } from "@oh-my-pi/pi-utils/view-split";
-import type { TspAgentProps, TspSpan } from "@oh-my-pi/pi-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
+import { splitAroundViews } from "@thesiclab/trailcam-utils/view-split";
+import type { TspAgentProps, TspSpan } from "@thesiclab/trailcam-wire";
 import { formatTaskId } from "../../task/task-details";
 import { formatChangesOmitted } from "../../tools/details/bash";
 import {

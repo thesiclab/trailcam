@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { InternalUrlRouter } from "@oh-my-pi/pi-coding-agent/internal-urls";
-import { resetDefaultGitlabProjectMemoForTests } from "@oh-my-pi/pi-coding-agent/tools/glab-mr";
-import { resetForTests as resetCacheForTests } from "@oh-my-pi/pi-coding-agent/tools/github-cache";
-import { formatGlabFailure, gitlab } from "@oh-my-pi/pi-coding-agent/utils/gitlab";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+import { InternalUrlRouter } from "@thesiclab/trailcam-coding-agent/internal-urls";
+import { resetDefaultGitlabProjectMemoForTests } from "@thesiclab/trailcam-coding-agent/tools/glab-mr";
+import { resetForTests as resetCacheForTests } from "@thesiclab/trailcam-coding-agent/tools/github-cache";
+import { formatGlabFailure, gitlab } from "@thesiclab/trailcam-coding-agent/utils/gitlab";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 
 const diffText = `diff --git a/src/one.ts b/src/one.ts
 --- a/src/one.ts

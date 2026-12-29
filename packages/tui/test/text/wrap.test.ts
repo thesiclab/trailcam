@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { visibleWidth, wrap, wrapChars } from "@oh-my-pi/pi-tui/text/width";
+import { visibleWidth, wrap, wrapChars } from "@thesiclab/trailcam-tui/text/width";
 
 const UNDERLINE_ON = "\x1b[4m";
 const UNDERLINE_OFF = "\x1b[24m";

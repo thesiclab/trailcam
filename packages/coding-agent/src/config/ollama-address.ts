@@ -7,9 +7,9 @@
  */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { OAuthPrompt } from "@oh-my-pi/pi-ai/oauth/types";
-import { LoginCancelledError } from "@oh-my-pi/pi-ai/error";
-import { errorMessage, isEnoent, isRecord } from "@oh-my-pi/pi-utils";
+import type { OAuthPrompt } from "@thesiclab/trailcam-ai/oauth/types";
+import { LoginCancelledError } from "@thesiclab/trailcam-ai/error";
+import { errorMessage, isEnoent, isRecord } from "@thesiclab/trailcam-utils";
 import { type Document, isMap, isScalar, parseDocument } from "yaml";
 import { writeFileAtomically } from "../utils/atomic-file";
 import { getImplicitOllamaBaseUrl, normalizeOllamaHostEnv } from "./model-discovery";

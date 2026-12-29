@@ -1,6 +1,6 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import { parseHtmlForm } from "../src/tools/html-form/parse";
 import { HtmlFormDialog, HtmlFormModel } from "../src/ui/forms/html-form";
 import { initTheme } from "../src/ui/theme/service";

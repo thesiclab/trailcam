@@ -5,12 +5,20 @@
  * and whole-text notes on top), then the review mode and the actions, then
  * the key hints, the note editor or the note chooser.
  */
-import { renderSpans } from "@oh-my-pi/pi-tui/text/highlight";
-import { padTo, replaceTabs, sliceColumns, truncate, visibleWidth, wrap, wrapChars } from "@oh-my-pi/pi-tui/text/width";
-import { BG_DEFAULT, bgSgr } from "@oh-my-pi/pi-tui/theme/color";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
-import { mixHex } from "@oh-my-pi/pi-utils/color";
+import { renderSpans } from "@thesiclab/trailcam-tui/text/highlight";
+import {
+	padTo,
+	replaceTabs,
+	sliceColumns,
+	truncate,
+	visibleWidth,
+	wrap,
+	wrapChars,
+} from "@thesiclab/trailcam-tui/text/width";
+import { BG_DEFAULT, bgSgr } from "@thesiclab/trailcam-tui/theme/color";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
+import { mixHex } from "@thesiclab/trailcam-utils/color";
 import type { ReviewDiffFile } from "../../../extensibility/custom-commands/bundled/annotate/annotation-types";
 import { canvasHex, withBg } from "../../styles/apps/git/colors";
 import {

@@ -6,10 +6,15 @@ import {
 	handleServerMessage,
 	processInteractionUpdate,
 	type ToolCallState,
-} from "@oh-my-pi/pi-ai/providers/cursor";
-import type { AssistantMessage, CursorExecHandlers, TextContent, ToolResultMessage } from "@oh-my-pi/pi-ai/types";
-import { kCursorExecResolved, setStreamingPartialJson } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
+} from "@thesiclab/trailcam-ai/providers/cursor";
+import type {
+	AssistantMessage,
+	CursorExecHandlers,
+	TextContent,
+	ToolResultMessage,
+} from "@thesiclab/trailcam-ai/types";
+import { kCursorExecResolved, setStreamingPartialJson } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
 import {
 	type AgentClientMessage,
 	AgentClientMessageSchema,
@@ -69,8 +74,8 @@ import {
 	type ToolCall,
 	ToolCallSchema,
 	WebFetchAllowlistPrecheckArgsSchema,
-} from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
-import { create, fromBinary, toBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+} from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
+import { create, fromBinary, toBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 import { cursorAssistant, cursorBlockState } from "./helpers/tai9";
 
 type ExecMessage = ExecServerMessage["message"];

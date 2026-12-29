@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
-import { type SSHHost, sshCapability } from "@oh-my-pi/pi-coding-agent/capability/ssh";
-import { loadCapability } from "@oh-my-pi/pi-coding-agent/discovery";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { type SSHHost, sshCapability } from "@thesiclab/trailcam-coding-agent/capability/ssh";
+import { loadCapability } from "@thesiclab/trailcam-coding-agent/discovery";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { writeFiles } from "../helpers/tcodingagen30-discovery-context";
 
 describe("ssh-config discovery", () => {

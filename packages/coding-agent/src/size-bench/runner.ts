@@ -6,8 +6,8 @@
  * disabled so measurements isolate static weight capacity), emitting real-time
  * progress callbacks for the interactive board.
  */
-import type { ResolvedThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
+import type { ResolvedThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import { errorMessage } from "@thesiclab/trailcam-utils/type-guards";
 import {
 	type BenchRuntime,
 	type BenchTarget,

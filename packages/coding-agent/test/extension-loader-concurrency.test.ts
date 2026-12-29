@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
-import { loadExtensions } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { loadExtensions } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const KEY = "__ompExtensionLoaderConcurrency";
 const globals = globalThis as {

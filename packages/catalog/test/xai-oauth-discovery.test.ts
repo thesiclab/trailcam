@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { getSupportedEfforts } from "@oh-my-pi/pi-catalog/model-thinking";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { getSupportedEfforts } from "@thesiclab/trailcam-catalog/model-thinking";
 import {
 	buildXaiOAuthStaticSeed,
 	xaiOAuthModelManagerOptions,
-} from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
-import type { FetchImpl } from "@oh-my-pi/pi-catalog/types";
+} from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
+import type { FetchImpl } from "@thesiclab/trailcam-catalog/types";
 import { mergePreviousSnapshotModels } from "../scripts/generate-models";
 
 const transcriber = "grok-voice-transcribe-2.0";

@@ -1,5 +1,5 @@
 import * as path from "node:path";
-import { withFileLock } from "@oh-my-pi/pi-utils/file-lock";
+import { withFileLock } from "@thesiclab/trailcam-utils/file-lock";
 import type { ImportWhere } from "../claude-import/plan";
 import {
 	checkRecord,

@@ -1,8 +1,8 @@
 /** Advisor notes (`card` `omp.advisor`): a header, then each note on a severity-tinted rail, capped while collapsed. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { replaceTabs, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { replaceTabs, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import type { AdvisorNote } from "../../../session/transcript/messages";
 import { COLLAPSED_ADVISOR_NOTES, noteSource } from "../../transcript/messages/advisor-message";
 import { termOf } from "./fill";

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Background-job widgets and tiles as TSP nodes.
  *
@@ -15,9 +15,9 @@
  * The terminal draws both from the data the root nodes carry on `term`
  * (`widget`, `tile`); see `src/ui/styles/tools/jobs/widget.ts`.
  */
-import { sanitizeText } from "@oh-my-pi/pi-utils";
-import type { TspChartMark, TspSpan, TspTone } from "@oh-my-pi/pi-wire";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
+import type { TspChartMark, TspSpan, TspTone } from "@thesiclab/trailcam-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
 import type {
 	JobTileType,
 	JobWidgetBlock,
@@ -27,7 +27,7 @@ import type {
 	JobWidgetTrend,
 	JobWidgetView,
 } from "../../../tools/details/job-widget";
-import { truncate } from "@oh-my-pi/pi-tui/text/width";
+import { truncate } from "@thesiclab/trailcam-tui/text/width";
 
 export type {
 	JobWidgetBarsBlock,

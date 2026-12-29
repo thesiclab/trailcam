@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 /** Spawns `cmd` and collects its exit code and output. */
 async function spawnCollect(cmd: string[], options: { env?: Record<string, string>; cwd?: string } = {}) {
@@ -80,7 +80,7 @@ it("dispatches the computer worker from a single npm-style host bundle", async (
 		outdir: outDir.path(),
 		naming: "cli.js",
 		target: "bun",
-		external: ["@oh-my-pi/pi-natives"],
+		external: ["@thesiclab/trailcam-natives"],
 		define: { "process.env.PI_BUNDLED": JSON.stringify("true") },
 		throw: false,
 	});

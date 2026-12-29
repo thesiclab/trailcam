@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import { cleanupCollab, hostFixture, startHost } from "../helpers/ucodingagen12";
 import { installInMemoryRelay } from "./helpers/in-memory-relay";
 import { waitFor } from "./helpers/throttled-host";

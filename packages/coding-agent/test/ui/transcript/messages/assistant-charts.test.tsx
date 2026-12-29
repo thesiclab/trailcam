@@ -1,17 +1,17 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Charts follow chartable tables in Tern and graphics-capable terminals.
  * A table still being written is not charted.
  */
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { isSettled, signal } from "@oh-my-pi/pi-tui";
-import type { TerminalCapabilities } from "@oh-my-pi/pi-tui/driver/contract";
-import { TerminalImages } from "@oh-my-pi/pi-tui/driver/images/store";
-import { driverImages } from "@oh-my-pi/pi-tui/term/backend";
-import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { isSettled, signal } from "@thesiclab/trailcam-tui";
+import type { TerminalCapabilities } from "@thesiclab/trailcam-tui/driver/contract";
+import { TerminalImages } from "@thesiclab/trailcam-tui/driver/images/store";
+import { driverImages } from "@thesiclab/trailcam-tui/term/backend";
+import { paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import {
 	chartFence,
 	lookupTableChart,

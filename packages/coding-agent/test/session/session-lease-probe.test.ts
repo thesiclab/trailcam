@@ -6,8 +6,8 @@ import {
 	isSessionLeaseHeld,
 	probeSessionLeases,
 	tryAcquireSessionLease,
-} from "@oh-my-pi/pi-coding-agent/session/session-storage";
-import { getSessionsDir, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/session-storage";
+import { getSessionsDir, TempDir } from "@thesiclab/trailcam-utils";
 import { daemonBuildId } from "../../src/daemon/build";
 import { closeDaemonClient, daemonClient } from "../../src/daemon/client";
 import { daemonEndpoint } from "../../src/daemon/paths";
@@ -17,7 +17,7 @@ import { IsolatedDaemon, waitFor } from "../fixtures/daemon-harness";
 
 const STORAGE = path.join(import.meta.dir, "../../src/session/session-storage.ts");
 const CLI = path.join(import.meta.dir, "../../src/cli.ts");
-const NATIVES = Bun.resolveSync("@oh-my-pi/pi-natives", import.meta.dir);
+const NATIVES = Bun.resolveSync("@thesiclab/trailcam-natives", import.meta.dir);
 
 /** A separate realm holding a draft claim, with no journal on disk, until stdin closes or it crashes. */
 async function owner(id: string, dir: TempDir) {

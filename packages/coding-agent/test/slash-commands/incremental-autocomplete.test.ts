@@ -1,5 +1,5 @@
 import { expect, mock, test } from "bun:test";
-import { CombinedAutocompleteProvider } from "@oh-my-pi/pi-coding-agent/autocomplete/autocomplete";
+import { CombinedAutocompleteProvider } from "@thesiclab/trailcam-coding-agent/autocomplete/autocomplete";
 
 test("narrowing retains hidden skills while approaching the namespace or competing with an alias", async () => {
 	const provider = new CombinedAutocompleteProvider(

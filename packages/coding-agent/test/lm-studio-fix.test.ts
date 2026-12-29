@@ -2,14 +2,14 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Agent } from "@oh-my-pi/pi-agent-core";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
-import { kNoAuth, ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
+import { kNoAuth, ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 
 const LM_NATIVE = "http://127.0.0.1:1234/api/v0/models";
 const LM_OPENAI = "http://127.0.0.1:1234/v1/models";

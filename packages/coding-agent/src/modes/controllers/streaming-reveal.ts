@@ -1,8 +1,8 @@
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { presentNarrationAsAnswer } from "@oh-my-pi/pi-ai/utils/narration";
-import { batch } from "@oh-my-pi/pi-tui";
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
-import { LRUCache } from "@oh-my-pi/pi-utils/lru";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { presentNarrationAsAnswer } from "@thesiclab/trailcam-ai/utils/narration";
+import { batch } from "@thesiclab/trailcam-tui";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
+import { LRUCache } from "@thesiclab/trailcam-utils/lru";
 import { formatThinkingForDisplay, hasDisplayableThinking } from "../../session/transcript/thinking-display";
 import type { AssistantView } from "../types";
 

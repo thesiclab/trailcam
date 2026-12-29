@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * A side-question note in the transcript: the topic head (tag, question, copy/fold tools), one column per turn
  * and the latest turn's status; folded, a one-line topic. Only a head click points the composer at the note.
  * The host supplies the menu and inject states (read on render: bump `revision` after they change) and runs presses.
  */
-import { type Accessor, type JSXNode, untrack } from "@oh-my-pi/pi-tui";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import { type Accessor, type JSXNode, untrack } from "@thesiclab/trailcam-tui";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { sanitizeErrorLine } from "../../../modes/view-model/chrome/error-block";
 import type { BtwInjectState } from "../../../modes/view-model/overlays/btw-inject";
 import type { BtwNoteAction, BtwNoteHost } from "../../../modes/view-model/overlays/btw-note";

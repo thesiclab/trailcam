@@ -3,14 +3,20 @@ import {
 	buildTransformedCodexRequestBody,
 	convertCodexResponsesMessages,
 	convertOpenAICodexResponsesTools,
-} from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import { buildParams } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import { encodeResponse, encodeStream, parseRequest } from "@oh-my-pi/pi-ai/providers/openai-responses-server";
-import { buildResponsesInput } from "@oh-my-pi/pi-ai/providers/openai-shared";
-import type { ResponseInput } from "@oh-my-pi/pi-ai/providers/openai-responses-wire";
-import type { AssistantMessage, AssistantMessageEvent, Context, ModelSpec, ToolCall } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+} from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import { buildParams } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import { encodeResponse, encodeStream, parseRequest } from "@thesiclab/trailcam-ai/providers/openai-responses-server";
+import { buildResponsesInput } from "@thesiclab/trailcam-ai/providers/openai-shared";
+import type { ResponseInput } from "@thesiclab/trailcam-ai/providers/openai-responses-wire";
+import type {
+	AssistantMessage,
+	AssistantMessageEvent,
+	Context,
+	ModelSpec,
+	ToolCall,
+} from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import capturedCodex0154Tools from "./fixtures/codex-0154-additional-tools.json" with { type: "json" };
 import { createCodexModel } from "./helpers";
 import { assistant, eventsFor, readSse, type SseFrame, startMockGateway, streamOf, usage } from "./helpers/tai7";

@@ -7,25 +7,25 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import { Agent, type AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { ImageContent, TextContent } from "@oh-my-pi/pi-ai";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { buildSkillPromptMessage, type Skill } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import type { CompactionQueuedMessage, InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { UiHelpers } from "@oh-my-pi/pi-coding-agent/modes/utils/ui-helpers";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
+import { Agent, type AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { ImageContent, TextContent } from "@thesiclab/trailcam-ai";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { buildSkillPromptMessage, type Skill } from "@thesiclab/trailcam-coding-agent/extensibility/skills";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import type { CompactionQueuedMessage, InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { UiHelpers } from "@thesiclab/trailcam-coding-agent/modes/utils/ui-helpers";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
 import {
 	SKILL_PROMPT_MESSAGE_TYPE,
 	type SkillPromptDetails,
 	USER_INTERRUPT_LABEL,
-} from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { Composer } from "../src/ui/composer/composer";
 import { createInteractiveModeContext } from "./helpers/interactive-mode-context";
 import { createInputContext, pngImage, submitDraft } from "./helpers/tcodingagen16";

@@ -1,9 +1,12 @@
 import { describe, expect, it } from "bun:test";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { streamDevin } from "@oh-my-pi/pi-ai/providers/devin";
-import type { Context, Message } from "@oh-my-pi/pi-ai/types";
-import { GetChatMessageResponseSchema, GetUserJwtResponseSchema } from "@oh-my-pi/pi-catalog/discovery/devin-proto";
-import { create, toBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { streamDevin } from "@thesiclab/trailcam-ai/providers/devin";
+import type { Context, Message } from "@thesiclab/trailcam-ai/types";
+import {
+	GetChatMessageResponseSchema,
+	GetUserJwtResponseSchema,
+} from "@thesiclab/trailcam-catalog/discovery/devin-proto";
+import { create, toBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 import { assistantMessage, testModel, toolResultMessage } from "./helpers/uai2";
 
 const devinModel = testModel("devin-agent", "devin", "devin-test", {

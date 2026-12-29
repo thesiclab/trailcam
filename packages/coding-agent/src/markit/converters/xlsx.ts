@@ -1,6 +1,6 @@
 // Adapted from markit-ai (MIT). See ../NOTICE.
 
-import { ZipPackage } from "@oh-my-pi/pi-utils/ar";
+import { ZipPackage } from "@thesiclab/trailcam-utils/ar";
 import { type ConversionResult, type Converter, type StreamInfo, streamMatches } from "../types";
 import { childElements, firstChild, nodeText, readRelationships, readXmlPart } from "./xml";
 

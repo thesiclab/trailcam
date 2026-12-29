@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import { disambiguateDisplayLabels, shortenPath } from "../utils/render-utils";
 import { replaceTabs } from "../utils/text-width";
-import { errorMessage, formatBytes, sanitizeText } from "@oh-my-pi/pi-utils";
+import { errorMessage, formatBytes, sanitizeText } from "@thesiclab/trailcam-utils";
 import { InternalUrlRouter, type LocalFileEntry, type LocalProtocolOptions, listLocalFiles } from "../internal-urls";
 import { getEditorCommand, openEditorOnPath } from "../utils/external-editor";
 import { sessionLocalProtocolOptions } from "../internal-urls/context";

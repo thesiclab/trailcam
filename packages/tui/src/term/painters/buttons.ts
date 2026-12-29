@@ -3,7 +3,7 @@
  * joined or split, two in a toolbar), cut at the width. The focused child
  * (keyboard, see the widget) is drawn on the selection band.
  */
-import type { TspButtonProps, TspButtonsProps } from "@oh-my-pi/pi-wire";
+import type { TspButtonProps, TspButtonsProps } from "@thesiclab/trailcam-wire";
 import { truncate, visibleWidth } from "../../text/width";
 import { type Block, definePainter, EMPTY_BLOCK, type Hit } from "../paint";
 import "../widgets/buttons";

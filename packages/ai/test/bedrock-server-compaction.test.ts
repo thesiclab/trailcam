@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "bun:test";
-import { type BedrockOptions, streamBedrock } from "@oh-my-pi/pi-ai/providers/amazon-bedrock";
-import { completeSimple } from "@oh-my-pi/pi-ai/stream";
-import type { FetchImpl, Model, SimpleStreamOptions } from "@oh-my-pi/pi-ai/types";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { type BedrockOptions, streamBedrock } from "@thesiclab/trailcam-ai/providers/amazon-bedrock";
+import { completeSimple } from "@thesiclab/trailcam-ai/stream";
+import type { FetchImpl, Model, SimpleStreamOptions } from "@thesiclab/trailcam-ai/types";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { withEnv } from "./helpers";
 import {
 	BEDROCK_TEST_CONTEXT,

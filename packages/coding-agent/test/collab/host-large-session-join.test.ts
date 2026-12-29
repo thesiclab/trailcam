@@ -11,7 +11,7 @@
  * register nothing: no participant, no notice, no pending ask.
  */
 import { afterEach, expect, it } from "bun:test";
-import type { SessionEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
+import type { SessionEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
 import { cleanupCollab, drainUntil, hostFixture, startHost } from "../helpers/ucodingagen12";
 import { installInMemoryRelay } from "./helpers/in-memory-relay";
 import { HIGH_WATER_MARK, instrumentRelay, waitFor } from "./helpers/throttled-host";

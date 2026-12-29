@@ -5,19 +5,30 @@ import {
 	getDialectDefinition,
 	type InbandScanEvent,
 	ThinkingInbandScanner,
-} from "@oh-my-pi/pi-ai/dialect";
-import { type OpenAICompletionsOptions, streamOpenAICompletions } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import { stream, streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { AssistantMessage, Context, FetchImpl, Model, ModelSpec, Tool, ToolCall } from "@oh-my-pi/pi-ai/types";
+} from "@thesiclab/trailcam-ai/dialect";
+import {
+	type OpenAICompletionsOptions,
+	streamOpenAICompletions,
+} from "@thesiclab/trailcam-ai/providers/openai-completions";
+import { stream, streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type {
+	AssistantMessage,
+	Context,
+	FetchImpl,
+	Model,
+	ModelSpec,
+	Tool,
+	ToolCall,
+} from "@thesiclab/trailcam-ai/types";
 import {
 	MarkupHealingScanner,
 	type StreamMarkupHealingPattern,
 	writesToolCallsAsText,
-} from "@oh-my-pi/pi-ai/utils/stream-markup-healing";
-import { validateToolArguments } from "@oh-my-pi/pi-ai/utils/validation";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel, getBundledModels } from "@oh-my-pi/pi-catalog/models";
-import { INTENT_FIELD } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-ai/utils/stream-markup-healing";
+import { validateToolArguments } from "@thesiclab/trailcam-ai/utils/validation";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel, getBundledModels } from "@thesiclab/trailcam-catalog/models";
+import { INTENT_FIELD } from "@thesiclab/trailcam-wire";
 import { minimaxTokenPlanOpenAIModel } from "./helpers";
 import { sseResponse } from "./helpers/tai12";
 

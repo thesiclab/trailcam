@@ -8,19 +8,22 @@
  */
 import { afterEach, beforeEach, describe, expect, it, spyOn, vi } from "bun:test";
 import * as fsp from "node:fs/promises";
-import { CollabGuestLink } from "@oh-my-pi/pi-coding-agent/collab/guest";
-import { CollabHost } from "@oh-my-pi/pi-coding-agent/collab/host";
-import { COLLAB_PROTO, type CollabFrame } from "@oh-my-pi/pi-coding-agent/collab/protocol";
-import * as registry from "@oh-my-pi/pi-coding-agent/collab/registry";
+import { CollabGuestLink } from "@thesiclab/trailcam-coding-agent/collab/guest";
+import { CollabHost } from "@thesiclab/trailcam-coding-agent/collab/host";
+import { COLLAB_PROTO, type CollabFrame } from "@thesiclab/trailcam-coding-agent/collab/protocol";
+import * as registry from "@thesiclab/trailcam-coding-agent/collab/registry";
 import type {
 	ExtensionAskDialogQuestion,
 	ExtensionUIDialogOptions,
 	ExtensionUISelectItem,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { ExtensionUiController } from "@oh-my-pi/pi-coding-agent/modes/controllers/extension-ui-controller";
-import { withPrivateDialog } from "@oh-my-pi/pi-coding-agent/modes/controllers/private-dialog";
-import type { InteractiveModeContext, InteractiveSelectorDialogOptions } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { MAX_AUTO_REJOINS } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { ExtensionUiController } from "@thesiclab/trailcam-coding-agent/modes/controllers/extension-ui-controller";
+import { withPrivateDialog } from "@thesiclab/trailcam-coding-agent/modes/controllers/private-dialog";
+import type {
+	InteractiveModeContext,
+	InteractiveSelectorDialogOptions,
+} from "@thesiclab/trailcam-coding-agent/modes/types";
+import { MAX_AUTO_REJOINS } from "@thesiclab/trailcam-wire";
 import { createInteractiveModeContext } from "../helpers/interactive-mode-context";
 import {
 	defer,

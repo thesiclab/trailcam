@@ -1,8 +1,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { isEnoent, logger, prompt } from "@oh-my-pi/pi-utils";
-import { tryAcquireFileLock, withFileLock } from "@oh-my-pi/pi-utils/file-lock";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { isEnoent, logger, prompt } from "@thesiclab/trailcam-utils";
+import { tryAcquireFileLock, withFileLock } from "@thesiclab/trailcam-utils/file-lock";
 import defaultBehaviorList from "../prompts/advisor/behavior-list.md" with { type: "text" };
 import behaviorsTemplate from "../prompts/advisor/behaviors.md" with { type: "text" };
 import synthesisPrompt from "../prompts/advisor/behavior-synthesis.md" with { type: "text" };

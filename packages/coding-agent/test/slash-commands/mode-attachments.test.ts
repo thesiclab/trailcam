@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "bun:test";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import type { InteractiveModeContext, SubmittedUserInput } from "@oh-my-pi/pi-coding-agent/modes/types";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import type { InteractiveModeContext, SubmittedUserInput } from "@thesiclab/trailcam-coding-agent/modes/types";
 import { draftComposer } from "../helpers/input-harness";
 import { draftParts, submitDraft } from "../helpers/tcodingagen16";
 

@@ -5,7 +5,7 @@ import {
 	type LaunchHeadlessResult,
 	launchHeadlessBrowser,
 	STEALTH_SCRIPTS,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
 import type { Page } from "puppeteer-core";
 import { chromiumAvailable } from "../chromium-probe";
 

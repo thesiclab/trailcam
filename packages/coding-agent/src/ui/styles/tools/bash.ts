@@ -10,12 +10,12 @@
  *
  * Reads the run box (`code#input`, `ansi#output`) and {@link BashTerm}.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { ansiLines } from "@oh-my-pi/pi-tui/term/painters/ansi";
-import { highlightCode } from "@oh-my-pi/pi-tui/text/highlight";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import type { ShellVizPresentation } from "@oh-my-pi/pi-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { ansiLines } from "@thesiclab/trailcam-tui/term/painters/ansi";
+import { highlightCode } from "@thesiclab/trailcam-tui/text/highlight";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import type { ShellVizPresentation } from "@thesiclab/trailcam-wire";
 import type { BashStat, BashTerm } from "../../tools/bash";
 import { resultPictures, withoutDrawnPlaceholders } from "./file-common";
 import {

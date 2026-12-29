@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { parseArgs } from "@oh-my-pi/pi-coding-agent/cli/args";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { parseArgs } from "@thesiclab/trailcam-coding-agent/cli/args";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import * as path from "node:path";
 
 import { runBun } from "./helpers/Ucodingagen30";

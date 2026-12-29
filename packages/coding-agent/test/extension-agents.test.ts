@@ -2,44 +2,44 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import type {
 	ExtensionAgentIncomingMessage,
 	ExtensionAgentRunContext,
 	ExtensionAgentSpec,
 	ExtensionAgentStarted,
 	ExtensionContext,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { AgentProtocolHandler } from "@oh-my-pi/pi-coding-agent/internal-urls/agent-protocol";
-import { resetRegisteredArtifactDirsForTests } from "@oh-my-pi/pi-coding-agent/internal-urls/registry-helpers";
-import { InternalUrlRouter } from "@oh-my-pi/pi-coding-agent/internal-urls/router";
-import { agentRunOf } from "@oh-my-pi/pi-coding-agent/async/job-control";
-import { IrcBus } from "@oh-my-pi/pi-coding-agent/irc/bus";
-import { handleRpcCancelSubagent, handleRpcSteerSubagent } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-mode";
-import { sendOperatorMessage } from "@oh-my-pi/pi-coding-agent/registry/agent-chat";
-import { executeSend } from "@oh-my-pi/pi-coding-agent/irc/messaging";
-import { readRpcSubagentTranscript } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-subagents";
-import { SessionFocusController } from "@oh-my-pi/pi-coding-agent/modes/controllers/session-focus-controller";
-import { AgentLifecycleManager } from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { registerPersistedSubagents } from "@oh-my-pi/pi-coding-agent/registry/persisted-agents";
-import { createAgentSession } from "@oh-my-pi/pi-coding-agent/sdk";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { AsyncResultEntry } from "@oh-my-pi/pi-coding-agent/session/async-job-delivery";
-import type { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { loadSessionMessagesReadOnly } from "@oh-my-pi/pi-coding-agent/session/session-loader";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { MemorySessionStorage, type SessionStorage } from "@oh-my-pi/pi-coding-agent/session/session-storage";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { AgentProtocolHandler } from "@thesiclab/trailcam-coding-agent/internal-urls/agent-protocol";
+import { resetRegisteredArtifactDirsForTests } from "@thesiclab/trailcam-coding-agent/internal-urls/registry-helpers";
+import { InternalUrlRouter } from "@thesiclab/trailcam-coding-agent/internal-urls/router";
+import { agentRunOf } from "@thesiclab/trailcam-coding-agent/async/job-control";
+import { IrcBus } from "@thesiclab/trailcam-coding-agent/irc/bus";
+import { handleRpcCancelSubagent, handleRpcSteerSubagent } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-mode";
+import { sendOperatorMessage } from "@thesiclab/trailcam-coding-agent/registry/agent-chat";
+import { executeSend } from "@thesiclab/trailcam-coding-agent/irc/messaging";
+import { readRpcSubagentTranscript } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-subagents";
+import { SessionFocusController } from "@thesiclab/trailcam-coding-agent/modes/controllers/session-focus-controller";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { registerPersistedSubagents } from "@thesiclab/trailcam-coding-agent/registry/persisted-agents";
+import { createAgentSession } from "@thesiclab/trailcam-coding-agent/sdk";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { AsyncResultEntry } from "@thesiclab/trailcam-coding-agent/session/async-job-delivery";
+import type { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { loadSessionMessagesReadOnly } from "@thesiclab/trailcam-coding-agent/session/session-loader";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { MemorySessionStorage, type SessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
 import {
 	type SubagentLifecyclePayload,
 	type SubagentProgressPayload,
 	TASK_SUBAGENT_LIFECYCLE_CHANNEL,
 	TASK_SUBAGENT_PROGRESS_CHANNEL,
-} from "@oh-my-pi/pi-coding-agent/task/session-observer-registry";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import { Snowflake } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/task/session-observer-registry";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import { Snowflake } from "@thesiclab/trailcam-utils";
 import { createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 
 function assistant(text: string, tool?: string): AssistantMessage {

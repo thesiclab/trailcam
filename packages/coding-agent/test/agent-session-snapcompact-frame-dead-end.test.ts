@@ -1,14 +1,17 @@
 import { describe, expect, it, vi } from "bun:test";
-import { RESCUE_SHAKE_CONFIG } from "@oh-my-pi/pi-agent-core";
-import * as compactionModule from "@oh-my-pi/pi-agent-core/compaction";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { ExtensionRuntime, loadExtensionFromFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
-import { computeNonMessageTokens } from "@oh-my-pi/pi-coding-agent/session/context-usage";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+import { RESCUE_SHAKE_CONFIG } from "@thesiclab/trailcam-agent-core";
+import * as compactionModule from "@thesiclab/trailcam-agent-core/compaction";
+import type { Model } from "@thesiclab/trailcam-ai";
+import {
+	ExtensionRuntime,
+	loadExtensionFromFactory,
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
+import { computeNonMessageTokens } from "@thesiclab/trailcam-coding-agent/session/context-usage";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import {
 	archiveResult,
 	assistant,

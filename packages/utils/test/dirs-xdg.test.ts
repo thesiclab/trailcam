@@ -12,8 +12,8 @@ import {
 	getTaskAgentsCachePath,
 	setAgentDir,
 	setProfile,
-} from "@oh-my-pi/pi-utils/dirs";
-import { Snowflake } from "@oh-my-pi/pi-utils/snowflake";
+} from "@thesiclab/trailcam-utils/dirs";
+import { Snowflake } from "@thesiclab/trailcam-utils/snowflake";
 import { saveEnv } from "./helpers/Uutils2";
 
 const XDG_KEYS = ["XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"] as const;

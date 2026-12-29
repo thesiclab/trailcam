@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { FileSessionStorage } from "@oh-my-pi/pi-coding-agent/session/session-storage";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { FileSessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { IsolatedDaemon } from "./fixtures/daemon-harness";
 
 const SESSION_MANAGER_MODULE = path.join(import.meta.dir, "../src/session/session-manager.ts");

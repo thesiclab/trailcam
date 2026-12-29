@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { transformKiroRequest } from "@oh-my-pi/pi-ai/providers/kiro/transform";
-import type { AssistantMessage, Context, Message, Model, ToolResultMessage } from "@oh-my-pi/pi-ai/types";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { type } from "@thesiclab/trailcam-omptype";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { transformKiroRequest } from "@thesiclab/trailcam-ai/providers/kiro/transform";
+import type { AssistantMessage, Context, Message, Model, ToolResultMessage } from "@thesiclab/trailcam-ai/types";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import { assistantMessage } from "./helpers/tai8";
 import { testModel, userMessage as user } from "./helpers/uai7";
 

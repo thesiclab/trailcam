@@ -6,9 +6,9 @@
  * checkout also records its commit and branch, because its version string stays the same
  * across unreleased commits.
  */
-import type { VcsGitRepo } from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { $env, isCompiledBinary, isRecord, logger, VERSION } from "@oh-my-pi/pi-utils";
+import type { VcsGitRepo } from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { $env, isCompiledBinary, isRecord, logger, VERSION } from "@thesiclab/trailcam-utils";
 import type { SessionEntry } from "./session-entries";
 
 export interface RuntimeIdentity {

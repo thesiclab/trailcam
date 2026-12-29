@@ -1,6 +1,6 @@
 import * as path from "node:path";
-import { getBundledModelSlice } from "@oh-my-pi/pi-catalog/models";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { getBundledModelSlice } from "@thesiclab/trailcam-catalog/models";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import { normalizeClaudeCodeToolName } from "../../tools/builtin-names";
 import { credentialPrefix } from "../guards";
 import type { HookWhen, UserHook } from "../hooks/file";

@@ -1,5 +1,5 @@
-import { createSyntheticToolResultMessage, type AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, ToolResultMessage } from "@oh-my-pi/pi-ai";
+import { createSyntheticToolResultMessage, type AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, ToolResultMessage } from "@thesiclab/trailcam-ai";
 import { type AsyncJobManagerApi, formatAsyncJobLabel } from "../async/job-manager";
 import { EVAL_STATE_CONTEXT_TYPE, isEvalStateContext } from "../eval/state";
 import type { SessionEntry } from "./session-entries";

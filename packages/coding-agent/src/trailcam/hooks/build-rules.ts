@@ -1,10 +1,10 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { astMatch } from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { logger } from "@oh-my-pi/pi-utils";
-import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
+import { astMatch } from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { logger } from "@thesiclab/trailcam-utils";
+import { errorMessage } from "@thesiclab/trailcam-utils/type-guards";
 import type { ExtensionAPI, ExtensionContext, ToolCallEvent } from "../../extensibility/extensions/types";
 import { STOP_HOOK_MESSAGE_TYPE } from "../../session/transcript/messages";
 import { type SubagentLifecyclePayload, TASK_SUBAGENT_LIFECYCLE_CHANNEL } from "../../task/types";

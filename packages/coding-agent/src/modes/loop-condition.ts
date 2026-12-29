@@ -15,7 +15,7 @@
  * work, which is the failure mode this whole feature exists to avoid.
  */
 
-import { logger } from "@oh-my-pi/pi-utils";
+import { logger } from "@thesiclab/trailcam-utils";
 import type { LoopConditionConfig } from "./view-model/status-line/loop";
 import type { BashResult } from "../exec/bash-executor";
 import { executeBash, sessionShellEnv } from "../exec/bash-executor";

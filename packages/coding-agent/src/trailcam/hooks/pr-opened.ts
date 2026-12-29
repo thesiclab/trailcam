@@ -1,8 +1,8 @@
 import * as path from "node:path";
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core/thinking";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
-import { expandTilde } from "@oh-my-pi/pi-utils/path";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core/thinking";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { errorMessage } from "@thesiclab/trailcam-utils/type-guards";
+import { expandTilde } from "@thesiclab/trailcam-utils/path";
 import { resolveModelOverride } from "../../config/model-resolver";
 import type { ExtensionAPI, ExtensionContext, ToolResultEvent } from "../../extensibility/extensions/types";
 import { formatTaskResultSummary } from "../../task/result-summary";

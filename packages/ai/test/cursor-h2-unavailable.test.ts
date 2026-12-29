@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "bun:test";
 import http2 from "node:http2";
 import * as net from "node:net";
-import * as proxy from "@oh-my-pi/pi-ai/utils/proxy";
+import * as proxy from "@thesiclab/trailcam-ai/utils/proxy";
 import { startCursorRunSse } from "./helpers/uai7";
 
 // HTTP/2 sessions are pointed at a server that drops the ClientHello; RunSSE still reaches the model.

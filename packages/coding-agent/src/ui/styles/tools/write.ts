@@ -11,14 +11,14 @@
  * path ⟦persist⟧`), the message quoted behind a rail, receipts on branches,
  * a setting's `previous → value`.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, EMPTY_BLOCK, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { highlightCode } from "@oh-my-pi/pi-tui/text/highlight";
-import { languageFromPath } from "@oh-my-pi/pi-tui/text/lang";
-import { replaceTabs, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
-import { formatDuration } from "@oh-my-pi/pi-utils";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, EMPTY_BLOCK, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { highlightCode } from "@thesiclab/trailcam-tui/text/highlight";
+import { languageFromPath } from "@thesiclab/trailcam-tui/text/lang";
+import { replaceTabs, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
+import { formatDuration } from "@thesiclab/trailcam-utils";
 import { nodePlain, nodeStyle } from "./agent-common";
 import { diagnosticsRows, fileLink, sectionDiagnostics, wrapGutterRow } from "./file-common";
 import { bracketed, expandHint, frameInner, frameRows, isActive, spinnerGlyph, statusIcon } from "./frame";

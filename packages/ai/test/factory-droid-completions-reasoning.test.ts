@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { type } from "@thesiclab/trailcam-omptype";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import { type FactoryDroidOptions, streamFactoryDroid } from "../src/providers/factory-droid";
 import { encodeFactoryDroidCompletionsToolName } from "../src/providers/factory-droid/tool-names";
 import type { AssistantMessage, Context, Message, Model, ToolResultMessage } from "../src/types";

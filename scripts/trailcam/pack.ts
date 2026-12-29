@@ -10,7 +10,7 @@ import { ESSENCE_PACKAGE, ESSENCE_VERSION } from "../../packages/coding-agent/sr
 import { TRAILCAM_PACKAGE, TRAILCAM_VERSION } from "../../packages/coding-agent/src/trailcam/version";
 import { APP_NAME, APP_URL } from "../../packages/utils/src/dirs";
 import trailcam from "../../trailcam.version.json" with { type: "json" };
-import { NATIVES_PACKAGE, UPSTREAM_PACKAGE } from "./pack-natives";
+import { NATIVES_PACKAGE } from "./pack-natives";
 import { bundleFiles, recordOrCheckBundle } from "./release-inputs";
 
 const root = path.resolve(import.meta.dir, "../..");
@@ -50,8 +50,8 @@ async function pack(args: readonly string[]): Promise<void> {
 	const { keywords, license, author, contributors, engines, type } = upstream;
 	const dependencies = Object.fromEntries(
 		BUNDLE_RUNTIME_DEPENDENCIES.map(name => {
-			// Our own native package, installed under the name the code imports.
-			if (name === UPSTREAM_PACKAGE) return [name, `npm:${NATIVES_PACKAGE}@${trailcam.natives}`];
+			// Our own native package has its own version.
+			if (name === NATIVES_PACKAGE) return [name, trailcam.natives];
 			const spec: string = upstream.dependencies[name];
 			const resolved = spec === "catalog:" ? catalog[name] : spec;
 			if (!resolved || resolved.startsWith("workspace:")) throw new Error(`Missing npm version for ${name}`);

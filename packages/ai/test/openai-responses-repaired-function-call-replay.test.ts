@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
-import type { ResponseStreamEvent } from "@oh-my-pi/pi-ai/providers/openai-responses-wire";
-import { processResponsesStream } from "@oh-my-pi/pi-ai/providers/openai-shared";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai/types";
-import { createOpenAIResponsesHistoryPayload } from "@oh-my-pi/pi-ai/utils";
+import type { ResponseStreamEvent } from "@thesiclab/trailcam-ai/providers/openai-responses-wire";
+import { processResponsesStream } from "@thesiclab/trailcam-ai/providers/openai-shared";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai/types";
+import { createOpenAIResponsesHistoryPayload } from "@thesiclab/trailcam-ai/utils";
 import { assistantMessage, replayInput, responsesModel, toolResult, type WireItem } from "./helpers/tai4";
 
 const model = responsesModel({

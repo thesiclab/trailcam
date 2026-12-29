@@ -1,8 +1,8 @@
-import { type AgentMessage, isExcludedFromContext } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, Model } from "@oh-my-pi/pi-ai";
-import { createRoot, effect, signal } from "@oh-my-pi/pi-tui";
+import { type AgentMessage, isExcludedFromContext } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, Model } from "@thesiclab/trailcam-ai";
+import { createRoot, effect, signal } from "@thesiclab/trailcam-tui";
 import type { MeterProvider } from "@opentelemetry/api";
-import { logger } from "@oh-my-pi/pi-utils";
+import { logger } from "@thesiclab/trailcam-utils";
 import { extractTextContent } from "../../commit/utils";
 import { EVAL_STATE_CONTEXT_TYPE, isEvalStateContext } from "../../eval/state";
 import type { AgentSession } from "../../session/agent-session";

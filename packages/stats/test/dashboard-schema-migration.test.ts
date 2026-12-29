@@ -1,10 +1,10 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
-import { getModelDashboardStats, getOverviewStats } from "@oh-my-pi/omp-stats/aggregator";
-import * as db from "@oh-my-pi/omp-stats/db";
-import { refreshRollups } from "@oh-my-pi/omp-stats/rollup";
-import { getConfigRootDir, getStatsDbPath } from "@oh-my-pi/pi-utils";
+import { getModelDashboardStats, getOverviewStats } from "@thesiclab/trailcam-stats/aggregator";
+import * as db from "@thesiclab/trailcam-stats/db";
+import { refreshRollups } from "@thesiclab/trailcam-stats/rollup";
+import { getConfigRootDir, getStatsDbPath } from "@thesiclab/trailcam-utils";
 import { whileLocked, withBusyTimeout } from "./helpers/open-lock";
 import { installStatsTestIsolation } from "./helpers/temp-agent";
 

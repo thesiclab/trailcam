@@ -7,7 +7,7 @@
  * daemon's sqlite store, and every live row that could not have outlived the
  * daemon is shown as exited.
  */
-import { getProjectDir } from "@oh-my-pi/pi-utils";
+import { getProjectDir } from "@thesiclab/trailcam-utils";
 import type { DaemonClient, UnitSnapshot } from "../daemon/protocol";
 import { canonicalProjectDir, daemonDbPath } from "../daemon/paths";
 import { readStoredUnits } from "../daemon/store";

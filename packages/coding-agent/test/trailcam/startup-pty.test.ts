@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { join, resolve } from "node:path";
-import { builtinThemes } from "@oh-my-pi/pi-tui/theme/loader";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { builtinThemes } from "@thesiclab/trailcam-tui/theme/loader";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
 
 const launcher = resolve(import.meta.dir, "../../../../trailcam");

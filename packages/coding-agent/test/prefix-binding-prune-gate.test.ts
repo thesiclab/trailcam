@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { Agent } from "@oh-my-pi/pi-agent-core";
-import { SUPERSEDED_NOTICE } from "@oh-my-pi/pi-agent-core/compaction/pruning";
-import type { AssistantMessage, Context, Model, ToolResultMessage } from "@oh-my-pi/pi-ai";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import { SUPERSEDED_NOTICE } from "@thesiclab/trailcam-agent-core/compaction/pruning";
+import type { AssistantMessage, Context, Model, ToolResultMessage } from "@thesiclab/trailcam-ai";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 
 import { createPrefixBindingModel, createUnboundModel } from "./helpers/Ucodingagen19";
 

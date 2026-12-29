@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import {
 	CAPTIONS,
 	EGG_CAPTIONS,

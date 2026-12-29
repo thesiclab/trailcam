@@ -1,7 +1,7 @@
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import type { TspText } from "@oh-my-pi/pi-wire";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import type { TspText } from "@thesiclab/trailcam-wire";
 import type { TodoItem } from "../../tools/details/todo";
 import type { BashExecutionMessage, CustomMessage, PythonExecutionMessage } from "../../session/transcript/messages";
 import type { NotificationRule } from "../../session/transcript/ttsr-notification";
@@ -22,7 +22,7 @@ export interface ExtensionRows {
 }
 
 /**
- * What extension renderers and custom UI return: pi-tui nodes (JSX via `@oh-my-pi/pi-tui`, node
+ * What extension renderers and custom UI return: pi-tui nodes (JSX via `@thesiclab/trailcam-tui`, node
  * objects, strings, arrays, accessors) or an {@link ExtensionRows} object.
  */
 export type ExtensionRender = JSXNode | ExtensionRows;

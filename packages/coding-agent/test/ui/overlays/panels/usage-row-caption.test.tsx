@@ -1,13 +1,13 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The usage row's step caption (`display.stepSummaries`): a caption that lands after the row
  * is mounted sits on its own line above the unchanged metrics, in the terminal and natively.
  */
 import { describe, expect, test } from "bun:test";
-import { createRoot, isUiNode, type JSXNode, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
-import { describeTree } from "@oh-my-pi/pi-tui/testing/corpus";
+import { createRoot, isUiNode, type JSXNode, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import { describeTree } from "@thesiclab/trailcam-tui/testing/corpus";
 import { UsageRow } from "../../../../src/ui/overlays/panels/usage-row";
 import { STEP_SUMMARY_MARKER } from "../../../../src/utils/caption";
 import { USAGE_ITEMS } from "../../../../src/modes/view-model/overlays/usage-row";

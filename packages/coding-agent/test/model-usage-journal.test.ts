@@ -1,8 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import type { AssistantMessage, Usage } from "@oh-my-pi/pi-ai";
-import { COMPLETION_TEXT_MAX_CHARS, journalCompletion } from "@oh-my-pi/pi-coding-agent/session/model-usage-journal";
-import type { ModelUsageEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import type { AssistantMessage, Usage } from "@thesiclab/trailcam-ai";
+import {
+	COMPLETION_TEXT_MAX_CHARS,
+	journalCompletion,
+} from "@thesiclab/trailcam-coding-agent/session/model-usage-journal";
+import type { ModelUsageEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 
 const USAGE: Usage = {

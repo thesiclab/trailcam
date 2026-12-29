@@ -1,15 +1,15 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * A figure opening a reply on a short iTerm2 terminal stays drawn once the text after it arrives
  * (#20977): an anchored image whose first row the transcript viewport cuts is left out whole.
  */
 import { expect, test } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import type { FramePlan, TerminalCapabilities, TerminalDriver } from "@oh-my-pi/pi-tui/driver/contract";
-import { TerminalImages } from "@oh-my-pi/pi-tui/driver/images/store";
-import { createSurface } from "@oh-my-pi/pi-tui/surface";
-import { driverImages, TermBackend } from "@oh-my-pi/pi-tui/term/backend";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import type { FramePlan, TerminalCapabilities, TerminalDriver } from "@thesiclab/trailcam-tui/driver/contract";
+import { TerminalImages } from "@thesiclab/trailcam-tui/driver/images/store";
+import { createSurface } from "@thesiclab/trailcam-tui/surface";
+import { driverImages, TermBackend } from "@thesiclab/trailcam-tui/term/backend";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import { computeFigureMaxRows } from "../../../../src/modes/interactive-mode";
 import { Transcript } from "../../../../src/ui/shell/transcript";
 import { DEFAULT_FIGURE_CELL, figureMaxRows, figureWorkSettled } from "../../../../src/ui/transcript/figures/svg";

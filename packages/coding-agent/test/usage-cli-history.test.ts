@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { afterEach, expect, test, vi } from "bun:test";
-import { AuthStorage, SqliteAuthCredentialStore, type UsageHistoryEntry } from "@oh-my-pi/pi-ai";
-import { startAuthBroker } from "@oh-my-pi/pi-ai/auth-broker";
+import { AuthStorage, SqliteAuthCredentialStore, type UsageHistoryEntry } from "@thesiclab/trailcam-ai";
+import { startAuthBroker } from "@thesiclab/trailcam-ai/auth-broker";
 import { memoryAuthStorage, runUsageJson, useUsageEnv } from "./helpers/tcodingagen35-usage";
 
 const BROKER_ENV = ["OMP_AUTH_BROKER_URL", "OMP_AUTH_BROKER_TOKEN"] as const;

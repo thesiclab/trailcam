@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { invalidateCommandConfig } from "@oh-my-pi/pi-coding-agent/config/resolve-config-value";
-import { mergeDiscoveredModel } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { invalidateCommandConfig } from "@thesiclab/trailcam-coding-agent/config/resolve-config-value";
+import { mergeDiscoveredModel } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 /**
  * Regression for the v15.2.4 tp- key bug: Xiaomi `tp-` token-plan keys discover models on

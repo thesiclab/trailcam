@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import type { Profiler } from "node:inspector";
-import { summarizeProfile } from "@oh-my-pi/pi-coding-agent/perf/capture";
+import { summarizeProfile } from "@thesiclab/trailcam-coding-agent/perf/capture";
 
 function node(
 	id: number,

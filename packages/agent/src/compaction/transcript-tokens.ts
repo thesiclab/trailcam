@@ -18,8 +18,8 @@
  * - `hasContextTokenUsage(usage)`: the report must carry usable context numbers.
  */
 
-import type { AssistantMessage, Message, ToolCall } from "@oh-my-pi/pi-ai";
-import { isCursorExecResolved } from "@oh-my-pi/pi-ai/utils/block-symbols";
+import type { AssistantMessage, Message, ToolCall } from "@thesiclab/trailcam-ai";
+import { isCursorExecResolved } from "@thesiclab/trailcam-ai/utils/block-symbols";
 import type { MessageCountOptions, Tokenizer } from "../tokenizer";
 import type { AgentMessage } from "../types";
 import { calculateContextTokens, hasContextTokenUsage } from "./compaction";

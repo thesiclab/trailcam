@@ -1,9 +1,9 @@
 /** Role-cycle track (`row` `omp.track`): inset labels joined by `┆`, the active one as a powerline chip. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { truncate } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { truncate } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { terminalPaddingX } from "../terminal-padding";
 import { propsOf } from "../messages/fill";
 

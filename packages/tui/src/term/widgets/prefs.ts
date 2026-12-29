@@ -21,7 +21,7 @@
  * Text drafts, search typing and section focus are the program's: it sees
  * keys first (`onKey`). Nodes with a `role` have their own look and input.
  */
-import type { TspPrefsControl, TspPrefsProps, TspPrefsRow } from "@oh-my-pi/pi-wire";
+import type { TspPrefsControl, TspPrefsProps, TspPrefsRow } from "@thesiclab/trailcam-wire";
 import type { MouseEvent } from "../../driver/contract";
 import type { KeyEvent } from "../../events";
 import type { UiNode } from "../../node";

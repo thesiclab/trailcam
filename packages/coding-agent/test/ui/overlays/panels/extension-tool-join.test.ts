@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, spyOn, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import type { LiveToolRecord } from "../../../../src/extensibility/inventory/inspector-model";
 import { listLiveToolRecords } from "../../../../src/extensibility/inventory/live-tool-session";
 import type { Extension } from "../../../../src/extensibility/inventory/types";

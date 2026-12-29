@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import type { AgentToolContext } from "@oh-my-pi/pi-agent-core";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { BashTool } from "@oh-my-pi/pi-coding-agent/tools/bash";
+import type { AgentToolContext } from "@thesiclab/trailcam-agent-core";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { BashTool } from "@thesiclab/trailcam-coding-agent/tools/bash";
 
 function session(asyncJobManager: AsyncJobManager): ToolSession {
 	return {

@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as evalIndex from "@oh-my-pi/pi-coding-agent/eval";
-import * as bashExecutor from "@oh-my-pi/pi-coding-agent/exec/bash-executor";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { BashTool } from "@oh-my-pi/pi-coding-agent/tools/bash";
-import { EvalTool } from "@oh-my-pi/pi-coding-agent/tools/eval";
-import { ToolAbortError } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as evalIndex from "@thesiclab/trailcam-coding-agent/eval";
+import * as bashExecutor from "@thesiclab/trailcam-coding-agent/exec/bash-executor";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { BashTool } from "@thesiclab/trailcam-coding-agent/tools/bash";
+import { EvalTool } from "@thesiclab/trailcam-coding-agent/tools/eval";
+import { ToolAbortError } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { evalResult, toolSession } from "../helpers/ucodingagen7";
 
 function sessionFor(root: string, manager?: AsyncJobManager): ToolSession {

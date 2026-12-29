@@ -1,4 +1,4 @@
-import { Command } from "@oh-my-pi/pi-utils/cli";
+import { Command } from "@thesiclab/trailcam-utils/cli";
 import { doctorHelp } from "../cli/command-help";
 import { doctorExitCode, formatDoctor, localDoctorEnvironment, runDoctor } from "../trailcam/doctor";
 

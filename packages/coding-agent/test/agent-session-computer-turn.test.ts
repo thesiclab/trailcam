@@ -5,10 +5,13 @@
  * marks no turns, so its runs keep the native grace period.
  */
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { agentPauseGate, type AgentTool } from "@oh-my-pi/pi-agent-core";
-import { createMockModel, type MockResponse } from "@oh-my-pi/pi-ai/providers/mock";
-import { computerTurnInFlight, registerComputerController } from "@oh-my-pi/pi-coding-agent/tools/computer/supervisor";
+import { type } from "@thesiclab/trailcam-omptype";
+import { agentPauseGate, type AgentTool } from "@thesiclab/trailcam-agent-core";
+import { createMockModel, type MockResponse } from "@thesiclab/trailcam-ai/providers/mock";
+import {
+	computerTurnInFlight,
+	registerComputerController,
+} from "@thesiclab/trailcam-coding-agent/tools/computer/supervisor";
 import { useSessionHarness } from "./helpers/agent-session-8";
 
 const emptySchema = type({});

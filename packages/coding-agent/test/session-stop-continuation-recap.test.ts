@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import type { AgentMessage, StreamFn } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
+import type { AgentMessage, StreamFn } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
 import { assistantMessage, sonnet, useSessionHarness } from "./helpers/agent-session-9";
 
 // A well-formed `start`, then a `done` whose message drops `content`, as a proxy-wrapped stream did.

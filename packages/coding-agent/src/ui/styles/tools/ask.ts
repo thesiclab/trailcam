@@ -3,14 +3,14 @@
  * questions in an outcome-tinted frame, or the fallback text; nothing while the call waits (the ask panel holds
  * the form).
  */
-import { type Accessor, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import type { CellSize } from "@oh-my-pi/pi-tui/driver/images/fit";
-import { releaseBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import { type Block, EMPTY_BLOCK, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { paintPicture } from "@oh-my-pi/pi-tui/term/painters/image";
-import { flattenLine } from "@oh-my-pi/pi-tui/text/sanitize";
-import { truncate, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+import { type Accessor, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import type { CellSize } from "@thesiclab/trailcam-tui/driver/images/fit";
+import { releaseBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import { type Block, EMPTY_BLOCK, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { paintPicture } from "@thesiclab/trailcam-tui/term/painters/image";
+import { flattenLine } from "@thesiclab/trailcam-tui/text/sanitize";
+import { truncate, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import type { FormBlock, FormField, HtmlForm } from "../../../tools/html-form/parse";
 import { MAX_PICTURE_ROWS, standaloneSvg } from "../../forms/html-form/media";
 import type { AskTerm, AskTermAnswer } from "../../tools/ask";

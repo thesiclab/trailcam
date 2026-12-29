@@ -1,5 +1,5 @@
-import { authPolicyFor } from "@oh-my-pi/pi-catalog/compat/auth";
-import { $env, $envExact, logger } from "@oh-my-pi/pi-utils";
+import { authPolicyFor } from "@thesiclab/trailcam-catalog/compat/auth";
+import { $env, $envExact, logger } from "@thesiclab/trailcam-utils";
 import {
 	type ApiKeyResolver,
 	createOAuthProvenance,

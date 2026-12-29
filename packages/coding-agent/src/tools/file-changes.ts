@@ -5,7 +5,7 @@
  * a file deleted and recreated elsewhere with the same content (`mv`) as one move.
  */
 import * as path from "node:path";
-import { editDiffPreview } from "@oh-my-pi/pi-natives";
+import { editDiffPreview } from "@thesiclab/trailcam-natives";
 import { normalizeToLF, stripBom } from "../edit/normalize";
 import type { EditToolDetails } from "./details/edit";
 import type { WriteToolDetails } from "./details/write";

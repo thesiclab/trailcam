@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The assistant's turn: a `col` (role `omp.assistant`) of the reply's blocks
  * in order, keyed by content index so streamed deltas reach a native terminal
@@ -32,8 +32,8 @@
  *
  * Terminal look: `omp.assistant` (`src/ui/styles/messages/assistant.ts`).
  */
-import type { AssistantMessage, ImageContent, MessageReplyTarget, ThinkingContent } from "@oh-my-pi/pi-ai";
-import { presentNarrationAsAnswer } from "@oh-my-pi/pi-ai/utils/narration";
+import type { AssistantMessage, ImageContent, MessageReplyTarget, ThinkingContent } from "@thesiclab/trailcam-ai";
+import { presentNarrationAsAnswer } from "@thesiclab/trailcam-ai/utils/narration";
 import {
 	computed,
 	effect,
@@ -46,16 +46,16 @@ import {
 	read,
 	signal,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
+} from "@thesiclab/trailcam-tui";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
 import {
 	holdPartialTableRow,
 	speculativeStreamingSource,
 	stripMarkdownComments,
-} from "@oh-my-pi/pi-tui/text/markdown/index";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { formatDuration, formatNumber, logger } from "@oh-my-pi/pi-utils";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui/text/markdown/index";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { formatDuration, formatNumber, logger } from "@thesiclab/trailcam-utils";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import type { RichTextTermChip } from "../../../atoms";
 import type { SecretObfuscator } from "../../../secrets/obfuscator";
 import {

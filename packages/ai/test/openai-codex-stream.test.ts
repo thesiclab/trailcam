@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "bun:test";
 import { scheduler } from "node:timers/promises";
-import { type } from "@oh-my-pi/omptype";
-import { completeSimple, streamSimple } from "@oh-my-pi/pi-ai";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import * as codexAttestation from "@oh-my-pi/pi-ai/providers/openai-codex-attestation";
+import { type } from "@thesiclab/trailcam-omptype";
+import { completeSimple, streamSimple } from "@thesiclab/trailcam-ai";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import * as codexAttestation from "@thesiclab/trailcam-ai/providers/openai-codex-attestation";
 import {
 	buildTransformedCodexRequestBody,
 	createOpenAICodexCompatibilityMetadata,
@@ -12,13 +12,13 @@ import {
 	type OpenAICodexResponsesOptions,
 	prewarmOpenAICodexResponses,
 	streamOpenAICodexResponses,
-} from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
+} from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
 import {
 	getCodexProviderSessionState,
 	getOpenAICodexTransportDetails,
 	getOpenAICodexWebSocketDebugStats,
 	resetOpenAICodexHistoryAfterCompaction,
-} from "@oh-my-pi/pi-ai/providers/openai-codex-state";
+} from "@thesiclab/trailcam-ai/providers/openai-codex-state";
 import type {
 	AssistantMessage,
 	AssistantMessageEvent,
@@ -27,11 +27,11 @@ import type {
 	Model,
 	Tool,
 	ToolResultMessage,
-} from "@oh-my-pi/pi-ai/types";
-import { extractProviderRetryHint } from "@oh-my-pi/pi-ai/utils/retry-after";
-import { validateToolArguments } from "@oh-my-pi/pi-ai/utils/validation";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { isRecord } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/types";
+import { extractProviderRetryHint } from "@thesiclab/trailcam-ai/utils/retry-after";
+import { validateToolArguments } from "@thesiclab/trailcam-ai/utils/validation";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import { withEnv } from "./helpers";
 import {
 	CHATGPT_BACKEND,

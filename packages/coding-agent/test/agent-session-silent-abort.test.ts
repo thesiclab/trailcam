@@ -3,11 +3,11 @@
  * plan-internal abort flag is armed, consuming the flag; the stamp lands before the obfuscator's display copy.
  */
 import { describe, expect, it } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { SecretObfuscator } from "@oh-my-pi/pi-coding-agent/secrets/obfuscator";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SILENT_ABORT_MARKER } from "@oh-my-pi/pi-coding-agent/session/messages";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { SecretObfuscator } from "@thesiclab/trailcam-coding-agent/secrets/obfuscator";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SILENT_ABORT_MARKER } from "@thesiclab/trailcam-coding-agent/session/messages";
 import { assistantMessage, useSessionHarness } from "./helpers/agent-session-8";
 
 function expectMarked(message: AssistantMessage): void {

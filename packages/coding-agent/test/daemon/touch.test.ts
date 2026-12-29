@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { IpcConnection, ipcEndpoint, TouchBroker, TouchOwner, TouchSession } from "@oh-my-pi/pi-natives";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { IpcConnection, ipcEndpoint, TouchBroker, TouchOwner, TouchSession } from "@thesiclab/trailcam-natives";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { DAEMON_IDLE_EXIT_GRACE_ENV } from "../../src/daemon/protocol";
 import { type DaemonTouchRoute, openDaemonTouch } from "../../src/daemon/touch-client";
 import { daemonLockHeld, IsolatedDaemon, waitFor } from "../fixtures/daemon-harness";

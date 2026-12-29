@@ -13,16 +13,16 @@
 import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { JSXNode, UiNode } from "@oh-my-pi/pi-tui";
-import { createRoot, isUiNode, jsx, resolveChildren } from "@oh-my-pi/pi-tui";
+import type { JSXNode, UiNode } from "@thesiclab/trailcam-tui";
+import { createRoot, isUiNode, jsx, resolveChildren } from "@thesiclab/trailcam-tui";
 import {
 	DEFAULT_SPINNER_INTERVAL_MS,
 	defineRolePainter,
 	type PaintEnvironment,
 	paintNode,
 	type StaticEnvironment,
-} from "@oh-my-pi/pi-tui/term/paint";
-import { firstCellDiff } from "@oh-my-pi/pi-tui/testing/cells";
+} from "@thesiclab/trailcam-tui/term/paint";
+import { firstCellDiff } from "@thesiclab/trailcam-tui/testing/cells";
 import {
 	CORPUS_DIR,
 	CORPUS_NOW,
@@ -31,8 +31,8 @@ import {
 	describeTree,
 	firstDiff,
 	stageNative,
-} from "@oh-my-pi/pi-tui/testing/corpus";
-import type { TspText } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui/testing/corpus";
+import type { TspText } from "@thesiclab/trailcam-wire";
 import { paintToolLook } from "../../../src/ui/styles/tools/block";
 import type { ToolPresenter, ToolResult, ToolView, ToolViewState } from "../../../src/ui/tools/contract";
 import { captureStage, capturing, skipsAt } from "../deviations";

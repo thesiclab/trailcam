@@ -1,5 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { buildStealthInjectionScriptForTest, STEALTH_SCRIPTS } from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
+import {
+	buildStealthInjectionScriptForTest,
+	STEALTH_SCRIPTS,
+} from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
 import { browserFixture } from "../../helpers/Ucodingagen15";
 
 /** The fabricated plugin set, in order. */

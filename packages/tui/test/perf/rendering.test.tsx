@@ -1,24 +1,24 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import { signal, type UiNode } from "@oh-my-pi/pi-tui";
+import { signal, type UiNode } from "@thesiclab/trailcam-tui";
 import type {
 	FramePlan,
 	InputEvent,
 	ReplayListener,
 	TerminalCapabilities,
 	TerminalDriver,
-} from "@oh-my-pi/pi-tui/driver/contract";
-import { batch, createRoot, effect } from "@oh-my-pi/pi-tui/reactive";
-import { createSurface, settle } from "@oh-my-pi/pi-tui/surface";
-import { TermBackend } from "@oh-my-pi/pi-tui/term/backend";
-import { TranscriptDocument, type TranscriptEntry, transcriptIndex } from "@oh-my-pi/pi-tui/term/transcript-document";
-import { plainRows } from "@oh-my-pi/pi-tui/testing/cells";
-import { compactDiffText, renderDiff, renderDiffHunks, wrapDiffRow } from "@oh-my-pi/pi-tui/text/diff";
-import { renderMarkdown, renderMarkdownFrame, speculativeStreamingSource } from "@oh-my-pi/pi-tui/text/markdown/index";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
-import { $which } from "@oh-my-pi/pi-utils";
-import type { TspDiffHunk } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui/driver/contract";
+import { batch, createRoot, effect } from "@thesiclab/trailcam-tui/reactive";
+import { createSurface, settle } from "@thesiclab/trailcam-tui/surface";
+import { TermBackend } from "@thesiclab/trailcam-tui/term/backend";
+import { TranscriptDocument, type TranscriptEntry, transcriptIndex } from "@thesiclab/trailcam-tui/term/transcript-document";
+import { plainRows } from "@thesiclab/trailcam-tui/testing/cells";
+import { compactDiffText, renderDiff, renderDiffHunks, wrapDiffRow } from "@thesiclab/trailcam-tui/text/diff";
+import { renderMarkdown, renderMarkdownFrame, speculativeStreamingSource } from "@thesiclab/trailcam-tui/text/markdown/index";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import { $which } from "@thesiclab/trailcam-utils";
+import type { TspDiffHunk } from "@thesiclab/trailcam-wire";
 import type { KittyTerminal } from "kitty-vt-wasm";
 import { Vt } from "../driver-output/vt";
 import { terminalCapabilities } from "../helpers/Utui1";

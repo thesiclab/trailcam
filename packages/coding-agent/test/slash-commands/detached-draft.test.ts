@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "bun:test";
-import { executeBuiltinSlashCommand } from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-registry";
+import { executeBuiltinSlashCommand } from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-registry";
 import { createInteractiveModeContext } from "../helpers/interactive-mode-context";
 
 describe("builtin commands and detached drafts", () => {

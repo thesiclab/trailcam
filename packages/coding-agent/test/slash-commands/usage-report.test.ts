@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import type { UsageReport } from "@oh-my-pi/pi-ai";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import type { UsageReport } from "@thesiclab/trailcam-ai";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	buildUsageReportText,
 	requestUsageReports,
-} from "@oh-my-pi/pi-coding-agent/slash-commands/helpers/usage-report";
+} from "@thesiclab/trailcam-coding-agent/slash-commands/helpers/usage-report";
 
 const reportText = (reports: UsageReport[], extra: object = {}) =>
 	buildUsageReportText({

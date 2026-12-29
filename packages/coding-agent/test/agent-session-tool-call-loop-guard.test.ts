@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentTool } from "@oh-my-pi/pi-agent-core";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { type CustomMessage, convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentTool } from "@thesiclab/trailcam-agent-core";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { type CustomMessage, convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
 import { toolCallResponse, useSessionHarness } from "./helpers/agent-session-8";
 
 describe("AgentSession tool-call loop guard", () => {

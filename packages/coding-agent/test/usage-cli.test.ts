@@ -8,11 +8,11 @@ import {
 	type UsageReport,
 	type UsageResetCredit,
 	type UsageScope,
-} from "@oh-my-pi/pi-ai";
-import { AuthBrokerClient, RemoteAuthCredentialStore, startAuthBroker } from "@oh-my-pi/pi-ai/auth-broker";
-import { OAUTH_ORG_POLICY_BLOCK_SCOPE } from "@oh-my-pi/pi-ai/auth-storage";
-import { closeModelCache } from "@oh-my-pi/pi-catalog/model-cache";
-import { __resetDirsFromEnvForTests, logger, setAgentDir, TempDir, withFileLock } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai";
+import { AuthBrokerClient, RemoteAuthCredentialStore, startAuthBroker } from "@thesiclab/trailcam-ai/auth-broker";
+import { OAUTH_ORG_POLICY_BLOCK_SCOPE } from "@thesiclab/trailcam-ai/auth-storage";
+import { closeModelCache } from "@thesiclab/trailcam-catalog/model-cache";
+import { __resetDirsFromEnvForTests, logger, setAgentDir, TempDir, withFileLock } from "@thesiclab/trailcam-utils";
 import {
 	actionableDisables,
 	annotateUsagePolicy,
@@ -23,19 +23,19 @@ import {
 	formatUsageHistory,
 	runUsageCommand,
 	type UsagePolicyDiagnosticsOptions,
-} from "@oh-my-pi/pi-coding-agent/cli/usage-cli";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { resetAccountLockKey } from "@oh-my-pi/pi-coding-agent/session/codex-auto-reset";
-import { claimResetExpiryNotice } from "@oh-my-pi/pi-coding-agent/session/reset-expiry";
-import { resetLockPath } from "@oh-my-pi/pi-coding-agent/session/reset-fence";
+} from "@thesiclab/trailcam-coding-agent/cli/usage-cli";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { resetAccountLockKey } from "@thesiclab/trailcam-coding-agent/session/codex-auto-reset";
+import { claimResetExpiryNotice } from "@thesiclab/trailcam-coding-agent/session/reset-expiry";
+import { resetLockPath } from "@thesiclab/trailcam-coding-agent/session/reset-fence";
 import {
 	collectUnreportedAccounts,
 	type UsageAccountIdentity,
-} from "@oh-my-pi/pi-coding-agent/slash-commands/helpers/usage-accounts";
-import { CONSERVATIVE_EMOJI } from "@oh-my-pi/pi-tui/theme/contract";
-import { builtinThemes } from "@oh-my-pi/pi-tui/theme/loader";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { createTheme, type ResolvedTheme } from "@oh-my-pi/pi-tui/theme/theme";
+} from "@thesiclab/trailcam-coding-agent/slash-commands/helpers/usage-accounts";
+import { CONSERVATIVE_EMOJI } from "@thesiclab/trailcam-tui/theme/contract";
+import { builtinThemes } from "@thesiclab/trailcam-tui/theme/loader";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { createTheme, type ResolvedTheme } from "@thesiclab/trailcam-tui/theme/theme";
 import {
 	type CapturedOutput,
 	captureOutput,

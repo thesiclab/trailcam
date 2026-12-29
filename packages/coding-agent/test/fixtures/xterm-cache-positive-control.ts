@@ -1,5 +1,5 @@
 import { statSync } from "node:fs";
-import "@oh-my-pi/pi-utils/vterm";
+import "@thesiclab/trailcam-utils/vterm";
 
 const paths = Object.keys(require.cache)
 	.filter(modulePath => modulePath.replaceAll("\\", "/").includes("/packages/utils/src/vterm"))

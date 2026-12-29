@@ -3,7 +3,7 @@
  * comments on). The terminal draws the Markdown and lists the comments under
  * it: each quoted excerpt with its note.
  */
-import type { TspDocProps } from "@oh-my-pi/pi-wire";
+import type { TspDocProps } from "@thesiclab/trailcam-wire";
 import { renderMarkdown } from "../../text/markdown";
 import { truncate, wrap } from "../../text/width";
 import { definePainter, EMPTY_BLOCK } from "../paint";

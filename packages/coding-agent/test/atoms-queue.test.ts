@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { isRichTextAtom, type RichTextPart } from "@oh-my-pi/pi-wire";
+import { isRichTextAtom, type RichTextPart } from "@thesiclab/trailcam-wire";
 import { InputController } from "../src/modes/controllers/input-controller";
 import type { InteractiveModeContext } from "../src/modes/types";
 import { queueChipRichText, toRestoredQueuedMessage } from "../src/session/queued-messages";

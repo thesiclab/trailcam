@@ -1,23 +1,23 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, spyOn } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { disposeVmContextsByOwner } from "@oh-my-pi/pi-coding-agent/eval/js/context-manager";
-import * as rewriteImports from "@oh-my-pi/pi-coding-agent/eval/js/shared/rewrite-imports";
-import * as toolBridge from "@oh-my-pi/pi-coding-agent/eval/js/tool-bridge";
-import { createBrowserPrelude } from "@oh-my-pi/pi-coding-agent/tools/browser";
-import { findFreeCdpPort } from "@oh-my-pi/pi-coding-agent/tools/browser/attach";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { disposeVmContextsByOwner } from "@thesiclab/trailcam-coding-agent/eval/js/context-manager";
+import * as rewriteImports from "@thesiclab/trailcam-coding-agent/eval/js/shared/rewrite-imports";
+import * as toolBridge from "@thesiclab/trailcam-coding-agent/eval/js/tool-bridge";
+import { createBrowserPrelude } from "@thesiclab/trailcam-coding-agent/tools/browser";
+import { findFreeCdpPort } from "@thesiclab/trailcam-coding-agent/tools/browser/attach";
 import {
 	closeLaunchedBrowser,
 	ensureChromiumExecutable,
 	RENDERER_PRIORITY_ARGS,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
-import { DISCARDED_TABS_PROTOCOL_VERSION } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/protocol";
-import { type RelayServer, startRelayServer } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/server";
-import * as tabSupervisor from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
-import { getTab, releaseTab, runInTab } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
-import { EvalTool } from "@oh-my-pi/pi-coding-agent/tools/eval";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools/index";
-import { ToolAbortError } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
-import { isRecord } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
+import { DISCARDED_TABS_PROTOCOL_VERSION } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/protocol";
+import { type RelayServer, startRelayServer } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/server";
+import * as tabSupervisor from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
+import { getTab, releaseTab, runInTab } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
+import { EvalTool } from "@thesiclab/trailcam-coding-agent/tools/eval";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools/index";
+import { ToolAbortError } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import puppeteer, { type Browser, type Page } from "puppeteer-core";
 import { chromiumAvailable } from "./chromium-probe";
 

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import * as ai from "@oh-my-pi/pi-ai";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { generateTaskLabel } from "@oh-my-pi/pi-coding-agent/task/label";
-import { labelEchoesHandle } from "@oh-my-pi/pi-coding-agent/task/task-details";
+import * as ai from "@thesiclab/trailcam-ai";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { generateTaskLabel } from "@thesiclab/trailcam-coding-agent/task/label";
+import { labelEchoesHandle } from "@thesiclab/trailcam-coding-agent/task/task-details";
 
 const model = getBundledModel("anthropic", "claude-sonnet-4-5")!;
 const settings = Settings.isolated({ modelRoles: { tiny: `${model.provider}/${model.id}` } });

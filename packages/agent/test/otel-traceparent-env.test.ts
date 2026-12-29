@@ -4,8 +4,8 @@
  * process that already owns a trace). Anything else keeps the old behavior.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
-import { recordHandoff, resolveTelemetry, startInvokeAgentSpan } from "@oh-my-pi/pi-agent-core/telemetry";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
+import { recordHandoff, resolveTelemetry, startInvokeAgentSpan } from "@thesiclab/trailcam-agent-core/telemetry";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
 import { context, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";

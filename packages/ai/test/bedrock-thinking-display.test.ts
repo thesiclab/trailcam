@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
-import { type BedrockOptions, streamBedrock } from "@oh-my-pi/pi-ai/providers/amazon-bedrock";
-import type { Model } from "@oh-my-pi/pi-ai/types";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { type BedrockOptions, streamBedrock } from "@thesiclab/trailcam-ai/providers/amazon-bedrock";
+import type { Model } from "@thesiclab/trailcam-ai/types";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import { bedrockTestModel, BEDROCK_TEST_CONTEXT } from "./helpers/bedrock-stream";
 import { capturePayload } from "./helpers/uai8";
 

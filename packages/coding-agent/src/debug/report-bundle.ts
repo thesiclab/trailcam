@@ -7,7 +7,7 @@
 import type { Dirent } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { WorkProfile } from "@oh-my-pi/pi-natives";
+import type { WorkProfile } from "@thesiclab/trailcam-natives";
 import {
 	APP_NAME,
 	getLogPath,
@@ -17,8 +17,8 @@ import {
 	localDay,
 	logger,
 	spillIdOfFileName,
-} from "@oh-my-pi/pi-utils";
-import { writeArchive } from "@oh-my-pi/pi-utils/ar";
+} from "@thesiclab/trailcam-utils";
+import { writeArchive } from "@thesiclab/trailcam-utils/ar";
 import { JSONL_SUFFIX } from "../advisor/transcript-names";
 import { LOCAL_ROOT_DIR } from "../session/artifacts-dir-entries";
 import { readSessionHeaderId } from "../session/session-loader";

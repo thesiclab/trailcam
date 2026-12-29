@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, spyOn } from "bun:test";
 import * as os from "node:os";
 import * as path from "node:path";
-import { parseArgs } from "@oh-my-pi/pi-coding-agent/cli/args";
-import { clearCache as clearFsCache } from "@oh-my-pi/pi-coding-agent/capability/fs";
-import { getAgentDir, getConfigRootDir, setAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+import { parseArgs } from "@thesiclab/trailcam-coding-agent/cli/args";
+import { clearCache as clearFsCache } from "@thesiclab/trailcam-coding-agent/capability/fs";
+import { getAgentDir, getConfigRootDir, setAgentDir, TempDir } from "@thesiclab/trailcam-utils";
 
 export function useMcpConfigFixture() {
 	let root: TempDir;

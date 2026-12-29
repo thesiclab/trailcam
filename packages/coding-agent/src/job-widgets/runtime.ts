@@ -6,7 +6,7 @@
  * involved past the spec. Work per refresh is proportional to the new text:
  * series keep bounded rings and per-refresh match buckets.
  */
-import { LineMatcher } from "@oh-my-pi/pi-natives";
+import { LineMatcher } from "@thesiclab/trailcam-natives";
 import type {
 	JobWidgetBlock,
 	JobWidgetHeadline,
@@ -15,8 +15,8 @@ import type {
 	JobWidgetTrend,
 	JobWidgetView,
 } from "../tools/details/job-widget";
-import type { TspTone } from "@oh-my-pi/pi-wire";
-import { sanitizeText, truncate } from "@oh-my-pi/pi-utils";
+import type { TspTone } from "@thesiclab/trailcam-wire";
+import { sanitizeText, truncate } from "@thesiclab/trailcam-utils";
 import { formatWidgetNumber, formatWidgetTrend } from "./format";
 import {
 	type JobWidgetAgg,

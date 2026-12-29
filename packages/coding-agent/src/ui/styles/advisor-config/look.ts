@@ -12,13 +12,13 @@
  * events (`click:<row>`, `wheel:<±1>`, `pick:<model>`) on the node; the
  * preview's scroll offset is terminal state.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, type Hit, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { inputLine, selectList } from "@oh-my-pi/pi-tui/term/painters/prefs";
-import { defineRoleWidget, nodeState } from "@oh-my-pi/pi-tui/term/widgets";
-import { padTo, sliceColumns, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, type Hit, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { inputLine, selectList } from "@thesiclab/trailcam-tui/term/painters/prefs";
+import { defineRoleWidget, nodeState } from "@thesiclab/trailcam-tui/term/widgets";
+import { padTo, sliceColumns, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
 import { bindingGlyph, keyGlyph } from "../panels/common";
 import { appExternalEditorKeys, appFollowUpKeys } from "../../../config/keybindings/matchers";
 import { canonicalKeyId } from "../../../config/keybindings/key-id";

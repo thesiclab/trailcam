@@ -11,14 +11,14 @@
  * its result images as placeholders but for those the tool block draws as
  * pictures under the card.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { jsonRows } from "@oh-my-pi/pi-tui/term/painters/json";
-import { styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
-import { padTo, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { jsonRows } from "@thesiclab/trailcam-tui/term/painters/json";
+import { styledText } from "@thesiclab/trailcam-tui/term/painters/layout";
+import { padTo, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { argsSummaryCells, visibleArgKeys } from "../../tools/args";
-import { ansiLines } from "@oh-my-pi/pi-tui/term/painters/ansi";
+import { ansiLines } from "@thesiclab/trailcam-tui/term/painters/ansi";
 import { resultPictures } from "./file-common";
 import { EXPANDED_JSON, expandHint, isActive, moreLinesHint, statusGlyph } from "./frame";
 import { defineToolLook, isExpanded, type ToolProps, toolProps } from "./look";

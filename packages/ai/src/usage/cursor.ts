@@ -1,6 +1,6 @@
-import { quotaTierFor } from "@oh-my-pi/pi-catalog/compat/behavior";
-import { CURSOR_DEFAULT_BASE_URL } from "@oh-my-pi/pi-catalog/wire/cursor";
-import { toNumber } from "@oh-my-pi/pi-catalog/utils";
+import { quotaTierFor } from "@thesiclab/trailcam-catalog/compat/behavior";
+import { CURSOR_DEFAULT_BASE_URL } from "@thesiclab/trailcam-catalog/wire/cursor";
+import { toNumber } from "@thesiclab/trailcam-catalog/utils";
 import {
 	cursorConnectRequest,
 	cursorSessionHeaders,

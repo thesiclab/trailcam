@@ -5,10 +5,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Markit } from "@oh-my-pi/pi-coding-agent/markit";
-import { convertBufferWithMarkit, convertFileWithMarkit } from "@oh-my-pi/pi-coding-agent/utils/markit";
-import { pruneMarkitConversionCache } from "@oh-my-pi/pi-coding-agent/utils/markit-cache";
-import { __resetDirsFromEnvForTests, getAgentDir, setAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+import { Markit } from "@thesiclab/trailcam-coding-agent/markit";
+import { convertBufferWithMarkit, convertFileWithMarkit } from "@thesiclab/trailcam-coding-agent/utils/markit";
+import { pruneMarkitConversionCache } from "@thesiclab/trailcam-coding-agent/utils/markit-cache";
+import { __resetDirsFromEnvForTests, getAgentDir, setAgentDir, TempDir } from "@thesiclab/trailcam-utils";
 import { usePlatformEnv } from "../helpers/ucodingagen14";
 
 usePlatformEnv(["PI_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE", "XDG_CACHE_HOME"]);

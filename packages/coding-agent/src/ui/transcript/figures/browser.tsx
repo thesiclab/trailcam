@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The terminal's transcript browser: a framed, scrollable view of rows the
  * caller lays out for the frame's width, at a height the caller sets.
@@ -19,10 +19,10 @@
  * with a row of margin, scrolled to its top when it starts above the view,
  * else to its end when it ends below.
  */
-import { type JSXNode, type Reactive, read, type Signal, signal, untrack } from "@oh-my-pi/pi-tui";
-import type { KeyEvent } from "@oh-my-pi/pi-tui/events";
-import { padTo, replaceTabs, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+import { type JSXNode, type Reactive, read, type Signal, signal, untrack } from "@thesiclab/trailcam-tui";
+import type { KeyEvent } from "@thesiclab/trailcam-tui/events";
+import { padTo, replaceTabs, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 
 /** Widths the caller lays the frame out at. */
 export interface BrowserFrameContext {

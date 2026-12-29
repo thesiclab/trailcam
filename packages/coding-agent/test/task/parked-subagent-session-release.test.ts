@@ -7,14 +7,14 @@
  * spawned subagent.
  */
 import { expect, it, vi } from "bun:test";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentLifecycleManager } from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { cfgContextPromotionEnabled } from "@oh-my-pi/pi-coding-agent/session/context-settings";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { runSubprocess } from "@oh-my-pi/pi-coding-agent/task/executor";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { cfgContextPromotionEnabled } from "@thesiclab/trailcam-coding-agent/session/context-settings";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { runSubprocess } from "@thesiclab/trailcam-coding-agent/task/executor";
 import { createInMemoryAuthStorage } from "../helpers/agent-session-setup";
 import { COLLECT_DEADLINE_MS, collected } from "../helpers/gc";
 import { localSession } from "../helpers/local-session";

@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The in-flight request limits editor (`providers.maxInFlightRequests`): a provider list (each with its cap, plus
  * "Clear all limits" once any is set), then a number field for the picked provider. Shown by the settings window as
  * an `omp.prefs.editor` child (no page control fits a per-provider map); its keys are the program's.
  */
-import { authPolicyFor, providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
-import { type JSXNode, type KeyEvent, signal } from "@oh-my-pi/pi-tui";
+import { authPolicyFor, providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
+import { type JSXNode, type KeyEvent, signal } from "@thesiclab/trailcam-tui";
 import type { SettingsHost } from "../../../config/settings-defs";
 import { editLine, type LineState } from "./line-edit";
 import { listKeyId, matchesSelectCancel } from "../../../config/keybindings/matchers";

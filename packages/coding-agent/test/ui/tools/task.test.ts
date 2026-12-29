@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import * as os from "node:os";
-import { corpusEnvironment } from "@oh-my-pi/pi-tui/testing/corpus";
+import { corpusEnvironment } from "@thesiclab/trailcam-tui/testing/corpus";
 import { stageTest } from "../deviations";
 import "../../../src/ui/styles/tools/task";
 import { AgentRegistry, MAIN_AGENT_ID } from "../../../src/registry/agent-registry";

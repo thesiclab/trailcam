@@ -5,10 +5,10 @@
  * requests. One host over the in-memory relay is shared by every case.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
-import { CollabHost } from "@oh-my-pi/pi-coding-agent/collab/host";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { CollabHost } from "@thesiclab/trailcam-coding-agent/collab/host";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { defer, hostContext, joinRawGuest, joinWelcomed, RELAY_URL, runDeferred } from "../helpers/tcodingagen21";
 import { installInMemoryRelay, uninstallInMemoryRelay } from "./helpers/in-memory-relay";
 

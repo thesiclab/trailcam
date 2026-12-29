@@ -1,5 +1,5 @@
-import { completeSimple } from "@oh-my-pi/pi-ai";
-import { prompt } from "@oh-my-pi/pi-utils";
+import { completeSimple } from "@thesiclab/trailcam-ai";
+import { prompt } from "@thesiclab/trailcam-utils";
 import type { CustomCommandContext } from "../../../../extensibility/custom-commands/types";
 import { journalCompletion } from "../../../../session/model-usage-journal";
 import summaryPrompt from "./prompts/text-summary.md" with { type: "text" };

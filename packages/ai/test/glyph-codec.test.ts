@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { clearCustomApis } from "@oh-my-pi/pi-ai/api-registry";
-import { createMockModel, registerMockApi } from "@oh-my-pi/pi-ai/providers/mock";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { Context, CursorExecHandlers, ToolCall, ToolResultMessage } from "@oh-my-pi/pi-ai/types";
-import { getStreamingPartialJson, setStreamingPartialJson } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { applyGlyphCodec, decodeGlyphText, encodeGlyphText } from "@oh-my-pi/pi-ai/utils/glyph-codec";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { PiEditExecArgsSchema, PiEditReplacementSchema } from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
-import { create } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+import { clearCustomApis } from "@thesiclab/trailcam-ai/api-registry";
+import { createMockModel, registerMockApi } from "@thesiclab/trailcam-ai/providers/mock";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type { Context, CursorExecHandlers, ToolCall, ToolResultMessage } from "@thesiclab/trailcam-ai/types";
+import { getStreamingPartialJson, setStreamingPartialJson } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { applyGlyphCodec, decodeGlyphText, encodeGlyphText } from "@thesiclab/trailcam-ai/utils/glyph-codec";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { PiEditExecArgsSchema, PiEditReplacementSchema } from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
+import { create } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 
 import { assistant } from "./helpers/uai5";
 

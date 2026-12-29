@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
-import { REMOTE_REFRESH_SENTINEL } from "@oh-my-pi/pi-ai/auth-storage";
-import * as oauthUtils from "@oh-my-pi/pi-ai/registry/oauth";
+import { REMOTE_REFRESH_SENTINEL } from "@thesiclab/trailcam-ai/auth-storage";
+import * as oauthUtils from "@thesiclab/trailcam-ai/registry/oauth";
 import { diskAuthFixture } from "./helpers/uai1";
 
 describe("AuthStorage broker sentinel refresh", () => {

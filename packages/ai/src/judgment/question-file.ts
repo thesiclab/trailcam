@@ -19,7 +19,7 @@
  * renderQuestion(QUESTIONS.order, { column: "latency" });
  * ```
  */
-import { prompt } from "@oh-my-pi/pi-utils";
+import { prompt } from "@thesiclab/trailcam-utils";
 import {
 	type ChoiceQuestion,
 	idMap,

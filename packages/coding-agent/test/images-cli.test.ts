@@ -2,22 +2,22 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { AuthStorage } from "@oh-my-pi/pi-ai";
+import { AuthStorage } from "@thesiclab/trailcam-ai";
 import type {
 	BlobBrokerDoctorCheck,
 	BlobBrokerPurgeRequest,
 	BlobBrokerPurgeResponse,
 	BlobBrokerStatus,
-} from "@oh-my-pi/pi-coding-agent/blob-broker/protocol";
-import { ProviderFileCache } from "@oh-my-pi/pi-coding-agent/blob-broker/provider-file-types";
+} from "@thesiclab/trailcam-coding-agent/blob-broker/protocol";
+import { ProviderFileCache } from "@thesiclab/trailcam-coding-agent/blob-broker/provider-file-types";
 import {
 	type ImagesCliDependencies,
 	type ImagesCommandArgs,
 	type ImagesResolvedConfig,
 	runImagesCommand,
-} from "@oh-my-pi/pi-coding-agent/cli/images-cli";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { FetchImpl } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/cli/images-cli";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { FetchImpl } from "@thesiclab/trailcam-utils";
 
 let root: string;
 let requests: Array<{ pathname: string; body: unknown }>;

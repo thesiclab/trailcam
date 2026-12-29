@@ -1,6 +1,6 @@
-import { streamBedrock } from "@oh-my-pi/pi-ai/providers/amazon-bedrock";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { Api, Context, Model, SimpleStreamOptions } from "@oh-my-pi/pi-ai/types";
+import { streamBedrock } from "@thesiclab/trailcam-ai/providers/amazon-bedrock";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type { Api, Context, Model, SimpleStreamOptions } from "@thesiclab/trailcam-ai/types";
 import { type BedrockCapture, capturingBedrockFetch } from "./bedrock-stream";
 
 export async function bedrockRequest<T>(

@@ -8,13 +8,13 @@
  *   the job settled after the call's result, and draws the files it changed where the record lands.
  */
 import { afterEach, beforeEach, expect, it, vi } from "bun:test";
-import { resetSettingsForTest, Settings, settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgEditModelVariants } from "@oh-my-pi/pi-coding-agent/edit/settings";
-import { agentTranscriptSource } from "@oh-my-pi/pi-coding-agent/modes/agent-hub-runtime";
-import { type AgentKind, AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { resetSettingsForTest, Settings, settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgEditModelVariants } from "@thesiclab/trailcam-coding-agent/edit/settings";
+import { agentTranscriptSource } from "@thesiclab/trailcam-coding-agent/modes/agent-hub-runtime";
+import { type AgentKind, AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { fullscreenMenuView, transcriptFocus } from "../src/modes/controllers/selector-views";
 import "../src/ui/tools";
 import { AgentTranscriptViewer } from "../src/ui/overlays/panels/agent-transcript-viewer";

@@ -3,12 +3,12 @@
  * as coloured characters, then its question in bold over the rest of its text, centred on the face; the stamp
  * of the verdict a leaving card got; the tally once every card is decided.
  */
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { mermaidRows } from "@oh-my-pi/pi-tui/text/markdown/mermaid";
-import { truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { BoxGlyphs, Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { hexToRgb, type RGB } from "@oh-my-pi/pi-utils/color";
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { mermaidRows } from "@thesiclab/trailcam-tui/text/markdown/mermaid";
+import { truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { BoxGlyphs, Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { hexToRgb, type RGB } from "@thesiclab/trailcam-utils/color";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
 import { cardTitle } from "../../../tools/html-form/data";
 import { type FormBlock, spansText, type SwipeCard } from "../../../tools/html-form/parse";
 import type { RgbaPixels } from "../../../utils/image-resize";

@@ -1,10 +1,10 @@
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, it, setSystemTime, vi } from "bun:test";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-storage";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
-import type { UsageHistoryEntry, UsageReport } from "@oh-my-pi/pi-ai/usage";
-import * as claudeUsage from "@oh-my-pi/pi-ai/usage/claude";
-import { opencodeGoUsageProvider } from "@oh-my-pi/pi-ai/usage/opencode-go";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-storage";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
+import type { UsageHistoryEntry, UsageReport } from "@thesiclab/trailcam-ai/usage";
+import * as claudeUsage from "@thesiclab/trailcam-ai/usage/claude";
+import { opencodeGoUsageProvider } from "@thesiclab/trailcam-ai/usage/opencode-go";
 
 const HOUR = 3_600_000;
 // Hour-aligned base so bucket boundaries in the tests are explicit.

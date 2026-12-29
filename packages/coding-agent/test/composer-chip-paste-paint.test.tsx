@@ -1,8 +1,8 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { describe, expect, test } from "bun:test";
-import { createRoot, resolveChildren } from "@oh-my-pi/pi-tui";
-import { paintNode, releasePaintCache, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { createRoot, resolveChildren } from "@thesiclab/trailcam-tui";
+import { paintNode, releasePaintCache, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import { CHIP_BAND_ROWS, type ChipCardTerm } from "../src/ui/styles/composer/chips";
 
 const env = staticEnvironment(loadThemeSync("dark"));

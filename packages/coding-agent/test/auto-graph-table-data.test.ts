@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { buildChart, planChart } from "@oh-my-pi/pi-coding-agent/auto-graph/chart-plan";
-import { analyzeTable, cellStatus, parseCell } from "@oh-my-pi/pi-coding-agent/auto-graph/table-data";
+import { buildChart, planChart } from "@thesiclab/trailcam-coding-agent/auto-graph/chart-plan";
+import { analyzeTable, cellStatus, parseCell } from "@thesiclab/trailcam-coding-agent/auto-graph/table-data";
 
 // #16331: day-first dates read as their day number and plotted on one axis; non-ASCII letters split units.
 describe("day-first dates and non-ASCII units", () => {

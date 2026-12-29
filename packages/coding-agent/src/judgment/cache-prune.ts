@@ -1,7 +1,7 @@
 /** Daemon-worker maintenance for the normalized judgment cache. No client calls this module. */
 import type { Database } from "bun:sqlite";
-import { judgeQuestions, renderQuestion } from "@oh-my-pi/pi-ai";
-import { isSqliteBusyError, stableStringifyJson } from "@oh-my-pi/pi-utils";
+import { judgeQuestions, renderQuestion } from "@thesiclab/trailcam-ai";
+import { isSqliteBusyError, stableStringifyJson } from "@thesiclab/trailcam-utils";
 import findQuestions from "../prompts/judge/find.json" with { type: "json" };
 
 /** Maximum number of answer samples retained per rendered question across all models, newest ID first. */

@@ -1,6 +1,6 @@
-import type { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { Api, ApiKey, Model } from "@oh-my-pi/pi-ai";
-import { roleDefaultModels } from "@oh-my-pi/pi-catalog/compat/behavior";
+import type { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { Api, ApiKey, Model } from "@thesiclab/trailcam-ai";
+import { roleDefaultModels } from "@thesiclab/trailcam-catalog/compat/behavior";
 import type { ApiKeyResolverRegistry } from "../config/api-key-resolver";
 import {
 	getModelMatchPreferences,

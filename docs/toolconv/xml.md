@@ -160,7 +160,7 @@ Visible prose may appear before or between unwrapped invokes. Inside a recognize
 A direct API consumer can request DSML parsing:
 
 ```ts
-import { createInbandScanner } from "@oh-my-pi/pi-ai/dialect";
+import { createInbandScanner } from "@thesiclab/trailcam-ai/dialect";
 
 const scanner = createInbandScanner("xml", {
 	xmlTagset: "dsml",

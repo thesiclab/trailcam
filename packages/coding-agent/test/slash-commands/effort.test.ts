@@ -1,21 +1,21 @@
 import { describe, expect, it } from "bun:test";
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core/thinking";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import type { Model } from "@oh-my-pi/pi-catalog/types";
-import { CombinedAutocompleteProvider } from "@oh-my-pi/pi-coding-agent/autocomplete/autocomplete";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { ModelControls, type ModelControlsHost } from "@oh-my-pi/pi-coding-agent/session/model-controls";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core/thinking";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import type { Model } from "@thesiclab/trailcam-catalog/types";
+import { CombinedAutocompleteProvider } from "@thesiclab/trailcam-coding-agent/autocomplete/autocomplete";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { ModelControls, type ModelControlsHost } from "@thesiclab/trailcam-coding-agent/session/model-controls";
 import {
 	BUILTIN_SLASH_COMMANDS,
 	buildTuiBuiltinSlashCommands,
 	executeBuiltinSlashCommand,
 	lookupBuiltinSlashCommand,
 	type SlashCommandRuntime,
-} from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-registry";
-import type { TuiSlashCommandRuntime } from "@oh-my-pi/pi-coding-agent/slash-commands/types";
-import { AUTO_THINKING } from "@oh-my-pi/pi-coding-agent/thinking/levels";
-import type { ConfiguredThinkingLevel } from "@oh-my-pi/pi-coding-agent/utils/render-utils";
+} from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-registry";
+import type { TuiSlashCommandRuntime } from "@thesiclab/trailcam-coding-agent/slash-commands/types";
+import { AUTO_THINKING } from "@thesiclab/trailcam-coding-agent/thinking/levels";
+import type { ConfiguredThinkingLevel } from "@thesiclab/trailcam-coding-agent/utils/render-utils";
 
 function harness(options: { reasoning?: boolean; efforts?: readonly Effort[]; ceiling?: Effort } = {}) {
 	const outputs: string[] = [];

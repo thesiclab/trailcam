@@ -5,12 +5,20 @@
  * had no `mcp_oauth:*` refresh path ("Unknown OAuth provider").
  */
 import { afterEach, describe, expect, test, vi } from "bun:test";
-import { AuthStorage, type OAuthCredential, REMOTE_REFRESH_SENTINEL, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
-import { AuthBrokerClient, RemoteAuthCredentialStore, startAuthBroker } from "@oh-my-pi/pi-ai/auth-broker";
-import { createBrokerAuthStorage, refreshBrokerOAuthCredential } from "@oh-my-pi/pi-coding-agent/cli/auth-broker-cli";
-import { MCPManager } from "@oh-my-pi/pi-coding-agent/mcp/manager";
-import { mcpOAuthCredentialId } from "@oh-my-pi/pi-coding-agent/mcp/oauth-flow";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import {
+	AuthStorage,
+	type OAuthCredential,
+	REMOTE_REFRESH_SENTINEL,
+	SqliteAuthCredentialStore,
+} from "@thesiclab/trailcam-ai";
+import { AuthBrokerClient, RemoteAuthCredentialStore, startAuthBroker } from "@thesiclab/trailcam-ai/auth-broker";
+import {
+	createBrokerAuthStorage,
+	refreshBrokerOAuthCredential,
+} from "@thesiclab/trailcam-coding-agent/cli/auth-broker-cli";
+import { MCPManager } from "@thesiclab/trailcam-coding-agent/mcp/manager";
+import { mcpOAuthCredentialId } from "@thesiclab/trailcam-coding-agent/mcp/oauth-flow";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const SERVER_URL = "https://mcp.granola.ai/mcp";
 const MCP_PROVIDER = mcpOAuthCredentialId(SERVER_URL, "default");

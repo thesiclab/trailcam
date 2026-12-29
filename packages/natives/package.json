@@ -1,5 +1,5 @@
 {
-  "name": "@oh-my-pi/pi-natives",
+  "name": "@thesiclab/trailcam-natives",
   "version": "19.8.2",
   "description": "Native Rust bindings for PDF conversion, audio playback, grep, clipboard, image processing, syntax highlighting, PTY, and shell operations via N-API",
   "type": "module",

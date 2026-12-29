@@ -1,6 +1,6 @@
-import { type Api, type AuthStorage, type Model, withAuth } from "@oh-my-pi/pi-ai";
-import { resolveXaiBaseUrl, XAI_DEFAULT_BASE_URL } from "@oh-my-pi/pi-ai/providers/xai-base-url";
-import { buildModelProviderPriorityRank } from "@oh-my-pi/pi-catalog/identity";
+import { type Api, type AuthStorage, type Model, withAuth } from "@thesiclab/trailcam-ai";
+import { resolveXaiBaseUrl, XAI_DEFAULT_BASE_URL } from "@thesiclab/trailcam-ai/providers/xai-base-url";
+import { buildModelProviderPriorityRank } from "@thesiclab/trailcam-catalog/identity";
 import type { ModelRegistry } from "../../../config/model-registry";
 import { pickDefaultAvailableModel, resolveRoleChain } from "../../../config/model-resolver";
 import { roleCandidatePool } from "../../../config/model-roles";

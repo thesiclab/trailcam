@@ -1,28 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "bun:test";
 import * as path from "node:path";
-import { parseArgs } from "@oh-my-pi/pi-coding-agent/cli/args";
-import { importRoomKey } from "@oh-my-pi/pi-coding-agent/collab/crypto";
-import { COLLAB_PROTO, type CollabFrame, parseCollabLink } from "@oh-my-pi/pi-coding-agent/collab/protocol";
-import * as registry from "@oh-my-pi/pi-coding-agent/collab/registry";
-import { CollabSocket } from "@oh-my-pi/pi-coding-agent/collab/relay-client";
-import { KeybindingsManager } from "@oh-my-pi/pi-coding-agent/config/keybindings/keybindings";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as pluginHelpers from "@oh-my-pi/pi-coding-agent/discovery/helpers";
-import { clearOmpExtensionCliRoots } from "@oh-my-pi/pi-coding-agent/discovery/omp-extension-roots";
-import { runRootCommand } from "@oh-my-pi/pi-coding-agent/main";
-import { InteractiveMode } from "@oh-my-pi/pi-coding-agent/modes/interactive-mode";
-import { beginStartupComposer } from "@oh-my-pi/pi-coding-agent/modes/startup-composer";
+import { parseArgs } from "@thesiclab/trailcam-coding-agent/cli/args";
+import { importRoomKey } from "@thesiclab/trailcam-coding-agent/collab/crypto";
+import { COLLAB_PROTO, type CollabFrame, parseCollabLink } from "@thesiclab/trailcam-coding-agent/collab/protocol";
+import * as registry from "@thesiclab/trailcam-coding-agent/collab/registry";
+import { CollabSocket } from "@thesiclab/trailcam-coding-agent/collab/relay-client";
+import { KeybindingsManager } from "@thesiclab/trailcam-coding-agent/config/keybindings/keybindings";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as pluginHelpers from "@thesiclab/trailcam-coding-agent/discovery/helpers";
+import { clearOmpExtensionCliRoots } from "@thesiclab/trailcam-coding-agent/discovery/omp-extension-roots";
+import { runRootCommand } from "@thesiclab/trailcam-coding-agent/main";
+import { InteractiveMode } from "@thesiclab/trailcam-coding-agent/modes/interactive-mode";
+import { beginStartupComposer } from "@thesiclab/trailcam-coding-agent/modes/startup-composer";
 import {
 	applyStartupComposerPreferences,
 	type ComposerLease,
 	stopPendingStartupComposer,
 	takeStartupComposerLease,
-} from "@oh-my-pi/pi-coding-agent/modes/startup-frame";
-import { AgentLifecycleManager } from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { memoryTerminal } from "@oh-my-pi/pi-tui/testing/memory-terminal";
-import { getProjectDir, isInteractiveHost, setInteractiveHost, setProjectDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/modes/startup-frame";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { memoryTerminal } from "@thesiclab/trailcam-tui/testing/memory-terminal";
+import { getProjectDir, isInteractiveHost, setInteractiveHost, setProjectDir } from "@thesiclab/trailcam-utils";
 import type { StartupPreferences } from "../src/modes/interactive/startup-cache";
 import type { StatusPrediction } from "../src/modes/interactive/status-prediction";
 import { initTheme } from "../src/ui/theme/service";
@@ -44,7 +44,7 @@ import {
 	cfgTuiResizeScrollback,
 	cfgTuiScreen,
 	cfgTuiVimMode,
-} from "@oh-my-pi/pi-coding-agent/modes/settings";
+} from "@thesiclab/trailcam-coding-agent/modes/settings";
 
 let savedInteractiveHost: boolean;
 beforeEach(() => {
@@ -67,10 +67,10 @@ describe("guarded prepaint shutdown", () => {
 				process.execPath,
 				"-e",
 				`import * as fs from "node:fs";
-				import { withHostGuard, ExtensionExitError } from "@oh-my-pi/pi-coding-agent/extensibility/utils";
-				import { beginStartupComposer } from "@oh-my-pi/pi-coding-agent/modes/startup-composer";
-				import { takeStartupComposerLease } from "@oh-my-pi/pi-coding-agent/modes/startup-frame";
-				import { memoryTerminal } from "@oh-my-pi/pi-tui/testing/memory-terminal";
+				import { withHostGuard, ExtensionExitError } from "@thesiclab/trailcam-coding-agent/extensibility/utils";
+				import { beginStartupComposer } from "@thesiclab/trailcam-coding-agent/modes/startup-composer";
+				import { takeStartupComposerLease } from "@thesiclab/trailcam-coding-agent/modes/startup-frame";
+				import { memoryTerminal } from "@thesiclab/trailcam-tui/testing/memory-terminal";
 				const term = memoryTerminal({ columns: 80, rows: 24 });
 				beginStartupComposer({ driver: term.options, cache: false });
 				await takeStartupComposerLease().ready;

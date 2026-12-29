@@ -4,9 +4,9 @@ import {
 	createLoopLimitRuntime,
 	isLoopDurationExpired,
 	parseLoopArgs,
-} from "@oh-my-pi/pi-coding-agent/modes/loop-limit";
-import type { BuiltinSlashCommandRuntime } from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-registry";
-import { executeBuiltinSlashCommand } from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-registry";
+} from "@thesiclab/trailcam-coding-agent/modes/loop-limit";
+import type { BuiltinSlashCommandRuntime } from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-registry";
+import { executeBuiltinSlashCommand } from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-registry";
 
 test.each([
 	["10min", undefined, true],

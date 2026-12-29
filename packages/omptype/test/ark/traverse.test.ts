@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { scope, type } from "@oh-my-pi/omptype/ark";
+import { scope, type } from "@thesiclab/trailcam-omptype/ark";
 
 const multiSwitch = () =>
 	scope({ a: { foo: "string" }, b: { foo: "number" }, c: { foo: "Function" }, d: "a|b|c" }).export().d;

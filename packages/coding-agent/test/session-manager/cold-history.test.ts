@@ -1,8 +1,8 @@
 import { afterEach, expect, it } from "bun:test";
-import type { ToolResultMessage } from "@oh-my-pi/pi-ai";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { isRecord, TempDir } from "@oh-my-pi/pi-utils";
+import type { ToolResultMessage } from "@thesiclab/trailcam-ai";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { isRecord, TempDir } from "@thesiclab/trailcam-utils";
 import { COLLECT_DEADLINE_MS, collected } from "../helpers/gc";
 import { makeAssistantMessage } from "./helpers";
 

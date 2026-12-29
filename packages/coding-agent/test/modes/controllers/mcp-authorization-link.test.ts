@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import { McpAuthorizationLink } from "../../../src/ui/transcript/messages/mcp-auth";
 
 /** The block's rows at `width`, raw (with escapes) and plain, on a terminal that draws hyperlinks. */

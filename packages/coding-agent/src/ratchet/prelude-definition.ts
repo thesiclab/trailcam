@@ -1,9 +1,9 @@
-import { type } from "@oh-my-pi/omptype";
-import type { AgentToolResult, ToolApprovalDecision } from "@oh-my-pi/pi-agent-core";
-import type { ModelCost } from "@oh-my-pi/pi-catalog/types";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentToolResult, ToolApprovalDecision } from "@thesiclab/trailcam-agent-core";
+import type { ModelCost } from "@thesiclab/trailcam-catalog/types";
 import type { ExtensionAskDialogResult } from "../modes/view-model/overlays/ask-dialog";
 import { ToolError } from "../tools/tool-errors";
-import { untilAborted } from "@oh-my-pi/pi-utils";
+import { untilAborted } from "@thesiclab/trailcam-utils";
 import type { EvalPreludeContext, HostEvalPreludeDefinition } from "../eval/preludes";
 import { cfgRatchetEnabled } from "../tools/settings";
 import ratchetDocumentation from "../prompts/tools/ratchet.md" with { type: "text" };

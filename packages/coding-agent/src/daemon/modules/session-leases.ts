@@ -1,6 +1,6 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { errorMessage, isEnoent, isRecord, logger } from "@oh-my-pi/pi-utils";
+import { errorMessage, isEnoent, isRecord, logger } from "@thesiclab/trailcam-utils";
 import {
 	type MoveControl,
 	type ProjectPathMove,

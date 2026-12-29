@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * A dialog in the composer's place that hands its keys to a node inside it (a list, a field) and then rebuilds
  * that node keeps taking keys: focus follows the dialog's focus selector instead of staying on the dropped node,
  * where no key reaches any handler of the dialog.
  */
 import { afterEach, expect, it, vi } from "bun:test";
-import { type KeyEvent, signal } from "@oh-my-pi/pi-tui";
+import { type KeyEvent, signal } from "@thesiclab/trailcam-tui";
 import { findNode } from "../src/ui/node-tree";
 import { useModeHarness } from "./helpers/ucodingagen28";
 

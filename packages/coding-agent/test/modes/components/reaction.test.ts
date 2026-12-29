@@ -1,12 +1,12 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { AssistantView, InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { splitReaction } from "@oh-my-pi/pi-coding-agent/session/transcript/reaction";
-import { jsx } from "@oh-my-pi/pi-tui/jsx-runtime";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { AssistantView, InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { splitReaction } from "@thesiclab/trailcam-coding-agent/session/transcript/reaction";
+import { jsx } from "@thesiclab/trailcam-tui/jsx-runtime";
 import { createInteractiveModeContext, renderTranscript } from "../../helpers/interactive-mode-context";
 import { blockText } from "../../helpers/transcript-text";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { assistantMessage } from "../../helpers/ucodingagen12";
 
 const restoreTheme = currentTheme();

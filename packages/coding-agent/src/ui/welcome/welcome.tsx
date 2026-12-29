@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The welcome card (`omp.welcome`): the lockup — the omp mark beside the
  * `omp` wordmark with the version (and any self-update activity) under it —
@@ -10,8 +10,8 @@
  * {@link EVIDENCE_INTRO_MS} from `introStart`; a native terminal animates its
  * own builtin mark.
  */
-import { type Accessor, computed, type JSXNode, Show, type Signal, signal } from "@oh-my-pi/pi-tui";
-import type { TspSpan, TspText } from "@oh-my-pi/pi-wire";
+import { type Accessor, computed, type JSXNode, Show, type Signal, signal } from "@thesiclab/trailcam-tui";
+import type { TspSpan, TspText } from "@thesiclab/trailcam-wire";
 import type { VersionUpdate } from "../../modes/view-model/prompt/welcome";
 import "../styles/welcome";
 import { EVIDENCE_INTRO_MS } from "./evidence";

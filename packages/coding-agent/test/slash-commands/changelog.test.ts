@@ -4,7 +4,7 @@ import {
 	getChangelogPath,
 	parseChangelog,
 	RECENT_CHANGELOG_ENTRY_LIMIT,
-} from "@oh-my-pi/pi-coding-agent/utils/changelog";
+} from "@thesiclab/trailcam-coding-agent/utils/changelog";
 import { acpSlash, tuiSlash } from "../helpers/codingagen-29";
 
 async function printedHeadings(input: string): Promise<string[]> {

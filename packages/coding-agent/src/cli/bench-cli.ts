@@ -1,4 +1,4 @@
-import type { ResolvedThinkingLevel } from "@oh-my-pi/pi-agent-core";
+import type { ResolvedThinkingLevel } from "@thesiclab/trailcam-agent-core";
 import type {
 	Api,
 	ApiKeyResolver,
@@ -10,12 +10,12 @@ import type {
 	ProviderSessionState,
 	ServiceTier,
 	ServiceTierByFamily,
-} from "@oh-my-pi/pi-ai";
-import { resolveModelServiceTier, streamSimple } from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-ai";
+import { resolveModelServiceTier, streamSimple } from "@thesiclab/trailcam-ai";
 import { replaceTabs, truncateToWidth } from "../utils/text-width";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { formatDuration, formatNumber, prompt } from "@oh-my-pi/pi-utils";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { formatDuration, formatNumber, prompt } from "@thesiclab/trailcam-utils";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import { formatModelSelectorValue } from "../config/model-selector";
 import { formatModelStringWithRouting } from "../config/model-resolver";
 import { serviceTierForAllFamilies, serviceTierSettingToTier } from "../config/service-tier";

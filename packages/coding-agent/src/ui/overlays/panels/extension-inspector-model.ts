@@ -1,5 +1,5 @@
 /** The extension inspector's state: the extension shown, its expansion (reset on another extension), live sources. */
-import { signal } from "@oh-my-pi/pi-tui";
+import { signal } from "@thesiclab/trailcam-tui";
 import type { MCPRuntimeSource } from "../../../extensibility/inventory/mcp-runtime";
 import type { Extension } from "../../../extensibility/inventory/types";
 import { type ExtensionInspectorSource, inspectorKey, type ToolRuntimeSource } from "./extensions-data";

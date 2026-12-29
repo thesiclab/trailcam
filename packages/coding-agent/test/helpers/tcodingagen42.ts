@@ -2,16 +2,16 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { $ } from "bun";
-import { Agent, type AgentTool } from "@oh-my-pi/pi-agent-core";
-import type { MockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { AgentSessionConfig } from "@oh-my-pi/pi-coding-agent/session/agent-session-types";
-import type { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import type { TempDir } from "@oh-my-pi/pi-utils";
-import { CONSERVATIVE_EMOJI } from "@oh-my-pi/pi-tui/theme/contract";
+import { Agent, type AgentTool } from "@thesiclab/trailcam-agent-core";
+import type { MockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { AgentSessionConfig } from "@thesiclab/trailcam-coding-agent/session/agent-session-types";
+import type { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import type { TempDir } from "@thesiclab/trailcam-utils";
+import { CONSERVATIVE_EMOJI } from "@thesiclab/trailcam-tui/theme/contract";
 import { initTheme } from "../../src/ui/theme/service";
 
 type AdvisorOptions = Pick<

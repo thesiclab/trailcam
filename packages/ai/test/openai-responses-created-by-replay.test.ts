@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { type as schemaType } from "@oh-my-pi/omptype";
-import { streamOpenAICodexResponses } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import { streamOpenAIResponses } from "@oh-my-pi/pi-ai/providers/openai-responses";
+import { type as schemaType } from "@thesiclab/trailcam-omptype";
+import { streamOpenAICodexResponses } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import { streamOpenAIResponses } from "@thesiclab/trailcam-ai/providers/openai-responses";
 import type {
 	AssistantMessage,
 	Context,
@@ -12,10 +12,10 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 	UserMessage,
-} from "@oh-my-pi/pi-ai/types";
-import { createOpenAIResponsesHistoryPayload } from "@oh-my-pi/pi-ai/utils";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import * as piUtils from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/types";
+import { createOpenAIResponsesHistoryPayload } from "@thesiclab/trailcam-ai/utils";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import * as piUtils from "@thesiclab/trailcam-utils";
 import { endpoint, type ResponsesWireEvent, send, sse, textEvents } from "./fixtures/openai-responses-server";
 import { assistantMessage, captureRequest, responsesModel, toolResult, type WireItem } from "./helpers/tai4";
 

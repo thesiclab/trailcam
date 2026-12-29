@@ -9,9 +9,9 @@
  * `skill://` and `attachment://`. Every other scheme is missing there.
  */
 import * as fs from "node:fs/promises";
-import type { ToolTier } from "@oh-my-pi/pi-agent-core";
-import { isCompiledBinary, SHELL_PROCESS_SELECTOR } from "@oh-my-pi/pi-utils";
-import { protectedCmd } from "@oh-my-pi/pi-utils/bun-options";
+import type { ToolTier } from "@thesiclab/trailcam-agent-core";
+import { isCompiledBinary, SHELL_PROCESS_SELECTOR } from "@thesiclab/trailcam-utils";
+import { protectedCmd } from "@thesiclab/trailcam-utils/bun-options";
 import { getActiveSkills } from "../extensibility/skills";
 import { LocalProtocolHandler, resolveLocalRoot } from "../internal-urls/local-protocol";
 import { InternalUrlRouter } from "../internal-urls/router";

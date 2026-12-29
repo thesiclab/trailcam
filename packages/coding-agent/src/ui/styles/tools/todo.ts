@@ -13,12 +13,17 @@
  * scrollback) and the still look strike them at once. Errors use the error
  * frame and tint.
  */
-import { isSettled, type UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { branchRows, checklistItemText, isClosedItem, phaseTitleRow } from "@oh-my-pi/pi-tui/term/painters/checklist";
-import { wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import type { TspChecklistItem, TspChecklistProps } from "@oh-my-pi/pi-wire";
+import { isSettled, type UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import {
+	branchRows,
+	checklistItemText,
+	isClosedItem,
+	phaseTitleRow,
+} from "@thesiclab/trailcam-tui/term/painters/checklist";
+import { wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import type { TspChecklistItem, TspChecklistProps } from "@thesiclab/trailcam-wire";
 import {
 	TODO_STRIKE_FRAME_MS,
 	TODO_STRIKE_HOLD_FRAMES,

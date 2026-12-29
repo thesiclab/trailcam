@@ -1,24 +1,24 @@
 import { afterAll, describe, expect, it, vi } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { type AgentMessage, type AgentTelemetryConfig, Tokenizer } from "@oh-my-pi/pi-agent-core";
+import { type } from "@thesiclab/trailcam-omptype";
+import { type AgentMessage, type AgentTelemetryConfig, Tokenizer } from "@thesiclab/trailcam-agent-core";
 import {
 	buildOpenAiNativeHistory,
 	createCompactionSummaryMessage,
 	defaultConvertToLlm,
-} from "@oh-my-pi/pi-agent-core/compaction";
+} from "@thesiclab/trailcam-agent-core/compaction";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { Api, AssistantMessage, completeSimple, Model } from "@oh-my-pi/pi-ai";
+import type { Api, AssistantMessage, completeSimple, Model } from "@thesiclab/trailcam-ai";
 import type {
 	ResponseFileSearchToolCall,
 	ResponseFunctionWebSearch,
 	ResponseInput,
 	ResponseToolSearchOutputItemParam,
-} from "@oh-my-pi/pi-ai/providers/openai-responses-wire";
-import { buildResponsesInput } from "@oh-my-pi/pi-ai/providers/openai-shared";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+} from "@thesiclab/trailcam-ai/providers/openai-responses-wire";
+import { buildResponsesInput } from "@thesiclab/trailcam-ai/providers/openai-shared";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import {
 	AdviseTool,
 	AdvisorEmissionGuard,
@@ -44,8 +44,8 @@ import { getOpenAiRemoteCompactionPayload } from "../../src/session/session-cont
 import { formatSessionHistoryMarkdown } from "../../src/session/session-history-format";
 import { YieldQueue } from "../../src/session/yield-queue";
 import { type ImageDescriptionDeps, ImageDescriptions } from "../../src/utils/image-vision-fallback";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import {
 	type AdvisorHarness,
 	advisorHarness,

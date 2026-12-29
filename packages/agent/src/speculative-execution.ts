@@ -1,4 +1,4 @@
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
 import type {
 	AgentToolCall,
 	SpeculativeAuthorization,

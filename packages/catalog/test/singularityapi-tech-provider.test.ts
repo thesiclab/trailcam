@@ -1,13 +1,13 @@
 import { afterEach, expect, test, vi } from "bun:test";
 import { fixtureModel } from "./helpers/ucatalog1";
-import { getProviderDefinition } from "@oh-my-pi/pi-ai/registry";
-import { getEnvApiKey } from "@oh-my-pi/pi-ai/env-api-key";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { isCatalogDescriptor, resolveModelCacheProviderId } from "@oh-my-pi/pi-catalog/provider-models";
-import { PROVIDER_DESCRIPTORS } from "@oh-my-pi/pi-catalog/provider-models/descriptors";
-import { singularityApiTechModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
-import type { FetchImpl } from "@oh-my-pi/pi-catalog/types";
-import { SINGULARITYAPI_TECH_API_BASE_URL } from "@oh-my-pi/pi-catalog/wire/singularityapi";
+import { getProviderDefinition } from "@thesiclab/trailcam-ai/registry";
+import { getEnvApiKey } from "@thesiclab/trailcam-ai/env-api-key";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { isCatalogDescriptor, resolveModelCacheProviderId } from "@thesiclab/trailcam-catalog/provider-models";
+import { PROVIDER_DESCRIPTORS } from "@thesiclab/trailcam-catalog/provider-models/descriptors";
+import { singularityApiTechModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
+import type { FetchImpl } from "@thesiclab/trailcam-catalog/types";
+import { SINGULARITYAPI_TECH_API_BASE_URL } from "@thesiclab/trailcam-catalog/wire/singularityapi";
 
 const key = "sk-test";
 const provider = "singularityapi-tech";

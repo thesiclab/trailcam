@@ -1,9 +1,9 @@
 /** The model switcher (`omp.model-picker`): a framed sheet over a status row, the model list and key hints. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Hit, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { definePickerLook, type PickerTerm, sheetHit } from "@oh-my-pi/pi-tui/term/painters/picker";
-import { padTo, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Hit, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { definePickerLook, type PickerTerm, sheetHit } from "@thesiclab/trailcam-tui/term/painters/picker";
+import { padTo, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import type { ModelBrowserState } from "../../overlays/pickers/model-browser-state";
 import { MODEL_LIST_TOP, modelBrowserRows } from "./model-browser";
 

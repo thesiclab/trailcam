@@ -1,4 +1,4 @@
-import * as prompt from "@oh-my-pi/pi-utils/prompt";
+import * as prompt from "@thesiclab/trailcam-utils/prompt";
 import checkReasonPrompt from "./builtin-check-reasons.md" with { type: "text" };
 
 const sourceLink =

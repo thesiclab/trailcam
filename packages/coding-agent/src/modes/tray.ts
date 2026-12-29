@@ -21,7 +21,7 @@ import {
 	type TspTrayMain,
 	type TspTrayStatus,
 	toolIntentLabel,
-} from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-wire";
 import { hubModel } from "../ui/overlays/pickers/agent-hub-model";
 import {
 	isActive,
@@ -55,7 +55,7 @@ import { replaceTabs } from "../utils/text-width";
 import { tapeHighlight, traceCommands } from "../tools/shell-commands";
 import { jobDisplayLabel } from "../async/job-label";
 import { type AgentProgress, isWaitingOnOwnWork } from "../task/task-details";
-import { formatCount, formatDuration, formatNumber, sanitizeText } from "@oh-my-pi/pi-utils";
+import { formatCount, formatDuration, formatNumber, sanitizeText } from "@thesiclab/trailcam-utils";
 import type { AsyncJob, AsyncJobManagerApi } from "../async";
 import { agentRunOf } from "../async/job-control";
 import type { IrcBusApi } from "../irc/bus";

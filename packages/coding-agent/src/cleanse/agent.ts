@@ -1,5 +1,5 @@
-import { type } from "@oh-my-pi/omptype";
-import { getProjectDir, isRecord, prompt } from "@oh-my-pi/pi-utils";
+import { type } from "@thesiclab/trailcam-omptype";
+import { getProjectDir, isRecord, prompt } from "@thesiclab/trailcam-utils";
 import { ModelRegistry } from "../config/model-registry";
 import { formatModelString, formatModelStringWithRouting, resolveCliModel } from "../config/model-resolver";
 import { Settings } from "../config/settings";

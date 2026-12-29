@@ -3,8 +3,8 @@ import * as fs from "node:fs";
 import * as fsp from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { MoveOverlayResult } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/move-overlay";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import type { MoveOverlayResult } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/move-overlay";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { Settings } from "../../../src/config/settings";
 import { extensionOverlay } from "../../../src/modes/controllers/extension-ui-blocks";
 import {

@@ -7,7 +7,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { scheduler } from "node:timers/promises";
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import {
 	Agent,
 	AgentBusyError,
@@ -15,38 +15,41 @@ import {
 	type AgentOptions,
 	type AgentState,
 	type AgentTool,
-} from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, AssistantMessageEvent, Context, Message, ToolCall } from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, AssistantMessageEvent, Context, Message, ToolCall } from "@thesiclab/trailcam-ai";
 import {
 	accumulateToolCallArgumentsDelta,
 	finalizeToolCallArgumentsDone,
-} from "@oh-my-pi/pi-ai/providers/openai-shared";
-import { createMockModel, type MockModel, type MockModelOptions } from "@oh-my-pi/pi-ai/providers/mock";
-import { kStreamingPartialJson } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import type { Rule } from "@oh-my-pi/pi-coding-agent/capability/rule";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { TtsrManager } from "@oh-my-pi/pi-coding-agent/export/ttsr";
-import type { TtsrSettings } from "@oh-my-pi/pi-coding-agent/export/ttsr-settings";
-import { ExtensionRuntime, loadExtensionFromFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
-import type { ExtensionFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { ExtensionToolWrapper } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/wrapper";
-import { GoalRuntime } from "@oh-my-pi/pi-coding-agent/goals/runtime";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { AgentSessionConfig } from "@oh-my-pi/pi-coding-agent/session/agent-session-types";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
+} from "@thesiclab/trailcam-ai/providers/openai-shared";
+import { createMockModel, type MockModel, type MockModelOptions } from "@thesiclab/trailcam-ai/providers/mock";
+import { kStreamingPartialJson } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import type { Rule } from "@thesiclab/trailcam-coding-agent/capability/rule";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { TtsrManager } from "@thesiclab/trailcam-coding-agent/export/ttsr";
+import type { TtsrSettings } from "@thesiclab/trailcam-coding-agent/export/ttsr-settings";
+import {
+	ExtensionRuntime,
+	loadExtensionFromFactory,
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
+import type { ExtensionFactory } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { ExtensionToolWrapper } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/wrapper";
+import { GoalRuntime } from "@thesiclab/trailcam-coding-agent/goals/runtime";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { AgentSessionConfig } from "@thesiclab/trailcam-coding-agent/session/agent-session-types";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
 import {
 	convertToLlm,
 	isUserInterruptAbort,
 	shouldRenderAbortReason,
-} from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import { removeSyncWithRetries, Snowflake } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import { removeSyncWithRetries, Snowflake } from "@thesiclab/trailcam-utils";
 
 const MODEL = getBundledModel("anthropic", "claude-sonnet-4-5")!;
 // A bundled Harmony-mitigation target, so a leak marker takes the abort_retry path.

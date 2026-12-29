@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { AgentProgress, SingleResult, TaskToolDetails } from "@oh-my-pi/pi-coding-agent/task/task-details";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { AgentProgress, SingleResult, TaskToolDetails } from "@thesiclab/trailcam-coding-agent/task/task-details";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { toolCall, toolCallText } from "../../helpers/tool-text";
 
 function progressEntry(description: string): AgentProgress {

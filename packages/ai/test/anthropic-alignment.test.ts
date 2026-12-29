@@ -3,11 +3,11 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as tls from "node:tls";
-import { type as arkType } from "@oh-my-pi/omptype";
-import { Effort } from "@oh-my-pi/pi-ai";
-import { NO_AUTH_SENTINEL } from "@oh-my-pi/pi-ai/auth-retry";
-import { getEnvApiKey } from "@oh-my-pi/pi-ai/env-api-key";
-import { streamBedrock } from "@oh-my-pi/pi-ai/providers/amazon-bedrock";
+import { type as arkType } from "@thesiclab/trailcam-omptype";
+import { Effort } from "@thesiclab/trailcam-ai";
+import { NO_AUTH_SENTINEL } from "@thesiclab/trailcam-ai/auth-retry";
+import { getEnvApiKey } from "@thesiclab/trailcam-ai/env-api-key";
+import { streamBedrock } from "@thesiclab/trailcam-ai/providers/amazon-bedrock";
 import {
 	type AnthropicClientOptionsArgs,
 	type AnthropicOptions,
@@ -20,16 +20,16 @@ import {
 	isClaudeCloakingUserId,
 	streamAnthropic,
 	stripClaudeToolPrefix,
-} from "@oh-my-pi/pi-ai/providers/anthropic";
+} from "@thesiclab/trailcam-ai/providers/anthropic";
 import {
 	type AnthropicHeaderOptions,
 	buildAnthropicHeaders,
 	mapStainlessArch,
 	mapStainlessOs,
-} from "@oh-my-pi/pi-ai/providers/anthropic-headers";
-import type { MessageCreateParams } from "@oh-my-pi/pi-ai/providers/anthropic-wire";
-import { getClaudeCodeVersion } from "@oh-my-pi/pi-ai/providers/claude-code-fingerprint";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
+} from "@thesiclab/trailcam-ai/providers/anthropic-headers";
+import type { MessageCreateParams } from "@thesiclab/trailcam-ai/providers/anthropic-wire";
+import { getClaudeCodeVersion } from "@thesiclab/trailcam-ai/providers/claude-code-fingerprint";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
 import type {
 	AssistantMessage,
 	Context,
@@ -38,11 +38,11 @@ import type {
 	ThinkingConfig,
 	TJsonSchema,
 	Tool,
-} from "@oh-my-pi/pi-ai/types";
-import { resolveClaudeCodeTurn } from "@oh-my-pi/pi-ai/providers/claude-code-turn";
-import { requestBodyText } from "@oh-my-pi/pi-ai/utils/request-body";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { removeSyncWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/types";
+import { resolveClaudeCodeTurn } from "@thesiclab/trailcam-ai/providers/claude-code-turn";
+import { requestBodyText } from "@thesiclab/trailcam-ai/utils/request-body";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { removeSyncWithRetries } from "@thesiclab/trailcam-utils";
 import { withEnv, withOfficialAnthropicEndpoint } from "./helpers";
 import { bedrockAnthropicChunkEvent } from "./helpers/bedrock-stream";
 

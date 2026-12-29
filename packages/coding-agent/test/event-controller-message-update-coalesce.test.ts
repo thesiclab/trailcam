@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import { createInteractiveModeContext } from "./helpers/interactive-mode-context";
 import { assistant, sessionEvent, useEventControllerEnv } from "./helpers/t-coding-agen-1";
 

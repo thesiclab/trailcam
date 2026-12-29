@@ -3,9 +3,9 @@
  * frame: a rename recolors the running row, and turning `statusLine.sessionAccent` off drops it.
  */
 import { describe, expect, it } from "bun:test";
-import { settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgStatusLineSessionAccent } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import type { UiNode } from "@oh-my-pi/pi-tui";
+import { settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgStatusLineSessionAccent } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import type { UiNode } from "@thesiclab/trailcam-tui";
 import { useModeHarness } from "./helpers/tcodingagen19";
 
 function find(node: UiNode, role: string): UiNode | undefined {

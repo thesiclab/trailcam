@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import {
 	connectToServer,
 	disconnectServer,
 	type HostedMCPConnection,
 	listResourceTemplates,
-} from "@oh-my-pi/pi-coding-agent/mcp/client";
-import { disposeLocalMcpHost } from "@oh-my-pi/pi-coding-agent/mcp/host/local";
-import { MCPManager } from "@oh-my-pi/pi-coding-agent/mcp/manager";
-import type { MCPStdioServerConfig } from "@oh-my-pi/pi-coding-agent/mcp/types";
+} from "@thesiclab/trailcam-coding-agent/mcp/client";
+import { disposeLocalMcpHost } from "@thesiclab/trailcam-coding-agent/mcp/host/local";
+import { MCPManager } from "@thesiclab/trailcam-coding-agent/mcp/manager";
+import type { MCPStdioServerConfig } from "@thesiclab/trailcam-coding-agent/mcp/types";
 import { RESOURCE_URIS } from "./fixtures/resources-no-templates-mcp";
 import { rejectionOf } from "./helpers/rejection";
 import { FakeHost } from "./mcp-host/link-fake-host";

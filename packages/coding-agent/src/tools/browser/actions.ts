@@ -1,6 +1,6 @@
-import { type } from "@oh-my-pi/omptype";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { isRecord, logger, untilAborted } from "@oh-my-pi/pi-utils";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { isRecord, logger, untilAborted } from "@thesiclab/trailcam-utils";
 import type { EvalPreludeCallInfo, EvalPreludeContext } from "../../eval/preludes";
 import type { ToolSession } from "../../sdk";
 import { AgentRegistry } from "../../registry/agent-registry";

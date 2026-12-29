@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The `/cleanse` sheet: a run that checks the workspace, repairs what the
  * checkers report with parallel agents, and verifies again.
@@ -9,10 +9,10 @@
  * lanes), and the footer: escape cancels while running and dismisses once
  * the run ended. {@link CleanseRun} is the board the cleanse command drives.
  */
-import { type JSXNode, signal } from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { formatNumber } from "@oh-my-pi/pi-utils";
-import type { TspSpan, TspTone } from "@oh-my-pi/pi-wire";
+import { type JSXNode, signal } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { formatNumber } from "@thesiclab/trailcam-utils";
+import type { TspSpan, TspTone } from "@thesiclab/trailcam-wire";
 import { sanitizeDisplayText } from "../../../extensibility/inventory/display-text";
 import type {
 	CleanseAgentOutcome,

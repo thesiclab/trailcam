@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { loadSlashCommands } from "@oh-my-pi/pi-coding-agent/extensibility/slash-commands";
-import { __saveDirsForTests, setAgentDir } from "@oh-my-pi/pi-utils";
+import { loadSlashCommands } from "@thesiclab/trailcam-coding-agent/extensibility/slash-commands";
+import { __saveDirsForTests, setAgentDir } from "@thesiclab/trailcam-utils";
 import { useFixtureDirs } from "../helpers/tcodingagen27";
 
 const writeCommands = useFixtureDirs("omp-slash-cmd-");

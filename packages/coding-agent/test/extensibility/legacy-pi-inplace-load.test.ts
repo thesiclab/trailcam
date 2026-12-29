@@ -6,7 +6,7 @@ import {
 	__collectLegacyPiExtensionSourcesForTests,
 	__rewriteLegacyExtensionSourceForTests,
 	ensureGraphCommonJsRequireRegistered,
-} from "@oh-my-pi/pi-coding-agent/extensibility/plugins/legacy-pi-compat";
+} from "@thesiclab/trailcam-coding-agent/extensibility/plugins/legacy-pi-compat";
 import { dep, extEntry, loadLegacy, mainDep, pkgJson, rewrite, src, useFixtureDirs } from "../helpers/tcodingagen27";
 
 // Issue #1674: legacy extensions read assets at module init via `__dirname`, so the compat
@@ -121,7 +121,7 @@ describe("legacy-pi in-place module loading (issue #1674)", () => {
 				'export const helperOk = typeof isCompiledBinary === "function";',
 			),
 			"dist/extension.ts": extEntry(
-				'import { Type } from "@oh-my-pi/pi-ai";',
+				'import { Type } from "@thesiclab/trailcam-ai";',
 				'import { Effort } from "@earendil-works/pi-ai";',
 				'import { registerOAuthProvider } from "@mariozechner/pi-ai/utils/oauth";',
 				'import { fetchAnthropicBootstrapIdentity } from "@mariozechner/pi-ai/utils/oauth/anthropic";',

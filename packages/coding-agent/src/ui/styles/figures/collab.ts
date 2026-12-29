@@ -1,7 +1,7 @@
 /** Collaboration blocks: the collab user bubble (`omp.user.collab`) and the join QR code (`omp.collab.qrcode`). */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import type { CollabPromptTerm, CollabQrTerm } from "../../transcript/figures/collab";
 import { bubbleRows } from "../messages/user";
 import { termOf } from "../messages/fill";

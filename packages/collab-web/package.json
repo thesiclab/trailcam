@@ -1,5 +1,5 @@
 {
-	"name": "@oh-my-pi/collab-web",
+	"name": "@thesiclab/trailcam-collab-web",
 	"version": "16.3.6",
 	"private": true,
 	"description": "Browser guest client and local relay tools for Trailcam collab live sessions",
@@ -55,9 +55,9 @@
 		"fmt": "oxfmt --no-error-on-unmatched-pattern 'src/**/*.{ts,tsx}' '{test,bench,examples,scripts}/**/*.ts' '*.ts'"
 	},
 	"dependencies": {
-		"@oh-my-pi/omp-stats": "catalog:",
-		"@oh-my-pi/pi-utils": "catalog:",
-		"@oh-my-pi/pi-wire": "catalog:",
+		"@thesiclab/trailcam-stats": "catalog:",
+		"@thesiclab/trailcam-utils": "catalog:",
+		"@thesiclab/trailcam-wire": "catalog:",
 		"katex": "catalog:",
 		"lucide-react": "catalog:",
 		"react": "catalog:",

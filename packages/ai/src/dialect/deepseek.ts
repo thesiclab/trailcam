@@ -1,4 +1,4 @@
-import { classifyJsonPrefix, parseJsonWithRepair } from "@oh-my-pi/pi-utils";
+import { classifyJsonPrefix, parseJsonWithRepair } from "@thesiclab/trailcam-utils";
 import type { Message, ToolCall } from "../types";
 import { invalidToolCallArguments, parseToolCallArguments } from "../utils/tool-call-arguments";
 import { asRecord, mintToolCallId, partialSuffixOverlapAny } from "./coercion";

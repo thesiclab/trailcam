@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Adapted from Essence adapters/omp, relicensed MIT by its author.
 // Copyright (c) 2026 Essence contributors.
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
 import type { ExtensionContext, ExtensionFactory } from "../../extensibility/extensions/types";
 import { correctionRequest } from "../../session/reply-correction";
 import { rejectionOf, type ReplyRejectionDetails, STOP_HOOK_MESSAGE_TYPE } from "../../session/transcript/messages";

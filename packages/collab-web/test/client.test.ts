@@ -6,7 +6,7 @@ import type {
 	SessionEntry,
 	SessionState,
 	SubagentProgressPayload,
-} from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-wire";
 import { GuestClient } from "../src/lib/client";
 import { COLLAB_PROTO } from "../src/lib/link";
 import { CollabSocket } from "../src/lib/socket";

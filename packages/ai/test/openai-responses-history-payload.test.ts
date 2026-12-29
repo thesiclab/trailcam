@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import {
 	buildTransformedCodexRequestBody,
 	convertCodexResponsesMessages,
-} from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import { type OpenAIResponsesOptions, streamOpenAIResponses } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import { openAIResponsesReplaysNativeHistory } from "@oh-my-pi/pi-ai/providers/openai-responses-state";
+} from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import { type OpenAIResponsesOptions, streamOpenAIResponses } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import { openAIResponsesReplaysNativeHistory } from "@thesiclab/trailcam-ai/providers/openai-responses-state";
 import {
 	type BuildResponsesInputOptions,
 	buildResponsesInput,
 	convertResponsesAssistantMessage,
-} from "@oh-my-pi/pi-ai/providers/openai-shared";
-import { SYNTHETIC_REASONING_REPLAY_PLACEHOLDER } from "@oh-my-pi/pi-ai/utils/reasoning-source";
+} from "@thesiclab/trailcam-ai/providers/openai-shared";
+import { SYNTHETIC_REASONING_REPLAY_PLACEHOLDER } from "@thesiclab/trailcam-ai/utils/reasoning-source";
 import type {
 	AssistantMessage,
 	Context,
@@ -23,16 +23,16 @@ import type {
 	Tool,
 	ToolResultMessage,
 	UserMessage,
-} from "@oh-my-pi/pi-ai/types";
+} from "@thesiclab/trailcam-ai/types";
 import {
 	createOpenAIResponsesHistoryPayload as historyPayload,
 	sanitizeOpenAIResponsesHistoryItemsForReplay,
 	syncOpenAIResponsesHistoryTexts,
-} from "@oh-my-pi/pi-ai/utils";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { type GeneratedProvider, getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import * as piUtils from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/utils";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { type GeneratedProvider, getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import * as piUtils from "@thesiclab/trailcam-utils";
 import { createCodexModel } from "./helpers";
 
 beforeEach(() => {

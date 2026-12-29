@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { astEdit } from "@oh-my-pi/pi-natives";
-import { pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
+import { astEdit } from "@thesiclab/trailcam-natives";
+import { pathIsWithinLexical } from "@thesiclab/trailcam-utils/dirs";
 import { getManagedSkillsDir } from "../../autolearn/managed-skills";
 import { findScopedSettings } from "../../config/settings";
 import { cfgDisabledExtensions, cfgSkills } from "../../extensibility/settings";

@@ -8,8 +8,8 @@
  *   keys, formatted through the symbol preset.
  * - `[label](url)`: a link.
  */
-import { formatKey, formatKeys, formatKeyTwice, type KeyStyle } from "@oh-my-pi/pi-tui/theme/keys";
-import type { TspSpan, TspText } from "@oh-my-pi/pi-wire";
+import { formatKey, formatKeys, formatKeyTwice, type KeyStyle } from "@thesiclab/trailcam-tui/theme/keys";
+import type { TspSpan, TspText } from "@thesiclab/trailcam-wire";
 import tipsText from "./tips.txt" with { type: "text" };
 
 const NO_TERN = /^\[NO-TERN\]\s*/;

@@ -1,5 +1,5 @@
 import { describe, expect, it, spyOn } from "bun:test";
-import { ProviderHttpError } from "@oh-my-pi/pi-ai/error";
+import { ProviderHttpError } from "@thesiclab/trailcam-ai/error";
 import { startMockGateway } from "./helpers/tai7";
 
 /** A degenerate near-duplicate reasoning loop (the gemini-3.5-flash shape). */

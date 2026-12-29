@@ -1,6 +1,6 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { getActiveProfile, pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
+import { getActiveProfile, pathIsWithinLexical } from "@thesiclab/trailcam-utils/dirs";
 import { resolveClaudePaths } from "../../config/claude-paths";
 import type { ImportWhere } from "../claude-import/plan";
 import { digest, editConfig, group } from "../claude-import/store";

@@ -20,14 +20,14 @@
 import type { Database, Statement } from "bun:sqlite";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { ResizeScrollback } from "@oh-my-pi/pi-tui/driver/index";
-import type { ScreenMode } from "@oh-my-pi/pi-tui/term/backend";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import { getComposerCacheDbPath } from "@oh-my-pi/pi-utils/dirs";
-import { isBunTestRuntime } from "@oh-my-pi/pi-utils/env";
-import * as logger from "@oh-my-pi/pi-utils/logger";
-import * as postmortem from "@oh-my-pi/pi-utils/postmortem";
-import { openSqliteDatabaseSync } from "@oh-my-pi/pi-utils/sqlite";
+import type { ResizeScrollback } from "@thesiclab/trailcam-tui/driver/index";
+import type { ScreenMode } from "@thesiclab/trailcam-tui/term/backend";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import { getComposerCacheDbPath } from "@thesiclab/trailcam-utils/dirs";
+import { isBunTestRuntime } from "@thesiclab/trailcam-utils/env";
+import * as logger from "@thesiclab/trailcam-utils/logger";
+import * as postmortem from "@thesiclab/trailcam-utils/postmortem";
+import { openSqliteDatabaseSync } from "@thesiclab/trailcam-utils/sqlite";
 import type { ComposerThemePreferences } from "../view-model/prompt/composer-cache";
 import { parseStatusPrediction, type StatusPrediction } from "./status-prediction";
 

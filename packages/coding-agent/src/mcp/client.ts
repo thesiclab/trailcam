@@ -9,9 +9,9 @@
  */
 import * as path from "node:path";
 import * as url from "node:url";
-import { type } from "@oh-my-pi/omptype";
-import { getProjectDir, isRecord, logger, untilAborted, withTimeout } from "@oh-my-pi/pi-utils";
-import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
+import { type } from "@thesiclab/trailcam-omptype";
+import { getProjectDir, isRecord, logger, untilAborted, withTimeout } from "@thesiclab/trailcam-utils";
+import { commandEnv } from "@thesiclab/trailcam-utils/bun-options";
 import { workerEnvFromParent } from "../subprocess/worker-client";
 import { MCPTransportError } from "./errors";
 import {

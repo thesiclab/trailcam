@@ -6,17 +6,17 @@
  * the picture asks for Tern's annotator on click and the picture handed back becomes the chip's image.
  */
 import { describe, expect, test } from "bun:test";
-import { createRoot, isUiNode, type JSXNode, signal, type UiEvent, type UiNode } from "@oh-my-pi/pi-tui";
-import type { TerminalCapabilities } from "@oh-my-pi/pi-tui/driver/contract";
-import { TerminalImages } from "@oh-my-pi/pi-tui/driver/images/store";
-import { getBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import { driverImages } from "@oh-my-pi/pi-tui/term/backend";
-import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { describeTree } from "@oh-my-pi/pi-tui/testing/corpus";
-import { CONSERVATIVE_EMOJI } from "@oh-my-pi/pi-tui/theme/contract";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { AudioContent } from "@oh-my-pi/pi-ai";
-import type { RichTextPart } from "@oh-my-pi/pi-wire";
+import { createRoot, isUiNode, type JSXNode, signal, type UiEvent, type UiNode } from "@thesiclab/trailcam-tui";
+import type { TerminalCapabilities } from "@thesiclab/trailcam-tui/driver/contract";
+import { TerminalImages } from "@thesiclab/trailcam-tui/driver/images/store";
+import { getBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import { driverImages } from "@thesiclab/trailcam-tui/term/backend";
+import { paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { describeTree } from "@thesiclab/trailcam-tui/testing/corpus";
+import { CONSERVATIVE_EMOJI } from "@thesiclab/trailcam-tui/theme/contract";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { AudioContent } from "@thesiclab/trailcam-ai";
+import type { RichTextPart } from "@thesiclab/trailcam-wire";
 import { Composer, ComposerChips, type DraftImage } from "../../../src/ui/composer";
 import type { OverlayOptions } from "../../../src/ui/shell/overlays";
 import { key, sendKey } from "./harness";

@@ -16,7 +16,7 @@ import {
 	type AgentTelemetryConfig,
 	recordJudgmentTelemetry,
 	resolveTelemetry,
-} from "@oh-my-pi/pi-agent-core";
+} from "@thesiclab/trailcam-agent-core";
 import {
 	type Answer,
 	type AssistantMessage,
@@ -48,15 +48,15 @@ import {
 	TYPESAFE_PROVIDER,
 	tokenUsage,
 	type Usage,
-} from "@oh-my-pi/pi-ai";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { isEmbeddedImageContent } from "@oh-my-pi/pi-ai/images/shared";
-import { sendsImageInputOnWire } from "@oh-my-pi/pi-ai/providers/vision-guard";
-import { cascadeRulesRevision } from "@oh-my-pi/pi-catalog/compat/cascade";
-import { collapsedVariantAliasRevision } from "@oh-my-pi/pi-catalog/compat/collapse";
-import type { JudgmentImageInput } from "@oh-my-pi/pi-catalog/compat/judgment-images";
-import { calculateCost, getModelPricingStatus } from "@oh-my-pi/pi-catalog/models";
-import { logger, prompt, untilAborted } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { isEmbeddedImageContent } from "@thesiclab/trailcam-ai/images/shared";
+import { sendsImageInputOnWire } from "@thesiclab/trailcam-ai/providers/vision-guard";
+import { cascadeRulesRevision } from "@thesiclab/trailcam-catalog/compat/cascade";
+import { collapsedVariantAliasRevision } from "@thesiclab/trailcam-catalog/compat/collapse";
+import type { JudgmentImageInput } from "@thesiclab/trailcam-catalog/compat/judgment-images";
+import { calculateCost, getModelPricingStatus } from "@thesiclab/trailcam-catalog/models";
+import { logger, prompt, untilAborted } from "@thesiclab/trailcam-utils";
 import { normalizeModelContextImages } from "../utils/image-loading";
 import { type FittedImage, fitImage } from "../utils/image-resize";
 import { cfgNoJudge, cfgOffline } from "../config/auxiliary-model-policy";

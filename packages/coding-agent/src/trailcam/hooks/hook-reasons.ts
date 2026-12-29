@@ -1,5 +1,5 @@
-import { logger } from "@oh-my-pi/pi-utils";
-import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
+import { logger } from "@thesiclab/trailcam-utils";
+import { errorMessage } from "@thesiclab/trailcam-utils/type-guards";
 import { executablePolicy } from "../../extensibility/executable-policy";
 import { handlerScope } from "../../extensibility/extensions/handler-scope";
 import type { ExtensionAPI } from "../../extensibility/extensions/types";

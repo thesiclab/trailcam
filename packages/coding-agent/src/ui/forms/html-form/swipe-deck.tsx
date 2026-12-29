@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The swipe deck dialog: an ask whose form is a `<booldeck>` deck, drawn as a stack of cards in the ask card's
  * chrome (`omp.ask.card`) with the deck's own roles (`omp.swipe.*`). In Tern the pointer throws the top card
@@ -7,11 +7,11 @@
  * note, which its face shows once saved. A pip per card previews its card on hover and brings it on top on a
  * click. The terminal draws the deck from the model (`../../styles/forms/swipe-deck.ts`).
  */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { flattenLine } from "@oh-my-pi/pi-tui/text/sanitize";
-import { truncate } from "@oh-my-pi/pi-tui/text/width";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { TspPropNode, TspSpan, TspTone } from "@oh-my-pi/pi-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { flattenLine } from "@thesiclab/trailcam-tui/text/sanitize";
+import { truncate } from "@thesiclab/trailcam-tui/text/width";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { TspPropNode, TspSpan, TspTone } from "@thesiclab/trailcam-wire";
 import { cardContext, cardTitle } from "../../../tools/html-form/data";
 import { actionKbd, actionKeyId, cancelKbd, confirmKbd } from "../../keys/hints";
 import { ActionButton } from "../../overlays/panels/common";

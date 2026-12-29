@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
-import { setUnpausedProviders } from "@oh-my-pi/pi-ai/oauth";
-import * as compatAuth from "@oh-my-pi/pi-catalog/compat/auth";
-import { AuthBrokerError } from "@oh-my-pi/pi-ai/error";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { discoverAuthStorage } from "@oh-my-pi/pi-coding-agent/sdk";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai";
+import { setUnpausedProviders } from "@thesiclab/trailcam-ai/oauth";
+import * as compatAuth from "@thesiclab/trailcam-catalog/compat/auth";
+import { AuthBrokerError } from "@thesiclab/trailcam-ai/error";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { discoverAuthStorage } from "@thesiclab/trailcam-coding-agent/sdk";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
 import {
 	createAuthStorageSettingsSync,
 	describeAuthBrokerStartupError,
-} from "@oh-my-pi/pi-coding-agent/session/auth-broker-config";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import { cfgAuthBrokerUrl, cfgAuthUnpausedProviders } from "@oh-my-pi/pi-coding-agent/config/model-settings";
+} from "@thesiclab/trailcam-coding-agent/session/auth-broker-config";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import { cfgAuthBrokerUrl, cfgAuthUnpausedProviders } from "@thesiclab/trailcam-coding-agent/config/model-settings";
 import { saveEnv, type TestBroker, startTestBroker } from "./helpers/t-coding-agen-41";
 
 const PROVIDER = "live-broker-test";

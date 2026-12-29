@@ -11,14 +11,18 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { completeSimple } from "@oh-my-pi/pi-ai";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { InternalUrlRouter, LocalProtocolHandler, parseInternalUrl } from "@oh-my-pi/pi-coding-agent/internal-urls";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { decodeStillImageJpeg } from "@oh-my-pi/pi-coding-agent/utils/video";
-import { $which, parseImageMetadata, removeWithRetries } from "@oh-my-pi/pi-utils";
+import type { completeSimple } from "@thesiclab/trailcam-ai";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import {
+	InternalUrlRouter,
+	LocalProtocolHandler,
+	parseInternalUrl,
+} from "@thesiclab/trailcam-coding-agent/internal-urls";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { decodeStillImageJpeg } from "@thesiclab/trailcam-coding-agent/utils/video";
+import { $which, parseImageMetadata, removeWithRetries } from "@thesiclab/trailcam-utils";
 
 import { resultText, toolSession } from "../helpers/Ucodingagen5";
 

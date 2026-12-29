@@ -1,11 +1,11 @@
 import { afterAll, describe, expect, it, spyOn } from "bun:test";
-import { getOAuthProviders } from "@oh-my-pi/pi-ai/oauth";
-import type { OAuthProviderInfo } from "@oh-my-pi/pi-ai/oauth/types";
-import * as authRules from "@oh-my-pi/pi-catalog/compat/auth";
+import { getOAuthProviders } from "@thesiclab/trailcam-ai/oauth";
+import type { OAuthProviderInfo } from "@thesiclab/trailcam-ai/oauth/types";
+import * as authRules from "@thesiclab/trailcam-catalog/compat/auth";
 import { OAuthSelector, type OAuthSelectorAuthSource } from "../../../src/ui/overlays/pickers/oauth-selector";
 import { mountOverlay } from "../../helpers/overlay-terminal";
 
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 
 const restoreTheme = currentTheme();
 afterAll(() => setCurrentTheme(restoreTheme));

@@ -2,8 +2,8 @@
  * Client side of the browser relay: waiting for it to drive a browser, and asking an outdated one to restart. Nothing
  * on the port means no browser with the extension runs (or its next host is starting); a 503 means no hello yet.
  */
-import { untilAborted, withTimeout } from "@oh-my-pi/pi-utils";
-import { VERSION } from "@oh-my-pi/pi-utils/dirs";
+import { untilAborted, withTimeout } from "@thesiclab/trailcam-utils";
+import { VERSION } from "@thesiclab/trailcam-utils/dirs";
 import { ToolError, throwIfAborted } from "../../tool-errors";
 import { probeCdpResponse } from "../attach";
 import type { RelayKind } from "./kind";

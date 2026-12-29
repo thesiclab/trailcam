@@ -7,12 +7,15 @@ import * as path from "node:path";
 import {
 	IndexedSessionStorage,
 	type SessionStorageBackend,
-} from "@oh-my-pi/pi-coding-agent/session/indexed-session-storage";
-import { RedisSessionStorage } from "@oh-my-pi/pi-coding-agent/session/redis-session-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { FileSessionStorage, type SessionStorage } from "@oh-my-pi/pi-coding-agent/session/session-storage";
-import { SqlSessionStorage, type SqlSessionStorageClient } from "@oh-my-pi/pi-coding-agent/session/sql-session-storage";
-import { isEnoent } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/indexed-session-storage";
+import { RedisSessionStorage } from "@thesiclab/trailcam-coding-agent/session/redis-session-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { FileSessionStorage, type SessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
+import {
+	SqlSessionStorage,
+	type SqlSessionStorageClient,
+} from "@thesiclab/trailcam-coding-agent/session/sql-session-storage";
+import { isEnoent } from "@thesiclab/trailcam-utils";
 import { SQL } from "bun";
 import { createFakeRedis } from "../helpers/session-dirs-2";
 

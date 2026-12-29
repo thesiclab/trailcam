@@ -1,12 +1,12 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Pages and sheets on a native host: which surface a layer node is drawn on,
  * what the terminal's focus names, and who sees the keys and events.
  */
 import { afterEach, describe, expect, it } from "bun:test";
-import { createSurface, type Surface, type SurfaceTemplate, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { TspConnection } from "@oh-my-pi/pi-tui/native/connection";
-import { NativeSurfaces } from "@oh-my-pi/pi-tui/native/screens";
+import { createSurface, type Surface, type SurfaceTemplate, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { TspConnection } from "@thesiclab/trailcam-tui/native/connection";
+import { NativeSurfaces } from "@thesiclab/trailcam-tui/native/screens";
 import { FakeTern, type FakeTernOptions, ManualClock } from "./fake-tern";
 
 interface Harness {

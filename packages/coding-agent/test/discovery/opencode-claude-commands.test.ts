@@ -1,12 +1,12 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import * as path from "node:path";
-import { type SlashCommand, slashCommandCapability } from "@oh-my-pi/pi-coding-agent/capability/slash-command";
-import { loadCapability } from "@oh-my-pi/pi-coding-agent/discovery";
-import { commandPreview } from "@oh-my-pi/pi-coding-agent/extensibility/inventory/inspector-model";
-import { applyFilter } from "@oh-my-pi/pi-coding-agent/extensibility/inventory/state-manager";
-import type { Extension } from "@oh-my-pi/pi-coding-agent/extensibility/inventory/types";
-import { loadSlashCommands } from "@oh-my-pi/pi-coding-agent/extensibility/slash-commands";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { type SlashCommand, slashCommandCapability } from "@thesiclab/trailcam-coding-agent/capability/slash-command";
+import { loadCapability } from "@thesiclab/trailcam-coding-agent/discovery";
+import { commandPreview } from "@thesiclab/trailcam-coding-agent/extensibility/inventory/inspector-model";
+import { applyFilter } from "@thesiclab/trailcam-coding-agent/extensibility/inventory/state-manager";
+import type { Extension } from "@thesiclab/trailcam-coding-agent/extensibility/inventory/types";
+import { loadSlashCommands } from "@thesiclab/trailcam-coding-agent/extensibility/slash-commands";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { useDiscoveryDirs, writeFile } from "../helpers/tcodingagen30-discovery-builtin";
 
 const restoreTheme = currentTheme();

@@ -1,16 +1,16 @@
 import { describe, expect, it } from "bun:test";
-import type { AgentToolContext } from "@oh-my-pi/pi-agent-core";
-import { type } from "@oh-my-pi/omptype";
+import type { AgentToolContext } from "@thesiclab/trailcam-agent-core";
+import { type } from "@thesiclab/trailcam-omptype";
 import type {
 	ExtensionFormDialogResult,
 	ExtensionFormDismissal,
 	ExtensionUIContext,
 	ExtensionUIDialogOptions,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import { elicitHandler } from "@oh-my-pi/pi-coding-agent/mcp/elicitation";
-import { MCPElicitRequest, type MCPElicitResult } from "@oh-my-pi/pi-coding-agent/mcp/protocol";
-import { defaultFormData, type HtmlFormData, textValue } from "@oh-my-pi/pi-coding-agent/tools/html-form/data";
-import { type ChoiceField, parseHtmlForm } from "@oh-my-pi/pi-coding-agent/tools/html-form/parse";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import { elicitHandler } from "@thesiclab/trailcam-coding-agent/mcp/elicitation";
+import { MCPElicitRequest, type MCPElicitResult } from "@thesiclab/trailcam-coding-agent/mcp/protocol";
+import { defaultFormData, type HtmlFormData, textValue } from "@thesiclab/trailcam-coding-agent/tools/html-form/data";
+import { type ChoiceField, parseHtmlForm } from "@thesiclab/trailcam-coding-agent/tools/html-form/parse";
 
 type Answer = ExtensionFormDialogResult | ExtensionFormDismissal;
 type Dialog = (html: string, options?: ExtensionUIDialogOptions) => Promise<Answer>;

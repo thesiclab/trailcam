@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import { streamSimple } from "../src/stream";
 import type { Model, SimpleStreamOptions } from "../src/types";
 import {

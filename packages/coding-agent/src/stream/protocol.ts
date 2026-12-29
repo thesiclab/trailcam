@@ -3,8 +3,8 @@
  *
  * Rows are already normalized and redacted (see `paint-encoder.ts`).
  */
-import { type } from "@oh-my-pi/omptype";
-import { STREAM_HISTORY_LIMIT, type StreamRow } from "@oh-my-pi/pi-wire";
+import { type } from "@thesiclab/trailcam-omptype";
+import { STREAM_HISTORY_LIMIT, type StreamRow } from "@thesiclab/trailcam-wire";
 
 /** One change of the recorded screen. */
 export type StreamScreenFrame =

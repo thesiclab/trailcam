@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { convertMessages } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import type { AssistantMessage, Model, ThinkingContent } from "@oh-my-pi/pi-ai/types";
+import { convertMessages } from "@thesiclab/trailcam-ai/providers/openai-completions";
+import type { AssistantMessage, Model, ThinkingContent } from "@thesiclab/trailcam-ai/types";
 import { modelFixture } from "./helpers/uai9";
 
 interface AssistantWireMessage {

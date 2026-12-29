@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-storage";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { AssistantMessage, FetchImpl } from "@oh-my-pi/pi-ai/types";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-storage";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type { AssistantMessage, FetchImpl } from "@thesiclab/trailcam-ai/types";
 import { modelFixture } from "./helpers/uai9";
 
 // Issue #12306: Zen refuses its free tier to every client but OpenCode's own.

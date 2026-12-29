@@ -5,7 +5,7 @@
  * Apple's service replaced by a fake backend, chip links and argument hints.
  */
 import { describe, expect, mock, test } from "bun:test";
-import type { TestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
+import type { TestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
 import { Settings } from "../../../src/config/settings";
 import { MacOSSpellingProvider, type SpellingBackend } from "../../../src/modes/view-model/prompt/macos-spelling";
 import { Composer, ComposerChips } from "../../../src/ui/composer";

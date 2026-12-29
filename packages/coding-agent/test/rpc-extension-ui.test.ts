@@ -4,8 +4,8 @@ import * as path from "node:path";
 import type {
 	ExtensionAskDialogQuestion,
 	ExtensionUIDialogOptions,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import { MAX_RPC_FRAME_BYTES } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-frame";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import { MAX_RPC_FRAME_BYTES } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-frame";
 import {
 	type PendingExtensionRequest,
 	type RpcExtensionUIResponse,
@@ -14,8 +14,8 @@ import {
 	requestRpcFormDialog,
 	requestRpcInput,
 	requestRpcSelect,
-} from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-mode";
-import { isRecord, readJsonl, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-mode";
+import { isRecord, readJsonl, TempDir } from "@thesiclab/trailcam-utils";
 
 type Frame = Record<string, unknown>;
 
@@ -452,7 +452,7 @@ export default function(pi) {
 		await Bun.write(
 			extensionPath,
 			`
-import { createAssistantMessageEventStream } from "@oh-my-pi/pi-ai";
+import { createAssistantMessageEventStream } from "@thesiclab/trailcam-ai";
 export default function (pi) {
 	pi.registerProvider("scripted", {
 		baseUrl: "http://127.0.0.1:9/v1",
@@ -548,7 +548,7 @@ export default function (pi) {
 		await Bun.write(
 			extensionPath,
 			`
-import { createAssistantMessageEventStream } from "@oh-my-pi/pi-ai";
+import { createAssistantMessageEventStream } from "@thesiclab/trailcam-ai";
 export default function (pi) {
 	pi.registerProvider("scripted", {
 		baseUrl: "http://127.0.0.1:9/v1",

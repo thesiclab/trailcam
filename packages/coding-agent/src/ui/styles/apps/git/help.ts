@@ -1,6 +1,6 @@
 /** `omp.app.git.help`: the git app's shortcuts sheet, grouped key/description rows cut to the width. */
-import { defineRolePainter } from "@oh-my-pi/pi-tui/term/paint";
-import { padTo, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import { defineRolePainter } from "@thesiclab/trailcam-tui/term/paint";
+import { padTo, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import type { GitShortcutGroup } from "../../../apps/git/help";
 import { keyLabel } from "../../../keys/hints";
 import { termOf } from "../../panels/common";

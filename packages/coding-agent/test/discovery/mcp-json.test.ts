@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { type MCPServer, mcpCapability } from "@oh-my-pi/pi-coding-agent/capability/mcp";
-import { loadCapability } from "@oh-my-pi/pi-coding-agent/discovery";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { type MCPServer, mcpCapability } from "@thesiclab/trailcam-coding-agent/capability/mcp";
+import { loadCapability } from "@thesiclab/trailcam-coding-agent/discovery";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { restoreEnvValue } from "../helpers/settings-test-state";
 import { writeFiles } from "../helpers/tcodingagen30-discovery-context";
 

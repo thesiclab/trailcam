@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { ValidationError } from "@oh-my-pi/pi-ai/error";
-import type { Api, FetchImpl } from "@oh-my-pi/pi-catalog/types";
+import { ValidationError } from "@thesiclab/trailcam-ai/error";
+import type { Api, FetchImpl } from "@thesiclab/trailcam-catalog/types";
 import { generateGoogleImage } from "../src/images/google-generative-ai";
 import { generateOpenAIImage } from "../src/images/openai-images";
 import { generateHostedImage } from "../src/images/openai-hosted";

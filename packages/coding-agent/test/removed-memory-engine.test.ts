@@ -1,9 +1,9 @@
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { removedMemoryEngineNotice } from "@oh-my-pi/pi-coding-agent/config/removed-memory-engine";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { removedMemoryEngineNotice } from "@thesiclab/trailcam-coding-agent/config/removed-memory-engine";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 describe("a config that still names a removed memory engine", () => {
 	let dir: TempDir;

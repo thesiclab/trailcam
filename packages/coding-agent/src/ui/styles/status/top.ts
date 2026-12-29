@@ -19,13 +19,13 @@
  * queued for the next send, the tokens it cuts down to (the share it cuts
  * dotted).
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { fitStatus } from "@oh-my-pi/pi-tui/term/painters/status";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { fgSgr } from "@oh-my-pi/pi-tui/theme/color";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { adjustHsv, formatNumber } from "@oh-my-pi/pi-utils";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { fitStatus } from "@thesiclab/trailcam-tui/term/painters/status";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { fgSgr } from "@thesiclab/trailcam-tui/theme/color";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { adjustHsv, formatNumber } from "@thesiclab/trailcam-utils";
 import type { StatusLineSeparatorStyle } from "../../../config/status-line-schema";
 import { sessionAccentHex } from "../../status/accent";
 import type { StatusContext } from "../../status/facts";

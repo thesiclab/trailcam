@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The transcript's tool block: one `tool` node per tool call.
  *
@@ -29,8 +29,8 @@ import {
 	structural,
 	type UiEvent,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import type { RunTrace } from "@oh-my-pi/pi-natives";
+} from "@thesiclab/trailcam-tui";
+import type { RunTrace } from "@thesiclab/trailcam-natives";
 import {
 	INTENT_FIELD,
 	isShellTrace,
@@ -41,10 +41,10 @@ import {
 	type TspTone,
 	type TspToolProps,
 	toolIntentLabel,
-} from "@oh-my-pi/pi-wire";
-import { registerBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import { truncate } from "@oh-my-pi/pi-tui/text/width";
-import { isRecord, logger } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-wire";
+import { registerBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import { truncate } from "@thesiclab/trailcam-tui/text/width";
+import { isRecord, logger } from "@thesiclab/trailcam-utils";
 import type { SecretObfuscator } from "../../secrets/obfuscator";
 import { type AgentActivityStatus, toolCallSummary } from "../../modes/view-model/overlays/agent-activity";
 import { readImageHeaderDimensions } from "../../utils/image-resize";

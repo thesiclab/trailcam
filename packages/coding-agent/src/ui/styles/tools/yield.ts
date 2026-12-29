@@ -1,10 +1,10 @@
 /** `yield`: a status box with the error, the data (JSON tree or Markdown source) and a note. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { jsonRows } from "@oh-my-pi/pi-tui/term/painters/json";
-import { styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
-import { displayLines } from "@oh-my-pi/pi-tui/text/sanitize";
-import { truncate } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { jsonRows } from "@thesiclab/trailcam-tui/term/painters/json";
+import { styledText } from "@thesiclab/trailcam-tui/term/painters/layout";
+import { displayLines } from "@thesiclab/trailcam-tui/text/sanitize";
+import { truncate } from "@thesiclab/trailcam-tui/text/width";
 import { boxTint, liveMark, nodePlain, nodeStyle, styledLines, tintBox } from "./agent-common";
 import { bracketed, COLLAPSED_JSON, EXPANDED_JSON, expandHint, moreLinesHint } from "./frame";
 import { defineToolLook, isExpanded, type ToolProps, toolProps } from "./look";

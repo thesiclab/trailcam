@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { join, resolve } from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
 
 const launcher = resolve(import.meta.dir, "../../../../trailcam");

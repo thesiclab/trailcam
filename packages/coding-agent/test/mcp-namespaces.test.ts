@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { buildMCPServerTrees, namespacedMCPToolNames } from "@oh-my-pi/pi-coding-agent/mcp/namespaces";
-import { createMCPToolName } from "@oh-my-pi/pi-coding-agent/mcp/tool-bridge";
+import { buildMCPServerTrees, namespacedMCPToolNames } from "@thesiclab/trailcam-coding-agent/mcp/namespaces";
+import { createMCPToolName } from "@thesiclab/trailcam-coding-agent/mcp/tool-bridge";
 
 function mcpTool(server: string, tool: string) {
 	return { name: createMCPToolName(server, tool), mcpServerName: server, mcpToolName: tool };

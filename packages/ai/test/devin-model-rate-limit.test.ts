@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, setSystemTime, vi } from "bun:test";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-storage";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import type { UsageProvider, UsageReport } from "@oh-my-pi/pi-ai/usage";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-storage";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import type { UsageProvider, UsageReport } from "@thesiclab/trailcam-ai/usage";
 
 const PROVIDER = "devin";
 const PROVIDER_KEY = "devin:oauth";

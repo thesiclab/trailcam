@@ -6,7 +6,7 @@ import * as path from "node:path";
 import { loadNpmRegistryResolver } from "../../src/cli/npm-registry";
 import { buildBunInstallArgs, buildNpmInstallArgs } from "../../src/cli/update-cli";
 
-const PKG = "@oh-my-pi/pi-coding-agent";
+const PKG = "@thesiclab/trailcam-coding-agent";
 const dirs: string[] = [];
 
 async function home(files: Record<string, string>): Promise<string> {
@@ -41,7 +41,7 @@ describe("loadNpmRegistryResolver", () => {
 
 	it("prefers a scoped registry for the package's scope over the default registry", async () => {
 		const homeDir = await home({
-			".npmrc": "registry=https://a.example/\n@oh-my-pi:registry=https://scoped.example/npm/\n",
+			".npmrc": "registry=https://a.example/\n@thesiclab:registry=https://scoped.example/npm/\n",
 		});
 		const resolve = await loadNpmRegistryResolver({ env: {}, homeDir });
 		expect(resolve(PKG).url).toBe("https://scoped.example/npm/");

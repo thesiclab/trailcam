@@ -1,7 +1,7 @@
-import type { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { Api, ApiKey, AuthStorage, Model } from "@oh-my-pi/pi-ai";
-import { completeSimple } from "@oh-my-pi/pi-ai";
-import { toError } from "@oh-my-pi/pi-utils";
+import type { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { Api, ApiKey, AuthStorage, Model } from "@thesiclab/trailcam-ai";
+import { completeSimple } from "@thesiclab/trailcam-ai";
+import { toError } from "@thesiclab/trailcam-utils";
 import { journalCompletion, type ModelUsageLedger } from "../../session/model-usage-journal";
 import { toReasoningEffort } from "../../thinking/levels";
 import type { ResolvedCommitModel } from "../model-selection";

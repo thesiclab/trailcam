@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { authProviders } from "@oh-my-pi/pi-catalog/compat/auth";
+import { authProviders } from "@thesiclab/trailcam-catalog/compat/auth";
 import { HOOKS } from "../src/registry/hooks";
 import { PROVIDER_REGISTRY } from "../src/registry/registry";
 

@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import * as path from "node:path";
-import { selectRpcEntries } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-compat";
-import { RpcWordPredictor } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-mode";
-import type { TextPrediction } from "@oh-my-pi/pi-coding-agent/predict/client";
-import type { SessionEntry, SessionTreeNode } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { FileSessionStorage } from "@oh-my-pi/pi-coding-agent/session/session-storage";
-import { isRecord, readJsonl, TempDir } from "@oh-my-pi/pi-utils";
+import { selectRpcEntries } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-compat";
+import { RpcWordPredictor } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-mode";
+import type { TextPrediction } from "@thesiclab/trailcam-coding-agent/predict/client";
+import type { SessionEntry, SessionTreeNode } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { FileSessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
+import { isRecord, readJsonl, TempDir } from "@thesiclab/trailcam-utils";
 
 const chain = (count: number): SessionEntry[] =>
 	Array.from({ length: count }, (_, index) => ({

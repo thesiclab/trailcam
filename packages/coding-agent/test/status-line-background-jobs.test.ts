@@ -3,7 +3,7 @@
  * subagents, a task job counted once its subagent is not yet registered.
  */
 import { afterEach, describe, expect, it } from "bun:test";
-import type { AsyncJobType } from "@oh-my-pi/pi-coding-agent/async";
+import type { AsyncJobType } from "@thesiclab/trailcam-coding-agent/async";
 import { disposeStatusLines, statusLine, statusSession } from "./helpers/session-status-line";
 import { useInMemorySettings } from "./helpers/ucodingagen13";
 

@@ -1,4 +1,4 @@
-import { removeSyncWithRetries } from "@oh-my-pi/pi-utils";
+import { removeSyncWithRetries } from "@thesiclab/trailcam-utils";
 
 export interface TempHomeState {
 	tempDir: string;

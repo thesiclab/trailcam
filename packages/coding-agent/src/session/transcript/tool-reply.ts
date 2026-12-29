@@ -1,4 +1,4 @@
-import type { MessageReplyTarget, ToolCall, ToolResultMessage } from "@oh-my-pi/pi-ai";
+import type { MessageReplyTarget, ToolCall, ToolResultMessage } from "@thesiclab/trailcam-ai";
 import { formatFullOutputReference, type OutputMeta } from "../../tools/output-meta-format";
 import type { SessionEntry } from "../session-entries";
 import { textContent } from "./transcript-entry";

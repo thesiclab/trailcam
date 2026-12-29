@@ -2,21 +2,24 @@ import { afterEach, beforeEach, describe, expect, mock, test, vi } from "bun:tes
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { buildSkillPromptMessage, renderSkillPromptMessage } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
+import {
+	buildSkillPromptMessage,
+	renderSkillPromptMessage,
+} from "@thesiclab/trailcam-coding-agent/extensibility/skills";
 import {
 	dispatchRpcSkillPrompt,
 	type RpcSkillCommandSession,
 	tryRunRpcSkillCommand,
-} from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-mode";
+} from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-mode";
 import {
 	RpcExtensionUserMessageTracker,
 	RpcPromptResults,
-} from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-prompt-results";
-import type { RpcPromptResultFrame } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-types";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SKILL_PROMPT_MESSAGE_TYPE, USER_INTERRUPT_LABEL } from "@oh-my-pi/pi-coding-agent/session/messages";
-import * as imageLoading from "@oh-my-pi/pi-coding-agent/utils/image-loading";
-import { removeWithRetries, Snowflake, withTimeout } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-prompt-results";
+import type { RpcPromptResultFrame } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-types";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SKILL_PROMPT_MESSAGE_TYPE, USER_INTERRUPT_LABEL } from "@thesiclab/trailcam-coding-agent/session/messages";
+import * as imageLoading from "@thesiclab/trailcam-coding-agent/utils/image-loading";
+import { removeWithRetries, Snowflake, withTimeout } from "@thesiclab/trailcam-utils";
 import { createTestSession, disposeTestSessions, holdApiKey, onDispose } from "./helpers/t-agent-session-7";
 
 type PromptCustomMessage = RpcSkillCommandSession["promptCustomMessage"];

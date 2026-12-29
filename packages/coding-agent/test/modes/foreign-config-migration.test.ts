@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import {
 	findInheritedConfig,
 	keepInheritedConfig,
 	pendingForeignConfigMigration,
-} from "@oh-my-pi/pi-coding-agent/modes/foreign-config-migration";
+} from "@thesiclab/trailcam-coding-agent/modes/foreign-config-migration";
 
 let root: TempDir;
 let home: string;

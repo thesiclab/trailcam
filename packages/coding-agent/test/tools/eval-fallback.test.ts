@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as os from "node:os";
 import * as path from "node:path";
-import { TRUNCATE_LENGTHS } from "@oh-my-pi/pi-coding-agent/utils/render-utils";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as evalIndex from "@oh-my-pi/pi-coding-agent/eval";
-import * as pyKernel from "@oh-my-pi/pi-coding-agent/eval/py/kernel";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { EvalTool } from "@oh-my-pi/pi-coding-agent/tools/eval";
-import { resolveEvalBackends } from "@oh-my-pi/pi-coding-agent/tools/eval-backends";
-import { ToolAbortError } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
+import { TRUNCATE_LENGTHS } from "@thesiclab/trailcam-coding-agent/utils/render-utils";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as evalIndex from "@thesiclab/trailcam-coding-agent/eval";
+import * as pyKernel from "@thesiclab/trailcam-coding-agent/eval/py/kernel";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { EvalTool } from "@thesiclab/trailcam-coding-agent/tools/eval";
+import { resolveEvalBackends } from "@thesiclab/trailcam-coding-agent/tools/eval-backends";
+import { ToolAbortError } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
 
-import { cfgEvalJs, cfgEvalPy } from "@oh-my-pi/pi-coding-agent/eval/settings";
-import { cfgToolsMaxTimeout } from "@oh-my-pi/pi-coding-agent/tools/settings";
+import { cfgEvalJs, cfgEvalPy } from "@thesiclab/trailcam-coding-agent/eval/settings";
+import { cfgToolsMaxTimeout } from "@thesiclab/trailcam-coding-agent/tools/settings";
 import { evalResult, toolSession } from "../helpers/ucodingagen7";
 
 let originalPiPy: string | undefined;

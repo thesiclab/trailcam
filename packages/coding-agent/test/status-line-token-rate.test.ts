@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { calculateTokensPerSecond } from "@oh-my-pi/pi-coding-agent/utils/token-rate";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { calculateTokensPerSecond } from "@thesiclab/trailcam-coding-agent/utils/token-rate";
 import { segmentText, statusFacts } from "./helpers/session-status-line";
 
 function assistant(output: number, overrides: Partial<AssistantMessage> = {}): AssistantMessage {

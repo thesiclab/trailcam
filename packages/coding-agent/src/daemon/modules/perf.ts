@@ -9,8 +9,8 @@
  *
  * The client half ({@link pingPerfDaemon}) lives here too so both ends of the contract stay in one file.
  */
-import { type } from "@oh-my-pi/omptype";
-import { getPerfDir, logger } from "@oh-my-pi/pi-utils";
+import { type } from "@thesiclab/trailcam-omptype";
+import { getPerfDir, logger } from "@thesiclab/trailcam-utils";
 import { aggregatePerfDir } from "../../perf/aggregate";
 import { daemonClient } from "../client";
 import type { DaemonModule } from "../module";

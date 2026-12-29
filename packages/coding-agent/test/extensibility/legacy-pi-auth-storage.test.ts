@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 import * as path from "node:path";
-import { loadExtensions } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { __resetDirsFromEnvForTests, setAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+import { loadExtensions } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { __resetDirsFromEnvForTests, setAgentDir, TempDir } from "@thesiclab/trailcam-utils";
 
 it("legacy AuthStorage creates a fresh agent database while a provider extension reads auth at init", async () => {
 	const projectDir = TempDir.createSync("legacy-pi-auth-storage-");

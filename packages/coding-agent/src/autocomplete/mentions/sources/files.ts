@@ -11,8 +11,8 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { fuzzyFind } from "@oh-my-pi/pi-natives";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { fuzzyFind } from "@thesiclab/trailcam-natives";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { isOsJunkName } from "../../os-junk";
 import { subsequenceMatch } from "../../tokens";
 import {

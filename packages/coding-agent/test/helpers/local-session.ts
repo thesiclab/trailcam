@@ -1,5 +1,8 @@
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { type AgentSessionHandle, isLocalAgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session-handle";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import {
+	type AgentSessionHandle,
+	isLocalAgentSession,
+} from "@thesiclab/trailcam-coding-agent/session/agent-session-handle";
 
 /** Narrow a registry/lifecycle/reviver session handle to the in-process session it is in these tests. */
 export function localSession(session: AgentSessionHandle | null | undefined): AgentSession {

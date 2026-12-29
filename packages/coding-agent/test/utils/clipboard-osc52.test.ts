@@ -4,9 +4,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { Buffer } from "node:buffer";
-import { copyToClipboard } from "@oh-my-pi/pi-coding-agent/utils/clipboard";
-import * as natives from "@oh-my-pi/pi-natives/clipboard";
-import { TempDir } from "@oh-my-pi/pi-utils/temp";
+import { copyToClipboard } from "@thesiclab/trailcam-coding-agent/utils/clipboard";
+import * as natives from "@thesiclab/trailcam-natives/clipboard";
+import { TempDir } from "@thesiclab/trailcam-utils/temp";
 import { type ActiveTerminalHarness, startActiveTerminal } from "../helpers/active-terminal";
 import { usePlatformEnv } from "../helpers/ucodingagen14";
 

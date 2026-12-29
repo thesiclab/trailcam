@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { ShellFsFileType } from "@oh-my-pi/pi-natives";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { ShellFsFileType } from "@thesiclab/trailcam-natives";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import * as connectionManager from "../../src/ssh/connection-manager";
 import { listRemoteDir } from "../../src/ssh/file-transfer";
 import { fakeSshTransport } from "../helpers/fake-ssh-transport";

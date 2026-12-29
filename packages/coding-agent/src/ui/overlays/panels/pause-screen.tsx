@@ -1,10 +1,10 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The pause screen: the session is held until the user resumes. Shows the pause clock, whether outstanding work
  * settled, what pausing means, and Resume. The native tree is written once; the terminal redraws from live state.
  */
-import { type Accessor, type JSXNode, untrack } from "@oh-my-pi/pi-tui";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import { type Accessor, type JSXNode, untrack } from "@thesiclab/trailcam-tui";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import type { PauseWorkStatus } from "../../../modes/view-model/overlays/pause-screen";
 import "../../styles/panels/pause-screen";
 import { appInterruptKeys, matchesAppInterrupt } from "../../../config/keybindings/matchers";

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { LinkBrowser, type LinkReply } from "../../../../src/ui/overlays/pickers/link-browser";
 import { pickerSuite } from "./harness";
 

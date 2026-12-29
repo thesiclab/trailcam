@@ -1,6 +1,6 @@
 /** Editor surroundings: extension widget lines (`omp.widget.line`) and the editor gap (`omp.editor-gap`). */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
 import { paddedText, termOf } from "../messages/fill";
 
 function paintWidgetLine(node: UiNode, cx: PaintContext): Block {

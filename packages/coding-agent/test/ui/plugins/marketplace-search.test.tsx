@@ -1,13 +1,13 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /** The /marketplace Plugins picker takes typed characters into its search and filters the list (issue #21395). */
 import { afterEach, describe, expect, test } from "bun:test";
-import { createRoot, type UiNode } from "@oh-my-pi/pi-tui";
-import { bubbleKey, pathTo } from "@oh-my-pi/pi-tui/dispatch";
-import { decodeKey } from "@oh-my-pi/pi-tui/driver/input/keys";
-import { paintNode } from "@oh-my-pi/pi-tui/term/paint";
-import { widgetContext, widgetFor } from "@oh-my-pi/pi-tui/term/widgets";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { corpusEnvironment } from "@oh-my-pi/pi-tui/testing/corpus";
+import { createRoot, type UiNode } from "@thesiclab/trailcam-tui";
+import { bubbleKey, pathTo } from "@thesiclab/trailcam-tui/dispatch";
+import { decodeKey } from "@thesiclab/trailcam-tui/driver/input/keys";
+import { paintNode } from "@thesiclab/trailcam-tui/term/paint";
+import { widgetContext, widgetFor } from "@thesiclab/trailcam-tui/term/widgets";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { corpusEnvironment } from "@thesiclab/trailcam-tui/testing/corpus";
 import { KeybindingsManager, setKeybindings } from "../../../src/config/keybindings/keybindings";
 import {
 	type PluginItem,

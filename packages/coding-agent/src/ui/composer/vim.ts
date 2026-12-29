@@ -9,7 +9,7 @@
  * This is a usable subset of Vim, not a reimplementation of it (see issue #3299): Normal, Visual and
  * Replace modes, the common motions, and operators built from those motions.
  */
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
 
 export type VimMode = "insert" | "normal" | "visual" | "visual-line" | "replace";
 

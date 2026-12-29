@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { ValidationError } from "@oh-my-pi/pi-ai/error";
-import { TranscriptionApiError, transcribeAudio } from "@oh-my-pi/pi-ai/transcription";
-import type { Api, FetchImpl, Model } from "@oh-my-pi/pi-catalog/types";
+import { ValidationError } from "@thesiclab/trailcam-ai/error";
+import { TranscriptionApiError, transcribeAudio } from "@thesiclab/trailcam-ai/transcription";
+import type { Api, FetchImpl, Model } from "@thesiclab/trailcam-catalog/types";
 import { testModel } from "./helpers/uai7";
 
 const AUDIO = new Uint8Array([0x49, 0x44, 0x33, 0x04, 0x00, 0x01]);

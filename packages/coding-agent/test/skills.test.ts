@@ -2,20 +2,20 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, spyOn } from "bu
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import "@oh-my-pi/pi-coding-agent/discovery";
-import { CombinedAutocompleteProvider } from "@oh-my-pi/pi-coding-agent/autocomplete/autocomplete";
-import { getWslWindowsHomeCandidate, runHostProbe } from "@oh-my-pi/pi-coding-agent/discovery/agents";
+import "@thesiclab/trailcam-coding-agent/discovery";
+import { CombinedAutocompleteProvider } from "@thesiclab/trailcam-coding-agent/autocomplete/autocomplete";
+import { getWslWindowsHomeCandidate, runHostProbe } from "@thesiclab/trailcam-coding-agent/discovery/agents";
 import {
 	type LoadSkillsOptions,
 	loadSkills,
 	loadSkillsFromDir,
 	parseSkillInvocation,
 	type Skill,
-} from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import { parseInternalUrl } from "@oh-my-pi/pi-coding-agent/internal-urls/parse";
-import { SkillProtocolHandler } from "@oh-my-pi/pi-coding-agent/internal-urls/skill-protocol";
-import { buildSystemPrompt } from "@oh-my-pi/pi-coding-agent/system-prompt";
-import { __resetDirsFromEnvForTests, removeWithRetries, setAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/extensibility/skills";
+import { parseInternalUrl } from "@thesiclab/trailcam-coding-agent/internal-urls/parse";
+import { SkillProtocolHandler } from "@thesiclab/trailcam-coding-agent/internal-urls/skill-protocol";
+import { buildSystemPrompt } from "@thesiclab/trailcam-coding-agent/system-prompt";
+import { __resetDirsFromEnvForTests, removeWithRetries, setAgentDir, TempDir } from "@thesiclab/trailcam-utils";
 import { restoreEnvValue } from "./helpers/settings-test-state";
 
 const fixturesDir = path.resolve(import.meta.dirname, "fixtures/skills");

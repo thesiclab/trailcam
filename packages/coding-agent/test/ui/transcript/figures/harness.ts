@@ -17,15 +17,21 @@
 import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { type Accessor, createRoot, isUiNode, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import type { TerminalCapabilities } from "@oh-my-pi/pi-tui/driver/contract";
-import { TerminalImages } from "@oh-my-pi/pi-tui/driver/images/store";
-import { driverImages } from "@oh-my-pi/pi-tui/term/backend";
-import { paintNode, type StaticEnvironment, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { firstCellDiff } from "@oh-my-pi/pi-tui/testing/cells";
-import { CORPUS_DIR, CORPUS_NOW, type CorpusCase, describeTree, stageNative } from "@oh-my-pi/pi-tui/testing/corpus";
-import { CONSERVATIVE_EMOJI } from "@oh-my-pi/pi-tui/theme/contract";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { type Accessor, createRoot, isUiNode, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import type { TerminalCapabilities } from "@thesiclab/trailcam-tui/driver/contract";
+import { TerminalImages } from "@thesiclab/trailcam-tui/driver/images/store";
+import { driverImages } from "@thesiclab/trailcam-tui/term/backend";
+import { paintNode, type StaticEnvironment, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { firstCellDiff } from "@thesiclab/trailcam-tui/testing/cells";
+import {
+	CORPUS_DIR,
+	CORPUS_NOW,
+	type CorpusCase,
+	describeTree,
+	stageNative,
+} from "@thesiclab/trailcam-tui/testing/corpus";
+import { CONSERVATIVE_EMOJI } from "@thesiclab/trailcam-tui/theme/contract";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import { captureStage, skipsAt } from "../../deviations";
 import { canonicalNative, nativeDiff } from "../messages/harness";
 import "../../../../src/ui/styles/figures";

@@ -1,6 +1,6 @@
-import type { Context, ImageContent, Model } from "@oh-my-pi/pi-ai";
-import * as logger from "@oh-my-pi/pi-utils/logger";
-import type { Shape } from "@oh-my-pi/snapcompact";
+import type { Context, ImageContent, Model } from "@thesiclab/trailcam-ai";
+import * as logger from "@thesiclab/trailcam-utils/logger";
+import type { Shape } from "@thesiclab/trailcam-snapcompact";
 import type { Settings } from "../config/settings";
 import type { ProviderFileCredentialResolver } from "./provider-file-credential";
 import type * as Broker from "./service";

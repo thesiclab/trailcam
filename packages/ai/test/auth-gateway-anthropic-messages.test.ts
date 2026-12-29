@@ -1,15 +1,15 @@
 import { describe, expect, it } from "bun:test";
-import { convertAnthropicMessages } from "@oh-my-pi/pi-ai/providers/anthropic";
+import { convertAnthropicMessages } from "@thesiclab/trailcam-ai/providers/anthropic";
 import {
 	encodeResponse,
 	encodeStream,
 	type ParsedRequest,
 	parseRequest,
-} from "@oh-my-pi/pi-ai/providers/anthropic-messages-server";
-import type { AssistantMessage, Model, ToolCall } from "@oh-my-pi/pi-ai/types";
-import { type CursorExecResolvedCarrier, kCursorExecResolved } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+} from "@thesiclab/trailcam-ai/providers/anthropic-messages-server";
+import type { AssistantMessage, Model, ToolCall } from "@thesiclab/trailcam-ai/types";
+import { type CursorExecResolvedCarrier, kCursorExecResolved } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import { assistant, eventsFor, readSse, type SseFrame, streamOf, usage } from "./helpers/tai7";
 
 const HI = [{ role: "user", content: "hi" }];

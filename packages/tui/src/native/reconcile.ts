@@ -47,7 +47,7 @@ import {
 	type TspOverlayAnchor,
 	type TspOverlayProps,
 	type TspPickerProps,
-} from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-wire";
 import type { CanvasProps, UiNode } from "../node";
 import type { NodeAnchor } from "../types";
 import { type Accessor, computed, createRoot, effect, untrack } from "../reactive";

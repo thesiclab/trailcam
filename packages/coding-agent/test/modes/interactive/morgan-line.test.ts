@@ -2,10 +2,10 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { Settings } from "../../../src/config/settings";
 import { MORGAN_LINE_PREFIX } from "../../../src/modes/interactive/morgan-line";
 import { convertToLlm } from "../../../src/session/messages";

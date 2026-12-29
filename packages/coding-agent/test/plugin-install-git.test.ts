@@ -7,7 +7,7 @@
 import { describe, expect, test, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { PluginManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/manager";
+import { PluginManager } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/manager";
 import type { Subprocess } from "bun";
 import {
 	mockSpawn,

@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { createBrowserPrelude } from "@oh-my-pi/pi-coding-agent/tools/browser";
-import { acquireBrowser } from "@oh-my-pi/pi-coding-agent/tools/browser/registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { createBrowserPrelude } from "@thesiclab/trailcam-coding-agent/tools/browser";
+import { acquireBrowser } from "@thesiclab/trailcam-coding-agent/tools/browser/registry";
 import {
 	acquireTab,
 	getTabsMapForTest,
 	releaseTab,
 	runInTab,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
-import { pickTernBlock, type TernBlockEntry } from "@oh-my-pi/pi-coding-agent/tools/browser/tern/blocks";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools/index";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
+import { pickTernBlock, type TernBlockEntry } from "@thesiclab/trailcam-coding-agent/tools/browser/tern/blocks";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools/index";
 import { isolateEnv } from "../helpers/Ucodingagen6";
 import { type FakeAnswer, type FakeDaemon, startFakeDaemon } from "./tern-fake-daemon";
 

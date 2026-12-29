@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { hyperlink, stripHyperlinks, textSized, textSizedRows } from "@oh-my-pi/pi-tui/text/osc";
+import { hyperlink, stripHyperlinks, textSized, textSizedRows } from "@thesiclab/trailcam-tui/text/osc";
 import {
 	displayLines,
 	flattenLine,
@@ -8,8 +8,8 @@ import {
 	shortenHomeIn,
 	singleLine,
 	stripControl,
-} from "@oh-my-pi/pi-tui/text/sanitize";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+} from "@thesiclab/trailcam-tui/text/sanitize";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 
 it("drops controls but retains tabs, line feeds and optionally complete escapes", () => {
 	const input = "a\x00b\x07c\x1b[31md\x1b[0m\te\nf\x7f\x9b";

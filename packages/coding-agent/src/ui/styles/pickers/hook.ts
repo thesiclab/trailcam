@@ -7,11 +7,17 @@
  * and for the card variants (roles `omp.overlay.hook-select` and
  * `omp.overlay.hook-confirm`, whose options the terminal lists all the same).
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { defineRolePainter, type Block, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { boxBottom, boxRow, boxTop, definePickerLook, type PickerTerm } from "@oh-my-pi/pi-tui/term/painters/picker";
-import { padTo, replaceTabs, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { defineRolePainter, type Block, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import {
+	boxBottom,
+	boxRow,
+	boxTop,
+	definePickerLook,
+	type PickerTerm,
+} from "@thesiclab/trailcam-tui/term/painters/picker";
+import { padTo, replaceTabs, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { bindingGlyph, selectNavGlyphs } from "../panels/common";
 import { hangingWrap } from "../tools/frame";
 import { caretField, inlineMarkdown } from "./common";

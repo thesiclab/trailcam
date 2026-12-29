@@ -1,9 +1,9 @@
 import { afterEach, expect, it, vi } from "bun:test";
-import { createSurface, startHost } from "@oh-my-pi/pi-tui";
-import type { InputEvent } from "@oh-my-pi/pi-tui/driver/contract";
-import { LoopWatchdog } from "@oh-my-pi/pi-tui/diag/loop-watchdog";
-import { memoryTerminal } from "@oh-my-pi/pi-tui/testing/memory-terminal";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { createSurface, startHost } from "@thesiclab/trailcam-tui";
+import type { InputEvent } from "@thesiclab/trailcam-tui/driver/contract";
+import { LoopWatchdog } from "@thesiclab/trailcam-tui/diag/loop-watchdog";
+import { memoryTerminal } from "@thesiclab/trailcam-tui/testing/memory-terminal";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 
 afterEach(() => {
 	vi.restoreAllMocks();

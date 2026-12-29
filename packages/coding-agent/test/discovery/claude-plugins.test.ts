@@ -1,13 +1,13 @@
 import { describe, expect, test, vi } from "bun:test";
 import * as path from "node:path";
-import { loadCapability } from "@oh-my-pi/pi-coding-agent/capability";
-import type { MCPServer } from "@oh-my-pi/pi-coding-agent/capability/mcp";
-import type { Skill } from "@oh-my-pi/pi-coding-agent/capability/skill";
-import { listClaudePluginRoots, parseClaudePluginsRegistry } from "@oh-my-pi/pi-coding-agent/discovery/helpers";
-import { loadSkillPromptBody, loadSkills } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import { loadSlashCommands } from "@oh-my-pi/pi-coding-agent/extensibility/slash-commands";
-import { logger } from "@oh-my-pi/pi-utils";
-import "@oh-my-pi/pi-coding-agent/discovery/claude-plugins";
+import { loadCapability } from "@thesiclab/trailcam-coding-agent/capability";
+import type { MCPServer } from "@thesiclab/trailcam-coding-agent/capability/mcp";
+import type { Skill } from "@thesiclab/trailcam-coding-agent/capability/skill";
+import { listClaudePluginRoots, parseClaudePluginsRegistry } from "@thesiclab/trailcam-coding-agent/discovery/helpers";
+import { loadSkillPromptBody, loadSkills } from "@thesiclab/trailcam-coding-agent/extensibility/skills";
+import { loadSlashCommands } from "@thesiclab/trailcam-coding-agent/extensibility/slash-commands";
+import { logger } from "@thesiclab/trailcam-utils";
+import "@thesiclab/trailcam-coding-agent/discovery/claude-plugins";
 import {
 	clearDiscoveryCaches,
 	skillMd,

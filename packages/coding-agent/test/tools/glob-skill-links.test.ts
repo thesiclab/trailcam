@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { glob } from "@oh-my-pi/pi-natives";
+import { glob } from "@thesiclab/trailcam-natives";
 import { Settings } from "../../src/config/settings";
 import type { Skill } from "../../src/extensibility/skills";
 import { InternalUrlFilesystem } from "../../src/internal-urls/url-filesystem";

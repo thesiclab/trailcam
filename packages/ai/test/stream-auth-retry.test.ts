@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import type { ApiKeyResolution, ApiKeyResolveContext } from "@oh-my-pi/pi-ai";
-import { registerCustomApi, resolveApiKeyOnce, seedApiKeyResolver, unregisterCustomApis } from "@oh-my-pi/pi-ai";
-import { isModelScopedLimit, OAuthError, ProviderHttpError } from "@oh-my-pi/pi-ai/error";
-import { classify } from "@oh-my-pi/pi-ai/error/flags";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
+import type { ApiKeyResolution, ApiKeyResolveContext } from "@thesiclab/trailcam-ai";
+import { registerCustomApi, resolveApiKeyOnce, seedApiKeyResolver, unregisterCustomApis } from "@thesiclab/trailcam-ai";
+import { isModelScopedLimit, OAuthError, ProviderHttpError } from "@thesiclab/trailcam-ai/error";
+import { classify } from "@thesiclab/trailcam-ai/error/flags";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
 import type {
 	Api,
 	AssistantMessage,
@@ -11,9 +11,9 @@ import type {
 	Context,
 	Model,
 	SimpleStreamOptions,
-} from "@oh-my-pi/pi-ai/types";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { classifyModel } from "@oh-my-pi/pi-catalog/compat/taxonomy";
+} from "@thesiclab/trailcam-ai/types";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { classifyModel } from "@thesiclab/trailcam-catalog/compat/taxonomy";
 import { assistantMessage } from "./helpers/uai2";
 
 const SOURCE_ID = "stream-auth-retry-test";

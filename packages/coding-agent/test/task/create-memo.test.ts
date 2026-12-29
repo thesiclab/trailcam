@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { initializeWithSettings } from "@oh-my-pi/pi-coding-agent/capability";
-import { cfgDisabledProviders } from "@oh-my-pi/pi-coding-agent/config/model-settings";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgExtensions } from "@oh-my-pi/pi-coding-agent/extensibility/settings";
-import { refreshAgentDiscovery, TaskTool } from "@oh-my-pi/pi-coding-agent/task";
-import * as discoveryModule from "@oh-my-pi/pi-coding-agent/task/discovery";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
+import { initializeWithSettings } from "@thesiclab/trailcam-coding-agent/capability";
+import { cfgDisabledProviders } from "@thesiclab/trailcam-coding-agent/config/model-settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgExtensions } from "@thesiclab/trailcam-coding-agent/extensibility/settings";
+import { refreshAgentDiscovery, TaskTool } from "@thesiclab/trailcam-coding-agent/task";
+import * as discoveryModule from "@thesiclab/trailcam-coding-agent/task/discovery";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
 import { testAgent } from "../helpers/Ucodingagen10";
 
 const initial = discoveryResult("General-purpose task agent");

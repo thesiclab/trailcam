@@ -1,12 +1,12 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EditTool } from "@oh-my-pi/pi-coding-agent/edit";
-import { getEditStore } from "@oh-my-pi/pi-coding-agent/edit/store";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { WriteTool } from "@oh-my-pi/pi-coding-agent/tools/write";
-import { cfgEditMode } from "@oh-my-pi/pi-coding-agent/edit/settings";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EditTool } from "@thesiclab/trailcam-coding-agent/edit";
+import { getEditStore } from "@thesiclab/trailcam-coding-agent/edit/store";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { WriteTool } from "@thesiclab/trailcam-coding-agent/tools/write";
+import { cfgEditMode } from "@thesiclab/trailcam-coding-agent/edit/settings";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 function createSession(cwd: string): ToolSession {
 	return {

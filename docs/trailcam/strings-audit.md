@@ -27,7 +27,7 @@ Reconstructed against the fork base: the supplied first-attempt diff was not rea
 | ------------------------------------------------------------------ | ----------------------------------------------------- |
 | `.omp`, `~/.omp/agent`, `./.omp/agents`, `$XDG_DATA_HOME/omp/`     | Existing state and paths                              |
 | `OMP_PROFILE`, `PI_PROFILE`, `PI_CODING_AGENT_DIR`, `OMP_APP_NAME` | Existing environment interfaces                       |
-| `@oh-my-pi/pi-coding-agent`, `@oh-my-pi/pi-utils`, `omp@1.2.3`     | Package identities, dependency specs and versions     |
+| `@thesiclab/trailcam-coding-agent`, `@thesiclab/trailcam-utils`, `omp@1.2.3`     | Package identities, dependency specs and versions     |
 | `omp-work`, `./omp`, `C:\bin\omp.exe`, `/opt/omp`                  | Shell alias examples and explicit filesystem paths    |
 | `https://omp.sh/`, `omp://docs`                                    | Links, service hosts and protocol names               |
 | `omp.welcome.wordmark`, `omp.setup.scene`, `builtin="omp"`         | Terminal roles and native asset key, not display text |

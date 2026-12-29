@@ -1,4 +1,4 @@
-import { decodeKey } from "@oh-my-pi/pi-tui/driver/input/keys";
+import { decodeKey } from "@thesiclab/trailcam-tui/driver/input/keys";
 import type { ExtensionUIContext } from "../../extensibility/extensions/types";
 import { type Content, display, kindOf, kinds, type ListedKind, type Match, searchText } from "./content";
 

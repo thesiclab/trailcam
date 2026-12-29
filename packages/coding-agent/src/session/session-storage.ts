@@ -1,13 +1,13 @@
 import * as fs from "node:fs";
 import * as fsp from "node:fs/promises";
 import * as path from "node:path";
-import { getSessionsDir } from "@oh-my-pi/pi-utils/dirs";
-import { type FsError, hasFsCode, isEnoent } from "@oh-my-pi/pi-utils/fs-error";
-import * as logger from "@oh-my-pi/pi-utils/logger";
-import { popLoopPhase, pushLoopPhase, withLoopPhase } from "@oh-my-pi/pi-utils/loop-phase";
-import { peekFileEnds } from "@oh-my-pi/pi-utils/peek-file";
-import { Snowflake } from "@oh-my-pi/pi-utils/snowflake";
-import { toError } from "@oh-my-pi/pi-utils/type-guards";
+import { getSessionsDir } from "@thesiclab/trailcam-utils/dirs";
+import { type FsError, hasFsCode, isEnoent } from "@thesiclab/trailcam-utils/fs-error";
+import * as logger from "@thesiclab/trailcam-utils/logger";
+import { popLoopPhase, pushLoopPhase, withLoopPhase } from "@thesiclab/trailcam-utils/loop-phase";
+import { peekFileEnds } from "@thesiclab/trailcam-utils/peek-file";
+import { Snowflake } from "@thesiclab/trailcam-utils/snowflake";
+import { toError } from "@thesiclab/trailcam-utils/type-guards";
 import { claimLease, type LeaseHandle, localLeaseHeld, probeSessionLeases, updateSessionOwner } from "./lease-client";
 export {
 	isSessionLeaseHeld,

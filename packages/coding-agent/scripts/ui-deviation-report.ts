@@ -17,9 +17,9 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { type Cell, cellGrid, isBlankCell, sameCell } from "@oh-my-pi/pi-tui/testing/cells";
-import { CORPUS_DIR, type CorpusCase, type CorpusStage, stageNative } from "@oh-my-pi/pi-tui/testing/corpus";
-import { paletteHex } from "@oh-my-pi/pi-tui/theme/color";
+import { type Cell, cellGrid, isBlankCell, sameCell } from "@thesiclab/trailcam-tui/testing/cells";
+import { CORPUS_DIR, type CorpusCase, type CorpusStage, stageNative } from "@thesiclab/trailcam-tui/testing/corpus";
+import { paletteHex } from "@thesiclab/trailcam-tui/theme/color";
 import {
 	caseStem,
 	DEVIATIONS,

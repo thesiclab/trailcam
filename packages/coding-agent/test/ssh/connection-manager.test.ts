@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
-import { buildRemoteCommand } from "@oh-my-pi/pi-coding-agent/ssh/connection-manager";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { buildRemoteCommand } from "@thesiclab/trailcam-coding-agent/ssh/connection-manager";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const target = { name: "host", host: "192.168.3.146" };
 const command = "ls -la";

@@ -22,7 +22,7 @@
  * power of ten instead, each with a preview (`100‥199  [{…}, {…}, …]`); with
  * no pointer to open them, ranges stay folded here.
  */
-import type { TspJsonProps } from "@oh-my-pi/pi-wire";
+import type { TspJsonProps } from "@thesiclab/trailcam-wire";
 import type { Theme } from "../../theme/contract";
 import { replaceTabs, truncate, visibleWidth } from "../../text/width";
 import { type Block, definePainter } from "../paint";

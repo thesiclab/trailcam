@@ -25,8 +25,8 @@ import {
 	Snowflake,
 	TempDir,
 	VERSION,
-} from "@oh-my-pi/pi-utils";
-import type * as Archive from "@oh-my-pi/pi-utils/ar";
+} from "@thesiclab/trailcam-utils";
+import type * as Archive from "@thesiclab/trailcam-utils/ar";
 import transferArrivedTemplate from "../prompts/session/transfer-arrived.md" with { type: "text" };
 import transferDepartedTemplate from "../prompts/session/transfer-departed.md" with { type: "text" };
 import transferStaleForkTemplate from "../prompts/session/transfer-stale-fork.md" with { type: "text" };
@@ -248,7 +248,7 @@ async function writeArchiveAtomically(
 	target: string,
 	members: readonly (readonly [string, Archive.ArchiveMemberContent])[],
 ): Promise<void> {
-	const { writeArchive }: typeof Archive = require("@oh-my-pi/pi-utils/ar");
+	const { writeArchive }: typeof Archive = require("@thesiclab/trailcam-utils/ar");
 	const staging = `${target}.${Snowflake.next()}.tmp`;
 	try {
 		await writeArchive(staging, "tar", members);
@@ -380,7 +380,7 @@ async function readSessionArchive(archive: string): Promise<SessionArchiveConten
 		readArchiveEntries,
 		ArchiveError,
 		formatArchivePathForError,
-	}: typeof Archive = require("@oh-my-pi/pi-utils/ar");
+	}: typeof Archive = require("@thesiclab/trailcam-utils/ar");
 	let members: Map<string, Uint8Array>;
 	try {
 		members = await readArchiveEntries(

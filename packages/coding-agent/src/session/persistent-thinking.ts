@@ -1,8 +1,8 @@
-import type { Context, DeveloperMessage, Message, Model, SimpleStreamOptions } from "@oh-my-pi/pi-ai";
-import { isPerCallContextMessage } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { getSupportedEfforts } from "@oh-my-pi/pi-catalog/model-thinking";
-import { logger, prompt } from "@oh-my-pi/pi-utils";
+import type { Context, DeveloperMessage, Message, Model, SimpleStreamOptions } from "@thesiclab/trailcam-ai";
+import { isPerCallContextMessage } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { getSupportedEfforts } from "@thesiclab/trailcam-catalog/model-thinking";
+import { logger, prompt } from "@thesiclab/trailcam-utils";
 import persistentTemplate from "../prompts/system/persistent-thinking.md" with { type: "text" };
 
 // Codex's bundled Persistent budget. Only the model-visible deadline renews.

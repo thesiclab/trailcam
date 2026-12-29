@@ -18,8 +18,12 @@
  * query rather than firing speculatively on an idle timer.
  */
 
-import type { Tokenizer } from "@oh-my-pi/pi-agent-core";
-import { type CompactionResult, estimateShakeEntryTokens, type SessionEntry } from "@oh-my-pi/pi-agent-core/compaction";
+import type { Tokenizer } from "@thesiclab/trailcam-agent-core";
+import {
+	type CompactionResult,
+	estimateShakeEntryTokens,
+	type SessionEntry,
+} from "@thesiclab/trailcam-agent-core/compaction";
 import {
 	type AssistantMessage,
 	completeSimple,
@@ -27,8 +31,8 @@ import {
 	type Effort,
 	type Model,
 	type SimpleStreamOptions,
-} from "@oh-my-pi/pi-ai";
-import { isRecord, logger, prompt, spillUrl } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai";
+import { isRecord, logger, prompt, spillUrl } from "@thesiclab/trailcam-utils";
 import smolscanMarkPrompt from "../../prompts/session/smolscan-mark.md" with { type: "text" };
 import { getEditInputPaths } from "../../tools/details/edit";
 

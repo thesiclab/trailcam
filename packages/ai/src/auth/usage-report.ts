@@ -1,4 +1,4 @@
-import { authPolicyFor } from "@oh-my-pi/pi-catalog/compat/auth";
+import { authPolicyFor } from "@thesiclab/trailcam-catalog/compat/auth";
 import type { Provider } from "../types";
 import { RETRY_AFTER_WINDOW_ID, resolveUsedFraction } from "../usage";
 import type {

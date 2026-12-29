@@ -1,5 +1,5 @@
-import type { ImageContent, TextContent } from "@oh-my-pi/pi-ai";
-import type { ImageTokenization } from "@oh-my-pi/pi-catalog/compat/image-tokenization";
+import type { ImageContent, TextContent } from "@thesiclab/trailcam-ai";
+import type { ImageTokenization } from "@thesiclab/trailcam-catalog/compat/image-tokenization";
 import { ToolError } from "../tool-errors";
 import type { Viewport } from "puppeteer-core";
 import type { FrontTabSource, NativeTabWindow } from "./native-windows";

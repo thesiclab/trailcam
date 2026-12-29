@@ -1,12 +1,12 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Navigating an approval prompt while a composer draft is in flight: the
  * select up/down keys reach the choices (no forced deny-and-send highlight),
  * Enter confirms the highlighted choice, and on Deny it submits the draft.
  */
 import { describe, expect, it } from "bun:test";
-import { createRoot, type KeyEvent, resolveChildren, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { bubbleKey } from "@oh-my-pi/pi-tui/dispatch";
+import { createRoot, type KeyEvent, resolveChildren, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { bubbleKey } from "@thesiclab/trailcam-tui/dispatch";
 import {
 	type ApprovalChoice,
 	ApprovalDialog,

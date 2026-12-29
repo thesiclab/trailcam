@@ -1,12 +1,12 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The host the advisor-config corpus was captured with, rebuilt for the pi-tui
  * overlay, and each case's steps by label.
  */
-import type { UsageReport } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { createRoot, type Signal, signal, type UiEvent, type UiNode } from "@oh-my-pi/pi-tui";
-import { CORPUS_NOW } from "@oh-my-pi/pi-tui/testing/corpus";
+import type { UsageReport } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { createRoot, type Signal, signal, type UiEvent, type UiNode } from "@thesiclab/trailcam-tui";
+import { CORPUS_NOW } from "@thesiclab/trailcam-tui/testing/corpus";
 import type { WatchdogConfigDoc } from "../../../src/advisor/advisor-config-types";
 import { resolveModelOverride } from "../../../src/config/model-resolver";
 import {

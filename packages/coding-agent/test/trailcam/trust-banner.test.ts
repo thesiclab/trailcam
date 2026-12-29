@@ -9,7 +9,7 @@ import type {
 	ExtensionUiHost,
 	ExtensionUIContext,
 	RegisteredCommand,
-} from "@oh-my-pi/pi-coding-agent";
+} from "@thesiclab/trailcam-coding-agent";
 import { bannerLines, recordSkipped, type SkippedSource, untrusted } from "../../src/trailcam/trust-banner";
 import { displayPath } from "../../src/trailcam/trust-store";
 

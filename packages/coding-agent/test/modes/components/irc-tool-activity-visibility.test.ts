@@ -1,13 +1,13 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test";
-import type { ToolCall, UserMessage } from "@oh-my-pi/pi-ai";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import { UiHelpers } from "@oh-my-pi/pi-coding-agent/modes/utils/ui-helpers";
-import type { CustomMessage } from "@oh-my-pi/pi-coding-agent/session/transcript/messages";
-import { jsx } from "@oh-my-pi/pi-tui/jsx-runtime";
-import { corpusEnvironment, describeTree } from "@oh-my-pi/pi-tui/testing/corpus";
+import type { ToolCall, UserMessage } from "@thesiclab/trailcam-ai";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import { UiHelpers } from "@thesiclab/trailcam-coding-agent/modes/utils/ui-helpers";
+import type { CustomMessage } from "@thesiclab/trailcam-coding-agent/session/transcript/messages";
+import { jsx } from "@thesiclab/trailcam-tui/jsx-runtime";
+import { corpusEnvironment, describeTree } from "@thesiclab/trailcam-tui/testing/corpus";
 import { contextDisplay, createInteractiveModeContext, renderTranscript } from "../../helpers/interactive-mode-context";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { type NativeNode, nativeShell } from "../../helpers/native-shell";
 import { assistantMessage } from "../../helpers/ucodingagen12";
 

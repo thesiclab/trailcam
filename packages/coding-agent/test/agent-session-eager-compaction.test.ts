@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentTool } from "@oh-my-pi/pi-agent-core";
-import * as compactionModule from "@oh-my-pi/pi-agent-core/compaction";
-import type { Model, SimpleStreamOptions } from "@oh-my-pi/pi-ai";
-import * as codexResponses from "@oh-my-pi/pi-ai/providers/openai-codex-state";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { TodoTool, USER_TODO_EDIT_CUSTOM_TYPE } from "@oh-my-pi/pi-coding-agent/tools";
-import { cfgTodoEnabled } from "@oh-my-pi/pi-coding-agent/tools/settings";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentTool } from "@thesiclab/trailcam-agent-core";
+import * as compactionModule from "@thesiclab/trailcam-agent-core/compaction";
+import type { Model, SimpleStreamOptions } from "@thesiclab/trailcam-ai";
+import * as codexResponses from "@thesiclab/trailcam-ai/providers/openai-codex-state";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { TodoTool, USER_TODO_EDIT_CUSTOM_TYPE } from "@thesiclab/trailcam-coding-agent/tools";
+import { cfgTodoEnabled } from "@thesiclab/trailcam-coding-agent/tools/settings";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import {
 	createTestSession,

@@ -1,8 +1,11 @@
 import { vi } from "bun:test";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { executeAcpBuiltinSlashCommand } from "@oh-my-pi/pi-coding-agent/slash-commands/acp-builtins";
-import { executeBuiltinSlashCommand } from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-registry";
-import type { SlashCommandRuntime, TuiSlashCommandRuntime } from "@oh-my-pi/pi-coding-agent/slash-commands/types";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { executeAcpBuiltinSlashCommand } from "@thesiclab/trailcam-coding-agent/slash-commands/acp-builtins";
+import { executeBuiltinSlashCommand } from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-registry";
+import type {
+	SlashCommandRuntime,
+	TuiSlashCommandRuntime,
+} from "@thesiclab/trailcam-coding-agent/slash-commands/types";
 
 /**
  * A TUI builtin slash-command harness: `members` on a fake interactive ctx whose composer

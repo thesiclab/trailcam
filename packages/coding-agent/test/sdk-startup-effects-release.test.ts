@@ -1,13 +1,13 @@
 import { afterAll, afterEach, describe, expect, it } from "bun:test";
-import { isProviderEnabled, resetCapabilityForTests } from "@oh-my-pi/pi-coding-agent/capability";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { cfgDisabledProviders } from "@oh-my-pi/pi-coding-agent/config/model-settings";
-import { effectsSettings } from "@oh-my-pi/pi-coding-agent/config/registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { initializeWithSettings } from "@oh-my-pi/pi-coding-agent/discovery";
-import { isSharedLspEnabled } from "@oh-my-pi/pi-coding-agent/lsp/client";
-import { cfgLspShared } from "@oh-my-pi/pi-coding-agent/lsp/settings";
-import { createSubagentSettings } from "@oh-my-pi/pi-coding-agent/task/executor";
+import { isProviderEnabled, resetCapabilityForTests } from "@thesiclab/trailcam-coding-agent/capability";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { cfgDisabledProviders } from "@thesiclab/trailcam-coding-agent/config/model-settings";
+import { effectsSettings } from "@thesiclab/trailcam-coding-agent/config/registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { initializeWithSettings } from "@thesiclab/trailcam-coding-agent/discovery";
+import { isSharedLspEnabled } from "@thesiclab/trailcam-coding-agent/lsp/client";
+import { cfgLspShared } from "@thesiclab/trailcam-coding-agent/lsp/settings";
+import { createSubagentSettings } from "@thesiclab/trailcam-coding-agent/task/executor";
 import { createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 

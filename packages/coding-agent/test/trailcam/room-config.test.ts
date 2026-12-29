@@ -1,6 +1,6 @@
 import * as fs from "node:fs/promises";
 import { expect, test } from "bun:test";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { loadRoomConfig, setupRoomConfig } from "../../src/trailcam/room/config";
 
 const digest = "a".repeat(64);

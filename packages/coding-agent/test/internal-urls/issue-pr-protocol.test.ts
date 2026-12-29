@@ -2,17 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { InternalUrlRouter } from "@oh-my-pi/pi-coding-agent/internal-urls";
-import { parsePrUnifiedDiff, retainPrDiffGeneration } from "@oh-my-pi/pi-coding-agent/tools/gh-pr-diff";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { InternalUrlRouter } from "@thesiclab/trailcam-coding-agent/internal-urls";
+import { parsePrUnifiedDiff, retainPrDiffGeneration } from "@thesiclab/trailcam-coding-agent/tools/gh-pr-diff";
 import {
 	getCached,
 	getCachedGeneration,
 	resetForTests as resetCacheForTests,
 	resolveGithubCacheAuthKey,
-} from "@oh-my-pi/pi-coding-agent/tools/github-cache";
-import { github } from "@oh-my-pi/pi-coding-agent/utils/github";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/tools/github-cache";
+import { github } from "@thesiclab/trailcam-coding-agent/utils/github";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 import { resourceText } from "../helpers/resource-text";
 
 let tempDir: string;

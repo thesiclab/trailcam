@@ -1,5 +1,5 @@
-import { type PipeStreams, type ShellFsDirEntry, ShellFsFileType } from "@oh-my-pi/pi-natives";
-import { formatBytes, formatDuration, logger, sanitizeText, spillUrl, truncate } from "@oh-my-pi/pi-utils";
+import { type PipeStreams, type ShellFsDirEntry, ShellFsFileType } from "@thesiclab/trailcam-natives";
+import { formatBytes, formatDuration, logger, sanitizeText, spillUrl, truncate } from "@thesiclab/trailcam-utils";
 import type { AsyncJob } from "../async";
 import { jobOutputSources, type JobOutputSource, jobStreamUri } from "../async/job-output";
 import { resolveTailSelector } from "../tools/read-selector";

@@ -1,5 +1,5 @@
 import { type MessagePort, parentPort } from "node:worker_threads";
-import { Agent, type AgentToolResult } from "@oh-my-pi/pi-agent-core";
+import { Agent, type AgentToolResult } from "@thesiclab/trailcam-agent-core";
 import type { ModelRegistry } from "../../src/config/model-registry";
 import { Settings } from "../../src/config/settings";
 import type { CustomTool, CustomToolContext } from "../../src/extensibility/custom-tools/types";

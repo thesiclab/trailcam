@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { Model, ProviderResponseMetadata } from "@oh-my-pi/pi-ai/types";
-import { normalizeProviderResponse, notifyProviderResponse } from "@oh-my-pi/pi-ai/utils/provider-response";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type { Model, ProviderResponseMetadata } from "@thesiclab/trailcam-ai/types";
+import { normalizeProviderResponse, notifyProviderResponse } from "@thesiclab/trailcam-ai/utils/provider-response";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { sseResponse, userContext } from "./helpers/uai9";
 
 describe("provider response metadata", () => {

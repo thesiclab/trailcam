@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { getProviderDefinition } from "@oh-my-pi/pi-ai/registry/registry";
+import { getProviderDefinition } from "@thesiclab/trailcam-ai/registry/registry";
 import { mockFetch } from "./helpers/fetch-mock";
 
 const loginTogether = getProviderDefinition("together")!.login!;

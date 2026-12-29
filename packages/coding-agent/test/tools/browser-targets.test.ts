@@ -2,25 +2,25 @@ import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:te
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { createBrowserPrelude, resolveBrowserKind } from "@oh-my-pi/pi-coding-agent/tools/browser";
-import { cdpTargets, findFreeCdpPort, findRelayForTarget } from "@oh-my-pi/pi-coding-agent/tools/browser/attach";
-import * as discovery from "@oh-my-pi/pi-coding-agent/tools/browser/relay/discovery";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { createBrowserPrelude, resolveBrowserKind } from "@thesiclab/trailcam-coding-agent/tools/browser";
+import { cdpTargets, findFreeCdpPort, findRelayForTarget } from "@thesiclab/trailcam-coding-agent/tools/browser/attach";
+import * as discovery from "@thesiclab/trailcam-coding-agent/tools/browser/relay/discovery";
 import {
 	DISCARDED_TABS_PROTOCOL_VERSION,
 	type TabSnapshot,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/relay/protocol";
-import { type RelayServer, startRelayServer } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/server";
-import { relayNativeHostLauncher } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/native-host-manifest";
-import * as registry from "@oh-my-pi/pi-coding-agent/tools/browser/registry";
-import * as windowsDiscovery from "@oh-my-pi/pi-coding-agent/tools/browser/relay/windows-discovery";
-import * as networking from "@oh-my-pi/pi-coding-agent/tools/browser/relay/wsl-networking";
-import type { WorkerInbound, WorkerOutbound } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-protocol";
-import * as tabSupervisor from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
-import { getTab, releaseTab, type TabSession } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools/index";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import { getBrowserRelayInstallRegistryFile } from "@oh-my-pi/pi-utils/dirs";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/relay/protocol";
+import { type RelayServer, startRelayServer } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/server";
+import { relayNativeHostLauncher } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/native-host-manifest";
+import * as registry from "@thesiclab/trailcam-coding-agent/tools/browser/registry";
+import * as windowsDiscovery from "@thesiclab/trailcam-coding-agent/tools/browser/relay/windows-discovery";
+import * as networking from "@thesiclab/trailcam-coding-agent/tools/browser/relay/wsl-networking";
+import type { WorkerInbound, WorkerOutbound } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-protocol";
+import * as tabSupervisor from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
+import { getTab, releaseTab, type TabSession } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools/index";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import { getBrowserRelayInstallRegistryFile } from "@thesiclab/trailcam-utils/dirs";
 import { rejectionOf } from "../helpers/rejection";
 import { type FakeAnswer, type FakeDaemon, startFakeDaemon } from "./tern-fake-daemon";
 

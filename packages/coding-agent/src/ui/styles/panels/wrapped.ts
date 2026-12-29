@@ -4,11 +4,11 @@
  * keys. A card change flies the old card off with a turn while the next one rises, on the paint clock. A
  * terminal under 60×20 gets the card as plain text. The offer (`omp.wrapped.offer`) is a small framed card.
  */
-import { type Block, defineRolePainter, type Hit, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { FG_DEFAULT, fgSgr } from "@oh-my-pi/pi-tui/theme/color";
-import { hexToRgb, rgbToHex } from "@oh-my-pi/pi-utils/color";
+import { type Block, defineRolePainter, type Hit, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { FG_DEFAULT, fgSgr } from "@thesiclab/trailcam-tui/theme/color";
+import { hexToRgb, rgbToHex } from "@thesiclab/trailcam-utils/color";
 import { WRAPPED_TRANSITION_MS, type WrappedCard, type WrappedDeck } from "../../../modes/view-model/overlays/wrapped";
 import { keyLabel } from "../../keys/hints";
 import { CardCanvas, mixRgb, type Pose, type Surface } from "../forms/card-raster";

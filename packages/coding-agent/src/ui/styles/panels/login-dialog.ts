@@ -4,9 +4,9 @@
  * with nothing before or after them, so a terminal selection of the link
  * copies only the URL.
  */
-import { type Block, defineRolePainter, EMPTY_BLOCK } from "@oh-my-pi/pi-tui/term/paint";
-import { inputLine } from "@oh-my-pi/pi-tui/term/painters/prefs";
-import { wrap } from "@oh-my-pi/pi-tui/text/width";
+import { type Block, defineRolePainter, EMPTY_BLOCK } from "@thesiclab/trailcam-tui/term/paint";
+import { inputLine } from "@thesiclab/trailcam-tui/term/painters/prefs";
+import { wrap } from "@thesiclab/trailcam-tui/text/width";
 import type { LoginPiece } from "../../overlays/panels/login-dialog";
 import { boxRows, termOf } from "./common";
 

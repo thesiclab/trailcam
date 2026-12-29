@@ -13,7 +13,7 @@
  * term.dispose();
  * ```
  */
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
 import type { FramePlan, InputEvent, MouseEvent, TerminalCapabilities, TerminalDriver } from "../driver/contract";
 import type { KeyEvent } from "../events";
 import type { UiNode } from "../node";

@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import type { Api, Context, Model, ModelSpec, SimpleStreamOptions } from "@oh-my-pi/pi-ai";
-import { clearCustomApis, registerCustomApi } from "@oh-my-pi/pi-ai";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgToolsFormat } from "@oh-my-pi/pi-coding-agent/session/context-settings";
+import type { Api, Context, Model, ModelSpec, SimpleStreamOptions } from "@thesiclab/trailcam-ai";
+import { clearCustomApis, registerCustomApi } from "@thesiclab/trailcam-ai";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgToolsFormat } from "@thesiclab/trailcam-coding-agent/session/context-settings";
 import {
 	cfgProvidersKimiApiFormat,
 	cfgProvidersOpenaiWebsockets,
 	cfgThinkingBudgetsLow,
-} from "@oh-my-pi/pi-coding-agent/session/settings";
+} from "@thesiclab/trailcam-coding-agent/session/settings";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { type AuthCredential, AuthStorage, type StoredAuthCredential } from "@oh-my-pi/pi-ai/auth-storage";
-import { ProviderHttpError } from "@oh-my-pi/pi-ai/error";
-import type { UsageLimit, UsageReport } from "@oh-my-pi/pi-ai/usage";
-import * as claudeUsage from "@oh-my-pi/pi-ai/usage/claude";
+import { type AuthCredential, AuthStorage, type StoredAuthCredential } from "@thesiclab/trailcam-ai/auth-storage";
+import { ProviderHttpError } from "@thesiclab/trailcam-ai/error";
+import type { UsageLimit, UsageReport } from "@thesiclab/trailcam-ai/usage";
+import * as claudeUsage from "@thesiclab/trailcam-ai/usage/claude";
 import { type SeededAuthStore, seededAuthStore } from "./helpers/uai1";
 
 function oauthRow(id: number, email: string, provider = "anthropic"): StoredAuthCredential {

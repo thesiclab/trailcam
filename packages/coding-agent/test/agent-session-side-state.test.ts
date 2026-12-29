@@ -1,11 +1,17 @@
 import { beforeAll, describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { FetchImpl, Message, Model, ProviderInputTransformation, ProviderSessionState } from "@oh-my-pi/pi-ai";
-import { streamOpenAIResponses } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { logger } from "@oh-my-pi/pi-utils";
+import { type } from "@thesiclab/trailcam-omptype";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type {
+	FetchImpl,
+	Message,
+	Model,
+	ProviderInputTransformation,
+	ProviderSessionState,
+} from "@thesiclab/trailcam-ai";
+import { streamOpenAIResponses } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { logger } from "@thesiclab/trailcam-utils";
 import { userMessage, useSessionHarness } from "./helpers/agent-session-8";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 

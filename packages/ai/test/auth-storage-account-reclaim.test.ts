@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
-import { type AuthAccountPolicies, AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-storage";
-import * as oauthUtils from "@oh-my-pi/pi-ai/registry/oauth";
-import type { OAuthCredentials } from "@oh-my-pi/pi-ai/registry/oauth/types";
-import type { UsageLimit, UsageProvider, UsageReport } from "@oh-my-pi/pi-ai/usage";
-import { parseClaudeUsagePayload } from "@oh-my-pi/pi-ai/usage/claude";
-import { TempDir } from "@oh-my-pi/pi-utils/temp";
+import { type AuthAccountPolicies, AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-storage";
+import * as oauthUtils from "@thesiclab/trailcam-ai/registry/oauth";
+import type { OAuthCredentials } from "@thesiclab/trailcam-ai/registry/oauth/types";
+import type { UsageLimit, UsageProvider, UsageReport } from "@thesiclab/trailcam-ai/usage";
+import { parseClaudeUsagePayload } from "@thesiclab/trailcam-ai/usage/claude";
+import { TempDir } from "@thesiclab/trailcam-utils/temp";
 import { oauthCredential } from "./helpers/uai1";
 
 // Running sessions with a warm automatic pin and `reclaimAbovePct` on the

@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
-import { streamDevin } from "@oh-my-pi/pi-ai/providers/devin";
-import { GetUserJwtResponseSchema } from "@oh-my-pi/pi-catalog/discovery/devin-proto";
-import { create, toBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+import { streamDevin } from "@thesiclab/trailcam-ai/providers/devin";
+import { GetUserJwtResponseSchema } from "@thesiclab/trailcam-catalog/discovery/devin-proto";
+import { create, toBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 import { modelFixture, userContext } from "./helpers/uai9";
 
 it("reports an oversized Connect frame in both the error event and final result without waiting for its body (#4228)", async () => {

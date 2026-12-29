@@ -11,8 +11,8 @@
 
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import * as fs from "node:fs/promises";
-import type { ImageContent, TextContent } from "@oh-my-pi/pi-ai";
-import { isRecord, logger } from "@oh-my-pi/pi-utils";
+import type { ImageContent, TextContent } from "@thesiclab/trailcam-ai";
+import { isRecord, logger } from "@thesiclab/trailcam-utils";
 import type {
 	BusChannel,
 	CollabUiRequest,
@@ -21,7 +21,7 @@ import type {
 	TranscriptFileIdentity,
 	AgentEvent as WireAgentEvent,
 	SessionEntry as WireSessionEntry,
-} from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-wire";
 import { isPrivateDialog, PRIVATE_DIALOG_STATUS } from "../modes/controllers/private-dialog";
 import { cfgContinueShortcuts } from "../modes/settings";
 import type { InteractiveModeContext } from "../modes/types";

@@ -19,8 +19,8 @@
  * The live event path (`EventController`) and the transcript replay (`UiHelpers.replaySteps`) fold
  * both the same way.
  */
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import type { CustomMessage } from "../../session/messages";
 import {
 	ASYNC_NOTIFY_MESSAGE_TYPE,

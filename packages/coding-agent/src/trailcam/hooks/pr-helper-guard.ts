@@ -1,7 +1,7 @@
 import * as path from "node:path";
-import { astMatch } from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { expandTilde } from "@oh-my-pi/pi-utils/path";
+import { astMatch } from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { expandTilde } from "@thesiclab/trailcam-utils/path";
 import type { ExtensionAPI, ExtensionContext } from "../../extensibility/extensions/types";
 import { isShellEnvironmentAssignment } from "../../tools/shell-tokenize";
 import { parseShell, type RunCommand, runCommands, skipOptions, unreadable } from "./shell";

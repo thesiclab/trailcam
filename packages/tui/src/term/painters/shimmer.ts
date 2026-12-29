@@ -5,7 +5,7 @@
  * accent); the high tier is bold. Reduced motion draws the text in its own
  * styles.
  */
-import type { TspShimmerProps } from "@oh-my-pi/pi-wire";
+import type { TspShimmerProps } from "@thesiclab/trailcam-wire";
 import { type ShimmerTiers, shimmerText } from "../../text/shimmer";
 import type { Theme } from "../../theme/contract";
 import { definePainter, EMPTY_BLOCK } from "../paint";

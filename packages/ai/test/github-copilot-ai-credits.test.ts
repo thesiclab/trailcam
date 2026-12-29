@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
-import { parseCopilotUsageFrame } from "@oh-my-pi/pi-ai/providers/github-copilot-billing";
-import { streamOpenAICompletions } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import { streamOpenAIResponses } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import { resolveOpenAIRequestSetup } from "@oh-my-pi/pi-ai/providers/openai-shared";
-import type { AssistantMessage, Context, Model } from "@oh-my-pi/pi-ai/types";
+import { streamAnthropic } from "@thesiclab/trailcam-ai/providers/anthropic";
+import { parseCopilotUsageFrame } from "@thesiclab/trailcam-ai/providers/github-copilot-billing";
+import { streamOpenAICompletions } from "@thesiclab/trailcam-ai/providers/openai-completions";
+import { streamOpenAIResponses } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import { resolveOpenAIRequestSetup } from "@thesiclab/trailcam-ai/providers/openai-shared";
+import type { AssistantMessage, Context, Model } from "@thesiclab/trailcam-ai/types";
 import {
 	rememberCopilotTokenBilling,
 	resetCopilotTokenBillingForTesting,
-} from "@oh-my-pi/pi-catalog/wire/github-copilot";
+} from "@thesiclab/trailcam-catalog/wire/github-copilot";
 import { captureFetch, copilotModel, jsonResponse, sse } from "./helpers/tai10-copilot";
 
 // The billing-mode map is process-wide and other files write to it. Forget only the tokens this file uses,

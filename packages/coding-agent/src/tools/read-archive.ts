@@ -1,8 +1,13 @@
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import type { TextContent } from "@oh-my-pi/pi-ai";
-import { formatBytes, type ImageMetadata, parseImageMetadata, TempDir } from "@oh-my-pi/pi-utils";
-import { type ArchiveFormat, type ArchiveReader, formatArchiveEntryLines, openArchive } from "@oh-my-pi/pi-utils/ar";
-import { LRUCache } from "@oh-my-pi/pi-utils/lru";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import type { TextContent } from "@thesiclab/trailcam-ai";
+import { formatBytes, type ImageMetadata, parseImageMetadata, TempDir } from "@thesiclab/trailcam-utils";
+import {
+	type ArchiveFormat,
+	type ArchiveReader,
+	formatArchiveEntryLines,
+	openArchive,
+} from "@thesiclab/trailcam-utils/ar";
+import { LRUCache } from "@thesiclab/trailcam-utils/lru";
 import type { ToolSession } from "../sdk";
 import { convertBufferWithMarkit } from "../utils/markit";
 import type { ReadToolDetails } from "./details/read";

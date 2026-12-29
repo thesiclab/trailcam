@@ -1,9 +1,9 @@
-import { resolveFactoryDroidPolicy } from "@oh-my-pi/pi-catalog/compat/factory-droid";
-import type { RequestPolicy } from "@oh-my-pi/pi-catalog/compat/types";
-import type { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { clampThinkingLevelForModel } from "@oh-my-pi/pi-catalog/model-thinking";
-import { calculateCost } from "@oh-my-pi/pi-catalog/models";
-import { readSseJson } from "@oh-my-pi/pi-utils";
+import { resolveFactoryDroidPolicy } from "@thesiclab/trailcam-catalog/compat/factory-droid";
+import type { RequestPolicy } from "@thesiclab/trailcam-catalog/compat/types";
+import type { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { clampThinkingLevelForModel } from "@thesiclab/trailcam-catalog/model-thinking";
+import { calculateCost } from "@thesiclab/trailcam-catalog/models";
+import { readSseJson } from "@thesiclab/trailcam-utils";
 import * as AIError from "../../error";
 import type {
 	AssistantMessage,

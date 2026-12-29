@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
 import {
 	claimWrappedOffer,
 	defaultWrappedYear,
@@ -9,8 +9,8 @@ import {
 	WRAPPED_MIN_PROMPTS,
 	wrappedOfferClaimed,
 	wrappedSeasonYear,
-} from "@oh-my-pi/pi-coding-agent/wrapped/offer";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/wrapped/offer";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 describe("wrappedSeasonYear", () => {
 	it.each([

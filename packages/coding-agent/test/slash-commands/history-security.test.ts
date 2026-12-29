@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { shouldSkipHistory } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
+import { shouldSkipHistory } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
 
 describe("shouldSkipHistory — security filter for slash command history", () => {
 	// Every /login with arguments is skipped: parseCallbackInput() accepts redirect URLs, query

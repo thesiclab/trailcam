@@ -44,8 +44,8 @@ import type {
 	UsageApi,
 	UsageProvider,
 	UsageReport,
-} from "@oh-my-pi/pi-ai";
-import { DEFAULT_USAGE_PROVIDERS } from "@oh-my-pi/pi-ai/usage/registry";
+} from "@thesiclab/trailcam-ai";
+import { DEFAULT_USAGE_PROVIDERS } from "@thesiclab/trailcam-ai/usage/registry";
 import {
 	type AnthropicSlowModeAvailability,
 	type AnthropicSlowModeEndReason,

@@ -2,28 +2,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import * as capability from "@oh-my-pi/pi-coding-agent/capability";
-import type { CapabilityResult } from "@oh-my-pi/pi-coding-agent/capability/types";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { resetActiveSkillsForTests, setActiveSkills } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
+import * as capability from "@thesiclab/trailcam-coding-agent/capability";
+import type { CapabilityResult } from "@thesiclab/trailcam-coding-agent/capability/types";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { resetActiveSkillsForTests, setActiveSkills } from "@thesiclab/trailcam-coding-agent/extensibility/skills";
 import {
 	type InternalResource,
 	type InternalUrl,
 	InternalUrlRouter,
 	LocalProtocolHandler,
 	sessionResolveContext,
-} from "@oh-my-pi/pi-coding-agent/internal-urls";
-import { InternalUrlFilesystem } from "@oh-my-pi/pi-coding-agent/internal-urls/url-filesystem";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { cfgCompactionExperimentalContextManagement } from "@oh-my-pi/pi-coding-agent/session/context-settings";
-import type { SessionEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import * as sshFileTransfer from "@oh-my-pi/pi-coding-agent/ssh/file-transfer";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { formatOutputNotice } from "@oh-my-pi/pi-coding-agent/tools/output-meta-format";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { cfgReadSummarizeEnabled } from "@oh-my-pi/pi-coding-agent/tools/settings";
-import { ShellFsOp } from "@oh-my-pi/pi-natives";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/internal-urls";
+import { InternalUrlFilesystem } from "@thesiclab/trailcam-coding-agent/internal-urls/url-filesystem";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { cfgCompactionExperimentalContextManagement } from "@thesiclab/trailcam-coding-agent/session/context-settings";
+import type { SessionEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import * as sshFileTransfer from "@thesiclab/trailcam-coding-agent/ssh/file-transfer";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { formatOutputNotice } from "@thesiclab/trailcam-coding-agent/tools/output-meta-format";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { cfgReadSummarizeEnabled } from "@thesiclab/trailcam-coding-agent/tools/settings";
+import { ShellFsOp } from "@thesiclab/trailcam-natives";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 import { AstGrepTool } from "../../src/tools/ast-grep";
 import { GlobTool } from "../../src/tools/glob";
 import { GrepTool } from "../../src/tools/grep";

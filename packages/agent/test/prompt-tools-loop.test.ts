@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { agentLoop } from "@oh-my-pi/pi-agent-core/agent-loop";
-import type { AgentLoopConfig, AgentTool } from "@oh-my-pi/pi-agent-core/types";
-import type { AssistantMessage, Context, Message, TextContent, ToolResultMessage } from "@oh-my-pi/pi-ai";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { withDefusedToolMarkup } from "@oh-my-pi/pi-ai/utils/tool-markup-defuse";
+import { type } from "@thesiclab/trailcam-omptype";
+import { agentLoop } from "@thesiclab/trailcam-agent-core/agent-loop";
+import type { AgentLoopConfig, AgentTool } from "@thesiclab/trailcam-agent-core/types";
+import type { AssistantMessage, Context, Message, TextContent, ToolResultMessage } from "@thesiclab/trailcam-ai";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { withDefusedToolMarkup } from "@thesiclab/trailcam-ai/utils/tool-markup-defuse";
 import { createUserMessage } from "./helpers";
 import { toLlm, withEnv } from "./helpers/uagent2";
 

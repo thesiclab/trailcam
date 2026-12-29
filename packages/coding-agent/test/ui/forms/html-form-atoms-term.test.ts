@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { fgSgr } from "@oh-my-pi/pi-tui/theme/color";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { fgSgr } from "@thesiclab/trailcam-tui/theme/color";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import { chipColor } from "../../../src/atoms/format";
 import { parseHtmlForm } from "../../../src/tools/html-form/parse";
 import { HtmlFormDialog, HtmlFormModel } from "../../../src/ui/forms/html-form";

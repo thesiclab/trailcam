@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { getProviderDefinition } from "@oh-my-pi/pi-ai/registry";
-import type { OAuthCredentials, OAuthLoginCallbacks } from "@oh-my-pi/pi-ai/registry/oauth/types";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
+import { getProviderDefinition } from "@thesiclab/trailcam-ai/registry";
+import type { OAuthCredentials, OAuthLoginCallbacks } from "@thesiclab/trailcam-ai/registry/oauth/types";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
 import { withEnv } from "./helpers";
 
 const CLIENT_ID = "36f2a70cddeb5a0889d4fd8295c241b7e9848e89cf9e599d0eed2d8e5350fbf5";

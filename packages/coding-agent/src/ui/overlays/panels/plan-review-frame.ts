@@ -5,11 +5,11 @@
  * model slider and the options, then the key hints, the note editor or the
  * note chooser. Also where clicks land (option, Contents and body rows).
  */
-import { markdownLook } from "@oh-my-pi/pi-tui/text/markdown/look";
-import { renderMarkdown } from "@oh-my-pi/pi-tui/text/markdown/render";
-import { padTo, replaceTabs, truncate, truncateMiddle, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import { markdownLook } from "@thesiclab/trailcam-tui/text/markdown/look";
+import { renderMarkdown } from "@thesiclab/trailcam-tui/text/markdown/render";
+import { padTo, replaceTabs, truncate, truncateMiddle, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import { sanitizeDisplaySingleLine } from "../../../extensibility/inventory/display-text";
 import { sanitizeStatusText } from "../../../modes/view-model/chrome/shared";
 import { stripInlineMarkdown } from "../../../plan-mode/plan-toc";

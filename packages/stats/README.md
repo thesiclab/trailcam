@@ -1,4 +1,4 @@
-# @oh-my-pi/omp-stats
+# @thesiclab/trailcam-stats
 
 Local observability dashboard for AI usage statistics.
 
@@ -50,7 +50,7 @@ OMP_STATS_ALLOWED_HOSTS=stats.example.com,*.trycloudflare.com trailcam stats --h
 ### Programmatic
 
 ```typescript
-import { getDashboardStats, syncAllSessions } from "@oh-my-pi/omp-stats";
+import { getDashboardStats, syncAllSessions } from "@thesiclab/trailcam-stats";
 
 // Sync session logs to database
 const { processed, files } = await syncAllSessions();

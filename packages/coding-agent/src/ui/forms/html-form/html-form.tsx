@@ -1,14 +1,14 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The HTML form dialog: an agent-written form asked as a card of questions
  * (the ask card's vocabulary, `omp.ask.*`). The open field's group shows its
  * legend, text and controls; the other fields fold to their answers. The
  * terminal draws the card from the model (`../../styles/forms/html-form.ts`).
  */
-import { computed, effect, type JSXNode, signal, untrack } from "@oh-my-pi/pi-tui";
-import { flattenLine } from "@oh-my-pi/pi-tui/text/sanitize";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import { computed, effect, type JSXNode, signal, untrack } from "@thesiclab/trailcam-tui";
+import { flattenLine } from "@thesiclab/trailcam-tui/text/sanitize";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { richTextToSpans } from "../../../atoms";
 import { nativeAtomDecoration } from "../../composer/atom-decor";
 import type { AtomDocument } from "../../composer/atom-doc";

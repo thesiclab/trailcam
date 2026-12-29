@@ -1,14 +1,14 @@
-import { createSurface, type HostOptions, type SurfaceTemplate, startHost } from "@oh-my-pi/pi-tui";
+import { createSurface, type HostOptions, type SurfaceTemplate, startHost } from "@thesiclab/trailcam-tui";
 import type {
 	FramePlan,
 	InputEvent,
 	ReplayListener,
 	TerminalCapabilities,
 	TerminalDriver,
-} from "@oh-my-pi/pi-tui/driver/contract";
-import { type MemoryTerminalInit, memoryTerminal } from "@oh-my-pi/pi-tui/testing/memory-terminal";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+} from "@thesiclab/trailcam-tui/driver/contract";
+import { type MemoryTerminalInit, memoryTerminal } from "@thesiclab/trailcam-tui/testing/memory-terminal";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 
 const theme = loadThemeSync("dark");
 

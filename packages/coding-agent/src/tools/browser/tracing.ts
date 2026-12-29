@@ -2,7 +2,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { Snowflake } from "@oh-my-pi/pi-utils";
+import { Snowflake } from "@thesiclab/trailcam-utils";
 import { ToolError } from "../tool-errors";
 import type { CDPSession, Page } from "puppeteer-core";
 import { resolveToCwd } from "../path-utils";

@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
-import { type } from "@oh-my-pi/omptype";
-import { closeModelCache } from "@oh-my-pi/pi-catalog/model-cache";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { MCPManager } from "@oh-my-pi/pi-coding-agent/mcp/manager";
-import type { MCPToolDefinition } from "@oh-my-pi/pi-coding-agent/mcp/types";
-import type { ExtensionFactory } from "@oh-my-pi/pi-coding-agent/sdk";
-import { __saveDirsForTests, setAgentDir } from "@oh-my-pi/pi-utils/dirs";
+import { type } from "@thesiclab/trailcam-omptype";
+import { closeModelCache } from "@thesiclab/trailcam-catalog/model-cache";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { MCPManager } from "@thesiclab/trailcam-coding-agent/mcp/manager";
+import type { MCPToolDefinition } from "@thesiclab/trailcam-coding-agent/mcp/types";
+import type { ExtensionFactory } from "@thesiclab/trailcam-coding-agent/sdk";
+import { __saveDirsForTests, setAgentDir } from "@thesiclab/trailcam-utils/dirs";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 
 let restoreDirs: () => void;

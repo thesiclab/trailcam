@@ -4,8 +4,8 @@ import {
 	planTurn,
 	replayPrompt,
 	toolResultDelivery,
-} from "@oh-my-pi/pi-ai/providers/antigravity-cli/reconcile";
-import type { ImageContent, Message, TextContent, UserMessage } from "@oh-my-pi/pi-ai/types";
+} from "@thesiclab/trailcam-ai/providers/antigravity-cli/reconcile";
+import type { ImageContent, Message, TextContent, UserMessage } from "@thesiclab/trailcam-ai/types";
 import { assistantMessage, toolResultMessage } from "./helpers/uai2";
 
 function user(content: string | (TextContent | ImageContent)[]): UserMessage {

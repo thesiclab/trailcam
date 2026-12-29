@@ -4,9 +4,9 @@ import {
 	type ShakeActionLevel,
 	type ShakeApplicationItem,
 	type ShakeApplicationRegion,
-} from "@oh-my-pi/pi-agent-core/compaction";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-agent-core/compaction";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
 import { INTERRUPTED_THINKING_MESSAGE_TYPE, stripImagesFromMessage } from "./messages";
 import type { SessionEntry } from "./session-entries";
 import type { IdleCompactionMarkerInfo } from "./compaction/labels";

@@ -3,7 +3,7 @@ import {
 	closeLaunchedBrowser,
 	type LaunchHeadlessResult,
 	launchHeadlessBrowser,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
 import type { Server } from "bun";
 import { chromiumAvailable } from "../tools/chromium-probe";
 

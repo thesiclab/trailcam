@@ -4,14 +4,14 @@
  */
 import { afterEach, expect, it } from "bun:test";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { IrcBus } from "@oh-my-pi/pi-coding-agent/irc/bus";
-import { createAgentHubRuntime } from "@oh-my-pi/pi-coding-agent/modes/agent-hub-runtime";
-import type { AgentHubRemote } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/agent-hub";
-import { type AgentRef, AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { copySessionArtifacts } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { IrcBus } from "@thesiclab/trailcam-coding-agent/irc/bus";
+import { createAgentHubRuntime } from "@thesiclab/trailcam-coding-agent/modes/agent-hub-runtime";
+import type { AgentHubRemote } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/agent-hub";
+import { type AgentRef, AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { copySessionArtifacts } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { type MountedHub, mountAgentHub } from "./helpers/agent-hub";
 
 const hubs: MountedHub[] = [];

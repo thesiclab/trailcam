@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The `/omfg` sheet: a complaint turned into a TTSR rule. Head (spinner while working), status, the candidate
  * rule as it streams (or the error), and the footer: escape cancels while working, dismisses once ended.
  */
-import { type JSXNode, signal, untrack } from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { TspTone } from "@oh-my-pi/pi-wire";
+import { type JSXNode, signal, untrack } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { TspTone } from "@thesiclab/trailcam-wire";
 import { sanitizeDisplayText } from "../../../extensibility/inventory/display-text";
 import "../../styles/panels/omfg";
 import { Hints } from "./common";

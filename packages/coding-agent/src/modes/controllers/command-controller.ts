@@ -5,7 +5,7 @@ import {
 	CompactionCancelledError,
 	type CompactionOutcome,
 	ManualCompactionNoOpError,
-} from "@oh-my-pi/pi-agent-core/compaction";
+} from "@thesiclab/trailcam-agent-core/compaction";
 import {
 	getEnvApiKey,
 	getProviderDetails,
@@ -15,15 +15,15 @@ import {
 	type UsageLimit,
 	type UsageReport,
 	usageSubscriptionPlan,
-} from "@oh-my-pi/pi-ai";
-import { createRoot, type JSXNode, signal, type UiNode, untrack } from "@oh-my-pi/pi-tui";
-import { classifyMultiplexer, type MultiplexerId } from "@oh-my-pi/pi-tui/driver/mux/detect";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { renderBlock } from "@oh-my-pi/pi-tui/term/render";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { formatDuration, logger, Snowflake, sanitizeText } from "@oh-my-pi/pi-utils";
-import type { TspText } from "@oh-my-pi/pi-wire";
-import { getActiveProfile, getConfigDirName } from "@oh-my-pi/pi-utils/dirs";
+} from "@thesiclab/trailcam-ai";
+import { createRoot, type JSXNode, signal, type UiNode, untrack } from "@thesiclab/trailcam-tui";
+import { classifyMultiplexer, type MultiplexerId } from "@thesiclab/trailcam-tui/driver/mux/detect";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { renderBlock } from "@thesiclab/trailcam-tui/term/render";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { formatDuration, logger, Snowflake, sanitizeText } from "@thesiclab/trailcam-utils";
+import type { TspText } from "@thesiclab/trailcam-wire";
+import { getActiveProfile, getConfigDirName } from "@thesiclab/trailcam-utils/dirs";
 import { unsavedModelPresetWarning } from "../../config/model-presets";
 import { type BashResult, isPersistentShellCdCommand } from "../../exec/bash-executor";
 import { type LoadedCustomShare, loadCustomShare } from "../../export/custom-share";
@@ -77,7 +77,7 @@ import {
 	formatCodexUsageReportLabel,
 	limitMatchesActiveAccount,
 } from "../../slash-commands/helpers/active-oauth-account";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
 import { formatCompactQuota } from "../../advisor/advisor-config-types";
 import { resolveTernPane, type TernPane } from "../../tools/browser/tern/kind";
 import { TernError, type TernErrorKind, type TernForked, TernSocketClient } from "../../tools/browser/tern/wire";
@@ -146,9 +146,9 @@ import {
 	reportTextView,
 	successLineView,
 } from "./command-views";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { bold } from "@oh-my-pi/pi-tui/theme/theme";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { bold } from "@thesiclab/trailcam-tui/theme/theme";
 
 /** How long `/fork` waits for Tern to open the fork's pane. */
 const TERN_FORK_TIMEOUT_MS = 10_000;
@@ -448,7 +448,7 @@ export class CommandController {
 		try {
 			// Lazy: the stats dashboard (server + sqlite) loads on demand only,
 			// matching src/cli/stats-cli.ts, to keep CLI startup fast.
-			const { formatStatsDashboardUrl, startServer } = await import("@oh-my-pi/omp-stats");
+			const { formatStatsDashboardUrl, startServer } = await import("@thesiclab/trailcam-stats");
 			const { hostname, port } = await startServer();
 			const url = `${formatStatsDashboardUrl(hostname, port)}/#/traces?s=${encodeURIComponent(sessionFile)}`;
 			this.openInBrowser(url);

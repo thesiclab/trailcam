@@ -18,10 +18,10 @@
 
 import { afterEach, describe, expect, it, spyOn, vi } from "bun:test";
 import * as harness from "../helpers/t-agent-session-7";
-import type { CmuxKind } from "@oh-my-pi/pi-coding-agent/tools/browser/cmux/rpc";
-import { CmuxSocketClient } from "@oh-my-pi/pi-coding-agent/tools/browser/cmux/socket-client";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { acquireBrowser, getBrowsersMapForTest } from "@oh-my-pi/pi-coding-agent/tools/browser/registry";
+import type { CmuxKind } from "@thesiclab/trailcam-coding-agent/tools/browser/cmux/rpc";
+import { CmuxSocketClient } from "@thesiclab/trailcam-coding-agent/tools/browser/cmux/socket-client";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { acquireBrowser, getBrowsersMapForTest } from "@thesiclab/trailcam-coding-agent/tools/browser/registry";
 import {
 	acquireTab,
 	demotePersistTabsForOwner,
@@ -30,11 +30,11 @@ import {
 	releaseTab,
 	releaseTabsForOwner,
 	type TabSession,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
-import { ToolAbortError, ToolError } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
+import { ToolAbortError, ToolError } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
 import { rejectionOf } from "../helpers/rejection";
 import { browserHarness, browserSession, resultText, toolSession } from "../helpers/Ucodingagen5";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 
 function mockCmuxClient(close?: () => Promise<Record<string, unknown>>) {
 	let openCount = 0;

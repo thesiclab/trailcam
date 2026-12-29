@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { clearAwsCredentialCache } from "@oh-my-pi/pi-ai/providers/aws-credentials";
-import type { AnthropicOptions } from "@oh-my-pi/pi-ai/providers/anthropic";
-import { stream } from "@oh-my-pi/pi-ai/stream";
-import type { Context, Model, ModelSpec, TJsonSchema } from "@oh-my-pi/pi-ai/types";
+import { clearAwsCredentialCache } from "@thesiclab/trailcam-ai/providers/aws-credentials";
+import type { AnthropicOptions } from "@thesiclab/trailcam-ai/providers/anthropic";
+import { stream } from "@thesiclab/trailcam-ai/stream";
+import type { Context, Model, ModelSpec, TJsonSchema } from "@thesiclab/trailcam-ai/types";
 import { withEnv, withOfficialAnthropicEndpoint } from "./helpers";
 import { captureRequests, testModel, userMessage } from "./helpers/uai7";
 

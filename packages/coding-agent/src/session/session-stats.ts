@@ -1,13 +1,13 @@
-import type { Agent, AgentMessage, Tokenizer } from "@oh-my-pi/pi-agent-core";
+import type { Agent, AgentMessage, Tokenizer } from "@thesiclab/trailcam-agent-core";
 import {
 	calculatePromptTokens,
 	findTranscriptUsageAnchor,
 	isTranscriptUsageAnchor,
 	type SessionMessageEntry,
 	usageTailStart,
-} from "@oh-my-pi/pi-agent-core/compaction";
-import type { AssistantMessage, Model, ProviderResponseMetadata, Usage } from "@oh-my-pi/pi-ai";
-import { type } from "@oh-my-pi/omptype";
+} from "@thesiclab/trailcam-agent-core/compaction";
+import type { AssistantMessage, Model, ProviderResponseMetadata, Usage } from "@thesiclab/trailcam-ai";
+import { type } from "@thesiclab/trailcam-omptype";
 import type { ModelRegistry } from "../config/model-registry";
 import type { Settings } from "../config/settings";
 

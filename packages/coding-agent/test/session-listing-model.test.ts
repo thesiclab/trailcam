@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { listSessions, readFamilyTree } from "@oh-my-pi/pi-coding-agent/session/session-listing";
-import { MemorySessionStorage } from "@oh-my-pi/pi-coding-agent/session/session-storage";
+import { listSessions, readFamilyTree } from "@thesiclab/trailcam-coding-agent/session/session-listing";
+import { MemorySessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
 
 const SESSION_DIR = "/sessions/project";
 

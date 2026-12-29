@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { streamAzureOpenAIResponses } from "@oh-my-pi/pi-ai/providers/azure-openai-responses";
-import { streamOpenAICodexResponses } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import { type OpenAICompletionsOptions, streamOpenAICompletions } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import { type OpenAIResponsesOptions, streamOpenAIResponses } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import type { Context, Message, Model, ModelSpec, Tool, ToolChoice } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import * as piUtils from "@oh-my-pi/pi-utils";
+import { type } from "@thesiclab/trailcam-omptype";
+import { streamAzureOpenAIResponses } from "@thesiclab/trailcam-ai/providers/azure-openai-responses";
+import { streamOpenAICodexResponses } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import {
+	type OpenAICompletionsOptions,
+	streamOpenAICompletions,
+} from "@thesiclab/trailcam-ai/providers/openai-completions";
+import { type OpenAIResponsesOptions, streamOpenAIResponses } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import type { Context, Message, Model, ModelSpec, Tool, ToolChoice } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import * as piUtils from "@thesiclab/trailcam-utils";
 import { type Body, capturePayload } from "./helpers/tai12";
 
 const tool = (name: string, parameters: Tool["parameters"] = type({ text: "string" })): Tool => ({

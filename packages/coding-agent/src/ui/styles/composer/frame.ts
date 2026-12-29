@@ -10,11 +10,17 @@
  * terminal shows them in the status line. When an ask takes the keys, the
  * input dims; an explicit composer border keeps its color.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, type Cell, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { sgrPair } from "@oh-my-pi/pi-tui/text/ansi";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { fgSgr } from "@oh-my-pi/pi-tui/theme/color";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import {
+	type Block,
+	type Cell,
+	defineRolePainter,
+	EMPTY_BLOCK,
+	type PaintContext,
+} from "@thesiclab/trailcam-tui/term/paint";
+import { sgrPair } from "@thesiclab/trailcam-tui/text/ansi";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { fgSgr } from "@thesiclab/trailcam-tui/theme/color";
 import { type ComposerChromeContext, type ComposerStatus, caretOverflow, composerShape } from "./shapes";
 
 /** Terminal-only facts of the composer node (its `term` prop). */

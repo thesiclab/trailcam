@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The marketplace plugin selector: every plugin the configured marketplaces offer (version, install state and
  * scope as badges); picking one installs it. Typing filters the list by name, marketplace and description. The
  * terminal draws the `plugins` look.
  */
-import { computed, type JSXNode, type KeyEvent, signal } from "@oh-my-pi/pi-tui";
-import type { TspPickerItem } from "@oh-my-pi/pi-wire";
+import { computed, type JSXNode, type KeyEvent, signal } from "@thesiclab/trailcam-tui";
+import type { TspPickerItem } from "@thesiclab/trailcam-wire";
 import { getKeybindings } from "../../../config/keybindings/keybindings";
 import { matchesSelectCancel, selectKeyId } from "../../../config/keybindings/matchers";
 import { fuzzyFilter } from "../../../utils/fuzzy";

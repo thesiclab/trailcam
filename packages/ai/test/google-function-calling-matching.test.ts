@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { convertMessages } from "@oh-my-pi/pi-ai/providers/google-shared";
-import type { Context, ToolCall, ToolResultMessage } from "@oh-my-pi/pi-ai/types";
+import { convertMessages } from "@thesiclab/trailcam-ai/providers/google-shared";
+import type { Context, ToolCall, ToolResultMessage } from "@thesiclab/trailcam-ai/types";
 import { assistantMessage, toolResult } from "./helpers/tai8";
 import { geminiModel, userMessage } from "./helpers/uai7";
 

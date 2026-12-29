@@ -3,8 +3,8 @@
  * "Closing tab" phase forever. The dispose now caps the wait and force-kills the process tree.
  */
 import { afterEach, beforeEach, describe, expect, it, type Mock, spyOn, vi } from "bun:test";
-import * as attach from "@oh-my-pi/pi-coding-agent/tools/browser/attach";
-import { type BrowserHandle, releaseBrowser } from "@oh-my-pi/pi-coding-agent/tools/browser/registry";
+import * as attach from "@thesiclab/trailcam-coding-agent/tools/browser/attach";
+import { type BrowserHandle, releaseBrowser } from "@thesiclab/trailcam-coding-agent/tools/browser/registry";
 
 /** Release a headless handle whose `browser.close()` never resolves; `closed` counts the close calls. */
 function releaseHanging(pid: number | undefined): { released: Promise<void>; closed: number[] } {

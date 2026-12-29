@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { createRoot, isUiNode } from "@oh-my-pi/pi-tui";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { createRoot, isUiNode } from "@thesiclab/trailcam-tui";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import "../../../src/ui/styles/tools/index";
 import "../../../src/ui/tools/index";
 import { findPresenter } from "../../../src/ui/tools/find";

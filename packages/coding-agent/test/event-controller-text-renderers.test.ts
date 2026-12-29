@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "bun:test";
-import type { AssistantTextRenderer } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/render-types";
-import type { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
+import type { AssistantTextRenderer } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/render-types";
+import type { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
 import { createInteractiveModeContext } from "./helpers/interactive-mode-context";
 import { assistant, emit, useEventControllerEnv } from "./helpers/t-coding-agen-1";
 import { blockText } from "./helpers/transcript-text";

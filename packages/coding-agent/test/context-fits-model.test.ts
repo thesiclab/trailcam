@@ -4,13 +4,16 @@
  * so a different retry candidate is not charged the active model's replayed reasoning.
  */
 import { describe, expect, it } from "bun:test";
-import { Agent, type AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, Model, ProviderSessionState } from "@oh-my-pi/pi-ai";
-import { convertCodexResponsesMessages } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { SessionMaintenance, type SessionMaintenanceHost } from "@oh-my-pi/pi-coding-agent/session/session-maintenance";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import { Agent, type AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, Model, ProviderSessionState } from "@thesiclab/trailcam-ai";
+import { convertCodexResponsesMessages } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import {
+	SessionMaintenance,
+	type SessionMaintenanceHost,
+} from "@thesiclab/trailcam-coding-agent/session/session-maintenance";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 
 const active = getBundledModel<"openai-codex-responses">("openai-codex", "gpt-6.1-sol");
 // Same encoding, another model: it gets the turns re-encoded without their reasoning.

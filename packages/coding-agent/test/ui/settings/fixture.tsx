@@ -1,8 +1,8 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /** The settings capture builder's host, rebuilt from a case's plain-JSON fixture. */
-import { createRoot, type UiNode } from "@oh-my-pi/pi-tui";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
-import type { CorpusCase } from "@oh-my-pi/pi-tui/testing/corpus";
+import { createRoot, type UiNode } from "@thesiclab/trailcam-tui";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
+import type { CorpusCase } from "@thesiclab/trailcam-tui/testing/corpus";
 import type { SettingsDisplayEntry, SettingsHost } from "../../../src/config/settings-defs";
 import type { PluginSettingsHost } from "../../../src/modes/view-model/overlays/plugin-settings";
 import { createPluginSettingsPage } from "../../../src/ui/overlays/plugins/settings";

@@ -1,10 +1,10 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { expect, test } from "bun:test";
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { renderBlock } from "@oh-my-pi/pi-tui/term/render";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { PLAIN_THEME } from "@oh-my-pi/pi-tui/theme/plain";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { renderBlock } from "@thesiclab/trailcam-tui/term/render";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { PLAIN_THEME } from "@thesiclab/trailcam-tui/theme/plain";
 
 const env = staticEnvironment(PLAIN_THEME);
 const rows = (tree: unknown, width: number) =>

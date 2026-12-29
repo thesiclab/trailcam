@@ -9,7 +9,7 @@
  *
  * Discovery is additive: bundled rows for other geos stay listed. The
  * control-plane endpoint and its authenticated fetch come from the
- * `amazon-bedrock` transport's `prepareModelDiscovery` in `@oh-my-pi/pi-ai`.
+ * `amazon-bedrock` transport's `prepareModelDiscovery` in `@thesiclab/trailcam-ai`.
  */
 import { isExcludedModel } from "../compat/behavior";
 import type { ModelManagerOptions } from "../model-manager";

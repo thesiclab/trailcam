@@ -1,4 +1,4 @@
-import type { FramePlan, TerminalCapabilities } from "@oh-my-pi/pi-tui/driver/contract";
+import type { FramePlan, TerminalCapabilities } from "@thesiclab/trailcam-tui/driver/contract";
 import { Vt, type VtOptions } from "../driver-output/vt";
 
 export function wrapAt(text: string, width: number): string[] {

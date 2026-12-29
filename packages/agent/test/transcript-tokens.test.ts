@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { Tokenizer } from "@oh-my-pi/pi-agent-core";
+import { Tokenizer } from "@thesiclab/trailcam-agent-core";
 import {
 	createCompactionSummaryMessage,
 	estimateTranscriptTokens,
 	findTranscriptUsageAnchor,
 	isTranscriptUsageAnchor,
 	usageTailStart,
-} from "@oh-my-pi/pi-agent-core/compaction";
-import type { AssistantMessage, ToolCall, ToolResultMessage } from "@oh-my-pi/pi-ai";
-import { kCursorExecResolved } from "@oh-my-pi/pi-ai/utils/block-symbols";
+} from "@thesiclab/trailcam-agent-core/compaction";
+import type { AssistantMessage, ToolCall, ToolResultMessage } from "@thesiclab/trailcam-ai";
+import { kCursorExecResolved } from "@thesiclab/trailcam-ai/utils/block-symbols";
 import { createAssistantMessage, createUserMessage as user } from "./helpers";
 import { usage } from "./helpers/uagent2";
 

@@ -7,11 +7,11 @@
  * the next session sees the models the credential unlocked.
  */
 import * as readline from "node:readline";
-import { getOAuthProviders, isLoginListed } from "@oh-my-pi/pi-ai";
-import { LoginCancelledError } from "@oh-my-pi/pi-ai/error";
-import { APP_NAME, getProjectDir } from "@oh-my-pi/pi-utils";
-import chalk from "@oh-my-pi/pi-utils/chalk";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
+import { getOAuthProviders, isLoginListed } from "@thesiclab/trailcam-ai";
+import { LoginCancelledError } from "@thesiclab/trailcam-ai/error";
+import { APP_NAME, getProjectDir } from "@thesiclab/trailcam-utils";
+import chalk from "@thesiclab/trailcam-utils/chalk";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
 import { ModelRegistry } from "../config/model-registry";
 import { Settings } from "../config/settings";
 import { discoverAuthStorage, loadCliExtensionProviders } from "../sdk";

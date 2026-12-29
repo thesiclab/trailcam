@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { expect, test, vi } from "bun:test";
 import { nativeShell } from "../../../helpers/native-shell";
 import { messageChain, messageNode } from "../../../helpers/ucodingagen12";

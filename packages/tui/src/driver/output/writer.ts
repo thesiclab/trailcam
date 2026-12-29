@@ -30,7 +30,7 @@
  * in place and their history joins the queue's end. A resize drops the fill
  * and its settle replays again; a stop writes the rest at once.
  */
-import { logger } from "@oh-my-pi/pi-utils";
+import { logger } from "@thesiclab/trailcam-utils";
 import { widthEpoch } from "../../text/width";
 import type { FramePlan, HistoryBatch, TerminalWriteOptions } from "../contract";
 import { dropCutImages, RESERVED_ROW } from "../images/anchor";

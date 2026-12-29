@@ -1,6 +1,6 @@
 import * as fs from "node:fs/promises";
-import { isEnoent, logger, ptree, raiseOomScore } from "@oh-my-pi/pi-utils";
-import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
+import { isEnoent, logger, ptree, raiseOomScore } from "@thesiclab/trailcam-utils";
+import { commandEnv } from "@thesiclab/trailcam-utils/bun-options";
 import { NON_INTERACTIVE_ENV } from "../exec/non-interactive-env";
 import { encodeMessageFrame, MessageFramer, MessageFramingError } from "../jsonrpc/message-framing";
 import { ToolAbortError } from "../tools/tool-errors";

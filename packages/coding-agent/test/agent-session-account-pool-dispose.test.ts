@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "bun:test";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import { SessionAccountPoolScope } from "@oh-my-pi/pi-coding-agent/config/account-pools";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import { SessionAccountPoolScope } from "@thesiclab/trailcam-coding-agent/config/account-pools";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import { assistantMessage, sonnet, useSessionHarness } from "./helpers/agent-session-9";
 
 const PROVIDER_SESSION_ID = "pooled-provider-session";

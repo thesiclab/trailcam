@@ -5,11 +5,11 @@
  * `pr` is re-read when a preset switch newly shows the `pr` segment.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, spyOn, vi } from "bun:test";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { SessionStatusLine } from "@oh-my-pi/pi-coding-agent/modes/interactive/status-line";
-import { statusLineHost } from "@oh-my-pi/pi-coding-agent/modes/status-line-host";
-import type { VcsGitRepo, VcsRepo } from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { SessionStatusLine } from "@thesiclab/trailcam-coding-agent/modes/interactive/status-line";
+import { statusLineHost } from "@thesiclab/trailcam-coding-agent/modes/status-line-host";
+import type { VcsGitRepo, VcsRepo } from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
 import { disposeStatusLines, flushStatus, lineText, statusLine, statusSession } from "./helpers/session-status-line";
 
 beforeAll(async () => {

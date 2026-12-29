@@ -1,4 +1,10 @@
-import type { AssistantMessage, ImageContent, SessionEntry, TextContent, ToolResultMessage } from "@oh-my-pi/pi-wire";
+import type {
+	AssistantMessage,
+	ImageContent,
+	SessionEntry,
+	TextContent,
+	ToolResultMessage,
+} from "@thesiclab/trailcam-wire";
 import type { ReactNode } from "react";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { portableCompactionSymbols } from "../../../../coding-agent/src/session/compaction/portable-symbols";

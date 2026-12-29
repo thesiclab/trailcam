@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { resolveConfigValue } from "@oh-my-pi/pi-coding-agent/config/resolve-config-value";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { resolveConfigValue } from "@thesiclab/trailcam-coding-agent/config/resolve-config-value";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { runBun } from "./helpers/Ucodingagen30";
 
 const cliEntry = path.resolve(import.meta.dir, "../src/cli.ts");

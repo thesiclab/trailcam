@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { decodeGatewayJobId, encodeGatewayJobId } from "@oh-my-pi/pi-ai/providers/video-server";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import type { Api, Model, ModelSpec } from "@oh-my-pi/pi-catalog/types";
+import { decodeGatewayJobId, encodeGatewayJobId } from "@thesiclab/trailcam-ai/providers/video-server";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import type { Api, Model, ModelSpec } from "@thesiclab/trailcam-catalog/types";
 import { type Gateway, startGateway, type UpstreamCall } from "./helpers/tai7";
 
 const VIDEO_BYTES = new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70]);

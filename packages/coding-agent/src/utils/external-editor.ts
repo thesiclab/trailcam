@@ -4,8 +4,8 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { $env, $which, errorMessage, isEnoent, logger } from "@oh-my-pi/pi-utils";
-import { launchCommandEnv } from "@oh-my-pi/pi-utils/env";
+import { $env, $which, errorMessage, isEnoent, logger } from "@thesiclab/trailcam-utils";
+import { launchCommandEnv } from "@thesiclab/trailcam-utils/env";
 
 /**
  * Returns the user's preferred editor command, or a platform default.

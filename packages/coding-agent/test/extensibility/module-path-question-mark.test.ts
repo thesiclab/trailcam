@@ -7,11 +7,11 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { loadCustomCommands } from "@oh-my-pi/pi-coding-agent/extensibility/custom-commands/loader";
-import { loadCustomTools } from "@oh-my-pi/pi-coding-agent/extensibility/custom-tools/loader";
-import { importExtensionModule } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { assertBunCanImport } from "@oh-my-pi/pi-coding-agent/extensibility/module-path";
-import { loadLegacyPiModule } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/legacy-pi-compat";
+import { loadCustomCommands } from "@thesiclab/trailcam-coding-agent/extensibility/custom-commands/loader";
+import { loadCustomTools } from "@thesiclab/trailcam-coding-agent/extensibility/custom-tools/loader";
+import { importExtensionModule } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { assertBunCanImport } from "@thesiclab/trailcam-coding-agent/extensibility/module-path";
+import { loadLegacyPiModule } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/legacy-pi-compat";
 import { loadLegacy, rewrite, useFixtureDirs } from "../helpers/tcodingagen27";
 
 const LIMIT =
@@ -126,8 +126,8 @@ describe.skipIf(process.platform === "win32")("a module under a path that contai
 		const { questionDir, link } = await makeRoot();
 		const probe = [
 			'import * as fs from "node:fs/promises";',
-			'import { loadCustomCommands } from "@oh-my-pi/pi-coding-agent/extensibility/custom-commands/loader";',
-			'import { importExtensionModule } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";',
+			'import { loadCustomCommands } from "@thesiclab/trailcam-coding-agent/extensibility/custom-commands/loader";',
+			'import { importExtensionModule } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";',
 			"const { PROBE_LINK: link } = process.env;",
 			'await fs.writeFile(link + "/ext.ts", "export default function () {}\\n");',
 			'await importExtensionModule(link + "/ext.ts", link);',
@@ -149,7 +149,7 @@ describe.skipIf(process.platform === "win32")("a module under a path that contai
 	it("is reported by the custom share script's load", async () => {
 		const { questionDir } = await makeRoot({ "agent/share.ts": DEFAULT_MODULE });
 		const probe = [
-			'import { loadCustomShare } from "@oh-my-pi/pi-coding-agent/export/custom-share";',
+			'import { loadCustomShare } from "@thesiclab/trailcam-coding-agent/export/custom-share";',
 			"try { await loadCustomShare(); console.log('loaded'); }",
 			"catch (error) { console.log(error instanceof Error ? error.message : String(error)); }",
 		].join("\n");

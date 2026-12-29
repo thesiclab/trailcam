@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { resolveBrowserKind, resolveTernKind, type TernKind } from "@oh-my-pi/pi-coding-agent/tools/browser";
-import type { BrowserParams } from "@oh-my-pi/pi-coding-agent/tools/browser/actions";
-import { TERMINAL_OWNER_ENV } from "@oh-my-pi/pi-coding-agent/tools/browser/terminal-owner";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { resolveBrowserKind, resolveTernKind, type TernKind } from "@thesiclab/trailcam-coding-agent/tools/browser";
+import type { BrowserParams } from "@thesiclab/trailcam-coding-agent/tools/browser/actions";
+import { TERMINAL_OWNER_ENV } from "@thesiclab/trailcam-coding-agent/tools/browser/terminal-owner";
 import { toolSession } from "../helpers/ucodingagen7";
 
 const ternEnv = { TERN_PANE_SOCKET: "/tmp/tern.sock", TERN_PANE: "42" };

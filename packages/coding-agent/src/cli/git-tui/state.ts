@@ -6,10 +6,10 @@
  * the split diff pane, and the staging/commit actions the sidebar triggers.
  */
 import * as path from "node:path";
-import type { VcsGitRepo, VcsNumstatEntry } from "@oh-my-pi/pi-natives";
-import { DiffSide, DiffStream, type DiffStreamProgress, rasterizeSvg } from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { BINARY_SNIFF_BYTES, isEnoent, isProbablyBinaryHeader } from "@oh-my-pi/pi-utils";
+import type { VcsGitRepo, VcsNumstatEntry } from "@thesiclab/trailcam-natives";
+import { DiffSide, DiffStream, type DiffStreamProgress, rasterizeSvg } from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { BINARY_SNIFF_BYTES, isEnoent, isProbablyBinaryHeader } from "@thesiclab/trailcam-utils";
 import type { NumstatEntry } from "../../commit/types";
 import {
 	DIFF_CONTEXT_LINES,

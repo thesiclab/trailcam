@@ -2,8 +2,8 @@
  * Test grep tool.
  */
 
-import { GrepOutputMode } from "@oh-my-pi/pi-natives";
-import { Args, Command, Flags } from "@oh-my-pi/pi-utils/cli";
+import { GrepOutputMode } from "@thesiclab/trailcam-natives";
+import { Args, Command, Flags } from "@thesiclab/trailcam-utils/cli";
 import { grepHelp as commandHelp } from "../cli/command-help";
 import { type GrepCommandArgs, runGrepCommand } from "../cli/grep-cli";
 import { initTheme } from "../ui/theme/service";

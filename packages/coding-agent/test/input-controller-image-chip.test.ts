@@ -5,11 +5,11 @@
  * so a Nerd Font session shows an emoji chip in the draft and on its card.
  */
 import { afterEach, expect, it } from "bun:test";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { presetSymbols } from "@oh-my-pi/pi-tui/theme/symbols";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { presetSymbols } from "@thesiclab/trailcam-tui/theme/symbols";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { Composer } from "../src/ui/composer/composer";
 
 const ONE_PX_PNG = Buffer.from(

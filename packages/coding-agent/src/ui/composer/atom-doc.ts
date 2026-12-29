@@ -4,8 +4,8 @@ import {
 	type RichText,
 	type RichTextAtom,
 	type RichTextPart,
-} from "@oh-my-pi/pi-wire";
-import type { AudioContent } from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-wire";
+import type { AudioContent } from "@thesiclab/trailcam-ai";
 import { type AtomSymbols, formatAtomChip, shiftImageAtoms, stripAtomRefs } from "../../atoms";
 import type { DraftImage } from "./attachments";
 

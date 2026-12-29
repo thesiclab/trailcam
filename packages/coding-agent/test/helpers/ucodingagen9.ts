@@ -1,15 +1,19 @@
 import { vi } from "bun:test";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import type { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { LoadExtensionsResult } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import type { CreateAgentSessionOptions, CreateAgentSessionResult } from "@oh-my-pi/pi-coding-agent/sdk";
-import * as sdkModule from "@oh-my-pi/pi-coding-agent/sdk";
-import type { AgentSession, AgentSessionEvent, PromptOptions } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { type ExecutorOptions, runSubprocess } from "@oh-my-pi/pi-coding-agent/task/executor";
-import type { AgentDefinition } from "@oh-my-pi/pi-coding-agent/task/types";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import type { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { LoadExtensionsResult } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import type { CreateAgentSessionOptions, CreateAgentSessionResult } from "@thesiclab/trailcam-coding-agent/sdk";
+import * as sdkModule from "@thesiclab/trailcam-coding-agent/sdk";
+import type {
+	AgentSession,
+	AgentSessionEvent,
+	PromptOptions,
+} from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { type ExecutorOptions, runSubprocess } from "@thesiclab/trailcam-coding-agent/task/executor";
+import type { AgentDefinition } from "@thesiclab/trailcam-coding-agent/task/types";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
 import { createSessionDefaults } from "./session-defaults";
 
 export const taskAgent: AgentDefinition = {

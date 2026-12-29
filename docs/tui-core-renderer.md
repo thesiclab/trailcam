@@ -1,6 +1,6 @@
 # TUI core renderer — explicit history and viewport contract
 
-This document describes the terminal renderer contract of `@oh-my-pi/pi-tui`
+This document describes the terminal renderer contract of `@thesiclab/trailcam-tui`
 (`packages/tui`). The relevant implementation lives in:
 
 - [`packages/tui/src/term/backend.ts`](../packages/tui/src/term/backend.ts) — the
@@ -484,7 +484,7 @@ image environment settings.
 A Kitty transmit carries either the PNG as chunked base64 (`t=d`) or the
 canonical path of a file holding it (`t=f`, one command of a few hundred
 bytes). File transfer needs two things: the host installed blob files
-(`setBlobFiles` in `@oh-my-pi/pi-tui/native/blobs`; the coding agent backs
+(`setBlobFiles` in `@thesiclab/trailcam-tui/native/blobs`; the coding agent backs
 them with its content-addressed blob store, converted non-PNG images
 included), and the terminal answered OK to a startup `a=q` query naming a
 1×1 PNG from them, fenced by DA1 alongside the cursor probe (after Ghostty's

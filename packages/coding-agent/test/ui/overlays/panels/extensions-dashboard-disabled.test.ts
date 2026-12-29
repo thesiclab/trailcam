@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { corpusEnvironment } from "@oh-my-pi/pi-tui/testing/corpus";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { corpusEnvironment } from "@thesiclab/trailcam-tui/testing/corpus";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { YAML } from "bun";
 import { Settings } from "../../../../src/config/settings";
 import type { Extension } from "../../../../src/extensibility/inventory/types";

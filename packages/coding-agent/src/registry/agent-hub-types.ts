@@ -1,5 +1,5 @@
-import type { AgentMessage, ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { Model } from "@oh-my-pi/pi-ai";
+import type { AgentMessage, ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { Model } from "@thesiclab/trailcam-ai";
 import type { AiuTotals } from "../session/aiu-billing";
 
 /** Identity of the ambient main session in the agent roster. */

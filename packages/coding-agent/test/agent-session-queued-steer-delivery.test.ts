@@ -6,19 +6,19 @@
  * another turn, and one landing while the prompt unwinds must drain on settle.
  */
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentMessage, AgentTool, AgentToolContext } from "@oh-my-pi/pi-agent-core";
-import type { MockHandler, MockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import type { PromptTemplate } from "@oh-my-pi/pi-coding-agent/config/prompt-templates";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import { SelectorController } from "@oh-my-pi/pi-coding-agent/modes/controllers/selector-controller";
-import { tryRunRpcSkillCommand } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-mode";
-import { cfgMagicKeyword, cfgMagicKeywordsEnabled } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { type CustomMessage, USER_INTERRUPT_LABEL } from "@oh-my-pi/pi-coding-agent/session/messages";
-import type { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { tagImageAttachmentSource } from "@oh-my-pi/pi-coding-agent/utils/image-source";
-import { withTimeout } from "@oh-my-pi/pi-utils";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentMessage, AgentTool, AgentToolContext } from "@thesiclab/trailcam-agent-core";
+import type { MockHandler, MockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import type { PromptTemplate } from "@thesiclab/trailcam-coding-agent/config/prompt-templates";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import { SelectorController } from "@thesiclab/trailcam-coding-agent/modes/controllers/selector-controller";
+import { tryRunRpcSkillCommand } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-mode";
+import { cfgMagicKeyword, cfgMagicKeywordsEnabled } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { type CustomMessage, USER_INTERRUPT_LABEL } from "@thesiclab/trailcam-coding-agent/session/messages";
+import type { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { tagImageAttachmentSource } from "@thesiclab/trailcam-coding-agent/utils/image-source";
+import { withTimeout } from "@thesiclab/trailcam-utils";
 import manualContinuePrompt from "../src/prompts/system/manual-continue.md" with { type: "text" };
 import { useSessionHarness } from "./helpers/agent-session-9";
 import { createInteractiveModeContext } from "./helpers/interactive-mode-context";

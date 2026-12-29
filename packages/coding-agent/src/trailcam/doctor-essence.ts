@@ -1,5 +1,5 @@
 import * as fs from "node:fs";
-import { errorMessage } from "@oh-my-pi/pi-utils";
+import { errorMessage } from "@thesiclab/trailcam-utils";
 import { type DoctorResult, off, ok, problem, shellArg } from "./doctor-result";
 import { companionEntry, EssenceError } from "./essence/client";
 import { EssenceProfile } from "./essence/consent";

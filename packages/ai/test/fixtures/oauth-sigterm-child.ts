@@ -1,6 +1,6 @@
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-storage";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import { postmortem } from "@oh-my-pi/pi-utils";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-storage";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import { postmortem } from "@thesiclab/trailcam-utils";
 
 const db = process.argv[2];
 const release = process.argv[3];

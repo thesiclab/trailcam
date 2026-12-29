@@ -10,9 +10,9 @@
  * {@link MAX_REPLICATED_PAYLOAD_BYTES}, and keeps the entry's id/parentId.
  */
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import type { CollabFrame } from "@oh-my-pi/pi-coding-agent/collab/protocol";
-import { rewriteEnvelopePeer, unpackEnvelope } from "@oh-my-pi/pi-coding-agent/collab/protocol";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import type { CollabFrame } from "@thesiclab/trailcam-coding-agent/collab/protocol";
+import { rewriteEnvelopePeer, unpackEnvelope } from "@thesiclab/trailcam-coding-agent/collab/protocol";
 import {
 	COLLAB_ENTRY_OMITTED_CUSTOM_TYPE,
 	copyForReplication,
@@ -21,10 +21,10 @@ import {
 	replicationByteLength,
 	serializeReplicatedEntry,
 	serializeReplicatedEvent,
-} from "@oh-my-pi/pi-coding-agent/collab/replication-shrink";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { SessionEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+} from "@thesiclab/trailcam-coding-agent/collab/replication-shrink";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { SessionEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import { hostContext, joinRawGuest, runDeferred, sessionHeader, startHost } from "../helpers/tcodingagen21";
 import { installTestCollabHome, uninstallTestCollabHome } from "./helpers/in-memory-relay";
 

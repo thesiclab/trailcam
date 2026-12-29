@@ -2,11 +2,11 @@ import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AuthCredential } from "@oh-my-pi/pi-ai";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { KimiProvider, searchKimi } from "@oh-my-pi/pi-coding-agent/web/search/providers/kimi";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+import type { AuthCredential } from "@thesiclab/trailcam-ai";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { KimiProvider, searchKimi } from "@thesiclab/trailcam-coding-agent/web/search/providers/kimi";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 import { isolateEnv } from "../helpers/Ucodingagen6";
 
 isolateEnv([

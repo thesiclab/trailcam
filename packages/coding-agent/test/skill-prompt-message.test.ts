@@ -1,16 +1,16 @@
 import { describe, expect, test } from "bun:test";
-import { obfuscateRichText } from "@oh-my-pi/pi-coding-agent/atoms";
+import { obfuscateRichText } from "@thesiclab/trailcam-coding-agent/atoms";
 import {
 	buildSkillPromptMessage,
 	parseSkillInvocation,
 	renderSkillPromptMessage,
 	type Skill,
 	splitSkillDraft,
-} from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import { SecretObfuscator } from "@oh-my-pi/pi-coding-agent/secrets/obfuscator";
-import { projectSkillPromptText } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import type { RichTextAtom } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-coding-agent/extensibility/skills";
+import { SecretObfuscator } from "@thesiclab/trailcam-coding-agent/secrets/obfuscator";
+import { projectSkillPromptText } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import type { RichTextAtom } from "@thesiclab/trailcam-wire";
 
 const header = "---\nname: reviewer\ndescription: Review code\n---";
 async function skillFile(dir: TempDir, content: string): Promise<Skill> {

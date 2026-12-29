@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { type SessionEntry, Tokenizer } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, Context, ToolResultMessage, Usage, UserMessage } from "@oh-my-pi/pi-ai";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { type SessionEntry, Tokenizer } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, Context, ToolResultMessage, Usage, UserMessage } from "@thesiclab/trailcam-ai";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import {
 	parseSmolscanMarks,
 	runSmolscanCompaction,
 	type SmolscanCompactionDetails,
 	type SmolscanCompleteFn,
-} from "@oh-my-pi/pi-coding-agent/session/compaction";
+} from "@thesiclab/trailcam-coding-agent/session/compaction";
 
 const tokenizer = new Tokenizer();
 const SMOL_MODEL = getBundledModel("anthropic", "claude-haiku-4-5")!;

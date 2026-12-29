@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import * as AIError from "@oh-my-pi/pi-ai/error";
+import * as AIError from "@thesiclab/trailcam-ai/error";
 import { loginAttempt, loginWith } from "./helpers/uai9";
 
 it("opens Ollama Cloud key settings and trims the pasted key", async () => {

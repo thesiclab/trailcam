@@ -1,5 +1,5 @@
 /** `omp.sheet.bare`: a frameless sheet whose children draw their own look, centered vertically on the whole screen. */
-import { type Block, defineRolePainter } from "@oh-my-pi/pi-tui/term/paint";
+import { type Block, defineRolePainter } from "@thesiclab/trailcam-tui/term/paint";
 import { stackChildren } from "./frameless";
 
 defineRolePainter("overlay", "omp.sheet.bare", (node, cx): Block => {

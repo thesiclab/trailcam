@@ -1,12 +1,12 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The git app's keyboard-shortcuts sheet (`?`): one `section` per group with
  * a two-column hotkeys `table` (key cells carry the `key` span token so a Tern
  * terminal draws keycaps), then a `Close esc` action. The terminal draws it
  * as a titled list of `keys  description` rows (`omp.app.git.help` look).
  */
-import type { Accessor, JSXNode, KeyEvent } from "@oh-my-pi/pi-tui";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import type { Accessor, JSXNode, KeyEvent } from "@thesiclab/trailcam-tui";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import "../../styles/apps/git/help";
 import "../../styles/overlays/bare-sheet";
 import { ActionButton } from "../../overlays/panels/common";

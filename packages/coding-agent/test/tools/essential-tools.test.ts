@@ -1,17 +1,17 @@
 // Re-registering an essential built-in without `loadMode` must not demote it to `discoverable`: with
 // `tools.commands` on that unmounts it from the top-level schema and breaks the `bash` command transport.
 import { expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { CustomToolAdapter } from "@oh-my-pi/pi-coding-agent/extensibility/custom-tools/wrapper";
-import { extensionToolSourceInfo } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import type { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
-import { RegisteredToolAdapter } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/wrapper";
-import { BUILTIN_TOOLS } from "@oh-my-pi/pi-coding-agent/tools";
+import { type } from "@thesiclab/trailcam-omptype";
+import { CustomToolAdapter } from "@thesiclab/trailcam-coding-agent/extensibility/custom-tools/wrapper";
+import { extensionToolSourceInfo } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import type { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
+import { RegisteredToolAdapter } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/wrapper";
+import { BUILTIN_TOOLS } from "@thesiclab/trailcam-coding-agent/tools";
 import {
 	defaultLoadModeForToolName,
 	ESSENTIAL_BUILTIN_TOOL_NAMES,
-} from "@oh-my-pi/pi-coding-agent/tools/essential-tools";
-import { isMountableAsToolCommand } from "@oh-my-pi/pi-coding-agent/tools/tool-commands";
+} from "@thesiclab/trailcam-coding-agent/tools/essential-tools";
+import { isMountableAsToolCommand } from "@thesiclab/trailcam-coding-agent/tools/tool-commands";
 import { toolSession } from "../helpers/tcodingagen12";
 
 function definition(name: string) {

@@ -5,8 +5,8 @@ import * as fs from "node:fs/promises";
 import { createConnection, type Socket } from "node:net";
 import * as path from "node:path";
 import { createInterface } from "node:readline";
-import { type } from "@oh-my-pi/omptype";
-import { $which, isEnoent, TempDir } from "@oh-my-pi/pi-utils";
+import { type } from "@thesiclab/trailcam-omptype";
+import { $which, isEnoent, TempDir } from "@thesiclab/trailcam-utils";
 import { quotePosixArgv } from "../src/utils/shell-quote";
 
 const element = type({ "text?": "string", "title?": "string", rect: ["number", "number", "number", "number"] });

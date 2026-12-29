@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import {
 	buildParams,
 	getOpenAIResponsesProviderSessionState,
 	streamOpenAIResponses,
-} from "@oh-my-pi/pi-ai/providers/openai-responses";
-import { getOpenAIStrictToolsScope } from "@oh-my-pi/pi-ai/providers/openai-shared";
+} from "@thesiclab/trailcam-ai/providers/openai-responses";
+import { getOpenAIStrictToolsScope } from "@thesiclab/trailcam-ai/providers/openai-shared";
 import {
 	ResponsesWebSocketConnection,
 	type ResponsesWebSocketExchange,
-} from "@oh-my-pi/pi-ai/providers/responses-websocket-connection";
-import type { AssistantMessage, Context, Message, ProviderSessionState, Tool } from "@oh-my-pi/pi-ai/types";
+} from "@thesiclab/trailcam-ai/providers/responses-websocket-connection";
+import type { AssistantMessage, Context, Message, ProviderSessionState, Tool } from "@thesiclab/trailcam-ai/types";
 import { sse, textEvents } from "./fixtures/openai-responses-server";
 import { assistantMessage, responsesModel, scriptedFetch } from "./helpers/tai4";
 

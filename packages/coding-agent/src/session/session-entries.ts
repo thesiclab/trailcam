@@ -1,9 +1,9 @@
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
 import type {
 	BranchSummaryEntry as CoreBranchSummaryEntry,
 	CompactionEntry as CoreCompactionEntry,
-} from "@oh-my-pi/pi-agent-core/compaction/entries";
-import type { IdleCompactionInfo } from "@oh-my-pi/pi-agent-core/compaction/idle";
+} from "@thesiclab/trailcam-agent-core/compaction/entries";
+import type { IdleCompactionInfo } from "@thesiclab/trailcam-agent-core/compaction/idle";
 import type {
 	ImageContent,
 	MessageAttribution,
@@ -11,7 +11,7 @@ import type {
 	StopReason,
 	TextContent,
 	Usage,
-} from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-ai";
 import type { CacheRetentionSettingValue } from "../config/cache-retention";
 import type { SessionModelPreset } from "../config/model-settings";
 import type { AiuTotals } from "./aiu-billing";
@@ -427,7 +427,7 @@ export interface TitleChangeEntry extends SessionEntryBase {
 	trigger?: string;
 }
 
-declare module "@oh-my-pi/pi-agent-core/compaction/entries" {
+declare module "@thesiclab/trailcam-agent-core/compaction/entries" {
 	interface CustomCompactionSessionEntries {
 		titleChange: TitleChangeEntry;
 		credentialPin: CredentialPinEntry;

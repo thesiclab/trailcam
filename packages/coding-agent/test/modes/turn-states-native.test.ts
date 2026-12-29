@@ -1,22 +1,22 @@
 import { describe, expect, it, vi } from "bun:test";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { type AssistantMessage, Effort } from "@oh-my-pi/pi-ai";
-import type { TranscriptEvent } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import { submitInteractiveInput } from "@oh-my-pi/pi-coding-agent/main";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import { InteractiveMode } from "@oh-my-pi/pi-coding-agent/modes/interactive-mode";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { type AssistantMessage, Effort } from "@thesiclab/trailcam-ai";
+import type { TranscriptEvent } from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import { submitInteractiveInput } from "@thesiclab/trailcam-coding-agent/main";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import { InteractiveMode } from "@thesiclab/trailcam-coding-agent/modes/interactive-mode";
 import {
 	cfgCompactionIdleEnabled,
 	cfgCompactionIdleMethodOrder,
 	cfgCompactionIdleThresholdTokens,
 	cfgCompactionTargetTokens,
-} from "@oh-my-pi/pi-coding-agent/session/context-settings";
-import { cfgHideThinkingBlock } from "@oh-my-pi/pi-coding-agent/session/settings";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+} from "@thesiclab/trailcam-coding-agent/session/context-settings";
+import { cfgHideThinkingBlock } from "@thesiclab/trailcam-coding-agent/session/settings";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import { paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 
 import { nativeShell } from "../helpers/native-shell";
 import { useModeHarness } from "../helpers/tcodingagen19";

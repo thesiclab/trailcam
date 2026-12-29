@@ -2,24 +2,24 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, type 
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Settings, withActiveSettings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { ReviewCommand } from "@oh-my-pi/pi-coding-agent/extensibility/custom-commands/bundled/review";
+import { Settings, withActiveSettings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { ReviewCommand } from "@thesiclab/trailcam-coding-agent/extensibility/custom-commands/bundled/review";
 import type {
 	CustomCommandAPI,
 	CustomCommandContext,
-} from "@oh-my-pi/pi-coding-agent/extensibility/custom-commands/types";
-import { InternalUrlRouter } from "@oh-my-pi/pi-coding-agent/internal-urls";
-import type { SessionEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import type { PrDiffPayload, ViewLookupResult } from "@oh-my-pi/pi-coding-agent/tools/gh";
-import * as gh from "@oh-my-pi/pi-coding-agent/tools/gh";
-import { parsePrUnifiedDiff } from "@oh-my-pi/pi-coding-agent/tools/gh-pr-diff";
-import * as glab from "@oh-my-pi/pi-coding-agent/tools/glab-mr";
-import { resetForTests as resetCacheForTests } from "@oh-my-pi/pi-coding-agent/tools/github-cache";
-import { github } from "@oh-my-pi/pi-coding-agent/utils/github";
-import { gitlab } from "@oh-my-pi/pi-coding-agent/utils/gitlab";
-import type { VcsGitRepo, VcsRepo } from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/extensibility/custom-commands/types";
+import { InternalUrlRouter } from "@thesiclab/trailcam-coding-agent/internal-urls";
+import type { SessionEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import type { PrDiffPayload, ViewLookupResult } from "@thesiclab/trailcam-coding-agent/tools/gh";
+import * as gh from "@thesiclab/trailcam-coding-agent/tools/gh";
+import { parsePrUnifiedDiff } from "@thesiclab/trailcam-coding-agent/tools/gh-pr-diff";
+import * as glab from "@thesiclab/trailcam-coding-agent/tools/glab-mr";
+import { resetForTests as resetCacheForTests } from "@thesiclab/trailcam-coding-agent/tools/github-cache";
+import { github } from "@thesiclab/trailcam-coding-agent/utils/github";
+import { gitlab } from "@thesiclab/trailcam-coding-agent/utils/gitlab";
+import type { VcsGitRepo, VcsRepo } from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 import { $ } from "bun";
 import { resourceText } from "../../helpers/resource-text";
 

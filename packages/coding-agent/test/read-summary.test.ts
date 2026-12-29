@@ -1,9 +1,9 @@
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import * as readSummary from "@oh-my-pi/pi-coding-agent/tools/read-summary";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import * as readSummary from "@thesiclab/trailcam-coding-agent/tools/read-summary";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { fileToolSession } from "./helpers/Ucodingagen24";
 
 const ts = `export function alpha(value: string): string {

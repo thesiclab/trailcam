@@ -1,8 +1,8 @@
 import { afterEach, expect, it, vi } from "bun:test";
-import * as ai from "@oh-my-pi/pi-ai";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { generateCommitMessage } from "@oh-my-pi/pi-coding-agent/utils/commit-message-generator";
-import { generateSessionTitle } from "@oh-my-pi/pi-coding-agent/utils/title-generator";
+import * as ai from "@thesiclab/trailcam-ai";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { generateCommitMessage } from "@thesiclab/trailcam-coding-agent/utils/commit-message-generator";
+import { generateSessionTitle } from "@thesiclab/trailcam-coding-agent/utils/title-generator";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { getTestModel } from "./helpers/model-fixtures";
 

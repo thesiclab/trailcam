@@ -5,18 +5,18 @@
  * `discoverModelsByProviderType` with a `DiscoveryContext`; built-in provider
  * discovery lives in pi-catalog's provider-models.
  */
-import { type ApiKey, withAuth } from "@oh-my-pi/pi-ai/auth-retry";
-import { classifyNetworkCause } from "@oh-my-pi/pi-ai/error";
-import { getAppleFoundationModelsAvailability } from "@oh-my-pi/pi-ai/providers/apple-foundation-models";
-import type { Api, FetchImpl, Model, RemoteCompactionConfig } from "@oh-my-pi/pi-ai/types";
-import { buildDiscoveredModel, buildModel } from "@oh-my-pi/pi-catalog/build";
-import { AmbiguousIdentityError } from "@oh-my-pi/pi-catalog/compat/taxonomy";
+import { type ApiKey, withAuth } from "@thesiclab/trailcam-ai/auth-retry";
+import { classifyNetworkCause } from "@thesiclab/trailcam-ai/error";
+import { getAppleFoundationModelsAvailability } from "@thesiclab/trailcam-ai/providers/apple-foundation-models";
+import type { Api, FetchImpl, Model, RemoteCompactionConfig } from "@thesiclab/trailcam-ai/types";
+import { buildDiscoveredModel, buildModel } from "@thesiclab/trailcam-catalog/build";
+import { AmbiguousIdentityError } from "@thesiclab/trailcam-catalog/compat/taxonomy";
 import {
 	getBundledModelReferenceIndex,
 	inheritReferenceThinking,
 	resolveModelReference,
 	stripBracketedModelIdAffixes,
-} from "@oh-my-pi/pi-catalog/identity";
+} from "@thesiclab/trailcam-catalog/identity";
 import {
 	fetchLiteLLMRichModels,
 	fetchLmStudioNativeModelMetadata,
@@ -27,21 +27,21 @@ import {
 	OPENROUTER_BASE_URL,
 	perTokenPricingCost,
 	resolveLiteLLMApi,
-} from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
+} from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
 import {
 	type AdvertisedReasoning,
 	withAdvertisedEfforts,
-} from "@oh-my-pi/pi-catalog/provider-models/advertised-reasoning";
+} from "@thesiclab/trailcam-catalog/provider-models/advertised-reasoning";
 import {
 	type KindApiKind,
 	type ModelKind,
 	type ModelSpec,
 	type OpenAICompat,
 	runnerApiKind,
-} from "@oh-my-pi/pi-catalog/types";
-import { Effort, STANDARD_EFFORTS, type StandardEffort } from "@oh-my-pi/pi-catalog/effort";
-import { parseServiceTierIds } from "@oh-my-pi/pi-catalog/utils";
-import { isRecord, logger } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-catalog/types";
+import { Effort, STANDARD_EFFORTS, type StandardEffort } from "@thesiclab/trailcam-catalog/effort";
+import { parseServiceTierIds } from "@thesiclab/trailcam-catalog/utils";
+import { isRecord, logger } from "@thesiclab/trailcam-utils";
 import type { ProviderDiscovery } from "./models-config-schema";
 import { resolveProviderEndpointType } from "./provider-endpoint-type";
 

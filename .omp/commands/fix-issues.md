@@ -68,7 +68,7 @@ Before any worktree build/test, use absolute paths:
 ```bash
 cd "$WT"
 ln -snf "$MAIN/target"       "$WT/target"
-# Install worktree-local deps (hoisted @oh-my-pi/* links must resolve into $WT/packages/*)
+# Install worktree-local deps (hoisted @thesiclab/* links must resolve into $WT/packages/*)
 # and run root prepare (viewer.generated.json, extension.generated.json).
 bun install --frozen-lockfile
 

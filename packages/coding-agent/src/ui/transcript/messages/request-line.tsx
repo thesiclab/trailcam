@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The connection line: what a reply's provider request is doing while the
  * reply shows no progress, and the note a settled reply keeps when its
@@ -25,11 +25,11 @@
  * (the spinner frame, then the rows from `term`); the note is an
  * `omp.marker.request` divider.
  */
-import type { AssistantMessage, ProviderRetry } from "@oh-my-pi/pi-ai";
-import { type Accessor, computed, effect, type JSXNode, onCleanup, signal, untrack } from "@oh-my-pi/pi-tui";
-import { sparkline } from "@oh-my-pi/pi-tui/term/painters/chart";
-import { formatBytes, formatDuration, formatNumber } from "@oh-my-pi/pi-utils";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import type { AssistantMessage, ProviderRetry } from "@thesiclab/trailcam-ai";
+import { type Accessor, computed, effect, type JSXNode, onCleanup, signal, untrack } from "@thesiclab/trailcam-tui";
+import { sparkline } from "@thesiclab/trailcam-tui/term/painters/chart";
+import { formatBytes, formatDuration, formatNumber } from "@thesiclab/trailcam-utils";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { type RequestTrace, SILENCE_RECORD_MS } from "../../../session/request-trace";
 import { MessageDivider } from "./markers";
 

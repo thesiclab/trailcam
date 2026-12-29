@@ -5,9 +5,12 @@
  * Each writer `close()` parks on a gate here so the race window is deterministic.
  */
 import { describe, expect, it } from "bun:test";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { MemorySessionStorage, type SessionStorageWriter } from "@oh-my-pi/pi-coding-agent/session/session-storage";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import {
+	MemorySessionStorage,
+	type SessionStorageWriter,
+} from "@thesiclab/trailcam-coding-agent/session/session-storage";
 
 class CloseHoldingStorage extends MemorySessionStorage {
 	readonly closeGates: Array<PromiseWithResolvers<void>> = [];

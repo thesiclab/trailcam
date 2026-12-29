@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The status line: a `status` bar (`omp.status`) of the configured segments
  * — preset or custom, each a `seg` keyed by its id with its side and drop
@@ -22,11 +22,11 @@ import {
 	nativeRendering,
 	Show,
 	type UiNode,
-} from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { sparkline } from "@oh-my-pi/pi-tui/term/painters/chart";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import type { TspSpan, TspTone } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { sparkline } from "@thesiclab/trailcam-tui/term/painters/chart";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import type { TspSpan, TspTone } from "@thesiclab/trailcam-wire";
 import { sanitizeHookStatusText, sanitizeStatusText } from "../../modes/view-model/chrome/shared";
 import type { StatusLineSettings } from "../../modes/view-model/status-line/types";
 import type { ContextLineMode, StatusLineSegmentId, StatusLineSeparatorStyle } from "../../config/status-line-schema";

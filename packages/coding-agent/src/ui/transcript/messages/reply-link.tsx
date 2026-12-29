@@ -1,7 +1,7 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import type { Accessor, JSXNode, UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import type { Accessor, JSXNode, UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import { ActionButton } from "../../overlays/panels/common";
 import { transcriptJumpMark } from "../../shell/transcript";
 

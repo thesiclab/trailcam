@@ -1,6 +1,6 @@
-import type { AgentMessage, Tokenizer } from "@oh-my-pi/pi-agent-core";
-import type { AnthropicServerToolContent, AssistantMessage, UserContentBlock } from "@oh-my-pi/pi-ai";
-import { isSurvivingAssistant } from "@oh-my-pi/pi-ai/providers/transform-messages";
+import type { AgentMessage, Tokenizer } from "@thesiclab/trailcam-agent-core";
+import type { AnthropicServerToolContent, AssistantMessage, UserContentBlock } from "@thesiclab/trailcam-ai";
+import { isSurvivingAssistant } from "@thesiclab/trailcam-ai/providers/transform-messages";
 import {
 	CONTEXT_CATEGORIES,
 	type ContextCategoryId,
@@ -16,7 +16,7 @@ import {
 	type SystemPromptSource,
 	toolSchemaFragments,
 } from "./context-usage";
-import { stringifyJson } from "@oh-my-pi/pi-utils";
+import { stringifyJson } from "@thesiclab/trailcam-utils";
 import type { AgentSession } from "./agent-session";
 import { computeSessionContextBreakdown } from "./context-usage-runtime";
 import { type ContextViewMessage, convertMessagesForContextView } from "./messages";

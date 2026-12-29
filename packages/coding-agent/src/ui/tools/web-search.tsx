@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Web search: the query as the head target, the provider and source count as
  * meta, the model as a badge; the answer as markdown, then the sources (site
@@ -9,7 +9,7 @@
  * with Query / Answer / Sources / Metadata sections; plain-text results as a
  * `Response` tree.
  */
-import { formatCompactAge, sanitizeText } from "@oh-my-pi/pi-utils";
+import { formatCompactAge, sanitizeText } from "@thesiclab/trailcam-utils";
 import { PREVIEW_LIMITS, sanitizeDisplayLines } from "../../utils/render-utils";
 import type { ToolHead, ToolPresenter, ToolView } from "./contract";
 import { resultText } from "./default";

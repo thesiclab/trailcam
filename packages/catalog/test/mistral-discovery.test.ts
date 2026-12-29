@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { getBundledModels } from "@oh-my-pi/pi-catalog/models";
-import { mistralModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
+import { getBundledModels } from "@thesiclab/trailcam-catalog/models";
+import { mistralModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
 import { discoverById, listFetch } from "./helpers/ucatalog2";
 
 /** Every capability flag false except `on`. */

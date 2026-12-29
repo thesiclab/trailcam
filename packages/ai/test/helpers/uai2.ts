@@ -1,10 +1,13 @@
 import { vi } from "bun:test";
 import * as os from "node:os";
-import { AnthropicMessages } from "@oh-my-pi/pi-ai/providers/anthropic-client";
-import { OAuthCallbackFlow, type OAuthCallbackFlowOptions } from "@oh-my-pi/pi-ai/registry/oauth/callback-server";
-import type { OAuthAuthInfo, OAuthController, OAuthCredentials } from "@oh-my-pi/pi-ai/registry/oauth/types";
-import type { Api, AssistantMessage, Model, ModelSpec, ToolResultMessage } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import { AnthropicMessages } from "@thesiclab/trailcam-ai/providers/anthropic-client";
+import {
+	OAuthCallbackFlow,
+	type OAuthCallbackFlowOptions,
+} from "@thesiclab/trailcam-ai/registry/oauth/callback-server";
+import type { OAuthAuthInfo, OAuthController, OAuthCredentials } from "@thesiclab/trailcam-ai/registry/oauth/types";
+import type { Api, AssistantMessage, Model, ModelSpec, ToolResultMessage } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { type MockReply, toRequest } from "./tai10-anthropic";
 
 const ZERO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };

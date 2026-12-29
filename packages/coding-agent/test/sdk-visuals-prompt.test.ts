@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { CreateAgentSessionOptions } from "@oh-my-pi/pi-coding-agent/sdk";
+import type { CreateAgentSessionOptions } from "@thesiclab/trailcam-coding-agent/sdk";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 
 const VISUALS = ["```mermaid", "```svg", "draws a chart under it", ":::name Title"];

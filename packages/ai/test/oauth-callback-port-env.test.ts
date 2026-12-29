@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import type { CompiledCallback } from "@oh-my-pi/pi-catalog/compat/types";
+import type { CompiledCallback } from "@thesiclab/trailcam-catalog/compat/types";
 import { BROKER_CALLBACK_PORT_ENV, resolveCallbackOptions } from "../src/registry/engine/oauth-code";
 
 const ENV = "PI_ANTHROPIC_OAUTH_CALLBACK_PORT";

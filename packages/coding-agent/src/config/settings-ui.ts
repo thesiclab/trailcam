@@ -18,8 +18,8 @@ import { cfgTaskPerCallModelAllow } from "../task/settings";
 import { cfgToolsRestrictedFolders } from "../tools/settings";
 import { cfgAuthUnpausedProviders } from "./model-settings";
 import { cfgLspLocalBinaries, cfgLspProjectConfig, cfgLspWorkspaceDiagnostics } from "../lsp/settings";
-import { nativeRendering } from "@oh-my-pi/pi-tui";
-import { terminalCapabilities } from "@oh-my-pi/pi-tui/driver/session";
+import { nativeRendering } from "@thesiclab/trailcam-tui";
+import { terminalCapabilities } from "@thesiclab/trailcam-tui/driver/session";
 
 /** Condition over the global settings; hidden (false) until they are initialized. */
 function whenSettings(test: (settings: Settings) => boolean): () => boolean {

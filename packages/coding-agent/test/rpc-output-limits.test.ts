@@ -1,7 +1,7 @@
 import { afterEach, expect, it, mock, spyOn } from "bun:test";
 import * as fs from "node:fs";
 import { Writable } from "node:stream";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { RpcOutputWriter } from "../src/modes/rpc/rpc-output";
 
 afterEach(() => {

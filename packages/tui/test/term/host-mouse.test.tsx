@@ -1,18 +1,18 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * `Host.setMouse`: sets the driver's mouse reporting, and turning it off forgets the hovered hit
  * (no report would clear its band anymore).
  */
 import { expect, it } from "bun:test";
-import { createSurface, signal, startHost } from "@oh-my-pi/pi-tui";
-import { createTerminalDriver } from "@oh-my-pi/pi-tui/driver/index";
-import type { StreamSink } from "@oh-my-pi/pi-tui/driver/output/sink";
-import type { CanvasProps } from "@oh-my-pi/pi-tui/node";
-import { settle } from "@oh-my-pi/pi-tui/surface";
-import { TermBackend } from "@oh-my-pi/pi-tui/term/backend";
-import { defineRolePainter } from "@oh-my-pi/pi-tui/term/paint";
-import { memoryTerminal } from "@oh-my-pi/pi-tui/testing/memory-terminal";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { createSurface, signal, startHost } from "@thesiclab/trailcam-tui";
+import { createTerminalDriver } from "@thesiclab/trailcam-tui/driver/index";
+import type { StreamSink } from "@thesiclab/trailcam-tui/driver/output/sink";
+import type { CanvasProps } from "@thesiclab/trailcam-tui/node";
+import { settle } from "@thesiclab/trailcam-tui/surface";
+import { TermBackend } from "@thesiclab/trailcam-tui/term/backend";
+import { defineRolePainter } from "@thesiclab/trailcam-tui/term/paint";
+import { memoryTerminal } from "@thesiclab/trailcam-tui/testing/memory-terminal";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import { memoryHost } from "../helpers/ttui1";
 
 /** A canvas role drawing rows `a` and `b`, each one hit carrying its letter; `>` marks the hovered row. */

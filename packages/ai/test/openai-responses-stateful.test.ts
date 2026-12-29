@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { type OpenAIResponsesOptions, streamOpenAIResponses } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import { stream } from "@oh-my-pi/pi-ai/stream";
+import { type OpenAIResponsesOptions, streamOpenAIResponses } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import { stream } from "@thesiclab/trailcam-ai/stream";
 import type {
 	AssistantMessage,
 	Context,
@@ -8,12 +8,12 @@ import type {
 	Model,
 	ProviderSessionState,
 	ToolResultMessage,
-} from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { resolveModelPolicy } from "@oh-my-pi/pi-catalog/compat/resolve";
-import { classifyModel } from "@oh-my-pi/pi-catalog/compat/taxonomy";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import * as utils from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { resolveModelPolicy } from "@thesiclab/trailcam-catalog/compat/resolve";
+import { classifyModel } from "@thesiclab/trailcam-catalog/compat/taxonomy";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import * as utils from "@thesiclab/trailcam-utils";
 
 type Body = Record<string, unknown>;
 

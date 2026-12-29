@@ -1,9 +1,9 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { Model, ServiceTier } from "@oh-my-pi/pi-ai";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { Model, ServiceTier } from "@thesiclab/trailcam-ai";
 import { shortenPath } from "../utils/render-utils";
-import { isEnoent, prompt } from "@oh-my-pi/pi-utils";
+import { isEnoent, prompt } from "@thesiclab/trailcam-utils";
 import { YAML } from "bun";
 import type { EffectiveExtensionRoots } from "../capability/types";
 import { getConfigDirs } from "../config";

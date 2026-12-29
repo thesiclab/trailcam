@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { coveredCells, drawRow } from "@oh-my-pi/pi-tui/driver/output/ansi";
+import { coveredCells, drawRow } from "@thesiclab/trailcam-tui/driver/output/ansi";
 import { Vt } from "./vt";
 
 const TITLE = "\x1b]66;s=2;Title\x1b\\";

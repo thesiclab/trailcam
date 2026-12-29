@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "bun:test";
-import { withAnthropicCompactionPreserveData } from "@oh-my-pi/pi-agent-core/compaction";
-import type { AnthropicMessageParam } from "@oh-my-pi/pi-ai/providers/anthropic";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { withAnthropicCompactionPreserveData } from "@thesiclab/trailcam-agent-core/compaction";
+import type { AnthropicMessageParam } from "@thesiclab/trailcam-ai/providers/anthropic";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { Settings } from "../../src/config/settings";
 import { textEvents } from "../../../ai/test/helpers/tai10-anthropic";
 import { sseResponse } from "../../../ai/test/helpers/tai5";

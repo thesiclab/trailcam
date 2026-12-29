@@ -1,10 +1,10 @@
 import { toolResult, sseResponse, deltaChunk, runStream } from "./helpers/tai8";
 import { testModel } from "./helpers/uai2";
 import { describe, expect, it } from "bun:test";
-import type { Context, Model, ModelSpec, Tool } from "@oh-my-pi/pi-ai/types";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import type { OpenAICompletionsOptions } from "@oh-my-pi/pi-ai/providers/openai-completions";
+import type { Context, Model, ModelSpec, Tool } from "@thesiclab/trailcam-ai/types";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import type { OpenAICompletionsOptions } from "@thesiclab/trailcam-ai/providers/openai-completions";
 
 // Keep Cline free-tier and retired Qwen shapes independent of catalog membership.
 function clineModel(id: string, spec: Partial<ModelSpec<"openai-completions">>) {

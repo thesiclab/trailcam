@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import { expandTilde } from "@oh-my-pi/pi-utils/path";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import { expandTilde } from "@thesiclab/trailcam-utils/path";
 import type { ExtensionAPI } from "../../extensibility/extensions/types";
 import { AgentRegistry, type AgentRegistryApi } from "../../registry/agent-registry";
 import { sanitizeAgentId } from "../../task/name-generator";

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The provider picker for `/login` and `/logout` (and the setup wizard's
  * "Connect a provider" sheet).
@@ -12,9 +12,9 @@
  * Activating an unavailable provider explains why instead of picking it.
  * With more providers than visible rows the list filters as you type.
  */
-import type { CredentialsApi, KeysApi } from "@oh-my-pi/pi-ai";
-import { getOAuthProviders, isLoginListed } from "@oh-my-pi/pi-ai/oauth";
-import type { OAuthProviderInfo } from "@oh-my-pi/pi-ai/oauth/types";
+import type { CredentialsApi, KeysApi } from "@thesiclab/trailcam-ai";
+import { getOAuthProviders, isLoginListed } from "@thesiclab/trailcam-ai/oauth";
+import type { OAuthProviderInfo } from "@thesiclab/trailcam-ai/oauth/types";
 import {
 	type Accessor,
 	batch,
@@ -24,9 +24,9 @@ import {
 	read,
 	type Reactive,
 	signal,
-} from "@oh-my-pi/pi-tui";
-import type { TspPickerAction, TspPickerItem, TspText, TspTone } from "@oh-my-pi/pi-wire";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
+} from "@thesiclab/trailcam-tui";
+import type { TspPickerAction, TspPickerItem, TspText, TspTone } from "@thesiclab/trailcam-wire";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
 import { providerMark } from "../../../modes/view-model/overlays/model-browser";
 import { fuzzyFilter } from "../../../utils/fuzzy";
 import "../../styles/pickers/oauth";

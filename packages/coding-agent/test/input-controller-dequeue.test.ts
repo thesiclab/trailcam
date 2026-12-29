@@ -5,10 +5,10 @@
  * steering and compaction queues untouched.
  */
 import { beforeAll, describe, expect, test, vi } from "bun:test";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import type { CompactionQueuedMessage, InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { splitQueuedMessages } from "@oh-my-pi/pi-coding-agent/modes/view-model/prompt/queue-input";
-import type { DequeuedMessage } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import type { CompactionQueuedMessage, InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { splitQueuedMessages } from "@thesiclab/trailcam-coding-agent/modes/view-model/prompt/queue-input";
+import type { DequeuedMessage } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import { Composer } from "../src/ui/composer/composer";
 import { initTheme } from "../src/ui/theme/service";
 

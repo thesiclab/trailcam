@@ -2,10 +2,10 @@ import { describe, expect, it } from "bun:test";
 import {
 	isOpenAICompletionsProgressChunk,
 	streamOpenAICompletions,
-} from "@oh-my-pi/pi-ai/providers/openai-completions";
-import type { FetchImpl, Model, ModelSpec } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+} from "@thesiclab/trailcam-ai/providers/openai-completions";
+import type { FetchImpl, Model, ModelSpec } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { deltaChunk, fromGpt4oMini, gpt4oMini, userContext } from "./helpers/tai8";
 
 const responsesBase = getBundledModel("openai", "gpt-5-mini") as Model<"openai-responses">;

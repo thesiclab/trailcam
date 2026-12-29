@@ -1,20 +1,23 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, spyOn, vi } from "bun:test";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { ExtensionRuntime, loadExtensionFromFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import type { Extension, TodoBackendDefinition } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { SelectorController } from "@oh-my-pi/pi-coding-agent/modes/controllers/selector-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import * as activityClient from "@oh-my-pi/pi-coding-agent/stats/activity-client";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import { type JSXNode, type KeyEvent, signal, type TextEdit, type UiNode } from "@oh-my-pi/pi-tui";
-import { jsx } from "@oh-my-pi/pi-tui/jsx-runtime";
-import * as themeLoader from "@oh-my-pi/pi-tui/theme/loader";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import {
+	ExtensionRuntime,
+	loadExtensionFromFactory,
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import type { Extension, TodoBackendDefinition } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { SelectorController } from "@thesiclab/trailcam-coding-agent/modes/controllers/selector-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import * as activityClient from "@thesiclab/trailcam-coding-agent/stats/activity-client";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import { type JSXNode, type KeyEvent, signal, type TextEdit, type UiNode } from "@thesiclab/trailcam-tui";
+import { jsx } from "@thesiclab/trailcam-tui/jsx-runtime";
+import * as themeLoader from "@thesiclab/trailcam-tui/theme/loader";
 import type { SubmenuOption } from "../src/config/settings-defs";
 import * as usageDashboardModule from "../src/ui/overlays/panels/usage-dashboard";
 import * as agentsHubModule from "../src/ui/overlays/pickers/agents-hub";
 import * as modelPickerModule from "../src/ui/overlays/pickers/model-picker";
 import * as settingsModule from "../src/ui/overlays/settings/settings";
-import type { TspPrefsSection } from "@oh-my-pi/pi-wire";
+import type { TspPrefsSection } from "@thesiclab/trailcam-wire";
 import { cfgTerminalShowProgress } from "../src/modes/settings";
 import { Overlays } from "../src/ui/shell/overlays";
 import { initTheme } from "../src/ui/theme/service";

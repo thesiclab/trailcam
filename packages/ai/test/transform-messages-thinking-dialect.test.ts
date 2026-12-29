@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { getDialectDefinition, renderDemotedThinking } from "@oh-my-pi/pi-ai/dialect";
-import { transformMessages } from "@oh-my-pi/pi-ai/providers/transform-messages";
-import type { Api, AssistantMessage, Model } from "@oh-my-pi/pi-ai/types";
+import { getDialectDefinition, renderDemotedThinking } from "@thesiclab/trailcam-ai/dialect";
+import { transformMessages } from "@thesiclab/trailcam-ai/providers/transform-messages";
+import type { Api, AssistantMessage, Model } from "@thesiclab/trailcam-ai/types";
 import { assistantMessage, testModel } from "./helpers/uai2";
 
 /**

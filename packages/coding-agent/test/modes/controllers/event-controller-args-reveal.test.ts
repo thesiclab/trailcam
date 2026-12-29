@@ -4,14 +4,14 @@
  * arguments render as-is (snap), mirroring how assistant text snaps at message_end.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
-import type { AgentTool } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { kStreamingPartialJson } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { resetSettingsForTest, Settings, settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import { STREAMING_REVEAL_FRAME_MS } from "@oh-my-pi/pi-coding-agent/modes/controllers/streaming-reveal";
-import { cfgDisplaySmoothStreaming } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import type { PendingTool } from "@oh-my-pi/pi-coding-agent/modes/types";
+import type { AgentTool } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { kStreamingPartialJson } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { resetSettingsForTest, Settings, settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import { STREAMING_REVEAL_FRAME_MS } from "@thesiclab/trailcam-coding-agent/modes/controllers/streaming-reveal";
+import { cfgDisplaySmoothStreaming } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import type { PendingTool } from "@thesiclab/trailcam-coding-agent/modes/types";
 import { initTheme } from "../../../src/ui/theme/service";
 import { createInteractiveModeContext } from "../../helpers/interactive-mode-context";
 import { assistantMessage, feed, messageUpdate, toolStart } from "../../helpers/tcodingagen17";

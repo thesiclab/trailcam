@@ -6,8 +6,8 @@
  * rules, context files, extensions, MCP servers), lets MCP discovery and deferred extensions settle so their tools are
  * in the prompt, prints, and disposes the session. Nothing is persisted and nothing is sent to a model.
  */
-import { getProjectDir } from "@oh-my-pi/pi-utils";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+import { getProjectDir } from "@thesiclab/trailcam-utils";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import { ModelRegistry } from "../config/model-registry";
 import { Settings } from "../config/settings";
 import { initializeWithSettings } from "../discovery";

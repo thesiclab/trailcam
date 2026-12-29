@@ -8,13 +8,13 @@
  * widget source).
  */
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { AgentSession, AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import * as probeModule from "@oh-my-pi/pi-coding-agent/task/completion-probe";
-import { runSubprocess, type SubagentToolResult } from "@oh-my-pi/pi-coding-agent/task/executor";
-import type { AgentDefinition } from "@oh-my-pi/pi-coding-agent/task/types";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import type { AgentProgress } from "@oh-my-pi/pi-coding-agent/task/task-details";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { AgentSession, AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import * as probeModule from "@thesiclab/trailcam-coding-agent/task/completion-probe";
+import { runSubprocess, type SubagentToolResult } from "@thesiclab/trailcam-coding-agent/task/executor";
+import type { AgentDefinition } from "@thesiclab/trailcam-coding-agent/task/types";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import type { AgentProgress } from "@thesiclab/trailcam-coding-agent/task/task-details";
 import { childSessionDefaults, executorOptions, mockCreateAgentSession, sessionEvents } from "../helpers/Ucodingagen10";
 
 const agent: AgentDefinition = { name: "task", description: "test", systemPrompt: "test", source: "bundled" };

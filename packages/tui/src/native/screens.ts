@@ -25,8 +25,8 @@
  * the root of the key and event paths of what it holds, so handlers on it
  * keep working.
  */
-import { logger } from "@oh-my-pi/pi-utils";
-import type { TspFrame } from "@oh-my-pi/pi-wire";
+import { logger } from "@thesiclab/trailcam-utils";
+import type { TspFrame } from "@thesiclab/trailcam-wire";
 import type { InputEvent } from "../driver/contract";
 import type { KeyEvent } from "../events";
 import type { UiNode } from "../node";

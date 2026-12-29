@@ -1,7 +1,7 @@
-import { type FetchImpl, wrapFetchForExtraCa } from "@oh-my-pi/pi-utils";
+import { type FetchImpl, wrapFetchForExtraCa } from "@thesiclab/trailcam-utils";
 import rules from "./compat/rules.json";
 
-export { isRecord } from "@oh-my-pi/pi-utils";
+export { isRecord } from "@thesiclab/trailcam-utils";
 
 /**
  * Fetch implementation for catalog discovery probes: the caller's override

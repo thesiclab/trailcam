@@ -1,12 +1,12 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The selector sheet (thinking level, queue mode, theme, accounts, plugins, …): a `picker` keyed
  * {@link PICKER_KEY} in a column. It owns the selection: `select` moves it (previewed through `onHighlight`),
  * `activate` or the `confirm` action picks, `close`/`cancel` cancels; other keypaths' events are not its own.
  */
-import { type JSXNode, read, type Reactive, type Signal, signal } from "@oh-my-pi/pi-tui";
-import type { PickerTerm } from "@oh-my-pi/pi-tui/term/painters/picker";
-import type { TspPickerAction, TspPickerColumn, TspPickerItem, TspPickerProps } from "@oh-my-pi/pi-wire";
+import { type JSXNode, read, type Reactive, type Signal, signal } from "@thesiclab/trailcam-tui";
+import type { PickerTerm } from "@thesiclab/trailcam-tui/term/painters/picker";
+import type { TspPickerAction, TspPickerColumn, TspPickerItem, TspPickerProps } from "@thesiclab/trailcam-wire";
 import { cancelKbd, confirmKbd } from "../../keys/hints";
 
 /** Key of the picker child; its events arrive at this keypath. */

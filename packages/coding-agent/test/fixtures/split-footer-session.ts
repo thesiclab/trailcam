@@ -1,8 +1,8 @@
 // Child of split-footer-pty.test.ts. Real session renderer on the test's PTY, no provider or tools.
 import { join } from "node:path";
-import { Agent } from "@oh-my-pi/pi-agent-core";
+import { Agent } from "@thesiclab/trailcam-agent-core";
 import { ModelRegistry } from "../../src/config/model-registry";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
 import { Settings } from "../../src/config/settings";
 import { AppFrame } from "../../src/modes/interactive/frame";
 import { InteractiveMode } from "../../src/modes/interactive-mode";

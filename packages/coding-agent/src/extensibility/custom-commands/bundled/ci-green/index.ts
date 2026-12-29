@@ -1,5 +1,5 @@
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { prompt } from "@oh-my-pi/pi-utils";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { prompt } from "@thesiclab/trailcam-utils";
 import type {
 	CustomCommand,
 	CustomCommandAPI,

@@ -1,7 +1,7 @@
 import { afterEach, expect, it, spyOn, vi } from "bun:test";
-import * as agentsHubDepsModule from "@oh-my-pi/pi-coding-agent/modes/agents-hub-deps";
-import { SelectorController } from "@oh-my-pi/pi-coding-agent/modes/controllers/selector-controller";
-import type { ModelBrowserSource } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/model-browser";
+import * as agentsHubDepsModule from "@thesiclab/trailcam-coding-agent/modes/agents-hub-deps";
+import { SelectorController } from "@thesiclab/trailcam-coding-agent/modes/controllers/selector-controller";
+import type { ModelBrowserSource } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/model-browser";
 import type { AgentsHubDeps, PropertyKind } from "../../../src/ui/overlays/pickers/agents-hub";
 import { attachTerminal, createInteractiveModeContext } from "../../helpers/interactive-mode-context";
 

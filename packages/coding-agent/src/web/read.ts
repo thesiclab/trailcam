@@ -1,11 +1,11 @@
-import type { FetchImpl } from "@oh-my-pi/pi-ai";
+import type { FetchImpl } from "@thesiclab/trailcam-ai";
 import {
 	Reader,
 	type ReaderHeader,
 	type ReaderOptions,
 	type ReaderOutput,
 	type ReaderResponse,
-} from "@oh-my-pi/pi-natives";
+} from "@thesiclab/trailcam-natives";
 import { ToolAbortError } from "../tools/tool-errors";
 import { browse } from "./browse";
 import { HttpSession } from "./http-session";

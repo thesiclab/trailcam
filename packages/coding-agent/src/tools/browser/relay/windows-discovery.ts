@@ -1,5 +1,5 @@
 import type { ReadableStreamDefaultReader } from "node:stream/web";
-import { isFsError, logger, untilAborted } from "@oh-my-pi/pi-utils";
+import { isFsError, logger, untilAborted } from "@thesiclab/trailcam-utils";
 import { throwIfAborted, ToolError } from "../../tool-errors";
 import type { RelayKind } from "./kind";
 import { NATIVE_HOST } from "./protocol";

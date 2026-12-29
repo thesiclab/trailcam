@@ -1,6 +1,6 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { TempDir } from "@oh-my-pi/pi-utils";
+import type { TempDir } from "@thesiclab/trailcam-utils";
 
 /** Trailcam as people start it from a checkout. */
 export const launcher = path.resolve(import.meta.dir, "../../../../trailcam");

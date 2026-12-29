@@ -3,10 +3,10 @@
  * `/plan` turns plan mode fully off without approving the draft.
  */
 import { describe, expect, it, vi } from "bun:test";
-import type { StreamFn } from "@oh-my-pi/pi-agent-core";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { cfgPlanEnabled } from "@oh-my-pi/pi-coding-agent/plan-mode/settings";
-import { USER_INTERRUPT_LABEL } from "@oh-my-pi/pi-coding-agent/session/messages";
+import type { StreamFn } from "@thesiclab/trailcam-agent-core";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { cfgPlanEnabled } from "@thesiclab/trailcam-coding-agent/plan-mode/settings";
+import { USER_INTERRUPT_LABEL } from "@thesiclab/trailcam-coding-agent/session/messages";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { useModeHarness } from "./helpers/tcodingagen19";
 

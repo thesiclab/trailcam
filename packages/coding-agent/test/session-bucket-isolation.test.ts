@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { CURRENT_SESSION_VERSION } from "@oh-my-pi/pi-coding-agent/session/session-entries";
+import { CURRENT_SESSION_VERSION } from "@thesiclab/trailcam-coding-agent/session/session-entries";
 import {
 	findSessionFiles,
 	listAllSessions,
 	listRecentProjects,
 	listRecentSessions,
-} from "@oh-my-pi/pi-coding-agent/session/session-listing";
+} from "@thesiclab/trailcam-coding-agent/session/session-listing";
 
 const SESSION_ID = "0198aaaa-0000-7000-8000-000000000001";
 const SESSION_NAME = `2026-10-15T00-00-00-000Z_${SESSION_ID}.jsonl`;

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { loadExtensions } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { ExtensionExitError, withHostGuard } from "@oh-my-pi/pi-coding-agent/extensibility/utils";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { loadExtensions } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { ExtensionExitError, withHostGuard } from "@thesiclab/trailcam-coding-agent/extensibility/utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 describe("extension loader process.exit guard (#3680)", () => {
 	let project: TempDir;
@@ -56,8 +56,8 @@ describe("extension loader process.exit guard (#3680)", () => {
 				? 'process.kill(process.pid, "SIGINT");'
 				: 'void Promise.reject(new Error("probe fatal"));';
 		return runProbe(`
-import { postmortem } from "@oh-my-pi/pi-utils";
-import { withHostGuard } from "@oh-my-pi/pi-coding-agent/extensibility/utils";
+import { postmortem } from "@thesiclab/trailcam-utils";
+import { withHostGuard } from "@thesiclab/trailcam-coding-agent/extensibility/utils";
 postmortem.installProcessHandlers();
 
 postmortem.register("probe-cleanup", reason => {
@@ -111,8 +111,8 @@ void withHostGuard(async () => {
 
 	it("keeps postmortem.quit behind the extension exit guard", async () => {
 		const { exitCode, stdout, stderr } = await runProbe(`
-import { postmortem } from "@oh-my-pi/pi-utils";
-import { withHostGuard } from "@oh-my-pi/pi-coding-agent/extensibility/utils";
+import { postmortem } from "@thesiclab/trailcam-utils";
+import { withHostGuard } from "@thesiclab/trailcam-coding-agent/extensibility/utils";
 
 try {
 	await withHostGuard(() => postmortem.quit(37));
@@ -129,16 +129,16 @@ try {
 	it("exits cleanly on Ctrl+D while deferred extension loading guards process.exit", async () => {
 		const { exitCode, stdout, stderr } = await runProbe(`
 import * as path from "node:path";
-import { Agent } from "@oh-my-pi/pi-agent-core";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { withHostGuard } from "@oh-my-pi/pi-coding-agent/extensibility/utils";
-import { InteractiveMode } from "@oh-my-pi/pi-coding-agent/modes/interactive-mode";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { initTheme } from "@oh-my-pi/pi-coding-agent/ui/theme/service";
-import { postmortem, TempDir } from "@oh-my-pi/pi-utils";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { withHostGuard } from "@thesiclab/trailcam-coding-agent/extensibility/utils";
+import { InteractiveMode } from "@thesiclab/trailcam-coding-agent/modes/interactive-mode";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { initTheme } from "@thesiclab/trailcam-coding-agent/ui/theme/service";
+import { postmortem, TempDir } from "@thesiclab/trailcam-utils";
 
 const dir = TempDir.createSync("omp-deferred-quit-");
 await Settings.init({ inMemory: true, cwd: dir.path() });
@@ -209,7 +209,7 @@ void withHostGuard(async () => {
 			);
 			const { exitCode, stdout, stderr } = await runProbe(
 				`
-import { postmortem } from "@oh-my-pi/pi-utils";
+import { postmortem } from "@thesiclab/trailcam-utils";
 postmortem.installProcessHandlers();
 postmortem.register("probe", reason => process.stdout.write(\`cleanup:\${reason}\\n\`));
 process.reallyExit = globalThis.__ompNativeReallyExit;
@@ -248,9 +248,9 @@ await Bun.sleep(10_000);
 
 	it("skips restoring stdin listeners when activeTerminalDriver() changes during withHostGuard", async () => {
 		const { exitCode, stdout, stderr } = await runProbe(`
-import { withHostGuard } from "@oh-my-pi/pi-coding-agent/extensibility/utils";
-import { activeTerminalDriver, claimTerminal, releaseTerminal } from "@oh-my-pi/pi-tui/driver/session";
-import { ProcessTerminalInput } from "@oh-my-pi/pi-tui/driver/process/terminal-input";
+import { withHostGuard } from "@thesiclab/trailcam-coding-agent/extensibility/utils";
+import { activeTerminalDriver, claimTerminal, releaseTerminal } from "@thesiclab/trailcam-tui/driver/session";
+import { ProcessTerminalInput } from "@thesiclab/trailcam-tui/driver/process/terminal-input";
 
 const fakeDriver = { stop: () => Promise.resolve() };
 

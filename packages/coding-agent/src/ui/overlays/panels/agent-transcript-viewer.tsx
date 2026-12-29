@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The Agent Hub's transcript viewer: the agent's meta (status, kind, model)
  * and Close, its transcript, a send failure, the message draft (revive or
@@ -8,10 +8,10 @@
  * rules around the header and the footer, the transcript scrolled between
  * them (j/k, g/G, PgUp/PgDn, the wheel) and following its end.
  */
-import { For, type JSXNode, untrack } from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { formatDuration, formatNumber } from "@oh-my-pi/pi-utils";
-import type { TspSpan, TspTone } from "@oh-my-pi/pi-wire";
+import { For, type JSXNode, untrack } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { formatDuration, formatNumber } from "@thesiclab/trailcam-utils";
+import type { TspSpan, TspTone } from "@thesiclab/trailcam-wire";
 import { sanitizeErrorLine } from "../../../modes/view-model/chrome/error-block";
 import { usageItems } from "../../../modes/settings";
 import { formatContextUsage } from "../../status/format";

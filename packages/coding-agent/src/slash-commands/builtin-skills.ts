@@ -1,4 +1,4 @@
-import { errorMessage, pluralize } from "@oh-my-pi/pi-utils";
+import { errorMessage, pluralize } from "@thesiclab/trailcam-utils";
 import {
 	deleteManagedSkill,
 	getManagedSkillsDir,

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The Tape (`omp.tape`, native only): the fleet over time. One lane per tray
  * item and per background job of the session, in urgency order, each holding
@@ -13,8 +13,14 @@
  * (↵ on a lane, an agent or job door), `tray.retry=<ref>` and
  * `tray.allow=<ref>:once` from the inspector.
  */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import type { TspFleetKind, TspFleetTarget, TspTapeCommand, TspTapeState, TspTrayStatus } from "@oh-my-pi/pi-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import type {
+	TspFleetKind,
+	TspFleetTarget,
+	TspTapeCommand,
+	TspTapeState,
+	TspTrayStatus,
+} from "@thesiclab/trailcam-wire";
 import { trayKey } from "./tray";
 
 /** One thing an item did, from `t0` to `t1` (open while it goes on). */

@@ -1,13 +1,13 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The `fullscreen` screen mode: every frame is an alternate-screen frame with the dock pinned to the
  * bottom and `main` in an app-owned window that follows the tail or stays anchored to a block, and
  * nothing reaches history until the shutdown flush.
  */
 import { afterEach, describe, expect, it } from "bun:test";
-import { For, type Signal, type SurfaceTemplate, settle, signal } from "@oh-my-pi/pi-tui";
-import type { ScreenMode } from "@oh-my-pi/pi-tui/term/backend";
-import { createTestTerminal, type TestTerminal, type TestTerminalOptions } from "@oh-my-pi/pi-tui/testing/terminal";
+import { For, type Signal, type SurfaceTemplate, settle, signal } from "@thesiclab/trailcam-tui";
+import type { ScreenMode } from "@thesiclab/trailcam-tui/term/backend";
+import { createTestTerminal, type TestTerminal, type TestTerminalOptions } from "@thesiclab/trailcam-tui/testing/terminal";
 
 interface Item {
 	readonly lines: readonly string[];

@@ -1,38 +1,38 @@
 /** An extension's todo backend mirrors the main session's todo list: omp commits a change, then hands the backend the whole list. */
-import type { AgentToolContext, AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { createMockModel, type MockResponse } from "@oh-my-pi/pi-ai/providers/mock";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import type { AgentToolContext, AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { createMockModel, type MockResponse } from "@thesiclab/trailcam-ai/providers/mock";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { afterEach, beforeEach, describe, expect, it, spyOn, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	EXTENSION_HANDLER_TIMEOUT_MS,
 	SESSION_SHUTDOWN_HANDLER_TIMEOUT_MS,
 	testSetExtensionHandlerTimeoutMs,
 	testSetSessionShutdownHandlerTimeoutMs,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
 import type {
 	ExtensionFactory,
 	ExtensionUIContext,
 	TodoBackendChange,
 	TodoBackendDefinition,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { SelectorController } from "@oh-my-pi/pi-coding-agent/modes/controllers/selector-controller";
-import { initializeExtensions } from "@oh-my-pi/pi-coding-agent/modes/runtime-init";
-import { type CreateAgentSessionOptions, createAgentSession } from "@oh-my-pi/pi-coding-agent/sdk";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { cfgTodoBackend } from "@oh-my-pi/pi-coding-agent/tools/settings";
-import { TodoTool, USER_TODO_EDIT_CUSTOM_TYPE } from "@oh-my-pi/pi-coding-agent/tools/todo";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { createRoot } from "@oh-my-pi/pi-tui";
-import { jsx } from "@oh-my-pi/pi-tui/jsx-runtime";
-import * as themeLoader from "@oh-my-pi/pi-tui/theme/loader";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { SelectorController } from "@thesiclab/trailcam-coding-agent/modes/controllers/selector-controller";
+import { initializeExtensions } from "@thesiclab/trailcam-coding-agent/modes/runtime-init";
+import { type CreateAgentSessionOptions, createAgentSession } from "@thesiclab/trailcam-coding-agent/sdk";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { cfgTodoBackend } from "@thesiclab/trailcam-coding-agent/tools/settings";
+import { TodoTool, USER_TODO_EDIT_CUSTOM_TYPE } from "@thesiclab/trailcam-coding-agent/tools/todo";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { createRoot } from "@thesiclab/trailcam-tui";
+import { jsx } from "@thesiclab/trailcam-tui/jsx-runtime";
+import * as themeLoader from "@thesiclab/trailcam-tui/theme/loader";
 import * as settingsWindowModule from "../src/ui/overlays/settings/settings";
-import type { TodoPhase, TodoToolDetails } from "@oh-my-pi/pi-coding-agent/tools/details/todo";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { TodoPhase, TodoToolDetails } from "@thesiclab/trailcam-coding-agent/tools/details/todo";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { createAssistantMessage, createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 import { createInteractiveModeContext } from "./helpers/interactive-mode-context";
 

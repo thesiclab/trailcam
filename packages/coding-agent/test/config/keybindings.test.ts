@@ -5,24 +5,24 @@ import * as path from "node:path";
 import {
 	getDefaultPasteImageKeys,
 	type Keybinding,
-} from "@oh-my-pi/pi-coding-agent/config/keybindings/app-keybindings";
-import type { KeybindingsConfig } from "@oh-my-pi/pi-coding-agent/config/keybindings/config-file";
-import { canonicalKeyId, type KeyId } from "@oh-my-pi/pi-coding-agent/config/keybindings/key-id";
+} from "@thesiclab/trailcam-coding-agent/config/keybindings/app-keybindings";
+import type { KeybindingsConfig } from "@thesiclab/trailcam-coding-agent/config/keybindings/config-file";
+import { canonicalKeyId, type KeyId } from "@thesiclab/trailcam-coding-agent/config/keybindings/key-id";
 import {
 	getKeybindings,
 	KeybindingsManager,
 	setKeybindings,
-} from "@oh-my-pi/pi-coding-agent/config/keybindings/keybindings";
-import { appFollowUpKeys, matchesAnyKey } from "@oh-my-pi/pi-coding-agent/config/keybindings/matchers";
-import type { KeyEvent } from "@oh-my-pi/pi-tui";
-import { decodeKey } from "@oh-my-pi/pi-tui/driver/input/keys";
+} from "@thesiclab/trailcam-coding-agent/config/keybindings/keybindings";
+import { appFollowUpKeys, matchesAnyKey } from "@thesiclab/trailcam-coding-agent/config/keybindings/matchers";
+import type { KeyEvent } from "@thesiclab/trailcam-tui";
+import { decodeKey } from "@thesiclab/trailcam-tui/driver/input/keys";
 import {
 	__resetDirsFromEnvForTests,
 	getAgentDir,
 	getProfileRootDir,
 	removeWithRetries,
 	setProfile,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { YAML } from "bun";
 
 /** The key event a terminal sends for `raw`, as the pi-tui driver decodes it. */

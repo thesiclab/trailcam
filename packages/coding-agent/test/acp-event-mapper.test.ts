@@ -2,21 +2,21 @@ import { afterAll, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import type { AssistantMessage, Model } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AcpAgent } from "@oh-my-pi/pi-coding-agent/modes/acp/acp-agent";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AssistantMessage, Model } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AcpAgent } from "@thesiclab/trailcam-coding-agent/modes/acp/acp-agent";
 import {
 	type AcpEventMapperOptions,
 	buildToolCallStartUpdate,
 	mapAgentSessionEventToAcpSessionUpdates,
 	mapToolKind,
 	normalizeReplayToolArguments,
-} from "@oh-my-pi/pi-coding-agent/modes/acp/acp-event-mapper";
-import type { AgentSession, AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import type { AgentSideConnection, SessionNotification } from "@oh-my-pi/pi-utils/acp";
+} from "@thesiclab/trailcam-coding-agent/modes/acp/acp-event-mapper";
+import type { AgentSession, AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import type { AgentSideConnection, SessionNotification } from "@thesiclab/trailcam-utils/acp";
 import { expectAcpStructure } from "./helpers/acp-schema";
 
 const arkSessionNotification = type({

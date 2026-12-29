@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * `read`: a file (or directory, image, URL, internal resource) read.
  *
@@ -11,10 +11,10 @@
  *
  * Terminal look: `read` (`src/ui/styles/tools/read.ts`), fed by {@link ReadTerm}.
  */
-import { formatBytes, sanitizeText } from "@oh-my-pi/pi-utils";
-import { type JSXNode, nativeSupports } from "@oh-my-pi/pi-tui";
-import { registerBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import { languageFromPath } from "@oh-my-pi/pi-tui/text/lang";
+import { formatBytes, sanitizeText } from "@thesiclab/trailcam-utils";
+import { type JSXNode, nativeSupports } from "@thesiclab/trailcam-tui";
+import { registerBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import { languageFromPath } from "@thesiclab/trailcam-tui/text/lang";
 import { splitUrlScheme } from "../../internal-urls/url-scheme";
 import { type ReadToolDetails, readSelectorRangeStart, splitPathAndSel } from "../../tools/details/read";
 import {
