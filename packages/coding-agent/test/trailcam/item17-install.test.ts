@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { item17StartupWarning, runItem17Install } from "../../src/trailcam/item17-install";
+import { checkItem17Host, item17StartupWarning, runItem17Install } from "../../src/trailcam/item17-install";
 
 let home: string;
 let env: NodeJS.ProcessEnv;
@@ -207,3 +207,21 @@ test("startup warns only for a connected client until Item 17 reports clear", ()
 	rmSync(state);
 	expect(item17StartupWarning(home, env)).toContain("Keys have not been checked");
 });
+
+test("the background check reports the host without blocking, and an abort ends a command that hangs", async () => {
+	const signal = new AbortController().signal;
+	expect(await checkItem17Host(home, env, signal)).toBeUndefined();
+	placeLegacyCli();
+	expect(await checkItem17Host(home, env, signal)).toBe("unknown");
+	fakeCore(true);
+	expect(await checkItem17Host(home, env, signal)).toBe("installed");
+	expect(calls()).toEqual(["legacy-status", "legacy-status", "status"]);
+
+	writeFileSync(cli, '#!/bin/sh\necho started >> "$ITEM17_TEST_LOG"\nexec /bin/sleep 60\n', { mode: 0o700 });
+	const stop = new AbortController();
+	const check = checkItem17Host(home, env, stop.signal);
+	// This loop only turns while the command runs in the background.
+	while (calls().at(-1) !== "started") await Bun.sleep(5);
+	stop.abort();
+	expect(await check).toBe("unknown");
+}, 4_000);
