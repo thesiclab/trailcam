@@ -1,0 +1,130 @@
+/** The Home page of `/item17`: its data and its rows. Where it is mounted is up to the caller. */
+import { padTo, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import type { HostState } from "./item17-install";
+
+/** Event bus channels: the page asks once when it opens, the Item 17 extension answers and sends every new reading. */
+export const ITEM17_ASK = "item17:ask";
+export const ITEM17_STATE = "item17:state";
+
+/** What the Item 17 extension reads. A value it could not read is absent, never closed, off or zero. Times are in ms. */
+export interface Item17State {
+	/** The approval service's last answer. */
+	readonly approvals?: {
+		readonly windowUntil: number | null;
+		readonly waiting: readonly { readonly who: string; readonly operation: string; readonly tier: string }[];
+	};
+	readonly sas?: { readonly on: false } | { readonly on: true; readonly until: number };
+	readonly doors?: number;
+}
+
+/** The extension's readings or, without them, what this computer says about Item 17. */
+export type Item17Home =
+	| { readonly state: Item17State }
+	| { readonly state?: undefined; readonly host: HostState | "outdated" | undefined };
+
+/** Facts and their commands stay close together on a wide terminal. */
+const MAX_WIDTH = 76;
+const LABEL = 10;
+
+export const clock = (ms: number): string => new Date(ms).toTimeString().slice(0, 5);
+
+function heading(home: Item17Home): { word: string; symbol: string; color: string; note?: string } {
+	if (home.state) {
+		if (home.state.approvals) return { word: "running", symbol: "status.enabled", color: "success" };
+		return {
+			word: "unknown",
+			symbol: "status.warning",
+			color: "warning",
+			note: "No answer from the approval service.",
+		};
+	}
+	switch (home.host) {
+		case "outdated":
+			return {
+				word: "unknown",
+				symbol: "status.warning",
+				color: "warning",
+				note: "The Item 17 extension in this session is from another release. Copy the one from this release and trust it.",
+			};
+		case "installed":
+			return {
+				word: "installed, not connected",
+				symbol: "status.warning",
+				color: "warning",
+				note: "This session runs without the Item 17 extension, so the window, Sas Mode and requests are unknown.",
+			};
+		case "incomplete":
+			return {
+				word: "partly installed",
+				symbol: "status.warning",
+				color: "warning",
+				note: "To finish, run in a terminal: trailcam item17 install",
+			};
+		default:
+			return {
+				word: home.host === "absent" ? "not installed" : "not found",
+				symbol: "status.shadowed",
+				color: "muted",
+				note: "To install it, run in a terminal: trailcam item17 install",
+			};
+	}
+}
+
+/** The page at `width`, in at most `height` rows while that leaves room for one waiting request. */
+export function item17HomeRows(
+	home: Item17Home,
+	width: number,
+	height: number,
+	theme: Theme,
+	now = Date.now(),
+	/** How to leave the page, at the end of its first row. */
+	leave = "/item17 closes",
+): string[] {
+	const inner = Math.max(1, Math.min(width - 2, MAX_WIDTH));
+	const muted = (text: string): string => theme.fg("muted", text);
+	const rows: string[] = [];
+	const add = (text: string): void => void rows.push(` ${truncate(text, inner)}`);
+	/** `command` ends the row, or takes the next one when it does not fit. */
+	const line = (text: string, command = "", indent = 0): void => {
+		const gap = inner - visibleWidth(text) - visibleWidth(command);
+		if (command && gap >= 2) return add(`${text}${" ".repeat(gap)}${muted(command)}`);
+		add(text);
+		if (command) add(`${" ".repeat(indent)}${muted(command)}`);
+	};
+	const fact = (label: string, value: string, color: string, command?: string): void =>
+		line(padTo(muted(label), LABEL) + theme.fg(color, value), command, LABEL);
+
+	const { word, symbol, color, note } = heading(home);
+	const status = theme.fg(color, `${theme.symbols.symbol(symbol)} ${word}`);
+	line(`${theme.style("strong", "Item 17")}  ${status}`, leave);
+	if (note) for (const row of wrap(muted(note), inner)) add(row);
+	if (home.state) {
+		const { approvals, sas, doors } = home.state;
+		rows.push("");
+		if (!approvals) fact("Window", "unknown", "muted");
+		else if (approvals.windowUntil !== null && approvals.windowUntil > now)
+			fact("Window", `open until ${clock(approvals.windowUntil)}`, "success");
+		else fact("Window", "closed", "text", "/window");
+		// A lease past its end is not a reading of what holds now.
+		if (!sas || (sas.on && sas.until <= now)) fact("Sas Mode", "unknown", "muted");
+		else if (sas.on) fact("Sas Mode", `on until ${clock(sas.until)}`, "warning", "/sas renew · /sas off");
+		else fact("Sas Mode", "off", "text", "/sas on");
+		fact("Doors", doors === undefined ? "unknown" : String(doors), doors === undefined ? "muted" : "text", "/doors");
+		const waiting = approvals?.waiting;
+		if (!waiting) fact("Waiting", "unknown", "muted");
+		else if (!waiting.length) fact("Waiting", "nothing", "text");
+		else {
+			fact("Waiting", `${waiting.length} for you`, "warning", "/approvals");
+			const room = Math.max(1, height - rows.length);
+			const shown = waiting.length > room ? Math.max(1, room - 1) : waiting.length;
+			for (const { who, operation, tier } of waiting.slice(0, shown)) {
+				const by = `${who} · ${tier}`;
+				const space = Math.max(Math.floor(inner / 2), inner - visibleWidth(by) - 4);
+				add(`  ${truncate(operation, space)}  ${muted(by)}`);
+			}
+			if (shown < waiting.length) add(muted(`  and ${waiting.length - shown} more`));
+		}
+	}
+	return rows;
+}

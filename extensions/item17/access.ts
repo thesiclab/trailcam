@@ -72,6 +72,8 @@ export interface Facts {
 	sas?: Sas;
 	rules?: HookRules;
 	doors: Door[];
+	/** How many doors the site has; absent when its door files are not configured or not readable. */
+	doorCount?: number;
 	keep: Keep[];
 	keys?: number;
 	missing: string[];
@@ -276,6 +278,7 @@ export function readFacts(
 		sas,
 		rules,
 		doors: doors ?? [],
+		doorCount: doors?.length,
 		keep: keep ?? [],
 		keys: k !== undefined && k >= 0 ? k : undefined,
 		missing,
@@ -488,6 +491,8 @@ export interface AccessMap {
 	failed(toolName: string, input: Record<string, unknown>, text: string): string | undefined;
 	/** The pointer to the map line a refusal is about, if any. */
 	pointer(text: string): string | undefined;
+	/** {@link Facts.doorCount} of the last reading. */
+	doorCount(): number | undefined;
 	stop(): void;
 }
 
@@ -583,6 +588,7 @@ export function accessMap(
 			const n = map.rowLine.get(best) ?? 0;
 			return `Access map, ${site.file} line ${n}: ${map.lines[n - 1].slice(2)}`;
 		},
+		doorCount: () => facts?.doorCount,
 		stop() {
 			stopped = true;
 			clearTimeout(timer);
