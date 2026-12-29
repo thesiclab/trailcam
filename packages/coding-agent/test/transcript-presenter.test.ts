@@ -121,7 +121,6 @@ describe("extension transcript presenters", () => {
 			tempDir.path(),
 			target.sessionManager,
 			modelRegistry,
-			undefined,
 			mode.settings,
 		);
 		const errors: ExtensionError[] = [];
@@ -536,7 +535,10 @@ describe("extension transcript presenters", () => {
 			expect(copied).not.toHaveBeenCalled();
 			term.feed(report(0, x, y, "m"));
 			await term.settle();
-			expect(copied.mock.calls.map(call => call[0]), `${width}: click at ${x},${y}`).toEqual([source]);
+			expect(
+				copied.mock.calls.map(call => call[0]),
+				`${width}: click at ${x},${y}`,
+			).toEqual([source]);
 			copied.mockClear();
 		}
 	});

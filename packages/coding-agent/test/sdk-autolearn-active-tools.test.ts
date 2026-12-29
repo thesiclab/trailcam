@@ -23,12 +23,6 @@ describe("createAgentSession force-included tool activation", () => {
 			active: ["read", "manage_skill"],
 		},
 		{
-			name: "activates learn beside manage_skill with local memory",
-			settings: { "autolearn.enabled": true, "memory.backend": "local" },
-			options: { toolNames: ["read"] },
-			active: ["read", "manage_skill", "learn"],
-		},
-		{
 			name: "omits manage_skill from a restricted session when auto-learn is off",
 			settings: {},
 			options: { toolNames: ["read"] },

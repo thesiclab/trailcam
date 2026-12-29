@@ -108,7 +108,6 @@ import type { ExecOptions, ExecResult } from "../../exec/exec";
 import type * as PiCodingAgent from "../../index";
 import type { LocalProtocolOptions } from "../../internal-urls/local-protocol";
 import type { LoopLimitConfig } from "../../modes/loop-limit";
-import type { MemoryRuntimeContext } from "../../memory-backend";
 import type { AsyncJobManagerApi, BackgroundJobListener } from "../../async/job-manager";
 import type { AsyncJobSnapshot, SendUserMessageOptions } from "../../session/agent-session";
 import type { ExtensionAgentAccess } from "./agent-run";
@@ -1195,8 +1194,6 @@ export interface ExtensionContext {
 		spec: ExtensionAgentSpec,
 		run: (agent: ExtensionAgentRunContext) => Promise<string>,
 	): Promise<ExtensionAgentStarted>;
-	/** Structured memory runtime for status/search/save across the configured backend. */
-	memory?: MemoryRuntimeContext;
 	/** `/annotate` as an API: build or collect annotation feedback on text and diffs. */
 	annotations: ExtensionAnnotationsAPI;
 	/**

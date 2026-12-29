@@ -306,8 +306,6 @@ import {
 	agentTranscriptStorage,
 } from "../registry/agent-registry";
 import { cfgSecretsEnabled, isSecretsScannerEnabled } from "../secrets/settings";
-import { releaseSharpshooterSession } from "../sharpshooter/backend";
-import { flushSharpshooterExtraction } from "../sharpshooter/extract";
 import { toolReadsSkillUris } from "../system-prompt";
 import { AUTO_THINKING, parseConfiguredThinkingLevel, shouldDisableReasoning } from "../thinking/levels";
 import { type ConfiguredThinkingLevel } from "../utils/render-utils";
@@ -658,7 +656,6 @@ import {
 	SessionManager,
 } from "./session-manager";
 import { customSessionStorage } from "./session-storage";
-import { SessionMemory, type SessionMemoryHost } from "./session-memory";
 import { lookupSessionTitle } from "./session-index";
 import { buildSessionMetadata } from "./session-metadata";
 import { SessionProviderBoundary, type SessionProviderBoundaryHost } from "./session-provider-boundary";
@@ -1285,8 +1282,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	readonly restrictToolNames: boolean;
 	/** Restricted session that admits its bound extensions' tools; revived restricted subagents inherit it. */
 	readonly allowRestrictedExtensionTools: boolean;
-	/** Session-start policy, independent of the selected project memory backend. */
-	readonly memoryEnabled: boolean;
 	#costGate: CostGateApi;
 	/** False for a subagent, whose gate belongs to its session tree's root. */
 	readonly #ownsCostGate: boolean;
@@ -1746,11 +1741,11 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	#postPromptTasksResolve: (() => void) | undefined = undefined;
 	#postPromptTasksAbortController = new AbortController();
 	/**
-	 * Cancels the current turn's pre-dispatch setup (memory-backend auto-recall and
-	 * other awaited preparation in {@link #prepareAgentStart}) when {@link abort} runs.
+	 * Cancels the current turn's pre-dispatch setup (the awaited preparation in
+	 * {@link #prepareAgentStart}) when {@link abort} runs.
 	 * Bumping {@link #promptGeneration} only makes the cooperative `isCurrent()` checks
-	 * return false; a blocking network recall cannot observe that until it resolves, so
-	 * Esc would otherwise stall for the full recall timeout (issue #12668).
+	 * return false; blocking work cannot observe that until it resolves, so Esc would
+	 * otherwise stall until then (issue #12668).
 	 */
 	#promptSetupAbortController: AbortController | undefined;
 	/**
@@ -1893,7 +1888,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	readonly #promptCacheDispatch = new WeakMap<Context, () => void>();
 	/** {@link #branchPromptCacheObservation}'s fold of the current branch view. */
 	#branchPromptCacheScan: BranchPromptCacheScan | undefined;
-	readonly #memory: SessionMemory;
 	readonly rawSseDebugBuffer: RawSseDebugBuffer;
 	/** The main loop's provider request in flight, traced for the transcript's connection line. */
 	readonly requests = new RequestMonitor();
@@ -2761,7 +2755,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		this.#mcpNamespaces = config.mcpNamespaces;
 		this.restrictToolNames = config.restrictToolNames === true;
 		this.allowRestrictedExtensionTools = this.restrictToolNames && config.allowRestrictedExtensionTools === true;
-		this.memoryEnabled = config.memoryEnabled ?? true;
 		this.#modelRegistry = config.modelRegistry;
 		this.#allowSessionModelFallback = config.allowSessionModelFallback === true;
 		this.#disableModelFallback = config.disableModelFallback === true;
@@ -3107,20 +3100,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			model: () => this.model,
 		};
 		this.#stats = new SessionStatsTracker(statsHost);
-		const memoryHost: SessionMemoryHost = {
-			settings: this.settings,
-			modelRegistry: this.#modelRegistry,
-			isDisposed: () => this.#isDisposed,
-			addDisposer: dispose => this.addDisposer(dispose),
-			emitNotice: (level, message, source) => this.emitNotice(level, message, source),
-			memoryBackendSession: () => this,
-			proposeHeadRefresh: () => this.#tools.proposeHeadRefresh(),
-		};
-		this.#memory = new SessionMemory(memoryHost, {
-			memoryEnabled: this.memoryEnabled,
-			memoryAgentDir: config.memoryAgentDir,
-			memoryTaskDepth: config.memoryTaskDepth,
-		});
 		// Resolve the wire service-tier per request so the Fireworks Priority
 		// toggle scopes priority to Fireworks alone, without mutating the shared
 		// session `serviceTier` that drives `/fast` and OpenAI/Anthropic priority.
@@ -3682,7 +3661,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			sharedInstructions: config.advisorSharedInstructions,
 			sharedMaxNotesPerUpdate: config.advisorSharedMaxNotesPerUpdate,
 			contextPrompt: config.advisorContextPrompt,
-			memoryPrompt: config.advisorMemoryPrompt,
 			configs: config.advisorConfigs,
 			configWarnings: config.advisorConfigWarnings,
 			configDir: config.advisorConfigDir,
@@ -8652,7 +8630,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		if (this.agent.prepareQueuedMessages === this.#prepareQueuedUserMessages) {
 			this.agent.prepareQueuedMessages = undefined;
 		}
-		this.#memory.cancelLocalMemoryStartup();
 		this.#titleGenerationAbortController.abort();
 		this.#abortAutolearnCapture();
 		this.#irc.flushPending();
@@ -8857,16 +8834,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			logger.warn("Post-prompt tasks still draining at dispose deadline", { error: String(error) });
 		}
 		await this.#drainAutolearnCapture();
-		await this.#memory.transition;
-
-		// Bound the wait for a just-fired sharpshooter extraction before dropping
-		// its subscriptions, so print-mode exits don't cut queued-delta writes.
-		const sharpshooterFlushed = flushSharpshooterExtraction(this, options.memoryFlushTimeoutMs);
-		try {
-			releaseSharpshooterSession(this);
-		} catch (error) {
-			logger.warn("Session dispose: Sharpshooter release failed", { error: String(error) });
-		}
 		const advisorRecorderClosed = this.#advisors.recorderClosed();
 		await this.#leftoverProcesses.reap();
 		releaseShellSessions(this.sessionManager.getSessionId());
@@ -8878,7 +8845,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			this.#disconnectOwnedMcp(),
 			advisorRecorderClosed,
 			this.#advisors.behaviorLogFlushed(),
-			sharpshooterFlushed,
 		]);
 		for (const result of results) {
 			if (result.status === "rejected") {
@@ -9759,40 +9725,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	 */
 	getAdvertisedPerCallModel(): PerCallModelAdvertisement {
 		return this.#tools.advertisedPerCallModel;
-	}
-
-	/** Cancels the local rollout-memory startup owned by this session. */
-	cancelLocalMemoryStartup(): void {
-		this.#memory.cancelLocalMemoryStartup();
-	}
-
-	/** Starts a new local rollout-memory generation and cancels its predecessor. */
-	beginLocalMemoryStartup(): AbortSignal {
-		return this.#memory.beginLocalMemoryStartup();
-	}
-
-	/** Releases the local startup slot if `signal` still owns it. */
-	endLocalMemoryStartup(signal: AbortSignal): void {
-		this.#memory.endLocalMemoryStartup(signal);
-	}
-
-	/**
-	 * Runs the session's initial memory backend start, called once by `createAgentSession`.
-	 * Prompts and disposal wait for it.
-	 */
-	startMemoryBackend(start: () => Promise<void>): Promise<void> {
-		return this.#memory.start(start);
-	}
-
-	/** Restart the selected memory backend for the current settings and cwd. */
-	applyMemoryBackend(): Promise<void> {
-		if (!this.memoryEnabled) return Promise.resolve();
-		return this.#memory.applyMemoryBackend();
-	}
-
-	/** Resolves once every memory-setting edit so far, and the backend transitions it started, has settled. */
-	settleMemoryBackend(): Promise<void> {
-		return this.#memory.settle();
 	}
 
 	/**
@@ -11981,8 +11913,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		}
 		laps.lap("mcpMs");
 		for (let attempt = 0; attempt < AGENT_START_POLICY_MAX_ATTEMPTS; attempt++) {
-			await this.#memory.transition;
-			laps.lap("memoryMs");
 			if (!isCurrent()) return cancelled;
 			const sourceBase = this.#tools.baseSystemPrompt;
 			const result = await this.#extensionRunner?.emitBeforeAgentStart(prompt, images, sourceBase, "prompt", typed);
@@ -19977,15 +19907,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	 */
 	setAdvisorContextPrompt(contextPrompt: string | undefined): void {
 		this.#advisors.setContextPrompt(contextPrompt);
-	}
-
-	/**
-	 * Refresh the memory backend instructions advisor sessions run against.
-	 * Store-only: live advisors pick the new value up at their next runtime
-	 * build (compaction, reset, toggle) — see `SessionAdvisors#setMemoryPrompt`.
-	 */
-	setAdvisorMemoryPrompt(memoryPrompt: string | undefined): void {
-		this.#advisors.setMemoryPrompt(memoryPrompt);
 	}
 
 	/**

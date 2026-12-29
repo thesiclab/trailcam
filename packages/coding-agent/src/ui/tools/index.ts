@@ -7,7 +7,6 @@ import "./glob";
 import "./find";
 import "./lsp";
 import "./web-search";
-import "./memory";
 import "./goal";
 import "./debug";
 import "./github";

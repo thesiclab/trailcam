@@ -1,6 +1,6 @@
 /**
  * Prompt completion for internal-url schemes (skill://, rule://, manual://,
- * local://, memory://, agent://): the composer's provider asks for candidates
+ * local://, skill://, agent://): the composer's provider asks for candidates
  * of the `scheme://` token before the caret and applies the picked one.
  */
 import { type AutocompleteItem, subsequenceMatch, subsequenceScore } from "../autocomplete/autocomplete";

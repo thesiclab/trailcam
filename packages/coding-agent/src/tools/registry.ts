@@ -63,7 +63,6 @@ import { GitlabTool } from "./gl";
 import { GlobTool } from "./glob";
 import { GrepTool } from "./grep";
 import { FindTool, isFindEnabled } from "./jfind";
-import { LearnTool } from "./learn";
 import { ManageSkillTool } from "./manage-skill";
 import { wrapToolWithMetaNotice } from "./output-meta";
 import { ReadTool } from "./read";
@@ -103,7 +102,6 @@ import { cfgExternalThinking } from "../session/settings";
 import { cfgGoalEnabled } from "../goals/settings";
 import { cfgLspEnabled } from "../lsp/settings";
 import { cfgMcpNamespaceThreshold } from "../mcp/settings";
-import { cfgMemoryBackend } from "../memory-backend/settings";
 import { cfgTaskMaxRecursionDepth } from "../task/settings";
 import type { RawSseDebugBuffer } from "../debug/raw-sse-buffer";
 import type { StructuredSubagentSchemaMode } from "../task/task-details";
@@ -668,7 +666,6 @@ export const BUILTIN_TOOLS: Record<BuiltinToolName, ToolFactory> = {
 	todo: s => new TodoTool(s),
 	web_search: s => new WebSearchTool(s),
 	write: s => new WriteTool(s),
-	learn: LearnTool.createIf,
 	manage_skill: ManageSkillTool.createIf,
 };
 
@@ -814,16 +811,13 @@ async function buildBuiltinToolPlan(
 		if (externalThinkingActive && !requestedTools.includes("think")) {
 			requestedTools.push("think");
 		}
-		// Auto-learn tools are gated by `autolearn.enabled` but must also be force-included into an explicit requestedTools
+		// `manage_skill` is gated by `autolearn.enabled` but must also be force-included into an explicit requestedTools
 		// list so a restricted top-level session whose controller/guidance is
-		// active still exposes the tools the nudge points at. Gated to top-level
+		// active still exposes the tool the nudge points at. Gated to top-level
 		// (taskDepth 0): the controller only runs there, so a subagent's explicit
 		// tool whitelist must never be silently widened with write-capable tools.
 		if (cfgAutolearnEnabled.get(session.settings) && (session.taskDepth ?? 0) === 0) {
 			if (!requestedTools.includes("manage_skill")) requestedTools.push("manage_skill");
-			if (cfgMemoryBackend.get(session.settings) === "local" && !requestedTools.includes("learn")) {
-				requestedTools.push("learn");
-			}
 		}
 	}
 	const editDisabled = cfgEditMode.get(session.settings) === "none";
@@ -869,13 +863,6 @@ async function buildBuiltinToolPlan(
 				cfgAutolearnEnabled.get(session.settings) &&
 				((session.taskDepth ?? 0) === 0 || requestedTools !== undefined)
 			);
-		if (name === "learn") {
-			return (
-				cfgAutolearnEnabled.get(session.settings) &&
-				((session.taskDepth ?? 0) === 0 || requestedTools !== undefined) &&
-				cfgMemoryBackend.get(session.settings) === "local"
-			);
-		}
 		if (name === "task") return canUseTaskTool(session);
 		return true;
 	};

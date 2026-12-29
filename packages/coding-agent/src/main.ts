@@ -101,7 +101,7 @@ import type { MCPManager } from "./mcp";
 import { cfgMcpAllowedServers } from "./mcp/settings";
 import type { InteractiveMode } from "./modes/interactive-mode";
 import { captureStartupPrivateDialogs } from "./modes/controllers/private-dialog";
-import { removedMemoryEngineNotice } from "./memory-backend/removed-engine";
+import { removedMemoryEngineNotice } from "./config/removed-memory-engine";
 import { offerForeignConfigMigration, pendingForeignConfigMigration } from "./modes/foreign-config-migration";
 import { formatSessionContinuationNotice } from "./modes/persistence-failure";
 import { claimRpcInput } from "./modes/rpc/rpc-input";
