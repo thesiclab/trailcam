@@ -12,6 +12,7 @@ This document describes operator-visible behavior for session export, sharing, c
 - [`src/session/session-manager.ts`](../packages/coding-agent/src/session/session-manager.ts)
 - [`src/export/html/index.ts`](../packages/coding-agent/src/export/html/index.ts)
 - [`src/export/share.ts`](../packages/coding-agent/src/export/share.ts)
+- [`src/export/saved-shares.ts`](../packages/coding-agent/src/export/saved-shares.ts) — saved delete tokens
 - [`src/export/custom-share.ts`](../packages/coding-agent/src/export/custom-share.ts)
 - [`src/cli/flag-tables.ts`](../packages/coding-agent/src/cli/flag-tables.ts) — restart argument rewriting
 - [`src/main.ts`](../packages/coding-agent/src/main.ts)
@@ -173,7 +174,7 @@ For headless execution, or in the TUI only when no custom share handler is found
    (`[12B IV][ciphertext+tag]`).
 4. Upload target is chosen by `share.store`:
    - **Share server** (default, `store: "blob"`) — `POST <share.serverUrl>`
-     (default `https://my.omp.sh/s`) with the raw blob, capped at 1 MB.
+     (default `https://my.trailcam.sh/s`) with the raw blob, capped at 1 MB.
      Oversized snapshots are trimmed until they fit: inline images first,
      then long strings (32,768 → 8,192 → 2,048 → 512 character caps), then
      oldest entries. If the reduced snapshot still exceeds the budget, sharing
@@ -193,6 +194,27 @@ The UI reports the share URL (plus the underlying gist URL and a truncation
 note when applicable). Headless `/share` prints the same lines. Unlike
 `/export`, `/share` works for in-memory (`--no-session`) sessions: the
 snapshot is built from live entries, no session file required.
+
+### Delete a shared snapshot
+
+`/share delete <link>` deletes a snapshot before the server removes it by itself.
+It works when the server returned a delete token with the upload. `/share` and
+`trailcam share` then print the command with the link filled in. Type it inside
+Trailcam. As a startup message (`trailcam "/share delete <link>"`, also with `-p`)
+it runs locally too; text piped through stdin always goes to the model.
+
+- The snapshot's address and token are saved in `shares.json` in the agent
+  directory, readable only by its owner. The key after `#` is not saved. Entries
+  older than 30 days are ignored, and removed at the next change of the file.
+- The token is sent only to the saved address. A pasted link that does not match
+  one is refused, and redirects are not followed.
+- The entry is removed when the server confirms the deletion or says the snapshot
+  is gone (HTTP 404 or 410). After any other answer, or without a network, it
+  stays, so the command can be tried again.
+- Without a saved token the command says why it cannot delete the link: a gist, a
+  link shared from another computer or profile, a link older than 30 days, or a
+  server that gave no token.
+- The command is left out of the prompt history, because the link holds the key.
 
 Cancellation/abort semantics in share:
 

@@ -9,6 +9,8 @@ import * as registry from "@thesiclab/trailcam-coding-agent/collab/registry";
 import { MAX_REPLICATED_PAYLOAD_BYTES } from "@thesiclab/trailcam-coding-agent/collab/replication-shrink";
 import type { CollabFrame } from "@thesiclab/trailcam-coding-agent/collab/protocol";
 import { withPrivateDialog } from "@thesiclab/trailcam-coding-agent/modes/controllers/private-dialog";
+import { beginCollabTurn, endCollabTurn } from "@thesiclab/trailcam-coding-agent/session/collab-private-turn";
+import { setPrivateChatReference } from "@thesiclab/trailcam-coding-agent/session/private-chat-reference";
 import { KeybindingsManager, setKeybindings } from "@thesiclab/trailcam-coding-agent/config/keybindings/keybindings";
 import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
 import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
@@ -374,6 +376,32 @@ describe("InteractiveMode plan review rendering", () => {
 				: [],
 		);
 		expect(mode.planModeEnabled).toBe(confirms);
+	});
+
+	it("mirrors a plan review to guests unless the turn that wrote the plan was private", async () => {
+		const requestGuestUi = vi.fn(() => null);
+		mode.collabHost = { requestGuestUi, notifyPrivateDialog() {} } as unknown as NonNullable<typeof mode.collabHost>;
+		await planReady("# Plan\n\nDo it.\n");
+		const manager = session.sessionManager;
+		const say = (content: string) =>
+			manager.appendMessage({ role: "user", content, attribution: "user", timestamp: Date.now() });
+		try {
+			setPrivateChatReference(manager, { model: "p/m", endpoint: "none", read: () => "memory" });
+			beginCollabTurn(manager);
+			say("private");
+			endCollabTurn(manager);
+			const first = await openReview();
+			expect(requestGuestUi).not.toHaveBeenCalled();
+			pressKey(mode.shell, "escape");
+			await first.settled;
+			say("public");
+			const second = await openReview();
+			expect(requestGuestUi).toHaveBeenCalled();
+			pressKey(mode.shell, "escape");
+			await second.settled;
+		} finally {
+			mode.collabHost = undefined;
+		}
 	});
 
 	it("forwards each submitted plan to the review overlay", async () => {

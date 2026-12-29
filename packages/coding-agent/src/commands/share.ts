@@ -11,7 +11,7 @@ import { getAgentDir, isEnoent } from "@thesiclab/trailcam-utils";
 import { Args, Command, Flags } from "@thesiclab/trailcam-utils/cli";
 import { shareHelp as commandHelp } from "../cli/command-help";
 import { Settings } from "../config/settings";
-import { shareSession } from "../export/share";
+import { formatShareResult, shareSession } from "../export/share";
 import { buildSecretObfuscator } from "../secrets";
 import { resolveResumableSession } from "../session/session-listing";
 import { SessionManager } from "../session/session-manager";
@@ -76,9 +76,6 @@ export default class Share extends Command {
 			store: flags.gist ? "gist" : cfgShareStore.get(settings),
 			obfuscator,
 		});
-		const lines = [`Share URL: ${result.url}`];
-		if (result.gistUrl) lines.push(`Gist: ${result.gistUrl}`);
-		if (result.truncated) lines.push("Note: large content was trimmed to fit the share size limit.");
-		console.log(lines.join("\n"));
+		console.log(formatShareResult(result, true));
 	}
 }

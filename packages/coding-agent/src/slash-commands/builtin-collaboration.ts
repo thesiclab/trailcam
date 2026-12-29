@@ -7,7 +7,7 @@ import type { CollabHost } from "../collab/host";
 import { type CollabHostSnapshot, listCollabHosts } from "../collab/registry";
 import { settings } from "../config/settings";
 import { parseExportArgs } from "../export/html/args";
-import { shareSession } from "../export/share";
+import { deleteSharedSnapshot, formatShareResult, shareSession } from "../export/share";
 import type { InteractiveModeContext } from "../modes/types";
 import { feedback } from "../modes/view-model/chrome/status-notice";
 import type { AgentSession } from "../session/agent-session";
@@ -118,6 +118,8 @@ async function toggleAdvisor(
 	}
 	return active ? "Advisor enabled." : "Advisor setting enabled, but no model is assigned to the 'advisor' role.";
 }
+
+const SHARE_USAGE = "Usage: /share [delete <link>]";
 
 const ADVISOR_TOGGLES = ["", "toggle", "on", "off"];
 const ADVISOR_USAGE = "Usage: /advisor [on|off|status|dump [raw]|configure]";
@@ -303,7 +305,21 @@ export const BUILTIN_COLLABORATION_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpe
 		name: "share",
 		icon: "share",
 		description: "Share session via an encrypted link (share server or secret gist)",
-		handle: async (_command, runtime) => {
+		acpInputHint: "[delete <link>]",
+		subcommands: subcommands({ delete: ["Delete a snapshot you shared from here", "<link>"] }),
+		subcommandOptional: true,
+		allowArgs: true,
+		handle: async (command, runtime) => {
+			const { verb, rest } = parseSubcommand(command.args);
+			if (verb) {
+				if (verb !== "delete") return usage(SHARE_USAGE, runtime);
+				try {
+					await runtime.output(await deleteSharedSnapshot(rest));
+					return;
+				} catch (err) {
+					return usage(errorMessage(err), runtime);
+				}
+			}
 			try {
 				const result = await shareSession(runtime.sessionManager, {
 					serverUrl: cfgShareServerUrl.get(runtime.settings),
@@ -311,15 +327,21 @@ export const BUILTIN_COLLABORATION_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpe
 					state: runtime.session.state,
 					obfuscator: cfgShareRedactSecrets.get(runtime.settings) ? runtime.session.obfuscator : undefined,
 				});
-				const lines = [`Share URL: ${result.url}`];
-				if (result.gistUrl) lines.push(`Gist: ${result.gistUrl}`);
-				if (result.truncated) lines.push("Note: large content was trimmed to fit the share size limit.");
-				await runtime.output(lines.join("\n"));
+				await runtime.output(formatShareResult(result));
 			} catch (err) {
 				return usage(`Failed to share session: ${errorMessage(err)}`, runtime);
 			}
 		},
-		handleTui: thenClear(ctx => ctx.handleShareCommand()),
+		handleTui: clearThen(async (ctx, command) => {
+			const { verb, rest } = parseSubcommand(command.args);
+			if (!verb) return ctx.handleShareCommand();
+			if (verb !== "delete") return ctx.showWarning(SHARE_USAGE);
+			try {
+				ctx.showStatus(await deleteSharedSnapshot(rest));
+			} catch (err) {
+				ctx.showError(errorMessage(err));
+			}
+		}),
 	},
 	{
 		name: "collab",

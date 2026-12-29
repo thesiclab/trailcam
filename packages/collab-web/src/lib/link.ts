@@ -15,6 +15,7 @@ export {
 	ENVELOPE_HEADER_LENGTH,
 	encodeBase64Url,
 	formatCollabLink,
+	generateHostSecret,
 	generateRoomId,
 	packEnvelope,
 	parseCollabLink,

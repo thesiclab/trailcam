@@ -4,6 +4,7 @@ import { prompt } from "@thesiclab/trailcam-utils";
 import contextNotesDescription from "../prompts/tools/context-notes.md" with { type: "text" };
 import contextNotesTextDescription from "../prompts/tools/context-notes-text.md" with { type: "text" };
 import newContextDescription from "../prompts/tools/new-context.md" with { type: "text" };
+import { collabSafeBranch } from "../session/collab-private-turn";
 import {
 	CONTEXT_NOTES_ENTRY_TYPE,
 	type ContextNotesEntry,
@@ -81,7 +82,7 @@ export class ContextNotesTool implements AgentTool<typeof contextNotesSchema, Co
 		const manager = getExperimentalContextSession(this.session);
 		throwIfAborted(signal);
 		if (params.text === undefined) {
-			const notes = getContextNotes(manager.getBranch());
+			const notes = getContextNotes(collabSafeBranch(manager));
 			return {
 				content: [{ type: "text", text: notes?.text ?? "No context notes are stored for this session branch." }],
 				details: notes ? { entryId: notes.entryId, text: notes.text } : { entryId: undefined, text: "" },

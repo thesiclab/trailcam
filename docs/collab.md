@@ -15,7 +15,7 @@ prints
 ```
 Collab session started!
  • Join from another terminal: trailcam join "mgAYTZwEnpRQtca0CTgn-Q.gdJUbTovD94ofDaa8YvhY0-ty16w4fn8PgB6PLnoA30"
- • or any web browser: my.omp.sh/#mgAYTZwEnpRQtca0CTgn-Q.gdJUbTovD94ofDaa8YvhY0-ty16w4fn8PgB6PLnoA30
+ • or any web browser: my.trailcam.sh/#mgAYTZwEnpRQtca0CTgn-Q.gdJUbTovD94ofDaa8YvhY0-ty16w4fn8PgB6PLnoA30
 ```
 
 The browser line is click-to-join (an OSC 8 hyperlink to the full `https://` deep link): the relay serves the web guest client at `/`, and the room id + key ride in the URL fragment. From another Trailcam (any directory, any machine), either form works:
@@ -23,7 +23,7 @@ The browser line is click-to-join (an OSC 8 hyperlink to the full `https://` dee
 Running `/collab` or `/collab view` starts or displays the active hosting session, rendering terminal/browser join links and a QR code for the browser URL. `/collab` requests control access: if the active room was started view-only, it replaces that room. `/collab view` reuses either access level and prints only the read-only link.
 
 ```
-/join my.omp.sh/#mgAYTZwEnpRQtca0CTgn-Q.gdJU…
+/join my.trailcam.sh/#mgAYTZwEnpRQtca0CTgn-Q.gdJU…
 ```
 
 The guest's previous session is restored on `/leave` (or when the host stops).
@@ -96,7 +96,7 @@ A missing registry directory means no active hosts. An unreadable or symlinked r
 Accepted by `/join <link>` and `trailcam join "<link>"`:
 
 ```
-<roomId>.<key>                                                    → default relay (wss://my.omp.sh)
+<roomId>.<key>                                                    → default relay (wss://my.trailcam.sh)
 <roomId>#<key>                                                    → legacy bare form
 host[:port]/r/<roomId>.<key>                                     → custom relay, wss:// inferred
 host[:port]/r/<roomId>#<key>                                     → legacy direct relay form
@@ -116,6 +116,14 @@ The trailing `.<key>` or `#<key>` part is the room secret, base64url-encoded, in
 - **View-only link** — the bare 32-byte key, no write token. Grants live read access only. Pre-token links parse as view-only.
 
 The room secret is dot-joined in newly generated links because RFC 3986 forbids a raw `#` inside a URL fragment; parsers still accept legacy `#` forms and `%23`-mangled legacy deep links.
+
+### Links from Trailcam 5 and older
+
+Trailcam 5 and older used `my.omp.sh`, which another project runs. While that server is up:
+
+- Its browser links (`https://my.omp.sh/#…`) still open in a browser, and `/join` and `trailcam join` still accept them.
+- Its `/share` links (`https://my.omp.sh/s/…`) still open in a browser.
+- A bare `<roomId>.<key>` link does not name its server, so it now means `my.trailcam.sh`. When one side runs Trailcam 5 or older, join with the browser link in a browser.
 
 ## End-to-end encryption
 
@@ -155,27 +163,27 @@ Set `collab.webUrl` when the browser UI is hosted separately from the websocket 
 
 ## Settings
 
-| Setting               | Default               | Meaning                                                                                                        |
-| --------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `collab.relayUrl`     | `wss://my.omp.sh`     | Relay used by `/collab` when no relay is passed inline                                                         |
-| `collab.webUrl`       | empty                 | Browser UI URL for `/collab` links; empty derives from relay; explicit `http://` is allowed only for localhost |
-| `collab.displayName`  | OS username           | Name shown to other participants                                                                               |
-| `collab.autoStart`    | `off`                 | `view` / `control`: host every interactive session as it starts and publish it to the local registry           |
-| `share.serverUrl`     | `https://my.omp.sh/s` | Share viewer/upload base used by `/share` (links are `<base>/<id>#<key>`)                                      |
-| `share.store`         | `blob`                | `/share` uploads to the blob server; `gist` uses an authenticated secret gist with blob fallback               |
-| `share.redactSecrets` | `true`                | Run the secret obfuscator over `/share` snapshots before upload                                                |
+| Setting               | Default                    | Meaning                                                                                                        |
+| --------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `collab.relayUrl`     | `wss://my.trailcam.sh`     | Relay used by `/collab` when no relay is passed inline                                                         |
+| `collab.webUrl`       | empty                      | Browser UI URL for `/collab` links; empty derives from relay; explicit `http://` is allowed only for localhost |
+| `collab.displayName`  | OS username                | Name shown to other participants                                                                               |
+| `collab.autoStart`    | `off`                      | `view` / `control`: host every interactive session as it starts and publish it to the local registry           |
+| `share.serverUrl`     | `https://my.trailcam.sh/s` | Share viewer/upload base used by `/share` (links are `<base>/<id>#<key>`)                                      |
+| `share.store`         | `blob`                     | `/share` uploads to the blob server; `gist` uses an authenticated secret gist with blob fallback               |
+| `share.redactSecrets` | `true`                     | Run the secret obfuscator over `/share` snapshots before upload                                                |
 
-## Self-hosting the relay
+## The relay
 
-The production relay is not currently distributed for self-hosting: its Go source and standalone binaries are not published. The endpoint list below documents the hosted service's network contract, not an installable release.
+`my.trailcam.sh` is run by The SiC Lab as one Cloudflare Worker. To use another server, set `collab.relayUrl` and `share.serverUrl`; it must offer the endpoints below.
 
-For local protocol development, this repository includes a source-available, WebSocket-only stand-in at [`packages/collab-web/scripts/local-relay.ts`](../packages/collab-web/scripts/local-relay.ts). Run `bun run relay` from `packages/collab-web` to listen on `ws://localhost:7466`. It implements `/r/<roomId>` but does not serve the browser client, `/share` blobs, or `/healthz`, so it is not a replacement for the production service.
+For local protocol development, this repository includes a WebSocket-only stand-in at [`packages/collab-web/scripts/local-relay.ts`](../packages/collab-web/scripts/local-relay.ts). Run `bun run relay` from `packages/collab-web` to listen on `ws://localhost:7466`. It implements `/r/<roomId>` but does not serve the browser client, `/share` blobs, or `/healthz`.
 
-The relay is a small content-blind Go service. It keeps no state beyond live connections and exposes:
+The relay never sees a key or readable session text. For a live session it stores only a hash of the host's secret, for about 7 days after the host has left. Shared snapshots are stored sealed and removed after 30 days. It exposes:
 
 - `GET /` — the static collab-web guest client (target of the `/collab` deep link),
-- `GET /r/<roomId>?role=host|guest` — WebSocket upgrade,
-- `POST /s` / `GET /s/<id>` / `GET /s/<id>/raw` — `/share` blob upload, viewer page, and blob fetch,
+- `GET /r/<roomId>?role=host|guest` — WebSocket upgrade. The host adds `Authorization: Bearer <host secret>`, a random value made for each hosted room, so that a relay can recognize the same host when it reconnects. A relay that does not use it ignores it,
+- `POST /s` / `GET /s/<id>` / `GET /s/<id>/raw` — `/share` blob upload, viewer page, and blob fetch. A server may add a `deleteToken` to its upload answer; it then accepts `DELETE /s/<id>` with `Authorization: Bearer <deleteToken>`,
 - `GET /healthz` — liveness.
 
 ## Implementation files

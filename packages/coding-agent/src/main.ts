@@ -115,6 +115,7 @@ import {
 	stopPendingStartupComposer,
 	takeStartupComposerLease,
 } from "./modes/startup-frame";
+import { isShareDelete } from "./slash-commands/helpers/parse";
 import type { SubmittedUserInput } from "./modes/types";
 import { createWarpEventBridgeExtension } from "./modes/warp-events";
 import { AgentLifecycleManager, type PersistedSubagentReviverFactory } from "./registry/agent-lifecycle";
@@ -941,7 +942,13 @@ async function runInteractiveMode(
 		);
 	}
 	for (const message of initialMessages) {
-		await reportErrors(() => submitCliPrompt(cliPromptHost, message, { streamingBehavior: "steer" }));
+		await reportErrors(async () => {
+			if (isShareDelete(message)) {
+				const { executeBuiltinSlashCommand } = await import("./slash-commands/builtin-registry");
+				// Detached: the composer may already hold text typed during startup.
+				await executeBuiltinSlashCommand(message, { ctx: mode, draftDetached: true });
+			} else await submitCliPrompt(cliPromptHost, message, { streamingBehavior: "steer" });
+		});
 	}
 	mode.settleStartupRun();
 
