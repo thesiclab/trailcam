@@ -166,7 +166,7 @@ export class ResolvedTheme implements Theme {
 	readonly #attributeOrder: readonly Attribute[];
 	readonly #options: ThemeOptions;
 
-	constructor(json: ThemeJson, options: ThemeOptions = {}) {
+	constructor(json: ThemeJson, options: ThemeOptions = {}, inheritedDark = true) {
 		this.#options = options;
 		const depth = options.depth ?? "truecolor";
 		const vars = json.vars ?? {};
@@ -176,7 +176,8 @@ export class ResolvedTheme implements Theme {
 			const value = declared[key as keyof typeof declared];
 			if (value !== undefined) colors[key] = resolveColorValue(value, vars);
 		}
-		const light = isLightColor(colors.statusLineBg);
+		// A terminal-default status line has no color to measure; keep the source theme's contrast.
+		const light = colors.statusLineBg === "" ? !inheritedDark : isLightColor(colors.statusLineBg);
 		const ansi = json.terminal?.ansi?.map(value => resolveColorValue(value, vars));
 		if (options.colorBlindMode) {
 			const added = colors.toolDiffAdded;
@@ -241,7 +242,7 @@ export class ResolvedTheme implements Theme {
 
 	/** This theme with some color keys drawn in other colors, resolved with the same options. */
 	withColors(colors: ThemeJson["colors"]): ResolvedTheme {
-		return new ResolvedTheme({ ...this.json, colors: { ...this.json.colors, ...colors } }, this.#options);
+		return new ResolvedTheme({ ...this.json, colors: { ...this.json.colors, ...colors } }, this.#options, this.dark);
 	}
 
 	/** Foreground SGR of a color key; throws for unknown keys. */

@@ -33,7 +33,7 @@ import {
 } from "@thesiclab/trailcam-tui/term/paint";
 import type { ScreenMode, SelectionMotion, TranscriptScroll } from "@thesiclab/trailcam-tui/term/backend";
 import { renderBlock } from "@thesiclab/trailcam-tui/term/render";
-import { bgSgr, fgSgr } from "@thesiclab/trailcam-tui/theme/color";
+import { BG_DEFAULT, fgSgr } from "@thesiclab/trailcam-tui/theme/color";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { getBlobsDir } from "@thesiclab/trailcam-utils";
 import { BlobStore, terminalBlobFiles } from "../../session/blob-store";
@@ -381,8 +381,7 @@ export class AppFrame {
 			page: () => {
 				if (!this.#scenic()) return undefined;
 				const theme = currentTheme();
-				const { page, ink } = labOf(theme);
-				return { bg: bgSgr(page, theme.depth), fg: fgSgr(ink, theme.depth), text: textColumns };
+				return { bg: BG_DEFAULT, fg: fgSgr(labOf(theme).ink, theme.depth), text: textColumns };
 			},
 			// Tern draws omp's session (its composer, omp roles) for this role.
 			role: "omp.session",

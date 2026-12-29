@@ -1,12 +1,11 @@
 /**
- * The SiC Lab's colors for everything under the photo, from thesiclab.ai. The page is real black in
- * the dark theme. The accent is for small things; amber means "needs you" and nothing else.
+ * The SiC Lab's colors for everything under the photo, from thesiclab.ai, on the terminal's
+ * own background. The accent is for small things; amber means "needs you" and nothing else.
  */
 import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { ResolvedTheme } from "@thesiclab/trailcam-tui/theme/theme";
 
 export interface Lab {
-	readonly page: string;
 	readonly ink: string;
 	readonly muted: string;
 	/** Rules between parts. */
@@ -25,7 +24,6 @@ export const AMBER = "#f0b13c";
 export const ON_AMBER = "#1d1503";
 
 const DARK: Lab = {
-	page: "#000000",
 	ink: "#ecebe6",
 	muted: "#a4a6ab",
 	line: "#3a3c41",
@@ -35,7 +33,6 @@ const DARK: Lab = {
 	bad: "#ff7085",
 };
 const LIGHT: Lab = {
-	page: "#ffffff",
 	ink: "#131416",
 	muted: "#55585e",
 	line: "#c9c9c4",
@@ -58,7 +55,7 @@ export function labTheme(theme: Theme): Theme {
 	if (!(theme instanceof ResolvedTheme)) return theme;
 	let out = themes.get(theme);
 	if (!out) {
-		const { page, ink, muted, line, faint, accent, good, bad } = labOf(theme);
+		const { ink, muted, line, faint, accent, good, bad } = labOf(theme);
 		out = theme.withColors({
 			text: ink,
 			muted,
@@ -93,10 +90,10 @@ export function labTheme(theme: Theme): Theme {
 			selectedBg: faint,
 			userMessageBg: faint,
 			customMessageBg: faint,
-			toolPendingBg: page,
-			toolSuccessBg: page,
-			toolErrorBg: page,
-			statusLineBg: page,
+			toolPendingBg: "",
+			toolSuccessBg: "",
+			toolErrorBg: "",
+			statusLineBg: "",
 			statusLineSep: line,
 			statusLineModel: ink,
 			statusLinePath: muted,

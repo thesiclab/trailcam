@@ -26,6 +26,14 @@ const settle = (tool: ToolCall, at: number, isError = false) => {
 const step = (...calls: ToolCall[]): Step => ({ at: calls[0]!.calledAt, calls });
 
 for (const name of ["dark", "light"]) {
+	it(`keeps ${name} lab contrast when tools and status use the terminal's background`, () => {
+		const base = loadThemeSync(name);
+		const theme = labTheme(base);
+		expect(theme.dark).toBe(base.dark);
+		for (const token of ["toolPendingBg", "toolSuccessBg", "toolErrorBg", "statusLineBg"])
+			expect(theme.bg(token, "x")).toBe("\x1b[49mx\x1b[49m");
+	});
+
 	it(`keeps ${name} syntax colors in code blocks even with plain prose`, () => {
 		const base = loadThemeSync(name);
 		const theme = labTheme(base);

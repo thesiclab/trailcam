@@ -154,7 +154,7 @@ function tabRow(node: UiNode, model: SceneModel, width: number, p: Palette, hits
 	const forms = [...more.map(text => (text ? `${title}  ${quiet(text)}` : title)), brand];
 	const fits = forms.find(form => visibleWidth(tab) + visibleWidth(form) + 6 <= width);
 	const row = ` ${tab}`;
-	return bed(fits ? `${padTo(row, width - 2 - visibleWidth(fits))}${fits}` : row, width, p.skyTop, p.ink, p);
+	return bed(fits ? `${padTo(row, width - 2 - visibleWidth(fits))}${fits}` : row, width, "", p.ink, p);
 }
 
 function stampRow(
@@ -381,7 +381,7 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 			value: String(first + views.length),
 		});
 	}
-	rows.push(bed(names, width, p.page, p.ink, p), bed(marks, width, p.page, p.ink, p));
+	rows.push(bed(names, width, "", p.ink, p), bed(marks, width, "", p.ink, p));
 	const busy = steps[busyAt];
 	rows.push(stampRow(model, trail, busy && viewAt(busyAt), busy, busyAt + 1, stand, width, p));
 	return { rows, hits };

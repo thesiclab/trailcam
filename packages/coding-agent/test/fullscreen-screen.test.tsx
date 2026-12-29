@@ -1,12 +1,62 @@
 /** @jsxImportSource @thesiclab/trailcam-tui */
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { parseHtmlForm } from "../src/tools/html-form/parse";
 import { HtmlFormDialog, HtmlFormModel } from "../src/ui/forms/html-form";
 import { initTheme } from "../src/ui/theme/service";
+import { SpeakerFrame } from "../src/ui/transcript/messages/speaker-frame";
 import { createModeTerminal, type ModeTerminal } from "./helpers/mode-terminal";
 
 const ERASE_SCROLLBACK = "\x1b[3J";
+
+for (const appearance of ["dark", "light"] as const) {
+	it(`uses the ${appearance} terminal's default background around the woods and chat`, async () => {
+		resetSettingsForTest();
+		await Settings.init({ inMemory: true });
+		const previous = currentTheme();
+		const term = createModeTerminal({ columns: 120, rows: 40 });
+		try {
+			setCurrentTheme(loadThemeSync(appearance));
+			term.frame.screen.set("fullscreen");
+			term.frame.splitDetails.set(true);
+			term.frame.shell.transcript.append(() => (
+				<SpeakerFrame speaker="user" at={() => undefined}>
+					<text>Sample prompt</text>
+				</SpeakerFrame>
+			));
+			term.frame.shell.transcript.append(() => <text>Sample response</text>);
+			await term.start();
+			await term.waitFor(rows => rows.some(row => row.includes("Sample response")));
+
+			// Inspect the cells produced by the actual driver bytes: null is default, not black or white.
+			const rows = term.screen();
+			const cell = (word: string) => {
+				const y = rows.findIndex(row => row.includes(word));
+				expect(y).toBeGreaterThanOrEqual(0);
+				return term.engine.cell(rows[y]!.indexOf(word), y)!;
+			};
+			expect(cell("Home").bg).toBeNull();
+			expect(cell("Chat").bg).not.toBeNull();
+			expect(cell("TRAILCAM").bg).toBeNull();
+			expect(cell("Each step").bg).toBeNull();
+			expect(term.engine.cell(0, 1)!.bg).not.toBeNull(); // the photo
+			expect(cell("ALL QUIET").bg).not.toBeNull();
+			expect(cell("Sample prompt").bg).toEqual({ rgb: appearance === "dark" ? 0x303237 : 0xd6d6d1 });
+			expect(cell("Sample response")).toMatchObject({
+				bg: null,
+				fg: { rgb: appearance === "dark" ? 0xecebe6 : 0x131416 },
+			});
+			expect(cell("next tab").bg).toBeNull();
+		} finally {
+			await term.frame.shell.stop();
+			term.dispose();
+			resetSettingsForTest();
+			setCurrentTheme(previous);
+		}
+	});
+}
 
 describe("fullscreen screen mode", () => {
 	let term: ModeTerminal;
