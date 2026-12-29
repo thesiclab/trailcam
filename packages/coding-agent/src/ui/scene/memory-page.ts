@@ -1,20 +1,49 @@
 /** Memory: the pages of Essence, read when the tab opens. Changing them stays with `/essence`. */
-import { signal } from "@thesiclab/trailcam-tui";
+import { type Accessor, signal } from "@thesiclab/trailcam-tui";
 import { renderMarkdownFrame } from "@thesiclab/trailcam-tui/text/markdown/index";
-import { truncate, wrap } from "@thesiclab/trailcam-tui/text/width";
-import { kinds, type ListedKind } from "../../trailcam/essence/content";
+import { wrap } from "@thesiclab/trailcam-tui/text/width";
 import type { MemoryPageEntry, MemoryPages } from "../../trailcam/essence/pages";
 import type { Shape } from "./horizon";
 import type { ScenePage } from "./page";
 
-const SHAPES: Readonly<Record<ListedKind, Shape>> = {
-	portrait: "cabin",
-	stories: "birch",
-	landscape: "hill",
-	stroke: "sign",
-	brush: "pine",
-	month: "stump",
+const LOOKS: Readonly<Record<MemoryPageEntry["kind"], readonly [Shape, fact: string, title: string]>> = {
+	portrait: ["cabin", "who I am", "Identity"],
+	landscape: ["hill", "landscape", "Landscape"],
+	stroke: ["sign", "stroke", "Stroke"],
+	month: ["stump", "sketchbook", "Sketchbook"],
 };
+
+/** Its name on the photo: a month by its own name, the portrait as the Identity it holds. */
+function nameOf({ id, kind, title }: MemoryPageEntry, year = false): string {
+	if (kind === "portrait") return "Identity";
+	const [, y, m] = /^month:(\d{4})-(\d{2})/.exec(id) ?? [];
+	if (!y) return title;
+	const at = new Date(Number(y), Number(m) - 1);
+	return at.toLocaleDateString("en", { month: "long", ...(year ? { year: "numeric" } : {}) });
+}
+
+const DAY = 86_400_000;
+
+/** A page's quiet line and its text without the lines that say the same. */
+function split({ kind }: MemoryPageEntry, text: string): { readonly about: string; readonly body: string } {
+	let body = text.replace(/^\s*# [^\n]*\n?/, "");
+	if (kind === "portrait") return { about: "/essence, then Edit Identity, changes this page", body };
+	if (kind === "month") return { about: "My running notes", body };
+	if (kind === "stroke") return { about: "", body };
+	const about: string[] = [];
+	// Only the page's own header, above its first section.
+	const end = body.search(/^## /m);
+	let head = end < 0 ? body : body.slice(0, end);
+	const rest = body.slice(head.length);
+	head = head.replace(/^About:[ \t]*(.+)\n?/m, (_, what: string) => (about.push(what.trim()), ""));
+	head = head.replace(/^Last updated:[ \t]*(\d{4})-(\d{2})-(\d{2}).*\n?/m, (_, y: string, m: string, d: string) => {
+		const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(+y, +m - 1, +d).getTime()) / DAY);
+		about.push(`Last change ${days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}`);
+		return "";
+	});
+	body = head + rest;
+	return { about: about.join(about[0]?.endsWith(".") ? " " : ". "), body };
+}
 
 type State =
 	| { readonly kind: "loading" | "off" }
@@ -30,7 +59,11 @@ export class MemoryPage implements ScenePage {
 	readonly #texts = signal<ReadonlyMap<string, string | Error>>(new Map());
 	#generation = 0;
 
-	constructor(private readonly pages: () => MemoryPages | undefined) {}
+	constructor(
+		private readonly pages: () => MemoryPages | undefined,
+		/** Ids of the pages this chat read or wrote. */
+		private readonly used: Accessor<ReadonlySet<string>> = () => new Set(),
+	) {}
 
 	readonly #entries = (): readonly MemoryPageEntry[] => {
 		const state = this.#state();
@@ -41,9 +74,11 @@ export class MemoryPage implements ScenePage {
 		count: () => this.#entries().length,
 		picked: () => Math.min(this.#pick(), this.#entries().length - 1),
 		view: (index: number) => {
-			const { kind, title } = this.#entries()[index]!;
-			const fact = kind === "portrait" ? "who I am" : kind === "month" ? "sketchbook" : kind;
-			return { name: title, fact, shape: SHAPES[kind], status: "done" as const, size: 0.6, grown: 1, lit: false };
+			const entry = this.#entries()[index]!;
+			const [shape, kind] = LOOKS[entry.kind];
+			const lit = this.used().has(entry.id);
+			const fact = lit ? "in use" : kind;
+			return { name: nameOf(entry), fact, shape, status: "done" as const, size: 0.6, grown: 1, lit };
 		},
 		pick: (index: number) => {
 			this.#pick.set(index);
@@ -89,27 +124,23 @@ export class MemoryPage implements ScenePage {
 		const say = (text: string): { rows: string[] } => ({ rows: wrap(quiet(text), width) });
 		const state = this.#state();
 		if (state.kind === "loading") return say("Opening the memory…");
-		if (state.kind === "off") return say("Essence is off in this profile. /essence turns it on.");
-		if (state.kind === "failed") return say(`The memory could not be read: ${state.why}`);
+		if (state.kind === "off") return say("Essence is off in this profile. /essence shows why and turns it on.");
+		if (state.kind === "failed") return say(`The memory could not be read: ${state.why}. /essence shows more.`);
 		const entry = this.#entries()[this.stand.picked()];
 		if (!entry) return say("The memory has no pages yet.");
+		const [, , kind] = LOOKS[entry.kind];
+		const name = nameOf(entry, true);
+		const rows = wrap(theme.style("strong", entry.kind === "portrait" ? name : `${kind}: ${name}`), width);
 		const text = this.#texts().get(entry.id);
-		return {
-			rows: [
-				theme.style("strong", truncate(entry.title, width)),
-				...wrap(
-					quiet(
-						`${kinds[entry.kind]}, page ${this.stand.picked() + 1} of ${this.#entries().length} · F7/F8 previous or next page · /essence changes it`,
-					),
-					width,
-				),
-				"",
-				...(text === undefined
-					? [quiet("Reading…")]
-					: text instanceof Error
-						? wrap(theme.fg("error", `This page could not be read: ${text.message}`), width)
-						: renderMarkdownFrame(text, width, { theme, paddingX: 0 }).rows),
-			],
-		};
+		if (text === undefined) return { rows: [...rows, "", quiet("Reading…")] };
+		if (text instanceof Error)
+			return {
+				rows: [...rows, "", ...wrap(theme.fg("error", `This page could not be read: ${text.message}`), width)],
+			};
+		const { about, body } = split(entry, text);
+		if (about) rows.push(...wrap(quiet(about), width));
+		rows.push("", ...renderMarkdownFrame(body.trim(), width, { theme, paddingX: 0, colorful: false }).rows);
+		if (this.used().has(entry.id)) rows.push("", quiet("In use in this chat."));
+		return { rows };
 	};
 }

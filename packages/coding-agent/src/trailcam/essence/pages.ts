@@ -3,15 +3,19 @@ import { getActiveProfile } from "@thesiclab/trailcam-utils/dirs";
 import { launchHome } from "../trust-store";
 import { EssenceClient, EssenceError } from "./client";
 import { EssenceProfile } from "./consent";
-import { Content, display, type ListedKind, kinds } from "./content";
+import { Content, display } from "./content";
+
+/** The kinds that stand on the tab; the others are in `/essence`. */
+const SHOWN = ["portrait", "landscape", "stroke", "month"] as const;
 
 export interface MemoryPageEntry {
 	readonly id: string;
-	readonly kind: ListedKind;
+	readonly kind: (typeof SHOWN)[number];
 	readonly title: string;
 }
 
 export interface MemoryPages {
+	/** The Identity, every landscape and stroke, and the sketchbook of this month. */
 	list(): Promise<MemoryPageEntry[]>;
 	read(id: string): Promise<string>;
 }
@@ -28,12 +32,15 @@ export function memoryPages(cwd: string, client = new EssenceClient(), home = la
 	});
 	return {
 		async list() {
+			const today = new Date();
+			const month = `month:${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
 			const out: MemoryPageEntry[] = [];
-			for (const kind of Object.keys(kinds) as ListedKind[]) {
+			for (const kind of SHOWN) {
 				for (let cursor: number | null = 0; cursor !== null;) {
 					const page = await content.list(kind, cursor);
 					for (const { id, title } of page.items)
-						out.push({ id, kind, title: display(title).replace(/\s+/gu, " ") });
+						if (kind !== "month" || id === month)
+							out.push({ id, kind, title: display(title).replace(/\s+/gu, " ") });
 					cursor = page.next;
 				}
 			}

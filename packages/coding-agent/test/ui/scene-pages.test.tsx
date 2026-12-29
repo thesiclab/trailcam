@@ -1,11 +1,21 @@
 import { beforeAll, describe, expect, it } from "bun:test";
-import { signal } from "@thesiclab/trailcam-tui";
+import { signal, type UiNode } from "@thesiclab/trailcam-tui";
+import type { Block } from "@thesiclab/trailcam-tui/term/paint";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import * as fs from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { SessionInfo } from "../../src/session/session-listing";
+import { EssenceClient } from "../../src/trailcam/essence/client";
+import { EssenceProfile } from "../../src/trailcam/essence/consent";
+import { memoryPages } from "../../src/trailcam/essence/pages";
+import type { HelperView } from "../../src/ui/dock/work-shelf";
 import { ChangesPage } from "../../src/ui/scene/changes-page";
+import { helperFacts, HelpersPage } from "../../src/ui/scene/helpers-page";
 import { HomePage, type OpenJob, type OtherWindows } from "../../src/ui/scene/home-page";
 import { MemoryPage } from "../../src/ui/scene/memory-page";
 import { type Place, Places, type ScenePage } from "../../src/ui/scene/page";
+import { savedTrees } from "../../src/ui/scene/steps";
 import { initTheme } from "../../src/ui/theme/service";
 import { ToolCall } from "../../src/ui/transcript/tool-block";
 
@@ -13,9 +23,9 @@ beforeAll(() => {
 	initTheme();
 });
 
-const text = (page: ScenePage, width = 100): string =>
+const text = (page: ScenePage, width = 100, height = 40, card: Block = { rows: [] }): string =>
 	page
-		.body({ width, height: 40, focused: true, theme: currentTheme(), paint: () => ({ rows: [] }) })
+		.body({ width, height, focused: true, theme: currentTheme(), paint: () => card })
 		.rows.map(row => Bun.stripANSI(row))
 		.join("\n");
 const press = (id: string) => ({ id, kind: "press" as const, raw: "" });
@@ -64,7 +74,8 @@ describe("home", () => {
 		const at = order.map(word => shown.indexOf(word));
 		expect(at).not.toContain(-1);
 		expect(at).toEqual(at.toSorted((a, b) => a - b));
-		expect(shown).toContain("failed just now");
+		expect(shown).toMatch(/failed \d\d:\d\d/);
+		expect(shown).toContain("It cannot be answered from here: go to its window.");
 		close();
 	});
 
@@ -72,6 +83,60 @@ describe("home", () => {
 		const { page, close } = await setup({ open: undefined, hosts: [] }, [session("old")]);
 		expect(text(page)).toContain("not known right now");
 		close();
+	});
+
+	it("draws the open request in its job's row, and leaves it to the dock without room for all of it", async () => {
+		const { page, current, close } = await setup({ open: new Set(), hosts: [] }, [session("old")]);
+		const request = {} as UiNode;
+		current.set({
+			...current(),
+			state: "waiting",
+			said: "Waits for your approval",
+			waitingSince: Date.now(),
+			request,
+		});
+		const card = { rows: ["Allow tool: bash", "Approve", "Deny"] };
+		const shown = text(page, 100, 40, card);
+		const at = ["Needs you", "waiting 0s", "Allow tool: bash", "Deny", "Resting"].map(word => shown.indexOf(word));
+		expect(at).not.toContain(-1);
+		expect(at).toEqual(at.toSorted((a, b) => a - b));
+		expect(page.holds()).toBe(request);
+		expect(text(page, 100, 4, card)).not.toContain("Approve");
+		await Bun.sleep(1);
+		expect(page.holds()).toBeUndefined();
+		close();
+	});
+
+	it("grows a tree for each step on the active branch of a saved job", async () => {
+		const dir = fs.mkdtempSync(join(tmpdir(), "trailcam-grove-"));
+		try {
+			const entry = (id: string, parentId: string | null, message: object) => ({
+				type: "message",
+				id,
+				parentId,
+				timestamp: "2026-01-01T00:00:00.000Z",
+				message,
+			});
+			const calls = (...ids: string[]) => ({
+				role: "assistant",
+				content: ids.map(id => ({ type: "toolCall", id, name: "read", arguments: {} })),
+			});
+			const file = join(dir, "job.jsonl");
+			const rows = [
+				{ type: "session", version: 3, id: "job", timestamp: "2026-01-01T00:00:00.000Z", cwd: "/work" },
+				entry("a", null, calls("1", "2")),
+				entry("b", "a", { role: "toolResult", toolCallId: "2", toolName: "read", content: [], isError: true }),
+				entry("left", "b", calls("3")),
+				entry("c", "b", calls("4")),
+			];
+			fs.writeFileSync(file, rows.map(row => `${JSON.stringify(row)}\n`).join(""));
+			expect(await savedTrees(file)).toEqual([
+				{ grown: 1, size: 0.4, failed: true },
+				{ grown: 1, size: 0.2, failed: false },
+			]);
+		} finally {
+			fs.rmSync(dir, { recursive: true, force: true });
+		}
 	});
 
 	it("opens the picked job with Enter, and not one that another window has", async () => {
@@ -114,7 +179,69 @@ describe("changes", () => {
 		expect(page.flag()).toBe("2");
 		expect(page.stand.view(0)).toMatchObject({ name: "a.ts", fact: "+2 -1" });
 		expect(page.stand.view(1)).toMatchObject({ name: "b.md", fact: "2 lines" });
+		expect(text(page)).toContain("2 added, 1 removed.");
 		expect(text(page)).toContain("more");
+		page.stand.pick(1);
+		expect(text(page)).toContain("Written whole, 2 lines.");
+		expect(text(page)).toContain("two");
+	});
+
+	it("says what will stand here while nothing changed", () => {
+		const page = new ChangesPage(
+			() => [],
+			() => "/work",
+		);
+		expect(text(page)).toBe(
+			"No files changed yet. Each changed file will stand here as a tree: more lines, taller tree.",
+		);
+	});
+});
+
+describe("helpers", () => {
+	it("shows the picked helper's task, log and result, with a fire only while it works", () => {
+		const list: HelperView[] = [
+			{ id: "Tests", status: "running", doing: "bash: Run the tests" },
+			{ id: "Callers", status: "completed" },
+		];
+		const progress = {
+			recentTools: [
+				{ tool: "grep", args: "greet", isError: true, endMs: 2 },
+				{ tool: "read", args: "greet.ts", intent: "Read the greeting", endMs: 1 },
+			],
+			toolCount: 5,
+			recentOutput: ["last line", "first line"],
+			assignment: "Find who calls greet()",
+			durationMs: 9400,
+		};
+		const facts = helperFacts({ id: "Callers", progress } as never);
+		const page = new HelpersPage(
+			() => list,
+			() => {},
+			() => facts,
+		);
+		expect(page.stand.view(0).lit).toBe(true);
+		expect(page.stand.view(1)).toMatchObject({ lit: false, fact: "done" });
+		expect(text(page)).toContain("▸ bash: Run the tests");
+		expect(text(page)).not.toContain("Result:");
+		page.stand.pick(1);
+		const shown = text(page);
+		for (const words of [
+			"Callers: Find who calls greet()",
+			"Done after 9.4s",
+			"3 earlier calls",
+			"✓ read Read the greeting",
+			"✗ grep greet",
+			"Result: first line",
+		])
+			expect(shown).toContain(words);
+	});
+
+	it("says what will stand here while there are none", () => {
+		const page = new HelpersPage(
+			() => [],
+			() => {},
+		);
+		expect(text(page)).toBe("No helpers yet. Each one will pitch a tent here, with a fire while it works.");
 	});
 });
 
@@ -131,11 +258,63 @@ describe("memory", () => {
 		expect(text(page)).not.toContain("Mabus");
 	});
 
+	it("lights what this chat uses and says a landscape's own header in words", async () => {
+		const page = new MemoryPage(
+			() => ({
+				list: async () => [
+					{ id: "landscape:shop", kind: "landscape", title: "Shop" },
+					{ id: "stroke:pr", kind: "stroke", title: "Open a PR" },
+				],
+				read: async () =>
+					"# Shop\n\nLast updated: 2020-01-02\nTriggers: shop\nAbout: The web shop.\n\n## Now\n\nOpen.\n",
+			}),
+			() => new Set(["landscape:shop"]),
+		);
+		const close = page.open();
+		await Bun.sleep(5);
+		expect(page.stand.view(0)).toMatchObject({ lit: true, fact: "in use", shape: "hill" });
+		expect(page.stand.view(1)).toMatchObject({ lit: false, fact: "stroke", shape: "sign" });
+		expect(text(page)).toMatch(/^Landscape: Shop\nThe web shop\. Last change \d+ days ago\n/);
+		expect(text(page)).not.toContain("Last updated:");
+		close();
+	});
+
+	it("lists the Identity, landscapes, strokes and only this month's sketchbook, and nothing while off", async () => {
+		const home = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "trailcam-pages-")));
+		try {
+			const cwd = join(home, "project");
+			const now = new Date();
+			const month = `month:${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+			const ids: Record<string, string[]> = {
+				portrait: ["portrait"],
+				landscape: ["landscape:shop"],
+				stroke: ["stroke:pr"],
+				month: ["month:2020-01", month],
+			};
+			const asked: string[] = [];
+			const client = new EssenceClient(async request => {
+				const kind = String(request.args.kind);
+				asked.push(`${request.op} ${kind}`);
+				const items = ids[kind]!.map(id => ({ id, title: id }));
+				return { v: 1, id: request.id, ok: true, result: { items, nextCursor: null } };
+			});
+			expect(memoryPages(cwd, client, home)).toBeUndefined();
+			const profile = new EssenceProfile(home, undefined, cwd);
+			fs.mkdirSync(profile.freshPath, { recursive: true, mode: 0o700 });
+			await profile.save(undefined, { mode: "fresh", scope: "personal", learning: false, path: profile.freshPath });
+			const listed = await memoryPages(cwd, client, home)!.list();
+			expect(listed.map(({ id }) => id)).toEqual(["portrait", "landscape:shop", "stroke:pr", month]);
+			expect(asked).toEqual(Object.keys(ids).map(kind => `browse.list ${kind}`));
+		} finally {
+			fs.rmSync(home, { recursive: true, force: true });
+		}
+	});
+
 	it("says that Essence is off, and why it could not be read", async () => {
 		const off = new MemoryPage(() => undefined);
 		off.open();
 		await Bun.sleep(5);
-		expect(text(off)).toContain("Essence is off");
+		expect(text(off)).toContain("Essence is off in this profile. /essence shows why");
 		const broken = new MemoryPage(() => {
 			throw new Error("unsafe store");
 		});
