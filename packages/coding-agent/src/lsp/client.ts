@@ -13,6 +13,7 @@ import {
 	stableStringifyJson,
 	untilAborted,
 } from "@oh-my-pi/pi-utils";
+import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
 import { encodeMessageFrame, readFramedMessages } from "../jsonrpc/message-framing";
 import { ToolAbortError, ToolError, throwIfAborted } from "../tools/tool-errors";
 import { resolveSyscallTarget } from "../tools/path-utils";
@@ -288,7 +289,7 @@ async function connectSharedLspTransport(opts: {
 			cwd: opts.cwd,
 			env: opts.env,
 			initializationOptions: opts.initializationOptions,
-			spawnEnv: workerEnvFromParent(opts.env),
+			spawnEnv: { ...commandEnv(workerEnvFromParent()), ...opts.env },
 		};
 		// `acquire` and `open` are quick and not abortable: an abandoned answer would leave a
 		// reservation or lease this process can never drop. Abort is checked between steps.
@@ -1841,7 +1842,7 @@ export async function getOrCreateClient(
 				cwd,
 				stdin: "pipe",
 				detached: process.platform !== "win32",
-				env: env ? { ...Bun.env, ...env } : undefined,
+				env: env ? { ...commandEnv(Bun.env), ...env } : undefined,
 			});
 
 		const projectLoad = createProjectLoad();

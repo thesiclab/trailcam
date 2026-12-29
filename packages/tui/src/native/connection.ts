@@ -22,7 +22,6 @@ import {
 	TSP_DEFAULT_CREDITS,
 	TSP_KINDS,
 	TSP_VERSION,
-	type TspAudioEndpoint,
 	type TspEvent,
 	type TspReply,
 	type TspVerb,
@@ -105,12 +104,6 @@ export interface TspConnectOptions extends TspHelloOptions {
 type EventListener = (event: TspEvent) => void;
 type ReplyListener = (reply: TspReply) => void;
 
-/** The remote viewers that can host this pane's live audio (the latest `audio-endpoints` event). */
-export interface TspAudioEndpoints {
-	readonly endpoints: readonly TspAudioEndpoint[];
-	readonly active?: string;
-}
-
 /**
  * Where a connection's `hello` stands: `assumed` ({@link TspConnection.assume},
  * no reply yet), `confirmed` (the terminal's reply governs the connection), or
@@ -145,11 +138,6 @@ export class TspConnection {
 	readonly visible: Signal<boolean>;
 	/** The window reads and shows this pane's checkout itself (the `checkout` event): no git or pull-request read here. */
 	readonly checkout: Signal<boolean>;
-	/**
-	 * The latest `audio-endpoints` event (sent once the program lists `live-audio`), kept so a reader
-	 * that starts after it arrived still sees it; undefined before any.
-	 */
-	readonly audioEndpoints: Signal<TspAudioEndpoints | undefined>;
 	readonly #features: Signal<ReadonlySet<string>>;
 	readonly #reader = new TspChunkReader();
 	readonly #listeners = new Set<EventListener>();
@@ -182,7 +170,6 @@ export class TspConnection {
 		this.reduceMotion = signal(hello.reduceMotion === true);
 		this.visible = signal(true);
 		this.checkout = signal(false);
-		this.audioEndpoints = signal<TspAudioEndpoints | undefined>(undefined);
 		this.#features = signal<ReadonlySet<string>>(new Set(hello.features ?? []));
 		this.#kinds = signal<ReadonlySet<string>>(new Set(hello.kinds));
 		this.#unsubscribe = driver.onInput(event => this.#onInput(event));
@@ -444,12 +431,6 @@ export class TspConnection {
 				break;
 			case "checkout":
 				this.checkout.set(event.shown);
-				break;
-			case "audio-endpoints":
-				this.audioEndpoints.set({
-					endpoints: event.endpoints,
-					...(event.active === undefined ? {} : { active: event.active }),
-				});
 				break;
 			case "gone":
 				for (const id of event.ids) {

@@ -8,6 +8,7 @@
 
 ### Removed
 
+- Removed `speechModelSupportsFormat` and the `duringLiveCall` message field, which only voice used ([#727](https://github.com/thesiclab/trailcam/issues/727)).
 - The auth gateway no longer serves `/v1/spotlight` ([#617](https://github.com/thesiclab/trailcam/issues/617)).
 - Removed the `stencil` provider's usage, saved resets, speed header and `stencil-systemone` judge, and the WebSocket delta tunnel only it used: the `deltaTunnel` option and the auth gateway's `/v1/tunnel` ([#618](https://github.com/thesiclab/trailcam/issues/618)).
 

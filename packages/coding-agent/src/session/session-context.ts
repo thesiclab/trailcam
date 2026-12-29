@@ -1,11 +1,5 @@
 import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import {
-	customMessageEntryMessage,
-	isUserRequestEntry,
-	liveTranscriptEntryMessage,
-	textContent,
-} from "./transcript/transcript-entry";
-import { LIVE_TRANSCRIPT_ENTRY_TYPE } from "./transcript/messages";
+import { customMessageEntryMessage, isUserRequestEntry, textContent } from "./transcript/transcript-entry";
 import { titleTextFromSkillPrompt } from "./transcript/skill-title-input";
 import { diagnosticTranscriptMessage } from "./diagnostic-transcript";
 import {
@@ -31,7 +25,6 @@ import {
 	INTERRUPTED_THINKING_MESSAGE_TYPE,
 	isEmptyErrorTurn,
 	isUserWrittenPrompt,
-	liveVoiceScopeChange,
 	PLAN_MODE_CONTEXT_MESSAGE_TYPE,
 	PREWALK_PLAN_MESSAGE_TYPE,
 	REWIND_REPORT_MESSAGE_TYPE,
@@ -247,8 +240,6 @@ export interface BuildSessionContextOptions {
 	diagnosticTranscript?: boolean;
 	/** In transcript mode, elide entries replaced by the latest compaction. */
 	collapseCompactedHistory?: boolean;
-	/** In the interactive replay only, project finished voice turns from journal metadata. */
-	includeLiveTranscript?: boolean;
 	/**
 	 * Tool calls the live agent loop is still executing. They count as paired, so a
 	 * mid-turn rebuild keeps the in-flight assistant turn; the loop appends their results.
@@ -288,10 +279,7 @@ function savedRetainedPromptBudget(preserveData: Record<string, unknown> | undef
 }
 
 /** Options for `AgentSession.buildTranscriptSessionContext` (via `SessionProviderBoundary`). */
-export interface TranscriptSessionContextOptions extends Pick<
-	BuildSessionContextOptions,
-	"collapseCompactedHistory" | "includeLiveTranscript"
-> {
+export interface TranscriptSessionContextOptions extends Pick<BuildSessionContextOptions, "collapseCompactedHistory"> {
 	/**
 	 * Keep the unpaired tool calls of the turn the agent loop is still executing,
 	 * so a mid-turn rebuild keeps them routable. Calls left unpaired by earlier
@@ -706,9 +694,6 @@ export function buildBranchContext(
 				isIdleCompactionMarkerInfo(entry.data.marker)
 			) {
 				pushMessage(createCompactionMarker(entry.data.marker, entry.timestamp));
-			} else if (options.includeLiveTranscript && entry.customType === LIVE_TRANSCRIPT_ENTRY_TYPE) {
-				const message = liveTranscriptEntryMessage(entry.data, entry.timestamp);
-				if (message) pushMessage(message);
 			}
 		} else if (entry.type === "branch_summary" && entry.summary && !rewindSummaryIds.has(entry.id)) {
 			pushMessage(createBranchSummaryMessage(entry.summary, entry.fromId, entry.timestamp));
@@ -858,25 +843,6 @@ export function buildBranchContext(
 				historyRewriteAt,
 			},
 		);
-		// A live-ended notice paired with a kept prompt belongs to the tail,
-		// not to the summarized prefix. Rebuild the converter state at the cut
-		// so that the kept answer (including signed thinking) replays unchanged.
-		if (!options?.transcript) {
-			for (let i = retainedStart - 1; i > resetBoundaryIdx; --i) {
-				const entry = path[i];
-				const message =
-					entry.type === "message"
-						? entry.message
-						: entry.type === "custom_message"
-							? customMessageEntryMessage(entry)
-							: undefined;
-				const change = message && liveVoiceScopeChange(message);
-				if (change !== undefined) {
-					if (change) compactionSummaryMsg.liveVoiceOpen = true;
-					break;
-				}
-			}
-		}
 		// Agent context (non-transcript): summary first so the LLM sees the
 		// compacted context before recent messages.
 		if (!options?.transcript) {

@@ -47,6 +47,7 @@ import {
 	parseFrontmatter as parseOmpFrontmatter,
 	prompt,
 } from "@oh-my-pi/pi-utils";
+import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
 import legacyAvailableSkillsTemplate from "./legacy-pi-available-skills.md" with { type: "text" };
 import { getPackageDir as getOmpPackageDir } from "../config";
 import { formatKeyHints } from "../ui/keys/hints";
@@ -546,11 +547,12 @@ export function createBashToolDefinition(cwd: string, options?: BashToolOptions)
 			const rawCommand = stringField(params, "command") ?? "";
 			const command = options?.commandPrefix ? `${options.commandPrefix}\n${rawCommand}` : rawCommand;
 			const timeout = numberField(params, "timeout");
-			const spawn = options?.spawnHook?.({ command, cwd, env: process.env });
+			const env = commandEnv(process.env);
+			const spawn = options?.spawnHook?.({ command, cwd, env });
 			if (options?.operations) {
 				return executeLegacyBashOperations(
 					options.operations,
-					{ command: spawn?.command ?? command, cwd: spawn?.cwd ?? cwd, env: spawn?.env ?? process.env },
+					{ command: spawn?.command ?? command, cwd: spawn?.cwd ?? cwd, env: spawn?.env ?? env },
 					timeout,
 					signal,
 					onUpdate,

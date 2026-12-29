@@ -2,8 +2,8 @@
  * Composer behaviour beyond the corpus: submission (atoms expanded, the
  * submit transform), extension hooks, the shape registry, undo and Vim.
  */
-import { describe, expect, test, vi } from "bun:test";
-import { createRoot, setNativeRenderingForTest, signal } from "@oh-my-pi/pi-tui";
+import { describe, expect, test } from "bun:test";
+import { createRoot, setNativeRenderingForTest } from "@oh-my-pi/pi-tui";
 import { bubbleEvent, pathTo } from "@oh-my-pi/pi-tui/dispatch";
 import { corpusEnvironment } from "@oh-my-pi/pi-tui/testing/corpus";
 import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
@@ -72,28 +72,6 @@ describe("editing chords", () => {
 		expect(composer.text()).toBe("a b\nxab");
 	});
 
-	test("rebound jump takes a space as a target, even with space bound to dictation", () =>
-		withKeybindings({ "tui.editor.jumpForward": "f2" }, () => {
-			const { composer, type } = make({ text: "one two" });
-			composer.setSpaceHold(["space"], { enabled: () => true, onStart() {}, onEnd() {} });
-			type("\x01", "\x1bOQ", " ");
-			expect(composer.cursor()).toBe(3);
-			expect(composer.text()).toBe("one two");
-		}));
-
-	test("a dictation in progress keeps the draft through user submits, but its own submit trigger still works", () => {
-		const busy = signal(true);
-		const { composer, type, sent } = make({ text: "speaking", dictating: busy });
-		type("\r");
-		composer.field.handlers.onSend?.("other", { type: "send", key: "input", text: "other" });
-		expect(composer.text()).toBe("speaking");
-		expect(sent).toEqual([]);
-		composer.submit();
-		busy.set(false);
-		type("ready", "\r");
-		expect(sent).toEqual(["speaking", "ready"]);
-	});
-
 	test("when Enter makes new lines and Shift+Enter sends, backslash + Enter sends without the backslash", () =>
 		withKeybindings({ "tui.input.newLine": "enter", "tui.input.submit": "shift+enter" }, () => {
 			const { composer, type, sent } = make();
@@ -112,12 +90,6 @@ describe("raw field selection", () => {
 		sendPaste(composer.node, composer.field, lines(14));
 		type("!");
 		expect(composer.expandedText()).toBe(`${lines(14)} !`);
-	});
-	test("a push-to-talk candidate types over the selection before a hold is recognized", () => {
-		const { composer, type } = make({ text: "draft" });
-		composer.setSpaceHold(["space"], { enabled: () => true, onStart() {}, onEnd() {} });
-		type(SELECT_ALL, " ", "x");
-		expect(composer.text()).toBe(" x");
 	});
 	test("an outside draft change does not revive a previous selection on undo", () => {
 		const { composer, type } = make({ text: "draft" });
@@ -261,22 +233,10 @@ test("redo: keeps the caret within the draft after redoing a deletion", () => {
 	expect([composer.text(), composer.cursor()]).toEqual(["ab", 2]);
 });
 
-test("undo and redo keep live dictation out of history", () => {
-	const { composer, type } = make();
-	type("one two", "\x1f");
-	composer.setVolatileText("preview");
-	type("\x1e", "\x1f");
-	expect(composer.text()).toBe("one preview");
-	composer.clearVolatileText();
-	type("\x1e");
-	expect(composer.text()).toBe("one two");
-});
-
 describe("the space a Tab word accept adds", () => {
-	/** Tab-accept `er` after `The weath`, then type `keys`; `setup` runs on the composer first. */
-	const accept = (keys: string[], setup?: (composer: Composer) => void): Composer => {
+	/** Tab-accept `er` after `The weath`, then type `keys`. */
+	const accept = (keys: string[]): Composer => {
 		const { composer, type } = make();
-		setup?.(composer);
 		composer.setWordCompletion({
 			revision: () => 0,
 			getWordCompletion: (lines, line, col) => ((lines[line] ?? "").slice(0, col).endsWith("weath") ? "er" : null),
@@ -300,13 +260,6 @@ describe("the space a Tab word accept adds", () => {
 
 	test("undo after punctuation took its place restores the word and the space", () => {
 		expect(accept(["?", "\x1f"]).text()).toBe("The weather ");
-	});
-
-	test("a space typed through push-to-talk's key is dropped too", () => {
-		const composer = accept([" ", "i"], composer =>
-			composer.setSpaceHold(["space"], { enabled: () => true, onStart() {}, onEnd() {} }),
-		);
-		expect(composer.text()).toBe("The weather i");
 	});
 });
 
@@ -729,40 +682,6 @@ describe("IME-safe cursor layout", () => {
 	});
 });
 
-describe("push-to-talk mic glyph", () => {
-	const MIC = "M";
-	const last = (composer: Composer) => rows(composer, 20).at(-1) ?? "";
-
-	test("takes the caret's cell at the end of the draft when the hardware cursor marks the caret", () => {
-		const { composer } = make({ text: "hi", caret: "terminal" });
-		expect(last(composer)).not.toContain(MIC);
-		composer.setCaretGlyph(MIC);
-		expect(last(composer)).toContain(`hi${MIC}`);
-		composer.setCaretGlyph(undefined);
-		expect(last(composer)).not.toContain(MIC);
-	});
-
-	test("takes the caret's cell in Vim normal mode, where the end-of-line caret is a block", () => {
-		const { composer, type } = make({ vim: true });
-		type("\x1b");
-		expect(last(composer)).not.toContain(MIC);
-		composer.setCaretGlyph(MIC);
-		expect(last(composer)).toContain(MIC);
-	});
-
-	test("hides the hardware cursor while it shows and brings it back after", () => {
-		const { composer } = make({ text: "hi", caret: "terminal" });
-		const env = corpusEnvironment("dark");
-		env.setFocus(composer.field);
-		const cursor = () => paintNode(env, composer.node, 20).cursor;
-		expect(cursor()).toBeDefined();
-		composer.setCaretGlyph(MIC);
-		expect(cursor()).toBeUndefined();
-		composer.setCaretGlyph(undefined);
-		expect(cursor()).toBeDefined();
-	});
-});
-
 describe("the slash menu's Trailcam group", () => {
 	const ours = (value: string): AutocompleteItem => ({
 		value,
@@ -837,77 +756,5 @@ describe("the slash menu's Trailcam group", () => {
 		const rows = painted(composer);
 		expect(rows).toHaveLength(1);
 		expect(rows[0]).toContain("settings");
-	});
-});
-
-describe("push-to-talk where Tern reports holds", () => {
-	function hosted(options: ComposerOptions = {}, keys: readonly string[] = ["space"]) {
-		const made = make(options);
-		const feature = signal(true);
-		const enabled = signal(true);
-		const events: string[] = [];
-		made.composer.setSpaceHold(keys, {
-			enabled: () => enabled(),
-			hosted: () => feature(),
-			onStart: () => events.push("start"),
-			onEnd: () => events.push("end"),
-		});
-		const hold = (on: boolean, key = "space") =>
-			made.composer.field.handlers.onHold?.({ type: "hold", key: "input", held: key, on });
-		const listed = () => (made.composer.field.props() as { hold?: readonly string[] }).hold;
-		return { ...made, feature, enabled, events, hold, listed };
-	}
-
-	test("a held Space takes back the space its press typed and starts; its end stops", () => {
-		const { composer, type, events, hold } = hosted({ text: "hi" });
-		type(" ");
-		expect(composer.text()).toBe("hi ");
-		hold(true);
-		expect(composer.text()).toBe("hi");
-		expect(events).toEqual(["start"]);
-		hold(false);
-		hold(false);
-		expect(events).toEqual(["start", "end"]);
-	});
-
-	test("a hold keeps the space when the draft changed after it was typed", () => {
-		const { composer, type, events, hold } = hosted({ text: "hi" });
-		type(" ", "x");
-		hold(true);
-		expect(composer.text()).toBe("hi x");
-		expect(events).toEqual(["start"]);
-	});
-
-	test("Space presses at auto-repeat cadence keep typing and start nothing; without the feature the cadence does", () => {
-		const now = vi.spyOn(performance, "now").mockReturnValue(1000);
-		const { composer, type, events, feature } = hosted();
-		try {
-			type(" ", " ", " ", " ");
-			expect(composer.text()).toBe("    ");
-			expect(events).toEqual([]);
-			feature.set(false);
-			type(" ", " ", " ", " ");
-			expect(composer.text()).toBe("    ");
-			expect(events).toEqual(["start"]);
-		} finally {
-			composer.setSpaceHold([], undefined);
-			now.mockRestore();
-		}
-	});
-
-	test("the field lists the keys, in Tern's names, exactly while push-to-talk applies", () => {
-		const { type, feature, enabled, listed } = hosted({ vim: true }, ["space", "ctrl+super+pageUp"]);
-		expect(listed()).toEqual(["space", "ctrl+cmd+page_up"]);
-		type("\x1b");
-		expect(listed()).toBeUndefined();
-		type("i");
-		expect(listed()).toEqual(["space", "ctrl+cmd+page_up"]);
-		enabled.set(false);
-		expect(listed()).toBeUndefined();
-		enabled.set(true);
-		feature.set(false);
-		expect(listed()).toBeUndefined();
-		const off = hosted({}, []);
-		expect(off.listed()).toBeUndefined();
 	});
 });

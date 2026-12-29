@@ -1,4 +1,5 @@
 import { getSafeProjectCwd } from "@oh-my-pi/pi-utils";
+import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
 import type { BlobDestinationId } from "./destinations";
 import type { BlobPublication, BlobUploadRequest, RemoteDeleteAction } from "./publication";
 
@@ -37,8 +38,9 @@ export interface DestinationProcessContext {
 export function destinationSpawnContext(context: DestinationProcessContext | undefined): DestinationProcessContext {
 	if (context) return context;
 	const env: Record<string, string> = {};
-	for (const name in Bun.env) {
-		const value = Bun.env[name];
+	const base = commandEnv(Bun.env);
+	for (const name in base) {
+		const value = base[name];
 		if (value !== undefined) env[name] = value;
 	}
 	return { env, cwd: getSafeProjectCwd() };

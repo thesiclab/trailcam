@@ -7,13 +7,7 @@ import { spec } from "./helpers/ucatalog2";
 const probe = (provider: string, api: Api, id = "policy-probe") => buildModel(spec(api, provider, id));
 
 test.each([
-	// Local speech, dictation, and tiny role candidates.
-	["local", "phonon-31m", "tts"],
-	["local", "fluid-speech-pro", "stt"],
-	["local", "parakeet-tdt-0.6b-v2", "stt"],
-	["local", "gigaam-multilingual-v2", "stt"],
-	["local", "nemotron-streaming-en-0.6b", "stt"],
-	["local", "whisper-large-v3-turbo", "stt"],
+	// Local tiny role candidates.
 	["local", "lfm2.5-230m", "tiny"],
 	// Hosted seeds keep the kinds their dedicated runners require.
 	["openai-codex", "gpt-image-2", "image"],

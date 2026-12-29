@@ -24,6 +24,7 @@ import type { AssistantMessage, UserContentBlock } from "@oh-my-pi/pi-ai";
 import { dropToolCallReasoningDetail } from "@oh-my-pi/pi-ai/providers/openai-completions";
 import { dropReasoningDetailsEnvelopes } from "@oh-my-pi/pi-ai/utils/reasoning-source";
 import { $which, isRecord, logger } from "@oh-my-pi/pi-utils";
+import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
 import { DEFAULT_SHARE_URL } from "@oh-my-pi/pi-wire";
 import { $ } from "bun";
 import { obfuscateToolArguments } from "../secrets/message-transform";
@@ -685,7 +686,7 @@ function capLongStrings(value: unknown, cap: number): void {
 /** Create a secret gist holding base64 of the sealed blob; null when `gh` is unusable. */
 async function tryCreateGist(sealed: Uint8Array): Promise<{ id: string; url: string } | null> {
 	if (!$which("gh")) return null;
-	const auth = await $`gh auth status`.quiet().nothrow();
+	const auth = await $`gh auth status`.env(commandEnv(process.env)).quiet().nothrow();
 	if (auth.exitCode !== 0) {
 		logger.debug("share: gh present but not authenticated; falling back to share server");
 		return null;
@@ -695,7 +696,7 @@ async function tryCreateGist(sealed: Uint8Array): Promise<{ id: string; url: str
 	try {
 		const file = path.join(dir, GIST_FILENAME);
 		await Bun.write(file, Buffer.from(sealed).toString("base64"));
-		const result = await $`gh gist create --public=false ${file}`.quiet().nothrow();
+		const result = await $`gh gist create --public=false ${file}`.env(commandEnv(process.env)).quiet().nothrow();
 		if (result.exitCode !== 0) {
 			logger.warn("share: gist creation failed; falling back to share server", {
 				stderr: result.stderr.toString("utf-8").trim().slice(0, 500),

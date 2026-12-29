@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { getAgentCacheDir, isEnoent, ptree, withFileLock, writeRuntimeManifest } from "@oh-my-pi/pi-utils";
+import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
 import { ToolError } from "../../tools/tool-errors";
 import { trackDownload } from "../../downloads/activity";
 import { resolveExecutablePath } from "../../subprocess/worker-client";
@@ -150,7 +151,8 @@ export async function installJsPackages(options: InstallJsPackagesOptions): Prom
 					// In a compiled distribution the resolved executable is omp.
 					// BUN_BE_BUN re-enters Bun's real package-manager
 					// CLI instead of recursively dispatching omp's command parser.
-					env: { ...Bun.env, BUN_BE_BUN: "1" },
+					// An install into the project follows the project's own Bun settings.
+					env: { ...(mode === "project" ? commandEnv(Bun.env) : Bun.env), BUN_BE_BUN: "1" },
 					signal: options.signal,
 					allowNonZero: true,
 					stderr: "full",

@@ -680,7 +680,6 @@ export class ExtensionRunner {
 	#setSkillHiddenFn: ExtensionContextActions["setSkillHidden"] = async () => {};
 	#getContextBreakdownFn: () => Promise<ContextBreakdown | undefined> = async () => undefined;
 	#runEphemeralTurnFn?: ExtensionContextActions["runEphemeralTurn"];
-	#startLiveFn?: ExtensionContextActions["startLive"];
 	#ephemeralTurnBlocker = new AsyncLocalStorage<string | undefined>();
 	#asyncJobs?: ExtensionAsyncJobAccess;
 	/** Closers of `ctx.startAgent` agents that outlive their turns; run at session shutdown. */
@@ -1087,7 +1086,6 @@ export class ExtensionRunner {
 		this.#setSkillHiddenFn = contextActions.setSkillHidden;
 		this.#getContextBreakdownFn = contextActions.getContextBreakdown ?? (async () => undefined);
 		this.#runEphemeralTurnFn = contextActions.runEphemeralTurn;
-		this.#startLiveFn = contextActions.startLive;
 
 		// Command context actions (optional, only for interactive mode)
 		if (commandContextActions) {
@@ -2255,7 +2253,6 @@ export class ExtensionRunner {
 						return await this.#ephemeralTurnBlocker.run("ephemeral turn", () => runEphemeralTurn(request));
 					}
 				: undefined,
-			startLive: this.#startLiveFn,
 			startAsyncJob: jobHost ? (label, run, options) => startExtensionJob(jobHost, label, run, options) : undefined,
 			startAgent:
 				jobHost && agentAccess

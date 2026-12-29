@@ -2,6 +2,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { Shell } from "@oh-my-pi/pi-natives";
 import { isEnoent, logger } from "@oh-my-pi/pi-utils";
+import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
 import { cfgBashDirenvLoadTimeoutMs } from "./settings";
 
 const utf8Decoder = new TextDecoder("utf-8", { ignoreBOM: true });
@@ -154,8 +155,9 @@ async function watchesUnchanged(watches: DirenvWatch[], signal: AbortSignal): Pr
 
 function cleanEnv(): Record<string, string> {
 	const env: Record<string, string> = Object.create(null);
-	for (const name in Bun.env) {
-		const value = Bun.env[name];
+	const base = commandEnv(Bun.env);
+	for (const name in base) {
+		const value = base[name];
 		if (value !== undefined && !STATE_VARS.includes(name)) env[name] = value;
 	}
 	return env;

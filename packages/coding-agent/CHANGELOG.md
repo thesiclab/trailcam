@@ -19,6 +19,7 @@
 
 ### Removed
 
+- **Breaking:** Voice is gone: dictation, spoken replies and live voice, with `/live`, `trailcam say`, `trailcam setup speech`, the `tts` tool, the shell's built-in `say`, their settings, keys and model roles, the RPC and ACP voice commands, and `ctx.startLive` for extensions. Old settings and sessions still open. `/wrapped` keeps its music ([#727](https://github.com/thesiclab/trailcam/issues/727)).
 - **Breaking:** The `local` and `sharpshooter` memory engines and the `/memory` command, with everything that worked only with them: the `learn` tool, `memory://` addresses, `ctx.memory` for extensions, and the `memory.backend`, `memories.*` and `sharpshooter.*` settings. Essence is the memory in Trailcam. A config that still names one of the engines or its settings starts normally and says so once; the files they saved stay where they are. `--tools` skips `learn` and says so. Auto-learn stays, with `manage_skill` only. If you build on Trailcam's code: `memory.backend` (also `"off"`), `memories.*` and `sharpshooter.*` passed in code now throw `Unknown setting`; `ExtensionRunner` lost its memory argument, so the later arguments move up one place; and the package exports `./memories` and `./memory-backend` with their subpaths are gone ([#747](https://github.com/thesiclab/trailcam/issues/747)).
 - **Breaking:** The Hindsight and Mnemopi memory engines, with their tools `retain`, `recall`, `reflect` and `memory_edit`, the `/memory mm` commands, the global scope of `learn`, their settings and the `memory` model role. A config that still selects one of them starts with memory off and says so once; your data stays where it is. `--tools` skips the names of the removed tools and says so ([#726](https://github.com/thesiclab/trailcam/issues/726)).
 - **Breaking:** Autoresearch: the `/autoresearch` command, its four experiment tools, its dashboard with `Ctrl+X` and `Ctrl+Shift+X`, and the `OMP_AUTORESEARCH_DB_DIR` variable. Old sessions still open and show its tool calls as plain cards, and its files on your disk stay where they are ([#725](https://github.com/thesiclab/trailcam/issues/725)).
@@ -26,6 +27,7 @@
 ### Fixed
 
 - `notes-guard` no longer asks you about a status note because it records your approval or a one-time to-do that involves you. A lasting rule about the agent's behavior still needs your yes ([#750](https://github.com/thesiclab/trailcam/issues/750)).
+- Commands that run in a project follow that project's `bunfig.toml` and `.env` files again. Trailcam's own `BUN_OPTIONS` no longer reaches the bash tool, eval cells, hooks, services, MCP and language servers, debuggers and terminals; a value you set before you start Trailcam does, and Trailcam reads it at launch only. Trailcam itself still ignores a project's Bun settings ([#731](https://github.com/thesiclab/trailcam/issues/731)).
 
 ## [5.0.0] - 2026-12-28
 

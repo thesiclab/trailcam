@@ -4,6 +4,7 @@
  */
 import * as path from "node:path";
 import { logger } from "@oh-my-pi/pi-utils";
+import { launchCommandEnv } from "@oh-my-pi/pi-utils/env";
 import type { Diagnostic, DiagnosticSeverity, LinterClient, ServerConfig } from "../../lsp/types";
 
 /**
@@ -31,7 +32,14 @@ export async function runLinterCli(
 	signal?: AbortSignal,
 ): Promise<{ stdout: string; stderr: string; exitCode: number }> {
 	try {
-		const proc = Bun.spawn([command, ...args], { cwd, stdout: "pipe", stderr: "pipe", windowsHide: true, signal });
+		const proc = Bun.spawn([command, ...args], {
+			cwd,
+			env: launchCommandEnv(),
+			stdout: "pipe",
+			stderr: "pipe",
+			windowsHide: true,
+			signal,
+		});
 		const [stdout, stderr] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
 		const exitCode = await proc.exited;
 		signal?.throwIfAborted();

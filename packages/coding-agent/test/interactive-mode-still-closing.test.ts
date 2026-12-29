@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { BtwController } from "@oh-my-pi/pi-coding-agent/modes/controllers/btw-controller";
-import { LiveCommandController } from "@oh-my-pi/pi-coding-agent/modes/controllers/live-command-controller";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
 import { postmortem } from "@oh-my-pi/pi-utils";
 import { useModeHarness } from "./helpers/tcodingagen19";
@@ -25,14 +24,12 @@ describe("InteractiveMode long shutdown status", () => {
 		return { hold, entered: entered.promise, release };
 	}
 
-	it.each(["live command", "BTW history", "main session"] as const)(
+	it.each(["BTW history", "main session"] as const)(
 		"shows progress only once pending %s cleanup lingers",
 		async pendingCleanup => {
 			const { hold, entered, release } = held();
 			const dispose = vi.spyOn(h.session, "dispose").mockResolvedValue(undefined);
-			if (pendingCleanup === "live command")
-				vi.spyOn(LiveCommandController.prototype, "stop").mockImplementation(hold);
-			else if (pendingCleanup === "BTW history") vi.spyOn(BtwController.prototype, "flush").mockImplementation(hold);
+			if (pendingCleanup === "BTW history") vi.spyOn(BtwController.prototype, "flush").mockImplementation(hold);
 			else dispose.mockImplementation(hold);
 
 			const shutdown = h.mode.shutdown();

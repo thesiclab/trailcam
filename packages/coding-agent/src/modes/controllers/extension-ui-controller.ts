@@ -451,7 +451,6 @@ export class ExtensionUiController {
 			setSkillHidden: (name, hidden) => session.setSkillHidden(name, hidden),
 			getContextBreakdown: () => computeSessionContextBreakdownWithSavings(session),
 			runEphemeralTurn: args => session.runEphemeralTurn(args),
-			startLive: options => this.ctx.startRemoteLive(options),
 		};
 		const commandActions: ExtensionCommandContextActions = {
 			getContextUsage: () => session.getContextUsage(),

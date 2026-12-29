@@ -36,7 +36,6 @@ export const TAB_GROUPS: Record<SettingTab, readonly string[]> = {
 		"Input",
 		"Approvals",
 		"Notifications",
-		"Speech",
 		"Collab",
 		"Recording",
 		"Magic Keywords",

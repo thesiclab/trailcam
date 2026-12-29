@@ -538,7 +538,6 @@ import {
 	isUserInterruptAbort,
 	isUserInvokedSkillPrompt,
 	logTurnError,
-	markDuringLiveCall,
 	normalizeCustomMessagePayload,
 	operatorTitleText,
 	type PythonExecutionMessage,
@@ -1275,8 +1274,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	/** False for a subagent, whose gate belongs to its session tree's root. */
 	readonly #ownsCostGate: boolean;
 	#costCapRefusal: CostCapRefusal | undefined;
-	/** Identity of the connected voice call that delegated work here, cleared synchronously on disconnect. */
-	activeVoiceCall?: symbol;
 	/** Entries of tools mounted as bash commands; empty when none are mounted. */
 	getToolCommandEntries: () => Array<{ name: string; summary: string }>;
 	readonly yieldQueue: YieldQueue;
@@ -9523,7 +9520,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 
 	/**
 	 * Re-resolves settings-gated tools (built-in `*.enabled` toggles, eval backends,
-	 * image/speech generation, `tools.commands`) against live settings and refreshes the
+	 * image generation, `tools.commands`) against live settings and refreshes the
 	 * prompt once (`refreshPrompt: false` refreshes only if the tool set changed). The
 	 * SDK runs it whenever a gating setting changes; other runtime owners may call it
 	 * after changing an input the gate reads.
@@ -11443,7 +11440,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 					timestamp: submittedAt,
 				};
 
-		if (this.activeVoiceCall) markDuringLiveCall(message);
 		if (ownerText) this.#ownerText.set(message, ownerText);
 
 		const preludeMessages: AgentMessage[] = [];
@@ -11658,7 +11654,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			attribution: message.attribution ?? "agent",
 			timestamp: Date.now(),
 		};
-		if (this.activeVoiceCall) markDuringLiveCall(customMessage);
 		const hasSkillImages =
 			isUserInvokedSkillPrompt(customMessage) &&
 			Array.isArray(customMessage.content) &&
@@ -12918,7 +12913,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				attribution,
 				timestamp: timestamp ?? Date.now(),
 			};
-			if (this.activeVoiceCall) markDuringLiveCall(userMessage);
 			this.#queuedMessageRawText.set(userMessage, rawText);
 			if (options?.ownerText) this.#ownerText.set(userMessage, options.ownerText);
 			records.push(userMessage);
@@ -12979,7 +12973,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			attribution,
 			timestamp,
 		};
-		if (this.activeVoiceCall) markDuringLiveCall(userMessage);
 		this.#queuedMessageRawText.set(userMessage, rawText);
 		const group = [...companions, userMessage];
 		if (mode === "followUp") {
@@ -13509,7 +13502,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			attribution: message.attribution ?? "agent",
 			timestamp: Date.now(),
 		};
-		if (this.activeVoiceCall) markDuringLiveCall(appMessage);
 		const preprocessed = options?.preprocessed;
 		const prependMessages = options?.prependMessages ?? [];
 		const onPromptAdmitted = options?.onPromptAdmitted;
@@ -13677,7 +13669,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			excludeFromContext: normalizedPayload.excludeFromContext,
 			timestamp: Date.now(),
 		};
-		if (this.activeVoiceCall) markDuringLiveCall(appMessage);
 		const normalizedAppMessage = await this.#normalizeAgentMessageImages(appMessage);
 		if (normalizedAppMessage.excludeFromContext) {
 			// The model never sees this row, so it must not start or extend a turn: a steer or aside would

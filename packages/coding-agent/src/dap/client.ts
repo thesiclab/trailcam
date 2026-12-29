@@ -1,5 +1,6 @@
 import * as fs from "node:fs/promises";
 import { isEnoent, logger, ptree, raiseOomScore } from "@oh-my-pi/pi-utils";
+import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
 import { NON_INTERACTIVE_ENV } from "../exec/non-interactive-env";
 import { encodeMessageFrame, MessageFramer, MessageFramingError } from "../jsonrpc/message-framing";
 import { ToolAbortError } from "../tools/tool-errors";
@@ -107,7 +108,7 @@ export class DapClient {
 		// debuggee children can reach /dev/tty and trigger SIGTTIN, suspending
 		// the parent harness under shell job control.
 		const env = {
-			...Bun.env,
+			...commandEnv(Bun.env),
 			...NON_INTERACTIVE_ENV,
 		};
 		const proc = ptree.spawn([adapter.resolvedCommand, ...adapter.args], {
@@ -203,7 +204,7 @@ export class DapClient {
 			cwd,
 			stdin: "pipe",
 			env: {
-				...Bun.env,
+				...commandEnv(Bun.env),
 				...NON_INTERACTIVE_ENV,
 			},
 			detached: true,
@@ -232,7 +233,7 @@ export class DapClient {
 	 */
 	static async #spawnSocket({ adapter, cwd, socketReadyTimeoutMs }: DapSpawnOptions): Promise<DapClient> {
 		const env = {
-			...Bun.env,
+			...commandEnv(Bun.env),
 			...NON_INTERACTIVE_ENV,
 		};
 		const timeoutMs = socketReadyTimeoutMs ?? SOCKET_READY_TIMEOUT_MS;

@@ -34,7 +34,8 @@ import {
 	type ShellCommands,
 	ShellDeadline,
 } from "@oh-my-pi/pi-natives";
-import { $which, isEnoent, logger, prompt } from "@oh-my-pi/pi-utils";
+import { $which, isCompiledBinary, isEnoent, logger, prompt } from "@oh-my-pi/pi-utils";
+import { protectedCmd } from "@oh-my-pi/pi-utils/bun-options";
 import { $env } from "@oh-my-pi/pi-utils/env";
 import {
 	compileNotifyPattern,
@@ -134,7 +135,6 @@ import {
 } from "../exec/settings";
 import { cfgDisplayShellVisualization } from "../modes/settings";
 import { cfgWorktreeClone, ovnfsCommand } from "../task/settings";
-import { sessionShellSpeech } from "../tts/shell-speech";
 
 const BASH_PATTERN_APPROVAL_VALUES = new Set(["allow", "deny", "prompt"]);
 
@@ -1810,7 +1810,6 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 							},
 							access,
 						).shellFilesystem(),
-						speech: sessionShellSpeech(this.session),
 						commands: this.#shellCommands(options.toolCommands, {
 							toolCallId: options.toolCallId,
 							// The job's own signal: the run outlives a call that returned when it was backgrounded.
@@ -2114,7 +2113,7 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 		}
 
 		if (cfgWorktreeClone.get(this.session.settings)) {
-			const rewritten = rewriteGitWorktreeAdd(command, resolveCliEntryCmd());
+			const rewritten = rewriteGitWorktreeAdd(command, protectedCmd(resolveCliEntryCmd(), isCompiledBinary()));
 			if (rewritten !== command) {
 				pendingNotices.push("[ran as `trailcam worktree add`: CoW clone without .git or untracked .env]");
 				command = rewritten;
@@ -2742,7 +2741,6 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 						},
 						access,
 					).shellFilesystem(),
-					speech: sessionShellSpeech(this.session),
 					// The call is the run here: a tool command's approval prompt blocks it until answered.
 					commands: this.#shellCommands(toolCommandNameList, {
 						toolCallId,

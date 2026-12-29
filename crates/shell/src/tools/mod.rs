@@ -62,7 +62,7 @@ use crate::{
 		RunId, Script, Shell, ShellApi, ToolCall, ToolRef,
 	},
 	commands::CommandSlot,
-	extras::{ExtrasGate, ReportedError, Speech},
+	extras::{ExtrasGate, ReportedError},
 	git::{GitLayers, flag_on},
 	vfs::VfsFs,
 };
@@ -163,8 +163,6 @@ pub struct ToolConfig {
 	pub runtime:        Option<tokio::runtime::Handle>,
 	/// The reported-error flag of the command in flight, for the extras.
 	pub reported_error: ReportedError,
-	/// The application's speech synthesizer, for `say`.
-	pub speech:         Speech,
 	/// The session commands of the run in flight ([`crate::commands`]).
 	pub commands:       CommandSlot,
 }
@@ -193,7 +191,6 @@ impl ToolConfig {
 			extras: ExtrasGate::from_switches(on),
 			runtime: Some(runtime),
 			reported_error: ReportedError::default(),
-			speech: Speech::default(),
 			commands: CommandSlot::default(),
 		}
 	}

@@ -62,7 +62,7 @@ export interface ProcSpec {
 export interface UnitSnapshot {
 	/** Daemon-assigned id, stable for the unit's lifetime across restarts of its process. */
 	id: string;
-	/** `proc` for supervised commands, a module kind (`lsp`, `disasm`, `blob`, `infer`, `speech`, `predict`), or `external` for registered session children. */
+	/** `proc` for supervised commands, a module kind (`lsp`, `disasm`, `blob`, `infer`, `predict`), or `external` for registered session children. */
 	kind: string;
 	scope: UnitScope;
 	/** Identity within `(kind, scope)`; the service name for `proc` units. */

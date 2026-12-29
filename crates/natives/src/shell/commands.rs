@@ -51,7 +51,7 @@ pub struct ShellCommandResult {
 	pub exit_code: f64,
 }
 
-/// Weak, as the speech and filesystem handlers are; unhandled by the
+/// Weak, as the filesystem handlers are; unhandled by the
 /// callee, so the handler takes the request alone.
 type ShellCommandHandler = ThreadsafeFunction<
 	ShellCommandRequest,

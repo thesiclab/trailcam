@@ -12,8 +12,7 @@ import {
 import type { ProgressInfo } from "./transformers-types";
 
 /**
- * Child-side scaffolding shared by the ONNX inference worker bodies
- * (`stt/asr-worker`, `tiny/worker`, `tts/tts-worker`). These are the helpers
+ * Child-side scaffolding of the ONNX inference worker body (`tiny/worker`). These are the helpers
  * that run inside the spawned subprocess: error serialization, structured log
  * and progress reporting over the worker's typed transport, side-runtime
  * install (sharp stubbing + module-resolver patch), once-per-process runtime
@@ -27,7 +26,7 @@ import type { ProgressInfo } from "./transformers-types";
  */
 
 export const TRANSFORMERS_PACKAGE = "@huggingface/transformers";
-/** Exact Transformers.js version installed on first use by the speech and tiny workers. */
+/** Exact Transformers.js version installed on first use by the tiny worker. */
 export const TRANSFORMERS_VERSION = "4.3.2";
 const ONNX_RUNTIME_NODE_PACKAGE = "onnxruntime-node";
 const ONNX_RUNTIME_CUDA_INSTALL = "cuda12";
@@ -154,7 +153,7 @@ export function replayCachedReady<K, M>(
 // ── Side-runtime install scaffolding ────────────────────────────────
 
 /**
- * Stub `sharp` (the speech/text pipelines are not image codecs, so the native
+ * Stub `sharp` (the text pipelines are not image codecs, so the native
  * image dependency is dead weight) and patch the module resolver so a side
  * runtime's bare requires resolve against its own `node_modules`. Returns the
  * runtime's `node_modules` directory.

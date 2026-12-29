@@ -1,4 +1,4 @@
-//! Linux default-device audio through runtime-loaded `PulseAudio` or ALSA.
+//! Linux default-speaker playback through runtime-loaded `PulseAudio` or ALSA.
 
 use std::{
 	ffi::{CStr, c_char, c_int, c_long, c_uint, c_void},
@@ -12,23 +12,16 @@ use std::{
 	time::Duration,
 };
 
-use super::{CaptureSink, DeviceConfig, PlaybackFill};
+use super::{DeviceConfig, PlaybackFill};
 use crate::VoiceResult;
 
-mod devices;
-
-use devices::Selection;
-pub use devices::list_devices;
-
 const PA_STREAM_PLAYBACK: c_int = 1;
-const PA_STREAM_RECORD: c_int = 2;
 #[cfg(target_endian = "little")]
 const PA_SAMPLE_FLOAT32_NATIVE: c_int = 5;
 #[cfg(target_endian = "big")]
 const PA_SAMPLE_FLOAT32_NATIVE: c_int = 6;
 
 const SND_PCM_STREAM_PLAYBACK: c_int = 0;
-const SND_PCM_STREAM_CAPTURE: c_int = 1;
 const SND_PCM_NONBLOCK: c_int = 1;
 const SND_PCM_ACCESS_RW_INTERLEAVED: c_int = 3;
 #[cfg(target_endian = "little")]
@@ -65,14 +58,12 @@ type PaSimpleNew = unsafe extern "C" fn(
 ) -> *mut c_void;
 type PaSimpleFree = unsafe extern "C" fn(*mut c_void);
 type PaSimpleWrite = unsafe extern "C" fn(*mut c_void, *const c_void, usize, *mut c_int) -> c_int;
-type PaSimpleRead = unsafe extern "C" fn(*mut c_void, *mut c_void, usize, *mut c_int) -> c_int;
 type PaStrerror = unsafe extern "C" fn(c_int) -> *const c_char;
 
 struct PulseApi {
 	simple_new:   PaSimpleNew,
 	simple_free:  PaSimpleFree,
 	simple_write: PaSimpleWrite,
-	simple_read:  PaSimpleRead,
 	strerror:     PaStrerror,
 }
 
@@ -104,15 +95,10 @@ impl PulseApi {
 		};
 		// SAFETY: each symbol is resolved from the library defining this exact C
 		// API.
-		let simple_read = unsafe {
-			std::mem::transmute::<*mut c_void, PaSimpleRead>(symbol(simple, c"pa_simple_read")?)
-		};
-		// SAFETY: each symbol is resolved from the library defining this exact C
-		// API.
 		let strerror =
 			unsafe { std::mem::transmute::<*mut c_void, PaStrerror>(symbol(pulse, c"pa_strerror")?) };
 
-		Ok(Self { simple_new, simple_free, simple_write, simple_read, strerror })
+		Ok(Self { simple_new, simple_free, simple_write, strerror })
 	}
 
 	fn error(&self, code: c_int) -> String {
@@ -136,7 +122,6 @@ struct AlsaApi {
 	pcm_open:       SndPcmOpen,
 	pcm_set_params: SndPcmSetParams,
 	pcm_writei:     SndPcmIo,
-	pcm_readi:      SndPcmIo,
 	pcm_recover:    SndPcmRecover,
 	pcm_wait:       SndPcmWait,
 	pcm_start:      SndPcmControl,
@@ -173,11 +158,6 @@ impl AlsaApi {
 		};
 		// SAFETY: each symbol is resolved from the library defining this exact C
 		// API.
-		let pcm_readi = unsafe {
-			std::mem::transmute::<*mut c_void, SndPcmIo>(symbol(library, c"snd_pcm_readi")?)
-		};
-		// SAFETY: each symbol is resolved from the library defining this exact C
-		// API.
 		let pcm_recover = unsafe {
 			std::mem::transmute::<*mut c_void, SndPcmRecover>(symbol(library, c"snd_pcm_recover")?)
 		};
@@ -206,7 +186,6 @@ impl AlsaApi {
 			pcm_open,
 			pcm_set_params,
 			pcm_writei,
-			pcm_readi,
 			pcm_recover,
 			pcm_wait,
 			pcm_start,
@@ -279,14 +258,8 @@ struct PulseStream(*mut c_void);
 unsafe impl Send for PulseStream {}
 
 impl PulseStream {
-	/// Open `device` (a sink or source name; `None`: the server default).
-	fn open(
-		api: &PulseApi,
-		config: DeviceConfig,
-		direction: c_int,
-		device: Option<&CStr>,
-		attr: &PaBufferAttr,
-	) -> Result<Self, String> {
+	/// Open the server's default sink.
+	fn open(api: &PulseApi, config: DeviceConfig, attr: &PaBufferAttr) -> Result<Self, String> {
 		let spec = PaSampleSpec {
 			format:   PA_SAMPLE_FLOAT32_NATIVE,
 			rate:     config.sample_rate,
@@ -299,8 +272,8 @@ impl PulseStream {
 			(api.simple_new)(
 				ptr::null(),
 				c"Trailcam".as_ptr(),
-				direction,
-				device.map_or(ptr::null(), CStr::as_ptr),
+				PA_STREAM_PLAYBACK,
+				ptr::null(),
 				c"voice".as_ptr(),
 				&raw const spec,
 				ptr::null(),
@@ -318,12 +291,10 @@ impl PulseStream {
 
 fn open_pulse(
 	config: DeviceConfig,
-	direction: c_int,
-	device: Option<&CStr>,
 	attr: &PaBufferAttr,
 ) -> Result<(&'static PulseApi, PulseStream), String> {
 	let api = PulseApi::get()?;
-	PulseStream::open(api, config, direction, device, attr).map(|stream| (api, stream))
+	PulseStream::open(api, config, attr).map(|stream| (api, stream))
 }
 
 struct AlsaStream(*mut c_void);
@@ -333,27 +304,18 @@ struct AlsaStream(*mut c_void);
 unsafe impl Send for AlsaStream {}
 
 impl AlsaStream {
-	/// Open the PCM `device` (`None`: `default`, then `plug:default`).
-	fn open(
-		api: &AlsaApi,
-		config: DeviceConfig,
-		direction: c_int,
-		device: Option<&CStr>,
-	) -> Result<Self, String> {
+	/// Open the PCM `default`, then `plug:default`.
+	fn open(api: &AlsaApi, config: DeviceConfig) -> Result<Self, String> {
 		let latency = config
 			.period_ms
 			.checked_mul(3)
 			.and_then(|value| value.checked_mul(1000))
 			.ok_or_else(|| "audio period is too large".to_owned())?;
-		if let Some(name) = device {
-			return Self::open_named(api, config, direction, latency, name)
-				.map_err(AlsaOpenError::message);
-		}
-		match Self::open_named(api, config, direction, latency, c"default") {
+		match Self::open_named(api, config, latency, c"default") {
 			Ok(stream) => Ok(stream),
 			Err(AlsaOpenError::Open(error)) => Err(error),
 			Err(AlsaOpenError::Params(default_error)) => {
-				Self::open_named(api, config, direction, latency, c"plug:default").map_err(|error| {
+				Self::open_named(api, config, latency, c"plug:default").map_err(|error| {
 					format!("{default_error}; plug:default fallback failed: {}", error.message())
 				})
 			},
@@ -363,14 +325,14 @@ impl AlsaStream {
 	fn open_named(
 		api: &AlsaApi,
 		config: DeviceConfig,
-		direction: c_int,
 		latency: u32,
 		name: &CStr,
 	) -> Result<Self, AlsaOpenError> {
 		let mut pcm = ptr::null_mut();
 		// SAFETY: pcm is valid output storage and name is NUL-terminated.
-		let status =
-			unsafe { (api.pcm_open)(&raw mut pcm, name.as_ptr(), direction, SND_PCM_NONBLOCK) };
+		let status = unsafe {
+			(api.pcm_open)(&raw mut pcm, name.as_ptr(), SND_PCM_STREAM_PLAYBACK, SND_PCM_NONBLOCK)
+		};
 		if status < 0 {
 			return Err(AlsaOpenError::Open(format!(
 				"ALSA open of {} failed: {}",
@@ -476,35 +438,19 @@ const PULSE_BACKLOG_PERIODS: u32 = 3;
 /// period and requests the next, minimizing mouth-to-ear latency. When the
 /// server is remote every refill request crosses the network, so a
 /// period-sized target underruns into staccato audio; `latency_ms` widens the
-/// playback target and the capture backlog instead, trading fixed delay for
-/// jitter tolerance. Fields the server ignores for a direction stay at the
-/// "server default" sentinel.
-fn pulse_attr(
-	config: DeviceConfig,
-	direction: c_int,
-	latency_ms: u32,
-) -> Result<PaBufferAttr, String> {
-	let period_bytes = pulse_bytes(config, config.period_ms)?;
+/// playback target instead, trading fixed delay for jitter tolerance. The
+/// remaining fields stay at the "server default" sentinel.
+fn pulse_attr(config: DeviceConfig, latency_ms: u32) -> Result<PaBufferAttr, String> {
 	let latency_bytes = pulse_bytes(config, latency_ms.max(config.period_ms))?;
 	let backlog_bytes = latency_bytes
 		.checked_mul(PULSE_BACKLOG_PERIODS)
 		.ok_or_else(|| "audio buffer is too large".to_owned())?;
-	Ok(if direction == PA_STREAM_RECORD {
-		PaBufferAttr {
-			maxlength: backlog_bytes,
-			tlength:   u32::MAX,
-			prebuf:    u32::MAX,
-			minreq:    u32::MAX,
-			fragsize:  period_bytes,
-		}
-	} else {
-		PaBufferAttr {
-			maxlength: backlog_bytes,
-			tlength:   latency_bytes,
-			prebuf:    u32::MAX,
-			minreq:    u32::MAX,
-			fragsize:  u32::MAX,
-		}
+	Ok(PaBufferAttr {
+		maxlength: backlog_bytes,
+		tlength:   latency_bytes,
+		prebuf:    u32::MAX,
+		minreq:    u32::MAX,
+		fragsize:  u32::MAX,
 	})
 }
 
@@ -546,18 +492,6 @@ fn fill_if_armed(gate: &DeliveryGate, fill: &mut PlaybackFill, buffer: &mut [f32
 	gate.0.load(Ordering::Acquire)
 }
 
-fn sink_if_armed(gate: &DeliveryGate, sink: &mut CaptureSink, buffer: &[f32]) -> bool {
-	if !gate.0.load(Ordering::Acquire) {
-		return false;
-	}
-	let _delivery = gate.1.lock();
-	if !gate.0.load(Ordering::Acquire) {
-		return false;
-	}
-	sink(buffer);
-	gate.0.load(Ordering::Acquire)
-}
-
 fn pulse_playback_loop(
 	api: &PulseApi,
 	stream: &PulseStream,
@@ -586,41 +520,6 @@ fn pulse_playback_loop(
 			// SAFETY: stream is still open and exclusively owned by this thread.
 			unsafe { (api.simple_free)(stream.0) };
 			return Err(format!("PulseAudio playback failed: {}", api.error(error)));
-		}
-	}
-	// SAFETY: stream is still open and exclusively owned by this thread.
-	unsafe { (api.simple_free)(stream.0) };
-	Ok(())
-}
-
-fn pulse_capture_loop(
-	api: &PulseApi,
-	stream: &PulseStream,
-	stop: &AtomicBool,
-	gate: &DeliveryGate,
-	sink: &mut CaptureSink,
-	samples: usize,
-) -> Result<(), String> {
-	let mut buffer = vec![0.0_f32; samples];
-	while !stop.load(Ordering::Acquire) {
-		let mut error = 0;
-		// SAFETY: stream is open and buffer has writable storage for the supplied
-		// byte count.
-		let status = unsafe {
-			(api.simple_read)(
-				stream.0,
-				buffer.as_mut_ptr().cast(),
-				size_of_val(buffer.as_slice()),
-				&raw mut error,
-			)
-		};
-		if status < 0 {
-			// SAFETY: stream is still open and exclusively owned by this thread.
-			unsafe { (api.simple_free)(stream.0) };
-			return Err(format!("PulseAudio capture failed: {}", api.error(error)));
-		}
-		if !sink_if_armed(gate, sink, &buffer) {
-			break;
 		}
 	}
 	// SAFETY: stream is still open and exclusively owned by this thread.
@@ -730,70 +629,6 @@ fn alsa_playback_loop(
 	Ok(())
 }
 
-fn alsa_capture_loop(
-	api: &AlsaApi,
-	stream: &AlsaStream,
-	stop: &AtomicBool,
-	gate: &DeliveryGate,
-	sink: &mut CaptureSink,
-	samples: usize,
-	timeout_ms: c_int,
-) -> Result<(), String> {
-	let mut buffer = vec![0.0_f32; samples];
-	let Ok(frames) = c_long::try_from(samples) else {
-		return close_alsa_with_error(
-			api,
-			stream,
-			"audio period exceeds ALSA frame range".to_owned(),
-		);
-	};
-	while !stop.load(Ordering::Acquire) {
-		// SAFETY: stream is open and buffer has writable storage for frames mono
-		// f32 frames.
-		let status = unsafe { (api.pcm_readi)(stream.0, buffer.as_mut_ptr().cast(), frames) };
-		if status == -c_long::from(libc::EAGAIN) {
-			if let Err(error) = wait_for_alsa(api, stream, timeout_ms) {
-				return close_alsa_with_error(api, stream, error);
-			}
-			continue;
-		}
-		if status < 0 {
-			let Ok(error) = c_int::try_from(status) else {
-				return close_alsa_with_error(
-					api,
-					stream,
-					format!("ALSA returned an invalid status: {status}"),
-				);
-			};
-			if let Err(error) = recover_alsa(api, stream, error, "ALSA capture recovery failed") {
-				return close_alsa_with_error(api, stream, error);
-			}
-			continue;
-		}
-		if status > 0 {
-			let Ok(captured) = usize::try_from(status) else {
-				return close_alsa_with_error(
-					api,
-					stream,
-					format!("ALSA returned an invalid frame count: {status}"),
-				);
-			};
-			if captured > samples {
-				// SAFETY: stream is still open and exclusively owned by this
-				// thread.
-				unsafe { (api.pcm_close)(stream.0) };
-				return Err(format!("ALSA captured {captured} frames into a {samples}-frame buffer"));
-			}
-			if !sink_if_armed(gate, sink, &buffer[..captured]) {
-				break;
-			}
-		}
-	}
-	// SAFETY: stream is still open and exclusively owned by this thread.
-	unsafe { (api.pcm_close)(stream.0) };
-	Ok(())
-}
-
 struct ThreadDone(mpsc::Sender<()>);
 
 impl Drop for ThreadDone {
@@ -855,42 +690,7 @@ fn finish(
 		.map_or(Ok(()), Err)
 }
 
-/// The per-direction parts of a Linux worker: stream constants and the
-/// `PulseAudio`/ALSA loops driving callback `C`.
-struct Direction<C> {
-	name:       &'static str,
-	pulse:      c_int,
-	alsa:       c_int,
-	pulse_loop:
-		fn(&PulseApi, &PulseStream, &AtomicBool, &DeliveryGate, &mut C, usize) -> VoiceResult<()>,
-	alsa_loop: fn(
-		&AlsaApi,
-		&AlsaStream,
-		&AtomicBool,
-		&DeliveryGate,
-		&mut C,
-		usize,
-		c_int,
-	) -> VoiceResult<()>,
-}
-
-const PLAYBACK: Direction<PlaybackFill> = Direction {
-	name:       "playback",
-	pulse:      PA_STREAM_PLAYBACK,
-	alsa:       SND_PCM_STREAM_PLAYBACK,
-	pulse_loop: pulse_playback_loop,
-	alsa_loop:  alsa_playback_loop,
-};
-
-const CAPTURE: Direction<CaptureSink> = Direction {
-	name:       "capture",
-	pulse:      PA_STREAM_RECORD,
-	alsa:       SND_PCM_STREAM_CAPTURE,
-	pulse_loop: pulse_capture_loop,
-	alsa_loop:  alsa_capture_loop,
-};
-
-/// Running `PulseAudio` or ALSA worker for either direction.
+/// Running `PulseAudio` or ALSA playback worker.
 pub struct Device {
 	running: Arc<RunningDevice>,
 	thread:  Option<JoinHandle<()>>,
@@ -898,34 +698,10 @@ pub struct Device {
 }
 
 impl Device {
-	/// Opens the playback device (`None`: default) and starts its worker thread.
-	pub fn start_playback(
-		config: DeviceConfig,
-		device: Option<&str>,
-		fill: PlaybackFill,
-	) -> VoiceResult<Self> {
-		Self::start(config, device, fill, &PLAYBACK)
-	}
-
-	/// Opens the capture device (`None`: default) and starts its worker thread.
-	pub fn start_capture(
-		config: DeviceConfig,
-		device: Option<&str>,
-		sink: CaptureSink,
-	) -> VoiceResult<Self> {
-		Self::start(config, device, sink, &CAPTURE)
-	}
-
-	fn start<C: Send + 'static>(
-		config: DeviceConfig,
-		device: Option<&str>,
-		mut callback: C,
-		direction: &Direction<C>,
-	) -> VoiceResult<Self> {
-		let &Direction { name, pulse, alsa, pulse_loop, alsa_loop } = direction;
-		let selection = Selection::parse(device)?;
+	/// Opens the default speaker and starts its worker thread.
+	pub fn start(config: DeviceConfig, mut fill: PlaybackFill) -> VoiceResult<Self> {
 		let samples = config.period_samples();
-		let attr = pulse_attr(config, pulse, pulse_latency_ms(config.period_ms))?;
+		let attr = pulse_attr(config, pulse_latency_ms(config.period_ms))?;
 		let timeout_ms = c_int::try_from(config.period_ms)
 			.unwrap_or(c_int::MAX)
 			.max(1);
@@ -940,26 +716,19 @@ impl Device {
 		let (opened_tx, opened_rx) = mpsc::sync_channel(1);
 		let (done_tx, done_rx) = mpsc::channel();
 		let thread = thread::Builder::new()
-			.name(format!("pi-voice-{name}"))
+			.name("pi-voice-playback".to_owned())
 			.spawn(move || {
 				let _done = ThreadDone(done_tx);
 				let _ = worker_device.worker_id.set(thread::current().id());
-				let pulse_opened = match &selection {
-					Selection::Alsa(_) => Err("not selected".to_owned()),
-					Selection::Pulse(device) => {
-						open_pulse(config, pulse, Some(device.as_c_str()), &attr)
-					},
-					Selection::Default => open_pulse(config, pulse, None, &attr),
-				};
-				let pulse_error = match pulse_opened {
+				let pulse_error = match open_pulse(config, &attr) {
 					Ok((api, stream)) => {
 						let _ = opened_tx.send(Ok(()));
-						if let Err(error) = pulse_loop(
+						if let Err(error) = pulse_playback_loop(
 							api,
 							&stream,
 							&worker_device.stop,
 							worker_device.delivery.as_ref(),
-							&mut callback,
+							&mut fill,
 							samples,
 						) {
 							remember_error(&worker_device.error, error);
@@ -968,26 +737,17 @@ impl Device {
 					},
 					Err(error) => error,
 				};
-				let alsa_device = match &selection {
-					Selection::Pulse(_) => {
-						let _ =
-							opened_tx.send(Err(format!("PulseAudio {name} open failed: {pulse_error}")));
-						return;
-					},
-					Selection::Alsa(device) => Some(device.as_c_str()),
-					Selection::Default => None,
-				};
-				match AlsaApi::get().and_then(|api| {
-					AlsaStream::open(api, config, alsa, alsa_device).map(|stream| (api, stream))
-				}) {
+				match AlsaApi::get()
+					.and_then(|api| AlsaStream::open(api, config).map(|stream| (api, stream)))
+				{
 					Ok((api, stream)) => {
 						let _ = opened_tx.send(Ok(()));
-						if let Err(error) = alsa_loop(
+						if let Err(error) = alsa_playback_loop(
 							api,
 							&stream,
 							&worker_device.stop,
 							worker_device.delivery.as_ref(),
-							&mut callback,
+							&mut fill,
 							samples,
 							timeout_ms,
 						) {
@@ -995,18 +755,14 @@ impl Device {
 						}
 					},
 					Err(alsa_error) => {
-						let _ = opened_tx.send(Err(if alsa_device.is_some() {
-							format!("ALSA {name} open failed: {alsa_error}")
-						} else {
-							format!(
-								"no Linux {name} backend available; PulseAudio: {pulse_error}; ALSA: \
-								 {alsa_error}"
-							)
-						}));
+						let _ = opened_tx.send(Err(format!(
+							"no Linux playback backend available; PulseAudio: {pulse_error}; ALSA: \
+							 {alsa_error}"
+						)));
 					},
 				}
 			})
-			.map_err(|error| format!("could not start {name} worker: {error}"))?;
+			.map_err(|error| format!("could not start playback worker: {error}"))?;
 		match opened_rx.recv() {
 			Ok(Ok(())) => Ok(Self { running: device, thread: Some(thread), done: Some(done_rx) }),
 			Ok(Err(error)) => {
@@ -1015,7 +771,7 @@ impl Device {
 			},
 			Err(error) => {
 				let _ = thread.join();
-				Err(format!("{name} worker exited during startup: {error}"))
+				Err(format!("playback worker exited during startup: {error}"))
 			},
 		}
 	}
@@ -1045,7 +801,7 @@ mod tests {
 	/// low-latency geometry (period-sized target, 3x cap).
 	#[test]
 	fn local_playback_keeps_period_sized_target() {
-		let attr = pulse_attr(config(24_000, 20), PA_STREAM_PLAYBACK, 20).unwrap();
+		let attr = pulse_attr(config(24_000, 20), 20).unwrap();
 		assert_eq!(attr.tlength, 1920);
 		assert_eq!(attr.maxlength, 5760);
 	}
@@ -1054,19 +810,9 @@ mod tests {
 	/// starves on network round trips and audio arrives as staccato bursts.
 	#[test]
 	fn remote_playback_widens_target_to_latency() {
-		let attr = pulse_attr(config(24_000, 20), PA_STREAM_PLAYBACK, 200).unwrap();
+		let attr = pulse_attr(config(24_000, 20), 200).unwrap();
 		assert_eq!(attr.tlength, 19_200);
 		assert_eq!(attr.maxlength, 57_600);
-	}
-
-	/// Capture keeps its callback cadence (fragsize) while the backlog widens
-	/// to absorb network delivery bursts instead of dropping samples.
-	#[test]
-	fn remote_capture_keeps_cadence_and_widens_backlog() {
-		let attr = pulse_attr(config(16_000, 20), PA_STREAM_RECORD, 200).unwrap();
-		assert_eq!(attr.fragsize, 1280);
-		assert_eq!(attr.maxlength, 38_400);
-		assert_eq!(attr.tlength, u32::MAX);
 	}
 
 	/// `PULSE_LATENCY_MSEC` accepts only positive integers; anything else
