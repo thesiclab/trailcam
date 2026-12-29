@@ -1,6 +1,7 @@
 /** The data of the `/item17` pages and the rows of Home. Where a page is mounted is up to the caller. */
 import { padTo, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
 import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import type { HostState } from "./item17-install";
 
 /** Event bus channels: the page asks once when it opens, the Item 17 extension answers and sends every new reading. */
@@ -19,6 +20,24 @@ export interface Item17Door {
 	readonly testedAt?: number;
 }
 
+/** One thing that starts a job, or its helper `part`. `at` is a systemd calendar time or a time span. */
+export interface Item17Run {
+	readonly kind: "calendar" | "every" | "boot" | "queue" | "file" | "always";
+	readonly at?: string;
+	readonly part?: string;
+}
+
+/** One installed job, as its job file says. What could not be read is absent. */
+export interface Item17Job {
+	readonly name: string;
+	/** What it does; empty when its file does not say. */
+	readonly what?: string;
+	readonly runs?: readonly Item17Run[];
+	/** Installed with its schedule off. */
+	readonly off?: boolean;
+	readonly doors?: readonly string[];
+}
+
 /** What the Item 17 extension reads. A value it could not read is absent, never closed, off or zero. Times are in ms. */
 export interface Item17State {
 	/** The approval service's last answer. */
@@ -28,6 +47,7 @@ export interface Item17State {
 	};
 	readonly sas?: { readonly on: false } | { readonly on: true; readonly until: number };
 	readonly doors?: readonly Item17Door[];
+	readonly jobs?: readonly Item17Job[];
 }
 
 /** The extension's readings or, without them, what this computer says about Item 17. */
@@ -38,6 +58,9 @@ export type Item17Home =
 /** Facts and their commands stay close together on a wide terminal. */
 const MAX_WIDTH = 76;
 const LABEL = 10;
+
+/** Door and job files are text from outside: one row, no control characters. */
+export const plain = (text: string | undefined): string => sanitizeText(text ?? "unknown").replace(/\s+/g, " ");
 
 export const clock = (ms: number): string => new Date(ms).toTimeString().slice(0, 5);
 
@@ -133,7 +156,7 @@ export function item17HomeRows(
 		line(padTo(muted(label), LABEL) + theme.fg(color, value), command, LABEL);
 
 	if (home.state) {
-		const { approvals, sas, doors } = home.state;
+		const { approvals, sas, doors, jobs } = home.state;
 		rows.push("");
 		if (!approvals) fact("Window", "unknown", "muted");
 		else if (approvals.windowUntil !== null && approvals.windowUntil > now)
@@ -144,6 +167,7 @@ export function item17HomeRows(
 		else if (sas.on) fact("Sas Mode", `on until ${clock(sas.until)}`, "warning", "/sas renew · /sas off");
 		else fact("Sas Mode", "off", "text", "/sas on");
 		fact("Doors", doors ? String(doors.length) : "unknown", doors ? "text" : "muted", toDoors);
+		fact("Jobs", jobs ? String(jobs.length) : "unknown", jobs ? "text" : "muted", "/item17 jobs");
 		const waiting = approvals?.waiting;
 		if (!waiting) fact("Waiting", "unknown", "muted");
 		else if (!waiting.length) fact("Waiting", "nothing", "text");
