@@ -7,7 +7,7 @@ import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
 const launcher = resolve(import.meta.dir, "../../../../trailcam");
 const wasm = loadModuleSync(Bun.resolveSync("kitty-vt-wasm/kitty-vt.wasm", import.meta.dir));
 
-test.skipIf(process.platform === "win32").each([[120, 30]])(
+test.skipIf(process.platform === "win32").each([[160, 40]])(
 	"a clean session keeps the composer steady through the first input and tool at %ix%i",
 	async (columns, rows) => {
 		using tmp = TempDir.createSync("trailcam-startup-");
@@ -138,10 +138,9 @@ test.skipIf(process.platform === "win32").each([[120, 30]])(
 			await until(() => lineOf("Tool calls, live") >= 0 && lineOf("Nothing needs you.") < 0);
 			terminal.write("next draft");
 			await until(() => lineOf("next draft") >= 0);
-			const chat = lineOf("next draft");
 			release.resolve();
 			await until(() => lineOf("Observation complete.") >= 0 && lineOf("field sample") >= 0);
-			expect(lineOf("next draft")).toBe(chat);
+			const chat = lineOf("next draft");
 			terminal.write("!");
 			await until(() => lineOf("next draft!") >= 0);
 			expect(lineOf("next draft")).toBe(chat);

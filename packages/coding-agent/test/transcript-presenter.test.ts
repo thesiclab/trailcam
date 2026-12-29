@@ -421,9 +421,9 @@ describe("extension transcript presenters", () => {
 			if (!copied.mock.calls.length) mode.shell.host!.copySelection();
 			expect(copied.mock.calls.at(-1)?.[0].trim()).toBe(words);
 		};
-		await drag(/^ \d\d:\d\d  Trailcam +[┃│]/, 58);
+		await drag(/^ +\d\d:\d\d  Trailcam +[┃│]/, 76);
 		term.feed("\x1b[17~"); // F6 gives the chat the whole width.
-		await drag(/^ \d\d:\d\d  Trailcam  Body contains/, 118);
+		await drag(/^ +\d\d:\d\d  Trailcam  Body contains/, 130);
 		expect(screen()).not.toMatch(/[╭╰]─.*Assistant/);
 	});
 

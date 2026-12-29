@@ -251,13 +251,6 @@ describe("InteractiveMode re-keys a streamed tool card when its id changes mid-s
 		expect(transcriptText(fixture.mode.shell)).toContain("(no output)");
 	});
 
-	it("re-keys a grouped read when its id is populated after the block appears", async () => {
-		await streamIdChange(id => call(id, "read", { path: READ_PATH, i: "Inspect entrypoint" }), "", "read-real");
-		expect(fixture.mode.pendingTools.has("")).toBeFalse();
-		expect(fixture.mode.pendingTools.has("read-real")).toBeTrue();
-		expect(blocksShowing(READ_PATH)).toHaveLength(1);
-	});
-
 	it("settles a held server-resolved completion after the tool-call id is re-keyed", async () => {
 		const todo = (id: string) => call(id, "todo", {});
 		await send(

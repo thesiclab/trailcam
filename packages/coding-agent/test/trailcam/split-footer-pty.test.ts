@@ -4,6 +4,7 @@ import { chmod } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { TempDir } from "@thesiclab/trailcam-utils";
+import { APPROVE_ARM_MS } from "../../src/modes/view-model/overlays/approval-dialog";
 import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
 
 const fixture = join(import.meta.dir, "../fixtures/split-footer-session.ts");
@@ -19,15 +20,15 @@ test.skipIf(process.platform !== "linux")(
 		socket.listen(tmp.join("badge.sock"));
 		await listening;
 		await chmod(tmp.join("badge.sock"), 0o660);
-		const vt = KittyTerminal.createSync({ columns: 120, rows: 30, wasm, onEvent: () => {} });
+		const vt = KittyTerminal.createSync({ columns: 160, rows: 40, wasm, onEvent: () => {} });
 		let changed = Promise.withResolvers<void>();
 		const notify = () => {
 			changed.resolve();
 			changed = Promise.withResolvers<void>();
 		};
 		await using terminal = new Bun.Terminal({
-			cols: 120,
-			rows: 30,
+			cols: 160,
+			rows: 40,
 			data: (_pty, data) => {
 				vt.write(data);
 				notify();
@@ -74,6 +75,8 @@ test.skipIf(process.platform !== "linux")(
 		try {
 			await until(() => answers.includes("ready") && rowOf("Credentials locked") >= 0);
 			expect(rowOf(" review")).toBe(-1);
+			terminal.write("\x1bOQ"); // F2: from Home to Chat.
+			await until(() => rowOf("Tool calls, live") >= 0);
 			proc.send("roster");
 			await until(() => rowOf("Agent · Pine") >= 0);
 			expect(rowOf("to see 1 running agent")).toBe(-1); // Empty composer, not masked by a draft.
@@ -84,13 +87,13 @@ test.skipIf(process.platform !== "linux")(
 			await until(() => rowOf("Result 34") >= 0 && rowOf("1 completed") < 0);
 			terminal.write("saved draft");
 			await until(() => rowOf("saved draft") >= 0);
-			const chatArrow = () => screen().findIndex(line => line[59] === "↓");
-			const paneTop = () => rowOf("Tool details");
-			const detailArrow = () => screen()[paneTop()]?.[62] === "↓";
+			const chatArrow = () => screen().findIndex(line => line.includes("[Reference]↓"));
+			const paneTop = () => rowOf("Tool calls, ");
+			const detailArrow = () => rowOf("Tool calls, scrolled up") >= 0;
 			const click = (col: number, row: number) =>
 				terminal.write(`\x1b[<0;${col + 1};${row + 1}M\x1b[<0;${col + 1};${row + 1}m`);
-			const scrollChatUp = () => terminal.write("\x1b[<64;5;14M".repeat(32));
-			const scrollDetailsUp = () => terminal.write("\x1b[<64;90;14M".repeat(400));
+			const scrollChatUp = () => terminal.write("\x1b[<64;10;20M".repeat(40));
+			const scrollDetailsUp = () => terminal.write("\x1b[<64;120;20M".repeat(500));
 			expect(chatArrow()).toBe(-1);
 			expect(detailArrow()).toBe(false);
 			scrollChatUp();
@@ -98,13 +101,13 @@ test.skipIf(process.platform !== "linux")(
 			expect(detailArrow()).toBe(false);
 			scrollDetailsUp();
 			await until(() => rowOf("Result 0") >= 0 && detailArrow());
-			click(59, chatArrow());
+			click(screen()[chatArrow()]!.indexOf("↓"), chatArrow());
 			await until(() => rowOf("Chat 34") >= 0 && chatArrow() === -1);
 			expect(detailArrow()).toBe(true);
 			expect(rowOf("Result 0")).toBeGreaterThanOrEqual(0);
 			scrollChatUp();
 			await until(() => rowOf("Chat 0") >= 0 && chatArrow() >= 0);
-			click(62, paneTop());
+			click(screen()[paneTop()]!.indexOf("F9 live"), paneTop());
 			await until(() => rowOf("Result 34") >= 0 && !detailArrow());
 			expect(chatArrow()).toBeGreaterThanOrEqual(0);
 			expect(rowOf("Chat 0")).toBeGreaterThanOrEqual(0);
@@ -119,23 +122,23 @@ test.skipIf(process.platform !== "linux")(
 			// Exclude the scrollbar thumb: recording a failed reply changes the document's length.
 			/** The first dock row: the shelf's, else the composer's. */
 			const dockTop = () => {
-				const shelf = screen().findIndex(line => line.startsWith(" Work"));
+				const shelf = screen().findIndex(line => /^\s+Work ·/.test(line));
 				return shelf < 0 ? rowOf("saved draft") - 1 : shelf;
 			};
 			const left = () =>
 				screen()
 					.slice(paneTop(), dockTop()) // Under the scene, whose stamp says what runs.
-					.map(line => line.slice(0, 59));
+					.map(line => line.slice(0, 70));
 			const anchored = left();
 			scrollDetailsUp();
 			await until(() => rowOf("Result 0") >= 0);
 			expect(left()).toEqual(anchored);
-			const layout = () => [dockTop(), rowOf("saved draft"), rowOf("Result 0"), rowOf("F6 view")];
+			const layout = () => [dockTop(), rowOf("saved draft"), rowOf("Result 0"), rowOf("F6 tool calls")];
 			const before = layout();
 			const footer = rowOf("Credentials locked");
-			expect(footer).toBe(before[1]! + 1);
-			expect(Bun.stringWidth(vt.line(footer).trimEnd())).toBe(120);
-			expect(rowOf("Hook status")).toBe(footer);
+			expect(footer).toBe(vt.rows - 2); // Under the line and the two rows of keys.
+			expect(Bun.stringWidth(vt.line(footer).trimEnd())).toBe(158);
+			expect(rowOf("Hook status")).toBe(footer + 1);
 			expect(rowOf(" review")).toBe(-1); // No shelf or summary on a fresh session.
 			capture("Idle");
 			proc.send("busy");
@@ -146,12 +149,12 @@ test.skipIf(process.platform !== "linux")(
 			expect(open.slice(1)).toEqual(before.slice(1));
 			expect(left()).toEqual(anchored.slice(0, left().length));
 			expect(vt.line(footer)).not.toContain("TODO");
-			expect(vt.line(rowOf("Todo · Checklist entry 0"))[60]).toBe("│"); // The shelf stands under the chat.
+			expect(vt.line(rowOf("Todo · Checklist entry 0"))).toContain("…  │"); // The shelf stands under the chat.
 			capture("Tasks");
 			state = { mode: "active", seconds_left: 65 };
 			await until(() => rowOf("Sas Mode") === footer);
 			expect(vt.line(footer).trimEnd()).toMatch(/Sas Mode .* left$/);
-			expect(Bun.stringWidth(vt.line(footer).trimEnd())).toBe(120);
+			expect(Bun.stringWidth(vt.line(footer).trimEnd())).toBe(158);
 			expect(layout()).toEqual(open);
 			proc.send("error");
 			await until(() => rowOf("Error: Sample provider unavailable") === footer);
@@ -173,6 +176,7 @@ test.skipIf(process.platform !== "linux")(
 			proc.send("busy");
 			await until(() => rowOf("Todo · Checklist entry 0") >= 0 && rowOf("Working") >= 0);
 			expect([rowOf("Review fixture action"), rowOf("Deny"), rowOf("saved draft")]).toEqual(dialog);
+			await Bun.sleep(APPROVE_ARM_MS + 100); // Over a draft, a prompt takes no key until the user has paused.
 			terminal.write("\x1b");
 			await until(() => answers.includes("deny") && rowOf("Review fixture action") === -1);
 			expect(layout().slice(0, 2)).toEqual(open.slice(0, 2));
@@ -184,7 +188,7 @@ test.skipIf(process.platform !== "linux")(
 			proc.send("finished");
 			await until(() => rowOf("1 completed · 1 cancelled") >= 0);
 			capture("Task outcomes");
-			expect(rowOf("F6 view")).toBe(before[3]!);
+			expect(rowOf("F6 tool calls")).toBe(before[3]!);
 			expect(rowOf("saved draft")).toBe(before[1]!);
 			terminal.write("\x1ba"); // Alt+A, on the actual composer binding.
 			await until(() => rowOf("Work review") >= 0 && rowOf("cancelled · Tasks: Last item") >= 0);
@@ -200,7 +204,7 @@ test.skipIf(process.platform !== "linux")(
 			expect(rowOf("1 failed")).toBe(-1);
 			proc.send("aborted");
 			await until(() => rowOf("1 failed · 1 cancelled") >= 0);
-			expect(rowOf("F6 view")).toBe(before[3]!);
+			expect(rowOf("F6 tool calls")).toBe(before[3]!);
 			expect(rowOf("saved draft")).toBe(before[1]!);
 			proc.send("tasks");
 			proc.send("agents");
@@ -210,30 +214,27 @@ test.skipIf(process.platform !== "linux")(
 			vt.resize(52, 18);
 			terminal.resize(52, 18);
 			process.kill(proc.pid, "SIGWINCH"); // A Bun PTY child need not own the foreground process group.
-			await until(() => rowOf("saved draft") >= 0 && rowOf("Sas Mode") === 17);
+			await until(() => rowOf("saved draft") >= 0 && rowOf("Sas Mode") === 16);
 			const narrowDraft = rowOf("saved draft");
-			expect(rowOf("Working")).toBe(17);
+			expect(rowOf("Working")).toBe(16);
 			state = { mode: "locked" };
 			proc.send("idle");
-			await until(() => rowOf("Working") < 0 && rowOf("Credentials locked") === 17);
+			await until(() => rowOf("Working") < 0 && rowOf("Credentials locked") === 16);
 			expect(rowOf("saved draft")).toBe(narrowDraft);
-			expect(Bun.stringWidth(vt.line(17).trimEnd())).toBe(52);
+			expect(Bun.stringWidth(vt.line(16).trimEnd())).toBe(50);
 			state = { mode: "unverified" };
-			await until(() => rowOf("Status unavailable") === 17);
+			await until(() => rowOf("Status unavailable") === 16);
 			expect(rowOf("Credentials locked")).toBe(-1);
 			expect(rowOf("Sas Mode")).toBe(-1);
 			expect(rowOf("saved draft")).toBe(narrowDraft);
 			// F9 opened the narrow details view. F6 swaps the top view without moving the shelf.
-			expect(screen()[paneTop()]).toMatch(/^│ ↓ Tool details/);
-			click(2, paneTop());
-			await until(
-				() =>
-					rowOf("Result 34") >= 0 && screen()[paneTop()]?.startsWith("│ Tool details · Following live") === true,
-			);
+			expect(detailArrow()).toBe(true);
+			click(screen()[paneTop()]!.indexOf("F9 live"), paneTop());
+			await until(() => rowOf("Result 34") >= 0 && rowOf("Tool calls, live") >= 0);
 			expect(rowOf("Agent · Cedar")).toBeGreaterThanOrEqual(0);
 			expect(rowOf("saved draft")).toBe(narrowDraft);
 			terminal.write("\x1b[17~");
-			await until(() => rowOf("Tool details") < 0 && rowOf("Chat 0") >= 0);
+			await until(() => rowOf("Tool calls, ") < 0 && rowOf("Chat 0") >= 0);
 			proc.send("failed");
 			proc.send("aborted");
 			await until(() => rowOf("Agent · Cedar") < 0 && rowOf("Todo · Checklist entry 0") >= 0);
