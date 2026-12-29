@@ -6,6 +6,7 @@ import type { InteractiveModeContext } from "../modes/types";
 import type { AgentSession } from "../session/agent-session";
 import { isTrailcamEntry } from "../trailcam/environment";
 import { showItem17Doors } from "../trailcam/item17-doors";
+import { toggleItem17Home } from "../trailcam/item17-home-widget";
 import { BUILTIN_COLLABORATION_SLASH_COMMANDS } from "./builtin-collaboration";
 import { BUILTIN_COMMIT_SLASH_COMMANDS } from "./builtin-commit";
 import {
@@ -79,6 +80,15 @@ const doors: SlashCommandSpec = {
 	},
 };
 
+const item17: SlashCommandSpec = {
+	name: "item17",
+	description: "Open or close the Item 17 page",
+	handleTui: (_command, runtime) => {
+		clearSubmittedText(runtime);
+		toggleItem17Home(runtime.ctx);
+	},
+};
+
 const BUILTIN_SLASH_COMMAND_REGISTRY: ReadonlyArray<SlashCommandSpec> = [
 	...BUILTIN_MODE_SLASH_COMMANDS,
 	...BUILTIN_COLLABORATION_SLASH_COMMANDS,
@@ -88,7 +98,7 @@ const BUILTIN_SLASH_COMMAND_REGISTRY: ReadonlyArray<SlashCommandSpec> = [
 	...BUILTIN_MARKETPLACE_SLASH_COMMANDS,
 	...BUILTIN_SKILLS_SLASH_COMMANDS,
 	...BUILTIN_CONTROL_SLASH_COMMANDS,
-	...(isTrailcamEntry ? [tutorial, doors] : []),
+	...(isTrailcamEntry ? [tutorial, doors, item17] : []),
 ];
 
 const BUILTIN_SLASH_COMMAND_LOOKUP = new Map<string, SlashCommandSpec>();
