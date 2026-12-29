@@ -29,8 +29,15 @@ function cells({ name, service, tiers, test, testedAt }: Item17Door) {
 }
 
 /** The page at `width`, in at most `height` rows while that leaves room for one door. */
-export function item17DoorsRows(home: Item17Home, width: number, height: number, theme: Theme): string[] {
-	const sheet = item17Sheet(home, "Item 17 · Doors", "/item17 home · /item17 closes", width, theme);
+export function item17DoorsRows(
+	home: Item17Home,
+	width: number,
+	height: number,
+	theme: Theme,
+	/** How to leave the page, at the end of its first row. */
+	leave = "/item17 home · /item17 closes",
+): string[] {
+	const sheet = item17Sheet(home, "Item 17 · Doors", leave, width, theme);
 	const { rows, inner, muted, add, line } = sheet;
 	if (!home.state) return rows;
 	const { doors } = home.state;

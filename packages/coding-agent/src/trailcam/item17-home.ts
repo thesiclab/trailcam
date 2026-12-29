@@ -125,6 +125,8 @@ export function item17HomeRows(
 	now = Date.now(),
 	/** How to leave the page, at the end of its first row. */
 	leave = "/item17 closes",
+	/** How to get to the Doors page. */
+	toDoors = "/item17 doors",
 ): string[] {
 	const { rows, inner, muted, add, line } = item17Sheet(home, "Item 17", leave, width, theme);
 	const fact = (label: string, value: string, color: string, command?: string): void =>
@@ -141,7 +143,7 @@ export function item17HomeRows(
 		if (!sas || (sas.on && sas.until <= now)) fact("Sas Mode", "unknown", "muted");
 		else if (sas.on) fact("Sas Mode", `on until ${clock(sas.until)}`, "warning", "/sas renew · /sas off");
 		else fact("Sas Mode", "off", "text", "/sas on");
-		fact("Doors", doors ? String(doors.length) : "unknown", doors ? "text" : "muted", "/item17 doors");
+		fact("Doors", doors ? String(doors.length) : "unknown", doors ? "text" : "muted", toDoors);
 		const waiting = approvals?.waiting;
 		if (!waiting) fact("Waiting", "unknown", "muted");
 		else if (!waiting.length) fact("Waiting", "nothing", "text");
