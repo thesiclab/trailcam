@@ -163,10 +163,10 @@ function drawing(row: string): Drawing | undefined {
 }
 
 /** Add the scrollbar to a row without padding over the picture's pixels after drawing it. */
-export function withImageGutter(row: string, width: number, mark: string): string {
+export function withImageGutter(row: string, width: number, mark: string, inset = 0): string {
 	const image = drawing(row);
 	if (!image) return padTo(row, width) + mark;
-	return padTo(image.without, width) + mark + column(image.x) + image.bytes;
+	return padTo(image.without, width) + mark + column(inset + image.x) + image.bytes;
 }
 
 /**

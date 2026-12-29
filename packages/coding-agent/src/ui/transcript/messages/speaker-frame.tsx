@@ -1,12 +1,14 @@
 /** @jsxImportSource @thesiclab/trailcam-tui */
 import type { JSXNode, UiNode } from "@thesiclab/trailcam-tui";
+import { holdsImage } from "@thesiclab/trailcam-tui/driver/images/anchor";
+import { coveredCells } from "@thesiclab/trailcam-tui/driver/output/ansi";
 import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
 import { offsetBlock } from "@thesiclab/trailcam-tui/term/painters/layout";
 import { plainTranscriptText } from "@thesiclab/trailcam-tui/term/transcript-cells";
 import { type CopyRow, placeCopyRows } from "@thesiclab/trailcam-tui/text/copy-rows";
 import { padTo, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import { isLabTheme } from "../../scene/lab";
-import { termOf } from "../../styles/messages/fill";
+import { fillRow, termOf } from "../../styles/messages/fill";
 import { terminalPaddingX } from "../../styles/terminal-padding";
 import { stampTime } from "../../welcome/stamp";
 
@@ -43,34 +45,49 @@ export function SpeakerFrame(props: {
 }
 
 /** The lab's page: time and name in a left gutter, or on a row of their own above the text. */
-function paintOnPage(node: UiNode, child: UiNode, name: string, cx: PaintContext): Block {
+function paintOnPage(node: UiNode, child: UiNode, user: boolean, cx: PaintContext): Block {
 	const left = chatGutter(cx.width);
-	const block = cx.paint(child, cx.width - left);
+	const inner = cx.width - left - 2;
+	const block = cx.paint(child, inner);
 	// An error or image opens with a blank row that would part the name from it.
 	const skip = block.rows.findIndex(row => row !== "");
 	if (skip < 0) return EMPTY_BLOCK; // A tool-only or hidden reply leaves no name behind.
 	const { at, unnamed } = termOf<SpeakerTerm>(node);
 	const time = at === undefined ? "" : cx.theme.fg("muted", stampTime(new Date(at), "clock"));
+	const name = user ? cx.theme.style("strong", "You") : cx.theme.style("accent strong", "Trailcam");
 	const head = `${" ".repeat(terminalPaddingX())}${[time, unnamed ? "" : name].filter(Boolean).join("  ")}`;
-	const top = left ? 0 : 1;
-	const shift = top - skip;
+	const shift = 1 - skip;
 	const body = block.rows.slice(skip);
 	const margin = " ".repeat(left);
-	const rows = left
-		? body.map((row, i) => `${i === 0 ? padTo(head, left) : margin}${row}`)
-		: [truncate(head, cx.width), ...body];
+	const edge = (text: string) => cx.theme.fg("border", text);
+	const title = left ? "" : truncate(`${head} `, inner, "");
+	const rows = [margin + edge("╭") + title + edge("─".repeat(inner - visibleWidth(title)) + "╮")];
+	for (const [i, row] of body.entries()) {
+		const prefix = left && i === 0 ? padTo(head, left) : margin;
+		// Padding over a scaled heading's continuation would erase it.
+		if (coveredCells(body, i)) {
+			rows.push(row);
+			continue;
+		}
+		// Keep graphics in their natural column. Never pad over an image after drawing it.
+		const line = holdsImage(row)
+			? row
+			: (user ? fillRow(cx.theme, "userMessageBg", row, inner) : padTo(row, inner)) + edge("│");
+		rows.push(prefix + edge("│") + line);
+	}
+	rows.push(margin + edge(`╰${"─".repeat(inner)}╯`));
 	// Every row says what it copies, so a selection never takes the gutter.
 	const copyRows: (CopyRow | undefined)[] = [];
 	const texts = body.map(
 		(row, i): CopyRow => block.copyRows?.[skip + i] ?? { col: 0, text: plainTranscriptText(row).trimEnd() },
 	);
-	placeCopyRows(copyRows, texts, top, left);
+	placeCopyRows(copyRows, texts, 1, left + 1);
 	return {
 		...block,
 		rows,
 		copyRows,
-		...(left ? {} : { copyFrames: [{ top: 0, height: 1, inset: 1 }] }),
-		...offsetBlock(block, shift, left),
+		copyFrames: [{ top: 0, height: rows.length, inset: 1 }],
+		...offsetBlock(block, shift, left + 1),
 		...(block.historyMark ? { historyMark: { ...block.historyMark, row: block.historyMark.row + shift } } : {}),
 		...(block.stable ? { stable: Math.max(0, block.stable + shift) } : {}),
 	};
@@ -84,11 +101,7 @@ for (const [speaker, label] of [
 		const child = node.children()[0];
 		if (!child) return EMPTY_BLOCK;
 		if (cx.width < 4) return cx.paint(child, cx.width);
-		if (isLabTheme(cx.theme)) {
-			const name =
-				speaker === "user" ? cx.theme.style("strong", "You") : cx.theme.style("accent strong", "Trailcam");
-			return paintOnPage(node, child, name, cx);
-		}
+		if (isLabTheme(cx.theme)) return paintOnPage(node, child, speaker === "user", cx);
 		const inner = cx.width - 2;
 		const block = cx.paint(child, inner);
 		if (!block.rows.length) return block; // A tool-only or hidden reply leaves no empty frame.

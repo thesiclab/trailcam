@@ -18,8 +18,9 @@ interface PointerWindow {
 	/** Actual visible document rows, excluding padding, indicator and dock. */
 	readonly content: number;
 	readonly scrollbar: boolean;
-	/** Draw the line the scrollbar's thumb moves on. */
-	readonly track: boolean;
+	/** Use the page's rule color for the track beside a framed chat. */
+	readonly track: "border" | "dim";
+	readonly inset: number;
 }
 
 interface PointerHost {
@@ -171,7 +172,7 @@ export class TranscriptPointer {
 		}
 		if (!view.scrollbar) return;
 		const { start, size } = thumb(view);
-		const track = view.track ? theme.fg("dim", "│") : " ";
+		const track = theme.fg(view.track, "│");
 		const handle = theme.fg(this.#grab === undefined ? "muted" : "accent", this.#grab === undefined ? "┃" : "█");
 		let jumpRow: number | undefined;
 		for (let y = view.rows - 1; y >= 0; y--) {
@@ -180,7 +181,7 @@ export class TranscriptPointer {
 			const jump = scrolledUp && jumpRow === undefined;
 			if (jump) jumpRow = y;
 			const mark = jump ? theme.fg("accent", "↓") : y >= start && y < start + size ? handle : track;
-			rows[y] = withImageGutter(rows[y]!, view.width, mark);
+			rows[y] = withImageGutter(rows[y]!, view.width, mark, view.inset);
 		}
 		return jumpRow;
 	}

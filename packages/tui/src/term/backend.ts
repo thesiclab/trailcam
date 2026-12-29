@@ -110,7 +110,7 @@ export interface ScreenPage {
 	readonly fg: string;
 	/**
 	 * Where the text stands, with margins at its sides; undefined: from edge to edge. The scrollbar is a
-	 * thumb without a track in the column after the chat, so a pane beside the chat starts after that one.
+	 * column after the chat, so a pane beside the chat starts after that one.
 	 */
 	readonly text?: (columns: number, split: boolean) => TextColumns;
 }
@@ -143,7 +143,7 @@ interface ScrollAnchor {
 	/** Width at which `row` was last placed. */
 	readonly width?: number;
 	/** The reader's original position, not the start of a row it later reflows into. */
-	readonly basis?: { readonly row: number; readonly rows: readonly string[] };
+	readonly basis?: { readonly row: number; readonly block: Block };
 }
 
 /** The fullscreen transcript window as the last frame drew it. */
@@ -485,6 +485,17 @@ function remapEmitted(
 	return { count: mapped, exact: matched === history.length };
 }
 
+/** A resize moves the speaker label and changes the border. Match the message, not the frame. */
+function readingLines({ rows, copyFrames, copyRows }: Block): readonly string[] {
+	if (!copyFrames || !copyRows) return rows;
+	return rows.map((line, i) => {
+		const frame = copyFrames.find(f => i >= f.top && i < f.top + f.height);
+		if (!frame) return line;
+		if (i === frame.top || i === frame.top + frame.height - 1) return "";
+		return copyRows[i]?.text ?? line;
+	});
+}
+
 /** Map the reading row only if its visible text, or the text before its blank run, still matches. */
 function remapReadingRow(before: readonly string[], row: number, after: readonly string[]): number | undefined {
 	const ink = (line: string): string => plainTranscriptText(line).replace(/\s+/gu, "");
@@ -522,23 +533,17 @@ function remapReadingRow(before: readonly string[], row: number, after: readonly
 	return undefined;
 }
 
-function placeReadingAnchor(
-	anchor: ScrollAnchor,
-	entry: TranscriptEntry,
-	doc: TranscriptDocument,
-	width: number,
-): ScrollAnchor {
+function placeReadingAnchor(anchor: ScrollAnchor, entry: TranscriptEntry, block: Block, width: number): ScrollAnchor {
 	if (anchor.width === width) return anchor;
 	const row = Math.min(anchor.row, entry.size - 1);
 	if (row <= entry.lead && !anchor.basis) return anchor;
-	const rows = doc.lines(entry.node);
 	const basis = anchor.basis;
 	if (basis) {
-		const mapped = remapReadingRow(basis.rows, basis.row, rows);
+		const mapped = remapReadingRow(readingLines(basis.block), basis.row, readingLines(block));
 		if (mapped !== undefined) return { node: anchor.node, row: entry.lead + mapped, width, basis };
 	}
 	// If the old text no longer matches, keep the last displayed row and start from this paint.
-	return { node: anchor.node, row, width, basis: { row: Math.max(0, row - entry.lead), rows } };
+	return { node: anchor.node, row, width, basis: { row: Math.max(0, row - entry.lead), block } };
 }
 
 /** The first index of ascending `values` holding at least `value`. */
@@ -1753,7 +1758,12 @@ export class TermBackend {
 		const target = Math.max(0, Math.trunc(offset));
 		const entry = target < doc.rows - this.#window.rows ? doc.at(target) : undefined;
 		this.#anchor = entry
-			? placeReadingAnchor({ node: entry.node, row: target - entry.top }, entry, doc, this.#window.width)
+			? placeReadingAnchor(
+					{ node: entry.node, row: target - entry.top },
+					entry,
+					this.#paint(entry.node, this.#window.width),
+					this.#window.width,
+				)
 			: undefined;
 		this.requestRender();
 	}
@@ -1870,7 +1880,7 @@ export class TermBackend {
 		const maxTop = Math.max(0, doc.rows - room);
 		const anchor = this.#anchor;
 		const anchored = anchor && doc.entry(anchor.node);
-		const placed = anchored && placeReadingAnchor(anchor, anchored, doc, width);
+		const placed = anchored && placeReadingAnchor(anchor, anchored, this.#paint(anchored.node, width), width);
 		const offset =
 			room && anchored && placed ? Math.min(maxTop, anchored.top + Math.min(placed.row, anchored.size - 1)) : maxTop;
 		const first = doc.at(offset);
@@ -1881,7 +1891,7 @@ export class TermBackend {
 			below && first
 				? placed?.node === first.node && placed.row === skip
 					? placed
-					: placeReadingAnchor({ node: first.node, row: skip }, first, doc, width)
+					: placeReadingAnchor({ node: first.node, row: skip }, first, this.#paint(first.node, width), width)
 				: undefined;
 
 		// The window: entry rows from the top down, the indicator taking its last row while anchored.
@@ -1945,7 +1955,8 @@ export class TermBackend {
 				content: Math.min(content, doc.rows - offset),
 				width,
 				scrollbar: lane && room > 0 && doc.rows > room,
-				track: !text,
+				track: text ? "border" : "dim",
+				inset,
 			},
 			window,
 			this.#options.theme(),
