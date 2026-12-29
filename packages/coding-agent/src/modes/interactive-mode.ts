@@ -1983,6 +1983,15 @@ export class InteractiveMode implements InteractiveModeContext {
 						this.#foldWoods(key)),
 			),
 		);
+		// The input would select text with these before the pane saw them; without a pinned call it still does.
+		this.composer.addKeyHandler(
+			key =>
+				(key.id === "shift+pageUp" || key.id === "shift+pageDown") &&
+				!this.#tutorial.peek() &&
+				this.splitToolDetails &&
+				untrack(this.#places.place) === "chat" &&
+				this.#details.key(key, this.shell.size().columns),
+		);
 		const morganLine = new MorganLineCards(this.shell, this.settings);
 		this.#eventBusUnsubscribers.push(() => morganLine.dispose());
 		this.#presenter = new TranscriptPresenter({

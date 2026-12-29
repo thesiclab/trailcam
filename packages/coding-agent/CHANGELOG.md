@@ -29,6 +29,7 @@
 
 - Collab guests no longer receive text from private turns through a waiting question or plan review, `history://`, saved context notes, or notices about learned skills ([#321](https://github.com/thesiclab/trailcam/issues/321), [#322](https://github.com/thesiclab/trailcam/issues/322), [#323](https://github.com/thesiclab/trailcam/issues/323), [#325](https://github.com/thesiclab/trailcam/issues/325)).
 - `/collab` gets its room back sooner after a dropped connection, on a relay that supports it ([#721](https://github.com/thesiclab/trailcam/issues/721)).
+- Shift+PgUp and Shift+PgDn scroll a pinned call on the split screen again. The input took these keys first ([#729](https://github.com/thesiclab/trailcam/issues/729)).
 - `notes-guard` also asks you before an agent rewords or removes a rule about its own behavior directly on a page in Essence, with the edit or write tool or a simple `sed` or `perl` replacement ([#773](https://github.com/thesiclab/trailcam/issues/773)).
 - Essence learning no longer takes text that Trailcam wrote for your own words: the prompt of a built-in command such as `/commit`, the repeats of `/loop`, a job you run again from the tray, and the plan text quoted around your notes when you refine a plan. What you type is still learned from, also after a command name ([#743](https://github.com/thesiclab/trailcam/issues/743)).
 
