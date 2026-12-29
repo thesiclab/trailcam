@@ -4,7 +4,7 @@
  */
 import * as path from "node:path";
 import { logger } from "@oh-my-pi/pi-utils";
-import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
+import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
 import type { Diagnostic, DiagnosticSeverity, LinterClient, ServerConfig } from "../../lsp/types";
 
 /**
@@ -34,7 +34,7 @@ export async function runLinterCli(
 	try {
 		const proc = Bun.spawn([command, ...args], {
 			cwd,
-			env: commandEnv(Bun.env),
+			env: getLaunchShellEnv(),
 			stdout: "pipe",
 			stderr: "pipe",
 			windowsHide: true,

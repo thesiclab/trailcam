@@ -4,6 +4,7 @@
  */
 import * as path from "node:path";
 import { ClientSideConnection, ndJsonStream, type SessionNotification } from "@oh-my-pi/pi-utils/acp";
+import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
 import { ProviderHttpError } from "../../error/classes";
 import { agyCredentialEnv } from "./credentials";
 
@@ -67,7 +68,7 @@ export function spawnAgyAcp(launch: AgyAcpLaunch): AgyAcpProcess {
 			stdin: "pipe",
 			stdout: "pipe",
 			stderr: "ignore",
-			env: { ...Bun.env, ...agyCredentialEnv(), AGY_CLI_DISABLE_AUTO_UPDATE: "1" },
+			env: { ...commandEnv(Bun.env), ...agyCredentialEnv(), AGY_CLI_DISABLE_AUTO_UPDATE: "1" },
 		},
 	);
 	let closed = false;

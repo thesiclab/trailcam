@@ -392,6 +392,8 @@ export function withOmpOtelEnv<T>(fn: () => T): T {
 for (const file of [projectEnv, agentEnv, piEnv, homeEnv]) {
 	for (const key in file) {
 		if (isMacosMallocStackLoggingEnvName(key)) continue;
+		// Bun reads it at launch only, and commands get the value the user launched with.
+		if (key.toUpperCase() === "BUN_OPTIONS") continue;
 		if (file !== projectEnv && claimOmpOtelEnvFileEntry(key, file[key])) continue;
 		if (!Bun.env[key]) {
 			Bun.env[key] = file[key];

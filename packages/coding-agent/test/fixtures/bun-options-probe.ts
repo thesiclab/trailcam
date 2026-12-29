@@ -1,12 +1,18 @@
 /**
- * Trailcam's process for `bun-options.test.ts`, started in a project with `BUN_OPTIONS` as the launcher sets it.
- * Prints what a `bun show.ts` in that project reports from each kind of command.
+ * Trailcam's process for `bun-options.test.ts`, started in a project the way the launcher or the npm bin starts it.
+ * Prints what a `bun show.ts` in that project reports from each kind of command. With `restart` or `supervised`
+ * it first restarts itself, as `/restart` does on POSIX and on Windows.
  */
+import "../../src/trailcam/launch-bun-options";
+import * as path from "node:path";
+import { execReplace } from "@oh-my-pi/pi-natives";
+import { ptree } from "@oh-my-pi/pi-utils";
 import { declareWorkerHostEntry, isWorkerHostSelector } from "@oh-my-pi/pi-utils/worker-host";
 import { runCli } from "../../src/cli";
+import { attachRestartSupervisor, requestSupervisedRestart, superviseRestarts } from "../../src/cli/restart-supervisor";
+import { resolveRestartCmd } from "../../src/subprocess/worker-client";
 
 async function probe(): Promise<void> {
-	declareWorkerHostEntry();
 	const { getLaunchShellEnv } = await import("@oh-my-pi/pi-utils/env");
 	const { Settings } = await import("../../src/config/settings");
 	const { executeBash } = await import("../../src/exec/bash-executor");
@@ -29,13 +35,26 @@ async function probe(): Promise<void> {
 		).trim();
 
 	const bash = (await executeBash(command, { cwd })).output.trim();
-	const cell = await executeJs(
-		`const out = Bun.spawnSync(${JSON.stringify(show)}, { cwd: ${JSON.stringify(cwd)} }); console.log(out.stdout.toString().trim());`,
-		{
+	const launcher = path.resolve(import.meta.dir, "../../../../trailcam");
+	const nested = (await executeBash(`'${launcher}' bash -c "${command}"`, { cwd })).output.trim();
+	const runCell = async (code: string) => {
+		const result = await executeJs(code, {
 			cwd,
 			sessionId: "bun-options",
 			session: { cwd, hasUI: false, getSessionFile: () => null, getSessionSpawns: () => null, settings },
-		},
+		});
+		return result.output.trim();
+	};
+	const cell = await runCell(
+		`const out = Bun.spawnSync(${JSON.stringify(show)}, { cwd: ${JSON.stringify(cwd)} }); console.log(out.stdout.toString().trim());`,
+	);
+	const forked = await runCell(
+		`const { fork } = await import("node:child_process");
+const child = fork(${JSON.stringify(path.join(cwd, "show.ts"))}, [], { cwd: ${JSON.stringify(cwd)}, silent: true });
+let text = "";
+child.stdout.on("data", chunk => { text += chunk; });
+await new Promise(resolve => child.on("close", resolve));
+console.log(text.trim());`,
 	);
 	await disposeAllVmContexts();
 	const service = shellProcessCommand({ command });
@@ -46,7 +65,10 @@ async function probe(): Promise<void> {
 
 	const report = {
 		bash,
-		eval: cell.output.trim(),
+		eval: cell,
+		fork: forked,
+		nested,
+		subreaper: (await ptree.exec(show, { cwd, subreaper: true })).stdout.trim(),
 		service: await run([service.application, ...service.args], settings.getShellConfig().env),
 		mcp: await run(show, mcp.spawnEnv),
 		hook: await run(show, hookEnv),
@@ -56,5 +78,22 @@ async function probe(): Promise<void> {
 	process.exit(0);
 }
 
-if (isWorkerHostSelector(process.argv[2])) await runCli(process.argv.slice(2));
-else await probe();
+const mode = process.argv[2];
+if (isWorkerHostSelector(mode)) {
+	await runCli(process.argv.slice(2));
+} else {
+	declareWorkerHostEntry();
+	const restarted = [...resolveRestartCmd(), "restarted"];
+	if (mode === "restart") {
+		const env = Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined);
+		execReplace(restarted[0]!, restarted, Object.fromEntries(env), []);
+	} else if (mode === "supervised") {
+		process.exit(await superviseRestarts([...resolveRestartCmd(), "first"], undefined));
+	} else if (mode === "first") {
+		if (!attachRestartSupervisor()) throw new Error("no restart supervisor");
+		await requestSupervisedRestart(restarted, undefined);
+		process.exit(0);
+	} else {
+		await probe();
+	}
+}

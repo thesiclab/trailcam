@@ -1,13 +1,8 @@
-import { protectedBunOptions } from "@oh-my-pi/pi-utils/bun-options";
+// First: it reads the environment as launched.
+import "./trailcam/launch-bun-options";
 import { runItem17Command } from "./trailcam/item17-command";
 import { enableTrailcam } from "./trailcam/policy";
 import { runTrustCommand } from "./trailcam/trust-command";
-
-// The npm bin's shebang protects the first launch. Protect ordinary Bun
-// subprocess re-entry too, as the source launcher does.
-if (process.env.PI_BUNDLED === "true" && Bun.isMainThread) {
-	process.env.BUN_OPTIONS = protectedBunOptions(process.env.BUN_OPTIONS);
-}
 
 if (Bun.isMainThread && process.argv[2] === "trust") {
 	void runTrustCommand(process.argv.slice(3)).then(code => {

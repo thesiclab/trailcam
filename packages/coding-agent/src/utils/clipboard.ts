@@ -8,6 +8,8 @@ import { OMP_RICHTEXT_MIME } from "../atoms/clipboard";
 import { isSsh } from "@oh-my-pi/pi-tui/driver/mux/detect";
 import { activeTerminalDriver, writeTerminalSequence } from "@oh-my-pi/pi-tui/driver/session";
 import { isWsl } from "@oh-my-pi/pi-utils";
+import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
+import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
 import * as logger from "@oh-my-pi/pi-utils/logger";
 import { SUPPORTED_IMAGE_MIME_TYPES } from "@oh-my-pi/pi-utils/mime";
 import MAC_FILE_URL_SCRIPT from "./mac-file-urls.applescript" with { type: "text" };
@@ -40,7 +42,7 @@ async function spawnCapture(
 		stdout: "pipe",
 		stderr: "pipe",
 		stdin: options.input !== undefined ? Buffer.from(options.input) : "ignore",
-		...(options.env ? { env: options.env } : {}),
+		env: options.env ?? getLaunchShellEnv(),
 	});
 	let timedOut = false;
 	const timer = setTimeout(() => {
@@ -246,7 +248,7 @@ async function copyNatively(text: string): Promise<boolean> {
 				await spawnCapture(["pbcopy"], {
 					input: text,
 					timeoutMs: 5000,
-					env: { ...process.env, LANG: "en_US.UTF-8", LC_ALL: "en_US.UTF-8" },
+					env: { ...commandEnv(process.env), LANG: "en_US.UTF-8", LC_ALL: "en_US.UTF-8" },
 				});
 				return true;
 			} catch {
@@ -311,7 +313,12 @@ async function readImageViaPowerShell(): Promise<ClipboardImage | null> {
  */
 async function runPowerShell(args: readonly string[], failureMessage: string): Promise<string | null> {
 	try {
-		const proc = Bun.spawn(["powershell.exe", ...args], { stdout: "pipe", stderr: "ignore", stdin: "ignore" });
+		const proc = Bun.spawn(["powershell.exe", ...args], {
+			env: getLaunchShellEnv(),
+			stdout: "pipe",
+			stderr: "ignore",
+			stdin: "ignore",
+		});
 		const timer = setTimeout(() => proc.kill(), POWERSHELL_TIMEOUT_MS);
 		let stdout = "";
 		try {
