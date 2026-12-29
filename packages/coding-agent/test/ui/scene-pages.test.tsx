@@ -418,14 +418,19 @@ describe("the panel", () => {
 				{ id: "portrait", kind: "portrait", title: "Portrait" },
 				{ id: "landscape:shop", kind: "landscape", title: "Shop" },
 			],
-			read: async id => id,
+			read: async id => `${id}\n\n`.repeat(30),
 		}));
 		const { places, focused, screen } = setup(1, memory);
 		places.go("memory");
 		await Bun.sleep(5);
 		expect(places.key(press("right"))).toBe(true);
+		await Bun.sleep(5);
 		expect(screen()!.join("\n")).toContain("Landscape: Shop");
+		places.key(press("pageDown"));
+		const scrolled = screen();
+		expect(scrolled!.join("\n")).not.toContain("Landscape: Shop");
 		places.key(press("right"));
+		expect(screen()).toEqual(scrolled);
 		expect(memory.stand.picked()).toBe(1);
 		focused.set(false);
 		expect(places.key(press("left"))).toBe(false);

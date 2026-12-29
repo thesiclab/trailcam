@@ -166,7 +166,9 @@ export class Places {
 			case "shift+f8": {
 				const by = id.endsWith("f7") ? -1 : 1;
 				const count = stand.count();
-				if (count > 0) stand.pick(Math.max(0, Math.min(count - 1, stand.picked() + by)));
+				const next = stand.picked() + by;
+				if (id !== key.id && (next < 0 || next >= count)) return true;
+				if (count > 0) stand.pick(Math.max(0, Math.min(count - 1, next)));
 				this.#top();
 				return true;
 			}
