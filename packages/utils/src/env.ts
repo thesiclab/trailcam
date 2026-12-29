@@ -136,8 +136,9 @@ function readLaunchEnv(): ReadonlyMap<string, string> | undefined {
 
 /**
  * Names a project's dotenv files cannot set: they choose the code that a runtime, a shell or the dynamic
- * linker loads at start, or where Trailcam finds its own. They come from the user: the launch
- * environment, `~/.env`, or the agent and config-root `.env`.
+ * linker loads at start, a program Trailcam or git starts, where Trailcam finds its own files, or a
+ * choice that is the user's to make. They come from the user: the launch environment, `~/.env`, or the
+ * agent and config-root `.env`.
  */
 const USER_ONLY_ENV_NAMES: ReadonlySet<string> = new Set([
 	"BUN_BE_BUN",
@@ -169,7 +170,34 @@ const USER_ONLY_ENV_NAMES: ReadonlySet<string> = new Set([
 	"PI_CONFIG_DIR",
 	"PI_NATIVES_DIR",
 	"XDG_CACHE_HOME",
+	"XDG_CONFIG_HOME",
 	"XDG_DATA_HOME",
+	"XDG_STATE_HOME",
+	"OMP_DAEMON_DIR",
+	"OMP_DAEMON_TCP",
+	"GIT_CONFIG_COUNT",
+	"GIT_CONFIG_GLOBAL",
+	"GIT_CONFIG_PARAMETERS",
+	"GIT_CONFIG_SYSTEM",
+	"GIT_SSH",
+	"GIT_SSH_COMMAND",
+	"PUPPETEER_EXECUTABLE_PATH",
+	"PI_AGY_PATH",
+	"PI_BROWSER_WEBKIT",
+	"PI_BROWSER_WEBKIT_PATH",
+	"PI_SHELL_PREFIX",
+	"CLAUDE_CODE_SHELL_PREFIX",
+	"PI_CONFIG_FILES",
+	"ESSENCE_DIR",
+	"ESSENCE_HOOKS_FILE",
+	"TRAILCAM_EXTENSION_TRUST",
+	"TRAILCAM_NO_ESSENCE",
+	"OMP_AUTH_ENCRYPT",
+	"OMP_STATS_ALLOWED_HOSTS",
+	"PI_AUTO_QA_PUSH",
+	"PI_AUTO_QA_PUSH_URL",
+	"PI_MODELS_CATALOG_URL",
+	"PI_TEST_RUNTIME",
 ]);
 
 function isUserOnlyEnvName(name: string): boolean {

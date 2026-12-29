@@ -247,6 +247,33 @@ describe("a project's .env", () => {
 		"PI_NATIVES_DIR",
 		"XDG_CACHE_HOME",
 		"XDG_DATA_HOME",
+		"XDG_CONFIG_HOME",
+		"XDG_STATE_HOME",
+		"OMP_DAEMON_DIR",
+		"OMP_DAEMON_TCP",
+		"GIT_CONFIG_COUNT",
+		"GIT_CONFIG_GLOBAL",
+		"GIT_CONFIG_PARAMETERS",
+		"GIT_CONFIG_SYSTEM",
+		"GIT_SSH",
+		"GIT_SSH_COMMAND",
+		"PUPPETEER_EXECUTABLE_PATH",
+		"PI_AGY_PATH",
+		"PI_BROWSER_WEBKIT",
+		"PI_BROWSER_WEBKIT_PATH",
+		"PI_SHELL_PREFIX",
+		"CLAUDE_CODE_SHELL_PREFIX",
+		"PI_CONFIG_FILES",
+		"ESSENCE_DIR",
+		"ESSENCE_HOOKS_FILE",
+		"TRAILCAM_EXTENSION_TRUST",
+		"TRAILCAM_NO_ESSENCE",
+		"OMP_AUTH_ENCRYPT",
+		"OMP_STATS_ALLOWED_HOSTS",
+		"PI_AUTO_QA_PUSH",
+		"PI_AUTO_QA_PUSH_URL",
+		"PI_MODELS_CATALOG_URL",
+		"PI_TEST_RUNTIME",
 	])("does not set %s", async name => {
 		expect(await loaded(name, { project: `${name}=project\n` })).toBeNull();
 	});
@@ -255,8 +282,9 @@ describe("a project's .env", () => {
 		expect(await loaded("PI_NATIVES_DIR", { project: "OMP_NATIVES_DIR=project\n" })).toBeNull();
 	});
 
-	it("still sets an ordinary name", async () => {
-		expect(await loaded("DATABASE_URL", { project: "DATABASE_URL=project\n" })).toBe("project");
+	// A project's own virtual environment is an ordinary setting.
+	it.each(["DATABASE_URL", "VIRTUAL_ENV"])("still sets %s", async name => {
+		expect(await loaded(name, { project: `${name}=project\n` })).toBe("project");
 	});
 
 	it("leaves a user-only name to the launch environment, then to ~/.env", async () => {

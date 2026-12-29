@@ -22,7 +22,14 @@ Most runtime lookups use `$env` from `@oh-my-pi/pi-utils` (`packages/utils/src/e
 
 `BUN_OPTIONS` in any `.env` file is ignored by Trailcam: set it before you start Trailcam.
 
-A project `.env` cannot set runtime and loader variables, such as `NODE_OPTIONS`, `PYTHONPATH` and `LD_LIBRARY_PATH`, or Trailcam's own directories, such as `PI_CODING_AGENT_DIR` and `XDG_DATA_HOME`. Set those in your shell or in one of your own `.env` files. The full list is `USER_ONLY_ENV_NAMES` in `packages/utils/src/env.ts`.
+A project `.env` cannot set these; set them in your shell or in one of your own `.env` files:
+
+- runtime and loader variables, such as `NODE_OPTIONS`, `PYTHONPATH` and `LD_LIBRARY_PATH`
+- Trailcam's own and the XDG base directories, such as `PI_CODING_AGENT_DIR` and `XDG_CONFIG_HOME`
+- the programs Trailcam and git start, such as `PUPPETEER_EXECUTABLE_PATH`, `PI_SHELL_PREFIX` and `GIT_SSH_COMMAND`
+- choices that are yours to make, such as `PI_CONFIG_FILES`, `TRAILCAM_EXTENSION_TRUST` and `TRAILCAM_NO_ESSENCE`
+
+`VIRTUAL_ENV` still works there. The full list is `USER_ONLY_ENV_NAMES` in `packages/utils/src/env.ts`.
 
 `OTEL_*` entries in the agent, config-root and home `.env` files are not part of `$env`: Trailcam's telemetry reads them privately (see [OpenTelemetry export](#11-opentelemetry-export)). Their precedence among themselves, and below a shell export or project `.env`, is unchanged.
 
