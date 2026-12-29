@@ -392,6 +392,8 @@ for (const file of [projectEnv, agentEnv, piEnv, homeEnv]) {
 	for (const key in file) {
 		if (isMacosMallocStackLoggingEnvName(key)) continue;
 		if (file !== projectEnv && claimOmpOtelEnvFileEntry(key, file[key])) continue;
+		// Guards let agents write in the temporary folder, so a project cannot choose it.
+		if (file === projectEnv && /^(?:TMPDIR|TMP|TEMP)$/i.test(key)) continue;
 		if (!Bun.env[key]) {
 			Bun.env[key] = file[key];
 			if (file === projectEnv) projectEnvNamesLoadedByOmp.add(key);

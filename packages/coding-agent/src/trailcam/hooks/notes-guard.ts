@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import * as vcs from "@oh-my-pi/pi-natives/vcs";
 import { prompt } from "@oh-my-pi/pi-utils";
 import { CONFIG_DIR_NAME, getActiveProfile, pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
 import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
@@ -30,6 +31,7 @@ import {
 	targetPath,
 	targetsOf,
 	touched,
+	wildcard,
 } from "./protected-files";
 import { shippedHookOn } from "./shipped";
 import { managedSkillTarget, skillTargets } from "./skill-files";
@@ -99,10 +101,39 @@ function essenceStore(cwd: string, home: string): string | undefined {
 	}
 }
 
-function inRepository(file: string): boolean {
+/** The deepest folder of `file` that exists. */
+function folderOf(file: string): string {
 	let folder = path.dirname(file);
 	while (!fs.existsSync(folder) && folder !== path.dirname(folder)) folder = path.dirname(folder);
-	return insideRepository(folder);
+	return folder;
+}
+
+/** Whether `target` is in a repository with a remote, also when that cannot be told. */
+async function mayHaveRemote(target: Target): Promise<boolean> {
+	const file = targetPath(target);
+	// The same command can clone it.
+	if (target.repositories?.some(made => pathIsWithinLexical(approvalCacheKeyForPath(made), file))) return true;
+	const folder = folderOf(file);
+	if (!insideRepository(folder)) return false;
+	try {
+		return (await vcs.requireGit(folder).remoteList()).length > 0;
+	} catch {
+		return true;
+	}
+}
+
+/** Whether `file`, a path with its links resolved, can still change a file in another place. */
+function leadsElsewhere(file: string): boolean {
+	try {
+		const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+		if (stat?.isFile()) return stat.nlink > 1;
+		// Only a link to something that does not exist yet is left in the path.
+		for (let part = file; part !== path.dirname(part); part = path.dirname(part))
+			if (fs.lstatSync(part, { throwIfNoEntry: false })?.isSymbolicLink()) return true;
+		return false;
+	} catch {
+		return true;
+	}
 }
 
 async function fileText(file: string | undefined): Promise<string> {
@@ -187,8 +218,16 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 
 		const store = essenceStore(ctx.cwd, home);
 		const skills = await skillTargets(targets, ctx);
-		// Not through a link in its place.
-		const drafts = path.join(approvalCacheKeyForPath(os.tmpdir()), draftsFolder);
+		const systemTemp = approvalCacheKeyForPath(os.tmpdir());
+		const drafts = path.join(systemTemp, draftsFolder);
+		// Not through a link in the place of ~/tmp.
+		const temporary = [systemTemp, path.join(approvalCacheKeyForPath(home), "tmp")];
+		const shared = new Set<Target>();
+		for (const target of targets) {
+			const file = targetPath(target);
+			if (!temporary.some(folder => pathIsWithinLexical(folder, file)) || !isInstructions(file, agentDir)) continue;
+			if (await mayHaveRemote(target)) shared.add(target);
+		}
 		const placeOf = (target: Target): Place => {
 			const file = targetPath(target);
 			const within = (folder: string) => pathIsWithinLexical(folder, file);
@@ -204,9 +243,12 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 			if (skills.has(target)) return "skill";
 			const instructions = isInstructions(file, agentDir);
 			if (target.removes || !(instructions || isNote(file, target.own))) return "free";
-			if ([drafts, ...sessionFolders(ctx)].some(within)) return "free";
-			if (instructions) return "instructions";
-			if (inRepository(file)) return "free";
+			if (sessionFolders(ctx).some(within)) return "free";
+			// A wildcard can also match a link or a checkout.
+			const known = !(target.pattern && wildcard.test(file));
+			const scratch = known && temporary.some(within) && !leadsElsewhere(file);
+			if (instructions) return scratch && !shared.has(target) ? "free" : "instructions";
+			if (scratch || insideRepository(folderOf(file))) return "free";
 			return target.repositories?.some(made => within(approvalCacheKeyForPath(made))) ? "free" : "elsewhere";
 		};
 		const hits = targets.flatMap(target => {
