@@ -266,6 +266,9 @@ describe("extension transcript presenters", () => {
 		for (const part of hidden) expect(text).not.toContain(part);
 	}
 	const screen = () => term.screen().join("\n");
+	/** Column of the line between the chat and the tool pane, -1 without a pane beside the chat. */
+	const dividerOf = (rows: readonly string[]) =>
+		rows.find(row => row.includes("│ Tool details"))?.indexOf("│ Tool details") ?? -1;
 
 	it("pins each read across resize without moving the draft or revealing hidden calls", async () => {
 		cfgDisplaySplitToolDetails.set(mode.settings, true);
@@ -284,21 +287,22 @@ describe("extension transcript presenters", () => {
 			.join("\n");
 		expectText(left, ["First read", "Second read"], ["First body", "Second body", "← Assistant"]);
 		expectText(screen(), ["Following live"], ["private-token", "Hidden body"]);
-		const firstLine = "a".repeat(85);
+		const firstLine = "a".repeat(50);
 		const draft = `${firstLine}\nsecond line`;
 		term.paste(draft);
 		await term.waitFor(() => shown(firstLine) && shown("second line"));
 		const focus = mode.shell.surface.focused();
 		const wide = term.screen();
-		const footer = wide.findIndex(row => row.includes("F6 view"));
-		expect(footer).toBeGreaterThanOrEqual(0);
-		expect(wide[footer + 2]).toContain(firstLine); // Top input border, then the first draft line.
+		// The input stands under the chat only: the pane runs down beside it to the footer.
+		const draftRow = wide.findIndex(row => row.includes(firstLine));
+		expect(wide[draftRow]!.indexOf("│")).toBe(dividerOf(wide));
+		expect(wide.findIndex(row => row.includes("F6 view"))).toBe(draftRow + 1);
 		term.mouse({ x: 5, y: term.screen().findIndex(row => row.includes("First read")) });
 		await term.waitFor(() => shown("Pinned: read") && !shown("Second body"));
 		expect(screen()).toContain("First body");
 		term.resize(70, 24);
 		await term.waitFor(() => shown("First body"));
-		await term.waitFor(() => shown("second line") && !shown(firstLine));
+		await term.waitFor(() => shown("second line"));
 		term.feed("\x1b[17~"); // F6: chat on a narrow screen.
 		await term.waitFor(() => shown("Second read") && !shown("First body"));
 		term.resize(120, 32);
@@ -311,7 +315,7 @@ describe("extension transcript presenters", () => {
 		await term.waitFor(() => shown("second line!"));
 		expect(mode.composer.text()).toBe(`${draft}!`);
 		cfgDisplayToolActivity.set(mode.settings, "hidden");
-		await term.waitFor(() => !shown("F6 view"));
+		await term.waitFor(() => shown("Tool calls show here"));
 		expectText(screen(), [], ["Second body", "Second read", "private-token", "Hidden body"]);
 	});
 
@@ -324,7 +328,7 @@ describe("extension transcript presenters", () => {
 		term.type("draft");
 		await term.waitFor(rows => rows.some(row => row.includes("Body 23")) && rows.some(row => row.includes("draft")));
 		const focus = mode.shell.surface.focused();
-		const wheel = (x: number, down: boolean, n = 1) => term.feed(`\x1b[<${down ? 65 : 64};${x};3M`.repeat(n));
+		const wheel = (x: number, down: boolean, n = 1) => term.feed(`\x1b[<${down ? 65 : 64};${x};8M`.repeat(n));
 		const pane = (side: "left" | "right") => {
 			const rows = term.screen();
 			return rows
@@ -351,29 +355,27 @@ describe("extension transcript presenters", () => {
 		expect(pane("left")).toBe(chatTop);
 		// Column 56 used to belong to chat; after resizing to 101 columns it belongs to details.
 		term.resize(101, 18);
-		await term.waitFor(rows => rows[0]?.indexOf("│Tool details") === 51);
+		await term.waitFor(rows => dividerOf(rows) === 51);
 		wheel(56, false, 200);
 		await term.waitFor(rows => rows.some(row => row.slice(51).includes("Body 0")));
 		term.feed("\x1b[20~"); // F9 resumes following without requiring a pin.
 		await term.waitFor(rows => rows.some(row => row.slice(51).includes("Body 23")));
-		expect(term.screen()[0]).toContain("Following live");
+		expect(screen()).toContain("Following live");
 		expect(mode.shell.surface.focused()).toBe(focus);
 		term.type("!");
 		await term.waitFor(() => mode.composer.text() === "draft!");
 	});
 
-	it("keeps the whole completion menu and input unchanged when wide details are hidden", async () => {
+	it("keeps the completion menu open and the draft when wide details are hidden", async () => {
 		cfgDisplaySplitToolDetails.set(mode.settings, true);
 		appendCall("read", "one", { path: "one.txt", i: "Read sample" }, "Sample body", 1);
 		await startRendered();
-		term.type("/");
+		term.type("/sett");
 		await term.waitFor(rows => rows.some(row => row.includes("Open settings menu")));
-		const split = term.screen();
-		const boundary = split.findIndex(row => row.includes("F6 view")) + 1;
-		expect(boundary).toBeGreaterThan(0);
+		expect(dividerOf(term.screen())).toBe(60);
 		term.feed("\x1b[17~"); // F6 hides details without closing completions.
 		await term.waitFor(rows => !rows.some(row => row.includes("Following live")));
-		expect(term.screen().slice(boundary)).toEqual(split.slice(boundary));
+		expect(mode.composer.text()).toBe("/sett");
 		expect(screen()).toContain("Open settings menu");
 	});
 
@@ -474,7 +476,7 @@ describe("extension transcript presenters", () => {
 			term.resize(width, 32);
 			await term.waitFor(
 				rows =>
-					rows[0]?.indexOf("│Tool details") === Math.ceil(width / 2) &&
+					dividerOf(rows) === Math.ceil(width / 2) &&
 					rows.some(row => row.slice(Math.ceil(width / 2)).includes("Selection context")) &&
 					rows.some(row => row.includes("finish")),
 			);
@@ -512,7 +514,7 @@ describe("extension transcript presenters", () => {
 			await term.waitFor(
 				rows =>
 					rows.some(row => row.includes("Later neighbor")) &&
-					rows[0]?.indexOf("│Tool details") === (width < 96 ? -1 : Math.ceil(width / 2)),
+					dividerOf(rows) === (width < 96 ? -1 : Math.ceil(width / 2)),
 			);
 			await term.settle();
 			const { x, y } = button();

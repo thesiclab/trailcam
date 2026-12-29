@@ -28,6 +28,7 @@ import { floats } from "@thesiclab/trailcam-tui/native/reconcile";
 import { DEFAULT_SPINNER_INTERVAL_MS, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
 import type { ScreenMode, SelectionMotion, TranscriptScroll } from "@thesiclab/trailcam-tui/term/backend";
 import { renderBlock } from "@thesiclab/trailcam-tui/term/render";
+import { bgSgr, fgSgr } from "@thesiclab/trailcam-tui/theme/color";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { getBlobsDir } from "@thesiclab/trailcam-utils";
 import { BlobStore, terminalBlobFiles } from "../../session/blob-store";
@@ -74,6 +75,8 @@ import {
 	TrayModel,
 } from "../../ui/dock";
 import { WorkShelf } from "../../ui/dock/work-shelf";
+import { labOf, labTheme } from "../../ui/scene/lab";
+import { Scene, type SceneModel, type Trail } from "../../ui/scene/scene";
 import { actionKey, activeKeyStyle, formatTooltipKey } from "../../ui/keys/hints";
 import { holdSettle, type Shell, Shell as ShellClass, type TranscriptBlock, ViewList } from "../../ui/shell";
 import {
@@ -213,6 +216,13 @@ export class AppFrame {
 	/** `tui.screen`: where the terminal renderer draws the session. */
 	readonly screen: Signal<ScreenMode> = signal<ScreenMode>("inline");
 	readonly splitDetails = signal(false);
+	/** The scene's steps; undefined until the session mounts its tool pane. */
+	readonly trail = signal<Trail | undefined>(undefined);
+	/** The woods are off (F3), for this run only. */
+	readonly woodsFolded = signal(false);
+	readonly #facts = signal<StatusLineView["facts"] | undefined>(undefined);
+	/** Whether the woods screen shows: the split view on a plain terminal. */
+	readonly #scenic = computed(() => this.splitDetails() && !this.shell.native());
 	readonly workShelf: WorkShelf;
 	readonly pinnedError = signal<string | undefined>(undefined);
 	/** Undefined until a status reader reports; even an unavailable source then has a visible badge. */
@@ -327,7 +337,13 @@ export class AppFrame {
 		// Terminals that read our files (kitty `t=f`) get images as paths into the blob store.
 		setBlobFiles(terminalBlobFiles(new BlobStore(getBlobsDir())));
 		await this.shell.start({
-			theme: currentTheme,
+			theme: () => (this.#scenic() ? labTheme(currentTheme()) : currentTheme()),
+			page: () => {
+				if (!this.#scenic()) return undefined;
+				const theme = currentTheme();
+				const { page, ink } = labOf(theme);
+				return { bg: bgSgr(page, theme.depth), fg: fgSgr(ink, theme.depth) };
+			},
 			// Tern draws omp's session (its composer, omp roles) for this role.
 			role: "omp.session",
 			...(options.title ? { title: options.title } : {}),
@@ -386,6 +402,7 @@ export class AppFrame {
 	 */
 	setStatusLine(statusLine: StatusLineView | undefined, live: LiveBar | null): void {
 		this.#barLive.set(live ?? undefined);
+		this.#facts.set(statusLine?.facts);
 		if (!statusLine) {
 			this.#barLine = undefined;
 			this.composer.setStatus(undefined);
@@ -697,6 +714,18 @@ export class AppFrame {
 	#mountDock(): void {
 		const { dock } = this.shell;
 		const hud = this.hud;
+		const scene: SceneModel = {
+			trail: this.trail,
+			facts: () => this.#facts()?.(),
+			waiting: () =>
+				dock.slot("approval").occupied() ? "an approval" : dock.slot("ask").occupied() ? "a question" : undefined,
+			working: () => hud.status.current()?.kind === "working",
+			helpers: () => hud.subagents.entries().length,
+			screenRows: () => this.shell.size().rows,
+			folded: this.woodsFolded,
+		};
+		this.shell.head.set(() => () => (this.#scenic() ? <Scene model={scene} /> : undefined));
+		this.shell.foot.set(() => () => (this.#scenic() ? this.#statusPanel() : undefined));
 		dock.held = () => hud.status.current()?.kind === "working";
 		dock.slot("pendingShell").set(() => <PendingShellRuns runs={this.pendingShellRuns} />);
 		dock.slot("pendingMessages").set(() => <QueuedMessages model={hud.queue} />);
@@ -705,7 +734,7 @@ export class AppFrame {
 			.set(
 				() => () =>
 					this.splitDetails() && !this.shell.native() ? (
-						this.workShelf.view(this.shell.size())
+						this.workShelf.view({ rows: this.shell.size().rows, columns: this.shell.chatColumns() })
 					) : (
 						<TodoHud model={hud.todo} />
 					),
@@ -747,7 +776,7 @@ export class AppFrame {
 				{() => this.#dialogView()}
 				{() => (this.shell.native() ? this.composer.node : (this.editorArea() ?? this.composer.node))}
 				{/* Tern draws omp's composer with its own bar: the terminal status bar is the terminal's. */}
-				{() => (this.shell.native() ? undefined : this.#statusPanel())}
+				{() => (this.shell.native() || this.#scenic() ? undefined : this.#statusPanel())}
 			</col>
 		));
 		dock.slot("pills").set(() => <HudPills model={hud.pills} />);

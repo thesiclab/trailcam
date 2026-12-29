@@ -994,7 +994,14 @@ export class TranscriptPresenter {
 			this.#watchPresentation(() => block, answer);
 			if (details) {
 				const detail = (<ToolBlock call={call} />) as UiNode;
-				return details.row(call, activityId, detail, () => call.facts.presentation() === "full", reference);
+				return details.row(
+					call,
+					activityId,
+					detail,
+					() => call.facts.presentation() === "full",
+					reference,
+					!spec.unsaved,
+				);
 			}
 			return <ToolBlock call={call} />;
 		};

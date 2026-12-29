@@ -28,6 +28,7 @@ const STARTUP_DEFAULTS: StartupPreferences = {
 	vim: false,
 	imeSafeCursor: false,
 	screen: "inline",
+	split: false,
 };
 
 /** Inputs available at the CLI prepaint boundary before command modules load. */
@@ -111,6 +112,7 @@ function startFrame(options: PrepaintComposerOptions) {
 		imeSafeCursor: preferences.imeSafeCursor,
 	});
 	frame.screen.set(preferences.screen);
+	frame.splitDetails.set(preferences.split);
 	// The session dispatches submissions after hooks and draft restoration.
 	frame.composer.holdStartupSubmissions();
 	// The bar and border a fresh session here will show; the interactive mode swaps in the live ones.

@@ -58,6 +58,8 @@ export interface StartupPreferences {
 	readonly imeSafeCursor: boolean;
 	/** `tui.screen`: the first frame draws inline or on the alternate screen. */
 	readonly screen: ScreenMode;
+	/** `display.splitToolDetails`: the first frame has the woods and the tool pane's place. */
+	readonly split: boolean;
 }
 
 /** What the cache knows for a project. */
@@ -100,7 +102,7 @@ function parseUi(
 	value: unknown,
 ): { readonly preferences: StartupPreferences; readonly theme: ComposerThemePreferences } | undefined {
 	if (!isRecord(value) || !isRecord(value.preferences) || !isRecord(value.theme)) return undefined;
-	const { quiet, composerShape, resizeScrollback, autocompleteMaxVisible, vim, imeSafeCursor, screen } =
+	const { quiet, composerShape, resizeScrollback, autocompleteMaxVisible, vim, imeSafeCursor, screen, split } =
 		value.preferences;
 	const scrollback = typeof resizeScrollback === "string" ? RESIZE_SCROLLBACK[resizeScrollback] : undefined;
 	if (
@@ -132,6 +134,7 @@ function parseUi(
 			imeSafeCursor: imeSafeCursor === true,
 			// Caches written before the setting existed start inline.
 			screen: (typeof screen === "string" ? SCREEN_MODES[screen] : undefined) ?? "inline",
+			split: split === true,
 		},
 		theme: { symbolPreset, colorBlindMode, darkTheme, lightTheme } as ComposerThemePreferences,
 	};

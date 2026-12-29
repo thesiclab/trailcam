@@ -340,6 +340,7 @@ import type { ConversationPosition } from "./utils/conversation-position";
 import { feedback, type ShowStatusOptions } from "./view-model/chrome/status-notice";
 import { DEFAULT_FIGURE_CELL, type FigureCell, figureMaxRows } from "../ui/transcript/figures/svg";
 import { ToolDetails } from "../ui/transcript/tool-details";
+import { stepCaption } from "./controllers/event-blocks";
 import { setImageBlobWriter } from "../ui/transcript/image-links";
 import { followInlineImageLimits } from "../ui/transcript/messages/image";
 import type { SentPrompt } from "../ui/transcript/messages/user-message";
@@ -476,6 +477,7 @@ import {
 } from "../session/context-settings";
 import { followTerminal, getThemeLoadError, onThemeChange, setSymbolPreset } from "../ui/theme/service";
 import {
+	computed,
 	type Accessor,
 	actionRef,
 	batch,
@@ -1938,7 +1940,17 @@ export class InteractiveMode implements InteractiveModeContext {
 				return host.#tangents.view;
 			},
 		};
-		this.#details = new ToolDetails(this.shell.transcript.nodes);
+		const captions = computed(
+			() =>
+				new Map(
+					this.shell.transcript.blocks().flatMap(block => {
+						const caption = stepCaption(block);
+						return caption ? [[caption.at, caption.summary] as const] : [];
+					}),
+				),
+		);
+		this.#details = new ToolDetails(this.shell.transcript.nodes, at => captions().get(at));
+		this.#frame.trail.set(this.#details.trail);
 		this.shell.sidePane.set(columns => {
 			const tutorial = this.#tutorial();
 			return tutorial ? tutorial.pane(columns) : this.splitToolDetails ? this.#details.pane(columns) : undefined;
@@ -1949,7 +1961,7 @@ export class InteractiveMode implements InteractiveModeContext {
 					!this.#tutorial.peek() &&
 					this.splitToolDetails &&
 					!this.shell.overlays.ownsKeyboard() &&
-					this.#details.key(key, this.shell.size().columns),
+					(this.#details.key(key, this.shell.size().columns) || this.#foldWoods(key)),
 			),
 		);
 		const morganLine = new MorganLineCards(this.shell, this.settings);
@@ -2326,6 +2338,12 @@ export class InteractiveMode implements InteractiveModeContext {
 		const hyperlinks = cfgTuiHyperlinks.get(this.settings);
 		this.#frame.hyperlinks.set(hyperlinks === "off" ? false : hyperlinks === "always" ? true : undefined);
 		this.#frame.textSizing.set(cfgTuiTextSizing.get(this.settings));
+	}
+
+	#foldWoods(key: KeyEvent): boolean {
+		if (key.kind === "release" || key.id !== "f3") return false;
+		this.#frame.woodsFolded.update(folded => !folded);
+		return true;
 	}
 
 	#syncTutorialScreen(): void {

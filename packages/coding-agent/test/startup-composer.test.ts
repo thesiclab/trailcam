@@ -295,6 +295,7 @@ describe("startup prepaint frame", () => {
 			vim: cfgTuiVimMode.get(settings),
 			imeSafeCursor: cfgTuiImeSafeCursor.get(settings),
 			screen: cfgTuiScreen.get(settings),
+			split: false,
 		};
 	});
 

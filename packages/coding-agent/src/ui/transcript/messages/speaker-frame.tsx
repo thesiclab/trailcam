@@ -4,6 +4,7 @@ import { defineRolePainter, EMPTY_BLOCK } from "@thesiclab/trailcam-tui/term/pai
 import { offsetBlock } from "@thesiclab/trailcam-tui/term/painters/layout";
 import { type CopyRow, placeCopyRows } from "@thesiclab/trailcam-tui/text/copy-rows";
 import { padTo, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { isLabTheme } from "../../scene/lab";
 
 /** A decoration around the existing rendered message, never around its source or clipboard text. */
 export function SpeakerFrame(props: { speaker: "user" | "assistant"; children: JSXNode }): JSXNode {
@@ -26,10 +27,12 @@ for (const [speaker, label] of [
 		const block = cx.paint(child, inner);
 		if (!block.rows.length) return block; // A tool-only or hidden reply leaves no empty frame.
 		const title = truncate(` ${label} `, inner, "");
+		// On the lab's page the frame steps back behind the words; elsewhere it keeps the terminal's ink.
+		const line = (text: string): string => (isLabTheme(cx.theme) ? cx.theme.fg("border", text) : text);
 		const rows = [
-			`╭${title}${"─".repeat(inner - visibleWidth(title))}╮`,
-			...block.rows.map(row => `│${padTo(row, inner)}│`),
-			`╰${"─".repeat(inner)}╯`,
+			`${line("╭")}${title}${line(`${"─".repeat(inner - visibleWidth(title))}╮`)}`,
+			...block.rows.map(row => `${line("│")}${padTo(row, inner)}${line("│")}`),
+			line(`╰${"─".repeat(inner)}╯`),
 		];
 		const copyRows: (CopyRow | undefined)[] | undefined = block.copyRows && [];
 		if (block.copyRows && copyRows) placeCopyRows(copyRows, block.copyRows, 1, 1);

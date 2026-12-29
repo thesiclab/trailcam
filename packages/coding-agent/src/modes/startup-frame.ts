@@ -88,5 +88,6 @@ export function applyStartupComposerPreferences(update: PrepaintComposerPreferen
 	frame.setImeSafeCursor(preferences.imeSafeCursor);
 	// A stale cached mode switches live: the commit frontier keeps every block written once.
 	frame.screen.set(preferences.screen);
+	frame.splitDetails.set(preferences.split);
 	current.cache?.write(current.cwd, preferences, theme);
 }

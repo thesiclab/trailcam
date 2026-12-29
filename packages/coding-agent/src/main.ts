@@ -206,6 +206,7 @@ import {
 	cfgThemeLight,
 	cfgTuiImeSafeCursor,
 	cfgTuiResizeScrollback,
+	cfgDisplaySplitToolDetails,
 	cfgTuiScreen,
 	cfgTuiSpinnerInterval,
 	cfgTuiVimMode,
@@ -2031,6 +2032,7 @@ export async function runRootCommand(
 			vim: cfgTuiVimMode.get(settingsInstance),
 			imeSafeCursor: cfgTuiImeSafeCursor.get(settingsInstance),
 			screen: cfgTuiScreen.get(settingsInstance),
+			split: cfgDisplaySplitToolDetails.get(settingsInstance),
 			theme: { symbolPreset, colorBlindMode, darkTheme, lightTheme },
 		});
 

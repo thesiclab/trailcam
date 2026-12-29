@@ -85,11 +85,12 @@ test.skipIf(process.platform !== "linux")(
 			terminal.write("saved draft");
 			await until(() => rowOf("saved draft") >= 0);
 			const chatArrow = () => screen().findIndex(line => line[59] === "↓");
-			const detailArrow = () => screen()[0]?.[61] === "↓";
+			const paneTop = () => rowOf("Tool details");
+			const detailArrow = () => screen()[paneTop()]?.[62] === "↓";
 			const click = (col: number, row: number) =>
 				terminal.write(`\x1b[<0;${col + 1};${row + 1}M\x1b[<0;${col + 1};${row + 1}m`);
-			const scrollChatUp = () => terminal.write("\x1b[<64;5;3M".repeat(32));
-			const scrollDetailsUp = () => terminal.write("\x1b[<64;90;3M".repeat(400));
+			const scrollChatUp = () => terminal.write("\x1b[<64;5;14M".repeat(32));
+			const scrollDetailsUp = () => terminal.write("\x1b[<64;90;14M".repeat(400));
 			expect(chatArrow()).toBe(-1);
 			expect(detailArrow()).toBe(false);
 			scrollChatUp();
@@ -103,7 +104,7 @@ test.skipIf(process.platform !== "linux")(
 			expect(rowOf("Result 0")).toBeGreaterThanOrEqual(0);
 			scrollChatUp();
 			await until(() => rowOf("Chat 0") >= 0 && chatArrow() >= 0);
-			click(61, 0);
+			click(62, paneTop());
 			await until(() => rowOf("Result 34") >= 0 && !detailArrow());
 			expect(chatArrow()).toBeGreaterThanOrEqual(0);
 			expect(rowOf("Chat 0")).toBeGreaterThanOrEqual(0);
@@ -116,15 +117,20 @@ test.skipIf(process.platform !== "linux")(
 			scrollChatUp();
 			await until(() => rowOf("Chat 0") >= 0);
 			// Exclude the scrollbar thumb: recording a failed reply changes the document's length.
+			/** The first dock row: the shelf's, else the composer's. */
+			const dockTop = () => {
+				const shelf = screen().findIndex(line => line.startsWith(" Work"));
+				return shelf < 0 ? rowOf("saved draft") - 1 : shelf;
+			};
 			const left = () =>
 				screen()
-					.slice(0, rowOf("F6 view"))
+					.slice(paneTop(), dockTop()) // Under the scene, whose stamp says what runs.
 					.map(line => line.slice(0, 59));
 			const anchored = left();
 			scrollDetailsUp();
 			await until(() => rowOf("Result 0") >= 0);
 			expect(left()).toEqual(anchored);
-			const layout = () => [rowOf("F6 view"), rowOf("saved draft"), rowOf("Result 0")];
+			const layout = () => [dockTop(), rowOf("saved draft"), rowOf("Result 0"), rowOf("F6 view")];
 			const before = layout();
 			const footer = rowOf("Credentials locked");
 			expect(footer).toBe(before[1]! + 1);
@@ -140,7 +146,7 @@ test.skipIf(process.platform !== "linux")(
 			expect(open.slice(1)).toEqual(before.slice(1));
 			expect(left()).toEqual(anchored.slice(0, left().length));
 			expect(vt.line(footer)).not.toContain("TODO");
-			expect(vt.line(rowOf("Todo · Checklist entry 0")).indexOf("center divider")).toBeGreaterThan(60);
+			expect(vt.line(rowOf("Todo · Checklist entry 0"))[60]).toBe("│"); // The shelf stands under the chat.
 			capture("Tasks");
 			state = { mode: "active", seconds_left: 65 };
 			await until(() => rowOf("Sas Mode") === footer);
@@ -178,7 +184,7 @@ test.skipIf(process.platform !== "linux")(
 			proc.send("finished");
 			await until(() => rowOf("1 completed · 1 cancelled") >= 0);
 			capture("Task outcomes");
-			expect(rowOf("F6 view")).toBe(before[0]! - 1);
+			expect(rowOf("F6 view")).toBe(before[3]!);
 			expect(rowOf("saved draft")).toBe(before[1]!);
 			terminal.write("\x1ba"); // Alt+A, on the actual composer binding.
 			await until(() => rowOf("Work review") >= 0 && rowOf("cancelled · Tasks: Last item") >= 0);
@@ -194,7 +200,7 @@ test.skipIf(process.platform !== "linux")(
 			expect(rowOf("1 failed")).toBe(-1);
 			proc.send("aborted");
 			await until(() => rowOf("1 failed · 1 cancelled") >= 0);
-			expect(rowOf("F6 view")).toBe(before[0]! - 1);
+			expect(rowOf("F6 view")).toBe(before[3]!);
 			expect(rowOf("saved draft")).toBe(before[1]!);
 			proc.send("tasks");
 			proc.send("agents");
@@ -218,9 +224,12 @@ test.skipIf(process.platform !== "linux")(
 			expect(rowOf("Sas Mode")).toBe(-1);
 			expect(rowOf("saved draft")).toBe(narrowDraft);
 			// F9 opened the narrow details view. F6 swaps the top view without moving the shelf.
-			expect(screen()[0]).toMatch(/^│↓ Tool details/);
-			click(1, 0);
-			await until(() => rowOf("Result 34") >= 0 && screen()[0]?.startsWith("│Tool details · Following live"));
+			expect(screen()[paneTop()]).toMatch(/^│ ↓ Tool details/);
+			click(2, paneTop());
+			await until(
+				() =>
+					rowOf("Result 34") >= 0 && screen()[paneTop()]?.startsWith("│ Tool details · Following live") === true,
+			);
 			expect(rowOf("Agent · Cedar")).toBeGreaterThanOrEqual(0);
 			expect(rowOf("saved draft")).toBe(narrowDraft);
 			terminal.write("\x1b[17~");
