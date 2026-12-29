@@ -38,17 +38,23 @@ export function Item17HomePage(props: {
 	);
 }
 
+/** What to say while no Item 17 extension answers; nothing while one does. */
+export function item17Host({
+	eventBus,
+	session,
+}: Pick<InteractiveModeContext, "eventBus" | "session">): Extract<Item17Home, { state?: undefined }>["host"] {
+	if (eventBus?.hasListeners(ITEM17_ASK)) return undefined;
+	// An extension copy from before this page has its commands but does not answer.
+	if (session.extensionRunner?.getCommand("approvals")) return "outdated";
+	return findItem17Host(homedir(), process.env)?.state;
+}
+
 /** `/item17`: open the page, or close it when it is open. */
 export function toggleItem17Home(ctx: Pick<InteractiveModeContext, "eventBus" | "hud" | "session" | "shell">): void {
 	const { eventBus: bus, shell } = ctx;
 	const { widgets } = ctx.hud;
 	if (widgets.above().some(widget => widget.key === KEY)) return widgets.set(KEY, undefined);
-	// An extension copy from before this page has its commands but does not answer.
-	const host = bus?.hasListeners(ITEM17_ASK)
-		? undefined
-		: ctx.session.extensionRunner?.getCommand("approvals")
-			? "outdated"
-			: findItem17Host(homedir(), process.env)?.state;
+	const host = item17Host(ctx);
 	widgets.set(KEY, () => (
 		<col>
 			<canvas paint={width => [currentTheme().fg("borderMuted", "─".repeat(width))]} />

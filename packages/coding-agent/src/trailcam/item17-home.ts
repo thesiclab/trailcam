@@ -27,7 +27,7 @@ export type Item17Home =
 const MAX_WIDTH = 76;
 const LABEL = 10;
 
-const clock = (ms: number): string => new Date(ms).toTimeString().slice(0, 5);
+export const clock = (ms: number): string => new Date(ms).toTimeString().slice(0, 5);
 
 function heading(home: Item17Home): { word: string; symbol: string; color: string; note?: string } {
 	if (home.state) {
@@ -78,6 +78,8 @@ export function item17HomeRows(
 	height: number,
 	theme: Theme,
 	now = Date.now(),
+	/** How to leave the page, at the end of its first row. */
+	leave = "/item17 closes",
 ): string[] {
 	const inner = Math.max(1, Math.min(width - 2, MAX_WIDTH));
 	const muted = (text: string): string => theme.fg("muted", text);
@@ -95,7 +97,7 @@ export function item17HomeRows(
 
 	const { word, symbol, color, note } = heading(home);
 	const status = theme.fg(color, `${theme.symbols.symbol(symbol)} ${word}`);
-	line(`${theme.style("strong", "Item 17")}  ${status}`, "/item17 closes");
+	line(`${theme.style("strong", "Item 17")}  ${status}`, leave);
 	if (note) for (const row of wrap(muted(note), inner)) add(row);
 	if (home.state) {
 		const { approvals, sas, doors } = home.state;
