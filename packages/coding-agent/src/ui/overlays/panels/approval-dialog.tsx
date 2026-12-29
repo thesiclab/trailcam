@@ -34,6 +34,7 @@ import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
 import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
 import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { APPROVE_ARM_MS } from "../../../modes/view-model/overlays/approval-dialog";
+import type { ApprovalWindow } from "../../styles/panels/approval-dialog";
 import "../../styles/panels/approval-dialog";
 import { getKeybindings } from "../../../config/keybindings/keybindings";
 import {
@@ -91,6 +92,8 @@ export interface ApprovalDialogOptions {
 	onTimeoutStart?(): void;
 	/** Input restarted the countdown. */
 	onTimeoutReset?(): void;
+	/** Rows of the terminal, which the details' share goes by. */
+	readonly screenRows?: Accessor<number>;
 	/** Clock (ms), for the arming delay. */
 	readonly now?: () => number;
 }
@@ -219,11 +222,15 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 	};
 	/** First details row the terminal shows (it clamps to the details). */
 	const offset = signal(0);
+	const window: ApprovalWindow = { size: DETAIL_ROWS, total: 0 };
+	/** Whether the whole prompt says more than the summary, apart from how its lines are joined. */
+	const squash = (lines: readonly string[]): string => lines.join("").replace(/[\s·]+/g, "");
+	const longer = full !== undefined && squash(full) !== squash(summary.slice(1));
 	const scrollBy = (by: ScrollRequest["by"]) => {
 		scroll.set({ by, n: untrack(scroll).n + 1 });
-		const page = DETAIL_ROWS - 1;
+		const page = Math.max(1, window.size - 1);
 		offset.set(
-			Math.max(0, Math.min(untrack(offset) + (by === "page-down" ? page : -page), details().length - DETAIL_ROWS)),
+			Math.max(0, Math.min(untrack(offset) + (by === "page-down" ? page : -page), window.total - window.size)),
 		);
 	};
 	const toggle = () => {
@@ -285,9 +292,11 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 				drafting: drafting(),
 				draftHost: options.draft !== undefined,
 				strict,
-				expandable: full !== undefined,
+				summary: longer && !expanded(),
 				expanded: expanded(),
 				offset: offset(),
+				window,
+				screenRows: options.screenRows?.(),
 			})}
 			onKey={key => {
 				if (key.kind === "release") return false;
@@ -297,6 +306,17 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 					return true;
 				}
 				if (matchesAnyKey(key, appToolsExpandKeys())) {
+					// In the terminal the key also reaches rows a draft's keys cannot scroll to: on to the end, then back.
+					if (!untrack(native) && (untrack(expanded) || !longer)) {
+						if (untrack(offset) + window.size < window.total) {
+							scrollBy("page-down");
+							return true;
+						}
+						if (untrack(offset) > 0 && !longer) {
+							offset.set(0);
+							return true;
+						}
+					}
 					if (!full) return false;
 					toggle();
 					return true;
@@ -433,17 +453,16 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 				details().length > 0 && (
 					<list key="details-scroll" max={{ lines: DETAIL_ROWS }}>
 						<col key="details" role="omp.approval.details" scroll={scroll}>
-							{() => {
-								const cut = !(expanded() && full);
-								return details().map((line, i) => {
+							{() =>
+								details().map((line, i) => {
 									const spans = segmentSpans(line);
 									return spans ? (
-										<text key={String(i)} spans={spans} truncate={cut ? "end" : undefined} />
+										<text key={String(i)} spans={spans} />
 									) : (
-										<text key={String(i)} text={line} truncate={cut ? "end" : undefined} />
+										<text key={String(i)} text={line} />
 									);
-								});
-							}}
+								})
+							}
 						</col>
 					</list>
 				)

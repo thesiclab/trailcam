@@ -6,13 +6,14 @@ import type { UiNode } from "@thesiclab/trailcam-tui";
 import type { PaintContext } from "@thesiclab/trailcam-tui/term/paint";
 import { spinnerIndex } from "@thesiclab/trailcam-tui/term/painters/spinner";
 import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
-import { padTo, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { padTo, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
 import type { TspKbdProps, TspSpan, TspText, TspTextProps } from "@thesiclab/trailcam-wire";
 import type { Keybinding } from "../../../config/keybindings/app-keybindings";
 import { canonicalKeyId } from "../../../config/keybindings/key-id";
 import { formatKeys, keyHintPlatform, keyStyleOf } from "@thesiclab/trailcam-tui/theme/keys";
 import { formatKeyHint, formatTooltipKey, keyLabel } from "../../keys/hints";
 import { getKeybindings } from "../../../config/keybindings/keybindings";
+import { isLabTheme } from "../../scene/lab";
 
 /** The terminal-only facts (`term` prop) of `node`. */
 export function termOf<T>(node: UiNode): Partial<T> {
@@ -113,6 +114,36 @@ export function activityFrame(cx: PaintContext): string {
 	const frames = cx.theme.symbols.activityFrames;
 	if (frames.length === 0) return "";
 	return frames[spinnerIndex(cx, frames.length)]!;
+}
+
+/**
+ * `line` in rows of `width`. Each row after its first starts with a quiet `↳`, so that no wrapped text can pass
+ * for another line of what the user is asked to allow. `plain` is the line without styles.
+ */
+export function wrapLine(theme: Theme, line: string, width: number, plain = line): string[] {
+	if (visibleWidth(plain) <= width) return [line];
+	const indent = " ".repeat(Math.min(/^ */.exec(plain)![0].length, Math.floor(width / 2)));
+	const text = line.replace(/^((?:\x1b\[[\d;]*m)*) +/, "$1");
+	return wrap(text, Math.max(1, width - indent.length - 2)).map((row, i) =>
+		i === 0 ? `${indent}${row}` : `${indent}${theme.fg("dim", "↳")} ${row}`,
+	);
+}
+
+/**
+ * What asks the user something, over the input: {@link boxRows}, or in the lab's colors the same rows between an
+ * amber rule and a quiet one, without sides.
+ */
+export function askRows(theme: Theme, title: string, content: readonly string[], width: number): string[] {
+	if (!isLabTheme(theme)) return boxRows(theme, title, content, width);
+	const label = title && truncate(` ${title} `, Math.max(0, width - 4), theme.symbols.ellipsis);
+	const line = theme.symbols.box.horizontal;
+	const lead = label ? line.repeat(2) : "";
+	const rest = line.repeat(Math.max(0, width - visibleWidth(lead) - visibleWidth(label)));
+	return [
+		`${theme.fg("warning", lead)}${label && theme.style("strong", label)}${theme.fg("warning", rest)}`,
+		...content.map(row => `  ${truncate(row, Math.max(0, width - 4), "")}`),
+		rule(theme, "border", width),
+	];
 }
 
 /**

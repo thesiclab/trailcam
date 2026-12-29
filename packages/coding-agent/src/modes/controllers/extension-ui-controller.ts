@@ -720,6 +720,7 @@ export class ExtensionUiController {
 										actionLabel: action,
 										fullPrompt: message,
 										onDismiss: () => settle(undefined),
+										screenRows: () => shell.size().rows,
 										reviewInput: {
 											key: key => {
 												this.#focusComposer();
@@ -829,6 +830,7 @@ export class ExtensionUiController {
 									options: {
 										fullPrompt: prompt.full,
 										shellCommand: prompt.shellCommand,
+										screenRows: () => this.ctx.shell.size().rows,
 										strictKeys: cfgToolsApprovalKeys.get(this.ctx.settings) === "strict",
 										timeout: dialogOptions?.timeout,
 										onTimeout: dialogOptions?.onTimeout,
@@ -988,6 +990,10 @@ export class ExtensionUiController {
 	/** Gives the keys to the ask waiting above the composer; false when none waits. */
 	focusAsk(): boolean {
 		this.#releaseDraft?.();
+		return this.#focusAsk();
+	}
+
+	#focusAsk(): boolean {
 		const ask = this.#ask.peek();
 		if (!ask) {
 			if (!this.#reviewNode) return false;
@@ -1069,7 +1075,7 @@ export class ExtensionUiController {
 		this.#ask.set(ask);
 		this.ctx.statusLine.setAwaitingAnswer(true);
 		if (this.ctx.composer.text().trim()) setFocused?.(false);
-		else this.focusAsk();
+		else this.#focusAsk();
 		return () => {
 			if (this.#ask.peek() === ask) this.#ask.set(undefined);
 			slot.clear();
