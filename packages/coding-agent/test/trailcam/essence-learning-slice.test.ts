@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import type { UserMessage } from "@thesiclab/trailcam-ai";
 import type { SessionMessageEntry } from "../../src/session/session-entries";
 import { learningSlices, toolLine } from "../../src/trailcam/essence/learning-slice";
+import { separateRecallCorrections } from "../../src/trailcam/essence/recall-misses";
 
 function user(id: string, content: string, fields?: Partial<UserMessage>): SessionMessageEntry {
 	return {
@@ -42,6 +43,34 @@ test("learning uses visible human text rather than expanded attachments, secret 
 			lastId: "input",
 			messages: [{ role: "user", text: "Keep replies short  " }],
 		},
+	]);
+});
+
+test("pastes, quoted examples, assistant replies, and tool lines are not recall corrections", () => {
+	const phrase = "You should already know this.";
+	const branch = [
+		user("paste", phrase, { richText: [{ type: "paste", n: 1, content: phrase }] }),
+		user("quote", `She said: “Here we go. ${phrase} Again.”`),
+		user("example", `Example output. ${phrase}`),
+		user("code", "```\n" + phrase + "\n```"),
+		user("block", `> ${phrase}`),
+		user("new", "You should remember this: my paperback covers are matte."),
+		user("actual", phrase),
+	];
+	const [slice] = learningSlices(branch, 0, branch.length - 1);
+	if (!slice || "reason" in slice) throw new Error("expected messages");
+	const { topics, messages } = separateRecallCorrections([
+		...slice.messages,
+		{ role: "assistant", text: phrase },
+		{ role: "assistant", text: `[tool] bash: ${phrase}` },
+	]);
+	expect(topics).toHaveLength(1);
+	expect(messages.filter(m => m.role === "user").map(m => m.text)).toEqual([
+		`She said: “Here we go. ${phrase} Again.”`,
+		`Example output. ${phrase}`,
+		"```\n" + phrase + "\n```",
+		`> ${phrase}`,
+		"You should remember this: my paperback covers are matte.",
 	]);
 });
 

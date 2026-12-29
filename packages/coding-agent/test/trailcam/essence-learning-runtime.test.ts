@@ -309,6 +309,59 @@ test("shutdown captures refs only; next eligible launch sends one new visible ra
 		{ role: "user", text: "I prefer short summaries." },
 	]);
 });
+test("previewing a standalone recall correction does not count it; consuming it counts once without synthesis", async () => {
+	await enable();
+	append("You should already know this. This should already be in a landscape for you.");
+	append("I already told you this.", true);
+	runtime.capture(ctx, "PreCompact");
+	runtime.capture(ctx, "SessionEnd");
+	const titles: string[] = [];
+	let choice = "Preview next range";
+	Object.assign(ctx.ui, {
+		select: async (title: string) => {
+			titles.push(title);
+			return choice;
+		},
+	});
+	await runtime.menu(ctx, saved, engine);
+	await runtime.menu(ctx, saved, engine);
+	expect(titles.every(title => !title.includes("Recall misses?"))).toBeTrue();
+	idle = true;
+	await runtime.drainIdle();
+	await runtime.drainIdle();
+	choice = "Back";
+	await runtime.menu(ctx, saved, engine);
+	expect(titles.at(-1)).toContain("Recall misses? 7d: 1 (topic matches: 0), prior 7d: 0");
+	expect(bodies).toEqual([]);
+	expect(calls).not.toContain("proposal.prepare");
+	expect(calls).not.toContain("proposal.record");
+	const counts = fs.readFileSync(path.join(dir(), "essence-learning", "recall-counts.v1.json"), "utf8");
+	expect(JSON.parse(counts)).toEqual({ revision: "epoch-one", days: [[expect.any(Number), 1, 0]] });
+});
+
+test("Learning removes the signal, keeps the person's other words, and distinguishes possible topic matches", async () => {
+	await enable();
+	landscapeItems = [{ id: "landscape:publishing", triggers: ["paperback"] }];
+	append("Paperback covers are matte. This should already be in a landscape for you.");
+	append("You should already know this!");
+	append("We already covered that: use invoices for orders.");
+	append("A quoted example: “You should already know this.”");
+	runtime.capture(ctx, "SessionEnd");
+	idle = true;
+	await runtime.drainIdle();
+	expect(bodies).toHaveLength(1);
+	expect(prepareArgs[0].messages).toEqual([
+		{ role: "user", text: "Paperback covers are matte." },
+		{ role: "user", text: "use invoices for orders." },
+		{ role: "user", text: "A quoted example: “You should already know this.”" },
+	]);
+	expect(new LearningQueue(dir(), profile.learningKey()).recallTrend("epoch-one")).toEqual({
+		recent: 3,
+		prior: 0,
+		matched: 2,
+	});
+});
+
 test("a queued range with a revoked grant never reaches a provider", async () => {
 	await enable();
 	append("Not authorized anymore");

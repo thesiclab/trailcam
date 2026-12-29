@@ -25,6 +25,7 @@ import { readsRule } from "../hooks/notes-guard";
 import { signalLearningFailed } from "../needs-you";
 import { masker } from "../small-model";
 import { recordedOutcome, showOutcome } from "./outcome";
+import { separateRecallCorrections } from "./recall-misses";
 import { sortScrapbook } from "./scrapbook";
 
 const MAX_LANDSCAPES = 6;
@@ -514,6 +515,23 @@ export class LearningRuntime {
 					showOutcome(ctx, "nothing to learn", "a message was too large to learn from");
 				return;
 			}
+			const { messages, topics } = separateRecallCorrections(s.messages);
+			if (topics.length && !messages.some(m => m.role === "user")) {
+				if (preview) ctx.ui.notify("Only a possible recall correction; no synthesis request to preview.", "info");
+				else
+					await withFileLock(
+						this.profile.file,
+						async () => {
+							if (!valid() || !q.current(w, "ready")) return;
+							stage = "source verification";
+							await readLearningRange(w, q.key, abort.signal);
+							stage = "queue";
+							if (valid()) q.finishCorrections(w, topics.length);
+						},
+						{ signal: abort.signal },
+					);
+				return;
+			}
 			stage = "model";
 			const model = grantedModel(ctx.modelRegistry, g);
 			stage = "credential";
@@ -529,7 +547,12 @@ export class LearningRuntime {
 			let p: unknown;
 			stage = "browse.list";
 			const landscapes = await this.#landscapes(path, abort.signal);
-			const plans = targetPlans(matchLandscapes(landscapes, s.messages));
+			const plans = targetPlans(matchLandscapes(landscapes, messages));
+			// A trigger in nearby typed context is a topic match, not proof the fact was stored.
+			const misses = {
+				total: topics.length,
+				matched: topics.filter(text => text && matchLandscapes(landscapes, [{ role: "user", text }]).length).length,
+			};
 			stage = "proposal.prepare";
 			for (const [i, targets] of plans.entries()) {
 				const next = {
@@ -540,7 +563,7 @@ export class LearningRuntime {
 					...(a.cards && { cards: true }),
 				};
 				try {
-					p = await this.client.request("proposal.prepare", { ...next, messages: s.messages }, abort.signal);
+					p = await this.client.request("proposal.prepare", { ...next, messages }, abort.signal);
 					base = next;
 				} catch (e) {
 					// Too large for the prompt: drop targets and ask again; never send a cut target.
@@ -594,7 +617,7 @@ export class LearningRuntime {
 										return resolve(false);
 									}
 									if (!ctx.isIdle() || ctx.hasPendingMessages()) return resolve(false);
-									if (!valid() || !(attempt = q.attempt(w))) return resolve(false);
+									if (!valid() || !(attempt = q.attempt(w, misses))) return resolve(false);
 									// The durable attempted state precedes the only permitted transmission.
 									stage = "provider";
 									resolve(send());
@@ -636,7 +659,7 @@ export class LearningRuntime {
 							snapshotId: p.snapshotId,
 							output: result.output,
 							// A facts run checks each quote against the very messages it was prepared from.
-							...(a.facts && { messages: s.messages }),
+							...(a.facts && { messages }),
 						},
 						abort.signal,
 					);
@@ -875,7 +898,16 @@ export class LearningRuntime {
 					.join(" · ")
 			: "off";
 		const paused = current?.queue.paused(current.grant.revision) ? "paused · " : "";
-		const action = await ctx.ui.select(`Learning: ${paused}${status || "no queued ranges"}`, choices);
+		const trend =
+			current && sameGrant(this.profile.read(), current.store, current.grant)
+				? current.queue.recallTrend(current.grant.revision)
+				: undefined;
+		const recall = trend
+			? `Recall misses? 7d: ${trend.recent} (topic matches: ${trend.matched}), prior 7d: ${trend.prior} · `
+			: trend === null
+				? "Recall counts unavailable · "
+				: "";
+		const action = await ctx.ui.select(`Learning: ${paused}${recall}${status || "no queued ranges"}`, choices);
 		if (action === "Enable learning" || action === "Change learning consent") {
 			const next = await this.enable(ctx, saved, engine);
 			if (next && epoch === this.#epoch) {

@@ -60,6 +60,8 @@ Learning needs an Essence that keeps it out of the portrait (`synthesis: 3`, new
 
 Learning never treats memory the agent was handed as something new: the model sees no sentence the agent repeated from memory.
 
+If you say “You should already know this,” Learning counts a possible missed recall instead of learning that sentence as a fact. A separate detail you give in the same message can still be learned. A correction alone needs no model call. In **/essence → Learning**, compare the last seven days with the seven before them. A topic match means nearby words you typed matched a landscape's triggers, not that the answer was definitely there. The counts are local, not a log of what you said.
+
 When two learning ranges in a row fail or are refused, `/notify` sends one `learning-failed` note with the latest reason ([Notify](notify.md)). It needs `/notify on` and a target, and `/notify events learningFailed off` stops it.
 
 Use **Pause** to stop capture and dispatch until you choose **Resume**, even if you change the learning consent or the store or turn learning off and on again. Use **Preview next range** to inspect the exact outbound JSON without contacting the provider or refreshing credentials (a key command still runs once, as for chat), or **Cancel queued ranges** to discard work. Retry can send unsent work; for a possibly sent request it only checks for a recorded proposal and recovers a pending automatic approval. Neither cancellation nor disconnect can recall an already sent request. Unsafe work is quarantined without changing the chat journal.
@@ -107,6 +109,10 @@ With an Essence companion that returns a shortlist (`landscapeShortlist: 1`), a 
 Each question is billed to the login of the model you picked and counted in the session's usage.
 
 A card with a `Before:` line is shown at that moment, in the main session only: `Before: merge` before a shell command that merges a pull request, `Before: build` before the agent starts a `task` agent, and `Before: orders` before it messages a running agent. The first call is stopped once and answered with the card; the same call sent again goes through.
+
+**Recall while working.** A request to check a message might turn into a deployment. With cards, Trailcam looks up notes again when a tool result reveals a topic, before recognized actions such as editing a file or pushing a branch, and when a tool fails. For example, an error can bring back the fix you saved last time. A new procedure card can stop an action once so the agent can read it before trying again. This is a reminder, not an approval or a guarantee.
+
+Matching uses short, masked samples on your computer, not the page model. New matches go to the verified main chat model within the existing memory limit, only for the current turn. They do not become tool output or new entries in your conversation. As with other chat requests, a retry can use additional tokens.
 
 An Ollama address you entered yourself (`OLLAMA_HOST`, `OLLAMA_BASE_URL`, or the `ollama` provider in `models.yml` that `/login` saves) counts as verified, plain http on your LAN included; any other provider Trailcam cannot verify still gets no memory.
 

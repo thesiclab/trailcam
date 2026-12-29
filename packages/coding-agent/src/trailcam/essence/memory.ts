@@ -8,6 +8,7 @@ import type {
 	ExtensionAPI,
 	ExtensionContext,
 	ToolCallEvent,
+	ToolResultEvent,
 } from "../../extensibility/extensions/types";
 import { AgentRegistry, type AgentRegistryApi } from "../../registry/agent-registry";
 import { browse, openDocument, pickDocument, searchMemory } from "./browser";
@@ -22,6 +23,7 @@ import { learningSession } from "./learning-journal";
 import { masker } from "../small-model";
 import { choosePage, recentTurns } from "./page-picker";
 import { rememberWord, wantsRemembered } from "./remember";
+import { LiveRecall, recallCue } from "./recall";
 import notes from "./session-notes.md" with { type: "text" };
 import identityInstructions from "./identity-instructions.md" with { type: "text" };
 import essenceInstructions from "./memory-instructions.md" with { type: "text" };
@@ -122,6 +124,7 @@ interface Loaded {
 	destination: string;
 	core: Selection;
 	match?: Selection;
+	live?: LiveRecall;
 	engine: Description;
 	writable: boolean;
 }
@@ -376,13 +379,23 @@ export class MemoryRuntime {
 			setPrivateChatReference(ctx.sessionManager, undefined);
 		});
 		pi.on("tool_call", async (event, ctx) => {
-			if (ctx.agent.kind !== "main") return;
+			if (ctx.agent.kind !== "main" || shouldHidePrivateTurnHistory(ctx.sessionManager)) return;
 			try {
 				const cards = await this.cardsBefore(event, ctx);
+				if (cards === false) return; // The retry promised by an explicit Before card.
 				if (cards) return { block: true, reason: prompt.render(notes, { before: cards }).trim() };
+				if (await this.recall(event, ctx))
+					return {
+						block: true,
+						reason:
+							"Stopped before this action. Check the recalled procedure in your private memory, then retry.",
+					};
 			} catch (e) {
 				ctx.ui.notify(`Essence cards: ${display(e instanceof Error ? e.message : "unavailable")}`, "warning");
 			}
+		});
+		pi.on("tool_result", async (event, ctx) => {
+			await this.recall(event, ctx);
 		});
 		pi.on("before_agent_start", (event, ctx) =>
 			withPrivateDialog(async () => {
@@ -404,11 +417,49 @@ export class MemoryRuntime {
 		const a = act && this.access(ctx);
 		if (!a || a.engine.capabilities.cards !== 1) return;
 		const key = `${event.toolName}\n${act.about}`;
-		if (this.#stopped.delete(key)) return;
+		if (this.#stopped.delete(key)) return false;
 		const cards = await a.store.before(act.action);
 		if (!cards.length) return;
 		this.#stopped.add(key);
 		return cards.join("\n\n");
+	}
+	/** Rank against this private turn only. Never pass a tool observation to the page picker or Learning. */
+	private async recall(event: ToolCallEvent | ToolResultEvent, ctx: ExtensionContext) {
+		try {
+			const state = this.#loaded;
+			const turn = privateTurnId(ctx.sessionManager);
+			if (
+				!turn ||
+				state?.engine.capabilities.cards !== 1 ||
+				ctx.agent.kind !== "main" ||
+				shouldHidePrivateTurnHistory(ctx.sessionManager)
+			)
+				return;
+			const cue = this.canShare() && recallCue(event, masker(ctx));
+			if (!cue) return;
+			const access = this.access(ctx);
+			if (!access) return;
+			if (state.live?.turn !== turn) state.live = new LiveRecall(turn);
+			const live = state.live;
+			const current = () =>
+				this.#loaded === state &&
+				state.live === live &&
+				privateTurnId(ctx.sessionManager) === turn &&
+				!shouldHidePrivateTurnHistory(ctx.sessionManager) &&
+				this.attached(ctx);
+			const added = await live.match(
+				cue,
+				access.store,
+				pickBudget,
+				current,
+				(id, text) =>
+					!!(state.core.documents.get(id)?.includes(text) || state.match?.documents.get(id)?.includes(text)),
+			);
+			return added && current();
+		} catch {
+			// Optional recall fails open; diagnostics must not contain private tool or companion data.
+			return false;
+		}
 	}
 	private async prepare(event: BeforeAgentStartEvent, ctx: ExtensionContext) {
 		while (this.#pending) await this.#pending;
@@ -440,6 +491,7 @@ export class MemoryRuntime {
 		const state = this.#loaded;
 		if (!state) return;
 		state.match = undefined;
+		state.live = undefined;
 		if (event.reason !== "prompt" || !event.prompt.trim()) return;
 		if (state.receipt !== receipt(bound) || state.session !== ctx.sessionManager.getSessionId()) return;
 		const store = this.store(bound, false);
@@ -697,6 +749,18 @@ export class MemoryRuntime {
 				}
 				content += block;
 				bytes += blockBytes;
+			}
+			// Core has first claim; live procedures must fit before the original prompt's matches.
+			const live = state.live;
+			if (
+				selection === state.core &&
+				live &&
+				live.turn === privateTurnId(ctx.sessionManager) &&
+				!shouldHidePrivateTurnHistory(ctx.sessionManager)
+			) {
+				const blocks = live.project();
+				content += blocks;
+				bytes += Buffer.byteLength(blocks);
 			}
 		}
 		return content;

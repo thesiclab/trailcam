@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Essence can recall notes when tools reveal a new topic, before an action and after a failure. Learning shows possible missed recalls over time. [#836](https://github.com/thesiclab/trailcam/issues/836)
+
 ## [6.0.1] - 2026-12-29
 
 ### Fixed
