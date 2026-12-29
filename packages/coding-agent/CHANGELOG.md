@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [6.0.1] - 2026-12-29
+
+### Fixed
+
+- In Memory, Left and Right move between files when the draft is empty. At either end, you keep your place in the file.
+- Code blocks use your theme's syntax colors again. Unchanged lines in Changes stay muted.
+- Chat frames your messages and Trailcam's replies in The SiC Lab's colors, shades your messages and shows the scrollbar track again.
+
 ## [6.0.0] - 2026-12-29
 
 ### Added
