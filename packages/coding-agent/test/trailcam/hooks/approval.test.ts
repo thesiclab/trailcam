@@ -104,7 +104,7 @@ if (process.env[ownHome] !== launchHome) {
 		await join(await bindToolHooks(dir.path(), new EventBus(), new ExtensionRuntime(), join));
 		const pi = { on: add, logger: { info() {} }, sendMessage() {}, registerCommand() {} } as unknown as ExtensionAPI;
 		if (kind === "main") {
-			untrusted(pi);
+			untrusted(pi, dir.path());
 			await sessionHooks(dir.path(), { PATH: process.env.PATH })(pi);
 		}
 		async function emit(name: string, event: object = {}) {
@@ -657,6 +657,35 @@ if (process.env[ownHome] !== launchHome) {
 		expect(popups).toHaveLength(2);
 		expect(main.notices.join()).toContain("Restart Trailcam to load it");
 		expect(allowed()).toBe(true);
+	});
+
+	test("the popup for an extension or a tool server says why, after a short reason went back once", async () => {
+		const agent = await open("sub");
+		await open();
+		const reason = "This adds the small helper that you asked me to write.";
+		for (const file of [dir.join("extensions", "why.ts"), dir.join(".mcp.json")]) {
+			const event = { toolName: "write", toolCallId: "w", input: { path: file } };
+			expect(await agent.emit("tool_call", { ...event, intent: "Writing" })).toContain("Send the same call again");
+			expect(await agent.emit("tool_call", { ...event, intent: reason })).toBeUndefined();
+			await Bun.write(file, "{}");
+			await agent.emit("tool_result", { ...event, content: [], isError: false });
+			popups = [];
+			answers = ["Not now"];
+			expect(executablePolicy!.allows(file, dir.path())).toBe(false);
+			await settled();
+			expect(popups[0]!.title.split("\n").slice(0, 3)).toEqual([
+				"New extension, tool, tool-server or settings file",
+				`Why: ${reason}`,
+				`File: "${file}"`,
+			]);
+			// Somebody else changed it since.
+			await Bun.write(file, "{ }");
+			expect(executablePolicy!.allows(file, dir.path())).toBe(false);
+			await settled();
+			expect(popups[1]!.title).toContain(
+				"\nWhy: no reason was given. Trailcam did not see who changed this file.\n",
+			);
+		}
 	});
 
 	test("after a restart the popup shows the reason the agent gave, and only for that content", async () => {

@@ -17,6 +17,7 @@ import { cfgEditFuzzyMatch } from "@oh-my-pi/pi-coding-agent/edit/settings";
 import { cfgBashPatterns } from "@oh-my-pi/pi-coding-agent/exec/settings";
 import { cfgModelRoles } from "@oh-my-pi/pi-coding-agent/config/model-settings";
 import { cfgSearxngEndpoint } from "@oh-my-pi/pi-coding-agent/web/settings";
+import { noteCall } from "@oh-my-pi/pi-coding-agent/trailcam/hooks/call-reason";
 import type { InternalWriteResult } from "@oh-my-pi/pi-coding-agent/internal-urls/types";
 
 function sessionWith(settings: Settings, caller: Partial<ToolSession> = {}): ToolSession {
@@ -80,6 +81,27 @@ describe("CfgProtocolHandler", () => {
 		);
 		expect(asked).toEqual([]);
 		expect(cfgAdvisorEnabled.get(settings)).toBe(false);
+	});
+
+	it("says why the agent wants a change, after a short reason went back once", async () => {
+		const settings = Settings.isolated();
+		const asked = captureApproval(settings);
+		const url = "cfg://advisor/enabled";
+		const change = (toolCallId: string, content: string, intent: string) => {
+			const input = { path: url, content };
+			const sessionManager = { getSessionId: () => "cfg-why" };
+			noteCall({ type: "tool_call", toolName: "write", toolCallId, input, intent }, { sessionManager });
+			const session = sessionWith(settings, { getSessionId: () => "cfg-why" });
+			return handler.write(parseInternalUrl(url), content, { session, toolCall: { id: toolCallId } });
+		};
+		await expect(change("a", "true", "Setting")).rejects.toThrow("Send the same call again");
+		expect(asked).toEqual([]);
+		await change("b", "true", "Setting");
+		await change("c", "false", "You asked me to turn the advisor off again");
+		expect(asked.map(({ why }) => why)).toEqual([
+			"Why: Setting.",
+			"Why: You asked me to turn the advisor off again.",
+		]);
 	});
 
 	it("applies a session change only after approval and leaves disk untouched", async () => {

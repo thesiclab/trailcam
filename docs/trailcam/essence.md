@@ -23,7 +23,7 @@ Choose **Edit Identity** in `/essence` to change the text yourself. The current 
 
 The agent never writes its Identity, and neither does learning. When you want it changed, the agent points you to these two choices. It follows a correction or a remark about tone in the chat, without comment. A rule about its own behavior it does not save: it says so, and you decide.
 
-The one thing the agent can fill in is your name, in the line **The user's name:** at the top of the Identity (Essence with `userName: 1`). When you tell it your name, Trailcam shows you the exact name to confirm, and only that value changes. **Undo name change** in `/essence` takes it back during the same session, as long as the portrait has not changed since. An Identity without that line stays as it is; you can add the line with **Edit Identity**.
+The one thing the agent can fill in is your name, in the line **The user's name:** at the top of the Identity (Essence with `userName: 1`). When you tell it your name, Trailcam shows you the exact name to confirm and why the agent wants to save it, and only that value changes. **Undo name change** in `/essence` takes it back during the same session, as long as the portrait has not changed since. An Identity without that line stays as it is; you can add the line with **Edit Identity**.
 
 In a chat that carries memory, the Identity is the prompt's "Who you are". Without Essence, or while the Identity is empty, that is [one plain line](../system-prompt-customization.md#who-you-are).
 
@@ -120,6 +120,7 @@ With an Essence that has `memorySave: 1`, `essence_save` can also create or chan
 - Trailcam always asks you before it removes a landscape, and names it. Its cards and history go with it.
 - Trailcam asks you before it saves a stroke or brush with a link to a site that your store does not know yet, and names each site. A landscape with such a link is refused.
 - When learning is off or set to **Review first**, Trailcam shows you each new page, or the whole lines of a change before (−) and after (+), and saves it only on a yes.
+- Each of these questions has the line **Why** with the agent's own reason, which Trailcam does not check. A call with a reason under 8 words goes back to the agent once, to say why.
 - Every save is in **Changes → Undo history**, where you can undo it.
 
 After the first such save, Essence 7.0.0 and older can no longer learn or undo in that store. With an Essence that lacks `memorySave`, cards and lines still work, and the agent is told that the rest does not.

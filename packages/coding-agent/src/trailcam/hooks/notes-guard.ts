@@ -32,17 +32,16 @@ import { askYesNo } from "../essence/page-picker";
 import { clip, masker } from "../small-model";
 import { launchHome } from "../trust-store";
 import { tellUserOnce } from "./ask";
+import { callKey, giveReason } from "./call-reason";
 import questionPrompt from "./notes-guard-question.md" with { type: "text" };
 import systemPrompt from "./notes-guard.md" with { type: "text" };
 import {
 	agreedFiles,
 	allowChange,
 	askAboutChange,
-	callKey,
 	changeText,
 	editFormat,
 	editParts,
-	giveReason,
 	type Target,
 	targetPath,
 	targetsOf,

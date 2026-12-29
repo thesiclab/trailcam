@@ -52,7 +52,7 @@ test.skipIf(process.platform === "win32")(
 );
 
 /** Trailcam in a terminal, with the prompt that starts the script sent. */
-async function openTerminal(run: Awaited<ReturnType<typeof protectedHome>>) {
+async function openTerminal(run: Awaited<ReturnType<typeof scriptedHome>>, ...args: string[]) {
 	const vt = KittyTerminal.createSync({ columns: 140, rows: 40, wasm });
 	const screen = () => Array.from({ length: vt.rows }, (_, row) => vt.line(row).trimEnd()).join("\n");
 	const seen = { settingsQuestion: false };
@@ -67,7 +67,7 @@ async function openTerminal(run: Awaited<ReturnType<typeof protectedHome>>) {
 			changed = Promise.withResolvers<void>();
 		},
 	});
-	const proc = Bun.spawn([launcher, ...session], { cwd: run.cwd, env: run.env, terminal, timeout: 60_000 });
+	const proc = Bun.spawn([launcher, ...session, ...args], { cwd: run.cwd, env: run.env, terminal, timeout: 60_000 });
 	// The spawn timeout ends a stuck run; the wait then reports the screen it stopped on.
 	async function until(ok: () => boolean, what: string) {
 		while (!ok()) {
@@ -144,6 +144,29 @@ test.skipIf(process.platform === "win32")(
 		await ui.until(() => /advisor\.syncBacklog/.test(run.seen.main ?? ""), "the result of the save");
 		expect(await Bun.file(config).text()).toMatch(/syncBacklog\W+3/);
 		expect(ui.seen.settingsQuestion).toBe(false);
+	},
+	90_000,
+);
+
+test.skipIf(process.platform === "win32")(
+	"the approval popup of a tool says why: a short reason goes back once, and an eval cell shows its title",
+	async () => {
+		using tmp = TempDir.createSync("trailcam-approval-why-");
+		const touch: Call = ["bash", { command: "touch made.txt", i: "Trying" }];
+		const cell: Call = ["eval", { language: "js", title: "Count the orchard trees", code: "1 + 1" }];
+		const run = await scriptedHome(tmp, { main: [[touch], [touch], [cell]] }, "");
+		using _server = run.server;
+		await using ui = await openTerminal(run, "--approval-mode", "always-ask");
+		await ui.start();
+		await ui.until(() => ui.screen().includes("Why: Trying."), "the popup of the command");
+		expect(ui.screen()).toContain("Allow tool: bash");
+		expect(run.seen.main.split("Send the same call again")).toHaveLength(2);
+		expect(await Bun.file(path.join(run.cwd, "made.txt")).exists()).toBe(false);
+		// The popup takes no answer in its first half second.
+		await Bun.sleep(700);
+		ui.write("\r");
+		await ui.until(() => ui.screen().includes("Why: Count the orchard trees."), "the popup of the cell");
+		expect(run.seen.main.split("Send the same call again")).toHaveLength(2);
 	},
 	90_000,
 );

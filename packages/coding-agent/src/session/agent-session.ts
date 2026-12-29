@@ -232,7 +232,8 @@ import { extensionEventFromSessionEvent } from "../extensibility/extensions/life
 import { ManagedTimers } from "../extensibility/extensions/managed-timers";
 import { createExtensionModelQuery } from "../extensibility/extensions/model-api";
 import { createNoOpUIContext } from "../extensibility/extensions/noop-ui-context";
-import type { CompactOptions, ContextUsage } from "../extensibility/extensions/types";
+import type { CompactOptions, ContextUsage, ToolCallEvent } from "../extensibility/extensions/types";
+import { noteCall } from "../trailcam/hooks/call-reason";
 import type { CustomCommandContext } from "../extensibility/custom-commands/types";
 import { renderSkillDescriptions } from "../extensibility/skill-descriptions";
 import type { MCPEvalNamespaceCatalog } from "../mcp/eval-namespaces";
@@ -7269,7 +7270,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			runner?.clearLoopToolCall?.(ctx.toolCall.id, ctx.tool.name);
 			return ttsrResult;
 		}
-		if (!runner?.hasHandlers("tool_call")) return undefined;
+		if (!runner) return undefined;
 		const metadata = ctx.toolCall.providerMetadata;
 		const computer = metadata?.type === "computer" ? metadata : undefined;
 		// Parity with the wrapper's pre-emit short-circuit: an already-denied
@@ -7290,22 +7291,23 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			// A freeform call is raw text, without fields.
 			ctx.toolCall.customWireName === undefined &&
 			ctx.tool.intent !== "omit" &&
-			typeof ctx.tool.intent !== "function" &&
 			!schemaDeclaresIntentField(toolWireSchema(ctx.tool));
+		const event = {
+			type: "tool_call",
+			toolName: ctx.tool.name,
+			toolCallId: ctx.toolCall.id,
+			input: normalizeToolEventInput(ctx.tool.name, resolveToolEventInput(ctx.tool, eventArgs)),
+			getApprovalTargets: () => ctx.tool.approvalCacheTargets?.(eventArgs),
+			// What a tool's own function says about a call is not the agent's reason.
+			intent:
+				typeof ctx.tool.intent === "function" ? undefined : (ctx.toolCall.intent ?? (takesIntent ? "" : undefined)),
+		} as ToolCallEvent;
+		noteCall(event, this);
+		if (!runner.hasHandlers("tool_call")) return undefined;
 		runner.markToolCallEmitted(ctx.toolCall.id, ctx.tool.name);
 		let callResult: Awaited<ReturnType<ExtensionRunner["emitToolCall"]>>;
 		try {
-			callResult = await runner.emitToolCall(
-				{
-					type: "tool_call",
-					toolName: ctx.tool.name,
-					toolCallId: ctx.toolCall.id,
-					input: normalizeToolEventInput(ctx.tool.name, resolveToolEventInput(ctx.tool, eventArgs)),
-					getApprovalTargets: () => ctx.tool.approvalCacheTargets?.(eventArgs),
-					intent: ctx.toolCall.intent ?? (takesIntent ? "" : undefined),
-				},
-				signal,
-			);
+			callResult = await runner.emitToolCall(event, signal);
 		} catch (error) {
 			runner.clearLoopToolCall?.(ctx.toolCall.id, ctx.tool.name);
 			throw obfuscateProviderError(this.#obfuscator, error);

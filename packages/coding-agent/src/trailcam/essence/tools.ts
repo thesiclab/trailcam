@@ -2,6 +2,7 @@ import { type } from "@oh-my-pi/omptype";
 import type { ToolApprovalDecision } from "@oh-my-pi/pi-agent-core";
 import type { ExtensionContext, ToolDefinition } from "../../extensibility/extensions/types";
 import { askApproval } from "../hooks/ask";
+import { whyFor } from "../hooks/call-reason";
 import { type Description, EssenceError } from "./client";
 import {
 	type ChangedLines,
@@ -109,6 +110,7 @@ function markedLines({ before, after }: ChangedLines): string[] {
 async function savePage(
 	a: EssenceAccess,
 	ctx: ExtensionContext,
+	toolCallId: string,
 	id: string,
 	reason: string,
 	change: PageChange,
@@ -120,9 +122,10 @@ async function savePage(
 		);
 	if (!/^(?:landscape|stroke|brush):[\w.-]+$/u.test(id) || id === "landscape:new")
 		throw new Error("Send the id of a landscape, stroke or brush.");
-	const agreed = (question: string[]) => {
+	const agreed = ([question, ...rest]: [string, ...string[]]) => {
 		if (!ctx.hasUI) throw new Error("Nothing was saved: this needs a yes from the person at the terminal.");
-		return askApproval(ctx.ui, display(question.join("\n")));
+		const why = whyFor(ctx.sessionManager.getSessionId(), { toolCallId, toolName: "essence_save" });
+		return askApproval(ctx.ui, display([question, ...(why ? [why] : []), ...rest].join("\n")));
 	};
 	const refused = "The person did not agree, so nothing was saved. Do not send it again unless they ask.";
 	try {
@@ -301,7 +304,7 @@ export function essenceTools(
 					const key = checkedKey(a.sessionId, toolCallId);
 					const checked = checkedLines.get(key);
 					checkedLines.delete(key);
-					return text(await savePage(a, ctx, id, params.reason.trim(), change, checked));
+					return text(await savePage(a, ctx, toolCallId, id, params.reason.trim(), change, checked));
 				}
 				if (a.engine.capabilities.proposal !== 1) throw new Error("This Essence store does not take proposals.");
 				const cards = a.engine.capabilities.cards === 1;
@@ -351,14 +354,16 @@ export function essenceTools(
 			defaultInactive: true,
 			loadMode: "essential",
 			approval: ownEssenceWrite,
-			async execute(_id, params, _signal, _update, ctx) {
+			async execute(toolCallId, params, _signal, _update, ctx) {
 				const a = open(access, ctx);
 				if (!a.writable || a.engine.capabilities.userName !== 1)
 					throw new Error("This Essence store cannot save the user's name.");
 				if (!ctx.hasUI) throw new Error("Saving a name needs the user at the terminal to confirm it.");
 				const name = params.name.trim();
 				const edit = await a.nameEdit();
-				if (!(await ctx.ui.confirm("Save this as your name in Essence?", display(name), { hostOnly: true })))
+				const why = whyFor(ctx.sessionManager.getSessionId(), { toolCallId, toolName: "essence_name" });
+				const shown = display(why ? `${why}\n${name}` : name);
+				if (!(await ctx.ui.confirm("Save this as your name in Essence?", shown, { hostOnly: true })))
 					return text("The user did not save this name. Carry on, and do not send it again unless they ask.");
 				try {
 					await edit.save(name);

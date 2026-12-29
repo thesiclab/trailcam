@@ -13,6 +13,7 @@ import type { FileChange } from "../../tools/file-changes";
 import { callSessionTool, type JsStatusEvent } from "../js/tool-bridge";
 import type { CellTouchLog } from "../touch-log";
 import { EVAL_WRITE_BRIDGE_NAME } from "../write-bridge";
+import { causedBy } from "../../trailcam/hooks/call-reason";
 
 export interface PyToolBridgeEntry {
 	toolSession: ToolSession;
@@ -93,7 +94,7 @@ async function callSessionToolPromptOnAbort(name: string, args: unknown, entry: 
 		throw new Error(`bridge call ${JSON.stringify(name)} aborted: eval cell was interrupted`);
 	}
 	const signal = entry.shieldedSignal ?? entry.signal;
-	const call = callSessionTool(name, args, {
+	const options = {
 		session: entry.toolSession,
 		parentToolCallId: entry.parentToolCallId,
 		signal: write ? signal : entry.signal,
@@ -102,7 +103,9 @@ async function callSessionToolPromptOnAbort(name: string, args: unknown, entry: 
 		onText: entry.onText,
 		onFileChange: entry.onFileChange,
 		touchLog: entry.touchLog,
-	});
+	};
+	// Without a parent the person typed the code: no agent's call is behind it.
+	const call = causedBy.run(entry.parentToolCallId ?? null, () => callSessionTool(name, args, options));
 	if (write || !signal) return await call;
 	if (signal.aborted) {
 		void call.catch(() => {});

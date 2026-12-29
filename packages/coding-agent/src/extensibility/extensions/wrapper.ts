@@ -34,6 +34,7 @@ import { cfgJudgmentAttemptTimeoutMs } from "../../config/model-settings";
 import type { ToolSession } from "../../tools";
 import type { InterceptionResult } from "../../tools/bash-interceptor";
 import { checkToolInterception, formatInterceptionDenyReason } from "../../tools/tool-interceptor";
+import { whyFor } from "../../trailcam/hooks/call-reason";
 import { cfgToolInterceptorEnabled, cfgToolInterceptorRules } from "../../tools/settings";
 import { applyToolCallResult, normalizeToolEventInput, resolveToolEventInput } from "../tool-event-input";
 import { applyToolProxy } from "../tool-proxy";
@@ -580,11 +581,14 @@ export class ExtensionToolWrapper<TParameters extends TSchema = TSchema, TDetail
 			let outcome: ApprovalOutcome;
 			let releaseApprovalWait: (() => void) | undefined;
 			try {
+				const { parentToolCallId } = context ?? {};
+				const why = hasUI ? whyFor(this.runner.sessionId, { toolCallId, toolName, parentToolCallId }) : undefined;
 				const askBroker = (ui: ApprovalUI | undefined, brokerSignal: AbortSignal | undefined) =>
 					this.runner.approvalBroker.request(
 						ui,
 						() =>
 							buildApprovalPrompt(this.tool, privateApproval ? observableArgs : resolvedArgs, {
+								why,
 								reason: approvalCheck.reason,
 								sanitizeText: secrets?.sanitizeText,
 								appendix: safetyChecks

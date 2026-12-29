@@ -6864,7 +6864,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				? this.#dialogLifetime.signal
 				: AbortSignal.any([callerSignal, this.#dialogLifetime.signal]);
 		const choice = await this.#extensionUiController.showCollabAwareSelector(
-			`${headline}\n${request.previous} → ${request.value}${warning}`,
+			`${headline}\n${request.why ? `${request.why}\n` : ""}${request.previous} → ${request.value}${warning}`,
 			[CFG_APPROVE_SESSION, CFG_APPROVE_ONCE, CFG_DENY],
 			{
 				// A reflexive Enter approves this change only, never the whole session.
