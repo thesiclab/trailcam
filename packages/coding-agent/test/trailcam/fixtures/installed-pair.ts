@@ -78,23 +78,42 @@ export class Screen {
 		await this.see(value);
 		this.key(submit);
 	}
-	/** The rows under the top edge of the open dialog named `title`; none while it is not on screen. */
+	/** Only the rows of the named question card or boxed dialog, not the adjacent tool pane or footer. */
 	private dialog(title: string) {
 		const rows = this.text().split("\n");
-		const start = rows.findLastIndex(l => /^[╭┌]─+\s/u.test(l.trimStart()) && l.includes(title));
-		return start < 0 ? [] : rows.slice(start + 1);
+		const cardText = (line: string) => line.replace(/ {2}│(?:  .*|$)$/u, "");
+		const start = rows.findLastIndex(line => {
+			const heading = line.trimStart();
+			return heading.startsWith("? ")
+				? cardText(heading).includes(title)
+				: /^[╭┌]─+\s/u.test(heading) && heading.includes(title);
+		});
+		if (start < 0) return [];
+		const card = rows[start]!.trimStart().startsWith("? ");
+		const body = rows.slice(start + 1);
+		const content = card ? body.map(cardText) : body;
+		const end = content.findIndex(line => /^(?:[╰└]─|─{2,})/u.test(line.trimStart()));
+		return end < 0 ? content : content.slice(0, end);
 	}
-	/** Page a dialog's cut heading with PgDn, as its "PgUp/PgDn scroll · 1/3" hint says, until `needle` shows. */
+	/** Follow PgDn while the dialog reports another page or more rows below. */
 	async pageTo(title: string, needle: string) {
-		const hint = (text: string) => text.match(/ scroll · (\d+)\/(\d+)/u);
-		for (let page = 1; ; page++) {
+		const hint = (text: string) => {
+			const numbered = text.match(/ scroll · (\d+)\/(\d+)/u);
+			if (numbered) return { at: Number(numbered[1]), more: numbered[1] !== numbered[2] };
+			const clipped = text.match(/^[ \t]*(?:↓ (\d+) more rows · )?(?:↑ (\d+) rows above · )?\S+ scroll[ \t]*$/mu);
+			if (clipped?.[1] || clipped?.[2]) return { at: Number(clipped[2] ?? 0), more: !!clipped[1] };
+		};
+		let previous = -1;
+		for (;;) {
 			const shown = await eventually(
 				() => this.dialog(title).join("\n"),
-				text => text.includes(needle) || hint(text)?.[1] === String(page),
-				`Waiting for ${needle} or page ${page} of ${title}`,
+				text => text.includes(needle) || (hint(text)?.at ?? -1) > previous,
+				`Waiting for ${needle} or the next page of ${title}`,
 			);
 			if (shown.includes(needle)) return;
-			if (hint(shown)![2] === String(page)) throw Error(`${needle} is on no page of ${title}: ${shown}`);
+			const page = hint(shown)!;
+			if (!page.more) throw Error(`${needle} is on no page of ${title}: ${shown}`);
+			previous = page.at;
 			this.key("\x1b[6~");
 		}
 	}
@@ -117,15 +136,21 @@ export class Screen {
 		throw Error(`No option ${label} in ${title}`);
 	}
 	async command(value: string) {
-		await eventually(
-			() => this.text(),
-			frame => /^\s*❯/mu.test(frame),
-			"Waiting for the composer",
-		);
+		const editor = () => {
+			const lines = this.text()
+				.split("\n")
+				.map(line => line.trimStart());
+			return lines.findLast((line, i) => {
+				// The screen prompt sits under a rule; a card's ❯ has a padded answer number after it.
+				if (/^›(?: |$)/u.test(line)) return /^─+/u.test(lines[i - 1] ?? "");
+				return /^❯(?: |$)/u.test(line) && !/^❯ {2,}\d+ /u.test(line);
+			});
+		};
+		await eventually(editor, line => line !== undefined, "Waiting for the composer");
 		this.key(value);
 		await eventually(
-			() => this.text(),
-			frame => frame.split("\n").some(l => l.trimStart().startsWith(`❯ ${value}`)),
+			editor,
+			line => line?.slice(2).startsWith(value) === true,
 			`Waiting for editor echo of ${value}`,
 		);
 		this.key("\r");
