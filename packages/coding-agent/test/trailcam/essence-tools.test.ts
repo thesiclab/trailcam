@@ -785,3 +785,41 @@ test("each Essence question says why, and a call with a short reason goes back o
 		endCollabTurn(h.sessionManager);
 	}
 });
+
+test("a replacement that leaves a landscape without text is refused, and any other is saved", async () => {
+	const file = join(home, "page.md");
+	const header = "# Orchard\n\nLast updated: 2026-12-28 16:40\nTriggers: pears, apples\nAbout: The old trees.\n";
+	const page = `${header}\n## Now\n\nAll is well.\n`;
+	fs.writeFileSync(file, page);
+	const client = new EssenceClient(async ({ id: request, op, args }) => {
+		const text = fs.readFileSync(file, "utf8");
+		const { old, new: added } = (args.replace ?? {}) as { old: string; new: string };
+		if (op === "memory.save")
+			fs.writeFileSync(
+				file,
+				text.replace(old, () => added),
+			);
+		const read = { text, baseHash: "a".repeat(64), nextCursor: null };
+		return { v: 1, id: request, ok: true, result: { id: args.id, transactionId: "t1", ...read } };
+	});
+	const store = new Content(client, home, undefined, () => {});
+	const save = (id: string, old: string, added: string) =>
+		store.save(id, "Asked for.", { replace: { old, new: added } });
+	for (const [old, added] of [
+		[page, ""],
+		["All is well.", "### Later"],
+		["\n## Now\n\nAll is well.\n", ""],
+	] as const) {
+		await expect(save("landscape:orchard", old, added)).rejects.toThrow("send remove: true");
+		expect(fs.readFileSync(file, "utf8")).toBe(page);
+	}
+	await save("landscape:orchard", "well", "fine");
+	expect(fs.readFileSync(file, "utf8")).toBe(page.replace("well", "fine"));
+	// A landscape that has no text yet takes some.
+	fs.writeFileSync(file, `${header}\n## Now\n`);
+	await save("landscape:orchard", "## Now", "## Now\n\nAll is fine.");
+	expect(fs.readFileSync(file, "utf8")).toBe(page.replace("well", "fine"));
+	// Only a landscape can be removed, so a stroke may be emptied.
+	await save("stroke:water", "All is fine.", "");
+	expect(fs.readFileSync(file, "utf8")).not.toContain("fine");
+});
