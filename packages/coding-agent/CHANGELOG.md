@@ -2,12 +2,13 @@
 
 ## [Unreleased]
 
+## [6.0.0] - 2026-12-29
+
 ### Added
 
 - The agent can create and change landscapes, strokes and brushes in Essence, and remove a landscape after you say yes. It asks you before it saves a stroke or brush with a link to a new site; a landscape with such a link is refused. `/essence` → Changes → Undo history can undo the newest save of a page. This needs Essence 7.1.0 or later; Trailcam now installs 7.1.1 ([#744](https://github.com/thesiclab/trailcam/issues/744)).
 - The split screen has tabs: Home lists your newest chats with what needs you first, Changes shows every file the chat changed, Item 17 shows its Home page, Memory shows the Essence pages, and Helpers lists the agents of this chat. F2 and Shift+F2 walk through them, F4 goes home and back, and what you type at Home starts a new job ([#729](https://github.com/thesiclab/trailcam/issues/729)).
 - The split screen has the woods on top: every step stands on the trail with its name and time, and a bar says what runs, what waits for you and how much context is left. Click a step or press Shift+F7/F8 to see only its calls. F3 turns the woods off or on ([#729](https://github.com/thesiclab/trailcam/issues/729)).
-- The agent can create and change landscapes, strokes and brushes in Essence, and remove a landscape after you say yes. It asks you before it saves a stroke or brush with a link to a new site; a landscape with such a link is refused. `/essence` → Changes → Undo history can undo each save. This needs Essence 7.1.0 or later; Trailcam now installs 7.1.1 ([#744](https://github.com/thesiclab/trailcam/issues/744)).
 - `/share delete <link>` deletes a snapshot you shared from the same computer, when the share server gives a delete token. `/share` and `trailcam share` then print the command with the link filled in ([#721](https://github.com/thesiclab/trailcam/issues/721)).
 - The `notes-guard` and `protected-files` popups say why the agent wants the change. A call with no reason or a very short one goes back to the agent once; if it still gives none, the popup says so ([#742](https://github.com/thesiclab/trailcam/issues/742)).
 - Every other popup in which an agent needs your approval says why too: a command or tool, a new or changed extension or tool server, saving to Essence, a changed setting, and a Project Manager launch. A call with a very short reason goes back to the agent once. For eval, the line shows the title of the cell ([#776](https://github.com/thesiclab/trailcam/issues/776)).
@@ -29,6 +30,7 @@
 
 ### Fixed
 
+- `essence_read` accepts an empty section when reading a page or filtering a sketchbook month. The first memory prompt shows how to open a card by title ([#819](https://github.com/thesiclab/trailcam/issues/819)).
 - Collab guests no longer receive text from private turns through a waiting question or plan review, `history://`, saved context notes, or notices about learned skills ([#321](https://github.com/thesiclab/trailcam/issues/321), [#322](https://github.com/thesiclab/trailcam/issues/322), [#323](https://github.com/thesiclab/trailcam/issues/323), [#325](https://github.com/thesiclab/trailcam/issues/325)).
 - `/collab` gets its room back sooner after a dropped connection, on a relay that supports it ([#721](https://github.com/thesiclab/trailcam/issues/721)).
 - Shift+PgUp and Shift+PgDn scroll a pinned call on the split screen again. The input took these keys first ([#729](https://github.com/thesiclab/trailcam/issues/729)).
