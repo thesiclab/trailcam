@@ -131,6 +131,7 @@ const SHOWN_CHARS = 2000;
 export async function sourceConversation(o: LearnedSource, sessionsRoot?: string): Promise<string[]> {
 	if (o.branchId === "model-tool")
 		return ["Source conversation: the model proposed this itself with essence_save; there is no range."];
+	if (o.branchId === "scrapbook") return ["Source: a scrapbook note of that chat, sorted when a later one started."];
 	const missing = ["Source conversation: no longer on disk."];
 	const file = (await findSessionFiles(o.sessionId, sessionsRoot)).find(f =>
 		path.basename(f).endsWith(`_${o.sessionId}.jsonl`),

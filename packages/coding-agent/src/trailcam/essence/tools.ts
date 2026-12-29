@@ -28,6 +28,8 @@ export interface EssenceAccess {
 	model: { provider: string; id: string };
 	/** Open the name line of the Identity before asking the person to confirm. */
 	nameEdit(): Promise<{ save(name: string): Promise<void> }>;
+	/** Put a loose note of this chat in the scrapbook. */
+	scrapbookNote(text: string): Promise<void>;
 }
 
 /**
@@ -59,6 +61,9 @@ const searchSchema = type({
 });
 const noteSchema = type({
 	text: type("1 <= string <= 2000").describe("one plain-prose note"),
+	"scrapbook?": type("boolean").describe(
+		"true puts the note in the scrapbook instead, for anything loose. When a new session starts, anything useful is sorted into the place it belongs, and the rest is deleted. Never a rule about your own behavior or identity",
+	),
 });
 const nameSchema = type({
 	name: type("1 <= string <= 80").describe("the user's name exactly as they gave it, nothing else"),
@@ -265,7 +270,8 @@ export function essenceTools(
 		{
 			name: "essence_note",
 			label: "Essence note",
-			description: "Add one dated note to your Essence sketchbook: what you are doing, decided, promised or found.",
+			description:
+				'Add one dated entry to your Essence sketchbook: a task, a detail of one, or an idea for later. Start it with "Task:" or "Idea:" and its name.',
 			parameters: noteSchema,
 			defaultInactive: true,
 			loadMode: "essential",
@@ -274,6 +280,10 @@ export function essenceTools(
 				const a = open(access, ctx);
 				if (!a.writable || a.engine.capabilities.sketch !== 1)
 					throw new Error("This Essence store does not take sketchbook notes.");
+				if (params.scrapbook && a.engine.capabilities.scrapbook === 1) {
+					await a.scrapbookNote(params.text.trim());
+					return text("Noted in the scrapbook.");
+				}
 				const month = await a.store.append(params.text.trim());
 				return text(`Noted in ${month}.`);
 			},

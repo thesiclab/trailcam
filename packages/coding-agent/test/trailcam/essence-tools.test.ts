@@ -186,6 +186,7 @@ async function setup(
 					: { items: [], nextCursor: null, status: "no_match" },
 			"memory.save": { id: req.args.id, transactionId: "t3" },
 			"sketch.append": { id: "month:2026-12" },
+			"scrapbook.add": { id: "a".repeat(32) },
 			"proposal.prepare": {
 				snapshotId: "snap",
 				system: "s",
@@ -339,6 +340,30 @@ test("tools read, note and propose only inside a private turn", async () => {
 	expect(h.requests.map(r => r.op)).toContain("proposal.approve");
 	endCollabTurn(h.sessionManager);
 });
+
+test.each([1, 0])(
+	"a scrapbook note goes to the scrapbook, or to the sketchbook of an older Essence: %p",
+	async able => {
+		const h = await setup("automatic", false, false, false, false, able ? { scrapbook: 1 } : {});
+		await h.listeners.get("session_start")!({}, h.ctx);
+		await h.prompt();
+		beginCollabTurn(h.sessionManager);
+		try {
+			await h.output("essence_note", { text: "The gate sticks.", scrapbook: true });
+			await h.output("essence_note", { text: "Started the plan." });
+			const written = h.requests.filter(r => r.op === "scrapbook.add" || r.op === "sketch.append");
+			expect(written.map(r => [r.op, r.args.text, r.args.sessionId])).toEqual([
+				able
+					? ["scrapbook.add", "The gate sticks.", "session-1"]
+					: ["sketch.append", "The gate sticks.", undefined],
+				["sketch.append", "Started the plan.", undefined],
+			]);
+		} finally {
+			endCollabTurn(h.sessionManager);
+			h.memory.chat.release();
+		}
+	},
+);
 
 test("essence_save adds text to a landscape and nothing of the portrait", async () => {
 	const h = await setup("review", true);
