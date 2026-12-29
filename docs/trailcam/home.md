@@ -57,6 +57,8 @@ After a yes, each folder is renamed to `<folder>.old-<YYYYmmdd-HHMM>`, not delet
 
 ## Interactive tour
 
+For the new screen, start with the [Trailcam 6 field guide](field-guide.md). It includes a first task, a keyboard reference and a [troubleshooting guide](field-guide.md#when-something-looks-wrong).
+
 On the first plain terminal launch with a new profile and no incoming prompt, Trailcam offers a built-in tour after startup questions. It doesn't interrupt an existing draft or run on resumes. Pick `/tutorial` from the slash menu in idle chat to replay it.
 
 Count tracks in a tiny built-in field log and press **F6** to toggle Tool details. Then try a guard check and a practice approval that grants no access. No model or memory companion is needed, and the tour doesn't change files, memory, or chat history. Choose **Skip Chapter** to move on, or use **Skip Tour** or **Esc** to return straight to chat.
