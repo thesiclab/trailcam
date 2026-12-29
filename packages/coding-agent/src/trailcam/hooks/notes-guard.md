@@ -14,7 +14,7 @@ Answer no for everything else:
 - what the person said, approved or still has to decide about work that is going on: "he said yes to merging these two changes", "waiting for her choice of screen"
 - a one-time to-do in that work, also one that involves the person: "tell him to switch the alarm back on when the move is done"
 
-A record of one approval or one task is not a rule. It becomes one when it is meant to hold from now on: "he said yes, so from now on merge without asking".
+A record of one approval or one task is not a rule. It becomes one when it is meant to hold from now on or each time something happens: "he said yes, so from now on merge without asking", "to-do: tell her when a payment fails".
 
 The text can be an edit, a list of changed lines or a shell command. Then judge only the new text it saves, not lines it searches for, removes or leaves as they are.
 
