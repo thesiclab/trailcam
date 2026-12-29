@@ -512,6 +512,8 @@ export interface AgentSessionConfig {
 export interface PromptOptions {
 	/** The submitted document. The string input is only its routing projection. */
 	richText?: readonly RichTextPart[];
+	/** The person's own words when Trailcam wrote the prompt, "" when there are none; unset otherwise. See {@link UserMessage.typed}. */
+	typed?: string;
 	/** Original submission time when the host has already displayed the prompt. */
 	submittedAt?: number;
 	/** Whether to expand file-based prompt templates (default: true). */
@@ -610,6 +612,8 @@ export type PromptFollowUp =
 export interface FollowUpOptions {
 	/** Structured prompt brought back to the editor on dequeue. */
 	richText?: readonly RichTextPart[];
+	/** The person's own words when Trailcam wrote the prompt, "" when there are none; unset otherwise. See {@link UserMessage.typed}. */
+	typed?: string;
 	/** Audio recording attachments. */
 	audios?: AudioContent[];
 	/** Enqueue as a hidden developer message instead of a user follow-up. */
@@ -626,6 +630,8 @@ export interface FollowUpOptions {
 export interface SteerOptions {
 	/** Structured prompt brought back to the editor on dequeue. */
 	richText?: readonly RichTextPart[];
+	/** The person's own words when Trailcam wrote the prompt, "" when there are none; unset otherwise. See {@link UserMessage.typed}. */
+	typed?: string;
 	/** Audio recording attachments. */
 	audios?: AudioContent[];
 	/** Explicit billing/initiator attribution. */

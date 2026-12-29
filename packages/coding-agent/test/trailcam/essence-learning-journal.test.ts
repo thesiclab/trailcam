@@ -176,6 +176,26 @@ test("full record and snapshot limits are distinguished from integrity failures"
 	await expect(oversized).rejects.toMatchObject({ code: "record_bytes" });
 });
 
+test("replay accepts messages with and without the person's own words marked, and rejects a malformed mark", async () => {
+	const j = journal();
+	const floor = j.floor();
+	j.append(user("old", null, "Typed in an older version"));
+	j.append(user("command", "old", "COMMAND PROMPT", { typed: "in two parts" }));
+	j.append(user("repeat", "command", "Check the oven", { typed: "" }));
+	j.append(user("last", "repeat", "Keep this decision"));
+	j.capture(floor);
+	const [w] = j.queue.list(revision);
+	const [slice] = learningSlices(await read(w), w.start, w.end);
+	expect(slice).toMatchObject({
+		messages: ["Typed in an older version", "in two parts", "Keep this decision"].map(text => ({
+			role: "user",
+			text,
+		})),
+	});
+	j.append(user("bad", "last", "x", { typed: 1 as unknown as string }));
+	await expect(read(w)).rejects.toThrow("invalid_source");
+});
+
 test("capture and replay keep working past 32,768 entries, reading only what was appended", async () => {
 	const j = journal();
 	const floor = j.floor();

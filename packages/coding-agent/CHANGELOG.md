@@ -10,6 +10,10 @@
 
 - The guess of your next message now comes from a small model of your chat model's own company. It reads only your last few messages and the replies to them, not the whole session. `modelRoles.tiny` names another model, and `trailcam stats --predictions` shows acceptance per model ([#736](https://github.com/thesiclab/trailcam/issues/736)).
 
+### Fixed
+
+- Essence learning no longer takes text that Trailcam wrote for your own words: the prompt of a built-in command such as `/commit`, the repeats of `/loop`, a job you run again from the tray, and the plan text quoted around your notes when you refine a plan. What you type is still learned from, also after a command name ([#743](https://github.com/thesiclab/trailcam/issues/743)).
+
 ### Removed
 
 - **Breaking:** The `local` and `sharpshooter` memory engines and the `/memory` command, with everything that worked only with them: the `learn` tool, `memory://` addresses, `ctx.memory` for extensions, and the `memory.backend`, `memories.*` and `sharpshooter.*` settings. Essence is the memory in Trailcam. A config that still names one of the engines or its settings starts normally and says so once; the files they saved stay where they are. `--tools` skips `learn` and says so. Auto-learn stays, with `manage_skill` only ([#747](https://github.com/thesiclab/trailcam/issues/747)).
