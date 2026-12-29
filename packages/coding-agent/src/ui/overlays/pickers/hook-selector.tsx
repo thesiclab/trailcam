@@ -30,6 +30,7 @@ import {
 	read,
 	type Reactive,
 	signal,
+	untrack,
 } from "@thesiclab/trailcam-tui";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
@@ -301,6 +302,11 @@ export function HookSelector(props: HookSelectorProps): JSXNode {
 		return true;
 	};
 	const onAction = (act: string): void => {
+		if (act.startsWith("answer:")) {
+			// A click on the split screen's card, where the keys may still belong to a draft.
+			if (untrack(() => props.ready?.() ?? true)) focus(act.slice("answer:".length), true);
+			return;
+		}
 		resetCountdown();
 		if (act === "close" || act === "cancel") props.onCancel();
 		else if (act === "clear") clearSearch();
@@ -321,6 +327,7 @@ export function HookSelector(props: HookSelectorProps): JSXNode {
 				literalDescription: props.literalDescriptions,
 				icon: option.icon ? currentTheme().symbols.icon(option.icon) || undefined : undefined,
 				disabled: disabled.has(index),
+				act: disabled.has(index) ? undefined : `answer:${index}`,
 				marker,
 			};
 		});

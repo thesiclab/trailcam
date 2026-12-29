@@ -8,7 +8,7 @@
  * `omp.overlay.hook-confirm`, whose options the terminal lists all the same).
  */
 import type { UiNode } from "@thesiclab/trailcam-tui";
-import { defineRolePainter, type Block, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { defineRolePainter, type Block, type Hit, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
 import {
 	boxBottom,
 	boxRow,
@@ -19,6 +19,7 @@ import {
 import { padTo, replaceTabs, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
 import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import {
+	answerHit,
 	answerKey,
 	answerRows,
 	askRoom,
@@ -39,6 +40,8 @@ export interface HookLookOption {
 	readonly description?: string;
 	readonly literalDescription?: boolean;
 	readonly disabled: boolean;
+	/** What a click on it sends, on the split screen. */
+	readonly act?: string;
 	readonly marker?: { readonly kind: "radio" | "checkbox"; readonly checked: boolean };
 	/** Glyph before the label, in a two-cell slot. */
 	readonly icon?: string;
@@ -317,12 +320,13 @@ export function paintHookPanel(theme: Theme, width: number, term: HookLookTerm, 
 function paintHook(node: UiNode, cx: PaintContext): Block {
 	const term = (node.props() as { term?: HookLookTerm }).term;
 	if (!term || cx.width < 4) return { rows: [] };
-	if (isLabTheme(cx.theme)) return { rows: paintHookCard(cx, term, cx.focused(node)), fittable: true };
+	if (isLabTheme(cx.theme)) return { ...paintHookCard(node, cx, term), fittable: true };
 	return { rows: paintHookPanel(cx.theme, cx.width, term, cx.height), fittable: term.detailWindow !== undefined };
 }
 
 /** The split screen's card: the question, its details, the numbered answers with their reasons, the keys. */
-function paintHookCard(cx: PaintContext, term: HookLookTerm, focused: boolean): string[] {
+function paintHookCard(node: UiNode, cx: PaintContext, term: HookLookTerm): Block {
+	const focused = cx.focused(node);
 	const { theme, width } = cx;
 	const inner = Math.max(1, width - 4);
 	const height = askRoom(term.screenRows ?? Number.POSITIVE_INFINITY, cx.height);
@@ -439,13 +443,22 @@ function paintHookCard(cx: PaintContext, term: HookLookTerm, focused: boolean): 
 	const rows = askRows(theme, "", [...head, ...details, ...slider, ...answers, ...help], width, "?");
 	const air = cx.height === undefined && term.maxVisible >= 15 && rows.length < height;
 	if (air) rows.splice(1 + head.length + details.length + slider.length, 0, "");
-	if (rows.length <= height) return rows;
+	const hits: Hit[] = [];
+	if (rows.length <= height) {
+		let at = 1 + head.length + details.length + slider.length + (air ? 1 : 0);
+		for (let i = span.start; i < span.end; i++) {
+			const act = term.options[i]!.act;
+			if (act) hits.push(answerHit(node, act, at, blocks[i]!.length, width));
+			at += blocks[i]!.length;
+		}
+		return { rows, hits };
+	}
 	// Not even that fits: what is asked, the sign for its hidden rows and the marked answer.
 	const own = blocks[term.cursor]?.[0] ?? answers[0] ?? "";
-	return askRows(theme, "", [head[0] ?? "", ...(details.at(-1) ? [details.at(-1)!] : []), own], width, "?").slice(
-		1,
-		1 + height,
-	);
+	const tight = [head[0] ?? "", ...(details.at(-1) ? [details.at(-1)!] : []), own];
+	const act = term.options[term.cursor]?.act;
+	if (act && tight.length <= height) hits.push(answerHit(node, act, tight.length - 1, 1, width));
+	return { rows: askRows(theme, "", tight, width, "?").slice(1, 1 + height), hits };
 }
 
 definePickerLook("omp.hook", paintHook);

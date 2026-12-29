@@ -3,7 +3,7 @@
  * key glyphs and plain text of TSP spans.
  */
 import type { UiNode } from "@thesiclab/trailcam-tui";
-import type { PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import type { Hit, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
 import { spinnerIndex } from "@thesiclab/trailcam-tui/term/painters/spinner";
 import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { padTo, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
@@ -169,6 +169,11 @@ export function askRows(
 			padTo(`${i === first ? needsYou(theme, mark) : " "} ${truncate(row, Math.max(0, width - 2), "")}`, width),
 		),
 	];
+}
+
+/** Makes `height` rows of a card one clickable answer: a press and release in place sends `act`, a drag does not. */
+export function answerHit(node: UiNode, act: string, row: number, height: number, width: number): Hit {
+	return { row, col: 2, width: Math.max(0, width - 4), height, node, act, onRelease: true };
 }
 
 /** Rows the split screen keeps for its tabs, its bar, some chat, the input and the status row. */

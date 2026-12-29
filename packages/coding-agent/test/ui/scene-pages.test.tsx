@@ -1,6 +1,7 @@
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { beforeAll, describe, expect, it } from "bun:test";
-import { signal, type UiNode } from "@thesiclab/trailcam-tui";
-import type { Block } from "@thesiclab/trailcam-tui/term/paint";
+import { createRoot, resolveChildren, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import * as fs from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,6 +11,8 @@ import { EssenceClient } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
 import { memoryPages } from "../../src/trailcam/essence/pages";
 import type { HelperView } from "../../src/ui/dock/work-shelf";
+import { ApprovalDialog } from "../../src/ui/overlays/panels/approval-dialog";
+import { labTheme } from "../../src/ui/scene/lab";
 import { ChangesPage } from "../../src/ui/scene/changes-page";
 import { helperFacts, HelpersPage } from "../../src/ui/scene/helpers-page";
 import { HomePage, type OpenJob, type OtherWindows } from "../../src/ui/scene/home-page";
@@ -104,6 +107,50 @@ describe("home", () => {
 		expect(text(page, 100, 4, card)).not.toContain("Approve");
 		await Bun.sleep(1);
 		expect(page.holds()).toBeUndefined();
+		close();
+	});
+
+	it("passes a click on an answer to the request itself, and answers nothing beside it or too early", async () => {
+		const { page, current, opened, close } = await setup({ open: new Set(), hosts: [] }, [session("old")]);
+		let now = 1000;
+		const answers: string[] = [];
+		await createRoot(async dispose => {
+			const request = resolveChildren(() => (
+				<ApprovalDialog
+					prompt={"Allow tool: bash\nCommand: ls"}
+					options={{ shellCommand: "ls", now: () => now }}
+					onApprove={choice => void answers.push(choice.kind)}
+					onDeny={() => void answers.push("deny")}
+				/>
+			))()[0]!;
+			current.set({ ...current(), state: "waiting", said: "Waits", waitingSince: Date.now(), request });
+			const env = staticEnvironment(labTheme(currentTheme()), { focus: request });
+			const click = (words: string): void => {
+				const body = page.body({
+					width: 100,
+					height: 40,
+					focused: false,
+					theme: currentTheme(),
+					paint: (node, width) => paintNode(env, node, width),
+				});
+				const row = body.rows.findIndex(line => Bun.stripANSI(line).includes(words));
+				expect(row).toBeGreaterThanOrEqual(0);
+				const col = Bun.stripANSI(body.rows[row]!).indexOf(words);
+				body.actions?.find(hit => hit.row === row && col >= hit.col && col < hit.col + hit.width)?.run();
+			};
+			click("Approve");
+			now += 1000;
+			click("Allow tool");
+			click("$ ls");
+			expect(answers).toEqual([]);
+			await Bun.sleep(1);
+			expect(page.holds()).toBe(request);
+			click("Approve");
+			click("Deny");
+			expect(answers).toEqual(["once", "deny"]);
+			expect(opened).toEqual([]);
+			dispose();
+		});
 		close();
 	});
 

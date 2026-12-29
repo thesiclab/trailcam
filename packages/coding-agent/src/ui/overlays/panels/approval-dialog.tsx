@@ -255,6 +255,15 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 		else if (id === "session") props.onApprove({ kind: "session" });
 		else props.onApprove({ kind: "grant", index: Number(id.slice(5)), remember: untrack(remember) });
 	};
+	/** A click on the split screen's card: never sooner than the keys answer. */
+	const click = (id: string) => {
+		if (!armed() || !untrack(ready)) return;
+		// With a draft its row says that the message goes along, as Enter there does.
+		if (id === "deny" && options.draft && untrack(drafting) && !strict) {
+			const submit = getKeybindings().keysFor("tui.input.submit")[0] ?? "enter";
+			options.draft.handleInput({ id: submit, kind: "press", raw: "\r" });
+		} else choose(id);
+	};
 	const move = (delta: number) => {
 		const order = untrack(native) ? nativeOrder : ids;
 		const at = order.indexOf(untrack(selected));
@@ -445,6 +454,10 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 					if (armed()) props.onApprove({ kind: "once" });
 				} else if (act === "deny") props.onDeny();
 				else if (act === "expand") toggle();
+				else if (act.startsWith("choose:")) {
+					resetCountdown();
+					click(act.slice("choose:".length));
+				}
 			}}
 		>
 			{() =>

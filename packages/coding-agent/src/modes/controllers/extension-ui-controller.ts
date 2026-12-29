@@ -1190,6 +1190,7 @@ export class ExtensionUiController {
 						skipNotice: () => this.#skipNotice(),
 						// The composer's caret mode (`showHardwareCursor`), live as the setting changes.
 						terminalCursor: () => this.ctx.composer.caret() === "terminal",
+						ready: () => !this.#keysHeld(),
 					}),
 				() => settle(undefined),
 				focused => model.focused.set(focused),
@@ -1567,6 +1568,7 @@ export class ExtensionUiController {
 					claimKeys: () => this.focusAsk(),
 					releaseKeys: () => this.#focusComposer(),
 					terminalRows: () => this.ctx.shell.size().rows,
+					ready: () => !this.#keysHeld(),
 				},
 			);
 			const unmount = this.#mountAsk(

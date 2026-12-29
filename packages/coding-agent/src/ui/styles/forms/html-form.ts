@@ -34,7 +34,7 @@ import { rasterLabel } from "../../transcript/figures/svg";
 import { type Active, CANCEL_ENTRY, type HtmlFormModel, isDropdown, OTHER_ROW } from "../../forms/html-form/model";
 import type { LineState } from "../../overlays/settings/line-edit";
 import { defineAskCardLook, pillChipsLine } from "../panels/ask-dialog";
-import { answerRows, askRoom, bindingGlyph, questionRows, reasonColumn, termOf } from "../panels/common";
+import { answerHit, answerRows, askRoom, bindingGlyph, questionRows, reasonColumn, termOf } from "../panels/common";
 import { isLabTheme } from "../../scene/lab";
 import { getKeybindings } from "../../../config/keybindings/keybindings";
 import { actionKey, formatKeyHint, formatKeyHints } from "../../keys/hints";
@@ -149,6 +149,8 @@ interface Column {
 	overlay?: { readonly at: number; readonly rows: string[] };
 	/** The open editor's caret: a row of `lines` and its cell, reported as the hardware cursor so an IME composes there. */
 	caret?: { readonly line: number; readonly col: number };
+	/** The open question's answers, which a click takes on the split screen. */
+	readonly answers: { readonly act: string; readonly start: number; readonly end: number }[];
 }
 
 /** `row` cut to `width` cells, its ellipsis in the style the cut text had. */
@@ -515,6 +517,7 @@ function optionRows(
 		: undefined;
 	for (const [at, row] of rows.entries()) {
 		const selected = view.focused && view.row === row;
+		const start = lines.length;
 		if (selected) column.focusStart = lines.length;
 		/** The row after the Other box's caret, kept in view while it is edited. */
 		let caretEnd: number | undefined;
@@ -585,6 +588,12 @@ function optionRows(
 			});
 		}
 		if (selected) column.focusEnd = caretEnd ?? lines.length;
+		if (lab)
+			column.answers.push({
+				act: `answer:${index}:${row === OTHER_ROW ? "other" : `o${row}`}`,
+				start,
+				end: lines.length,
+			});
 		if (view.note && view.note.field === index && view.note.option === row) {
 			const label = flattenLine(spansText(field.options[row]!.label));
 			lines.push(clip(`    ${theme.fg("muted", `Note for ${label} · ${noteEditHint()}`)}`, width));
@@ -774,7 +783,15 @@ function buildColumn(
 	const theme = cx.theme;
 	const model = look.model;
 	const { intro, groups } = model.layout;
-	const column: Column = { lines: [], fields: new Map(), groupStart: 0, groupEnd: 0, focusStart: 0, focusEnd: 0 };
+	const column: Column = {
+		lines: [],
+		fields: new Map(),
+		groupStart: 0,
+		groupEnd: 0,
+		focusStart: 0,
+		focusEnd: 0,
+		answers: [],
+	};
 	const lines = column.lines;
 	const focused = typeof view.active === "number" ? model.field(view.active) : undefined;
 	/** A blank row under the rows before the next ones (none when `tight`). */
@@ -1043,7 +1060,14 @@ function paintHtmlForm(node: UiNode, cx: PaintContext): Block {
 	const boxed = questionRows(theme, omissions ? `${omissions} ${head}` : head, content, cx.width);
 	return {
 		rows: boxed,
-		hits: [{ row: 0, col: 0, width: cx.width, height: boxed.length, node }],
+		hits: [
+			{ row: 0, col: 0, width: cx.width, height: boxed.length, node },
+			...column.answers.flatMap(({ act, start, end }) => {
+				const from = Math.max(start, offset);
+				const to = Math.min(end, offset + rows);
+				return to > from ? [answerHit(node, act, 1 + from - offset, to - from, cx.width)] : [];
+			}),
+		],
 		...(cursor ? { cursor } : {}),
 	};
 }

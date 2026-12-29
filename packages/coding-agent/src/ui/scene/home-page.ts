@@ -3,6 +3,7 @@
  * now is only known when that window shares it (`/collab`), so an open one says no more than that.
  */
 import { type Accessor, computed, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { bubbleEvent, keypathOf, pathTo } from "@thesiclab/trailcam-tui/dispatch";
 import { padTo, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
 import { formatAge } from "@thesiclab/trailcam-utils/format";
 import type { CollabHostSnapshot } from "../../collab/registry";
@@ -335,10 +336,20 @@ export class HomePage implements ScenePage {
 			if (request && waits && !row.session) {
 				const inset = width >= 84 ? INSET : MARGIN;
 				const card = paint(request, width - inset);
-				// A page passes on no clicks and no caret, and must show the request whole: else it stays over the input.
-				if (card.hits?.some(hit => hit.act ?? hit.item) || card.cursor || rows.length + card.rows.length > height)
-					queueMicrotask(() => this.#docked.set(request));
+				// A page passes on no caret, and must show the request whole: else it stays over the input.
+				if (card.cursor || rows.length + card.rows.length > height) queueMicrotask(() => this.#docked.set(request));
 				else {
+					// The dialog itself takes the clicks on its answers, with its own rules for when they count.
+					for (const { row: at, col, width: cells, height: tall, node, act, value } of card.hits ?? []) {
+						if (act === undefined) continue;
+						const run = (): void => {
+							const path = pathTo([request], node);
+							if (path.length > 0)
+								bubbleEvent(path, { type: "action", key: keypathOf(path), act, value, mods: [] });
+						};
+						for (let i = 0; i < tall; i++)
+							actions.push({ row: rows.length + at + i, col: inset + col, width: cells, run });
+					}
 					rows.push(...card.rows.map(part => " ".repeat(inset) + part));
 					fixed = rows.length;
 				}

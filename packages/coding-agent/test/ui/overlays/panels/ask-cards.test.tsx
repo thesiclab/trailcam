@@ -1,12 +1,13 @@
 /** @jsxImportSource @thesiclab/trailcam-tui */
 /** What asks the user something on the split screen: nothing hidden without a count, the answers always there (#729, #762). */
 import { afterEach, beforeAll, expect, test, vi } from "bun:test";
-import type { JSXNode } from "@thesiclab/trailcam-tui";
+import type { JSXNode, KeyEvent } from "@thesiclab/trailcam-tui";
 import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { HtmlFormDialog, HtmlFormModel } from "../../../../src/ui/forms/html-form";
 import { parseHtmlForm } from "../../../../src/tools/html-form/parse";
 import { ApprovalDialog, type ApprovalDialogOptions } from "../../../../src/ui/overlays/panels/approval-dialog";
+import { AskDialog, AskDialogModel } from "../../../../src/ui/overlays/panels/ask-dialog";
 import { HookSelector } from "../../../../src/ui/overlays/pickers/hook-selector";
 import { labTheme } from "../../../../src/ui/scene/lab";
 import { initTheme } from "../../../../src/ui/theme/service";
@@ -22,7 +23,16 @@ function mount(view: () => JSXNode, rows = 40, columns = 80) {
 		term.render();
 		return term.screen().join("\n");
 	};
-	return { term, text, [Symbol.dispose]: () => term.dispose() };
+	/** Press and release on the first row with `words`. */
+	const click = (words: string, col?: number): void => {
+		text();
+		const row = term.screen().findIndex(line => line.includes(words));
+		expect(row).toBeGreaterThanOrEqual(0);
+		const at = { row, col: col ?? term.screen()[row]!.indexOf(words), button: "left", mods: [] } as const;
+		term.mouse({ ...at, action: "press" });
+		term.mouse({ ...at, action: "release" });
+	};
+	return { term, text, click, [Symbol.dispose]: () => term.dispose() };
 }
 
 function approval(command: string, options: ApprovalDialogOptions = {}, rows = 40) {
@@ -125,4 +135,99 @@ test("a question puts the reason beside its option, or whole under it", () => {
 	using short = mount(view, 7, 24);
 	expect(short.text()).toMatch(/more|…/);
 	expect(short.text()).toContain("Where?");
+});
+
+test("a click takes an approval's answer, never before the keys do and never beside an answer", () => {
+	vi.useFakeTimers();
+	let ready = false;
+	const open = () => approval("ls", { ready: () => ready });
+	using card = open();
+	for (const choice of ["Approve bash", "Approve", "Deny"]) card.click(choice);
+	vi.advanceTimersByTime(600);
+	for (const choice of ["Approve bash", "Approve", "Deny"]) card.click(choice);
+	expect(card.answers).toEqual([]);
+	ready = true;
+	for (const words of ["Allow tool", "$ ls", "Why:", "choose"]) card.click(words);
+	card.click("Deny", 0);
+	expect(card.answers).toEqual([]);
+	card.click("Approve bash");
+	card.click("Deny");
+	expect(card.answers).toEqual(["session", "deny"]);
+});
+
+test("a click on the denial that sends the draft sends it", () => {
+	vi.useFakeTimers();
+	const sent: string[] = [];
+	const draft = { hasDraft: () => true, handleInput: (key: KeyEvent) => void sent.push(key.id), handlePaste() {} };
+	using card = approval("ls", { draft });
+	card.click("Deny and send message");
+	expect(sent).toEqual([]);
+	vi.advanceTimersByTime(600);
+	card.click("Deny and send message");
+	expect(sent).toEqual(["enter"]);
+	expect(card.answers).toEqual([]);
+});
+
+test("a click picks a selector's option, not a disabled one and not while a draft has the keys", () => {
+	let ready = false;
+	const picked: string[] = [];
+	using card = mount(() => (
+		<HookSelector
+			title={"Pick\nDetail"}
+			options={["One", "Two", "Three"]}
+			disabledIndices={[2]}
+			ready={() => ready}
+			onSelect={label => picked.push(label)}
+			onCancel={() => {}}
+		/>
+	));
+	card.click("Two");
+	ready = true;
+	for (const words of ["Three", "Pick", "Detail"]) card.click(words);
+	expect(picked).toEqual([]);
+	card.click("Two");
+	expect(picked).toEqual(["Two"]);
+});
+
+test("a click takes a radio, flips a checkbox and opens Other", () => {
+	let ready = false;
+	const sent: unknown[] = [];
+	const radio = `<form><fieldset><legend>Where?</legend><label><input type="radio" name="w" value="a" checked> Here</label><label><input type="radio" name="w" value="b"> There</label></fieldset></form>`;
+	const model = (html: string) =>
+		new HtmlFormModel(parseHtmlForm(html), { onSubmit: result => void sent.push(result.data), onCancel() {} });
+	const one = model(radio);
+	using card = mount(() => <HtmlFormDialog model={one} ready={() => ready} />);
+	card.click("There");
+	ready = true;
+	card.click("Where?");
+	card.click("Other");
+	expect(sent).toEqual([]);
+	card.click("There");
+	expect(sent).toEqual([{ w: "b" }]);
+	const many = model(radio.replaceAll("radio", "checkbox"));
+	using boxes = mount(() => <HtmlFormDialog model={many} />);
+	boxes.click("There");
+	expect([...many.answer(0).checked]).toEqual([0, 1]);
+	expect(sent).toHaveLength(1);
+});
+
+test("a click takes an answer of the plain question card", () => {
+	let ready = false;
+	const sent: unknown[] = [];
+	const model = new AskDialogModel(
+		[{ id: "q", question: "Go on?", options: [{ label: "Yes" }, { label: "Never" }] }],
+		{
+			onSubmit: result => void sent.push(result.kind === "submit" && result.results[0]!.selectedOptions),
+			onCancel() {},
+			onPrompt: async () => undefined,
+		},
+		{ ready: () => ready },
+	);
+	using card = mount(() => <AskDialog model={model} />);
+	card.click("Never");
+	ready = true;
+	card.click("Go on?");
+	expect(sent).toEqual([]);
+	card.click("Never");
+	expect(sent).toEqual([["Never"]]);
 });

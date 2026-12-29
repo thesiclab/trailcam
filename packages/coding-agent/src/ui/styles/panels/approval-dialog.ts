@@ -8,12 +8,19 @@
  * and the choices with their keys on amber. Rows that do not fit are counted, and Ctrl+O or PgUp/PgDn reach them.
  */
 import type { UiNode } from "@thesiclab/trailcam-tui";
-import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import {
+	type Block,
+	defineRolePainter,
+	EMPTY_BLOCK,
+	type Hit,
+	type PaintContext,
+} from "@thesiclab/trailcam-tui/term/paint";
 import { styledText } from "@thesiclab/trailcam-tui/term/painters/layout";
 import { padTo, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
 import type { TspItemProps, TspListProps, TspTextProps } from "@thesiclab/trailcam-wire";
 import type { TspSpan } from "@thesiclab/trailcam-wire";
 import {
+	answerHit,
 	answerKey,
 	askRoom,
 	askRows,
@@ -163,7 +170,7 @@ function paintCard(node: UiNode, cx: PaintContext, term: Partial<ApprovalTerm>):
 	const choices = findNode(node, child => child.key() === "choices");
 	const selected = choices ? propsOf<TspListProps>(choices).selected : undefined;
 	let chosen = 0;
-	const answers = (choices?.children() ?? []).flatMap((choice, index) => {
+	const blocks = (choices?.children() ?? []).map((choice, index) => {
 		const props = propsOf<TspItemProps & { tone?: string }>(choice);
 		const id = choice.key();
 		const label = id === "deny" && term.drafting && !term.strict ? "Deny and send message" : plainText(props.label);
@@ -177,10 +184,12 @@ function paintCard(node: UiNode, cx: PaintContext, term: Partial<ApprovalTerm>):
 					: "";
 		const cursor = on ? theme.fg("accent", theme.symbols.symbol("nav.cursor")) : " ";
 		const text = on ? theme.style("strong", theme.fg(props.tone === "error" ? "error" : "accent", label)) : label;
-		return wrap(text, Math.max(1, inner - keyWidth - 4)).map(
+		const rows = wrap(text, Math.max(1, inner - keyWidth - 4)).map(
 			(row, i) => `${i ? " " : cursor} ${padTo(i ? "" : key, keyWidth)}  ${row}`,
 		);
+		return { act: `choose:${id}`, rows };
 	});
+	const answers = blocks.flatMap(block => block.rows);
 
 	// The choices carry their own keys; the rest is said here.
 	const hints: string[] = [];
@@ -229,8 +238,21 @@ function paintCard(node: UiNode, cx: PaintContext, term: Partial<ApprovalTerm>):
 		width,
 		"!",
 	);
-	if (rows.length <= height) return { rows, fittable: true };
+	if (rows.length <= height) {
+		let at = 1 + head.length + 2 * gap.length + shown.length + reasons.length;
+		const hits: Hit[] = [];
+		for (const block of blocks) {
+			hits.push(answerHit(node, block.act, at, block.rows.length, width));
+			at += block.rows.length;
+		}
+		return { rows, hits, fittable: true };
+	}
 	// Not even that fits: what is asked, how much of it is hidden, and the answer Enter takes.
-	const tight = askRows(theme, "", [head[0] ?? "", shown.at(-1) ?? "", answers[chosen] ?? ""], width, "!");
-	return { rows: tight.slice(1, 1 + height), fittable: true };
+	const own = blocks[chosen];
+	const tight = askRows(theme, "", [head[0] ?? "", shown.at(-1) ?? "", own?.rows[0] ?? ""], width, "!");
+	return {
+		rows: tight.slice(1, 1 + height),
+		...(own && height > 2 ? { hits: [answerHit(node, own.act, 2, 1, width)] } : {}),
+		fittable: true,
+	};
 }
