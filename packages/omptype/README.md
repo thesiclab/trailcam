@@ -4,14 +4,6 @@ Fast, ArkType-compatible schema validation for JavaScript and TypeScript.
 Schemas start with a small interpreter and lazily compile after repeated use,
 keeping construction cheap without giving up hot-path validation speed.
 
-## Installation
-
-```sh
-npm install @thesiclab/trailcam-omptype
-# or
-bun add @thesiclab/trailcam-omptype
-```
-
 Runs on Node 20+ (published as compiled ESM with bundled type declarations)
 and Bun 1.4.4+ (which resolves the TypeScript source directly via the `bun`
 export condition). No runtime dependencies.

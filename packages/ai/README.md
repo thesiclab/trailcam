@@ -86,12 +86,6 @@ Unified LLM API with automatic model discovery, provider configuration, token an
 - **GitHub Copilot** (requires OAuth, see below)
 - **Any OpenAI-compatible API**: LM Studio, custom proxies, etc.
 
-## Installation
-
-```bash
-npm install @thesiclab/trailcam-ai
-```
-
 ## Quick Start
 
 ```typescript

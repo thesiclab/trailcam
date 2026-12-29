@@ -23,12 +23,6 @@ Shared utilities for [Trailcam](https://github.com/thesiclab/trailcam) packages.
 
 Import from the root barrel or per-module subpaths (`@thesiclab/trailcam-utils/<module>`).
 
-## Install
-
-```sh
-bun add @thesiclab/trailcam-utils
-```
-
 Ships TypeScript source directly (no build step); requires Bun ≥ 1.4.4.
 
 ## References

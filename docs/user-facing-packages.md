@@ -27,7 +27,7 @@ Sources: [`packages/stats/README.md`](../packages/stats/README.md), [`packages/s
 
 Sources: [`packages/omptype/README.md`](../packages/omptype/README.md), [`packages/omptype/package.json`](../packages/omptype/package.json), and the repository [omptype authoring guide](./omptype-guide.md).
 
-- Package: public `@thesiclab/trailcam-omptype`; install with `bun add @thesiclab/trailcam-omptype`. Its manifest declares Node 20 or newer and Bun 1.4.4 or newer.
+- Package: `@thesiclab/trailcam-omptype`. Its manifest declares Node 20 or newer and Bun 1.4.4 or newer.
 - Feature: callable ArkType-compatible schemas with cheap interpreted startup, lazy hot-path compilation, validation errors, defaults and morphs, and JSON Schema emission.
 - Public surfaces: `@thesiclab/trailcam-omptype` for native authoring, `/typebox` and `/zod` for compatibility builders, and `/ark` for the alias-free ArkType compatibility facade.
 - Runtime behavior: schema calls return the validated value or `type.errors`; `.assert()` returns the value or throws; `.allows()` performs a boolean check.
@@ -64,7 +64,7 @@ Sources: [`packages/collab-web/README.md`](../packages/collab-web/README.md), [`
 
 Sources: [`packages/snapcompact/README.md`](../packages/snapcompact/README.md), [`packages/snapcompact/package.json`](../packages/snapcompact/package.json), [`packages/snapcompact/src/index.ts`](../packages/snapcompact/src/index.ts).
 
-- Package: public `@thesiclab/trailcam-snapcompact`; install with `bun add @thesiclab/trailcam-snapcompact`; requires
+- Package: `@thesiclab/trailcam-snapcompact`; requires
   Bun 1.4.4 or newer.
 - Feature: deterministic local serialization and PNG rendering of discarded conversation history
   for vision-model context compaction; no model call or API key is required.

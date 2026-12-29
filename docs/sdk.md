@@ -7,10 +7,6 @@ If you need cross-language/process isolation, use RPC mode instead.
 
 ## Installation
 
-```bash
-bun add @thesiclab/trailcam-coding-agent
-```
-
 Requires Bun 1.4.4 or newer. Before the first model-backed prompt, configure
 credentials for a provider or run a keyless local provider; see
 [Providers](./providers.md). Session construction can succeed without an

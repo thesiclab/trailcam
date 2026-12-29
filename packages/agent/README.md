@@ -2,12 +2,6 @@
 
 Stateful agent with tool execution and event streaming. Built on `@thesiclab/trailcam-ai`.
 
-## Installation
-
-```bash
-npm install @thesiclab/trailcam-agent-core
-```
-
 ## Quick Start
 
 ```typescript

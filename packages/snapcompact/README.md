@@ -28,12 +28,6 @@ Narrow grids give wide CJK glyphs two cells. Auto uses `cjk16-bw` for CJK-heavy 
 
 A host that downscales images before the model reads them (catalog `image-max-edge`; Cursor fits Claude and GPT images into 1024×1024) gets frames rendered at that edge, forced variants included, so the glyphs reach the model at the size they were drawn.
 
-## Install
-
-```sh
-bun add @thesiclab/trailcam-snapcompact
-```
-
 Ships TypeScript source directly (no build step); requires Bun ≥ 1.4.4.
 
 ## Usage

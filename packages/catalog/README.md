@@ -30,12 +30,6 @@ bun run gen:models   # upstream sources + rules -> src/models.json
 
 Model- or provider-conditional policy (identity, effort ladders, wire quirks, modality/limit/pricing corrections, API routing, roster exclusions) lives in the KDL tree — see `src/compat/rules/README.md` for the grammar and axis vocabulary. TypeScript changes are only for transport mechanics: provider entries in `provider-models/descriptors.ts`, discovery/request plumbing in `provider-models/openai-compat.ts`, and generator wiring in `scripts/generate-models.ts`. Commit `rules.json` (and a rebaked `models.json` when values change) alongside the `.kdl` edit.
 
-## Install
-
-```sh
-bun add @thesiclab/trailcam-catalog
-```
-
 Ships TypeScript source directly (no build step); requires Bun ≥ 1.4.4.
 
 ## Cost calculation
