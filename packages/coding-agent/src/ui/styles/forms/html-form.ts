@@ -34,7 +34,8 @@ import { rasterLabel } from "../../transcript/figures/svg";
 import { type Active, CANCEL_ENTRY, type HtmlFormModel, isDropdown, OTHER_ROW } from "../../forms/html-form/model";
 import type { LineState } from "../../overlays/settings/line-edit";
 import { defineAskCardLook, pillChipsLine } from "../panels/ask-dialog";
-import { bindingGlyph, boxRows, termOf } from "../panels/common";
+import { answerRows, askRoom, bindingGlyph, questionRows, reasonColumn, termOf } from "../panels/common";
+import { isLabTheme } from "../../scene/lab";
 import { getKeybindings } from "../../../config/keybindings/keybindings";
 import { actionKey, formatKeyHint, formatKeyHints } from "../../keys/hints";
 
@@ -131,6 +132,8 @@ interface View {
 	readonly focused: boolean;
 	/** Whether editors draw their caret; off while the terminal's own cursor marks it (`showHardwareCursor`). */
 	readonly drawCaret: boolean;
+	/** Rows are short: only the marked answer shows its reason (split screen). */
+	readonly brief?: boolean;
 }
 
 /** A column of rows, the highlighted row's range, and overlays to draw over it. */
@@ -469,6 +472,19 @@ function labelLines(theme: Theme, field: FormField, view: View, width: number): 
 	return rows.map((row, i) => clip(`${i === 0 ? pointer : "  "}${row}`, width));
 }
 
+/** The spans of an answer's label up to its first ` — `, and what is said after it. */
+function splitReason(spans: readonly FormSpan[]): [label: FormSpan[], why: FormSpan[]] {
+	for (const [i, span] of spans.entries()) {
+		const at = span.text.indexOf(" — ");
+		if (at < 0 || (i === 0 && span.text.slice(0, at).trim() === "")) continue;
+		return [
+			[...spans.slice(0, i), { ...span, text: span.text.slice(0, at) }],
+			[{ ...span, text: span.text.slice(at + 3) }, ...spans.slice(i + 1)],
+		];
+	}
+	return [[...spans], []];
+}
+
 function optionRows(
 	theme: Theme,
 	model: HtmlFormModel,
@@ -482,12 +498,28 @@ function optionRows(
 	const answer = model.answer(index);
 	const rows = model.rows(index);
 	const lines = column.lines;
-	for (const row of rows) {
+	// On the split screen the answers are numbered, each reason beside its answer where all of them fit.
+	const lab = isLabTheme(theme);
+	const digits = String(rows.length).length;
+	const flatten = (spans: readonly FormSpan[]): FormSpan[] =>
+		spans.map(span => ({ text: span.text.replaceAll("\n", " "), style: span.style }));
+	const markerOf = (row: number): string => (answer.notes.has(row) ? "  ✎ note" : "");
+	const reasons = lab
+		? reasonColumn(
+				field.options.map((option, i) => {
+					const [label, why] = splitReason(flatten(option.label));
+					return { label: visibleWidth(spansText(label) + markerOf(i)), why: visibleWidth(spansText(why)) };
+				}),
+				width - digits - 5,
+			)
+		: undefined;
+	for (const [at, row] of rows.entries()) {
 		const selected = view.focused && view.row === row;
 		if (selected) column.focusStart = lines.length;
 		/** The row after the Other box's caret, kept in view while it is edited. */
 		let caretEnd: number | undefined;
-		const cursor = selected ? theme.fg("accent", "❯ ") : "  ";
+		const number = lab ? theme.fg("muted", `${String(at + 1).padStart(digits)} `) : "";
+		const cursor = `${selected ? theme.fg("accent", "❯ ") : "  "}${number}`;
 		if (row === OTHER_ROW) {
 			const checked = answer.otherChosen;
 			const editing = view.row === OTHER_ROW && view.active === index;
@@ -532,8 +564,21 @@ function optionRows(
 			const marker = answer.notes.has(row) ? theme.fg(checked ? "success" : "dim", "  ✎ note") : "";
 			// Long labels wrap under themselves.
 			const color = selected ? "accent" : checked ? "muted" : "text";
-			const flat = option.label.map(span => ({ text: span.text.replaceAll("\n", " "), style: span.style }));
-			const wrapped = wrap(styled(theme, flat, color), Math.max(1, width - 4 - visibleWidth(marker)));
+			const flat = flatten(option.label);
+			if (lab) {
+				const [label, why] = splitReason(flat);
+				const lead = `${cursor}${theme.fg(checked ? "success" : "dim", glyph)} `;
+				lines.push(
+					...answerRows(
+						lead,
+						styled(theme, label, selected ? "accent" : "text") + marker,
+						view.brief && !selected ? "" : styled(theme, why, "muted"),
+						reasons,
+						width,
+					),
+				);
+			}
+			const wrapped = lab ? [] : wrap(styled(theme, flat, color), Math.max(1, width - 4 - visibleWidth(marker)));
 			wrapped.forEach((part, i) => {
 				const head = i === 0 ? `${cursor}${theme.fg(checked ? "success" : "dim", glyph)} ` : "    ";
 				lines.push(truncate(`${head}${part}${i === wrapped.length - 1 ? marker : ""}`, width, "…"));
@@ -895,16 +940,14 @@ function paintHtmlForm(node: UiNode, cx: PaintContext): Block {
 		};
 	}
 	const inner = cx.width - 4;
-	const view = currentView(model, !look.terminalCursor);
+	let view = currentView(model, !look.terminalCursor);
 	const skip = look.skipNotice
 		? wrap(theme.fg("warning", `${theme.symbols.symbol("status.warning")} ${flattenLine(look.skipNotice)}`), inner)
 		: [];
 	// At most HEIGHT_RATIO of the terminal, and no taller than the rows the rest of the dock leaves (`cx.height`, set
 	// when the dock would outgrow the screen): rows past the screen's top could never be scrolled to.
-	const limit = Math.max(
-		1,
-		Math.min(Math.floor(look.terminalRows * HEIGHT_RATIO), cx.height ?? Infinity) - CHROME_ROWS,
-	);
+	const most = Math.min(Math.floor(look.terminalRows * HEIGHT_RATIO), cx.height ?? Infinity);
+	const limit = Math.max(1, isLabTheme(theme) ? askRoom(look.terminalRows, most) - 1 : most - CHROME_ROWS);
 	const layouts: TextareaLayouts = new Map();
 	let column = buildColumn(cx, look, view, inner, layouts);
 	const body = Math.min(tallest(cx, look, inner, view, layouts), limit);
@@ -914,6 +957,7 @@ function paintHtmlForm(node: UiNode, cx: PaintContext): Block {
 	let rows = body - skip.length;
 	const overflow = column.lines.length > rows;
 	if (overflow) {
+		if (isLabTheme(theme)) view = { ...view, brief: true };
 		column = buildColumn(cx, look, view, inner - 1, layouts);
 		// Narrower, an answer can move under its label and the column get shorter: the card keeps its height.
 		rows = Math.max(body, Math.min(tallest(cx, look, inner - 1, view, layouts), limit)) - skip.length;
@@ -980,7 +1024,14 @@ function paintHtmlForm(node: UiNode, cx: PaintContext): Block {
 	}
 	content.push(...skip);
 	const omissions = `${view.note?.omittedBefore ? "‹" : ""}${view.note?.omittedAfter ? "›" : ""}`;
-	const head = title(look);
+	// On the split screen the card says what it does not show.
+	const hiddenRows = scrolls && isLabTheme(theme) ? lines.length - offset - rows : 0;
+	const signs = [
+		title(look),
+		...(hiddenRows > 0 ? [`↓ ${hiddenRows} more ${hiddenRows === 1 ? "row" : "rows"}`] : []),
+		...(view.brief ? ["↑/↓ shows each reason"] : []),
+	];
+	const head = signs.join(" · ");
 	// The caret as the hardware cursor: past the top border, past `│ ` on its row, and left of a scroll bar. Only
 	// while the form holds the keys and the card the terminal's focus: an overlay holding them keeps its own cursor.
 	const caret = view.focused && cx.focused(node) ? column.caret : undefined;
@@ -989,7 +1040,7 @@ function paintHtmlForm(node: UiNode, cx: PaintContext): Block {
 		caret && caretAt >= 0 && caretAt < rows
 			? { row: 1 + caretAt, col: 2 + Math.min(caret.col, inner - 1 - Number(scrolls)) }
 			: undefined;
-	const boxed = boxRows(theme, omissions ? `${omissions} ${head}` : head, content, cx.width);
+	const boxed = questionRows(theme, omissions ? `${omissions} ${head}` : head, content, cx.width);
 	return {
 		rows: boxed,
 		hits: [{ row: 0, col: 0, width: cx.width, height: boxed.length, node }],

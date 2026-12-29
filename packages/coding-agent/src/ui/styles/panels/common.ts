@@ -13,7 +13,8 @@ import { canonicalKeyId } from "../../../config/keybindings/key-id";
 import { formatKeys, keyHintPlatform, keyStyleOf } from "@thesiclab/trailcam-tui/theme/keys";
 import { formatKeyHint, formatTooltipKey, keyLabel } from "../../keys/hints";
 import { getKeybindings } from "../../../config/keybindings/keybindings";
-import { isLabTheme } from "../../scene/lab";
+import { bgSgr, fgSgr } from "@thesiclab/trailcam-tui/theme/color";
+import { AMBER, isLabTheme, labOf, ON_AMBER } from "../../scene/lab";
 
 /** The terminal-only facts (`term` prop) of `node`. */
 export function termOf<T>(node: UiNode): Partial<T> {
@@ -118,7 +119,7 @@ export function activityFrame(cx: PaintContext): string {
 
 /**
  * `line` in rows of `width`. Each row after its first starts with a quiet `↳`, so that no wrapped text can pass
- * for another line of what the user is asked to allow. `plain` is the line without styles.
+ * for another line of what the user is asked to allow (#762). `plain` is the line without styles.
  */
 export function wrapLine(theme: Theme, line: string, width: number, plain = line): string[] {
 	if (visibleWidth(plain) <= width) return [line];
@@ -129,21 +130,82 @@ export function wrapLine(theme: Theme, line: string, width: number, plain = line
 	);
 }
 
+const onFill = (theme: Theme, fill: string, ink: string, text: string): string =>
+	`${bgSgr(fill, theme.depth)}${fgSgr(ink, theme.depth)}${theme.style("strong", text)}\x1b[39;49m`;
+
+/** A key that answers, on amber; grey while it cannot answer. Lab colors only. */
+export function answerKey(theme: Theme, key: string, ready: boolean): string {
+	const { faint, ink } = labOf(theme);
+	return onFill(theme, ready ? AMBER : faint, ready ? ON_AMBER : ink, ` ${key} `);
+}
+
+/** The sign of what needs the user. Amber text is too pale on white, so there it stands on its own fill. */
+export function needsYou(theme: Theme, mark: string): string {
+	return theme.dark ? theme.style("strong", theme.fg("warning", mark)) : onFill(theme, AMBER, ON_AMBER, mark);
+}
+
+/** A rule over what waits for the user, with `label` in it. */
+export function askRule(theme: Theme, label: string, width: number, color = "warning"): string {
+	const text = label && truncate(` ${label} `, Math.max(0, width - 4), theme.symbols.ellipsis);
+	const lead = text ? 2 : 0;
+	return `${rule(theme, color, lead)}${text && theme.style("strong", text)}${rule(theme, color, width - lead - visibleWidth(text))}`;
+}
+
 /**
- * What asks the user something, over the input: {@link boxRows}, or in the lab's colors the same rows between an
- * amber rule and a quiet one, without sides.
+ * What asks the user something, in the lab's colors: `content` under an amber rule that carries `label`, with
+ * `mark` (`!` an approval, `?` a question) beside its first row.
  */
-export function askRows(theme: Theme, title: string, content: readonly string[], width: number): string[] {
-	if (!isLabTheme(theme)) return boxRows(theme, title, content, width);
-	const label = title && truncate(` ${title} `, Math.max(0, width - 4), theme.symbols.ellipsis);
-	const line = theme.symbols.box.horizontal;
-	const lead = label ? line.repeat(2) : "";
-	const rest = line.repeat(Math.max(0, width - visibleWidth(lead) - visibleWidth(label)));
+export function askRows(
+	theme: Theme,
+	label: string,
+	content: readonly string[],
+	width: number,
+	mark: "!" | "?",
+): string[] {
+	const first = content.findIndex(row => row !== "");
 	return [
-		`${theme.fg("warning", lead)}${label && theme.style("strong", label)}${theme.fg("warning", rest)}`,
-		...content.map(row => `  ${truncate(row, Math.max(0, width - 4), "")}`),
-		rule(theme, "border", width),
+		askRule(theme, label, width),
+		...content.map((row, i) =>
+			padTo(`${i === first ? needsYou(theme, mark) : " "} ${truncate(row, Math.max(0, width - 2), "")}`, width),
+		),
 	];
+}
+
+/** Rows the split screen keeps for its tabs, its bar, some chat, the input and the status row. */
+const SCREEN_ROWS = 14;
+
+/** Rows a card may take on a split screen of `screenRows`, within the `height` it is given. */
+export function askRoom(screenRows: number, height = Number.POSITIVE_INFINITY): number {
+	return Math.min(height, Math.max(8, screenRows - SCREEN_ROWS));
+}
+
+/** A question's card: {@link askRows} in the lab's colors, else {@link boxRows}. */
+export function questionRows(theme: Theme, title: string, content: readonly string[], width: number): string[] {
+	return isLabTheme(theme) ? askRows(theme, title, content, width, "?") : boxRows(theme, title, content, width);
+}
+
+/** Width of the answers' column when each reason fits beside its answer; undefined when one does not. */
+export function reasonColumn(
+	answers: readonly { readonly label: number; readonly why: number }[],
+	room: number,
+): number | undefined {
+	const label = Math.max(0, ...answers.map(answer => answer.label));
+	return answers.every(answer => label + (answer.why ? 3 + answer.why : 0) <= room) ? label : undefined;
+}
+
+/** An answer after `lead`, its reason beside it at `column`, or whole under it without one. */
+export function answerRows(
+	lead: string,
+	label: string,
+	why: string,
+	column: number | undefined,
+	width: number,
+): string[] {
+	const inset = visibleWidth(lead);
+	const room = Math.max(1, width - inset);
+	if (column !== undefined) return [`${lead}${why ? `${padTo(label, column)}   ${why}` : label}`];
+	const rows = [...wrap(label, room), ...(why ? wrap(why, room) : [])];
+	return rows.map((row, i) => `${i === 0 ? lead : " ".repeat(inset)}${row}`);
 }
 
 /**
