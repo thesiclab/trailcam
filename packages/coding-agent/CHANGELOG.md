@@ -11,6 +11,10 @@
 - **Breaking:** The Hindsight and Mnemopi memory engines, with their tools `retain`, `recall`, `reflect` and `memory_edit`, the `/memory mm` commands, the global scope of `learn`, their settings and the `memory` model role. A config that still selects one of them starts with memory off and says so once; your data stays where it is. `--tools` skips the names of the removed tools and says so ([#726](https://github.com/thesiclab/trailcam/issues/726)).
 - **Breaking:** Autoresearch: the `/autoresearch` command, its four experiment tools, its dashboard with `Ctrl+X` and `Ctrl+Shift+X`, and the `OMP_AUTORESEARCH_DB_DIR` variable. Old sessions still open and show its tool calls as plain cards, and its files on your disk stay where they are ([#725](https://github.com/thesiclab/trailcam/issues/725)).
 
+### Fixed
+
+- `notes-guard` no longer asks you about a status note because it records your approval or a one-time to-do that involves you. A lasting rule about the agent's behavior still needs your yes ([#750](https://github.com/thesiclab/trailcam/issues/750)).
+
 ## [5.0.0] - 2026-12-28
 
 ### Added
