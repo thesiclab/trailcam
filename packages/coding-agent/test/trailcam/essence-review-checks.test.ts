@@ -15,6 +15,9 @@ import { cfgEssenceBuiltinOff } from "../../src/trailcam/essence/settings";
 import { LearningQueue } from "../../src/trailcam/essence/learning-queue";
 import type { ExtensionContext } from "../../src/extensibility/extensions/types";
 import { recoverOwnedChange, reviewChanges, sourceConversation, type Bound } from "../../src/trailcam/essence/review";
+import { Content } from "../../src/trailcam/essence/content";
+import { essenceTools } from "../../src/trailcam/essence/tools";
+import { companion as realEntry, realCompanion } from "./fixtures/real-companion";
 import { SessionManager } from "../../src/session/session-manager";
 import { stubTool, useSessionHarness } from "../helpers/agent-session-9";
 
@@ -191,7 +194,7 @@ test("the source conversation is the exact range on its branch while the session
 		"Source conversation: no longer on disk.",
 	]);
 	expect(await sourceConversation({ ...origin, branchId: "model-tool" }, sessions)).toEqual([
-		"Source conversation: the model proposed this itself with essence_propose; there is no range.",
+		"Source conversation: the model proposed this itself with essence_save; there is no range.",
 	]);
 });
 test("a landscape without a section can be reviewed and approved", async () => {
@@ -213,6 +216,67 @@ test("a landscape without a section can be reviewed and approved", async () => {
 	});
 	expect(user.notices).toContain("Change approved.");
 });
+
+test.skipIf(!realEntry)(
+	"the real companion creates, changes and removes pages, and Undo history undoes each",
+	async () => {
+		fs.rmSync(bound.path, { recursive: true });
+		const client = new EssenceClient(realCompanion);
+		await client.create(bound.path, "work");
+		const real = await client.describe();
+		const user = operator("Undo history", "u");
+		let agrees = true;
+		const ctx = {
+			hasUI: true,
+			ui: { select: async (_title: string, options: string[]) => options[agrees ? 0 : 1] },
+		} as unknown as ExtensionContext;
+		const tool = essenceTools(() => ({
+			store: new Content(client, bound.path, profile.file, () => {}),
+			engine: real,
+			writable: true,
+			automatic: true,
+			profileId: profile.name,
+			sessionId: "one",
+			model: row.model,
+			nameEdit: () => Promise.reject(new Error("unused")),
+		})).find(t => t.name === "essence_save")!;
+		const save = (params: object) =>
+			tool.execute("call", { reason: "The person asked for it.", ...params } as never, undefined, undefined, ctx);
+		const undo = () => reviewChanges(user.ui, profile, bound, client, real, async () => {});
+		const file = (name: string) => path.join(bound.path, name);
+		const read = (name: string) => fs.readFileSync(file(name), "utf8");
+
+		const id = "stroke:water-the-pears";
+		const create = "# Stroke: Water the pears\n\n1. Wait ten minutes.\n";
+		await save({ id, create });
+		await expect(save({ id, create })).rejects.toThrow("an id that is not taken");
+		await save({ id, replace: { old: "ten", new: "five" } });
+		expect(read("strokes/water-the-pears.md")).toBe(create.replace("ten", "five"));
+		await undo();
+		expect(user.text()).toContain("+ 1. Wait ten minutes.");
+		expect(user.notices).toEqual(["Undone."]);
+		expect(read("strokes/water-the-pears.md")).toBe(create);
+
+		await save({ id: "brush:pump", create: "# Brush: Pump\n\nManual: https://docs.example/pump\n" });
+		expect(read("brushes/pump.md")).toContain("docs.example");
+
+		const orchard = { id: "landscape:orchard" };
+		const text =
+			"# Orchard\nLast updated: 2026-12-28\nTriggers: pears\n\n## What it is\n\nA few trees.\n\n## Now\n\nAll is well.\n";
+		await save({ ...orchard, create: text });
+		const page = read("landscapes/orchard.md");
+		agrees = false;
+		await save({ ...orchard, remove: true });
+		expect(read("landscapes/orchard.md")).toBe(page);
+		agrees = true;
+		await save({ ...orchard, remove: true });
+		expect(fs.existsSync(file("landscapes/orchard.md"))).toBeFalse();
+		await expect(save({ ...orchard, remove: true })).rejects.toThrow("remove one that exists");
+		await undo();
+		expect(read("landscapes/orchard.md")).toBe(page);
+	},
+	30_000,
+);
 
 test("stale undo preview never retries, and reports the conflict rather than success", async () => {
 	const user = operator("Undo history", "u"),

@@ -140,7 +140,7 @@ async function open({
 		registerTool() {},
 		getActiveTools: () => active,
 		async setActiveTools(names: string[]) {
-			active = propose ? names : names.filter(name => name !== "essence_propose");
+			active = propose ? names : names.filter(name => name !== "essence_save");
 		},
 	} as unknown as ExtensionAPI;
 	const ctx = {
@@ -312,7 +312,7 @@ test.each<[string, Setup]>([
 	["Essence is off", { mode: "off" }],
 	["the store is read-only", { mode: "read-only" }],
 	["the chat model's address cannot be verified", { model: elsewhere[1] }],
-	["essence_propose is not available", { propose: false }],
+	["essence_save is not available", { propose: false }],
 	["a collab guest is connected", { guest: true }],
 	["a helper is running", { kind: "sub" }],
 	["memory may not be shared yet", { share: false }],
@@ -386,13 +386,13 @@ test("a secret is masked before the message is cut, wherever the cut falls", asy
 	for (const { text } of asked) expect(text).not.toContain("ghp_");
 });
 
-test("with essence_propose denied no model is asked, and the person is told once", async () => {
-	const settings = Settings.isolated({ "tools.approval": { essence_propose: "deny" } });
+test("with essence_save denied no model is asked, and the person is told once", async () => {
+	const settings = Settings.isolated({ "tools.approval": { essence_save: "deny" } });
 	const { asked, notices, say } = await open({ settings });
 	expect(await say(wish)).toEqual([]);
 	expect(await say("Remember the gate code.")).toEqual([]);
 	expect(asked).toEqual([]);
-	expect(notices.filter(text => text.includes("tools.approval.essence_propose"))).toHaveLength(1);
+	expect(notices.filter(text => text.includes("tools.approval.essence_save"))).toHaveLength(1);
 });
 
 test("a reply to a message works like any typed message", async () => {

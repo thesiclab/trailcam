@@ -4,16 +4,19 @@
 
 ### Added
 
+- The agent can create and change landscapes, strokes and brushes in Essence, and remove a landscape after you say yes. It asks you before it saves a stroke or brush with a link to a new site; a landscape with such a link is refused. `/essence` → Changes → Undo history can undo each save. This needs Essence 7.1.0, which Trailcam now installs ([#744](https://github.com/thesiclab/trailcam/issues/744)).
 - The `notes-guard` and `protected-files` popups say why the agent wants the change. A call with no reason or a very short one goes back to the agent once; if it still gives none, the popup says so ([#742](https://github.com/thesiclab/trailcam/issues/742)).
 - The popup for a new or changed hook says why it changed, also in a later session, and so does `trailcam trust` on `hooks.yml`. For a new or changed script it offers **Always allow this script**: later versions of that script no longer ask. `trailcam trust --list` shows these scripts, and `--remove` with the path of `hooks.yml` or of the script takes them back ([#777](https://github.com/thesiclab/trailcam/issues/777)).
 
 ### Changed
 
 - The guess of your next message now comes from a small model of your chat model's own company. It reads only your last few messages and the replies to them, not the whole session. `modelRoles.tiny` names another model, and `trailcam stats --predictions` shows acceptance per model ([#736](https://github.com/thesiclab/trailcam/issues/736)).
+- **Breaking:** The tool `essence_propose` is now `essence_save`. A `deny` you set for the old name still holds. After the first page it creates, changes or removes, Essence 7.0.0 and older can no longer learn or undo in that store, so restart every open Trailcam session at the update ([#744](https://github.com/thesiclab/trailcam/issues/744)).
 - Agents can write scratch files in the system's temporary folder and in `~/tmp` without a question from `notes-guard`, and the Item 17 extension no longer refuses eval's `write()` there. An instruction file in a git checkout with a remote still asks. A project's `.env` can no longer set `TMPDIR`, `TMP` or `TEMP` for Trailcam ([#761](https://github.com/thesiclab/trailcam/issues/761)).
 
 ### Fixed
 
+- `notes-guard` also asks you before an agent rewords or removes a rule about its own behavior directly on a page in Essence, with the edit or write tool or a simple `sed` or `perl` replacement ([#773](https://github.com/thesiclab/trailcam/issues/773)).
 - Essence learning no longer takes text that Trailcam wrote for your own words: the prompt of a built-in command such as `/commit`, the repeats of `/loop`, a job you run again from the tray, and the plan text quoted around your notes when you refine a plan. What you type is still learned from, also after a command name ([#743](https://github.com/thesiclab/trailcam/issues/743)).
 
 ### Removed

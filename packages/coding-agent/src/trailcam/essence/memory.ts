@@ -148,8 +148,8 @@ export class MemoryRuntime {
 	#picked?: { key: string; page: string | null | undefined };
 	/** The last turn asked about whether to remember something: once answered, preparing it again neither waits nor pays twice. */
 	#rememberAsked?: { key: string; wanted: Promise<boolean | undefined> };
-	/** Whether the agent has essence_propose, and whether the person's own setting blocks it. */
-	#proposal?: { active(): boolean; denied(): boolean };
+	/** Whether the agent has essence_save, and the person's own setting that blocks it. */
+	#save?: { active(): boolean; deniedBy(): string | undefined };
 	#toldDenied = false;
 	constructor(
 		private profile: () => EssenceProfile,
@@ -335,18 +335,19 @@ export class MemoryRuntime {
 		};
 	}
 	register(pi: ExtensionAPI) {
-		const [read, search, note, propose, name] = essenceTools(ctx => this.access(ctx));
+		const [read, search, note, save, name] = essenceTools(ctx => this.access(ctx));
 		pi.registerTool(read);
 		pi.registerTool(search);
 		pi.registerTool(note);
-		pi.registerTool(propose);
+		pi.registerTool(save);
 		pi.registerTool(name);
-		const all = [read.name, search.name, note.name, propose.name, name.name];
-		this.#proposal = {
-			active: () => pi.getActiveTools().includes(propose.name),
-			denied: () => {
+		const all = [read.name, search.name, note.name, save.name, name.name];
+		this.#save = {
+			active: () => pi.getActiveTools().includes(save.name),
+			deniedBy: () => {
 				const { approvalMode, userPolicies } = resolveApprovalFromContext({ settings: this.settings() });
-				return resolveApproval(propose, {}, approvalMode, userPolicies).policy === "deny";
+				const { policy, policyKey } = resolveApproval(save, {}, approvalMode, userPolicies);
+				return policy === "deny" ? policyKey : undefined;
 			},
 		};
 		// The tools exist only while memory is attached, so a chat without Essence never sees them.
@@ -474,15 +475,16 @@ export class MemoryRuntime {
 			!texts.length ||
 			!state.writable ||
 			state.engine.capabilities.proposal !== 1 ||
-			!this.#proposal?.active() ||
+			!this.#save?.active() ||
 			ctx.agent.kind !== "main" ||
 			!this.canShare() ||
 			shouldHidePrivateTurnHistory(ctx.sessionManager)
 		)
 			return;
-		if (this.#proposal.denied()) {
+		const denied = this.#save.deniedBy();
+		if (denied) {
 			if (!this.#toldDenied)
-				ctx.ui.notify("Essence cannot save: your setting tools.approval.essence_propose is deny.", "info");
+				ctx.ui.notify(`Essence cannot save: your setting tools.approval.${denied} is deny.`, "info");
 			this.#toldDenied = true;
 			return;
 		}

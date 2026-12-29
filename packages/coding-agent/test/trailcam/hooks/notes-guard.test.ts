@@ -6,11 +6,15 @@ import * as ai from "@oh-my-pi/pi-ai";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import { Settings, withActiveSettings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
+import { EditStore } from "@oh-my-pi/pi-natives";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import { getAgentDir, setAgentDir } from "@oh-my-pi/pi-utils/dirs";
 import { refreshShellConfigCache } from "@oh-my-pi/pi-utils/procmgr";
 import { $ } from "bun";
+import { EssenceClient } from "../../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../../src/trailcam/essence/consent";
+import { Content } from "../../../src/trailcam/essence/content";
+import { essenceTools } from "../../../src/trailcam/essence/tools";
 import * as ask from "../../../src/trailcam/hooks/ask";
 import { hooksFilePath } from "../../../src/trailcam/hooks/file";
 import { registerHooksMenu } from "../../../src/trailcam/hooks/menu";
@@ -87,6 +91,8 @@ afterEach(() => {
 	return dir.remove();
 });
 
+/** The tag that a read of `file` as it is now gives a hashline edit. */
+const tagOf = (file: string) => new EditStore().recordSnapshotFile(file);
 const allow = () => asked.mockImplementation(async (_title, options) => options[1]);
 const title = () => asked.mock.lastCall![0];
 const seenByModel = () => JSON.stringify(model.mock.lastCall![1].messages);
@@ -112,14 +118,14 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 				getArtifactsDir: () => dir.join("session"),
 			},
 		};
-		const call = (toolName: string, input: object, targets?: string[], intent?: string) =>
+		const call = (toolName: string, input: object, targets?: string[], intent?: string, toolCallId = "t") =>
 			withActiveSettings(
 				Settings.isolated({ "contextFiles.extra": ["TEAM.md"], "models.offline": offline }),
 				async () => {
 					const event = {
 						type: "tool_call",
 						toolName,
-						toolCallId: "t",
+						toolCallId,
 						input,
 						getApprovalTargets: () => targets,
 						intent,
@@ -370,6 +376,7 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		await Bun.write(dir.join("work/a.log"), rule);
 		const { write, bash, call } = open();
 		const card = path.join(store, "cards/home.md");
+		await Bun.write(path.join(store, "brushes/mail.md"), "# Brush: Mail\n\nTodo\n");
 		const saves = [
 			() => write(card, rule),
 			() => call("edit", { path: card, old_string: "a", new_string: rule }, [card]),
@@ -377,7 +384,9 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 			() => bash(`cp a.log ${card}`),
 			() => call("essence_note", { text: rule }),
 			() =>
-				call("essence_propose", { landscape: "landscape:home", text: rule, reason: "x", card: { title: "Tone" } }),
+				call("essence_save", { id: "landscape:home", text: rule, reason: "x", card: { title: "Tone", words: [] } }),
+			() => call("essence_save", { id: "stroke:reply", create: `# Stroke: Reply\n\n${rule}\n`, reason: "x" }),
+			() => call("essence_save", { id: "brush:mail", replace: { old: "Todo", new: rule }, reason: "x" }),
 		];
 		for (const save of saves) {
 			expect(await save()).toMatchObject({ block: true });
@@ -387,6 +396,87 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		allow();
 		for (const save of saves) expect(await save()).toBeUndefined();
 		expect(told).not.toHaveBeenCalled();
+	});
+
+	test("deleting a word from a rule shows the model the whole line and needs a yes", async () => {
+		reply = "yes";
+		const line = "- Do not merge before I said yes.";
+		await Bun.write(path.join(store, "strokes/merge.md"), `# Stroke: Merge\n\n${line}\n- ${fact}\n`);
+		const save = () =>
+			open().call("essence_save", { id: "stroke:merge", replace: { old: "not ", new: "" }, reason: "x" });
+		expect(await save()).toMatchObject({ block: true });
+		for (const seen of [seenByModel(), title()]) {
+			expect(seen).toContain(line);
+			expect(seen).toContain("- Do merge before I said yes.");
+			expect(seen).not.toContain(fact);
+		}
+		allow();
+		expect(await save()).toBeUndefined();
+	});
+
+	test("of two changes in one reply, only those of the lines that were checked are saved", async () => {
+		const file = path.join(store, "strokes/merge.md");
+		const page = `# Stroke: Merge\n\n- The box is not blue.\n- Do not merge before I said yes.\n`;
+		await Bun.write(file, page);
+		// A companion that only reads and replaces.
+		const client = new EssenceClient(async ({ id: request, op, args }) => {
+			const text = await Bun.file(file).text();
+			const { old, new: added } = (args.replace ?? {}) as { old: string; new: string };
+			if (op === "memory.save")
+				await Bun.write(
+					file,
+					text.replace(old, () => added),
+				);
+			const read = { text, baseHash: "a".repeat(64), nextCursor: null };
+			return { v: 1, id: request, ok: true, result: { id: args.id, transactionId: "t1", ...read } };
+		});
+		const tool = essenceTools(() => ({
+			store: new Content(client, store, dir.join("lock"), () => {}),
+			engine: {
+				packageVersion: "0.0.0",
+				protocol: { major: 1, minor: 0 },
+				storeFormats: { read: [1], write: [1] },
+				capabilities: { memorySave: 1 },
+			},
+			writable: true,
+			automatic: true,
+			profileId: "p",
+			sessionId: "s",
+			model: { provider: "p", id: "m" },
+			nameEdit: () => Promise.reject(new Error("unused")),
+		})).find(({ name }) => name === "essence_save")!;
+		const { call } = open();
+		/** Every call of a reply is checked before the first one saves. */
+		const answer = async (...changes: [old: string, added: string][]) => {
+			const inputs = changes.map(([old, added]) => ({
+				id: "stroke:merge",
+				reason: "x",
+				replace: { old, new: added },
+			}));
+			const checks: Answer[] = [];
+			for (const [at, input] of inputs.entries())
+				checks.push(await call("essence_save", input, undefined, undefined, `c${at}`));
+			const saved: boolean[] = [];
+			for (const [at, input] of inputs.entries()) {
+				const done = checks[at]?.block
+					? false
+					: await tool.execute(`c${at}`, input as never, undefined, undefined, {} as never).then(
+							() => true,
+							error => {
+								expect(String(error)).toContain("Read the page");
+								return false;
+							},
+						);
+				saved.push(done);
+			}
+			return saved;
+		};
+		expect(await answer(["is not blue", "is blue"], ["not ", ""])).toEqual([true, false]);
+		expect(await Bun.file(file).text()).toBe(page.replace("is not blue", "is blue"));
+		// Both are on the page once when they are checked, on the same line.
+		expect(await answer(["box", "crate"], ["blue", "red"])).toEqual([true, false]);
+		expect(await answer(["blue", "red"])).toEqual([true]);
+		expect(await Bun.file(file).text()).toBe(page.replace("box is not blue", "crate is red"));
 	});
 
 	test.each<[string, Reply]>([
@@ -744,7 +834,7 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 					{ input: `@@:open ${card}\n@@:find\n${rule}\n@@:rep\n${rule}\n${fact}\nThe shed is green.\n` },
 					[card],
 				),
-			() => call("edit", { input: `[${card}#A1B2]\nPUT >2:\n+${fact}\n+The shed is green.\n` }, [card]),
+			() => call("edit", { input: `[${card}#${tagOf(card)}]\nPUT >2:\n+${fact}\n+The shed is green.\n` }, [card]),
 			() => bash(`cat >> ${card} <<'EOF'\n${fact}\nThe shed is green.\nEOF`),
 		];
 		for (const [index, save] of saves.entries()) {
@@ -754,15 +844,97 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 			expect(asks()).not.toContain(rule);
 		}
 		// What sed looks for is old text; the same shape in prose is not.
-		expect(await bash(`sed -i 's/${rule}/${fact}/' ${card}`)).toBeUndefined();
+		expect(await bash(`sed -i 's/^${rule}/${fact}/' ${card}`)).toBeUndefined();
 		expect(asks()).toContain(fact);
 		expect(asks()).not.toContain(rule);
 		expect(await bash(`echo "Dan's, never say done early, ok" >> ${card}`)).toBeUndefined();
 		expect(asks()).toContain("never say done early");
 		model.mockClear();
-		// Taking lines away adds nothing to judge.
-		expect(await write(card, "# Home\n")).toBeUndefined();
+		// Taking away an empty line leaves nothing to judge.
+		await Bun.write(card, `# Home\n\n${rule}\n`);
+		expect(await write(card, `# Home\n${rule}\n`)).toBeUndefined();
 		expect(model).not.toHaveBeenCalled();
+	});
+
+	test("a rule on a page is not reworded or removed directly without a yes, and a line below it does not ask", async () => {
+		const card = path.join(store, "cards/merge.md");
+		const line = "- Do not merge before I said yes.";
+		await Bun.write(card, `# Merge\n\n${line}\n- ${fact}\n`);
+		model.mockImplementation(async (_model, { messages }) => {
+			const text = JSON.stringify(messages).includes("merge before I said yes") ? "yes" : "no";
+			return { role: "assistant", content: [{ type: "text", text }], stopReason: "stop" } as ai.AssistantMessage;
+		});
+		const { write, call, bash } = open();
+		const sloppy = (old: string, added: string) =>
+			call("edit", { input: `@@:open ${card}\n@@:find\n${old}\n@@:rep\n${added}` }, [card]);
+		const reworded = line.replace("not ", "");
+		const changes: [save: () => Promise<Answer>, after: string][] = [
+			[() => call("edit", { path: card, old_string: "not ", new_string: "" }, [card]), reworded],
+			[() => sloppy(line, `${reworded}\n`), reworded],
+			[() => sloppy(line, ""), ""],
+			[() => write(card, `# Merge\n\n- ${fact}\n`), ""],
+			[() => bash(`sed -i 's/not //' ${card}`), reworded],
+		];
+		for (const [save, after] of changes) {
+			expect(await save()).toMatchObject({ block: true });
+			for (const seen of [seenByModel(), title()]) {
+				expect(seen).toContain(line);
+				expect(seen).toContain(after);
+			}
+			expect(seenByModel()).not.toContain(fact);
+		}
+		asked.mockClear();
+		expect(
+			await call("edit", { path: card, old_string: line, new_string: `${line}\n- New.` }, [card]),
+		).toBeUndefined();
+		// Two additions around the rule.
+		expect(await write(card, `# Merge\n\n- First.\n${line}\n- ${fact}\n- Last.\n`)).toBeUndefined();
+		expect(seenByModel()).toContain("- First.");
+		expect(asked).not.toHaveBeenCalled();
+		allow();
+		expect(await changes[0]![0]()).toBeUndefined();
+	});
+
+	test("the model reads the whole of a command that also replaces words on a page", async () => {
+		const card = path.join(store, "cards/home.md");
+		await Bun.write(card, `# Home\n\n- ${fact}\n`);
+		const { bash } = open();
+		const replace = `sed -i 's/blue/red/' ${card}`;
+		for (const command of [`${replace} && echo "${rule}"`, `echo "${rule}"; ${replace}`]) {
+			await bash(command);
+			expect(seenByModel()).toContain(rule);
+		}
+		await bash(replace);
+		expect(seenByModel()).toContain(`<before>\\n- ${fact}`);
+	});
+
+	test("of an edit with fields of two formats the model reads all of them", async () => {
+		const card = path.join(store, "cards/home.md");
+		await Bun.write(card, `# Home\n\n- ${fact}\n`);
+		const input = (added: string) => `@@:open ${card}\n@@:find\n- ${fact}\n@@:rep\n- ${added}\n`;
+		for (const [new_string, added] of [
+			["red", rule],
+			[rule, "The shed is green."],
+		] as const) {
+			await open().call("edit", { path: card, old_string: "blue", new_string, input: input(added) }, [card]);
+			expect(seenByModel()).toContain(rule);
+			expect(seenByModel()).not.toContain("<before>");
+		}
+	});
+
+	test("an edit made for an older read of an Essence page goes back to read it again", async () => {
+		const card = path.join(store, "cards/home.md");
+		const other = path.join(store, "sketchbook/data.json");
+		for (const file of [card, other]) await Bun.write(file, `# Home\n\n- ${fact}\n`);
+		const { call } = open();
+		const cut = (file: string, tag: string | null) => call("edit", { input: `[${file}#${tag}]\nCUT 3\n` }, [file]);
+		const old = tagOf(card);
+		await Bun.write(card, `# Home\n\n- ${rule}\n`);
+		expect((await cut(card, old))?.reason).toContain("Read the page");
+		expect(model).not.toHaveBeenCalled();
+		expect(await cut(other, "A1B2")).toBeUndefined();
+		expect(await cut(card, tagOf(card))).toBeUndefined();
+		expect(seenByModel()).toContain(rule);
 	});
 
 	test("switched off in /hooks it neither asks nor reads", async () => {
