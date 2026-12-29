@@ -20,6 +20,7 @@ import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import type { Thing } from "./horizon";
 import { labTheme } from "./lab";
 
+/** Every place, in tab order. */
 export const PLACES = ["home", "chat", "changes", "item17", "memory", "helpers"] as const;
 export type Place = (typeof PLACES)[number];
 
@@ -35,6 +36,8 @@ export interface Stand {
 	readonly count: Accessor<number>;
 	/** The picked one, -1 without one. */
 	readonly picked: Accessor<number>;
+	/** The one the sasquatch stands by; she is out of sight without one. */
+	readonly current?: Accessor<number>;
 	view(index: number): StandView;
 	pick(index: number): void;
 }
@@ -203,10 +206,4 @@ export class Places {
 		this.#close?.();
 		this.#close = undefined;
 	}
-}
-
-/** A picked index that stays inside a list which grows and shrinks. */
-export function pickIn(count: Accessor<number>): { readonly picked: Accessor<number>; readonly at: Signal<number> } {
-	const at = signal(0);
-	return { at, picked: () => Math.min(at(), count() - 1) };
 }
