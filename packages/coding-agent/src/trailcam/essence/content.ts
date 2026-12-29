@@ -37,6 +37,11 @@ export type ChangedLines = { before: string; after: string };
 /** What the agent reads when a replacement does not fit the page, or no longer. */
 export const readAgain =
 	"Nothing was saved: the old text is not on the page exactly once, or its lines changed after they were checked. Read the page with essence_read, then send the change again.";
+/** A trimmed line of a landscape that says nothing by itself: blank, a heading, or a header line as Essence writes it. */
+const noText = /^(?:#{1,6}(?:\s.*)?|(?:Last updated|Triggers|About):.*)?$/;
+/** What the agent reads when a replacement would leave a landscape with nothing but such lines. */
+const useRemove =
+	"Nothing was saved: this change would leave the landscape without any text. To take the landscape away, send remove: true instead; Trailcam then asks the person.";
 /** The lines that notes-guard checked, by {@link checkedKey}: the hook runs for every call of a reply before any of them saves. */
 export const checkedLines = new Map<string, ChangedLines>();
 export const checkedKey = (sessionId: string, toolCallId: string) => `${sessionId}\0${toolCallId}`;
@@ -435,21 +440,26 @@ export class Content {
 	}
 	/**
 	 * Create, change or remove one page. The host must have the person's yes for `remove` and for each of `allowHosts`.
-	 * With `checked`, a replacement is saved only while it changes exactly those lines.
+	 * With `checked`, a replacement is saved only while it changes exactly those lines. One that would leave a landscape
+	 * without text is refused.
 	 */
 	async save(id: string, reason: string, change: PageChange, checked?: ChangedLines, allowHosts?: readonly string[]) {
 		const args = { id, reason, ...change, ...(allowHosts && { allowHosts }) };
 		const res = await this.call("memory.save", args, true, async () => {
-			if (!checked || !("replace" in change)) return;
+			if (!("replace" in change) || !(checked || id.startsWith("landscape:"))) return;
 			const now = await this.changedLines(id, change.replace);
+			if (!checked) return;
 			if (now.before !== checked.before || now.after !== checked.after) throw new Error(readAgain);
 		});
 		if (res.id !== id || typeof res.transactionId !== "string") invalid();
 	}
-	/** The whole lines that `replace` changes on the page as it is now. */
+	/** The whole lines that `replace` changes on the page as it is now. Throws when it would leave a landscape without text. */
 	async changedLines(id: string, replace: Replacement): Promise<ChangedLines> {
-		const lines = changedLines((await this.readWhole(id)).raw, replace);
+		const { raw } = await this.readWhole(id);
+		const lines = changedLines(raw, replace);
 		if (!lines) throw new Error(readAgain);
+		const left = raw.replace(replace.old, () => replace.new).split("\n");
+		if (id.startsWith("landscape:") && left.every(line => noText.test(line.trim()))) throw new Error(useRemove);
 		return lines;
 	}
 	/** Read a single exact revision of a document, even when the companion paginates it. */

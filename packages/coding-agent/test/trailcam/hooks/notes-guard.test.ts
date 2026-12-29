@@ -940,7 +940,7 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		const cut = (file: string, tag: string | null) => call("edit", { input: `[${file}#${tag}]\nCUT 3\n` }, [file]);
 		const old = tagOf(card);
 		await Bun.write(card, `# Home\n\n- ${rule}\n`);
-		expect((await cut(card, old))?.reason).toContain("Read the page");
+		expect((await cut(card, old))?.reason).toContain("with the `read` tool");
 		expect(model).not.toHaveBeenCalled();
 		expect(await cut(other, "A1B2")).toBeUndefined();
 		expect(await cut(card, tagOf(card))).toBeUndefined();

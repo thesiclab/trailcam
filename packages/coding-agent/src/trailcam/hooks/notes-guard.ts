@@ -69,6 +69,10 @@ const maxFile = 256 * 1024;
 const unchecked =
 	"Notes saved to Essence are not checked for rules about the agent's behavior right now: the small model gave no usable answer. They are saved anyway.";
 
+/** What the agent reads when its edit has the tag of an older read: only the read tool gives a new one. */
+const olderRead =
+	"Nothing was saved: this edit was made for an older read of the page. Read the file again with the `read` tool, then send the edit with the new tag.";
+
 /** Files that agents load as instructions from any folder, beside those Trailcam's context files name. */
 const instructionNames = new Set([
 	...Object.keys(BUILTIN_CONTEXT_FILE_NAMES),
@@ -511,7 +515,7 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 				return change === undefined ? { before: "", after: await addedText(input, hit, ctx.cwd) } : change;
 			}),
 		);
-		if (direct.includes(null)) return { block: true, reason: readAgain };
+		if (direct.includes(null)) return { block: true, reason: olderRead };
 		const joined = (side: keyof ChangedLines) =>
 			[...new Set(direct.map(change => change?.[side] ?? ""))].join("\n").trim();
 		const before = lines?.before ?? joined("before");
