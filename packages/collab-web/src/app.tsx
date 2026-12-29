@@ -158,7 +158,6 @@ function Session({ client, onLeave, onRejoin }: SessionProps): ReactNode {
 
 	return (
 		<div className="sh-app">
-			<div className="sh-ambient" />
 			<HeaderBar
 				header={snap.header}
 				state={snap.state}

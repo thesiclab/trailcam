@@ -3,6 +3,7 @@
  * their {@link ResolveContext}/{@link WriteContext} here instead of assembling
  * per-tool literals, so every handler sees the same caller identity.
  */
+import { collabSafeBranch } from "../session/collab-private-turn";
 import type { ToolSession } from "../tools";
 import { owningSessionId } from "../tools/session-id";
 import { getExperimentalContextSession } from "../tools/context-notes";
@@ -58,7 +59,7 @@ export function sessionResolveContext(
 		sessionFile: session.getSessionFile() ?? undefined,
 		sessionStorage: session.sessionManager?.getStorage?.(),
 		experimentalContextManagement: cfgCompactionExperimentalContextManagement.get(session.settings) === true,
-		getSessionBranch: () => getExperimentalContextSession(session).getBranch(),
+		getSessionBranch: () => collabSafeBranch(getExperimentalContextSession(session)),
 		sessionId: owningSessionId(session),
 		agentRegistry: session.agentRegistry,
 		localProtocolOptions: contextLocalProtocolOptions(session),

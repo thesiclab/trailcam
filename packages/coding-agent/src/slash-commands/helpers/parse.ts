@@ -72,6 +72,12 @@ export function parseSubcommand(input: string): ParsedSubcommand {
 	return { verb: trimmed.slice(0, spaceIdx).toLowerCase(), rest: trimmed.slice(spaceIdx + 1).trim() };
 }
 
+/** Whether `text` is `/share delete …`. Its link holds a key, so it must run locally and never become a prompt. */
+export function isShareDelete(text: string): boolean {
+	const command = parseSlashCommand(text);
+	return command?.name === "share" && parseSubcommand(command.args).verb === "delete";
+}
+
 /**
  * Parse the `<name?> [--scope project|user]` tokens of remove/rm-style
  * subcommands; callers tokenize the way their command line does. `name` is

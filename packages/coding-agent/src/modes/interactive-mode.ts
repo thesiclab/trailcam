@@ -6592,7 +6592,9 @@ export class InteractiveMode implements InteractiveModeContext {
 		// Bind the mirror to this room and review, not a successor. Replacing its request ID on an
 		// edit or tier change prevents a guest approving a plan or set of choices it hasn't seen.
 		// Host input can refresh the review outside the async scope that opened it.
-		const privateReview = isPrivateDialog();
+		// The turn that wrote the plan has ended by now; its last message still tells whether it was private.
+		const lastMessage = this.sessionManager.getBranch().findLast(entry => entry.type === "message");
+		const privateReview = isPrivateDialog() || !!lastMessage?.privateTurn;
 		const host = privateReview ? undefined : this.collabHost;
 		if (privateReview) this.collabHost?.notifyPrivateDialog();
 		let guestReview: AbortController | undefined;

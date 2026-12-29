@@ -28,6 +28,8 @@ import { IrcBus } from "../../irc/bus";
 import { type AdoptOptions, type AgentReviver, AgentLifecycleManager } from "../../registry/agent-lifecycle";
 import { AgentRegistry, type RegistryListener } from "../../registry/agent-registry";
 import { PromptDroppedError, SessionBusyError } from "../../session/agent-session";
+import { isLocalAgentSession } from "../../session/agent-session-handle";
+import { withoutPrivateTurnHistory } from "../../session/collab-private-turn";
 import type { WorkerThreadLink } from "../protocol";
 import { installPeerBridge } from "../peer-agent-session";
 import { RemoteAgentSession, SessionHostClient } from "../remote-agent-session";
@@ -283,7 +285,12 @@ function serveBridge(): RpcServe<MainSessionBridge, SessionBridgeProtocol> {
 		entries: (bridge, key, delta) => bridge.session(key)?.applyEntries(delta),
 		closed: (bridge, key) => bridge.closed(key),
 		read: (_bridge, session, fields) => readSessionFields(session, fields),
-		readMessages: (_bridge, session) => toWireData(session.messages),
+		readMessages: (_bridge, session) =>
+			toWireData(
+				isLocalAgentSession(session)
+					? withoutPrivateTurnHistory(session.sessionManager, session.messages)
+					: session.messages,
+			),
 		hasQueuedIrcFrom: (_bridge, session, from) => session.hasQueuedIrcFrom(from),
 		subscribe: (bridge, session, listener) =>
 			bridge.forward(listener, forward => session.subscribe(event => forward(toWireData(event)))),
