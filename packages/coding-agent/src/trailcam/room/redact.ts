@@ -1,8 +1,5 @@
 /**
- * Credential-shaped token redaction for memory writes, shared by every backend.
- *
- * Stored memories go back into the prompt, so a stored credential would reach every
- * provider on every later turn.
+ * Credential-shaped token redaction for the text a room sends and receives.
  */
 
 // Fixed-prefix provider tokens. Each is anchored on a literal, so it matches in one
@@ -50,7 +47,7 @@ function keywordStart(input: string, delimiter: number): number {
  * A regex cannot express "some later segment of this run mixes letters and digits"
  * without a lookahead over the tail, which rescans it once per candidate. Text like
  * `token_aaaa-token_aaaa-…` is one unbroken run, so that rescan is quadratic, and
- * `retainMessages` runs this synchronously over a whole transcript. Instead each run is
+ * this runs synchronously. Instead each run is
  * visited once: split it into segments, mark which ones look like credentials, then
  * sweep the flags backwards so every delimiter can be judged in constant time.
  */
@@ -141,7 +138,7 @@ function redactJwts(input: string): string {
 	return copied === 0 ? input : out + input.slice(copied);
 }
 
-export function redactMemorySecrets(input: string): string {
+export function redactCredentials(input: string): string {
 	let out = redactJwts(redactKeywordSecrets(input));
 	for (const pattern of PATTERNS) out = out.replace(pattern, "[REDACTED]");
 	return out;

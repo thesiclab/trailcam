@@ -1,6 +1,4 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import { settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgMemoryBackend } from "@oh-my-pi/pi-coding-agent/memory-backend/settings";
 import type { TestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
 import { settingsScreen, setupSettingsWindow } from "../../helpers/settings-window";
 import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
@@ -14,11 +12,6 @@ function createSelector(onCancel: () => void = () => {}, columns = 120): TestTer
 	return mountSettingsWindow({ callbacks: { onCancel } }, { columns });
 }
 
-/** Switch to the memory page (after appearance/model/interaction/context). */
-function focusMemoryTab(term: TestTerminal): void {
-	for (let i = 0; i < 4; i++) term.press("right");
-}
-
 /** The `N match(es)` search banner row. */
 function banner(term: TestTerminal): string {
 	return (
@@ -28,19 +21,7 @@ function banner(term: TestTerminal): string {
 	);
 }
 
-describe("settings memory page and search", () => {
-	it("offers only the memory backends Trailcam has", () => {
-		cfgMemoryBackend.set(settings, "off");
-		const comp = createSelector();
-		focusMemoryTab(comp);
-		comp.press("enter");
-		const menu = settingsScreen(comp);
-		for (const label of ["Off", "Local", "Sharpshooter"]) expect(menu).toContain(label);
-		expect(menu).not.toMatch(/hindsight|mnemopi/i);
-		for (const key of ["down", "enter"]) comp.press(key);
-		expect(cfgMemoryBackend.get(settings)).toBe("local");
-	});
-
+describe("settings search", () => {
 	it("clears the global settings search on Escape before closing the selector", () => {
 		let cancelCount = 0;
 		const comp = createSelector(() => {
@@ -96,16 +77,14 @@ describe("settings memory page and search", () => {
 
 	it("delegates Escape to an open settings submenu before closing the selector", () => {
 		let cancelCount = 0;
-		cfgMemoryBackend.set(settings, "off");
 		const comp = createSelector(() => {
 			cancelCount++;
 		});
-		focusMemoryTab(comp);
 
 		comp.press("enter");
 		comp.press("escape");
 		expect(cancelCount).toBe(0);
-		expect(settingsScreen(comp)).toContain("Memory Backend");
+		expect(settingsScreen(comp)).toContain("Dark Theme");
 
 		comp.press("escape");
 		expect(cancelCount).toBe(1);

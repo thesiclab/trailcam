@@ -6,12 +6,10 @@ import { type } from "@oh-my-pi/omptype";
 import { getManagedSkillsDir } from "@oh-my-pi/pi-coding-agent/autolearn/managed-skills";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { resetActiveSkillsForTests, type Skill, setActiveSkills } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import { getMemoryRoot } from "@oh-my-pi/pi-coding-agent/memories";
 import { createTools, type ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { LearnTool } from "@oh-my-pi/pi-coding-agent/tools/learn";
 import { ManageSkillTool } from "@oh-my-pi/pi-coding-agent/tools/manage-skill";
 import { removeWithRetries } from "@oh-my-pi/pi-utils";
-import { getAgentDir, getMemoriesDir, setAgentDir } from "@oh-my-pi/pi-utils/dirs";
+import { getAgentDir, setAgentDir } from "@oh-my-pi/pi-utils/dirs";
 
 function makeSession(settingsOverrides: Record<string, unknown> = {}, extra: Partial<ToolSession> = {}): ToolSession {
 	return {
@@ -26,31 +24,23 @@ function makeSession(settingsOverrides: Record<string, unknown> = {}, extra: Par
 }
 
 describe("autolearn tool gating", () => {
-	const autolearnTools = new Set(["learn", "manage_skill"]);
-	const both = ["learn", "manage_skill"];
-	const cases: { name: string; memory?: string; depth?: number; names?: string[]; expected: string[] }[] = [
-		{ name: "disabled", expected: [] },
-		{ name: "no memory", memory: "off", expected: ["manage_skill"] },
-		{ name: "sharpshooter", memory: "sharpshooter", expected: ["manage_skill"] },
-		{ name: "local", memory: "local", expected: both },
-		{ name: "narrow without memory", memory: "off", names: ["read"], expected: ["manage_skill"] },
-		{ name: "narrow with local memory", memory: "local", names: ["read"], expected: both },
-		{ name: "subagent discovery", memory: "local", depth: 1, expected: [] },
-		{ name: "subagent whitelist", memory: "local", depth: 1, names: ["read"], expected: [] },
-		{ name: "explicit subagent tools", memory: "local", depth: 1, names: both, expected: both },
+	const cases: { name: string; enabled?: boolean; depth?: number; names?: string[]; offered: boolean }[] = [
+		{ name: "disabled", enabled: false, offered: false },
+		{ name: "enabled", offered: true },
+		{ name: "narrow list", names: ["read"], offered: true },
+		{ name: "subagent discovery", depth: 1, offered: false },
+		{ name: "subagent whitelist", depth: 1, names: ["read"], offered: false },
+		{ name: "explicit subagent tool", depth: 1, names: ["manage_skill"], offered: true },
 	];
-	it.each(cases)("offers the right tools for $name", async ({ memory, names, depth, expected }) => {
-		const settings = memory ? { "autolearn.enabled": true, "memory.backend": memory } : {};
-		const tools = await createTools(makeSession(settings, { taskDepth: depth }), names);
-		const available = tools
-			.filter(tool => autolearnTools.has(tool.name))
-			.sort((a, b) => a.name.localeCompare(b.name));
-		expect(available.map(tool => tool.name)).toEqual(expected);
-		for (const tool of available) expect(tool.loadMode).toBe("essential");
+	it.each(cases)("offers manage_skill as it should for $name", async ({ enabled = true, names, depth, offered }) => {
+		const tools = await createTools(makeSession({ "autolearn.enabled": enabled }, { taskDepth: depth }), names);
+		const tool = tools.find(({ name }) => name === "manage_skill");
+		expect(tool !== undefined).toBe(offered);
+		if (tool) expect(tool.loadMode).toBe("essential");
 	});
 });
 
-function withManagedSkills(resetSkills = false): () => string {
+function withManagedSkills(): () => string {
 	let home: string;
 	let originalAgentDir: string;
 	beforeEach(async () => {
@@ -62,14 +52,14 @@ function withManagedSkills(resetSkills = false): () => string {
 	afterEach(async () => {
 		spyOn(os, "homedir").mockRestore();
 		setAgentDir(originalAgentDir);
-		if (resetSkills) resetActiveSkillsForTests();
+		resetActiveSkillsForTests();
 		await removeWithRetries(home);
 	});
 	return () => home;
 }
 
 describe("manage_skill execute", () => {
-	const home = withManagedSkills(true);
+	const home = withManagedSkills();
 
 	const tool = () => ManageSkillTool.createIf(makeSession({ "autolearn.enabled": true }))!;
 
@@ -127,65 +117,5 @@ describe("manage_skill execute", () => {
 		expect(text).not.toContain("Created");
 		// Nothing was written, so the managed skill can never surface.
 		expect(await Bun.file(path.join(getManagedSkillsDir(), "demo", "SKILL.md")).exists()).toBe(false);
-	});
-});
-
-describe("learn execute", () => {
-	withManagedSkills();
-
-	const skill = { action: "create", name: "worker-host", description: "Debug stderr", body: "# Host" } as const;
-	const lesson = { memory: "Inspect stderr on the host.", skill };
-	const skillFile = (name: string) => Bun.file(path.join(getManagedSkillsDir(), name, "SKILL.md"));
-
-	/** A session on the local backend, with the lessons it has stored so far. */
-	function learnSession() {
-		const session = makeSession({ "autolearn.enabled": true, "memory.backend": "local" });
-		const agentDir = getAgentDir();
-		spyOn(session.settings, "getAgentDir").mockReturnValue(agentDir);
-		const lessons = Bun.file(path.join(getMemoryRoot(agentDir, session.cwd), "learned.md"));
-		return { session, stored: async () => ((await lessons.exists()) ? await lessons.text() : "") };
-	}
-
-	it("stores a lesson without writing a skill when no skill payload", async () => {
-		const { session, stored } = learnSession();
-		await new LearnTool(session).execute("1", { memory: "Prefer Bun.file over readFileSync." });
-		expect(await stored()).toContain("Prefer Bun.file over readFileSync.");
-		expect(await fs.readdir(getManagedSkillsDir()).catch(() => [])).toHaveLength(0);
-	});
-
-	it("also mints a managed skill when skill payload is supplied", async () => {
-		const { session, stored } = learnSession();
-		const result = await new LearnTool(session).execute("l2", lesson);
-		expect(await stored()).toContain(lesson.memory);
-		expect(await skillFile(skill.name).exists()).toBe(true);
-		expect(result.details).toEqual({ skill: skill.name, action: "create" });
-	});
-
-	it("reports both committed writes when refreshing session skills fails", async () => {
-		const { session, stored } = learnSession();
-		session.refreshSkills = async () => {
-			throw new Error("prompt rebuild failed");
-		};
-		await expect(new LearnTool(session).execute("l-refresh-err", lesson)).rejects.toThrow(
-			/Lesson stored\. Created managed skill "worker-host", but refreshing session skills failed: prompt rebuild failed/,
-		);
-		expect(await stored()).toContain(lesson.memory);
-		expect(await skillFile(skill.name).exists()).toBe(true);
-	});
-
-	it("reports the stored lesson when the skill name is invalid", async () => {
-		const { session, stored } = learnSession();
-		await expect(
-			new LearnTool(session).execute("partial", { memory: "lesson", skill: { ...skill, name: "../evil" } }),
-		).rejects.toThrow("Lesson stored, but the managed skill could not be written");
-		expect(await stored()).toContain("lesson");
-	});
-
-	it("fails the lesson with the write error and skips the skill when the write fails", async () => {
-		const { session } = learnSession();
-		// A file where the memories directory belongs makes every lesson write fail.
-		await Bun.write(getMemoriesDir(getAgentDir()), "not a directory");
-		await expect(new LearnTool(session).execute("5", lesson)).rejects.toThrow();
-		expect(await skillFile(skill.name).exists()).toBe(false);
 	});
 });

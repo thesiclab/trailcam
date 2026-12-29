@@ -319,21 +319,20 @@ describe("isolated auto-learn capture", () => {
 			responses: [{ content: ["Primary answer."] }, { content: ["Nothing to keep."] }],
 		});
 		const readTool: AgentTool = { ...tool("read", "Read files"), intent: "require" };
-		const learnTool = tool("learn", "Remember a fact");
-		const sourceAgent = source(mock, [readTool, learnTool, manageSkillTool], {
+		const sourceAgent = source(mock, [readTool, manageSkillTool], {
 			streamFn: mock.stream,
 			sessionId: "primary-session",
 			promptCacheKey: "primary-cache",
 		});
 		await sourceAgent.prompt("Earlier task");
-		const runCapture = captureRunner(mock.stream, sourceAgent, [learnTool, manageSkillTool]);
+		const runCapture = captureRunner(mock.stream, sourceAgent, [manageSkillTool]);
 
 		await runCapture("Automated capture prompt");
 
 		expect(mock.calls).toHaveLength(2);
 		const [primary, capture] = mock.calls;
 		expect(wireView(capture?.context.tools)).toBe(wireView(primary?.context.tools));
-		expect(capture?.context.tools?.map(t => t.name)).toEqual(["read", "learn", "manage_skill"]);
+		expect(capture?.context.tools?.map(t => t.name)).toEqual(["read", "manage_skill"]);
 		// Routed to the primary prompt's cache, under its own provider session (#10869).
 		expect(primary?.options?.promptCacheKey).toBe("primary-cache");
 		expect(capture?.options?.promptCacheKey).toBe("primary-cache");
@@ -391,8 +390,7 @@ describe("isolated auto-learn capture", () => {
 					content: [
 						{ type: "toolCall", id: "call_create", name: "manage_skill", arguments: { name: "fresh" } },
 						{ type: "toolCall", id: "call_shadow", name: "manage_skill", arguments: { name: "authored" } },
-						{ type: "toolCall", id: "call_learn", name: "learn", arguments: { name: "kept" } },
-						{ type: "toolCall", id: "call_lesson", name: "learn", arguments: {} },
+						{ type: "toolCall", id: "call_read", name: "read", arguments: {} },
 					],
 				},
 				{ content: ["Stopping."] },
@@ -407,25 +405,15 @@ describe("isolated auto-learn capture", () => {
 				details: { action: "create", name, shadowed: name === "authored" },
 			}),
 		} as AgentTool;
-		const learnTool = tool("learn", "Remember a fact", {
-			parameters: type({ "name?": "string" }),
-			execute: async (_id, params) => ({
-				content: text("record lesson"),
-				details: { skill: (params as { name?: string }).name ?? null, action: "update" },
-			}),
-		});
-		const sourceAgent = source(mock, [learnTool, manage]);
+		const sourceAgent = source(mock, [readTool, manage]);
 		const mutations: Array<{ name: string; action: string }> = [];
-		const runCapture = captureRunner(mock.stream, sourceAgent, [learnTool, manage], {
+		const runCapture = captureRunner(mock.stream, sourceAgent, [manage], {
 			onSkillMutated: mutation => mutations.push(mutation),
 		});
 
 		await runCapture("Automated capture prompt");
 
-		expect(mutations).toEqual([
-			{ name: "fresh", action: "create" },
-			{ name: "kept", action: "update" },
-		]);
+		expect(mutations).toEqual([{ name: "fresh", action: "create" }]);
 	});
 
 	const replayCases = [
@@ -477,7 +465,7 @@ describe("isolated auto-learn capture", () => {
 				stopReason: "toolUse",
 				timestamp: 2,
 			};
-			const learnTool = tool("learn", "Record a lesson");
+			const learnTool = tool("manage_skill", "Record a lesson");
 			let learned = 0;
 			learnTool.execute = async () => {
 				learned++;
@@ -517,7 +505,7 @@ describe("isolated auto-learn capture", () => {
 									type: "function_call",
 									id: "fc_learn",
 									call_id: "call_learn",
-									name: "learn",
+									name: "manage_skill",
 									arguments: "{}",
 								},
 							]
@@ -553,7 +541,7 @@ describe("isolated auto-learn capture", () => {
 						statefulResponses: false,
 					}),
 				sourceAgent,
-				[learnTool, manageSkillTool],
+				[learnTool],
 			);
 			const env = "PI_OPENROUTER_RESPONSES";
 			const previous = Bun.env[env];
@@ -637,7 +625,6 @@ describe("isolated auto-learn capture", () => {
 		expect(requestBody).toContain("Earlier task");
 		expect(requestBody).toContain("Automated capture prompt");
 		expect(requestBody).toContain("manage_skill");
-		expect(requestBody).not.toContain('"name":"learn"');
 		expect(requestBody).toContain('"name":"read"');
 		expect(sourceAgent.state.messages).toHaveLength(2);
 		const sourceAssistant = sourceAgent.state.messages.find(
@@ -717,13 +704,13 @@ describe("isolated auto-learn capture", () => {
 		expect(providerState?.size).toBe(0);
 	});
 
-	it("stops a capture whose model keeps repeating the same learn call", async () => {
-		const learnCall = { type: "toolCall", name: "learn", arguments: { memory: "Capture complete; stop." } } as const;
-		const mock = createMockModel({ handler: () => ({ content: [".", learnCall] }) });
-		const execute = spyFunction(async () => ({ content: text("Lesson stored.") }));
-		const learnTool = tool("learn", "Remember a fact", { parameters: type({ memory: "string" }), execute });
+	it("stops a capture whose model keeps repeating the same call", async () => {
+		const repeated = { type: "toolCall", name: "manage_skill", arguments: { name: "same" } } as const;
+		const mock = createMockModel({ handler: () => ({ content: [".", repeated] }) });
+		const execute = spyFunction(async () => ({ content: text("Saved.") }));
+		const manage = tool("manage_skill", "Manage reusable skills", { parameters: type({ name: "string" }), execute });
 		const stops: AutoLearnCaptureStop[] = [];
-		const runCapture = captureRunner(mock.stream, source(mock, [learnTool]), [learnTool], {
+		const runCapture = captureRunner(mock.stream, source(mock, [manage]), [manage], {
 			settings: Settings.isolated({ "model.toolCallLoopGuard.threshold": 3 }),
 			onCaptureStopped: stop => stops.push(stop),
 		});
@@ -732,7 +719,7 @@ describe("isolated auto-learn capture", () => {
 
 		expect(mock.calls).toHaveLength(3);
 		expect(execute).toHaveBeenCalledTimes(3);
-		expect(stops).toEqual([{ reason: "repeated-tool-call", toolName: "learn", count: 3 }]);
+		expect(stops).toEqual([{ reason: "repeated-tool-call", toolName: "manage_skill", count: 3 }]);
 	});
 
 	it.each([
@@ -744,12 +731,12 @@ describe("isolated auto-learn capture", () => {
 			let turn = 0;
 			const mock = createMockModel({
 				handler: () => ({
-					content: [{ type: "toolCall", name: "learn", arguments: { memory: `Lesson ${++turn}` } }],
+					content: [{ type: "toolCall", name: "manage_skill", arguments: { name: `skill-${++turn}` } }],
 				}),
 			});
-			const learn = tool("learn", "Remember a fact", { parameters: type({ memory: "string" }) });
+			const manage = tool("manage_skill", "Manage reusable skills", { parameters: type({ name: "string" }) });
 			const stops: AutoLearnCaptureStop[] = [];
-			const runCapture = captureRunner(mock.stream, source(mock, [learn]), [learn], {
+			const runCapture = captureRunner(mock.stream, source(mock, [manage]), [manage], {
 				settings: Settings.isolated({ ...settings, "model.toolCallLoopGuard.enabled": false }),
 				onCaptureStopped: stop => stops.push(stop),
 			});
@@ -763,12 +750,8 @@ describe("isolated auto-learn capture", () => {
 });
 
 describe("buildAutoLearnInstructions", () => {
-	it.each([true, false])("requires manage_skill (learn=%s)", learn => {
-		expect(buildAutoLearnInstructions({ manageSkill: false, learn })).toBeNull();
-	});
-
-	it("adds the long-term memory guidance only when learn is available", () => {
-		expect(buildAutoLearnInstructions({ manageSkill: true, learn: true })).toContain("long-term memory");
-		expect(buildAutoLearnInstructions({ manageSkill: true, learn: false })).not.toContain("long-term memory");
+	it("requires manage_skill", () => {
+		expect(buildAutoLearnInstructions({ manageSkill: false })).toBeNull();
+		expect(buildAutoLearnInstructions({ manageSkill: true })).toContain("manage_skill");
 	});
 });

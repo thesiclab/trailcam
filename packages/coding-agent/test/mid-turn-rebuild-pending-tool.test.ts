@@ -366,12 +366,12 @@ describe("InteractiveMode rebuild renders each tool call once", () => {
 		vi.spyOn(session, "hasBuiltInTool").mockReturnValue(true);
 		Object.defineProperty(session, "isStreaming", { configurable: true, get: () => true });
 		const ec = mode.eventController;
-		const memoryPath = "memory://root/rollout_summaries/successful-read";
+		const internalPath = "skill://demo/successful-read";
 		const readCall: ToolCall = {
 			type: "toolCall",
 			id: "read-success",
 			name: "read",
-			arguments: { path: memoryPath, i: "Read successful memory" },
+			arguments: { path: internalPath, i: "Read successfully" },
 		};
 		await ec.handleEvent({ type: "agent_start" } as Extract<AgentSessionEvent, { type: "agent_start" }>);
 		await ec.handleEvent({ type: "message_start", message: toolUseTurn([]) } as Extract<
@@ -402,7 +402,7 @@ describe("InteractiveMode rebuild renders each tool call once", () => {
 		mockReplay([readCall], toolResult(readCall, "successful memory contents"));
 		mode.rebuildChatFromMessages();
 
-		expect(blocksShowing(memoryPath)).toHaveLength(1);
+		expect(blocksShowing(internalPath)).toHaveLength(1);
 		const replayChildCount = mode.shell.transcript.blocks().length;
 
 		// Persistence/replay won the race; the delayed live completion must not
@@ -415,7 +415,7 @@ describe("InteractiveMode rebuild renders each tool call once", () => {
 			isError: false,
 		} as Extract<AgentSessionEvent, { type: "tool_execution_end" }>);
 
-		expect(blocksShowing(memoryPath)).toHaveLength(1);
+		expect(blocksShowing(internalPath)).toHaveLength(1);
 		expect(mode.shell.transcript.blocks()).toHaveLength(replayChildCount);
 	});
 });

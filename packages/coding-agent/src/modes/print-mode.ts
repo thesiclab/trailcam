@@ -13,7 +13,7 @@ import { BEHAVIOR_LIST_NOTICE_SOURCE } from "../advisor/behaviors";
 import { getSkillSlashCommandName } from "../extensibility/skills";
 import type { MCPManager } from "../mcp/manager";
 import { resolveMCPTimeoutMs } from "../mcp/timeout";
-import { type AgentSession, type AgentSessionEvent, SHUTDOWN_CONSOLIDATE_BUDGET_MS } from "../session/agent-session";
+import type { AgentSession, AgentSessionEvent } from "../session/agent-session";
 import { toWireEvent } from "../session/loop-end-wire";
 import { COST_GATE_NOTICE_SOURCE } from "../session/cost-gate";
 import { CREDENTIAL_DISABLED_NOTICE_SOURCE } from "../session/credential-disabled-notice";
@@ -207,7 +207,7 @@ export async function runPrintMode(session: AgentSession, options: PrintModeOpti
 		// bounded run drain, so a tool settling there still enqueues its terminal
 		// record. Postmortem exits once this callback settles (issue #18450).
 		try {
-			await session.dispose({ reason, memoryFlushTimeoutMs: SHUTDOWN_CONSOLIDATE_BUDGET_MS });
+			await session.dispose({ reason });
 		} catch (error) {
 			// The disposal failure stays primary; a write error behind it is secondary.
 			await stdout.drained().catch(() => {});
@@ -860,7 +860,7 @@ async function runPrintModeCore(
 	// durability rather than letting it escape as a raw fatal dump.
 	let durabilityFailure = false;
 	try {
-		await stdout.drained().finally(() => session.dispose({ memoryFlushTimeoutMs: SHUTDOWN_CONSOLIDATE_BUDGET_MS }));
+		await stdout.drained().finally(() => session.dispose());
 	} catch (error) {
 		if (!persistenceFailure || error !== persistenceFailure) throw error;
 		durabilityFailure = true;

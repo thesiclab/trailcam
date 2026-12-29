@@ -1479,9 +1479,8 @@ export function subagentLspWritethroughSettings(settings: Settings): Readonly<Re
 		: { "lsp.formatOnWrite": false, "lsp.diagnosticsOnWrite": false, "lsp.diagnosticsOnEdit": false };
 }
 
-/** Overrides for an agent with `memory: false`: no recall, memory tools, or autolearn writes into the bank. */
+/** Overrides for an agent with `memory: false`: no auto-learn. */
 export const MEMORY_OFF_SETTINGS: Readonly<Record<string, unknown>> = {
-	"memory.backend": "off",
 	"autolearn.enabled": false,
 };
 
