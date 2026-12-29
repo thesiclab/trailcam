@@ -64,21 +64,27 @@ test.skipIf(process.platform === "win32")(
 				features: { unexpectedStopDetection: "none" },
 				modelRoles: { default: `loopback/${model}` },
 				startup: { checkUpdate: false, setupWizard: false },
-				tui: { mouse: true },
+				tui: { mouse: true, exitTranscript: false },
 				retry: { enabled: false },
 			}),
 		);
 		const rows = 36;
 		using vt = KittyTerminal.createSync({ columns: 140, rows, wasm });
+		let transition: { bytes: string; lostFrame: boolean } | undefined;
 		await using terminal = new Bun.Terminal({
 			cols: 140,
 			rows,
 			data(_term, bytes) {
 				vt.write(bytes);
+				if (transition) {
+					transition.bytes += Buffer.from(bytes).toString("latin1");
+					transition.lostFrame ||= vt.isMainScreen || !screen().some(line => line.trim());
+				}
 				changed.resolve();
 				changed = Promise.withResolvers<void>();
 			},
 		});
+		vt.onOutput = reply => terminal.write(reply);
 		const proc = Bun.spawn([launcher, "--offline", "--no-lsp", "--no-title"], {
 			cwd: home,
 			terminal,
@@ -109,14 +115,23 @@ test.skipIf(process.platform === "win32")(
 				await Promise.race([changed.promise, proc.exited, expired]);
 			}
 		}
+		async function switchChat(key: string, ready: () => boolean, what: string) {
+			transition = { bytes: "", lostFrame: false };
+			terminal.write(key);
+			await until(ready, what);
+			// A leave and re-entry can land in the same PTY read and disappear from the final snapshot.
+			expect(transition.bytes).not.toMatch(/\x1b\[\?1049[hl]|\x1b\[[23]J/);
+			expect(transition.lostFrame).toBe(false);
+			expect(vt.mode(2004)).toBe(1);
+			transition = undefined;
+		}
 		try {
 			await until(() => has("Start a new job"), "the composer");
 			terminal.write("Check cedar 237\r");
 			await until(() => cedarStarted, "the first request");
 			terminal.write("cedar draft");
 			await until(() => has("cedar draft"), "the first draft");
-			terminal.write("\x1b[15;2~"); // Shift+F5
-			await until(() => has("switch chats") && !has("cedar draft"), "a fresh composer");
+			await switchChat("\x1b[15;2~", () => has("switch chats") && !has("cedar draft"), "a fresh composer");
 			terminal.write("Check birch 179\r");
 			await until(() => has("Birch answered."), "the second answer before releasing the first");
 			expect(birchContext).toContain("Check birch 179");
@@ -125,11 +140,17 @@ test.skipIf(process.platform === "win32")(
 			terminal.write("birch draft");
 			await until(() => has("birch draft"), "the second draft");
 			release.resolve();
-			terminal.write("\x1b[18;2~"); // Shift+F7
-			await until(() => has("Cedar answered.") && has("cedar draft"), "the first answer and draft");
+			await switchChat(
+				"\x1b[18;2~",
+				() => has("Cedar answered.") && has("cedar draft"),
+				"the first answer and draft",
+			);
 			expect(has("birch draft")).toBe(false);
-			terminal.write("\x1b[19;2~"); // Shift+F8
-			await until(() => has("Birch answered.") && has("birch draft"), "the second answer and draft");
+			await switchChat(
+				"\x1b[19;2~",
+				() => has("Birch answered.") && has("birch draft"),
+				"the second answer and draft",
+			);
 			expect(has("cedar draft")).toBe(false);
 
 			// Quit only the sibling. Reopening it from History restores the transcript, not its draft.
@@ -147,6 +168,14 @@ test.skipIf(process.platform === "win32")(
 				"the reopened transcript",
 			);
 			expect(has("birch draft")).toBe(false);
+			terminal.write("/quit\r");
+			await until(() => has("Cedar answered.") && !has("Birch answered."), "the original chat after History closes");
+			terminal.write("/quit\r");
+			expect(await proc.exited).toBe(0);
+			expect(vt.isMainScreen).toBe(true);
+			expect(vt.dump({ history: true })).not.toContain("Cedar answered.");
+			expect(vt.mode(2004)).toBe(0);
+			expect(vt.keyEncodingFlags).toBe(0);
 		} finally {
 			release.resolve();
 			proc.kill();

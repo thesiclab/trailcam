@@ -21,7 +21,14 @@ import { TSP_APC_ID } from "@thesiclab/trailcam-wire";
 import { setJamoWidth } from "../text/width";
 import { resolveJamoWidth } from "./caps/identity";
 import { isWsl } from "./caps/env";
-import type { FramePlan, InputEvent, ReplayListener, TerminalCapabilities, TerminalDriver } from "./contract";
+import type {
+	FramePlan,
+	InputEvent,
+	ReplayListener,
+	RetainedScreen,
+	TerminalCapabilities,
+	TerminalDriver,
+} from "./contract";
 import { blobFiles, blobId } from "../native/blobs";
 import { KITTY_PROBE_PNG, kittyFilesProbeable, kittyPlaceholdersSupported, TerminalImages } from "./images";
 import type { CursorShape, MouseTracking, TerminalIdentity, TerminalInput, TerminalPort } from "./io";
@@ -34,6 +41,7 @@ import {
 	type StreamSink,
 	streamSink,
 } from "./output";
+import { ALT_LEAVE, AUTOWRAP_ON, CURSOR_SHOW } from "./output/ansi";
 import { sendNotification, type TerminalNotification } from "./notify";
 import { createProcessInput, type ProcessInputOptions } from "./process";
 import { claimTerminal, releaseTerminal } from "./session";
@@ -57,12 +65,17 @@ export interface TerminalDriverOptions extends ProcessInputOptions {
 	readonly imageBudget?: number;
 	/** A fullscreen row session will not use the shell's cursor until it first writes inline. */
 	readonly deferShellLine?: () => boolean;
+	/** The parent PTY owner left a fullscreen frame visible for our first paint. */
+	readonly inheritedScreen?: RetainedScreen;
 	/** The input half (tests). Default: {@link createProcessInput}. */
 	readonly input?: (port: TerminalPort) => TerminalInput;
 }
 
 /** The full terminal driver plus what the app and painters reach beyond the contract. */
 export interface ProcessTerminalDriver extends TerminalDriver, Pick<TerminalInput, "tspExpected" | "onHelloSettled"> {
+	start(inherited?: RetainedScreen): Promise<void>;
+	/** Drain and release input, retaining the fullscreen frame instead of exposing the shell. */
+	park(): Promise<RetainedScreen>;
 	readonly identity: TerminalIdentity;
 	/** Inline images: painters ask it for rows, frames carry its sequences. */
 	readonly images: TerminalImages;
@@ -365,10 +378,20 @@ export function createTerminalDriver(
 	let released = false;
 	let sessionEpoch = 0;
 	let stopping: Promise<void> | undefined;
+	let parked = false;
+	const restoreParked = (): void => {
+		if (!parked) return;
+		parked = false;
+		stream?.syncWrites?.("flush");
+		sink.write(
+			`${terminal.restoreSequence?.({ idempotentOnly: true }) ?? ""}${ALT_LEAVE}${AUTOWRAP_ON}${CURSOR_SHOW}`,
+		);
+		releaseTerminal(driver);
+	};
 	const stopWriter = (emergency = false): void => {
 		cancelKittyHold?.();
 		stopStallPoll();
-		writer.stop(emergency);
+		writer.stop(emergency, parked);
 	};
 	const waitBounded = async (ms: number, pending?: Promise<void>): Promise<void> => {
 		const slice = Promise.withResolvers<void>();
@@ -393,7 +416,7 @@ export function createTerminalDriver(
 		try {
 			terminal.stop();
 		} finally {
-			releaseTerminal(driver);
+			releaseTerminal(driver, parked);
 			if (ownsProcessTerminal) {
 				output.off("error", onStdoutError);
 				process.off("SIGWINCH", refreshSize);
@@ -483,6 +506,7 @@ export function createTerminalDriver(
 			stopRenderer?.();
 		} finally {
 			await stop(true);
+			restoreParked();
 		}
 	};
 
@@ -500,9 +524,10 @@ export function createTerminalDriver(
 			return terminal.identity;
 		},
 		images,
-		async start() {
+		async start(inherited) {
 			if (stopping) await stopping;
 			stopping = undefined;
+			parked = false;
 			running = true;
 			released = false;
 			claimTerminal(driver, restoreOwner, ownsProcessTerminal ? terminal.stdinListeners?.() : undefined);
@@ -523,7 +548,9 @@ export function createTerminalDriver(
 					process.on("SIGWINCH", refreshSize);
 				}
 			}
-			await terminal.start();
+			// From the start of the probes a genuine exit must also restore the inherited screen.
+			if (inherited) writer.start(null, true, inherited);
+			await terminal.start(inherited?.vs16Wide);
 			if (!running) return;
 			setJamoWidth(resolveJamoWidth(terminal.identity.id, env));
 			let kittyHold: Promise<void> | undefined;
@@ -544,18 +571,41 @@ export function createTerminalDriver(
 			writer.resize(terminal.columns, terminal.rows);
 			// The file probe overlaps the cursor probe (after the hold), and decides how the first frame sends images.
 			const filesProbe = probeKittyFiles(kittyHold);
-			const cursor = await terminal.queryCursor();
+			const cursor = inherited ? null : await terminal.queryCursor();
 			// Start the hold alongside the cursor probe, but don't let the first frame commit pending rows.
 			if (kittyHold) await kittyHold;
 			kittyFiles.set(await filesProbe);
-			if (running) {
+			if (running && !inherited) {
 				const defer = !terminal.tspExpected && !terminal.capabilities.tsp && options.deferShellLine?.();
 				writer.start(cursor, defer);
 			}
 		},
-		stop: () => stop(false),
+		async park() {
+			if (!writer.fullscreen) throw new Error("No fullscreen frame to hand off");
+			const screen = {
+				shell: writer.shellAnchor,
+				imageIds: images.alternateImageIds,
+				vs16Wide: terminal.capabilities.emoji.vs16Wide,
+			};
+			parked = true;
+			await stop(false);
+			return screen;
+		},
+		async stop() {
+			await stop(false);
+			restoreParked();
+		},
 		restoreNow() {
-			if (!running && !handingBack) return;
+			if (!running && !handingBack) {
+				if (parked) {
+					try {
+						stopRenderer?.();
+					} finally {
+						restoreParked();
+					}
+				}
+				return;
+			}
 			// A stop in progress already queued its teardown (screen, cursor, input modes) and cannot write it
 			// again: it goes out. A running session drops its stale frames and tears down afresh.
 			restoredNow = true;
@@ -575,6 +625,7 @@ export function createTerminalDriver(
 						writer.reemitRestore("leave-alt");
 					}
 					stopWriter(true);
+					restoreParked();
 				} finally {
 					release();
 				}
