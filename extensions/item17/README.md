@@ -91,4 +91,4 @@ Add a GitHub door first if your site doesn't have one. The extension blocks `gh 
 
 ## Offline check
 
-From the checkout run `bun test packages/coding-agent/test/trailcam/item17*.test.ts`. The PTY test starts the real Trailcam TUI in an empty home and exercises the request cards, window, Sas Mode and tier commands against loopback fixtures. The wire test checks HTTPS identity, request shape, redirects, and response bounds. No framework service, production endpoint, model, or hardware key is needed.
+From the checkout run `bun test packages/coding-agent/test/trailcam/item17*.test.ts`. The PTY test starts the real Trailcam TUI in an empty home and opens the `/item17` page against loopback fixtures. The wire test checks HTTPS identity, request shape, redirects, and response bounds. No framework service, production endpoint, model, or hardware key is needed.
