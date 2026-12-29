@@ -184,8 +184,9 @@ function resolveBearerToken(options: BedrockOptions): string | undefined {
  * know the region.
  */
 function resolveBedrockBaseUrl(model: Model<"bedrock-converse-stream">, region: string): URL {
-	const base = new URL(model.baseUrl || `https://bedrock-runtime.${region}.amazonaws.com`);
-	if (AWS_REGIONAL_BEDROCK_HOST.test(base.host)) base.host = `bedrock-runtime.${region}.amazonaws.com`;
+	const base = new URL(model.baseUrl || `https://bedrock-runtime.${encodeURIComponent(region)}.amazonaws.com`);
+	if (AWS_REGIONAL_BEDROCK_HOST.test(base.host))
+		base.host = `bedrock-runtime.${encodeURIComponent(region)}.amazonaws.com`;
 	return base;
 }
 

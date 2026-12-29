@@ -244,6 +244,17 @@ describe("resolveAwsCredentials", () => {
 		},
 	);
 
+	test("does not turn a region that is no region into another STS host", async () => {
+		Bun.env.AWS_WEB_IDENTITY_TOKEN_FILE = await writeFixture("identity", "signed-identity-token\n");
+		Bun.env.AWS_ROLE_ARN = "arn:aws:iam::123456789012:role/test-role";
+		const fetch: FetchImpl = async input => {
+			throw new Error(`requested ${new URL(String(input)).host}`);
+		};
+		await expect(resolveAwsCredentials({ region: "other.example/x", fetch })).rejects.toThrow(
+			/Invalid URL|cannot be parsed/,
+		);
+	});
+
 	test("chains role_arn + source_profile through web identity then AssumeRole", async () => {
 		const tokenPath = path.join(tmp, "sa-token");
 		await Bun.write(tokenPath, "irsa-jwt\n");

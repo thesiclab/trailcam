@@ -47,4 +47,5 @@ test("Vertex URL shape predicates and endpoint hosts", () => {
 		"aiplatform.us.rep.googleapis.com",
 		"europe-west4-aiplatform.googleapis.com",
 	]);
+	expect(() => new URL(`https://${resolveVertexEndpointHost("other.example/x")}/v1`)).toThrow();
 });
