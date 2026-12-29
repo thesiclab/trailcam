@@ -729,6 +729,9 @@ test("without automatic learning a new page needs a yes, and an older companion 
 			if ("memorySave" in more) {
 				expect(await h.output("essence_save", stroke)).toContain("nothing was saved");
 				expect(h.confirms.at(-1)).toContain("1. Wait.");
+				const change = { id: "stroke:prune", reason: "Asked for.", replace: { old: "March", new: "May" } };
+				expect(await h.output("essence_save", change)).toContain("nothing was saved");
+				expect(h.confirms.at(-1)).toEndWith("\n− Prune in March.\n+ Prune in May.");
 			} else await expect(h.call("essence_save", stroke)).rejects.toThrow("This Essence cannot create");
 			expect(h.requests.map(r => r.op)).not.toContain("memory.save");
 		} finally {

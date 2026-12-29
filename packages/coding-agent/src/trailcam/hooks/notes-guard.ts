@@ -14,6 +14,7 @@ import { BUILTIN_CONTEXT_FILE_NAMES, cfgContextFilesExtra } from "../../session/
 import { approvalCacheKeyForPath } from "../../tools/approval-cache";
 import { insideRepository } from "../../utils/active-repo-context";
 import { EssenceProfile } from "../essence/consent";
+import { changedLines, checkedKey, checkedLines, readAgain, type Replacement } from "../essence/content";
 import { askYesNo } from "../essence/page-picker";
 import { clip, masker } from "../small-model";
 import { launchHome } from "../trust-store";
@@ -168,31 +169,11 @@ function essenceToolText(tool: string, input: Record<string, unknown>): string |
 
 const pageFolders: Record<string, string> = { landscape: "landscapes", stroke: "strokes", brush: "brushes" };
 
-/**
- * The whole lines that `replace` of essence_save changes, as they were and as they will be: a few words alone do not
- * show the rule they belong to. Undefined when the page cannot be read or `old` is not on it once; the save refuses then.
- */
-async function changedLines(store: string | undefined, { id, replace }: Record<string, unknown>) {
+/** The text of the page that `replace` of essence_save changes. Undefined for an id that the save itself refuses. */
+async function replacedPage(store: string | undefined, id: unknown): Promise<string | undefined> {
 	const [, kind, slug] = /^(landscape|stroke|brush):([\w-]+)$/.exec(String(id)) ?? [];
-	if (!store || !kind || !isRecord(replace)) return undefined;
-	const { old, new: added } = replace;
-	if (typeof old !== "string" || typeof added !== "string") return undefined;
-	const page = await fileText(path.join(store, pageFolders[kind]!, `${slug}.md`)).catch(() => "");
-	const at = page.indexOf(old);
-	if (at < 0 || page.indexOf(old, at + 1) >= 0) return undefined;
-	const was = page.split("\n");
-	const will = (page.slice(0, at) + added + page.slice(at + old.length)).split("\n");
-	const most = Math.min(was.length, will.length);
-	let start = 0;
-	while (start < most && was[start] === will[start]) start++;
-	let end = 0;
-	while (end < most - start && was.at(-1 - end) === will.at(-1 - end)) end++;
-	const changed = (lines: string[]) =>
-		lines
-			.slice(start, lines.length - end)
-			.join("\n")
-			.trim();
-	return { before: changed(was), after: changed(will) };
+	if (!kind) return undefined;
+	return store ? fileText(path.join(store, pageFolders[kind]!, `${slug}.md`)).catch(() => "") : "";
 }
 
 type Place = "own page" | "store" | "skill" | "instructions" | "elsewhere" | "essence" | "free";
@@ -210,6 +191,8 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 	const allowed = new Set<string>();
 
 	pi.on("tool_call", async (event, ctx) => {
+		// Left over when a call with this ID was checked before.
+		checkedLines.delete(checkedKey(ctx.sessionManager.getSessionId(), event.toolCallId));
 		if (!shippedHookOn(agentDir, name)) return;
 		const input = event.input as Record<string, unknown>;
 		const toolText = essenceToolText(event.toolName, input);
@@ -323,14 +306,25 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 		}
 
 		const kept = hits.filter(({ place, file }) => place === "essence" && isNote(file, true));
-		const lines = event.toolName === "essence_save" ? await changedLines(store, input) : undefined;
+		const page = event.toolName === "essence_save" && input.replace ? await replacedPage(store, input.id) : undefined;
+		const replace = input.replace as Replacement;
+		const lines = page === undefined ? undefined : changedLines(page, replace);
+		// Without the whole lines there is nothing to judge.
+		if (page !== undefined && !lines) return { block: true, reason: readAgain };
+		if (lines) checkedLines.set(checkedKey(ctx.sessionManager.getSessionId(), event.toolCallId), lines);
 		const before = lines?.before ?? "";
 		const text =
 			lines?.after ??
 			toolText ??
 			[...new Set(await Promise.all(kept.map(hit => addedText(input, hit, ctx.cwd))))].join("\n").trim();
-		if (!text && !before) return;
-		const shown = (part: string) => clip(masker(ctx)(part), maxRead, true);
+		if (!text.trim() && !before.trim()) return;
+		const mask = masker(ctx);
+		// Of longer lines the model would miss the middle, so it reads what the call itself replaces.
+		const [was, will] =
+			lines && [before, text].some(part => mask(part).length > maxRead)
+				? [replace.old, replace.new]
+				: [before, text];
+		const shown = (part: string) => clip(mask(part), maxRead, true);
 		const call = callKey(event, ctx);
 		// Another answer to the same call must not save the rule without the person.
 		const rule =
@@ -340,7 +334,7 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 				findScopedSettings(),
 				name,
 				systemPrompt,
-				() => prompt.render(questionPrompt, { text: shown(text), before: shown(before) }),
+				() => prompt.render(questionPrompt, { text: shown(will), before: shown(was) }),
 				limitMs,
 			));
 		if (rule === undefined) await tellUserOnce(unchecked);

@@ -27,7 +27,30 @@ export type ContentOperation =
 	| "context.select"
 	| "cards.before";
 /** One change of a landscape, stroke or brush (companion `memorySave` v1). */
-export type PageChange = { create: string } | { replace: { old: string; new: string } } | { remove: true };
+export type PageChange = { create: string } | { replace: Replacement } | { remove: true };
+export type Replacement = { old: string; new: string };
+/** The whole lines that a replacement changes, as they were and as they will be. */
+export type ChangedLines = { before: string; after: string };
+/** What the agent reads when a replacement does not fit the page, or no longer. */
+export const readAgain =
+	"Nothing was saved: the old text is not on the page exactly once, or its lines changed after they were checked. Read the page with essence_read, then send the change again.";
+/** The lines that notes-guard checked, by {@link checkedKey}: the hook runs for every call of a reply before any of them saves. */
+export const checkedLines = new Map<string, ChangedLines>();
+export const checkedKey = (sessionId: string, toolCallId: string) => `${sessionId}\0${toolCallId}`;
+/** Undefined when `old` is not in `page` exactly once. */
+export function changedLines(page: string, { old, new: added }: Replacement): ChangedLines | undefined {
+	const at = page.indexOf(old);
+	if (at < 0 || page.indexOf(old, at + 1) >= 0) return undefined;
+	const was = page.split("\n");
+	const will = (page.slice(0, at) + added + page.slice(at + old.length)).split("\n");
+	const most = Math.min(was.length, will.length);
+	let start = 0;
+	while (start < most && was[start] === will[start]) start++;
+	let end = 0;
+	while (end < most - start && was.at(-1 - end) === will.at(-1 - end)) end++;
+	const changed = (lines: string[]) => lines.slice(start, lines.length - end).join("\n");
+	return { before: changed(was), after: changed(will) };
+}
 export type LoadEvent = "start" | "resume" | "switch" | "compact" | "input";
 export type Item = { id: string; title: string; triggers?: string[] };
 /** One matching line, quoted exactly (≤240 characters) with where it is. */
@@ -115,8 +138,10 @@ export class Content {
 		private lockFile: string | undefined,
 		private check: (write: boolean) => void,
 	) {}
-	private async call(op: Operation, args: Record<string, unknown>, write = false) {
+	/** `first` runs under the same lock as the write. */
+	private async call(op: Operation, args: Record<string, unknown>, write = false, first?: () => Promise<void>) {
 		const invoke = async () => {
+			await first?.();
 			this.check(write);
 			const value = await this.client.request(op, { ...args, path: this.path });
 			this.check(false);
@@ -368,19 +393,33 @@ export class Content {
 		const approved = await this.call("proposal.approve", { proposalId: recorded.proposalId }, true);
 		return typeof approved.status === "string" ? approved.status : invalid();
 	}
-	/** Create, change or remove one page. The host must have the person's yes for `remove` and for each of `allowHosts`. */
-	async save(id: string, reason: string, change: PageChange, allowHosts?: readonly string[]) {
-		const res = await this.call("memory.save", { id, reason, ...change, ...(allowHosts && { allowHosts }) }, true);
+	/**
+	 * Create, change or remove one page. The host must have the person's yes for `remove` and for each of `allowHosts`.
+	 * With `checked`, a replacement is saved only while it changes exactly those lines.
+	 */
+	async save(id: string, reason: string, change: PageChange, checked?: ChangedLines, allowHosts?: readonly string[]) {
+		const args = { id, reason, ...change, ...(allowHosts && { allowHosts }) };
+		const res = await this.call("memory.save", args, true, async () => {
+			if (!checked || !("replace" in change)) return;
+			const now = await this.changedLines(id, change.replace);
+			if (now.before !== checked.before || now.after !== checked.after) throw new Error(readAgain);
+		});
 		if (res.id !== id || typeof res.transactionId !== "string") invalid();
 	}
-	/** Read a single exact portrait revision, even when the companion paginates it. */
-	async readPortrait() {
+	/** The whole lines that `replace` changes on the page as it is now. */
+	async changedLines(id: string, replace: Replacement): Promise<ChangedLines> {
+		const lines = changedLines((await this.readWhole(id)).raw, replace);
+		if (!lines) throw new Error(readAgain);
+		return lines;
+	}
+	/** Read a single exact revision of a document, even when the companion paginates it. */
+	private async readWhole(id: string) {
 		let raw = "",
 			hash: string | undefined,
 			cursor = 0;
 		for (;;) {
-			const page = await this.call("browse.read", { id: "portrait", cursor });
-			if (page.id !== "portrait" || typeof page.text !== "string") invalid();
+			const page = await this.call("browse.read", { id, cursor });
+			if (page.id !== id || typeof page.text !== "string") invalid();
 			const pageHash = digest(page.baseHash);
 			if (hash !== undefined && pageHash !== hash) throw new EssenceError("conflict");
 			hash = pageHash;
@@ -413,7 +452,7 @@ export class Content {
 	}
 	/** Open an Identity edit before asking the user, never rebase a confirmed draft over newer text. */
 	async identityEdit() {
-		const { raw, hash } = await this.readPortrait();
+		const { raw, hash } = await this.readWhole("portrait");
 		const heading = /^### 1\. [^\r\n]*(\r?\n|$)/m.exec(raw);
 		if (!heading) throw new Error("The portrait has no Identity heading.");
 		const nl = heading[1] || "\n";

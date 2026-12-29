@@ -118,8 +118,8 @@ Restart every open Trailcam session when you update to an Essence with cards. On
 With an Essence that has `memorySave: 1`, `essence_save` can also create or change a landscape, stroke or brush, and remove a landscape. It never writes to the portrait, Stories or the sketchbook.
 
 - Trailcam always asks you before it removes a landscape, and names it. Its cards and history go with it.
-- Trailcam asks you before it saves a link to a site that your store does not know yet, and names each site.
-- When learning is off or set to **Review first**, Trailcam shows you each new page or change and saves it only on a yes.
+- Trailcam asks you before it saves a stroke or brush with a link to a site that your store does not know yet, and names each site. A landscape with such a link is refused.
+- When learning is off or set to **Review first**, Trailcam shows you each new page, or the whole lines of a change before (−) and after (+), and saves it only on a yes.
 - Every save is in **Changes → Undo history**, where you can undo it.
 
 After the first such save, Essence 7.0.0 and older can no longer learn or undo in that store. With an Essence that lacks `memorySave`, cards and lines still work, and the agent is told that the rest does not.
