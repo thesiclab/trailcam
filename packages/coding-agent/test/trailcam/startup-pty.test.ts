@@ -139,10 +139,10 @@ test.skipIf(process.platform === "win32").each([[160, 40]])(
 			terminal.write("next draft");
 			await until(() => lineOf("next draft") >= 0);
 			const chat = lineOf("next draft");
-			expect(lineOf("walk the trail")).toBe(-1);
+			expect(lineOf("one call")).toBe(-1);
 			release.resolve();
 			await until(() => lineOf("Observation complete.") >= 0 && lineOf("field sample") >= 0);
-			expect(lineOf("walk the trail")).toBeGreaterThanOrEqual(0);
+			expect(lineOf("one call")).toBeGreaterThanOrEqual(0);
 			expect(lineOf("next draft")).toBe(chat);
 			terminal.write("!");
 			await until(() => lineOf("next draft!") >= 0);

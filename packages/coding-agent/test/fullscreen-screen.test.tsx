@@ -36,7 +36,14 @@ for (const appearance of ["dark", "light"] as const) {
 			sidePane.set(columns => details.pane(columns));
 			const call = new ToolCall({ id: "sample", name: "read", args: { path: "sample.txt" } });
 			call.updateResult({ content: [{ type: "text", text: "Sample contents" }], isError: false }, false);
-			transcript.append(() => details.row(call, () => call.id, (<ToolBlock call={call} />) as UiNode, () => true));
+			transcript.append(() =>
+				details.row(
+					call,
+					() => call.id,
+					(<ToolBlock call={call} />) as UiNode,
+					() => true,
+				),
+			);
 			await term.start();
 			await term.waitFor(rows => rows.some(row => row.includes("Sample contents")));
 			await term.frame.shell.nextFrame();
@@ -58,7 +65,10 @@ for (const appearance of ["dark", "light"] as const) {
 			expect(cell("Home")).toMatchObject({ bg: null, fg: { rgb: appearance === "dark" ? 0xf4f0d9 : 0x202e2b } });
 			expect(cell("Chat").bg).toEqual(selected);
 			expect(cell("TRAILCAM").bg).toBeNull();
-			expect(cell("Each step")).toMatchObject({ bg: null, fg: { rgb: appearance === "dark" ? 0xb6c8be : 0x435956 } });
+			expect(cell("Each open chat")).toMatchObject({
+				bg: null,
+				fg: { rgb: appearance === "dark" ? 0xb6c8be : 0x435956 },
+			});
 			expect(term.engine.cell(0, 1)!.bg).toEqual(photo);
 			expect(cell("ALL QUIET").bg).not.toBeNull();
 			expect(cell("Sample prompt").bg).toEqual({ rgb: appearance === "dark" ? 0x303237 : 0xd6d6d1 });
@@ -67,7 +77,10 @@ for (const appearance of ["dark", "light"] as const) {
 				fg: { rgb: appearance === "dark" ? 0xecebe6 : 0x131416 },
 			});
 			expect(cell("next tab").bg).toBeNull();
-			expect(cell("Tool calls, live")).toMatchObject({ bg: null, fg: { rgb: appearance === "dark" ? 0xa4a6ab : 0x55585e } });
+			expect(cell("Tool calls, live")).toMatchObject({
+				bg: null,
+				fg: { rgb: appearance === "dark" ? 0xa4a6ab : 0x55585e },
+			});
 			const rows = term.screen();
 			const y = rows.findIndex(row => row.includes("Sample contents"));
 			const x = rows[y]!.indexOf("Sample contents");

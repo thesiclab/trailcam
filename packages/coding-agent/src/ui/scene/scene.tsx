@@ -1,6 +1,6 @@
 /** @jsxImportSource @thesiclab/trailcam-tui */
 /**
- * The top of the fullscreen screen: the tabs, the trail-camera photo with one thing for each step,
+ * The top of the fullscreen screen: the tabs, the trail-camera photo with one thing for each chat or page entry,
  * their names, and the stamp that says how the job stands. Every fact in the photo is also in words.
  */
 import { type Accessor, type JSXNode, type UiNode, untrack } from "@thesiclab/trailcam-tui";
@@ -109,7 +109,7 @@ const TITLES: Readonly<Record<Place, string>> = {
 };
 /** What the ground says where nothing stands yet. */
 const EMPTY: Readonly<Partial<Record<Place, string>>> = {
-	chat: "Each step I take will stand here.",
+	chat: "Each open chat will stand here.",
 	changes: "Each changed file will stand here.",
 	helpers: "Each helper will pitch a tent here.",
 };
@@ -163,7 +163,7 @@ function stampRow(
 	view: StepView | undefined,
 	step: Step | undefined,
 	number: number,
-	stand: Omit<Stand, "pick">,
+	stand: Stand | undefined,
 	width: number,
 	p: Palette,
 ): string {
@@ -173,23 +173,29 @@ function stampRow(
 	const left: string[] = [];
 	let jobsWaiting = 0;
 	let jobsRunning = 0;
-	if (model.place() === "home")
+	const home = model.place() === "home";
+	if (stand && (home || model.place() === "chat"))
 		for (let i = stand.count() - 1; i >= 0; i--) {
 			const { status } = stand.view(i);
 			if (status === "waiting") jobsWaiting++;
 			else if (status === "running") jobsRunning++;
 		}
 	const amber = waiting !== undefined || requests > 0 || jobsWaiting > 0;
-	if (jobsWaiting > 0) {
-		left.push(`! NEEDS YOU  ${jobsWaiting} job${jobsWaiting > 1 ? "s are" : " is"} waiting below`, "! NEEDS YOU");
+	if (jobsWaiting > 0 && (home || !waiting)) {
+		const chats = `${jobsWaiting} chat${jobsWaiting > 1 ? "s" : ""}`;
+		left.push(
+			`! NEEDS YOU  ${chats} waiting ${home ? "below" : "in the forest"}`,
+			`! NEEDS YOU  ${chats}`,
+			"! NEEDS YOU",
+		);
 	} else if (waiting) {
 		const what = waiting.kind === "question" ? "a question" : "an approval";
 		left.push(`! NEEDS YOU  ${what} is waiting below`, `! NEEDS YOU  ${what}`, "! NEEDS YOU");
 	} else if (requests > 0) {
 		const what = `${requests} Item 17 request${requests > 1 ? "s" : ""}`;
 		left.push(`! NEEDS YOU  ${what} waiting for you`, `! NEEDS YOU  ${what}`, "! NEEDS YOU");
-	} else if (jobsRunning > 0) {
-		const jobs = `${jobsRunning} job${jobsRunning > 1 ? "s" : ""} running`;
+	} else if (jobsRunning > 0 && (home || !model.working())) {
+		const jobs = `${jobsRunning} chat${jobsRunning > 1 ? "s" : ""} running`;
 		left.push(`● WORKING  ${jobs}, nothing waits for you`, `● WORKING  ${jobs}`, "● WORKING");
 	} else if (model.working()) {
 		if (step && view?.status === "running") {
@@ -226,7 +232,7 @@ function stampRow(
 	].map(parts => parts.filter(Boolean).join("   "));
 	const room = width - 4;
 	// The title is a sentence: cut it to what the right side leaves rather than drop it whole.
-	if (!amber && jobsRunning === 0 && left.length === 2 && step)
+	if (!amber && left.length === 2 && step)
 		left[0] = truncate(left[0]!, Math.max(1, room - visibleWidth(right[0]!) - 3));
 	const body = fitStamp({ left, right }, room, 3);
 	const [ink, paper] = amber ? [ON_AMBER, AMBER] : p.night ? ["#ecebe6", "#303237"] : ["#ffffff", "#131416"];
@@ -253,15 +259,10 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 	const places = model.places();
 	const place = model.place();
 	const asks = waiting !== undefined || (model.item17()?.approvals?.waiting.length ?? 0) > 0;
-	const stand: Omit<Stand, "pick"> = places?.page()?.stand ?? {
-		count: () => steps.length,
-		picked: () => trail?.picked() ?? -1,
-		current: () => busyAt,
-		view: viewAt,
-	};
-	const count = stand.count();
-	const picked = stand.picked();
-	const current = stand.current?.() ?? -1;
+	const stand = places?.stand();
+	const count = stand?.count() ?? 0;
+	const picked = stand?.picked() ?? -1;
+	const current = stand?.current?.() ?? -1;
 	const still = cx.reduceMotion;
 
 	// Whole slots only; with more steps than fit, two margins count the hidden ones.
@@ -273,7 +274,7 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 	);
 	const shown = picked >= 0 ? picked : Math.max(0, current);
 	const first = Math.max(0, Math.min(count - fit, shown - Math.floor(fit / 2)));
-	const views = Array.from({ length: Math.min(fit, count - first) }, (_, i) => stand.view(first + i));
+	const views = stand ? Array.from({ length: Math.min(fit, count - first) }, (_, i) => stand.view(first + i)) : [];
 	const left = Math.floor((width - views.length * slot) / 2);
 	const at = views.map((_, i) => left + i * slot + Math.floor(slot / 2));
 
@@ -349,7 +350,7 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 	if (count === 0) names = `  ${color("muted", EMPTY[place] ?? "")}`;
 	if (first > 0) {
 		names = bold(`‹+${first}`);
-		hits.push({ node, row: photoTop, col: 0, width: EDGE, height: art + 2, act: "step", value: String(first - 1) });
+		hits.push({ node, row: photoTop, col: 0, width: EDGE, height: art + 2, act: "pick", value: String(first - 1) });
 	}
 	views.forEach((view, i) => {
 		const name = ` ${truncate(view.name, slot - 2)} `;
@@ -365,7 +366,7 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 			col: at[i]! - Math.floor(slot / 2),
 			width: slot,
 			height: art + 2,
-			act: "step",
+			act: "pick",
 			value: String(first + i),
 		});
 	});
@@ -378,7 +379,7 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 			col: width - EDGE,
 			width: EDGE,
 			height: art + 2,
-			act: "step",
+			act: "pick",
 			value: String(first + views.length),
 		});
 	}
@@ -399,10 +400,7 @@ export function Scene(props: { readonly model: SceneModel }): JSXNode {
 			onAction={(act, event) => {
 				const places = untrack(props.model.places);
 				if (act === "place") return places?.go(event.value as Place);
-				if (places && untrack(places.page)) return places.pick(Number(event.value));
-				const trail = untrack(props.model.trail);
-				const step = trail && untrack(trail.steps)[Number(event.value)];
-				if (step) trail.pick(step);
+				if (act === "pick") places?.pick(Number(event.value));
 			}}
 		/>
 	);
@@ -443,12 +441,13 @@ function keyWords(
 			keys.push(["↑↓", "choose"], ["Enter", "open", "enter"], ["Type", "to start a job"], ["/resume", "older jobs"]);
 	} else if (typing === "draft") keys.push(["Enter", "send", "enter"]);
 	else if (typing && place === "helpers") keys.push(["Enter", "show its chat", "enter"]);
+	if (typing && (chat || place === "home")) keys.push(["Shift+F5", "new chat", "shift+f5"]);
 	if (chat) {
 		const trail = model.trail();
 		const pinned = trail?.pinned() === true;
 		if (typing) keys.push(["PgUp/PgDn", "scroll chat"]);
-		if (trail && (reserveTrail || trail.steps().length))
-			keys.push(["Shift+F7/F8", "walk the trail"], ["F7/F8", "one call"]);
+		keys.push(["Shift+F7/F8", "switch chats"]);
+		if (trail && (reserveTrail || trail.steps().length)) keys.push(["F7/F8", "one call"]);
 		if (pinned) keys.push(["F9", "live", "f9"]);
 		if (pinned && pane) {
 			keys.push(["Shift+PgUp/PgDn", "scroll calls"]);
