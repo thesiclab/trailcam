@@ -34,7 +34,8 @@ import {
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
 import { unstyledText } from "@thesiclab/trailcam-tui/text/styled-spans";
-import { wrap } from "@thesiclab/trailcam-tui/text/width";
+import { replaceTabs, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import type { TspPickerItem, TspSpan } from "@thesiclab/trailcam-wire";
 import type { HookSelectorSlider } from "../../../modes/view-model/overlays/hook-selector";
 import { fuzzyFilter } from "../../../utils/fuzzy";
@@ -45,7 +46,7 @@ import { editSearchLine, type LineState } from "../settings/line-edit";
 import { menuCoerce, menuMove } from "./menu";
 import { closeAction, PICKER_KEY, pickerAction } from "./select-sheet";
 import { confirmKbd } from "../../keys/hints";
-import { keyTitle } from "../../styles/panels/common";
+import { keyTitle, wrapLine } from "../../styles/panels/common";
 import { ActionButton } from "../panels/common";
 import { getKeybindings } from "../../../config/keybindings/keybindings";
 import { matchesSelectCancel, selectKeyId } from "../../../config/keybindings/matchers";
@@ -96,6 +97,10 @@ export interface HookSelectorProps {
 	onTimeout?(): void;
 	onTimeoutStart?(): void;
 	onTimeoutReset?(): void;
+	/** Rows of the terminal, for the split screen's card. */
+	screenRows?(): number;
+	/** False while the host still gives the answer keys to a draft. */
+	ready?(): boolean;
 	/** The clock the countdown runs on (default `Date.now`). */
 	now?(): number;
 }
@@ -120,18 +125,23 @@ export function HookSelector(props: HookSelectorProps): JSXNode {
 	const detailPage = signal(0);
 	let lastPage = 0;
 	let detailWidth = 0;
+	let detailTheme: Theme | undefined;
 	let detailRows: string[] = [];
 	// Cache the wrapped body at the actual paint width. Paging or moving the
 	// selection in a long plan only repaints the visible rows.
-	const detailWindow = (width: number, budget: number) => {
-		if (detailWidth !== width) {
+	const detailWindow = (width: number, budget: number, lab?: Theme) => {
+		if (detailWidth !== width || detailTheme !== lab) {
 			detailWidth = width;
-			detailRows = details.flatMap(line => (line ? wrap(line, width) : [""]));
+			detailTheme = lab;
+			detailRows = details.flatMap(line =>
+				!line ? [""] : lab ? wrapLine(lab, replaceTabs(line), width) : wrap(line, width),
+			);
 		}
 		const size = Math.max(1, detailRows.length > budget ? budget - 1 : budget);
 		lastPage = Math.max(0, Math.ceil(detailRows.length / size) - 1);
 		const page = Math.min(detailPage(), lastPage);
-		return { rows: detailRows.slice(page * size, (page + 1) * size), page, lastPage };
+		const start = page * size;
+		return { rows: detailRows.slice(start, start + size), page, lastPage, start, total: detailRows.length };
 	};
 	const plainTitle = plainInlineMarkdown(heading);
 	const disabled = new Set(
@@ -328,6 +338,8 @@ export function HookSelector(props: HookSelectorProps): JSXNode {
 			searchable,
 			query: search(),
 			help: props.helpText,
+			ready: props.ready?.(),
+			screenRows: props.screenRows?.(),
 		};
 	};
 
@@ -346,7 +358,7 @@ export function HookSelector(props: HookSelectorProps): JSXNode {
 			return index === undefined ? null : String(index);
 		};
 		return (
-			<col onKey={onKey}>
+			<col onKey={onKey} term={{ role: "omp.dock.ask-column" }}>
 				<picker
 					key={PICKER_KEY}
 					title={plainTitle}

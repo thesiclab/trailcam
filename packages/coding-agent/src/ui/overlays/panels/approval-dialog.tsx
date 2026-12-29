@@ -47,6 +47,7 @@ import {
 import { actionKeyId, cancelKbd, kbdOf } from "../../keys/hints";
 import { keyTitle } from "../../styles/panels/common";
 import { defaultShellVizPreferences } from "../../../tools/shell-viz";
+import { truncateForPrompt } from "../../../tools/approval";
 import { presentShellScript } from "../../tools/shell-viz";
 import { ActionButton } from "./common";
 
@@ -76,7 +77,8 @@ export interface ApprovalDialogOptions {
 	/** The composer draft typing goes to (deny and steer). */
 	readonly draft?: {
 		readonly hasDraft: Accessor<boolean>;
-		handleInput(key: KeyEvent): void;
+		/** False for a key that means nothing to the draft: it goes on to the screen. */
+		handleInput(key: KeyEvent): boolean | void;
 		handlePaste(paste: PasteEvent): void;
 	};
 	/**
@@ -92,8 +94,10 @@ export interface ApprovalDialogOptions {
 	onTimeoutStart?(): void;
 	/** Input restarted the countdown. */
 	onTimeoutReset?(): void;
-	/** Rows of the terminal, which the details' share goes by. */
+	/** Rows of the terminal, which the split screen's card goes by. */
 	readonly screenRows?: Accessor<number>;
+	/** False while the host still gives the answer keys to a draft. */
+	readonly ready?: Accessor<boolean>;
 	/** Clock (ms), for the arming delay. */
 	readonly now?: () => number;
 }
@@ -111,6 +115,38 @@ function promptLines(text: string): string[] {
 	const lines = replaceTabs(stripEscapes(text)).split("\n");
 	while (lines.length > 0 && lines.at(-1)!.trim() === "") lines.pop();
 	return lines;
+}
+
+/** `text` with every control and invisible character showing, so none can hide or reorder a part of it. */
+function visibleText(text: string): string {
+	return replaceTabs(text.replaceAll("\r\n", "\n")).replace(/[^\P{C}\n]/gu, char =>
+		char < " " ? String.fromCharCode(0x2400 + char.charCodeAt(0)) : "\ufffd",
+	);
+}
+
+/** The whole call as the split screen shows it: a shell command first, uncut, then the rest; the reasons apart. */
+function callSpans(prompt: string, command: string | undefined): { call: TspSpan[][]; reasons: TspSpan[][] } {
+	let text = `${prompt.slice(prompt.indexOf("\n") + 1 || prompt.length)}\n`;
+	const call: TspSpan[][] = [];
+	if (command !== undefined) {
+		// Said again below when the prompt has it in another form, never left out.
+		text = `\n${text}`.replace(`\nCommand: ${truncateForPrompt(command)}\n`, () => "\n").replace(/^\n/, "");
+		visibleText(command)
+			.trimEnd()
+			.split("\n")
+			.forEach(
+				(line, i) =>
+					void call.push([
+						{ s: "muted", t: i ? "  " : "$ " },
+						{ s: "strong", t: line },
+					]),
+			);
+	}
+	const lines = visibleText(text).trimEnd().split("\n");
+	const notes = lines.findIndex(line => !HEADER_NOTE.test(line));
+	const reasons = lines.splice(0, notes < 0 ? lines.length : notes).map(t => [{ s: "muted", t }]);
+	if (lines.some(line => line !== "")) call.push(...lines.map(t => segmentSpans(t) ?? [{ t }]));
+	return { call, reasons };
 }
 
 /** A command segment line (`  ✓ cmd (allowed: …)`, `  ? cmd (requires approval)`) as spans. */
@@ -205,6 +241,11 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 		return "Deny";
 	};
 	const armed = () => now() - openedAt >= APPROVE_ARM_MS;
+	/** {@link armed}, for the look of the keys. */
+	const armedLook = signal(false);
+	const arming = setTimeout(() => armedLook.set(true), APPROVE_ARM_MS);
+	onCleanup(() => clearTimeout(arming));
+	const ready = () => options.ready?.() ?? true;
 	const choose = (id: string) => {
 		if (!ids.includes(id)) return;
 		if (id === "remember") remember.set(!untrack(remember));
@@ -222,15 +263,19 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 	};
 	/** First details row the terminal shows (it clamps to the details). */
 	const offset = signal(0);
-	const window: ApprovalWindow = { size: DETAIL_ROWS, total: 0 };
-	/** Whether the whole prompt says more than the summary, apart from how its lines are joined. */
-	const squash = (lines: readonly string[]): string => lines.join("").replace(/[\s·]+/g, "");
-	const longer = full !== undefined && squash(full) !== squash(summary.slice(1));
+	const whole = callSpans(options.fullPrompt ?? props.prompt, options.shellCommand);
+	const window: ApprovalWindow = { size: 0, total: 0 };
 	const scrollBy = (by: ScrollRequest["by"]) => {
+		if (window.total > 0) {
+			const page = Math.max(1, window.size - 1);
+			const last = Math.max(0, window.total - window.size);
+			offset.set(Math.max(0, Math.min(Math.min(untrack(offset), last) + (by === "page-down" ? page : -page), last)));
+			return;
+		}
 		scroll.set({ by, n: untrack(scroll).n + 1 });
-		const page = Math.max(1, window.size - 1);
+		const page = DETAIL_ROWS - 1;
 		offset.set(
-			Math.max(0, Math.min(untrack(offset) + (by === "page-down" ? page : -page), window.total - window.size)),
+			Math.max(0, Math.min(untrack(offset) + (by === "page-down" ? page : -page), details().length - DETAIL_ROWS)),
 		);
 	};
 	const toggle = () => {
@@ -292,11 +337,14 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 				drafting: drafting(),
 				draftHost: options.draft !== undefined,
 				strict,
-				summary: longer && !expanded(),
+				expandable: full !== undefined,
 				expanded: expanded(),
 				offset: offset(),
+				...whole,
 				window,
 				screenRows: options.screenRows?.(),
+				armed: armedLook() && ready(),
+				ready: ready(),
 			})}
 			onKey={key => {
 				if (key.kind === "release") return false;
@@ -306,16 +354,11 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 					return true;
 				}
 				if (matchesAnyKey(key, appToolsExpandKeys())) {
-					// In the terminal the key also reaches rows a draft's keys cannot scroll to: on to the end, then back.
-					if (!untrack(native) && (untrack(expanded) || !longer)) {
-						if (untrack(offset) + window.size < window.total) {
-							scrollBy("page-down");
-							return true;
-						}
-						if (untrack(offset) > 0 && !longer) {
-							offset.set(0);
-							return true;
-						}
+					if (window.total > 0) {
+						// The split screen's card holds the whole call: on to its end, then back.
+						if (untrack(offset) + window.size < window.total) scrollBy("page-down");
+						else offset.set(0);
+						return true;
 					}
 					if (!full) return false;
 					toggle();
@@ -351,8 +394,7 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 						return true;
 					}
 					// Strict: Enter never sends the draft, which would deny this call.
-					if (!(strict && submit)) draft.handleInput(key);
-					return true;
+					return (strict && submit) || draft.handleInput(key) !== false;
 				}
 				const id = selectKeyId(key);
 				switch (id) {
@@ -387,8 +429,7 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 						}
 					}
 				if (draft && !bindings.matches(key, "tui.input.submit")) {
-					draft.handleInput(key);
-					return true;
+					return draft.handleInput(key) !== false;
 				}
 				return options.reviewInput?.key(key) ?? false;
 			}}
@@ -453,16 +494,17 @@ export function ApprovalDialog(props: ApprovalDialogProps): JSXNode {
 				details().length > 0 && (
 					<list key="details-scroll" max={{ lines: DETAIL_ROWS }}>
 						<col key="details" role="omp.approval.details" scroll={scroll}>
-							{() =>
-								details().map((line, i) => {
+							{() => {
+								const cut = !(expanded() && full);
+								return details().map((line, i) => {
 									const spans = segmentSpans(line);
 									return spans ? (
-										<text key={String(i)} spans={spans} />
+										<text key={String(i)} spans={spans} truncate={cut ? "end" : undefined} />
 									) : (
-										<text key={String(i)} text={line} />
+										<text key={String(i)} text={line} truncate={cut ? "end" : undefined} />
 									);
-								})
-							}
+								});
+							}}
 						</col>
 					</list>
 				)

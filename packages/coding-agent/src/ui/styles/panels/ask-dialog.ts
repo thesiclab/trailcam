@@ -26,7 +26,8 @@ import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { padTo, replaceTabs, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
 import type { AskDialogModel, AskFoldSummary, AskPill, AskRow } from "../../overlays/panels/ask-dialog";
 import { foldPills, inlineCodeSpans, inlineText } from "../../overlays/panels/ask-dialog";
-import { bindingGlyph, boxRows, keyGlyph, termOf } from "./common";
+import { bindingGlyph, keyGlyph, questionRows, termOf } from "./common";
+import { isLabTheme } from "../../scene/lab";
 
 const DIALOG_HEIGHT_RATIO = 0.7;
 const MIN_DIALOG_ROWS = 10;
@@ -134,7 +135,8 @@ function rowLines(theme: Theme, model: AskDialogModel, row: AskRow, selected: bo
 			: "radio.unselected";
 	const glyph = theme.symbols.symbol(symbol);
 	const marker = `${theme.fg(checked ? "success" : "dim", glyph)} `;
-	const cursor = selected ? theme.fg("accent", `${theme.symbols.symbol("nav.cursor")} `) : "  ";
+	const number = isLabTheme(theme) ? theme.fg("muted", `${(row.optionIndex ?? question.options.length) + 1} `) : "";
+	const cursor = `${selected ? theme.fg("accent", `${theme.symbols.symbol("nav.cursor")} `) : "  "}${number}`;
 	const noteMarker = state.note && state.noteRowKey === row.key ? theme.fg("success", "  ✎ note") : "";
 	const prefixWidth = visibleWidth(cursor) + visibleWidth(marker);
 	const labelWidth = Math.max(1, width - prefixWidth - visibleWidth(noteMarker));
@@ -343,5 +345,5 @@ function paintAskCard(node: UiNode, cx: PaintContext): Block {
 	}
 	if (skip)
 		content.push(theme.fg("warning", truncate(`${theme.symbols.symbol("status.warning")} ${skip}`, inner, "…")));
-	return { rows: boxRows(theme, title(model), content, cx.width) };
+	return { rows: questionRows(theme, title(model), content, cx.width) };
 }
